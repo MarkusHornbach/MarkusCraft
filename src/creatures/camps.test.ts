@@ -27,10 +27,10 @@ import { SPECIES, type Species, SpeciesId } from './species';
  * equal 2: no camp centre near the spawn lies on a carved or shaft column.
  */
 const CAMP_CHECKSUMS_1337: Readonly<Record<number, number>> = {
-  1: 2590923774,
-  2: 955323682,
-  3: 955323682,
-  4: 955323682,
+  1: 1044664823,
+  2: 1507559219,
+  3: 1507559219,
+  4: 1507559219,
 };
 
 const balanced = (version: 2 | 3 | 4): WorldGen => ({

@@ -395,3 +395,30 @@ export function compareLoot(
   ].join('\n');
   return { checks, markdown };
 }
+
+/**
+ * The safe zone's radius from a measured largest distance from the spawn (Phase 9 part A1
+ * AC8.2): the distance plus 32, rounded up to a multiple of 16, at least 96.
+ */
+export function safeRadiusFor(maxDistance: number): number {
+  return Math.max(96, Math.ceil((maxDistance + 32) / 16) * 16);
+}
+
+/** The "Safe zone" section: median and maximum of `maxSpawnDistance`, loot trips apart. */
+export function formatSafeZone(runs: readonly BotRun[], lootRuns: readonly BotRun[] = []): string {
+  const d = runs.map((r) => r.maxSpawnDistance);
+  const max = Math.max(...d);
+  const lines = [
+    '## Safe zone',
+    '',
+    `Largest distance from the spawn (stood or broke, the book): median ${median(d).toFixed(1)}, ` +
+      `maximum ${max.toFixed(1)} over ${runs.length} runs; SAFE_RADIUS from it: ${safeRadiusFor(max)}.`,
+  ];
+  const trips = lootRuns.map((r) => r.maxTripSpawnDistance).filter((t) => t > 0);
+  if (trips.length > 0) {
+    lines.push(
+      `Loot trips (left out): median ${median(trips).toFixed(1)}, maximum ${Math.max(...trips).toFixed(1)}.`,
+    );
+  }
+  return lines.join('\n');
+}

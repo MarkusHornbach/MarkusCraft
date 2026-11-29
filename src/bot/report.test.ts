@@ -9,7 +9,9 @@ import {
   formatPlaces,
   formatRadar,
   formatReport,
+  formatSafeZone,
   median,
+  safeRadiusFor,
   spawnPlaces,
 } from './report';
 import { Block } from '../world/blocks';
@@ -36,6 +38,8 @@ function run(minutes: number, completed = true): BotRun {
     allUnlocked: completed,
     lightErrors: 0,
     darkBreaks: [],
+    maxSpawnDistance: 40 + minutes,
+    maxTripSpawnDistance: 0,
     radarAtMs: ms * 8,
     radarUnlocked: completed,
     radar: [
@@ -163,5 +167,23 @@ describe('places in the report (Phase 8B2b AC5.3)', () => {
     expect(gen3.shaft).toBeGreaterThanOrEqual(24);
     expect(gen3.shaft).toBeLessThanOrEqual(64);
     expect(spawnPlaces(1337, { version: 1 }, 192)).toEqual({ shaft: null, cave: null });
+  });
+});
+
+describe('the safe zone (Phase 9A1 AC8.1, AC8.2)', () => {
+  it('rounds the largest distance plus 32 up to 16, at least 96', () => {
+    expect(safeRadiusFor(10)).toBe(96);
+    expect(safeRadiusFor(64)).toBe(96);
+    expect(safeRadiusFor(64.5)).toBe(112);
+    expect(safeRadiusFor(100)).toBe(144);
+  });
+
+  it('prints median and maximum, and the loot trips apart', () => {
+    const text = formatSafeZone(
+      [run(2), run(4), run(6)],
+      [{ ...run(1), maxTripSpawnDistance: 150 }],
+    );
+    expect(text).toContain('median 44.0, maximum 46.0 over 3 runs; SAFE_RADIUS from it: 96.');
+    expect(text).toContain('Loot trips (left out): median 150.0, maximum 150.0.');
   });
 });

@@ -525,9 +525,10 @@ export const CAMP_WAKE_RADIUS = 48;
 export const CAMP_SLEEP_RADIUS = 64;
 /**
  * Ring 0, the safe zone around the spawn: no hostile camp inside. Set from the goal bot's
- * largest distance from the spawn plus 32, rounded up to 16, at least 96 (Phase 9A1 AC8.2).
+ * largest distance from the spawn plus 32, rounded up to 16, at least 96 (Phase 9A1 AC8.2):
+ * measured 140.4 (the maximum of 12 worlds, `scripts/progressRun.ts`), so 176.
  */
-export const SAFE_RADIUS = 96;
+export const SAFE_RADIUS = 176;
 /** Beyond the safe zone, one difficulty ring per this many blocks. */
 export const RING_WIDTH = 128;
 /** Upward speed of a hopping creature's hop: clears one block (blocks per second). */
