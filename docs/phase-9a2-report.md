@@ -111,7 +111,12 @@ request #51).
 
 ## Browser specs run in this container
 
-SPECS_RUN
+`MC_CONTAINER_GPU_STALL=1`, alone: every `mp*.spec.ts` (13 files, `mpAnimals.spec.ts`
+new), `e2e/animals.spec.ts` and `e2e/bench.spec.ts`: all passed. One run of
+`mpRooms.spec.ts` "Phase 6 AC5.5" (the time of day) failed while this session ran lint
+and a unit test beside it (the rule in `e2e/CLAUDE.md`: run the browser suite alone); run
+alone twice it passed. No reference screenshot changed or was added (none in 9A2). Hard
+rule 1: no third-party asset or protected name was added.
 
 ## Known issues
 
