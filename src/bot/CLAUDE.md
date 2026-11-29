@@ -88,3 +88,14 @@ beside it, never in another cave or a shaft), every ravine's floor from the surf
 spawn shaft's top to its chamber and back in torch light. The bot does not use caves; on
 generator 3 it may fall into one and climbs out with its pillar (it takes a torch out of
 its feet cell first). Dark breaks of tasks 1–11 equal generator 2's (`docs/phase-8b2a-report.md`).
+
+## The safe zone (Phase 9 part A1)
+
+`BotRun.maxSpawnDistance`: the largest horizontal distance from the spawn of any cell the
+bot stood in or broke during the book; loot trips are kept apart
+(`maxTripSpawnDistance`). `scripts/progressRun.ts` prints a "Safe zone" section
+(`formatSafeZone`: median and maximum, `safeRadiusFor` = maximum + 32 rounded up to 16, at
+least 96). Measured 53.4 / 140.4 over the 12 worlds, so `SAFE_RADIUS` is 176;
+`bot.slow.test.ts` asserts `maxSpawnDistance ≤ SAFE_RADIUS − 16`. A change of the bot or
+the book that moves the maximum re-derives `SAFE_RADIUS` (and with it the camp checksums,
+`src/creatures/CLAUDE.md`). Hostile camps never lie inside it (9D).

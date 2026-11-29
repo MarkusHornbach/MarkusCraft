@@ -42,6 +42,10 @@ light against the slow reference after each of 2 000 random edits. The three pas
   with `terrain` and `trees` or their defaults. `gen=3` alone is generator 3, balanced, few
   trees (caves and mine shafts), `gen=4` the same with loot chests; without `gen` the rule
   above holds. In specs: `openGame(page, { gen: 3 })`.
+- `animals=on|off|1–64` (Phase 9 part A1): creatures. Default `on` without `test=1`, `off`
+  on every `test=1` page (the automatic world, menu worlds, so older references hold);
+  `on` gives the normal cap (`CREATURE_CAP`, 32), a number is the page's cap (bench and
+  load tests); junk gives the default. In specs: `openGame(page, { animals: 'on' })`.
 - `progress=all|fresh` (with `test=1`, Phase 8 part A): the task book of an Adventure test
   world (`mode=gathering`). Default `all`: every task done and the player at the maximum
   level, so older specs that craft keep working; `fresh` starts the book. Worlds made by
@@ -151,6 +155,17 @@ viewers }` (the names of the "Also open" line; left out while closed, like `focu
   Specs: `e2e/loot.spec.ts` (references `loot-chest`), `e2e/chestHint.spec.ts` (mouse,
   touch, pad; `chest-hint`), `e2e/mpLoot.spec.ts` (a room, a late guest, the guest's
   radar); `e2e/radarPlaces.spec.ts` shows the menu world, now generator 4 (`map-tab-loot`).
+
+- Phase 9 part A1 (creatures, `animals=on`): `creatures()` → `{ id, species, camp, x, y, z,
+state }[]` (state `idle`, `wander`, `flee`, `return`); `camps(radius?)` → `{ id, species,
+x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
+  `spawnCamp(species, x, z, count)` (a test camp, id ≥ 2³⁰, null without a sim);
+  `removeCreature(id)` (despawn with its respawn timer: Tufthop 120 s, Bramblebuck 180 s of
+  simulation time); `creatureChecksum()`; `creatureSheet()` (reference `creature-sheet`);
+  `benchCreatures()` (the bench, `src/bench/CLAUDE.md`); `step(n)` advances creatures too
+  (one tick per 3 steps). The F3 row `[data-debug="creatures"]` shows only while a sim
+  exists. Specs: `e2e/animals.spec.ts` (references `creature-sheet`, `animals-meadow`, the
+  draw calls), the room check in `e2e/mpRooms.spec.ts`.
 
 ## Controller
 
