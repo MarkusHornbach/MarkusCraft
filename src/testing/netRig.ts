@@ -16,6 +16,7 @@ import type { GuestEntry } from '../save/saveFormat';
 import type { ChestViewers } from '../actions/Session';
 import type { StateChange } from '../world/blockState';
 import { playerKeyFromBytes, roomPeerId } from '../net/roomCode';
+import type { CreatureSim } from '../creatures/CreatureSim';
 import { lookForKey } from '../player/looks';
 import { worldHash } from '../net/snapshot';
 import { EMPTY_PROGRESS, type ProgressOutcome, type WorldProgress } from '../progress/progress';
@@ -71,6 +72,10 @@ export interface RigOptions {
   progress?: WorldProgress;
   /** The host's record when the room opens; a fresh one if left out. */
   hostRecord?: PlayerRecord;
+  /** The room's creatures (Phase 9 part A2); none if left out. */
+  creatures?: CreatureSim;
+  /** Chunks the host has loaded around the origin: −r…r (2 if left out). */
+  hostChunks?: number;
 }
 
 /** The fake wall clock of a rig: milliseconds since 1970 at its start, plus the fake time. */
@@ -107,8 +112,9 @@ export class Rig {
     const gen = options.gen ?? CLASSIC_GEN;
     this.world = new World(seed, gen);
     const spawn = findSpawn(getTerrain(seed, gen));
-    for (let cz = -2; cz <= 2; cz++) {
-      for (let cx = -2; cx <= 2; cx++) this.world.generate(cx, cz);
+    const r = options.hostChunks ?? 2;
+    for (let cz = -r; cz <= r; cz++) {
+      for (let cx = -r; cx <= r; cx++) this.world.generate(cx, cz);
     }
     this.hostPose = { x: spawn.x + 0.5, y: spawn.y, z: spawn.z + 0.5, yaw: 0, pitch: 0 };
     this.hostRecord = options.hostRecord ?? createPlayerRecord(mode);
@@ -131,6 +137,7 @@ export class Rig {
       wallClock: () => RIG_EPOCH_MS + this.net.nowMs,
       guests: options.guests,
       progress: options.progress,
+      creatures: options.creatures,
       listener: {
         onBlocks: () => {},
         onPlayer: (record) => {
@@ -171,6 +178,8 @@ export class Rig {
       look?: number;
       build?: string;
       checksum?: number;
+      /** Render distance told to the host (8 if left out). */
+      view?: number;
     } = {},
   ): RigGuest {
     const key = options.key ?? playerKeyFromBytes([this.keyCounter++]);
@@ -202,6 +211,7 @@ export class Rig {
           i === 0 ? ++this.idCounter : (key.charCodeAt(i) ?? 0),
         ),
       clock: () => this.net.nowMs,
+      view: options.view,
       checksum: (seed, gen) => options.checksum ?? terrainChecksum(seed, gen),
       listener: {
         onWorld: (welcome, edits, states) => {

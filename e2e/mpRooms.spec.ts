@@ -435,7 +435,7 @@ test('Phase 6 AC5.12: a guest whose terrain differs refuses the world', async ({
   await untilNet(host.page, (n) => n.players.length === 1);
 });
 
-test('Phase 9A1 AC6.4: a room shows no creatures on either screen; closing it brings them back on the host', async ({
+test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's F3 row says (host)", async ({
   players,
 }) => {
   const query = { animals: 'on', gen: '4' };
@@ -446,16 +446,22 @@ test('Phase 9A1 AC6.4: a room shows no creatures on either screen; closing it br
       window.__mc.step(3);
       return window.__mc.creatures().length;
     });
-  expect(await count(host.page)).toBeGreaterThan(0);
+  const before = await count(host.page);
+  expect(before).toBeGreaterThan(0);
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
-  for (const page of [host.page, guest.page]) {
-    expect(await count(page)).toBe(0);
-    await page.keyboard.press('F3');
-    await expect(page.locator('[data-debug="creatures"]')).toBeHidden();
-  }
+  // The room ticks the host's sim on its clock; the guest gets the spawn camp from the host.
+  await expect.poll(() => count(host.page)).toBe(before);
+  await expect.poll(() => count(guest.page), { timeout: 15_000 }).toBe(before);
+  await host.page.keyboard.press('F3');
+  await expect(host.page.locator('[data-debug="creatures"]')).toHaveText(
+    /^\d+ \/ 32 · camps \d+ awake$/,
+  );
+  await guest.page.keyboard.press('F3');
+  await expect(guest.page.locator('[data-debug="creatures"]')).toHaveText(`${before} (host)`);
   await host.page.evaluate(() => window.__mc.net.leave());
   await untilNet(host.page, (n) => n.role === 'off');
-  expect(await count(host.page)).toBeGreaterThan(0);
+  // Closing the room keeps the host's creatures (its sim goes on alone).
+  expect(await count(host.page)).toBe(before);
   await expect(host.page.locator('[data-debug="creatures"]')).toBeVisible();
 });

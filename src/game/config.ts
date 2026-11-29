@@ -552,3 +552,22 @@ export const BENCH_CREATURES = CREATURE_CAP;
 export const BENCH_ANIMAL_RING = 10;
 /** Creatures per test camp of `animals`. */
 export const BENCH_ANIMALS_PER_CAMP = 4;
+
+// --- Creatures in rooms (Phase 9 part A2): `src/creatures/CLAUDE.md`, "Rooms".
+
+/** The host sends each guest its creatures this often (per second). */
+export const CREATURE_SEND_HZ = 5;
+/** A guest is sent the creatures within this many blocks (horizontal) of its pose. */
+export const CREATURE_GUEST_RADIUS = 48;
+/** A creature leaves a guest's interest set only this far beyond the radius (hysteresis). */
+export const CREATURE_GUEST_SLACK = 4;
+/** Guests draw creatures this far in the past, between two received positions. */
+export const CREATURE_INTERP_DELAY_MS = 300;
+/** A guest drops a creature it has not heard of for this long. */
+export const CREATURE_GUEST_TIMEOUT_MS = 2_000;
+/** The host sends a creature that did not change at least this often, so it is not dropped. */
+export const CREATURE_KEEPALIVE_MS = 1_000;
+/** Chunks of `AUTHORITY_CACHE_CHUNKS` the host's creatures leave for guests' actions. */
+export const CREATURE_FAR_RESERVE = 8;
+/** Creature ticks the host makes up after a stall at most; beyond, it skips ahead. */
+export const CREATURE_CATCH_UP_TICKS = 20;

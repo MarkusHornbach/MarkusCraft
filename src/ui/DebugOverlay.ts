@@ -139,6 +139,11 @@ export function creaturesRow(active: number, cap: number, awakeCamps: number): s
   return `${active} / ${cap} · camps ${awakeCamps} awake`;
 }
 
+/** A guest's creature row (Phase 9A2): the host's creatures it knows. */
+export function guestCreaturesRow(known: number): string {
+  return `${known} (host)`;
+}
+
 /** The network rows of the overlay as text; single-player shows "off" in the first. */
 export function netRows(
   net: NetDebug | null,

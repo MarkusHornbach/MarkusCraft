@@ -21,6 +21,7 @@ import { type Network, SignalError, type Signaling } from '../net/transport';
 import type { TrafficMeter, TrafficRates } from '../net/traffic';
 import type { WorldStates } from '../world/blockState';
 import type { World } from '../world/World';
+import type { CreatureSim } from '../creatures/CreatureSim';
 import { terrainChecksum } from '../world/generation/terrain';
 import { type PlayerIdentity, loadIdentity, saveIdentity } from './playerIdentity';
 import { isLookChoice, resolveLook } from '../player/looks';
@@ -68,6 +69,10 @@ export interface MultiplayerGame {
   guestsChanged(): void;
   /** The world's task book; decides locked recipes in the room (Phase 8). */
   progress(): WorldProgress;
+  /** The screen's creature sim, which a room it opens ticks from then on (Phase 9A2). */
+  creatureSim(): CreatureSim | null;
+  /** The render distance in chunks (a guest tells the host, for its creatures). */
+  renderDistance(): number;
   time(): number;
   frozen(): boolean;
   /** The game's listener: blocks, record and answers of its own player. */
@@ -291,6 +296,7 @@ export class Multiplayer {
       wallClock: () => Date.now(),
       guests: this.game.guests(),
       progress: this.game.progress(),
+      creatures: this.game.creatureSim(),
       listener: { ...this.wrap(this.game.listener), onPeer: (e) => this.onPeer(e) },
     });
     signaling.onConnection = (conn) => host.accept(conn);
@@ -344,6 +350,7 @@ export class Multiplayer {
       randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
       clock: () => performance.now(),
       actionClock: () => this.game.actionClock(),
+      view: this.game.renderDistance(),
       checksum: (seed, gen) => options.checksum ?? terrainChecksum(seed, gen),
       listener: {
         ...this.wrap(this.game.listener),

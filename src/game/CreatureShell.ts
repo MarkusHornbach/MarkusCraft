@@ -1,5 +1,6 @@
-// Creatures in the shell (Phase 9A1): the sim of the open world while single-player, its
-// tick inside the fixed-step loop, the interpolated poses for the renderer, F3 and test API.
+// Creatures in the shell (Phase 9 part A): the sim of the open world, ticked in the
+// fixed-step loop alone and by the room while hosting; a guest draws the host's creatures.
+// Interpolated poses for the renderer, the F3 row and the test API.
 import { CreatureState, type PlayerPoint, STATE_NAMES } from '../creatures/brain';
 import { CampPlanner, campPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
@@ -7,7 +8,10 @@ import { type CreatureWorld, creatureWorldOf } from '../creatures/creaturePhysic
 import { creatureChecksum } from '../creatures/checksum';
 import type { CreatureDraw } from '../render/Creatures';
 import type { Renderer } from '../render/Renderer';
-import { creaturesRow } from '../ui/DebugOverlay';
+import { creaturesRow, guestCreaturesRow } from '../ui/DebugOverlay';
+import type { CreatureBuffer, GuestCreature } from '../net/creatureBuffer';
+import type { HostCreatures } from '../net/hostCreatures';
+import { speciesById } from '../creatures/species';
 import { blockOf, skyOf } from '../world/light/lightRules';
 import type { World } from '../world/World';
 import type { BenchCamp } from '../bench/scenarios';
@@ -37,6 +41,13 @@ export interface CampInfo {
   count: number;
 }
 
+/** The room as the creatures see it: who steps them, or where a guest gets them from. */
+export type CreatureRoom =
+  | { role: 'off' }
+  /** The room ticks the screen's sim (`host` null: the page has no animals). */
+  | { role: 'host'; host: HostCreatures | null; clock: () => number }
+  | { role: 'guest'; buffer: CreatureBuffer; clock: () => number };
+
 export class CreatureShell {
   /** Most creatures (the page's `animals=`; 0: none). The bench changes it for a run. */
   cap: number;
@@ -50,6 +61,9 @@ export class CreatureShell {
   private lastDrawMs = 0;
   /** A sim of the bench scenario `animals`: only its test camps; `sync` leaves it alone. */
   private bench = false;
+  /** The room now (Phase 9A2): the host's screen draws the room's ticks, a guest the host's. */
+  private room: CreatureRoom = { role: 'off' };
+  private readonly guestDraws: GuestCreature[] = [];
 
   constructor(
     private readonly renderer: Renderer,
@@ -64,13 +78,25 @@ export class CreatureShell {
   }
 
   /**
-   * Makes or drops the sim: one exists while a world is open, the page wants animals and no
-   * room is open (9A1: rooms show no creatures). A new world gets a new sim, which fills
-   * every camp again.
+   * Makes or drops the sim: one exists while a world is open, the page wants animals and
+   * this screen is not a guest. Hosting keeps it (the room ticks it); a guest has none and
+   * draws what the host sends. A new world gets a new sim, which fills every camp again.
    */
-  sync(world: World | null, inRoom: boolean): void {
+  sync(world: World | null, room: CreatureRoom): void {
     if (this.bench) return;
-    const wanted = world !== null && this.cap > 0 && !inRoom;
+    const wasGuest = this.room.role === 'guest';
+    this.room = room;
+    if (room.role === 'guest') {
+      if (this.sim) this.drop();
+      this.world = world;
+      if (!wasGuest) this.renderer.creatures.clear();
+      return;
+    }
+    if (wasGuest) {
+      this.world = null;
+      this.renderer.creatures.clear();
+    }
+    const wanted = world !== null && this.cap > 0;
     if (!wanted) {
       if (this.sim) this.drop();
       return;
@@ -118,11 +144,14 @@ export class CreatureShell {
     this.renderer.creatures.clear();
   }
 
-  /** One fixed step: every `CREATURE_TICK_STEPS`-th one ticks the sim with the player. */
-  step(nowMs: number, player: { x: number; y: number; z: number }): void {
+  /**
+   * One fixed step: every `CREATURE_TICK_STEPS`-th one ticks the sim with the player. While
+   * hosting the room ticks it on its clock instead.
+   */
+  step(player: { x: number; y: number; z: number }): void {
     const sim = this.sim;
     const view = this.view;
-    if (!sim || !view) return;
+    if (!sim || !view || this.room.role !== 'off') return;
     this.steps++;
     if (this.steps < CREATURE_TICK_STEPS) return;
     this.steps = 0;
@@ -130,7 +159,7 @@ export class CreatureShell {
     p.x = player.x;
     p.y = player.y;
     p.z = player.z;
-    sim.step(nowMs, this.players, view);
+    sim.tick(this.players, view);
   }
 
   /**
@@ -138,26 +167,20 @@ export class CreatureShell {
    * The gait advances by simulation time, so a test page draws the same every time.
    */
   draw(alpha: number, nowMs: number, camera: { x: number; z: number }): void {
+    const room = this.room;
+    if (room.role === 'guest') {
+      this.drawGuest(room.buffer, room.clock(), nowMs, camera);
+      return;
+    }
     const sim = this.sim;
     const world = this.world;
     if (!sim || !world) return;
-    const f = Math.min(1, (this.steps + alpha) / CREATURE_TICK_STEPS);
+    const f =
+      room.role === 'host'
+        ? (room.host?.fraction(room.clock()) ?? 1)
+        : Math.min(1, (this.steps + alpha) / CREATURE_TICK_STEPS);
     const draws = this.draws;
-    while (draws.length < sim.count) {
-      draws.push({
-        id: 0,
-        species: 0,
-        gait: 'walk',
-        x: 0,
-        y: 0,
-        z: 0,
-        yaw: 0,
-        headYaw: 0,
-        sky: null,
-        block: 0,
-      });
-    }
-    draws.length = sim.count;
+    this.grow(sim.count);
     for (let i = 0; i < sim.count; i++) {
       const c = sim.creatures[i];
       const d = draws[i];
@@ -172,22 +195,92 @@ export class CreatureShell {
       turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
       d.yaw = c.pyaw + turn * t;
       d.headYaw = c.headYaw;
-      const light = world.getLight(Math.floor(d.x), Math.floor(d.y + 0.1), Math.floor(d.z));
-      d.sky = light === null ? null : skyOf(light);
-      d.block = light === null ? 0 : blockOf(light);
+      this.light(world, d);
     }
-    const frameMs = Math.max(0, nowMs - this.lastDrawMs);
-    this.lastDrawMs = nowMs;
-    this.renderer.creatures.update(draws, camera, frameMs);
+    this.submit(nowMs, camera);
   }
 
-  /** The F3 row, or null while there is no sim. */
+  /** A guest draws the host's creatures from what arrived, `CREATURE_INTERP_DELAY_MS` late. */
+  private drawGuest(
+    buffer: CreatureBuffer,
+    clockMs: number,
+    nowMs: number,
+    camera: { x: number; z: number },
+  ): void {
+    const world = this.world;
+    if (!world) return;
+    const shown = buffer.sample(clockMs, this.guestDraws);
+    this.grow(shown.length);
+    let n = 0;
+    for (const c of shown) {
+      const species = speciesById(c.species);
+      if (!species) continue;
+      const d = this.draws[n++];
+      d.id = c.id;
+      d.species = species.id;
+      d.gait = species.gait;
+      d.x = c.x;
+      d.y = c.y;
+      d.z = c.z;
+      d.yaw = c.yaw;
+      d.headYaw = 0;
+      this.light(world, d);
+    }
+    this.draws.length = n;
+    this.submit(nowMs, camera);
+  }
+
+  private light(world: World, d: CreatureDraw): void {
+    const light = world.getLight(Math.floor(d.x), Math.floor(d.y + 0.1), Math.floor(d.z));
+    d.sky = light === null ? null : skyOf(light);
+    d.block = light === null ? 0 : blockOf(light);
+  }
+
+  private submit(nowMs: number, camera: { x: number; z: number }): void {
+    const frameMs = Math.max(0, nowMs - this.lastDrawMs);
+    this.lastDrawMs = nowMs;
+    this.renderer.creatures.update(this.draws, camera, frameMs);
+  }
+
+  /** The draw list holds `count` entries (objects are kept). */
+  private grow(count: number): void {
+    const draws = this.draws;
+    while (draws.length < count) {
+      draws.push({
+        id: 0,
+        species: 0,
+        gait: 'walk',
+        x: 0,
+        y: 0,
+        z: 0,
+        yaw: 0,
+        headYaw: 0,
+        sky: null,
+        block: 0,
+      });
+    }
+    draws.length = count;
+  }
+
+  /** The F3 row, or null while there is no sim (on a guest: the host's creatures). */
   debugRow(): string | null {
+    if (this.room.role === 'guest') return guestCreaturesRow(this.room.buffer.size);
     const sim = this.sim;
     return sim ? creaturesRow(sim.count, sim.cap, sim.awakeCamps) : null;
   }
 
   creatures(): CreatureInfo[] {
+    if (this.room.role === 'guest') {
+      return this.room.buffer.latest().map((c) => ({
+        id: c.id,
+        species: c.species,
+        camp: Math.floor(c.id / 8),
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        state: STATE_NAMES[c.state] ?? String(c.state),
+      }));
+    }
     const sim = this.sim;
     if (!sim) return [];
     return sim.creatures.slice(0, sim.count).map((c) => ({

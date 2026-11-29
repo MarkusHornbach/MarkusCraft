@@ -141,7 +141,7 @@ import { radarFocus } from '../radar/focus';
 import type { MapTab } from '../ui/MapTab';
 import type { RadarKind } from '../radar/kinds';
 import { Radar } from './Radar';
-import { CreatureShell } from './CreatureShell';
+import { type CreatureRoom, CreatureShell } from './CreatureShell';
 import { creatureSheet } from '../ui/creatureSheet';
 import { type Task, unlockOf } from '../progress/tables';
 import {
@@ -839,9 +839,20 @@ export class Game {
     this.framesSinceIdle = 0;
   }
 
-  /** Creatures exist while a world is open, the page wants them and no room is open. */
+  /**
+   * Creatures exist while a world is open and the page wants them; while hosting the room
+   * ticks them, a guest draws the host's (Phase 9 part A2).
+   */
   private syncCreatures(): void {
-    this.creatures.sync(this.meta ? this.world : null, this.mp.active);
+    const clock = (): number => performance.now();
+    const client = this.mp.client;
+    const room: CreatureRoom =
+      this.mp.role === 'host'
+        ? { role: 'host', host: this.mp.host?.creatures ?? null, clock }
+        : this.mp.role === 'guest' && client
+          ? { role: 'guest', buffer: client.creatures, clock }
+          : { role: 'off' };
+    this.creatures.sync(this.meta ? this.world : null, room);
   }
 
   /** The open world's record with the current pose, time and player record. */
@@ -1285,6 +1296,8 @@ export class Game {
       },
       guestsChanged: () => this.markMetaDirty(),
       progress: () => this.progress,
+      creatureSim: () => this.creatures.current,
+      renderDistance: () => this.settings.renderDistance,
       time: () => this.time,
       frozen: () => this.params.freeze,
       listener: {
@@ -1392,7 +1405,7 @@ export class Game {
   /** The room was opened, joined, left or lost. */
   private onNetRoleChanged(): void {
     this.pauseScreen?.setGuest(this.mp.role === 'guest');
-    // 9A1: a room shows no creatures; closing it brings them back (a new sim).
+    // Hosting hands the sim to the room, closing it takes it back; a guest draws the host's.
     this.syncCreatures();
     this.updateRoomPanel();
   }
@@ -2515,7 +2528,7 @@ export class Game {
     stepPlayer(this.player, this.readMoveInput(), this.movement, SIM_DT);
     if (respawnIfFallen(this.player, this.spawnPosition())) this.rememberPosition();
     // Creatures move after the player (every third step, Phase 9 part A1).
-    this.creatures.step(this.nowMs(), this.player);
+    this.creatures.step(this.player);
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The step is over: actions of this step carry its end time.

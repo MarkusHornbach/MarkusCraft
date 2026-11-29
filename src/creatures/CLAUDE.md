@@ -2,7 +2,7 @@
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or DOM, no
 `Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
-`docs/phase-9a-plan.md`; decisions: `docs/phase-9a1-report.md`.
+`docs/phase-9a-plan.md`; decisions: `docs/phase-9a1-report.md`, `docs/phase-9a2-report.md`.
 
 ## Files
 
@@ -90,9 +90,30 @@ creatures.
 
 ## In the game
 
-`CreatureShell` (in `Game`) owns the sim while a world is open, `animals` is above 0 and no
-room is open (9A1: rooms show none on any screen; closing a room makes a new sim). It ticks
-after the player physics and draws at `(steps since the tick + alpha) / 3`; the gait runs on
-simulation time. URL `animals=on|off|1–64` (default on, off with `test=1`); the test API,
-the F3 row "Creatures 7 / 32 · camps 3 awake": `docs/testing.md`. The bench runs with no
-creatures except its scenario `animals` (`src/bench/CLAUDE.md`).
+`CreatureShell` (in `Game`) owns the sim while a world is open and `animals` is above 0; a
+guest has none. Alone it ticks after the player physics (`sim.tick`, the sim keeps its own
+time) and draws at `(steps since the tick + alpha) / 3`; the gait runs on simulation time.
+URL `animals=on|off|1–64` (default on, off with `test=1`); the test API, the F3 row
+"Creatures 7 / 32 · camps 3 awake" (a guest: "7 (host)"): `docs/testing.md`. The bench runs
+with no creatures except its scenario `animals` (`src/bench/CLAUDE.md`).
+
+## Rooms (Phase 9 part A2)
+
+Opening a room hands the screen's
+sim to `HostSession` (`HostOptions.creatures`; a host with `animals=off` has none, so its
+guests see none); closing it hands it back unchanged. `HostCreatures` (`src/net/`) ticks it
+on the host's clock from frames and message handlers (catch-up at most 20 ticks) with every
+member's pose; the host's screen draws at `fraction(clock)`. `HostCreatureWorld`: a chunk
+counts as loaded if the host has it or it lies within a guest's render distance (`view` in
+`hello`, Chebyshev); other blocks come from `FarReader.blocksOf`; camps whose chunks off the
+host would pass `AUTHORITY_CACHE_CHUNKS − CREATURE_FAR_RESERVE` (24) wait (`wakeCost`).
+**Message** `creatures { tick, c: [[id, species, x, y, z, yaw, state]], gone }` (cm, 1/256
+turn) at `CREATURE_SEND_HZ` (5) per guest: creatures within `CREATURE_GUEST_RADIUS` (48,
+kept to 52) that changed since its last send; `gone` those that left; an empty message at
+least every second while its set is not empty; `welcome.creatures` starts the set. An
+unknown species is left out, a bad row refused. **The guest** (`CreatureBuffer` in
+`ClientSession`) places positions by the host's tick (its smallest delay as offset), draws
+`CREATURE_INTERP_DELAY_MS` (300) late, holds a creature still until a send before its next
+position, shows a new one once the render point reaches it, drops all after 2 s without a
+message, and starts empty on a reconnect. Traffic (AC10.4): 7.6 kB/s of creatures, 19.6 in all
+(limits 8, 20).

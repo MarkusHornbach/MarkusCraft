@@ -18,7 +18,9 @@ import {
   POSE_SEND_HZ,
   RECONNECT_INTERVAL_MS,
   RECONNECT_WINDOW_MS,
+  RENDER_DISTANCE_DEFAULT,
 } from '../game/config';
+import { CreatureBuffer } from './creatureBuffer';
 import type { WorldEdits } from '../save/saveFormat';
 import {
   type BlockState,
@@ -113,6 +115,8 @@ export interface ClientOptions {
    * `clock` if not given. Records carry its times instead of the host's (`BreakClock`).
    */
   actionClock?: () => number;
+  /** The render distance in chunks, told to the host for its creatures (Phase 9A2). */
+  view?: number;
   /** The terrain checksum this device computes for a seed and generator. */
   checksum: (seed: number, gen: WorldGen) => number;
   listener: ClientListener;
@@ -130,6 +134,8 @@ interface Attempt {
 
 export class ClientSession implements Session {
   readonly roster = new RemoteRoster();
+  /** The host's creatures near this guest (Phase 9 part A2). */
+  readonly creatures = new CreatureBuffer();
   status: ClientStatus = 'offline';
   /** The player id the host gave this guest, and its name in the room. */
   selfId: number | null = null;
@@ -271,6 +277,7 @@ export class ClientSession implements Session {
         key: this.o.key,
         name: this.name,
         look: this.look,
+        view: this.o.view ?? RENDER_DISTANCE_DEFAULT,
       });
     });
   }
@@ -390,6 +397,7 @@ export class ClientSession implements Session {
     this.attempt = null;
     this.setStatus('offline');
     this.roster.clear();
+    this.creatures.clear();
   }
 
   /** Closes the connection and the signaling; nothing more is reported. */
@@ -487,6 +495,9 @@ export class ClientSession implements Session {
           this.roster.setFlags(p.id, p.fly, p.busy);
         }
         break;
+      case 'creatures':
+        this.creatures.apply(m.c, m.gone, now, m.tick);
+        break;
       case 'joined':
         this.roster.add(m.id, m.name, m.slot, m.look, false, null, now);
         this.o.listener.onPeer({ kind: 'joined', id: m.id, name: m.name, slot: m.slot });
@@ -571,6 +582,8 @@ export class ClientSession implements Session {
         for (const p of welcome.players) {
           this.roster.add(p.id, p.name, p.slot, p.look, p.host, p.pose, now);
         }
+        this.creatures.clear();
+        this.creatures.apply(welcome.creatures, [], now);
         this.adoptTime(welcome.time, welcome.frozen, now);
         this.lastPose = null;
         this.lastPingMs = -Infinity;
@@ -619,6 +632,8 @@ export class ClientSession implements Session {
       conn.close();
     }
     const now = this.o.clock();
+    // Creatures start again from the next welcome.
+    this.creatures.clear();
     this.reconnectStartMs = now;
     this.nextAttemptMs = now;
     this.setStatus('reconnecting');
@@ -653,6 +668,7 @@ export class ClientSession implements Session {
     this.attempt = null;
     this.dispose();
     this.roster.clear();
+    this.creatures.clear();
     this.setStatus('offline');
     this.o.listener.onEnd(reason);
   }

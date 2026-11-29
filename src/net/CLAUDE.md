@@ -108,6 +108,9 @@ sends `viewers { x, y, z, ids }` to each of its viewers when the set changes (op
 leave); a broken chest's viewers get `ids: []` (`onViewers`). `result.notices` takes up to 32. Four moving players, each guest moving twice a second in one chest: 14.4 kB/s from the
 host (AC3.5, limit 20).
 
+Creatures in rooms (Phase 9 part A2: `hostCreatures.ts`, `creatureBuffer.ts`, the message
+`creatures`): `src/creatures/CLAUDE.md`, "Rooms".
+
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
 Before changing the network layer read the "Decisions and deviations" of

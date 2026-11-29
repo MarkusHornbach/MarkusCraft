@@ -13,6 +13,9 @@ import {
   POSE_LIMIT_XZ,
   POSE_MAX_Y,
   POSE_MIN_Y,
+  RENDER_DISTANCE_MAX,
+  RENDER_DISTANCE_MIN,
+  ANIMALS_MAX,
   STACK_SIZE,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
@@ -29,6 +32,7 @@ import {
 } from '../save/saveFormat';
 import { type WorldOptions, decodeWorldOptions } from '../world/generation/worldOptions';
 import { isPlayerKey } from './roomCode';
+import { speciesById } from '../creatures/species';
 
 /** Position of a player's feet centre and where it looks. */
 export interface NetPose {
@@ -50,6 +54,43 @@ export interface PlayerInfo {
   look: number;
   host: boolean;
   pose: NetPose;
+}
+
+/**
+ * One creature as the host sends it (Phase 9 part A2): its id, species, feet in integer
+ * centimetres, yaw in 1/256 of a turn (0–255) and brain state (for the gait and tests).
+ */
+export type CreatureEntry = [
+  id: number,
+  species: number,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  state: number,
+];
+
+/**
+ * The creatures of a guest's interest set that changed since the last send (Phase 9 part
+ * A2), and the ids that left it. `tick` is the host sim's tick of the positions.
+ */
+export interface CreaturesMessage {
+  t: 'creatures';
+  tick: number;
+  c: CreatureEntry[];
+  gone: number[];
+}
+
+/** A yaw (radians) as 1/256 of a turn, 0–255. */
+export function yawToByte(yaw: number): number {
+  const turns = yaw / (Math.PI * 2);
+  return (((Math.round(turns * 256) % 256) + 256) % 256) | 0;
+}
+
+/** The yaw (radians, −π…π) of 1/256 of a turn. */
+export function byteToYaw(b: number): number {
+  const a = (b / 256) * Math.PI * 2;
+  return a > Math.PI ? a - Math.PI * 2 : a;
 }
 
 export type JoinReject = 'full' | 'build' | 'duplicate' | 'closed';
@@ -105,6 +146,8 @@ export interface Welcome {
   parts: number;
   /** The world's task book (Phase 8 part A2; empty in Creative). */
   progress: WorldProgress;
+  /** The creatures near the guest's start (Phase 9 part A2). */
+  creatures: CreatureEntry[];
 }
 
 /** A task the last change finished, and the name of the player whose action did it. */
@@ -126,7 +169,8 @@ export interface RelayedPose extends NetPose {
 
 export type GuestMessage =
   | { t: 'info' }
-  | { t: 'hello'; build: string; key: string; name: string; look: number }
+  /** `view`: the guest's render distance in chunks (the host's creatures, Phase 9A2). */
+  | { t: 'hello'; build: string; key: string; name: string; look: number; view: number }
   | { t: 'action'; seq: number; action: Action }
   | ({ t: 'pose'; tp: boolean; fly: boolean; busy: boolean } & NetPose)
   | { t: 'profile'; name: string; look: number }
@@ -153,6 +197,7 @@ export type HostMessage =
   /** Who has a chest open (Phase 8 part B3a); `ids` empty: the chest was broken. */
   | { t: 'viewers'; x: number; y: number; z: number; ids: number[] }
   | { t: 'poses'; poses: RelayedPose[] }
+  | CreaturesMessage
   | { t: 'joined'; id: number; name: string; slot: number; look: number }
   | { t: 'profile'; id: number; name: string; look: number }
   | { t: 'left'; id: number; reason: LeftReason }
@@ -398,6 +443,41 @@ function chestSlots(m: Fields): number[] {
   return out;
 }
 
+/** Creature positions: integer centimetres inside the world. */
+const CREATURE_CM_XZ = POSE_LIMIT_XZ * 100;
+const CREATURE_CM_Y_MIN = -100 * 100;
+const CREATURE_CM_Y_MAX = (WORLD_HEIGHT + 100) * 100;
+/** Ids a `creatures` message may say goodbye to: every creature of a full sim, twice. */
+const CREATURES_GONE_MAX = ANIMALS_MAX * 2;
+
+/**
+ * The creature entries of a message: each a valid row; a species this build does not know
+ * is left out (a newer build's), never an error; an id twice is.
+ */
+function creatureEntries(m: Fields, key: string): CreatureEntry[] {
+  const rows = arr(m, key, ANIMALS_MAX);
+  const out: CreatureEntry[] = [];
+  const seen = new Set<number>();
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 7) fail('creature');
+    const [id, species, x, y, z, yaw, state] = row as unknown[];
+    const c = { id, species, x, y, z, yaw, state };
+    const entry: CreatureEntry = [
+      int(c, 'id', 0, Number.MAX_SAFE_INTEGER),
+      int(c, 'species', 0, 0xffff),
+      int(c, 'x', -CREATURE_CM_XZ, CREATURE_CM_XZ),
+      int(c, 'y', CREATURE_CM_Y_MIN, CREATURE_CM_Y_MAX),
+      int(c, 'z', -CREATURE_CM_XZ, CREATURE_CM_XZ),
+      int(c, 'yaw', 0, 255),
+      int(c, 'state', 0, 255),
+    ];
+    if (seen.has(entry[0])) fail('creature id');
+    seen.add(entry[0]);
+    if (speciesById(entry[1])) out.push(entry);
+  }
+  return out;
+}
+
 // --- decoders --------------------------------------------------------------------------
 
 /** A message that a guest sent to the host. */
@@ -418,6 +498,10 @@ export function decodeGuestMessage(text: unknown): Decoded<GuestMessage> {
           key,
           name: str(m, 'name', 64),
           look: look(m),
+          view:
+            m.view === undefined
+              ? RENDER_DISTANCE_MIN
+              : int(m, 'view', RENDER_DISTANCE_MIN, RENDER_DISTANCE_MAX),
         };
       }
       case 'profile':
@@ -489,6 +573,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             m.moveMode === 'fly' ? 'fly' : m.moveMode === 'walk' ? 'walk' : fail('moveMode'),
           parts: int(m, 'parts', 0, ID_MAX),
           progress: progress(m.progress),
+          creatures: m.creatures === undefined ? [] : creatureEntries(m, 'creatures'),
         };
       case 'snapshot': {
         const chunks = arr(m, 'chunks', MAX_MESSAGE_BYTES).map((value): SnapshotChunk => {
@@ -588,6 +673,18 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             };
           }),
         };
+      case 'creatures': {
+        const gone = arr(m, 'gone', CREATURES_GONE_MAX).map((id) =>
+          int({ id }, 'id', 0, Number.MAX_SAFE_INTEGER),
+        );
+        if (new Set(gone).size !== gone.length) fail('gone');
+        return {
+          t: 'creatures',
+          tick: int(m, 'tick', 0, Number.MAX_SAFE_INTEGER),
+          c: creatureEntries(m, 'c'),
+          gone,
+        };
+      }
       case 'joined':
         return {
           t: 'joined',

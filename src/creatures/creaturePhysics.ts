@@ -17,6 +17,13 @@ export interface CreatureWorld {
   isSolidAt(x: number, y: number, z: number): boolean;
   isWaterAt(x: number, y: number, z: number): boolean;
   isLoaded(cx: number, cz: number): boolean;
+  /**
+   * A room's host (Phase 9A2): chunks of the area around (x, z) that it would read from
+   * blocks generated on the side (`FarReader`), and how many of those its awake camps may
+   * use together. Left out on a screen's own world: waking costs nothing.
+   */
+  wakeCost?(x: number, z: number, reach: number): number;
+  readonly wakeBudget?: number;
 }
 
 /** Slots of the creature view's chunk cache (direct-mapped on the low bits of cx, cz). */
