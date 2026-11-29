@@ -7,6 +7,15 @@ The game exposes a test API on `window.__mc` (`src/game/testApi.ts`) and accepts
 parameters so tests are deterministic. Details are specified in `docs/phase-1-plan.md`
 (section "Test strategy"); this file is the current reference.
 
+## Playwright in cloud sessions
+
+Moved from the root `CLAUDE.md` (Phase 9 part A planning). The cloud container ships
+Playwright **1.63.0** with a matching Chromium under `/opt/pw-browsers`. Pin
+`@playwright/test` to exactly that version and **never run `playwright install`** in a
+cloud session. CI installs its own browser with `npx playwright install --with-deps
+chromium`. If the preinstalled version has changed in a later session, update the pin to
+match and regenerate the reference screenshots.
+
 ## Unit tests
 
 `npm test` takes about half a minute: the four `lightEdits*.slow.test.ts` files check the
