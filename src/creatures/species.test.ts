@@ -1,0 +1,148 @@
+// Pins the species table, the spawn conditions and the rings (Phase 9A1 AC1.1, AC1.2).
+import { describe, expect, it } from 'vitest';
+import { RING_WIDTH, SAFE_RADIUS } from '../game/config';
+import {
+  SPECIES,
+  SpeciesId,
+  type Species,
+  checkSpeciesTable,
+  conditionHolds,
+  ringOf,
+  speciesById,
+} from './species';
+
+describe('species table (Phase 9A1 AC1.1)', () => {
+  it('pins ids 1 and 2 and their names', () => {
+    expect(SpeciesId).toEqual({ NONE: 0, TUFTHOP: 1, BRAMBLEBUCK: 2 });
+    expect(SPECIES.map((s) => [s.id, s.name])).toEqual([
+      [1, 'Tufthop'],
+      [2, 'Bramblebuck'],
+    ]);
+  });
+
+  it('pins the field types of every entry', () => {
+    for (const s of SPECIES) {
+      expect(Object.keys(s).sort()).toEqual(
+        [
+          'box',
+          'calmRadius',
+          'condition',
+          'fleeRadius',
+          'fleeSpeed',
+          'gait',
+          'group',
+          'habitat',
+          'hostile',
+          'id',
+          'leash',
+          'name',
+          'respawnMs',
+          'rings',
+          'walkSpeed',
+          'weight',
+        ].sort(),
+      );
+      expect(typeof s.box.width).toBe('number');
+      expect(typeof s.box.height).toBe('number');
+      expect(['hop', 'walk']).toContain(s.gait);
+      expect(['meadow', 'forestEdge']).toContain(s.habitat);
+      expect(typeof s.hostile).toBe('boolean');
+      expect(s.condition.kind).toBe('always');
+      for (const key of ['walkSpeed', 'fleeSpeed', 'fleeRadius', 'calmRadius', 'leash'] as const) {
+        expect(s[key]).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('keeps the values of the plan', () => {
+    const [hop, buck] = SPECIES;
+    expect([
+      hop.box,
+      hop.gait,
+      hop.walkSpeed,
+      hop.fleeSpeed,
+      hop.fleeRadius,
+      hop.calmRadius,
+    ]).toEqual([{ width: 0.6, height: 0.6 }, 'hop', 1.6, 3.6, 4, 8]);
+    expect([hop.leash, hop.group, hop.habitat, hop.respawnMs]).toEqual([
+      10,
+      { min: 3, max: 5 },
+      'meadow',
+      120_000,
+    ]);
+    expect([buck.box, buck.gait, buck.walkSpeed, buck.fleeSpeed, buck.fleeRadius]).toEqual([
+      { width: 0.9, height: 1.5 },
+      'walk',
+      1.4,
+      4.8,
+      9,
+    ]);
+    expect([buck.calmRadius, buck.leash, buck.group, buck.habitat, buck.respawnMs]).toEqual([
+      16,
+      14,
+      { min: 2, max: 3 },
+      'forestEdge',
+      180_000,
+    ]);
+    for (const s of SPECIES) expect(s.rings).toEqual({ min: 0, max: Infinity });
+  });
+
+  it('ignores unknown ids', () => {
+    expect(speciesById(0)).toBeNull();
+    expect(speciesById(3)).toBeNull();
+    expect(speciesById(-1)).toBeNull();
+    expect(speciesById(Number.NaN)).toBeNull();
+    expect(speciesById(1)?.name).toBe('Tufthop');
+  });
+
+  it('is a valid table', () => {
+    expect(checkSpeciesTable(SPECIES)).toEqual([]);
+  });
+});
+
+describe('conditions and rings (Phase 9A1 AC1.2)', () => {
+  it('handles every member of the condition union', () => {
+    const ctx = { timeOfDay: 0.75, skyLight: 0, blockLight: 0, mode: 'gathering' as const };
+    expect(conditionHolds({ kind: 'always' }, ctx)).toBe(true);
+    expect(conditionHolds({ kind: 'always' }, { ...ctx, mode: 'creative', skyLight: 15 })).toBe(
+      true,
+    );
+  });
+
+  it('gives ring 0 inside the safe radius, then one ring per ring width', () => {
+    expect(ringOf(0)).toBe(0);
+    expect(ringOf(SAFE_RADIUS - 0.01)).toBe(0);
+    expect(ringOf(SAFE_RADIUS)).toBe(1);
+    expect(ringOf(SAFE_RADIUS + RING_WIDTH - 0.01)).toBe(1);
+    expect(ringOf(SAFE_RADIUS + RING_WIDTH)).toBe(2);
+    expect(ringOf(SAFE_RADIUS + 5 * RING_WIDTH + 1)).toBe(6);
+  });
+});
+
+describe('the safe zone rule (Phase 9A1 AC1.3, table part)', () => {
+  const base = SPECIES[0];
+  const hostile = (min: number): Species => ({
+    ...base,
+    id: 9,
+    name: 'Test hostile',
+    hostile: true,
+    rings: { min, max: Infinity },
+  });
+
+  it('fails a table with a hostile species in ring 0', () => {
+    expect(checkSpeciesTable([...SPECIES, hostile(0)])).toEqual([
+      'Test hostile: hostile inside the safe zone',
+    ]);
+  });
+
+  it('accepts a hostile species from ring 1', () => {
+    expect(checkSpeciesTable([...SPECIES, hostile(1)])).toEqual([]);
+  });
+
+  it('finds duplicate ids and bad groups', () => {
+    expect(checkSpeciesTable([base, { ...base, group: { min: 2, max: 9 } }])).toEqual([
+      'Tufthop: id 1 used twice',
+      'Tufthop: bad group',
+    ]);
+  });
+});

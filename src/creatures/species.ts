@@ -1,0 +1,139 @@
+// The species table (append-only), spawn conditions and the difficulty rings around the spawn.
+import type { GameMode } from '../actions/playerRecord';
+import { RING_WIDTH, SAFE_RADIUS } from '../game/config';
+
+/**
+ * When a camp of a species may hold creatures. One member in Phase 9 part A; a later one
+ * (`night`, `dark`, `adventureOnly`) is one member here and one `case` in `conditionHolds`.
+ */
+export type SpawnCondition = { kind: 'always' };
+
+/** What a condition may look at. */
+export interface ConditionContext {
+  /** 0..1, 0.25 is noon. */
+  timeOfDay: number;
+  /** Light levels 0..15 of the cell. */
+  skyLight: number;
+  blockLight: number;
+  mode: GameMode;
+}
+
+export function conditionHolds(condition: SpawnCondition, _ctx: ConditionContext): boolean {
+  switch (condition.kind) {
+    case 'always':
+      return true;
+  }
+}
+
+export type Gait = 'hop' | 'walk';
+export type Habitat = 'meadow' | 'forestEdge';
+
+/** One species: plain data. Feel values, chosen conservatively (Phase 9A1 report). */
+export interface Species {
+  /** Written into actions and messages: never renumbered or reused (`species.test.ts`). */
+  id: number;
+  name: string;
+  /** Collision box in blocks; the feet are at the box's bottom centre. */
+  box: { width: number; height: number };
+  gait: Gait;
+  /** Blocks per second. */
+  walkSpeed: number;
+  fleeSpeed: number;
+  /** Flee when a player is within `fleeRadius`; stop fleeing beyond `calmRadius`. */
+  fleeRadius: number;
+  calmRadius: number;
+  /** Wander radius around the camp centre. */
+  leash: number;
+  group: { min: number; max: number };
+  habitat: Habitat;
+  hostile: boolean;
+  /** Difficulty rings the species' camps may lie in (inclusive; `max` may be Infinity). */
+  rings: { min: number; max: number };
+  condition: SpawnCondition;
+  /** Weight of the hashed pick among species that fit a camp. */
+  weight: number;
+  /** A removed creature comes back at its camp after this much simulation time. */
+  respawnMs: number;
+}
+
+export const SpeciesId = {
+  NONE: 0,
+  TUFTHOP: 1,
+  BRAMBLEBUCK: 2,
+} as const;
+
+const ALWAYS: SpawnCondition = { kind: 'always' };
+
+/** The species table. Append-only: ids are pinned by `species.test.ts`. */
+export const SPECIES: readonly Species[] = [
+  {
+    id: SpeciesId.TUFTHOP,
+    name: 'Tufthop',
+    box: { width: 0.6, height: 0.6 },
+    gait: 'hop',
+    walkSpeed: 1.6,
+    fleeSpeed: 3.6,
+    fleeRadius: 4,
+    calmRadius: 8,
+    leash: 10,
+    group: { min: 3, max: 5 },
+    habitat: 'meadow',
+    hostile: false,
+    rings: { min: 0, max: Infinity },
+    condition: ALWAYS,
+    weight: 1,
+    respawnMs: 120_000,
+  },
+  {
+    id: SpeciesId.BRAMBLEBUCK,
+    name: 'Bramblebuck',
+    box: { width: 0.9, height: 1.5 },
+    gait: 'walk',
+    walkSpeed: 1.4,
+    fleeSpeed: 4.8,
+    fleeRadius: 9,
+    calmRadius: 16,
+    leash: 14,
+    group: { min: 2, max: 3 },
+    habitat: 'forestEdge',
+    hostile: false,
+    rings: { min: 0, max: Infinity },
+    condition: ALWAYS,
+    weight: 1,
+    respawnMs: 180_000,
+  },
+];
+
+/** The species of an id in a table, or null for 0 and unknown ids (a newer build's). */
+export function speciesById(id: number, table: readonly Species[] = SPECIES): Species | null {
+  for (const s of table) if (s.id === id) return s;
+  return null;
+}
+
+/** Ring 0 inside `SAFE_RADIUS`, then one ring per `RING_WIDTH` blocks. */
+export function ringOf(distanceFromSpawn: number): number {
+  if (distanceFromSpawn < SAFE_RADIUS) return 0;
+  return 1 + Math.floor((distanceFromSpawn - SAFE_RADIUS) / RING_WIDTH);
+}
+
+/**
+ * The rules a species table must keep: unique positive ids, sane values, and no hostile
+ * species in ring 0 (the safe zone). Returns the problems found; empty means valid.
+ */
+export function checkSpeciesTable(table: readonly Species[]): string[] {
+  const problems: string[] = [];
+  const ids = new Set<number>();
+  for (const s of table) {
+    if (!Number.isInteger(s.id) || s.id <= 0 || s.id > 255) problems.push(`${s.name}: bad id`);
+    if (ids.has(s.id)) problems.push(`${s.name}: id ${s.id} used twice`);
+    ids.add(s.id);
+    if (s.hostile && s.rings.min < 1) problems.push(`${s.name}: hostile inside the safe zone`);
+    if (s.rings.min > s.rings.max) problems.push(`${s.name}: empty rings`);
+    if (s.calmRadius <= s.fleeRadius) problems.push(`${s.name}: calm radius not beyond flee`);
+    if (s.group.min < 1 || s.group.max < s.group.min || s.group.max > 8) {
+      problems.push(`${s.name}: bad group`);
+    }
+    if (s.weight <= 0) problems.push(`${s.name}: weight not positive`);
+  }
+  return problems;
+}

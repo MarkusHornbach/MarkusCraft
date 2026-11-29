@@ -65,7 +65,8 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 
 - `index.html`, `src/main.ts` (entry point)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
-  `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`
+  `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
+  `src/creatures/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -84,10 +85,11 @@ many rounds, the two sides in turn.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/` and `radar/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/` and `creatures/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
-  covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts` and `figureTexture.ts`.
+  covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
+  `creatureTexture.ts`.
   The core may import `game/config.ts`. `input/TouchTracker.ts`, `input/padMapping.ts`,
   `input/focusMove.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts` and
   `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in Node, in the

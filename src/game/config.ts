@@ -504,3 +504,29 @@ export const RADAR_PLACE_FAR_RADIUS = 192;
 /** `PlaceIndex` caches places per square region of this edge, at most this many regions. */
 export const PLACE_REGION = 64;
 export const PLACE_INDEX_REGIONS = 256;
+
+// --- Creatures (Phase 9 part A1): `src/creatures/CLAUDE.md`. Species values live in `SPECIES`.
+
+/** Most creatures active at once, on one screen. */
+export const CREATURE_CAP = 32;
+/** Creatures are stepped once per this many fixed steps (20 Hz in the 60 Hz loop). */
+export const CREATURE_TICK_STEPS = 3;
+/** Creatures decide what to do this often (per second); they move every creature tick. */
+export const CREATURE_THINK_HZ = 4;
+/** A creature never walks into a column whose ground lies further below its feet. */
+export const CREATURE_MAX_DROP = 2;
+/** Creatures farther than this from the camera are not drawn. */
+export const CREATURE_DRAW_DISTANCE = 48;
+/** Camps: one candidate per square cell of this edge, at this chance. */
+export const CAMP_CELL = 48;
+export const CAMP_CHANCE = 0.5;
+/** A camp wakes with a player this close to its centre; it sleeps beyond the second radius. */
+export const CAMP_WAKE_RADIUS = 48;
+export const CAMP_SLEEP_RADIUS = 64;
+/**
+ * Ring 0, the safe zone around the spawn: no hostile camp inside. Set from the goal bot's
+ * largest distance from the spawn plus 32, rounded up to 16, at least 96 (Phase 9A1 AC8.2).
+ */
+export const SAFE_RADIUS = 96;
+/** Beyond the safe zone, one difficulty ring per this many blocks. */
+export const RING_WIDTH = 128;
