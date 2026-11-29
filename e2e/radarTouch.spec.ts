@@ -70,6 +70,22 @@ for (const size of [
   });
 }
 
+test('Creative on touch: the circle below the top row, over no button (the fly button too)', async ({
+  page,
+}) => {
+  await openTouchGame(page, { radar: true });
+  await step(page, 20);
+  await whenIdle(page);
+  expect((await radarOf(page)).shown).toBe(true);
+  const box = await page.locator(circle).boundingBox();
+  const fly = await page.locator('.touch-fly').boundingBox();
+  if (!box || !fly) throw new Error('circle or fly button missing');
+  expect(box.y).toBeGreaterThanOrEqual(fly.y + fly.height);
+  const buttons = await visibleBoxes(page, '.touch-button');
+  expect(buttons.length).toBeGreaterThanOrEqual(7);
+  for (const button of buttons) expect(overlaps(box, button)).toBe(false);
+});
+
 test('Phase 8B1 AC3.2: a look drag that starts on the circle turns the view', async ({ page }) => {
   await openTouchGame(page, { mode: 'gathering' });
   await step(page, 20);

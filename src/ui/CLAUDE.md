@@ -35,8 +35,9 @@ The inventory screen (`E`, `Esc`, touch button `bag`, the pad's Y) lies over the
 game and does not pause it; `Game` listens for its keys itself and `Input` ignores keys
 while it is open. The HUD is hidden and the touch controls are made invisible
 (`covered`), not removed. Closing requests the pointer lock again; if the browser refuses,
-the pause menu shows. In an Adventure world the screen has four tabs, "Items",
-"Crafting" (the recipe list), "Tasks" and "Map" (locked until the radar is); it always opens on the tab it was closed with,
+the pause menu shows. The screen has four tabs, "Items" ("Blocks" in Creative), "Crafting"
+(the recipe list), "Tasks" (in Creative both a line saying why not) and "Map" (in Adventure
+locked until the radar is); it always opens on the tab it was closed with,
 and on "Items" after a world was loaded.
 
 ## The task book on screen (Phase 8 part A)

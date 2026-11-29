@@ -46,6 +46,9 @@ light against the slow reference after each of 2 000 random edits. The three pas
   on every `test=1` page (the automatic world, menu worlds, so older references hold);
   `on` gives the normal cap (`CREATURE_CAP`, 32), a number is the page's cap (bench and
   load tests); junk gives the default. In specs: `openGame(page, { animals: 'on' })`.
+- `radar=1` (with `test=1`, Fix UI 1): Creative has the radar from the start, but test mode
+  shows its circle only with this, so Creative pictures and specs stay without it (the Map
+  tab is there either way). In specs: `openGame(page, { radar: true })`.
 - `progress=all|fresh` (with `test=1`, Phase 8 part A): the task book of an Adventure test
   world (`mode=gathering`). Default `all`: every task done and the player at the maximum
   level, so older specs that craft keep working; `fresh` starts the book. Worlds made by
@@ -110,7 +113,7 @@ chapter), notice }` or `null` in Creative; `recipes[]` has `locked` and `unlock`
   `submit({ kind: 'track', task })` sets it. References `task-tracker` (PC, a clip of the
   top-left corner) and `task-tracker-touch` (640 × 360, the canvas hidden)
   (`e2e/taskTracker.spec.ts`, `e2e/progressTouch.spec.ts`).
-- Phase 8 part B1 (the radar): `getState().radar` (null in Creative) is `{ unlocked,
+- Phase 8 part B1 (the radar): `getState().radar` (Creative too since Fix UI 1) is `{ unlocked,
 setting, shown, focus, entries, beyond, scans, draws }`; `entries` are what the circle
   drew last (`kind`, `dx`, `dy`, `dz`, `dist`, `hint`, `screen`: the spot relative to the
   circle's centre in CSS pixels, y down), `scans` and `draws` count since the world was

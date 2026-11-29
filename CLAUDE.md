@@ -299,6 +299,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | 8B3b      | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot   |
 | 9A1       | `docs/phase-9a-plan.md`        | `docs/phase-9a1-report.md`       | creatures, camps, `animals=`, bench, bot   |
 | 9A2       | `docs/phase-9a-plan.md`        | `docs/phase-9a2-report.md`       | creatures in rooms, protocol, mp specs     |
+| Fix UI 1  | –                              | `docs/fix-ui-1-report.md`        | browser menu, Creative radar, `radar=1`    |
 
 - **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not

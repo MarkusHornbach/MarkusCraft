@@ -168,8 +168,11 @@ test('Phase 5 AC5.2: Creative: A on a block fills the selected bar slot; a picke
   await expect(page.locator(slot(target))).toHaveAttribute('data-item', fifthName ?? '');
   await expect(page.locator(slot(selected))).toHaveAttribute('data-item', firstName ?? '');
   await expect(page.locator('.inv-slot.picked')).toHaveCount(0);
-  // Creative has no tabs: no tab hints.
-  await expect(page.locator('.pad-hints')).not.toContainText('Tabs');
+  // Creative has the four tabs too: RB goes to Crafting, its focus on the tab.
+  await expect(page.locator('.pad-hints')).toContainText('Tabs');
+  await pad.tap(BUTTON.RB);
+  expect((await getState(page)).ui).toMatchObject({ tab: 'crafting', focus: 'Crafting' });
+  await expect(page.locator('.creative-note')).toBeVisible();
 });
 
 test('Phase 5 AC5.3: the opening Y does not act inside; B cancels a pick first; LB/RB change the tab; the hints', async ({

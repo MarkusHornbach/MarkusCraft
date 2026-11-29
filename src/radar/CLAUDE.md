@@ -1,8 +1,9 @@
 # src/radar/ — the radar (Phase 8 parts B1, B2b and B3b)
 
 Pure core like `src/progress/` (no `three`, DOM, `Math.random`, `Date.now`; in the ESLint
-purity rules and the coverage scope). Adventure worlds only, from task 8 "Climb to height
-64" (`FEATURE_UNLOCKS`, `src/progress/CLAUDE.md`). Plans: `docs/phase-8b1-plan.md`,
+purity rules and the coverage scope). Creative worlds from the start (no tracked task, so
+no focus; test mode shows Creative's circle only with `radar=1`), Adventure worlds from task
+8 "Climb to height 64" (`FEATURE_UNLOCKS`, `src/progress/CLAUDE.md`). Plans: `docs/phase-8b1-plan.md`,
 `docs/phase-8b2-plan.md` (B2b: places).
 
 ## Files

@@ -113,7 +113,7 @@ export interface GameState {
     track: number;
   } | null;
   /**
-   * The radar (Phase 8 part B1); null in Creative. `entries` and `beyond` are what the
+   * The radar (Phase 8 part B1; null was Creative's until it had the radar too). `entries` and `beyond` are what the
    * circle drew last (`screen`: the spot relative to its centre in CSS pixels, y down);
    * `scans` and `draws` (of the circle) count since the world was loaded.
    */

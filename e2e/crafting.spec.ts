@@ -595,19 +595,35 @@ test('Phase 3 AC12.4 and Polish 1 AC3.1: holding "Craft" on sticks crafts after 
   expect(await have(page, PLANKS)).toBe(1);
 });
 
-test('Phase 3 AC12.5: Creative has no Crafting tab (nor Tasks) and refuses to craft', async ({
+test("Phase 3 AC12.5: Creative's Crafting and Tasks tabs only say why not; it refuses to craft", async ({
   page,
 }) => {
   await openGame(page);
   await page.keyboard.press('KeyE');
   await expect(page.locator('.inventory-screen')).toBeVisible();
-  await expect(page.locator('.inventory-tabs')).toBeHidden();
-  // Phase 8B1: four tab buttons exist (Map since 8B1), none of them visible in Creative.
-  await expect(page.locator('.inventory-tab')).toHaveCount(4);
-  await expect(page.locator('.inventory-tab:visible')).toHaveCount(0);
-  await expect(page.locator('.recipe-list')).toBeHidden();
+  // All four tabs since Creative has the Map tab; the first is its palette, "Blocks".
+  await expect(page.locator('.inventory-tab:visible')).toHaveText([
+    'Blocks',
+    'Crafting',
+    'Tasks',
+    'Map',
+  ]);
   await expect(page.locator('.inventory-palette')).toBeVisible();
+  await expect(page.locator('.creative-note')).toBeHidden();
   expect((await getState(page)).ui).toEqual({ screen: 'inventory', tab: 'items' });
+  await page.locator('.inventory-tab[data-tab="crafting"]').click();
+  await expect(page.locator('.recipe-list')).toBeHidden();
+  await expect(page.locator('.tab-count')).toBeHidden();
+  await expect(page.locator('.creative-note')).toHaveText(
+    'No crafting in Creative: every block is in the palette.',
+  );
+  await page.locator('.inventory-tab[data-tab="tasks"]').click();
+  await expect(page.locator('.tasks-tab')).toBeHidden();
+  await expect(page.locator('.creative-note')).toHaveText('Tasks belong to Adventure worlds.');
+  expect((await getState(page)).ui).toEqual({ screen: 'inventory', tab: 'tasks' });
+  expect(await page.locator('.creative-note button, .creative-note [data-pad-focus]').count()).toBe(
+    0,
+  );
   expect(await submit(page, { kind: 'craft', recipe: 1 })).toBe('mode');
 });
 

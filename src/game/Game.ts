@@ -249,6 +249,15 @@ interface BreakView {
   progress: number;
 }
 
+/** Input types whose browser menu offers paste; buttons, sliders and switches have none. */
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'url', 'email', 'tel', 'password', 'number']);
+
+/** A field the player types into: it keeps the browser's menu. */
+function isTextField(target: EventTarget | null): boolean {
+  if (target instanceof HTMLTextAreaElement) return true;
+  return target instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(target.type);
+}
+
 /** True on devices whose main pointer is a finger (phones and tablets). */
 function prefersTouch(): boolean {
   return window.matchMedia('(pointer: coarse)').matches;
@@ -703,10 +712,12 @@ export class Game {
     // Phones and tablets start in touch mode; the play button can still switch the mode.
     this.setMode(params.touch || (!params.test && prefersTouch()) ? 'touch' : 'mouse');
     window.addEventListener('resize', () => this.resize());
-    // A long press must not open the browser's menu in touch mode. Text fields keep it
-    // (paste). In mouse mode `Input` handles the right click on the canvas.
+    // Neither a right click nor a long press opens the browser's menu anywhere in the game:
+    // a right click on a chest opens the chest screen over the canvas, and on Windows the
+    // menu's event comes with the button's release, aimed at that screen. Text fields keep
+    // it (paste).
     this.root.addEventListener('contextmenu', (e) => {
-      if (this.mode === 'touch' && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+      if (!isTextField(e.target)) e.preventDefault();
     });
     // Leaving or hiding the page may be the last chance to save.
     document.addEventListener('visibilitychange', () => {
@@ -2544,16 +2555,24 @@ export class Game {
     this.stepRadar();
   }
 
-  /** The radar is open to the player: Adventure, its task done (Phase 8 part B1). */
+  /**
+   * The radar is open to the player: always in Creative, in Adventure once its task is done
+   * (Phase 8 part B1).
+   */
   private radarUnlocked(): boolean {
     return (
-      this.gameMode === 'gathering' && featureUnlocked('radar', this.session.record, this.progress)
+      this.gameMode === 'creative' || featureUnlocked('radar', this.session.record, this.progress)
     );
   }
 
-  /** The circle shows: playing an Adventure world with the radar unlocked and switched on. */
+  /**
+   * The circle shows: playing with the radar unlocked and switched on. Test mode's Creative
+   * worlds show it only with `radar=1`, so the many Creative pictures and tests stay as
+   * they were.
+   */
   private radarCircleWanted(): boolean {
     if (this.bench) return this.bench.runner.showsRadar;
+    if (this.params.test && this.gameMode === 'creative' && !this.params.radar) return false;
     return (
       this.isPlaying() && this.screen === 'play' && this.settings.radar && this.radarUnlocked()
     );
@@ -2565,10 +2584,7 @@ export class Game {
    */
   private syncMapTab(): void {
     const map = this.inventoryScreen.map;
-    const open =
-      this.inventoryOpen &&
-      this.gameMode === 'gathering' &&
-      this.inventoryScreen.currentTab === 'map';
+    const open = this.inventoryOpen && this.inventoryScreen.currentTab === 'map';
     const unlocked = this.radarUnlocked();
     if (open) map.setLocked(!unlocked, featureLockText('radar'));
     const surface = open && unlocked ? map : null;
@@ -2938,7 +2954,7 @@ export class Game {
       { glyphs: ['B'], text: 'Back' },
       { glyphs: ['Y'], text: 'Close' },
     ];
-    if (this.gameMode === 'gathering') hints.push({ glyphs: ['LB', 'RB'], text: 'Tabs' });
+    hints.push({ glyphs: ['LB', 'RB'], text: 'Tabs' });
     return hints;
   }
 
@@ -3317,9 +3333,8 @@ export class Game {
     };
   }
 
-  /** The radar for the test API (Phase 8 part B1); null in Creative. */
+  /** The radar for the test API (Phase 8 part B1). */
   private radarState(): GameState['radar'] {
-    if (this.gameMode !== 'gathering') return null;
     const circle = this.radar.circleState();
     return {
       unlocked: this.radarUnlocked(),
@@ -3335,10 +3350,7 @@ export class Game {
 
   /** The Map tab while it is open, for the test API; undefined otherwise. */
   private mapState(): GameState['map'] {
-    const open =
-      this.inventoryOpen &&
-      this.gameMode === 'gathering' &&
-      this.inventoryScreen.currentTab === 'map';
+    const open = this.inventoryOpen && this.inventoryScreen.currentTab === 'map';
     if (!open) return undefined;
     const map = this.inventoryScreen.map;
     return {

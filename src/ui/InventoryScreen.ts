@@ -1,6 +1,6 @@
 // Inventory screen: the 27 slots (Gathering) or the block palette (Creative), the bar
-// and a bin; in Gathering a second tab with the recipe list. It only reports what was
-// activated; the game turns that into actions.
+// and a bin, then the tabs Crafting, Tasks and Map. It only reports what was activated;
+// the game turns that into actions.
 import type { GameMode, ItemStack } from '../actions/playerRecord';
 import { HOTBAR_SLOTS, INVENTORY_SLOTS } from '../game/config';
 import { PALETTE_ITEMS, getItemDef, itemLabel } from '../items/items';
@@ -12,7 +12,7 @@ import { RecipeList } from './RecipeList';
 import { MapTab } from './MapTab';
 import { TasksTab } from './TasksTab';
 
-/** The pages of the screen in a Gathering world. Creative has the first one only. */
+/** The pages of the screen. Creative has them all; Crafting and Tasks only say why not. */
 export type InventoryTab = 'items' | 'crafting' | 'tasks' | 'map';
 const TABS: readonly { tab: InventoryTab; label: string }[] = [
   { tab: 'items', label: 'Items' },
@@ -46,6 +46,13 @@ const HINTS: Record<GameMode, string> = {
   creative: 'Choose a block to put it into the selected slot of the bar.',
 };
 const TITLES: Record<GameMode, string> = { gathering: 'Inventory', creative: 'Blocks' };
+/** The first tab's label: Creative's first page is its palette. */
+const ITEMS_LABELS: Record<GameMode, string> = { gathering: 'Items', creative: 'Blocks' };
+/** What Creative's Crafting and Tasks tabs show instead of the list. */
+const CREATIVE_NOTES: Partial<Record<InventoryTab, string>> = {
+  crafting: 'No crafting in Creative: every block is in the palette.',
+  tasks: 'Tasks belong to Adventure worlds.',
+};
 
 /** Draws a bin with plain shapes: a lid with a handle and a ribbed body. */
 function binSymbol(): HTMLCanvasElement {
@@ -97,6 +104,8 @@ export class InventoryScreen {
   private readonly itemsPage: HTMLElement;
   private readonly recipes: RecipeList;
   private readonly tasks: TasksTab;
+  /** Creative's Crafting and Tasks page: one line of text, nothing focusable. */
+  private readonly creativeNote: HTMLElement;
   /** The "Map" tab (Phase 8 part B1); `Game` hands it to the radar while it is open. */
   readonly map: MapTab;
   private tab: InventoryTab = 'items';
@@ -237,6 +246,8 @@ export class InventoryScreen {
       onCraftClick: options.onCraftClick,
     });
     this.tasks = new TasksTab(panel, options.onTrack);
+    this.creativeNote = element('div', 'creative-note', '');
+    panel.appendChild(this.creativeNote);
     this.map = new MapTab(panel);
     parent.appendChild(this.element);
     this.setGameMode(this.gameMode);
@@ -250,8 +261,13 @@ export class InventoryScreen {
     this.hint.textContent = HINTS[mode];
     this.grid.hidden = mode !== 'gathering';
     this.palette.hidden = mode !== 'creative';
-    // Creative has every block already: no recipes, and so no tabs.
-    this.tabBar.hidden = mode !== 'gathering';
+    const items = this.tabButtons.get('items');
+    if (items) {
+      items.textContent = ITEMS_LABELS[mode];
+      items.setAttribute('aria-label', ITEMS_LABELS[mode]);
+    }
+    // Creative never crafts: no count on its tab.
+    if (mode !== 'gathering') this.craftCount.hidden = true;
     // In Creative the controller's focus starts on the first block of the palette.
     this.palette.firstElementChild?.toggleAttribute('data-pad-default', mode === 'creative');
     this.setTab('items');
@@ -260,9 +276,9 @@ export class InventoryScreen {
     this.tasks.scrollToTop();
   }
 
-  /** Shows the items page or the recipe list. Creative always shows its blocks. */
+  /** Shows the items page, the recipe list, the task book or the map. */
   setTab(tab: InventoryTab): void {
-    this.tab = this.gameMode === 'gathering' ? tab : 'items';
+    this.tab = tab;
     this.element.dataset.tab = this.tab;
     for (const [name, choice] of this.tabButtons) {
       choice.classList.toggle('active', name === this.tab);
@@ -276,11 +292,14 @@ export class InventoryScreen {
     // The Map tab too: nothing inside it takes the focus.
     this.tabButtons.get('map')?.toggleAttribute('data-pad-default', this.tab === 'map');
     this.itemsPage.hidden = this.tab !== 'items';
-    this.recipes.element.hidden = this.tab !== 'crafting';
-    this.tasks.element.hidden = this.tab !== 'tasks';
+    const note = this.gameMode === 'creative' ? CREATIVE_NOTES[this.tab] : undefined;
+    this.recipes.element.hidden = this.tab !== 'crafting' || note !== undefined;
+    this.tasks.element.hidden = this.tab !== 'tasks' || note !== undefined;
+    this.creativeNote.hidden = note === undefined;
+    this.creativeNote.textContent = note ?? '';
     this.map.element.hidden = this.tab !== 'map';
     // The list keeps its scroll position while a world is open.
-    if (this.tab === 'crafting' && this.visible) this.recipes.restoreScroll();
+    if (this.tab === 'crafting' && this.visible && !note) this.recipes.restoreScroll();
     this.setPicked(null);
   }
 
@@ -289,7 +308,6 @@ export class InventoryScreen {
    * wrap-around). Returns whether the tab changed.
    */
   cycleTab(direction: -1 | 1): boolean {
-    if (this.gameMode !== 'gathering') return false;
     const index = TABS.findIndex((entry) => entry.tab === this.tab) + direction;
     const next = TABS[index];
     if (!next) return false;
@@ -372,7 +390,9 @@ export class InventoryScreen {
     if (visible && !this.visible) this.armed = false;
     this.visible = visible;
     this.element.classList.toggle('hidden', !visible);
-    if (visible && this.tab === 'crafting') this.recipes.restoreScroll();
+    if (visible && this.tab === 'crafting' && this.gameMode === 'gathering') {
+      this.recipes.restoreScroll();
+    }
     this.setPicked(null);
   }
 }

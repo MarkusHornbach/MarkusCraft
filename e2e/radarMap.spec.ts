@@ -127,11 +127,22 @@ test('Phase 8B1 AC4.1 AC4.3 AC4.5: four tabs; the map with legend; it reopens on
   expect((await getState(page)).ui.tab).toBe('map');
 });
 
-test('Phase 8B1 AC4.1: Creative has no Map tab', async ({ page }) => {
+test('Creative has the Map tab from the start: unlocked, every ore kind, the header fits', async ({
+  page,
+}) => {
   await openGame(page);
-  await page.keyboard.press('KeyE');
-  await expect(page.locator('.inventory-tab[data-tab="map"]')).toBeHidden();
+  await step(page, 20);
   expect((await getState(page)).map).toBeUndefined();
+  await openMap(page);
+  await expect(page.locator('.inventory-tab')).toHaveText(['Blocks', 'Crafting', 'Tasks', 'Map']);
+  const map = await mapOf(page);
+  expect(map.locked).toBe(false);
+  expect(map.draws).toBeGreaterThan(0);
+  expect(map.legend).toHaveLength(2);
+  expect(map.legend[1]).toMatch(/^Iron · /);
+  await expect(page.locator('.map-canvas')).toBeVisible();
+  await expect(page.locator('.map-locked')).toBeHidden();
+  expect(await headerSlack(page)).toBeGreaterThanOrEqual(0);
 });
 
 test('Phase 8B1 AC4.2: locked with progress=fresh: the lock text, no canvas', async ({ page }) => {

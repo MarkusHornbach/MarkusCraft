@@ -1501,6 +1501,23 @@ canvas {
   }
 }
 
+/* Creative's Crafting and Tasks tabs: one line in the place of the list, as large. */
+.creative-note {
+  width: 524px;
+  height: 284px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  text-align: center;
+  color: #c8d2e0;
+}
+
+.creative-note[hidden] {
+  display: none;
+}
+
 /* ---- Task book (Phase 8 part A) ---- */
 
 /* A locked recipe stands back further and names what unlocks it (no "Craft" button). */

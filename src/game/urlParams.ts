@@ -57,6 +57,11 @@ export interface GameParams {
    * by default on (`CREATURE_CAP`) without `test=1` and off with it.
    */
   animals: number;
+  /**
+   * With `test`: `radar=1` shows the radar circle in Creative, which test mode hides there
+   * (the circle setting is on by default; Creative pictures and tests stay without it).
+   */
+  radar: boolean;
 }
 
 /** Parses the query string. `randomSeed` supplies the seed when the URL has none. */
@@ -101,6 +106,7 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
     look: lookParam(query.get('look')),
     previewGl: query.get('previewgl') !== '0',
     animals: animalsParam(query.get('animals'), test),
+    radar: query.get('radar') === '1',
   };
 }
 
