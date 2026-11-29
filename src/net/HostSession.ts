@@ -35,6 +35,8 @@ import { type GuestEntry, limitGuests } from '../save/saveFormat';
 import type { World } from '../world/World';
 import { optionsOf } from '../world/generation/worldOptions';
 import { FarReader } from './authority';
+import type { CreatureSim } from '../creatures/CreatureSim';
+import { type CreatureMember, HostCreatures } from './hostCreatures';
 import { BreakClock, breakDueMs } from './breakTiming';
 import { RemoteRoster } from './interpolation';
 import {
@@ -112,6 +114,11 @@ export interface HostOptions {
    * owns it (Phase 8 part A2) and reports every change through `onProgress`.
    */
   progress?: WorldProgress;
+  /**
+   * The creatures of the world (Phase 9 part A2): the host's screen's sim, which the room
+   * steps on `clock` from now on for everyone; none if left out.
+   */
+  creatures?: CreatureSim | null;
   listener: HostListener;
 }
 
@@ -150,6 +157,8 @@ interface Member {
   held: { dueMs: number; queue: { action: Action; seq: number }[] } | null;
   /** The chest this player has open (Phase 8 part B3a), or null. */
   open: Cell | null;
+  /** A guest's render distance in chunks (`hello`); null for the host's own player. */
+  view: number | null;
 }
 
 /** A block's cell. */
@@ -242,6 +251,10 @@ export class HostSession {
   private book: WorldProgress;
   /** The host's own door into the room: the `Session` that `Game` hands actions to. */
   readonly local: HostLocalSession;
+  /** The room's creatures (Phase 9 part A2), or null without a sim. */
+  readonly creatures: HostCreatures | null;
+  /** Everyone in the room as the creatures see them (kept with `members`). */
+  private readonly memberList: CreatureMember[] = [];
 
   constructor(options: HostOptions) {
     this.o = options;
@@ -279,8 +292,13 @@ export class HostSession {
       rateStartMs: now,
       held: null,
       open: null,
+      view: null,
     };
     this.members.set(1, this.self);
+    this.creatures = options.creatures
+      ? new HostCreatures(options.creatures, options.world, this.reader)
+      : null;
+    this.memberList.push(this.self);
     this.local = new HostLocalSession(this);
   }
 
@@ -418,6 +436,7 @@ export class HostSession {
   update(nowMs: number = this.o.clock()): void {
     this.releaseHeld(nowMs);
     this.relay(nowMs);
+    this.stepCreatures(nowMs);
     for (const member of this.members.values()) {
       if (member.conn) this.flush(member);
     }
@@ -470,6 +489,7 @@ export class HostSession {
       if (member === this.self) continue;
       this.departed.set(member.key, this.entryOf(member, now));
       this.members.delete(member.id);
+      this.dropFromList(member);
     }
     this.roster.clear();
   }
@@ -505,6 +525,7 @@ export class HostSession {
     // A host without frames relays and decides held breaks from its message handlers.
     this.releaseHeld(now);
     this.relay(now);
+    this.stepCreatures(now);
     switch (message.t) {
       case 'action':
         if (this.overRate(member, now)) {
@@ -588,10 +609,17 @@ export class HostSession {
       return;
     }
     this.strangers.delete(conn);
-    this.admit(conn, message.key, message.name, message.look, now);
+    this.admit(conn, message.key, message.name, message.look, message.view, now);
   }
 
-  private admit(conn: Connection, key: string, wanted: string, look: number, now: number): void {
+  private admit(
+    conn: Connection,
+    key: string,
+    wanted: string,
+    look: number,
+    view: number,
+    now: number,
+  ): void {
     const taken = [...this.members.values()].map((m) => m.name);
     const digits = parseInt(key.slice(0, 4), 16);
     const name = uniqueName(normalizePlayerName(wanted, digits), taken);
@@ -628,6 +656,7 @@ export class HostSession {
       rateStartMs: now,
       held: null,
       open: null,
+      view,
     };
     const others: PlayerInfo[] = [...this.members.values()].map((m) => ({
       id: m.id,
@@ -640,6 +669,7 @@ export class HostSession {
     // The guest knows these poses from `welcome`: the relay starts after them.
     for (const m of this.members.values()) member.sent.set(m.id, m.poseVersion);
     this.members.set(member.id, member);
+    this.memberList.push(member);
     this.byConn.set(conn, member);
     const parts = splitSnapshot(this.o.world.edits, this.o.world.states);
     // Welcome, parts and `ready` are queued in one go: no later `blocks` can overtake them.
@@ -662,6 +692,7 @@ export class HostSession {
       moveMode,
       parts: parts.length,
       progress: this.book,
+      creatures: this.creatures?.welcomeFor(member.id, pose, now) ?? [],
     });
     parts.forEach(({ chunks, states }, part) =>
       this.send(member, { t: 'snapshot', part, chunks, states }),
@@ -682,6 +713,8 @@ export class HostSession {
     const open = member.open;
     member.open = null;
     this.members.delete(member.id);
+    this.dropFromList(member);
+    this.creatures?.forget(member.id);
     if (open) this.sendViewers(open);
     if (member.conn) this.byConn.delete(member.conn);
     // A guest that comes back gets its items and its place again (saved with the world).
@@ -1044,6 +1077,30 @@ export class HostSession {
         to.sent.set(from.id, from.poseVersion);
       }
       if (poses.length > 0) this.send(to, { t: 'poses', poses });
+    }
+  }
+
+  // --- creatures (Phase 9 part A2) ------------------------------------------------------
+
+  private dropFromList(member: Member): void {
+    const i = this.memberList.indexOf(member);
+    if (i >= 0) this.memberList.splice(i, 1);
+  }
+
+  /**
+   * Ticks the creatures up to the clock with everyone's pose, and sends each guest the
+   * changes in its interest set at `CREATURE_SEND_HZ`. Frames and message handlers call it.
+   */
+  private stepCreatures(now: number): void {
+    const creatures = this.creatures;
+    if (!creatures || this.closed) return;
+    this.refreshHostPose();
+    creatures.advance(now, this.memberList);
+    if (this.members.size < 2 || !creatures.sendDue(now)) return;
+    for (const member of this.members.values()) {
+      if (!member.conn) continue;
+      const message = creatures.messageFor(member.id, member.pose, now);
+      if (message) this.send(member, message);
     }
   }
 

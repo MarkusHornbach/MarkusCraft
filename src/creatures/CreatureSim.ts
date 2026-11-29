@@ -3,6 +3,7 @@ import {
   CAMP_SLEEP_RADIUS,
   CAMP_WAKE_RADIUS,
   CREATURE_CAP,
+  CREATURE_LEASH_SLACK,
   CREATURE_STUCK_MS,
   CREATURE_THINK_HZ,
   CREATURE_TICK_STEPS,
@@ -24,6 +25,8 @@ import { type Species, speciesById, ringOf } from './species';
 
 /** Seconds of one creature tick. */
 export const CREATURE_DT = CREATURE_TICK_STEPS * SIM_DT;
+/** Milliseconds of one creature tick (50). */
+export const CREATURE_TICK_MS = Math.round(CREATURE_DT * 1000);
 /** Ticks between two decisions of one creature. */
 const THINK_TICKS = Math.max(1, Math.round(1 / (CREATURE_DT * CREATURE_THINK_HZ)));
 /** A creature appears within this many blocks of its camp's centre. */
@@ -140,6 +143,14 @@ export class CreatureSim {
       const c = this.creatures[i];
       if (this.tickCreature(c, players, world)) i++;
     }
+  }
+
+  /**
+   * One tick `CREATURE_TICK_MS` after the last: the sim keeps its own time, so it goes on
+   * unchanged when a room opens or closes (the screen's loop, then the host's clock).
+   */
+  tick(players: readonly PlayerPoint[], world: CreatureWorld): void {
+    this.step(this.nowMs + CREATURE_TICK_MS, players, world);
   }
 
   /** Drops every creature (a room opens, the world closes); camps wake again later. */
@@ -291,6 +302,14 @@ export class CreatureSim {
     return n;
   }
 
+  /** Side-generated chunks the awake camps use (a room's host only). */
+  private farChunks(world: CreatureWorld): number {
+    if (!world.wakeCost) return 0;
+    let n = 0;
+    for (const e of this.entries) if (e.awake) n += farCost(world, e);
+    return n;
+  }
+
   private wakeCamps(players: readonly PlayerPoint[], world: CreatureWorld): void {
     const waking = this.waking;
     waking.length = 0;
@@ -303,11 +322,16 @@ export class CreatureSim {
     }
     if (waking.length > 1) waking.sort(byDistance);
     let reserved = this.reserved();
+    let far = waking.length > 0 ? this.farChunks(world) : 0;
     for (const e of waking) {
       // A camp that does not fit waits; it never wakes half-filled.
       if (reserved + e.camp.count > this.cap) continue;
+      // A host's camps far from it share the chunks generated on the side (Phase 9A2).
+      const cost = farCost(world, e);
+      if (cost > 0 && far + cost > (world.wakeBudget ?? Infinity)) continue;
       e.awake = true;
       reserved += e.camp.count;
+      far += cost;
     }
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
@@ -497,6 +521,12 @@ function nearestDistance(camp: Camp, players: readonly PlayerPoint[]): number {
     if (d < best) best = d;
   }
   return best;
+}
+
+/** Chunks a camp's creatures may roam that the world reads from the side (0 without). */
+function farCost(world: CreatureWorld, e: CampEntry): number {
+  if (!world.wakeCost) return 0;
+  return world.wakeCost(e.camp.x + 0.5, e.camp.z + 0.5, e.species.leash + CREATURE_LEASH_SLACK);
 }
 
 /** Nearer camps first; ties by id, so the order is fixed. */

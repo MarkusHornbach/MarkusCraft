@@ -17,7 +17,7 @@ const RECORD = { ...createPlayerRecord('creative'), selectedSlot: 3 };
 
 const GUEST: GuestMessage[] = [
   { t: 'info' },
-  { t: 'hello', build: 'abc1234', key: KEY, name: 'Anna', look: 3 },
+  { t: 'hello', build: 'abc1234', key: KEY, name: 'Anna', look: 3, view: 8 },
   { t: 'action', seq: 7, action: { kind: 'place', x: 1, y: 2, z: 3, slot: 4 } },
   {
     t: 'action',
@@ -72,6 +72,7 @@ const HOST: HostMessage[] = [
     moveMode: 'fly',
     parts: 3,
     progress: { done: [1, 2], counts: [{ task: 3, count: 7 }] },
+    creatures: [[17, 1, 150, 7000, -325, 0, 1]],
   },
   { t: 'snapshot', part: 0, chunks: [[-1, 2, [0, 1, 32767, 19]]], states: [] },
   {
@@ -104,6 +105,16 @@ const HOST: HostMessage[] = [
   { t: 'record', record: RECORD },
   { t: 'blocks', by: 1, changes: [1, 2, 3, 0, -5, 127, 9, 19] },
   { t: 'poses', poses: [{ id: 2, ...POSE, tp: false, fly: true, busy: false }] },
+  {
+    t: 'creatures',
+    tick: 1234,
+    c: [
+      [8796093022215, 2, -1234567, 6400, 98765, 255, 2],
+      [3, 1, 0, 0, 0, 0, 0],
+    ],
+    gone: [5, 70368744177664],
+  },
+  { t: 'creatures', tick: 0, c: [], gone: [] },
   { t: 'joined', id: 3, name: 'Cleo', slot: 2, look: 5 },
   { t: 'profile', id: 3, name: 'Cleo (2)', look: 2 },
   { t: 'left', id: 3, reason: 'lost' },

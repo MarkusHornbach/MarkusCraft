@@ -19,6 +19,9 @@ export class FarReader {
     this.max = max;
   }
 
+  /** Raised whenever a chunk leaves the cache: a holder of its blocks must look again. */
+  epoch = 0;
+
   /** Chunks generated on the side right now. */
   get cached(): number {
     return this.cache.size;
@@ -33,6 +36,14 @@ export class FarReader {
     const loaded = this.world.getChunk(cx, cz);
     if (loaded) return loaded.blocks[index];
     return this.side(cx, cz)[index];
+  }
+
+  /**
+   * The blocks of a chunk: the loaded one, else the copy generated on the side (valid until
+   * `epoch` changes; the host's creatures, Phase 9A2).
+   */
+  blocksOf(cx: number, cz: number): Uint8Array {
+    return this.world.getChunk(cx, cz)?.blocks ?? this.side(cx, cz);
   }
 
   /**
@@ -67,6 +78,7 @@ export class FarReader {
       const oldest = this.cache.keys().next().value;
       if (oldest === undefined) break;
       this.cache.delete(oldest);
+      this.epoch++;
     }
     return blocks;
   }
