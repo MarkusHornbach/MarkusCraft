@@ -1,5 +1,6 @@
 // Checksums of the camps of a world and of a simulation's creatures (determinism tests).
 import type { Camp, CampPlanner } from './camps';
+import type { CreatureSim } from './CreatureSim';
 
 /** FNV-1a step over one 32-bit integer (four bytes). */
 export function fnvInt(hash: number, value: number): number {
@@ -35,4 +36,23 @@ export function campChecksum(planner: CampPlanner, radius = 256): number {
   const camps: Camp[] = [];
   planner.campsIn(x - radius, z - radius, x + radius, z + radius, camps);
   return hashCamps(camps);
+}
+
+/**
+ * Hash of every active creature (id, position rounded to 1e-3, yaw, state), in id order:
+ * the same seed, generator, blocks and player path give the same value.
+ */
+export function creatureChecksum(sim: CreatureSim): number {
+  const active = sim.creatures.slice(0, sim.count).sort((a, b) => a.id - b.id);
+  let h = fnvInt(0x811c9dc5, sim.count);
+  for (const c of active) {
+    h = fnvInt(h, c.id % 2 ** 32);
+    h = fnvInt(h, Math.floor(c.id / 2 ** 32));
+    h = fnvInt(h, Math.round(c.x * 1000));
+    h = fnvInt(h, Math.round(c.y * 1000));
+    h = fnvInt(h, Math.round(c.z * 1000));
+    h = fnvInt(h, Math.round(c.yaw * 1000));
+    h = fnvInt(h, c.state);
+  }
+  return h;
 }

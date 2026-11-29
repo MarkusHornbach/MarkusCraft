@@ -530,3 +530,9 @@ export const CAMP_SLEEP_RADIUS = 64;
 export const SAFE_RADIUS = 96;
 /** Beyond the safe zone, one difficulty ring per this many blocks. */
 export const RING_WIDTH = 128;
+/** Upward speed of a hopping creature's hop: clears one block (blocks per second). */
+export const CREATURE_HOP_SPEED = 9;
+/** A flee or wander may take a creature this far beyond its leash; then it returns. */
+export const CREATURE_LEASH_SLACK = 6;
+/** A wandering creature that has not moved a block in this long is stuck and despawns. */
+export const CREATURE_STUCK_MS = 60_000;

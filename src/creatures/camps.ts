@@ -134,7 +134,16 @@ export class CampPlanner {
   private readonly cells = new Map<number, Camp | null>();
   private readonly scratch: Species[] = [];
 
-  constructor(terrain: TerrainSource, spawn: SpawnPoint, table: readonly Species[] = SPECIES) {
+  /** False: no spawn or grid camps, only the sim's test camps (unit tests, the bench). */
+  readonly natural: boolean;
+
+  constructor(
+    terrain: TerrainSource,
+    spawn: SpawnPoint,
+    table: readonly Species[] = SPECIES,
+    natural = true,
+  ) {
+    this.natural = natural;
     this.seed = terrain.seed >>> 0;
     this.terrain = terrain;
     this.spawn = spawn;
@@ -144,6 +153,7 @@ export class CampPlanner {
 
   /** The Tufthop camp near the spawn, or null if no meadow fits on its rings. */
   spawnCamp(): Camp | null {
+    if (!this.natural) return null;
     if (this.spawnCampCache === undefined) this.spawnCampCache = this.findSpawnCamp();
     return this.spawnCampCache;
   }
@@ -229,6 +239,7 @@ export class CampPlanner {
    * the grid camps row by row. Works from terrain data only, without generating blocks.
    */
   campsIn(minX: number, minZ: number, maxX: number, maxZ: number, out: Camp[]): void {
+    if (!this.natural) return;
     const inside = (c: Camp): boolean => c.x >= minX && c.x <= maxX && c.z >= minZ && c.z <= maxZ;
     const own = this.spawnCamp();
     if (own && inside(own)) out.push(own);
