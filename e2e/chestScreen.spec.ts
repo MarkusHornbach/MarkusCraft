@@ -1,6 +1,7 @@
 // Phase 8 part B3a2: the chest screen with the mouse: opening by right click, moving with
 // clicks, quick moves with a double click, "Take all", closing (Esc, E, broken, out of
-// reach) and Creative.
+// reach) and Creative; no browser menu on a right click over the game's screens.
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { chestAhead, chestSlot as slot, count, getChest, screen } from './chests';
 import {
@@ -12,6 +13,7 @@ import {
   getState,
   inventory,
   openGame,
+  openMenu,
   setBlock,
   setPlayer,
   step,
@@ -23,6 +25,25 @@ const AIR = 0;
 const STONE = 3;
 const PLANKS = 7;
 const CHEST = 20;
+
+/** Records every browser-menu request on the window: whether the game refused it, and where. */
+async function watchMenus(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const seen: { prevented: boolean; on: string }[] = [];
+    (window as unknown as { __menus: typeof seen }).__menus = seen;
+    // On the window: runs after the game's own listener on the way up.
+    window.addEventListener('contextmenu', (e) => {
+      const node = e.target instanceof Element ? e.target : null;
+      seen.push({ prevented: e.defaultPrevented, on: node?.className ?? '' });
+    });
+  });
+}
+
+function menus(page: Page): Promise<{ prevented: boolean; on: string }[]> {
+  return page.evaluate(
+    () => (window as unknown as { __menus: { prevented: boolean; on: string }[] }).__menus,
+  );
+}
 
 test('Phase 8B3a AC5.1: right click opens a chest; clicks move, a double click quick moves, Take all empties; Esc and E close', async ({
   page,
@@ -228,4 +249,45 @@ test('Phase 8B3a AC6.5: from "task 20 of 21 done", real input: place the chest, 
     'Task done: Store 32 stone in a chest · +20 XP',
   );
   expect((await getState(page)).progress?.done).toContain(21);
+});
+
+test('mouse mode: a right click opens no browser menu on the chest screen or the inventory', async ({
+  page,
+}) => {
+  await openGame(page, { mode: 'gathering' });
+  await chestAhead(page, [[STONE, 4]]);
+  await watchMenus(page);
+  await clickCenter(page, 'right');
+  await step(page, 1);
+  expect(await screen(page)).toBe('chest');
+  // Chromium on Linux asks for the menu on the press (on the canvas); Windows on the
+  // release, by then over the chest screen. A second right click lands on that screen.
+  await clickCenter(page, 'right');
+  await slot(page, 'chest', 0).click({ button: 'right' });
+  await page.keyboard.press('Escape');
+  await step(page, 1);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('.inventory-screen')).toBeVisible();
+  await clickCenter(page, 'right');
+  await page.locator('.inv-slot[data-index="0"]').click({ button: 'right' });
+  await page.locator('.inventory-tab[data-tab="map"]').click({ button: 'right' });
+  const seen = await menus(page);
+  expect(seen.length).toBeGreaterThanOrEqual(6);
+  expect(seen.filter((m) => !m.prevented)).toEqual([]);
+  expect(seen.some((m) => m.on.includes('chest-slot'))).toBe(true);
+  expect(seen.some((m) => m.on.includes('inv-slot'))).toBe(true);
+});
+
+test('mouse mode: the world menu refuses the browser menu except on its text fields', async ({
+  page,
+}) => {
+  await openMenu(page);
+  await watchMenus(page);
+  await page.locator('.world-menu').click({ button: 'right', position: { x: 4, y: 4 } });
+  const field = page.locator('.world-input:visible').first();
+  await field.click({ button: 'right' });
+  const seen = await menus(page);
+  expect(seen).toHaveLength(2);
+  expect(seen[0]?.prevented).toBe(true);
+  expect(seen[1]).toEqual({ prevented: false, on: expect.stringContaining('world-input') });
 });

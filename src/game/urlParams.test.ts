@@ -24,12 +24,13 @@ describe('parseParams', () => {
       look: null,
       previewGl: true,
       animals: 32,
+      radar: false,
     });
   });
   it('reads all parameters', () => {
     expect(
       parseParams(
-        '?seed=42&time=0.75&freeze=1&test=1&touch=1&save=1&world=%20Second%20&join=ab-cd%20ef&name=Ann&look=3&previewgl=0',
+        '?seed=42&time=0.75&freeze=1&test=1&touch=1&save=1&world=%20Second%20&join=ab-cd%20ef&name=Ann&look=3&previewgl=0&radar=1',
         random,
       ),
     ).toEqual({
@@ -51,7 +52,12 @@ describe('parseParams', () => {
       look: 3,
       previewGl: false,
       animals: 0,
+      radar: true,
     });
+  });
+  it('radar=1 alone shows the circle in a Creative test world', () => {
+    expect(parseParams('?test=1&radar=1', random).radar).toBe(true);
+    expect(parseParams('?test=1&radar=yes', random).radar).toBe(false);
   });
   it('Phase 7 5.8: terrain and trees choose generator 2 for the test world', () => {
     expect(parseParams('?test=1', random).testGen).toEqual({ version: 1 });

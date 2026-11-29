@@ -20,7 +20,8 @@ the pure discipline (no DOM, unit-tested in Node, in the coverage scope).
 `Game` runs in one of two input modes. Touch mode has the on-screen controls, no pointer
 lock, a pixel ratio capped at 1.5 and a default render distance of 5. The play button
 selects the mode by the pointer type that activated it; phones and tablets
-(`pointer: coarse`) start in touch mode; `touch=1` forces it. The touch controls exist in
+(`pointer: coarse`) start in touch mode; `touch=1` forces it. In both modes the game root
+refuses the browser's menu (right click, long press) except on text fields (paste). The touch controls exist in
 the document only in touch mode. Game logic never asks for the mode: both feed `Input`.
 
 ## The controller (Phase 5) is an active source on top of the mode, not a third mode

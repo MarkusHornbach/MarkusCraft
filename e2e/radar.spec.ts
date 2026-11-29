@@ -68,14 +68,34 @@ test('Phase 8B1 AC3.1 AC3.2 AC3.6: with progress=all the circle shows top-right 
   await expect(page.locator(circle)).toBeVisible();
 });
 
-test('Phase 8B1 AC3.1 AC3.6: Creative has no radar and no F3 row', async ({ page }) => {
+test('Creative has the radar from the start; test mode shows its circle only with radar=1', async ({
+  page,
+}) => {
   await openGame(page);
   await step(page, 20);
-  expect((await getState(page)).radar).toBeNull();
+  // Unlocked without a task, but test mode keeps Creative's circle hidden: nothing scans.
+  expect(await radarOf(page)).toMatchObject({
+    unlocked: true,
+    setting: true,
+    shown: false,
+    scans: 0,
+    draws: 0,
+  });
   await expect(page.locator(circle)).toBeHidden();
   await page.keyboard.press('F3');
   await step(page, 1);
-  await expect(page.locator('[data-debug="radar"]')).toBeHidden();
+  await expect(page.locator('[data-debug="radar"]')).toBeVisible();
+
+  await openGame(page, { radar: true });
+  await step(page, 20);
+  const radar = await radarOf(page);
+  // No tracked task in Creative: every kind, no focus.
+  expect(radar).toMatchObject({ unlocked: true, shown: true, focus: null });
+  expect(radar.scans).toBeGreaterThan(0);
+  expect(radar.draws).toBeGreaterThan(0);
+  expect(radar.entries.some((e) => e.kind === 'coal')).toBe(true);
+  expect(radar.entries.some((e) => e.kind === 'iron')).toBe(true);
+  await expect(page.locator(circle)).toBeVisible();
 });
 
 test('Phase 8B1 AC3.1: with progress=fresh it is locked and hidden until task 8 is done', async ({
