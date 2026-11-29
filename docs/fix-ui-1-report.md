@@ -41,6 +41,11 @@ questions before the work; their answers are under "Decisions and deviations".
   `e2e/radarTouch.spec.ts` (Creative on touch: the circle clear of every button, the fly
   button included); `e2e/crafting.spec.ts` (Creative's four tabs and the two notes; craft
   still refused with `mode`); `e2e/gamepadInventory.spec.ts` (RB in Creative).
+- **References**: `palette.png` regenerated (the tab bar in Creative's header; the old one
+  still matched within the 2 % tolerance) and looked at, as were the Creative notes, the
+  Creative Map tab and the circle with `radar=1`. No other reference changed: the affected
+  specs (chestScreen, crafting, gamepadInventory, radar, radarMap, radarTouch,
+  inventoryScreen, touchLayout, chestPad, chestTouch, radarPlaces, bench) pass locally.
 
 ## Decisions and deviations
 
@@ -60,7 +65,7 @@ questions before the work; their answers are under "Decisions and deviations".
 
 - Chromium on Linux asks for the menu on the press, so a spec cannot reproduce Windows'
   order (on the release) exactly; the spec right-clicks the open chest screen itself,
-  which is the event Windows sends, and failed before the fix.
+  which is the event Windows sends; both new menu tests failed with the old listener.
 
 ## Performance
 
