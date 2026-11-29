@@ -56,6 +56,13 @@ input (keys, mouse, fingers, controller) ──► Input ──► Game (fixed 6
 `.github/workflows/ci.yml`; the summary and the rules for sessions are in the root
 `CLAUDE.md`, section "CI".
 
+**Triggers** (moved from the root `CLAUDE.md`, Phase 9 part A planning): every `push`
+(only `main` runs the full suite) and `pull_request` (`opened`, `synchronize`, `reopened`,
+`ready_for_review`). Runs on `main` are never cancelled; others are cancelled by a newer
+one of the same event and ref. Docs-only pull requests skip the browser tests; `CI result`
+is still green. **Time budget:** `checks` within 8 minutes, a pull request run within 25
+minutes (rebalancing: below).
+
 - `changes` (always): `full`: push to `main` yes; pull request yes unless only `.md` files;
   other pushes no.
 - `checks` (always): npm ci, actionlint (pinned, SHA-256 checked), lint, docs
@@ -151,6 +158,35 @@ panel fills the screen (12 px margin); the canvas is the largest square leaving 
 200 px; symbols and labels grow with the square (up to 2.2 ×). On screens up to 480 px high
 the header (tabs in two rows, Close) moves beside the map above the legend, so the square
 is as high as the screen (640 × 360: 348 px). F3 row "Radar".
+
+## Status of earlier parts
+
+Moved from the root `CLAUDE.md` (Phase 9 part A planning). Before changing an area, read
+the "Decisions and deviations" of the reports whose row names it.
+
+| Part     | Plan                    | Report                         | Before changing                           |
+| -------- | ----------------------- | ------------------------------ | ----------------------------------------- |
+| 1        | `docs/phase-1-plan.md`  | `docs/phase-1-report.md`       | world, meshing, physics, the test API     |
+| 2A       | `docs/phase-2-plan.md`  | `docs/phase-2a-report.md`      | input, the menu, the touch tests          |
+| 3A       | `docs/phase-3-plan.md`  | `docs/phase-3a-report.md`      | generation, actions, saves, menus, start  |
+| 3B       | `docs/phase-3-plan.md`  | `docs/phase-3b-report.md`      | items, inventory, break rules             |
+| 3C       | `docs/phase-3-plan.md`  | `docs/phase-3c-report.md`      | recipes, tools, break rules, recipe list  |
+| 4A       | `docs/phase-4-plan.md`  | `docs/phase-4a-report.md`      | light, chunks, mesher, shader, references |
+| 4P       | `docs/phase-4p-plan.md` | `docs/phase-4p-report.md`      | performance test, `Input`, screens        |
+| 4E       | `docs/phase-4e-plan.md` | `docs/phase-4e-report.md`      | remeshing after edits, chunk budget       |
+| 4B       | `docs/phase-4-plan.md`  | `docs/phase-4b-report.md`      | torch, block flags, night, Brightness     |
+| 5A       | `docs/phase-5-plan.md`  | `docs/phase-5a-report.md`      | `Input`, controller, focus, menus, back   |
+| Polish 1 | `docs/polish-1-plan.md` | `docs/polish-1-report.md`      | the recipe list, the hold                 |
+| 5B       | `docs/phase-5-plan.md`  | `docs/phase-5b-report.md`      | inventory screen, recipe list, focus      |
+| 6A       | `docs/phase-6-plan.md`  | `docs/phase-6a-report.md`      | network layer, network test, mp specs     |
+| 6B       | `docs/phase-6-plan.md`  | `docs/phase-6b-report.md`      | sessions, protocol, room menus, mp specs  |
+| 6C       | `docs/phase-6-plan.md`  | `docs/phase-6c-report.md`      | save format, timed breaking in rooms      |
+| 6D       | `docs/phase-6-plan.md`  | `docs/phase-6d-report.md`      | figure, looks, identity, "Your player"    |
+| 6E       | `docs/phase-6-plan.md`  | `docs/phase-6e-report.md`      | overlay, relayed poses, `players`         |
+| CI 1     | `docs/ci-1-plan.md`     | `docs/ci-1-report.md`          | `ci.yml`, `scripts/ci/`                   |
+| Fix pad  | –                       | `docs/fix-pad-flaky-report.md` | pad test timing, back pairing             |
+| Fix CI   | –                       | `docs/fix-ci-flaky-report.md`  | back guard window, net test waits         |
+| Docs 1   | `docs/docs-1-plan.md`   | `docs/docs-1-report.md`        | `CLAUDE.md` layout, docs budget           |
 
 ## Reading older docs
 

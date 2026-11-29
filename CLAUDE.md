@@ -57,13 +57,9 @@ dynamic import only when multiplayer is used), unless a phase plan says otherwis
 (the PeerJS server, pinned to the Pi's version 1.0.2) is a dev dependency for the tests'
 local signaling server. Noise, RNG, physics and meshing are implemented in this repo.
 
-### Playwright in cloud sessions
-
-The cloud container ships Playwright **1.63.0** with a matching Chromium under
-`/opt/pw-browsers`. Pin `@playwright/test` to exactly that version and **never run
-`playwright install`** in a cloud session. CI installs its own browser with
-`npx playwright install --with-deps chromium`. If the preinstalled version has changed in
-a later session, update the pin to match and regenerate the reference screenshots.
+**Playwright in cloud sessions:** `@playwright/test` is pinned to the container's
+preinstalled version (1.63.0); **never run `playwright install`** in a cloud session. What
+to do when that version changes: `docs/testing.md`, "Playwright in cloud sessions".
 
 ## Project structure
 
@@ -188,13 +184,8 @@ shards), `e2e-mp` (3 shards) and `report`. `CI result` is the one required check
 (set by the owner): green only if every job that had to run passed and the others were
 skipped. What each job does: `docs/architecture.md`, "CI jobs".
 
-- **Triggers:** every `push` (only `main` runs the full suite) and `pull_request`
-  (`opened`, `synchronize`, `reopened`, `ready_for_review`). Runs on `main` are never
-  cancelled; others are cancelled by a newer one of the same event and ref. Docs-only pull
-  requests skip the browser tests; `CI result` is still green.
-- **Time budget:** `checks` within 8 minutes, a pull request run within 25 minutes. A
-  session that sees a green run above 25 minutes, or a shard above 15, rebalances the spec
-  lists of `e2e/shards.json` or adds a shard (how: `docs/architecture.md`, "CI jobs").
+- **Triggers and time budget** (a pull request run within 25 minutes, a shard within 15,
+  else rebalance): `docs/architecture.md`, "CI jobs".
 - **The local rule:** after each plan step run `npm run check` and `npm run build`, plus
   the browser specs the step touches or could affect (`npx playwright test <files>`, with
   `MC_CONTAINER_GPU_STALL=1` in a cloud session); name them in the commit message body or
@@ -216,12 +207,15 @@ writing specs: `e2e/CLAUDE.md`. Always:
 
 ## Tests on real devices
 
-`docs/device-tests.md` and, from Phase 8 part B3 on, `docs/device-tests-2.md` list the
-open tests only a person with a real device can judge (feel, readability, frame rate);
-`docs/device-tests-done.md` holds the passed and obsolete ones. The owner fills them out.
-Read both open lists at a session's start (the owner's feedback). A part adds its tests to
-the second; how (ids, origins, moving ticked and pointless
-tests, results never changed): that file's header, "How it is kept up to date".
+**The testing principle** (owner, 2026-11-29): the owner tests on a real device only when
+a concrete decision depends on it and progress is blocked, and such a test is startable at
+once (test world, teleport, URL parameter), never by playing through the adventure. Where
+a feel value is open, choose a conservative value as a constant in `src/game/config.ts`
+and record it in the report. Performance is secured by bench scenarios and hard caps, not
+by manual runs. The open list is `docs/device-tests.md` (with `docs/device-tests-2.md`);
+read both at a session's start. Passed, obsolete and "not required" tests are in
+`docs/device-tests-done.md`. Ids, origins and moving tests: the header of
+`docs/device-tests.md`.
 
 ## Docs hygiene
 
@@ -230,6 +224,8 @@ tests, results never changed): that file's header, "How it is kept up to date".
   might be revisited; the reports and git keep the rest.
 - A finished part adds one row to the status table and its detail to the nested file of
   its area, `docs/architecture.md` or `docs/testing.md`, never a paragraph in the root.
+- A part never adds a device test or a manual check that the testing principle does not
+  cover; it names in its report the feel values it chose as constants.
 - A new rule goes into its directory's nested file, else `docs/architecture.md`, with a
   line in "Where the rules are" if it is new ground.
 - Paths are written in backticks (the link check sees them), as plain paths, never
@@ -252,8 +248,8 @@ hold:
 7. `CLAUDE.md` reflects the current structure, commands and conventions.
 8. `docs/phase-N-report.md` (for a part: `docs/phase-Na-report.md`, `-Nb-`, …) exists: what was built, decisions and deviations from the
    plan, known issues, measured performance numbers, and suggestions for the next phase.
-   Its tests for real devices are in `docs/device-tests.md`, and tests that became
-   pointless were moved to "Obsolete" in `docs/device-tests-done.md`.
+   Tests for real devices were added only under the testing principle ("Tests on real
+   devices"); tests that became pointless were moved out of the open lists.
 9. Hard rule 1 has been checked: no third-party assets or protected names anywhere.
 10. One pull request into `main` is open, describing the result and linking the report.
 11. Docs hygiene holds: `CLAUDE.md` describes the current state, the finished part is one
@@ -282,29 +278,11 @@ hold:
 
 ## Status
 
+Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architecture.md`,
+"Status of earlier parts"; read them the same way before changing those areas.
+
 | Part      | Plan                           | Report                           | Before changing                            |
 | --------- | ------------------------------ | -------------------------------- | ------------------------------------------ |
-| 1         | `docs/phase-1-plan.md`         | `docs/phase-1-report.md`         | world, meshing, physics, the test API      |
-| 2A        | `docs/phase-2-plan.md`         | `docs/phase-2a-report.md`        | input, the menu, the touch tests           |
-| 3A        | `docs/phase-3-plan.md`         | `docs/phase-3a-report.md`        | generation, actions, saves, menus, start   |
-| 3B        | `docs/phase-3-plan.md`         | `docs/phase-3b-report.md`        | items, inventory, break rules              |
-| 3C        | `docs/phase-3-plan.md`         | `docs/phase-3c-report.md`        | recipes, tools, break rules, recipe list   |
-| 4A        | `docs/phase-4-plan.md`         | `docs/phase-4a-report.md`        | light, chunks, mesher, shader, references  |
-| 4P        | `docs/phase-4p-plan.md`        | `docs/phase-4p-report.md`        | performance test, `Input`, screens         |
-| 4E        | `docs/phase-4e-plan.md`        | `docs/phase-4e-report.md`        | remeshing after edits, chunk budget        |
-| 4B        | `docs/phase-4-plan.md`         | `docs/phase-4b-report.md`        | torch, block flags, night, Brightness      |
-| 5A        | `docs/phase-5-plan.md`         | `docs/phase-5a-report.md`        | `Input`, controller, focus, menus, back    |
-| Polish 1  | `docs/polish-1-plan.md`        | `docs/polish-1-report.md`        | the recipe list, the hold                  |
-| 5B        | `docs/phase-5-plan.md`         | `docs/phase-5b-report.md`        | inventory screen, recipe list, focus       |
-| 6A        | `docs/phase-6-plan.md`         | `docs/phase-6a-report.md`        | network layer, network test, mp specs      |
-| 6B        | `docs/phase-6-plan.md`         | `docs/phase-6b-report.md`        | sessions, protocol, room menus, mp specs   |
-| 6C        | `docs/phase-6-plan.md`         | `docs/phase-6c-report.md`        | save format, timed breaking in rooms       |
-| 6D        | `docs/phase-6-plan.md`         | `docs/phase-6d-report.md`        | figure, looks, identity, "Your player"     |
-| 6E        | `docs/phase-6-plan.md`         | `docs/phase-6e-report.md`        | overlay, relayed poses, `players`          |
-| CI 1      | `docs/ci-1-plan.md`            | `docs/ci-1-report.md`            | `ci.yml`, `scripts/ci/`                    |
-| Fix pad   | –                              | `docs/fix-pad-flaky-report.md`   | pad test timing, back pairing              |
-| Fix CI    | –                              | `docs/fix-ci-flaky-report.md`    | back guard window, net test waits          |
-| Docs 1    | `docs/docs-1-plan.md`          | `docs/docs-1-report.md`          | `CLAUDE.md` layout, docs budget            |
 | 7A        | `docs/phase-7a-plan.md`        | `docs/phase-7a-report.md`        | generator 2, save format 3, leaves         |
 | 8A1       | `docs/phase-8a-plan.md`        | `docs/phase-8a1-report.md`       | progress, save format 4, Tasks tab, bot    |
 | 8A2       | `docs/phase-8a-plan.md`        | `docs/phase-8a2-report.md`       | shared progress, protocol, mp specs        |
@@ -317,13 +295,12 @@ hold:
 | 8B3a2     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`     |
 | 8B3b      | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot   |
 
-- **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it.
-  The rest of Phase 7 (custom blocks, textures, characters, names, effects) is not
-  planned. Phase 8: A, "Fix Adventure 1", B1 (radar), B2a (generator 3, caves) and B2b (places on
-  the radar, a larger map) and B3a (chests as storage, `docs/phase-8b3a-plan.md`: B3a1
-  block state and save format 6, B3a2 the chest screen and task 21) and B3b (loot in mine
-  shafts, generator 4) are built; B3c on and C–E are not planned. At a session's start look
-  for issues labelled `perf-run`; the latest are all green (#37, Web Workers "not
-  needed"). Numbers from software WebGL (cloud, CI) are never evidence.
+- **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
+  the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
+  planned. Phase 9 "Life and combat" (9A life, 9B health, 9C hunting, 9D first enemies, 9E
+  guarded shafts): 9A is planned in `docs/phase-9a-plan.md` (9A1 creatures in single-player,
+  9A2 creatures in rooms), 9B–9E are not planned. At a session's start look for issues
+  labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
+  from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
