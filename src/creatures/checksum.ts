@@ -1,0 +1,38 @@
+// Checksums of the camps of a world and of a simulation's creatures (determinism tests).
+import type { Camp, CampPlanner } from './camps';
+
+/** FNV-1a step over one 32-bit integer (four bytes). */
+export function fnvInt(hash: number, value: number): number {
+  let h = hash;
+  let v = value | 0;
+  for (let i = 0; i < 4; i++) {
+    h ^= v & 0xff;
+    h = Math.imul(h, 0x01000193);
+    v >>>= 8;
+  }
+  return h >>> 0;
+}
+
+/** Hash of the camps in `camps` (the fields in a fixed order). */
+export function hashCamps(camps: readonly Camp[], hash = 0x811c9dc5): number {
+  let h = hash;
+  for (const c of camps) {
+    // Ids exceed 32 bits: hashed as two halves.
+    h = fnvInt(h, c.id % 2 ** 32);
+    h = fnvInt(h, Math.floor(c.id / 2 ** 32));
+    h = fnvInt(h, c.x);
+    h = fnvInt(h, c.z);
+    h = fnvInt(h, c.species);
+    h = fnvInt(h, c.ring);
+    h = fnvInt(h, c.count);
+  }
+  return h;
+}
+
+/** Checksum of the camps whose centre lies within `radius` (Chebyshev) of the spawn. */
+export function campChecksum(planner: CampPlanner, radius = 256): number {
+  const { x, z } = planner.spawn;
+  const camps: Camp[] = [];
+  planner.campsIn(x - radius, z - radius, x + radius, z + radius, camps);
+  return hashCamps(camps);
+}
