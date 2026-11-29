@@ -132,10 +132,9 @@ test('Creative has the Map tab from the start: unlocked, every ore kind, the hea
 }) => {
   await openGame(page);
   await step(page, 20);
-  await page.keyboard.press('KeyE');
-  await expect(page.locator('.inventory-tab')).toHaveText(['Blocks', 'Crafting', 'Tasks', 'Map']);
   expect((await getState(page)).map).toBeUndefined();
   await openMap(page);
+  await expect(page.locator('.inventory-tab')).toHaveText(['Blocks', 'Crafting', 'Tasks', 'Map']);
   const map = await mapOf(page);
   expect(map.locked).toBe(false);
   expect(map.draws).toBeGreaterThan(0);
