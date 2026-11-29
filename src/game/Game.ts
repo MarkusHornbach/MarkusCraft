@@ -141,6 +141,8 @@ import { radarFocus } from '../radar/focus';
 import type { MapTab } from '../ui/MapTab';
 import type { RadarKind } from '../radar/kinds';
 import { Radar } from './Radar';
+import { CreatureShell } from './CreatureShell';
+import { creatureSheet } from '../ui/creatureSheet';
 import { type Task, unlockOf } from '../progress/tables';
 import {
   bookView,
@@ -202,6 +204,8 @@ interface BenchRun {
   wakeGranted: boolean;
   /** Most figures of other players drawn at once (the scenario `players`). */
   figures: number;
+  /** Most creatures active in each scenario's window, by scenario id (Phase 9A1). */
+  creatures: Record<string, number>;
 }
 
 type SimRoomModule = typeof import('../bench/simGuests');
@@ -273,6 +277,8 @@ export class Game {
   private readonly hud: Hud;
   /** The radar circle and the scans behind it and the Map tab (Phase 8 part B1). */
   private readonly radar: Radar;
+  /** The creatures of the open world (Phase 9 part A1). */
+  private readonly creatures: CreatureShell;
   /** The circle's task focus, set with the tracker. */
   private radarFocusKind: RadarKind | null = null;
   /** The radar was unlocked and on at the last step (a change makes the scan stale). */
@@ -295,6 +301,7 @@ export class Game {
   private simModule: Promise<SimRoomModule | null> | null = null;
   private simWanted: { script: GuestScript } | null = null;
   private lastBenchFigures = 0;
+  private lastBenchCreatures: Record<string, number> = {};
   /** The result on the result screen. */
   private benchResult: BenchResult | null = null;
   private benchStop: BenchStop | null = null;
@@ -489,6 +496,7 @@ export class Game {
     this.hud = new Hud(this.root, this.renderer.atlas.tiles, params.test);
     this.hud.setSelected(this.selectedSlot, false);
     this.radar = new Radar(this.hud.element);
+    this.creatures = new CreatureShell(this.renderer, params.animals);
     this.radar.circle.setSize(this.settings.radarSize);
     this.radar.circle.setRoomMeasure(() => this.touchCircleRoom());
     this.debug = new DebugOverlay(this.root);
@@ -826,8 +834,14 @@ export class Game {
     this.pauseScreen?.setGameMode(meta.mode);
     this.touchHud?.setFlyAvailable(meta.mode === 'creative');
     this.refreshTracker();
+    this.syncCreatures();
     this.updateChunkCenter();
     this.framesSinceIdle = 0;
+  }
+
+  /** Creatures exist while a world is open, the page wants them and no room is open. */
+  private syncCreatures(): void {
+    this.creatures.sync(this.meta ? this.world : null, this.mp.active);
   }
 
   /** The open world's record with the current pose, time and player record. */
@@ -1094,6 +1108,7 @@ export class Game {
     this.chunkManager = this.createChunkManager(this.settings.renderDistance);
     this.autosave = this.createAutosave();
     this.target = null;
+    this.syncCreatures();
     this.releaseWorldLock?.();
     this.releaseWorldLock = null;
   }
@@ -1301,6 +1316,7 @@ export class Game {
     this.breakInFlight = false;
     this.onPlayerChanged(this.session.record);
     this.hud.setSelected(this.selectedSlot, false);
+    this.syncCreatures();
   }
 
   /**
@@ -1376,6 +1392,8 @@ export class Game {
   /** The room was opened, joined, left or lost. */
   private onNetRoleChanged(): void {
     this.pauseScreen?.setGuest(this.mp.role === 'guest');
+    // 9A1: a room shows no creatures; closing it brings them back (a new sim).
+    this.syncCreatures();
     this.updateRoomPanel();
   }
 
@@ -1590,8 +1608,12 @@ export class Game {
       wake: null,
       wakeGranted: false,
       figures: 0,
+      creatures: {},
     };
     this.bench = run;
+    // A run has no creatures except in its scenario `animals` (Phase 9A1).
+    this.creatures.cap = 0;
+    this.syncCreatures();
     // The simulated guests' code is a chunk of its own, loaded when a run starts.
     this.simModule ??= import('../bench/simGuests').then(
       (module) => module,
@@ -1658,6 +1680,8 @@ export class Game {
       guestsReady: () => this.simWanted === null || this.simRoom?.ready === true,
       stepGuests: (step, steps) => this.simRoom?.step(step, steps),
       closeGuests: () => this.closeSimRoom(),
+      fillCreatures: (camps) => this.creatures.startBench(this.world, camps),
+      clearCreatures: () => this.creatures.stopBench(),
     };
   }
 
@@ -1703,6 +1727,11 @@ export class Game {
     }
     this.simRoom?.frame();
     run.figures = Math.max(run.figures, this.renderer.remotePlayers.drawn);
+    // Creatures active in each scenario's window (Phase 9A1 AC7.1).
+    const scenario = run.runner.progress.scenario;
+    if (run.runner.measuring && scenario) {
+      run.creatures[scenario] = Math.max(run.creatures[scenario] ?? 0, this.creatures.active);
+    }
     run.runner.frame(ms, frameMs, chunkWorkMs);
   }
 
@@ -1734,6 +1763,10 @@ export class Game {
   private endBench(run: BenchRun): void {
     this.closeSimRoom();
     this.lastBenchFigures = run.figures;
+    this.lastBenchCreatures = run.creatures;
+    this.creatures.stopBench();
+    // The page's own animals come back with the next world.
+    this.creatures.cap = this.params.animals;
     this.bench = null;
     void run.wake?.release().catch(() => {});
     this.input.setScript(null);
@@ -2481,6 +2514,8 @@ export class Game {
     this.rememberPosition();
     stepPlayer(this.player, this.readMoveInput(), this.movement, SIM_DT);
     if (respawnIfFallen(this.player, this.spawnPosition())) this.rememberPosition();
+    // Creatures move after the player (every third step, Phase 9 part A1).
+    this.creatures.step(this.nowMs(), this.player);
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The step is over: actions of this step carry its end time.
@@ -3085,6 +3120,7 @@ export class Game {
     this.hud.setUnderwater(underwater);
     this.renderer.setEnvironment(this.time, underwater);
     this.updateFigures();
+    this.creatures.draw(alpha, this.nowMs(), { x, z });
     this.renderer.render();
     if (this.touchHud && this.touch) {
       this.touchHud.setStick(this.touch.tracker.stick);
@@ -3127,6 +3163,7 @@ export class Game {
         this.gameMode === 'gathering' ? progressRow(this.progress, this.session.record) : null,
       radar: this.radarUnlocked() ? (this.settings.radar ? this.radar.debugText() : 'off') : null,
       chests: this.chestsDebug(),
+      creatures: this.creatures.debugRow(),
       time: this.time,
       mode: p.mode,
       onGround: p.onGround,
@@ -3516,6 +3553,15 @@ export class Game {
       figureSheet: () => {
         if (!this.root.querySelector('.figure-sheet')) this.root.appendChild(figureSheet());
       },
+      creatureSheet: () => {
+        if (!this.root.querySelector('.creature-sheet')) this.root.appendChild(creatureSheet());
+      },
+      creatures: () => this.creatures.creatures(),
+      camps: (radius) => this.creatures.camps(this.player, radius),
+      spawnCamp: (species, x, z, count) => this.creatures.spawnCamp(species, x, z, count),
+      removeCreature: (id) => this.creatures.removeCreature(id),
+      creatureChecksum: () => this.creatures.checksum(),
+      benchCreatures: () => ({ ...(this.bench?.creatures ?? this.lastBenchCreatures) }),
       net: {
         host: (options) => this.mp.openRoom(options),
         join: (code, options) => this.joinRoom(code, options),

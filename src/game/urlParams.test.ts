@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseParams } from './urlParams';
+import { CREATURE_CAP } from './config';
+import { animalsParam, parseParams } from './urlParams';
 
 describe('parseParams', () => {
   const random = () => 123456;
@@ -22,6 +23,7 @@ describe('parseParams', () => {
       name: null,
       look: null,
       previewGl: true,
+      animals: 32,
     });
   });
   it('reads all parameters', () => {
@@ -48,6 +50,7 @@ describe('parseParams', () => {
       name: 'Ann',
       look: 3,
       previewGl: false,
+      animals: 0,
     });
   });
   it('Phase 7 5.8: terrain and trees choose generator 2 for the test world', () => {
@@ -139,5 +142,20 @@ describe('parseParams', () => {
     expect(look('0')).toBe(0);
     expect(look('8')).toBe(8);
     for (const v of ['9', '-1', '2.5', 'x', '', '12']) expect(look(v)).toBeNull();
+  });
+  it('Phase 9A1 AC6.1: animals is on without test=1, off with it, and takes on, off and 1–64', () => {
+    expect(parseParams('', random).animals).toBe(CREATURE_CAP);
+    expect(parseParams('?test=1', random).animals).toBe(0);
+    expect(parseParams('?test=1&animals=on', random).animals).toBe(CREATURE_CAP);
+    expect(parseParams('?animals=off', random).animals).toBe(0);
+    expect(parseParams('?test=1&animals=1', random).animals).toBe(1);
+    expect(parseParams('?test=1&animals=64', random).animals).toBe(64);
+    expect(parseParams('?bench=1', random).animals).toBe(CREATURE_CAP);
+    for (const junk of ['0', '65', '-3', '1.5', 'yes', '', ' 7x', '100']) {
+      expect(animalsParam(junk, true), junk).toBe(0);
+      expect(animalsParam(junk, false), junk).toBe(CREATURE_CAP);
+    }
+    expect(animalsParam(' 12 ', true)).toBe(12);
+    expect(animalsParam(null, false)).toBe(CREATURE_CAP);
   });
 });

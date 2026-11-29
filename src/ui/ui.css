@@ -2791,3 +2791,33 @@ button.task-row:hover {
     display: none;
   }
 }
+
+.creature-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #8fa5bb;
+  z-index: 50;
+}
+
+.creature-sheet-row {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+
+.creature-sheet-row canvas {
+  image-rendering: pixelated;
+}
+
+.creature-sheet-row span {
+  width: 120px;
+  color: #10141c;
+  font:
+    600 16px system-ui,
+    sans-serif;
+}

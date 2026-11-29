@@ -1,6 +1,7 @@
 // Renderer: owns the Three.js renderer, scene, camera and everything drawn in the world.
 import * as THREE from 'three';
 import {
+  ANIMALS_MAX,
   CHUNK_SIZE,
   FOG_START_FACTOR,
   FOV_DEFAULT,
@@ -12,6 +13,7 @@ import { daylightFactor } from '../world/dayNight';
 import type { ChunkMeshData } from '../world/meshing/mesher';
 import { aimBox } from '../world/raycast';
 import { BreakOverlay } from './BreakOverlay';
+import { Creatures } from './Creatures';
 import { ChunkMeshes } from './ChunkMeshes';
 import { type ChunkMaterials, createChunkMaterials, minLightFor } from './materials';
 import { RemotePlayers } from './RemotePlayers';
@@ -69,6 +71,8 @@ export class Renderer {
   private readonly breakOverlay: BreakOverlay;
   /** The other players of a room. */
   readonly remotePlayers: RemotePlayers;
+  /** The creatures of the world (Phase 9 part A1). */
+  readonly creatures: Creatures;
 
   constructor(canvas: HTMLCanvasElement, options: RendererOptions) {
     this.canvas = canvas;
@@ -98,6 +102,7 @@ export class Renderer {
     this.scene.add(this.highlight);
     this.breakOverlay = new BreakOverlay(this.scene);
     this.remotePlayers = new RemotePlayers(this.scene, this.materials.uniforms);
+    this.creatures = new Creatures(this.scene, this.materials.uniforms, ANIMALS_MAX);
   }
 
   /** Shows cracks of the given stage on a block being broken; null hides them. */

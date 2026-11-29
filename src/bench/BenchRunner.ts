@@ -27,6 +27,8 @@ import {
   type SuiteEntry,
   type SuiteKind,
   buildSuite,
+  animalCamps,
+  type BenchCamp,
   scenarioGen,
 } from './scenarios';
 import { type WorldGen, worldGenKey } from '../world/generation/worldOptions';
@@ -62,6 +64,10 @@ export interface BenchHost {
   stepGuests(step: number, steps: number): void;
   /** Ends the room of simulated guests, if there is one. */
   closeGuests(): void;
+  /** Places the creature test camps of the scenario `animals` (Phase 9 part A1). */
+  fillCreatures(camps: readonly BenchCamp[]): void;
+  /** Drops those creatures: the next scenario runs without any. */
+  clearCreatures(): void;
 }
 
 /** What a finished run adds to its numbers. */
@@ -141,6 +147,11 @@ export class BenchRunner {
   }
 
   /** True while the run is going on. */
+  /** The measurement window of a scenario is open. */
+  get measuring(): boolean {
+    return this.phase === 'window';
+  }
+
   get running(): boolean {
     return this.phase !== 'done' && this.phase !== 'stopped';
   }
@@ -161,6 +172,7 @@ export class BenchRunner {
     this.phase = 'stopped';
     this.host.setInput(NO_INPUT);
     this.host.closeGuests();
+    this.host.clearCreatures();
   }
 
   /**
@@ -232,6 +244,7 @@ export class BenchRunner {
     this.host.setPlayer(entry.scenario.start);
     this.host.setTime(entry.scenario.time ?? BENCH_TIME);
     if (entry.scenario.guests) this.host.openGuests(entry.scenario.guests);
+    if (entry.scenario.animals) this.host.fillCreatures(animalCamps(entry.scenario));
     this.cut = false;
     this.windowDone = false;
     this.sinceMs = nowMs;
@@ -296,6 +309,7 @@ export class BenchRunner {
   private finishScenario(catchUpMs: number | null): void {
     const entry = this.entries[this.index];
     if (entry.scenario.guests) this.host.closeGuests();
+    if (entry.scenario.animals) this.host.clearCreatures();
     const pending = this.pending;
     if (pending) {
       this.results.push(

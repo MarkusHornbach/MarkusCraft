@@ -32,6 +32,8 @@ export interface DebugInfo {
   radar: string | null;
   /** "3 chests · 1.2 kB" (· "1 dropped"); null while the world has no block states. */
   chests: string | null;
+  /** "7 / 32 · camps 3 awake" while a creature sim exists (Phase 9A1), else null. */
+  creatures: string | null;
   time: number;
   mode: string;
   onGround: boolean;
@@ -57,6 +59,7 @@ const ROWS = [
   'progress',
   'radar',
   'chests',
+  'creatures',
   'time',
   'mode',
   'target',
@@ -86,6 +89,7 @@ const LABELS: Record<Row, string> = {
   progress: 'Progress',
   radar: 'Radar',
   chests: 'Chests',
+  creatures: 'Creatures',
   time: 'Time',
   mode: 'Mode',
   target: 'Target',
@@ -128,6 +132,11 @@ export function chestsRow(filled: number, bytes: number, dropped: number): strin
   const size = bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;
   const count = `${filled} ${filled === 1 ? 'chest' : 'chests'}`;
   return `${count} · ${size}${dropped > 0 ? ` · ${dropped} dropped` : ''}`;
+}
+
+/** The F3 row "Creatures": active creatures, the cap and the awake camps (Phase 9A1). */
+export function creaturesRow(active: number, cap: number, awakeCamps: number): string {
+  return `${active} / ${cap} · camps ${awakeCamps} awake`;
 }
 
 /** The network rows of the overlay as text; single-player shows "off" in the first. */
@@ -177,7 +186,13 @@ export class DebugOverlay {
       this.element.appendChild(line);
       this.values.set(row, value);
       this.lines.set(row, line);
-      if (NET_ROWS.includes(row) || row === 'progress' || row === 'radar' || row === 'chests') {
+      if (
+        NET_ROWS.includes(row) ||
+        row === 'progress' ||
+        row === 'radar' ||
+        row === 'chests' ||
+        row === 'creatures'
+      ) {
         line.hidden = true;
       }
     }
@@ -236,6 +251,11 @@ export class DebugOverlay {
       chestsLine.hidden = info.chests === null;
     }
     this.set('chests', info.chests ?? '');
+    const creaturesLine = this.lines.get('creatures');
+    if (creaturesLine && creaturesLine.hidden !== (info.creatures === null)) {
+      creaturesLine.hidden = info.creatures === null;
+    }
+    this.set('creatures', info.creatures ?? '');
     this.set('time', `${info.time.toFixed(3)} (${timeName(info.time)})`);
     const detail = info.inWater ? ', in water' : info.onGround ? ', on ground' : '';
     this.set('mode', `${info.mode}${detail}`);

@@ -52,7 +52,7 @@ describe('repository hygiene (AC12.4)', () => {
     // Phase 8 part B3a2 added `chest-screen`, `chest-screen-touch`, `pad-chest-screen` and
     // `chest-block`. Phase 8 part B3b added `loot-chest`, `chest-hint` and `map-tab-loot`
     // and removed `map-tab-places` (the menu world is generator 4: the same screen with a
-    // Chest row).
-    expect(assets.length).toBe(62);
+    // Chest row). Phase 9 part A1 added `creature-sheet` and `animals-meadow`.
+    expect(assets.length).toBe(64);
   });
 });
