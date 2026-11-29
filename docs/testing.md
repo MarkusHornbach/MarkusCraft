@@ -165,7 +165,10 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   `benchCreatures()` (the bench, `src/bench/CLAUDE.md`); `step(n)` advances creatures too
   (one tick per 3 steps). The F3 row `[data-debug="creatures"]` shows only while a sim
   exists. Specs: `e2e/animals.spec.ts` (references `creature-sheet`, `animals-meadow`, the
-  draw calls), the room check in `e2e/mpRooms.spec.ts`.
+  draw calls). In a room (Phase 9 part A2) the host's room ticks its sim on the wall clock,
+  so `step(n)` does not advance them there; a guest's `creatures()` are the host's as last
+  received (`camp` is `id / 8`), its `camps()` empty, its F3 row "7 (host)". Specs:
+  `e2e/mpAnimals.spec.ts`, the room check in `e2e/mpRooms.spec.ts`.
 
 ## Controller
 

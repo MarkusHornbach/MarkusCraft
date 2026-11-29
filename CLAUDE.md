@@ -298,12 +298,13 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | 8B3a2     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`     |
 | 8B3b      | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot   |
 | 9A1       | `docs/phase-9a-plan.md`        | `docs/phase-9a1-report.md`       | creatures, camps, `animals=`, bench, bot   |
+| 9A2       | `docs/phase-9a-plan.md`        | `docs/phase-9a2-report.md`       | creatures in rooms, protocol, mp specs     |
 
 - **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
   planned. Phase 9 "Life and combat" (9A life, 9B health, 9C hunting, 9D first enemies, 9E
-  guarded shafts): 9A is planned in `docs/phase-9a-plan.md`; 9A1 (creatures in single-player)
-  is built, 9A2 (creatures in rooms) is next; 9B–9E are not planned. At a session's start look for issues
+  guarded shafts): 9A is planned in `docs/phase-9a-plan.md` and built (9A1 single-player,
+  9A2 rooms); 9B–9E are not planned. At a session's start look for issues
   labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
