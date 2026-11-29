@@ -10,7 +10,7 @@ import {
   isTerrainShape,
   isTreeDensity,
 } from '../world/generation/worldOptions';
-import { START_TIME_OF_DAY } from './config';
+import { ANIMALS_MAX, CREATURE_CAP, START_TIME_OF_DAY } from './config';
 
 export interface GameParams {
   seed: number;
@@ -52,6 +52,11 @@ export interface GameParams {
   look: number | null;
   /** False with `previewgl=0`: the preview of "Your player" gets no WebGL (tests). */
   previewGl: boolean;
+  /**
+   * Most creatures on this page (Phase 9 part A1); 0 means no animals. `animals=on|off|1–64`;
+   * by default on (`CREATURE_CAP`) without `test=1` and off with it.
+   */
+  animals: number;
 }
 
 /** Parses the query string. `randomSeed` supplies the seed when the URL has none. */
@@ -95,7 +100,20 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
     name: query.get('name'),
     look: lookParam(query.get('look')),
     previewGl: query.get('previewgl') !== '0',
+    animals: animalsParam(query.get('animals'), test),
   };
+}
+
+/** `animals=on` (the normal cap), `off`, or a cap of 1–64; anything else: the default. */
+export function animalsParam(text: string | null, test: boolean): number {
+  const value = text?.trim() ?? '';
+  if (value === 'on') return CREATURE_CAP;
+  if (value === 'off') return 0;
+  if (/^\d{1,2}$/.test(value)) {
+    const n = Number(value);
+    if (n >= 1 && n <= ANIMALS_MAX) return n;
+  }
+  return test ? 0 : CREATURE_CAP;
 }
 
 function lookParam(text: string | null): number | null {

@@ -1,0 +1,335 @@
+// Creatures on screen (Phase 9A1): one InstancedMesh per species, limbs turned in the vertex
+// shader, lit like the chunks by the light of each creature's feet cell. One draw call per
+// species with creatures, none without.
+import * as THREE from 'three';
+import {
+  CREATURE_DRAW_DISTANCE,
+  FACE_SHADE_BOTTOM,
+  FACE_SHADE_EAST_WEST,
+  FACE_SHADE_NORTH_SOUTH,
+  FACE_SHADE_TOP,
+  LIGHT_GAMMA,
+  LIGHT_MAX,
+  TORCH_TINT,
+} from '../game/config';
+import {
+  BOX_FACES,
+  type BoxFace,
+  CREATURE_ATLAS_SIZE,
+  CREATURE_MODELS,
+  CREATURE_TEXELS_PER_BLOCK,
+  type CreatureModel,
+  boxFaceCorners,
+  boxFaceRect,
+} from '../creatures/creatureModel';
+import { type CreatureMotion, advanceMotion, createMotion } from '../creatures/creatureMotion';
+import { type Gait, speciesById } from '../creatures/species';
+import type { ChunkUniforms } from './materials';
+import { paintCreatureAtlas } from './textures/creatureTexture';
+
+const FACE_SHADES: Record<BoxFace, number> = {
+  front: FACE_SHADE_NORTH_SOUTH,
+  back: FACE_SHADE_NORTH_SOUTH,
+  left: FACE_SHADE_EAST_WEST,
+  right: FACE_SHADE_EAST_WEST,
+  top: FACE_SHADE_TOP,
+  bottom: FACE_SHADE_BOTTOM,
+};
+
+/** One creature as the screen draws it, at its interpolated pose. */
+export interface CreatureDraw {
+  id: number;
+  species: number;
+  gait: Gait;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  headYaw: number;
+  /** Light levels (0–15) of the feet cell; null where nothing is lit (open sky). */
+  sky: number | null;
+  block: number;
+}
+
+/** The geometry of one species: its boxes, each vertex with its role, pivot, shade and uv. */
+function createGeometry(model: CreatureModel): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const shades: number[] = [];
+  const roles: number[] = [];
+  const pivots: number[] = [];
+  const indices: number[] = [];
+  const s = 1 / CREATURE_TEXELS_PER_BLOCK;
+  for (const b of model.boxes) {
+    for (const face of BOX_FACES) {
+      const r = boxFaceRect(b, face);
+      const base = positions.length / 3;
+      const tex: [number, number][] = [
+        [r.u, r.v],
+        [r.u + r.w, r.v],
+        [r.u + r.w, r.v + r.h],
+        [r.u, r.v + r.h],
+      ];
+      boxFaceCorners(b, face).forEach((c, k) => {
+        positions.push(c[0] * s, c[1] * s, c[2] * s);
+        // Row 0 of the atlas is its top: v runs downwards, the texture is not flipped.
+        uvs.push(tex[k][0] / CREATURE_ATLAS_SIZE, tex[k][1] / CREATURE_ATLAS_SIZE);
+        shades.push(FACE_SHADES[face]);
+        roles.push(b.role);
+        pivots.push(b.pivot[0] * s, b.pivot[1] * s, b.pivot[2] * s);
+      });
+      indices.push(base, base + 3, base + 2, base, base + 2, base + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('aShade', new THREE.Float32BufferAttribute(shades, 1));
+  geometry.setAttribute('aRole', new THREE.Float32BufferAttribute(roles, 1));
+  geometry.setAttribute('aPivot', new THREE.Float32BufferAttribute(pivots, 3));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+const VERTEX_SHADER = /* glsl */ `
+  attribute float aShade;
+  attribute float aRole;
+  attribute vec3 aPivot;
+  attribute vec2 aGait;
+  attribute float aHeadYaw;
+  attribute vec2 aLevel;
+  uniform float uDaylight;
+  uniform float uMinLight;
+  uniform vec3 uHeadPivot;
+  uniform float uHop;
+  varying vec2 vUv;
+  varying float vShade;
+  varying vec3 vLight;
+  varying float vFogDepth;
+  mat3 rotX(float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c);
+  }
+  mat3 rotY(float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
+  }
+  void main() {
+    vec3 p = position;
+    float wave = sin(aGait.x) * aGait.y;
+    float lift = abs(wave);
+    // Roles: 0 body, 1 head, 2–5 legs (FL, FR, BL, BR), 6 ear, 7 antler, 8 tail, 9 neck.
+    if (aRole > 1.5 && aRole < 5.5) {
+      float a;
+      if (uHop > 0.5) {
+        // Hop: hind legs kick back, front paws reach forward.
+        a = aRole < 3.5 ? 0.6 * lift : -0.9 * lift;
+      } else {
+        bool first = aRole < 2.5 || aRole > 4.5;
+        a = (first ? 0.55 : -0.55) * wave;
+      }
+      p = aPivot + rotX(a) * (p - aPivot);
+    } else if (aRole > 5.5 && aRole < 6.5) {
+      // Ears trail backwards while hopping and flick a little.
+      p = aPivot + rotX(-0.5 * aGait.y - 0.3 * lift) * (p - aPivot);
+    } else if (aRole > 7.5 && aRole < 8.5) {
+      p = aPivot + rotX(0.3 * wave) * (p - aPivot);
+    }
+    bool headPart = (aRole > 0.5 && aRole < 1.5) || (aRole > 5.5 && aRole < 7.5);
+    if (headPart) {
+      float bob = uHop > 0.5 ? 0.0 : 0.08 * sin(2.0 * aGait.x) * aGait.y;
+      p = uHeadPivot + rotY(aHeadYaw) * (rotX(bob) * (p - uHeadPivot));
+    }
+    if (uHop > 0.5) {
+      // The whole body tips forward at take-off and back at landing.
+      vec3 c = vec3(0.0, 0.25, 0.0);
+      p = c + rotX(0.18 * cos(aGait.x) * aGait.y) * (p - c);
+    }
+    vUv = uv;
+    vShade = aShade;
+    // The chunks' light rule (materials.ts), from the feet cell's levels.
+    float sky = pow(aLevel.x, LIGHT_GAMMA) * uDaylight;
+    vec3 lit = max(vec3(sky), pow(aLevel.y, LIGHT_GAMMA) * TORCH_TINT);
+    vLight = pow(max(lit, vec3(uMinLight)), vec3(2.2));
+    vec4 viewPosition = modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+    vFogDepth = length(viewPosition.xyz);
+    gl_Position = projectionMatrix * viewPosition;
+  }
+`;
+
+const FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec3 uFogColor;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  varying vec2 vUv;
+  varying float vShade;
+  varying vec3 vLight;
+  varying float vFogDepth;
+  void main() {
+    vec4 texel = texture2D(uMap, vUv);
+    vec3 color = texel.rgb * (pow(vShade, 2.2) * vLight);
+    float fog = clamp((vFogDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
+    gl_FragColor = vec4(mix(color, uFogColor, fog), 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+function createAtlasTexture(): THREE.DataTexture {
+  const atlas = paintCreatureAtlas();
+  const texture = new THREE.DataTexture(
+    new Uint8Array(atlas.pixels),
+    atlas.size,
+    atlas.size,
+    THREE.RGBAFormat,
+  );
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+interface SpeciesMesh {
+  species: number;
+  mesh: THREE.InstancedMesh;
+  gait: Float32Array;
+  head: Float32Array;
+  level: Float32Array;
+  gaitAttr: THREE.InstancedBufferAttribute;
+  headAttr: THREE.InstancedBufferAttribute;
+  levelAttr: THREE.InstancedBufferAttribute;
+}
+
+/** Every creature of the world on screen: at most one draw call per species. */
+export class Creatures {
+  private readonly meshes: SpeciesMesh[] = [];
+  private readonly texture: THREE.DataTexture;
+  private readonly matrix = new THREE.Matrix4();
+  /** The gait of each drawn creature, by id (made when it first shows). */
+  private readonly motions = new Map<number, CreatureMotion>();
+  private readonly seen = new Set<number>();
+  /** Creatures drawn in the last update. */
+  drawn = 0;
+
+  constructor(scene: THREE.Scene, uniforms: ChunkUniforms, capacity: number) {
+    this.texture = createAtlasTexture();
+    for (const model of CREATURE_MODELS) {
+      const s = 1 / CREATURE_TEXELS_PER_BLOCK;
+      const material = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: this.texture },
+          uDaylight: uniforms.uDaylight,
+          uMinLight: uniforms.uMinLight,
+          uFogColor: uniforms.uFogColor,
+          uFogNear: uniforms.uFogNear,
+          uFogFar: uniforms.uFogFar,
+          uHeadPivot: {
+            value: new THREE.Vector3(
+              model.headPivot[0] * s,
+              model.headPivot[1] * s,
+              model.headPivot[2] * s,
+            ),
+          },
+          uHop: { value: speciesById(model.species)?.gait === 'hop' ? 1 : 0 },
+        },
+        defines: {
+          LIGHT_GAMMA: LIGHT_GAMMA.toFixed(4),
+          TORCH_TINT: `vec3(${TORCH_TINT.map((v) => v.toFixed(4)).join(', ')})`,
+        },
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: FRAGMENT_SHADER,
+      });
+      const geometry = createGeometry(model);
+      const gait = new Float32Array(capacity * 2);
+      const head = new Float32Array(capacity);
+      const level = new Float32Array(capacity * 2);
+      const gaitAttr = new THREE.InstancedBufferAttribute(gait, 2);
+      const headAttr = new THREE.InstancedBufferAttribute(head, 1);
+      const levelAttr = new THREE.InstancedBufferAttribute(level, 2);
+      for (const a of [gaitAttr, headAttr, levelAttr]) a.setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute('aGait', gaitAttr);
+      geometry.setAttribute('aHeadYaw', headAttr);
+      geometry.setAttribute('aLevel', levelAttr);
+      const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      mesh.visible = false;
+      scene.add(mesh);
+      this.meshes.push({
+        species: model.species,
+        mesh,
+        gait,
+        head,
+        level,
+        gaitAttr,
+        headAttr,
+        levelAttr,
+      });
+    }
+  }
+
+  /**
+   * Writes the creatures of this frame into the instance buffers. Creatures beyond
+   * `CREATURE_DRAW_DISTANCE` from the camera are left out; a species without creatures
+   * is hidden (no draw call).
+   */
+  update(
+    creatures: readonly CreatureDraw[],
+    camera: { x: number; z: number },
+    frameMs: number,
+  ): void {
+    for (const m of this.meshes) m.mesh.count = 0;
+    this.seen.clear();
+    let drawn = 0;
+    for (const c of creatures) {
+      const m = this.meshes.find((s) => s.species === c.species);
+      if (!m) continue;
+      this.seen.add(c.id);
+      let motion = this.motions.get(c.id);
+      if (!motion) {
+        motion = createMotion();
+        this.motions.set(c.id, motion);
+      }
+      advanceMotion(motion, c.x, c.z, c.gait, frameMs);
+      const dx = c.x - camera.x;
+      const dz = c.z - camera.z;
+      if (dx * dx + dz * dz > CREATURE_DRAW_DISTANCE * CREATURE_DRAW_DISTANCE) continue;
+      const i = m.mesh.count;
+      if (i >= m.mesh.instanceMatrix.count) continue;
+      this.matrix.makeRotationY(c.yaw).setPosition(c.x, c.y, c.z);
+      m.mesh.setMatrixAt(i, this.matrix);
+      m.gait[i * 2] = motion.phase;
+      m.gait[i * 2 + 1] = motion.amp;
+      m.head[i] = c.headYaw;
+      m.level[i * 2] = (c.sky ?? LIGHT_MAX) / LIGHT_MAX;
+      m.level[i * 2 + 1] = c.block / LIGHT_MAX;
+      m.mesh.count = i + 1;
+      drawn++;
+    }
+    for (const id of this.motions.keys()) if (!this.seen.has(id)) this.motions.delete(id);
+    for (const m of this.meshes) {
+      m.mesh.visible = m.mesh.count > 0;
+      if (!m.mesh.visible) continue;
+      m.mesh.instanceMatrix.needsUpdate = true;
+      m.gaitAttr.needsUpdate = true;
+      m.headAttr.needsUpdate = true;
+      m.levelAttr.needsUpdate = true;
+    }
+    this.drawn = drawn;
+  }
+
+  /** Hides every creature (no sim, another world). */
+  clear(): void {
+    for (const m of this.meshes) {
+      m.mesh.count = 0;
+      m.mesh.visible = false;
+    }
+    this.motions.clear();
+    this.drawn = 0;
+  }
+}

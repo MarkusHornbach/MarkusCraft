@@ -5,7 +5,8 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, n
 
 ## Files
 
-- `blocks.ts` (block + tile table), `blockState.ts` (block state), `chunk.ts`, `World.ts`,
+- `blocks.ts` (block + tile table), `blockState.ts` (block state), `chunk.ts`, `World.ts`
+  (`chunkEpoch` counts changes of the loaded set, for readers that cache chunks),
   `ChunkManager.ts`,
   `raycast.ts`, `dayNight.ts` (time → sun, sky colours, daylight)
 - `generation/`: the terrain generators (`src/world/generation/CLAUDE.md`)

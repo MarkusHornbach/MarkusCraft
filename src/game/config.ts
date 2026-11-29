@@ -251,7 +251,7 @@ export const SAVE_DATABASE = 'markuscraft';
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
-export const BENCH_SUITE_VERSION = 5;
+export const BENCH_SUITE_VERSION = 6;
 /** Version of the result record and of the issue text built from it. */
 export const BENCH_FORMAT_VERSION = 1;
 export const BENCH_SEED = 1337;
@@ -504,3 +504,51 @@ export const RADAR_PLACE_FAR_RADIUS = 192;
 /** `PlaceIndex` caches places per square region of this edge, at most this many regions. */
 export const PLACE_REGION = 64;
 export const PLACE_INDEX_REGIONS = 256;
+
+// --- Creatures (Phase 9 part A1): `src/creatures/CLAUDE.md`. Species values live in `SPECIES`.
+
+/** Most creatures active at once, on one screen. */
+export const CREATURE_CAP = 32;
+/** Creatures are stepped once per this many fixed steps (20 Hz in the 60 Hz loop). */
+export const CREATURE_TICK_STEPS = 3;
+/** Creatures decide what to do this often (per second); they move every creature tick. */
+export const CREATURE_THINK_HZ = 4;
+/** A creature never walks into a column whose ground lies further below its feet. */
+export const CREATURE_MAX_DROP = 2;
+/** Creatures farther than this from the camera are not drawn. */
+export const CREATURE_DRAW_DISTANCE = 48;
+/** Camps: one candidate per square cell of this edge, at this chance. */
+export const CAMP_CELL = 48;
+export const CAMP_CHANCE = 0.5;
+/** A camp wakes with a player this close to its centre; it sleeps beyond the second radius. */
+export const CAMP_WAKE_RADIUS = 48;
+export const CAMP_SLEEP_RADIUS = 64;
+/**
+ * Ring 0, the safe zone around the spawn: no hostile camp inside. Set from the goal bot's
+ * largest distance from the spawn plus 32, rounded up to 16, at least 96 (Phase 9A1 AC8.2):
+ * measured 140.4 (the maximum of 12 worlds, `scripts/progressRun.ts`), so 176.
+ */
+export const SAFE_RADIUS = 176;
+/** Beyond the safe zone, one difficulty ring per this many blocks. */
+export const RING_WIDTH = 128;
+/** Upward speed of a hopping creature's hop: clears one block (blocks per second). */
+export const CREATURE_HOP_SPEED = 9;
+/** A flee or wander may take a creature this far beyond its leash; then it returns. */
+export const CREATURE_LEASH_SLACK = 6;
+/** A wandering creature that has not moved a block in this long is stuck and despawns. */
+export const CREATURE_STUCK_MS = 60_000;
+/** Blocks walked per gait cycle: a hop, or a full stride of the legs. */
+export const CREATURE_HOP_STRIDE = 1.1;
+export const CREATURE_WALK_STRIDE = 1.2;
+/** A creature that moved this far in one frame snapped: its gait starts again. */
+export const CREATURE_SNAP_DISTANCE = 4;
+/** Time constant of the gait's amplitude (ms) and the speed below which it rests. */
+export const CREATURE_GAIT_SMOOTH_MS = 150;
+export const CREATURE_STAND_SPEED = 0.3;
+/** The largest cap the URL parameter `animals=` accepts (bench and load tests). */
+export const ANIMALS_MAX = 64;
+/** The bench scenario `animals` (Phase 9A1): creatures active, camps on a ring this wide. */
+export const BENCH_CREATURES = CREATURE_CAP;
+export const BENCH_ANIMAL_RING = 10;
+/** Creatures per test camp of `animals`. */
+export const BENCH_ANIMALS_PER_CAMP = 4;

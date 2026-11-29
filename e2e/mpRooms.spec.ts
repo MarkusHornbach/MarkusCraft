@@ -434,3 +434,28 @@ test('Phase 6 AC5.12: a guest whose terrain differs refuses the world', async ({
   await expect(guest.page.getByText(text)).toBeVisible();
   await untilNet(host.page, (n) => n.players.length === 1);
 });
+
+test('Phase 9A1 AC6.4: a room shows no creatures on either screen; closing it brings them back on the host', async ({
+  players,
+}) => {
+  const query = { animals: 'on', gen: '4' };
+  const host = await openTestPlayer(players, { query });
+  const guest = await openTestPlayer(players, { query });
+  const count = (page: Page): Promise<number> =>
+    page.evaluate(() => {
+      window.__mc.step(3);
+      return window.__mc.creatures().length;
+    });
+  expect(await count(host.page)).toBeGreaterThan(0);
+  const code = await hostRoom(host.page);
+  await joinRoom(guest.page, code);
+  for (const page of [host.page, guest.page]) {
+    expect(await count(page)).toBe(0);
+    await page.keyboard.press('F3');
+    await expect(page.locator('[data-debug="creatures"]')).toBeHidden();
+  }
+  await host.page.evaluate(() => window.__mc.net.leave());
+  await untilNet(host.page, (n) => n.role === 'off');
+  expect(await count(host.page)).toBeGreaterThan(0);
+  await expect(host.page.locator('[data-debug="creatures"]')).toBeVisible();
+});

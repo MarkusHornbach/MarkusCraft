@@ -1,0 +1,505 @@
+// The creature simulation: camps near players wake and fill, the rest sleep; a fixed pool.
+import {
+  CAMP_SLEEP_RADIUS,
+  CAMP_WAKE_RADIUS,
+  CREATURE_CAP,
+  CREATURE_STUCK_MS,
+  CREATURE_THINK_HZ,
+  CREATURE_TICK_STEPS,
+  SIM_DT,
+} from '../game/config';
+import { toChunkCoord } from '../world/chunk';
+import { CreatureState, Creature, type PlayerPoint, planar, steer, think } from './brain';
+import { type Camp, CAMP_SLOTS, type CampPlanner, TEST_CAMP_BASE, creatureIdOf } from './camps';
+import {
+  type CreatureWorld,
+  NO_ENTRY,
+  areaLoaded,
+  boxHitsSolid,
+  isStandingCell,
+  standingIn,
+  stepCreature,
+} from './creaturePhysics';
+import { type Species, speciesById, ringOf } from './species';
+
+/** Seconds of one creature tick. */
+export const CREATURE_DT = CREATURE_TICK_STEPS * SIM_DT;
+/** Ticks between two decisions of one creature. */
+const THINK_TICKS = Math.max(1, Math.round(1 / (CREATURE_DT * CREATURE_THINK_HZ)));
+/** A creature appears within this many blocks of its camp's centre. */
+const SPAWN_REACH = 4;
+const SPAWN_TRIES = 16;
+/** A creature that ends up in water swims to dry ground this close, else it despawns. */
+const WATER_RESCUE = 4;
+/** A creature inside a placed block moves up at most this many cells. */
+const LIFT_MAX = 2;
+/** Heights searched around the terrain height for a standing cell. */
+const SEARCH_UP = 8;
+const SEARCH_DOWN = 8;
+
+export type RemoveReason = 'despawn' | 'killed';
+
+interface CampEntry {
+  camp: Camp;
+  species: Species;
+  awake: boolean;
+  /** Ground height at the centre (terrain), the start of the spawn search. */
+  groundY: number;
+  /** Creatures of the camp now active. */
+  active: number;
+  /** Distance to the nearest player when the sim last looked (for the wake order). */
+  distance: number;
+  test: boolean;
+}
+
+/** What `camps()` reports (F3, the test API). */
+export interface CampView {
+  id: number;
+  species: number;
+  x: number;
+  z: number;
+  ring: number;
+  awake: boolean;
+  count: number;
+  active: number;
+}
+
+/** Counters for tests and the report. */
+export interface SimStats {
+  spawned: number;
+  despawned: number;
+  stuck: number;
+  rescued: number;
+  lifted: number;
+}
+
+export interface CreatureSimOptions {
+  /** Most active creatures (default `CREATURE_CAP`). */
+  cap?: number;
+}
+
+/**
+ * Creature state of one world on one screen. Never saved: a new sim refills every camp.
+ * `step` runs once per `CREATURE_TICK_STEPS` fixed steps and allocates nothing.
+ */
+export class CreatureSim {
+  readonly planner: CampPlanner;
+  readonly cap: number;
+  /** Active creatures are `creatures[0 .. count - 1]`; the rest is the pool. */
+  readonly creatures: Creature[] = [];
+  count = 0;
+  readonly stats: SimStats = { spawned: 0, despawned: 0, stuck: 0, rescued: 0, lifted: 0 };
+  /** Ticks stepped since the sim was made. */
+  ticks = 0;
+  /** Simulation time of the last step (ms). */
+  nowMs = 0;
+  private readonly entries: CampEntry[] = [];
+  private readonly byId = new Map<number, CampEntry>();
+  private readonly testCamps: CampEntry[] = [];
+  /** Respawn due times (sim ms) per creature id; session only. */
+  private readonly due = new Map<number, number>();
+  /** Respawns per creature id, for its random numbers. */
+  private readonly lives = new Map<number, number>();
+  private readonly lastChunks: number[] = [];
+  private lookupWanted = true;
+  private readonly campBuffer: Camp[] = [];
+  private readonly waking: CampEntry[] = [];
+  private nextTestId = 0;
+
+  constructor(planner: CampPlanner, options: CreatureSimOptions = {}) {
+    this.planner = planner;
+    this.cap = options.cap ?? CREATURE_CAP;
+    for (let i = 0; i < this.cap; i++) this.creatures.push(new Creature());
+  }
+
+  get seed(): number {
+    return this.planner.seed;
+  }
+
+  /** Camps that are awake now. */
+  get awakeCamps(): number {
+    let n = 0;
+    for (const e of this.entries) if (e.awake) n++;
+    return n;
+  }
+
+  /**
+   * One creature tick at simulation time `nowMs`: camps are looked up when a player crosses
+   * a chunk border, woken or put to sleep, and every active creature thinks and moves.
+   */
+  step(nowMs: number, players: readonly PlayerPoint[], world: CreatureWorld): void {
+    this.nowMs = nowMs;
+    this.ticks++;
+    if (this.playersMoved(players)) this.lookupWanted = true;
+    const lookUp = this.lookupWanted;
+    if (lookUp) this.lookUp(players);
+    this.sleepCamps(players, world);
+    // Camps wake at the think rate, and at once after a lookup (a new sim fills at once).
+    if (lookUp || this.ticks % THINK_TICKS === 0) this.wakeCamps(players, world);
+    for (let i = 0; i < this.count;) {
+      const c = this.creatures[i];
+      if (this.tickCreature(c, players, world)) i++;
+    }
+  }
+
+  /** Drops every creature (a room opens, the world closes); camps wake again later. */
+  clear(): void {
+    this.count = 0;
+    for (const e of this.entries) {
+      e.awake = false;
+      e.active = 0;
+    }
+    this.lookupWanted = true;
+  }
+
+  /** The active creature with this id, or null. */
+  get(id: number): Creature | null {
+    for (let i = 0; i < this.count; i++) if (this.creatures[i].id === id) return this.creatures[i];
+    return null;
+  }
+
+  /**
+   * Removes a creature; it comes back at its camp after its species' `respawnMs` of
+   * simulation time (9C's hunting removes with `killed`).
+   */
+  remove(id: number, _reason: RemoveReason): boolean {
+    for (let i = 0; i < this.count; i++) {
+      if (this.creatures[i].id !== id) continue;
+      this.removeAt(i);
+      return true;
+    }
+    return false;
+  }
+
+  /** The camps the sim knows (near players, and test camps). */
+  camps(): CampView[] {
+    return this.entries.map((e) => ({
+      id: e.camp.id,
+      species: e.camp.species,
+      x: e.camp.x,
+      z: e.camp.z,
+      ring: e.camp.ring,
+      awake: e.awake,
+      count: e.camp.count,
+      active: e.active,
+    }));
+  }
+
+  /** A test camp (test API, bench): id ≥ 2³⁰, kept until `clearTestCamps`. */
+  spawnCamp(species: number, x: number, z: number, count: number): Camp | null {
+    const s = speciesById(species, this.planner.table);
+    if (!s) return null;
+    const { spawn } = this.planner;
+    const camp: Camp = {
+      id: TEST_CAMP_BASE + this.nextTestId++,
+      x: Math.floor(x),
+      z: Math.floor(z),
+      species: s.id,
+      ring: ringOf(planar(x - spawn.x, z - spawn.z)),
+      count: Math.max(1, Math.min(CAMP_SLOTS, Math.floor(count))),
+    };
+    const entry = this.entryOf(camp, s, true);
+    this.testCamps.push(entry);
+    this.lookupWanted = true;
+    return camp;
+  }
+
+  /** Drops the test camps and their creatures. */
+  clearTestCamps(): void {
+    for (const e of this.testCamps) this.sleep(e);
+    this.testCamps.length = 0;
+    this.lookupWanted = true;
+  }
+
+  private entryOf(camp: Camp, species: Species, test: boolean): CampEntry {
+    const groundY = this.planner.terrain.heightAt(camp.x, camp.z) + 1;
+    return { camp, species, awake: false, groundY, active: 0, distance: 0, test };
+  }
+
+  private playersMoved(players: readonly PlayerPoint[]): boolean {
+    const last = this.lastChunks;
+    let moved = last.length !== players.length * 2;
+    if (moved) last.length = players.length * 2;
+    for (let i = 0; i < players.length; i++) {
+      const cx = toChunkCoord(players[i].x);
+      const cz = toChunkCoord(players[i].z);
+      if (last[i * 2] !== cx || last[i * 2 + 1] !== cz) moved = true;
+      last[i * 2] = cx;
+      last[i * 2 + 1] = cz;
+    }
+    return moved;
+  }
+
+  /** Rebuilds the list of camps within the sleep radius of a player (plus test camps). */
+  private lookUp(players: readonly PlayerPoint[]): void {
+    this.lookupWanted = false;
+    const found = this.campBuffer;
+    found.length = 0;
+    const r = CAMP_SLEEP_RADIUS;
+    for (const p of players) {
+      const x = Math.floor(p.x);
+      const z = Math.floor(p.z);
+      this.planner.campsIn(x - r, z - r, x + r, z + r, found);
+    }
+    const keep = new Set<number>();
+    for (const camp of found) {
+      if (keep.has(camp.id) || nearestDistance(camp, players) > r) continue;
+      keep.add(camp.id);
+      if (!this.byId.has(camp.id)) {
+        const species = speciesById(camp.species, this.planner.table);
+        if (species) this.byId.set(camp.id, this.entryOf(camp, species, false));
+      }
+    }
+    for (const e of this.testCamps) keep.add(e.camp.id);
+    // Entries that left the radius sleep and go; the order of the list stays fixed.
+    for (const [id, e] of this.byId) {
+      if (keep.has(id)) continue;
+      this.sleep(e);
+      this.byId.delete(id);
+    }
+    for (const e of this.testCamps) this.byId.set(e.camp.id, e);
+    this.entries.length = 0;
+    for (const e of this.byId.values()) this.entries.push(e);
+    this.entries.sort((a, b) => a.camp.id - b.camp.id);
+    for (let i = 0; i < this.count; i++) {
+      const c = this.creatures[i];
+      c.camp = this.entries.findIndex((e) => e.camp.id === c.campId);
+    }
+  }
+
+  private sleepCamps(players: readonly PlayerPoint[], world: CreatureWorld): void {
+    for (const e of this.entries) {
+      if (!e.awake) continue;
+      const far = nearestDistance(e.camp, players) > CAMP_SLEEP_RADIUS;
+      if (far || !areaLoaded(world, e.camp.x, e.camp.z, e.species.leash)) this.sleep(e);
+    }
+  }
+
+  private sleep(e: CampEntry): void {
+    if (!e.awake && e.active === 0) return;
+    e.awake = false;
+    for (let i = this.count - 1; i >= 0; i--) {
+      if (this.creatures[i].campId === e.camp.id) this.dropAt(i);
+    }
+    e.active = 0;
+  }
+
+  /** Slots reserved by awake camps: every awake camp holds room for its whole count. */
+  private reserved(): number {
+    let n = 0;
+    for (const e of this.entries) if (e.awake) n += e.camp.count;
+    return n;
+  }
+
+  private wakeCamps(players: readonly PlayerPoint[], world: CreatureWorld): void {
+    const waking = this.waking;
+    waking.length = 0;
+    for (const e of this.entries) {
+      if (e.awake) continue;
+      e.distance = nearestDistance(e.camp, players);
+      if (e.distance > CAMP_WAKE_RADIUS) continue;
+      if (!areaLoaded(world, e.camp.x, e.camp.z, e.species.leash)) continue;
+      waking.push(e);
+    }
+    if (waking.length > 1) waking.sort(byDistance);
+    let reserved = this.reserved();
+    for (const e of waking) {
+      // A camp that does not fit waits; it never wakes half-filled.
+      if (reserved + e.camp.count > this.cap) continue;
+      e.awake = true;
+      reserved += e.camp.count;
+    }
+    for (let i = 0; i < this.entries.length; i++) {
+      const e = this.entries[i];
+      if (e.awake && e.active < e.camp.count) this.fill(e, i, world);
+    }
+  }
+
+  /** Brings the camp's missing creatures whose respawn time has passed. */
+  private fill(e: CampEntry, index: number, world: CreatureWorld): void {
+    for (let slot = 0; slot < e.camp.count; slot++) {
+      const id = creatureIdOf(e.camp.id, slot);
+      if (this.isActive(id)) continue;
+      const due = this.due.get(id);
+      if (due !== undefined && due > this.nowMs) continue;
+      if (this.count >= this.cap) return;
+      const c = this.creatures[this.count];
+      c.reset(e.species, id, e.camp.id, slot, this.lives.get(id) ?? 0, this.seed);
+      c.camp = index;
+      c.homeX = e.camp.x + 0.5;
+      c.homeZ = e.camp.z + 0.5;
+      if (!this.placeNear(c, e, world)) continue;
+      this.due.delete(id);
+      c.yaw = (c.random() * 2 - 1) * Math.PI;
+      c.pyaw = c.yaw;
+      c.px = c.x;
+      c.py = c.y;
+      c.pz = c.z;
+      c.stuckX = c.x;
+      c.stuckZ = c.z;
+      c.stuckSince = this.nowMs;
+      c.timer = c.random() * 2;
+      c.bornTick = this.ticks;
+      this.count++;
+      e.active++;
+      this.stats.spawned++;
+    }
+  }
+
+  private isActive(id: number): boolean {
+    for (let i = 0; i < this.count; i++) if (this.creatures[i].id === id) return true;
+    return false;
+  }
+
+  /** A hashed free standing cell within `SPAWN_REACH` of the camp centre; false if none. */
+  private placeNear(c: Creature, e: CampEntry, world: CreatureWorld): boolean {
+    for (let attempt = 0; attempt < SPAWN_TRIES; attempt++) {
+      const x = e.camp.x + Math.floor(c.random() * (2 * SPAWN_REACH + 1)) - SPAWN_REACH;
+      const z = e.camp.z + Math.floor(c.random() * (2 * SPAWN_REACH + 1)) - SPAWN_REACH;
+      if (!world.isLoaded(toChunkCoord(x), toChunkCoord(z))) continue;
+      const y = standingIn(world, x, z, e.groundY + SEARCH_UP, e.groundY - SEARCH_DOWN, c.cells);
+      if (y === NO_ENTRY) continue;
+      c.x = x + 0.5;
+      c.y = y;
+      c.z = z + 0.5;
+      c.groundY = y;
+      c.onGround = true;
+      if (boxHitsSolid(world, c.x, c.y, c.z, c.width, c.height)) continue;
+      return true;
+    }
+    return false;
+  }
+
+  /** One tick of one creature; false if it was removed (the next one moved into its index). */
+  private tickCreature(
+    c: Creature,
+    players: readonly PlayerPoint[],
+    world: CreatureWorld,
+  ): boolean {
+    c.px = c.x;
+    c.py = c.y;
+    c.pz = c.z;
+    c.pyaw = c.yaw;
+    c.snapped = false;
+    // Inside a block (one was placed into it): up, else back to the camp, else gone.
+    if (boxHitsSolid(world, c.x, c.y, c.z, c.width, c.height) && !this.unstick(c, world)) {
+      return this.despawn(c);
+    }
+    const fx = Math.floor(c.x);
+    const fz = Math.floor(c.z);
+    if (world.isWaterAt(fx, Math.floor(c.y), fz) && !this.rescue(c, world)) return this.despawn(c);
+    if ((this.ticks + c.slot) % THINK_TICKS === 0) {
+      think(c, players, world, CREATURE_DT * THINK_TICKS);
+    }
+    steer(c, world, CREATURE_DT);
+    stepCreature(c, world, CREATURE_DT);
+    if (c.onGround) c.groundY = Math.floor(c.y + 1e-6);
+    // The stuck clock: a wander or return that has not moved a block in a minute.
+    const moving = c.state === CreatureState.WANDER || c.state === CreatureState.RETURN;
+    if (!moving || planar(c.x - c.stuckX, c.z - c.stuckZ) >= 1) {
+      c.stuckX = c.x;
+      c.stuckZ = c.z;
+      c.stuckSince = this.nowMs;
+    } else if (this.nowMs - c.stuckSince >= CREATURE_STUCK_MS) {
+      this.stats.stuck++;
+      return this.despawn(c);
+    }
+    return true;
+  }
+
+  private unstick(c: Creature, world: CreatureWorld): boolean {
+    const x = Math.floor(c.x);
+    const z = Math.floor(c.z);
+    const y = Math.floor(c.y + 1e-6);
+    for (let up = 1; up <= LIFT_MAX; up++) {
+      if (!isStandingCell(world, x, y + up, z, c.cells)) continue;
+      if (boxHitsSolid(world, x + 0.5, y + up, z + 0.5, c.width, c.height)) continue;
+      this.snapTo(c, x + 0.5, y + up, z + 0.5);
+      this.stats.lifted++;
+      return true;
+    }
+    const e = this.entries[c.camp];
+    if (e && this.placeNear(c, e, world)) {
+      this.snapTo(c, c.x, c.y, c.z);
+      this.stats.lifted++;
+      return true;
+    }
+    return false;
+  }
+
+  /** In water: to the nearest dry standing cell within `WATER_RESCUE`, else false. */
+  private rescue(c: Creature, world: CreatureWorld): boolean {
+    const x0 = Math.floor(c.x);
+    const z0 = Math.floor(c.z);
+    const y0 = Math.floor(c.y);
+    for (let r = 1; r <= WATER_RESCUE; r++) {
+      for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          const y = standingIn(world, x0 + dx, z0 + dz, y0 + 2, y0 - 2, c.cells);
+          if (y === NO_ENTRY) continue;
+          this.snapTo(c, x0 + dx + 0.5, y, z0 + dz + 0.5);
+          this.stats.rescued++;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private snapTo(c: Creature, x: number, y: number, z: number): void {
+    c.x = c.px = x;
+    c.y = c.py = y;
+    c.z = c.pz = z;
+    c.vx = c.vy = c.vz = 0;
+    c.groundY = Math.floor(y + 1e-6);
+    c.onGround = true;
+    c.snapped = true;
+  }
+
+  private despawn(c: Creature): false {
+    this.stats.despawned++;
+    for (let i = 0; i < this.count; i++) {
+      if (this.creatures[i] === c) {
+        this.removeAt(i);
+        break;
+      }
+    }
+    return false;
+  }
+
+  /** Removes with a respawn timer. */
+  private removeAt(i: number): void {
+    const c = this.creatures[i];
+    this.due.set(c.id, this.nowMs + c.species.respawnMs);
+    this.lives.set(c.id, (this.lives.get(c.id) ?? 0) + 1);
+    this.dropAt(i);
+  }
+
+  /** Takes the creature out of the active part (no timer: its camp went to sleep). */
+  private dropAt(i: number): void {
+    const c = this.creatures[i];
+    const e = this.byId.get(c.campId);
+    if (e) e.active--;
+    const last = this.count - 1;
+    // The pool keeps every object: the removed one moves behind the active part.
+    this.creatures[i] = this.creatures[last];
+    this.creatures[last] = c;
+    this.count = last;
+  }
+}
+
+/** Horizontal distance from a camp's centre to the nearest player. */
+function nearestDistance(camp: Camp, players: readonly PlayerPoint[]): number {
+  let best = Infinity;
+  for (const p of players) {
+    const d = planar(p.x - (camp.x + 0.5), p.z - (camp.z + 0.5));
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Nearer camps first; ties by id, so the order is fixed. */
+function byDistance(a: CampEntry, b: CampEntry): number {
+  return a.distance - b.distance || a.camp.id - b.camp.id;
+}

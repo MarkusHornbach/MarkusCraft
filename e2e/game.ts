@@ -23,6 +23,8 @@ export interface OpenOptions {
   gen?: 2 | 3 | 4;
   /** The book of an Adventure test world (Phase 8, `progress=`; the game's default `all`). */
   progress?: 'all' | 'fresh';
+  /** Creatures (`animals=`, Phase 9 part A1): off on test pages unless asked for. */
+  animals?: 'on' | 'off' | number;
 }
 
 export function gameUrl(options: OpenOptions = {}): string {
@@ -39,6 +41,7 @@ export function gameUrl(options: OpenOptions = {}): string {
   if (options.trees !== undefined) query.set('trees', options.trees);
   if (options.gen !== undefined) query.set('gen', String(options.gen));
   if (options.progress !== undefined) query.set('progress', options.progress);
+  if (options.animals !== undefined) query.set('animals', String(options.animals));
   return `/?${query.toString()}`;
 }
 

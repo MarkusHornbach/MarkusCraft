@@ -44,6 +44,11 @@ export class World implements StateReader {
   private lastChunk: Chunk | null = null;
   /** Opacity and emission per block id. Tests swap in tables with emitters. */
   lightTables: LightTables = BLOCK_LIGHT;
+  /**
+   * Counts every change of the set of loaded chunks (generate, add, remove), so a reader
+   * may cache chunk lookups between changes (the creatures' view, Phase 9 part A1).
+   */
+  chunkEpoch = 0;
   /** Set by the chunk manager, which remeshes what light changed. */
   onLightChange: LightListener | null = null;
 
@@ -97,6 +102,7 @@ export class World implements StateReader {
     if (edits) for (const [index, id] of edits) chunk.blocks[index] = id;
     this.dropStrayStates(chunkKey(cx, cz), chunk.blocks);
     this.chunks.set(chunkKey(cx, cz), chunk);
+    this.chunkEpoch++;
     return chunk;
   }
 
@@ -116,11 +122,13 @@ export class World implements StateReader {
   addChunk(chunk: Chunk): void {
     this.chunks.set(chunkKey(chunk.cx, chunk.cz), chunk);
     this.lastChunk = null;
+    this.chunkEpoch++;
   }
 
   removeChunk(cx: number, cz: number): void {
     this.chunks.delete(chunkKey(cx, cz));
     this.lastChunk = null;
+    this.chunkEpoch++;
   }
 
   /**

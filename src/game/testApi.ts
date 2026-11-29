@@ -10,6 +10,7 @@ import type { RoomList } from './multiplayer';
 import type { FigureAngles } from '../player/figureMotion';
 import type { MoveMode } from '../player/player';
 import type { NetTestState } from '../ui/NetTestScreen';
+import type { CampInfo, CreatureInfo } from './CreatureShell';
 
 export interface TargetInfo {
   x: number;
@@ -391,6 +392,19 @@ export interface TestApi {
   glyphSheet(): void;
   /** Shows every look from the front and the back over the game (reference screenshot). */
   figureSheet(): void;
+  /** Shows every species from four sides, standing still (reference `creature-sheet`). */
+  creatureSheet(): void;
+  /** The active creatures (Phase 9 part A1); empty while there is no sim. */
+  creatures(): CreatureInfo[];
+  /** The camps the sim knows, within `radius` of the player if given. */
+  camps(radius?: number): CampInfo[];
+  /** A test camp at a position (id ≥ 2³⁰); null without a sim or for an unknown species. */
+  spawnCamp(species: number, x: number, z: number, count: number): number | null;
+  /** Despawns a creature with its respawn timer; false if it is not active. */
+  removeCreature(id: number): boolean;
+  creatureChecksum(): number;
+  /** Most creatures active in each scenario's window of the current or last run, by id. */
+  benchCreatures(): Record<string, number>;
   /** Advance exactly `n` fixed simulation steps and render once. */
   step(n: number): void;
 }

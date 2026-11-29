@@ -39,6 +39,7 @@ export default tseslint.config(
       'src/progress/**',
       'src/bot/**',
       'src/radar/**',
+      'src/creatures/**',
       'src/save/**',
       'src/bench/**',
       'src/net/**',
@@ -46,6 +47,7 @@ export default tseslint.config(
       'src/render/textures/itemIcons.ts',
       'src/render/textures/cracks.ts',
       'src/render/textures/figureTexture.ts',
+      'src/render/textures/creatureTexture.ts',
     ],
     rules: {
       'no-restricted-imports': [

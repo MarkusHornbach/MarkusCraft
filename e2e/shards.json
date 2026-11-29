@@ -40,6 +40,7 @@
       "ui.spec.ts"
     ],
     [
+      "animals.spec.ts",
       "bench.spec.ts",
       "chest.spec.ts",
       "chestPad.spec.ts",

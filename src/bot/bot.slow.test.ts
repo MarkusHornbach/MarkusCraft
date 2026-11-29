@@ -1,5 +1,6 @@
 // The goal bot finishes the book on seed 1337, balanced terrain, few trees (Phase 8 AC6.2).
 import { describe, expect, it } from 'vitest';
+import { SAFE_RADIUS } from '../game/config';
 import { TASKS } from '../progress/tables';
 import { runBot } from './Bot';
 
@@ -30,5 +31,8 @@ describe('goal bot (Phase 8 AC6.2)', () => {
       expect(check.bruteForce).not.toBeNull();
       expect(check.radar).toEqual(check.bruteForce);
     }
+    // Phase 9A1 AC8.2: the book is played inside the safe zone, with a margin of 16.
+    expect(run.maxSpawnDistance).toBeGreaterThan(0);
+    expect(run.maxSpawnDistance).toBeLessThanOrEqual(SAFE_RADIUS - 16);
   });
 });

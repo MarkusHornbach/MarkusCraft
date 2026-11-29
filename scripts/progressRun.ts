@@ -16,6 +16,7 @@ import {
   formatDarkBreaks,
   formatPlaces,
   formatRadar,
+  formatSafeZone,
   formatReport,
   type SpawnPlaces,
   spawnPlaces,
@@ -102,6 +103,8 @@ if (loot) {
 }
 console.log('');
 console.log(formatRadar(runs));
+console.log('');
+console.log(formatSafeZone(runs, lootRuns));
 if (places.length > 0) {
   console.log('');
   console.log(formatPlaces(runs, places));

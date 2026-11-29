@@ -1,0 +1,347 @@
+// Creature behaviour: idle, wander, flee and return, decided a few times a second.
+import { CREATURE_LEASH_SLACK } from '../game/config';
+import { hash2, hash32 } from '../util/rng';
+import { toChunkCoord } from '../world/chunk';
+import {
+  type CreatureBody,
+  type CreatureWorld,
+  NO_ENTRY,
+  canEnter,
+  standingIn,
+} from './creaturePhysics';
+import type { Species } from './species';
+
+/** Brain states; the numbers go into messages (9A2) for the gait. */
+export const CreatureState = {
+  IDLE: 0,
+  WANDER: 1,
+  FLEE: 2,
+  RETURN: 3,
+} as const;
+export type CreatureStateId = (typeof CreatureState)[keyof typeof CreatureState];
+export const STATE_NAMES: readonly string[] = ['idle', 'wander', 'flee', 'return'];
+
+/** A position of a player, as the brain sees it. */
+export interface PlayerPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Length of a horizontal vector (`Math.hypot` allocates in some tiers; this never does). */
+export function planar(dx: number, dz: number): number {
+  return Math.sqrt(dx * dx + dz * dz);
+}
+
+const SALT_MIND = 0x3b1d;
+const IDLE_MIN_S = 2;
+const IDLE_MAX_S = 6;
+const WANDER_GIVE_UP_S = 8;
+const WANDER_SHARE = 0.6;
+const HEAD_TURN_CHANCE = 0.2;
+const HEAD_TURN_MAX = 0.8;
+const ARRIVED = 0.6;
+/** Turning speed of the body, radians per second. */
+const TURN_RATE = 6;
+/** How far ahead a flee direction is judged (blocks). */
+const FLEE_LOOK = 2;
+const DIRECTIONS = 8;
+
+/** One creature: physics body plus mind. Pooled by `CreatureSim`; never allocated per tick. */
+export class Creature implements CreatureBody {
+  id = 0;
+  campId = 0;
+  slot = 0;
+  /** Index of the camp entry in the sim's list. */
+  camp = -1;
+  /** Camp centre (blocks). */
+  homeX = 0;
+  homeZ = 0;
+  species!: Species; // set by `reset` before the creature is used
+  life = 0;
+  x = 0;
+  y = 0;
+  z = 0;
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  width = 0;
+  height = 0;
+  hops = false;
+  onGround = false;
+  /** Position and yaw at the start of the last tick, for interpolation. */
+  px = 0;
+  py = 0;
+  pz = 0;
+  pyaw = 0;
+  yaw = 0;
+  headYaw = 0;
+  headTarget = 0;
+  /** Feet cell of the last ground the creature stood on. */
+  groundY = 0;
+  cells = 1;
+  state: CreatureStateId = CreatureState.IDLE;
+  /** Seconds left in the state (idle) or spent in it (wander). */
+  timer = 0;
+  targetX = 0;
+  targetZ = 0;
+  /** Flee direction (unit vector). */
+  dirX = 0;
+  dirZ = 0;
+  blocked = 0;
+  /** Blocked wanders in a row: the next target is chosen nearer the centre. */
+  failures = 0;
+  /** Where the creature stood when the stuck clock last restarted, and since when (ms). */
+  stuckX = 0;
+  stuckZ = 0;
+  stuckSince = 0;
+  rng = 0;
+  /** The sim tick in which the creature appeared. */
+  bornTick = 0;
+  /** Whether the last tick snapped the creature (no interpolation, gait reset). */
+  snapped = false;
+
+  reset(
+    species: Species,
+    id: number,
+    campId: number,
+    slot: number,
+    life: number,
+    seed: number,
+  ): void {
+    this.species = species;
+    this.id = id;
+    this.campId = campId;
+    this.slot = slot;
+    this.life = life;
+    this.width = species.box.width;
+    this.height = species.box.height;
+    this.cells = Math.ceil(species.box.height - 1e-6);
+    this.hops = species.gait === 'hop';
+    this.vx = this.vy = this.vz = 0;
+    this.onGround = false;
+    this.state = CreatureState.IDLE;
+    this.timer = 0;
+    this.blocked = 0;
+    this.failures = 0;
+    this.headYaw = this.headTarget = 0;
+    this.snapped = true;
+    // Ids exceed 32 bits: both halves go into the seed.
+    this.rng = hash32(
+      hash2(seed ^ SALT_MIND, id % 2 ** 32, Math.floor(id / 2 ** 32)) ^
+        Math.imul(life + 1, 0x9e3779b1),
+    );
+  }
+
+  /** mulberry32 on the creature's own state: floats in [0, 1). */
+  random(): number {
+    this.rng = (this.rng + 0x6d2b79f5) >>> 0;
+    let t = this.rng;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+
+/** Index of the nearest player and its distance², through the out object (no allocation). */
+const nearest = { index: -1, d2: Infinity };
+
+function findNearest(c: Creature, players: readonly PlayerPoint[]): void {
+  nearest.index = -1;
+  nearest.d2 = Infinity;
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    const dz = p.z - c.z;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 < nearest.d2) {
+      nearest.d2 = d2;
+      nearest.index = i;
+    }
+  }
+}
+
+function toIdle(c: Creature): void {
+  c.state = CreatureState.IDLE;
+  c.timer = IDLE_MIN_S + c.random() * (IDLE_MAX_S - IDLE_MIN_S);
+}
+
+/** A hashed standing point within the leash (nearer the centre after failures), or false. */
+function pickWanderTarget(c: Creature, world: CreatureWorld): boolean {
+  const leash = c.species.leash / (1 + c.failures);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const a = c.random() * Math.PI * 2;
+    const r = Math.sqrt(c.random()) * leash;
+    const tx = Math.floor(c.homeX + Math.cos(a) * r);
+    const tz = Math.floor(c.homeZ + Math.sin(a) * r);
+    if (!world.isLoaded(toChunkCoord(tx), toChunkCoord(tz))) continue;
+    if (standingIn(world, tx, tz, c.groundY + 3, c.groundY - 4, c.cells) === NO_ENTRY) continue;
+    c.targetX = tx + 0.5;
+    c.targetZ = tz + 0.5;
+    return true;
+  }
+  return false;
+}
+
+/** The best of eight directions away from the player that the terrain rules allow. */
+function chooseFlee(c: Creature, world: CreatureWorld, px: number, pz: number): void {
+  const limit = c.species.leash + CREATURE_LEASH_SLACK;
+  let best = -Infinity;
+  c.dirX = 0;
+  c.dirZ = 0;
+  const fx = Math.floor(c.x);
+  const fz = Math.floor(c.z);
+  for (let k = 0; k < DIRECTIONS; k++) {
+    const a = (k / DIRECTIONS) * Math.PI * 2;
+    const dx = Math.cos(a);
+    const dz = Math.sin(a);
+    const nx = c.x + dx * FLEE_LOOK;
+    const nz = c.z + dz * FLEE_LOOK;
+    if (planar(nx - c.homeX, nz - c.homeZ) > limit) continue;
+    const sx = Math.floor(c.x + dx * 0.75);
+    const sz = Math.floor(c.z + dz * 0.75);
+    if (
+      (sx !== fx || sz !== fz) &&
+      canEnter(world, fx, c.groundY, fz, sx, sz, c.cells) === NO_ENTRY
+    ) {
+      continue;
+    }
+    const score = planar(nx - px, nz - pz);
+    if (score > best) {
+      best = score;
+      c.dirX = dx;
+      c.dirZ = dz;
+    }
+  }
+}
+
+/**
+ * Decides the state at `CREATURE_THINK_HZ`. `dt` is the time since the last decision.
+ * Players are plain positions; a flying player counts as one who walks.
+ */
+export function think(
+  c: Creature,
+  players: readonly PlayerPoint[],
+  world: CreatureWorld,
+  dt: number,
+): void {
+  const sp = c.species;
+  findNearest(c, players);
+  const d = Math.sqrt(nearest.d2);
+  if (
+    nearest.index >= 0 &&
+    (d < sp.fleeRadius || (c.state === CreatureState.FLEE && d <= sp.calmRadius))
+  ) {
+    const p = players[nearest.index];
+    c.state = CreatureState.FLEE;
+    chooseFlee(c, world, p.x, p.z);
+    return;
+  }
+  if (c.state === CreatureState.FLEE) toIdle(c);
+  const home = planar(c.x - c.homeX, c.z - c.homeZ);
+  if (c.state !== CreatureState.RETURN && home > sp.leash + CREATURE_LEASH_SLACK) {
+    c.state = CreatureState.RETURN;
+    c.targetX = c.homeX;
+    c.targetZ = c.homeZ;
+    c.blocked = 0;
+    c.timer = 0;
+  }
+  switch (c.state) {
+    case CreatureState.IDLE:
+      c.timer -= dt;
+      if (c.random() < HEAD_TURN_CHANCE) c.headTarget = (c.random() * 2 - 1) * HEAD_TURN_MAX;
+      if (c.timer > 0) return;
+      if (c.random() < WANDER_SHARE && pickWanderTarget(c, world)) {
+        c.state = CreatureState.WANDER;
+        c.timer = 0;
+        c.blocked = 0;
+        c.headTarget = 0;
+      } else {
+        toIdle(c);
+      }
+      return;
+    case CreatureState.WANDER: {
+      c.timer += dt;
+      const arrived = planar(c.targetX - c.x, c.targetZ - c.z) < ARRIVED;
+      if (arrived) c.failures = 0;
+      if (c.blocked >= 2) c.failures = Math.min(c.failures + 1, 3);
+      if (arrived || c.timer > WANDER_GIVE_UP_S || c.blocked >= 2) toIdle(c);
+      return;
+    }
+    case CreatureState.RETURN:
+      if (home < sp.leash / 2) toIdle(c);
+      return;
+  }
+}
+
+/** Sets the creature's velocity for this tick from its state, within the terrain rules. */
+export function steer(c: Creature, world: CreatureWorld, dt: number): void {
+  let dx = 0;
+  let dz = 0;
+  let speed = 0;
+  if (c.state === CreatureState.FLEE) {
+    dx = c.dirX;
+    dz = c.dirZ;
+    speed = c.species.fleeSpeed;
+  } else if (c.state === CreatureState.WANDER || c.state === CreatureState.RETURN) {
+    const tx = c.targetX - c.x;
+    const tz = c.targetZ - c.z;
+    const len = planar(tx, tz);
+    if (len > 1e-3) {
+      dx = tx / len;
+      dz = tz / len;
+      speed = c.species.walkSpeed * (len < 1 ? Math.max(0.3, len) : 1);
+    }
+  }
+  let vx = dx * speed;
+  let vz = dz * speed;
+  if (speed > 0 && c.onGround) {
+    // The column the centre would enter next tick must be allowed, per axis.
+    const fx = Math.floor(c.x);
+    const fz = Math.floor(c.z);
+    const nx = Math.floor(c.x + vx * dt * 2);
+    const nz = Math.floor(c.z + vz * dt * 2);
+    let blocked = false;
+    if (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) {
+      vx = 0;
+      blocked = true;
+    }
+    if (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) {
+      vz = 0;
+      blocked = true;
+    }
+    if (
+      vx !== 0 &&
+      vz !== 0 &&
+      nx !== fx &&
+      nz !== fz &&
+      canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
+    ) {
+      // Diagonal: keep the larger axis.
+      if (Math.abs(vx) > Math.abs(vz)) vz = 0;
+      else vx = 0;
+      blocked = true;
+    }
+    if (blocked) c.blocked++;
+  } else if (!c.onGround) {
+    // In the air (a hop, a fall): keep going, but never steer into a forbidden column.
+    const fx = Math.floor(c.x);
+    const fz = Math.floor(c.z);
+    const nx = Math.floor(c.x + vx * dt * 2);
+    const nz = Math.floor(c.z + vz * dt * 2);
+    if (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) vx = 0;
+    if (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) vz = 0;
+  }
+  c.vx = vx;
+  c.vz = vz;
+  if (vx !== 0 || vz !== 0) {
+    const want = Math.atan2(vx, vz);
+    let delta = want - c.yaw;
+    delta -= Math.round(delta / (Math.PI * 2)) * Math.PI * 2;
+    const turn = TURN_RATE * dt;
+    c.yaw += Math.max(-turn, Math.min(turn, delta));
+    c.yaw -= Math.round(c.yaw / (Math.PI * 2)) * Math.PI * 2;
+  }
+  c.headYaw += (c.headTarget - c.headYaw) * Math.min(1, dt * 4);
+}

@@ -60,7 +60,13 @@ through `BenchHost.setYaw`, and the radar circle shown in the bench's Creative w
 `Scenario.radar`) and `caves` (Phase 8 part B2a, suite version 5: the `walk` input from
 the spawn of a generator 3 world of seed 1337, balanced, few trees; `Scenario.gen`, last
 in the table, so the runner loads that world inside the block without taking a ready
-time, and the next block starts in the bench world again).
+time, and the next block starts in the bench world again) and `animals` (Phase 9 part A1,
+suite version 6, before `caves`: `radar`'s walk with the turning view without the circle,
+`Scenario.animals` = `BENCH_CREATURES` (32); `BenchHost.fillCreatures` places eight test
+camps of four on a ring of 10 around the start in a sim without derived camps,
+`clearCreatures` drops them when it ends). Every other scenario runs with no creatures
+(`Game` sets the page's cap to 0 for a run); `__mc.benchCreatures()` gives the most
+creatures active in each scenario's window, `scripts/benchRun.mjs` prints it.
 
 ## The scenario `players` (Phase 6 part E)
 

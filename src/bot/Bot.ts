@@ -85,6 +85,13 @@ export interface BotRun {
   accidentalLoots: number;
   /** The loot run's trips (`--loot`): when, how long, what they brought. */
   trips: LootTrip[];
+  /**
+   * The safe zone's measure (Phase 9 part A1): the largest horizontal distance from the
+   * spawn of any cell the bot stood in or broke during the book, loot trips left out.
+   */
+  maxSpawnDistance: number;
+  /** The same during loot trips only (0 without any). */
+  maxTripSpawnDistance: number;
 }
 
 /** One trip of the loot run to a loot chest (Phase 8 part B3b). */
@@ -206,6 +213,12 @@ export class Bot {
   readonly placeChecks: PlaceCheck[] = [];
   accidentalLoots = 0;
   readonly trips: LootTrip[] = [];
+  maxSpawnDistance = 0;
+  maxTripSpawnDistance = 0;
+  /** True during a loot trip: its distances are kept apart. */
+  private inTrip = false;
+  private spawnX = 0;
+  private spawnZ = 0;
   private readonly veins: VeinIndex;
   private readonly places: PlaceIndex;
 
@@ -228,6 +241,8 @@ export class Bot {
       for (let dx = -1; dx <= 1; dx++) this.world.light(cx + dx, cz + dz);
     }
     this.pose = { x: spawn.x + 0.5, y: spawn.y, z: spawn.z + 0.5 };
+    this.spawnX = spawn.x;
+    this.spawnZ = spawn.z;
     const world = this.world;
     const reader = {
       // The bot knows the world: chunks appear as it looks at them.
@@ -340,6 +355,7 @@ export class Bot {
       ? (1000 / BOT_TIME.pillarSpeed) * distance
       : (1000 * distance * BOT_TIME.pathFactor) / BOT_TIME.walkSpeed;
     this.pose = { x: x + 0.5, y, z: z + 0.5 };
+    this.noteSpawnDistance(x, z);
     this.session.notePose(y);
     if (!climbing) this.fall();
   }
@@ -405,8 +421,16 @@ export class Bot {
     }
   }
 
+  /** Records how far from the spawn a cell the bot stands in or breaks lies. */
+  private noteSpawnDistance(x: number, z: number): void {
+    const d = Math.hypot(x - this.spawnX, z - this.spawnZ);
+    if (this.inTrip) this.maxTripSpawnDistance = Math.max(this.maxTripSpawnDistance, d);
+    else this.maxSpawnDistance = Math.max(this.maxSpawnDistance, d);
+  }
+
   /** Breaks a block that lies open and is within reach, with the best tool owned. */
   breakBlock(cell: Cell): void {
+    this.noteSpawnDistance(cell[0], cell[2]);
     const block = this.block(cell);
     if (!this.open(cell)) this.fail(`block at ${cell.join(',')} does not lie open`);
     if (!this.withinReach(cell)) this.fail(`block at ${cell.join(',')} is out of reach`);
@@ -462,6 +486,7 @@ export class Bot {
       return;
     }
     const from = this.cell;
+    this.inTrip = true;
     const [px, , pz] = from;
     const distance = Math.hypot(chest[0] - px, chest[2] - pz);
     // The standing cell in the chamber next to the chest corner.
@@ -473,6 +498,7 @@ export class Bot {
     // A fetch: back to where the trip started, so the tasks go on from the same place.
     this.goTo(from);
     this.trips.push({ label, ms: this.clockMs - start, distance, items });
+    this.inTrip = false;
     this.lastDoneMs = this.clockMs;
   }
 
@@ -1217,6 +1243,8 @@ export function runBot(seed: number, gen: WorldGen, options: BotOptions = {}): B
     places: bot.placeChecks,
     accidentalLoots: bot.accidentalLoots,
     trips: bot.trips,
+    maxSpawnDistance: bot.maxSpawnDistance,
+    maxTripSpawnDistance: bot.maxTripSpawnDistance,
   };
 }
 

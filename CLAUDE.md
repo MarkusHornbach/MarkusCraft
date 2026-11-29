@@ -65,7 +65,8 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 
 - `index.html`, `src/main.ts` (entry point)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
-  `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`
+  `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
+  `src/creatures/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -84,10 +85,11 @@ many rounds, the two sides in turn.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/` and `radar/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/` and `creatures/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
-  covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts` and `figureTexture.ts`.
+  covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
+  `creatureTexture.ts`.
   The core may import `game/config.ts`. `input/TouchTracker.ts`, `input/padMapping.ts`,
   `input/focusMove.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts` and
   `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in Node, in the
@@ -148,6 +150,7 @@ deviations" of the reports whose status row names it:
 - `src/progress/CLAUDE.md`: task book, XP, levels, recipe unlocks, the progress step
 - `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`
 - `src/radar/CLAUDE.md`: the radar, its scan and draw rules, the Map tab
+- `src/creatures/CLAUDE.md`: species, camps, rings, creature physics and sim, the figure
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -294,12 +297,13 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | 8B3a1     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a1-report.md`     | block state, chest, save format 6, rooms   |
 | 8B3a2     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`     |
 | 8B3b      | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot   |
+| 9A1       | `docs/phase-9a-plan.md`        | `docs/phase-9a1-report.md`       | creatures, camps, `animals=`, bench, bot   |
 
 - **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
   planned. Phase 9 "Life and combat" (9A life, 9B health, 9C hunting, 9D first enemies, 9E
-  guarded shafts): 9A is planned in `docs/phase-9a-plan.md` (9A1 creatures in single-player,
-  9A2 creatures in rooms), 9B–9E are not planned. At a session's start look for issues
+  guarded shafts): 9A is planned in `docs/phase-9a-plan.md`; 9A1 (creatures in single-player)
+  is built, 9A2 (creatures in rooms) is next; 9B–9E are not planned. At a session's start look for issues
   labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,

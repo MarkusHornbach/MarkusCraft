@@ -2,6 +2,9 @@
 // simulation steps, and the suites that run them. Pure.
 import type { Action } from '../actions/actions';
 import {
+  BENCH_ANIMAL_RING,
+  BENCH_ANIMALS_PER_CAMP,
+  BENCH_CREATURES,
   BENCH_EDIT_INTERVAL,
   BENCH_TORCH_MOVE_SHARE,
   BENCH_FLY_STOP_STEPS,
@@ -66,6 +69,42 @@ export interface Scenario {
   yaw?(step: number, steps: number): number;
   /** The world's generator; the bench's generator 1 world if absent (Phase 8 part B2a). */
   gen?: WorldGen;
+  /**
+   * Creatures active while it runs, in test camps around the start (Phase 9 part A1);
+   * every scenario without it runs with no creatures at all.
+   */
+  animals?: number;
+}
+
+/** A test camp of the scenario `animals`. */
+export interface BenchCamp {
+  species: number;
+  x: number;
+  z: number;
+  count: number;
+}
+
+/**
+ * The camps of a scenario with `animals`: on a ring of `BENCH_ANIMAL_RING` around its start
+ * (the walk with a turning view stays near it, so most creatures are in view as it turns),
+ * Tufthop and Bramblebuck in turn, `BENCH_ANIMALS_PER_CAMP` each.
+ */
+export function animalCamps(scenario: Scenario): BenchCamp[] {
+  const n = scenario.animals ?? 0;
+  const camps: BenchCamp[] = [];
+  const count = Math.ceil(n / BENCH_ANIMALS_PER_CAMP);
+  let left = n;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    camps.push({
+      species: i % 2 === 0 ? 1 : 2,
+      x: Math.floor(scenario.start.x + Math.cos(a) * BENCH_ANIMAL_RING),
+      z: Math.floor(scenario.start.z + Math.sin(a) * BENCH_ANIMAL_RING),
+      count: Math.min(BENCH_ANIMALS_PER_CAMP, left),
+    });
+    left -= BENCH_ANIMALS_PER_CAMP;
+  }
+  return camps;
 }
 
 /** The generator of a scenario's world. */
@@ -453,6 +492,19 @@ export const SCENARIOS: readonly Scenario[] = [
     action: noAction,
     radar: true,
     yaw: (step) => WALK_YAW + step * RADAR_TURN_PER_STEP,
+  },
+  {
+    // Phase 9 part A1: 32 creatures in test camps around the start, the walk of `radar`
+    // (the view turning), without the radar. Before `caves`, which stays last.
+    id: 'animals',
+    version: 1,
+    label: 'animals',
+    steps: 1200,
+    start: { ...BENCH_SPAWN, yaw: WALK_YAW, pitch: 0, mode: 'walk' },
+    input: () => WALK_INPUT,
+    action: noAction,
+    yaw: (step) => WALK_YAW + step * RADAR_TURN_PER_STEP,
+    animals: BENCH_CREATURES,
   },
   {
     // Phase 8 part B2a: the walk in a generator 3 world (tunnels, ravines, the spawn
