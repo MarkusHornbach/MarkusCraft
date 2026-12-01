@@ -131,7 +131,16 @@ Tests that pin the format version or count references: `src/save/saveFormat.test
 `WorldStore.test.ts` (6 → 7, "newer" 7 → 8, migrated records with `health: 20`),
 `src/net/gatheringNet.test.ts` (a literal record), `src/bot/report.test.ts` (a literal
 run), `src/actions/pipeline.test.ts` (`replaceRecord` count), `src/util/repoHygiene.test.ts`
-(64 → 67 references). No existing browser spec or reference was changed.
+(64 → 67 references). Browser specs that pin the format: `e2e/save.spec.ts` and
+`e2e/light.spec.ts` (written back as 7, migrated records with `health: 20`), as every
+earlier format change did. `e2e/game.ts` gained the `health` option and
+`e2e/mpRooms.spec.ts` one test; no reference was regenerated.
+
+**Browser runs in this container.** `e2e/worldMenu.spec.ts`, `e2e/radarPlaces.spec.ts`,
+`e2e/touch.spec.ts` and `e2e/touchLayout.spec.ts` lose tests to "Target crashed" and
+timeouts in `untilPlaying` when run with three workers; the same run on the unchanged
+`main` build fails 7 of the same tests, and every one of them passes alone
+(`--workers=1`) with this part's build. CI runs them.
 
 ## Feel values (constants, `src/game/config.ts`)
 
