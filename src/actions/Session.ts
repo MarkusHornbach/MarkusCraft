@@ -10,6 +10,8 @@ import {
 } from '../progress/progress';
 import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
+import { regenerate } from '../health/health';
+import { FRESH_VITALS, type Vitals } from '../health/vitals';
 
 /** The players who have one chest open (a room). */
 export interface ChestViewers {
@@ -77,6 +79,8 @@ export const LOCAL_PLAYER_ID = 'local';
 export class LocalSession implements Session {
   private current: PlayerRecord;
   private book: WorldProgress;
+  /** The player's vitals (Phase 9 part B): never saved, fresh with every session. */
+  private health: Vitals = FRESH_VITALS;
 
   constructor(
     private readonly host: LocalHost,
@@ -110,6 +114,24 @@ export class LocalSession implements Session {
   notePose(y: number): void {
     if (this.host.mode !== 'gathering') return;
     this.step({ kind: 'pose', y });
+  }
+
+  /** The player's vitals as last changed (Phase 9 part B). */
+  get vitals(): Vitals {
+    return this.health;
+  }
+
+  /**
+   * The simulation time, once per simulation step while health is on (Phase 9 part B):
+   * regeneration. At full health it costs one comparison and reports nothing.
+   */
+  noteTime(nowMs: number): void {
+    if (this.host.mode !== 'gathering') return;
+    const next = regenerate(this.current, this.health, nowMs);
+    this.health = next.vitals;
+    if (next.record === this.current) return;
+    this.current = next.record;
+    this.listener.onPlayer(next.record);
   }
 
   /** Runs one event through the progress step and reports what changed. */
@@ -157,6 +179,7 @@ export class LocalSession implements Session {
       players: [pose],
       progress: this.book,
       states: this.stateReader(),
+      vitals: this.health,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.
@@ -173,6 +196,7 @@ export class LocalSession implements Session {
         }
         this.listener.onStates?.(result.states);
       }
+      if (result.vitals) this.health = result.vitals;
       if (result.player) {
         this.current = result.player;
         this.listener.onPlayer(result.player);

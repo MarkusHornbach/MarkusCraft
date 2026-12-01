@@ -2838,3 +2838,130 @@ button.task-row:hover {
     600 16px system-ui,
     sans-serif;
 }
+
+/* Health (Phase 9 part B1): five hearts and the breath bar beside the item bar, on its
+   baseline; where there is no room beside it (touch, narrow windows) above its left end. */
+.health {
+  position: absolute;
+  bottom: 10px;
+  right: calc(50% + 226px);
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.health.visible {
+  display: flex;
+}
+
+.touch-mode .health {
+  right: auto;
+  left: calc(50% - 236px);
+  bottom: 72px;
+}
+
+@media (max-width: 760px) {
+  .health {
+    right: auto;
+    left: calc(50% - 218px);
+    bottom: 68px;
+  }
+}
+
+.health-hearts {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(20, 24, 32, 0.55);
+}
+
+.health-heart {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+/* A slow pulse at 4 points or less, a warning. */
+.health-hearts.low {
+  animation: health-pulse 1.4s ease-in-out infinite;
+}
+
+.health-hearts.shake {
+  animation: health-shake 0.3s ease-in-out;
+}
+
+@keyframes health-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes health-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+/* The breath bar keeps its place while hidden, so the hearts never move. */
+.health-breath {
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(20, 24, 32, 0.55);
+  visibility: hidden;
+}
+
+.health-breath.visible {
+  visibility: visible;
+}
+
+.health-breath-fill {
+  height: 100%;
+  width: 100%;
+  background: #7fd0f0;
+}
+
+.health-breath.warning .health-breath-fill {
+  background: #f0a040;
+}
+
+/* The red frame of a hit: a gradient towards the edges, no pointer; not painted while it
+   does not show. */
+.hurt-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(200, 24, 36, 0.55) 100%);
+}
+
+.hurt-flash.visible {
+  display: block;
+}
+
+/* The death overlay: over the game and the HUD, under the menus; no pointer, no focus. */
+.death-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: rgba(96, 8, 16, 0.55);
+}
+
+.death-overlay.visible {
+  display: flex;
+}
+
+.death-text {
+  font-size: 30px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(40, 0, 6, 0.8);
+}

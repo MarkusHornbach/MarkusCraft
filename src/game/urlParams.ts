@@ -62,6 +62,11 @@ export interface GameParams {
    * (the circle setting is on by default; Creative pictures and tests stay without it).
    */
   radar: boolean;
+  /**
+   * Health (Phase 9 part B): `health=on|off`; by default on without `test=1` and off with
+   * it, so older specs and references stay as they were. Creative has none either way.
+   */
+  health: boolean;
 }
 
 /** Parses the query string. `randomSeed` supplies the seed when the URL has none. */
@@ -107,6 +112,7 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
     previewGl: query.get('previewgl') !== '0',
     animals: animalsParam(query.get('animals'), test),
     radar: query.get('radar') === '1',
+    health: healthParam(query.get('health'), test),
   };
 }
 
@@ -120,6 +126,14 @@ export function animalsParam(text: string | null, test: boolean): number {
     if (n >= 1 && n <= ANIMALS_MAX) return n;
   }
   return test ? 0 : CREATURE_CAP;
+}
+
+/** `health=on` or `off`; anything else: on without `test=1`, off with it. */
+export function healthParam(text: string | null, test: boolean): boolean {
+  const value = text?.trim() ?? '';
+  if (value === 'on') return true;
+  if (value === 'off') return false;
+  return !test;
 }
 
 function lookParam(text: string | null): number | null {

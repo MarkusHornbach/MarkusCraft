@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { TASKS } from '../progress/tables';
 import { runBot } from './Bot';
+import { BOT_MIN_HEALTH } from '../game/config';
 
 // Seed 1337 balanced has no rich chest within 192 blocks at the start of chapter 4 (its
 // trip 2 finds none); flat has one 82 blocks away.
@@ -20,6 +21,9 @@ describe('goal bot loot run on generator 4', () => {
     );
     expect(run.allUnlocked).toBe(true);
     expect(run.lightErrors).toBe(0);
+    // Phase 9B1 AC6.1: the bot plays with health; it never dies and keeps at least 8 of 20.
+    expect(run.health.died).toBeNull();
+    expect(run.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
     expect(run.trips.map((t) => t.label)).toEqual(['Loot trip 1', 'Loot trip 2']);
     for (const trip of run.trips) {
       expect(trip.distance, trip.label).not.toBeNull();

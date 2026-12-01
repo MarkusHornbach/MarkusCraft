@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chestsRow, creaturesRow, guestCreaturesRow, netRows } from './DebugOverlay';
+import { chestsRow, creaturesRow, guestCreaturesRow, healthRow, netRows } from './DebugOverlay';
 
 describe('the network lines of the debug overlay (Phase 6 AC14.1)', () => {
   const rates = { inMsgs: 41.5, outMsgs: 60, inBytes: 2150, outBytes: 5120 };
@@ -74,5 +74,12 @@ describe('the creatures row of the debug overlay (Phase 9A1 AC5.5)', () => {
 
   it("Phase 9A2 AC10.7: on a guest, the host's creatures it knows", () => {
     expect(guestCreaturesRow(7)).toBe('7 (host)');
+  });
+});
+
+describe('the health row (Phase 9B1 plan 6.7)', () => {
+  it('names health and breath', () => {
+    expect(healthRow(14, 20, 1)).toBe('14 / 20 · breath 100 %');
+    expect(healthRow(3, 20, 0.404)).toBe('3 / 20 · breath 40 %');
   });
 });

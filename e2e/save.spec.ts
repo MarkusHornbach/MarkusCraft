@@ -349,14 +349,21 @@ for (const [label, fixtureMeta, fixtureChunk] of [
     const meta = (await storedRecords(page)).worlds.find(
       (w) => (w as { id: string }).id === fixtureMeta.id,
     ) as Record<string, unknown>;
-    // Phase 8B3a AC4.2: written back as format 6, with the build's book (B3a2: 2).
-    expect(meta.formatVersion).toBe(6);
+    // Phase 8B3a AC4.2: written back as the current format (7), with the build's book (B3a2: 2).
+    expect(meta.formatVersion).toBe(7);
     expect(meta.generatorVersion).toBe(1);
     // Generator 1 records carry no options.
     expect('options' in meta).toBe(false);
     expect(meta.guests).toEqual([]);
     // Phase 8 AC4.2: an old Gathering world is an Adventure world at the start of the book.
-    expect(meta.player).toEqual({ ...fixtureMeta.player, xp: 0, found: [], crafted: [], track: 0 });
+    expect(meta.player).toEqual({
+      ...fixtureMeta.player,
+      xp: 0,
+      found: [],
+      crafted: [],
+      track: 0,
+      health: 20,
+    });
     expect(meta.progress).toEqual({ done: [], counts: [], book: 2 });
     expect(state.progress).toMatchObject({ level: 1, xp: 0, chapter: 1, done: [] });
     expect(meta.createdMs).toBe(fixtureMeta.createdMs);
@@ -412,7 +419,7 @@ test('Phase 8B3a AC6.3: a format 5 world past chapter 3 opens in its chapter, ta
   const meta = (await storedRecords(page)).worlds.find(
     (w) => (w as { id: string }).id === POLISH_2_META.id,
   ) as Record<string, unknown>;
-  expect(meta.formatVersion).toBe(6);
+  expect(meta.formatVersion).toBe(7);
   expect(meta.progress).toEqual({
     done: [...POLISH_2_META.progress.done, 21],
     counts: [{ task: 15, count: 4 }],

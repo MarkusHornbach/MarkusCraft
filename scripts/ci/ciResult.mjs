@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 export const FULL_JOBS = ['build', 'e2e-game', 'e2e-mp', 'report'];
 
 /** Jobs that run on every push and pull request. */
-export const ALWAYS_JOBS = ['changes', 'checks'];
+export const ALWAYS_JOBS = ['changes', 'checks', 'unit-timed'];
 
 /**
  * @typedef {{ result?: string, outputs?: Record<string, string> }} NeedResult

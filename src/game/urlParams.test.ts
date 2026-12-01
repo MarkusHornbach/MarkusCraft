@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CREATURE_CAP } from './config';
-import { animalsParam, parseParams } from './urlParams';
+import { animalsParam, healthParam, parseParams } from './urlParams';
 
 describe('parseParams', () => {
   const random = () => 123456;
@@ -25,6 +25,7 @@ describe('parseParams', () => {
       previewGl: true,
       animals: 32,
       radar: false,
+      health: true,
     });
   });
   it('reads all parameters', () => {
@@ -53,6 +54,7 @@ describe('parseParams', () => {
       previewGl: false,
       animals: 0,
       radar: true,
+      health: false,
     });
   });
   it('radar=1 alone shows the circle in a Creative test world', () => {
@@ -149,6 +151,19 @@ describe('parseParams', () => {
     expect(look('8')).toBe(8);
     for (const v of ['9', '-1', '2.5', 'x', '', '12']) expect(look(v)).toBeNull();
   });
+  it('Phase 9B1 AC7.2: health is on without test=1, off with it, and takes on and off', () => {
+    expect(parseParams('', random).health).toBe(true);
+    expect(parseParams('?test=1', random).health).toBe(false);
+    expect(parseParams('?test=1&health=on', random).health).toBe(true);
+    expect(parseParams('?health=off', random).health).toBe(false);
+    expect(parseParams('?health=%20on%20', random).health).toBe(true);
+    for (const junk of ['1', 'yes', 'ON', '']) {
+      expect(parseParams(`?health=${junk}`, random).health).toBe(true);
+      expect(parseParams(`?test=1&health=${junk}`, random).health).toBe(false);
+    }
+    expect(healthParam(null, false)).toBe(true);
+  });
+
   it('Phase 9A1 AC6.1: animals is on without test=1, off with it, and takes on, off and 1–64', () => {
     expect(parseParams('', random).animals).toBe(CREATURE_CAP);
     expect(parseParams('?test=1', random).animals).toBe(0);

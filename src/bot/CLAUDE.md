@@ -99,3 +99,17 @@ least 96). Measured 53.4 / 140.4 over the 12 worlds, so `SAFE_RADIUS` is 176;
 `bot.slow.test.ts` asserts `maxSpawnDistance ≤ SAFE_RADIUS − 16`. A change of the bot or
 the book that moves the maximum re-derives `SAFE_RADIUS` (and with it the camp checksums,
 `src/creatures/CLAUDE.md`). Hostile camps never lie inside it (9D).
+
+## Health (Phase 9 part B1)
+
+The bot plays with real health (`src/health/CLAUDE.md`): after a move `noteFall` measures the
+drop from the cell it left to its floor (water on the way resets the top, as on screen) and
+submits `hurt fall` when it takes points; after every move and action its `BreathTracker`
+steps by the bot time that passed (the head is the cell above the feet) and drowning ticks
+become `hurt drown`; `noteTime` regenerates on `clockMs`. A death fails the run.
+`BotRun.health`: lowest health, falls that hurt, largest drop, fall damage, drowning ticks,
+per task. `scripts/progressRun.ts` prints a "Health" section (`formatHealth`). The three
+bot slow tests assert no death and lowest ≥ `BOT_MIN_HEALTH` (8). Measured over the 12
+worlds: no death, lowest 17, so no careful-descent rule (`docs/phase-9b1-report.md`).
+`walkTo`'s `maxDrop` (default unlimited) limits a step down; with `FALL_FREE_BLOCKS` every
+spawn shaft of the 12 worlds holds (`caveWalks.slow.test.ts`).

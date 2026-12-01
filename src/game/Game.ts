@@ -1,5 +1,5 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
-import type { Action } from '../actions/actions';
+import { type Action, HURT_BLOCKS_MAX } from '../actions/actions';
 import { type ActionResult, type BlockChange, heldItem } from '../actions/apply';
 import { type GameMode, TRACK_HIDDEN, createPlayerRecord } from '../actions/playerRecord';
 import { type PlayerRecord } from '../actions/playerRecord';
@@ -18,6 +18,9 @@ import { RECIPES, type RecipeStatus, getRecipe, listRecipes, stationsNear } from
 import { TouchControls } from '../input/TouchControls';
 import { MovementWorld, type MoveInput, respawnIfFallen, stepPlayer } from '../player/physics';
 import { applyLook, createPlayer, eyeY, type PlayerState, viewDirection } from '../player/player';
+import { BreathTracker } from '../health/breath';
+import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
+import { type DamageCause, deathText, fallDamage } from '../health/health';
 import { Renderer } from '../render/Renderer';
 import {
   type LoadedWorld,
@@ -31,7 +34,8 @@ import {
 } from '../save/saveFormat';
 import { MemoryStore, type WorldStore } from '../save/WorldStore';
 import { BenchScreen } from '../ui/BenchScreen';
-import { DebugOverlay, chestsRow } from '../ui/DebugOverlay';
+import { DebugOverlay, chestsRow, healthRow } from '../ui/DebugOverlay';
+import { HurtEffects } from '../ui/HurtEffects';
 import { FocusManager } from '../ui/FocusManager';
 import type { PadHint } from '../ui/PadHints';
 import { glyphSheet } from '../ui/padGlyphs';
@@ -97,7 +101,10 @@ import {
   CHUNK_BUDGET_MS,
   CRAFT_HOLD_DELAY_MS,
   CRAFT_REPEAT_MS,
+  DEATH_OVERLAY_MS,
   GENERATOR_VERSION,
+  HEALTH_MAX,
+  HURT_FLASH_MS,
   HOTBAR_SLOTS,
   LOOK_RADIANS_PER_PIXEL,
   MAX_STEPS_PER_FRAME,
@@ -120,6 +127,7 @@ import {
   TOUCH_LOOK_RADIANS_PER_PIXEL,
   TOUCH_PIXEL_RATIO_MAX,
   TOUCH_RENDER_DISTANCE_DEFAULT,
+  VOID_Y,
   WATER_SURFACE_DROP,
 } from './config';
 import {
@@ -216,6 +224,8 @@ type GameSession = Session & {
   /** Single-player only: the task book (Phase 8). */
   replaceProgress?: (progress: WorldProgress) => void;
   notePose?: (y: number) => void;
+  /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
+  noteTime?: (nowMs: number) => void;
 };
 
 /** A problem the world menu tells the player about. */
@@ -284,6 +294,17 @@ export class Game {
   private lastSaveMs = 0;
   private readonly input: Input;
   private readonly hud: Hud;
+  /** The hurt flash and the death overlay (Phase 9 part B1). */
+  private readonly hurtEffects: HurtEffects;
+  /** The screen's fall and breath measurements (Phase 9 part B1). */
+  private readonly fallTracker = new FallTracker();
+  private readonly breath = new BreathTracker();
+  /** The eye was in water in the last step: the breath bar shows. */
+  private headUnder = false;
+  /** The death overlay: the cause and the simulation time of the respawn. */
+  private death: { cause: DamageCause; untilMs: number } | null = null;
+  /** A `hurt` for the void waits for its answer; the player is held where it is. */
+  private voidPending = false;
   /** The radar circle and the scans behind it and the Map tab (Phase 8 part B1). */
   private readonly radar: Radar;
   /** The creatures of the open world (Phase 9 part A1). */
@@ -503,6 +524,7 @@ export class Game {
 
     this.session = this.createSession(createPlayerRecord(this.gameMode));
     this.hud = new Hud(this.root, this.renderer.atlas.tiles, params.test);
+    this.hurtEffects = new HurtEffects(this.root);
     this.hud.setSelected(this.selectedSlot, false);
     this.radar = new Radar(this.hud.element);
     this.creatures = new CreatureShell(this.renderer, params.animals);
@@ -817,6 +839,7 @@ export class Game {
     this.time = meta.time;
     this.gameMode = meta.mode;
     this.simSteps = 0;
+    this.resetHealthState();
     this.radar.reset();
     this.repeatTimer = 0;
     this.breakActive = false;
@@ -2186,6 +2209,7 @@ export class Game {
       this.chestPending = null;
       if (result.ok) this.openChestScreen({ x: action.x, y: action.y, z: action.z });
     }
+    if (action.kind === 'hurt') this.onHurtResult(action.cause, result);
     if (action.kind === 'startBreak' || action.kind === 'break') this.breakInFlight = false;
     // A `break` the host found too early (its clock against the screen's): start over.
     if (action.kind === 'break' && !result.ok && result.reason === 'early') {
@@ -2492,7 +2516,7 @@ export class Game {
     const roomTime = this.mp.timeOfDay(performance.now());
     if (roomTime !== null) this.time = roomTime;
 
-    if (!this.paused && !this.overlayOpen && !this.bench) {
+    if (!this.paused && !this.overlayOpen && !this.bench && !this.death) {
       const look = this.input.consumeLook();
       this.applyLookPixels(look.dx, look.dy);
       if (this.touch) {
@@ -2536,15 +2560,24 @@ export class Game {
     // A performance test sets the input of this step and submits its action.
     this.bench?.runner.step();
     this.rememberPosition();
-    stepPlayer(this.player, this.readMoveInput(), this.movement, SIM_DT);
-    if (respawnIfFallen(this.player, this.spawnPosition())) this.rememberPosition();
+    if (this.death) {
+      // The death overlay: no movement until the respawn.
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.vz = 0;
+    } else {
+      stepPlayer(this.player, this.readMoveInput(), this.movement, SIM_DT);
+      if (this.player.y < VOID_Y && this.healthActive()) this.fallOutOfWorld();
+      else if (respawnIfFallen(this.player, this.spawnPosition())) this.rememberPosition();
+    }
     // Creatures move after the player (every third step, Phase 9 part A1).
     this.creatures.step(this.player);
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
-    this.repeatHeldAction();
+    this.stepHealth();
+    if (!this.death) this.repeatHeldAction();
     this.continueCrafting();
     this.checkChestOpen();
     if (this.progressShown || this.progressQueue.length > 0) this.advanceProgressNotice();
@@ -2723,6 +2756,123 @@ export class Game {
     this.progressNotice.show(playing ? (this.progressShown?.text ?? null) : null, this.overlayOpen);
     const smelt = this.smeltView();
     this.inventoryScreen.setSmelting(smelt ? smelt.recipe : null, smelt ? smelt.progress : 0);
+    this.updateHealthHud();
+  }
+
+  // --- health (Phase 9 part B1) -----------------------------------------------------------
+
+  /** The page and the world have health (Adventure, `health=on`, no performance test). */
+  private healthShown(): boolean {
+    return this.params.health && this.gameMode === 'gathering' && this.bench === null;
+  }
+
+  /** The screen measures and the session regenerates: not in a room (9B1 deals no damage there). */
+  private healthActive(): boolean {
+    return this.healthShown() && this.mp.role === 'off';
+  }
+
+  /** A loaded world: no fall, full breath, no overlay. */
+  private resetHealthState(): void {
+    this.fallTracker.reset();
+    this.breath.reset();
+    this.headUnder = false;
+    this.death = null;
+    this.voidPending = false;
+    this.hurtEffects.setDeath(null);
+  }
+
+  /**
+   * One step of the screen's measurements, after physics: a landing's drop and the breath
+   * become `hurt` actions; regeneration runs on the simulation clock; the overlay ends.
+   */
+  private stepHealth(): void {
+    if (!this.healthActive()) return;
+    if (this.death) {
+      if (this.nowMs() >= this.death.untilMs - 1e-6) this.respawn();
+      return;
+    }
+    const p = this.player;
+    const drop = this.fallTracker.step(
+      p.y,
+      p.onGround,
+      feetInWater(p.x, p.y, p.z, this.movement),
+      p.mode === 'fly',
+    );
+    if (fallDamage(drop) > 0) {
+      this.session.submit({ kind: 'hurt', cause: 'fall', blocks: Math.min(drop, HURT_BLOCKS_MAX) });
+    }
+    this.headUnder = headInWater(p.x, eyeY(p), p.z, this.movement);
+    const ticks = this.breath.step(this.headUnder, SIM_DT * 1000);
+    for (let i = 0; i < ticks && !this.death; i++) {
+      this.session.submit({ kind: 'hurt', cause: 'drown' });
+    }
+    (this.session as GameSession).noteTime?.(this.nowMs());
+  }
+
+  /** Below the void in Adventure: held where it is until the session answers the `hurt`. */
+  private fallOutOfWorld(): void {
+    const p = this.player;
+    p.x = this.previous.x;
+    p.y = Math.max(this.previous.y, VOID_Y);
+    p.z = this.previous.z;
+    p.vx = 0;
+    p.vy = 0;
+    p.vz = 0;
+    if (this.voidPending) return;
+    this.voidPending = true;
+    this.session.submit({ kind: 'hurt', cause: 'void' });
+  }
+
+  /** The answer to a `hurt`: the flash, the death state, the void's way out. */
+  private onHurtResult(cause: DamageCause, result: ActionResult): void {
+    if (cause === 'void') this.voidPending = false;
+    if (result.ok && (result.player !== null || result.death)) {
+      this.hurtEffects.flash(HURT_FLASH_MS);
+      this.hud.health.shake();
+    }
+    if (result.ok && result.death) this.startDeath(result.death.cause);
+    // A void the session did not answer with a death (protection): the old safety net.
+    else if (cause === 'void') this.teleportToSpawn();
+  }
+
+  /** The death state (plan 6.6): screens close, input stops, the overlay names the cause. */
+  private startDeath(cause: DamageCause): void {
+    if (this.chestOpen) this.closeChest();
+    if (this.inventoryOpen) this.hideInventory();
+    this.stopCrafting();
+    this.breakActive = false;
+    this.repeatTimer = 0;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.vz = 0;
+    this.death = { cause, untilMs: this.nowMs() + DEATH_OVERLAY_MS };
+    this.hurtEffects.setDeath(deathText(cause));
+  }
+
+  /** The overlay is over: the player stands at the world spawn with full breath. */
+  private respawn(): void {
+    this.death = null;
+    this.hurtEffects.setDeath(null);
+    this.teleportToSpawn();
+    this.breath.reset();
+    this.headUnder = false;
+  }
+
+  private teleportToSpawn(): void {
+    const spawn = this.spawnPosition();
+    this.setPlayer({ x: spawn.x, y: spawn.y, z: spawn.z });
+  }
+
+  /** The hearts and the breath bar; they write the page only when a value changes. */
+  private updateHealthHud(): void {
+    const bar = this.hud.health;
+    const shown = this.healthShown() && this.meta !== null;
+    bar.setVisible(shown);
+    if (!shown) return;
+    // The record is full again at once, but the hearts read like a death until the respawn.
+    bar.setHealth(this.death ? 0 : this.session.record.health);
+    const breath = this.breath.fraction;
+    bar.setBreath(this.healthActive() && (this.headUnder || breath < 1) ? breath : null);
   }
 
   /**
@@ -2822,6 +2972,8 @@ export class Game {
   }
 
   private handlePress(action: PressAction): void {
+    // The death overlay takes no input but the menu and the debug overlay.
+    if (this.death && action.type !== 'menu' && action.type !== 'toggleDebug') return;
     switch (action.type) {
       case 'toggleFly':
         // Gathering worlds are walked and swum.
@@ -3190,6 +3342,9 @@ export class Game {
       generator: debugWorldGen(this.world.gen),
       progress:
         this.gameMode === 'gathering' ? progressRow(this.progress, this.session.record) : null,
+      health: this.healthShown()
+        ? healthRow(this.session.record.health, HEALTH_MAX, this.breath.fraction)
+        : null,
       radar: this.radarUnlocked() ? (this.settings.radar ? this.radar.debugText() : 'off') : null,
       chests: this.chestsDebug(),
       creatures: this.creatures.debugRow(),
@@ -3290,6 +3445,18 @@ export class Game {
     const session = this.session;
     if (session.replaceRecord)
       session.replaceRecord({ ...record, slots: record.slots.map(() => null) });
+  }
+
+  /** Test tool: sets the player's health past the action layer (Phase 9 part B1). */
+  private testSetHealth(points: number): void {
+    if (!Number.isInteger(points) || points < 1 || points > HEALTH_MAX) {
+      throw new Error(`setHealth takes 1–${HEALTH_MAX}`);
+    }
+    const session = this.session as GameSession;
+    if (!session.replaceRecord) throw new Error('setHealth is not available here');
+    session.replaceRecord({ ...session.record, health: points });
+    // Also while frames are suspended (the references).
+    this.updateHealthHud();
   }
 
   /** Test tool: hands any value to the session as an action and returns the answer. */
@@ -3419,6 +3586,9 @@ export class Game {
         locked: this.recipeLocked(status.id),
         unlock: unlockOf(status.id),
       })),
+      health: this.gameMode === 'creative' ? null : record.health,
+      breath: this.breath.fraction,
+      dead: this.death !== null,
       progress: this.progressState(),
       radar: this.radarState(),
       ...(this.mapState() ? { map: this.mapState() } : {}),
@@ -3511,6 +3681,8 @@ export class Game {
     p.pitch = 0;
     applyLook(p, yaw, pitch);
     this.rememberPosition();
+    // A teleport is never a fall; a fall from where it puts the player is.
+    this.fallTracker.reset(p.y);
     this.markMetaDirty();
     // The others snap to the new place instead of seeing the player glide there.
     this.mp.noteTeleport();
@@ -3567,6 +3739,15 @@ export class Game {
       },
       save: () => this.saveNow(),
       give: (item, count, player) => this.testGive(item, count, player),
+      setHealth: (points) => this.testSetHealth(points),
+      setBreath: (fraction) => {
+        this.breath.set(fraction);
+        this.updateHealthHud();
+      },
+      hurt: (cause, blocks) =>
+        this.testSubmit(
+          blocks === undefined ? { kind: 'hurt', cause } : { kind: 'hurt', cause, blocks },
+        ),
       setCollideLeaves: (on) => this.useSettings({ ...this.settings, collideLeaves: on }),
       clearInventory: () => this.testClearInventory(),
       benchResult: () => (this.benchPhase === 'result' ? this.benchResult : null),

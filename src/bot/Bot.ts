@@ -5,6 +5,7 @@ import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession } from '../actions/Session';
 import {
+  HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
   RADAR_FAR_RADIUS,
   RADAR_PLACE_FAR_RADIUS,
@@ -12,6 +13,8 @@ import {
   REACH,
   WORLD_HEIGHT,
 } from '../game/config';
+import { BreathTracker } from '../health/breath';
+import { fallDamage } from '../health/health';
 import { breakTimeMs, dropOf, toolClassOf } from '../items/hardness';
 import { countItems, fits } from '../items/inventory';
 import { Item, getItemDef, itemLabel, toolOf } from '../items/items';
@@ -92,6 +95,30 @@ export interface BotRun {
   maxSpawnDistance: number;
   /** The same during loot trips only (0 without any). */
   maxTripSpawnDistance: number;
+  /** What health measured (Phase 9 part B1). */
+  health: BotHealth;
+}
+
+/** Damage the bot took during one task (only tasks with damage are listed). */
+export interface TaskDamage {
+  task: number;
+  falls: number;
+  fallDamage: number;
+  drownTicks: number;
+}
+
+/** The bot's health over a run (Phase 9 part B1, plan 6.8). */
+export interface BotHealth {
+  /** The lowest health the bot had (`HEALTH_MAX` if never hurt). */
+  lowest: number;
+  /** Falls that hurt, the largest drop (blocks; any fall) and the points they took. */
+  falls: number;
+  largestDrop: number;
+  fallDamage: number;
+  drownTicks: number;
+  /** The cause if the bot died (the run then failed). */
+  died: string | null;
+  tasks: TaskDamage[];
 }
 
 /** One trip of the loot run to a loot chest (Phase 8 part B3b). */
@@ -221,6 +248,18 @@ export class Bot {
   private spawnZ = 0;
   private readonly veins: VeinIndex;
   private readonly places: PlaceIndex;
+  /** Breath, stepped by the bot time between moves and actions (Phase 9 part B1). */
+  private readonly breath = new BreathTracker();
+  private breathAtMs = 0;
+  readonly health: BotHealth = {
+    lowest: HEALTH_MAX,
+    falls: 0,
+    largestDrop: 0,
+    fallDamage: 0,
+    drownTicks: 0,
+    died: null,
+    tasks: [],
+  };
 
   constructor(
     readonly seed: number,
@@ -344,6 +383,76 @@ export class Bot {
     if (!result) this.fail(`no answer to ${JSON.stringify(action)}`);
     if (!result.ok) this.fail(`${JSON.stringify(action)} was refused: ${result.reason}`);
     if (this.clockMs > MAX_BOT_MS) this.fail('the run takes too long');
+    this.noteHealth();
+  }
+
+  // --- health (Phase 9 part B1) ----------------------------------------------------------
+
+  /** Damage of the open task, created on its first hit. */
+  private taskDamage(): TaskDamage {
+    let entry = this.health.tasks.find((t) => t.task === this.currentTask);
+    if (!entry) {
+      entry = { task: this.currentTask, falls: 0, fallDamage: 0, drownTicks: 0 };
+      this.health.tasks.push(entry);
+    }
+    return entry;
+  }
+
+  /** Submits a `hurt` as a screen would; a death ends the run. */
+  private hurt(action: Action & { kind: 'hurt' }): void {
+    this.lastResult = null;
+    this.session.submit(action);
+    const result = this.lastResult as ActionResult | null;
+    if (!result?.ok) this.fail(`${JSON.stringify(action)} was refused`);
+    this.health.lowest = Math.min(this.health.lowest, this.session.record.health);
+    if (result.death) {
+      this.health.died = result.death.cause;
+      this.health.lowest = 0;
+      this.fail(`died: ${result.death.cause}`);
+    }
+  }
+
+  /**
+   * After every move and action: breath for the bot time that passed, with the head in the
+   * cell above the feet, its drowning ticks, and regeneration on the bot's clock.
+   */
+  private noteHealth(): void {
+    const dt = this.clockMs - this.breathAtMs;
+    this.breathAtMs = this.clockMs;
+    const [x, y, z] = this.cell;
+    const ticks = this.breath.step(this.block([x, y + 1, z]) === Block.WATER, dt);
+    for (let i = 0; i < ticks; i++) {
+      this.health.drownTicks++;
+      this.taskDamage().drownTicks++;
+      this.hurt({ kind: 'hurt', cause: 'drown' });
+    }
+    this.session.noteTime(this.clockMs);
+  }
+
+  /**
+   * A drop from feet `fromY` to the floor the bot stands on now, by the screen's rule:
+   * water at the feet on the way resets the highest point, so landing in water is free.
+   */
+  private noteFall(fromY: number): void {
+    const [x, y, z] = this.cell;
+    let peak = fromY;
+    for (let cy = Math.min(fromY, WORLD_HEIGHT - 1); cy >= y; cy--) {
+      if (this.block([x, cy, z]) === Block.WATER) {
+        peak = cy;
+        break;
+      }
+    }
+    const drop = peak - y;
+    if (drop <= 0) return;
+    this.health.largestDrop = Math.max(this.health.largestDrop, drop);
+    const damage = fallDamage(drop);
+    if (damage === 0) return;
+    this.health.falls++;
+    this.health.fallDamage += damage;
+    const entry = this.taskDamage();
+    entry.falls++;
+    entry.fallDamage += damage;
+    this.hurt({ kind: 'hurt', cause: 'fall', blocks: drop });
   }
 
   /** Walks into a cell: feet and head must be free. Falls to the floor afterwards. */
@@ -354,10 +463,15 @@ export class Bot {
     this.clockMs += climbing
       ? (1000 / BOT_TIME.pillarSpeed) * distance
       : (1000 * distance * BOT_TIME.pathFactor) / BOT_TIME.walkSpeed;
+    const fromY = this.pose.y;
     this.pose = { x: x + 0.5, y, z: z + 0.5 };
     this.noteSpawnDistance(x, z);
     this.session.notePose(y);
-    if (!climbing) this.fall();
+    if (!climbing) {
+      this.fall();
+      this.noteFall(fromY);
+    }
+    this.noteHealth();
   }
 
   private fall(): void {
@@ -1245,6 +1359,7 @@ export function runBot(seed: number, gen: WorldGen, options: BotOptions = {}): B
     trips: bot.trips,
     maxSpawnDistance: bot.maxSpawnDistance,
     maxTripSpawnDistance: bot.maxTripSpawnDistance,
+    health: bot.health,
   };
 }
 

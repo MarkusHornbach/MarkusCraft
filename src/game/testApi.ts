@@ -95,6 +95,13 @@ export interface GameState {
     unlock: { level: number } | { task: number };
   }[];
   /**
+   * Health (Phase 9 part B1): the record's points (1–20, the true record also during the
+   * death overlay), or null in Creative; breath 0–1; `dead` while the death overlay shows.
+   */
+  health: number | null;
+  breath: number;
+  dead: boolean;
+  /**
    * The task book and the player's level (Adventure, Phase 8); null in Creative. `tasks`
    * are those of the open chapter (`chapter` null: the book is complete); `notice` the
    * progress notice shown now; `tracked` and `track` the task tracker (Polish 2).
@@ -357,6 +364,12 @@ export interface TestApi {
    * `player`, into that guest's inventory (Phase 6 part C).
    */
   give(item: number, count: number, player?: number): void;
+  /** Sets the player's health, 1–20, past the action layer (test tool, Phase 9 part B1). */
+  setHealth(points: number): void;
+  /** Sets the screen's breath, 0–1 (test tool, Phase 9 part B1: the breath bar's reference). */
+  setBreath(fraction: number): void;
+  /** Submits `hurt` as the screen would and returns the session's answer (Phase 9 part B1). */
+  hurt(cause: string, blocks?: number): unknown;
   /** Switches "Collide with leaves" (Phase 7 part A) without storing it (test tool). */
   setCollideLeaves(on: boolean): void;
   /** Empties the inventory directly (test tool). */

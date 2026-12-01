@@ -57,13 +57,19 @@ export interface CaveCells {
  * the open surface (a tunnel that comes out of a hillside goes on across the valley), never
  * in another cave or a shaft, so no other way down counts.
  */
-export function walkEntrance(walk: WalkWorld, shape: CaveShape, cave: CaveCells): WalkResult {
+export function walkEntrance(
+  walk: WalkWorld,
+  shape: CaveShape,
+  cave: CaveCells,
+  maxDrop?: number,
+): WalkResult {
   const own = cellsOf(shape);
   const allowed = (x: number, y: number, z: number): boolean =>
     own(x, y, z) || (!cave.carved(x, y, z) && !cave.inShaft(x, y, z));
   // Near the tunnel only: the surface beside it, not the whole country.
   const limits = {
     allowed,
+    maxDrop,
     minX: shape.minX - SURFACE_MARGIN,
     maxX: shape.maxX + SURFACE_MARGIN,
     minZ: shape.minZ - SURFACE_MARGIN,
@@ -117,11 +123,12 @@ export function standingNear(walk: WalkWorld, x: number, from: number, z: number
 }
 
 /** A ravine's floor (its deepest part) from the surface beside its first end. */
-export function walkRavine(walk: WalkWorld, shape: CaveShape): WalkResult {
+export function walkRavine(walk: WalkWorld, shape: CaveShape, maxDrop?: number): WalkResult {
   const start = standingNear(walk, shape.startX, shape.startY + 2, shape.startZ);
   if (!start) return { down: null, up: null };
   // The start lies beyond the carved spans (the end of the line rises above the ground).
   const limits = {
+    maxDrop,
     minX: Math.min(shape.minX, start.x) - 2,
     maxX: Math.max(shape.maxX, start.x) + 2,
     minZ: Math.min(shape.minZ, start.z) - 2,
@@ -149,10 +156,14 @@ export function walkRavine(walk: WalkWorld, shape: CaveShape): WalkResult {
   return { down, up };
 }
 
-/** A shaft from its top to its chamber and back, every standing cell lit by torches. */
-export function walkShaft(walk: WalkWorld, shaft: Shaft): WalkResult {
+/**
+ * A shaft from its top to its chamber and back, every standing cell lit by torches; with
+ * `maxDrop` no step drops further (Phase 9 part B1).
+ */
+export function walkShaft(walk: WalkWorld, shaft: Shaft, maxDrop?: number): WalkResult {
   const top = shaftTopCell(shaft);
   const limits = {
+    maxDrop,
     minX: shaft.x - SHAFT_HALF,
     maxX: shaft.x + SHAFT_HALF,
     minZ: shaft.z - SHAFT_HALF,

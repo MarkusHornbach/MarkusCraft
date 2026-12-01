@@ -28,6 +28,8 @@ export interface DebugInfo {
   generator: string;
   /** Adventure: "Chapter 3 · Task 2/4 done · Level 4 · 160/240 XP"; null in Creative. */
   progress: string | null;
+  /** "14 / 20 · breath 100 %" in Adventure with health on (Phase 9 part B), else null. */
+  health: string | null;
   /** Adventure with the radar: "4 coal · 2 iron · scan 0.6 ms · draw 0.1 ms" or "off"; else null. */
   radar: string | null;
   /** "3 chests · 1.2 kB" (· "1 dropped"); null while the world has no block states. */
@@ -57,6 +59,7 @@ const ROWS = [
   'seed',
   'generator',
   'progress',
+  'health',
   'radar',
   'chests',
   'creatures',
@@ -87,6 +90,7 @@ const LABELS: Record<Row, string> = {
   seed: 'Seed',
   generator: 'World',
   progress: 'Progress',
+  health: 'Health',
   radar: 'Radar',
   chests: 'Chests',
   creatures: 'Creatures',
@@ -194,6 +198,7 @@ export class DebugOverlay {
       if (
         NET_ROWS.includes(row) ||
         row === 'progress' ||
+        row === 'health' ||
         row === 'radar' ||
         row === 'chests' ||
         row === 'creatures'
@@ -247,6 +252,11 @@ export class DebugOverlay {
       progressLine.hidden = info.progress === null;
     }
     this.set('progress', info.progress ?? '');
+    const healthLine = this.lines.get('health');
+    if (healthLine && healthLine.hidden !== (info.health === null)) {
+      healthLine.hidden = info.health === null;
+    }
+    this.set('health', info.health ?? '');
     const radarLine = this.lines.get('radar');
     if (radarLine && radarLine.hidden !== (info.radar === null))
       radarLine.hidden = info.radar === null;
@@ -283,4 +293,9 @@ export class DebugOverlay {
     // Skipping unchanged text avoids needless DOM work every frame.
     if (element && element.textContent !== text) element.textContent = text;
   }
+}
+
+/** The F3 row "Health" (Phase 9 part B): "14 / 20 · breath 100 %". */
+export function healthRow(health: number, max: number, breath: number): string {
+  return `${health} / ${max} · breath ${Math.round(breath * 100)} %`;
 }

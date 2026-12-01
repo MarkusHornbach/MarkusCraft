@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TASKS } from '../progress/tables';
 import { Block } from '../world/blocks';
 import { runBot } from './Bot';
+import { BOT_MIN_HEALTH } from '../game/config';
 
 describe('goal bot on generator 3', () => {
   it('Phase 8B2a AC3.5 finishes the book on generator 3 (seed 1337 balanced/few)', () => {
@@ -15,6 +16,9 @@ describe('goal bot on generator 3', () => {
     );
     expect(run.allUnlocked).toBe(true);
     expect(run.lightErrors).toBe(0);
+    // Phase 9B1 AC6.1: the bot plays with health; it never dies and keeps at least 8 of 20.
+    expect(run.health.died).toBeNull();
+    expect(run.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
     expect(run.darkBreaks.filter((d) => d.task > 11)).toEqual([]);
     expect(run.radarUnlocked).toBe(true);
     for (const check of run.radar) expect(check.radar).toEqual(check.bruteForce);

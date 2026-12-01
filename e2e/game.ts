@@ -27,6 +27,8 @@ export interface OpenOptions {
   animals?: 'on' | 'off' | number;
   /** `radar=1`: the radar circle shows in a Creative test world (hidden there otherwise). */
   radar?: boolean;
+  /** Health (`health=`, Phase 9 part B1): off on test pages unless asked for. */
+  health?: 'on' | 'off';
 }
 
 export function gameUrl(options: OpenOptions = {}): string {
@@ -45,6 +47,7 @@ export function gameUrl(options: OpenOptions = {}): string {
   if (options.progress !== undefined) query.set('progress', options.progress);
   if (options.animals !== undefined) query.set('animals', String(options.animals));
   if (options.radar) query.set('radar', '1');
+  if (options.health !== undefined) query.set('health', options.health);
   return `/?${query.toString()}`;
 }
 

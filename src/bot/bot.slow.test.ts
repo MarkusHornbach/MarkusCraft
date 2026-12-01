@@ -1,6 +1,6 @@
 // The goal bot finishes the book on seed 1337, balanced terrain, few trees (Phase 8 AC6.2).
 import { describe, expect, it } from 'vitest';
-import { SAFE_RADIUS } from '../game/config';
+import { SAFE_RADIUS, BOT_MIN_HEALTH } from '../game/config';
 import { TASKS } from '../progress/tables';
 import { runBot } from './Bot';
 
@@ -15,6 +15,9 @@ describe('goal bot (Phase 8 AC6.2)', () => {
     expect(run.allUnlocked).toBe(true);
     expect(run.levelUps.map((l) => l.level)).toEqual([2, 3, 4, 5, 6, 7]);
     expect(run.lightErrors).toBe(0);
+    // Phase 9B1 AC6.1: the bot plays with health; it never dies and keeps at least 8 of 20.
+    expect(run.health.died).toBeNull();
+    expect(run.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
     expect(run.actions).toBeGreaterThan(100);
     // Fix Adventure 1 AC2.3: dark breaks are reported until the torch is unlocked (task 11),
     // never after it. How many there are before it is a report, not a failure.

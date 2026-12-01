@@ -4,6 +4,7 @@ import { HOTBAR_SLOTS } from '../game/config';
 import { getItemDef, itemLabel } from '../items/items';
 import { createItemIcon } from './itemIcon';
 import { drawGlyph } from './padGlyphs';
+import { HealthBar } from './HealthBar';
 import { TaskTracker } from './TaskTracker';
 
 /** How the crosshair hint on a chest says "open" (Phase 8 part B3b): by the input in use. */
@@ -37,6 +38,8 @@ export class Hud {
   /** The top-left column: the task tracker, then the multiplayer notices below it. */
   private readonly corner: HTMLElement;
   private readonly tracker: TaskTracker;
+  /** The hearts and the breath bar (Phase 9 part B1), beside the item bar. */
+  readonly health: HealthBar;
   private netShown = '';
   /** What each bar slot shows now, so that only changed slots are redrawn. */
   private readonly shown: (ItemStack | null)[] = [];
@@ -118,6 +121,7 @@ export class Hud {
       this.shown.push(null);
     }
     this.element.appendChild(bar);
+    this.health = new HealthBar(this.element);
     parent.appendChild(this.element);
   }
 
