@@ -305,7 +305,8 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
   planned. Phase 9 "Life and combat" (9A life, 9B health, 9C hunting, 9D first enemies, 9E
   guarded shafts): 9A is planned in `docs/phase-9a-plan.md` and built (9A1 single-player,
-  9A2 rooms); 9B–9E are not planned. At a session's start look for issues
+  9A2 rooms); 9B is planned in `docs/phase-9b-plan.md` (9B1 single-player, 9B2 rooms),
+  not built; 9C–9E are not planned. At a session's start look for issues
   labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
