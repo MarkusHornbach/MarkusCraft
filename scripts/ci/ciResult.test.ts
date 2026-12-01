@@ -7,7 +7,7 @@ type Needs = Parameters<typeof ciVerdict>[0];
 /** A `needs` context with every job at `result` and the given `full` flag. */
 function needs(full: string, result: string, overrides: Record<string, string> = {}): Needs {
   const out: Needs = { changes: { result: 'success', outputs: { full } } };
-  for (const job of ['checks', 'build', 'e2e-game', 'e2e-mp', 'report']) {
+  for (const job of ['checks', 'unit-timed', 'build', 'e2e-game', 'e2e-mp', 'report']) {
     out[job] = { result: overrides[job] ?? result, outputs: {} };
   }
   if (overrides.changes) out.changes = { result: overrides.changes, outputs: { full } };
@@ -20,8 +20,15 @@ describe('ciVerdict', () => {
   });
 
   it('passes a run of the fast checks whose browser jobs were skipped', () => {
-    const verdict = ciVerdict(needs('false', 'skipped', { checks: 'success' }));
+    const verdict = ciVerdict(
+      needs('false', 'skipped', { checks: 'success', 'unit-timed': 'success' }),
+    );
     expect(verdict).toEqual({ ok: true, full: false, problems: [] });
+  });
+
+  it('fails when the timed unit tests ran out of time, even with checks green', () => {
+    const verdict = ciVerdict(needs('true', 'success', { 'unit-timed': 'cancelled' }));
+    expect(verdict.problems).toEqual(['unit-timed: cancelled']);
   });
 
   it('fails a full run with a cancelled shard and names the job', () => {
@@ -42,7 +49,9 @@ describe('ciVerdict', () => {
   });
 
   it('fails when a browser job ran although the run was not full', () => {
-    const verdict = ciVerdict(needs('false', 'skipped', { checks: 'success', build: 'success' }));
+    const verdict = ciVerdict(
+      needs('false', 'skipped', { checks: 'success', 'unit-timed': 'success', build: 'success' }),
+    );
     expect(verdict.problems).toEqual(['build: success although only the fast checks were due']);
   });
 
@@ -53,6 +62,7 @@ describe('ciVerdict', () => {
     expect(verdict.problems).toEqual([
       'changes: failure',
       'checks: missing',
+      'unit-timed: missing',
       'changes: no decision (full = missing)',
     ]);
   });

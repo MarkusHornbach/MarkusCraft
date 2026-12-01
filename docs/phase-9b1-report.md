@@ -124,6 +124,14 @@ of a 5 % breath step or of visibility (AC5.2: 0 writes in 600 steps at full heal
 - **Spying on `hurt` (AC3.3, AC7.4)**: no submission counter was added to the test API; the
   specs show that health never changes, no flash shows and no overlay appears.
 
+- **CI: the timed unit tests got a job of their own** (`unit-timed`, "unit tests with
+  time limits", beside `checks`; `CI result` needs it). On this pull request the push run's
+  `checks` ran out of its 15 minutes: coverage took 734 s on a slow runner, so `npm test`
+  could not finish (the job normally takes 10–14.5 minutes; a run on 2026-11-29 stopped
+  the same way). Split, each pass has its own 15 minutes and the run is no longer.
+  Coverage also leaves out `*.md`: the folders' `CLAUDE.md` files filled its log with parse
+  errors. Outside the 9B1 plan; asked for by the owner on this pull request.
+
 ## Unit tests changed (AC7.3)
 
 Tests that pin the format version or count references: `src/save/saveFormat.test.ts`,

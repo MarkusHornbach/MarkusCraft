@@ -56,7 +56,8 @@ export default defineConfig({
         'src/game/netConfig.ts',
         'src/game/buildCommit.ts',
       ],
-      exclude: ['**/*.test.ts'],
+      // The folders' CLAUDE.md files are no code (they only fill the log with parse errors).
+      exclude: ['**/*.test.ts', '**/*.md'],
       thresholds: { lines: 85 },
       reporter: ['text-summary', 'html'],
     },
