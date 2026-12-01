@@ -7,8 +7,11 @@ import {
   PLAYER_EYE_HEIGHT,
   REACH,
   REACH_TOLERANCE,
+  DROWN_DAMAGE,
   WORLD_HEIGHT,
 } from '../game/config';
+import { type DamageCause, applyDamage, fallDamage } from '../health/health';
+import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { breakTimeMs, dropOf } from '../items/hardness';
 import { type BlockReader, breakResult } from '../player/interaction';
 import { playerIntersectsBlock } from '../player/physics';
@@ -98,6 +101,11 @@ export interface ActionContext {
    * it every chest reads as empty (tests of actions that never meet a chest).
    */
   states?: StateReader;
+  /**
+   * The acting player's vitals (Phase 9 part B), held by the session; without them a
+   * player has no damage and no protection behind it.
+   */
+  vitals?: Vitals;
 }
 
 /** A pickup: `count` items of one kind went into the inventory. */
@@ -117,6 +125,10 @@ export type ActionResult =
       notices: Notice[];
       /** Block states to set after the blocks; absent if none changed (Phase 8 part B3a). */
       states?: StateChange[];
+      /** `hurt` (Phase 9 part B): the actor's vitals after it, for the session to keep. */
+      vitals?: Vitals;
+      /** `hurt`: the player died (the record is already full again). */
+      death?: { cause: DamageCause };
     }
   | { ok: false; reason: RejectReason };
 
@@ -455,6 +467,29 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
     }
     case 'closeChest':
       return { ok: true, blocks: [], player: null, notices: [] };
+    case 'hurt': {
+      if (ctx.mode !== 'gathering') return reject('mode');
+      const amount =
+        action.cause === 'fall'
+          ? fallDamage(action.blocks)
+          : action.cause === 'drown'
+            ? DROWN_DAMAGE
+            : ctx.record.health;
+      const out = applyDamage(
+        ctx.record,
+        ctx.vitals ?? FRESH_VITALS,
+        { cause: action.cause, amount },
+        nowMs,
+      );
+      return {
+        ok: true,
+        blocks: [],
+        player: out.record === ctx.record ? null : out.record,
+        notices: [],
+        vitals: out.vitals,
+        ...(out.died ? { death: { cause: out.died } } : {}),
+      };
+    }
   }
 }
 

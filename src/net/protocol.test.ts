@@ -103,6 +103,8 @@ const HOST: HostMessage[] = [
   },
   { t: 'progress', progress: { done: [], counts: [] }, done: [] },
   { t: 'record', record: RECORD },
+  // Phase 9B1 AC7.1: records carry health.
+  { t: 'record', record: { ...RECORD, health: 7 } },
   { t: 'blocks', by: 1, changes: [1, 2, 3, 0, -5, 127, 9, 19] },
   { t: 'poses', poses: [{ id: 2, ...POSE, tp: false, fly: true, busy: false }] },
   {
@@ -314,6 +316,10 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(bad(JSON.stringify({ t: 'record', record: { slots: [] } }), false)).toBe(true);
     const record = { ...RECORD, selectedSlot: 12 };
     expect(bad(JSON.stringify({ t: 'record', record }), false)).toBe(true);
+    // Phase 9B1 AC7.1: a record without a valid health.
+    for (const health of [0, 21, 2.5, null]) {
+      expect(bad(JSON.stringify({ t: 'record', record: { ...RECORD, health } }), false)).toBe(true);
+    }
   });
 
   it('Phase 8B3a AC3.4: refuses malformed chest messages', () => {

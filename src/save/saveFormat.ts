@@ -11,6 +11,7 @@ import {
 } from '../actions/playerRecord';
 import {
   BOOK_VERSION,
+  HEALTH_MAX,
   CHEST_SLOTS,
   CHUNK_VOLUME,
   DEFAULT_WORLD_NAME,
@@ -249,7 +250,8 @@ export function encodeProgress(progress: WorldProgress): Record<string, unknown>
 /**
  * Reads a player record (save files and network messages); null if it does not check out.
  * `format`: the save format the record was written in. Formats 1–3 had no progress fields
- * (the record starts at 0 XP), format 4 had no `track` (it starts at 0, automatic).
+ * (the record starts at 0 XP), format 4 had no `track` (it starts at 0, automatic), formats
+ * 1–6 had no `health` (full, Phase 9 part B).
  */
 export function decodePlayer(
   value: unknown,
@@ -278,16 +280,19 @@ export function decodePlayer(
     breaking = { x: b.x, y: b.y, z: b.z, startMs: b.startMs };
   }
   const record = { slots, selectedSlot: value.selectedSlot, breaking };
-  if (format < 4) return { ...record, xp: 0, found: [], crafted: [], track: TRACK_AUTO };
+  // Formats 1–6 knew no health, so a loaded player is full.
+  const health = format < 7 ? HEALTH_MAX : value.health;
+  if (!isInt(health, 1, HEALTH_MAX)) return null;
+  if (format < 4) return { ...record, xp: 0, found: [], crafted: [], track: TRACK_AUTO, health };
   if (!isInt(value.xp, 0, XP_LIMIT)) return null;
   const found = decodeIds(value.found, FOUND_MAX);
   const crafted = decodeIds(value.crafted, CRAFTED_MAX);
   if (!found || !crafted) return null;
   const progress = { xp: value.xp, found, crafted };
-  if (format < 5) return { ...record, ...progress, track: TRACK_AUTO };
+  if (format < 5) return { ...record, ...progress, track: TRACK_AUTO, health };
   // An unknown task id loads: the tracker treats it as a chosen task that is gone.
   if (!isInt(value.track, TRACK_HIDDEN, 0xffff)) return null;
-  return { ...record, ...progress, track: value.track };
+  return { ...record, ...progress, track: value.track, health };
 }
 
 // --- world record ------------------------------------------------------------------
@@ -347,6 +352,7 @@ export function encodePlayer(player: PlayerRecord): Record<string, unknown> {
     found: [...player.found],
     crafted: [...player.crafted],
     track: player.track,
+    health: player.health,
   };
 }
 

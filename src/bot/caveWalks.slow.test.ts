@@ -1,5 +1,6 @@
 // Phase 8B2a AC3.1–AC3.3: entrances, ravines and the spawn shaft are walked without digging.
 import { describe, expect, it } from 'vitest';
+import { FALL_FREE_BLOCKS } from '../game/config';
 import { generatedWalkWorld } from '../testing/walkWorld';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
@@ -75,5 +76,46 @@ describe('the loot chest is walked to in torch light (Phase 8B3b AC1.4)', () => 
       }
     }
     expect(walked).toBe(48);
+  });
+});
+
+describe('the spawn shaft without a harmful drop (Phase 9B1 AC6.4)', () => {
+  it('Phase 9B1 AC6.4 the spawn shaft of the 12 worlds holds with maxDrop 4; caves are reported', () => {
+    let entrances = 0;
+    let entrancesHeld = 0;
+    let ravines = 0;
+    let ravinesHeld = 0;
+    for (const seed of SEEDS) {
+      for (const terrain of ['flat', 'balanced', 'hilly'] as const) {
+        const gen: WorldGen = { version: 4, options: { terrain, trees: 'few' } };
+        const world = getTerrain(seed, gen) as TerrainV3;
+        const { walk } = generatedWalkWorld(seed, gen);
+        const shaft = world.shafts.spawnShaft();
+        expect(shaft, label(seed, gen)).not.toBeNull();
+        if (!shaft) continue;
+        const result = walkShaft(walk, shaft, FALL_FREE_BLOCKS);
+        expect(result.down, `${label(seed, gen)} shaft down`).not.toBeNull();
+        expect(result.up, `${label(seed, gen)} shaft up`).not.toBeNull();
+        const spawn = findSpawn(world);
+        const near = (d: number) =>
+          world.caves
+            .shapesIn(spawn.x - d, spawn.z - d, spawn.x + d, spawn.z + d)
+            .filter((s) => Math.hypot(s.startX - spawn.x, s.startZ - spawn.z) <= d);
+        for (const shape of near(96).filter((s) => s.kind === 'entrance')) {
+          const r = walkEntrance(walk, shape, world, FALL_FREE_BLOCKS);
+          entrances++;
+          if (r.down !== null && r.up !== null) entrancesHeld++;
+        }
+        for (const shape of near(192).filter((s) => s.kind === 'ravine')) {
+          ravines++;
+          if (walkRavine(walk, shape, FALL_FREE_BLOCKS).down !== null) ravinesHeld++;
+        }
+      }
+    }
+    // Caves are optional and may hurt: only reported (docs/phase-9b1-report.md).
+    console.log(
+      `maxDrop ${FALL_FREE_BLOCKS}: entrances ${entrancesHeld} of ${entrances}, ravines ${ravinesHeld} of ${ravines}`,
+    );
+    expect(entrances).toBeGreaterThan(0);
   });
 });

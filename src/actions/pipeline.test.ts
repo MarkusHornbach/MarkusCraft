@@ -47,8 +47,8 @@ const INVENTORY_ALLOWED: Record<string, number> = {
   'src/game/Game.ts': 1,
 };
 const REPLACE_RECORD_ALLOWED: Record<string, number> = {
-  // `give` and `clearInventory`.
-  'src/game/Game.ts': 2,
+  // `give`, `clearInventory` and `setHealth` (Phase 9 part B1).
+  'src/game/Game.ts': 3,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
@@ -72,6 +72,21 @@ const RECORD_TRACK_ALLOWED: Record<string, number> = {
   'src/save/saveFormat.ts': 4,
   // `getState().progress.track` reads the field for the test API.
   'src/game/Game.ts': 1,
+};
+
+/** A value given to a record's health (`health: …`), not a type (`health: number`, `Bar`). */
+const RECORD_HEALTH_FIELD =
+  /\bhealth\s*:(?!\s*(?:number|readonly|string|boolean|[A-Z][A-Za-z]*)\b)\s*[^\s]/g;
+/** Files outside `src/health/` and `src/actions/` that may give `health` a value. */
+const RECORD_HEALTH_ALLOWED: Record<string, number> = {
+  // The encoder writes the field of stored and sent records.
+  'src/save/saveFormat.ts': 1,
+  // The test tool `setHealth`, `getState().health` (read) and the F3 row's text (no record).
+  'src/game/Game.ts': 3,
+  // The URL switch, the F3 row's label and the bot's report (no records).
+  'src/game/urlParams.ts': 1,
+  'src/ui/DebugOverlay.ts': 1,
+  'src/bot/Bot.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -146,6 +161,23 @@ describe('single pipeline for the tracked task (Polish 2)', () => {
     expect('{ ...r, track: action.task }'.match(RECORD_TRACK_FIELD)?.length).toBe(1);
     expect('{ ...r, track: -1 }'.match(RECORD_TRACK_FIELD)?.length).toBe(1);
     expect('readonly track: number;'.match(RECORD_TRACK_FIELD)).toBeNull();
+  });
+});
+
+describe('single pipeline for health (Phase 9 part B)', () => {
+  it("Phase 9B1 AC1.2: a record's health is given a value only in health, actions, the save and setHealth", () => {
+    const found = countCalls(
+      RECORD_HEALTH_FIELD,
+      (file) => file.startsWith('src/health/') || file.startsWith('src/actions/'),
+    );
+    expect(found).toEqual(RECORD_HEALTH_ALLOWED);
+  });
+
+  it('Phase 9B1 AC1.2: the pattern finds values and ignores types', () => {
+    expect('{ ...r, health: 5 }'.match(RECORD_HEALTH_FIELD)?.length).toBe(1);
+    expect('{ ...r, health: n }'.match(RECORD_HEALTH_FIELD)?.length).toBe(1);
+    expect('readonly health: number;'.match(RECORD_HEALTH_FIELD)).toBeNull();
+    expect('readonly health: HealthBar;'.match(RECORD_HEALTH_FIELD)).toBeNull();
   });
 });
 

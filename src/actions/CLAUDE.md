@@ -37,7 +37,7 @@ value only in `src/actions/`, the save format and once in `Game.ts` (`getState`)
 
 `break`, `place`, `selectSlot`, `startBreak`, `moveStack`, `discard`, `setBarSlot`
 (Creative only), `craft { recipe }` (Gathering only), `track { task }` (Adventure only,
-Polish 2), and the chest actions (below). A refusal carries a short reason
+Polish 2), `hurt` (Adventure, Phase 9 part B: `src/health/CLAUDE.md`), and the chest actions (below). A refusal carries a short reason
 (`reach`, `unbreakable`, `occupied`, `full`, `early`, `missing`, `mode`, `station`,
 `support`, `rate`, `locked`, `notEmpty`, `invalid`) that the UI maps to a text (`rate`, a
 room's limit for guests, has none); `ActionResult.notices` is a list of `{ item, count }`, not of strings.

@@ -36,7 +36,7 @@ function chestRecord(states: unknown): Record<string, unknown> {
 
 describe('format 6: block states in chunk records (Phase 8B3a AC4.1, AC4.3, AC4.4)', () => {
   it('Phase 8B3a AC4.1: a chunk with a chest round-trips; a chunk with states only too', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(6);
+    expect(SAVE_FORMAT_VERSION).toBe(7);
     const chest = chestOf({ 0: { item: Block.STONE, count: 64 }, 26: { item: 9999, count: 1 } });
     const record = encodeChunk(
       'w1',
@@ -129,7 +129,7 @@ describe('format 6: the book version (Phase 8B3a AC4.2, AC4.3)', () => {
   it('writes progress.book and reads it back', () => {
     const meta = sampleMeta({ mode: 'gathering' });
     const record = encodeMeta(meta);
-    expect(record.formatVersion).toBe(6);
+    expect(record.formatVersion).toBe(7);
     expect(record.progress).toEqual({ done: [], counts: [], book: BOOK_VERSION });
     expect(decodeMeta(throughJson(record))).toEqual({ ok: true, value: meta });
   });
@@ -145,7 +145,7 @@ describe('format 6: the book version (Phase 8B3a AC4.2, AC4.3)', () => {
     }
     const later = { ...record, progress: { ...record.progress, book: BOOK_VERSION + 1 } };
     expect(decodeMeta(later)).toEqual({ ok: false, error: 'newer' });
-    expect(decodeMeta({ ...record, formatVersion: 7 })).toEqual({ ok: false, error: 'newer' });
+    expect(decodeMeta({ ...record, formatVersion: 8 })).toEqual({ ok: false, error: 'newer' });
   });
 
   it('Phase 8B3a AC4.2: worlds of format 1–5 load with book 1 and no states, written back as 6', () => {
@@ -165,7 +165,7 @@ describe('format 6: the book version (Phase 8B3a AC4.2, AC4.3)', () => {
       expect(loaded.value.meta.book).toBe(BOOK_VERSION);
       expect(loaded.value.states.size).toBe(0);
       const written = encodeMeta(loaded.value.meta);
-      expect(written.formatVersion).toBe(6);
+      expect(written.formatVersion).toBe(7);
       expect((written.progress as { book: number }).book).toBe(BOOK_VERSION);
     }
   });

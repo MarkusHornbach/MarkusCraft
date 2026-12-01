@@ -13,8 +13,14 @@ write what), `worldLock.ts` (one tab per world).
 ## Saving
 
 A world is one `WorldMeta` record plus one record per edited chunk (`save/saveFormat.ts`,
-`SAVE_FORMAT_VERSION`, now 6). Decoding validates every field and never throws; a change
+`SAVE_FORMAT_VERSION`, now 7). Decoding validates every field and never throws; a change
 to the format needs a new format version and a migration.
+
+Version 7 (Phase 9 part B1) adds `health` to every player record (the world's player,
+each guest entry and network records): an integer 1–`HEALTH_MAX` (20). A format 7 record
+without it, or with another value, is damaged (a guest entry is dropped); formats 1–6 load
+with 20 and are written back as 7. An older build lists a format 7 world as "Saved by a
+newer version" and never writes it.
 
 Version 6 (Phase 8 part B3a) adds block states to chunk records, `states: [[index, kind,
 [slot, item, count, …]], …]` (the filled slots; left out when a chunk has none), and the

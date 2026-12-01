@@ -10,6 +10,7 @@ Shell (DOM). Screens change the world and items only through actions
   breaking; Phase 8 part B3b), `TaskTracker.ts` (the tracked
   task, part of the HUD), `blockIcon.ts`, `itemIcon.ts`,
   `DebugOverlay.ts`, `settings.ts`, `ui.css`, `activate.ts` (button helpers)
+- `HealthBar.ts`, `HurtEffects.ts`: hearts, breath, flash, overlay (`src/health/CLAUDE.md`)
 - `InventoryScreen.ts` (27 slots or the Creative palette, bar, bin, tabs), `ChestScreen.ts`
   (a chest's slots, the inventory and the bar), `RecipeList.ts`
   (the "Crafting" tab: one row per recipe), `TasksTab.ts` (the "Tasks" tab), `MapTab.ts`,

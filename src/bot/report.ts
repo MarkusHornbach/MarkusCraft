@@ -1,5 +1,6 @@
 // The goal bot's table: estimated player minutes per task, chapter and level-up over many
 // runs, and the balance targets of plan 5.10. Pure.
+import { BOT_MIN_HEALTH, HEALTH_MAX } from '../game/config';
 import { CHAPTERS, DARK_BLOCKS, TASKS } from '../progress/tables';
 import { findSpawn } from '../world/generation/spawn';
 import { type Place, getTerrain } from '../world/generation/terrain';
@@ -419,6 +420,70 @@ export function formatSafeZone(runs: readonly BotRun[], lootRuns: readonly BotRu
     lines.push(
       `Loot trips (left out): median ${median(trips).toFixed(1)}, maximum ${Math.max(...trips).toFixed(1)}.`,
     );
+  }
+  return lines.join('\n');
+}
+
+/**
+ * The "Health" section (Phase 9 part B1): per run lowest health, falls that hurt, the
+ * largest drop, drowning ticks; median and maximum over the runs, and the tasks with damage.
+ */
+export function formatHealth(runs: readonly BotRun[]): string {
+  const stat = (label: string, values: number[], digits = 0): string =>
+    `| ${label} | ${median(values).toFixed(digits)} | ${Math.max(...values).toFixed(digits)} |`;
+  const h = runs.map((r) => r.health);
+  const deaths = h.filter((x) => x.died !== null).length;
+  const byTask = new Map<number, { runs: number; damage: number; ticks: number }>();
+  for (const run of h) {
+    for (const t of run.tasks) {
+      const entry = byTask.get(t.task) ?? { runs: 0, damage: 0, ticks: 0 };
+      entry.runs++;
+      entry.damage += t.fallDamage;
+      entry.ticks += t.drownTicks;
+      byTask.set(t.task, entry);
+    }
+  }
+  const lines = [
+    '## Health',
+    '',
+    `Runs: ${runs.length}, deaths: ${deaths}, lowest health over all runs: ` +
+      `${Math.min(...h.map((x) => x.lowest))} of ${HEALTH_MAX} (rule: ≥ ${BOT_MIN_HEALTH}).`,
+    '',
+    '| Per run | Median | Maximum |',
+    '| --- | --- | --- |',
+    stat(
+      'Falls that hurt',
+      h.map((x) => x.falls),
+    ),
+    stat(
+      'Fall damage (points)',
+      h.map((x) => x.fallDamage),
+    ),
+    stat(
+      'Largest drop (blocks)',
+      h.map((x) => x.largestDrop),
+      1,
+    ),
+    stat(
+      'Drowning ticks',
+      h.map((x) => x.drownTicks),
+    ),
+    stat(
+      'Lost from full (20 − lowest)',
+      h.map((x) => HEALTH_MAX - x.lowest),
+    ),
+  ];
+  if (byTask.size > 0) {
+    lines.push(
+      '',
+      '| Task with damage | Runs | Fall damage | Drowning ticks |',
+      '| --- | --- | --- | --- |',
+    );
+    for (const [task, e] of [...byTask].sort((a, b) => a[0] - b[0])) {
+      lines.push(`| ${task} | ${e.runs} | ${e.damage} | ${e.ticks} |`);
+    }
+  } else {
+    lines.push('', 'No task took damage.');
   }
   return lines.join('\n');
 }

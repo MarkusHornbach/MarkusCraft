@@ -465,3 +465,34 @@ test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's 
   expect(await count(host.page)).toBe(before);
   await expect(host.page.locator('[data-debug="creatures"]')).toBeVisible();
 });
+
+test('Phase 9B1 AC7.4: in a room a fall from 30 hurts nobody; the hearts show the record', async ({
+  players,
+}) => {
+  const query = { mode: 'gathering', health: 'on' };
+  const host = await openTestPlayer(players, { query });
+  const guest = await openTestPlayer(players, { query });
+  const code = await hostRoom(host.page);
+  await joinRoom(guest.page, code);
+  const { px, pz } = await platform(host.page, [guest.page]);
+  for (const page of [host.page, guest.page]) {
+    await setPose(page, { x: px + 0.5, y: PLATFORM_Y + 31, z: pz - 2.5 });
+    const landed = await page.evaluate(() => {
+      for (let i = 0; i < 300; i++) {
+        window.__mc.step(1);
+        if (window.__mc.getState().player.onGround) return true;
+      }
+      return false;
+    });
+    expect(landed).toBe(true);
+    await page.evaluate(() => window.__mc.step(60));
+  }
+  for (const page of [host.page, guest.page]) {
+    const s = await state(page);
+    expect(s.health).toBe(20);
+    expect(s.dead).toBe(false);
+    await expect(page.locator('.health.visible')).toHaveCount(1);
+    await expect(page.locator('.health-hearts')).toHaveAttribute('data-health', '20');
+    await expect(page.locator('.hurt-flash.visible')).toHaveCount(0);
+  }
+});

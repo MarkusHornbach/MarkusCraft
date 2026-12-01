@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BOOK_VERSION, CHUNK_VOLUME, INVENTORY_SLOTS, SAVE_FORMAT_VERSION } from '../game/config';
+import {
+  BOOK_VERSION,
+  CHUNK_VOLUME,
+  HEALTH_MAX,
+  INVENTORY_SLOTS,
+  SAVE_FORMAT_VERSION,
+} from '../game/config';
 import { isItem } from '../items/items';
 import { sampleMeta } from '../testing/sampleWorld';
 import { mulberry32, randInt } from '../util/rng';
@@ -54,6 +60,7 @@ describe('save format', () => {
         found: [],
         crafted: [],
         track: 0,
+        health: 13,
       },
     });
     const decoded = decodeWorld(
@@ -165,7 +172,7 @@ describe('save format', () => {
       error: 'newer',
     });
     // A newer format is reported even if the rest no longer makes sense to this version.
-    expect(decodeMeta({ id: 'w1', formatVersion: 7, shape: 'unknown' })).toEqual({
+    expect(decodeMeta({ id: 'w1', formatVersion: 8, shape: 'unknown' })).toEqual({
       ok: false,
       error: 'newer',
     });
@@ -294,7 +301,14 @@ function migrated(text: string): string {
   return JSON.stringify({
     ...old,
     formatVersion: SAVE_FORMAT_VERSION,
-    player: { ...(old.player as object), xp: 0, found: [], crafted: [], track: 0 },
+    player: {
+      ...(old.player as object),
+      xp: 0,
+      found: [],
+      crafted: [],
+      track: 0,
+      health: HEALTH_MAX,
+    },
     guests: [],
     progress: { done: [], counts: [], book: BOOK_VERSION },
   });
@@ -581,7 +595,7 @@ describe('format 3: the world options (Phase 7 part A)', () => {
 
 describe('generator 3 (Phase 8 part B2a)', () => {
   it('Phase 8B2a AC1.6: a generator 3 record round-trips; without options it is damaged', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(6);
+    expect(SAVE_FORMAT_VERSION).toBe(7);
     const meta = sampleMeta({ generatorVersion: 3, options: { terrain: 'hilly', trees: 'few' } });
     const record = JSON.parse(JSON.stringify(encodeMeta(meta))) as Record<string, unknown>;
     expect(record.generatorVersion).toBe(3);

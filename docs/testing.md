@@ -46,6 +46,9 @@ light against the slow reference after each of 2 000 random edits. The three pas
   on every `test=1` page (the automatic world, menu worlds, so older references hold);
   `on` gives the normal cap (`CREATURE_CAP`, 32), a number is the page's cap (bench and
   load tests); junk gives the default. In specs: `openGame(page, { animals: 'on' })`.
+- `health=on|off` (Phase 9 part B1): health in Adventure. Default `on` without `test=1`,
+  `off` on every `test=1` page, so older specs and references hold; Creative has none. In
+  specs: `openGame(page, { health: 'on' })`; menu pages without `test=1` have it on.
 - `radar=1` (with `test=1`, Fix UI 1): Creative has the radar from the start, but test mode
   shows its circle only with this, so Creative pictures and specs stay without it (the Map
   tab is there either way). In specs: `openGame(page, { radar: true })`.
@@ -172,6 +175,18 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   so `step(n)` does not advance them there; a guest's `creatures()` are the host's as last
   received (`camp` is `id / 8`), its `camps()` empty, its F3 row "7 (host)". Specs:
   `e2e/mpAnimals.spec.ts`, the room check in `e2e/mpRooms.spec.ts`.
+
+- Phase 9 part B1 (health, `health=on`): `getState().health` (1–20, the true record also
+  during the overlay; null in Creative), `breath` (0–1), `dead` (the death overlay shows);
+  `setHealth(n)` (through `replaceRecord`), `setBreath(f)` (the screen's breath),
+  `hurt(cause, blocks?)` (submits `hurt` like the screen; returns the answer); `step(n)`
+  advances falls, breath, regeneration and the overlay. The hearts are `.health-hearts`
+  (`data-health`, 0 during the overlay), the bar `.health-breath`, the flash `.hurt-flash`
+  (wall-clock 300 ms), the overlay `.death-overlay`; the F3 row `[data-debug="health"]`.
+  With frames suspended (`suspendFrames`) `setHealth` and `setBreath` still update the
+  hearts. Specs: `e2e/health.spec.ts`, `e2e/healthHud.spec.ts` (references `hud-health`,
+  `hud-health-phone`, `death-overlay`, the layout at three sizes), the room check in
+  `e2e/mpRooms.spec.ts`.
 
 ## Controller
 

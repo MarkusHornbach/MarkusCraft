@@ -230,9 +230,10 @@ export const TOUCH_PIXEL_RATIO_MAX = 1.5;
  * (Phase 6 part C) adds the guests of the world; version 1 records load without any.
  * Version 3 adds the world options, version 4 (Phase 8) the task book and the progress
  * fields of player records, version 5 (Polish 2) the tracked task of player records,
- * version 6 (Phase 8 part B3a) block states in chunk records and the book version.
+ * version 6 (Phase 8 part B3a) block states in chunk records and the book version,
+ * version 7 (Phase 9 part B) the health of player records.
  */
-export const SAVE_FORMAT_VERSION = 6;
+export const SAVE_FORMAT_VERSION = 7;
 /**
  * Version of the task book (`progress.book` in the save, format 6). A world with a higher
  * book is "newer"; a lower one is upgraded on loading (`upgradeBook`). 1 = the 20 tasks
@@ -571,3 +572,32 @@ export const CREATURE_KEEPALIVE_MS = 1_000;
 export const CREATURE_FAR_RESERVE = 8;
 /** Creature ticks the host makes up after a stall at most; beyond, it skips ahead. */
 export const CREATURE_CATCH_UP_TICKS = 20;
+
+// --- Health (Phase 9 part B): `src/health/CLAUDE.md`. Feel values "Gentle" (plan 6.2).
+
+/** Health points of a full player: five hearts of four quarters. */
+export const HEALTH_MAX = 20;
+/** A drop up to this many blocks never hurts. */
+export const FALL_FREE_BLOCKS = 4;
+/** Points per whole block of a drop beyond `FALL_FREE_BLOCKS`. */
+export const FALL_DAMAGE_PER_BLOCK = 1;
+/** Head under water this long (ms) before drowning starts. */
+export const BREATH_MS = 20_000;
+/** Empty to full breath with the head out of the water (ms). */
+export const BREATH_REFILL_MS = 2_000;
+/** One drowning tick per interval (ms) while breath is 0. */
+export const DROWN_INTERVAL_MS = 2_000;
+/** Points per drowning tick. */
+export const DROWN_DAMAGE = 2;
+/** No regeneration this long (ms) after the last damage. */
+export const REGEN_DELAY_MS = 5_000;
+/** One point per interval (ms) after the delay. */
+export const REGEN_INTERVAL_MS = 2_000;
+/** No damage this long (ms) after a respawn. */
+export const RESPAWN_PROTECTION_MS = 3_000;
+/** The death overlay shows this long (ms, simulation time) before the respawn. */
+export const DEATH_OVERLAY_MS = 2_000;
+/** The red edge flash on every hit (ms). */
+export const HURT_FLASH_MS = 300;
+/** The bot's lowest health over a run (plan 6.8, decision 7). */
+export const BOT_MIN_HEALTH = 8;

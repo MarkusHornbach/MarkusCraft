@@ -41,6 +41,18 @@ describe('walk check', () => {
     expect(walkTo(w, { x: 1, y: 3, z: 0 }, at(0, 1, 0), box)).toBe(1);
   });
 
+  it('Phase 9B1 AC6.4: maxDrop refuses longer drops; up to it they still go', () => {
+    const cells: Record<string, number> = {};
+    // A tower 5 high at x 1, a ledge 4 high at x 2.
+    for (let y = 1; y <= 5; y++) cells[`1,${y},0`] = Block.STONE;
+    for (let y = 1; y <= 4; y++) cells[`2,${y},0`] = Block.STONE;
+    const w = world(cells);
+    expect(walkTo(w, { x: 1, y: 6, z: 0 }, at(0, 1, 0), box)).toBe(1);
+    expect(walkTo(w, { x: 1, y: 6, z: 0 }, at(0, 1, 0), { ...box, maxDrop: 4 })).toBe(5);
+    expect(walkTo(w, { x: 2, y: 5, z: 0 }, at(3, 1, 0), { ...box, maxDrop: 4 })).toBe(1);
+    expect(walkTo(w, { x: 2, y: 5, z: 0 }, at(3, 1, 0), { ...box, maxDrop: 3 })).toBeNull();
+  });
+
   it('Phase 8B2a a jump needs headroom, and walls and water block the way', () => {
     const line = { minX: -1, maxX: 6, minZ: 0, maxZ: 0 };
     const w = world({ '1,1,0': Block.STONE, '0,3,0': Block.STONE });

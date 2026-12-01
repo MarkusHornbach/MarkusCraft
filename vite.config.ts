@@ -39,6 +39,7 @@ export default defineConfig({
         'src/bot/**',
         'src/radar/**',
         'src/creatures/**',
+        'src/health/**',
         'src/save/**',
         'src/bench/**',
         'src/net/**',

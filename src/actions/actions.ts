@@ -1,5 +1,6 @@
 // Actions: every change to the world or to a player's items, as plain serialisable data.
-import { HOTBAR_SLOTS, INVENTORY_SLOTS } from '../game/config';
+import { HOTBAR_SLOTS, INVENTORY_SLOTS, VOID_Y, WORLD_HEIGHT } from '../game/config';
+import { isDamageCause } from '../health/health';
 
 /** Selects a bar slot (0-based). */
 export interface SelectSlotAction {
@@ -116,6 +117,19 @@ export interface CloseChestAction {
   kind: 'closeChest';
 }
 
+/**
+ * Adventure: what the screen that steps a player's physics saw happen (Phase 9 part B): a
+ * fall of `blocks`, a drowning tick, a fall out of the world. The session decides the
+ * damage (`src/health/CLAUDE.md`).
+ */
+export type HurtAction =
+  | { kind: 'hurt'; cause: 'fall'; blocks: number }
+  | { kind: 'hurt'; cause: 'drown' }
+  | { kind: 'hurt'; cause: 'void' };
+
+/** The longest drop a `hurt` may report: from the top of the world to the void. */
+export const HURT_BLOCKS_MAX = WORLD_HEIGHT - VOID_Y;
+
 /** An action survives JSON unchanged. */
 export type Action =
   | SelectSlotAction
@@ -131,7 +145,8 @@ export type Action =
   | QuickMoveAction
   | TakeAllAction
   | OpenChestAction
-  | CloseChestAction;
+  | CloseChestAction
+  | HurtAction;
 export type ActionKind = Action['kind'];
 
 export type DecodeResult = { ok: true; action: Action } | { ok: false; error: string };
@@ -161,7 +176,7 @@ const isTrackTask: Check = (value) =>
   typeof value === 'number' && Number.isInteger(value) && value >= -1 && value <= 0xffff;
 
 /** The fields of every kind, besides `kind` itself, with their checks. */
-const FIELDS: Record<ActionKind, Record<string, Check>> = {
+const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   selectSlot: { slot: isBarSlot },
   break: { x: isCoord, y: isCoord, z: isCoord },
   place: { x: isCoord, y: isCoord, z: isCoord, slot: isBarSlot },
@@ -199,6 +214,22 @@ function fail(error: string): DecodeResult {
   return { ok: false, error };
 }
 
+const isDrop: Check = (value) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= HURT_BLOCKS_MAX;
+
+/** `hurt`: its fields depend on the cause; an unknown cause (a newer build) is refused. */
+function decodeHurt(source: Record<string, unknown>): DecodeResult {
+  const cause = source.cause;
+  if (!isDamageCause(cause)) return fail('invalid field cause');
+  const keys = Object.keys(source);
+  const fields = cause === 'fall' ? ['kind', 'cause', 'blocks'] : ['kind', 'cause'];
+  for (const key of keys) if (!fields.includes(key)) return fail(`unexpected field ${key}`);
+  if (cause !== 'fall') return { ok: true, action: { kind: 'hurt', cause } };
+  if (!Object.hasOwn(source, 'blocks')) return fail('missing field blocks');
+  if (!isDrop(source.blocks)) return fail('invalid field blocks');
+  return { ok: true, action: { kind: 'hurt', cause, blocks: source.blocks as number } };
+}
+
 /**
  * Turns an arbitrary value (parsed JSON, a message from another device) into an action.
  * Checks the kind, the type and range of every field and rejects extra fields. Never
@@ -211,8 +242,9 @@ export function decodeAction(value: unknown): DecodeResult {
     }
     const source = value as Record<string, unknown>;
     const kind = source.kind;
+    if (kind === 'hurt') return decodeHurt(source);
     if (typeof kind !== 'string' || !Object.hasOwn(FIELDS, kind)) return fail('unknown kind');
-    const fields = FIELDS[kind as ActionKind];
+    const fields = FIELDS[kind as Exclude<ActionKind, 'hurt'>];
     const keys = Object.keys(source);
     for (const key of keys) {
       if (key !== 'kind' && !Object.hasOwn(fields, key)) return fail(`unexpected field ${key}`);

@@ -9,6 +9,7 @@ import {
   formatPlaces,
   formatRadar,
   formatReport,
+  formatHealth,
   formatSafeZone,
   median,
   safeRadiusFor,
@@ -40,6 +41,15 @@ function run(minutes: number, completed = true): BotRun {
     darkBreaks: [],
     maxSpawnDistance: 40 + minutes,
     maxTripSpawnDistance: 0,
+    health: {
+      lowest: 20 - Math.round(minutes),
+      falls: 1,
+      largestDrop: 6,
+      fallDamage: 2,
+      drownTicks: 0,
+      died: null,
+      tasks: [{ task: 3, falls: 1, fallDamage: 2, drownTicks: 0 }],
+    },
     radarAtMs: ms * 8,
     radarUnlocked: completed,
     radar: [
@@ -185,5 +195,17 @@ describe('the safe zone (Phase 9A1 AC8.1, AC8.2)', () => {
     );
     expect(text).toContain('median 44.0, maximum 46.0 over 3 runs; SAFE_RADIUS from it: 96.');
     expect(text).toContain('Loot trips (left out): median 150.0, maximum 150.0.');
+  });
+});
+
+describe('the Health section (Phase 9B1 AC6.2)', () => {
+  it('Phase 9B1 AC6.2: medians, maxima, the lowest health and the tasks with damage', () => {
+    const text = formatHealth([run(2), run(4), run(6)]);
+    expect(text).toContain('Runs: 3, deaths: 0, lowest health over all runs: 14 of 20');
+    expect(text).toContain('| Fall damage (points) | 2 | 2 |');
+    expect(text).toContain('| Lost from full (20 − lowest) | 4 | 6 |');
+    expect(text).toContain('| 3 | 3 | 6 | 0 |');
+    const calm = formatHealth([{ ...run(1), health: { ...run(1).health, tasks: [] } }]);
+    expect(calm).toContain('No task took damage.');
   });
 });

@@ -1,5 +1,5 @@
 // Player record: the per-player state that actions read and change, and that is saved.
-import { INVENTORY_SLOTS } from '../game/config';
+import { HEALTH_MAX, INVENTORY_SLOTS } from '../game/config';
 import { HOTBAR_BLOCKS } from '../world/blocks';
 
 /** Creative as in Phase 1, or Gathering (limited items, timed breaking; from Part B). */
@@ -41,6 +41,11 @@ export interface PlayerRecord {
    * `TRACK_HIDDEN` (-1) hidden, or a chosen task id. Built only by `src/actions/`.
    */
   readonly track: number;
+  /**
+   * Health points, 1–`HEALTH_MAX` (Phase 9 part B); never 0, a death refills it in the
+   * same step. Creative records stay full. Built only by `src/health/` and `src/actions/`.
+   */
+  readonly health: number;
 }
 
 /** `PlayerRecord.track`: nothing chosen, the tracker shows the first open task. */
@@ -64,5 +69,6 @@ export function createPlayerRecord(mode: GameMode): PlayerRecord {
     found: [],
     crafted: [],
     track: TRACK_AUTO,
+    health: HEALTH_MAX,
   };
 }

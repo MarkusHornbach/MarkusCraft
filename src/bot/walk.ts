@@ -2,7 +2,7 @@
 //
 // A breadth-first search over standing cells: an air or torch cell with a solid cube below
 // and a free cell above. A step goes to a 4-neighbour at the same height, one up (a jump,
-// with a free cell above the head first) or any number down (no fall damage). Water,
+// with a free cell above the head first) or any number down (`maxDrop` limits it). Water,
 // solid blocks and leaves are never entered.
 import { Block, isSupport } from '../world/blocks';
 
@@ -33,6 +33,11 @@ export interface WalkOptions {
   maxX?: number;
   minZ?: number;
   maxZ?: number;
+  /**
+   * The longest drop a step down may take (Phase 9 part B1: `FALL_FREE_BLOCKS`, no fall
+   * damage); unlimited when undefined, so older proofs are unchanged.
+   */
+  maxDrop?: number;
 }
 
 const DIRS = [
@@ -87,6 +92,7 @@ export function walkTo(
     return null;
   }
   const maxCells = options.maxCells ?? 200_000;
+  const maxDrop = options.maxDrop ?? Infinity;
   const seen = new Set<string>([key(start.x, start.y, start.z)]);
   const parents = options.path
     ? new Map<string, Cell | null>([[key(start.x, start.y, start.z), null]])
@@ -134,7 +140,7 @@ export function walkTo(
         if (!isFree(world.block(nx, c.y, nz)) || !isFree(world.block(nx, c.y + 1, nz))) continue;
         for (let y = c.y - 1; y >= FLOOR_Y; y--) {
           if (isFree(world.block(nx, y - 1, nz))) continue;
-          if (isStanding(world, nx, y, nz)) visit(y);
+          if (isStanding(world, nx, y, nz) && c.y - y <= maxDrop) visit(y);
           break;
         }
       }
