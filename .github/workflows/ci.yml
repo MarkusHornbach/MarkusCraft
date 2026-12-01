@@ -39,7 +39,8 @@ jobs:
 
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Coverage alone takes 6.5 minutes on a fast runner and 12.2 on a slow one.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

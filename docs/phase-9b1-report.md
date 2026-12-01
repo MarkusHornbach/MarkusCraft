@@ -128,7 +128,7 @@ of a 5 % breath step or of visibility (AC5.2: 0 writes in 600 steps at full heal
   time limits", beside `checks`; `CI result` needs it). On this pull request the push run's
   `checks` ran out of its 15 minutes: coverage took 734 s on a slow runner, so `npm test`
   could not finish (the job normally takes 10–14.5 minutes; a run on 2026-11-29 stopped
-  the same way). Split, each pass has its own 15 minutes and the run is no longer.
+  the same way). Split, the timed pass has its own job and the run is no longer. Coverage alone still took 731 s on a slow runner (`checks` 13.7 of 15 minutes), so `checks` got 20 minutes.
   Coverage also leaves out `*.md`: the folders' `CLAUDE.md` files filled its log with parse
   errors. Outside the 9B1 plan; asked for by the owner on this pull request.
 

@@ -86,7 +86,8 @@ rebalances (`node scripts/ci/timings.mjs --assign <shard>=<json>... > e2e/shards
 then `npm run format`) or adds a shard in its own part, and records it in its report.
 Timing data: the `report` job's summary and its artifact `e2e-timings`.
 
-Time limits per job: `changes` 5, `checks` 15, `unit-timed` 15, `build` 10, each shard 30, `report` 10,
+Time limits per job: `changes` 5, `checks` 20 (coverage alone takes up to 12.2 minutes on
+a slow runner), `unit-timed` 15, `build` 10, each shard 30, `report` 10,
 `CI result` 5 minutes. **Spec lists per shard:** `e2e/shards.json` is made by `--assign` from the `e2e-timings`
 JSON, longest spec first onto the shard with the least time; `timings.mjs --files <project> <n>`
 gives a shard job its list; a new spec file needs nothing (it runs in the last shard of its
