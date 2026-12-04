@@ -10,7 +10,7 @@ import type { RoomList } from './multiplayer';
 import type { FigureAngles } from '../player/figureMotion';
 import type { MoveMode } from '../player/player';
 import type { NetTestState } from '../ui/NetTestScreen';
-import type { CampInfo, CreatureInfo } from './CreatureShell';
+import type { CampInfo, CreatureInfo, StrikeInfo } from './CreatureShell';
 
 export interface TargetInfo {
   x: number;
@@ -430,6 +430,8 @@ export interface TestApi {
   creatureSheet(): void;
   /** The active creatures (Phase 9 part A1); empty while there is no sim. */
   creatures(): CreatureInfo[];
+  /** Slams that struck this screen's player, oldest first, at most 64 (Phase 9 part D). */
+  strikes(): StrikeInfo[];
   /** The camps the sim knows, within `radius` of the player if given. */
   camps(radius?: number): CampInfo[];
   /** A test camp at a position (id ≥ 2³⁰); null without a sim or for an unknown species. */

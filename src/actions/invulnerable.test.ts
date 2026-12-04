@@ -30,7 +30,7 @@ function session() {
 }
 
 describe('Invulnerable (Lab 1b AC6.3)', () => {
-  it('Lab 1b AC6.3: while on, no hurt of any cause and no damage costs health', () => {
+  it('Lab 1b AC6.3, 9D1 AC3.1: while on, no hurt of any cause and no damage (creature hits too) costs health', () => {
     const { s, heard, advance } = session();
     expect(s.invulnerable).toBe(false);
     s.setInvulnerable(true);
@@ -41,6 +41,8 @@ describe('Invulnerable (Lab 1b AC6.3)', () => {
       s.submit({ kind: 'hurt', cause: 'drown' });
       s.submit({ kind: 'hurt', cause: 'void' });
       expect(s.damage({ cause: 'fall', amount: 50 })).toBe(false);
+      // Phase 9D1 AC3.1: creature hits.
+      expect(s.damage({ cause: 'creature', amount: 3 })).toBe(false);
     }
     expect(s.record.health).toBe(HEALTH_MAX);
     expect(heard.records).toEqual([]);

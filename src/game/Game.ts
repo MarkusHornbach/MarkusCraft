@@ -2824,7 +2824,8 @@ export class Game {
       else if (respawnIfFallen(this.player, this.spawnPosition())) this.rememberPosition();
     }
     // Creatures move after the player (every third step, Phase 9 part A1).
-    this.creatures.step(this.player);
+    // Hostile creatures go for the player while health is on and it is alive (Phase 9D).
+    this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The step is over: actions of this step carry its end time.
@@ -3075,6 +3076,20 @@ export class Game {
     }
     (this.session as GameSession).noteTime?.(this.nowMs());
   }
+
+  /**
+   * A creature's slam on this screen's player (Phase 9 part D): alone the session takes it
+   * as damage (cause `creature`; invulnerable takes nothing) and says whether it killed.
+   * The death path is `onDeath`; a hit that only hurts flashes here, as a `hurt` does.
+   */
+  private readonly creatureStrike = (amount: number): boolean => {
+    const session = this.session;
+    if (!(session instanceof LocalSession)) return false;
+    const before = session.record.health;
+    const died = session.damage({ cause: 'creature', amount });
+    if (!died && session.record.health < before) this.flashHurt();
+    return died;
+  };
 
   /** Below the void in Adventure: held where it is until the session answers the `hurt`. */
   private fallOutOfWorld(): void {
@@ -4145,6 +4160,7 @@ export class Game {
         if (!this.root.querySelector('.creature-sheet')) this.root.appendChild(creatureSheet());
       },
       creatures: () => this.creatures.creatures(),
+      strikes: () => this.creatures.strikes(),
       camps: (radius) => this.creatures.camps(this.player, radius),
       spawnCamp: (species, x, z, count, tier) =>
         this.creatures.spawnCamp(species, x, z, count, tier === 2 ? 2 : 1),

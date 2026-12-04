@@ -23,6 +23,7 @@ import type { World } from '../world/World';
 import type { BenchCamp } from '../bench/scenarios';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
+import { SOLO_PLAYER } from '../actions/Session';
 import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
 
 /** A creature as the test API reports it. */
@@ -39,6 +40,17 @@ export interface CreatureInfo {
   /** How the screen draws it now (Phase 9 part C2): red, and how far fallen over (0–1). */
   drawn: { hurt: boolean; fall: number } | null;
 }
+
+/** A slam that struck this screen's player (Phase 9 part D), as the test API reports it. */
+export interface StrikeInfo {
+  creature: number;
+  damage: number;
+  /** The sim's tick of the slam. */
+  tick: number;
+}
+
+/** Strikes the test API keeps (the latest). */
+const STRIKE_LOG_MAX = 64;
 
 /** The creature under the crosshair: its id and the distance along the view ray. */
 export interface CreaturePick {
@@ -74,7 +86,8 @@ export class CreatureShell {
   private view: CreatureWorld | null = null;
   /** Fixed steps since the last creature tick. */
   private steps = 0;
-  private readonly players: PlayerPoint[] = [{ x: 0, y: 0, z: 0 }];
+  private readonly players: PlayerPoint[] = [{ x: 0, y: 0, z: 0, id: SOLO_PLAYER, target: false }];
+  private readonly strikeLog: StrikeInfo[] = [];
   private readonly draws: CreatureDraw[] = [];
   private lastDrawMs = 0;
   /** A sim of the bench scenario `animals`: only its test camps; `sync` leaves it alone. */
@@ -127,6 +140,7 @@ export class CreatureShell {
     this.world = world;
     this.view = creatureWorldOf(world);
     this.sim = new CreatureSim(campPlanner(world.seed, world.gen), { cap: this.cap });
+    this.strikeLog.length = 0;
     this.steps = 0;
     this.renderer.creatures.clear();
   }
@@ -168,9 +182,16 @@ export class CreatureShell {
 
   /**
    * One fixed step: every `CREATURE_TICK_STEPS`-th one ticks the sim with the player. While
-   * hosting the room ticks it on its clock instead.
+   * hosting the room ticks it on its clock instead. `target`: hostile creatures may go for
+   * the player (Adventure, health shown, not dead; Phase 9 part D). Each strike of the tick
+   * goes to `strike` (the session's damage, cause `creature`), which says whether it
+   * killed; a death ends every fight on the player before the next strike.
    */
-  step(player: { x: number; y: number; z: number }): void {
+  step(
+    player: { x: number; y: number; z: number },
+    target = false,
+    strike: ((amount: number) => boolean) | null = null,
+  ): void {
     const sim = this.sim;
     const view = this.view;
     if (!sim || !view || this.room.role !== 'off') return;
@@ -181,7 +202,28 @@ export class CreatureShell {
     p.x = player.x;
     p.y = player.y;
     p.z = player.z;
+    p.target = target;
     sim.tick(this.players, view);
+    const strikes = sim.strikes;
+    for (let i = 0; i < strikes.count; i++) {
+      const s = strikes.items[i];
+      if (s.player !== SOLO_PLAYER) continue;
+      this.logStrike(s.creature, s.damage, sim.ticks);
+      if (strike?.(s.damage)) {
+        sim.forget(SOLO_PLAYER);
+        break;
+      }
+    }
+  }
+
+  private logStrike(creature: number, damage: number, tick: number): void {
+    if (this.strikeLog.length >= STRIKE_LOG_MAX) this.strikeLog.shift();
+    this.strikeLog.push({ creature, damage, tick });
+  }
+
+  /** The strikes on this screen's player, oldest first (test API). */
+  strikes(): StrikeInfo[] {
+    return this.strikeLog.map((s) => ({ ...s }));
   }
 
   /**
