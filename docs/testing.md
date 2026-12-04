@@ -61,6 +61,11 @@ light against the slow reference after each of 2 000 random edits. The three pas
 - `look=<0–8>` and `previewgl=0` (the preview gets no WebGL), Phase 6 part D.
 - `join=<code>` (in test mode: join at once; otherwise the world menu's "Join world CODE")
   and `name=<text>`; `signal` and `stun` (`src/game/CLAUDE.md`).
+- `lab=<id>` (Lab 1a): opens a test lab scenario. Without `test=1` at once, in the pause
+  menu (no gesture yet; an unknown id: the world menu with "No test scenario named
+  '<id>'."); with `test=1` it replaces the test world, step-driven (`seed`, `gen`,
+  `terrain`, `trees`, `mode`, `time`, `progress` ignored; `freeze` applies; `health` and
+  `animals` default to `on`; an unknown id throws). Rules: `src/scenarios/CLAUDE.md`.
 - Without `test=1` the page starts in the world menu and `?seed=` only pre-fills the "New
   world" form.
 
@@ -205,6 +210,13 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   for the row of a hit. On a guest `hit()` returns null (the host answers later, read
   `getState().net.lastResult`). Specs: `e2e/mpHunting.spec.ts` (a guest's hits, kill and
   drops; the host's hit seen on the guest; tint and fall watched every frame).
+
+- Lab 1a (the test lab): `getState().lab` is `{ id, name }` in a lab world, else null;
+  `labScenarios()` gives `{ id, name, line }[]` in registry order; `ui.screen` may be
+  `lab`. Specs: `e2e/lab.spec.ts` (every scenario with and without `test=1`, never stored,
+  the pause menu, restart, the scenarios' promises; reference `lab-screen`),
+  `e2e/labTouch.spec.ts` (640 × 360, a tapped card, the controller; `lab-screen-touch`).
+  The specs import `resolveScenario` to compare with what the page shows.
 
 ## Controller
 

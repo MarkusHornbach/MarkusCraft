@@ -122,7 +122,10 @@ export class PauseScreen {
   private readonly radarSwitch: HTMLInputElement;
   private readonly radarRow: HTMLElement;
   private readonly radarSizeRow: HTMLElement;
-  /** "Developer tools" (Lab 1a): the last switch, on its own line, in every input mode. */
+  /**
+   * "Developer tools" (Lab 1a): the last switch of the settings page, on its own line, in
+   * every input mode; not in a world's pause menu.
+   */
   private readonly devToolsRow: HTMLElement;
   private readonly devToolsSwitch: HTMLInputElement;
   private readonly invertSwitch: HTMLInputElement;
@@ -425,9 +428,11 @@ export class PauseScreen {
       if (this.lab !== null) this.buttonRow.insertBefore(this.restartButton, this.backButton);
       else this.restartButton.remove();
       this.netTestButton.remove();
+      this.devToolsRow.remove();
     } else {
       this.playButton.remove();
       this.restartButton.remove();
+      this.settingsSection.appendChild(this.devToolsRow);
       if (this.playerSection) this.settingsSection.after(this.playerSection);
       this.roomPanel?.remove();
       this.worldSection.remove();
@@ -578,7 +583,8 @@ export class PauseScreen {
       place(this.radarRow, settings, null, true);
       place(this.radarSizeRow, settings, null, true);
       for (const node of this.touchOnly) place(node, settings, null, touch);
-      place(this.devToolsRow, settings, null, true);
+      // Only on the settings page: it changes the world menu, not the open world.
+      place(this.devToolsRow, settings, null, this.kind !== 'pause');
     }
     this.placeFullscreenButton();
   }

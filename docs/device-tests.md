@@ -30,6 +30,8 @@ open list with the same rules.
   `TOUCH-12`, …), the part as origin (for example "9A1"), the decision it unblocks, and how
   to start it at once. Its report names the ids. Ids are never reused (the used ones are in
   `docs/device-tests-done.md`).
+- From Lab 1a on, "how to start it" names the lab scenario that starts it: `?lab=<id>`,
+  or Settings → "Developer tools" → world menu → "Test lab" (`src/scenarios/CLAUDE.md`).
 - When the owner has ticked a test, the next session that touches this file moves it
   unchanged to "Passed" in `docs/device-tests-done.md`. A test that a later change makes
   pointless moves to "Obsolete" there, one that no longer blocks a decision to "Not

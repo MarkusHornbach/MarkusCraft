@@ -33,7 +33,7 @@ test.describe('touch', () => {
     await page.locator('.world-lab-button:visible').tap();
     expect((await getState(page)).ui.screen).toBe('lab');
     // The title, the first card and "Back" are in view without scrolling.
-    for (const selector of ['.lab-screen .pause-title', '.lab-card >> nth=0', '.lab-back-button']) {
+    for (const selector of ['.lab-heading', '.lab-card >> nth=0', '.lab-back-button']) {
       const box = await page.locator(selector).boundingBox();
       expect(box, selector).not.toBeNull();
       if (!box) continue;

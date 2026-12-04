@@ -8,7 +8,8 @@ every area: rules that span several are in `docs/architecture.md`.
 
 - `Game.ts` (loop, wiring, screens, world loading), `config.ts` (all constants),
   `testApi.ts`, `urlParams.ts`, `Radar.ts` (the radar in the shell: `src/radar/CLAUDE.md`),
-  `CreatureShell.ts` (the creature sim of the open world: `src/creatures/CLAUDE.md`)
+  `CreatureShell.ts` (the creature sim of the open world: `src/creatures/CLAUDE.md`),
+  `lab.ts` (the meta of a lab world: `src/scenarios/CLAUDE.md`)
 - `autosave.ts` (pure: when to write what), `idbStore.ts` (WorldStore on IndexedDB),
   `worldLock.ts` (one tab per world)
 - `perfStats.ts` (pure: frames and chunk work of the last ten seconds), `benchEnv.ts`
@@ -29,8 +30,9 @@ Outside test mode: world menu → (play) → game ⇄ pause menu → "Save and b
 The settings page is the pause screen without its world parts. The performance test is a
 screen of its own next to menu, game and pause (`src/bench/CLAUDE.md`). The inventory lies
 over the running game (`src/ui/CLAUDE.md`). Play buttons request the pointer lock (mouse)
-or fullscreen (touch) synchronously inside the click. `Game.loadWorld` and the stores:
-`src/save/CLAUDE.md`.
+or fullscreen (touch) synchronously inside the click. The test lab (Lab 1a) is a screen
+next to the world menu; its lab worlds are never stored and have their own pause menu
+(`src/scenarios/CLAUDE.md`). `Game.loadWorld` and the stores: `src/save/CLAUDE.md`.
 
 ## The "New world" form and the world list (Phase 7 part A)
 

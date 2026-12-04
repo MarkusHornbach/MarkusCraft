@@ -66,7 +66,7 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - `index.html`, `src/main.ts` (entry point)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
-  `src/creatures/`, `src/health/`, `src/hunting/`
+  `src/creatures/`, `src/health/`, `src/hunting/`, `src/scenarios/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -85,7 +85,7 @@ many rounds, the two sides in turn.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/` and `hunting/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/` and `scenarios/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
@@ -154,6 +154,7 @@ deviations" of the reports whose status row names it:
 - `src/creatures/CLAUDE.md`: species, camps, rings, creature physics and sim, the figure
 - `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death, the hearts, `health=`
 - `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
+- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -250,7 +251,7 @@ hold:
 3. `CI result` is green on the part's pull request.
 4. New logic has unit tests; every user-visible feature has at least one Playwright test.
    From Lab 1a on, a part that adds a game element (block, item, recipe, creature, task,
-   mechanic) delivers a lab scenario that starts at it (`docs/lab-1-plan.md`, 6.9).
+   mechanic) delivers a lab scenario that starts at it (`src/scenarios/CLAUDE.md`).
 5. Reference screenshots are up to date, committed, and were looked at by the session.
 6. The browser console shows no errors or warnings during the e2e run.
 7. `CLAUDE.md` reflects the current structure, commands and conventions.
@@ -309,6 +310,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | 9B2       | `docs/phase-9b-plan.md`        | `docs/phase-9b2-report.md`       | health in rooms, `died`, `damage`, mp specs |
 | 9C1       | `docs/phase-9c-plan.md`        | `docs/phase-9c1-report.md`       | hunting, `hit`, `eat`, chapter 6, bot hunt  |
 | 9C2       | `docs/phase-9c-plan.md`        | `docs/phase-9c2-report.md`       | hunting in rooms, rewind, `hurt` rows       |
+| Lab 1a    | `docs/lab-1-plan.md`           | `docs/lab-1a-report.md`          | test lab, scenarios, `lab=`, lab worlds     |
 
 - **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
@@ -317,7 +319,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
   9A2 rooms); 9B is planned in `docs/phase-9b-plan.md` (9B1 single-player, 9B2 rooms);
   both are built; 9C is planned in `docs/phase-9c-plan.md` (9C1 single-player, 9C2
   rooms); both are built; 9D–9E are not planned. Lab 1 (test lab: scenarios, dev tools)
-  is planned in `docs/lab-1-plan.md` (1a scenarios, 1b dev tools panel), not built. At a
+  is planned in `docs/lab-1-plan.md`: 1a (scenarios) is built, 1b (dev tools panel) not. At a
   session's start look for issues labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,

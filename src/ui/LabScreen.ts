@@ -16,12 +16,13 @@ export class LabScreen {
   private busy = false;
 
   constructor(parent: HTMLElement, scenarios: readonly Scenario[], options: LabScreenOptions) {
-    // The world menu's look: the same backdrop, panel and buttons.
-    this.element = element('div', 'world-menu lab-screen hidden');
+    // The world menu's look, with its own classes for backdrop, title and note (older specs
+    // locate the world menu's).
+    this.element = element('div', 'lab-screen hidden');
     const panel = element('div', 'world-panel lab-panel');
     this.element.appendChild(panel);
-    panel.appendChild(element('h1', 'pause-title', 'Test lab'));
-    panel.appendChild(element('div', 'world-note lab-note', LAB_NOTE));
+    panel.appendChild(element('h1', 'lab-heading', 'Test lab'));
+    panel.appendChild(element('div', 'lab-note', LAB_NOTE));
     const cards = element('div', 'lab-cards');
     cards.setAttribute('role', 'list');
     scenarios.forEach((scenario, i) => {
