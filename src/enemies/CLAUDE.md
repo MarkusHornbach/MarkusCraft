@@ -2,7 +2,7 @@
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or DOM, no
 `Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
-`docs/phase-9d-plan.md`; decisions: `docs/phase-9d1-report.md`. The feel values
+`docs/phase-9d-plan.md`; decisions: `docs/phase-9d1-report.md`, `docs/phase-9d2-report.md`. The feel values
 ("Gentle") are the constants under "First enemies" in `src/game/config.ts`.
 
 ## Files
@@ -69,8 +69,7 @@ strike on its player to the session: `CreatureShell.step` through `Game.creature
 (`LocalSession.damage({ cause: 'creature', amount })`, the flash), the bot in `Bot.ts`;
 a strike that kills calls `sim.forget`. Cause `creature`: death text "You lost a fight";
 `hurt` refuses it (`invalid`); `pipeline.test.ts` pins the callers. Invulnerable takes
-nothing. Rooms before 9D2: `HostCreatures` sets `setHostile(false)` (no hostile camp
-wakes) and `release()` gives it back.
+nothing. Rooms: below.
 
 ## Drops, block, chapter 7
 
@@ -102,3 +101,25 @@ Dev tools: "Snarlstump camp", "Strong snarlstump camp"; the jump "Snarlstump cam
 the planner (`nearestHostileCamp`, natural camps within `DEV_CAMP_NEAR`). Bench scenario
 `enemies` (suite 7): 16 Snarlstumps, 16 animals, the player a target without damage
 (`__mc.benchHostile()`, `benchCreatureDraws()`); `simSpeed.solo.test.ts` ≤ 0.2 ms a tick.
+
+## Rooms (Phase 9 part D2)
+
+The host's sim (`HostCreatures`, `src/net/hostCreatures.ts`) targets every member:
+`HostSession` sets `target` before each step (an Adventure room, not dead: a death keeps
+it off for `DEATH_OVERLAY_MS`; the host's own player also `hostTarget`, its screen's
+health shown and no overlay). After each tick the strikes go out: one on the host's own
+player at once to `HostSession.damage` (as alone); one on a guest is **held for
+`STRIKE_GRACE_MS` (150)** on the host's clock, and misses if any pose of that guest
+arriving in the window (`notePose`, up to and including its end) has a gap >
+`SNARL_STRIKE_REACH` or `|dy|` > `SNARL_STRIKE_DY` to the creature; else
+`damage(id, { cause: 'creature', amount })`. Every death in the room (any cause,
+`announceDeath`) calls `playerDied`: `sim.forget` and the player's held strikes go; the
+others get `died` with `creature` ("Anna lost a fight"). **Early wind-up:** a creature
+entering `windup`, or going from it to `recover` (the slam), is sent at once to the guests
+that hold it (`urgent`, a round with only those rows). The guest (`CreatureBuffer`) starts
+the pose on arrival (`poseAt` on its own clock), glides the drawn creature to the planted
+place over `CREATURE_EARLY_GLIDE_MS` (100) while its 300 ms late drawing has not reached the
+wind-up row, and shows the slam on arrival too; a `hurt` row keeps the wind-up. Rows carry
+the tier (entry rows, `src/creatures/CLAUDE.md`, "Rooms"). Tests:
+`src/net/enemiesNet.test.ts`, `e2e/mpEnemies.spec.ts`; traffic: `docs/architecture.md`,
+"Network overlay and traffic".

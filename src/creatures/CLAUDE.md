@@ -106,11 +106,11 @@ member's pose; the host's screen draws at `fraction(clock)`. `HostCreatureWorld`
 counts as loaded if the host has it or it lies within a guest's render distance (`view` in
 `hello`, Chebyshev); other blocks come from `FarReader.blocksOf`; camps whose chunks off the
 host would pass `AUTHORITY_CACHE_CHUNKS − CREATURE_FAR_RESERVE` (24) wait (`wakeCost`).
-**Message** `creatures { tick, c: [[id, species, x, y, z, yaw, state]], gone }` (cm, 1/256
-turn) at `CREATURE_SEND_HZ` (5) per guest: creatures within `CREATURE_GUEST_RADIUS` (48,
-kept to 52) that changed since its last send; `gone` those that left; an empty message at
-least every second while its set is not empty; `welcome.creatures` starts the set. An
-unknown species is left out, a bad row refused. **The guest** (`CreatureBuffer` in
+**Message** `creatures { tick, c, gone }` at `CREATURE_SEND_HZ` (5) per guest: creatures
+within `CREATURE_GUEST_RADIUS` (48, kept to 52) that changed since its last send; an empty
+message at least every second while its set is not empty; `welcome.creatures` starts the
+set. Rows are compact (9D2: a short number per guest, an entry row naming the creature
+once; `docs/architecture.md`, "Network overlay and traffic"). **The guest** (`CreatureBuffer` in
 `ClientSession`) places positions by the host's tick (its smallest delay as offset), draws
 `CREATURE_INTERP_DELAY_MS` (300) late, holds a creature still until a send before its next
 position, shows a new one once the render point reaches it, drops all after 2 s without a

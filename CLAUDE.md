@@ -314,11 +314,11 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | Lab 1a    | `docs/lab-1-plan.md`           | `docs/lab-1a-report.md`          | test lab, scenarios, `lab=`, lab worlds     |
 | Lab 1b    | `docs/lab-1-plan.md`           | `docs/lab-1b-report.md`          | dev tools panel, invulnerable, record door  |
 | 9D1       | `docs/phase-9d-plan.md`        | `docs/phase-9d1-report.md`       | enemies, tiers, `strikes`, chapter 7, bench |
+| 9D2       | `docs/phase-9d-plan.md`        | `docs/phase-9d2-report.md`       | compact rows, room strikes, grace, mp specs |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
-  single-player, part 2 rooms): 9A–9C and 9D1 are built; 9D2 (enemies in rooms) is planned
-  in `docs/phase-9d-plan.md`; 9E (guarded shafts) is not planned. Lab 1 is built. At a
+  single-player, part 2 rooms): 9A–9D are built; 9E (guarded shafts) is not planned. Lab 1 is built. At a
   session's start look for issues labelled `perf-run` (latest all green, #37). Numbers from
   software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
