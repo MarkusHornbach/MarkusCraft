@@ -10,6 +10,7 @@ import { getBlock, getState, pauseWithMouse, step, submit, untilPlaying, whenIdl
 const SETTINGS_KEY = 'markuscraft.settings.v1';
 const SMALL = { renderDistance: 2, mouseSensitivity: 1, fov: 75 };
 const TUFTHOP = 1;
+const SNARLSTUMP = 3;
 const RAW_MEAT = 268;
 const COOKED_MEAT_RECIPE = 23;
 const CHEST = 20;
@@ -350,5 +351,26 @@ test.describe('Lab 1a: the scenarios do what they say', () => {
     expect(radar.unlocked).toBe(true);
     const kinds = [...radar.entries.map((e) => e.kind), ...radar.beyond.map((e) => e.kind)];
     expect(kinds).toContain('cave');
+  });
+
+  test('Phase 9D1 AC7.1: snarlstumps: both camps hold their tier, the player stands between', async ({
+    page,
+  }) => {
+    await page.goto('/?test=1&lab=snarlstumps');
+    await untilReady(page);
+    await step(page, 30);
+    await whenIdle(page);
+    const { r } = resolved('snarlstumps');
+    const camps = (await page.evaluate(() => window.__mc.camps())).filter(
+      (c) => c.species === SNARLSTUMP,
+    );
+    expect(camps.map((c) => [c.x, c.z, c.tier])).toEqual(r.camps.map((c) => [c.x, c.z, c.tier]));
+    expect(camps.map((c) => c.tier)).toEqual([1, 2]);
+    const creatures = (await page.evaluate(() => window.__mc.creatures())).filter(
+      (c) => c.species === SNARLSTUMP,
+    );
+    expect(creatures.length).toBeGreaterThan(0);
+    // Outside both aggro radii: nobody chases yet.
+    expect(creatures.every((c) => c.target === null)).toBe(true);
   });
 });

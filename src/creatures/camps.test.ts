@@ -144,7 +144,7 @@ describe('the 40 worlds (Phase 9A1 AC2.2, AC2.3)', () => {
   });
 });
 
-describe('the safe zone with a hostile test species (Phase 9A1 AC1.3)', () => {
+describe('the safe zone with a hostile test species (Phase 9A1 AC1.3, 9D1)', () => {
   const hostile = (min: number): Species => ({
     ...SPECIES[0],
     id: 200,
@@ -155,25 +155,29 @@ describe('the safe zone with a hostile test species (Phase 9A1 AC1.3)', () => {
     weight: 100,
   });
 
-  it('never puts a hostile species with rings.min = 1 inside the safe radius, in 40 worlds', () => {
-    const table = [...SPECIES, hostile(1)];
-    let outside = 0;
-    for (const w of campWorlds()) {
-      const terrain = getTerrain(w.seed, w.gen);
-      const planner = new CampPlanner(terrain, campPlanner(w.seed, w.gen).spawn, table);
-      const { x, z } = planner.spawn;
-      const r = SAFE_RADIUS + 160;
-      for (const c of window(planner, x - r, z - r, x + r, z + r)) {
-        if (c.species !== 200) continue;
-        expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThanOrEqual(SAFE_RADIUS);
-        outside++;
+  it('never puts a hostile species inside the safe radius, in 40 worlds', () => {
+    // Since 9D1 hostile species live on their own grid, which never fills ring 0, even
+    // for a table that breaks the rule (`checkSpeciesTable` catches that separately).
+    for (const min of [1, 0]) {
+      const table = [...SPECIES, hostile(min)];
+      let outside = 0;
+      for (const w of campWorlds()) {
+        const terrain = getTerrain(w.seed, w.gen);
+        const planner = new CampPlanner(terrain, campPlanner(w.seed, w.gen).spawn, table);
+        const { x, z } = planner.spawn;
+        const r = SAFE_RADIUS + 160;
+        for (const c of window(planner, x - r, z - r, x + r, z + r)) {
+          if (c.species !== 200) continue;
+          expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThanOrEqual(SAFE_RADIUS);
+          outside++;
+        }
       }
+      // The test species does appear, only outside.
+      expect(outside).toBeGreaterThan(20);
     }
-    // The test species does appear, only outside.
-    expect(outside).toBeGreaterThan(20);
   });
 
-  it('would place a hostile species with rings.min = 0 inside (the table check must catch it)', () => {
+  it('keeps hostile species off the animal grid', () => {
     const w = campWorlds()[1];
     const terrain = getTerrain(w.seed, w.gen);
     const planner = new CampPlanner(terrain, campPlanner(w.seed, w.gen).spawn, [
@@ -181,15 +185,11 @@ describe('the safe zone with a hostile test species (Phase 9A1 AC1.3)', () => {
       hostile(0),
     ]);
     const { x, z } = planner.spawn;
-    const inside = window(
-      planner,
-      x - SAFE_RADIUS,
-      z - SAFE_RADIUS,
-      x + SAFE_RADIUS,
-      z + SAFE_RADIUS,
-    )
-      .filter((c) => c.species === 200)
-      .filter((c) => Math.hypot(c.x - x, c.z - z) < SAFE_RADIUS);
-    expect(inside.length).toBeGreaterThan(0);
+    const animals: Camp[] = [];
+    planner.animalCampsIn(x - 400, z - 400, x + 400, z + 400, animals);
+    expect(animals.length).toBeGreaterThan(0);
+    expect(animals.every((c) => c.species !== 200 && c.species !== SpeciesId.SNARLSTUMP)).toBe(
+      true,
+    );
   });
 });

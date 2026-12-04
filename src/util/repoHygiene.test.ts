@@ -55,7 +55,8 @@ describe('repository hygiene (AC12.4)', () => {
     // Chest row). Phase 9 part A1 added `creature-sheet` and `animals-meadow`; part B1
     // `hud-health`, `hud-health-phone` and `death-overlay`. Phase 9 part C1 added `hunt-target`, `hunt-hurt`, `eat-bar` and
     // `item-icons-hunting`. Lab 1a added `lab-screen` and `lab-screen-touch`; Lab 1b
-    // `dev-panel` and `dev-panel-touch`.
-    expect(assets.length).toBe(75);
+    // `dev-panel` and `dev-panel-touch`. Phase 9 part D1 added `snarl-tiers`,
+    // `snarl-windup` and `heartwood-items`.
+    expect(assets.length).toBe(78);
   });
 });

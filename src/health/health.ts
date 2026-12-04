@@ -15,8 +15,9 @@ import type { Vitals } from './vitals';
  * Why a player was hurt. Append-only: the strings travel in actions and messages, so a
  * cause is never renamed or reused (9D adds `'creature'`).
  */
-export type DamageCause = 'fall' | 'drown' | 'void';
-export const DAMAGE_CAUSES: readonly DamageCause[] = ['fall', 'drown', 'void'];
+export type DamageCause = 'fall' | 'drown' | 'void' | 'creature';
+/** Append-only (Phase 9 part D added `creature`: a hostile creature's slam). */
+export const DAMAGE_CAUSES: readonly DamageCause[] = ['fall', 'drown', 'void', 'creature'];
 
 export function isDamageCause(value: unknown): value is DamageCause {
   return typeof value === 'string' && (DAMAGE_CAUSES as readonly string[]).includes(value);
@@ -126,6 +127,7 @@ const DEATH_TEXTS: Record<DamageCause, string> = {
   fall: 'fell too far',
   drown: 'ran out of air',
   void: 'fell out of the world',
+  creature: 'lost a fight',
 };
 
 /** The death overlay's line: "You fell too far". */

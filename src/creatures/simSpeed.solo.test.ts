@@ -1,9 +1,11 @@
 // CreatureSim.step is cheap (Phase 9A1 AC4.6): 32 active creatures ≤ 0.15 ms per tick
-// (median), every camp asleep ≤ 0.01 ms.
+// (median), every camp asleep ≤ 0.01 ms. Phase 9D1 AC9.1: 16 Snarlstumps chasing (with sight
+// checks) plus 16 animals ≤ 0.2 ms per tick.
 import { describe, expect, it } from 'vitest';
 import { CREATURE_CAP } from '../game/config';
 import { flatSim } from '../testing/creatureWorlds';
 import { expectFasterThan } from '../testing/timing';
+import type { PlayerPoint } from './brain';
 import { CREATURE_DT } from './CreatureSim';
 import { SpeciesId } from './species';
 
@@ -59,5 +61,46 @@ describe('creature sim speed (Phase 9A1 AC4.6)', () => {
     );
     expectFasterThan(median, 0.15);
     expectFasterThan(asleep, 0.01);
+  });
+});
+
+describe('creature sim speed with enemies (Phase 9D1 AC9.1)', () => {
+  it('steps 16 chasing Snarlstumps and 16 animals within the limit', () => {
+    const { sim, view } = flatSim(40, 5);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      sim.spawnCamp(SpeciesId.TUFTHOP, Math.cos(a) * 20, Math.sin(a) * 20, 4);
+      const b = a + Math.PI / 4;
+      sim.spawnCamp(SpeciesId.SNARLSTUMP, Math.cos(b) * 10, Math.sin(b) * 10, 4, 1 + (i % 2));
+    }
+    // A target walks a small circle among the Snarlstump camps: they chase, wind up and slam.
+    const player: PlayerPoint = { x: 0, y: 40, z: 0, id: 0, target: true };
+    let t = 0;
+    const tick = (): void => {
+      t += CREATURE_DT * 1000;
+      const s = t / 1000;
+      player.x = Math.cos(s / 3) * 6;
+      player.z = Math.sin(s / 3) * 6;
+      sim.step(t, [player], view);
+    };
+    for (let i = 0; i < 400; i++) tick();
+    expect(sim.count).toBe(CREATURE_CAP);
+    expect(sim.hostileActive).toBe(16);
+    let strikes = 0;
+    const times: number[] = [];
+    for (let round = 0; round < 50; round++) {
+      const start = performance.now();
+      for (let i = 0; i < 20; i++) {
+        tick();
+        strikes += sim.strikes.count;
+      }
+      times.push((performance.now() - start) / 20);
+    }
+    expect(sim.hostileActive).toBe(16);
+    expect(strikes).toBeGreaterThan(0);
+    times.sort((a, b) => a - b);
+    const median = times[times.length >> 1];
+    console.log(`sim step: 16 Snarlstumps + 16 animals median ${median.toFixed(4)} ms`);
+    expectFasterThan(median, 0.2);
   });
 });

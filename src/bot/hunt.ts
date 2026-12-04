@@ -19,6 +19,7 @@ import { ITEMS, Item, itemLabel } from '../items/items';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { HUNT_DROPS, distanceToBox } from '../hunting/attack';
 import type { Bot, Cell } from './Bot';
+import { fightOne, hostileCampsNear, inHostileZone } from './fight';
 import { type Cell as WalkCell, walkTo } from './walk';
 
 /** Bot time after which the bot gives up on one creature and takes the next. */
@@ -79,7 +80,7 @@ export function speciesDropping(item: number): number | null {
 }
 
 /** The weapon in hand: the spear, else any tool, else whatever is held (the hand's damage). */
-function holdWeapon(bot: Bot): void {
+export function holdWeapon(bot: Bot): void {
   if (bot.count(Item.ANTLER_SPEAR) > 0) {
     bot.hold(Item.ANTLER_SPEAR);
     return;
@@ -102,8 +103,11 @@ function nearestCamp(bot: Bot, species: number, exclude: ReadonlyMap<number, num
   if (own) camps.push(own);
   let best: Camp | null = null;
   let bestD = Infinity;
+  // Animal camps inside a hostile zone are skipped (Phase 9 part D).
+  const zones = bot.avoidHostile ? hostileCampsNear(bot, x - r, z - r, x + r, z + r) : [];
   for (const c of camps) {
     if (c.species !== species || exclude.has(c.id)) continue;
+    if (inHostileZone(zones, c.x, c.z)) continue;
     const d = Math.hypot(c.x - x, c.z - z);
     if (d <= r && d < bestD) [best, bestD] = [c, d];
   }
@@ -111,7 +115,7 @@ function nearestCamp(bot: Bot, species: number, exclude: ReadonlyMap<number, num
 }
 
 /** The cell above the top solid block of a column (water and leaves count as solid ground). */
-function surfaceCell(bot: Bot, x: number, z: number): Cell {
+export function surfaceCell(bot: Bot, x: number, z: number): Cell {
   for (let y = WORLD_HEIGHT - 2; y > 0; y--) {
     const block = bot.block([x, y, z]);
     if (BLOCK_SOLID[block] === 1 || block === Block.WATER) return [x, y + 1, z];
@@ -137,7 +141,7 @@ function nearestCreature(bot: Bot, species: number, skip: ReadonlySet<number>): 
  * A way on foot (`walkTo`: never into water or leaves, drops without damage) from where the
  * bot stands to a cell `goal` accepts, within `radius` of both; null if there is none.
  */
-function landWay(
+export function landWay(
   bot: Bot,
   goal: (x: number, y: number, z: number) => boolean,
   to: { x: number; z: number },
@@ -146,20 +150,31 @@ function landWay(
 ): WalkCell[] | null {
   const [x, y, z] = bot.cell;
   const path: WalkCell[] = [];
+  const minX = Math.min(x, to.x) - radius;
+  const maxX = Math.max(x, to.x) + radius;
+  const minZ = Math.min(z, to.z) - radius;
+  const maxZ = Math.max(z, to.z) + radius;
+  // While hunting (chapter 6) the bot keeps out of hostile zones (Phase 9 part D); it
+  // starts in one only if it stands there already.
+  const zones =
+    bot.avoidHostile && !inHostileZone(hostileCampsNear(bot, x, z, x, z), x, z)
+      ? hostileCampsNear(bot, minX, minZ, maxX, maxZ)
+      : [];
   const steps = walkTo({ block: (bx, by, bz) => bot.block([bx, by, bz]) }, { x, y, z }, goal, {
     path,
     maxCells,
     maxDrop: FALL_FREE_BLOCKS,
-    minX: Math.min(x, to.x) - radius,
-    maxX: Math.max(x, to.x) + radius,
-    minZ: Math.min(z, to.z) - radius,
-    maxZ: Math.max(z, to.z) + radius,
+    minX,
+    maxX,
+    minZ,
+    maxZ,
+    allowed: zones.length === 0 ? undefined : (cx, _cy, cz) => !inHostileZone(zones, cx, cz),
   });
   return steps === null ? null : path;
 }
 
 /** Bot time passes without moving (waiting for a cooldown, a camp). */
-function wait(bot: Bot, ms: number): void {
+export function wait(bot: Bot, ms: number): void {
   bot.clockMs += ms;
   bot.advanceCreatures();
 }
@@ -202,8 +217,12 @@ export function huntOne(bot: Bot, species: number): void {
   bot.fail(`no ${name} to hunt`);
 }
 
-/** Up to the surface where the bot stands, then on foot over land to the camp. */
-function walkToCamp(bot: Bot, camp: Camp): void {
+/**
+ * Up to the surface where the bot stands, then on foot over land to the camp. Without a
+ * way over land a straight walk (`goTo`), unless `landOnly` (Phase 9 part D: a fight goes
+ * to another camp instead): then false.
+ */
+export function walkToCamp(bot: Bot, camp: Camp, landOnly = false): boolean {
   const near = (): boolean =>
     Math.hypot(camp.x + 0.5 - bot.pose.x, camp.z + 0.5 - bot.pose.z) <= CAMP_NEAR;
   if (!near()) {
@@ -218,9 +237,11 @@ function walkToCamp(bot: Bot, camp: Camp): void {
       600_000,
     );
     if (way) bot.walkPath(way);
+    else if (landOnly) return false;
     else bot.goTo(surfaceCell(bot, camp.x, camp.z), near);
   }
   bot.loadAround(camp.x, camp.z);
+  return true;
 }
 
 /**
@@ -298,8 +319,11 @@ function chase(bot: Bot, species: number, name: string): boolean {
 export function huntFor(bot: Bot, item: number, n: number): void {
   const species = speciesDropping(item);
   if (species === null) bot.fail(`no way to get ${itemLabel(item)}`);
+  const hostile = speciesById(species)?.hostile === true;
   for (let guard = 0; bot.count(item) < n; guard++) {
     if (guard > 50) bot.fail(`cannot hunt ${n} ${itemLabel(item)}`);
-    huntOne(bot, species);
+    // A hostile species' drop (heartwood) is fought for (Phase 9 part D).
+    if (hostile) fightOne(bot, species);
+    else huntOne(bot, species);
   }
 }

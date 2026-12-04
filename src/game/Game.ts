@@ -224,6 +224,9 @@ interface BenchRun {
   figures: number;
   /** Most creatures active in each scenario's window, by scenario id (Phase 9A1). */
   creatures: Record<string, number>;
+  /** Most hostile creatures active, and most creature draw calls, per scenario (9D1). */
+  hostile: Record<string, number>;
+  creatureDraws: Record<string, number>;
 }
 
 type SimRoomModule = typeof import('../bench/simGuests');
@@ -355,6 +358,8 @@ export class Game {
   private simWanted: { script: GuestScript } | null = null;
   private lastBenchFigures = 0;
   private lastBenchCreatures: Record<string, number> = {};
+  private lastBenchHostile: Record<string, number> = {};
+  private lastBenchDraws: Record<string, number> = {};
   /** The result on the result screen. */
   private benchResult: BenchResult | null = null;
   private benchStop: BenchStop | null = null;
@@ -650,7 +655,8 @@ export class Game {
         setTime: (time) => {
           this.time = wrapTime(time);
         },
-        spawnCamp: (species, x, z, count) => void this.creatures.spawnCamp(species, x, z, count),
+        spawnCamp: (species, x, z, count, tier) =>
+          void this.creatures.spawnCamp(species, x, z, count, tier),
         camps: (radius) => this.creatures.camps(this.player, radius),
         healthChanged: () => this.updateHealthHud(),
         close: () => this.closeDevTools(),
@@ -1703,7 +1709,9 @@ export class Game {
     if (this.meta) this.closeWorld();
     const { lab, meta, edits } = labWorld(scenario);
     this.loadWorld(meta, edits, new Map(), lab);
-    for (const c of lab.resolved.camps) this.creatures.spawnCamp(c.species, c.x, c.z, c.count);
+    for (const c of lab.resolved.camps) {
+      this.creatures.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
+    }
   }
 
   /**
@@ -1825,6 +1833,8 @@ export class Game {
       wakeGranted: false,
       figures: 0,
       creatures: {},
+      hostile: {},
+      creatureDraws: {},
     };
     this.bench = run;
     // A run has no creatures except in its scenario `animals` (Phase 9A1).
@@ -1947,6 +1957,10 @@ export class Game {
     const scenario = run.runner.progress.scenario;
     if (run.runner.measuring && scenario) {
       run.creatures[scenario] = Math.max(run.creatures[scenario] ?? 0, this.creatures.active);
+      const hostile = this.creatures.hostileActive;
+      run.hostile[scenario] = Math.max(run.hostile[scenario] ?? 0, hostile);
+      const draws = this.creatures.drawCalls;
+      run.creatureDraws[scenario] = Math.max(run.creatureDraws[scenario] ?? 0, draws);
     }
     run.runner.frame(ms, frameMs, chunkWorkMs);
   }
@@ -1980,6 +1994,8 @@ export class Game {
     this.closeSimRoom();
     this.lastBenchFigures = run.figures;
     this.lastBenchCreatures = run.creatures;
+    this.lastBenchHostile = run.hostile;
+    this.lastBenchDraws = run.creatureDraws;
     this.creatures.stopBench();
     // The page's own animals come back with the next world.
     this.creatures.cap = this.params.animals;
@@ -2821,7 +2837,8 @@ export class Game {
       else if (respawnIfFallen(this.player, this.spawnPosition())) this.rememberPosition();
     }
     // Creatures move after the player (every third step, Phase 9 part A1).
-    this.creatures.step(this.player);
+    // Hostile creatures go for the player while health is on and it is alive (Phase 9D).
+    this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The step is over: actions of this step carry its end time.
@@ -3072,6 +3089,20 @@ export class Game {
     }
     (this.session as GameSession).noteTime?.(this.nowMs());
   }
+
+  /**
+   * A creature's slam on this screen's player (Phase 9 part D): alone the session takes it
+   * as damage (cause `creature`; invulnerable takes nothing) and says whether it killed.
+   * The death path is `onDeath`; a hit that only hurts flashes here, as a `hurt` does.
+   */
+  private readonly creatureStrike = (amount: number): boolean => {
+    const session = this.session;
+    if (!(session instanceof LocalSession)) return false;
+    const before = session.record.health;
+    const died = session.damage({ cause: 'creature', amount });
+    if (!died && session.record.health < before) this.flashHurt();
+    return died;
+  };
 
   /** Below the void in Adventure: held where it is until the session answers the `hurt`. */
   private fallOutOfWorld(): void {
@@ -4142,8 +4173,10 @@ export class Game {
         if (!this.root.querySelector('.creature-sheet')) this.root.appendChild(creatureSheet());
       },
       creatures: () => this.creatures.creatures(),
+      strikes: () => this.creatures.strikes(),
       camps: (radius) => this.creatures.camps(this.player, radius),
-      spawnCamp: (species, x, z, count) => this.creatures.spawnCamp(species, x, z, count),
+      spawnCamp: (species, x, z, count, tier) =>
+        this.creatures.spawnCamp(species, x, z, count, tier === 2 ? 2 : 1),
       removeCreature: (id) => this.creatures.removeCreature(id),
       creatureChecksum: () => this.creatures.checksum(),
       labScenarios: () => SCENARIOS.map((sc) => ({ id: sc.id, name: sc.name, line: sc.line })),
@@ -4152,6 +4185,8 @@ export class Game {
         else this.closeDevTools();
       },
       benchCreatures: () => ({ ...(this.bench?.creatures ?? this.lastBenchCreatures) }),
+      benchHostile: () => ({ ...(this.bench?.hostile ?? this.lastBenchHostile) }),
+      benchCreatureDraws: () => ({ ...(this.bench?.creatureDraws ?? this.lastBenchDraws) }),
       net: {
         host: (options) => this.mp.openRoom(options),
         join: (code, options) => this.joinRoom(code, options),

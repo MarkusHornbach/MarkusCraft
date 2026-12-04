@@ -4,6 +4,7 @@
 import {
   CREATURE_ROW_HURT,
   CreatureState,
+  NO_TARGET,
   type PlayerPoint,
   STATE_NAMES,
 } from '../creatures/brain';
@@ -23,6 +24,9 @@ import type { World } from '../world/World';
 import type { BenchCamp } from '../bench/scenarios';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
+import { SOLO_PLAYER } from '../actions/Session';
+import { type Pose, poseOf } from '../enemies/pose';
+import { tierStats, toTier } from '../enemies/tiers';
 import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
 
 /** A creature as the test API reports it. */
@@ -38,7 +42,21 @@ export interface CreatureInfo {
   health: number | null;
   /** How the screen draws it now (Phase 9 part C2): red, and how far fallen over (0–1). */
   drawn: { hurt: boolean; fall: number } | null;
+  /** Phase 9 part D: the tier (animals 1; a guest's 1) and the targeted player id or null. */
+  tier: number;
+  target: number | null;
 }
+
+/** A slam that struck this screen's player (Phase 9 part D), as the test API reports it. */
+export interface StrikeInfo {
+  creature: number;
+  damage: number;
+  /** The sim's tick of the slam. */
+  tick: number;
+}
+
+/** Strikes the test API keeps (the latest). */
+const STRIKE_LOG_MAX = 64;
 
 /** The creature under the crosshair: its id and the distance along the view ray. */
 export interface CreaturePick {
@@ -55,6 +73,8 @@ export interface CampInfo {
   ring: number;
   awake: boolean;
   count: number;
+  /** Phase 9 part D: a hostile camp's strength (animals 1). */
+  tier: number;
 }
 
 /** The room as the creatures see it: who steps them, or where a guest gets them from. */
@@ -72,11 +92,15 @@ export class CreatureShell {
   private view: CreatureWorld | null = null;
   /** Fixed steps since the last creature tick. */
   private steps = 0;
-  private readonly players: PlayerPoint[] = [{ x: 0, y: 0, z: 0 }];
+  private readonly players: PlayerPoint[] = [{ x: 0, y: 0, z: 0, id: SOLO_PLAYER, target: false }];
+  private readonly strikeLog: StrikeInfo[] = [];
+  private readonly pose: Pose = { windup: 0, slam: 0 };
   private readonly draws: CreatureDraw[] = [];
   private lastDrawMs = 0;
   /** A sim of the bench scenario `animals`: only its test camps; `sync` leaves it alone. */
   private bench = false;
+  /** The bench's scenario `enemies`: the player is a target, strikes do no damage. */
+  private benchTarget = false;
   /** The room now (Phase 9A2): the host's screen draws the room's ticks, a guest the host's. */
   private room: CreatureRoom = { role: 'off' };
   private readonly guestDraws: GuestCreature[] = [];
@@ -125,23 +149,26 @@ export class CreatureShell {
     this.world = world;
     this.view = creatureWorldOf(world);
     this.sim = new CreatureSim(campPlanner(world.seed, world.gen), { cap: this.cap });
+    this.strikeLog.length = 0;
     this.steps = 0;
     this.renderer.creatures.clear();
   }
 
   /**
-   * The bench scenario `animals`: a sim with no derived camps (the spawn camp would take
-   * part of the cap), only these test camps, the normal cap.
+   * The bench scenarios `animals` and `enemies`: a sim with no derived camps (the spawn
+   * camp would take part of the cap), only these test camps, the normal cap. With a hostile camp
+   * (`enemies`) the player is a target whose strikes do no damage.
    */
   startBench(world: World, camps: readonly BenchCamp[]): void {
     const terrain = getTerrain(world.seed, world.gen);
     const planner = new CampPlanner(terrain, findSpawn(terrain), undefined, false);
     this.bench = true;
+    this.benchTarget = camps.some((c) => speciesById(c.species)?.hostile === true);
     this.world = world;
     this.view = creatureWorldOf(world);
     this.sim = new CreatureSim(planner, { cap: CREATURE_CAP });
     this.steps = 0;
-    for (const c of camps) this.sim.spawnCamp(c.species, c.x, c.z, c.count);
+    for (const c of camps) this.sim.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
     this.renderer.creatures.clear();
   }
 
@@ -149,12 +176,23 @@ export class CreatureShell {
   stopBench(): void {
     if (!this.bench) return;
     this.bench = false;
+    this.benchTarget = false;
     this.drop();
   }
 
   /** Creatures active now (the bench's numbers). */
   get active(): number {
     return this.sim?.count ?? 0;
+  }
+
+  /** Hostile creatures active now (the bench's hard cap, Phase 9D1). */
+  get hostileActive(): number {
+    return this.sim?.hostileActive ?? 0;
+  }
+
+  /** Draw calls of the creatures' last draw (one per species at most). */
+  get drawCalls(): number {
+    return this.renderer.creatures.drawCalls;
   }
 
   private drop(): void {
@@ -166,9 +204,16 @@ export class CreatureShell {
 
   /**
    * One fixed step: every `CREATURE_TICK_STEPS`-th one ticks the sim with the player. While
-   * hosting the room ticks it on its clock instead.
+   * hosting the room ticks it on its clock instead. `target`: hostile creatures may go for
+   * the player (Adventure, health shown, not dead; Phase 9 part D). Each strike of the tick
+   * goes to `strike` (the session's damage, cause `creature`), which says whether it
+   * killed; a death ends every fight on the player before the next strike.
    */
-  step(player: { x: number; y: number; z: number }): void {
+  step(
+    player: { x: number; y: number; z: number },
+    target = false,
+    strike: ((amount: number) => boolean) | null = null,
+  ): void {
     const sim = this.sim;
     const view = this.view;
     if (!sim || !view || this.room.role !== 'off') return;
@@ -179,7 +224,29 @@ export class CreatureShell {
     p.x = player.x;
     p.y = player.y;
     p.z = player.z;
+    p.target = target || this.benchTarget;
+    if (this.benchTarget) strike = null;
     sim.tick(this.players, view);
+    const strikes = sim.strikes;
+    for (let i = 0; i < strikes.count; i++) {
+      const s = strikes.items[i];
+      if (s.player !== SOLO_PLAYER) continue;
+      this.logStrike(s.creature, s.damage, sim.ticks);
+      if (strike?.(s.damage)) {
+        sim.forget(SOLO_PLAYER);
+        break;
+      }
+    }
+  }
+
+  private logStrike(creature: number, damage: number, tick: number): void {
+    if (this.strikeLog.length >= STRIKE_LOG_MAX) this.strikeLog.shift();
+    this.strikeLog.push({ creature, damage, tick });
+  }
+
+  /** The strikes on this screen's player, oldest first (test API). */
+  strikes(): StrikeInfo[] {
+    return this.strikeLog.map((s) => ({ ...s }));
   }
 
   /**
@@ -222,6 +289,10 @@ export class CreatureShell {
         c.state === CreatureState.DYING
           ? Math.min(1, Math.max(0, 1 - (c.dyingUntilMs - shownMs) / CREATURE_DEATH_MS))
           : 0;
+      d.tier = c.tier;
+      poseOf(c, shownMs, this.pose);
+      d.windup = this.pose.windup;
+      d.slam = this.pose.slam;
       this.light(world, d);
     }
     this.submit(nowMs, camera);
@@ -253,6 +324,10 @@ export class CreatureShell {
       d.headYaw = 0;
       d.hurt = c.hurt;
       d.fall = c.fall;
+      // Rooms have no hostile creatures before Phase 9D2: every guest creature is tier 1.
+      d.tier = 1;
+      d.windup = 0;
+      d.slam = 0;
       this.light(world, d);
     }
     this.draws.length = n;
@@ -288,6 +363,9 @@ export class CreatureShell {
         block: 0,
         hurt: false,
         fall: 0,
+        tier: 1,
+        windup: 0,
+        slam: 0,
       });
     }
     draws.length = count;
@@ -324,11 +402,13 @@ export class CreatureShell {
         if (!c || c.state === CreatureState.DYING) continue;
       }
       const o = n * PICK_STRIDE;
+      // A tier-2 creature is drawn larger and picked as drawn (Phase 9 part D).
+      const scale = tierStats(toTier(d.tier)).scale;
       boxes[o] = d.x;
       boxes[o + 1] = d.y;
       boxes[o + 2] = d.z;
-      boxes[o + 3] = species.box.width;
-      boxes[o + 4] = species.box.height;
+      boxes[o + 3] = species.box.width * scale;
+      boxes[o + 4] = species.box.height * scale;
       this.pickIds[n] = d.id;
       n++;
     }
@@ -354,7 +434,9 @@ export class CreatureShell {
   drawnAt(id: number): { x: number; y: number; z: number; height: number } | null {
     const d = this.draws.find((e) => e.id === id);
     const species = d ? speciesById(d.species) : null;
-    return d && species ? { x: d.x, y: d.y, z: d.z, height: species.box.height } : null;
+    if (!d || !species) return null;
+    const height = species.box.height * tierStats(toTier(d.tier)).scale;
+    return { x: d.x, y: d.y, z: d.z, height };
   }
 
   /** The F3 row, or null while there is no sim (on a guest: the host's creatures). */
@@ -376,6 +458,8 @@ export class CreatureShell {
         state: c.state === CREATURE_ROW_HURT ? 'hurt' : (STATE_NAMES[c.state] ?? String(c.state)),
         health: null,
         drawn: this.drawnFx(c.id),
+        tier: 1,
+        target: null,
       }));
     }
     const sim = this.sim;
@@ -390,6 +474,8 @@ export class CreatureShell {
       state: STATE_NAMES[c.state] ?? String(c.state),
       health: c.health,
       drawn: this.drawnFx(c.id),
+      tier: c.tier,
+      target: c.targetId === NO_TARGET ? null : c.targetId,
     }));
   }
 
@@ -416,11 +502,12 @@ export class CreatureShell {
         ring: c.ring,
         awake: c.awake,
         count: c.count,
+        tier: c.tier,
       }));
   }
 
-  spawnCamp(species: number, x: number, z: number, count: number): number | null {
-    return this.sim?.spawnCamp(species, x, z, count)?.id ?? null;
+  spawnCamp(species: number, x: number, z: number, count: number, tier = 1): number | null {
+    return this.sim?.spawnCamp(species, x, z, count, tier)?.id ?? null;
   }
 
   /** Drops the test camps and their creatures (the bench, after its scenario). */

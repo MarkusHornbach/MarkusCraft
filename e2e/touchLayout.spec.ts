@@ -571,7 +571,7 @@ for (const [device, view] of [
 
     // Every recipe has a row at least 48 px high; no text leaves its row.
     const rows = await boxes(page, '.recipe-row');
-    expect(rows).toHaveLength(24);
+    expect(rows).toHaveLength(25);
     for (const row of rows) {
       expect(row.height, row.name).toBeGreaterThanOrEqual(48);
       expect(row.x, row.name).toBeGreaterThanOrEqual(listBox.x);
@@ -667,13 +667,13 @@ for (const [device, view] of [
     });
     await page.locator('.touch-bag').tap();
     await page.locator('.inventory-tab[data-tab="crafting"]').tap();
-    const list = page.locator('.recipe-list');
     const listBox = (await boxes(page, '.recipe-list'))[0];
-    // The list keeps table order (polishing session 1): the torch is its last row, and
-    // scrolling to the end brings its button into the list's view.
+    // The list keeps table order (polishing session 1): the torch row lies near the end
+    // (later recipes follow it), and scrolling it into view brings its button into the
+    // list's view.
     await expect(page.locator('.inventory-tab[data-tab="crafting"] .tab-count')).toHaveText('1');
-    await list.evaluate((node) => node.scrollTo(0, node.scrollHeight));
     const craft = page.locator('.recipe-row[data-recipe="torch"] .recipe-craft');
+    await craft.scrollIntoViewIfNeeded();
     const button = await boxes(page, '.recipe-row[data-recipe="torch"] .recipe-craft');
     expect(button).toHaveLength(1);
     expectFingerSized(button);
@@ -706,7 +706,7 @@ for (const [device, view] of [
     // The tap that opens the screen does not also close it, although "Close" now lies
     // under the finger.
     await expect(page.locator('.inventory-screen')).toBeVisible();
-    await expect(page.locator('.palette-slot')).toHaveCount(19);
+    await expect(page.locator('.palette-slot')).toHaveCount(20);
     const torch = page.locator('.palette-slot[data-item="torch"]');
     await torch.scrollIntoViewIfNeeded();
     const slot = await boxes(page, '.palette-slot[data-item="torch"]');

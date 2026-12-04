@@ -104,7 +104,7 @@ button. A line under the title answers each tool.
   `protectedUntilMs` is `Infinity` or `-Infinity`, so `applyDamage` takes nothing of any
   cause; breath still drains). Invulnerable, a fall below `VOID_Y` puts the player at the
   scenario's start pose instead of the spawn. A restart (new session) switches it off.
-- **Camp:** a test camp of the species' usual count (the middle of its group range,
+- **Camp:** a test camp (Snarlstump: one per tier) of the species' usual count (the middle of its group range,
   rounded up) on the nearest land column within `DEV_CAMP_SEARCH` (4) of the spot
   `DEV_CAMP_AHEAD` (8) ahead; else "No land ahead".
 - **Time:** Sunrise 0, Noon 0.25, Sunset 0.5, Midnight 0.75.
@@ -112,7 +112,8 @@ button. A line under the title answers each tool.
   places (the anchor's cell, settled to the nearest standing cell within
   `DEV_SETTLE_RANGE` down, then up; the view's direction kept), the nearest camp of each
   species within `DEV_CAMP_NEAR` (256): land `DEV_CAMP_APPROACH` (4) from its centre on the
-  player's side (else a compass side), facing it. A target the world lacks from here is
+  player's side (else a compass side), facing it; the Snarlstump's: natural camps from the
+  planner (`src/enemies/CLAUDE.md`). A target the world lacks from here is
   disabled with "None nearby"; checked on opening and after each tool. Blocks are read
   from the world, or generated terrain where a chunk is not loaded.
 

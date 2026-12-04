@@ -18,6 +18,7 @@ import {
   formatRadar,
   formatHealth,
   formatHunting,
+  formatFights,
   formatSafeZone,
   formatReport,
   type SpawnPlaces,
@@ -111,6 +112,8 @@ console.log('');
 console.log(formatHealth(runs));
 console.log('');
 console.log(formatHunting(runs));
+console.log('');
+console.log(formatFights(runs));
 if (places.length > 0) {
   console.log('');
   console.log(formatPlaces(runs, places));

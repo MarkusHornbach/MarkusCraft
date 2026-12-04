@@ -584,7 +584,7 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
   const notices: Notice[] = [];
   let lost = false;
   if (killed) {
-    for (const drop of huntDropsOf(target.species)) {
+    for (const drop of huntDropsOf(target.species, target.tier)) {
       const added = addItems(slots, drop.item, drop.count);
       if (added.left > 0) lost = true;
       if (added.left < drop.count) noteItem(notices, drop.item, drop.count - added.left);

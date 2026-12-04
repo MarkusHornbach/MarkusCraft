@@ -132,6 +132,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { id: 4, title: 'Into the dark' },
   { id: 5, title: 'Iron' },
   { id: 6, title: 'Hunting' },
+  { id: 7, title: 'First fights' },
 ];
 
 function task(
@@ -176,6 +177,9 @@ export const TASKS: readonly Task[] = [
   task(24, 6, 'Make an antler spear', 'craft', Item.ANTLER_SPEAR, 1, 35),
   task(25, 6, 'Make 8 cooked meat', 'craft', Item.COOKED_MEAT, 8, 35),
   task(26, 6, 'Make 4 tuft blocks', 'craft', Block.TUFT_BLOCK, 4, 35),
+  // Phase 9 part D: `hunt` counts kills of species 3 (the Snarlstump), whatever the tier.
+  task(27, 7, 'Defeat 3 Snarlstumps', 'hunt', 3, 3, 40),
+  task(28, 7, 'Make a heartwood block', 'craft', Block.HEARTWOOD_BLOCK, 1, 40),
 ];
 
 /** Total XP at which each level starts: level 1 at 0; the last entry is the maximum level. */
@@ -206,7 +210,7 @@ export const RECIPE_UNLOCKS: readonly RecipeUnlock[] = [
   // The chest comes with "Mine 64 stone", when the inventory starts filling up.
   { recipe: 21, unlock: { task: 6 } },
   // Phase 9 part C: open from the start; hunting stays optional for chapters 1–5.
-  ...byLevel(1, [22, 23, 24]),
+  ...byLevel(1, [22, 23, 24, 25]),
 ];
 
 /** One unlock per feature. The radar comes with task 8 "Climb to height 64". */

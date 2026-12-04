@@ -513,6 +513,7 @@ export class HostSession {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.creatures?.release();
     const now = this.wallNow();
     for (const member of this.members.values()) {
       if (member.conn) {
@@ -866,7 +867,7 @@ export class HostSession {
       // own clock, and every guest holding the creature hears of it at once.
       if (result.creature && this.creatures) {
         const { id, damage, killed, fromX, fromZ } = result.creature;
-        this.creatures.sim.applyHit(id, { damage, killed, fromX, fromZ });
+        this.creatures.sim.applyHit(id, { damage, killed, fromX, fromZ, by: member.id });
         this.creatures.noteHit(id);
         hit = true;
       }

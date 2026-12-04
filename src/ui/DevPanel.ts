@@ -8,7 +8,8 @@ export interface DevPanelOptions {
   onGive: (item: number) => void;
   onHeal: () => void;
   onInvulnerable: (on: boolean) => void;
-  onCamp: (species: number) => void;
+  /** A camp button by its index in `DEV_CAMPS`. */
+  onCamp: (index: number) => void;
   onTime: (time: number) => void;
   /** A jump button: its index in `DEV_JUMPS`. */
   onJump: (index: number) => void;
@@ -70,12 +71,13 @@ export class DevPanel {
     health.append(heal, this.invulnerable);
 
     const camps = this.section(panel, 'Camp', 'dev-camps');
-    for (const camp of DEV_CAMPS) {
+    DEV_CAMPS.forEach((camp, i) => {
       const b = button('dev-button dev-camp', camp.label);
       b.dataset.species = String(camp.species);
-      b.addEventListener('click', () => options.onCamp(camp.species));
+      b.dataset.tier = String(camp.tier);
+      b.addEventListener('click', () => options.onCamp(i));
       camps.appendChild(b);
-    }
+    });
 
     const times = this.section(panel, 'Time', 'dev-times');
     for (const t of DEV_TIMES) {

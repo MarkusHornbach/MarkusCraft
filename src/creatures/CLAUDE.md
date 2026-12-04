@@ -7,7 +7,7 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or
 ## Files
 
 - `species.ts`: `SPECIES` (append-only ids, pinned by `species.test.ts`: 1 Tufthop, 2
-  Bramblebuck; 0 none; `speciesById` ignores unknown ids), `SpawnCondition` (one member,
+  Bramblebuck, 3 Snarlstump (hostile: `src/enemies/CLAUDE.md`); 0 none; `speciesById` ignores unknown ids), `SpawnCondition` (one member,
   `always`; a new one is a union member and a `case` in `conditionHolds`), `ringOf`,
   `checkSpeciesTable` (a hostile species needs `rings.min ≥ 1`)
 - `camps.ts`: `CampPlanner`, `campPlanner(seed, gen)` (cached), `campsIn`, `habitatFits`,
@@ -80,8 +80,8 @@ time, session only); a camp refills slots whose time has passed; a new sim refil
 ## The figure on screen
 
 `creatureModel.ts`: boxes in texels (16 per block) with a role, a pivot and an atlas place;
-the creature looks along +z (its yaw 0). `creatureTexture.ts` paints both species into
-one 64 × 64 atlas (`creatureTexture.test.ts` pins the checksum) and `creatureView` (the
+the creature looks along +z (its yaw 0). `creatureTexture.ts` paints every species (the
+Snarlstump in two tier rows) into one 64 × 128 atlas (`creatureTexture.test.ts` pins the checksum) and `creatureView` (the
 sheet). `Creatures.ts`: one `InstancedMesh` per species, instance attributes gait (phase,
 amplitude from `creatureMotion`), head yaw and the feet cell's sky and block light, turned
 and lit in the vertex shader with the chunk shader's rule and uniforms: at most one draw
@@ -114,5 +114,4 @@ unknown species is left out, a bad row refused. **The guest** (`CreatureBuffer` 
 `ClientSession`) places positions by the host's tick (its smallest delay as offset), draws
 `CREATURE_INTERP_DELAY_MS` (300) late, holds a creature still until a send before its next
 position, shows a new one once the render point reaches it, drops all after 2 s without a
-message, and starts empty on a reconnect. Traffic (AC10.4): 7.6 kB/s of creatures, 19.6 in all
-(limits 8, 20).
+message, and starts empty on a reconnect.

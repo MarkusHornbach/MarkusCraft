@@ -27,6 +27,7 @@ import {
   TORCH_CELLS,
   TORCH_HOVER,
   animalCamps,
+  hasCreatures,
   buildSuite,
   getScenario,
   scenarioGen,
@@ -292,6 +293,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       ['players', 1, 1200, 'four players'],
       ['radar', 1, 1200, 'radar'],
       ['animals', 1, 1200, 'animals'],
+      ['enemies', 1, 1200, 'enemies'],
       ['caves', 1, 1200, 'caves'],
     ]);
     expect(SCENARIOS.map((s) => s.time ?? null)).toEqual([
@@ -300,6 +302,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       0.75,
+      null,
       null,
       null,
       null,
@@ -316,15 +319,16 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       null,
+      null,
     ]);
     expect(getScenario('players')?.start).toMatchObject({
       ...BENCH_SPAWN,
       yaw: PLAYERS_YAW,
       mode: 'walk',
     });
-    expect(BENCH_SUITE_VERSION).toBe(6);
+    expect(BENCH_SUITE_VERSION).toBe(7);
     // Phase 8B2a AC2.5: only `caves` plays in another world, generator 3 at the spawn.
-    expect(SCENARIOS.map((s) => scenarioGen(s).version)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(SCENARIOS.map((s) => scenarioGen(s).version)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
     const caves = getScenario('caves');
     const spawn = findSpawn(getTerrain(BENCH_SEED, CAVES_GEN));
     expect(caves?.start).toMatchObject({
@@ -345,10 +349,15 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       true,
       false,
       false,
+      false,
     ]);
     const radar = getScenario('radar');
     expect(radar?.start).toMatchObject({ ...BENCH_SPAWN, mode: 'walk' });
-    expect(SCENARIOS.filter((s) => s.yaw).map((s) => s.id)).toEqual(['radar', 'animals']);
+    expect(SCENARIOS.filter((s) => s.yaw).map((s) => s.id)).toEqual([
+      'radar',
+      'animals',
+      'enemies',
+    ]);
     expect((radar?.yaw?.(10, 1200) ?? 0) - (radar?.yaw?.(9, 1200) ?? 0)).toBeCloseTo(
       (1.5 * Math.PI) / 180,
       9,
@@ -366,6 +375,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'players@5',
       'radar@5',
       'animals@5',
+      'enemies@5',
       'caves@5',
       'stand@8',
       'walk@8',
@@ -375,34 +385,19 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'players@8',
       'radar@8',
       'animals@8',
+      'enemies@8',
       'caves@8',
       'stand@5',
     ]);
     expect(full.map((e) => e.steps)).toEqual([
-      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200, 900, 1200, 1200, 1200,
-      1200, 1200, 600,
+      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200, 900, 1200, 1200,
+      1200, 1200, 1200, 1200, 600,
     ]);
     expect(full.every((e) => e.warmup === 120)).toBe(true);
     // A fresh world per block.
     expect(full.map((e) => e.fresh)).toEqual([
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
+      ...[true, ...new Array<boolean>(9).fill(false)],
+      ...[true, ...new Array<boolean>(9).fill(false)],
       true,
     ]);
   });
@@ -413,10 +408,10 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
     expect(quick.map((e) => e.scenario.id)).toEqual(full.map((e) => e.scenario.id));
     expect(quick.map((e) => e.fresh)).toEqual(full.map((e) => e.fresh));
     expect(quick.map((e) => e.renderDistance)).toEqual([
-      2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
+      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
     ]);
     expect(quick.map((e) => e.steps)).toEqual([
-      30, 60, 60, 45, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 30,
+      30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 30,
     ]);
     expect(quick.every((e) => e.warmup === 6)).toBe(true);
   });
@@ -427,7 +422,7 @@ describe('the scenario animals (Phase 9A1 AC7.1)', () => {
     const animals = getScenario('animals');
     expect(animals?.version).toBe(1);
     expect(animals?.animals).toBe(CREATURE_CAP);
-    expect(SCENARIOS.filter((s) => s.animals).map((s) => s.id)).toEqual(['animals']);
+    expect(SCENARIOS.filter((s) => s.animals).map((s) => s.id)).toEqual(['animals', 'enemies']);
     const camps = animals ? animalCamps(animals) : [];
     expect(camps.length).toBe(8);
     expect(camps.reduce((n, c) => n + c.count, 0)).toBe(CREATURE_CAP);
@@ -442,5 +437,35 @@ describe('the scenario animals (Phase 9A1 AC7.1)', () => {
     }
     expect(animalCamps(SCENARIOS[0])).toEqual([]);
     expect(animals?.yaw?.(5, 1200)).toBe(getScenario('radar')?.yaw?.(5, 1200));
+  });
+});
+
+describe('the scenario enemies (Phase 9D1 AC7.3)', () => {
+  it('is version 1 with 16 Snarlstumps (8 per tier, four camps) and 16 animals on the ring', () => {
+    const enemies = getScenario('enemies');
+    expect(enemies?.version).toBe(1);
+    expect(SCENARIOS.filter((s) => s.enemies).map((s) => s.id)).toEqual(['enemies']);
+    const camps = enemies ? animalCamps(enemies) : [];
+    const hostile = camps.filter((c) => c.species === 3);
+    expect(hostile.map((c) => [c.tier, c.count])).toEqual([
+      [1, 4],
+      [2, 4],
+      [1, 4],
+      [2, 4],
+    ]);
+    const animals = camps.filter((c) => c.species !== 3);
+    expect(animals.reduce((n, c) => n + c.count, 0)).toBe(16);
+    expect(animals.every((c) => c.tier === 1)).toBe(true);
+    for (const c of camps) {
+      const d = Math.hypot(
+        c.x + 0.5 - (enemies?.start.x ?? 0),
+        c.z + 0.5 - (enemies?.start.z ?? 0),
+      );
+      expect(d).toBeGreaterThan(8);
+      expect(d).toBeLessThan(12);
+    }
+    expect(new Set(camps.map((c) => `${c.x},${c.z}`)).size).toBe(camps.length);
+    expect(hasCreatures(SCENARIOS[0])).toBe(false);
+    expect(enemies && hasCreatures(enemies)).toBe(true);
   });
 });

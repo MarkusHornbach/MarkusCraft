@@ -30,17 +30,30 @@ export function hashCamps(camps: readonly Camp[], hash = 0x811c9dc5): number {
   return h;
 }
 
-/** Checksum of the camps whose centre lies within `radius` (Chebyshev) of the spawn. */
+/**
+ * Checksum of the animal camps whose centre lies within `radius` (Chebyshev) of the spawn
+ * (hostile camps have their own, `hostileCampChecksum`).
+ */
 export function campChecksum(planner: CampPlanner, radius = 256): number {
   const { x, z } = planner.spawn;
   const camps: Camp[] = [];
-  planner.campsIn(x - radius, z - radius, x + radius, z + radius, camps);
+  planner.animalCampsIn(x - radius, z - radius, x + radius, z + radius, camps);
   return hashCamps(camps);
+}
+
+/** Checksum of the hostile camps (with their tier) within `radius` (Chebyshev) of the spawn. */
+export function hostileCampChecksum(planner: CampPlanner, radius = 448): number {
+  const { x, z } = planner.spawn;
+  const camps: Camp[] = [];
+  planner.hostile.campsIn(x - radius, z - radius, x + radius, z + radius, camps);
+  let h = hashCamps(camps);
+  for (const c of camps) h = fnvInt(h, c.tier);
+  return h;
 }
 
 /**
  * Hash of every active creature (id, position rounded to 1e-3, yaw, state, health, hit
- * times), in id order:
+ * times; tier, target and fight timers since 9D), in id order:
  * the same seed, generator, blocks and player path give the same value.
  */
 export function creatureChecksum(sim: CreatureSim): number {
@@ -59,6 +72,12 @@ export function creatureChecksum(sim: CreatureSim): number {
     h = fnvInt(h, Math.round(c.hurtUntilMs));
     h = fnvInt(h, Math.round(c.dyingUntilMs));
     h = fnvInt(h, Math.round(c.panicUntilMs));
+    // Phase 9 part D: the tier and the fight (target, state timers).
+    h = fnvInt(h, c.tier);
+    h = fnvInt(h, c.targetId);
+    h = fnvInt(h, Math.round(c.stateUntilMs));
+    h = fnvInt(h, Math.round(c.windupStartMs));
+    h = fnvInt(h, c.health);
   }
   return h;
 }

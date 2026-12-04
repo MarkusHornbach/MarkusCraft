@@ -95,14 +95,16 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/game/urlParams.ts': 1,
   'src/ui/DebugOverlay.ts': 1,
   'src/bot/Bot.ts': 1,
-  // Phase 9 part C: the species table's creature health (no records).
-  'src/creatures/species.ts': 2,
+  // Phase 9 part C: the species table's creature health (no records); 9D: the tiers'.
+  'src/creatures/species.ts': 3,
+  'src/enemies/tiers.ts': 2,
   // The test API's creature rows (Phase 9 part C), not a record.
   'src/game/CreatureShell.ts': 2,
   // The action layer's view of a creature's health (no records).
   'src/hunting/simReader.ts': 1,
-  // Lab 1a: a scenario's starting health (the registry's data, the resolved record).
-  'src/scenarios/registry.ts': 1,
+  // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
+  // 9D1's `snarlstumps` is the second entry with one.
+  'src/scenarios/registry.ts': 2,
   'src/scenarios/resolve.ts': 1,
   // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
   'src/game/lab.ts': 1,
@@ -193,6 +195,17 @@ describe('single pipeline for hits (Phase 9 part C)', () => {
   it('Phase 9C1 AC3.2: health is healed only by `heal` in `src/health/`, from `src/actions/`', () => {
     const found = countCalls(/\bheal\(/g, (file) => file.startsWith('src/health/'));
     expect(found).toEqual({ 'src/actions/apply.ts': 1 });
+  });
+});
+
+describe('single pipeline for creature damage (Phase 9 part D)', () => {
+  it("Phase 9D1 AC3.1: damage with cause 'creature' comes only from the sims' owners", () => {
+    const found = countCalls(/cause:\s*'creature'/g, (file) => file.startsWith('src/health/'));
+    // The screen alone (`Game.creatureStrike`, which `CreatureShell` calls per strike) and
+    // the bot; 9D2's `HostCreatures` joins them.
+    const allowed = new Set(['src/game/Game.ts', 'src/bot/Bot.ts', 'src/net/hostCreatures.ts']);
+    expect(Object.keys(found).filter((file) => !allowed.has(file))).toEqual([]);
+    expect(found['src/game/Game.ts']).toBe(1);
   });
 });
 

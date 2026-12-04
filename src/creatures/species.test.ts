@@ -12,11 +12,12 @@ import {
 } from './species';
 
 describe('species table (Phase 9A1 AC1.1)', () => {
-  it('pins ids 1 and 2 and their names', () => {
-    expect(SpeciesId).toEqual({ NONE: 0, TUFTHOP: 1, BRAMBLEBUCK: 2 });
+  it('pins ids 1 to 3 and their names (Phase 9D1 AC1.1)', () => {
+    expect(SpeciesId).toEqual({ NONE: 0, TUFTHOP: 1, BRAMBLEBUCK: 2, SNARLSTUMP: 3 });
     expect(SPECIES.map((s) => [s.id, s.name])).toEqual([
       [1, 'Tufthop'],
       [2, 'Bramblebuck'],
+      [3, 'Snarlstump'],
     ]);
   });
 
@@ -46,11 +47,14 @@ describe('species table (Phase 9A1 AC1.1)', () => {
       expect(typeof s.box.width).toBe('number');
       expect(typeof s.box.height).toBe('number');
       expect(['hop', 'walk']).toContain(s.gait);
-      expect(['meadow', 'forestEdge']).toContain(s.habitat);
+      expect(['meadow', 'forestEdge', 'open']).toContain(s.habitat);
       expect(typeof s.hostile).toBe('boolean');
       expect(s.condition.kind).toBe('always');
-      for (const key of ['walkSpeed', 'fleeSpeed', 'fleeRadius', 'calmRadius', 'leash'] as const) {
-        expect(s[key]).toBeGreaterThan(0);
+      for (const key of ['walkSpeed', 'leash'] as const) expect(s[key]).toBeGreaterThan(0);
+      // A hostile species never flees: its flee values are 0.
+      for (const key of ['fleeSpeed', 'fleeRadius', 'calmRadius'] as const) {
+        if (s.hostile) expect(s[key]).toBe(0);
+        else expect(s[key]).toBeGreaterThan(0);
       }
     }
   });
@@ -85,12 +89,29 @@ describe('species table (Phase 9A1 AC1.1)', () => {
       'forestEdge',
       180_000,
     ]);
-    for (const s of SPECIES) expect(s.rings).toEqual({ min: 0, max: Infinity });
+    for (const s of SPECIES.slice(0, 2)) expect(s.rings).toEqual({ min: 0, max: Infinity });
+  });
+
+  it('Phase 9D1 AC1.1: pins the Snarlstump: hostile, rings ≥ 1, habitat open', () => {
+    const snarl = SPECIES[2];
+    expect([snarl.hostile, snarl.rings, snarl.habitat, snarl.gait]).toEqual([
+      true,
+      { min: 1, max: Infinity },
+      'open',
+      'walk',
+    ]);
+    expect([snarl.box, snarl.walkSpeed, snarl.leash, snarl.group, snarl.respawnMs]).toEqual([
+      { width: 0.8, height: 1.1 },
+      1.2,
+      8,
+      { min: 2, max: 3 },
+      300_000,
+    ]);
   });
 
   it('ignores unknown ids', () => {
     expect(speciesById(0)).toBeNull();
-    expect(speciesById(3)).toBeNull();
+    expect(speciesById(4)).toBeNull();
     expect(speciesById(-1)).toBeNull();
     expect(speciesById(Number.NaN)).toBeNull();
     expect(speciesById(1)?.name).toBe('Tufthop');
@@ -98,8 +119,8 @@ describe('species table (Phase 9A1 AC1.1)', () => {
 
   it('is a valid table', () => {
     expect(checkSpeciesTable(SPECIES)).toEqual([]);
-    // Phase 9C1 (plan 6.2): Tufthop 4, Bramblebuck 10.
-    expect(SPECIES.map((s) => s.health)).toEqual([4, 10]);
+    // Phase 9C1 (plan 6.2): Tufthop 4, Bramblebuck 10; 9D1: the Snarlstump's tier 1, 12.
+    expect(SPECIES.map((s) => s.health)).toEqual([4, 10, 12]);
   });
 });
 

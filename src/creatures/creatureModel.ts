@@ -4,8 +4,15 @@ import { SpeciesId } from './species';
 
 /** Texels per block. */
 export const CREATURE_TEXELS_PER_BLOCK = 16;
-/** Edge of the creature atlas in texels (both species in one). */
-export const CREATURE_ATLAS_SIZE = 64;
+/**
+ * The creature atlas in texels: the animals in rows 0–63 (Phase 9A1), the Snarlstump's
+ * tier 1 in rows 64–95 and its tier 2 in rows 96–127 (Phase 9D1, appended below, so the
+ * animals' texels never move).
+ */
+export const CREATURE_ATLAS_W = 64;
+export const CREATURE_ATLAS_H = 128;
+/** Rows between a hostile species' tier 1 and tier 2 faces. */
+export const TIER_ATLAS_ROWS = 32;
 
 /** What a box does when the creature moves; the vertex shader reads the number. */
 export const Role = {
@@ -19,6 +26,10 @@ export const Role = {
   ANTLER: 7,
   TAIL: 8,
   NECK: 9,
+  /** Phase 9 part D: the Snarlstump's root-arms and its crown of twigs. */
+  ARM_L: 10,
+  ARM_R: 11,
+  CROWN: 12,
 } as const;
 export type RoleId = (typeof Role)[keyof typeof Role];
 
@@ -185,7 +196,28 @@ const BRAMBLEBUCK: CreatureModel = {
   ],
 };
 
-export const CREATURE_MODELS: readonly CreatureModel[] = [TUFTHOP, BRAMBLEBUCK];
+/**
+ * Snarlstump (Phase 9 part D): a walking tree stump, a trunk with bark plates on two short
+ * legs, two root-arms hanging from its shoulders, a crown of stubby twigs and two glowing
+ * eye slits on the trunk's front. 17 texels to the trunk's top (the box, 1.1 blocks), 21
+ * with the crown. Faces in rows 64–95 (tier 1); tier 2 repeats them 32 rows lower.
+ */
+const SNARLSTUMP: CreatureModel = {
+  species: SpeciesId.SNARLSTUMP,
+  headPivot: [0, 14, 4],
+  boxes: [
+    box(Role.BODY, [-5, 5, -4], [5, 17, 4], [0, 5, 0], 0, 64),
+    box(Role.LEG_FL, [1, 0, -1.5], [4, 5, 1.5], [2.5, 5, 0], 0, 76),
+    box(Role.LEG_FR, [-4, 0, -1.5], [-1, 5, 1.5], [-2.5, 5, 0], 0, 76),
+    box(Role.ARM_L, [5, 7, -1], [7, 15, 1], [6, 15, 0], 18, 76),
+    box(Role.ARM_R, [-7, 7, -1], [-5, 15, 1], [-6, 15, 0], 18, 76),
+    box(Role.CROWN, [-4, 17, -3], [-2, 20, -1], [-3, 17, -2], 30, 76),
+    box(Role.CROWN, [1, 17, -2], [3, 20, 0], [2, 17, -1], 30, 76),
+    box(Role.CROWN, [-1, 17, 1], [1, 20, 3], [0, 17, 2], 30, 76),
+  ],
+};
+
+export const CREATURE_MODELS: readonly CreatureModel[] = [TUFTHOP, BRAMBLEBUCK, SNARLSTUMP];
 
 /** The model of a species, or null for an unknown id. */
 export function modelOf(species: number): CreatureModel | null {

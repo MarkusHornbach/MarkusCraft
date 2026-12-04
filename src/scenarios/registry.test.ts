@@ -1,7 +1,12 @@
 // The lab scenarios: registry rules, where the player stands, the book (Lab 1a AC2.x).
 import { describe, expect, it } from 'vitest';
-import { HEALTH_MAX, WORLD_HEIGHT } from '../game/config';
-import { speciesById } from '../creatures/species';
+import {
+  HEALTH_MAX,
+  SNARL_AGGRO_RADIUS_1,
+  SNARL_AGGRO_RADIUS_2,
+  WORLD_HEIGHT,
+} from '../game/config';
+import { SpeciesId, speciesById } from '../creatures/species';
 import { getItemDef, isItem } from '../items/items';
 import { featureUnlocked, openChapter } from '../progress/progress';
 import { PROGRESS_TABLES } from '../progress/tables';
@@ -174,5 +179,24 @@ describe('Lab 1a AC2.5: resolution', () => {
     const hunting = resolveScenario(scenarioById('hunting') as Scenario);
     // Looking towards +x is yaw −π/2 (the view is (−sin yaw, ·, −cos yaw)).
     expect(hunting.pose.yaw).toBeCloseTo(-Math.PI / 2, 5);
+  });
+});
+
+describe('Phase 9D1 AC7.1: the Snarlstumps scenario', () => {
+  it('stands between a tier-1 and a tier-2 camp, outside both aggro radii', () => {
+    const r = resolveScenario(scenarioById('snarlstumps') as Scenario);
+    expect(r.camps.map((c) => [c.species, c.tier, c.count])).toEqual([
+      [SpeciesId.SNARLSTUMP, 1, 2],
+      [SpeciesId.SNARLSTUMP, 2, 2],
+    ]);
+    const [one, two] = r.camps;
+    expect(Math.hypot(one.x - r.stand.x, one.z - r.stand.z)).toBeGreaterThan(
+      SNARL_AGGRO_RADIUS_1 + 3,
+    );
+    expect(Math.hypot(two.x - r.stand.x, two.z - r.stand.z)).toBeGreaterThan(
+      SNARL_AGGRO_RADIUS_2 + 3,
+    );
+    expect(openChapter(r.progress)?.id).toBe(7);
+    expect(r.record.health).toBe(20);
   });
 });

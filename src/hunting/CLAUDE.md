@@ -91,6 +91,8 @@ row (300 ms late, like positions) and keeps a dying creature after `gone` until 
 is over. Traffic: four players hunting 32 creatures for 30 s: 2.6 kB/s of creatures per
 guest, 11.8 kB/s from the host (AC9.5; limits 8, 20).
 
+**Snarlstumps** (9D): tier-aware drops (`huntDropsOf`), heartwood, chapter 7: `src/enemies/CLAUDE.md`.
+
 ## Test API
 
 `aimAt(id)`, `hit()`, `target()`, `eat()`, `creatures()` rows' `drawn`: `docs/testing.md`.

@@ -144,10 +144,16 @@ describe('causes (Phase 9B1 AC1.3)', () => {
     expect(deathText('drown')).toBe('You ran out of air');
     expect(deathText('void')).toBe('You fell out of the world');
     expect(roomDeathText('Anna', 'fall')).toBe('Anna fell too far');
-    expect(roomDeathText('Anna', 'creature')).toBe('Anna died');
-    for (const junk of ['creature', '', 'FALL', 3, null, undefined, {}]) {
+    expect(roomDeathText('Anna', 'monster')).toBe('Anna died');
+    for (const junk of ['monster', '', 'FALL', 3, null, undefined, {}]) {
       expect(isDamageCause(junk)).toBe(false);
     }
     expect(isDamageCause('drown')).toBe(true);
+  });
+
+  it('Phase 9D1 AC3.1: the creature cause reads "You lost a fight", "Anna lost a fight"', () => {
+    expect(isDamageCause('creature')).toBe(true);
+    expect(deathText('creature')).toBe('You lost a fight');
+    expect(roomDeathText('Anna', 'creature')).toBe('Anna lost a fight');
   });
 });

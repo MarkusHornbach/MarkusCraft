@@ -71,10 +71,10 @@ test('Lab 1a AC1.3, AC3.6: the controller opens the lab, B goes back, A on a car
   await pad.tap(BUTTON.A);
   await page.waitForFunction(() => window.__mc.getState().ui.screen === 'lab');
   await pad.tap(BUTTON.DOWN);
-  expect((await getState(page)).ui.focus).toBe('Fall damage');
+  expect((await getState(page)).ui.focus).toBe('Snarlstumps');
   await pad.tap(BUTTON.A);
   await untilPlaying(page);
   const s = await getState(page);
-  expect(s.lab?.id).toBe('fall');
+  expect(s.lab?.id).toBe('snarlstumps');
   expect(s.ui.screen).toBe('play');
 });

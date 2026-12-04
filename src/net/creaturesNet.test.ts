@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Camp, CampPlanner, campPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
+import { SpeciesId } from '../creatures/species';
 import { CreatureState } from '../creatures/brain';
 import { boxHitsSolid } from '../creatures/creaturePhysics';
 import {
@@ -522,5 +523,35 @@ describe('joining, leaving, reconnecting (Phase 9A2 AC10.5)', () => {
     // The room no longer steps them; the sim and its creatures are the host screen's again.
     expect(sim.ticks).toBe(ticks);
     expect(sim.count).toBe(before);
+  });
+});
+
+describe('no hostile creatures in rooms before 9D2 (Phase 9D1 AC10.3)', () => {
+  it('Phase 9D1 AC10.3: no hostile camp wakes while a room holds the sim; closing it wakes them', async () => {
+    const sim = testSim();
+    const rig = new Rig({ creatures: sim, hostChunks: 4 });
+    const { x, z } = rig.hostPose;
+    sim.spawnCamp(SpeciesId.SNARLSTUMP, x + 6, z, 3, 1);
+    sim.spawnCamp(SpeciesId.TUFTHOP, x - 6, z, 3);
+    await rig.open();
+    expect(sim.hostileOn).toBe(false);
+    const g = rig.guest();
+    expect(await rig.join(g)).toBeNull();
+    await rig.run(3000);
+    const hostile = (): number =>
+      sim.creatures.slice(0, sim.count).filter((c) => c.species.hostile).length;
+    expect(sim.count).toBe(3);
+    expect(hostile()).toBe(0);
+    expect(drawn(g, rig.net.nowMs).every((c) => c.species !== SpeciesId.SNARLSTUMP)).toBe(true);
+    expect(drawn(g, rig.net.nowMs).length).toBe(3);
+    rig.host.close();
+    await rig.run(200);
+    expect(sim.hostileOn).toBe(true);
+    // The screen ticks the sim again: the hostile camp wakes.
+    const view = rig.host.creatures?.view;
+    if (!view) throw new Error('no view');
+    const pose = { x, y: rig.hostPose.y, z };
+    for (let i = 0; i < 10; i++) sim.step(sim.nowMs + 50, [pose], view);
+    expect(hostile()).toBe(3);
   });
 });

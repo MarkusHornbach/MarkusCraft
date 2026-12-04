@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SAFE_RADIUS, BOT_MIN_HEALTH } from '../game/config';
 import { TASKS } from '../progress/tables';
 import { runBot } from './Bot';
+import { fightFailures } from './fightChecks';
 
 describe('goal bot (Phase 8 AC6.2)', () => {
   it('finishes the book on seed 1337 balanced/few with valid actions only', () => {
@@ -22,6 +23,8 @@ describe('goal bot (Phase 8 AC6.2)', () => {
     // Phase 9B1 AC6.1: the bot plays with health; it never dies and keeps at least 8 of 20.
     expect(run.health.died).toBeNull();
     expect(run.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
+    // Phase 9D1 AC8.1, AC8.2: no enemy before chapter 7, then 3 fights and the block.
+    expect(fightFailures(run)).toEqual([]);
     expect(run.actions).toBeGreaterThan(100);
     // Fix Adventure 1 AC2.3: dark breaks are reported until the torch is unlocked (task 11),
     // never after it. How many there are before it is a report, not a failure.

@@ -2,11 +2,41 @@
 // over the 40 worlds of the creature tests (Phase 9A1 AC2.2).
 // With `--bot`: the nearest Tufthop and Bramblebuck camp from the spawn on the bot's 12
 // worlds (generator 4, trees "Few"; Phase 9C1 step 1, AC6.1).
-// Run: npx vite-node scripts/campStats.ts [--bot]
+// With `--hostile`: the nearest tier-1 and tier-2 hostile camp from the spawn on the bot's
+// 12 worlds (Phase 9D1 step 1, AC1.3; the bot fights within `FIGHT_CAMP_RADIUS` 320).
+// Run: npx vite-node scripts/campStats.ts [--bot | --hostile]
 import { type Camp, campPlanner } from '../src/creatures/camps';
 import { SpeciesId } from '../src/creatures/species';
 import { CAMP_SEEDS, campWorlds } from '../src/testing/campWorlds';
 import { TERRAIN_SHAPES } from '../src/world/generation/worldOptions';
+
+if (process.argv.includes('--hostile')) {
+  const far = 640;
+  const fight = 320;
+  let tier1Near = 0;
+  console.log('world | nearest tier 1 | nearest tier 2 | hostile camps within 320');
+  for (const seed of CAMP_SEEDS) {
+    for (const terrain of TERRAIN_SHAPES) {
+      const planner = campPlanner(seed, { version: 4, options: { terrain, trees: 'few' } });
+      const { x, z } = planner.spawn;
+      const camps: Camp[] = [];
+      planner.hostile.campsIn(x - far, z - far, x + far, z + far, camps);
+      const dist = (c: Camp): number => Math.hypot(c.x - x, c.z - z);
+      const nearest = (tier: number): number | null => {
+        const d = camps.filter((c) => c.tier === tier).map(dist);
+        return d.length > 0 ? Math.min(...d) : null;
+      };
+      const t1 = nearest(1);
+      const t2 = nearest(2);
+      if (t1 !== null && t1 <= fight) tier1Near++;
+      const f = (v: number | null): string => (v === null ? 'none' : v.toFixed(0));
+      const within = camps.filter((c) => dist(c) <= fight).length;
+      console.log(`${seed} ${terrain} | ${f(t1)} | ${f(t2)} | ${within}`);
+    }
+  }
+  console.log(`tier-1 camp within ${fight}: ${tier1Near} of 12`);
+  process.exit(0);
+}
 
 if (process.argv.includes('--bot')) {
   const far = 256;

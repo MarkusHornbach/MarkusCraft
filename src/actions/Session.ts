@@ -87,6 +87,9 @@ export interface LocalHost {
 /** The id of the single player in the progress step. */
 export const LOCAL_PLAYER_ID = 'local';
 
+/** The single player's id among the creature sim's players (`PlayerPoint.id`, Phase 9D). */
+export const SOLO_PLAYER = 0;
+
 /** Single-player session: validates and applies at once, on this device. */
 export class LocalSession implements Session {
   private current: PlayerRecord;
@@ -246,7 +249,7 @@ export class LocalSession implements Session {
       // The sim applies the hit on its own clock (Phase 9 part C).
       if (result.creature && sim) {
         const { id, damage, killed, fromX, fromZ } = result.creature;
-        sim.applyHit(id, { damage, killed, fromX, fromZ });
+        sim.applyHit(id, { damage, killed, fromX, fromZ, by: SOLO_PLAYER });
       }
       if (result.player) {
         this.current = result.player;

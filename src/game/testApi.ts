@@ -10,7 +10,7 @@ import type { RoomList } from './multiplayer';
 import type { FigureAngles } from '../player/figureMotion';
 import type { MoveMode } from '../player/player';
 import type { NetTestState } from '../ui/NetTestScreen';
-import type { CampInfo, CreatureInfo } from './CreatureShell';
+import type { CampInfo, CreatureInfo, StrikeInfo } from './CreatureShell';
 
 export interface TargetInfo {
   x: number;
@@ -430,15 +430,22 @@ export interface TestApi {
   creatureSheet(): void;
   /** The active creatures (Phase 9 part A1); empty while there is no sim. */
   creatures(): CreatureInfo[];
+  /** Slams that struck this screen's player, oldest first, at most 64 (Phase 9 part D). */
+  strikes(): StrikeInfo[];
   /** The camps the sim knows, within `radius` of the player if given. */
   camps(radius?: number): CampInfo[];
   /** A test camp at a position (id ≥ 2³⁰); null without a sim or for an unknown species. */
-  spawnCamp(species: number, x: number, z: number, count: number): number | null;
+  /** `tier` (Phase 9 part D): a hostile camp's strength, 1 or 2 (default 1). */
+  spawnCamp(species: number, x: number, z: number, count: number, tier?: number): number | null;
   /** Despawns a creature with its respawn timer; false if it is not active. */
   removeCreature(id: number): boolean;
   creatureChecksum(): number;
   /** Most creatures active in each scenario's window of the current or last run, by id. */
   benchCreatures(): Record<string, number>;
+  /** Most hostile creatures active per scenario of the last run (Phase 9D1). */
+  benchHostile(): Record<string, number>;
+  /** Most creature draw calls per scenario of the last run (Phase 9D1). */
+  benchCreatureDraws(): Record<string, number>;
   /**
    * Turns the view to the centre of a creature as drawn (Phase 9 part C); false if it is
    * not drawn.

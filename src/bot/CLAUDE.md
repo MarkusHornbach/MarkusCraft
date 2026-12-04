@@ -98,7 +98,7 @@ bot stood in or broke during the book; loot trips are kept apart
 least 96). Measured 53.4 / 140.4 over the 12 worlds, so `SAFE_RADIUS` is 176;
 `bot.slow.test.ts` asserts `maxSpawnDistance ≤ SAFE_RADIUS − 16`. A change of the bot or
 the book that moves the maximum re-derives `SAFE_RADIUS` (and with it the camp checksums,
-`src/creatures/CLAUDE.md`). Hostile camps never lie inside it (9D).
+`src/creatures/CLAUDE.md`). Hostile zones and chapter 7's fights: `src/enemies/CLAUDE.md`.
 
 ## Health (Phase 9 part B1)
 

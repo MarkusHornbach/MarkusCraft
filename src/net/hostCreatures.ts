@@ -188,6 +188,14 @@ export class HostCreatures {
     this.history = new PositionHistory(sim);
     this.reader = simReader(sim);
     this.rewindReader = this.history.reader();
+    // Until Phase 9D2 rooms have no hostile creatures: no hostile camp wakes while a room
+    // holds the sim (plan 6.12); `release` gives it back.
+    sim.setHostile(false);
+  }
+
+  /** The room closed: the sim is the host screen's again, its hostile camps may wake. */
+  release(): void {
+    this.sim.setHostile(true);
   }
 
   /**

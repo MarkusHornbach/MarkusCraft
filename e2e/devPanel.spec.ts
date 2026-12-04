@@ -27,6 +27,7 @@ const STONE_PICKAXE = 262;
 const RAW_MEAT = 268;
 const TUFTHOP = 1;
 const BRAMBLEBUCK = 2;
+const SNARLSTUMP = 3;
 /** DROWN_INTERVAL_MS in steps. */
 const DROWN_STEPS = 120;
 const VOID_Y = -20;
@@ -283,6 +284,57 @@ test.describe('Lab 1b: the tools', () => {
     expect((await page.evaluate(() => window.__mc.camps())).length).toBe(before);
   });
 
+  test('Phase 9D1 AC7.2: both Snarlstump camp buttons place a camp of their tier', async ({
+    page,
+  }) => {
+    await openPanel(page, 'snarlstumps');
+    // Facing south-west (+z), away from the scenario's camps (north-east and south-west).
+    await page.evaluate(() => window.__mc.setPlayer({ yaw: Math.PI }));
+    for (const tier of [1, 2]) {
+      const before = new Set((await page.evaluate(() => window.__mc.camps())).map((c) => c.id));
+      await page.locator(`.dev-camp[data-species="${SNARLSTUMP}"][data-tier="${tier}"]`).click();
+      await step(page, 3);
+      const added = (await page.evaluate(() => window.__mc.camps())).filter(
+        (c) => !before.has(c.id),
+      );
+      expect(added).toHaveLength(1);
+      expect(added[0].species).toBe(SNARLSTUMP);
+      expect(added[0].tier).toBe(tier);
+    }
+    await expect(page.locator('.dev-camp')).toHaveText([
+      'Tufthop camp',
+      'Bramblebuck camp',
+      'Snarlstump camp',
+      'Strong snarlstump camp',
+    ]);
+  });
+
+  test('Phase 9D1 AC7.2: the Snarlstump camp jump faces a natural hostile camp', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openPanel(page, 'snarlstumps');
+    const jump = page.locator('.dev-jump', { hasText: 'Snarlstump camp' });
+    // Seed 1337: the nearest natural camp lies within 256 of the spawn (none within 150, so
+    // "None nearby" is the unit test's: `devTools.test.ts`).
+    await expect(jump).toBeEnabled();
+    await jump.click();
+    expect(await message(page)).toBe('Jumped: Snarlstump camp');
+    await whenIdle(page);
+    await step(page, 3);
+    const p = (await getState(page)).player;
+    const natural = (await page.evaluate(() => window.__mc.camps(16))).filter(
+      (c) => c.species === SNARLSTUMP && c.id < 2 ** 46,
+    );
+    expect(natural.length).toBeGreaterThan(0);
+    const c = natural[0];
+    // Facing it: the view (−sin yaw, −cos yaw) points at the camp's centre.
+    const dx = c.x + 0.5 - p.x;
+    const dz = c.z + 0.5 - p.z;
+    const len = Math.hypot(dx, dz);
+    expect((-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / len).toBeGreaterThan(0.95);
+  });
+
   test('AC6.6: each time button sets the time of day', async ({ page }) => {
     await openPanel(page, 'caves');
     const buttons = page.locator('.dev-time');
@@ -300,8 +352,8 @@ test.describe('Lab 1b: the tools', () => {
       test.setTimeout(180_000);
       const r = await openPanel(page, id);
       const jumps = page.locator('.dev-jump');
-      expect(await jumps.count()).toBe(7);
-      for (let i = 0; i < 7; i++) {
+      expect(await jumps.count()).toBe(8);
+      for (let i = 0; i < 8; i++) {
         // The scenario's start each time: the targets are searched from there.
         await page.evaluate(() => window.__mc.devTools(true));
         await jumps.nth(0).click();
@@ -431,7 +483,8 @@ test.describe('Lab 1b: touch and controller', () => {
         },
       ),
     );
-    expect(targets.length).toBe(52);
+    // Phase 9D1 added five: "Give" heartwood and its block, two camps, one jump.
+    expect(targets.length).toBe(57);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);

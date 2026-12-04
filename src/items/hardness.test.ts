@@ -25,6 +25,7 @@ describe('break times (Phase 3 AC7.1)', () => {
       torch: 0,
       chest: 1.5,
       tuft_block: 0.6,
+      heartwood_block: 1.5,
     };
     const table = Object.fromEntries(
       BLOCKS.filter((def) => def.breakable).map((def) => [def.name, breakTimeMs(def.id)]),
@@ -96,6 +97,7 @@ describe('tools (Phase 3 AC11.1)', () => {
     torch: null,
     chest: 'axe',
     tuft_block: null,
+    heartwood_block: 'axe',
   };
 
   it('every breakable block has the tool class of the plan', () => {
@@ -125,8 +127,8 @@ describe('tools (Phase 3 AC11.1)', () => {
         checked++;
       }
     }
-    // 19 breakable blocks × (hand + 36 items + an unknown id).
-    expect(checked).toBe(19 * 38);
+    // 20 breakable blocks × (hand + 38 items + an unknown id).
+    expect(checked).toBe(20 * 40);
     expect(breakTimeMs(Block.STONE, Item.STONE_PICKAXE)).toBe(750);
     expect(breakTimeMs(Block.IRON_BLOCK, Item.IRON_PICKAXE)).toBe(625);
     expect(breakTimeMs(Block.LOG, Item.WOODEN_AXE)).toBe(1000);

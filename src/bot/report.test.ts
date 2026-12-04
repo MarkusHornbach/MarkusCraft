@@ -10,6 +10,7 @@ import {
   formatRadar,
   formatReport,
   formatHealth,
+  formatFights,
   formatSafeZone,
   median,
   safeRadiusFor,
@@ -17,6 +18,8 @@ import {
 } from './report';
 import { Block } from '../world/blocks';
 import { emptyHunting } from './hunt';
+import { emptyEnemies, fightEntry } from './fight';
+import { fightFailures } from './fightChecks';
 
 /** A run whose tasks each took `minutes` of estimated player time (bot time / 2.5). */
 function run(minutes: number, completed = true): BotRun {
@@ -43,6 +46,7 @@ function run(minutes: number, completed = true): BotRun {
     maxSpawnDistance: 40 + minutes,
     maxTripSpawnDistance: 0,
     hunting: emptyHunting(),
+    enemies: emptyEnemies(),
     recipesCrafted: [],
     health: {
       lowest: 20 - Math.round(minutes),
@@ -210,5 +214,33 @@ describe('the Health section (Phase 9B1 AC6.2)', () => {
     expect(text).toContain('| 3 | 3 | 6 | 0 |');
     const calm = formatHealth([{ ...run(1), health: { ...run(1).health, tasks: [] } }]);
     expect(calm).toContain('No task took damage.');
+  });
+});
+
+describe('the Fights section and checks (Phase 9D1 AC8.1–AC8.3)', () => {
+  function fought(lowest: number, aggroBefore = 0): BotRun {
+    const base = run(2);
+    const enemies = emptyEnemies();
+    const t = fightEntry(enemies, 27);
+    Object.assign(t, { fights: 3, kills: 3, slamsTaken: 1, slamsDodged: 2, lowest, eats: 0 });
+    enemies.chapters.push({ chapter: 7, aggro: 4, damage: 2 });
+    if (aggroBefore > 0) enemies.chapters.push({ chapter: 6, aggro: aggroBefore, damage: 0 });
+    return { ...base, enemies, recipesCrafted: [25] };
+  }
+
+  it('Phase 9D1 AC8.3: medians per task, the lowest health, aggro and damage per chapter', () => {
+    const text = formatFights([fought(18), fought(14), fought(20)]);
+    expect(text).toContain('## Fights');
+    expect(text).toContain('| 27 | 3 | 0 | 1 | 2 | 14 | 0 | 0 |');
+    expect(text).toContain('| 7 | 12 | 6 |');
+  });
+
+  it('Phase 9D1 AC8.1: aggro before chapter 7 and a run without the block fail', () => {
+    expect(fightFailures(fought(18))).toEqual([]);
+    expect(fightFailures(fought(18, 2))).toEqual(['chapter 6: 2 aggro, 0 damage']);
+    expect(fightFailures({ ...fought(18), recipesCrafted: [] })).toEqual([
+      'no heartwood block crafted',
+    ]);
+    expect(fightFailures({ ...fought(18), maxSpawnDistance: 151 })).toHaveLength(1);
   });
 });

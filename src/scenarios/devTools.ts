@@ -7,10 +7,13 @@ import {
   PLAYER_EYE_HEIGHT,
   WORLD_HEIGHT,
 } from '../game/config';
+import { type Camp, campPlanner } from '../creatures/camps';
 import { SPECIES, speciesById } from '../creatures/species';
+import { isHostileCampId } from '../enemies/hostileCamps';
 import { stackSizeOf } from '../items/items';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import type { SiteCell } from '../world/generation/terrainV3';
+import type { WorldGen } from '../world/generation/worldOptions';
 import { lookAt } from './resolve';
 import type { Anchor } from './types';
 
@@ -55,11 +58,19 @@ export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
   })),
 ];
 
-/** "Camp": one button per species. */
-export const DEV_CAMPS: readonly { label: string; species: number }[] = SPECIES.map((s) => ({
-  label: `${s.name} camp`,
-  species: s.id,
-}));
+/**
+ * "Camp": one button per animal species, and per tier of a hostile one (Phase 9 part D:
+ * "Snarlstump camp", "Strong snarlstump camp").
+ */
+export const DEV_CAMPS: readonly { label: string; species: number; tier: 1 | 2 }[] =
+  SPECIES.flatMap((s) =>
+    s.hostile
+      ? [
+          { label: `${s.name} camp`, species: s.id, tier: 1 as const },
+          { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 as const },
+        ]
+      : [{ label: `${s.name} camp`, species: s.id, tier: 1 as const }],
+  );
 
 /** The line of a jump this world does not have. */
 export const NONE_NEARBY = 'None nearby';
@@ -190,4 +201,33 @@ export function campJump(
     if (cell) return poseIn(cell, centre, 0);
   }
   return null;
+}
+
+/**
+ * The nearest natural hostile camp of a species within `radius` (horizontal) of a point,
+ * or null (Phase 9 part D: "Snarlstump camp"). Read from the camp planner, as the sim knows
+ * only the camps near the player; test camps are never natural.
+ */
+export function nearestHostileCamp(
+  seed: number,
+  gen: WorldGen,
+  species: number,
+  from: { x: number; z: number },
+  radius: number,
+): Camp | null {
+  const near: Camp[] = [];
+  const x = Math.floor(from.x);
+  const z = Math.floor(from.z);
+  campPlanner(seed, gen).campsIn(x - radius, z - radius, x + radius, z + radius, near);
+  let best: Camp | null = null;
+  let bestD = radius;
+  for (const c of near) {
+    if (!isHostileCampId(c.id) || c.species !== species) continue;
+    const d = Math.hypot(c.x + 0.5 - from.x, c.z + 0.5 - from.z);
+    if (d <= bestD) {
+      best = c;
+      bestD = d;
+    }
+  }
+  return best;
 }

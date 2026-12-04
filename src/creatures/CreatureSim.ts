@@ -12,8 +12,18 @@ import {
   CREATURE_STUCK_MS,
   CREATURE_THINK_HZ,
   CREATURE_TICK_STEPS,
+  HOSTILE_CAP,
   SIM_DT,
 } from '../game/config';
+import {
+  type HostileStats,
+  forgetPlayer,
+  initHostile,
+  provoke,
+  stepHostile,
+  thinkHostile,
+} from '../enemies/hostile';
+import { StrikeList } from '../enemies/strikes';
 import { toChunkCoord } from '../world/chunk';
 import { CreatureState, Creature, type PlayerPoint, planar, steer, think } from './brain';
 import { type Camp, CAMP_SLOTS, type CampPlanner, TEST_CAMP_BASE, creatureIdOf } from './camps';
@@ -56,6 +66,11 @@ export interface CreatureHit {
   killed: boolean;
   fromX: number;
   fromZ: number;
+  /**
+   * The hitter's player id (`PlayerPoint.id`; Phase 9 part D): a hostile creature chases
+   * it. Left out: the solo player, 0.
+   */
+  by?: number;
 }
 
 interface CampEntry {
@@ -81,10 +96,12 @@ export interface CampView {
   awake: boolean;
   count: number;
   active: number;
+  /** Strength of a hostile camp (Phase 9 part D); animals 1. */
+  tier: number;
 }
 
-/** Counters for tests and the report. */
-export interface SimStats {
+/** Counters for tests and the report (the hostile ones: Phase 9 part D). */
+export interface SimStats extends HostileStats {
   spawned: number;
   despawned: number;
   /** Creatures removed after a kill (Phase 9 part C). */
@@ -116,7 +133,21 @@ export class CreatureSim {
     stuck: 0,
     rescued: 0,
     lifted: 0,
+    aggro: 0,
+    strikes: 0,
+    missed: 0,
+    giveUps: 0,
   };
+  /**
+   * The slams of the last tick that struck (Phase 9 part D): cleared at the start of each
+   * tick; the sim's owner hands them to its session's `damage` after the tick.
+   */
+  readonly strikes = new StrikeList();
+  /**
+   * No hostile camp wakes while this is set, and awake ones sleep (a room before 9D2:
+   * `HostSession` sets it while it holds the sim).
+   */
+  private hostileOff = false;
   /** Ticks stepped since the sim was made. */
   ticks = 0;
   /** Simulation time of the last step (ms). */
@@ -158,6 +189,7 @@ export class CreatureSim {
   step(nowMs: number, players: readonly PlayerPoint[], world: CreatureWorld): void {
     this.nowMs = nowMs;
     this.ticks++;
+    this.strikes.clear();
     if (this.playersMoved(players)) this.lookupWanted = true;
     const lookUp = this.lookupWanted;
     if (lookUp) this.lookUp(players);
@@ -186,6 +218,29 @@ export class CreatureSim {
       e.active = 0;
     }
     this.lookupWanted = true;
+  }
+
+  /**
+   * Whether hostile camps may wake (Phase 9 part D). Off puts every hostile camp to sleep
+   * at once; they wake again by the usual rules once it is on.
+   */
+  setHostile(on: boolean): void {
+    this.hostileOff = !on;
+    if (!on) for (const e of this.entries) if (e.species.hostile) this.sleep(e);
+    this.lookupWanted = true;
+  }
+
+  /** Whether hostile camps may wake. */
+  get hostileOn(): boolean {
+    return !this.hostileOff;
+  }
+
+  /**
+   * A player died (Phase 9 part D): every chase, wind-up and rest on it ends at once (the
+   * creatures give up and walk home), before any later strike.
+   */
+  forget(player: number): void {
+    for (let i = 0; i < this.count; i++) forgetPlayer(this.creatures[i], player, this.stats);
   }
 
   /** The active creature with this id, or null. */
@@ -226,6 +281,13 @@ export class CreatureSim {
       c.vx = c.vz = 0;
       return true;
     }
+    if (c.species.hostile) {
+      // Phase 9 part D: a hit makes the hitter the target; during the wind-up
+      // the creature is planted (no push), otherwise it is pushed as an animal, never panics.
+      const planted = c.state === CreatureState.WINDUP;
+      provoke(c, hit.by ?? 0, hit.fromX, hit.fromZ, this.nowMs, this.stats);
+      if (planted) return true;
+    }
     // Away from the hitter; straight on along +z when it stands on the creature's centre.
     let dx = c.x - hit.fromX;
     let dz = c.z - hit.fromZ;
@@ -242,6 +304,7 @@ export class CreatureSim {
     c.knockZ = dz * CREATURE_KNOCKBACK;
     c.vy = CREATURE_KNOCKBACK_UP;
     c.onGround = false;
+    if (c.species.hostile) return true;
     c.panicUntilMs = this.nowMs + CREATURE_PANIC_MS;
     c.panicX = hit.fromX;
     c.panicZ = hit.fromZ;
@@ -263,11 +326,15 @@ export class CreatureSim {
       awake: e.awake,
       count: e.camp.count,
       active: e.active,
+      tier: e.camp.tier,
     }));
   }
 
-  /** A test camp (test API, bench): id ≥ 2³⁰, kept until `clearTestCamps`. */
-  spawnCamp(species: number, x: number, z: number, count: number): Camp | null {
+  /**
+   * A test camp (test API, bench, lab): id ≥ 2⁴⁶, kept until `clearTestCamps`. `tier` is
+   * the strength of a hostile species (Phase 9 part D; 1 or 2, default 1).
+   */
+  spawnCamp(species: number, x: number, z: number, count: number, tier = 1): Camp | null {
     const s = speciesById(species, this.planner.table);
     if (!s) return null;
     const { spawn } = this.planner;
@@ -278,6 +345,7 @@ export class CreatureSim {
       species: s.id,
       ring: ringOf(planar(x - spawn.x, z - spawn.z)),
       count: Math.max(1, Math.min(CAMP_SLOTS, Math.floor(count))),
+      tier: tier === 2 ? 2 : 1,
     };
     const entry = this.entryOf(camp, s, true);
     this.testCamps.push(entry);
@@ -372,6 +440,20 @@ export class CreatureSim {
     return n;
   }
 
+  /** Slots reserved by awake hostile camps (Phase 9 part D). */
+  private reservedHostile(): number {
+    let n = 0;
+    for (const e of this.entries) if (e.awake && e.species.hostile) n += e.camp.count;
+    return n;
+  }
+
+  /** Hostile creatures active now (the bench's hard cap). */
+  get hostileActive(): number {
+    let n = 0;
+    for (let i = 0; i < this.count; i++) if (this.creatures[i].species.hostile) n++;
+    return n;
+  }
+
   /** Side-generated chunks the awake camps use (a room's host only). */
   private farChunks(world: CreatureWorld): number {
     if (!world.wakeCost) return 0;
@@ -385,6 +467,7 @@ export class CreatureSim {
     waking.length = 0;
     for (const e of this.entries) {
       if (e.awake) continue;
+      if (this.hostileOff && e.species.hostile) continue;
       e.distance = nearestDistance(e.camp, players);
       if (e.distance > CAMP_WAKE_RADIUS) continue;
       if (!areaLoaded(world, e.camp.x, e.camp.z, e.species.leash)) continue;
@@ -392,15 +475,19 @@ export class CreatureSim {
     }
     if (waking.length > 1) waking.sort(byDistance);
     let reserved = this.reserved();
+    let hostile = this.reservedHostile();
     let far = waking.length > 0 ? this.farChunks(world) : 0;
     for (const e of waking) {
       // A camp that does not fit waits; it never wakes half-filled.
       if (reserved + e.camp.count > this.cap) continue;
+      // Hostile creatures also stay within `HOSTILE_CAP` (Phase 9 part D).
+      if (e.species.hostile && hostile + e.camp.count > HOSTILE_CAP) continue;
       // A host's camps far from it share the chunks generated on the side (Phase 9A2).
       const cost = farCost(world, e);
       if (cost > 0 && far + cost > (world.wakeBudget ?? Infinity)) continue;
       e.awake = true;
       reserved += e.camp.count;
+      if (e.species.hostile) hostile += e.camp.count;
       far += cost;
     }
     for (let i = 0; i < this.entries.length; i++) {
@@ -419,6 +506,7 @@ export class CreatureSim {
       if (this.count >= this.cap) return;
       const c = this.creatures[this.count];
       c.reset(e.species, id, e.camp.id, slot, this.lives.get(id) ?? 0, this.seed);
+      if (e.species.hostile) initHostile(c, e.camp.tier);
       c.camp = index;
       c.homeX = e.camp.x + 0.5;
       c.homeZ = e.camp.z + 0.5;
@@ -488,7 +576,14 @@ export class CreatureSim {
     const fx = Math.floor(c.x);
     const fz = Math.floor(c.z);
     if (world.isWaterAt(fx, Math.floor(c.y), fz) && !this.rescue(c, world)) return this.despawn(c);
-    if ((this.ticks + c.slot) % THINK_TICKS === 0) {
+    const thinking = (this.ticks + c.slot) % THINK_TICKS === 0;
+    if (c.species.hostile) {
+      // Phase 9 part D: aggro at the think rate, the fight every tick.
+      if (thinking) {
+        thinkHostile(c, players, world, CREATURE_DT * THINK_TICKS, this.nowMs, this.stats);
+      }
+      stepHostile(c, players, this.nowMs, CREATURE_DT, this.strikes, this.stats);
+    } else if (thinking) {
       think(c, players, world, CREATURE_DT * THINK_TICKS);
     }
     steer(c, world, CREATURE_DT);

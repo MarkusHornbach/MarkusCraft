@@ -225,6 +225,14 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   for a camp jump. Spec: `e2e/devPanel.spec.ts` (every tool, the void, every jump in `caves`
   and `hunting`, touch and controller; references `dev-panel`, `dev-panel-touch`).
 
+- Phase 9 part D1 (enemies): `creatures()` rows carry `tier` (1 or 2) and `target` (the
+  chased player's id, 0 alone, or null) and the states `chase`, `windup`, `recover`;
+  `strikes()` → `{ creature, damage, tick }[]` (the last 64 slams on this screen's player,
+  also those an invulnerable player shrugged off); `spawnCamp(species, x, z, count, tier?)`;
+  `benchHostile()`, `benchCreatureDraws()` (the bench's scenario `enemies`). Specs:
+  `e2e/enemies.spec.ts` (from `?test=1&lab=snarlstumps`; references `snarl-tiers`,
+  `snarl-windup`, `heartwood-items`).
+
 ## Controller
 
 Controller tests call `installFakePads(page)` (`e2e/gamepad.ts`) before `goto`; it

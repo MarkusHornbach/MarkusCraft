@@ -41,6 +41,7 @@ export default defineConfig({
         'src/creatures/**',
         'src/health/**',
         'src/hunting/**',
+        'src/enemies/**',
         'src/scenarios/**',
         'src/save/**',
         'src/bench/**',

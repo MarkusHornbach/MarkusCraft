@@ -135,6 +135,8 @@ export const RECIPES: readonly Recipe[] = [
     [Item.COOKED_MEAT, 2],
   ),
   recipe(24, 'tuft_block', null, [[Item.TUFT, 4]], [Block.TUFT_BLOCK, 1]),
+  // Phase 9 part D.
+  recipe(25, 'heartwood_block', null, [[Item.HEARTWOOD, 4]], [Block.HEARTWOOD_BLOCK, 1]),
 ];
 
 const BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

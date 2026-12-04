@@ -34,6 +34,8 @@ export interface ScenarioCamp {
   readonly species: number;
   readonly at: Offset;
   readonly count: number;
+  /** A hostile species' strength (Phase 9 part D), 1 or 2; default 1. */
+  readonly tier?: 1 | 2;
 }
 
 /** A ready-made situation of the test lab: plain data, an entry of `SCENARIOS`. */
@@ -75,6 +77,7 @@ export interface ResolvedCamp {
   readonly x: number;
   readonly z: number;
   readonly count: number;
+  readonly tier: 1 | 2;
 }
 
 /** The inputs of a world load, worked out from a scenario. */

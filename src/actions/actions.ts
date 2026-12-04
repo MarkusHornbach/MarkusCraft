@@ -245,6 +245,8 @@ const isDrop: Check = (value) =>
 function decodeHurt(source: Record<string, unknown>): DecodeResult {
   const cause = source.cause;
   if (!isDamageCause(cause)) return fail('invalid field cause');
+  // A screen cannot report a creature's hit: the sim's owner applies it (Phase 9 part D).
+  if (cause === 'creature') return fail('invalid field cause');
   const keys = Object.keys(source);
   const fields = cause === 'fall' ? ['kind', 'cause', 'blocks'] : ['kind', 'cause'];
   for (const key of keys) if (!fields.includes(key)) return fail(`unexpected field ${key}`);

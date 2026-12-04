@@ -235,12 +235,12 @@ test('Phase 4 AC7.4: a torch between the player and a wall can be aimed at and a
   expect((await getState(page)).target).toMatchObject({ y: PLATFORM_Y, z: pz - 3, id: IRON_BLOCK });
 });
 
-test('Phase 4 AC7.5: the palette shows the torch (19 blocks with the chest and the tuft block) and its painted icon; the bar counts torches in Gathering', async ({
+test('Phase 4 AC7.5: the palette shows the torch (20 blocks with the chest, the tuft and the heartwood block) and its painted icon; the bar counts torches in Gathering', async ({
   page,
 }) => {
   await openGame(page);
   await page.keyboard.press('KeyE');
-  await expect(page.locator('.palette-slot')).toHaveCount(19);
+  await expect(page.locator('.palette-slot')).toHaveCount(20);
   const torch = page.locator('.palette-slot[data-item="torch"]');
   await expect(torch).toHaveCount(1);
   await torch.click();

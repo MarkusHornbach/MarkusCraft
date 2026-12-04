@@ -15,15 +15,19 @@ import {
 import {
   BOX_FACES,
   type BoxFace,
-  CREATURE_ATLAS_SIZE,
+  CREATURE_ATLAS_H,
+  CREATURE_ATLAS_W,
   CREATURE_MODELS,
   CREATURE_TEXELS_PER_BLOCK,
   type CreatureModel,
+  Role,
+  TIER_ATLAS_ROWS,
   boxFaceCorners,
   boxFaceRect,
 } from '../creatures/creatureModel';
 import { type CreatureMotion, advanceMotion, createMotion } from '../creatures/creatureMotion';
 import { type Gait, speciesById } from '../creatures/species';
+import { tierStats, toTier } from '../enemies/tiers';
 import type { ChunkUniforms } from './materials';
 import { paintCreatureAtlas } from './textures/creatureTexture';
 
@@ -53,6 +57,11 @@ export interface CreatureDraw {
   hurt: boolean;
   /** How far it has fallen over while dying, 0..1. */
   fall: number;
+  /** Phase 9 part D: the tier (its atlas rows and size; animals 1). */
+  tier: number;
+  /** Wind-up and slam weights of a hostile creature, 0..1 (`poseOf`); 0 for animals. */
+  windup: number;
+  slam: number;
 }
 
 /** The geometry of one species: its boxes, each vertex with its role, pivot, shade and uv. */
@@ -77,7 +86,7 @@ function createGeometry(model: CreatureModel): THREE.BufferGeometry {
       boxFaceCorners(b, face).forEach((c, k) => {
         positions.push(c[0] * s, c[1] * s, c[2] * s);
         // Row 0 of the atlas is its top: v runs downwards, the texture is not flipped.
-        uvs.push(tex[k][0] / CREATURE_ATLAS_SIZE, tex[k][1] / CREATURE_ATLAS_SIZE);
+        uvs.push(tex[k][0] / CREATURE_ATLAS_W, tex[k][1] / CREATURE_ATLAS_H);
         shades.push(FACE_SHADES[face]);
         roles.push(b.role);
         pivots.push(b.pivot[0] * s, b.pivot[1] * s, b.pivot[2] * s);
@@ -103,10 +112,12 @@ const VERTEX_SHADER = /* glsl */ `
   attribute float aHeadYaw;
   attribute vec2 aLevel;
   attribute vec2 aFx;
+  attribute vec3 aPose;
   uniform float uDaylight;
   uniform float uMinLight;
   uniform vec3 uHeadPivot;
   uniform float uHop;
+  uniform vec3 uHip;
   varying vec2 vUv;
   varying float vShade;
   varying vec3 vLight;
@@ -147,12 +158,20 @@ const VERTEX_SHADER = /* glsl */ `
       p = aPivot + rotX(-0.5 * aGait.y - 0.3 * lift) * (p - aPivot);
     } else if (aRole > 7.5 && aRole < 8.5) {
       p = aPivot + rotX(0.3 * wave) * (p - aPivot);
+    } else if (aRole > 9.5 && aRole < 11.5) {
+      // Root-arms (Phase 9 part D): swing against the legs while walking, rise over the
+      // crown in the wind-up (aPose.y) and swing forward and down in the slam (aPose.z).
+      float swing = (aRole < 10.5 ? -0.35 : 0.35) * wave;
+      p = aPivot + rotX(swing * (1.0 - aPose.y) - 2.7 * aPose.y - 1.3 * aPose.z) * (p - aPivot);
     }
     bool headPart = (aRole > 0.5 && aRole < 1.5) || (aRole > 5.5 && aRole < 7.5);
     if (headPart) {
       float bob = uHop > 0.5 ? 0.0 : 0.08 * sin(2.0 * aGait.x) * aGait.y;
       p = uHeadPivot + rotY(aHeadYaw) * (rotX(bob) * (p - uHeadPivot));
     }
+    // The upper body leans back in the wind-up and forward in the slam, about the hips.
+    bool legPart = aRole > 1.5 && aRole < 5.5;
+    if (!legPart) p = uHip + rotX(-0.44 * aPose.y + 0.35 * aPose.z) * (p - uHip);
     if (uHop > 0.5) {
       // The whole body tips forward at take-off and back at landing.
       vec3 c = vec3(0.0, 0.25, 0.0);
@@ -161,7 +180,8 @@ const VERTEX_SHADER = /* glsl */ `
     // Dying: a roll about the walking axis, about the feet (Phase 9 part C).
     p = rotZ(1.5708 * aFx.y) * p;
     vHurt = aFx.x;
-    vUv = uv;
+    // The tier's faces lie TIER_ATLAS_ROWS per tier lower in the atlas.
+    vUv = vec2(uv.x, uv.y + aPose.x);
     vShade = aShade;
     // The chunks' light rule (materials.ts), from the feet cell's levels.
     float sky = pow(aLevel.x, LIGHT_GAMMA) * uDaylight;
@@ -194,12 +214,18 @@ const FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+/** The point the upper body leans about: the body's pivot (texels), else the feet. */
+function hipOf(model: CreatureModel): THREE.Vector3 {
+  const body = model.boxes.find((b) => b.role === Role.BODY);
+  return body ? new THREE.Vector3(...body.pivot) : new THREE.Vector3();
+}
+
 function createAtlasTexture(): THREE.DataTexture {
   const atlas = paintCreatureAtlas();
   const texture = new THREE.DataTexture(
     new Uint8Array(atlas.pixels),
-    atlas.size,
-    atlas.size,
+    atlas.width,
+    atlas.height,
     THREE.RGBAFormat,
   );
   texture.magFilter = THREE.NearestFilter;
@@ -218,6 +244,8 @@ interface SpeciesMesh {
   level: Float32Array;
   fx: Float32Array;
   fxAttr: THREE.InstancedBufferAttribute;
+  pose: Float32Array;
+  poseAttr: THREE.InstancedBufferAttribute;
   gaitAttr: THREE.InstancedBufferAttribute;
   headAttr: THREE.InstancedBufferAttribute;
   levelAttr: THREE.InstancedBufferAttribute;
@@ -228,11 +256,14 @@ export class Creatures {
   private readonly meshes: SpeciesMesh[] = [];
   private readonly texture: THREE.DataTexture;
   private readonly matrix = new THREE.Matrix4();
+  private readonly scale = new THREE.Vector3();
   /** The gait of each drawn creature, by id (made when it first shows). */
   private readonly motions = new Map<number, CreatureMotion>();
   private readonly seen = new Set<number>();
   /** Creatures drawn in the last update. */
   drawn = 0;
+  /** Draw calls of the last draw: one per species with creatures in it (the bench's cap). */
+  drawCalls = 0;
 
   constructor(scene: THREE.Scene, uniforms: ChunkUniforms, capacity: number) {
     this.texture = createAtlasTexture();
@@ -254,6 +285,7 @@ export class Creatures {
             ),
           },
           uHop: { value: speciesById(model.species)?.gait === 'hop' ? 1 : 0 },
+          uHip: { value: hipOf(model).multiplyScalar(s) },
         },
         defines: {
           LIGHT_GAMMA: LIGHT_GAMMA.toFixed(4),
@@ -271,11 +303,16 @@ export class Creatures {
       const levelAttr = new THREE.InstancedBufferAttribute(level, 2);
       const fx = new Float32Array(capacity * 2);
       const fxAttr = new THREE.InstancedBufferAttribute(fx, 2);
-      for (const a of [gaitAttr, headAttr, levelAttr, fxAttr]) a.setUsage(THREE.DynamicDrawUsage);
+      const pose = new Float32Array(capacity * 3);
+      const poseAttr = new THREE.InstancedBufferAttribute(pose, 3);
+      for (const a of [gaitAttr, headAttr, levelAttr, fxAttr, poseAttr]) {
+        a.setUsage(THREE.DynamicDrawUsage);
+      }
       geometry.setAttribute('aGait', gaitAttr);
       geometry.setAttribute('aHeadYaw', headAttr);
       geometry.setAttribute('aLevel', levelAttr);
       geometry.setAttribute('aFx', fxAttr);
+      geometry.setAttribute('aPose', poseAttr);
       const mesh = new THREE.InstancedMesh(geometry, material, capacity);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -290,6 +327,8 @@ export class Creatures {
         level,
         fx,
         fxAttr,
+        pose,
+        poseAttr,
         gaitAttr,
         headAttr,
         levelAttr,
@@ -325,7 +364,11 @@ export class Creatures {
       if (dx * dx + dz * dz > CREATURE_DRAW_DISTANCE * CREATURE_DRAW_DISTANCE) continue;
       const i = m.mesh.count;
       if (i >= m.mesh.instanceMatrix.count) continue;
-      this.matrix.makeRotationY(c.yaw).setPosition(c.x, c.y, c.z);
+      const scale = tierStats(toTier(c.tier)).scale;
+      this.matrix
+        .makeRotationY(c.yaw)
+        .scale(this.scale.set(scale, scale, scale))
+        .setPosition(c.x, c.y, c.z);
       m.mesh.setMatrixAt(i, this.matrix);
       m.gait[i * 2] = motion.phase;
       m.gait[i * 2 + 1] = motion.amp;
@@ -334,18 +377,24 @@ export class Creatures {
       m.level[i * 2 + 1] = c.block / LIGHT_MAX;
       m.fx[i * 2] = c.hurt ? 1 : 0;
       m.fx[i * 2 + 1] = c.fall;
+      m.pose[i * 3] = c.tier === 2 ? TIER_ATLAS_ROWS / CREATURE_ATLAS_H : 0;
+      m.pose[i * 3 + 1] = c.windup;
+      m.pose[i * 3 + 2] = c.slam;
       m.mesh.count = i + 1;
       drawn++;
     }
     for (const id of this.motions.keys()) if (!this.seen.has(id)) this.motions.delete(id);
+    this.drawCalls = 0;
     for (const m of this.meshes) {
       m.mesh.visible = m.mesh.count > 0;
       if (!m.mesh.visible) continue;
+      this.drawCalls++;
       m.mesh.instanceMatrix.needsUpdate = true;
       m.gaitAttr.needsUpdate = true;
       m.headAttr.needsUpdate = true;
       m.levelAttr.needsUpdate = true;
       m.fxAttr.needsUpdate = true;
+      m.poseAttr.needsUpdate = true;
     }
     this.drawn = drawn;
   }
@@ -358,5 +407,6 @@ export class Creatures {
     }
     this.motions.clear();
     this.drawn = 0;
+    this.drawCalls = 0;
   }
 }

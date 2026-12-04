@@ -27,6 +27,7 @@ import {
   type CreatureReader,
   type CreatureView,
   HUNT_DROPS,
+  huntDropsOf,
   checkHit,
   damageOf,
   distanceToBox,
@@ -118,7 +119,16 @@ describe('the attack (Phase 9C1 AC1.1)', () => {
           { item: Item.ANTLER, count: 1 },
         ],
       ],
+      [SpeciesId.SNARLSTUMP, [{ item: Item.HEARTWOOD, count: 1 }]],
     ]);
+  });
+
+  it('Phase 9D1 AC4.1: a Snarlstump drops 1 heartwood at tier 1 and 2 at tier 2; animals ignore the tier', () => {
+    expect(huntDropsOf(SpeciesId.SNARLSTUMP)).toEqual([{ item: Item.HEARTWOOD, count: 1 }]);
+    expect(huntDropsOf(SpeciesId.SNARLSTUMP, 1)).toEqual([{ item: Item.HEARTWOOD, count: 1 }]);
+    expect(huntDropsOf(SpeciesId.SNARLSTUMP, 2)).toEqual([{ item: Item.HEARTWOOD, count: 2 }]);
+    expect(huntDropsOf(SpeciesId.BRAMBLEBUCK, 2)).toEqual(huntDropsOf(SpeciesId.BRAMBLEBUCK));
+    expect(huntDropsOf(99, 2)).toEqual([]);
   });
 
   it('checkHit refuses beyond reach and inside the cooldown minus the slack', () => {
