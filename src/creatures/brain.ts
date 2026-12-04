@@ -162,6 +162,8 @@ export class Creature implements CreatureBody {
   /** The nearest the chase came to its target (horizontal), and since when (ms). */
   bestDistance = 0;
   bestSinceMs = 0;
+  /** The chase is lost beyond this horizontal distance to the target (blocks). */
+  loseDistance = 0;
 
   reset(
     species: Species,
@@ -199,6 +201,7 @@ export class Creature implements CreatureBody {
     this.windupStartMs = this.stateUntilMs = this.slamMs = -1;
     this.bestDistance = 0;
     this.bestSinceMs = 0;
+    this.loseDistance = 0;
     // Ids exceed 32 bits: both halves go into the seed.
     this.rng = hash32(
       hash2(seed ^ SALT_MIND, id % 2 ** 32, Math.floor(id / 2 ** 32)) ^

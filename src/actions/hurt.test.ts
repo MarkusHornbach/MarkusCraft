@@ -72,6 +72,13 @@ describe('decoding hurt (Phase 9B1 AC1.2, AC1.3)', () => {
     }
   });
 
+  it('Phase 9D1 AC3.1: a screen cannot report a creature hit: hurt with creature is invalid', () => {
+    expect(decodeAction({ kind: 'hurt', cause: 'creature' })).toEqual({
+      ok: false,
+      error: 'invalid field cause',
+    });
+  });
+
   it('Phase 9B1 AC1.3: an unknown cause of a newer build is refused, never thrown on', () => {
     for (const cause of ['creature', 'lava', '', 3, null, {}]) {
       expect(decodeAction({ kind: 'hurt', cause }).ok).toBe(false);
