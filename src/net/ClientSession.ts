@@ -455,6 +455,7 @@ export class ClientSession implements Session {
               player: null,
               notices: m.notices,
               ...(m.death ? { death: m.death } : {}),
+              ...(m.lost ? { lost: true as const } : {}),
             }
           : { ok: false, reason: m.reason };
         this.o.listener.onResult(action, result);

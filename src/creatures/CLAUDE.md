@@ -85,8 +85,7 @@ one 64 × 64 atlas (`creatureTexture.test.ts` pins the checksum) and `creatureVi
 sheet). `Creatures.ts`: one `InstancedMesh` per species, instance attributes gait (phase,
 amplitude from `creatureMotion`), head yaw and the feet cell's sky and block light, turned
 and lit in the vertex shader with the chunk shader's rule and uniforms: at most one draw
-call per species, none without creatures. No shadow, no name tag; the crosshair ignores
-creatures.
+call per species, none without creatures. No shadow, no name tag.
 
 ## In the game
 

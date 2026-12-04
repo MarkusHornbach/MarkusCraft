@@ -21,6 +21,11 @@ export const CreatureState = {
   DYING: 4,
 } as const;
 export type CreatureStateId = (typeof CreatureState)[keyof typeof CreatureState];
+/**
+ * A room's creature row (Phase 9 part C2) says this instead of the brain state once per hit
+ * since the last send: the guest tints it red. A kill is the brain state `DYING`.
+ */
+export const CREATURE_ROW_HURT = 5;
 export const STATE_NAMES: readonly string[] = ['idle', 'wander', 'flee', 'return', 'dying'];
 
 /** A position of a player, as the brain sees it. */

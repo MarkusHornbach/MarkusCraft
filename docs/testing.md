@@ -200,6 +200,12 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   `hunt-hurt`, `eat-bar`, `item-icons-hunting`; a creature flees after a hit, so tests
   close in again before each hit), the room check in `e2e/mpRooms.spec.ts`.
 
+- Phase 9 part C2 (hunting in rooms): `creatures()` rows carry `drawn` (`{ hurt, fall }` as
+  the screen draws the creature now, null if not drawn); a guest's row says state `hurt`
+  for the row of a hit. On a guest `hit()` returns null (the host answers later, read
+  `getState().net.lastResult`). Specs: `e2e/mpHunting.spec.ts` (a guest's hits, kill and
+  drops; the host's hit seen on the guest; tint and fall watched every frame).
+
 ## Controller
 
 Controller tests call `installFakePads(page)` (`e2e/gamepad.ts`) before `goto`; it

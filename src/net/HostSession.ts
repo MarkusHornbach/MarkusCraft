@@ -833,11 +833,19 @@ export class HostSession {
       progress: this.book,
       states: this.reader,
       vitals: member.vitals,
+      // Hunting (Phase 9 part C2): a guest aims at what it draws, late; the host's own player
+      // hits what the sim holds now.
+      creatures: this.creatures
+        ? member === this.self
+          ? this.creatures.reader
+          : this.creatures.rewindReader
+        : undefined,
     };
     const result = applyAction(ctx, action, now);
     // Events read the world before the action's blocks are set.
     const events = this.o.mode === 'gathering' ? eventsOf(action, result, ctx) : NO_EVENTS;
     const changed = new Set<Member>();
+    let hit = false;
     if (result.ok) {
       for (const c of result.blocks) {
         this.o.world.setBlock(c.x, c.y, c.z, c.id);
@@ -854,6 +862,14 @@ export class HostSession {
         this.setOpen(member, { x: action.x, y: action.y, z: action.z });
       if (action.kind === 'closeChest') this.setOpen(member, null);
       if (result.vitals) member.vitals = result.vitals;
+      // The killing hit's actor gets the drops (its record); the sim takes the hit on its
+      // own clock, and every guest holding the creature hears of it at once.
+      if (result.creature && this.creatures) {
+        const { id, damage, killed, fromX, fromZ } = result.creature;
+        this.creatures.sim.applyHit(id, { damage, killed, fromX, fromZ });
+        this.creatures.noteHit(id);
+        hit = true;
+      }
       if (result.player) {
         member.record = result.player;
         changed.add(member);
@@ -864,12 +880,14 @@ export class HostSession {
       this.o.listener.onResult(action, result);
     } else if (result.ok) {
       const death = result.death ? { death: result.death } : {};
-      this.send(member, { t: 'result', seq, ok: true, notices: result.notices, ...death });
+      const lost = result.lost ? { lost: true as const } : {};
+      this.send(member, { t: 'result', seq, ok: true, notices: result.notices, ...death, ...lost });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
     }
     // The player's own screen learnt it from the result; the others get the notice.
     if (result.ok && result.death) this.announceDeath(member, result.death.cause, false);
+    if (hit) this.sendCreatures(now);
   }
 
   // --- health (Phase 9 part B2) --------------------------------------------------------
@@ -1217,7 +1235,14 @@ export class HostSession {
     if (!creatures || this.closed) return;
     this.refreshHostPose();
     creatures.advance(now, this.memberList);
-    if (this.members.size < 2 || !creatures.sendDue(now)) return;
+    if (!creatures.sendDue(now)) return;
+    this.sendCreatures(now);
+  }
+
+  /** Each guest's changed creatures now (the send round, or at once after a hit). */
+  private sendCreatures(now: number): void {
+    const creatures = this.creatures;
+    if (!creatures || this.closed || this.members.size < 2) return;
     for (const member of this.members.values()) {
       if (!member.conn) continue;
       const message = creatures.messageFor(member.id, member.pose, now);

@@ -1867,7 +1867,7 @@ export class Game {
         mode: this.gameMode,
         pose: () => this.player,
         nowMs: () => this.nowMs(),
-        // Hunting alone (Phase 9 part C); a room's sessions have no creatures until 9C2.
+        // Hunting alone (Phase 9 part C); in a room the host passes its own (9C2).
         creatures: () => this.creatures.current,
       },
       record,

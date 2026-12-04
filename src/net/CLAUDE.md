@@ -113,6 +113,8 @@ Creatures in rooms (Phase 9 part A2: `hostCreatures.ts`, `creatureBuffer.ts`, th
 
 Health in rooms (Phase 9 part B2: the host decides, `died`): `src/health/CLAUDE.md`, "Rooms".
 
+Hunting in rooms (Phase 9 part C2: the host's look back, `hurt` rows): `src/hunting/CLAUDE.md`.
+
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
 Before changing the network layer read the "Decisions and deviations" of
