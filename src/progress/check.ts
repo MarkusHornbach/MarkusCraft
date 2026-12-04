@@ -4,6 +4,7 @@ import { dropOf } from '../items/hardness';
 import { getItemDef, toolOf } from '../items/items';
 import { RECIPES, type Recipe, STATION_BLOCKS } from '../items/recipes';
 import { BLOCK_EMISSION, Block, getBlockDef } from '../world/blocks';
+import { speciesById } from '../creatures/species';
 import {
   FEATURES,
   NATURAL_BLOCKS,
@@ -67,6 +68,9 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
         if (task.target < 1 || task.target >= WORLD_HEIGHT || task.count !== 1) {
           errors.push(`${name}: bad height`);
         }
+        break;
+      case 'hunt':
+        if (!speciesById(task.target)) errors.push(`${name}: unknown species ${task.target}`);
         break;
     }
   }
@@ -161,6 +165,7 @@ function checkReachability(
   };
 
   const lightSources = recipes.filter(isLightSource);
+  const huntable = tables.habitatSpecies ?? [];
   const dark = new Set(tables.darkBlocks);
   /** Whether a light source is unlocked and can be made: then dark blocks count. */
   let lit = false;
@@ -193,6 +198,10 @@ function checkReachability(
           const drop = dropOf(block, tool);
           if (drop) add(drop.item);
         }
+      }
+      // Hunt drops (Phase 9 part C): the hand kills every species that lives somewhere.
+      for (const species of huntable) {
+        for (const drop of tables.huntDrops?.get(species) ?? []) add(drop.item);
       }
       for (const recipe of recipes) {
         if (!unlocked(recipe)) continue;
@@ -258,6 +267,9 @@ function checkReachability(
       case 'store':
         // The item, and a chest to put it in (its recipe unlocked and makeable).
         return have.has(task.target) && have.has(Block.CHEST);
+      case 'hunt':
+        // A species that lives somewhere; the hand is enough.
+        return huntable.includes(task.target);
     }
   };
 

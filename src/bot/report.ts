@@ -5,7 +5,7 @@ import { CHAPTERS, DARK_BLOCKS, TASKS } from '../progress/tables';
 import { findSpawn } from '../world/generation/spawn';
 import { type Place, getTerrain } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
-import { type BotRun, RADAR_CHECK_TASKS, playerMinutes } from './Bot';
+import { type BotRun, HUNT_CHAPTER, RADAR_CHECK_TASKS, playerMinutes } from './Bot';
 
 /** Balance targets (plan 5.10), in estimated player minutes (median over the runs). */
 export const TARGETS = {
@@ -68,10 +68,11 @@ export function buildReport(runs: readonly BotRun[]): BotReport {
       ),
     ),
   );
-  // The loot run's trips are rows of their own, never part of the total.
+  // The loot run's trips are rows of their own, never part of the total; the total is that
+  // of chapters 1–5 (the hunting chapter has its own target, Phase 9 part C).
   const total = row(
     'Total',
-    done.map((r) => playerMinutes(r.totalMs - tripMs(r))),
+    done.map((r) => playerMinutes(r.totalMs - tripMs(r) - huntChapterMs(r))),
   );
   const levelNumbers = [...new Set(done.flatMap((r) => r.levelUps.map((l) => l.level)))].sort(
     (a, b) => a - b,
@@ -126,6 +127,43 @@ export function buildReport(runs: readonly BotRun[]): BotReport {
     ),
     checks,
   };
+}
+
+/** Bot time of the tasks of the hunting chapter and later (Phase 9 part C). */
+export function huntChapterMs(run: BotRun): number {
+  return run.tasks.filter((t) => t.chapter >= HUNT_CHAPTER).reduce((sum, t) => sum + t.ms, 0);
+}
+
+/**
+ * The "Hunting" section (Phase 9 part C): per hunting task the kills, hits per kill and
+ * give-ups (medians over the runs that hunted), and the eats.
+ */
+export function formatHunting(runs: readonly BotRun[]): string {
+  const hunted = runs.filter((r) => r.hunting.kills > 0);
+  const tasks = [...new Set(hunted.flatMap((r) => r.hunting.tasks.map((t) => t.task)))].sort(
+    (a, b) => a - b,
+  );
+  const lines = [
+    '## Hunting',
+    '',
+    `Runs that hunted: ${hunted.length} of ${runs.length}; give-ups over all runs: ` +
+      `${runs.reduce((n, r) => n + r.hunting.giveUps, 0)}; cooked meat eaten: ` +
+      `${runs.reduce((n, r) => n + r.hunting.eats, 0)}.`,
+    '',
+    '| Task | Kills (median) | Hits per kill (median) | Give-ups (max) |',
+    '| --- | --- | --- | --- |',
+  ];
+  for (const task of tasks) {
+    const entries = hunted.map((r) => r.hunting.tasks.find((t) => t.task === task));
+    const present = entries.filter((e) => e !== undefined);
+    const kills = present.map((e) => e.kills);
+    const perKill = present.filter((e) => e.kills > 0).map((e) => e.hits / e.kills);
+    const giveUps = present.map((e) => e.giveUps);
+    lines.push(
+      `| ${task} | ${median(kills).toFixed(0)} | ${median(perKill).toFixed(1)} | ${Math.max(0, ...giveUps)} |`,
+    );
+  }
+  return lines.join('\n');
 }
 
 /** The report as Markdown tables (for the script's output and the phase report). */

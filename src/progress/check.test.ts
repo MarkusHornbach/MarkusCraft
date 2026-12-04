@@ -31,7 +31,8 @@ describe('static check (Phase 8 AC1.2)', () => {
   it('passes on the starting tables with the planned XP per chapter', () => {
     const result = checkTables(PROGRESS_TABLES);
     expect(result.ok).toBe(true);
-    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545]);
+    // Chapter 6 (Phase 9 part C): five tasks of 35 and three first crafts of 5.
+    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545, 735]);
   });
 
   it('a recipe without unlock', () => {
@@ -90,7 +91,7 @@ describe('static check (Phase 8 AC1.2)', () => {
         chapters: [
           ...PROGRESS_TABLES.chapters,
           { id: 1, title: 'Again' },
-          { id: 6, title: 'Empty' },
+          { id: 7, title: 'Empty' },
         ],
         levels: [5, 10],
         recipeUnlocks: [...PROGRESS_TABLES.recipeUnlocks, { recipe: 99, unlock: { level: 9 } }],
@@ -105,7 +106,7 @@ describe('static check (Phase 8 AC1.2)', () => {
         'task 32 "Mine 4 logs": bad height',
         'task 33 "Mine 4 logs": unknown item 9999',
         'task 33 "Mine 4 logs": bad count',
-        'chapter 6 "Empty" has 0 tasks (1–6)',
+        'chapter 7 "Empty" has 0 tasks (1–6)',
         'level 1 must start at 0 XP',
         'unlock of unknown recipe 99',
         'recipe 99: unknown level 9',
@@ -122,7 +123,8 @@ describe('the light rule (Fix Adventure 1 AC2.1)', () => {
     expect(SHIPPED.darkBlocks).toEqual([Block.COAL_ORE, Block.IRON_ORE]);
     const result = checkTables(SHIPPED);
     expect(result.errors).toEqual([]);
-    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545]);
+    // Chapter 6 (Phase 9 part C): five tasks of 35 and three first crafts of 5.
+    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545, 735]);
   });
 
   it('Phase 8B3a AC6.4: the chest recipe is unlocked before chapter 3, where task 21 needs it', () => {

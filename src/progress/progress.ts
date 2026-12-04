@@ -228,6 +228,8 @@ function advance(task: Task, event: ProgressEvent): number {
       return event.kind === 'pose' && event.y >= task.target ? 1 : 0;
     case 'store':
       return event.kind === 'store' && event.item === task.target ? event.count : 0;
+    case 'hunt':
+      return event.kind === 'hunt' && event.species === task.target ? 1 : 0;
   }
 }
 
