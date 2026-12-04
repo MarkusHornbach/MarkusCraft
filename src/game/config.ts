@@ -640,3 +640,10 @@ export const EAT_MS = 1_200;
 /** Health points a piece of raw and of cooked meat gives back. */
 export const RAW_MEAT_HEAL = 2;
 export const COOKED_MEAT_HEAL = 6;
+
+// --- Hunting in rooms (Phase 9 part C2): `src/hunting/CLAUDE.md`, "Rooms".
+
+/** The host checks a guest's hit against the creature's positions this far back (ms). */
+export const HIT_REWIND_MS = 600;
+/** Extra reach for a hit against a past position (blocks). */
+export const HIT_REWIND_SLACK = 0.5;
