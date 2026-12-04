@@ -37,6 +37,7 @@ describe('item table (Phase 3 AC6.4)', () => {
       iron_block: 18,
       torch: 19,
       chest: 20,
+      tuft_block: 21,
       coal: 256,
       stick: 257,
       iron_ingot: 258,
@@ -49,6 +50,11 @@ describe('item table (Phase 3 AC6.4)', () => {
       iron_pickaxe: 265,
       iron_axe: 266,
       iron_shovel: 267,
+      raw_meat: 268,
+      cooked_meat: 269,
+      antler: 270,
+      tuft: 271,
+      antler_spear: 272,
     });
     expect(Item).toEqual({
       COAL: 256,
@@ -63,6 +69,11 @@ describe('item table (Phase 3 AC6.4)', () => {
       IRON_PICKAXE: 265,
       IRON_AXE: 266,
       IRON_SHOVEL: 267,
+      RAW_MEAT: 268,
+      COOKED_MEAT: 269,
+      ANTLER: 270,
+      TUFT: 271,
+      ANTLER_SPEAR: 272,
     });
   });
 
@@ -80,12 +91,14 @@ describe('item table (Phase 3 AC6.4)', () => {
         stackSize: STACK_SIZE,
         block: def.id,
         tool: null,
+        food: null,
+        weapon: null,
       });
     }
     expect(BLOCK_ITEMS).toEqual(BLOCKS.filter((b) => isPlaceable(b.id)).map((b) => b.id));
-    // Part B3a2: the chest joins the Creative palette, last in id order.
+    // Part B3a2: the chest joins the Creative palette; Phase 9C1: the tuft block after it.
     expect(PALETTE_ITEMS).toEqual(BLOCK_ITEMS);
-    expect(PALETTE_ITEMS.at(-1)).toBe(Block.CHEST);
+    expect(PALETTE_ITEMS.slice(-2)).toEqual([Block.CHEST, Block.TUFT_BLOCK]);
     expect(isItem(Block.CHEST)).toBe(true);
     expect(isItem(Block.AIR)).toBe(false);
     expect(isItem(Block.WATER)).toBe(false);
@@ -95,8 +108,8 @@ describe('item table (Phase 3 AC6.4)', () => {
   it('keeps items that are not blocks at ids from 256 and has unique ids and names', () => {
     for (const item of ITEMS) {
       expect(item.block === null).toBe(item.id >= FIRST_ITEM_ID);
-      // Tools do not stack; everything else does, up to 99.
-      expect(item.stackSize).toBe(item.tool ? 1 : STACK_SIZE);
+      // Tools and weapons do not stack; everything else does, up to 99.
+      expect(item.stackSize).toBe(item.tool || item.weapon ? 1 : STACK_SIZE);
       expect(item.label.length).toBeGreaterThan(0);
     }
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
@@ -132,6 +145,22 @@ describe('item table (Phase 3 AC6.4)', () => {
     expect(toolOf(null)).toBeNull();
     expect(toolOf(undefined)).toBeNull();
     expect(toolOf(9999)).toBeNull();
+  });
+
+  it('Phase 9C1 AC3.1: has two foods, two materials and the spear, a weapon that is no tool', () => {
+    const hunted = ITEMS.filter((item) => item.id >= Item.RAW_MEAT);
+    expect(hunted.map((i) => [i.id, i.label, i.food, i.weapon, i.block, i.tool])).toEqual([
+      [268, 'Raw meat', { heal: 2 }, null, null, null],
+      [269, 'Cooked meat', { heal: 6 }, null, null, null],
+      [270, 'Antler', null, null, null, null],
+      [271, 'Tuft', null, null, null, null],
+      [272, 'Antler spear', null, { damage: 5 }, null, null],
+    ]);
+    expect(stackSizeOf(Item.ANTLER_SPEAR)).toBe(1);
+    expect(stackSizeOf(Item.RAW_MEAT)).toBe(STACK_SIZE);
+    expect(toolOf(Item.ANTLER_SPEAR)).toBeNull();
+    // Only these items are food or weapons.
+    expect(ITEMS.filter((i) => i.food || i.weapon).map((i) => i.id)).toEqual([268, 269, 272]);
   });
 
   it('answers for unknown ids without throwing', () => {

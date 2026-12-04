@@ -34,6 +34,7 @@ export const Tile = {
   TORCH: 22,
   CHEST_TOP: 23,
   CHEST_SIDE: 24,
+  TUFT_BLOCK: 25,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -65,6 +66,7 @@ export const Block = {
   IRON_BLOCK: 18,
   TORCH: 19,
   CHEST: 20,
+  TUFT_BLOCK: 21,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -259,6 +261,8 @@ export const BLOCKS: readonly BlockDef[] = [
     { top: Tile.CHEST_TOP, side: Tile.CHEST_SIDE, bottom: Tile.CHEST_TOP },
     null,
   ),
+  // Phase 9 part C: 4 tufts of a hunted Tufthop make one; soft, decorative.
+  solidBlock(Block.TUFT_BLOCK, 'tuft_block', 'Tuft block', uniform(Tile.TUFT_BLOCK), null),
 ];
 
 export const RENDER_NONE = 0;

@@ -303,6 +303,177 @@ function toolPainter(cls: ToolClass, tier: ToolTier): IconPainter {
   };
 }
 
+/**
+ * A cut of meat (Phase 9 part C): a rounded slab, lit from the upper left, with a pale rim
+ * of fat along its lower edge and a few streaks across it. `cooked` browns it and adds
+ * dark grill lines.
+ */
+function meatPainter(cooked: boolean): IconPainter {
+  return (rng) => {
+    const px = new Uint8ClampedArray(S * S * 4);
+    const cx = 15.5;
+    const cy = 16;
+    const lean: readonly [Rgb, Rgb, Rgb] = cooked
+      ? [
+          [96, 52, 28],
+          [140, 78, 40],
+          [182, 112, 60],
+        ]
+      : [
+          [150, 40, 44],
+          [196, 66, 66],
+          [228, 110, 104],
+        ];
+    const fat: Rgb = cooked ? [206, 160, 104] : [240, 214, 196];
+    const inside = (x: number, y: number): boolean => {
+      const dx = (x + 0.5 - cx) / 11.5;
+      const dy = (y + 0.5 - cy) / 8.5;
+      // A slab that leans a little: wider at the upper right.
+      return dx * dx + dy * dy - dx * dy * 0.35 <= 1;
+    };
+    fill(px, inside, (x, y) => {
+      const dx = (x + 0.5 - cx) / 11.5;
+      const dy = (y + 0.5 - cy) / 8.5;
+      // The fat rim: the outer band of the lower half.
+      if (!inside(x, y + 2) && dy > 0.2) return fat;
+      if (cooked && (x + y * 2) % 7 === 0 && Math.abs(dx) < 0.75) return [62, 34, 20];
+      if (!cooked && Math.abs(Math.sin(x * 0.9 + y * 0.35)) < 0.12) return fat;
+      const g = rng() < 0.15 ? -1 : 0;
+      const lit = -dx - dy > 0.55 ? 2 : -dx - dy > -0.6 ? 1 : 0;
+      return lean[Math.max(0, lit + g)];
+    });
+    outline(px, cooked ? [40, 22, 12] : [70, 18, 20]);
+    return px;
+  };
+}
+
+const TWIG: Rgb = [118, 90, 62];
+const TWIG_DARK: Rgb = [84, 62, 44];
+const LEAF_LIGHT: Rgb = [128, 184, 84];
+const LEAF_DARK: Rgb = [84, 140, 56];
+
+/** A thick line from (x0, y0) to (x1, y1), lit on its upper-left side. */
+function branch(
+  px: Uint8ClampedArray,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  width: number,
+  light: Rgb,
+  dark: Rgb,
+): void {
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const ux = (x1 - x0) / length;
+  const uy = (y1 - y0) / length;
+  fill(
+    px,
+    (x, y) => {
+      const a = (x + 0.5 - x0) * ux + (y + 0.5 - y0) * uy;
+      const b = (x + 0.5 - x0) * -uy + (y + 0.5 - y0) * ux;
+      return a >= -0.5 && a <= length + 0.5 && Math.abs(b) <= width / 2;
+    },
+    (x, y) => {
+      const b = (x + 0.5 - x0) * -uy + (y + 0.5 - y0) * ux;
+      return b * (ux + uy) < 0 ? light : dark;
+    },
+  );
+}
+
+/** A small leaf: a pointed oval. */
+function leaf(px: Uint8ClampedArray, cx: number, cy: number, angle: number): void {
+  const ux = Math.cos(angle);
+  const uy = Math.sin(angle);
+  fill(
+    px,
+    (x, y) => {
+      const a = (x + 0.5 - cx) * ux + (y + 0.5 - cy) * uy;
+      const b = (x + 0.5 - cx) * -uy + (y + 0.5 - cy) * ux;
+      return Math.abs(a) <= 3 && Math.abs(b) <= 1.6 * (1 - (a * a) / 10);
+    },
+    (x, y) => ((x + y) % 3 === 0 ? LEAF_DARK : LEAF_LIGHT),
+  );
+}
+
+/** The Bramblebuck's antler: a forked twig with leaves budding at its tips. */
+function paintAntler(_rng: Rng): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(S * S * 4);
+  branch(px, 8, 27, 15, 15, 3.4, TWIG, TWIG_DARK);
+  branch(px, 15, 15, 12, 5, 2.6, TWIG, TWIG_DARK);
+  branch(px, 15, 15, 25, 8, 2.6, TWIG, TWIG_DARK);
+  branch(px, 12, 21, 5, 15, 2.2, TWIG, TWIG_DARK);
+  branch(px, 20, 11, 22, 4, 2, TWIG, TWIG_DARK);
+  leaf(px, 11.5, 4, -1.9);
+  leaf(px, 26, 7, -0.6);
+  leaf(px, 22.5, 3, -1.3);
+  leaf(px, 4, 14, -2.6);
+  outline(px, RIM);
+  return px;
+}
+
+/** A tuft of the Tufthop's fur: a cream puff of curls with a dark tip. */
+function paintTuft(rng: Rng): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(S * S * 4);
+  const puffs: readonly [number, number, number][] = [
+    [12, 19, 6],
+    [19, 18, 6.5],
+    [16, 13, 6],
+    [10, 13, 4],
+    [22, 12, 4.2],
+  ];
+  const cream: Rgb = [232, 216, 180];
+  const light: Rgb = [248, 240, 220];
+  const shadow: Rgb = [196, 176, 138];
+  const inside = (x: number, y: number): boolean =>
+    puffs.some(([cx, cy, r]) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r);
+  fill(px, inside, (x, y) => {
+    if (!inside(x - 1, y - 1)) return light;
+    if (!inside(x + 1, y + 1)) return shadow;
+    return rng() < 0.18 ? shadow : cream;
+  });
+  // The dark tip, curling up from the top of the puff.
+  const tip: Rgb = [70, 56, 48];
+  for (const [x, y] of [
+    [16, 8],
+    [17, 7],
+    [17, 6],
+    [18, 5],
+    [16, 9],
+    [15, 8],
+  ] as const) {
+    setPixel(px, x, y, tip);
+  }
+  outline(px, [64, 52, 40]);
+  return px;
+}
+
+/** The antler spear: a long stick with a pale antler point bound on with a band. */
+function paintSpear(rng: Rng): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(S * S * 4);
+  shaft(px, rng, 3.5, 28.5, 21.5, 10.5, 3);
+  // The point: a long, narrow blade of antler along the shaft's line.
+  const point: Rgb = [226, 210, 178];
+  const pointDark: Rgb = [170, 150, 118];
+  const ux = Math.SQRT1_2;
+  const uy = -Math.SQRT1_2;
+  fill(
+    px,
+    (x, y) => {
+      const a = (x + 0.5 - 19.5) * ux + (y + 0.5 - 12.5) * uy;
+      const b = (x + 0.5 - 19.5) * -uy + (y + 0.5 - 12.5) * ux;
+      return a >= 0 && a <= 12 && Math.abs(b) <= 2.6 * (1 - a / 12.5);
+    },
+    (x, y) => {
+      const b = (x + 0.5 - 19.5) * -uy + (y + 0.5 - 12.5) * ux;
+      return b < 0 ? point : pointDark;
+    },
+  );
+  // The binding: a dark band where the point meets the shaft.
+  branch(px, 17.5, 15.5, 19.5, 13.5, 4.2, [92, 120, 64], [64, 88, 44]);
+  outline(px, RIM);
+  return px;
+}
+
 /** Painters by item id. */
 const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.COAL, paintCoal],
@@ -310,6 +481,11 @@ const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.IRON_INGOT, paintIronIngot],
   // The one block with a painted icon: a cube of its stick-and-flame tile says nothing.
   [Block.TORCH, paintTorch],
+  [Item.RAW_MEAT, meatPainter(false)],
+  [Item.COOKED_MEAT, meatPainter(true)],
+  [Item.ANTLER, paintAntler],
+  [Item.TUFT, paintTuft],
+  [Item.ANTLER_SPEAR, paintSpear],
 ]);
 for (const item of ITEMS) {
   if (item.tool) ICON_PAINTERS.set(item.id, toolPainter(item.tool.class, item.tool.tier));

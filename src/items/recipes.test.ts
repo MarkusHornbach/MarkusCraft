@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HUNT_DROPS } from '../hunting/attack';
 import type { ItemStack } from '../actions/playerRecord';
 import { INVENTORY_SLOTS } from '../game/config';
 import { BLOCKS, Block } from '../world/blocks';
@@ -66,6 +67,9 @@ describe('recipe table (Phase 3 AC10.1)', () => {
         'furnace: 2 log -> 1 coal',
         '-: 1 stick + 1 coal -> 4 torch',
         'workbench: 8 planks -> 1 chest',
+        'workbench: 2 stick + 1 antler -> 1 antler_spear',
+        'furnace: 2 raw_meat + 1 coal -> 2 cooked_meat',
+        '-: 4 tuft -> 1 tuft_block',
       ].sort(),
     );
   });
@@ -93,6 +97,9 @@ describe('recipe table (Phase 3 AC10.1)', () => {
       iron_block: 19,
       torch: 20,
       chest: 21,
+      antler_spear: 22,
+      cooked_meat: 23,
+      tuft_block: 24,
     });
     for (const recipe of RECIPES) expect(getRecipe(recipe.id)).toBe(recipe);
     expect(getRecipe(0)).toBeUndefined();
@@ -143,6 +150,8 @@ describe('recipe table (Phase 3 AC10.1)', () => {
       const drop = dropOf(def.id);
       if (drop) made.add(drop.item);
     }
+    // Phase 9C1: meat, antlers and tufts come from hunting.
+    for (const drops of HUNT_DROPS.values()) for (const d of drops) made.add(d.item);
     for (const item of ITEMS) {
       if (item.block === null) expect(made.has(item.id), item.name).toBe(true);
     }
@@ -220,7 +229,7 @@ describe('recipe status', () => {
 
   it('Polish 1 AC1.1: lists the recipes in table order, whatever can be made', () => {
     const ids = RECIPES.map((r) => r.id);
-    expect(ids).toEqual(Array.from({ length: 21 }, (_, index) => index + 1));
+    expect(ids).toEqual(Array.from({ length: 24 }, (_, index) => index + 1));
     // Every ingredient there is, 99 of each: with both stations everything can be made.
     const ingredients = [...new Set(RECIPES.flatMap((r) => r.ingredients.map((i) => i.item)))];
     const everything = slotsWith(...ingredients.map((item): [number, number] => [item, 99]));

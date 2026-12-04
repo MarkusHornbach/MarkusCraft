@@ -64,6 +64,10 @@ const PINNED_UNLOCKS: Record<number, string> = {
   20: 'T11',
   // Phase 8 part B3a2: the chest comes with task 6 "Mine 64 stone".
   21: 'T6',
+  // Phase 9 part C1: spear, cooked meat and tuft block are open from the start.
+  22: 'L1',
+  23: 'L1',
+  24: 'L1',
 };
 
 function pinTasks(tasks: typeof TASKS): Record<number, [number, string, number]> {
