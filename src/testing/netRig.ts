@@ -20,6 +20,8 @@ import type { CreatureSim } from '../creatures/CreatureSim';
 import { lookForKey } from '../player/looks';
 import { worldHash } from '../net/snapshot';
 import { EMPTY_PROGRESS, type ProgressOutcome, type WorldProgress } from '../progress/progress';
+import type { DamageCause } from '../health/health';
+import type { Vitals } from '../health/vitals';
 
 export const BUILD = 'test123';
 export const CODE = 'ABCDEF';
@@ -52,6 +54,10 @@ export interface RigGuest {
   /** Chest states and viewers the guest's screen was told (Phase 8 part B3a). */
   states: StateChange[][];
   viewers: ChestViewers[];
+  /** Deaths the host told this guest of itself (`died` with its own id, Phase 9B2). */
+  deaths: DamageCause[];
+  /** Records the guest's screen was told (Phase 9B2: health). */
+  records: PlayerRecord[];
 }
 
 export interface RigOptions {
@@ -74,6 +80,8 @@ export interface RigOptions {
   hostRecord?: PlayerRecord;
   /** The room's creatures (Phase 9 part A2); none if left out. */
   creatures?: CreatureSim;
+  /** The host's vitals when the room opens (Phase 9B2); fresh if left out. */
+  hostVitals?: Vitals;
   /** Chunks the host has loaded around the origin: −r…r (2 if left out). */
   hostChunks?: number;
 }
@@ -97,6 +105,8 @@ export class Rig {
   readonly hostOutcomes: ProgressOutcome[] = [];
   /** Chest viewers the host's screen was told (Phase 8 part B3a). */
   readonly hostViewers: ChestViewers[] = [];
+  /** Deaths the host's screen was told of without a result (`onDeath`, Phase 9B2). */
+  readonly hostDeaths: DamageCause[] = [];
   readonly guests: RigGuest[] = [];
   private keyCounter = 1;
   private idCounter = 0;
@@ -138,6 +148,7 @@ export class Rig {
       guests: options.guests,
       progress: options.progress,
       creatures: options.creatures,
+      hostVitals: options.hostVitals,
       listener: {
         onBlocks: () => {},
         onPlayer: (record) => {
@@ -150,6 +161,7 @@ export class Rig {
         },
         onPeer: (event) => this.hostPeers.push(event),
         onViewers: (viewers) => this.hostViewers.push(viewers),
+        onDeath: (cause) => this.hostDeaths.push(cause),
       },
     });
     this.hostSignaling = this.net.signaling();
@@ -198,6 +210,8 @@ export class Rig {
       outcomes: [],
       states: [],
       viewers: [],
+      deaths: [],
+      records: [],
     };
     guest.client = new ClientSession({
       network: { signaling: () => this.net.signaling(), directory: this.net.directory() },
@@ -229,7 +243,8 @@ export class Rig {
         onBlocks: (changes) => guest.blocks.push([...changes]),
         onStates: (changes) => guest.states.push([...changes]),
         onViewers: (viewers) => guest.viewers.push(viewers),
-        onPlayer: () => {},
+        onPlayer: (record) => guest.records.push(record),
+        onDeath: (cause) => guest.deaths.push(cause),
         onResult: (action, result) => guest.answers.push({ action, result }),
         onProgress: (progress, outcomes) => {
           guest.progress = progress;

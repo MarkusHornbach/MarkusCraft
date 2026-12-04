@@ -111,6 +111,8 @@ host (AC3.5, limit 20).
 Creatures in rooms (Phase 9 part A2: `hostCreatures.ts`, `creatureBuffer.ts`, the message
 `creatures`): `src/creatures/CLAUDE.md`, "Rooms".
 
+Health in rooms (Phase 9 part B2: the host decides, `died`): `src/health/CLAUDE.md`, "Rooms".
+
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
 Before changing the network layer read the "Decisions and deviations" of

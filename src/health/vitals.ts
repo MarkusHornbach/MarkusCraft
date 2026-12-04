@@ -22,3 +22,15 @@ export const FRESH_VITALS: Vitals = Object.freeze({
   protectedUntilMs: -Infinity,
   regenDueMs: null,
 });
+
+/**
+ * The same vitals on another clock: every time moved by `deltaMs` (the host's clock and
+ * a screen's simulation clock differ when a room opens or closes, 9B2).
+ */
+export function shiftVitals(vitals: Vitals, deltaMs: number): Vitals {
+  return {
+    lastDamageMs: vitals.lastDamageMs + deltaMs,
+    protectedUntilMs: vitals.protectedUntilMs + deltaMs,
+    regenDueMs: vitals.regenDueMs === null ? null : vitals.regenDueMs + deltaMs,
+  };
+}

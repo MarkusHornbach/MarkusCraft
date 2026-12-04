@@ -19,6 +19,7 @@ import { TouchControls } from '../input/TouchControls';
 import { MovementWorld, type MoveInput, respawnIfFallen, stepPlayer } from '../player/physics';
 import { applyLook, createPlayer, eyeY, type PlayerState, viewDirection } from '../player/player';
 import { BreathTracker } from '../health/breath';
+import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
 import { type DamageCause, deathText, fallDamage } from '../health/health';
 import { Renderer } from '../render/Renderer';
@@ -305,6 +306,8 @@ export class Game {
   private death: { cause: DamageCause; untilMs: number } | null = null;
   /** A `hurt` for the void waits for its answer; the player is held where it is. */
   private voidPending = false;
+  /** The health of the record last reported: a guest's screen flashes when it falls (9B2). */
+  private lastHealth = HEALTH_MAX;
   /** The radar circle and the scans behind it and the Map tab (Phase 8 part B1). */
   private readonly radar: Radar;
   /** The creatures of the open world (Phase 9 part A1). */
@@ -856,6 +859,7 @@ export class Game {
     this.meta = meta;
     this.progress = meta.mode === 'gathering' ? meta.progress : EMPTY_PROGRESS;
     this.session = this.createSession(meta.player);
+    this.lastHealth = meta.player.health;
     this.autosave = this.createAutosave();
     this.hud.setSlots(meta.player.slots);
     this.hud.setSelected(this.selectedSlot, false);
@@ -1341,10 +1345,12 @@ export class Game {
         onPlayer: (record) => this.onPlayerChanged(record),
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
+        onDeath: (cause) => this.startDeath(cause),
       },
       openGuestWorld: (welcome, edits, states, rejoin) =>
         this.openGuestWorld(welcome, edits, states, rejoin),
-      useSession: (session, record) => this.useSession(session, record),
+      useSession: (session, record, vitals) => this.useSession(session, record, vitals),
+      vitals: () => (this.session instanceof LocalSession ? this.session.vitals : FRESH_VITALS),
       guestEnded: (text) => this.leaveGuestWorld(text),
       roleChanged: () => this.onNetRoleChanged(),
       loadNetwork: () => this.loadNetwork(this.netConfig.iceServers),
@@ -1354,10 +1360,12 @@ export class Game {
   }
 
   /** The session `Game` hands its actions to; null: a local one with this record. */
-  private useSession(session: Session | null, record: PlayerRecord): void {
+  private useSession(session: Session | null, record: PlayerRecord, vitals?: Vitals): void {
     // The chest screen belongs to the session before (a room opened, joined or left).
     this.hideChest(false);
-    this.session = session ?? this.createSession(record);
+    this.session = session ?? this.createSession(record, vitals);
+    // Another session is no hit.
+    this.lastHealth = this.session.record.health;
     this.breakActive = false;
     // An answer of the session before will not come.
     this.breakInFlight = false;
@@ -1831,7 +1839,7 @@ export class Game {
     return this.session.record.selectedSlot + 1;
   }
 
-  private createSession(record: PlayerRecord): LocalSession {
+  private createSession(record: PlayerRecord, vitals: Vitals = FRESH_VITALS): LocalSession {
     return new LocalSession(
       {
         world: this.world,
@@ -1846,8 +1854,10 @@ export class Game {
         onPlayer: (changed) => this.onPlayerChanged(changed),
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
+        onDeath: (cause) => this.startDeath(cause),
       },
       this.progress,
+      vitals,
     );
   }
 
@@ -1944,6 +1954,10 @@ export class Game {
 
   /** The session confirmed a new record of the player: show it and save it. */
   private onPlayerChanged(record: PlayerRecord): void {
+    // In a room the host's records tell of hits, not the answers (9B2): every fall flashes.
+    const hit = record.health < this.lastHealth;
+    this.lastHealth = record.health;
+    if (hit && this.mp.role !== 'off' && this.healthShown()) this.flashHurt();
     this.hud.setSlots(record.slots);
     this.inventoryScreen.setSlots(record.slots, record.selectedSlot);
     this.chestScreen.setSlots(record.slots, record.selectedSlot);
@@ -2766,9 +2780,12 @@ export class Game {
     return this.params.health && this.gameMode === 'gathering' && this.bench === null;
   }
 
-  /** The screen measures and the session regenerates: not in a room (9B1 deals no damage there). */
+  /**
+   * The screen measures and reports (rooms too since 9B2: the host decides). Kept apart
+   * from `healthShown` for the places that mean the measurements.
+   */
   private healthActive(): boolean {
-    return this.healthShown() && this.mp.role === 'off';
+    return this.healthShown();
   }
 
   /** A loaded world: no fall, full breath, no overlay. */
@@ -2799,6 +2816,8 @@ export class Game {
       p.mode === 'fly',
     );
     if (fallDamage(drop) > 0) {
+      // The host caps a guest's fall by its poses: the landing pose goes first.
+      this.mp.sendPoseNow();
       this.session.submit({ kind: 'hurt', cause: 'fall', blocks: Math.min(drop, HURT_BLOCKS_MAX) });
     }
     this.headUnder = headInWater(p.x, eyeY(p), p.z, this.movement);
@@ -2826,9 +2845,9 @@ export class Game {
   /** The answer to a `hurt`: the flash, the death state, the void's way out. */
   private onHurtResult(cause: DamageCause, result: ActionResult): void {
     if (cause === 'void') this.voidPending = false;
-    if (result.ok && (result.player !== null || result.death)) {
-      this.hurtEffects.flash(HURT_FLASH_MS);
-      this.hud.health.shake();
+    // In a room the records flash (`onPlayerChanged`), a death flashes in `startDeath`.
+    if (result.ok && !result.death && result.player !== null && this.mp.role === 'off') {
+      this.flashHurt();
     }
     if (result.ok && result.death) this.startDeath(result.death.cause);
     // A void the session did not answer with a death (protection): the old safety net.
@@ -2837,6 +2856,9 @@ export class Game {
 
   /** The death state (plan 6.6): screens close, input stops, the overlay names the cause. */
   private startDeath(cause: DamageCause): void {
+    // A page without health has no overlay to end (a room's host may still decide one).
+    if (this.death || !this.healthActive()) return;
+    this.flashHurt();
     if (this.chestOpen) this.closeChest();
     if (this.inventoryOpen) this.hideInventory();
     this.stopCrafting();
@@ -2847,6 +2869,12 @@ export class Game {
     this.player.vz = 0;
     this.death = { cause, untilMs: this.nowMs() + DEATH_OVERLAY_MS };
     this.hurtEffects.setDeath(deathText(cause));
+  }
+
+  /** The red edge flash and the hearts' shake of a hit. */
+  private flashHurt(): void {
+    this.hurtEffects.flash(HURT_FLASH_MS);
+    this.hud.health.shake();
   }
 
   /** The overlay is over: the player stands at the world spawn with full breath. */

@@ -125,8 +125,14 @@ describe('applying hurt (Phase 9B1 AC1.2)', () => {
 /** A LocalSession on an empty world with a listener that records what it hears. */
 function session(mode: GameMode = 'gathering') {
   let now = 0;
-  const heard = { records: [] as PlayerRecord[], results: [] as ActionResult[], progress: 0 };
+  const heard = {
+    records: [] as PlayerRecord[],
+    results: [] as ActionResult[],
+    progress: 0,
+    deaths: [] as string[],
+  };
   const listener: SessionListener = {
+    onDeath: (cause) => heard.deaths.push(cause),
     onBlocks: () => {},
     onPlayer: (r) => heard.records.push(r),
     onResult: (_a, r) => heard.results.push(r),
@@ -186,5 +192,43 @@ describe('health in LocalSession (Phase 9B1 AC1.2, AC3.2)', () => {
     s.noteTime(100_000);
     expect(heard.records).toEqual([]);
     expect(s.vitals).toBe(FRESH_VITALS);
+  });
+});
+
+describe('the damage entry of LocalSession (Phase 9B2 AC9.4)', () => {
+  it('Phase 9B2 AC9.4: damage goes through applyDamage; a death is reported by onDeath', () => {
+    const { s, heard, at } = session();
+    at(500);
+    expect(s.damage({ cause: 'fall', amount: 7 })).toBe(false);
+    expect(s.record.health).toBe(13);
+    expect(heard.records.at(-1)?.health).toBe(13);
+    expect(s.damage({ cause: 'drown', amount: 20 })).toBe(true);
+    expect(s.record.health).toBe(HEALTH_MAX);
+    expect(heard.deaths).toEqual(['drown']);
+    // Protected now; Creative takes nothing.
+    expect(s.damage({ cause: 'fall', amount: 7 })).toBe(false);
+    expect(s.record.health).toBe(HEALTH_MAX);
+    const creative = session('creative');
+    expect(creative.s.damage({ cause: 'fall', amount: 30 })).toBe(false);
+    expect(creative.heard.records).toEqual([]);
+  });
+
+  it('Phase 9B2 AC9.5: vitals handed to a new session are kept (closing a room)', () => {
+    const vitals = { lastDamageMs: 0, protectedUntilMs: 10_000, regenDueMs: 7000 };
+    const s = new LocalSession(
+      {
+        world: { getBlock: () => Block.AIR, setBlock: () => true },
+        mode: 'gathering',
+        pose: () => pose,
+        nowMs: () => 1000,
+      },
+      createPlayerRecord('gathering'),
+      { onBlocks: () => {}, onPlayer: () => {}, onResult: () => {} },
+      EMPTY_PROGRESS,
+      vitals,
+    );
+    expect(s.vitals).toBe(vitals);
+    expect(s.damage({ cause: 'fall', amount: 5 })).toBe(false);
+    expect(s.record.health).toBe(HEALTH_MAX);
   });
 });

@@ -1,7 +1,7 @@
 // The host of a room: its players with their records and poses, every action validated
 // with `applyAction` against the acting player, the relay of blocks and poses, and the
 // time of day. Pure: a later Node host can run it with any `Connection`.
-import { type Action, decodeAction } from '../actions/actions';
+import { type Action, type HurtAction, decodeAction } from '../actions/actions';
 import { type BlockChange, applyAction, heldItem } from '../actions/apply';
 import {
   EMPTY_PROGRESS,
@@ -16,14 +16,19 @@ import {
   ACTION_RATE_LIMIT,
   ACTION_RATE_WINDOW_MS,
   DAY_LENGTH_SECONDS,
+  DROWN_INTERVAL_MS,
   DUPLICATE_STALE_MS,
   HEARTBEAT_TIMEOUT_MS,
   JOIN_TIMEOUT_MS,
   MAX_PROTOCOL_ERRORS,
+  NET_DROWN_SLACK_MS,
+  NET_FALL_MARGIN,
+  NET_FALL_WINDOW_MS,
   NET_MAX_PLAYERS,
   NET_QUEUE_HIGH_WATER,
   POSE_SEND_HZ,
   START_POSE_RADIUS,
+  HEALTH_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
@@ -39,6 +44,9 @@ import type { CreatureSim } from '../creatures/CreatureSim';
 import { type CreatureMember, HostCreatures } from './hostCreatures';
 import { BreakClock, breakDueMs } from './breakTiming';
 import { RemoteRoster } from './interpolation';
+import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
+import { FRESH_VITALS, type Vitals } from '../health/vitals';
+import { PeakWindow } from '../health/peakWindow';
 import {
   type GuestMessage,
   type HostMessage,
@@ -62,7 +70,9 @@ const NO_EVENTS: readonly ProgressEvent[] = Object.freeze([]);
 export type PeerEvent =
   | { kind: 'joined'; id: number; name: string; slot: number }
   | { kind: 'left'; id: number; name: string; reason: LeftReason }
-  | { kind: 'profile'; id: number; name: string; look: number };
+  | { kind: 'profile'; id: number; name: string; look: number }
+  /** A player of the room died (Phase 9 part B2); `cause` may be a newer build's. */
+  | { kind: 'died'; id: number; name: string; cause: string };
 
 /** The flags of a player's pose: flying, and holding break on a block. */
 export interface PoseFlags {
@@ -109,6 +119,11 @@ export interface HostOptions {
   wallClock?: () => number;
   /** The guests the world remembers: a returning guest gets its items and place back. */
   guests?: readonly GuestEntry[];
+  /**
+   * The host's own vitals when the room opens, on `clock` (Phase 9 part B2); fresh if not
+   * given. From then on the room keeps them; `hostVitals` gives them back.
+   */
+  hostVitals?: Vitals;
   /**
    * The world's task book when the room opens; empty if not given. From then on the host
    * owns it (Phase 8 part A2) and reports every change through `onProgress`.
@@ -159,6 +174,12 @@ interface Member {
   open: Cell | null;
   /** A guest's render distance in chunks (`hello`); null for the host's own player. */
   view: number | null;
+  /** Health state that is not saved (Phase 9 part B2): fresh on every join. */
+  vitals: Vitals;
+  /** The highest feet of its poses lately: a reported fall is capped by it. */
+  peaks: PeakWindow;
+  /** When its last drowning tick was accepted (guests send at most one per interval). */
+  lastDrownMs: number;
 }
 
 /** A block's cell. */
@@ -293,6 +314,9 @@ export class HostSession {
       held: null,
       open: null,
       view: null,
+      vitals: options.hostVitals ?? FRESH_VITALS,
+      peaks: new PeakWindow(NET_FALL_WINDOW_MS),
+      lastDrownMs: -Infinity,
     };
     this.members.set(1, this.self);
     this.creatures = options.creatures
@@ -312,6 +336,16 @@ export class HostSession {
 
   get hostRecord(): PlayerRecord {
     return this.self.record;
+  }
+
+  /** The host's own vitals on `clock` (handed back to its local session on close). */
+  get hostVitals(): Vitals {
+    return this.self.vitals;
+  }
+
+  /** A player's vitals (tests); null for an id that is not in the room. */
+  vitalsOf(id: number): Vitals | null {
+    return this.members.get(id)?.vitals ?? null;
   }
 
   get playerCount(): number {
@@ -437,6 +471,7 @@ export class HostSession {
     this.releaseHeld(nowMs);
     this.relay(nowMs);
     this.stepCreatures(nowMs);
+    this.regenerateAll(nowMs);
     for (const member of this.members.values()) {
       if (member.conn) this.flush(member);
     }
@@ -657,7 +692,11 @@ export class HostSession {
       held: null,
       open: null,
       view,
+      vitals: FRESH_VITALS,
+      peaks: new PeakWindow(NET_FALL_WINDOW_MS),
+      lastDrownMs: -Infinity,
     };
+    member.peaks.note(now, pose.y);
     const others: PlayerInfo[] = [...this.members.values()].map((m) => ({
       id: m.id,
       name: m.name,
@@ -771,7 +810,18 @@ export class HostSession {
   }
 
   /** Validates and applies one action of a player; answers the sender, tells everyone. */
-  private decide(member: Member, action: Action, seq: number): void {
+  private decide(member: Member, given: Action, seq: number): void {
+    const now = this.o.clock();
+    let action = given;
+    if (action.kind === 'hurt' && member !== this.self && this.o.mode === 'gathering') {
+      // A guest reports what its physics saw; the host keeps it plausible (plan 6.12).
+      const checked = this.plausibleHurt(member, action, now);
+      if (!checked) {
+        this.send(member, { t: 'result', seq, ok: false, reason: 'invalid' });
+        return;
+      }
+      action = checked;
+    }
     this.refreshHostPose();
     const poses = [...this.members.values()].map((m) => m.pose);
     const ctx = {
@@ -782,8 +832,9 @@ export class HostSession {
       players: poses,
       progress: this.book,
       states: this.reader,
+      vitals: member.vitals,
     };
-    const result = applyAction(ctx, action, this.o.clock());
+    const result = applyAction(ctx, action, now);
     // Events read the world before the action's blocks are set.
     const events = this.o.mode === 'gathering' ? eventsOf(action, result, ctx) : NO_EVENTS;
     const changed = new Set<Member>();
@@ -802,6 +853,7 @@ export class HostSession {
       if (action.kind === 'openChest')
         this.setOpen(member, { x: action.x, y: action.y, z: action.z });
       if (action.kind === 'closeChest') this.setOpen(member, null);
+      if (result.vitals) member.vitals = result.vitals;
       if (result.player) {
         member.record = result.player;
         changed.add(member);
@@ -811,9 +863,77 @@ export class HostSession {
     if (member === this.self) {
       this.o.listener.onResult(action, result);
     } else if (result.ok) {
-      this.send(member, { t: 'result', seq, ok: true, notices: result.notices });
+      const death = result.death ? { death: result.death } : {};
+      this.send(member, { t: 'result', seq, ok: true, notices: result.notices, ...death });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
+    }
+    // The player's own screen learnt it from the result; the others get the notice.
+    if (result.ok && result.death) this.announceDeath(member, result.death.cause, false);
+  }
+
+  // --- health (Phase 9 part B2) --------------------------------------------------------
+
+  /**
+   * A guest's `hurt` as the host accepts it: a fall capped to the drop its poses allow, a
+   * drowning tick at most once per interval (else null: refused `invalid`).
+   */
+  private plausibleHurt(member: Member, action: HurtAction, now: number): HurtAction | null {
+    if (action.cause === 'fall') {
+      const cap = Math.max(0, member.peaks.peak(now) - member.pose.y + NET_FALL_MARGIN);
+      return action.blocks <= cap ? action : { ...action, blocks: cap };
+    }
+    if (action.cause === 'drown') {
+      if (now - member.lastDrownMs < DROWN_INTERVAL_MS - NET_DROWN_SLACK_MS) return null;
+      member.lastDrownMs = now;
+    }
+    return action;
+  }
+
+  /** Regeneration on the host's clock for everyone below full (one record per point). */
+  private regenerateAll(now: number): void {
+    if (this.closed || this.o.mode !== 'gathering') return;
+    for (const member of this.members.values()) {
+      if (member.record.health >= HEALTH_MAX) continue;
+      const next = regenerate(member.record, member.vitals, now);
+      member.vitals = next.vitals;
+      if (next.record !== member.record) this.setRecord(member, next.record);
+    }
+  }
+
+  /** A player's record changed outside an action: its screen learns it. */
+  private setRecord(member: Member, record: PlayerRecord): void {
+    member.record = record;
+    if (member === this.self) this.o.listener.onPlayer(this.local.view(record));
+    else this.send(member, { t: 'record', record });
+  }
+
+  /**
+   * Damage from the room itself (9C–9E: a creature's hit, by the host's sim): the same
+   * `applyDamage` and death path as a `hurt`. Returns whether the player died; nothing
+   * happens in Creative, after closing or for an id that is not in the room.
+   */
+  damage(id: number, damage: Damage): boolean {
+    const member = this.members.get(id);
+    if (!member || this.closed || this.o.mode !== 'gathering') return false;
+    const out = applyDamage(member.record, member.vitals, damage, this.o.clock());
+    member.vitals = out.vitals;
+    if (out.record !== member.record) this.setRecord(member, out.record);
+    if (!out.died) return false;
+    // No result tells this player: its screen learns the death like the others.
+    if (member === this.self) this.o.listener.onDeath?.(out.died);
+    this.announceDeath(member, out.died, true);
+    return true;
+  }
+
+  /** Everyone else in the room learns of a death (`died`); the host's screen shows it too. */
+  private announceDeath(member: Member, cause: DamageCause, toVictim: boolean): void {
+    for (const other of this.members.values()) {
+      if (!other.conn || (other === member && !toVictim)) continue;
+      this.send(other, { t: 'died', id: member.id, cause });
+    }
+    if (member !== this.self) {
+      this.o.listener.onPeer({ kind: 'died', id: member.id, name: member.name, cause });
     }
   }
 
@@ -1035,6 +1155,7 @@ export class HostSession {
     member.fly = flags.fly;
     member.busy = flags.busy;
     member.poseVersion++;
+    member.peaks.note(now, p.y);
     if (teleport) member.tpVersion = member.poseVersion;
     this.roster.push(member.id, p, now, teleport);
     this.roster.setFlags(member.id, flags.fly, flags.busy);
