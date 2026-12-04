@@ -2,7 +2,7 @@
 
 Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, `peerjs` or
 DOM, no `Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
-`docs/phase-9c-plan.md`; decisions: `docs/phase-9c1-report.md`. The feel values
+`docs/phase-9c-plan.md`; decisions: `docs/phase-9c1-report.md`, `docs/phase-9c2-report.md`. The feel values
 ("Gentle") are the constants under "Hunting" in `src/game/config.ts`.
 
 ## Files
@@ -13,8 +13,10 @@ DOM, no `Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
   `tooEarly`, the `CreatureReader` the action layer reads (`ActionContext.creatures`)
 - `simReader.ts` (a `CreatureReader` over a `CreatureSim`, read only), `food.ts` (`FOODS`,
   `healOf`, `isFood`), `eatTimer.ts` (`EatTimer`: the screen's hold-to-eat timer, stepped
-  per simulation step), `pick.ts` (`pickCreature`: the crosshair against creature boxes)
-- Tests: `hit.test.ts`, `food.test.ts`, `pick.test.ts`; the chapter in
+  per simulation step), `pick.ts` (`pickCreature`: the crosshair against creature boxes),
+  `history.ts` (`PositionHistory`: a room host's recent positions, 9C2)
+- Tests: `hit.test.ts`, `food.test.ts`, `pick.test.ts`, `history.test.ts` (and `.solo`:
+  the heap bound); rooms in `src/net/huntNet.test.ts`, `e2e/mpHunting.spec.ts`; the chapter in
   `src/progress/hunt.test.ts`, the bot in `src/bot/hunt.test.ts`
 
 ## Items, the block and recipes
@@ -28,7 +30,7 @@ palette after the chest; tile 25). Recipes 22 spear (workbench), 23 cooked meat 
 ## The action `hit`
 
 `{ kind: 'hit', creature }`. Refusals in order: `gone` (no such creature, dying, unknown
-species, or a session without creatures, e.g. a room before 9C2), `reach` (the eye farther
+species, or a session without creatures, e.g. a room whose host has no animals), `reach` (the eye farther
 than `HIT_REACH` from the box), `early` (closer to the last hit than `ATTACK_COOLDOWN_MS −
 ATTACK_COOLDOWN_SLACK_MS`; `Vitals.lastHitMs`). Adventure: the held item's damage; a kill
 puts the drops into the inventory (what does not fit is lost, the screen says "Inventory
@@ -49,8 +51,8 @@ in progress goes on.
 
 ## The screen
 
-`CreatureShell.pick` fills a box buffer of the drawn creatures (dying ones skipped; none
-in a room) and `pickCreature` returns the nearest box along the view ray, grown by
+`CreatureShell.pick` fills a box buffer of the drawn creatures (dying ones skipped; a
+guest's are the host's as it draws them) and `pickCreature` returns the nearest box along the view ray, grown by
 `CREATURE_PICK_MARGIN`, within `REACH`; allocation-free. `Game.updateTarget` takes the
 creature only if it is nearer than the block hit (then there is no block target). The
 crosshair gets a ring (`.crosshair.on-creature`). The break input sends `hit` on the press,
@@ -71,6 +73,24 @@ and hits with the spear (else any tool) at the cooldown. A chase over `HUNT_GIVE
 camp without a creature waits for its respawn. `eatIfLow` eats cooked meat below
 `BOT_MIN_HEALTH + 6`. `obtain` hunts drops with no recipe. Stats: `BotRun.hunting`.
 
+## Rooms (Phase 9 part C2)
+
+`HostSession` passes `ActionContext.creatures` from `HostCreatures`: its own player's hits
+read the sim now (`reader`), a guest's `rewindReader`, whose `within` accepts the box at
+the current position or any position of the last `HIT_REWIND_MS` (600; `PositionHistory`,
+13 entries per pool object, recorded after every tick, only of the creature's current life)
+within `HIT_REACH + HIT_REWIND_SLACK` (0.5). The cooldown runs on the host's clock with the
+member's vitals; `hit` counts towards `rate`. An accepted hit: the host calls `applyHit`
+(the sessions are the only callers), the actor's record gets the drops (`record`), its
+result carries `lost`, the book counts `hunt` for the room; two kills of one creature in
+arrival order: the second is `gone`. Then each guest's changed creatures go out at once
+(not waiting for the send round). **Rows:** a hit since the last send is told once as
+state `CREATURE_ROW_HURT` (5, `brain.ts`), a kill as `DYING` (4), `gone` after its fall.
+**The guest** (`CreatureBuffer`) starts the tint and the fall when its drawing reaches the
+row (300 ms late, like positions) and keeps a dying creature after `gone` until its fall
+is over. Traffic: four players hunting 32 creatures for 30 s: 2.6 kB/s of creatures per
+guest, 11.8 kB/s from the host (AC9.5; limits 8, 20).
+
 ## Test API
 
-`aimAt(id)`, `hit()`, `target()`, `eat()`: `docs/testing.md`.
+`aimAt(id)`, `hit()`, `target()`, `eat()`, `creatures()` rows' `drawn`: `docs/testing.md`.
