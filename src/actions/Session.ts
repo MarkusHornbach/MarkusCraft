@@ -10,7 +10,7 @@ import {
 } from '../progress/progress';
 import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
-import { regenerate } from '../health/health';
+import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 
 /** The players who have one chest open (a room). */
@@ -43,6 +43,11 @@ export interface SessionListener {
    * changed by XP were reported through `onPlayer` first.
    */
   onProgress?(progress: WorldProgress, outcomes: readonly ProgressOutcome[]): void;
+  /**
+   * The local player died without an answer to its own action telling it (Phase 9 part
+   * B2: damage the session applied itself, 9D's creature hits); the record is full again.
+   */
+  onDeath?(cause: DamageCause): void;
 }
 
 /**
@@ -87,9 +92,11 @@ export class LocalSession implements Session {
     record: PlayerRecord,
     private readonly listener: SessionListener,
     progress: WorldProgress = EMPTY_PROGRESS,
+    vitals: Vitals = FRESH_VITALS,
   ) {
     this.current = record;
     this.book = progress;
+    this.health = vitals;
   }
 
   get record(): PlayerRecord {
@@ -132,6 +139,22 @@ export class LocalSession implements Session {
     if (next.record === this.current) return;
     this.current = next.record;
     this.listener.onPlayer(next.record);
+  }
+
+  /**
+   * Damage the session applies itself (9C–9E: a creature's hit), through the same
+   * `applyDamage` as a `hurt`; a death is reported by `onDeath`. Returns whether it killed.
+   */
+  damage(damage: Damage): boolean {
+    if (this.host.mode !== 'gathering') return false;
+    const out = applyDamage(this.current, this.health, damage, this.host.nowMs());
+    this.health = out.vitals;
+    if (out.record !== this.current) {
+      this.current = out.record;
+      this.listener.onPlayer(out.record);
+    }
+    if (out.died) this.listener.onDeath?.(out.died);
+    return out.died !== null;
   }
 
   /** Runs one event through the progress step and reports what changed. */

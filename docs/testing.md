@@ -185,8 +185,9 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   (wall-clock 300 ms), the overlay `.death-overlay`; the F3 row `[data-debug="health"]`.
   With frames suspended (`suspendFrames`) `setHealth` and `setBreath` still update the
   hearts. Specs: `e2e/health.spec.ts`, `e2e/healthHud.spec.ts` (references `hud-health`,
-  `hud-health-phone`, `death-overlay`, the layout at three sizes), the room check in
-  `e2e/mpRooms.spec.ts`.
+  `hud-health-phone`, `death-overlay`, the layout at three sizes), rooms (9B2, host and
+  guest with `health: 'on'`) in `e2e/mpHealth.spec.ts`; there regeneration runs on the
+  host's wall clock, not on `step`.
 
 ## Controller
 

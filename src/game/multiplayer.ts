@@ -25,6 +25,8 @@ import type { CreatureSim } from '../creatures/CreatureSim';
 import { terrainChecksum } from '../world/generation/terrain';
 import { type PlayerIdentity, loadIdentity, saveIdentity } from './playerIdentity';
 import { isLookChoice, resolveLook } from '../player/looks';
+import { roomDeathText } from '../health/health';
+import { type Vitals, shiftVitals } from '../health/vitals';
 
 /** Texts of everything that can go wrong when joining, as the world menu shows them. */
 export const JOIN_TEXT: Record<JoinFailure | 'unavailable', string> = {
@@ -80,7 +82,9 @@ export interface MultiplayerGame {
   /** A guest's world arrived: open it (never saved) and return it. */
   openGuestWorld(welcome: Welcome, edits: WorldEdits, states: WorldStates, rejoin: boolean): World;
   /** The session `Game` hands its actions to; null: a local session with this record. */
-  useSession(session: Session | null, record: PlayerRecord): void;
+  useSession(session: Session | null, record: PlayerRecord, vitals?: Vitals): void;
+  /** The player's vitals in single-player, on `actionClock` (a room takes them over). */
+  vitals(): Vitals;
   /** A guest's room ended: back to the world list with the text. */
   guestEnded(text: string): void;
   /** The role changed (menus, pause behaviour). */
@@ -238,6 +242,10 @@ export class Multiplayer {
       this.game.roleChanged();
       return;
     }
+    if (event.kind === 'died') {
+      this.notice(roomDeathText(event.name, event.cause));
+      return;
+    }
     this.notice(event.kind === 'joined' ? `${event.name} joined` : `${event.name} left`);
   }
 
@@ -286,6 +294,8 @@ export class Multiplayer {
       hostName: this.identity.name,
       hostKey: this.identity.key,
       hostRecord: this.game.record(),
+      // The room's clock is the wall clock; the vitals' times move onto it.
+      hostVitals: shiftVitals(this.game.vitals(), performance.now() - this.game.actionClock()),
       hostPose: () => this.game.pose(),
       hostLook: this.look,
       hostFlags: () => ({ fly: this.game.flying(), busy: this.game.busy() }),
@@ -406,7 +416,9 @@ export class Multiplayer {
       this.game.keepGuests(host.guestEntries());
       const signaling = this.signaling;
       window.setTimeout(() => signaling?.close(), CLOSE_DELAY_MS);
-      this.game.useSession(null, host.hostRecord);
+      // The vitals go back to the single-player session, on its clock again.
+      const vitals = shiftVitals(host.hostVitals, this.game.actionClock() - performance.now());
+      this.game.useSession(null, host.hostRecord, vitals);
     } else if (this.role === 'guest' && this.client) {
       const client = this.client;
       client.leave();
@@ -429,6 +441,25 @@ export class Multiplayer {
   noteTeleport(): void {
     this.host?.noteHostTeleport();
     this.teleported = true;
+  }
+
+  /**
+   * The guest's pose goes out now, past the send rate: a reported fall must reach the host
+   * after the landing pose, which its cap reads (Phase 9 part B2).
+   */
+  sendPoseNow(): void {
+    const client = this.client;
+    if (!client) return;
+    const pose = this.game.pose();
+    client.setPose(
+      pose,
+      performance.now(),
+      this.teleported,
+      this.game.flying(),
+      this.game.busy(),
+      true,
+    );
+    this.teleported = false;
   }
 
   /** The time of day of the room, or null while off. */
@@ -658,6 +689,7 @@ export class Multiplayer {
       onPlayer: (record) => listener.onPlayer(record),
       onResult: (action: Action, result) => listener.onResult(action, result),
       onProgress: (progress, outcomes) => listener.onProgress?.(progress, outcomes),
+      onDeath: (cause) => listener.onDeath?.(cause),
     };
   }
 

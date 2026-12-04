@@ -601,3 +601,9 @@ export const DEATH_OVERLAY_MS = 2_000;
 export const HURT_FLASH_MS = 300;
 /** The bot's lowest health over a run (plan 6.8, decision 7). */
 export const BOT_MIN_HEALTH = 8;
+/** A guest's reported fall is capped to its highest pose of this window (ms, 9B2 6.12). */
+export const NET_FALL_WINDOW_MS = 10_000;
+/** … minus its current pose, plus this many blocks (late poses, the eye of a jump). */
+export const NET_FALL_MARGIN = 2;
+/** A guest's drowning ticks may come this much (ms) sooner than `DROWN_INTERVAL_MS`. */
+export const NET_DROWN_SLACK_MS = 250;

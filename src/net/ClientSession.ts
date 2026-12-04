@@ -33,6 +33,7 @@ import { Block } from '../world/blocks';
 import { wrapTime } from '../world/dayNight';
 import { type WorldGen, worldGenOf } from '../world/generation/worldOptions';
 import { BreakClock } from './breakTiming';
+import { isDamageCause } from '../health/health';
 import type { PeerEvent } from './HostSession';
 import { RemoteRoster } from './interpolation';
 import {
@@ -325,7 +326,15 @@ export class ClientSession implements Session {
    * The own pose, whether the player flies and whether it holds break on a block; sent at
    * most `POSE_SEND_HZ` times a second and only when it changed.
    */
-  setPose(pose: NetPose, nowMs: number, teleport = false, fly = false, busy = false): void {
+  setPose(
+    pose: NetPose,
+    nowMs: number,
+    teleport = false,
+    fly = false,
+    busy = false,
+    /** Past the send rate (a reported fall needs its landing pose first, Phase 9B2). */
+    force = false,
+  ): void {
     if (teleport) this.pendingTeleport = true;
     if (this.status !== 'online') return;
     const last = this.lastPose;
@@ -339,7 +348,7 @@ export class ClientSession implements Session {
       this.lastFly !== fly ||
       this.lastBusy !== busy;
     if (!changed && !this.pendingTeleport) return;
-    if (nowMs - this.lastPoseMs < 1000 / POSE_SEND_HZ - 0.5) return;
+    if (!force && nowMs - this.lastPoseMs < 1000 / POSE_SEND_HZ - 0.5) return;
     this.lastPose = { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch };
     this.lastFly = fly;
     this.lastBusy = busy;
@@ -440,7 +449,13 @@ export class ClientSession implements Session {
         if (!action) return;
         this.pending.delete(m.seq);
         const result: ActionResult = m.ok
-          ? { ok: true, blocks: [], player: null, notices: m.notices }
+          ? {
+              ok: true,
+              blocks: [],
+              player: null,
+              notices: m.notices,
+              ...(m.death ? { death: m.death } : {}),
+            }
           : { ok: false, reason: m.reason };
         this.o.listener.onResult(action, result);
         break;
@@ -517,6 +532,18 @@ export class ClientSession implements Session {
         }
         this.o.listener.onPeer({ kind: 'profile', id: m.id, name: m.name, look: m.look });
         break;
+      case 'died': {
+        if (m.id === this.selfId) {
+          // Damage the host applied itself (9D): no result tells this screen otherwise.
+          if (isDamageCause(m.cause)) this.o.listener.onDeath?.(m.cause);
+          break;
+        }
+        const name = this.roster.get(m.id)?.name;
+        if (name !== undefined) {
+          this.o.listener.onPeer({ kind: 'died', id: m.id, name, cause: m.cause });
+        }
+        break;
+      }
       case 'pong':
         this.rttMs = now - m.ts;
         this.adoptTime(m.time, m.frozen, now);

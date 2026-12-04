@@ -61,6 +61,7 @@
     [
       "mpAnimals.spec.ts",
       "mpChest.spec.ts",
+      "mpHealth.spec.ts",
       "mpHarden.spec.ts",
       "mpLoot.spec.ts",
       "mpRooms.spec.ts"

@@ -8,6 +8,7 @@ DOM, `Math.random` or `Date.now`; in the coverage scope. The plan is
 ## Files
 
 - `health.ts` (`DamageCause`, `fallDamage`, `applyDamage`, `regenerate`, death texts),
+  `peakWindow.ts` (the host's fall cap, 9B2),
   `vitals.ts` (`Vitals`, `FRESH_VITALS`), `fallTracker.ts` (`FallTracker`, `feetInWater`,
   `headInWater`), `breath.ts` (`BreathTracker`)
 - Tests: `health.test.ts`, `trackers.test.ts` (scripted physics), `healthSpeed.solo.test.ts`;
@@ -51,8 +52,8 @@ simulation step (one comparison at full health), reporting a changed record by `
 
 ## The screen (`Game`)
 
-On while `healthShown` (Adventure, `health=on`, no performance test) and, in 9B1, not in a
-room (`healthActive`). After physics, each simulation step:
+On while `healthShown` (Adventure, `health=on`, no performance test), in rooms too.
+After physics, each simulation step:
 
 - **`FallTracker.step(y, onGround, feetInWater, flying)`** keeps the highest feet y since
   the player last stood, swam (feet cell water) or flew and returns the drop on the landing
@@ -65,7 +66,7 @@ room (`healthActive`). After physics, each simulation step:
   `reset` on load and respawn. A player in deep water dies after 40 s.
 - **Void:** below `VOID_Y` the player is held at its last position and `hurt void` is
   submitted once; a death answers it, anything else (protection) moves the player to the
-  spawn silently. Creative, `health=off` and rooms keep the old silent safety net.
+  spawn silently. Creative and `health=off` keep the old silent safety net.
 - **Death state:** an accepted `hurt` with `death` closes the chest screen (with
   `closeChest`) and the inventory, stops a held break and crafting, zeroes the velocity and
   ignores movement, look and every press but the menu and F3 for `DEATH_OVERLAY_MS` of
@@ -101,9 +102,20 @@ regeneration step, no hearts and the silent void. Records still carry `health`. 
 `src/bot/CLAUDE.md`, "Health": the bot plays with real health; the slow tests want no death
 and lowest health ≥ `BOT_MIN_HEALTH` (8).
 
-## Rooms
+## Rooms (9B2)
 
-In 9B1 a room deals no damage: `Game` steps no tracker, submits no `hurt` and calls no
-`noteTime` while a room is open or joined; hearts show the record's health. Records in room
-messages carry `health` (format 7's `decodePlayer`); a guest entry keeps it. 9B2 (host
-decides, `HostSession.damage` for 9C–9E): `docs/phase-9b-plan.md`, 6.12.
+The host decides for everyone on its clock (`HostSession`). It keeps `Vitals` per member
+(fresh on join; the host's own come from its `LocalSession` and go back on close, moved
+between the clocks by `shiftVitals`). Every screen runs the trackers and submits `hurt`; a
+guest sends its landing pose first (`Multiplayer.sendPoseNow`). **Plausibility** (guests):
+a fall is capped to the highest pose of the last `NET_FALL_WINDOW_MS` (10 s, `PeakWindow`)
+minus the current pose plus `NET_FALL_MARGIN` (2); a second `drown` within
+`DROWN_INTERVAL_MS − 250` is refused `invalid`; `hurt` counts towards `rate`.
+**Regeneration** runs in `HostSession.update` for everyone below full (a `record`
+message; the host's own: `onPlayer`). **Death:** the result carries `death`; the dying
+screen shows the overlay, its respawn sends a teleport pose; the other guests get `died
+{ id, cause }` (any string; unknown: "Anna died"), the host's screen the notice. In a
+room the screen flashes when its record's health falls. **9C–9E:**
+`HostSession.damage(id, { cause, amount })` and `LocalSession.damage` run `applyDamage`
+and the same death path; the victim learns it by `onDeath` (a guest: `died` with its own
+id). Specs: `src/net/healthNet.test.ts`, `e2e/mpHealth.spec.ts`.

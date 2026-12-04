@@ -286,30 +286,31 @@ hold:
 Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part      | Plan                           | Report                           | Before changing                            |
-| --------- | ------------------------------ | -------------------------------- | ------------------------------------------ |
-| 7A        | `docs/phase-7a-plan.md`        | `docs/phase-7a-report.md`        | generator 2, save format 3, leaves         |
-| 8A1       | `docs/phase-8a-plan.md`        | `docs/phase-8a1-report.md`       | progress, save format 4, Tasks tab, bot    |
-| 8A2       | `docs/phase-8a-plan.md`        | `docs/phase-8a2-report.md`       | shared progress, protocol, mp specs        |
-| Polish 2  | `docs/polish-2-plan.md`        | `docs/polish-2-report.md`        | tracker, `track`, save format 5, Tasks tab |
-| Fix Adv 1 | `docs/fix-adventure-1-plan.md` | `docs/fix-adventure-1-report.md` | torch unlock, dark rule, smelting row      |
-| 8B1       | `docs/phase-8b1-plan.md`       | `docs/phase-8b1-report.md`       | radar, ores, feature unlocks, Map tab      |
-| 8B2a      | `docs/phase-8b2-plan.md`       | `docs/phase-8b2a-report.md`      | generator 3, caves, walk check, `caves`    |
-| 8B2b      | `docs/phase-8b2-plan.md`       | `docs/phase-8b2b-report.md`      | radar places, map and circle size          |
-| 8B3a1     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a1-report.md`     | block state, chest, save format 6, rooms   |
-| 8B3a2     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`     |
-| 8B3b      | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot   |
-| 9A1       | `docs/phase-9a-plan.md`        | `docs/phase-9a1-report.md`       | creatures, camps, `animals=`, bench, bot   |
-| 9A2       | `docs/phase-9a-plan.md`        | `docs/phase-9a2-report.md`       | creatures in rooms, protocol, mp specs     |
-| Fix UI 1  | –                              | `docs/fix-ui-1-report.md`        | browser menu, Creative radar, `radar=1`    |
-| 9B1       | `docs/phase-9b-plan.md`        | `docs/phase-9b1-report.md`       | health, `hurt`, save format 7, bot, HUD    |
+| Part      | Plan                           | Report                           | Before changing                             |
+| --------- | ------------------------------ | -------------------------------- | ------------------------------------------- |
+| 7A        | `docs/phase-7a-plan.md`        | `docs/phase-7a-report.md`        | generator 2, save format 3, leaves          |
+| 8A1       | `docs/phase-8a-plan.md`        | `docs/phase-8a1-report.md`       | progress, save format 4, Tasks tab, bot     |
+| 8A2       | `docs/phase-8a-plan.md`        | `docs/phase-8a2-report.md`       | shared progress, protocol, mp specs         |
+| Polish 2  | `docs/polish-2-plan.md`        | `docs/polish-2-report.md`        | tracker, `track`, save format 5, Tasks tab  |
+| Fix Adv 1 | `docs/fix-adventure-1-plan.md` | `docs/fix-adventure-1-report.md` | torch unlock, dark rule, smelting row       |
+| 8B1       | `docs/phase-8b1-plan.md`       | `docs/phase-8b1-report.md`       | radar, ores, feature unlocks, Map tab       |
+| 8B2a      | `docs/phase-8b2-plan.md`       | `docs/phase-8b2a-report.md`      | generator 3, caves, walk check, `caves`     |
+| 8B2b      | `docs/phase-8b2-plan.md`       | `docs/phase-8b2b-report.md`      | radar places, map and circle size           |
+| 8B3a1     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a1-report.md`     | block state, chest, save format 6, rooms    |
+| 8B3a2     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`      |
+| 8B3b      | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot    |
+| 9A1       | `docs/phase-9a-plan.md`        | `docs/phase-9a1-report.md`       | creatures, camps, `animals=`, bench, bot    |
+| 9A2       | `docs/phase-9a-plan.md`        | `docs/phase-9a2-report.md`       | creatures in rooms, protocol, mp specs      |
+| Fix UI 1  | –                              | `docs/fix-ui-1-report.md`        | browser menu, Creative radar, `radar=1`     |
+| 9B1       | `docs/phase-9b-plan.md`        | `docs/phase-9b1-report.md`       | health, `hurt`, save format 7, bot, HUD     |
+| 9B2       | `docs/phase-9b-plan.md`        | `docs/phase-9b2-report.md`       | health in rooms, `died`, `damage`, mp specs |
 
 - **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
   planned. Phase 9 "Life and combat" (9A life, 9B health, 9C hunting, 9D first enemies, 9E
   guarded shafts): 9A is planned in `docs/phase-9a-plan.md` and built (9A1 single-player,
   9A2 rooms); 9B is planned in `docs/phase-9b-plan.md` (9B1 single-player, 9B2 rooms);
-  9B1 is built, 9B2 not; 9C–9E are not planned. At a session's start look for issues
+  both are built; 9C–9E are not planned. At a session's start look for issues
   labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,

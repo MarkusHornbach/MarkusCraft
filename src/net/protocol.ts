@@ -33,6 +33,7 @@ import {
 import { type WorldOptions, decodeWorldOptions } from '../world/generation/worldOptions';
 import { isPlayerKey } from './roomCode';
 import { speciesById } from '../creatures/species';
+import { type DamageCause, isDamageCause } from '../health/health';
 
 /** Position of a player's feet centre and where it looks. */
 export interface NetPose {
@@ -179,7 +180,8 @@ export type GuestMessage =
   | { t: 'bye' };
 
 export type ResultMessage =
-  | { t: 'result'; seq: number; ok: true; notices: Notice[] }
+  /** `death`: this guest's `hurt` killed it (Phase 9 part B2); its screen shows the overlay. */
+  | { t: 'result'; seq: number; ok: true; notices: Notice[]; death?: { cause: DamageCause } }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
 export type HostMessage =
@@ -201,6 +203,11 @@ export type HostMessage =
   | { t: 'joined'; id: number; name: string; slot: number; look: number }
   | { t: 'profile'; id: number; name: string; look: number }
   | { t: 'left'; id: number; reason: LeftReason }
+  /**
+   * A player of the room died (Phase 9 part B2): the room notice. `cause` is a string: a
+   * cause of a newer build gives the generic text.
+   */
+  | { t: 'died'; id: number; cause: string }
   | { t: 'pong'; ts: number; time: number; frozen: boolean }
   | { t: 'bye' };
 
@@ -311,6 +318,8 @@ const NAME_LENGTH = PLAYER_NAME_MAX + 8;
 const BUILD_LENGTH = 40;
 const ID_MAX = 0x7fffffff;
 const TIME_MAX = 8.64e15;
+/** The longest damage cause a `died` message may name (a newer build's too). */
+const CAUSE_LENGTH = 32;
 /** A round trip longer than a minute is no round trip. */
 const RTT_MAX = 60_000;
 
@@ -627,7 +636,10 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             const n = obj(value, 'notice');
             return { item: int(n, 'item', 1, 0xffff), count: int(n, 'count', 1, 0xffff) };
           });
-          return { t: 'result', seq, ok: true, notices };
+          if (m.death === undefined) return { t: 'result', seq, ok: true, notices };
+          const cause = obj(m.death, 'death').cause;
+          if (!isDamageCause(cause)) fail('death');
+          return { t: 'result', seq, ok: true, notices, death: { cause } };
         }
         const reason = REJECT_REASONS.find((r) => r === m.reason);
         if (!reason) fail('reason');
@@ -705,6 +717,8 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
         if (!reason) fail('reason');
         return { t: 'left', id: int(m, 'id', 0, ID_MAX), reason };
       }
+      case 'died':
+        return { t: 'died', id: int(m, 'id', 0, ID_MAX), cause: str(m, 'cause', CAUSE_LENGTH, 1) };
       case 'pong':
         return {
           t: 'pong',
