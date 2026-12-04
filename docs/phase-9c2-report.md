@@ -88,7 +88,8 @@ normal mp specs, so `HIT_REWIND_MS` stays 600.
 ## Browser specs run in this container
 
 `MC_CONTAINER_GPU_STALL=1`, alone: `e2e/mpHunting.spec.ts` (3 repeats), every
-`e2e/mp*.spec.ts`, `e2e/hunting.spec.ts`, `e2e/animals.spec.ts`: RESULT. No reference
+`e2e/mp*.spec.ts`, `e2e/hunting.spec.ts`, `e2e/animals.spec.ts`: 72 passed in one run
+(25 min). No reference
 screenshot changed or was added.
 
 ## Known issues
