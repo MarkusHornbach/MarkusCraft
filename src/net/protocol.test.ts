@@ -72,7 +72,7 @@ const HOST: HostMessage[] = [
     moveMode: 'fly',
     parts: 3,
     progress: { done: [1, 2], counts: [{ task: 3, count: 7 }] },
-    creatures: [[17, 1, 150, 7000, -325, 0, 1]],
+    creatures: [[0, 17, 1, 1, 150, 1400, -325, 0, 1]],
   },
   { t: 'snapshot', part: 0, chunks: [[-1, 2, [0, 1, 32767, 19]]], states: [] },
   {
@@ -112,10 +112,10 @@ const HOST: HostMessage[] = [
     t: 'creatures',
     tick: 1234,
     c: [
-      [8796093022215, 2, -1234567, 6400, 98765, 255, 2],
-      [3, 1, 0, 0, 0, 0, 0],
+      [0, 8796093022215, 2, 1, -234567, 1280, 98765, 255, 2],
+      [3, 0, 0, 0, 0, 0],
     ],
-    gone: [5, 70368744177664],
+    gone: [5, 63],
   },
   { t: 'creatures', tick: 0, c: [], gone: [] },
   { t: 'joined', id: 3, name: 'Cleo', slot: 2, look: 5 },

@@ -139,6 +139,20 @@ lazy session chunk. Relayed poses are cut to millimetres and 1e-4 rad (`compactP
 leave out flags that are false: with four moving players the host sends about 13 kB/s
 (AC14.6, limit 20). The scenario `players`: `src/bench/CLAUDE.md`.
 
+**Creature rows** (Phase 9 part D2, `hostCreatures.ts`, `creatureBuffer.ts`): per guest the
+host gives each creature in its interest set a short number (the smallest free, below
+`CREATURE_NUMBERS` 64). Entering the set it is sent once as an entry row `[n, id, species,
+tier, x, y, z, yaw, state]`, later as `[n, x, y, z, yaw, state]`; positions in steps of
+1/20 block (`CREATURE_POS_UNIT`, 5 cm), yaw in 1/256 turn; `gone` lists numbers, freed only
+with that message and reused in a later one. A welcome (a join, a reconnect) numbers
+afresh. The decoder refuses wrong lengths, numbers ≥ 64 and a number twice; the guest
+refuses a message whose entry row names a number in use or whose short row names one not
+in use (after its `gone`), and keeps an unknown species' number. Measured (Node, 30 s,
+`src/net/creaturesNet.test.ts`, `enemiesNet.test.ts`): four moving players and 32 animals,
+creatures 4.52 kB/s and all 16.51 (9A2 with full rows: 7.6 and 19.6; limits 5.0 and 17);
+plus 16 Snarlstumps fighting (16 animals, 16 Snarlstumps), creatures 7.55 and all 18.58
+(limits 8 and 20).
+
 ## Radar on screen
 
 Moved from `src/radar/CLAUDE.md` (Phase 8 parts B1, B2b, B3b).

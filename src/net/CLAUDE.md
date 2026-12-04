@@ -115,6 +115,8 @@ Health in rooms (Phase 9 part B2: the host decides, `died`): `src/health/CLAUDE.
 
 Hunting in rooms (Phase 9 part C2: the host's look back, `hurt` rows): `src/hunting/CLAUDE.md`.
 
+Enemies in rooms (Phase 9 part D2: strikes, the grace, early wind-up): `src/enemies/CLAUDE.md`.
+
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
 Before changing the network layer read the "Decisions and deviations" of

@@ -15,7 +15,7 @@ import {
   POSE_MIN_Y,
   RENDER_DISTANCE_MAX,
   RENDER_DISTANCE_MIN,
-  ANIMALS_MAX,
+  CREATURE_CAP,
   STACK_SIZE,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
@@ -32,7 +32,6 @@ import {
 } from '../save/saveFormat';
 import { type WorldOptions, decodeWorldOptions } from '../world/generation/worldOptions';
 import { isPlayerKey } from './roomCode';
-import { speciesById } from '../creatures/species';
 import { type DamageCause, isDamageCause } from '../health/health';
 
 /** Position of a player's feet centre and where it looks. */
@@ -58,12 +57,17 @@ export interface PlayerInfo {
 }
 
 /**
- * One creature as the host sends it (Phase 9 part A2): its id, species, feet in integer
- * centimetres, yaw in 1/256 of a turn (0–255) and brain state (for the gait and tests).
+ * A creature as the host sends it (Phase 9 part D2: compact rows). Each creature in a
+ * guest's interest set has a short number `n` (0 to `CREATURE_NUMBERS − 1`) for that guest.
+ * The **entry row** introduces it once, when it enters the set: its id, species and tier;
+ * every later change is a **short row**. Feet in steps of `CREATURE_POS_UNIT`, yaw in 1/256 of a turn
+ * (0–255), brain state (or a row state such as `CREATURE_ROW_HURT`).
  */
-export type CreatureEntry = [
+export type CreatureEntryRow = [
+  n: number,
   id: number,
   species: number,
+  tier: number,
   x: number,
   y: number,
   z: number,
@@ -71,14 +75,36 @@ export type CreatureEntry = [
   state: number,
 ];
 
+/** A later change of a creature the guest knows by its number `n`. */
+export type CreatureShortRow = [
+  n: number,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  state: number,
+];
+
+export type CreatureRow = CreatureEntryRow | CreatureShortRow;
+
+/**
+ * Creature positions travel in steps of 1/20 block (5 cm; Phase 9 part D2, the plan's
+ * traffic fallback): a row is shorter than in centimetres.
+ */
+export const CREATURE_POS_UNIT = 20;
+
+/** Short numbers a guest may hold at once: every creature of a full sim, twice. */
+export const CREATURE_NUMBERS = CREATURE_CAP * 2;
+
 /**
  * The creatures of a guest's interest set that changed since the last send (Phase 9 part
- * A2), and the ids that left it. `tick` is the host sim's tick of the positions.
+ * A2), and the short numbers that left it (freed: the host reuses one only in a later
+ * message). `tick` is the host sim's tick of the positions.
  */
 export interface CreaturesMessage {
   t: 'creatures';
   tick: number;
-  c: CreatureEntry[];
+  c: CreatureRow[];
   gone: number[];
 }
 
@@ -148,7 +174,7 @@ export interface Welcome {
   /** The world's task book (Phase 8 part A2; empty in Creative). */
   progress: WorldProgress;
   /** The creatures near the guest's start (Phase 9 part A2). */
-  creatures: CreatureEntry[];
+  creatures: CreatureRow[];
 }
 
 /** A task the last change finished, and the name of the player whose action did it. */
@@ -462,39 +488,59 @@ function chestSlots(m: Fields): number[] {
   return out;
 }
 
-/** Creature positions: integer centimetres inside the world. */
-const CREATURE_CM_XZ = POSE_LIMIT_XZ * 100;
-const CREATURE_CM_Y_MIN = -100 * 100;
-const CREATURE_CM_Y_MAX = (WORLD_HEIGHT + 100) * 100;
-/** Ids a `creatures` message may say goodbye to: every creature of a full sim, twice. */
-const CREATURES_GONE_MAX = ANIMALS_MAX * 2;
-
+/** Creature positions: integer steps of `CREATURE_POS_UNIT` inside the world. */
+const CREATURE_POS_XZ = POSE_LIMIT_XZ * CREATURE_POS_UNIT;
+const CREATURE_POS_Y_MIN = -100 * CREATURE_POS_UNIT;
+const CREATURE_POS_Y_MAX = (WORLD_HEIGHT + 100) * CREATURE_POS_UNIT;
 /**
- * The creature entries of a message: each a valid row; a species this build does not know
- * is left out (a newer build's), never an error; an id twice is.
+ * The creature rows of a message: each an entry row (9 fields) or a short row (6), its
+ * number below `CREATURE_NUMBERS` and used once. A species this build does not know stays
+ * in (the guest keeps its number and draws nothing), never an error.
  */
-function creatureEntries(m: Fields, key: string): CreatureEntry[] {
-  const rows = arr(m, key, ANIMALS_MAX);
-  const out: CreatureEntry[] = [];
+function creatureRows(m: Fields, key: string): CreatureRow[] {
+  const rows = arr(m, key, CREATURE_NUMBERS);
+  const out: CreatureRow[] = [];
   const seen = new Set<number>();
   for (const row of rows) {
-    if (!Array.isArray(row) || row.length !== 7) fail('creature');
-    const [id, species, x, y, z, yaw, state] = row as unknown[];
-    const c = { id, species, x, y, z, yaw, state };
-    const entry: CreatureEntry = [
-      int(c, 'id', 0, Number.MAX_SAFE_INTEGER),
-      int(c, 'species', 0, 0xffff),
-      int(c, 'x', -CREATURE_CM_XZ, CREATURE_CM_XZ),
-      int(c, 'y', CREATURE_CM_Y_MIN, CREATURE_CM_Y_MAX),
-      int(c, 'z', -CREATURE_CM_XZ, CREATURE_CM_XZ),
-      int(c, 'yaw', 0, 255),
-      int(c, 'state', 0, 255),
-    ];
-    if (seen.has(entry[0])) fail('creature id');
-    seen.add(entry[0]);
-    if (speciesById(entry[1])) out.push(entry);
+    if (!Array.isArray(row) || (row.length !== 9 && row.length !== 6)) fail('creature');
+    const v = row as unknown[];
+    const entry = v.length === 9;
+    const c = entry
+      ? {
+          n: v[0],
+          id: v[1],
+          species: v[2],
+          tier: v[3],
+          x: v[4],
+          y: v[5],
+          z: v[6],
+          yaw: v[7],
+          state: v[8],
+        }
+      : { n: v[0], x: v[1], y: v[2], z: v[3], yaw: v[4], state: v[5] };
+    const n = int(c, 'n', 0, CREATURE_NUMBERS - 1);
+    if (seen.has(n)) fail('creature number');
+    seen.add(n);
+    const x = int(c, 'x', -CREATURE_POS_XZ, CREATURE_POS_XZ);
+    const y = int(c, 'y', CREATURE_POS_Y_MIN, CREATURE_POS_Y_MAX);
+    const z = int(c, 'z', -CREATURE_POS_XZ, CREATURE_POS_XZ);
+    const yaw = int(c, 'yaw', 0, 255);
+    const state = int(c, 'state', 0, 255);
+    if (!entry) {
+      out.push([n, x, y, z, yaw, state]);
+      continue;
+    }
+    const id = int(c, 'id', 0, Number.MAX_SAFE_INTEGER);
+    const species = int(c, 'species', 0, 0xffff);
+    const tier = int(c, 'tier', 0, 255);
+    out.push([n, id, species, tier, x, y, z, yaw, state]);
   }
   return out;
+}
+
+/** Whether a creature row is an entry row (it names the creature). */
+export function isEntryRow(row: CreatureRow): row is CreatureEntryRow {
+  return row.length === 9;
 }
 
 // --- decoders --------------------------------------------------------------------------
@@ -592,7 +638,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             m.moveMode === 'fly' ? 'fly' : m.moveMode === 'walk' ? 'walk' : fail('moveMode'),
           parts: int(m, 'parts', 0, ID_MAX),
           progress: progress(m.progress),
-          creatures: m.creatures === undefined ? [] : creatureEntries(m, 'creatures'),
+          creatures: m.creatures === undefined ? [] : creatureRows(m, 'creatures'),
         };
       case 'snapshot': {
         const chunks = arr(m, 'chunks', MAX_MESSAGE_BYTES).map((value): SnapshotChunk => {
@@ -697,14 +743,14 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           }),
         };
       case 'creatures': {
-        const gone = arr(m, 'gone', CREATURES_GONE_MAX).map((id) =>
-          int({ id }, 'id', 0, Number.MAX_SAFE_INTEGER),
+        const gone = arr(m, 'gone', CREATURE_NUMBERS).map((n) =>
+          int({ n }, 'n', 0, CREATURE_NUMBERS - 1),
         );
         if (new Set(gone).size !== gone.length) fail('gone');
         return {
           t: 'creatures',
           tick: int(m, 'tick', 0, Number.MAX_SAFE_INTEGER),
-          c: creatureEntries(m, 'c'),
+          c: creatureRows(m, 'c'),
           gone,
         };
       }

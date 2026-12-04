@@ -19,15 +19,35 @@ function clamp01(v: number): number {
  * `out` (no allocation).
  */
 export function poseOf(c: Creature, shownMs: number, out: Pose): Pose {
-  out.windup = 0;
-  out.slam = 0;
-  if (!c.species.hostile || c.state === CreatureState.DYING) return out;
-  if (c.state === CreatureState.WINDUP && c.windupStartMs >= 0) {
-    out.windup = clamp01((shownMs - c.windupStartMs) / SNARL_POSE_RAISE_MS);
+  if (!c.species.hostile) {
+    out.windup = 0;
+    out.slam = 0;
     return out;
   }
-  if (c.slamMs < 0) return out;
-  const since = shownMs - c.slamMs;
+  return poseAt(c.state, c.windupStartMs, c.slamMs, shownMs, out);
+}
+
+/**
+ * The pose of a creature in brain state `state` whose wind-up started at `windupStartMs`
+ * (−1: none) and whose last slam was at `slamMs` (−1: none), all on one clock: the host's
+ * sim time, or a guest's arrival times (Phase 9 part D2).
+ */
+export function poseAt(
+  state: number,
+  windupStartMs: number,
+  slamMs: number,
+  shownMs: number,
+  out: Pose,
+): Pose {
+  out.windup = 0;
+  out.slam = 0;
+  if (state === CreatureState.DYING) return out;
+  if (state === CreatureState.WINDUP && windupStartMs >= 0) {
+    out.windup = clamp01((shownMs - windupStartMs) / SNARL_POSE_RAISE_MS);
+    return out;
+  }
+  if (slamMs < 0) return out;
+  const since = shownMs - slamMs;
   if (since < 0) {
     // Drawn just before the slam's tick: still wound up.
     out.windup = 1;

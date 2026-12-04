@@ -1,0 +1,444 @@
+// Enemies in a room (Phase 9D2 AC12.3–AC12.6): the host's sim targets every member, strikes
+// go through `HostSession.damage`, the early wind-up and the defender's grace.
+import { describe, expect, it } from 'vitest';
+import { CREATURE_ROW_HURT, type Creature, CreatureState, NO_TARGET } from '../creatures/brain';
+import { CampPlanner } from '../creatures/camps';
+import { CreatureSim } from '../creatures/CreatureSim';
+import { SpeciesId } from '../creatures/species';
+import { boxGap } from '../enemies/hostile';
+import { tierStats } from '../enemies/tiers';
+import {
+  GROUND_ACCEL,
+  HEALTH_MAX,
+  PLAYER_WIDTH,
+  SNARL_STRIKE_REACH,
+  WALK_SPEED,
+} from '../game/config';
+import { CreatureBuffer, type GuestCreature } from './creatureBuffer';
+import { CREATURE_POS_UNIT, type NetPose } from './protocol';
+import { findSpawn } from '../world/generation/spawn';
+import { getTerrain } from '../world/generation/terrain';
+import { CLASSIC_GEN } from '../world/generation/worldOptions';
+import { Rig, type RigGuest } from '../testing/netRig';
+import { TrafficMeter, countedNetwork } from './traffic';
+
+/** A sim with only test camps (no derived ones) for seed 1337, generator 1. */
+function testSim(): CreatureSim {
+  const terrain = getTerrain(1337, CLASSIC_GEN);
+  return new CreatureSim(new CampPlanner(terrain, findSpawn(terrain), undefined, false));
+}
+
+async function until(rig: Rig, check: () => boolean, maxMs = 10_000): Promise<void> {
+  for (let t = 0; t < maxMs; t += 10) {
+    if (check()) return;
+    await rig.run(10);
+  }
+  throw new Error('condition not reached');
+}
+
+function stumps(sim: CreatureSim): Creature[] {
+  return sim.creatures.slice(0, sim.count).filter((c) => c.species.hostile);
+}
+
+function healthOf(g: RigGuest): number {
+  return g.client.record.health;
+}
+
+/** A pose at (x, y, z). */
+function poseAt(x: number, y: number, z: number): NetPose {
+  return { x, y, z, yaw: 0, pitch: 0 };
+}
+
+const TERRAIN = getTerrain(1337, CLASSIC_GEN);
+
+/** A pose standing on the ground at (x, z). */
+function ground(x: number, z: number): NetPose {
+  return poseAt(x, TERRAIN.heightAt(Math.floor(x), Math.floor(z)) + 1, z);
+}
+
+interface Duel {
+  rig: Rig;
+  sim: CreatureSim;
+  guest: RigGuest;
+  pose: NetPose;
+  stump: Creature;
+}
+
+/**
+ * A host and one guest in Adventure, 100 ms each way if asked; one tier-1 Snarlstump
+ * placed next to the guest, chasing it. The host stands 30 blocks away.
+ */
+async function duel(delayMs = 10, tier: 1 | 2 = 1): Promise<Duel> {
+  const sim = testSim();
+  const rig = new Rig({
+    creatures: sim,
+    hostChunks: 4,
+    mode: 'gathering',
+    minDelayMs: delayMs,
+    maxDelayMs: delayMs,
+  });
+  const base = { ...rig.hostPose };
+  await rig.open();
+  const guest = rig.guest();
+  expect(await rig.join(guest, 1000)).toBeNull();
+  const pose = ground(base.x + 2, base.z);
+  guest.client.setPose(pose, rig.net.nowMs, true);
+  rig.hostPose = poseAt(base.x - 30, base.y, base.z);
+  await rig.run(300);
+  sim.spawnCamp(SpeciesId.SNARLSTUMP, pose.x + 4, pose.z, 1, tier);
+  await until(rig, () => stumps(sim).length === 1);
+  const stump = stumps(sim)[0];
+  // Stand it right next to the guest, on the guest's feet, and let it notice.
+  const reach = (stump.width + PLAYER_WIDTH) / 2;
+  stump.x = stump.px = pose.x + reach;
+  stump.z = stump.pz = pose.z;
+  stump.y = stump.py = pose.y;
+  await until(rig, () => stump.state === CreatureState.CHASE);
+  expect(stump.targetId).toBe(2);
+  // Its first wind-up starts at once, before the guest draws it (a creature new to a guest
+  // shows once the render point reaches it): the duel starts with its rest after that slam.
+  await until(rig, () => stump.state === CreatureState.RECOVER);
+  await rig.run(400);
+  return { rig, sim, guest, pose, stump };
+}
+
+/** Runs until the stump's wind-up has been drawn on the guest: the guest's clock then. */
+async function windupSeen(d: Duel): Promise<number> {
+  await until(d.rig, () => {
+    const shown = d.guest.client.creatures.sample(d.rig.net.nowMs, []);
+    return shown.some((c) => c.id === d.stump.id && c.windup > 0);
+  });
+  return d.rig.net.nowMs;
+}
+
+describe('the sim in a room (Phase 9D2 AC12.3)', () => {
+  it('Phase 9D2 AC12.3: every member is a target; a strike on a guest goes through HostSession.damage', async () => {
+    const sim = testSim();
+    const rig = new Rig({ creatures: sim, hostChunks: 4, mode: 'gathering' });
+    const base = { ...rig.hostPose };
+    await rig.open();
+    const guests = [rig.guest(), rig.guest(), rig.guest()];
+    for (const g of guests) expect(await rig.join(g, 1000)).toBeNull();
+    // Members 1 (host) to 4 on a line, 20 blocks apart (the sea lies west); one Snarlstump next to each.
+    const poses = [0, 1, 2, 3].map((i) => ground(base.x + i * 20, base.z));
+    rig.hostPose = poses[0];
+    guests.forEach((g, i) => g.client.setPose(poses[i + 1], rig.net.nowMs, true));
+    await rig.run(300);
+    for (const p of poses) sim.spawnCamp(SpeciesId.SNARLSTUMP, p.x, p.z + 3, 1);
+    await rig.run(3000);
+    await until(rig, () => stumps(sim).length === 4);
+    for (const c of stumps(sim)) {
+      const p = poses.reduce((a, b) => (Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a));
+      c.x = c.px = p.x + 1;
+      c.z = c.pz = p.z;
+      c.y = c.py = p.y;
+    }
+    await until(rig, () => stumps(sim).every((c) => c.targetId !== NO_TARGET));
+    const targets = stumps(sim)
+      .map((c) => c.targetId)
+      .sort();
+    expect(targets).toEqual([1, 2, 3, 4]);
+    // Slams follow: everyone's hearts fall, the guests' through the host's damage.
+    const room = rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    await until(rig, () => guests.every((g) => healthOf(g) < HEALTH_MAX), 15_000);
+    expect(rig.host.hostRecord.health).toBeLessThan(HEALTH_MAX);
+    expect(room.strikeStats.dealt).toBeGreaterThanOrEqual(4);
+    // The host decided them: its records of the guests agree with the guests'.
+    for (const g of guests) expect(g.records.at(-1)?.health).toBe(healthOf(g));
+  });
+
+  it("Phase 9D2 AC12.3: a guest's death ends the chase on it at once; the others get `died` with `creature`", async () => {
+    const sim = testSim();
+    const rig = new Rig({ creatures: sim, hostChunks: 4, mode: 'gathering' });
+    const base = { ...rig.hostPose };
+    await rig.open();
+    const anna = rig.guest();
+    const ben = rig.guest();
+    expect(await rig.join(anna, 1000)).toBeNull();
+    expect(await rig.join(ben, 1000)).toBeNull();
+    const pose = ground(base.x + 2, base.z);
+    anna.client.setPose(pose, rig.net.nowMs, true);
+    ben.client.setPose(poseAt(base.x - 30, base.y, base.z), rig.net.nowMs, true);
+    rig.hostPose = poseAt(base.x - 30, base.y, base.z + 3);
+    await rig.run(300);
+    // Anna at 2 health: the first tier-1 slam (2) kills her.
+    rig.host.damage(2, { cause: 'fall', amount: HEALTH_MAX - 2 });
+    await rig.run(100);
+    expect(healthOf(anna)).toBe(2);
+    sim.spawnCamp(SpeciesId.SNARLSTUMP, pose.x + 4, pose.z, 1);
+    await until(rig, () => stumps(sim).length === 1);
+    const stump = stumps(sim)[0];
+    stump.x = stump.px = pose.x + 1;
+    stump.z = stump.pz = pose.z;
+    stump.y = stump.py = pose.y;
+    const room = rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    await until(rig, () => room.strikeStats.dealt === 1, 15_000);
+    // In the same host step: no target, back home.
+    expect(stump.targetId).toBe(NO_TARGET);
+    expect(stump.state).toBe(CreatureState.RETURN);
+    await rig.run(300);
+    expect(anna.deaths).toEqual(['creature']);
+    expect(ben.peers.some((e) => e.kind === 'died' && e.cause === 'creature')).toBe(true);
+    expect(rig.hostPeers.some((e) => e.kind === 'died' && e.cause === 'creature')).toBe(true);
+    // While she lies dead nobody goes for her, even next to her.
+    stump.x = stump.px = pose.x + 1;
+    stump.z = stump.pz = pose.z;
+    await rig.run(1000);
+    expect(stump.targetId).toBe(NO_TARGET);
+  });
+
+  it("Phase 9D2 AC12.3: the host's own player is struck at once, as alone", async () => {
+    const sim = testSim();
+    const rig = new Rig({ creatures: sim, hostChunks: 4, mode: 'gathering' });
+    const pose = { ...rig.hostPose };
+    await rig.open();
+    const g = rig.guest();
+    expect(await rig.join(g, 1000)).toBeNull();
+    g.client.setPose(poseAt(pose.x - 30, pose.y, pose.z), rig.net.nowMs, true);
+    sim.spawnCamp(SpeciesId.SNARLSTUMP, pose.x + 4, pose.z, 1);
+    await until(rig, () => stumps(sim).length === 1);
+    const stump = stumps(sim)[0];
+    stump.x = stump.px = pose.x + 1;
+    stump.z = stump.pz = pose.z;
+    stump.y = stump.py = pose.y;
+    const room = rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    await until(rig, () => sim.stats.strikes === 1, 15_000);
+    // Dealt in the same step as the slam, never held.
+    expect(room.strikeStats.dealt).toBe(1);
+    expect(room.heldStrikes).toBe(0);
+    expect(rig.hostRecord.health).toBe(HEALTH_MAX - tierStats(1).damage);
+  });
+
+  it('Phase 9D2 AC12.3: Creative rooms and a host screen without health give no targets', async () => {
+    const sim = testSim();
+    const rig = new Rig({ creatures: sim, hostChunks: 4, mode: 'creative' });
+    const pose = { ...rig.hostPose };
+    await rig.open();
+    sim.spawnCamp(SpeciesId.SNARLSTUMP, pose.x + 3, pose.z, 2);
+    await until(rig, () => stumps(sim).length === 2);
+    await rig.run(3000);
+    expect(stumps(sim).every((c) => c.targetId === NO_TARGET)).toBe(true);
+  });
+});
+
+describe('the early wind-up (Phase 9D2 AC12.4)', () => {
+  it('Phase 9D2 AC12.4: with 100 ms each way, the guest draws the wind-up at least 650 ms before a tier-1 slam is decided', async () => {
+    const d = await duel(100);
+    const seen = await windupSeen(d);
+    const slams = d.sim.stats.strikes + d.sim.stats.missed;
+    await until(d.rig, () => d.sim.stats.strikes + d.sim.stats.missed > slams);
+    // The slam's tick is the step that just ran: at most 10 ms before now.
+    const decided = d.rig.net.nowMs;
+    console.log(`AC12.4: wind-up drawn ${decided - seen} ms before the slam`);
+    expect(decided - seen).toBeGreaterThanOrEqual(650);
+    // The guest draws the planted place at once: no drift, no jump of more than a glide.
+    const shown = d.guest.client.creatures.sample(d.rig.net.nowMs, []);
+    const c = shown.find((k) => k.id === d.stump.id);
+    expect(c && Math.hypot(c.x - d.stump.x, c.z - d.stump.z)).toBeLessThan(0.05);
+  });
+});
+
+describe("the guest's early wind-up drawing (Phase 9D2 AC12.4)", () => {
+  it('Phase 9D2 AC12.4: the pose starts on arrival, the drawing glides to the planted place within 100 ms, a hurt row keeps the wind-up', () => {
+    const buffer = new CreatureBuffer();
+    const U = CREATURE_POS_UNIT;
+    // A chasing tier-1 Snarlstump moving along x, then planted at x = 12.
+    buffer.apply(
+      [[0, 99, SpeciesId.SNARLSTUMP, 1, 10 * U, 60 * U, 0, 0, CreatureState.CHASE]],
+      [],
+      1000,
+      20,
+    );
+    buffer.apply([[0, 11 * U, 60 * U, 0, 0, CreatureState.CHASE]], [], 1200, 24);
+    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CreatureState.WINDUP]], [], 1400, 28);
+    const at = (now: number): GuestCreature => {
+      const c = buffer.sample(now, []).find((k) => k.id === 99);
+      if (!c) throw new Error('not drawn');
+      return c;
+    };
+    // On arrival: the arms start to rise although the drawing is 300 ms behind.
+    expect(at(1400).windup).toBe(0);
+    expect(at(1450).windup).toBeGreaterThan(0);
+    // Half-way through the glide it is between the late place and the planted one…
+    expect(at(1450).x).toBeGreaterThan(at(1400).x);
+    expect(at(1450).x).toBeLessThan(12);
+    // … and planted after 100 ms.
+    expect(at(1500).x).toBeCloseTo(12, 5);
+    // A hit (the hurt row) keeps the wind-up's start.
+    const before = at(1600).windup;
+    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CREATURE_ROW_HURT]], [], 1600, 32);
+    expect(at(1600).windup).toBe(before);
+    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CreatureState.WINDUP]], [], 1700, 34);
+    expect(at(1700).windup).toBe(1);
+    // The slam (wind-up → rest) shows on arrival too.
+    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CreatureState.RECOVER]], [], 2200, 44);
+    expect(at(2200).windup).toBe(1);
+    expect(at(2260).slam).toBeGreaterThan(0);
+    expect(at(2260).windup).toBeLessThan(1);
+    // Animals never wind up: no pose.
+    buffer.apply(
+      [[1, 200, SpeciesId.TUFTHOP, 1, 0, 60 * U, 0, 0, CreatureState.IDLE]],
+      [],
+      2300,
+      46,
+    );
+    expect(buffer.sample(2700, []).find((k) => k.id === 200)?.windup).toBe(0);
+  });
+});
+
+/** The player's walk straight away from the stump: `WALK_SPEED` with `GROUND_ACCEL`. */
+class Walker {
+  v = 0;
+  constructor(
+    public x: number,
+    readonly dir: number,
+  ) {}
+  step(ms: number): void {
+    const dt = 1 / 60;
+    for (let t = 0; t < ms; t += 1000 / 60) {
+      const dv = GROUND_ACCEL * dt;
+      this.v = Math.min(WALK_SPEED, this.v + dv);
+      this.x += this.v * dt * this.dir;
+    }
+  }
+}
+
+describe("the defender's grace (Phase 9D2 AC12.5)", () => {
+  it('Phase 9D2 AC12.5: with 100 ms each way, a guest who walks away 300 ms after its screen shows the wind-up takes no damage', async () => {
+    const d = await duel(100);
+    const room = d.rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    const health = healthOf(d.guest);
+    const dealt = room.strikeStats.dealt;
+    const seen = await windupSeen(d);
+    const slams = d.sim.stats.strikes + d.sim.stats.missed;
+    const walker = new Walker(d.pose.x, Math.sign(d.pose.x - d.stump.x));
+    let walked = false;
+    while (d.sim.stats.strikes + d.sim.stats.missed === slams || room.heldStrikes > 0) {
+      const now = d.rig.net.nowMs;
+      if (now - seen >= 300) {
+        walker.step(10);
+        walked = true;
+        d.guest.client.setPose(poseAt(walker.x, d.pose.y, d.pose.z), now);
+      }
+      await d.rig.run(10);
+    }
+    await d.rig.run(300);
+    expect(walked).toBe(true);
+    console.log(
+      `AC12.5: struck by the sim ${d.sim.stats.strikes - 1}, dodged in the grace ${room.strikeStats.dodged}`,
+    );
+    // The host saw it in reach at the slam (its poses are late), so the grace saved it.
+    expect(room.strikeStats.dodged).toBe(1);
+    expect(room.strikeStats.dealt).toBe(dealt);
+    expect(healthOf(d.guest)).toBe(health);
+    expect(boxGap(d.stump, walker.x, d.pose.z)).toBeGreaterThan(SNARL_STRIKE_REACH);
+  });
+
+  it('Phase 9D2 AC12.5: a guest who stays is struck', async () => {
+    const d = await duel(100);
+    const room = d.rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    const health = healthOf(d.guest);
+    const dealt = room.strikeStats.dealt;
+    expect(room.heldStrikes).toBe(0);
+    await until(d.rig, () => room.strikeStats.dealt === dealt + 1, 15_000);
+    await d.rig.run(300);
+    expect(healthOf(d.guest)).toBe(health - tierStats(1).damage);
+    expect(room.strikeStats.dodged).toBe(0);
+  });
+});
+
+/** Player `i`'s pose at time `t`: a slow circle of its own around the base. */
+function circling(base: NetPose, i: number, t: number): NetPose {
+  const a = t / 1000 + i * 1.7;
+  const r = 1.5 + i;
+  return ground(base.x + Math.cos(a) * r, base.z + Math.sin(a) * r);
+}
+
+describe('the traffic with enemies (Phase 9D2 AC12.6)', () => {
+  it('Phase 9D2 AC12.6: four players, 16 animals and 16 Snarlstumps fighting for 30 s: creatures ≤ 8 kB/s, all ≤ 20 kB/s', async () => {
+    const sim = testSim();
+    const rig = new Rig({
+      creatures: sim,
+      hostChunks: 4,
+      mode: 'gathering',
+      minDelayMs: 5,
+      maxDelayMs: 20,
+    });
+    const meter = new TrafficMeter(() => rig.net.nowMs);
+    const counted = countedNetwork(
+      { signaling: () => rig.net.signaling(), directory: rig.net.directory() },
+      meter,
+    );
+    let creatureBytes = 0;
+    const hostSignaling = counted.signaling();
+    hostSignaling.onConnection = (conn) => {
+      const send = conn.send.bind(conn);
+      conn.send = (text: string) => {
+        if (text.startsWith('{"t":"creatures"')) creatureBytes += text.length;
+        send(text);
+      };
+      rig.host.accept(conn);
+    };
+    // East of the spawn (the sea lies west): every camp on land.
+    const base = ground(rig.hostPose.x + 12, rig.hostPose.z);
+    rig.hostPose = base;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      sim.spawnCamp(1 + (i % 2), base.x + Math.cos(a) * 16, base.z + Math.sin(a) * 16, 4);
+      sim.spawnCamp(
+        SpeciesId.SNARLSTUMP,
+        base.x + Math.cos(a + 0.8) * 8,
+        base.z + Math.sin(a + 0.8) * 8,
+        4,
+        i % 2 === 0 ? 1 : 2,
+      );
+    }
+    await rig.settle(hostSignaling.open('mc-test123-r-ABCDEF'));
+    for (let i = 0; i < 3; i++) expect(await rig.join(rig.guest(), 1000)).toBeNull();
+    rig.guests.forEach((g, i) => g.client.setPose(circling(base, i + 1, 0), rig.net.nowMs, true));
+    await rig.run(3000);
+    expect(sim.count).toBe(32);
+    expect(stumps(sim).length).toBe(16);
+    const room = rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    const before = meter.outBytes;
+    const creaturesBefore = creatureBytes;
+    const slamsBefore = sim.stats.strikes + sim.stats.missed;
+    const start = rig.net.nowMs;
+    let fighting = 0;
+    let ticks = 0;
+    let lastTick = sim.ticks;
+    for (let step = 0; step < 1765; step++) {
+      const t = rig.net.nowMs;
+      rig.hostPose = circling(base, 0, t);
+      rig.guests.forEach((g, i) => g.client.setPose(circling(base, i + 1, t), t));
+      await rig.run(10);
+      await rig.run(7, true);
+      if (sim.ticks !== lastTick) {
+        lastTick = sim.ticks;
+        ticks++;
+        for (const c of stumps(sim)) {
+          if (c.state >= CreatureState.CHASE && c.state <= CreatureState.RECOVER) fighting++;
+        }
+      }
+    }
+    const seconds = (rig.net.nowMs - start) / 1000;
+    const all = (meter.outBytes - before) / seconds;
+    const mine = (creatureBytes - creaturesBefore) / seconds;
+    const slams = sim.stats.strikes + sim.stats.missed - slamsBefore;
+    console.log(
+      `AC12.6: ${seconds.toFixed(0)} s, host sends ${(all / 1024).toFixed(2)} kB/s, creatures ${(mine / 1024).toFixed(2)} kB/s; ${(fighting / ticks).toFixed(1)} Snarlstumps fighting, ${slams} slams, ${room.strikeStats.dealt} dealt, ${room.strikeStats.dodged} dodged`,
+    );
+    expect(seconds).toBeGreaterThanOrEqual(30);
+    // Most Snarlstumps fight most of the time, and slam.
+    expect(fighting / ticks).toBeGreaterThan(8);
+    expect(slams).toBeGreaterThan(30);
+    expect(mine).toBeLessThanOrEqual(8 * 1024);
+    expect(all).toBeLessThanOrEqual(20 * 1024);
+  }, 120_000);
+});

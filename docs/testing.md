@@ -233,6 +233,12 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   `e2e/enemies.spec.ts` (from `?test=1&lab=snarlstumps`; references `snarl-tiers`,
   `snarl-windup`, `heartwood-items`).
 
+- Phase 9 part D2 (enemies in rooms): `drawn` also carries `windup` and `slam` (0–1, as
+  drawn); a guest's rows carry the tier the host sent (`target` stays null there);
+  `strikes()` lists only slams decided alone (in a room the host decides, read the hearts).
+  Spec: `e2e/mpEnemies.spec.ts` (a hostile test camp next to the guest: the wind-up seen,
+  the slam, the death and the host's notice).
+
 ## Controller
 
 Controller tests call `installFakePads(page)` (`e2e/gamepad.ts`) before `goto`; it
