@@ -1,8 +1,8 @@
-# src/scenarios/ — the test lab's scenarios (Lab 1a)
+# src/scenarios/ — the test lab's scenarios and dev tools (Lab 1)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or DOM, no
 `Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
-`docs/lab-1-plan.md`; decisions: `docs/lab-1a-report.md`.
+`docs/lab-1-plan.md`; decisions: `docs/lab-1a-report.md`, `docs/lab-1b-report.md`.
 
 ## Files
 
@@ -83,6 +83,38 @@ Choose offsets by printing the blocks around the anchor with `ScenarioBlocks` (a
 own where the scenario promises something ("a 12-block drop costs 8"). At about 20
 scenarios split `e2e/lab.spec.ts` across shards.
 
-## Lab 1b (planned)
+## Dev tools (Lab 1b)
 
-The dev tools panel (`docs/lab-1-plan.md`, 6.7) adds its part here.
+Files: `devTools.ts` (pure: the button tables `DEV_TIMES`, `DEV_JUMPS`, `DEV_CAMPS`,
+`giveCount`, `usualCampCount`, `isStandable`, `settle`, `campSite`, `placeJump`,
+`campJump`; tested in `devTools.test.ts` on seed 1337), `src/game/LabTools.ts` (the tools
+on the game), `src/game/lab.ts` (`labGive`, `labHeal`, `labReader`), `src/ui/DevPanel.ts`,
+`e2e/devPanel.spec.ts`. Decisions: `docs/lab-1b-report.md`.
+
+**The panel** (lab worlds only, `test=1&lab=` too): F4, or "Dev tools" in a lab world's
+pause menu (back to play with the panel open); closed by F4, Esc, "Close", B (Start closes
+and pauses), the browser's Back. Like the inventory it lies over the running game, hides
+the HUD, covers the touch controls and frees the mouse; closing asks for the lock again.
+One scrolling column, buttons wrap; the controller's default focus is the first "Give"
+button. A line under the title answers each tool.
+
+- **Give:** one button per item (id order): one full stack (`stackSizeOf`; tools 1), into
+  the slots as `addItems` puts it; "Inventory full" if not all fitted.
+- **Health:** "Heal" (20) and "Invulnerable" (`LocalSession.setInvulnerable`: the vitals'
+  `protectedUntilMs` is `Infinity` or `-Infinity`, so `applyDamage` takes nothing of any
+  cause; breath still drains). Invulnerable, a fall below `VOID_Y` puts the player at the
+  scenario's start pose instead of the spawn. A restart (new session) switches it off.
+- **Camp:** a test camp of the species' usual count (the middle of its group range,
+  rounded up) on the nearest land column within `DEV_CAMP_SEARCH` (4) of the spot
+  `DEV_CAMP_AHEAD` (8) ahead; else "No land ahead".
+- **Time:** Sunrise 0, Noon 0.25, Sunset 0.5, Midnight 0.75.
+- **Jump** (a teleport, never a fall): "Back to start" (the resolved pose), the four
+  places (the anchor's cell, settled to the nearest standing cell within
+  `DEV_SETTLE_RANGE` down, then up; the view's direction kept), the nearest camp of each
+  species within `DEV_CAMP_NEAR` (256): land `DEV_CAMP_APPROACH` (4) from its centre on the
+  player's side (else a compass side), facing it. A target the world lacks from here is
+  disabled with "None nearby"; checked on opening and after each tool. Blocks are read
+  from the world, or generated terrain where a chunk is not loaded.
+
+"Give" and "Heal" pass the action layer through the record door (`replaceRecord`) in
+`src/game/lab.ts`, listed in `pipeline.test.ts`; nothing else of the panel does.

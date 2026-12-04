@@ -549,6 +549,11 @@ export class PauseScreen {
         this.controlsList.appendChild(element('dt', 'control-input', input));
         this.controlsList.appendChild(element('dd', 'control-action', text));
       }
+      // A lab world's dev tools (Lab 1b) have a key in mouse mode.
+      if (this.mode === 'mouse' && this.lab !== null && this.kind === 'pause') {
+        this.controlsList.appendChild(element('dt', 'control-input', 'F4'));
+        this.controlsList.appendChild(element('dd', 'control-action', 'Dev tools'));
+      }
     }
     if (this.padWaiting && !this.padActive) {
       this.controlsList.appendChild(element('dt', 'control-input', 'Controller'));

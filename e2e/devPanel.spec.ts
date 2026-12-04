@@ -115,6 +115,8 @@ test.describe('Lab 1b: opening the panel', () => {
     await page.goto('/?lab=fall');
     await untilReady(page);
     expect((await getState(page)).ui.screen).toBe('pause');
+    // The controls list names the key.
+    await expect(page.locator('.pause-screen dt', { hasText: 'F4' })).toHaveCount(1);
     await page.locator('.pause-screen .dev-tools-button').click();
     await page.waitForFunction(() => window.__mc.getState().ui.screen === 'devtools');
     expect((await getState(page)).paused).toBe(false);
@@ -128,6 +130,7 @@ test.describe('Lab 1b: opening the panel', () => {
     await pauseWithMouse(page);
     await expect(page.locator('.pause-screen .play-button')).toBeVisible();
     await expect(page.locator('.pause-screen .dev-tools-button')).toHaveCount(0);
+    await expect(page.locator('.pause-screen dt', { hasText: 'F4' })).toHaveCount(0);
     await page.keyboard.press('F4');
     expect((await getState(page)).ui.screen).toBe('pause');
   });

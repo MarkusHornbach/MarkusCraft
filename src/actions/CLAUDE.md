@@ -25,8 +25,8 @@ answer asynchronously. `applyAction` is pure and never mutates its inputs;
 test API tool), if `.setState(` is called outside the three sessions (Phase 8 part B3a) or a
 chest state is built from slots outside `src/actions/`, `blockState.ts`, `world/loot.ts`
 and the guest that applies the host's slots, if a slot-changing inventory function is called outside `src/actions/`
-(one call in `Game.ts` for `give`), or if `replaceRecord` is called outside the two test
-tools. Phase 8: it also fails if `stepProgress` is called outside `actions/Session.ts` and
+(one call in `Game.ts` for `give`), or if `replaceRecord` is called outside the test
+tools and the lab's dev tools (`src/game/lab.ts`, Lab 1b). Phase 8: it also fails if `stepProgress` is called outside `actions/Session.ts` and
 `net/HostSession.ts`, `replaceProgress` outside the test tool `setProgress`, or a record's
 `xp`, `found` or `crafted` is given a value outside `src/progress/`, `src/actions/`, the
 save format and the test world of `progress=all`. Polish 2: a record's `track` is given a

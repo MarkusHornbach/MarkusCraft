@@ -54,7 +54,8 @@ describe('repository hygiene (AC12.4)', () => {
     // and removed `map-tab-places` (the menu world is generator 4: the same screen with a
     // Chest row). Phase 9 part A1 added `creature-sheet` and `animals-meadow`; part B1
     // `hud-health`, `hud-health-phone` and `death-overlay`. Phase 9 part C1 added `hunt-target`, `hunt-hurt`, `eat-bar` and
-    // `item-icons-hunting`. Lab 1a added `lab-screen` and `lab-screen-touch`.
-    expect(assets.length).toBe(73);
+    // `item-icons-hunting`. Lab 1a added `lab-screen` and `lab-screen-touch`; Lab 1b
+    // `dev-panel` and `dev-panel-touch`.
+    expect(assets.length).toBe(75);
   });
 });
