@@ -66,7 +66,7 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - `index.html`, `src/main.ts` (entry point)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
-  `src/creatures/`, `src/health/`
+  `src/creatures/`, `src/health/`, `src/hunting/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -85,7 +85,7 @@ many rounds, the two sides in turn.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/` and `health/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/` and `hunting/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
@@ -153,6 +153,7 @@ deviations" of the reports whose status row names it:
 - `src/radar/CLAUDE.md`: the radar, its scan and draw rules, the Map tab
 - `src/creatures/CLAUDE.md`: species, camps, rings, creature physics and sim, the figure
 - `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death, the hearts, `health=`
+- `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -304,6 +305,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | Fix UI 1  | –                              | `docs/fix-ui-1-report.md`        | browser menu, Creative radar, `radar=1`     |
 | 9B1       | `docs/phase-9b-plan.md`        | `docs/phase-9b1-report.md`       | health, `hurt`, save format 7, bot, HUD     |
 | 9B2       | `docs/phase-9b-plan.md`        | `docs/phase-9b2-report.md`       | health in rooms, `died`, `damage`, mp specs |
+| 9C1       | `docs/phase-9c-plan.md`        | `docs/phase-9c1-report.md`       | hunting, `hit`, `eat`, chapter 6, bot hunt  |
 
 - **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
@@ -311,7 +313,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
   guarded shafts): 9A is planned in `docs/phase-9a-plan.md` and built (9A1 single-player,
   9A2 rooms); 9B is planned in `docs/phase-9b-plan.md` (9B1 single-player, 9B2 rooms);
   both are built; 9C is planned in `docs/phase-9c-plan.md` (9C1 single-player, 9C2
-  rooms), not built; 9D–9E are not planned. At a session's start look for issues
+  rooms); 9C1 is built, 9C2 not; 9D–9E are not planned. At a session's start look for issues
   labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,

@@ -607,3 +607,36 @@ export const NET_FALL_WINDOW_MS = 10_000;
 export const NET_FALL_MARGIN = 2;
 /** A guest's drowning ticks may come this much (ms) sooner than `DROWN_INTERVAL_MS`. */
 export const NET_DROWN_SLACK_MS = 250;
+
+// --- Hunting (Phase 9 part C): `src/hunting/CLAUDE.md`. Feel values "Gentle" (plan 6.2).
+
+/** Health of a Tufthop and of a Bramblebuck (fields of the species table). */
+export const TUFTHOP_HEALTH = 4;
+export const BRAMBLEBUCK_HEALTH = 10;
+/** Damage of the hand and of every item that is no tool or weapon. */
+export const HIT_DAMAGE_HAND = 1;
+/** Damage of any pickaxe, axe or shovel, any tier. */
+export const HIT_DAMAGE_TOOL = 2;
+/** Damage of the antler spear (a field of the item table). */
+export const SPEAR_DAMAGE = 5;
+/** The screen sends at most one hit per interval (ms). */
+export const ATTACK_COOLDOWN_MS = 400;
+/** The session refuses hits closer together than the cooldown minus this (ms). */
+export const ATTACK_COOLDOWN_SLACK_MS = 50;
+/** Horizontal push away from the hitter (blocks per second). */
+export const CREATURE_KNOCKBACK = 4;
+/** Upward speed with the push, a small hop (blocks per second). */
+export const CREATURE_KNOCKBACK_UP = 3;
+/** The red tint of a hit creature (ms). */
+export const CREATURE_HURT_FLASH_MS = 250;
+/** A killed creature falls over this long, then it is removed (ms). */
+export const CREATURE_DEATH_MS = 600;
+/** A hit creature flees this long, whatever the distance (ms). */
+export const CREATURE_PANIC_MS = 4_000;
+/** Creature boxes are grown by this much on each side for the crosshair (blocks). */
+export const CREATURE_PICK_MARGIN = 0.1;
+/** Hold the place input this long to eat one piece (ms). */
+export const EAT_MS = 1_200;
+/** Health points a piece of raw and of cooked meat gives back. */
+export const RAW_MEAT_HEAL = 2;
+export const COOKED_MEAT_HEAL = 6;

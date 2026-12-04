@@ -113,6 +113,28 @@ export const RECIPES: readonly Recipe[] = [
     [Block.TORCH, 4],
   ),
   recipe(21, 'chest', 'workbench', [[Block.PLANKS, 8]], [Block.CHEST, 1]),
+  // Phase 9 part C: what hunting yields.
+  recipe(
+    22,
+    'antler_spear',
+    'workbench',
+    [
+      [Item.STICK, 2],
+      [Item.ANTLER, 1],
+    ],
+    [Item.ANTLER_SPEAR, 1],
+  ),
+  recipe(
+    23,
+    'cooked_meat',
+    'furnace',
+    [
+      [Item.RAW_MEAT, 2],
+      [Item.COAL, 1],
+    ],
+    [Item.COOKED_MEAT, 2],
+  ),
+  recipe(24, 'tuft_block', null, [[Item.TUFT, 4]], [Block.TUFT_BLOCK, 1]),
 ];
 
 const BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

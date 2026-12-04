@@ -20,11 +20,12 @@ The item in the selected slot decides: a tool of the block's class (`pickaxe`, `
 as the hand. Stone and coal ore yield their item only with a pickaxe, iron ore only with a
 stone or iron one; without it the block breaks at hand speed, yields nothing and is not
 refused by a full inventory. The HUD then shows "Needs a pickaxe" / "Needs a stone
-pickaxe". Tools have stack size 1 and cannot be placed.
+pickaxe". Tools have stack size 1 and cannot be placed. Food (`food { heal }`) and the
+weapon (`weapon { damage }`, the antler spear): `src/hunting/CLAUDE.md`.
 
 ## Crafting
 
-`items/recipes.ts` is the one recipe table (ids 1–21, append-only like item ids, pinned by
+`items/recipes.ts` is the one recipe table (ids 1–24, append-only like item ids, pinned by
 `recipes.test.ts`). A recipe has ingredients, one result and optionally a station
 (`workbench`, `furnace`): a placed block whose centre lies within `STATION_REACH` (5) of
 the eye. `craft` answers `invalid` (unknown recipe), then `station`, `missing`, `full`;

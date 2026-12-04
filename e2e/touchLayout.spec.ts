@@ -571,7 +571,7 @@ for (const [device, view] of [
 
     // Every recipe has a row at least 48 px high; no text leaves its row.
     const rows = await boxes(page, '.recipe-row');
-    expect(rows).toHaveLength(21);
+    expect(rows).toHaveLength(24);
     for (const row of rows) {
       expect(row.height, row.name).toBeGreaterThanOrEqual(48);
       expect(row.x, row.name).toBeGreaterThanOrEqual(listBox.x);
@@ -706,7 +706,7 @@ for (const [device, view] of [
     // The tap that opens the screen does not also close it, although "Close" now lies
     // under the finger.
     await expect(page.locator('.inventory-screen')).toBeVisible();
-    await expect(page.locator('.palette-slot')).toHaveCount(18);
+    await expect(page.locator('.palette-slot')).toHaveCount(19);
     const torch = page.locator('.palette-slot[data-item="torch"]');
     await torch.scrollIntoViewIfNeeded();
     const slot = await boxes(page, '.palette-slot[data-item="torch"]');

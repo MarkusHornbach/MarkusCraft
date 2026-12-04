@@ -17,9 +17,11 @@ export const CreatureState = {
   WANDER: 1,
   FLEE: 2,
   RETURN: 3,
+  /** Killed (Phase 9 part C): falls over, never moves or thinks, then is removed. */
+  DYING: 4,
 } as const;
 export type CreatureStateId = (typeof CreatureState)[keyof typeof CreatureState];
-export const STATE_NAMES: readonly string[] = ['idle', 'wander', 'flee', 'return'];
+export const STATE_NAMES: readonly string[] = ['idle', 'wander', 'flee', 'return', 'dying'];
 
 /** A position of a player, as the brain sees it. */
 export interface PlayerPoint {
@@ -100,6 +102,22 @@ export class Creature implements CreatureBody {
   bornTick = 0;
   /** Whether the last tick snapped the creature (no interpolation, gait reset). */
   snapped = false;
+  /** Health (Phase 9 part C); a new creature has its species' health. */
+  health = 0;
+  /** Sim time (ms) until which the hit tint shows. */
+  hurtUntilMs = -1;
+  /** Sim time (ms) at which a dying creature is removed. */
+  dyingUntilMs = -1;
+  /** Sim time (ms) until which a hit creature flees from `panicX/Z`, whatever the distance. */
+  panicUntilMs = -1;
+  panicX = 0;
+  panicZ = 0;
+  /** Whether the panic is on in this tick (set by the sim before thinking). */
+  panicking = false;
+  /** A push from a hit: horizontal velocity until the creature lands again. */
+  knocked = false;
+  knockX = 0;
+  knockZ = 0;
 
   reset(
     species: Species,
@@ -126,6 +144,11 @@ export class Creature implements CreatureBody {
     this.failures = 0;
     this.headYaw = this.headTarget = 0;
     this.snapped = true;
+    this.health = species.health;
+    this.hurtUntilMs = this.dyingUntilMs = this.panicUntilMs = -1;
+    this.panicking = false;
+    this.knocked = false;
+    this.knockX = this.knockZ = 0;
     // Ids exceed 32 bits: both halves go into the seed.
     this.rng = hash32(
       hash2(seed ^ SALT_MIND, id % 2 ** 32, Math.floor(id / 2 ** 32)) ^
@@ -227,6 +250,13 @@ export function think(
   dt: number,
 ): void {
   const sp = c.species;
+  if (c.state === CreatureState.DYING) return;
+  // A hit creature flees from where the hit came from, whatever the distance (9C).
+  if (c.panicking) {
+    c.state = CreatureState.FLEE;
+    chooseFlee(c, world, c.panicX, c.panicZ);
+    return;
+  }
   findNearest(c, players);
   const d = Math.sqrt(nearest.d2);
   if (
@@ -275,11 +305,46 @@ export function think(
   }
 }
 
+/** The push of a hit: its velocity, minus the axes that would enter a forbidden column. */
+function steerKnock(c: Creature, world: CreatureWorld, dt: number): void {
+  let vx = c.knockX;
+  let vz = c.knockZ;
+  const fx = Math.floor(c.x);
+  const fz = Math.floor(c.z);
+  const nx = Math.floor(c.x + vx * dt * 2);
+  const nz = Math.floor(c.z + vz * dt * 2);
+  if (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) vx = 0;
+  if (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) vz = 0;
+  if (
+    vx !== 0 &&
+    vz !== 0 &&
+    nx !== fx &&
+    nz !== fz &&
+    canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
+  ) {
+    if (Math.abs(vx) > Math.abs(vz)) vz = 0;
+    else vx = 0;
+  }
+  c.vx = vx;
+  c.vz = vz;
+}
+
 /** Sets the creature's velocity for this tick from its state, within the terrain rules. */
 export function steer(c: Creature, world: CreatureWorld, dt: number): void {
   let dx = 0;
   let dz = 0;
   let speed = 0;
+  if (c.state === CreatureState.DYING) {
+    // Falls over where it stands; gravity still holds it to the ground.
+    c.vx = 0;
+    c.vz = 0;
+    return;
+  }
+  if (c.knocked) {
+    // The push of a hit, by the in-air rule below: never into a forbidden column.
+    steerKnock(c, world, dt);
+    return;
+  }
   if (c.state === CreatureState.FLEE) {
     dx = c.dirX;
     dz = c.dirZ;

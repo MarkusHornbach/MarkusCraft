@@ -23,7 +23,7 @@ describe('bookView', () => {
         { id: 3, label: 'Make a workbench', status: '0 / 1', done: false },
         { id: 4, label: 'Place a workbench', status: '0 / 1', done: false },
       ],
-      footer: '4 more chapters',
+      footer: '5 more chapters',
     });
   });
 
@@ -39,7 +39,7 @@ describe('bookView', () => {
     expect(view.xpText).toBe('120 / 150 XP');
     expect(view.xpFraction).toBeCloseTo(40 / 70, 6);
     expect(view.nextText).toBe('Next level: Stone bricks, Bricks');
-    expect(view.footer).toBe('2 more chapters');
+    expect(view.footer).toBe('3 more chapters');
     const reach = bookView({ done: [1, 2, 3, 4], counts: [] }, record(50), T);
     expect(reach.tasks[3]).toEqual({
       id: 8,
@@ -51,7 +51,8 @@ describe('bookView', () => {
 
   it('the last chapter and the complete book at the maximum level', () => {
     const last = bookView(
-      { done: [...[...Array(16).keys()].map((i) => i + 1), 21], counts: [] },
+      // Chapter 6 (Phase 9 part C) is the last.
+      { done: [...[...Array(20).keys()].map((i) => i + 1), 21], counts: [] },
       record(400),
       T,
     );
@@ -66,7 +67,7 @@ describe('bookView', () => {
       tasks: [],
       footer: 'All tasks done.',
     });
-    expect(end.finished).toHaveLength(5);
+    expect(end.finished).toHaveLength(6);
   });
 });
 

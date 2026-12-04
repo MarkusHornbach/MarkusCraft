@@ -87,6 +87,12 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/game/urlParams.ts': 1,
   'src/ui/DebugOverlay.ts': 1,
   'src/bot/Bot.ts': 1,
+  // Phase 9 part C: the species table's creature health (no records).
+  'src/creatures/species.ts': 2,
+  // The test API's creature rows (Phase 9 part C), not a record.
+  'src/game/CreatureShell.ts': 2,
+  // The action layer's view of a creature's health (no records).
+  'src/hunting/simReader.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -161,6 +167,18 @@ describe('single pipeline for the tracked task (Polish 2)', () => {
     expect('{ ...r, track: action.task }'.match(RECORD_TRACK_FIELD)?.length).toBe(1);
     expect('{ ...r, track: -1 }'.match(RECORD_TRACK_FIELD)?.length).toBe(1);
     expect('readonly track: number;'.match(RECORD_TRACK_FIELD)).toBeNull();
+  });
+});
+
+describe('single pipeline for hits (Phase 9 part C)', () => {
+  it('Phase 9C1 AC1.2: the sim applies a hit only when a session accepted it', () => {
+    const found = countCalls(/\.applyHit\(/g, (file) => file === 'src/creatures/CreatureSim.ts');
+    expect(found).toEqual({ 'src/actions/Session.ts': 1 });
+  });
+
+  it('Phase 9C1 AC3.2: health is healed only by `heal` in `src/health/`, from `src/actions/`', () => {
+    const found = countCalls(/\bheal\(/g, (file) => file.startsWith('src/health/'));
+    expect(found).toEqual({ 'src/actions/apply.ts': 1 });
   });
 });
 

@@ -3,6 +3,11 @@ import {
   CAMP_SLEEP_RADIUS,
   CAMP_WAKE_RADIUS,
   CREATURE_CAP,
+  CREATURE_DEATH_MS,
+  CREATURE_HURT_FLASH_MS,
+  CREATURE_KNOCKBACK,
+  CREATURE_KNOCKBACK_UP,
+  CREATURE_PANIC_MS,
   CREATURE_LEASH_SLACK,
   CREATURE_STUCK_MS,
   CREATURE_THINK_HZ,
@@ -42,6 +47,17 @@ const SEARCH_DOWN = 8;
 
 export type RemoveReason = 'despawn' | 'killed';
 
+/**
+ * What a session decided about a hit (Phase 9 part C, `applyAction`'s `creature`): the
+ * damage, whether it kills, and where the hitter stood (the push goes away from there).
+ */
+export interface CreatureHit {
+  damage: number;
+  killed: boolean;
+  fromX: number;
+  fromZ: number;
+}
+
 interface CampEntry {
   camp: Camp;
   species: Species;
@@ -71,6 +87,8 @@ export interface CampView {
 export interface SimStats {
   spawned: number;
   despawned: number;
+  /** Creatures removed after a kill (Phase 9 part C). */
+  killed: number;
   stuck: number;
   rescued: number;
   lifted: number;
@@ -91,7 +109,14 @@ export class CreatureSim {
   /** Active creatures are `creatures[0 .. count - 1]`; the rest is the pool. */
   readonly creatures: Creature[] = [];
   count = 0;
-  readonly stats: SimStats = { spawned: 0, despawned: 0, stuck: 0, rescued: 0, lifted: 0 };
+  readonly stats: SimStats = {
+    spawned: 0,
+    despawned: 0,
+    killed: 0,
+    stuck: 0,
+    rescued: 0,
+    lifted: 0,
+  };
   /** Ticks stepped since the sim was made. */
   ticks = 0;
   /** Simulation time of the last step (ms). */
@@ -180,6 +205,51 @@ export class CreatureSim {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Applies a hit a session accepted (Phase 9 part C), on the sim's own clock: health
+   * falls, the creature is pushed away from the hitter and flees for `CREATURE_PANIC_MS`;
+   * a kill makes it fall over (`dying`) and removes it after `CREATURE_DEATH_MS`, which
+   * starts its respawn timer. Only the sessions and the test tool call this
+   * (`pipeline.test.ts`). Returns false for a creature that is gone or already dying.
+   */
+  applyHit(id: number, hit: CreatureHit): boolean {
+    const c = this.get(id);
+    if (!c || c.state === CreatureState.DYING) return false;
+    c.health = hit.killed ? 0 : Math.max(1, c.health - hit.damage);
+    c.hurtUntilMs = this.nowMs + CREATURE_HURT_FLASH_MS;
+    if (hit.killed) {
+      c.state = CreatureState.DYING;
+      c.dyingUntilMs = this.nowMs + CREATURE_DEATH_MS;
+      c.knocked = false;
+      c.vx = c.vz = 0;
+      return true;
+    }
+    // Away from the hitter; straight on along +z when it stands on the creature's centre.
+    let dx = c.x - hit.fromX;
+    let dz = c.z - hit.fromZ;
+    const len = planar(dx, dz);
+    if (len < 1e-6) {
+      dx = 0;
+      dz = 1;
+    } else {
+      dx /= len;
+      dz /= len;
+    }
+    c.knocked = true;
+    c.knockX = dx * CREATURE_KNOCKBACK;
+    c.knockZ = dz * CREATURE_KNOCKBACK;
+    c.vy = CREATURE_KNOCKBACK_UP;
+    c.onGround = false;
+    c.panicUntilMs = this.nowMs + CREATURE_PANIC_MS;
+    c.panicX = hit.fromX;
+    c.panicZ = hit.fromZ;
+    // Fleeing at once, away from the hit; the next decision picks the best direction.
+    c.state = CreatureState.FLEE;
+    c.dirX = dx;
+    c.dirZ = dz;
+    return true;
   }
 
   /** The camps the sim knows (near players, and test camps). */
@@ -405,6 +475,12 @@ export class CreatureSim {
     c.pz = c.z;
     c.pyaw = c.yaw;
     c.snapped = false;
+    // A killed creature lies there until its fall is over, then it goes (9C).
+    if (c.state === CreatureState.DYING && this.nowMs >= c.dyingUntilMs) {
+      this.stats.killed++;
+      return this.removeCreature(c);
+    }
+    c.panicking = c.panicUntilMs > this.nowMs;
     // Inside a block (one was placed into it): up, else back to the camp, else gone.
     if (boxHitsSolid(world, c.x, c.y, c.z, c.width, c.height) && !this.unstick(c, world)) {
       return this.despawn(c);
@@ -417,7 +493,11 @@ export class CreatureSim {
     }
     steer(c, world, CREATURE_DT);
     stepCreature(c, world, CREATURE_DT);
-    if (c.onGround) c.groundY = Math.floor(c.y + 1e-6);
+    if (c.onGround) {
+      c.groundY = Math.floor(c.y + 1e-6);
+      // The push of a hit ends where the creature lands.
+      c.knocked = false;
+    }
     // The stuck clock: a wander or return that has not moved a block in a minute.
     const moving = c.state === CreatureState.WANDER || c.state === CreatureState.RETURN;
     if (!moving || planar(c.x - c.stuckX, c.z - c.stuckZ) >= 1) {
@@ -483,6 +563,11 @@ export class CreatureSim {
 
   private despawn(c: Creature): false {
     this.stats.despawned++;
+    return this.removeCreature(c);
+  }
+
+  /** Removes a creature with its respawn timer; false, for `tickCreature`. */
+  private removeCreature(c: Creature): false {
     for (let i = 0; i < this.count; i++) {
       if (this.creatures[i] === c) {
         this.removeAt(i);

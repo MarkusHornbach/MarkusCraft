@@ -39,7 +39,8 @@ export function campChecksum(planner: CampPlanner, radius = 256): number {
 }
 
 /**
- * Hash of every active creature (id, position rounded to 1e-3, yaw, state), in id order:
+ * Hash of every active creature (id, position rounded to 1e-3, yaw, state, health, hit
+ * times), in id order:
  * the same seed, generator, blocks and player path give the same value.
  */
 export function creatureChecksum(sim: CreatureSim): number {
@@ -53,6 +54,11 @@ export function creatureChecksum(sim: CreatureSim): number {
     h = fnvInt(h, Math.round(c.z * 1000));
     h = fnvInt(h, Math.round(c.yaw * 1000));
     h = fnvInt(h, c.state);
+    // Phase 9 part C: health and the times of a hit.
+    h = fnvInt(h, c.health);
+    h = fnvInt(h, Math.round(c.hurtUntilMs));
+    h = fnvInt(h, Math.round(c.dyingUntilMs));
+    h = fnvInt(h, Math.round(c.panicUntilMs));
   }
   return h;
 }

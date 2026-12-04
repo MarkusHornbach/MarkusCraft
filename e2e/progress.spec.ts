@@ -48,7 +48,7 @@ test('Phase 8 plan 5.8: progress=all is the default of an Adventure test world; 
   await openGame(page, { mode: 'gathering' });
   const all = await progress(page);
   expect(all).toMatchObject({ level: 7, xp: 460, nextLevelXp: null, chapter: null, tasks: [] });
-  expect(all?.done).toHaveLength(21);
+  expect(all?.done).toHaveLength(26);
   expect((await getState(page)).recipes.every((r) => !r.locked)).toBe(true);
   await openGame(page, { mode: 'gathering', progress: 'fresh' });
   const fresh = await getState(page);
@@ -185,7 +185,7 @@ test('Phase 8 AC5.2: the Tasks tab shows level, XP bar, next unlocks, chapters a
   await expect(tab.locator('.tasks-chapter')).toHaveText('Chapter 1 · First wood');
   await expect(tab.locator('.task-row')).toHaveCount(4);
   await expect(tab.locator('.task-row').nth(1)).toContainText('Make 64 planks0 / 64');
-  await expect(tab.locator('.tasks-footer')).toHaveText('4 more chapters');
+  await expect(tab.locator('.tasks-footer')).toHaveText('5 more chapters');
   // Polish 2: the open rows are buttons (they choose the tracked task); nothing else is.
   await expect(tab.locator('button, input')).toHaveCount(4);
   await expect(tab.locator('button.task-row')).toHaveCount(4);
@@ -221,7 +221,7 @@ test('Phase 8 AC5.2: the Tasks tab shows level, XP bar, next unlocks, chapters a
 
   // The end of the book.
   await page.evaluate(() =>
-    window.__mc.setProgress({ xp: 600, done: Array.from({ length: 21 }, (_, i) => i + 1) }),
+    window.__mc.setProgress({ xp: 600, done: Array.from({ length: 26 }, (_, i) => i + 1) }),
   );
   await expect(tab.locator('.tasks-xp-text')).toHaveText('Max level');
   await expect(tab.locator('.tasks-next')).toBeHidden();

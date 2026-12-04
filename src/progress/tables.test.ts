@@ -37,6 +37,11 @@ const PINNED_TASKS: Record<number, [number, string, number]> = {
   19: [5, 'craft', 9],
   20: [5, 'place', 17],
   21: [3, 'store', 3],
+  22: [6, 'hunt', 1],
+  23: [6, 'hunt', 2],
+  24: [6, 'craft', 272],
+  25: [6, 'craft', 269],
+  26: [6, 'craft', 21],
 };
 
 /** recipe id → its unlock. */
@@ -64,6 +69,10 @@ const PINNED_UNLOCKS: Record<number, string> = {
   20: 'T11',
   // Phase 8 part B3a2: the chest comes with task 6 "Mine 64 stone".
   21: 'T6',
+  // Phase 9 part C1: spear, cooked meat and tuft block are open from the start.
+  22: 'L1',
+  23: 'L1',
+  24: 'L1',
 };
 
 function pinTasks(tasks: typeof TASKS): Record<number, [number, string, number]> {
@@ -86,6 +95,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
       [3, 'Stone and fire'],
       [4, 'Into the dark'],
       [5, 'Iron'],
+      [6, 'Hunting'],
     ]);
   });
 
@@ -93,7 +103,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
     expect(pinTasks(TASKS)).toEqual(PINNED_TASKS);
     // Book order: task 21 (Phase 8 part B3a2) follows task 12 at the end of chapter 3.
     expect(TASKS.map((t) => t.id)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 21, 13, 14, 15, 16, 17, 18, 19, 20,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 21, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26,
     ]);
   });
 
@@ -109,7 +119,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
   });
 
   it('a task added at the end passes the pin; a renumbered one fails it', () => {
-    const appended = [...TASKS, { ...TASKS[0], id: 22, chapter: 5, label: 'New' }];
+    const appended = [...TASKS, { ...TASKS[0], id: 27, chapter: 6, label: 'New' }];
     expect(covers(appended)).toBe(true);
     const renumbered = TASKS.map((t) =>
       t.id === 2 ? { ...t, id: 3 } : t.id === 3 ? { ...t, id: 2 } : t,
@@ -137,6 +147,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
     const result = checkTables(PROGRESS_TABLES);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.chapters.map((c) => c.level)).toEqual([2, 3, 4, 6, 7]);
+    // Chapter 6 (Phase 9 part C) lies beyond the last level.
+    expect(result.chapters.map((c) => c.level)).toEqual([2, 3, 4, 6, 7, 7]);
   });
 });

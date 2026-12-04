@@ -15,6 +15,10 @@ describe('goal bot (Phase 8 AC6.2)', () => {
     expect(run.allUnlocked).toBe(true);
     expect(run.levelUps.map((l) => l.level)).toEqual([2, 3, 4, 5, 6, 7]);
     expect(run.lightErrors).toBe(0);
+    // Phase 9C1 AC6.2: chapter 6 is hunted (4 Tufthops, 2 Bramblebucks at least) and its
+    // three recipes (spear, cooked meat, tuft block) are crafted.
+    expect(run.hunting.kills).toBeGreaterThanOrEqual(6);
+    expect(run.recipesCrafted).toEqual(expect.arrayContaining([22, 23, 24]));
     // Phase 9B1 AC6.1: the bot plays with health; it never dies and keeps at least 8 of 20.
     expect(run.health.died).toBeNull();
     expect(run.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);

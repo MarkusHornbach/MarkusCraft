@@ -53,7 +53,8 @@ describe('repository hygiene (AC12.4)', () => {
     // `chest-block`. Phase 8 part B3b added `loot-chest`, `chest-hint` and `map-tab-loot`
     // and removed `map-tab-places` (the menu world is generator 4: the same screen with a
     // Chest row). Phase 9 part A1 added `creature-sheet` and `animals-meadow`; part B1
-    // `hud-health`, `hud-health-phone` and `death-overlay`.
-    expect(assets.length).toBe(67);
+    // `hud-health`, `hud-health-phone` and `death-overlay`. Phase 9 part C1 added `hunt-target`, `hunt-hurt`, `eat-bar` and
+    // `item-icons-hunting`.
+    expect(assets.length).toBe(71);
   });
 });

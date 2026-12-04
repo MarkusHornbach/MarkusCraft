@@ -42,6 +42,10 @@ import { type Place, getTerrain } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { blockOf, skyOf } from '../world/light/lightRules';
 import { World } from '../world/World';
+import { type CreatureWorld, creatureWorldOf } from '../creatures/creaturePhysics';
+import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
+import { campPlanner } from '../creatures/camps';
+import { type BotHunting, eatIfLow, emptyHunting, huntFor, huntOne, speciesDropping } from './hunt';
 
 export type Cell = readonly [number, number, number];
 
@@ -97,6 +101,10 @@ export interface BotRun {
   maxTripSpawnDistance: number;
   /** What health measured (Phase 9 part B1). */
   health: BotHealth;
+  /** What hunting measured (Phase 9 part C). */
+  hunting: BotHunting;
+  /** Recipe ids the bot crafted at least once (the record's `crafted`). */
+  recipesCrafted: readonly number[];
 }
 
 /** Damage the bot took during one task (only tasks with damage are listed). */
@@ -136,6 +144,8 @@ export interface LootTrip {
 export const LOOT_TRIP_RADIUS = 192;
 /** The chapter at whose start the second trip is made. */
 export const LOOT_TRIP_CHAPTER = 4;
+/** The hunting chapter (Phase 9 part C): from here on the safe zone is not measured. */
+export const HUNT_CHAPTER = 6;
 
 export interface BotOptions {
   /** The loot run: fetch the spawn chest before task 1 and a far one at chapter 4. */
@@ -251,6 +261,21 @@ export class Bot {
   /** Breath, stepped by the bot time between moves and actions (Phase 9 part B1). */
   private readonly breath = new BreathTracker();
   private breathAtMs = 0;
+  /** The creatures, from the hunting chapter on (Phase 9 part C); null before. */
+  creatures: CreatureSim | null = null;
+  private creatureView: CreatureWorld | null = null;
+  readonly hunting: BotHunting = emptyHunting();
+  /** Bot time of the last `hit` (the cooldown spans hunts). */
+  lastHitMs = -Infinity;
+  /** Camps found without a live creature: camp id → bot time their respawn is due. */
+  readonly emptyCamps = new Map<number, number>();
+  /** Creatures given up on since the last kill. */
+  giveUpsInARow = 0;
+  /**
+   * The safe zone measures chapters 1–5 only: the hunt walks to camps far from the spawn
+   * (Phase 9 part C).
+   */
+  private beyondSafeZone = false;
   readonly health: BotHealth = {
     lowest: HEALTH_MAX,
     falls: 0,
@@ -293,7 +318,13 @@ export class Bot {
       setState: world.setState.bind(world),
     };
     this.session = new LocalSession(
-      { world: reader, mode: 'gathering', pose: () => this.pose, nowMs: () => this.clockMs },
+      {
+        world: reader,
+        mode: 'gathering',
+        pose: () => this.pose,
+        nowMs: () => this.clockMs,
+        creatures: () => this.creatures,
+      },
       createPlayerRecord('gathering'),
       {
         onBlocks: () => {},
@@ -376,7 +407,12 @@ export class Bot {
   // --- actions -------------------------------------------------------------------------
 
   /** Every action must be accepted: a refusal ends the run. */
-  private submit(action: Action): void {
+  /** The task being played (0 before the first). */
+  get task(): number {
+    return this.currentTask;
+  }
+
+  submit(action: Action): void {
     this.lastResult = null;
     this.session.submit(action);
     const result = this.lastResult as ActionResult | null;
@@ -427,6 +463,51 @@ export class Bot {
       this.hurt({ kind: 'hurt', cause: 'drown' });
     }
     this.session.noteTime(this.clockMs);
+    this.advanceCreatures();
+  }
+
+  // --- creatures (Phase 9 part C) ----------------------------------------------------------
+
+  /** The creature sim, made on first use with the world's natural camps, at the bot's clock. */
+  startCreatures(): CreatureSim {
+    if (this.creatures) return this.creatures;
+    const sim = new CreatureSim(campPlanner(this.seed, this.gen));
+    const view = creatureWorldOf(this.world);
+    this.creatures = sim;
+    this.creatureView = view;
+    sim.step(this.clockMs, [this.pose], view);
+    return sim;
+  }
+
+  /** Ticks the sim up to the bot's clock, with the bot as the one player. */
+  advanceCreatures(): void {
+    const sim = this.creatures;
+    const view = this.creatureView;
+    if (!sim || !view) return;
+    const players = [this.pose];
+    while (sim.nowMs + CREATURE_TICK_MS <= this.clockMs) sim.tick(players, view);
+  }
+
+  /**
+   * Walks a way `walkTo` found (Phase 9 part C), one cell at a time, from the cell after the
+   * one it stands in; steps down fall as usual.
+   */
+  walkPath(path: readonly { x: number; y: number; z: number }[], steps = Infinity): void {
+    for (let i = 1; i < path.length && i <= steps; i++) {
+      const c = path[i];
+      this.moveTo([c.x, c.y, c.z]);
+    }
+  }
+
+  /** Generates the chunks a camp at (x, z) needs to wake and its creatures to move. */
+  loadAround(x: number, z: number): void {
+    const cx = Math.floor(x / 16);
+    const cz = Math.floor(z / 16);
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (!this.world.hasChunk(cx + dx, cz + dz)) this.world.generate(cx + dx, cz + dz);
+      }
+    }
   }
 
   /**
@@ -537,6 +618,7 @@ export class Bot {
 
   /** Records how far from the spawn a cell the bot stands in or breaks lies. */
   private noteSpawnDistance(x: number, z: number): void {
+    if (this.beyondSafeZone) return;
     const d = Math.hypot(x - this.spawnX, z - this.spawnZ);
     if (this.inTrip) this.maxTripSpawnDistance = Math.max(this.maxTripSpawnDistance, d);
     else this.maxSpawnDistance = Math.max(this.maxSpawnDistance, d);
@@ -981,6 +1063,11 @@ export class Bot {
         continue;
       }
       const recipe = this.recipeFor(item);
+      // No block and no recipe: a hunt drop (Phase 9 part C).
+      if (!recipe && speciesDropping(item) !== null) {
+        huntFor(this, item, n);
+        continue;
+      }
       if (!recipe) this.fail(`no way to get ${itemLabel(item)}`);
       this.craftOnce(recipe);
     }
@@ -1157,7 +1244,11 @@ export class Bot {
         case 'store':
           this.storeOne(task.target, task.count - countOf(this.session.progress, task));
           break;
+        case 'hunt':
+          huntOne(this, task.target);
+          break;
       }
+      eatIfLow(this);
     }
     this.collectStations();
   }
@@ -1176,6 +1267,7 @@ export class Bot {
       }
       const task = TASKS.find((t) => t.chapter === chapter.id && !this.taskDone(t));
       if (!task) return;
+      if (chapter.id >= HUNT_CHAPTER) this.beyondSafeZone = true;
       this.currentTask = task.id;
       if (RADAR_CHECK_TASKS.includes(task.id)) this.checkRadar(task);
       if (task.id === PLACE_CHECK_TASK && this.places.hasPlaces) this.checkPlaces(task);
@@ -1360,6 +1452,8 @@ export function runBot(seed: number, gen: WorldGen, options: BotOptions = {}): B
     maxSpawnDistance: bot.maxSpawnDistance,
     maxTripSpawnDistance: bot.maxTripSpawnDistance,
     health: bot.health,
+    hunting: bot.hunting,
+    recipesCrafted: bot.session.record.crafted,
   };
 }
 

@@ -37,9 +37,10 @@ value only in `src/actions/`, the save format and once in `Game.ts` (`getState`)
 
 `break`, `place`, `selectSlot`, `startBreak`, `moveStack`, `discard`, `setBarSlot`
 (Creative only), `craft { recipe }` (Gathering only), `track { task }` (Adventure only,
-Polish 2), `hurt` (Adventure, Phase 9 part B: `src/health/CLAUDE.md`), and the chest actions (below). A refusal carries a short reason
+Polish 2), `hurt` (Adventure, Phase 9 part B: `src/health/CLAUDE.md`), `hit` and `eat` (Phase 9 part C,
+reasons `gone`, `healthy`: `src/hunting/CLAUDE.md`), and the chest actions (below). A refusal carries a short reason
 (`reach`, `unbreakable`, `occupied`, `full`, `early`, `missing`, `mode`, `station`,
-`support`, `rate`, `locked`, `notEmpty`, `invalid`) that the UI maps to a text (`rate`, a
+`support`, `rate`, `locked`, `notEmpty`, `invalid`, `gone`, `healthy`) that the UI maps to a text (`rate`, a
 room's limit for guests, has none); `ActionResult.notices` is a list of `{ item, count }`, not of strings.
 A `break` may return two block changes: the broken cell, then the cell above it if a
 block that needs support stands there (the support rule: `src/world/CLAUDE.md`). Break

@@ -16,6 +16,7 @@ import {
   spawnPlaces,
 } from './report';
 import { Block } from '../world/blocks';
+import { emptyHunting } from './hunt';
 
 /** A run whose tasks each took `minutes` of estimated player time (bot time / 2.5). */
 function run(minutes: number, completed = true): BotRun {
@@ -41,6 +42,8 @@ function run(minutes: number, completed = true): BotRun {
     darkBreaks: [],
     maxSpawnDistance: 40 + minutes,
     maxTripSpawnDistance: 0,
+    hunting: emptyHunting(),
+    recipesCrafted: [],
     health: {
       lowest: 20 - Math.round(minutes),
       falls: 1,

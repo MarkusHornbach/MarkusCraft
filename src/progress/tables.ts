@@ -1,10 +1,13 @@
 // Progress tables: the task book, levels, recipe unlocks and XP sources, as plain data.
 import { ACTION_REPEAT_MS, CRAFT_REPEAT_MS, SMELT_MS, WALK_SPEED } from '../game/config';
+import type { ItemStack } from '../actions/playerRecord';
+import { SPECIES } from '../creatures/species';
+import { HUNT_DROPS } from '../hunting/attack';
 import { Item } from '../items/items';
 import { Block } from '../world/blocks';
 
 /** What a task counts (plan 5.1). A new type is one union member and one `case` in the step. */
-export type TaskType = 'mine' | 'craft' | 'place' | 'reachBelow' | 'reachAbove' | 'store';
+export type TaskType = 'mine' | 'craft' | 'place' | 'reachBelow' | 'reachAbove' | 'store' | 'hunt';
 export const TASK_TYPES: readonly TaskType[] = [
   'mine',
   'craft',
@@ -12,6 +15,7 @@ export const TASK_TYPES: readonly TaskType[] = [
   'reachBelow',
   'reachAbove',
   'store',
+  'hunt',
 ];
 
 export interface Chapter {
@@ -29,7 +33,7 @@ export interface Task {
   readonly type: TaskType;
   /**
    * `mine`, `craft`, `store`: an item id; `place`: a block id; `reachBelow` / `reachAbove`:
-   * a feet Y.
+   * a feet Y; `hunt` (Phase 9 part C): a species id.
    */
   readonly target: number;
   /** How many items or blocks; 1 for the reach tasks. */
@@ -112,6 +116,13 @@ export interface ProgressTables {
   readonly firstCraftOverrides: ReadonlyMap<number, number>;
   /** Blocks found only in the dark (`DARK_BLOCKS`); the static check's light rule. */
   readonly darkBlocks: readonly number[];
+  /**
+   * What a kill of each species drops (Phase 9 part C, `HUNT_DROPS`): a source of items
+   * like the natural blocks. Absent: nothing is hunted (the engine tests' tables).
+   */
+  readonly huntDrops?: ReadonlyMap<number, readonly ItemStack[]>;
+  /** Species that live somewhere (have a habitat): only they can be hunted. */
+  readonly habitatSpecies?: readonly number[];
 }
 
 export const CHAPTERS: readonly Chapter[] = [
@@ -120,6 +131,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { id: 3, title: 'Stone and fire' },
   { id: 4, title: 'Into the dark' },
   { id: 5, title: 'Iron' },
+  { id: 6, title: 'Hunting' },
 ];
 
 function task(
@@ -158,6 +170,12 @@ export const TASKS: readonly Task[] = [
   task(18, 5, 'Make an iron pickaxe', 'craft', Item.IRON_PICKAXE, 1, 30),
   task(19, 5, 'Make 24 glass', 'craft', Block.GLASS, 24, 30),
   task(20, 5, 'Place 64 stone bricks', 'place', Block.STONE_BRICKS, 64, 30),
+  // Phase 9 part C: after the last level, so nothing is unlocked by its XP.
+  task(22, 6, 'Hunt 4 Tufthops', 'hunt', 1, 4, 35),
+  task(23, 6, 'Hunt 2 Bramblebucks', 'hunt', 2, 2, 35),
+  task(24, 6, 'Make an antler spear', 'craft', Item.ANTLER_SPEAR, 1, 35),
+  task(25, 6, 'Make 8 cooked meat', 'craft', Item.COOKED_MEAT, 8, 35),
+  task(26, 6, 'Make 4 tuft blocks', 'craft', Block.TUFT_BLOCK, 4, 35),
 ];
 
 /** Total XP at which each level starts: level 1 at 0; the last entry is the maximum level. */
@@ -187,6 +205,8 @@ export const RECIPE_UNLOCKS: readonly RecipeUnlock[] = [
   { recipe: 20, unlock: { task: 11 } },
   // The chest comes with "Mine 64 stone", when the inventory starts filling up.
   { recipe: 21, unlock: { task: 6 } },
+  // Phase 9 part C: open from the start; hunting stays optional for chapters 1–5.
+  ...byLevel(1, [22, 23, 24]),
 ];
 
 /** One unlock per feature. The radar comes with task 8 "Climb to height 64". */
@@ -213,6 +233,9 @@ export const PROGRESS_TABLES: ProgressTables = {
   firstCraftXp: FIRST_CRAFT_XP,
   firstCraftOverrides: FIRST_CRAFT_OVERRIDES,
   darkBlocks: DARK_BLOCKS,
+  huntDrops: HUNT_DROPS,
+  // Every species of the table lives in a habitat (its camps).
+  habitatSpecies: SPECIES.map((s) => s.id),
 };
 
 /** The bot's time model (plan 5.10). `humanFactor` is calibrated by device test PROG-1. */

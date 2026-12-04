@@ -1,5 +1,5 @@
 // Item table: everything a player can hold. A block is the item with the same id.
-import { STACK_SIZE } from '../game/config';
+import { COOKED_MEAT_HEAL, RAW_MEAT_HEAL, SPEAR_DAMAGE, STACK_SIZE } from '../game/config';
 import { BLOCKS, isPlaceable } from '../world/blocks';
 
 /** Items that are not blocks start here; block ids stay below. */
@@ -22,6 +22,11 @@ export const Item = {
   IRON_PICKAXE: 265,
   IRON_AXE: 266,
   IRON_SHOVEL: 267,
+  RAW_MEAT: 268,
+  COOKED_MEAT: 269,
+  ANTLER: 270,
+  TUFT: 271,
+  ANTLER_SPEAR: 272,
 } as const;
 
 /** What a tool is made for. A block names the class that breaks it faster. */
@@ -37,6 +42,16 @@ export interface ToolDef {
   tier: ToolTier;
 }
 
+/** Food (Phase 9 part C): eating one piece gives back `heal` health points. */
+export interface FoodDef {
+  heal: number;
+}
+
+/** A weapon (Phase 9 part C) is no tool: breaking with it counts as the hand. */
+export interface WeaponDef {
+  damage: number;
+}
+
 export interface ItemDef {
   id: number;
   /** Lower-case key, stable for code and tests. */
@@ -49,6 +64,10 @@ export interface ItemDef {
   block: number | null;
   /** Class and tier if the item is a tool, otherwise null. */
   tool: ToolDef | null;
+  /** What eating it heals, or null for items that are no food. */
+  food: FoodDef | null;
+  /** The damage of a hit with it, or null for items that are no weapon. */
+  weapon: WeaponDef | null;
 }
 
 const TABLE = new Map<number, ItemDef>();
@@ -62,16 +81,63 @@ for (const def of BLOCKS) {
     stackSize: STACK_SIZE,
     block: def.id,
     tool: null,
+    food: null,
+    weapon: null,
   });
 }
 
 function material(id: number, name: string, label: string): void {
-  TABLE.set(id, { id, name, label, stackSize: STACK_SIZE, block: null, tool: null });
+  TABLE.set(id, {
+    id,
+    name,
+    label,
+    stackSize: STACK_SIZE,
+    block: null,
+    tool: null,
+    food: null,
+    weapon: null,
+  });
+}
+
+function food(id: number, name: string, label: string, heal: number): void {
+  TABLE.set(id, {
+    id,
+    name,
+    label,
+    stackSize: STACK_SIZE,
+    block: null,
+    tool: null,
+    food: { heal },
+    weapon: null,
+  });
+}
+
+/** Weapons do not stack and cannot be placed, like tools. */
+function weapon(id: number, name: string, label: string, damage: number): void {
+  TABLE.set(id, {
+    id,
+    name,
+    label,
+    stackSize: 1,
+    block: null,
+    tool: null,
+    food: null,
+    weapon: { damage },
+  });
 }
 
 /** Tools do not stack: one per slot. */
 function tool(id: number, name: string, label: string, cls: ToolClass, tier: ToolTier): void {
-  TABLE.set(id, { id, name, label, stackSize: 1, block: null, tool: { class: cls, tier } });
+  TABLE.set(id, {
+    id,
+    name,
+    label,
+    stackSize: 1,
+    block: null,
+    tool: { class: cls, tier },
+    food: null,
+    weapon: null,
+  });
 }
 
 material(Item.COAL, 'coal', 'Coal');
@@ -86,6 +152,11 @@ tool(Item.STONE_SHOVEL, 'stone_shovel', 'Stone shovel', 'shovel', 2);
 tool(Item.IRON_PICKAXE, 'iron_pickaxe', 'Iron pickaxe', 'pickaxe', 3);
 tool(Item.IRON_AXE, 'iron_axe', 'Iron axe', 'axe', 3);
 tool(Item.IRON_SHOVEL, 'iron_shovel', 'Iron shovel', 'shovel', 3);
+food(Item.RAW_MEAT, 'raw_meat', 'Raw meat', RAW_MEAT_HEAL);
+food(Item.COOKED_MEAT, 'cooked_meat', 'Cooked meat', COOKED_MEAT_HEAL);
+material(Item.ANTLER, 'antler', 'Antler');
+material(Item.TUFT, 'tuft', 'Tuft');
+weapon(Item.ANTLER_SPEAR, 'antler_spear', 'Antler spear', SPEAR_DAMAGE);
 
 /** All items in id order: the blocks first, then the other items. */
 export const ITEMS: readonly ItemDef[] = [...TABLE.values()].sort((a, b) => a.id - b.id);
@@ -95,7 +166,7 @@ export const BLOCK_ITEMS: readonly number[] = ITEMS.filter((item) => item.block 
   (item) => item.id,
 );
 
-/** The blocks of the Creative palette: every block item, in id order (the chest is last). */
+/** The blocks of the Creative palette: every block item, in id order (the tuft block last). */
 export const PALETTE_ITEMS: readonly number[] = BLOCK_ITEMS;
 
 export function getItemDef(id: number): ItemDef | undefined {

@@ -1,6 +1,6 @@
 // The species table (append-only), spawn conditions and the difficulty rings around the spawn.
 import type { GameMode } from '../actions/playerRecord';
-import { RING_WIDTH, SAFE_RADIUS } from '../game/config';
+import { BRAMBLEBUCK_HEALTH, RING_WIDTH, SAFE_RADIUS, TUFTHOP_HEALTH } from '../game/config';
 
 /**
  * When a camp of a species may hold creatures. One member in Phase 9 part A; a later one
@@ -54,6 +54,8 @@ export interface Species {
   weight: number;
   /** A removed creature comes back at its camp after this much simulation time. */
   respawnMs: number;
+  /** Health of a new creature (Phase 9 part C): hits take it down, 0 kills. */
+  health: number;
 }
 
 export const SpeciesId = {
@@ -83,6 +85,7 @@ export const SPECIES: readonly Species[] = [
     condition: ALWAYS,
     weight: 1,
     respawnMs: 120_000,
+    health: TUFTHOP_HEALTH,
   },
   {
     id: SpeciesId.BRAMBLEBUCK,
@@ -101,6 +104,7 @@ export const SPECIES: readonly Species[] = [
     condition: ALWAYS,
     weight: 1,
     respawnMs: 180_000,
+    health: BRAMBLEBUCK_HEALTH,
   },
 ];
 
@@ -134,6 +138,7 @@ export function checkSpeciesTable(table: readonly Species[]): string[] {
       problems.push(`${s.name}: bad group`);
     }
     if (s.weight <= 0) problems.push(`${s.name}: weight not positive`);
+    if (!Number.isInteger(s.health) || s.health < 1) problems.push(`${s.name}: bad health`);
   }
   return problems;
 }

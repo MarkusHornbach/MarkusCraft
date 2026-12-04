@@ -41,6 +41,7 @@ export default tseslint.config(
       'src/radar/**',
       'src/creatures/**',
       'src/health/**',
+      'src/hunting/**',
       'src/save/**',
       'src/bench/**',
       'src/net/**',

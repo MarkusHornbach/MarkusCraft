@@ -1,9 +1,42 @@
 // Dev tool: camps per world, the spawn camp's distance and the nearest Bramblebuck camp
 // over the 40 worlds of the creature tests (Phase 9A1 AC2.2).
-// Run: npx vite-node scripts/campStats.ts
+// With `--bot`: the nearest Tufthop and Bramblebuck camp from the spawn on the bot's 12
+// worlds (generator 4, trees "Few"; Phase 9C1 step 1, AC6.1).
+// Run: npx vite-node scripts/campStats.ts [--bot]
 import { type Camp, campPlanner } from '../src/creatures/camps';
 import { SpeciesId } from '../src/creatures/species';
-import { campWorlds } from '../src/testing/campWorlds';
+import { CAMP_SEEDS, campWorlds } from '../src/testing/campWorlds';
+import { TERRAIN_SHAPES } from '../src/world/generation/worldOptions';
+
+if (process.argv.includes('--bot')) {
+  const far = 256;
+  let both = 0;
+  console.log('world | nearest tufthop | nearest bramblebuck (within 256)');
+  for (const seed of CAMP_SEEDS) {
+    for (const terrain of TERRAIN_SHAPES) {
+      const planner = campPlanner(seed, { version: 4, options: { terrain, trees: 'few' } });
+      const { x, z } = planner.spawn;
+      const camps: Camp[] = [];
+      planner.campsIn(x - far, z - far, x + far, z + far, camps);
+      const own = planner.spawnCamp();
+      if (own) camps.push(own);
+      const nearest = (species: number): number | null => {
+        const d = camps
+          .filter((c) => c.species === species)
+          .map((c) => Math.hypot(c.x - x, c.z - z))
+          .filter((v) => v <= far);
+        return d.length > 0 ? Math.min(...d) : null;
+      };
+      const hop = nearest(SpeciesId.TUFTHOP);
+      const buck = nearest(SpeciesId.BRAMBLEBUCK);
+      if (hop !== null && buck !== null) both++;
+      const f = (v: number | null): string => (v === null ? 'none' : v.toFixed(0));
+      console.log(`${seed} ${terrain} | ${f(hop)} | ${f(buck)}`);
+    }
+  }
+  console.log(`both within ${far}: ${both} of 12`);
+  process.exit(0);
+}
 
 const RADIUS = 160;
 let withBuck = 0;

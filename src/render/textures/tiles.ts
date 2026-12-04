@@ -817,6 +817,36 @@ function paintChestSide(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/**
+ * Tuft block (Phase 9 part C): pressed tufts of the Tufthop's cream fur, soft blotches with
+ * short dark tuft flecks, each a little curl of two or three pixels.
+ */
+function paintTuftBlock(rng: Rng): Uint8ClampedArray {
+  const px = baseCoat(rng, [206, 186, 146], [242, 230, 204], 9);
+  // Soft clumps: lighter rounded patches where the fur was pressed together.
+  const clumps = blotches(rng, 6);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const c = clumps[y * S + x];
+      if (c > 0.62) shadePixel(px, x, y, 10);
+      else if (c < 0.3) shadePixel(px, x, y, -10);
+    }
+  }
+  // Dark tufts: a short slanted curl.
+  for (let n = 0; n < 22; n++) {
+    const x = Math.floor(rng() * S);
+    const y = Math.floor(rng() * S);
+    const dir = rng() < 0.5 ? -1 : 1;
+    const dark = 0.3 + rng() * 0.2;
+    const tone: Rgb = [92 * dark + 40, 74 * dark + 34, 60 * dark + 30];
+    setPixel(px, x, y, tone);
+    setPixel(px, x + dir, y - 1, tone);
+    if (rng() < 0.5) setPixel(px, x + dir, y - 2, mix(tone, [206, 186, 146], 0.5));
+  }
+  speckle(px, rng, 30, 12);
+  return px;
+}
+
 export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   const painters: TilePainter[] = [];
   painters[Tile.GRASS_TOP] = paintGrassTop;
@@ -844,6 +874,7 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.TORCH] = paintTorch;
   painters[Tile.CHEST_TOP] = paintChestTop;
   painters[Tile.CHEST_SIDE] = paintChestSide;
+  painters[Tile.TUFT_BLOCK] = paintTuftBlock;
   return painters;
 })();
 
