@@ -20,6 +20,8 @@ describe('tiers (Phase 9D1 AC1.1)', () => {
         damage: 2,
         cooldownMs: 1600,
         scale: 1,
+        strikeDy: 1.5,
+        lunge: null,
       },
       2: {
         health: 24,
@@ -29,6 +31,8 @@ describe('tiers (Phase 9D1 AC1.1)', () => {
         damage: 3,
         cooldownMs: 1400,
         scale: 1.2,
+        strikeDy: 1.5,
+        lunge: null,
       },
     });
     expect(HOSTILE_ZONE).toBe(26);

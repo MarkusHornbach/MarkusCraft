@@ -1,16 +1,21 @@
 // Creature behaviour: idle, wander, flee and return, decided a few times a second; the
-// hostile states (chase, wind-up, recover) are decided in `src/enemies/hostile.ts`.
-import { CREATURE_LEASH_SLACK } from '../game/config';
+// hostile states (chase, wind-up, recover) are decided in `src/enemies/hostile.ts`, the
+// Cragkeeper's lunge in `src/guards/lunge.ts`.
+import { CREATURE_LEASH_SLACK, CRAG_LUNGE_SPEED } from '../game/config';
+import { TIER_STATS, type TierStats } from '../enemies/tiers';
 import { hash2, hash32 } from '../util/rng';
 import { toChunkCoord } from '../world/chunk';
 import {
   type CreatureBody,
   type CreatureWorld,
   NO_ENTRY,
+  boxHitsSolid,
   canEnter,
+  isStandingCell,
   standingIn,
 } from './creaturePhysics';
 import type { Species } from './species';
+import { detour, detourAround } from '../guards/chamber';
 
 /** Brain states; the numbers go into messages (9A2) for the gait. */
 export const CreatureState = {
@@ -26,6 +31,12 @@ export const CreatureState = {
   WINDUP: 7,
   /** Resting after a slam (the tier's cooldown). */
   RECOVER: 8,
+  /** Phase 9 part E (the Cragkeeper): crouched, the aim locked, before the dash. */
+  TELEGRAPH: 9,
+  /** The dash along the locked line. */
+  LUNGE: 10,
+  /** Standing still after a dash. */
+  DAZED: 11,
 } as const;
 export type CreatureStateId = (typeof CreatureState)[keyof typeof CreatureState];
 /**
@@ -43,6 +54,9 @@ export const STATE_NAMES: readonly string[] = [
   'chase',
   'windup',
   'recover',
+  'telegraph',
+  'lunge',
+  'dazed',
 ];
 
 /** A position of a player, as the brain sees it. */
@@ -164,6 +178,31 @@ export class Creature implements CreatureBody {
   bestSinceMs = 0;
   /** The chase is lost beyond this horizontal distance to the target (blocks). */
   loseDistance = 0;
+  /** The fight values of its species and tier (Phase 9 part E; set by `initHostile`). */
+  fight: TierStats = TIER_STATS[1];
+  /** A guard's chamber floor (feet y), or −1: it wanders only at that height (9E). */
+  floorY = -1;
+  /** A guard's chamber centre point (the log column's middle): it walks around it. */
+  pillarX = 0;
+  pillarZ = 0;
+  /** Phase 9 part E, the lunge: when the telegraph started (−1: none), the locked aim. */
+  telegraphStartMs = -1;
+  aimX = 0;
+  aimZ = 0;
+  /** The dash: start, unit direction, length, its time limit and its last position. */
+  dashX = 0;
+  dashZ = 0;
+  dashDirX = 0;
+  dashDirZ = 0;
+  dashLength = 0;
+  dashStartMs = -1;
+  dashUntilMs = -1;
+  dashLastX = 0;
+  dashLastZ = 0;
+  /** When the last dash ended (the dazed pose), −1: none. */
+  dashEndMs = -1;
+  /** The next telegraph may start at this time (sim ms). */
+  lungeReadyMs = 0;
 
   reset(
     species: Species,
@@ -202,6 +241,13 @@ export class Creature implements CreatureBody {
     this.bestDistance = 0;
     this.bestSinceMs = 0;
     this.loseDistance = 0;
+    this.fight = TIER_STATS[1];
+    this.floorY = -1;
+    this.telegraphStartMs = this.dashStartMs = this.dashUntilMs = this.dashEndMs = -1;
+    this.aimX = this.aimZ = 0;
+    this.dashX = this.dashZ = this.dashDirX = this.dashDirZ = this.dashLength = 0;
+    this.dashLastX = this.dashLastZ = 0;
+    this.lungeReadyMs = 0;
     // Ids exceed 32 bits: both halves go into the seed.
     this.rng = hash32(
       hash2(seed ^ SALT_MIND, id % 2 ** 32, Math.floor(id / 2 ** 32)) ^
@@ -255,7 +301,13 @@ function pickWanderTarget(c: Creature, world: CreatureWorld): boolean {
     const tx = Math.floor(c.homeX + Math.cos(a) * r);
     const tz = Math.floor(c.homeZ + Math.sin(a) * r);
     if (!world.isLoaded(toChunkCoord(tx), toChunkCoord(tz))) continue;
-    if (standingIn(world, tx, tz, c.groundY + 3, c.groundY - 4, c.cells) === NO_ENTRY) continue;
+    if (c.floorY >= 0) {
+      // A guard (Phase 9 part E) wanders on its chamber's floor only, where its box fits.
+      if (!isStandingCell(world, tx, c.floorY, tz, c.cells)) continue;
+      if (boxHitsSolid(world, tx + 0.5, c.floorY, tz + 0.5, c.width, c.height)) continue;
+    } else if (standingIn(world, tx, tz, c.groundY + 3, c.groundY - 4, c.cells) === NO_ENTRY) {
+      continue;
+    }
     c.targetX = tx + 0.5;
     c.targetZ = tz + 0.5;
     return true;
@@ -394,6 +446,34 @@ function steerKnock(c: Creature, world: CreatureWorld, dt: number): void {
   c.vz = vz;
 }
 
+/**
+ * The dash (Phase 9 part E): along the locked line, never turning, no farther than its
+ * length; a column the terrain rules forbid stops it (the lunge step then ends it).
+ */
+function steerDash(c: Creature, world: CreatureWorld, dt: number): void {
+  const left = c.dashLength - planar(c.x - c.dashX, c.z - c.dashZ);
+  const speed = left <= 0 ? 0 : Math.min(CRAG_LUNGE_SPEED, left / dt);
+  let vx = c.dashDirX * speed;
+  let vz = c.dashDirZ * speed;
+  if (speed > 0 && c.onGround) {
+    const fx = Math.floor(c.x);
+    const fz = Math.floor(c.z);
+    const nx = Math.floor(c.x + vx * dt);
+    const nz = Math.floor(c.z + vz * dt);
+    if (
+      (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) ||
+      (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) ||
+      (nx !== fx && nz !== fz && canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY)
+    ) {
+      vx = 0;
+      vz = 0;
+      c.blocked++;
+    }
+  }
+  c.vx = vx;
+  c.vz = vz;
+}
+
 /** Sets the creature's velocity for this tick from its state, within the terrain rules. */
 export function steer(c: Creature, world: CreatureWorld, dt: number): void {
   let dx = 0;
@@ -410,10 +490,19 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
     steerKnock(c, world, dt);
     return;
   }
-  if (c.state === CreatureState.WINDUP || c.state === CreatureState.RECOVER) {
+  if (
+    c.state === CreatureState.WINDUP ||
+    c.state === CreatureState.RECOVER ||
+    c.state === CreatureState.TELEGRAPH ||
+    c.state === CreatureState.DAZED
+  ) {
     // Planted: no move (the hostile step turns it to face its target).
     c.vx = 0;
     c.vz = 0;
+    return;
+  }
+  if (c.state === CreatureState.LUNGE) {
+    steerDash(c, world, dt);
     return;
   }
   if (c.state === CreatureState.FLEE) {
@@ -421,9 +510,16 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
     dz = c.dirZ;
     speed = c.species.fleeSpeed;
   } else if (c.state === CreatureState.CHASE) {
-    // Towards the target's last position (the hostile step sets it each tick).
-    const tx = c.targetX - c.x;
-    const tz = c.targetZ - c.z;
+    // Towards the target's last position (the hostile step sets it each tick); a guard
+    // walks around its chamber's pillar (Phase 9 part E).
+    let gx = c.targetX;
+    let gz = c.targetZ;
+    if (c.floorY >= 0 && detourAround(c.pillarX, c.pillarZ, c.x, c.z, gx, gz)) {
+      gx = detour.x;
+      gz = detour.z;
+    }
+    const tx = gx - c.x;
+    const tz = gz - c.z;
     const len = planar(tx, tz);
     if (len > 1e-3) {
       dx = tx / len;
@@ -431,8 +527,14 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
       speed = c.chaseSpeed;
     }
   } else if (c.state === CreatureState.WANDER || c.state === CreatureState.RETURN) {
-    const tx = c.targetX - c.x;
-    const tz = c.targetZ - c.z;
+    let gx = c.targetX;
+    let gz = c.targetZ;
+    if (c.floorY >= 0 && detourAround(c.pillarX, c.pillarZ, c.x, c.z, gx, gz)) {
+      gx = detour.x;
+      gz = detour.z;
+    }
+    const tx = gx - c.x;
+    const tz = gz - c.z;
     const len = planar(tx, tz);
     if (len > 1e-3) {
       dx = tx / len;

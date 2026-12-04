@@ -51,6 +51,19 @@ export function hostileCampChecksum(planner: CampPlanner, radius = 448): number 
   return h;
 }
 
+/** Checksum of the guard camps (with tier and floor) within `radius` (Chebyshev) of the spawn. */
+export function guardCampChecksum(planner: CampPlanner, radius = 480): number {
+  const { x, z } = planner.spawn;
+  const camps: Camp[] = [];
+  planner.guards.campsIn(x - radius, z - radius, x + radius, z + radius, camps);
+  let h = hashCamps(camps);
+  for (const c of camps) {
+    h = fnvInt(h, c.tier);
+    h = fnvInt(h, c.guard?.floorY ?? -1);
+  }
+  return h;
+}
+
 /**
  * Hash of every active creature (id, position rounded to 1e-3, yaw, state, health, hit
  * times; tier, target and fight timers since 9D), in id order:
@@ -78,6 +91,17 @@ export function creatureChecksum(sim: CreatureSim): number {
     h = fnvInt(h, Math.round(c.stateUntilMs));
     h = fnvInt(h, Math.round(c.windupStartMs));
     h = fnvInt(h, c.health);
+    // Phase 9 part E (only creatures with a lunge, so older pins stay): the aim, the
+    // dash and the lunge's timers.
+    if (c.fight.lunge) {
+      h = fnvInt(h, Math.round(c.aimX * 1000));
+      h = fnvInt(h, Math.round(c.aimZ * 1000));
+      h = fnvInt(h, Math.round(c.dashLength * 1000));
+      h = fnvInt(h, Math.round(c.telegraphStartMs));
+      h = fnvInt(h, Math.round(c.dashStartMs));
+      h = fnvInt(h, Math.round(c.dashEndMs));
+      h = fnvInt(h, Math.round(c.lungeReadyMs));
+    }
   }
   return h;
 }

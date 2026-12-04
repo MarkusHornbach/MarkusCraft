@@ -66,7 +66,8 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - `index.html`, `src/main.ts` (entry point)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
-  `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`
+  `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`,
+  `src/guards/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -85,7 +86,7 @@ many rounds, the two sides in turn.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/` and `scenarios/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/` and `scenarios/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
@@ -155,6 +156,7 @@ deviations" of the reports whose status row names it:
 - `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death, the hearts, `health=`
 - `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
 - `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam, strikes, chapter 7, fights
+- `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`, dev tools
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test

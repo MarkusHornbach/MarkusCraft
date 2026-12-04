@@ -1,0 +1,63 @@
+// The Cragkeeper's fight values per tier (Phase 9 part E): the hostile brain reads them like the Snarlstump's.
+import {
+  CRAG_AGGRO_RADIUS,
+  CRAG_CHASE_SPEED_1,
+  CRAG_CHASE_SPEED_2,
+  CRAG_COOLDOWN_MS_1,
+  CRAG_COOLDOWN_MS_2,
+  CRAG_DAZED_MS_1,
+  CRAG_DAZED_MS_2,
+  CRAG_HEALTH_1,
+  CRAG_HEALTH_2,
+  CRAG_LUNGE_DAMAGE_1,
+  CRAG_LUNGE_DAMAGE_2,
+  CRAG_SLAM_DAMAGE_1,
+  CRAG_SLAM_DAMAGE_2,
+  CRAG_STRIKE_DY,
+  CRAG_TELEGRAPH_MS_1,
+  CRAG_TELEGRAPH_MS_2,
+  CRAG_WINDUP_MS_1,
+  CRAG_WINDUP_MS_2,
+} from '../game/config';
+import { SpeciesId } from '../creatures/species';
+import { type Tier, type TierStats, tierStats } from '../enemies/tiers';
+
+/** Both tiers have the same size (scale 1); the tier picks the look. */
+export const CRAG_STATS: Readonly<Record<Tier, TierStats>> = {
+  1: {
+    health: CRAG_HEALTH_1,
+    chaseSpeed: CRAG_CHASE_SPEED_1,
+    aggroRadius: CRAG_AGGRO_RADIUS,
+    windupMs: CRAG_WINDUP_MS_1,
+    damage: CRAG_SLAM_DAMAGE_1,
+    cooldownMs: CRAG_COOLDOWN_MS_1,
+    scale: 1,
+    strikeDy: CRAG_STRIKE_DY,
+    lunge: {
+      telegraphMs: CRAG_TELEGRAPH_MS_1,
+      damage: CRAG_LUNGE_DAMAGE_1,
+      dazedMs: CRAG_DAZED_MS_1,
+    },
+  },
+  2: {
+    health: CRAG_HEALTH_2,
+    chaseSpeed: CRAG_CHASE_SPEED_2,
+    aggroRadius: CRAG_AGGRO_RADIUS,
+    windupMs: CRAG_WINDUP_MS_2,
+    damage: CRAG_SLAM_DAMAGE_2,
+    cooldownMs: CRAG_COOLDOWN_MS_2,
+    scale: 1,
+    strikeDy: CRAG_STRIKE_DY,
+    lunge: {
+      telegraphMs: CRAG_TELEGRAPH_MS_2,
+      damage: CRAG_LUNGE_DAMAGE_2,
+      dazedMs: CRAG_DAZED_MS_2,
+    },
+  },
+};
+
+/** The fight values of a hostile species at a tier (anything but 2 reads as tier 1). */
+export function fightStats(species: number, tier: number): TierStats {
+  if (species === SpeciesId.CRAGKEEPER) return CRAG_STATS[tier === 2 ? 2 : 1];
+  return tierStats(tier);
+}

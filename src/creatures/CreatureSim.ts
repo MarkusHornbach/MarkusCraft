@@ -12,6 +12,7 @@ import {
   CREATURE_STUCK_MS,
   CREATURE_THINK_HZ,
   CREATURE_TICK_STEPS,
+  GUARD_CAP,
   HOSTILE_CAP,
   SIM_DT,
 } from '../game/config';
@@ -37,6 +38,7 @@ import {
   stepCreature,
 } from './creaturePhysics';
 import { type Species, speciesById, ringOf } from './species';
+import type { GuardSite } from '../guards/chamber';
 
 /** Seconds of one creature tick. */
 export const CREATURE_DT = CREATURE_TICK_STEPS * SIM_DT;
@@ -98,6 +100,8 @@ export interface CampView {
   active: number;
   /** Strength of a hostile camp (Phase 9 part D); animals 1. */
   tier: number;
+  /** Whether it is a guard camp (Phase 9 part E). */
+  guard: boolean;
 }
 
 /** Counters for tests and the report (the hostile ones: Phase 9 part D). */
@@ -137,6 +141,9 @@ export class CreatureSim {
     strikes: 0,
     missed: 0,
     giveUps: 0,
+    lunges: 0,
+    lungeStrikes: 0,
+    lungeMisses: 0,
   };
   /**
    * The slams of the last tick that struck (Phase 9 part D): cleared at the start of each
@@ -148,6 +155,11 @@ export class CreatureSim {
    * `HostSession` sets it while it holds the sim).
    */
   private hostileOff = false;
+  /**
+   * No guard camp wakes while this is set, and awake ones sleep (a room before 9E2:
+   * `HostCreatures` sets it while a room holds the sim).
+   */
+  private guardsOff = false;
   /** Ticks stepped since the sim was made. */
   ticks = 0;
   /** Simulation time of the last step (ms). */
@@ -236,6 +248,21 @@ export class CreatureSim {
   }
 
   /**
+   * Whether guard camps may wake (Phase 9 part E1: rooms have no guards before 9E2). Off
+   * puts every guard camp to sleep at once; on lets them wake by the usual rules.
+   */
+  setGuards(on: boolean): void {
+    this.guardsOff = !on;
+    if (!on) for (const e of this.entries) if (e.camp.guard) this.sleep(e);
+    this.lookupWanted = true;
+  }
+
+  /** Whether guard camps may wake. */
+  get guardsOn(): boolean {
+    return !this.guardsOff;
+  }
+
+  /**
    * A player died (Phase 9 part D): every chase, wind-up and rest on it ends at once (the
    * creatures give up and walk home), before any later strike.
    */
@@ -284,7 +311,8 @@ export class CreatureSim {
     if (c.species.hostile) {
       // Phase 9 part D: a hit makes the hitter the target; during the wind-up
       // the creature is planted (no push), otherwise it is pushed as an animal, never panics.
-      const planted = c.state === CreatureState.WINDUP;
+      // A creature with a lunge (the Cragkeeper, 9E) is never pushed, in any state.
+      const planted = c.state === CreatureState.WINDUP || c.fight.lunge !== null;
       provoke(c, hit.by ?? 0, hit.fromX, hit.fromZ, this.nowMs, this.stats);
       if (planted) return true;
     }
@@ -327,6 +355,7 @@ export class CreatureSim {
       count: e.camp.count,
       active: e.active,
       tier: e.camp.tier,
+      guard: e.camp.guard !== undefined,
     }));
   }
 
@@ -334,11 +363,19 @@ export class CreatureSim {
    * A test camp (test API, bench, lab): id ≥ 2⁴⁶, kept until `clearTestCamps`. `tier` is
    * the strength of a hostile species (Phase 9 part D; 1 or 2, default 1).
    */
-  spawnCamp(species: number, x: number, z: number, count: number, tier = 1): Camp | null {
+  spawnCamp(
+    species: number,
+    x: number,
+    z: number,
+    count: number,
+    tier = 1,
+    guard?: GuardSite,
+  ): Camp | null {
     const s = speciesById(species, this.planner.table);
     if (!s) return null;
     const { spawn } = this.planner;
     const camp: Camp = {
+      ...(guard ? { guard } : {}),
       id: TEST_CAMP_BASE + this.nextTestId++,
       x: Math.floor(x),
       z: Math.floor(z),
@@ -361,7 +398,10 @@ export class CreatureSim {
   }
 
   private entryOf(camp: Camp, species: Species, test: boolean): CampEntry {
-    const groundY = this.planner.terrain.heightAt(camp.x, camp.z) + 1;
+    // A guard camp's creatures stand on its chamber's floor, never on the surface (9E).
+    const groundY = camp.guard
+      ? camp.guard.floorY
+      : this.planner.terrain.heightAt(camp.x, camp.z) + 1;
     return { camp, species, awake: false, groundY, active: 0, distance: 0, test };
   }
 
@@ -447,6 +487,20 @@ export class CreatureSim {
     return n;
   }
 
+  /** Slots reserved by awake guard camps (Phase 9 part E). */
+  private reservedGuards(): number {
+    let n = 0;
+    for (const e of this.entries) if (e.awake && e.camp.guard) n += e.camp.count;
+    return n;
+  }
+
+  /** Guards active now (the bench's hard cap, Phase 9 part E). */
+  get guardsActive(): number {
+    let n = 0;
+    for (let i = 0; i < this.count; i++) if (this.creatures[i].floorY >= 0) n++;
+    return n;
+  }
+
   /** Hostile creatures active now (the bench's hard cap). */
   get hostileActive(): number {
     let n = 0;
@@ -468,6 +522,7 @@ export class CreatureSim {
     for (const e of this.entries) {
       if (e.awake) continue;
       if (this.hostileOff && e.species.hostile) continue;
+      if (this.guardsOff && e.camp.guard) continue;
       e.distance = nearestDistance(e.camp, players);
       if (e.distance > CAMP_WAKE_RADIUS) continue;
       if (!areaLoaded(world, e.camp.x, e.camp.z, e.species.leash)) continue;
@@ -476,18 +531,22 @@ export class CreatureSim {
     if (waking.length > 1) waking.sort(byDistance);
     let reserved = this.reserved();
     let hostile = this.reservedHostile();
+    let guards = this.reservedGuards();
     let far = waking.length > 0 ? this.farChunks(world) : 0;
     for (const e of waking) {
       // A camp that does not fit waits; it never wakes half-filled.
       if (reserved + e.camp.count > this.cap) continue;
       // Hostile creatures also stay within `HOSTILE_CAP` (Phase 9 part D).
       if (e.species.hostile && hostile + e.camp.count > HOSTILE_CAP) continue;
+      // Guards also stay within `GUARD_CAP` (Phase 9 part E).
+      if (e.camp.guard && guards + e.camp.count > GUARD_CAP) continue;
       // A host's camps far from it share the chunks generated on the side (Phase 9A2).
       const cost = farCost(world, e);
       if (cost > 0 && far + cost > (world.wakeBudget ?? Infinity)) continue;
       e.awake = true;
       reserved += e.camp.count;
       if (e.species.hostile) hostile += e.camp.count;
+      if (e.camp.guard) guards += e.camp.count;
       far += cost;
     }
     for (let i = 0; i < this.entries.length; i++) {
@@ -510,7 +569,14 @@ export class CreatureSim {
       c.camp = index;
       c.homeX = e.camp.x + 0.5;
       c.homeZ = e.camp.z + 0.5;
-      if (!this.placeNear(c, e, world)) continue;
+      if (e.camp.guard) {
+        c.floorY = e.camp.guard.floorY;
+        c.pillarX = e.camp.guard.shaftX + 0.5;
+        c.pillarZ = e.camp.guard.shaftZ + 0.5;
+      }
+      if (!(e.camp.guard ? this.placeInChamber(c, e, world) : this.placeNear(c, e, world))) {
+        continue;
+      }
       this.due.delete(id);
       c.yaw = (c.random() * 2 - 1) * Math.PI;
       c.pyaw = c.yaw;
@@ -530,6 +596,34 @@ export class CreatureSim {
 
   private isActive(id: number): boolean {
     for (let i = 0; i < this.count; i++) if (this.creatures[i].id === id) return true;
+    return false;
+  }
+
+  /**
+   * A guard (Phase 9 part E): on its home cell at the chamber's floor, else the nearest
+   * floor cell within its leash where its box fits; false if none (the camp waits).
+   */
+  private placeInChamber(c: Creature, e: CampEntry, world: CreatureWorld): boolean {
+    const y = e.groundY;
+    const r = e.species.leash;
+    for (let d = 0; d <= r; d++) {
+      for (let dz = -d; dz <= d; dz++) {
+        for (let dx = -d; dx <= d; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== d) continue;
+          const x = e.camp.x + dx;
+          const z = e.camp.z + dz;
+          if (!world.isLoaded(toChunkCoord(x), toChunkCoord(z))) continue;
+          if (!isStandingCell(world, x, y, z, c.cells)) continue;
+          if (boxHitsSolid(world, x + 0.5, y, z + 0.5, c.width, c.height)) continue;
+          c.x = x + 0.5;
+          c.y = y;
+          c.z = z + 0.5;
+          c.groundY = y;
+          c.onGround = true;
+          return true;
+        }
+      }
+    }
     return false;
   }
 
@@ -582,7 +676,7 @@ export class CreatureSim {
       if (thinking) {
         thinkHostile(c, players, world, CREATURE_DT * THINK_TICKS, this.nowMs, this.stats);
       }
-      stepHostile(c, players, this.nowMs, CREATURE_DT, this.strikes, this.stats);
+      stepHostile(c, players, this.nowMs, CREATURE_DT, this.strikes, this.stats, world);
     } else if (thinking) {
       think(c, players, world, CREATURE_DT * THINK_TICKS);
     }
@@ -618,7 +712,7 @@ export class CreatureSim {
       return true;
     }
     const e = this.entries[c.camp];
-    if (e && this.placeNear(c, e, world)) {
+    if (e && (e.camp.guard ? this.placeInChamber(c, e, world) : this.placeNear(c, e, world))) {
       this.snapTo(c, c.x, c.y, c.z);
       this.stats.lifted++;
       return true;

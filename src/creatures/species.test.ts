@@ -12,13 +12,37 @@ import {
 } from './species';
 
 describe('species table (Phase 9A1 AC1.1)', () => {
-  it('pins ids 1 to 3 and their names (Phase 9D1 AC1.1)', () => {
-    expect(SpeciesId).toEqual({ NONE: 0, TUFTHOP: 1, BRAMBLEBUCK: 2, SNARLSTUMP: 3 });
+  it('pins ids 1 to 4 and their names (Phase 9D1 AC1.1, Phase 9E1 AC1.1)', () => {
+    expect(SpeciesId).toEqual({
+      NONE: 0,
+      TUFTHOP: 1,
+      BRAMBLEBUCK: 2,
+      SNARLSTUMP: 3,
+      CRAGKEEPER: 4,
+    });
     expect(SPECIES.map((s) => [s.id, s.name])).toEqual([
       [1, 'Tufthop'],
       [2, 'Bramblebuck'],
       [3, 'Snarlstump'],
+      [4, 'Cragkeeper'],
     ]);
+  });
+
+  it('Phase 9E1 AC1.1: the Cragkeeper is hostile, rings ≥ 1, habitat chamber, box 1.3 × 2.4', () => {
+    const crag = speciesById(SpeciesId.CRAGKEEPER);
+    expect(crag).not.toBeNull();
+    expect(crag?.hostile).toBe(true);
+    expect(crag?.rings).toEqual({ min: 1, max: Infinity });
+    expect(crag?.habitat).toBe('chamber');
+    expect(crag?.box).toEqual({ width: 1.3, height: 2.4 });
+    expect(crag?.group).toEqual({ min: 1, max: 1 });
+    expect(crag?.respawnMs).toBe(600_000);
+    expect(checkSpeciesTable(SPECIES)).toEqual([]);
+    // A chamber species must be hostile.
+    const tame = SPECIES.map((s) =>
+      s.id === 4 ? { ...s, hostile: false, fleeRadius: 1, calmRadius: 2 } : s,
+    );
+    expect(checkSpeciesTable(tame)).toContain('Cragkeeper: chamber not hostile');
   });
 
   it('pins the field types of every entry', () => {
@@ -47,7 +71,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
       expect(typeof s.box.width).toBe('number');
       expect(typeof s.box.height).toBe('number');
       expect(['hop', 'walk']).toContain(s.gait);
-      expect(['meadow', 'forestEdge', 'open']).toContain(s.habitat);
+      expect(['meadow', 'forestEdge', 'open', 'chamber']).toContain(s.habitat);
       expect(typeof s.hostile).toBe('boolean');
       expect(s.condition.kind).toBe('always');
       for (const key of ['walkSpeed', 'leash'] as const) expect(s[key]).toBeGreaterThan(0);
@@ -111,7 +135,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
 
   it('ignores unknown ids', () => {
     expect(speciesById(0)).toBeNull();
-    expect(speciesById(4)).toBeNull();
+    expect(speciesById(5)).toBeNull();
     expect(speciesById(-1)).toBeNull();
     expect(speciesById(Number.NaN)).toBeNull();
     expect(speciesById(1)?.name).toBe('Tufthop');
@@ -120,7 +144,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
   it('is a valid table', () => {
     expect(checkSpeciesTable(SPECIES)).toEqual([]);
     // Phase 9C1 (plan 6.2): Tufthop 4, Bramblebuck 10; 9D1: the Snarlstump's tier 1, 12.
-    expect(SPECIES.map((s) => s.health)).toEqual([4, 10, 12]);
+    expect(SPECIES.map((s) => s.health)).toEqual([4, 10, 12, 40]);
   });
 });
 

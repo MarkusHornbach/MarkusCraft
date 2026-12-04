@@ -257,6 +257,9 @@ export class HostCreatures {
     private readonly target: StrikeTarget | null = null,
   ) {
     this.sim = sim;
+    // Rooms have no guards before 9E2 (Phase 9 part E1): their camps sleep while a room
+    // holds the sim, and wake again once it is handed back.
+    sim.setGuards(false);
     this.view = new HostCreatureWorld(world, reader);
     this.history = new PositionHistory(sim);
     this.reader = simReader(sim);
@@ -266,6 +269,7 @@ export class HostCreatures {
   /** The room closed: strikes still held are dropped (the screen's sim goes on alone). */
   release(): void {
     this.held.length = 0;
+    this.sim.setGuards(true);
   }
 
   /**

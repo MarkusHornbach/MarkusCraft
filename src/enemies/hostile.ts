@@ -1,5 +1,7 @@
-// The hostile brain (Phase 9 part D): aggro, chase, wind-up, slam, recover and give-up.
+// The hostile brain (Phase 9 part D): aggro, chase, wind-up, slam, recover and give-up; the
+// Cragkeeper's lunge (Phase 9 part E) through `src/guards/lunge.ts`.
 import {
+  GUARD_LOSE_DY,
   HOSTILE_CHASE_LEASH,
   HOSTILE_LOSE_SLACK,
   HOSTILE_SIGHT_DY,
@@ -7,7 +9,6 @@ import {
   PLAYER_EYE_HEIGHT,
   PLAYER_WIDTH,
   SNARL_ENGAGE_GAP,
-  SNARL_STRIKE_DY,
   SNARL_STRIKE_REACH,
 } from '../game/config';
 import {
@@ -19,9 +20,10 @@ import {
   thinkCalm,
 } from '../creatures/brain';
 import type { CreatureWorld } from '../creatures/creaturePhysics';
+import { fightStats } from '../guards/stats';
+import { type LungeCounters, lungeWanted, startTelegraph, stepLunge } from '../guards/lunge';
 import { canSee } from './sight';
 import type { StrikeList } from './strikes';
-import { tierStats } from './tiers';
 
 /** A creature's eye, as a share of its box height. */
 const CREATURE_EYE = 0.85;
@@ -30,8 +32,8 @@ const FACE_RATE = 8;
 /** A chase counts as progress when it got this much closer (blocks). */
 const PROGRESS_STEP = 1;
 
-/** Counters of the hostile part (tests, the bot's report). */
-export interface HostileStats {
+/** Counters of the hostile part (tests, the bot's report); the lunge's since 9E. */
+export interface HostileStats extends LungeCounters {
   /** Chases started by sight or by a hit. */
   aggro: number;
   /** Slams that struck, and slams whose target was out of reach. */
@@ -42,7 +44,15 @@ export interface HostileStats {
 }
 
 export function emptyHostileStats(): HostileStats {
-  return { aggro: 0, strikes: 0, missed: 0, giveUps: 0 };
+  return {
+    aggro: 0,
+    strikes: 0,
+    missed: 0,
+    giveUps: 0,
+    lunges: 0,
+    lungeStrikes: 0,
+    lungeMisses: 0,
+  };
 }
 
 /** Whether a creature is in one of the fight states (it has a target). */
@@ -50,13 +60,20 @@ export function isFighting(c: Creature): boolean {
   return (
     c.state === CreatureState.CHASE ||
     c.state === CreatureState.WINDUP ||
-    c.state === CreatureState.RECOVER
+    c.state === CreatureState.RECOVER ||
+    c.state === CreatureState.TELEGRAPH ||
+    c.state === CreatureState.LUNGE ||
+    c.state === CreatureState.DAZED
   );
 }
 
-/** A new hostile creature of a camp's tier: health, chase speed and a box 1.2× at tier 2. */
+/**
+ * A new hostile creature of a camp's tier: its species' fight values (the Cragkeeper's from
+ * `src/guards/stats.ts`), health, chase speed and its box (a Snarlstump 1.2× at tier 2).
+ */
 export function initHostile(c: Creature, tier: number): void {
-  const t = tierStats(tier);
+  const t = fightStats(c.species.id, tier);
+  c.fight = t;
   c.tier = tier === 2 ? 2 : 1;
   c.health = t.health;
   c.chaseSpeed = t.chaseSpeed;
@@ -89,24 +106,30 @@ export function targetOf(c: Creature, players: readonly PlayerPoint[]): PlayerPo
 export function giveUp(c: Creature, stats: HostileStats): void {
   stats.giveUps++;
   c.targetId = NO_TARGET;
-  c.health = tierStats(c.tier).health;
+  c.health = c.fight.health;
   c.state = CreatureState.RETURN;
   c.targetX = c.homeX;
   c.targetZ = c.homeZ;
   c.blocked = 0;
   c.timer = 0;
   c.windupStartMs = -1;
+  c.telegraphStartMs = -1;
+  c.vx = c.vz = 0;
 }
 
-function startChase(c: Creature, p: PlayerPoint, id: number, nowMs: number): void {
+function startChase(c: Creature, p: PlayerPoint, id: number, nowMs: number, resume = false): void {
   c.state = CreatureState.CHASE;
   c.targetId = id;
   c.targetX = p.x;
   c.targetZ = p.z;
-  c.bestDistance = planar(p.x - c.x, p.z - c.z);
-  c.bestSinceMs = nowMs;
+  // A guard resuming its chase after a rest or a daze keeps its stuck clock (Phase 9 part E):
+  // standing below a target it cannot reach must end in a give-up.
+  if (!resume || c.fight.lunge === null) {
+    c.bestDistance = planar(p.x - c.x, p.z - c.z);
+    c.bestSinceMs = nowMs;
+  }
   c.headTarget = 0;
-  c.loseDistance = tierStats(c.tier).aggroRadius + HOSTILE_LOSE_SLACK;
+  c.loseDistance = c.fight.aggroRadius + HOSTILE_LOSE_SLACK;
 }
 
 /**
@@ -122,18 +145,23 @@ export function provoke(
   stats: HostileStats,
 ): void {
   if (c.state === CreatureState.DYING) return;
-  if (c.targetId !== by) {
+  const retarget = c.targetId !== by;
+  if (retarget) {
     if (!isFighting(c)) stats.aggro++;
     c.targetId = by;
   }
-  if (c.state === CreatureState.WINDUP || c.state === CreatureState.RECOVER) return;
+  // Planted states, the dash and the daze go on; only the calm states and a chase restart.
+  if (c.state !== CreatureState.CHASE && isFighting(c)) return;
+  // A guard's chase of the same hitter keeps its stuck clock: hits from a step it cannot
+  // reach never hold it there (Phase 9 part E).
+  if (c.state === CreatureState.CHASE && c.fight.lunge !== null && !retarget) return;
   c.state = CreatureState.CHASE;
   c.targetX = fromX;
   c.targetZ = fromZ;
   c.bestDistance = planar(fromX - c.x, fromZ - c.z);
   c.bestSinceMs = nowMs;
   // A hit from farther than the lose radius (a rewound hit, a test) is not lost at once.
-  c.loseDistance = Math.max(tierStats(c.tier).aggroRadius, c.bestDistance) + HOSTILE_LOSE_SLACK;
+  c.loseDistance = Math.max(c.fight.aggroRadius, c.bestDistance) + HOSTILE_LOSE_SLACK;
 }
 
 /**
@@ -154,7 +182,7 @@ export function thinkHostile(
   const watching =
     c.state !== CreatureState.RETURN || planar(c.x - c.homeX, c.z - c.homeZ) <= c.species.leash;
   if (watching) {
-    const radius = tierStats(c.tier).aggroRadius;
+    const radius = c.fight.aggroRadius;
     const eye = c.y + c.height * CREATURE_EYE;
     let best = -1;
     let bestD = Infinity;
@@ -197,7 +225,10 @@ function face(c: Creature, x: number, z: number, dt: number): void {
  * Every tick, before steering: the fight. A target that is no target any more, the chase
  * leash, the lose radius and the stuck clock end it (`giveUp`); a gap of at most
  * `SNARL_ENGAGE_GAP` after the rest starts the wind-up; its end is the slam, which strikes
- * when the target is still within `SNARL_STRIKE_REACH` and `SNARL_STRIKE_DY`.
+ * when the target is still within `SNARL_STRIKE_REACH` and the species' strike height. A
+ * creature with a lunge (the Cragkeeper) starts one from the chase in its gap band; a guard
+ * gives up at once when its target climbs `GUARD_LOSE_DY` above its floor, and time with
+ * the target out of strike height counts as no progress.
  */
 export function stepHostile(
   c: Creature,
@@ -206,6 +237,7 @@ export function stepHostile(
   dt: number,
   strikes: StrikeList,
   stats: HostileStats,
+  world: CreatureWorld | null = null,
 ): void {
   if (!isFighting(c)) return;
   const p = targetOf(c, players);
@@ -213,20 +245,26 @@ export function stepHostile(
     giveUp(c, stats);
     return;
   }
-  const t = tierStats(c.tier);
+  const t = c.fight;
   const distance = planar(p.x - c.x, p.z - c.z);
   if (distance > c.loseDistance) {
     giveUp(c, stats);
     return;
   }
+  if (c.floorY >= 0 && p.y - c.floorY > GUARD_LOSE_DY) {
+    giveUp(c, stats);
+    return;
+  }
   const gap = boxGap(c, p.x, p.z);
+  // A Cragkeeper cannot reach a target out of its strike height: no progress (9E).
+  const reachable = t.lunge === null || Math.abs(p.y - c.y) <= t.strikeDy;
   switch (c.state) {
     case CreatureState.CHASE: {
       if (planar(c.x - c.homeX, c.z - c.homeZ) > HOSTILE_CHASE_LEASH) {
         giveUp(c, stats);
         return;
       }
-      if (distance <= c.bestDistance - PROGRESS_STEP) {
+      if (reachable && distance <= c.bestDistance - PROGRESS_STEP) {
         c.bestDistance = distance;
         c.bestSinceMs = nowMs;
       } else if (nowMs - c.bestSinceMs >= HOSTILE_STUCK_MS) {
@@ -237,17 +275,30 @@ export function stepHostile(
       c.targetZ = p.z;
       if (gap <= SNARL_ENGAGE_GAP) {
         // Close enough: stand (no pushing into the player); the stuck clock is reset.
-        c.bestDistance = distance;
-        c.bestSinceMs = nowMs;
+        if (reachable) {
+          c.bestDistance = distance;
+          c.bestSinceMs = nowMs;
+        }
         c.targetX = c.x;
         c.targetZ = c.z;
         face(c, p.x, p.z, dt);
-        if (nowMs >= c.stateUntilMs) {
+        if (nowMs >= c.stateUntilMs && reachable) {
           c.state = CreatureState.WINDUP;
           c.windupStartMs = nowMs;
           c.stateUntilMs = nowMs + t.windupMs;
           c.vx = c.vz = 0;
         }
+        return;
+      }
+      if (
+        lungeWanted(c, p, gap, nowMs) &&
+        (world === null ||
+          canSee(world, c.x, c.y + c.height * CREATURE_EYE, c.z, p.x, p.y + PLAYER_EYE_HEIGHT, p.z))
+      ) {
+        startTelegraph(c, p, nowMs, stats);
+        // The telegraph is a chance to strike: the stuck clock starts again after it.
+        c.bestDistance = distance;
+        c.bestSinceMs = nowMs;
       }
       return;
     }
@@ -257,7 +308,7 @@ export function stepHostile(
       // The slam.
       c.slamMs = nowMs;
       c.windupStartMs = -1;
-      if (gap <= SNARL_STRIKE_REACH && Math.abs(p.y - c.y) <= SNARL_STRIKE_DY) {
+      if (gap <= SNARL_STRIKE_REACH && Math.abs(p.y - c.y) <= t.strikeDy) {
         strikes.push(c.id, c.targetId, t.damage);
         stats.strikes++;
       } else {
@@ -269,7 +320,16 @@ export function stepHostile(
     case CreatureState.RECOVER:
       face(c, p.x, p.z, dt);
       if (nowMs < c.stateUntilMs) return;
-      startChase(c, p, c.targetId, nowMs);
+      startChase(c, p, c.targetId, nowMs, true);
+      return;
+    case CreatureState.TELEGRAPH:
+    case CreatureState.LUNGE:
+    case CreatureState.DAZED:
+      if (stepLunge(c, p, gap, nowMs, strikes, stats)) {
+        startChase(c, p, c.targetId, nowMs, true);
+        // A new wind-up may start at once.
+        c.stateUntilMs = nowMs;
+      }
       return;
   }
 }

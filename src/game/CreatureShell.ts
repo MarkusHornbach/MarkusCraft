@@ -26,7 +26,8 @@ import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { SOLO_PLAYER } from '../actions/Session';
 import { type Pose, poseOf } from '../enemies/pose';
-import { tierStats, toTier } from '../enemies/tiers';
+import { toTier } from '../enemies/tiers';
+import { fightStats } from '../guards/stats';
 import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
 
 /** A creature as the test API reports it. */
@@ -405,7 +406,7 @@ export class CreatureShell {
       }
       const o = n * PICK_STRIDE;
       // A tier-2 creature is drawn larger and picked as drawn (Phase 9 part D).
-      const scale = tierStats(toTier(d.tier)).scale;
+      const scale = fightStats(d.species, toTier(d.tier)).scale;
       boxes[o] = d.x;
       boxes[o + 1] = d.y;
       boxes[o + 2] = d.z;
@@ -437,7 +438,7 @@ export class CreatureShell {
     const d = this.draws.find((e) => e.id === id);
     const species = d ? speciesById(d.species) : null;
     if (!d || !species) return null;
-    const height = species.box.height * tierStats(toTier(d.tier)).scale;
+    const height = species.box.height * fightStats(d.species, toTier(d.tier)).scale;
     return { x: d.x, y: d.y, z: d.z, height };
   }
 

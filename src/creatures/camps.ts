@@ -1,6 +1,8 @@
 // Camps: fixed spawn points of creature groups, derived from the seed at runtime (never saved).
 import { CAMP_CELL, CAMP_CHANCE } from '../game/config';
 import { HostileGrid } from '../enemies/hostileCamps';
+import type { GuardSite } from '../guards/chamber';
+import { GuardGrid } from '../guards/guardCamps';
 import { deriveSeed, hash2, mulberry32 } from '../util/rng';
 import { type SpawnPoint, findSpawn } from '../world/generation/spawn';
 import { type TerrainSource, getTerrain } from '../world/generation/terrain';
@@ -47,6 +49,11 @@ export interface Camp {
   count: number;
   /** Strength of a hostile camp's creatures (Phase 9 part D, `tierOf(ring)`); animals 1. */
   tier: number;
+  /**
+   * A guard camp's chamber (Phase 9 part E): then `x`, `z` is the guard's home cell and
+   * its creatures stand on the chamber's floor, never on the surface above.
+   */
+  guard?: GuardSite;
 }
 
 export function gridCampId(cellX: number, cellZ: number): number {
@@ -69,6 +76,8 @@ export class CampPlanner {
   private readonly scratch: Species[] = [];
   /** The hostile camps (Phase 9 part D): their own grid, spaced from the animal camps. */
   readonly hostile: HostileGrid;
+  /** The guard camps (Phase 9 part E): one per generator-4 grid shaft in ring ≥ 1. */
+  readonly guards: GuardGrid;
 
   /** False: no spawn or grid camps, only the sim's test camps (unit tests, the bench). */
   readonly natural: boolean;
@@ -88,6 +97,7 @@ export class CampPlanner {
     this.hostile = new HostileGrid(this.seed, terrain, spawn, table, (x0, z0, x1, z1, out) =>
       this.animalCampsIn(x0, z0, x1, z1, out),
     );
+    this.guards = new GuardGrid(terrain, spawn);
   }
 
   /** The Tufthop camp near the spawn, or null if no meadow fits on its rings. */
@@ -178,13 +188,15 @@ export class CampPlanner {
 
   /**
    * Appends the camps whose centre lies in the area (inclusive): the animal camps (the
-   * spawn camp first, then the grid row by row), then the hostile camps row by row. Works
-   * from terrain data only, without generating blocks.
+   * spawn camp first, then the grid row by row), then the hostile camps row by row, then
+   * the guard camps (Phase 9 part E). Works from terrain data only, without generating
+   * blocks.
    */
   campsIn(minX: number, minZ: number, maxX: number, maxZ: number, out: Camp[]): void {
     if (!this.natural) return;
     this.animalCampsIn(minX, minZ, maxX, maxZ, out);
     this.hostile.campsIn(minX, minZ, maxX, maxZ, out);
+    this.guards.campsIn(minX, minZ, maxX, maxZ, out);
   }
 
   /** The animal camps only, in `campsIn`'s order (their checksum, the hostile spacing). */

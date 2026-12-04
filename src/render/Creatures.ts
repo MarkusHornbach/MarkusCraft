@@ -27,7 +27,8 @@ import {
 } from '../creatures/creatureModel';
 import { type CreatureMotion, advanceMotion, createMotion } from '../creatures/creatureMotion';
 import { type Gait, speciesById } from '../creatures/species';
-import { tierStats, toTier } from '../enemies/tiers';
+import { toTier } from '../enemies/tiers';
+import { fightStats } from '../guards/stats';
 import type { ChunkUniforms } from './materials';
 import { paintCreatureAtlas } from './textures/creatureTexture';
 
@@ -364,7 +365,7 @@ export class Creatures {
       if (dx * dx + dz * dz > CREATURE_DRAW_DISTANCE * CREATURE_DRAW_DISTANCE) continue;
       const i = m.mesh.count;
       if (i >= m.mesh.instanceMatrix.count) continue;
-      const scale = tierStats(toTier(c.tier)).scale;
+      const scale = fightStats(c.species, toTier(c.tier)).scale;
       this.matrix
         .makeRotationY(c.yaw)
         .scale(this.scale.set(scale, scale, scale))
