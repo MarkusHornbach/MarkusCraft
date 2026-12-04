@@ -83,7 +83,8 @@ test('Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies 
   const overlay = guest.page.locator('.death-overlay');
   await expect(overlay).toHaveClass(/visible/);
   await expect(overlay).toHaveText('You fell too far');
-  expect(await hearts(guest.page)).toBe('0');
+  // The overlay comes with the host's answer, the hearts with the next frame.
+  await expect.poll(() => hearts(guest.page)).toBe('0');
   await untilNet(host.page, (n) => n.notices.includes('Anna fell too far'));
   // The dying guest shows its overlay, not a notice of itself.
   expect((await netOf(guest.page)).notices).not.toContain('Anna fell too far');

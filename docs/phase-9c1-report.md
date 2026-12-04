@@ -153,6 +153,13 @@ times from software WebGL are no evidence; the next `perf-run` on a real device 
 - **The new spec** is not in `e2e/shards.json`; the last shard picks it up
   (`scripts/ci/timings.mjs`).
 
+- **Older specs that count the book, the recipes or the palette** were updated after the
+  PR's first CI run (they had not been in the local runs): 26 tasks and "5 more chapters"
+  (`progress.spec.ts`, `taskTracker.spec.ts`), 24 recipe rows (`crafting.spec.ts`,
+  `recipeRows.ts`, `touchLayout.spec.ts`), 19 palette slots (`touchLayout.spec.ts`).
+  `mpHealth.spec.ts` now polls the hearts after a guest's death: the overlay comes with the
+  host's answer, the hearts with the next frame, and CI read them in between.
+
 ## Known issues
 
 - None that fail a test. The bot hunts Bramblebucks with its pickaxe (5 hits): a player
