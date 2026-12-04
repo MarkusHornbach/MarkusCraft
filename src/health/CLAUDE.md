@@ -67,7 +67,7 @@ After physics, each simulation step:
   `reset` on load and respawn. A player in deep water dies after 40 s.
 - **Void:** below `VOID_Y` the player is held at its last position and `hurt void` is
   submitted once; a death answers it, anything else (protection) moves the player to the
-  spawn silently. Creative and `health=off` keep the old silent safety net.
+  spawn silently (invulnerable in a lab world: the scenario's start, Lab 1b). Creative and `health=off` keep the old silent safety net.
 - **Death state:** an accepted `hurt` with `death` closes the chest screen (with
   `closeChest`) and the inventory, stops a held break and crafting, zeroes the velocity and
   ignores movement, look and every press but the menu and F3 for `DEATH_OVERLAY_MS` of

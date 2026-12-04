@@ -647,3 +647,16 @@ export const COOKED_MEAT_HEAL = 6;
 export const HIT_REWIND_MS = 600;
 /** Extra reach for a hit against a past position (blocks). */
 export const HIT_REWIND_SLACK = 0.5;
+
+// --- The lab's dev tools panel (Lab 1b): `src/scenarios/CLAUDE.md`, "Dev tools".
+
+/** "Camp": the camp's centre lies this far ahead of the view, horizontally (blocks). */
+export const DEV_CAMP_AHEAD = 8;
+/** "Camp": the nearest land column within this distance of that spot is taken (blocks). */
+export const DEV_CAMP_SEARCH = 4;
+/** "Jump" to a camp: the nearest camp of the species within this distance (blocks). */
+export const DEV_CAMP_NEAR = 256;
+/** "Jump" to a camp: the player lands this far from its centre (blocks). */
+export const DEV_CAMP_APPROACH = 4;
+/** "Jump" to a place: a standing cell is searched this far up and down from it (blocks). */
+export const DEV_SETTLE_RANGE = 8;

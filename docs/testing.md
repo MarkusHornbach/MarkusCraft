@@ -217,6 +217,13 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   the pause menu, restart, the scenarios' promises; reference `lab-screen`),
   `e2e/labTouch.spec.ts` (640 × 360, a tapped card, the controller; `lab-screen-touch`).
   The specs import `resolveScenario` to compare with what the page shows.
+- Lab 1b (the dev tools panel): `devTools(open)` opens or closes it in a lab world
+  (elsewhere nothing); `getState().devTools` is `{ open, invulnerable, message }` in a lab
+  world (`message`: the panel's line, "Inventory full", "No land ahead", "Jumped: Ravine"),
+  else null; `ui.screen` is `devtools` while it is open. The sim lists camps (also a new
+  one) only after its next tick: `step(3)` before reading `camps()` or opening the panel
+  for a camp jump. Spec: `e2e/devPanel.spec.ts` (every tool, the void, every jump in `caves`
+  and `hunting`, touch and controller; references `dev-panel`, `dev-panel-touch`).
 
 ## Controller
 

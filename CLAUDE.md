@@ -154,7 +154,7 @@ deviations" of the reports whose status row names it:
 - `src/creatures/CLAUDE.md`: species, camps, rings, creature physics and sim, the figure
 - `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death, the hearts, `health=`
 - `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
-- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`
+- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`, dev tools
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -311,6 +311,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | 9C1       | `docs/phase-9c-plan.md`        | `docs/phase-9c1-report.md`       | hunting, `hit`, `eat`, chapter 6, bot hunt  |
 | 9C2       | `docs/phase-9c-plan.md`        | `docs/phase-9c2-report.md`       | hunting in rooms, rewind, `hurt` rows       |
 | Lab 1a    | `docs/lab-1-plan.md`           | `docs/lab-1a-report.md`          | test lab, scenarios, `lab=`, lab worlds     |
+| Lab 1b    | `docs/lab-1-plan.md`           | `docs/lab-1b-report.md`          | dev tools panel, invulnerable, record door  |
 
 - **Open:** Phase 4 part C (Web Workers) is built only if a starting prompt asks for it;
   the rest of Phase 7 is not planned. Phase 8 is built up to B3b; B3c on and C–E are not
@@ -319,7 +320,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
   9A2 rooms); 9B is planned in `docs/phase-9b-plan.md` (9B1 single-player, 9B2 rooms);
   both are built; 9C is planned in `docs/phase-9c-plan.md` (9C1 single-player, 9C2
   rooms); both are built; 9D–9E are not planned. Lab 1 (test lab: scenarios, dev tools)
-  is planned in `docs/lab-1-plan.md`: 1a (scenarios) is built, 1b (dev tools panel) not. At a
+  is planned in `docs/lab-1-plan.md`: 1a (scenarios) and 1b (dev tools panel) are built. At a
   session's start look for issues labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,

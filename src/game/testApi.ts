@@ -67,7 +67,8 @@ export interface GameState {
       | 'chest'
       | 'bench'
       | 'nettest'
-      | 'lab';
+      | 'lab'
+      | 'devtools';
     /**
      * The open chest of the chest screen (Phase 8 part B3a2) and the names its "Also open"
      * line shows. Left out while the screen is closed, like `focus`.
@@ -158,6 +159,11 @@ export interface GameState {
    */
   /** The lab world's scenario (Lab 1a), or null in any other world and without one. */
   lab: { id: string; name: string } | null;
+  /**
+   * The dev tools panel of a lab world (Lab 1b): open, "Invulnerable" and the panel's line
+   * ("Inventory full", "No land ahead"); null outside lab worlds.
+   */
+  devTools: { open: boolean; invulnerable: boolean; message: string } | null;
   bench: {
     phase: BenchPhase;
     suite: 'full' | 'quick';
@@ -389,6 +395,8 @@ export interface TestApi {
   benchResult(): BenchResult | null;
   /** The test lab's scenarios in registry order (Lab 1a). */
   labScenarios(): { id: string; name: string; line: string }[];
+  /** Opens or closes the dev tools panel of a lab world (Lab 1b; elsewhere nothing). */
+  devTools(open: boolean): void;
   /**
    * The PeerJS network of this page's configuration (loads `peerjs`), or null without a
    * signaling server. Tests drive its signaling and connections directly.

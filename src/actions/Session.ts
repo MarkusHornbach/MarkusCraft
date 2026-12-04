@@ -135,6 +135,20 @@ export class LocalSession implements Session {
     return this.health;
   }
 
+  /** Whether "Invulnerable" of the lab's dev tools is on (Lab 1b). */
+  get invulnerable(): boolean {
+    return this.health.protectedUntilMs === Infinity;
+  }
+
+  /**
+   * The lab's "Invulnerable" switch (Lab 1b): the vitals' protection lasts for ever (on) or
+   * ends now (off), so `applyDamage` takes nothing of any cause, 9D's creature hits too.
+   * Only the dev tools panel of a lab world calls it; the vitals are never saved.
+   */
+  setInvulnerable(on: boolean): void {
+    this.health = { ...this.health, protectedUntilMs: on ? Infinity : -Infinity };
+  }
+
   /**
    * The simulation time, once per simulation step while health is on (Phase 9 part B):
    * regeneration. At full health it costs one comparison and reports nothing.

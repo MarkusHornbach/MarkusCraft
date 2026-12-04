@@ -184,6 +184,7 @@ import {
 import type { GameParams } from './urlParams';
 import { type ReleaseLock, acquireWorldLock } from './worldLock';
 import { type LabWorld, labWorld } from './lab';
+import { LabTools } from './LabTools';
 
 /** If the browser has not captured the mouse this long after a request, the game pauses. */
 const POINTER_LOCK_WAIT_MS = 1000;
@@ -235,6 +236,9 @@ type GameSession = Session & {
   notePose?: (y: number) => void;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
+  /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
+  readonly invulnerable?: boolean;
+  setInvulnerable?: (on: boolean) => void;
 };
 
 /** A problem the world menu tells the player about. */
@@ -336,6 +340,8 @@ export class Game {
   private readonly labScreen: LabScreen | null = null;
   /** The open world is a lab world (Lab 1a): never stored, its own pause menu. */
   private lab: LabWorld | null = null;
+  /** The dev tools panel of lab worlds (Lab 1b); lies over the running game. */
+  private readonly labTools: LabTools;
   private screen: Screen = 'play';
   /** Screens of the performance test; like the menus not in test mode. */
   private readonly benchScreen: BenchScreen | null = null;
@@ -631,6 +637,25 @@ export class Game {
     });
     // Above the inventory and chest screens (it comes later in the document), below the menus.
     this.progressNotice = new ProgressNotice(this.root);
+    this.labTools = new LabTools(
+      this.root,
+      this.progressNotice.element,
+      this.renderer.atlas.tiles,
+      {
+        lab: () => this.lab,
+        session: () => this.session as GameSession,
+        world: () => this.world,
+        player: () => this.player,
+        teleport: (pose) => this.setPlayer(pose),
+        setTime: (time) => {
+          this.time = wrapTime(time);
+        },
+        spawnCamp: (species, x, z, count) => void this.creatures.spawnCamp(species, x, z, count),
+        camps: (radius) => this.creatures.camps(this.player, radius),
+        healthChanged: () => this.updateHealthHud(),
+        close: () => this.closeDevTools(),
+      },
+    );
     // E opens and closes the inventory, Esc closes it. Not while a text field is typed in.
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.target instanceof HTMLInputElement) return;
@@ -639,7 +664,13 @@ export class Game {
         if (e.code === 'Escape') this.interruptBench('cancel');
         return;
       }
-      if (e.code === 'KeyE') {
+      if (e.code === 'F4') {
+        // The dev tools panel of a lab world (Lab 1b); elsewhere F4 does nothing.
+        if (this.labTools.open) this.closeDevTools();
+        else this.openDevTools();
+      } else if (this.labTools.open) {
+        if (e.code === 'Escape') this.closeDevTools();
+      } else if (e.code === 'KeyE') {
         if (this.chestOpen) this.closeChest();
         else if (this.inventoryOpen) this.closeInventory();
         else this.openInventory();
@@ -670,6 +701,7 @@ export class Game {
         },
         onNetTest: () => void this.openNetTest(),
         onRestart: (via) => this.restartScenario(via),
+        onDevTools: (via) => this.openDevToolsFromPause(via),
       });
       document.addEventListener('fullscreenchange', () => {
         this.orientationQuietUntil = performance.now() + FULLSCREEN_SETTLE_MS;
@@ -913,6 +945,7 @@ export class Game {
     this.hud.setSlots(meta.player.slots);
     this.hud.setSelected(this.selectedSlot, false);
     this.hideInventory();
+    this.hideDevTools();
     this.hideChest();
     this.chestScreen.setGameMode(meta.mode);
     this.inventoryScreen.setGameMode(meta.mode);
@@ -1499,6 +1532,7 @@ export class Game {
     if (document.pointerLockElement) document.exitPointerLock();
     this.hideInventory();
     this.hideChest();
+    this.hideDevTools();
     this.paused = true;
     this.closeWorld();
     this.showScreen('worlds');
@@ -2231,11 +2265,74 @@ export class Game {
     this.syncFocus();
   }
 
+  // --- dev tools panel of lab worlds (Lab 1b) --------------------------------------------
+
+  /**
+   * Opens the dev tools over the running game, like the inventory: no movement or look
+   * input, the HUD hidden, the touch controls covered, the mouse set free. Lab worlds only.
+   */
+  private openDevTools(): void {
+    if (!this.lab || !this.meta || this.paused || this.overlayOpen || this.bench) return;
+    if (this.death) return;
+    this.touch?.tracker.reset();
+    this.input.reset();
+    this.labTools.show();
+    this.hud.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+    if (this.pauseScreen && this.mode === 'mouse' && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  /** Closes the dev tools and goes on playing (the mouse as after the inventory). */
+  private closeDevTools(): void {
+    if (!this.labTools.open) return;
+    this.hideDevTools();
+    if (!this.pauseScreen || this.mode !== 'mouse' || this.padActive) return;
+    this.requestPointerLock();
+    window.setTimeout(() => this.pauseWithoutPointerLock(), POINTER_LOCK_WAIT_MS);
+  }
+
+  private hideDevTools(): void {
+    if (!this.labTools.open) return;
+    this.labTools.hide();
+    if (!this.paused) this.hud.setVisible(true);
+    this.updateTouchCover();
+    this.syncFocus();
+  }
+
+  /** "Dev tools" in a lab world's pause menu: back to the game with the panel open. */
+  private openDevToolsFromPause(via: InputMode | null): void {
+    if (!this.lab || !this.meta || this.menuBusy) return;
+    this.pauseScreen?.setHint('');
+    if (via) this.setPadActive(false);
+    if (via && via !== this.mode && !this.params.touch) this.setMode(via);
+    if (this.mode === 'touch') this.enterFullscreen();
+    this.setPaused(false);
+    this.openDevTools();
+  }
+
+  /** The controller on the dev tools: B closes, Start closes and pauses; the rest is focus. */
+  private onDevToolsPadFrame(frame: PadFrame, elapsedMs: number): void {
+    const pressed = frame.pressed;
+    if (pressed.includes(PadButton.START)) {
+      this.closeDevTools();
+      if (this.pauseScreen) this.setPaused(true);
+      return;
+    }
+    if (pressed.includes(PadButton.B)) {
+      this.closeDevTools();
+      return;
+    }
+    this.focus.handle(frame, elapsedMs);
+  }
+
   // --- chest screen (Phase 8 part B3a2) -------------------------------------------------
 
   /** The inventory or the chest screen lies over the running game. */
   private get overlayOpen(): boolean {
-    return this.inventoryOpen || this.chestOpen !== null;
+    return this.inventoryOpen || this.chestOpen !== null || this.labTools.open;
   }
 
   /**
@@ -2525,9 +2622,10 @@ export class Game {
       this.touchHud?.setVisible(!paused);
     }
     if (paused) {
-      // A menu over the game closes the inventory and the chest.
+      // A menu over the game closes the inventory, the chest and the dev tools.
       this.hideInventory();
       this.hideChest();
+      this.hideDevTools();
       this.touch?.tracker.reset();
       this.input.reset();
       void this.saveNow();
@@ -2997,8 +3095,12 @@ export class Game {
       this.flashHurt();
     }
     if (result.ok && result.death) this.startDeath(result.death.cause);
-    // A void the session did not answer with a death (protection): the old safety net.
-    else if (cause === 'void') this.teleportToSpawn();
+    // A void the session did not answer with a death (protection): the old safety net;
+    // invulnerable in a lab world (Lab 1b), back to the scenario's start.
+    else if (cause === 'void') {
+      if (this.lab && this.labTools.invulnerable) this.setPlayer(this.lab.resolved.pose);
+      else this.teleportToSpawn();
+    }
   }
 
   /** The death state (plan 6.6): screens close, input stops, the overlay names the cause. */
@@ -3008,6 +3110,7 @@ export class Game {
     this.flashHurt();
     if (this.chestOpen) this.closeChest();
     if (this.inventoryOpen) this.hideInventory();
+    this.hideDevTools();
     this.stopCrafting();
     this.breakActive = false;
     this.repeatTimer = 0;
@@ -3287,6 +3390,10 @@ export class Game {
       this.onInventoryPadFrame(frame, elapsedMs);
       return;
     }
+    if (this.labTools.open) {
+      this.onDevToolsPadFrame(frame, elapsedMs);
+      return;
+    }
     this.focus.handle(frame, elapsedMs);
   }
 
@@ -3352,6 +3459,7 @@ export class Game {
     // The inventory and the chest also in test mode, which has no menus.
     if (this.chestOpen) return this.chestScreen.element;
     if (this.inventoryOpen) return this.inventoryScreen.element;
+    if (this.labTools.open) return this.labTools.element;
     if (!this.pauseScreen) return null;
     if (this.screen === 'bench') return this.benchScreen?.element ?? null;
     if (this.screen === 'worlds') return this.worldMenu?.element ?? null;
@@ -3374,6 +3482,7 @@ export class Game {
     if (this.bench) this.interruptBench('cancel');
     else if (this.chestOpen) this.chestBack();
     else if (this.inventoryOpen) this.inventoryBack();
+    else if (this.labTools.open) this.closeDevTools();
     else if (this.screen === 'play') {
       if (!this.meta || this.paused) return;
       // The pause menu needs the mouse free, as after Esc.
@@ -3804,9 +3913,11 @@ export class Game {
           ? 'chest'
           : this.inventoryOpen
             ? 'inventory'
-            : this.pauseScreen
-              ? this.screen
-              : 'play',
+            : this.labTools.open
+              ? 'devtools'
+              : this.pauseScreen
+                ? this.screen
+                : 'play',
         tab: this.inventoryOpen ? this.inventoryScreen.currentTab : null,
         ...(this.chestOpen
           ? { chest: { ...this.chestOpen, viewers: this.chestScreen.viewerNames } }
@@ -3831,6 +3942,13 @@ export class Game {
       ...(this.mapState() ? { map: this.mapState() } : {}),
       smelting: this.smeltView(),
       lab: this.lab ? { id: this.lab.scenario.id, name: this.lab.scenario.name } : null,
+      devTools: this.lab
+        ? {
+            open: this.labTools.open,
+            invulnerable: this.labTools.invulnerable,
+            message: this.labTools.message,
+          }
+        : null,
       bench: this.benchState(),
       net: this.netState(),
       player: {
@@ -4029,6 +4147,10 @@ export class Game {
       removeCreature: (id) => this.creatures.removeCreature(id),
       creatureChecksum: () => this.creatures.checksum(),
       labScenarios: () => SCENARIOS.map((sc) => ({ id: sc.id, name: sc.name, line: sc.line })),
+      devTools: (open) => {
+        if (open) this.openDevTools();
+        else this.closeDevTools();
+      },
       benchCreatures: () => ({ ...(this.bench?.creatures ?? this.lastBenchCreatures) }),
       net: {
         host: (options) => this.mp.openRoom(options),

@@ -1,8 +1,14 @@
 // Lab worlds (Lab 1a): the in-memory world of a test scenario; never stored.
-import { BOOK_VERSION, SAVE_FORMAT_VERSION } from './config';
+import { BOOK_VERSION, HEALTH_MAX, SAVE_FORMAT_VERSION } from './config';
+import type { PlayerRecord } from '../actions/playerRecord';
+import { addItems } from '../items/inventory';
 import type { WorldMeta } from '../save/saveFormat';
+import { ScenarioBlocks } from '../scenarios/blocks';
+import { type BlockReader, giveCount } from '../scenarios/devTools';
 import { resolveScenario } from '../scenarios/resolve';
 import type { ResolvedScenario, Scenario } from '../scenarios/types';
+import type { World } from '../world/World';
+import { toChunkCoord } from '../world/chunk';
 
 /** The world name of a lab world: the pause menu's title line. */
 export function labWorldName(scenario: Scenario): string {
@@ -47,4 +53,40 @@ export function labWorld(scenario: Scenario): {
   // The resolved edits stay as they were: the world gets its own copy.
   const edits = new Map([...resolved.edits].map(([k, v]) => [k, new Map(v)]));
   return { lab: { scenario, resolved }, meta, edits };
+}
+
+/** The record door of the dev tools (Lab 1b): a lab world's `LocalSession`. */
+export interface LabRecordDoor {
+  readonly record: PlayerRecord;
+  replaceRecord?: (record: PlayerRecord) => void;
+}
+
+/**
+ * "Give" of the dev tools: one full stack of the item, past the action layer (allowed for
+ * lab worlds only; `pipeline.test.ts` lists this file). Returns false if nothing fitted.
+ */
+export function labGive(door: LabRecordDoor, item: number): boolean {
+  const added = addItems(door.record.slots, item, giveCount(item));
+  if (added.left === giveCount(item) || !door.replaceRecord) return false;
+  door.replaceRecord({ ...door.record, slots: added.slots });
+  return added.left === 0;
+}
+
+/** "Heal" of the dev tools: full health, past the action layer (lab worlds only). */
+export function labHeal(door: LabRecordDoor): void {
+  if (door.replaceRecord) door.replaceRecord({ ...door.record, health: HEALTH_MAX });
+}
+
+/**
+ * The blocks the dev tools look at: the open world where it has the chunk, the generated
+ * terrain elsewhere (a jump to a place whose chunks are not loaded yet).
+ */
+export function labReader(world: World): BlockReader {
+  const terrain = new ScenarioBlocks(world.seed, world.gen);
+  return {
+    get: (x, y, z) =>
+      world.hasChunk(toChunkCoord(x), toChunkCoord(z))
+        ? world.getBlock(x, y, z)
+        : terrain.get(x, y, z),
+  };
 }
