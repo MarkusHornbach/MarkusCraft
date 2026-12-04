@@ -87,6 +87,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/game/urlParams.ts': 1,
   'src/ui/DebugOverlay.ts': 1,
   'src/bot/Bot.ts': 1,
+  // Phase 9 part C: the species table's creature health (no records).
+  'src/creatures/species.ts': 2,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {

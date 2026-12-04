@@ -32,6 +32,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
           'gait',
           'group',
           'habitat',
+          'health',
           'hostile',
           'id',
           'leash',
@@ -97,6 +98,8 @@ describe('species table (Phase 9A1 AC1.1)', () => {
 
   it('is a valid table', () => {
     expect(checkSpeciesTable(SPECIES)).toEqual([]);
+    // Phase 9C1 (plan 6.2): Tufthop 4, Bramblebuck 10.
+    expect(SPECIES.map((s) => s.health)).toEqual([4, 10]);
   });
 });
 
