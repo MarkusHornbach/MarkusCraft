@@ -244,6 +244,7 @@ test('Phase 3 AC8.4: the Creative screen shows every placeable block once; a blo
     'iron_block',
     'torch',
     'chest',
+    'tuft_block',
   ]);
   // Every palette slot shows an icon; nothing shows a count.
   await expect(page.locator('.palette-slot canvas')).toHaveCount(names.length);
@@ -434,6 +435,7 @@ test('Phase 3 AC8.7: matches the palette reference (Creative)', async ({ page })
   await page.keyboard.press('Digit5');
   await page.keyboard.press('KeyE');
   await whenIdle(page);
-  await expect(page.locator('.palette-slot')).toHaveCount(18);
+  // 19 with the tuft block (Phase 9C1).
+  await expect(page.locator('.palette-slot')).toHaveCount(19);
   await expect(page).toHaveScreenshot('palette.png');
 });

@@ -3,7 +3,7 @@
 // Interpolated poses for the renderer, the F3 row and the test API.
 import { CreatureState, type PlayerPoint, STATE_NAMES } from '../creatures/brain';
 import { CampPlanner, campPlanner } from '../creatures/camps';
-import { CreatureSim } from '../creatures/CreatureSim';
+import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
 import { type CreatureWorld, creatureWorldOf } from '../creatures/creaturePhysics';
 import { creatureChecksum } from '../creatures/checksum';
 import type { CreatureDraw } from '../render/Creatures';
@@ -12,12 +12,13 @@ import { creaturesRow, guestCreaturesRow } from '../ui/DebugOverlay';
 import type { CreatureBuffer, GuestCreature } from '../net/creatureBuffer';
 import type { HostCreatures } from '../net/hostCreatures';
 import { speciesById } from '../creatures/species';
+import { PICK_STRIDE, type PickResult, pickCreature } from '../hunting/pick';
 import { blockOf, skyOf } from '../world/light/lightRules';
 import type { World } from '../world/World';
 import type { BenchCamp } from '../bench/scenarios';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
-import { CREATURE_CAP, CREATURE_TICK_STEPS } from './config';
+import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
 
 /** A creature as the test API reports it. */
 export interface CreatureInfo {
@@ -28,6 +29,14 @@ export interface CreatureInfo {
   y: number;
   z: number;
   state: string;
+  /** Health points (Phase 9 part C); null on a guest, which is not told. */
+  health: number | null;
+}
+
+/** The creature under the crosshair: its id and the distance along the view ray. */
+export interface CreaturePick {
+  id: number;
+  distance: number;
 }
 
 /** A camp as the test API reports it. */
@@ -64,6 +73,10 @@ export class CreatureShell {
   /** The room now (Phase 9A2): the host's screen draws the room's ticks, a guest the host's. */
   private room: CreatureRoom = { role: 'off' };
   private readonly guestDraws: GuestCreature[] = [];
+  private pickBoxes = new Float32Array(0);
+  private readonly pickIds: number[] = [];
+  private readonly pickOut: PickResult = { index: -1, distance: Infinity };
+  private readonly picked: CreaturePick = { id: 0, distance: 0 };
 
   constructor(
     private readonly renderer: Renderer,
@@ -180,6 +193,8 @@ export class CreatureShell {
         ? (room.host?.fraction(room.clock()) ?? 1)
         : Math.min(1, (this.steps + alpha) / CREATURE_TICK_STEPS);
     const draws = this.draws;
+    // The time the drawn poses stand for: between the last two ticks, like the positions.
+    const shownMs = sim.nowMs - CREATURE_TICK_MS * (1 - f);
     this.grow(sim.count);
     for (let i = 0; i < sim.count; i++) {
       const c = sim.creatures[i];
@@ -195,6 +210,11 @@ export class CreatureShell {
       turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
       d.yaw = c.pyaw + turn * t;
       d.headYaw = c.headYaw;
+      d.hurt = c.hurtUntilMs > shownMs;
+      d.fall =
+        c.state === CreatureState.DYING
+          ? Math.min(1, Math.max(0, 1 - (c.dyingUntilMs - shownMs) / CREATURE_DEATH_MS))
+          : 0;
       this.light(world, d);
     }
     this.submit(nowMs, camera);
@@ -224,6 +244,8 @@ export class CreatureShell {
       d.z = c.z;
       d.yaw = c.yaw;
       d.headYaw = 0;
+      d.hurt = false;
+      d.fall = 0;
       this.light(world, d);
     }
     this.draws.length = n;
@@ -257,9 +279,66 @@ export class CreatureShell {
         headYaw: 0,
         sky: null,
         block: 0,
+        hurt: false,
+        fall: 0,
       });
     }
     draws.length = count;
+  }
+
+  /**
+   * The drawn creature on the view ray within `maxDistance` (Phase 9 part C), or null. Only
+   * alone: until 9C2 the screens of a room pick nothing. Dying creatures are skipped.
+   */
+  pick(
+    eye: { x: number; y: number; z: number },
+    dir: readonly [number, number, number],
+    maxDistance: number,
+  ): CreaturePick | null {
+    const sim = this.sim;
+    if (!sim || this.room.role !== 'off') return null;
+    const draws = this.draws;
+    if (this.pickBoxes.length < draws.length * PICK_STRIDE) {
+      this.pickBoxes = new Float32Array(draws.length * PICK_STRIDE * 2);
+    }
+    const boxes = this.pickBoxes;
+    let n = 0;
+    for (const d of draws) {
+      const c = sim.get(d.id);
+      const species = speciesById(d.species);
+      if (!c || !species || c.state === CreatureState.DYING) continue;
+      const o = n * PICK_STRIDE;
+      boxes[o] = d.x;
+      boxes[o + 1] = d.y;
+      boxes[o + 2] = d.z;
+      boxes[o + 3] = species.box.width;
+      boxes[o + 4] = species.box.height;
+      this.pickIds[n] = d.id;
+      n++;
+    }
+    const out = pickCreature(
+      eye.x,
+      eye.y,
+      eye.z,
+      dir[0],
+      dir[1],
+      dir[2],
+      maxDistance,
+      boxes,
+      n,
+      this.pickOut,
+    );
+    if (out.index < 0) return null;
+    this.picked.id = this.pickIds[out.index];
+    this.picked.distance = out.distance;
+    return this.picked;
+  }
+
+  /** Where the screen draws a creature now (its box's feet), or null. */
+  drawnAt(id: number): { x: number; y: number; z: number; height: number } | null {
+    const d = this.draws.find((e) => e.id === id);
+    const species = d ? speciesById(d.species) : null;
+    return d && species ? { x: d.x, y: d.y, z: d.z, height: species.box.height } : null;
   }
 
   /** The F3 row, or null while there is no sim (on a guest: the host's creatures). */
@@ -279,6 +358,7 @@ export class CreatureShell {
         y: c.y,
         z: c.z,
         state: STATE_NAMES[c.state] ?? String(c.state),
+        health: null,
       }));
     }
     const sim = this.sim;
@@ -291,6 +371,7 @@ export class CreatureShell {
       y: c.y,
       z: c.z,
       state: STATE_NAMES[c.state] ?? String(c.state),
+      health: c.health,
     }));
   }
 

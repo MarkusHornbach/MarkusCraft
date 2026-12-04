@@ -82,6 +82,28 @@ canvas {
   height: 18px;
 }
 
+/* A creature under the crosshair (Phase 9 part C): a ring around the plus. */
+.crosshair.on-creature {
+  border: 2px solid rgba(255, 120, 96, 0.95);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+  width: 26px;
+  height: 26px;
+  margin: -15px 0 0 -15px;
+}
+
+.crosshair.on-creature::before {
+  left: 4px;
+  top: 12px;
+}
+
+.crosshair.on-creature::after {
+  left: 12px;
+  top: 4px;
+}
+
 .hotbar {
   position: absolute;
   left: 50%;
@@ -129,7 +151,8 @@ canvas {
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
 }
 
-.break-bar {
+.break-bar,
+.eat-bar {
   position: absolute;
   left: 50%;
   top: calc(50% + 20px);
@@ -144,7 +167,8 @@ canvas {
   display: none;
 }
 
-.break-bar.visible {
+.break-bar.visible,
+.eat-bar.visible {
   display: block;
 }
 
@@ -152,6 +176,13 @@ canvas {
   width: 0;
   height: 100%;
   background: #f2f2f2;
+}
+
+/* Eating (Phase 9 part C): a warm fill, so it never reads as breaking. */
+.eat-fill {
+  width: 0;
+  height: 100%;
+  background: #f0a35e;
 }
 
 .hud-message,

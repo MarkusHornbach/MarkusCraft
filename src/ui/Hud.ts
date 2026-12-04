@@ -27,6 +27,9 @@ export class Hud {
   private readonly waterTint: HTMLElement;
   private readonly breakBar: HTMLElement;
   private readonly breakFill: HTMLElement;
+  private readonly eatBar: HTMLElement;
+  private readonly eatFill: HTMLElement;
+  private readonly crosshair: HTMLElement;
   private readonly notice: HTMLElement;
   private readonly message: HTMLElement;
   private readonly chestHint: HTMLElement;
@@ -62,9 +65,9 @@ export class Hud {
     this.waterTint.className = 'water-tint';
     parent.appendChild(this.waterTint);
 
-    const crosshair = document.createElement('div');
-    crosshair.className = 'crosshair';
-    this.element.appendChild(crosshair);
+    this.crosshair = document.createElement('div');
+    this.crosshair.className = 'crosshair';
+    this.element.appendChild(this.crosshair);
 
     // Progress of a timed break, right under the crosshair.
     this.breakBar = document.createElement('div');
@@ -73,6 +76,14 @@ export class Hud {
     this.breakFill.className = 'break-fill';
     this.breakBar.appendChild(this.breakFill);
     this.element.appendChild(this.breakBar);
+
+    // Eating (Phase 9 part C): the bar of the furnace's look, where the break bar shows.
+    this.eatBar = document.createElement('div');
+    this.eatBar.className = 'eat-bar';
+    this.eatFill = document.createElement('div');
+    this.eatFill.className = 'eat-fill';
+    this.eatBar.appendChild(this.eatFill);
+    this.element.appendChild(this.eatBar);
 
     // A short hint under the crosshair ("Inventory full").
     this.message = document.createElement('div');
@@ -180,6 +191,21 @@ export class Hud {
     if (progress === null) return;
     const percent = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
     if (this.breakFill.style.width !== percent) this.breakFill.style.width = percent;
+  }
+
+  /** How far eating has come (0..1), or hides its bar with null (Phase 9 part C). */
+  setEatProgress(progress: number | null): void {
+    this.eatBar.classList.toggle('visible', progress !== null);
+    if (progress === null) return;
+    const percent = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
+    if (this.eatFill.style.width !== percent) this.eatFill.style.width = percent;
+  }
+
+  /** The crosshair's ring while a creature is under it (Phase 9 part C). */
+  setOnCreature(on: boolean): void {
+    if (this.crosshair.classList.contains('on-creature') !== on) {
+      this.crosshair.classList.toggle('on-creature', on);
+    }
   }
 
   /** The pickup notice above the bar; null hides it. */

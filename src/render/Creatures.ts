@@ -49,6 +49,10 @@ export interface CreatureDraw {
   /** Light levels (0–15) of the feet cell; null where nothing is lit (open sky). */
   sky: number | null;
   block: number;
+  /** Hit just now: drawn with the red tint (Phase 9 part C). */
+  hurt: boolean;
+  /** How far it has fallen over while dying, 0..1. */
+  fall: number;
 }
 
 /** The geometry of one species: its boxes, each vertex with its role, pivot, shade and uv. */
@@ -98,6 +102,7 @@ const VERTEX_SHADER = /* glsl */ `
   attribute vec2 aGait;
   attribute float aHeadYaw;
   attribute vec2 aLevel;
+  attribute vec2 aFx;
   uniform float uDaylight;
   uniform float uMinLight;
   uniform vec3 uHeadPivot;
@@ -106,6 +111,12 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vShade;
   varying vec3 vLight;
   varying float vFogDepth;
+  varying float vHurt;
+  mat3 rotZ(float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0);
+  }
   mat3 rotX(float a) {
     float c = cos(a);
     float s = sin(a);
@@ -147,6 +158,9 @@ const VERTEX_SHADER = /* glsl */ `
       vec3 c = vec3(0.0, 0.25, 0.0);
       p = c + rotX(0.18 * cos(aGait.x) * aGait.y) * (p - c);
     }
+    // Dying: a roll about the walking axis, about the feet (Phase 9 part C).
+    p = rotZ(1.5708 * aFx.y) * p;
+    vHurt = aFx.x;
     vUv = uv;
     vShade = aShade;
     // The chunks' light rule (materials.ts), from the feet cell's levels.
@@ -168,9 +182,12 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying float vShade;
   varying vec3 vLight;
   varying float vFogDepth;
+  varying float vHurt;
   void main() {
     vec4 texel = texture2D(uMap, vUv);
     vec3 color = texel.rgb * (pow(vShade, 2.2) * vLight);
+    // The hurt flash: towards red, keeping some of the texture.
+    color = mix(color, vec3(0.75, 0.04, 0.02) * max(vLight.r, 0.3), 0.55 * vHurt);
     float fog = clamp((vFogDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
     gl_FragColor = vec4(mix(color, uFogColor, fog), 1.0);
     #include <colorspace_fragment>
@@ -199,6 +216,8 @@ interface SpeciesMesh {
   gait: Float32Array;
   head: Float32Array;
   level: Float32Array;
+  fx: Float32Array;
+  fxAttr: THREE.InstancedBufferAttribute;
   gaitAttr: THREE.InstancedBufferAttribute;
   headAttr: THREE.InstancedBufferAttribute;
   levelAttr: THREE.InstancedBufferAttribute;
@@ -250,10 +269,13 @@ export class Creatures {
       const gaitAttr = new THREE.InstancedBufferAttribute(gait, 2);
       const headAttr = new THREE.InstancedBufferAttribute(head, 1);
       const levelAttr = new THREE.InstancedBufferAttribute(level, 2);
-      for (const a of [gaitAttr, headAttr, levelAttr]) a.setUsage(THREE.DynamicDrawUsage);
+      const fx = new Float32Array(capacity * 2);
+      const fxAttr = new THREE.InstancedBufferAttribute(fx, 2);
+      for (const a of [gaitAttr, headAttr, levelAttr, fxAttr]) a.setUsage(THREE.DynamicDrawUsage);
       geometry.setAttribute('aGait', gaitAttr);
       geometry.setAttribute('aHeadYaw', headAttr);
       geometry.setAttribute('aLevel', levelAttr);
+      geometry.setAttribute('aFx', fxAttr);
       const mesh = new THREE.InstancedMesh(geometry, material, capacity);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -266,6 +288,8 @@ export class Creatures {
         gait,
         head,
         level,
+        fx,
+        fxAttr,
         gaitAttr,
         headAttr,
         levelAttr,
@@ -308,6 +332,8 @@ export class Creatures {
       m.head[i] = c.headYaw;
       m.level[i * 2] = (c.sky ?? LIGHT_MAX) / LIGHT_MAX;
       m.level[i * 2 + 1] = c.block / LIGHT_MAX;
+      m.fx[i * 2] = c.hurt ? 1 : 0;
+      m.fx[i * 2 + 1] = c.fall;
       m.mesh.count = i + 1;
       drawn++;
     }
@@ -319,6 +345,7 @@ export class Creatures {
       m.gaitAttr.needsUpdate = true;
       m.headAttr.needsUpdate = true;
       m.levelAttr.needsUpdate = true;
+      m.fxAttr.needsUpdate = true;
     }
     this.drawn = drawn;
   }

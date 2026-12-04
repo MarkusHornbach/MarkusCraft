@@ -98,11 +98,13 @@ import {
   BENCH_SEED,
   BENCH_START_DELAY_MS,
   BENCH_STORAGE_KEY,
+  ATTACK_COOLDOWN_MS,
   BENCH_TIME,
   CHUNK_BUDGET_MS,
   CRAFT_HOLD_DELAY_MS,
   CRAFT_REPEAT_MS,
   DEATH_OVERLAY_MS,
+  EAT_MS,
   GENERATOR_VERSION,
   HEALTH_MAX,
   HURT_FLASH_MS,
@@ -150,7 +152,9 @@ import { radarFocus } from '../radar/focus';
 import type { MapTab } from '../ui/MapTab';
 import type { RadarKind } from '../radar/kinds';
 import { Radar } from './Radar';
-import { type CreatureRoom, CreatureShell } from './CreatureShell';
+import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureShell';
+import { EatTimer } from '../hunting/eatTimer';
+import { isFood } from '../hunting/food';
 import { creatureSheet } from '../ui/creatureSheet';
 import { type Task, unlockOf } from '../progress/tables';
 import {
@@ -239,6 +243,8 @@ const TEXT_NO_STORAGE = 'Worlds cannot be saved in this browser window.';
 const TEXT_INVENTORY_FULL = 'Inventory full';
 const TEXT_CHEST_FULL = "No room for the chest's items";
 const TEXT_CHEST_NOT_EMPTY = 'Empty the chest first';
+/** Eating at full health (Phase 9 part C). */
+const TEXT_NOT_HURT = 'You are not hurt';
 /** The hint bar of the chest screen (Phase 8 part B3a2). */
 const CHEST_HINTS: PadHint[] = [
   { glyphs: ['A'], text: 'Move' },
@@ -426,6 +432,16 @@ export class Game {
   /** Answer to the action submitted last (the test API returns it). */
   private lastResult: ActionResult | null = null;
   private target: RayHit | null = null;
+  /** The creature under the crosshair (Phase 9 part C); while set, `target` is null. */
+  private creatureTarget: CreaturePick | null = null;
+  /** Action time of the last `hit` the held break input sent. */
+  private lastAttackMs = -Infinity;
+  /** Holding the place input with food selected (Phase 9 part C). */
+  private readonly eatTimer = new EatTimer();
+  /** The test tool `eat` holds the place input. */
+  private testEatHeld = false;
+  /** Until when "You are not hurt" shows. */
+  private notHurtUntilMs = -1;
   /** Gathering: the session confirmed the break that the held button is working on. */
   private breakActive = false;
   /**
@@ -852,9 +868,13 @@ export class Game {
     this.notEmptyUntilMs = -1;
     this.supportUntilMs = -1;
     this.lockedUntilMs = -1;
+    this.notHurtUntilMs = -1;
+    this.lastAttackMs = -Infinity;
+    this.eatTimer.cancel();
     this.progressQueue = [];
     this.progressShown = null;
     this.target = null;
+    this.creatureTarget = null;
     this.stopCrafting();
     this.meta = meta;
     this.progress = meta.mode === 'gathering' ? meta.progress : EMPTY_PROGRESS;
@@ -1157,6 +1177,7 @@ export class Game {
     this.chunkManager = this.createChunkManager(this.settings.renderDistance);
     this.autosave = this.createAutosave();
     this.target = null;
+    this.creatureTarget = null;
     this.syncCreatures();
     this.releaseWorldLock?.();
     this.releaseWorldLock = null;
@@ -1846,6 +1867,8 @@ export class Game {
         mode: this.gameMode,
         pose: () => this.player,
         nowMs: () => this.nowMs(),
+        // Hunting alone (Phase 9 part C); a room's sessions have no creatures until 9C2.
+        creatures: () => this.creatures.current,
       },
       record,
       {
@@ -2240,6 +2263,14 @@ export class Game {
         this.fullText = chest ? TEXT_CHEST_FULL : TEXT_INVENTORY_FULL;
       }
       if (result.reason === 'notEmpty') this.notEmptyUntilMs = this.nowMs() + NOTICE_MS;
+    }
+    if (action.kind === 'eat' && !result.ok && result.reason === 'healthy') {
+      this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
+    }
+    // A kill whose drops did not all fit (Phase 9 part C): the rest is lost.
+    if (action.kind === 'hit' && result.ok && result.lost) {
+      this.fullUntilMs = this.nowMs() + NOTICE_MS;
+      this.fullText = TEXT_INVENTORY_FULL;
     }
     if (action.kind === 'place' && !result.ok && result.reason === 'support') {
       this.supportUntilMs = this.nowMs() + NOTICE_MS;
@@ -2667,6 +2698,11 @@ export class Game {
    * placing repeats; a held break button works on one block for its break time.
    */
   private repeatHeldAction(): void {
+    this.stepEating();
+    if (this.input.isHeld('break') && this.attack(false)) {
+      this.repeatTimer = 0;
+      return;
+    }
     const timed = this.gameMode === 'gathering';
     if (timed) this.continueBreak();
     const breaking = !timed && this.input.isHeld('break');
@@ -2745,6 +2781,8 @@ export class Game {
     const stage = view ? Math.min(CRACK_STAGES - 1, Math.floor(view.progress * CRACK_STAGES)) : 0;
     this.renderer.setBreakOverlay(view, stage);
     this.hud.setBreakProgress(view ? view.progress : null);
+    this.hud.setEatProgress(this.eatTimer.progress);
+    this.hud.setOnCreature(this.creatureTarget !== null);
     this.hud.setChestHint(this.chestHintInput(view !== null));
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
@@ -2762,7 +2800,9 @@ export class Game {
             ? TEXT_NEEDS_SUPPORT
             : now <= this.lockedUntilMs
               ? this.lockedText
-              : this.toolHint(),
+              : now <= this.notHurtUntilMs
+                ? TEXT_NOT_HURT
+                : this.toolHint(),
     );
     // Over the HUD and the open inventory; not over the pause menu or the world menu.
     const playing =
@@ -2926,20 +2966,78 @@ export class Game {
     return needed.tier > 1 ? TEXT_NEEDS_STONE_PICKAXE : TEXT_NEEDS_PICKAXE;
   }
 
-  /** Finds the block the player is looking at, within reach. */
+  /**
+   * Finds what the player is looking at within reach: the nearer of the block the ray hits
+   * and a drawn creature (Phase 9 part C). A creature hides the block target.
+   */
   private updateTarget(): void {
     const p = this.player;
-    const [dx, dy, dz] = viewDirection(p.yaw, p.pitch);
-    this.target = raycast(
+    const dir = viewDirection(p.yaw, p.pitch);
+    const block = raycast(
       (x, y, z) => this.world.getBlock(x, y, z),
       p.x,
       eyeY(p),
       p.z,
-      dx,
-      dy,
-      dz,
+      dir[0],
+      dir[1],
+      dir[2],
       REACH,
     );
+    const eye = { x: p.x, y: eyeY(p), z: p.z };
+    const creature = this.creatures.pick(eye, dir, block ? block.distance : REACH);
+    if (creature) {
+      const kept = this.creatureTarget ?? { id: 0, distance: 0 };
+      kept.id = creature.id;
+      kept.distance = creature.distance;
+      this.creatureTarget = kept;
+      this.target = null;
+    } else {
+      this.creatureTarget = null;
+      this.target = block;
+    }
+  }
+
+  /**
+   * The break input on a creature (Phase 9 part C): `hit` at the press, then every
+   * `ATTACK_COOLDOWN_MS` while held and still aimed at one. True while a creature is aimed
+   * at, so the block break leaves it alone.
+   */
+  private attack(press: boolean): boolean {
+    this.updateTarget();
+    const t = this.creatureTarget;
+    if (!t) return false;
+    this.breakActive = false;
+    const now = this.nowMs();
+    // The tolerance keeps 24 steps of 1/60 s from falling just short of 400 ms.
+    if (!press && now - this.lastAttackMs < ATTACK_COOLDOWN_MS - 1e-6) return true;
+    this.lastAttackMs = now;
+    this.session.submit({ kind: 'hit', creature: t.id });
+    this.updateTarget();
+    return true;
+  }
+
+  /**
+   * One step of eating (Phase 9 part C): the place input held with food selected, in
+   * Adventure with health on, alive, no screen open.
+   */
+  private stepEating(): void {
+    const record = this.session.record;
+    const slot = record.selectedSlot;
+    const event = this.eatTimer.step(
+      {
+        held: this.input.isHeld('place') || this.testEatHeld,
+        slot,
+        item: record.slots[slot]?.item ?? null,
+        allowed: this.healthShown() && !this.death && !this.paused && !this.overlayOpen,
+        full: record.health >= HEALTH_MAX,
+      },
+      SIM_DT * 1000,
+    );
+    if (event === 'notHurt') this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
+    if (event === 'eat') {
+      const item = record.slots[slot]?.item;
+      if (item !== undefined) this.session.submit({ kind: 'eat', slot, item });
+    }
   }
 
   private breakTarget(): void {
@@ -2961,6 +3059,8 @@ export class Game {
       this.session.submit({ kind: 'openChest', x: t.x, y: t.y, z: t.z });
       return;
     }
+    // Food is eaten (the eat timer), never placed.
+    if (isFood(heldItem(this.session.record))) return;
     this.session.submit({
       kind: 'place',
       x: t.x + t.face[0],
@@ -3011,6 +3111,7 @@ export class Game {
         break;
       case 'break':
         this.repeatTimer = 0;
+        if (this.attack(true)) break;
         if (this.gameMode === 'gathering') {
           // A new press starts over, also on the block of the press before.
           this.breakActive = false;
@@ -3718,6 +3819,29 @@ export class Game {
     this.updateChunkCenter();
   }
 
+  private testStep(n: number): void {
+    for (let i = 0; i < n; i++) this.simulate();
+    this.updateChunkCenter();
+    this.draw(1);
+  }
+
+  /** Test tool: the view to a drawn creature's centre (Phase 9 part C). */
+  private testAimAt(id: number): boolean {
+    const at = this.creatures.drawnAt(id);
+    if (!at) return false;
+    const p = this.player;
+    const dx = at.x - p.x;
+    const dy = at.y + at.height / 2 - eyeY(p);
+    const dz = at.z - p.z;
+    const flat = Math.hypot(dx, dz);
+    p.yaw = 0;
+    p.pitch = 0;
+    applyLook(p, Math.atan2(-dx, -dz), Math.atan2(dy, flat));
+    this.rememberPosition();
+    this.updateTarget();
+    return true;
+  }
+
   private updateChunkCenter(): void {
     this.chunkManager.setCenter(toChunkCoord(this.player.x), toChunkCoord(this.player.z));
     if (!this.chunksIdle()) this.framesSinceIdle = 0;
@@ -3817,10 +3941,29 @@ export class Game {
       openWorld: (name, seed, mode, progress) =>
         this.openNamedWorld(name, seed, mode ?? this.params.mode, progress),
       setProgress: (patch, player) => this.testSetProgress(patch, player),
-      step: (n) => {
-        for (let i = 0; i < n; i++) this.simulate();
-        this.updateChunkCenter();
-        this.draw(1);
+      step: (n) => this.testStep(n),
+      aimAt: (id) => this.testAimAt(id),
+      hit: () => {
+        this.updateTarget();
+        if (!this.creatureTarget) return null;
+        this.lastResult = null;
+        this.attack(true);
+        return this.lastResult;
+      },
+      target: () => {
+        this.updateTarget();
+        if (this.creatureTarget) return { kind: 'creature', id: this.creatureTarget.id };
+        return this.target ? { kind: 'block', id: this.target.id } : { kind: null };
+      },
+      eat: () => {
+        this.lastResult = null;
+        this.testEatHeld = true;
+        try {
+          this.testStep(Math.ceil(EAT_MS / (SIM_DT * 1000)) + 1);
+        } finally {
+          this.testEatHeld = false;
+        }
+        return this.lastResult;
       },
     };
   }

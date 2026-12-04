@@ -418,6 +418,23 @@ export interface TestApi {
   creatureChecksum(): number;
   /** Most creatures active in each scenario's window of the current or last run, by id. */
   benchCreatures(): Record<string, number>;
+  /**
+   * Turns the view to the centre of a creature as drawn (Phase 9 part C); false if it is
+   * not drawn.
+   */
+  aimAt(id: number): boolean;
+  /**
+   * Presses the break input once on the current target: a creature gets `hit`, a block
+   * what a press does. The answer of a `hit`, else null.
+   */
+  hit(): ActionResult | null;
+  /** What the crosshair is on: a block (its id) or a creature (its id), or nothing. */
+  target(): { kind: 'block' | 'creature' | null; id?: number };
+  /**
+   * Holds the place input for `EAT_MS` and one step more (in steps), then lets go; the
+   * answer of the `eat` it sent, or null.
+   */
+  eat(): ActionResult | null;
   /** Advance exactly `n` fixed simulation steps and render once. */
   step(n: number): void;
 }
