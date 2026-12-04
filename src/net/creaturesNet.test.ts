@@ -19,7 +19,14 @@ import { CreatureBuffer, type GuestCreature } from './creatureBuffer';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { HostCreatureWorld } from './hostCreatures';
 import { FarReader } from './authority';
-import { byteToYaw, decodeHostMessage, encodeMessage, isEntryRow, yawToByte } from './protocol';
+import {
+  CREATURE_POS_UNIT,
+  byteToYaw,
+  decodeHostMessage,
+  encodeMessage,
+  isEntryRow,
+  yawToByte,
+} from './protocol';
 import { TrafficMeter, countedNetwork } from './traffic';
 
 /** A sim with only test camps (no derived ones) for seed 1337, generator 1. */
@@ -45,16 +52,16 @@ describe('the creatures message: compact rows (Phase 9D2 AC12.1)', () => {
     t: 'creatures',
     tick: 12,
     c: [
-      [0, 17, 1, 1, 150, 7000, -325, 4, 1],
-      [5, 150, 7000, -325, 4, 7],
+      [0, 17, 1, 1, 150, 1400, -325, 4, 1],
+      [5, 150, 1400, -325, 4, 7],
     ],
     gone: [3],
   };
   it('Phase 9D2 AC12.1: round-trips entry and short rows and validates every field', () => {
     const ok = decodeHostMessage(JSON.stringify(good));
     expect(ok).toEqual({ ok: true, message: good });
-    const entry = [0, 17, 1, 1, 150, 7000, -325, 4, 1];
-    const short = [5, 150, 7000, -325, 4, 7];
+    const entry = [0, 17, 1, 1, 150, 1400, -325, 4, 1];
+    const short = [5, 150, 1400, -325, 4, 7];
     const withEntry = (row: unknown[]): unknown => ({ ...good, c: [row] });
     const bad: unknown[] = [
       { ...good, tick: -1 },
@@ -72,18 +79,18 @@ describe('the creatures message: compact rows (Phase 9D2 AC12.1)', () => {
       withEntry([64, ...entry.slice(1)]),
       withEntry([64, ...short.slice(1)]),
       // Fields of an entry row.
-      withEntry([0, -1, 1, 1, 150, 7000, -325, 4, 1]),
-      withEntry([0, 2 ** 60, 1, 1, 150, 7000, -325, 4, 1]),
-      withEntry([0, 17, 1.5, 1, 150, 7000, -325, 4, 1]),
-      withEntry([0, 17, 1, 256, 150, 7000, -325, 4, 1]),
-      withEntry([0, 17, 1, 1, 4e9, 7000, -325, 4, 1]),
-      withEntry([0, 17, 1, 1, 150, 1e8, -325, 4, 1]),
-      withEntry([0, 17, 1, 1, 150, 7000, 'a', 4, 1]),
-      withEntry([0, 17, 1, 1, 150, 7000, -325, 256, 1]),
-      withEntry([0, 17, 1, 1, 150, 7000, -325, 4, -1]),
+      withEntry([0, -1, 1, 1, 150, 1400, -325, 4, 1]),
+      withEntry([0, 2 ** 60, 1, 1, 150, 1400, -325, 4, 1]),
+      withEntry([0, 17, 1.5, 1, 150, 1400, -325, 4, 1]),
+      withEntry([0, 17, 1, 256, 150, 1400, -325, 4, 1]),
+      withEntry([0, 17, 1, 1, 4e9, 1400, -325, 4, 1]),
+      withEntry([0, 17, 1, 1, 150, 1e6, -325, 4, 1]),
+      withEntry([0, 17, 1, 1, 150, 1400, 'a', 4, 1]),
+      withEntry([0, 17, 1, 1, 150, 1400, -325, 256, 1]),
+      withEntry([0, 17, 1, 1, 150, 1400, -325, 4, -1]),
       // Fields of a short row.
-      withEntry([5, 1.5, 7000, -325, 4, 7]),
-      withEntry([5, 150, 7000, -325, 4, 256]),
+      withEntry([5, 1.5, 1400, -325, 4, 7]),
+      withEntry([5, 150, 1400, -325, 4, 256]),
       // The same number twice.
       { ...good, c: [entry, [0, ...short.slice(1)]] },
       { ...good, c: Array.from({ length: 65 }, (_, i) => [i % 64, 0, 0, 0, 0, 0]) },
@@ -97,26 +104,26 @@ describe('the creatures message: compact rows (Phase 9D2 AC12.1)', () => {
   });
 
   it('Phase 9D2 AC12.1: a species this build does not know stays in; the guest draws nothing of it', () => {
-    const m = { ...good, c: [[0, 17, 999, 1, 150, 7000, -325, 4, 1]], gone: [] };
+    const m = { ...good, c: [[0, 17, 999, 1, 150, 1400, -325, 4, 1]], gone: [] };
     const decoded = decodeHostMessage(JSON.stringify(m));
     expect(decoded.ok).toBe(true);
     if (decoded.ok && decoded.message.t === 'creatures') {
       const buffer = new CreatureBuffer();
       expect(buffer.apply(decoded.message.c, [], 1000, 10)).toBe(true);
       // Its number is in use: a later short row is no error.
-      expect(buffer.apply([[0, 160, 7000, -325, 4, 1]], [], 1100, 12)).toBe(true);
+      expect(buffer.apply([[0, 160, 1400, -325, 4, 1]], [], 1100, 12)).toBe(true);
     }
   });
 
   it('Phase 9D2 AC12.1: the guest refuses an entry row for a number in use and a short row for an unknown one, as a whole', () => {
     const buffer = new CreatureBuffer();
-    expect(buffer.apply([[0, 17, 1, 1, 100, 7000, 100, 0, 0]], [], 1000, 10)).toBe(true);
+    expect(buffer.apply([[0, 17, 1, 1, 100, 1400, 100, 0, 0]], [], 1000, 10)).toBe(true);
     // Entry for number 0 again: refused; the other row of the message is not applied either.
     expect(
       buffer.apply(
         [
-          [1, 18, 1, 1, 100, 7000, 100, 0, 0],
-          [0, 19, 1, 1, 100, 7000, 100, 0, 0],
+          [1, 18, 1, 1, 100, 1400, 100, 0, 0],
+          [0, 19, 1, 1, 100, 1400, 100, 0, 0],
         ],
         [],
         1100,
@@ -125,15 +132,15 @@ describe('the creatures message: compact rows (Phase 9D2 AC12.1)', () => {
     ).toBe(false);
     expect(buffer.latest().map((c) => c.id)).toEqual([17]);
     // Short row for number 4, which is not in use.
-    expect(buffer.apply([[4, 100, 7000, 100, 0, 0]], [], 1200, 14)).toBe(false);
+    expect(buffer.apply([[4, 100, 1400, 100, 0, 0]], [], 1200, 14)).toBe(false);
     expect(buffer.refused).toBe(2);
     // After `gone` the number may come back with another creature, in the same message too.
-    expect(buffer.apply([[0, 20, 2, 1, 0, 7000, 0, 0, 0]], [0], 1300, 16)).toBe(true);
+    expect(buffer.apply([[0, 20, 2, 1, 0, 1400, 0, 0, 0]], [0], 1300, 16)).toBe(true);
     expect(buffer.latest().map((c) => c.id)).toEqual([20]);
     // A short row for a number freed in this message is refused.
-    expect(buffer.apply([[0, 0, 7000, 0, 0, 0]], [0], 1400, 18)).toBe(false);
+    expect(buffer.apply([[0, 0, 1400, 0, 0, 0]], [0], 1400, 18)).toBe(false);
     // The tier comes with the entry row.
-    expect(buffer.apply([[2, 30, 3, 2, 0, 7000, 0, 0, 0]], [], 1500, 20)).toBe(true);
+    expect(buffer.apply([[2, 30, 3, 2, 0, 1400, 0, 0, 0]], [], 1500, 20)).toBe(true);
     expect(buffer.latest().find((c) => c.id === 30)?.tier).toBe(2);
   });
 
@@ -509,7 +516,12 @@ describe('a camp far from the host (Phase 9A2 AC10.3)', () => {
     const sim = new CreatureSim(new CampPlanner(terrain, findSpawn(terrain), undefined, false));
     // Six camps around a far guest: each needs up to 16 side chunks; the budget is 24.
     for (let i = 0; i < 6; i++) sim.spawnCamp(2, 5000 + i * 40, 5000, 2);
-    const guest = { id: 2, pose: { x: 5100, y: 80, z: 5000, yaw: 0, pitch: 0 }, view: 16 };
+    const guest = {
+      id: 2,
+      pose: { x: 5100, y: 80, z: 5000, yaw: 0, pitch: 0 },
+      view: 16,
+      target: false,
+    };
     view.setGuests([guest]);
     for (let t = 1; t <= 40; t++) sim.step(t * 50, [guest.pose], view);
     const awake = sim.camps().filter((c) => c.awake);
@@ -541,7 +553,10 @@ describe('joining, leaving, reconnecting (Phase 9A2 AC10.5)', () => {
       const [, id, , , x, , z] = row;
       const c = sim.get(id);
       expect(c).not.toBeNull();
-      if (c) expect(Math.hypot(c.x - x / 100, c.z - z / 100)).toBeLessThan(2);
+      if (c)
+        expect(Math.hypot(c.x - x / CREATURE_POS_UNIT, c.z - z / CREATURE_POS_UNIT)).toBeLessThan(
+          2,
+        );
     }
   });
 
@@ -577,7 +592,7 @@ describe('joining, leaving, reconnecting (Phase 9A2 AC10.5)', () => {
 
   it('a guest drops creatures the host has not confirmed for 2 s', () => {
     const buffer = new CreatureBuffer();
-    buffer.apply([[0, 8, 1, 1, 100, 7000, 100, 0, 0]], [], 1000, 10);
+    buffer.apply([[0, 8, 1, 1, 100, 1400, 100, 0, 0]], [], 1000, 10);
     expect(buffer.sample(1400, []).length).toBe(1);
     expect(buffer.sample(2900, []).length).toBe(1);
     // An empty message confirms it.
@@ -588,8 +603,8 @@ describe('joining, leaving, reconnecting (Phase 9A2 AC10.5)', () => {
     // Its number stays: a later short row brings it back.
     buffer.apply(
       [
-        [0, 100, 7000, 100, 0, 0],
-        [1, 9, 2, 1, 0, 7000, 0, 0, 0],
+        [0, 100, 1400, 100, 0, 0],
+        [1, 9, 2, 1, 0, 1400, 0, 0, 0],
       ],
       [],
       6000,
@@ -623,32 +638,29 @@ describe('joining, leaving, reconnecting (Phase 9A2 AC10.5)', () => {
   });
 });
 
-describe('no hostile creatures in rooms before 9D2 (Phase 9D1 AC10.3)', () => {
-  it('Phase 9D1 AC10.3: no hostile camp wakes while a room holds the sim; closing it wakes them', async () => {
+describe('hostile creatures in rooms (Phase 9D2, replaces 9D1 AC10.3)', () => {
+  it('Phase 9D2 AC12.3: hostile camps wake while a room holds the sim; guests get them with their tier; closing the room keeps them', async () => {
     const sim = testSim();
     const rig = new Rig({ creatures: sim, hostChunks: 4 });
     const { x, z } = rig.hostPose;
-    sim.spawnCamp(SpeciesId.SNARLSTUMP, x + 6, z, 3, 1);
-    sim.spawnCamp(SpeciesId.TUFTHOP, x - 6, z, 3);
+    sim.spawnCamp(SpeciesId.SNARLSTUMP, x + 6, z, 2, 2);
+    sim.spawnCamp(SpeciesId.TUFTHOP, x + 6, z + 8, 3);
     await rig.open();
-    expect(sim.hostileOn).toBe(false);
+    expect(sim.hostileOn).toBe(true);
     const g = rig.guest();
     expect(await rig.join(g)).toBeNull();
     await rig.run(3000);
     const hostile = (): number =>
       sim.creatures.slice(0, sim.count).filter((c) => c.species.hostile).length;
-    expect(sim.count).toBe(3);
-    expect(hostile()).toBe(0);
-    expect(drawn(g, rig.net.nowMs).every((c) => c.species !== SpeciesId.SNARLSTUMP)).toBe(true);
-    expect(drawn(g, rig.net.nowMs).length).toBe(3);
+    expect(sim.count).toBe(5);
+    expect(hostile()).toBe(2);
+    const shown = drawn(g, rig.net.nowMs);
+    expect(shown.length).toBe(5);
+    const stumps = shown.filter((c) => c.species === SpeciesId.SNARLSTUMP);
+    expect(stumps.map((c) => c.tier)).toEqual([2, 2]);
     rig.host.close();
     await rig.run(200);
     expect(sim.hostileOn).toBe(true);
-    // The screen ticks the sim again: the hostile camp wakes.
-    const view = rig.host.creatures?.view;
-    if (!view) throw new Error('no view');
-    const pose = { x, y: rig.hostPose.y, z };
-    for (let i = 0; i < 10; i++) sim.step(sim.nowMs + 50, [pose], view);
-    expect(hostile()).toBe(3);
+    expect(hostile()).toBe(2);
   });
 });

@@ -40,9 +40,12 @@ export interface CreatureInfo {
   state: string;
   /** Health points (Phase 9 part C); null on a guest, which is not told. */
   health: number | null;
-  /** How the screen draws it now (Phase 9 part C2): red, and how far fallen over (0–1). */
-  drawn: { hurt: boolean; fall: number } | null;
-  /** Phase 9 part D: the tier (animals 1; a guest's 1) and the targeted player id or null. */
+  /**
+   * How the screen draws it now (Phase 9 part C2): red, how far fallen over (0–1); Phase 9
+   * part D2: the wind-up and slam weights (0–1).
+   */
+  drawn: { hurt: boolean; fall: number; windup: number; slam: number } | null;
+  /** Phase 9 part D: the tier (animals 1) and the targeted player id or null (a guest's). */
   tier: number;
   target: number | null;
 }
@@ -325,8 +328,8 @@ export class CreatureShell {
       d.hurt = c.hurt;
       d.fall = c.fall;
       d.tier = c.tier;
-      d.windup = 0;
-      d.slam = 0;
+      d.windup = c.windup;
+      d.slam = c.slam;
       this.light(world, d);
     }
     this.draws.length = n;
@@ -457,7 +460,7 @@ export class CreatureShell {
         state: c.state === CREATURE_ROW_HURT ? 'hurt' : (STATE_NAMES[c.state] ?? String(c.state)),
         health: null,
         drawn: this.drawnFx(c.id),
-        tier: 1,
+        tier: c.tier,
         target: null,
       }));
     }
@@ -478,9 +481,9 @@ export class CreatureShell {
     }));
   }
 
-  private drawnFx(id: number): { hurt: boolean; fall: number } | null {
+  private drawnFx(id: number): CreatureInfo['drawn'] {
     const d = this.draws.find((e) => e.id === id);
-    return d ? { hurt: d.hurt, fall: d.fall } : null;
+    return d ? { hurt: d.hurt, fall: d.fall, windup: d.windup, slam: d.slam } : null;
   }
 
   /** The camps the sim knows, within `radius` (horizontal) of the player if given. */

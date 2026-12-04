@@ -60,7 +60,7 @@ export interface PlayerInfo {
  * A creature as the host sends it (Phase 9 part D2: compact rows). Each creature in a
  * guest's interest set has a short number `n` (0 to `CREATURE_NUMBERS − 1`) for that guest.
  * The **entry row** introduces it once, when it enters the set: its id, species and tier;
- * every later change is a **short row**. Feet in integer centimetres, yaw in 1/256 of a turn
+ * every later change is a **short row**. Feet in steps of `CREATURE_POS_UNIT`, yaw in 1/256 of a turn
  * (0–255), brain state (or a row state such as `CREATURE_ROW_HURT`).
  */
 export type CreatureEntryRow = [
@@ -86,6 +86,12 @@ export type CreatureShortRow = [
 ];
 
 export type CreatureRow = CreatureEntryRow | CreatureShortRow;
+
+/**
+ * Creature positions travel in steps of 1/20 block (5 cm; Phase 9 part D2, the plan's
+ * traffic fallback): a row is shorter than in centimetres.
+ */
+export const CREATURE_POS_UNIT = 20;
 
 /** Short numbers a guest may hold at once: every creature of a full sim, twice. */
 export const CREATURE_NUMBERS = CREATURE_CAP * 2;
@@ -482,10 +488,10 @@ function chestSlots(m: Fields): number[] {
   return out;
 }
 
-/** Creature positions: integer centimetres inside the world. */
-const CREATURE_CM_XZ = POSE_LIMIT_XZ * 100;
-const CREATURE_CM_Y_MIN = -100 * 100;
-const CREATURE_CM_Y_MAX = (WORLD_HEIGHT + 100) * 100;
+/** Creature positions: integer steps of `CREATURE_POS_UNIT` inside the world. */
+const CREATURE_POS_XZ = POSE_LIMIT_XZ * CREATURE_POS_UNIT;
+const CREATURE_POS_Y_MIN = -100 * CREATURE_POS_UNIT;
+const CREATURE_POS_Y_MAX = (WORLD_HEIGHT + 100) * CREATURE_POS_UNIT;
 /**
  * The creature rows of a message: each an entry row (9 fields) or a short row (6), its
  * number below `CREATURE_NUMBERS` and used once. A species this build does not know stays
@@ -515,9 +521,9 @@ function creatureRows(m: Fields, key: string): CreatureRow[] {
     const n = int(c, 'n', 0, CREATURE_NUMBERS - 1);
     if (seen.has(n)) fail('creature number');
     seen.add(n);
-    const x = int(c, 'x', -CREATURE_CM_XZ, CREATURE_CM_XZ);
-    const y = int(c, 'y', CREATURE_CM_Y_MIN, CREATURE_CM_Y_MAX);
-    const z = int(c, 'z', -CREATURE_CM_XZ, CREATURE_CM_XZ);
+    const x = int(c, 'x', -CREATURE_POS_XZ, CREATURE_POS_XZ);
+    const y = int(c, 'y', CREATURE_POS_Y_MIN, CREATURE_POS_Y_MAX);
+    const z = int(c, 'z', -CREATURE_POS_XZ, CREATURE_POS_XZ);
     const yaw = int(c, 'yaw', 0, 255);
     const state = int(c, 'state', 0, 255);
     if (!entry) {

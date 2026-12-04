@@ -2,6 +2,7 @@
 // `CREATURE_INTERP_DELAY_MS` in the past between two of them; the guest never simulates.
 import {
   CREATURE_DEATH_MS,
+  CREATURE_EARLY_GLIDE_MS,
   CREATURE_GUEST_TIMEOUT_MS,
   CREATURE_HURT_FLASH_MS,
   CREATURE_INTERP_DELAY_MS,
@@ -10,8 +11,15 @@ import {
 } from '../game/config';
 import { CREATURE_ROW_HURT, CreatureState } from '../creatures/brain';
 import { CREATURE_TICK_MS } from '../creatures/CreatureSim';
+import { type Pose, poseAt } from '../enemies/pose';
 import { lerpAngle } from './interpolation';
-import { CREATURE_NUMBERS, type CreatureRow, byteToYaw, isEntryRow } from './protocol';
+import {
+  CREATURE_NUMBERS,
+  CREATURE_POS_UNIT,
+  type CreatureRow,
+  byteToYaw,
+  isEntryRow,
+} from './protocol';
 
 interface Sample {
   x: number;
@@ -36,6 +44,20 @@ interface Track {
   dyingAtMs: number | null;
   /** The host said goodbye while it fell: drawn until the fall is over. */
   gone: boolean;
+  /** The newest brain state that arrived (a `hurt` row leaves it), for the early pose. */
+  brain: number;
+  /**
+   * The early wind-up (Phase 9 part D2): when its wind-up and its slam arrived (this
+   * guest's clock, −1: none), the wind-up row's place on the samples' time line and where
+   * it stands planted.
+   */
+  windupAtMs: number;
+  slamAtMs: number;
+  windupRowAtMs: number;
+  plantedX: number;
+  plantedY: number;
+  plantedZ: number;
+  plantedYaw: number;
 }
 
 /** A creature as the guest draws it. */
@@ -53,6 +75,9 @@ export interface GuestCreature {
   hurt: boolean;
   /** How far it has fallen over (0–1; a kill). */
   fall: number;
+  /** Wind-up and slam weights (0–1; Phase 9 part D2), shown as they arrive. */
+  windup: number;
+  slam: number;
 }
 
 /** Samples kept per creature: the delay at the send rate, with room for jitter. */
@@ -68,6 +93,7 @@ export class CreatureBuffer {
   /** Species and tier per number: a track dropped by the timeout comes back with them. */
   private readonly numberSpecies = new Uint16Array(CREATURE_NUMBERS);
   private readonly numberTier = new Uint8Array(CREATURE_NUMBERS);
+  private readonly pose: Pose = { windup: 0, slam: 0 };
   /** Messages refused as a whole (a row that does not fit the numbering). */
   refused = 0;
   /** The guest's clock minus the host's tick time, or null before the first message. */
@@ -131,9 +157,9 @@ export class CreatureBuffer {
         [, cx, cy, cz, yaw, state] = row;
       }
       const id = numbers[n];
-      const x = cx / 100;
-      const y = cy / 100;
-      const z = cz / 100;
+      const x = cx / CREATURE_POS_UNIT;
+      const y = cy / CREATURE_POS_UNIT;
+      const z = cz / CREATURE_POS_UNIT;
       let track = this.tracks.get(id);
       // A creature back after its death (a respawn) starts a new track.
       if (track && track.dyingAtMs !== null && state !== CreatureState.DYING) track = undefined;
@@ -148,6 +174,14 @@ export class CreatureBuffer {
           hurtAtMs: -Infinity,
           dyingAtMs: null,
           gone: false,
+          brain: state,
+          windupAtMs: -1,
+          slamAtMs: -1,
+          windupRowAtMs: -Infinity,
+          plantedX: 0,
+          plantedY: 0,
+          plantedZ: 0,
+          plantedYaw: 0,
         };
         this.tracks.set(id, track);
       }
@@ -166,6 +200,22 @@ export class CreatureBuffer {
           CREATURE_SNAP_DISTANCE * CREATURE_SNAP_DISTANCE;
       samples.push({ x, y, z, yaw: byteToYaw(yaw), atMs: at, snap: far || !last });
       while (samples.length > KEEP) samples.shift();
+      // A wind-up and its slam show as they arrive, not 300 ms late: the guest gets the
+      // whole wind-up to react (Phase 9 part D2). Its place is where it stands planted.
+      if (state !== CREATURE_ROW_HURT) {
+        if (state === CreatureState.WINDUP && track.brain !== CreatureState.WINDUP) {
+          track.windupAtMs = nowMs;
+          track.windupRowAtMs = at;
+          track.plantedX = x;
+          track.plantedY = y;
+          track.plantedZ = z;
+          track.plantedYaw = byteToYaw(yaw);
+        }
+        if (state === CreatureState.RECOVER && track.brain === CreatureState.WINDUP) {
+          track.slamAtMs = nowMs;
+        }
+        track.brain = state;
+      }
       // The tint and the fall play when the drawing reaches the row, like its position.
       if (state === CREATURE_ROW_HURT) track.hurtAtMs = at;
       if (state === CreatureState.DYING && track.dyingAtMs === null) {
@@ -218,6 +268,8 @@ export class CreatureBuffer {
           species: 0,
           tier: 1,
           state: 0,
+          windup: 0,
+          slam: 0,
           x: 0,
           y: 0,
           z: 0,
@@ -237,6 +289,17 @@ export class CreatureBuffer {
           ? 0
           : Math.min(1, Math.max(0, (t - track.dyingAtMs) / CREATURE_DEATH_MS));
       sampleInto(track.samples, t, o);
+      if (track.windupAtMs >= 0 && t < track.windupRowAtMs) {
+        // The drawing is still behind the wind-up row: glide to where it stands planted.
+        const f = Math.min(1, Math.max(0, (nowMs - track.windupAtMs) / CREATURE_EARLY_GLIDE_MS));
+        o.x += (track.plantedX - o.x) * f;
+        o.y += (track.plantedY - o.y) * f;
+        o.z += (track.plantedZ - o.z) * f;
+        o.yaw = lerpAngle(o.yaw, track.plantedYaw, f);
+      }
+      poseAt(track.brain, track.windupAtMs, track.slamAtMs, nowMs, this.pose);
+      o.windup = this.pose.windup;
+      o.slam = this.pose.slam;
     }
     out.length = n;
     return out;
@@ -257,6 +320,8 @@ export class CreatureBuffer {
         yaw: s.yaw,
         hurt: false,
         fall: track.dyingAtMs === null ? 0 : 1,
+        windup: 0,
+        slam: 0,
       };
     });
   }

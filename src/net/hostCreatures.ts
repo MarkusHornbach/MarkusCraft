@@ -10,9 +10,19 @@ import {
   CREATURE_GUEST_SLACK,
   CREATURE_KEEPALIVE_MS,
   CREATURE_SEND_HZ,
+  SNARL_STRIKE_DY,
+  SNARL_STRIKE_REACH,
+  STRIKE_GRACE_MS,
   WORLD_HEIGHT,
 } from '../game/config';
-import { CREATURE_ROW_HURT, CreatureState, type PlayerPoint } from '../creatures/brain';
+import {
+  CREATURE_ROW_HURT,
+  type Creature,
+  CreatureState,
+  type PlayerPoint,
+} from '../creatures/brain';
+import { boxGap } from '../enemies/hostile';
+import type { Damage } from '../health/health';
 import type { CreatureReader } from '../hunting/attack';
 import { PositionHistory } from '../hunting/history';
 import { simReader } from '../hunting/simReader';
@@ -24,6 +34,7 @@ import type { World } from '../world/World';
 import type { FarReader } from './authority';
 import {
   CREATURE_NUMBERS,
+  CREATURE_POS_UNIT,
   type CreatureRow,
   type CreaturesMessage,
   type NetPose,
@@ -36,6 +47,36 @@ export interface CreatureMember {
   pose: NetPose;
   /** A guest's render distance in chunks (from `hello`); null for the host's own player. */
   view: number | null;
+  /**
+   * Whether hostile creatures may go for this player (Phase 9 part D2): an Adventure room,
+   * not dead, and for the host's own player its screen's rule (health shown).
+   */
+  target: boolean;
+}
+
+/** Where the room's creature strikes go: `HostSession.damage` (Phase 9 part D2). */
+export interface StrikeTarget {
+  damage(id: number, damage: Damage): boolean;
+}
+
+/** A slam on a guest, held for `STRIKE_GRACE_MS` on the host's clock (the defender's grace). */
+interface HeldStrike {
+  creature: number;
+  player: number;
+  damage: number;
+  /** The host's clock of the slam's tick, and when the strike is decided. */
+  atMs: number;
+  dueMs: number;
+  /** A pose of the guest that arrived in the window was out of reach. */
+  missed: boolean;
+}
+
+/** Counters of the room's strikes (tests). */
+export interface RoomStrikeStats {
+  /** Strikes passed to the session's damage (the host's own and the guests' that held). */
+  dealt: number;
+  /** Strikes on guests that a pose in the grace window turned into a miss. */
+  dodged: number;
 }
 
 /** Slots of the view's chunk cache (direct-mapped on the low bits of cx, cz). */
@@ -196,24 +237,35 @@ export class HostCreatures {
   private readonly interest = new Map<number, GuestSet>();
   /** Per guest: when it was last sent a `creatures` message. */
   private readonly lastSent = new Map<number, number>();
+  /** Strikes on guests waiting for their grace window (Phase 9 part D2). */
+  private readonly held: HeldStrike[] = [];
+  readonly strikeStats: RoomStrikeStats = { dealt: 0, dodged: 0 };
+  /** Who is a guest (pose windows) and who the host's own player, by id, for this tick. */
+  private readonly guestIds = new Set<number>();
+  /** Each pool creature's state at the last send check (early wind-up rows). */
+  private readonly lastStates = new Map<Creature, number>();
+  /** Creatures whose wind-up or slam must reach the guests at once. */
+  readonly urgent = new Set<number>();
   /** Send rate and radius: the plan's fallbacks change them (Phase 9A2 AC10.4). */
   sendHz = CREATURE_SEND_HZ;
   radius = CREATURE_GUEST_RADIUS;
 
-  constructor(sim: CreatureSim, world: World, reader: FarReader) {
+  constructor(
+    sim: CreatureSim,
+    world: World,
+    reader: FarReader,
+    private readonly target: StrikeTarget | null = null,
+  ) {
     this.sim = sim;
     this.view = new HostCreatureWorld(world, reader);
     this.history = new PositionHistory(sim);
     this.reader = simReader(sim);
     this.rewindReader = this.history.reader();
-    // Until Phase 9D2 rooms have no hostile creatures: no hostile camp wakes while a room
-    // holds the sim (plan 6.12); `release` gives it back.
-    sim.setHostile(false);
   }
 
-  /** The room closed: the sim is the host screen's again, its hostile camps may wake. */
+  /** The room closed: strikes still held are dropped (the screen's sim goes on alone). */
   release(): void {
-    this.sim.setHostile(true);
+    this.held.length = 0;
   }
 
   /**
@@ -242,9 +294,116 @@ export class HostCreatures {
       this.history.record();
       this.lastTickMs += CREATURE_TICK_MS;
       ticks++;
+      this.takeStrikes(this.lastTickMs);
+      this.noteStates();
     }
     if (nowMs - this.lastTickMs >= CREATURE_TICK_MS) this.lastTickMs = nowMs;
+    this.settle(nowMs);
     return ticks;
+  }
+
+  /**
+   * The strikes of the tick just made: on the host's own player at once, as alone; on a
+   * guest held for `STRIKE_GRACE_MS` (its poses are late by its latency).
+   */
+  private takeStrikes(atMs: number): void {
+    const strikes = this.sim.strikes;
+    for (let i = 0; i < strikes.count; i++) {
+      const s = strikes.items[i];
+      if (this.guestIds.has(s.player)) {
+        this.held.push({
+          creature: s.creature,
+          player: s.player,
+          damage: s.damage,
+          atMs,
+          dueMs: atMs + STRIKE_GRACE_MS,
+          missed: false,
+        });
+      } else {
+        this.deal(s.player, s.damage);
+      }
+    }
+  }
+
+  /** A strike that holds: the session's damage; a death ends every fight on the player. */
+  private deal(player: number, amount: number): void {
+    const target = this.target;
+    if (!target) return;
+    this.strikeStats.dealt++;
+    if (target.damage(player, { cause: 'creature', amount })) this.playerDied(player);
+  }
+
+  /** A player of the room died (any cause): every fight on it ends, its held strikes go. */
+  playerDied(player: number): void {
+    this.sim.forget(player);
+    for (let i = this.held.length - 1; i >= 0; i--) {
+      if (this.held[i].player === player) this.held.splice(i, 1);
+    }
+  }
+
+  /**
+   * A guest's pose arrived at `nowMs` (the defender's grace): a held strike on it whose
+   * window is still open misses if this pose is out of the slam's reach.
+   */
+  notePose(player: number, pose: NetPose, nowMs: number): void {
+    for (const h of this.held) {
+      if (h.player !== player || h.missed || nowMs > h.dueMs) continue;
+      const c = this.sim.get(h.creature);
+      if (!c) continue;
+      if (
+        boxGap(c, pose.x, pose.z) > SNARL_STRIKE_REACH ||
+        Math.abs(pose.y - c.y) > SNARL_STRIKE_DY
+      ) {
+        h.missed = true;
+      }
+    }
+  }
+
+  /** Decides the held strikes whose window has closed by `nowMs`. */
+  settle(nowMs: number): void {
+    const held = this.held;
+    // A strike that kills drops the player's other held strikes: look again each time.
+    for (;;) {
+      let k = -1;
+      for (let i = 0; i < held.length; i++) {
+        if (nowMs > held[i].dueMs) {
+          k = i;
+          break;
+        }
+      }
+      if (k < 0) return;
+      const h = held[k];
+      held.splice(k, 1);
+      if (h.missed) this.strikeStats.dodged++;
+      else this.deal(h.player, h.damage);
+    }
+  }
+
+  /** Strikes on guests waiting for their window (tests). */
+  get heldStrikes(): number {
+    return this.held.length;
+  }
+
+  /**
+   * After a tick: creatures that entered their wind-up, or slammed (wind-up → rest), go to
+   * every guest that holds them at once (the early wind-up, Phase 9 part D2).
+   */
+  private noteStates(): void {
+    const sim = this.sim;
+    const last = this.lastStates;
+    if (last.size > sim.cap * 2) last.clear();
+    for (let i = 0; i < sim.count; i++) {
+      const c = sim.creatures[i];
+      const before = last.get(c);
+      if (before === c.state) continue;
+      last.set(c, c.state);
+      if (
+        c.state === CreatureState.WINDUP ||
+        (c.state === CreatureState.RECOVER && before === CreatureState.WINDUP)
+      ) {
+        this.urgent.add(c.id);
+      }
+    }
   }
 
   /** How far the screen is between the last two ticks (0–1), for drawing on the host. */
@@ -255,12 +414,19 @@ export class HostCreatures {
 
   private setPlayers(members: readonly CreatureMember[]): void {
     const players = this.players;
-    while (players.length < members.length) players.push({ x: 0, y: 0, z: 0 });
+    while (players.length < members.length)
+      players.push({ x: 0, y: 0, z: 0, id: 0, target: false });
     players.length = members.length;
+    this.guestIds.clear();
     for (let i = 0; i < members.length; i++) {
-      players[i].x = members[i].pose.x;
-      players[i].y = members[i].pose.y;
-      players[i].z = members[i].pose.z;
+      const m = members[i];
+      const p = players[i];
+      p.x = m.pose.x;
+      p.y = m.pose.y;
+      p.z = m.pose.z;
+      p.id = m.id;
+      p.target = m.target;
+      if (m.view !== null) this.guestIds.add(m.id);
     }
   }
 
@@ -288,7 +454,12 @@ export class HostCreatures {
    * A creature new to the set gets the smallest free number and an entry row; numbers freed
    * here are reused only in a later message.
    */
-  messageFor(id: number, pose: NetPose, nowMs: number): CreaturesMessage | null {
+  messageFor(
+    id: number,
+    pose: NetPose,
+    nowMs: number,
+    only: ReadonlySet<number> | null = null,
+  ): CreaturesMessage | null {
     let set = this.interest.get(id);
     if (!set) {
       set = newGuestSet();
@@ -301,14 +472,16 @@ export class HostCreatures {
     const seen = new Set<number>();
     for (let i = 0; i < sim.count; i++) {
       const k = sim.creatures[i];
+      // An urgent round (a wind-up, a slam): only those creatures, and only if held.
+      if (only && (!only.has(k.id) || !sent.has(k.id))) continue;
       const dx = k.x - pose.x;
       const dz = k.z - pose.z;
       const d = Math.sqrt(dx * dx + dz * dz);
       const before = sent.get(k.id);
       if (d > (before ? keep : this.radius)) continue;
-      const x = Math.round(k.x * 100);
-      const y = Math.round(k.y * 100);
-      const z = Math.round(k.z * 100);
+      const x = Math.round(k.x * CREATURE_POS_UNIT);
+      const y = Math.round(k.y * CREATURE_POS_UNIT);
+      const z = Math.round(k.z * CREATURE_POS_UNIT);
       const yaw = yawToByte(k.yaw);
       const hits = this.hits.get(k.id) ?? 0;
       // A hit since the last send is told once (the tint); a kill as `dying` (the fall).
@@ -343,6 +516,11 @@ export class HostCreatures {
       c.push([n, k.id, k.species.id, k.tier, x, y, z, yaw, state]);
     }
     const gone: number[] = [];
+    if (only) {
+      if (c.length === 0) return null;
+      this.messagesSent++;
+      return { t: 'creatures', tick: sim.ticks, c, gone };
+    }
     for (const [key, entry] of sent) {
       if (seen.has(key)) continue;
       gone.push(entry.n);

@@ -700,6 +700,13 @@ export const HOSTILE_STUCK_MS = 5_000;
 export const HOSTILE_SIGHT_DY = 4;
 /** Awake hostile creatures at most (within `CREATURE_CAP`). */
 export const HOSTILE_CAP = 16;
+/**
+ * Enemies in rooms (Phase 9 part D2): a slam on a guest is decided this long after it, on
+ * the host's clock; a pose of the guest out of reach arriving meanwhile makes it miss.
+ */
+export const STRIKE_GRACE_MS = 150;
+/** A guest's drawn creature glides to its planted place over this long when a wind-up arrives. */
+export const CREATURE_EARLY_GLIDE_MS = 100;
 /** Hostile camps: one candidate per square cell of this edge, at this chance. */
 export const HOSTILE_CAMP_CELL = 96;
 export const HOSTILE_CAMP_CHANCE = 0.6;

@@ -1426,6 +1426,7 @@ export class Game {
       },
       flying: () => this.player.mode === 'fly',
       busy: () => this.holdingBreak(),
+      creatureTarget: () => this.healthShown() && !this.death,
       actionClock: () => this.nowMs(),
       guests: () => this.meta?.guests ?? [],
       keepGuests: (guests) => {

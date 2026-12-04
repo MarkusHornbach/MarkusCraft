@@ -16,6 +16,7 @@ import {
   ACTION_RATE_LIMIT,
   ACTION_RATE_WINDOW_MS,
   DAY_LENGTH_SECONDS,
+  DEATH_OVERLAY_MS,
   DROWN_INTERVAL_MS,
   DUPLICATE_STALE_MS,
   HEARTBEAT_TIMEOUT_MS,
@@ -41,7 +42,7 @@ import type { World } from '../world/World';
 import { optionsOf } from '../world/generation/worldOptions';
 import { FarReader } from './authority';
 import type { CreatureSim } from '../creatures/CreatureSim';
-import { type CreatureMember, HostCreatures } from './hostCreatures';
+import { HostCreatures } from './hostCreatures';
 import { BreakClock, breakDueMs } from './breakTiming';
 import { RemoteRoster } from './interpolation';
 import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
@@ -134,6 +135,11 @@ export interface HostOptions {
    * steps on `clock` from now on for everyone; none if left out.
    */
   creatures?: CreatureSim | null;
+  /**
+   * Whether hostile creatures may go for the host's own player beyond the room's rules
+   * (Phase 9 part D2): its screen shows health and no death overlay. Left out: true.
+   */
+  hostTarget?: () => boolean;
   listener: HostListener;
 }
 
@@ -180,6 +186,10 @@ interface Member {
   peaks: PeakWindow;
   /** When its last drowning tick was accepted (guests send at most one per interval). */
   lastDrownMs: number;
+  /** Hostile creatures may go for it (Phase 9 part D2; set before each creature step). */
+  target: boolean;
+  /** Until when it lies dead (the overlay of its screen): no target meanwhile. */
+  deadUntilMs: number;
 }
 
 /** A block's cell. */
@@ -275,7 +285,7 @@ export class HostSession {
   /** The room's creatures (Phase 9 part A2), or null without a sim. */
   readonly creatures: HostCreatures | null;
   /** Everyone in the room as the creatures see them (kept with `members`). */
-  private readonly memberList: CreatureMember[] = [];
+  private readonly memberList: Member[] = [];
 
   constructor(options: HostOptions) {
     this.o = options;
@@ -317,10 +327,12 @@ export class HostSession {
       vitals: options.hostVitals ?? FRESH_VITALS,
       peaks: new PeakWindow(NET_FALL_WINDOW_MS),
       lastDrownMs: -Infinity,
+      target: false,
+      deadUntilMs: -Infinity,
     };
     this.members.set(1, this.self);
     this.creatures = options.creatures
-      ? new HostCreatures(options.creatures, options.world, this.reader)
+      ? new HostCreatures(options.creatures, options.world, this.reader, this)
       : null;
     this.memberList.push(this.self);
     this.local = new HostLocalSession(this);
@@ -696,6 +708,8 @@ export class HostSession {
       vitals: FRESH_VITALS,
       peaks: new PeakWindow(NET_FALL_WINDOW_MS),
       lastDrownMs: -Infinity,
+      target: false,
+      deadUntilMs: -Infinity,
     };
     member.peaks.note(now, pose.y);
     const others: PlayerInfo[] = [...this.members.values()].map((m) => ({
@@ -947,6 +961,10 @@ export class HostSession {
 
   /** Everyone else in the room learns of a death (`died`); the host's screen shows it too. */
   private announceDeath(member: Member, cause: DamageCause, toVictim: boolean): void {
+    // Hostile creatures let go of it at once and leave it alone while it lies dead.
+    member.deadUntilMs = this.o.clock() + DEATH_OVERLAY_MS;
+    member.target = false;
+    this.creatures?.playerDied(member.id);
     for (const other of this.members.values()) {
       if (!other.conn || (other === member && !toVictim)) continue;
       this.send(other, { t: 'died', id: member.id, cause });
@@ -1177,6 +1195,8 @@ export class HostSession {
     member.peaks.note(now, p.y);
     if (teleport) member.tpVersion = member.poseVersion;
     this.roster.push(member.id, p, now, teleport);
+    // The defender's grace: a pose in a held strike's window may make it miss.
+    this.creatures?.notePose(member.id, p, now);
     this.roster.setFlags(member.id, flags.fly, flags.busy);
     // The reach tasks of the book read the feet; nothing happens unless one is open.
     if (this.o.mode === 'gathering') this.runProgress(member, [{ kind: 'pose', y: p.y }]);
@@ -1235,18 +1255,31 @@ export class HostSession {
     const creatures = this.creatures;
     if (!creatures || this.closed) return;
     this.refreshHostPose();
+    const adventure = this.o.mode === 'gathering';
+    for (const m of this.memberList) {
+      const screen = m === this.self ? (this.o.hostTarget?.() ?? true) : true;
+      m.target = adventure && screen && now >= m.deadUntilMs;
+    }
     creatures.advance(now, this.memberList);
+    // A wind-up or a slam goes to the guests at once (the early wind-up).
+    if (creatures.urgent.size > 0) {
+      this.sendCreatures(now, creatures.urgent);
+      creatures.urgent.clear();
+    }
     if (!creatures.sendDue(now)) return;
     this.sendCreatures(now);
   }
 
-  /** Each guest's changed creatures now (the send round, or at once after a hit). */
-  private sendCreatures(now: number): void {
+  /**
+   * Each guest's changed creatures now (the send round, or at once after a hit); with
+   * `only`, just those creatures (a wind-up or a slam, Phase 9 part D2).
+   */
+  private sendCreatures(now: number, only: ReadonlySet<number> | null = null): void {
     const creatures = this.creatures;
     if (!creatures || this.closed || this.members.size < 2) return;
     for (const member of this.members.values()) {
       if (!member.conn) continue;
-      const message = creatures.messageFor(member.id, member.pose, now);
+      const message = creatures.messageFor(member.id, member.pose, now, only);
       if (message) this.send(member, message);
     }
   }

@@ -62,6 +62,8 @@ export interface MultiplayerGame {
   flying(): boolean;
   /** The player holds break on a block (the others' figure swings its arm). */
   busy(): boolean;
+  /** Hostile creatures may go for the player: health shown, no death overlay (Phase 9D2). */
+  creatureTarget(): boolean;
   /** The clock the game measures break progress on (its simulation time). */
   actionClock(): number;
   /** The guests the open world remembers, and where they go when its room closes. */
@@ -299,6 +301,7 @@ export class Multiplayer {
       hostPose: () => this.game.pose(),
       hostLook: this.look,
       hostFlags: () => ({ fly: this.game.flying(), busy: this.game.busy() }),
+      hostTarget: () => this.game.creatureTarget(),
       time: this.game.time(),
       frozen: this.game.frozen(),
       clock: () => performance.now(),
