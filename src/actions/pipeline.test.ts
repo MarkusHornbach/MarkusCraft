@@ -95,8 +95,9 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/game/urlParams.ts': 1,
   'src/ui/DebugOverlay.ts': 1,
   'src/bot/Bot.ts': 1,
-  // Phase 9 part C: the species table's creature health (no records).
-  'src/creatures/species.ts': 2,
+  // Phase 9 part C: the species table's creature health (no records); 9D: the tiers'.
+  'src/creatures/species.ts': 3,
+  'src/enemies/tiers.ts': 2,
   // The test API's creature rows (Phase 9 part C), not a record.
   'src/game/CreatureShell.ts': 2,
   // The action layer's view of a creature's health (no records).

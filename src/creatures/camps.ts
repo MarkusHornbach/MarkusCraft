@@ -1,10 +1,14 @@
 // Camps: fixed spawn points of creature groups, derived from the seed at runtime (never saved).
-import { CAMP_CELL, CAMP_CHANCE, SEA_LEVEL } from '../game/config';
-import { deriveSeed, hash2, hash32, mulberry32 } from '../util/rng';
+import { CAMP_CELL, CAMP_CHANCE } from '../game/config';
+import { HostileGrid } from '../enemies/hostileCamps';
+import { deriveSeed, hash2, mulberry32 } from '../util/rng';
 import { type SpawnPoint, findSpawn } from '../world/generation/spawn';
 import { type TerrainSource, getTerrain } from '../world/generation/terrain';
 import { type WorldGen, worldGenKey } from '../world/generation/worldOptions';
-import { type Habitat, SPECIES, type Species, SpeciesId, ringOf, speciesById } from './species';
+import { groupCount, habitatFits } from './habitat';
+import { SPECIES, type Species, SpeciesId, ringOf, speciesById } from './species';
+
+export { habitatFits } from './habitat';
 
 const SALT_CAMPS = 0xca3b;
 const SALT_SPAWN_CAMP = 0xca3c;
@@ -17,14 +21,6 @@ const SPAWN_CAMP_STEP = 4;
 export const SPAWN_CAMP_CLEARANCE = 24;
 /** Grid cells whose camp is kept. A cache only: it never changes results. */
 const CAMP_CACHE_CELLS = 4096;
-
-/** Habitat tests (blocks, Chebyshev): water, height spread, trees. */
-const WATER_CLEAR = 3;
-const FLAT_HALF = 2;
-const FLAT_SPREAD = 2;
-const MEADOW_TREE_CLEAR = 4;
-const EDGE_TREE_CLEAR = 2;
-const EDGE_TREE_REACH = 8;
 
 /**
  * Cells are bounded by the coordinate range (`POSE_LIMIT_XZ` = 3·10⁷ blocks is 625 000
@@ -49,6 +45,8 @@ export interface Camp {
   ring: number;
   /** Creatures the camp holds when full. */
   count: number;
+  /** Strength of a hostile camp's creatures (Phase 9 part D, `tierOf(ring)`); animals 1. */
+  tier: number;
 }
 
 export function gridCampId(cellX: number, cellZ: number): number {
@@ -57,70 +55,6 @@ export function gridCampId(cellX: number, cellZ: number): number {
 
 export function creatureIdOf(campId: number, slot: number): number {
   return campId * CAMP_SLOTS + slot;
-}
-
-/** Heights of the 7 × 7 columns around a candidate, reused by its tests. */
-const AROUND = 2 * WATER_CLEAR + 1;
-const aroundHeights = new Int16Array(AROUND * AROUND);
-
-/** Whether column (x, z) suits a camp of the habitat; reads terrain data only. */
-export function habitatFits(
-  terrain: TerrainSource,
-  x: number,
-  z: number,
-  habitat: Habitat,
-): boolean {
-  if (!terrain.isGrass(x, z)) return false;
-  // Every generator's "under water" is a ground height below the sea.
-  const heights = aroundHeights;
-  for (let dz = -WATER_CLEAR; dz <= WATER_CLEAR; dz++) {
-    for (let dx = -WATER_CLEAR; dx <= WATER_CLEAR; dx++) {
-      const h = terrain.heightAt(x + dx, z + dz);
-      if (h < SEA_LEVEL) return false;
-      heights[dx + WATER_CLEAR + (dz + WATER_CLEAR) * AROUND] = h;
-    }
-  }
-  let min = Infinity;
-  let max = -Infinity;
-  for (let dz = -FLAT_HALF; dz <= FLAT_HALF; dz++) {
-    for (let dx = -FLAT_HALF; dx <= FLAT_HALF; dx++) {
-      const h = heights[dx + WATER_CLEAR + (dz + WATER_CLEAR) * AROUND];
-      if (h < min) min = h;
-      if (h > max) max = h;
-    }
-  }
-  if (max - min > FLAT_SPREAD) return false;
-  return habitat === 'meadow' ? meadowTrees(terrain, x, z) : edgeTrees(terrain, x, z);
-}
-
-function meadowTrees(terrain: TerrainSource, x: number, z: number): boolean {
-  const r = MEADOW_TREE_CLEAR;
-  for (let dz = -r; dz <= r; dz++) {
-    for (let dx = -r; dx <= r; dx++) if (terrain.treeAt(x + dx, z + dz) > 0) return false;
-  }
-  return true;
-}
-
-/** At least one trunk 3–8 away (Chebyshev), none within 2. */
-function edgeTrees(terrain: TerrainSource, x: number, z: number): boolean {
-  const r = EDGE_TREE_REACH;
-  let found = false;
-  for (let dz = -r; dz <= r; dz++) {
-    for (let dx = -r; dx <= r; dx++) {
-      const d = Math.max(Math.abs(dx), Math.abs(dz));
-      if (found && d > EDGE_TREE_CLEAR) continue;
-      if (terrain.treeAt(x + dx, z + dz) === 0) continue;
-      if (d <= EDGE_TREE_CLEAR) return false;
-      found = true;
-    }
-  }
-  return found;
-}
-
-/** Group size of a camp: hashed within the species' range. */
-function groupCount(species: Species, hash: number): number {
-  const span = species.group.max - species.group.min + 1;
-  return species.group.min + (hash32(hash ^ 0x6c8e9cf5) % span);
 }
 
 /** The camps of one world: the spawn camp and the grid camps, cached per cell. */
@@ -133,6 +67,8 @@ export class CampPlanner {
   private spawnCampCache: Camp | null | undefined;
   private readonly cells = new Map<number, Camp | null>();
   private readonly scratch: Species[] = [];
+  /** The hostile camps (Phase 9 part D): their own grid, spaced from the animal camps. */
+  readonly hostile: HostileGrid;
 
   /** False: no spawn or grid camps, only the sim's test camps (unit tests, the bench). */
   readonly natural: boolean;
@@ -149,6 +85,9 @@ export class CampPlanner {
     this.spawn = spawn;
     this.table = table;
     this.cellSeed = deriveSeed(this.seed, SALT_CAMPS);
+    this.hostile = new HostileGrid(this.seed, terrain, spawn, table, (x0, z0, x1, z1, out) =>
+      this.animalCampsIn(x0, z0, x1, z1, out),
+    );
   }
 
   /** The Tufthop camp near the spawn, or null if no meadow fits on its rings. */
@@ -173,7 +112,7 @@ export class CampPlanner {
         if (!habitatFits(this.terrain, x, z, 'meadow')) continue;
         const ring = ringOf(Math.hypot(x - spawn.x, z - spawn.z));
         const count = groupCount(species, hash2(this.seed ^ SALT_SPAWN_CAMP, x, z));
-        return { id: SPAWN_CAMP_ID, x, z, species: species.id, ring, count };
+        return { id: SPAWN_CAMP_ID, x, z, species: species.id, ring, count, tier: 1 };
       }
     }
     return null;
@@ -212,6 +151,9 @@ export class CampPlanner {
     let meadow: boolean | undefined;
     let edge: boolean | undefined;
     for (const s of this.table) {
+      // Hostile species live on their own grid (Phase 9 part D, `src/enemies/hostileCamps.ts`).
+      if (s.hostile) continue;
+      if (s.habitat === 'open') continue;
       if (ring < s.rings.min || ring > s.rings.max) continue;
       let ok: boolean;
       if (s.habitat === 'meadow') ok = meadow ??= habitatFits(this.terrain, x, z, 'meadow');
@@ -231,18 +173,25 @@ export class CampPlanner {
       }
     }
     const count = groupCount(species, hash);
-    return { id: gridCampId(cellX, cellZ), x, z, species: species.id, ring, count };
+    return { id: gridCampId(cellX, cellZ), x, z, species: species.id, ring, count, tier: 1 };
   }
 
   /**
-   * Appends the camps whose centre lies in the area (inclusive): the spawn camp first, then
-   * the grid camps row by row. Works from terrain data only, without generating blocks.
+   * Appends the camps whose centre lies in the area (inclusive): the animal camps (the
+   * spawn camp first, then the grid row by row), then the hostile camps row by row. Works
+   * from terrain data only, without generating blocks.
    */
   campsIn(minX: number, minZ: number, maxX: number, maxZ: number, out: Camp[]): void {
     if (!this.natural) return;
-    const inside = (c: Camp): boolean => c.x >= minX && c.x <= maxX && c.z >= minZ && c.z <= maxZ;
+    this.animalCampsIn(minX, minZ, maxX, maxZ, out);
+    this.hostile.campsIn(minX, minZ, maxX, maxZ, out);
+  }
+
+  /** The animal camps only, in `campsIn`'s order (their checksum, the hostile spacing). */
+  animalCampsIn(minX: number, minZ: number, maxX: number, maxZ: number, out: Camp[]): void {
+    if (!this.natural) return;
     const own = this.spawnCamp();
-    if (own && inside(own)) out.push(own);
+    if (own && inArea(own, minX, minZ, maxX, maxZ)) out.push(own);
     const gx0 = Math.floor(minX / CAMP_CELL);
     const gx1 = Math.floor(maxX / CAMP_CELL);
     const gz0 = Math.floor(minZ / CAMP_CELL);
@@ -250,10 +199,15 @@ export class CampPlanner {
     for (let gz = gz0; gz <= gz1; gz++) {
       for (let gx = gx0; gx <= gx1; gx++) {
         const c = this.cellCamp(gx, gz);
-        if (c && inside(c)) out.push(c);
+        if (c && inArea(c, minX, minZ, maxX, maxZ)) out.push(c);
       }
     }
   }
+}
+
+/** Whether a camp's centre lies in the area (inclusive). */
+export function inArea(c: Camp, minX: number, minZ: number, maxX: number, maxZ: number): boolean {
+  return c.x >= minX && c.x <= maxX && c.z >= minZ && c.z <= maxZ;
 }
 
 const planners = new Map<string, CampPlanner>();

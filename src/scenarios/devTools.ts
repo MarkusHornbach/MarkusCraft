@@ -55,11 +55,19 @@ export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
   })),
 ];
 
-/** "Camp": one button per species. */
-export const DEV_CAMPS: readonly { label: string; species: number }[] = SPECIES.map((s) => ({
-  label: `${s.name} camp`,
-  species: s.id,
-}));
+/**
+ * "Camp": one button per animal species, and per tier of a hostile one (Phase 9 part D:
+ * "Snarlstump camp", "Strong snarlstump camp").
+ */
+export const DEV_CAMPS: readonly { label: string; species: number; tier: 1 | 2 }[] =
+  SPECIES.flatMap((s) =>
+    s.hostile
+      ? [
+          { label: `${s.name} camp`, species: s.id, tier: 1 as const },
+          { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 as const },
+        ]
+      : [{ label: `${s.name} camp`, species: s.id, tier: 1 as const }],
+  );
 
 /** The line of a jump this world does not have. */
 export const NONE_NEARBY = 'None nearby';

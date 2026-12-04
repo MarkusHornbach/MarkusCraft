@@ -650,7 +650,8 @@ export class Game {
         setTime: (time) => {
           this.time = wrapTime(time);
         },
-        spawnCamp: (species, x, z, count) => void this.creatures.spawnCamp(species, x, z, count),
+        spawnCamp: (species, x, z, count, tier) =>
+          void this.creatures.spawnCamp(species, x, z, count, tier),
         camps: (radius) => this.creatures.camps(this.player, radius),
         healthChanged: () => this.updateHealthHud(),
         close: () => this.closeDevTools(),
@@ -1703,7 +1704,9 @@ export class Game {
     if (this.meta) this.closeWorld();
     const { lab, meta, edits } = labWorld(scenario);
     this.loadWorld(meta, edits, new Map(), lab);
-    for (const c of lab.resolved.camps) this.creatures.spawnCamp(c.species, c.x, c.z, c.count);
+    for (const c of lab.resolved.camps) {
+      this.creatures.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
+    }
   }
 
   /**
@@ -4143,7 +4146,8 @@ export class Game {
       },
       creatures: () => this.creatures.creatures(),
       camps: (radius) => this.creatures.camps(this.player, radius),
-      spawnCamp: (species, x, z, count) => this.creatures.spawnCamp(species, x, z, count),
+      spawnCamp: (species, x, z, count, tier) =>
+        this.creatures.spawnCamp(species, x, z, count, tier === 2 ? 2 : 1),
       removeCreature: (id) => this.creatures.removeCreature(id),
       creatureChecksum: () => this.creatures.checksum(),
       labScenarios: () => SCENARIOS.map((sc) => ({ id: sc.id, name: sc.name, line: sc.line })),

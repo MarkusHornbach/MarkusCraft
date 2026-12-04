@@ -433,7 +433,8 @@ export interface TestApi {
   /** The camps the sim knows, within `radius` of the player if given. */
   camps(radius?: number): CampInfo[];
   /** A test camp at a position (id ≥ 2³⁰); null without a sim or for an unknown species. */
-  spawnCamp(species: number, x: number, z: number, count: number): number | null;
+  /** `tier` (Phase 9 part D): a hostile camp's strength, 1 or 2 (default 1). */
+  spawnCamp(species: number, x: number, z: number, count: number, tier?: number): number | null;
   /** Despawns a creature with its respawn timer; false if it is not active. */
   removeCreature(id: number): boolean;
   creatureChecksum(): number;

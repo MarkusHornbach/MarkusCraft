@@ -1,4 +1,5 @@
-// Creature behaviour: idle, wander, flee and return, decided a few times a second.
+// Creature behaviour: idle, wander, flee and return, decided a few times a second; the
+// hostile states (chase, wind-up, recover) are decided in `src/enemies/hostile.ts`.
 import { CREATURE_LEASH_SLACK } from '../game/config';
 import { hash2, hash32 } from '../util/rng';
 import { toChunkCoord } from '../world/chunk';
@@ -19,6 +20,12 @@ export const CreatureState = {
   RETURN: 3,
   /** Killed (Phase 9 part C): falls over, never moves or thinks, then is removed. */
   DYING: 4,
+  /** Phase 9 part D (hostile species): after a target, at the tier's chase speed. */
+  CHASE: 6,
+  /** Standing still, rearing back, before the slam. */
+  WINDUP: 7,
+  /** Resting after a slam (the tier's cooldown). */
+  RECOVER: 8,
 } as const;
 export type CreatureStateId = (typeof CreatureState)[keyof typeof CreatureState];
 /**
@@ -26,13 +33,30 @@ export type CreatureStateId = (typeof CreatureState)[keyof typeof CreatureState]
  * since the last send: the guest tints it red. A kill is the brain state `DYING`.
  */
 export const CREATURE_ROW_HURT = 5;
-export const STATE_NAMES: readonly string[] = ['idle', 'wander', 'flee', 'return', 'dying'];
+export const STATE_NAMES: readonly string[] = [
+  'idle',
+  'wander',
+  'flee',
+  'return',
+  'dying',
+  'hurt',
+  'chase',
+  'windup',
+  'recover',
+];
 
 /** A position of a player, as the brain sees it. */
 export interface PlayerPoint {
   x: number;
   y: number;
   z: number;
+  /** The player's id for hostile creatures (Phase 9 part D); the solo player is 0. */
+  id?: number;
+  /**
+   * Whether hostile creatures may notice and strike this player: Adventure, health on and
+   * not dead (Phase 9 part D). Left out: false. Animals flee from every player.
+   */
+  target?: boolean;
 }
 
 /** Length of a horizontal vector (`Math.hypot` allocates in some tiers; this never does). */
@@ -123,6 +147,21 @@ export class Creature implements CreatureBody {
   knocked = false;
   knockX = 0;
   knockZ = 0;
+  /** Phase 9 part D: the camp's strength (animals 1) and a hostile creature's fight. */
+  tier = 1;
+  /** The player chased (`PlayerPoint.id`), or `NO_TARGET`. */
+  targetId = NO_TARGET;
+  /** Blocks per second while chasing (the tier's). */
+  chaseSpeed = 0;
+  /** Sim time (ms) at which the wind-up started (the bot's reaction, the drawn pose). */
+  windupStartMs = -1;
+  /** Sim time (ms) at which the wind-up or the rest ends. */
+  stateUntilMs = -1;
+  /** Sim time (ms) of the last slam (the drawn pose). */
+  slamMs = -1;
+  /** The nearest the chase came to its target (horizontal), and since when (ms). */
+  bestDistance = 0;
+  bestSinceMs = 0;
 
   reset(
     species: Species,
@@ -154,6 +193,12 @@ export class Creature implements CreatureBody {
     this.panicking = false;
     this.knocked = false;
     this.knockX = this.knockZ = 0;
+    this.tier = 1;
+    this.targetId = NO_TARGET;
+    this.chaseSpeed = 0;
+    this.windupStartMs = this.stateUntilMs = this.slamMs = -1;
+    this.bestDistance = 0;
+    this.bestSinceMs = 0;
     // Ids exceed 32 bits: both halves go into the seed.
     this.rng = hash32(
       hash2(seed ^ SALT_MIND, id % 2 ** 32, Math.floor(id / 2 ** 32)) ^
@@ -170,6 +215,9 @@ export class Creature implements CreatureBody {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 }
+
+/** `Creature.targetId` of a creature that chases nobody. */
+export const NO_TARGET = -1;
 
 /** Index of the nearest player and its distance², through the out object (no allocation). */
 const nearest = { index: -1, d2: Infinity };
@@ -274,6 +322,15 @@ export function think(
     return;
   }
   if (c.state === CreatureState.FLEE) toIdle(c);
+  thinkCalm(c, world, dt);
+}
+
+/**
+ * The calm part of a decision: back to the camp beyond the leash, idle and wander. Shared
+ * by animals (after the flee check) and hostile creatures (after the aggro check).
+ */
+export function thinkCalm(c: Creature, world: CreatureWorld, dt: number): void {
+  const sp = c.species;
   const home = planar(c.x - c.homeX, c.z - c.homeZ);
   if (c.state !== CreatureState.RETURN && home > sp.leash + CREATURE_LEASH_SLACK) {
     c.state = CreatureState.RETURN;
@@ -350,10 +407,26 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
     steerKnock(c, world, dt);
     return;
   }
+  if (c.state === CreatureState.WINDUP || c.state === CreatureState.RECOVER) {
+    // Planted: no move (the hostile step turns it to face its target).
+    c.vx = 0;
+    c.vz = 0;
+    return;
+  }
   if (c.state === CreatureState.FLEE) {
     dx = c.dirX;
     dz = c.dirZ;
     speed = c.species.fleeSpeed;
+  } else if (c.state === CreatureState.CHASE) {
+    // Towards the target's last position (the hostile step sets it each tick).
+    const tx = c.targetX - c.x;
+    const tz = c.targetZ - c.z;
+    const len = planar(tx, tz);
+    if (len > 1e-3) {
+      dx = tx / len;
+      dz = tz / len;
+      speed = c.chaseSpeed;
+    }
   } else if (c.state === CreatureState.WANDER || c.state === CreatureState.RETURN) {
     const tx = c.targetX - c.x;
     const tz = c.targetZ - c.z;

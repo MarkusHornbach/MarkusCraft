@@ -15,7 +15,8 @@ import {
 import {
   BOX_FACES,
   type BoxFace,
-  CREATURE_ATLAS_SIZE,
+  CREATURE_ATLAS_H,
+  CREATURE_ATLAS_W,
   CREATURE_MODELS,
   CREATURE_TEXELS_PER_BLOCK,
   type CreatureModel,
@@ -77,7 +78,7 @@ function createGeometry(model: CreatureModel): THREE.BufferGeometry {
       boxFaceCorners(b, face).forEach((c, k) => {
         positions.push(c[0] * s, c[1] * s, c[2] * s);
         // Row 0 of the atlas is its top: v runs downwards, the texture is not flipped.
-        uvs.push(tex[k][0] / CREATURE_ATLAS_SIZE, tex[k][1] / CREATURE_ATLAS_SIZE);
+        uvs.push(tex[k][0] / CREATURE_ATLAS_W, tex[k][1] / CREATURE_ATLAS_H);
         shades.push(FACE_SHADES[face]);
         roles.push(b.role);
         pivots.push(b.pivot[0] * s, b.pivot[1] * s, b.pivot[2] * s);
@@ -198,8 +199,8 @@ function createAtlasTexture(): THREE.DataTexture {
   const atlas = paintCreatureAtlas();
   const texture = new THREE.DataTexture(
     new Uint8Array(atlas.pixels),
-    atlas.size,
-    atlas.size,
+    atlas.width,
+    atlas.height,
     THREE.RGBAFormat,
   );
   texture.magFilter = THREE.NearestFilter;

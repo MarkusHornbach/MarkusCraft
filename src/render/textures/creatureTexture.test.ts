@@ -18,8 +18,12 @@ import {
   paintCreatureAtlas,
 } from './creatureTexture';
 
-/** Recorded once in Phase 9A1; changes only with an intended change of the looks. */
-const CREATURE_ATLAS_CHECKSUM = 1453811774;
+/**
+ * Re-pinned in Phase 9D1 (the Snarlstump's two tiers, appended in rows 64–127); changes
+ * only with an intended change of the looks. The animals' rows keep 9A1's checksum.
+ */
+const CREATURE_ATLAS_CHECKSUM = 1128885222;
+const ANIMAL_ROWS_CHECKSUM_9A1 = 1453811774;
 
 const atlas = paintCreatureAtlas();
 
@@ -29,6 +33,31 @@ describe('creature texture (Phase 9A1 AC5.1)', () => {
     expect(creatureAtlasChecksum(atlas)).toBe(CREATURE_ATLAS_CHECKSUM);
   });
 
+  it('Phase 9D1 AC4.1: keeps the animals in rows 0–63 exactly as in 9A1', () => {
+    const rows = atlas.pixels.subarray(0, atlas.width * 64 * 4);
+    expect(creatureAtlasChecksum({ width: 64, height: 64, pixels: rows })).toBe(
+      ANIMAL_ROWS_CHECKSUM_9A1,
+    );
+  });
+
+  it('Phase 9D1: paints the two Snarlstump tiers apart, with the eyes in amber and red', () => {
+    const front = (tier: number) => creatureView(atlas, SpeciesId.SNARLSTUMP, 'front', tier);
+    const one = front(1);
+    const two = front(2);
+    let differ = 0;
+    let amber = 0;
+    let red = 0;
+    for (let i = 0; i < one.length; i += 4) {
+      if (one[i + 3] !== two[i + 3]) differ++;
+      else if (Math.abs(one[i] - two[i]) > 30) differ++;
+      if (one[i] > 200 && one[i + 1] > 140 && one[i + 2] < 80) amber++;
+      if (two[i] > 180 && two[i + 1] < 70 && two[i + 2] < 60) red++;
+    }
+    expect(differ).toBeGreaterThan(200);
+    expect(amber).toBeGreaterThan(0);
+    expect(red).toBeGreaterThan(0);
+  });
+
   it('paints every face of every box opaque, inside the atlas, without overlaps of different shapes', () => {
     const owner = new Map<number, string>();
     for (const model of CREATURE_MODELS) {
@@ -36,11 +65,11 @@ describe('creature texture (Phase 9A1 AC5.1)', () => {
         const shape = `${model.species}/${b.role}/${boxSize(b).join('x')}`;
         for (const face of BOX_FACES) {
           const r = boxFaceRect(b, face);
-          expect(r.u + r.w).toBeLessThanOrEqual(atlas.size);
-          expect(r.v + r.h).toBeLessThanOrEqual(atlas.size);
+          expect(r.u + r.w).toBeLessThanOrEqual(atlas.width);
+          expect(r.v + r.h).toBeLessThanOrEqual(atlas.height);
           for (let v = r.v; v < r.v + r.h; v++) {
             for (let u = r.u; u < r.u + r.w; u++) {
-              const i = v * atlas.size + u;
+              const i = v * atlas.width + u;
               expect(atlas.pixels[i * 4 + 3]).toBe(255);
               const before = owner.get(i);
               // Boxes of the same size and role share their faces (the legs, the ears).

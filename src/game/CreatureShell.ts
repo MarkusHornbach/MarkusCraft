@@ -55,6 +55,8 @@ export interface CampInfo {
   ring: number;
   awake: boolean;
   count: number;
+  /** Phase 9 part D: a hostile camp's strength (animals 1). */
+  tier: number;
 }
 
 /** The room as the creatures see it: who steps them, or where a guest gets them from. */
@@ -416,11 +418,12 @@ export class CreatureShell {
         ring: c.ring,
         awake: c.awake,
         count: c.count,
+        tier: c.tier,
       }));
   }
 
-  spawnCamp(species: number, x: number, z: number, count: number): number | null {
-    return this.sim?.spawnCamp(species, x, z, count)?.id ?? null;
+  spawnCamp(species: number, x: number, z: number, count: number, tier = 1): number | null {
+    return this.sim?.spawnCamp(species, x, z, count, tier)?.id ?? null;
   }
 
   /** Drops the test camps and their creatures (the bench, after its scenario). */

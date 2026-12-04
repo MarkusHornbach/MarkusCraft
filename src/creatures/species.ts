@@ -1,6 +1,17 @@
 // The species table (append-only), spawn conditions and the difficulty rings around the spawn.
 import type { GameMode } from '../actions/playerRecord';
-import { BRAMBLEBUCK_HEALTH, RING_WIDTH, SAFE_RADIUS, TUFTHOP_HEALTH } from '../game/config';
+import {
+  BRAMBLEBUCK_HEALTH,
+  RING_WIDTH,
+  SAFE_RADIUS,
+  SNARL_GROUP_MAX,
+  SNARL_GROUP_MIN,
+  SNARL_HEALTH_1,
+  SNARL_LEASH,
+  SNARL_RESPAWN_MS,
+  SNARL_WALK_SPEED,
+  TUFTHOP_HEALTH,
+} from '../game/config';
 
 /**
  * When a camp of a species may hold creatures. One member in Phase 9 part A; a later one
@@ -26,7 +37,8 @@ export function conditionHolds(condition: SpawnCondition, _ctx: ConditionContext
 }
 
 export type Gait = 'hop' | 'walk';
-export type Habitat = 'meadow' | 'forestEdge';
+/** `open` (Phase 9 part D): the common camp checks only, so it exists with every tree option. */
+export type Habitat = 'meadow' | 'forestEdge' | 'open';
 
 /** One species: plain data. Feel values, chosen conservatively (Phase 9A1 report). */
 export interface Species {
@@ -62,6 +74,7 @@ export const SpeciesId = {
   NONE: 0,
   TUFTHOP: 1,
   BRAMBLEBUCK: 2,
+  SNARLSTUMP: 3,
 } as const;
 
 const ALWAYS: SpawnCondition = { kind: 'always' };
@@ -106,6 +119,27 @@ export const SPECIES: readonly Species[] = [
     respawnMs: 180_000,
     health: BRAMBLEBUCK_HEALTH,
   },
+  {
+    // Phase 9 part D: hostile, on its own camp grid (`src/enemies/`). It never flees, so
+    // the flee values are 0; the camp's tier decides its real health and fight values.
+    id: SpeciesId.SNARLSTUMP,
+    name: 'Snarlstump',
+    box: { width: 0.8, height: 1.1 },
+    gait: 'walk',
+    walkSpeed: SNARL_WALK_SPEED,
+    fleeSpeed: 0,
+    fleeRadius: 0,
+    calmRadius: 0,
+    leash: SNARL_LEASH,
+    group: { min: SNARL_GROUP_MIN, max: SNARL_GROUP_MAX },
+    habitat: 'open',
+    hostile: true,
+    rings: { min: 1, max: Infinity },
+    condition: ALWAYS,
+    weight: 1,
+    respawnMs: SNARL_RESPAWN_MS,
+    health: SNARL_HEALTH_1,
+  },
 ];
 
 /** The species of an id in a table, or null for 0 and unknown ids (a newer build's). */
@@ -133,7 +167,9 @@ export function checkSpeciesTable(table: readonly Species[]): string[] {
     ids.add(s.id);
     if (s.hostile && s.rings.min < 1) problems.push(`${s.name}: hostile inside the safe zone`);
     if (s.rings.min > s.rings.max) problems.push(`${s.name}: empty rings`);
-    if (s.calmRadius <= s.fleeRadius) problems.push(`${s.name}: calm radius not beyond flee`);
+    // A hostile species never flees (Phase 9 part D).
+    if (!s.hostile && s.calmRadius <= s.fleeRadius)
+      problems.push(`${s.name}: calm radius not beyond flee`);
     if (s.group.min < 1 || s.group.max < s.group.min || s.group.max > 8) {
       problems.push(`${s.name}: bad group`);
     }

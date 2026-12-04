@@ -81,6 +81,8 @@ export interface CampView {
   awake: boolean;
   count: number;
   active: number;
+  /** Strength of a hostile camp (Phase 9 part D); animals 1. */
+  tier: number;
 }
 
 /** Counters for tests and the report. */
@@ -263,11 +265,15 @@ export class CreatureSim {
       awake: e.awake,
       count: e.camp.count,
       active: e.active,
+      tier: e.camp.tier,
     }));
   }
 
-  /** A test camp (test API, bench): id ≥ 2³⁰, kept until `clearTestCamps`. */
-  spawnCamp(species: number, x: number, z: number, count: number): Camp | null {
+  /**
+   * A test camp (test API, bench, lab): id ≥ 2⁴⁶, kept until `clearTestCamps`. `tier` is
+   * the strength of a hostile species (Phase 9 part D; 1 or 2, default 1).
+   */
+  spawnCamp(species: number, x: number, z: number, count: number, tier = 1): Camp | null {
     const s = speciesById(species, this.planner.table);
     if (!s) return null;
     const { spawn } = this.planner;
@@ -278,6 +284,7 @@ export class CreatureSim {
       species: s.id,
       ring: ringOf(planar(x - spawn.x, z - spawn.z)),
       count: Math.max(1, Math.min(CAMP_SLOTS, Math.floor(count))),
+      tier: tier === 2 ? 2 : 1,
     };
     const entry = this.entryOf(camp, s, true);
     this.testCamps.push(entry);

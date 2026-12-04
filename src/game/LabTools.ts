@@ -39,7 +39,7 @@ export interface LabToolsHost {
   /** A teleport (`Game.setPlayer`: never a fall). */
   teleport(pose: JumpPose): void;
   setTime(time: number): void;
-  spawnCamp(species: number, x: number, z: number, count: number): void;
+  spawnCamp(species: number, x: number, z: number, count: number, tier: 1 | 2): void;
   camps(radius: number): readonly { species: number; x: number; z: number }[];
   /** Health changed past the action layer: the hearts. */
   healthChanged(): void;
@@ -64,7 +64,7 @@ export class LabTools {
       onGive: (item) => this.give(item),
       onHeal: () => this.healFully(),
       onInvulnerable: (on) => this.setInvulnerable(on),
-      onCamp: (species) => this.camp(species),
+      onCamp: (index) => this.camp(index),
       onTime: (time) => this.host.setTime(time),
       onJump: (index) => this.jump(index),
       onClose: () => this.host.close(),
@@ -124,17 +124,19 @@ export class LabTools {
     this.say(on ? 'Invulnerable: no damage of any cause' : 'Damage is on again');
   }
 
-  private camp(species: number): void {
-    if (!this.host.lab()) return;
+  /** A camp button by its index in `DEV_CAMPS`. */
+  private camp(index: number): void {
+    const entry = DEV_CAMPS[index];
+    if (!this.host.lab() || !entry) return;
     const p = this.host.player();
     const site = campSite(labReader(this.host.world()), p, p.yaw);
-    const label = DEV_CAMPS.find((c) => c.species === species)?.label ?? 'Camp';
     if (!site) {
       this.say(NO_LAND_AHEAD);
       return;
     }
-    this.host.spawnCamp(species, site.x, site.z, usualCampCount(species));
-    this.say(`${label} placed`);
+    const count = usualCampCount(entry.species);
+    this.host.spawnCamp(entry.species, site.x, site.z, count, entry.tier);
+    this.say(`${entry.label} placed`);
     this.refreshJumps();
   }
 

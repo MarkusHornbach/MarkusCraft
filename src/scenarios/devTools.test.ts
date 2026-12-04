@@ -46,7 +46,15 @@ describe('dev tools tables (Lab 1b)', () => {
   });
 
   it('Lab 1b AC6.5: one camp button per species, with its usual count', () => {
-    expect(DEV_CAMPS.map((c) => c.label)).toEqual(['Tufthop camp', 'Bramblebuck camp']);
+    expect(DEV_CAMPS.map((c) => c.label)).toEqual([
+      'Tufthop camp',
+      'Bramblebuck camp',
+      'Snarlstump camp',
+      'Strong snarlstump camp',
+    ]);
+    // Phase 9D1 AC7.2: the Snarlstump's buttons name their tier.
+    expect(DEV_CAMPS.map((c) => c.tier)).toEqual([1, 1, 1, 2]);
+    expect(usualCampCount(SpeciesId.SNARLSTUMP)).toBe(3);
     expect(usualCampCount(SpeciesId.TUFTHOP)).toBe(4);
     expect(usualCampCount(SpeciesId.BRAMBLEBUCK)).toBe(3);
     for (const s of SPECIES) {
@@ -72,6 +80,7 @@ describe('dev tools tables (Lab 1b)', () => {
       'Mine shaft',
       'Tufthop camp',
       'Bramblebuck camp',
+      'Snarlstump camp',
     ]);
   });
 });

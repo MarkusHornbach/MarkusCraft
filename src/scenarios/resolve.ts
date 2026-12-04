@@ -136,6 +136,7 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
       x: stand.x + c.at.x,
       z: stand.z + c.at.z,
       count: c.count,
+      tier: c.tier ?? 1,
     })),
   };
 }

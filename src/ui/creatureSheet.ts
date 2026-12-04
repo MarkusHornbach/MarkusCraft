@@ -1,4 +1,5 @@
-// The sheet of every species from four sides, standing still (reference `creature-sheet`).
+// The sheet of every animal species from four sides, standing still (reference
+// `creature-sheet`); the Snarlstump has its own reference (`snarl-tiers`, Phase 9D1).
 import { SPECIES } from '../creatures/species';
 import {
   CREATURE_VIEW_H,
@@ -32,6 +33,7 @@ export function creatureSheet(): HTMLElement {
   const sheet = document.createElement('div');
   sheet.className = 'creature-sheet';
   for (const species of SPECIES) {
+    if (species.hostile) continue;
     const row = document.createElement('div');
     row.className = 'creature-sheet-row';
     for (const side of VIEW_SIDES)

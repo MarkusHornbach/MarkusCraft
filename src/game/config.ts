@@ -648,6 +648,59 @@ export const HIT_REWIND_MS = 600;
 /** Extra reach for a hit against a past position (blocks). */
 export const HIT_REWIND_SLACK = 0.5;
 
+// --- First enemies (Phase 9 part D1): `src/enemies/CLAUDE.md`. Feel values "Gentle" (plan 6.2).
+
+/** Snarlstump health per tier (spear 5: 3 / 5 hits). */
+export const SNARL_HEALTH_1 = 12;
+export const SNARL_HEALTH_2 = 24;
+/** Chase speed per tier (blocks per second; the player walks at `WALK_SPEED` 4.3). */
+export const SNARL_CHASE_SPEED_1 = 3.4;
+export const SNARL_CHASE_SPEED_2 = 3.8;
+/** A Snarlstump notices a player this close, horizontally (blocks). */
+export const SNARL_AGGRO_RADIUS_1 = 10;
+export const SNARL_AGGRO_RADIUS_2 = 12;
+/** The wind-up before the slam: the creature stands still and rears back (ms). */
+export const SNARL_WINDUP_MS_1 = 800;
+export const SNARL_WINDUP_MS_2 = 650;
+/** Health points a slam takes from a player. */
+export const SNARL_DAMAGE_1 = 2;
+export const SNARL_DAMAGE_2 = 3;
+/** Rest after a slam before the next wind-up may start (ms). */
+export const SNARL_COOLDOWN_MS_1 = 1_600;
+export const SNARL_COOLDOWN_MS_2 = 1_400;
+/** Tier 2's box and drawing are this much larger. */
+export const SNARL_SCALE_2 = 1.2;
+/** A wind-up starts when the gap between the boxes is at most this (blocks). */
+export const SNARL_ENGAGE_GAP = 1.0;
+/** The slam hits when the gap between the boxes is at most this at its end (blocks). */
+export const SNARL_STRIKE_REACH = 1.8;
+/** … and the feet heights differ by at most this (blocks). */
+export const SNARL_STRIKE_DY = 1.5;
+/** Wandering speed (blocks per second). */
+export const SNARL_WALK_SPEED = 1.2;
+/** Wander radius around the camp centre (the species' leash). */
+export const SNARL_LEASH = 8;
+/** A killed Snarlstump comes back at its camp after this much simulation time (ms). */
+export const SNARL_RESPAWN_MS = 300_000;
+/** Snarlstumps per camp. */
+export const SNARL_GROUP_MIN = 2;
+export const SNARL_GROUP_MAX = 3;
+/** A chase gives up beyond this distance from the camp centre (blocks). */
+export const HOSTILE_CHASE_LEASH = 24;
+/** A chase gives up when the target is beyond the aggro radius plus this (blocks). */
+export const HOSTILE_LOSE_SLACK = 8;
+/** A chase gives up after this long without getting one block closer (ms). */
+export const HOSTILE_STUCK_MS = 5_000;
+/** A Snarlstump notices only players at most this far up or down (blocks). */
+export const HOSTILE_SIGHT_DY = 4;
+/** Awake hostile creatures at most (within `CREATURE_CAP`). */
+export const HOSTILE_CAP = 16;
+/** Hostile camps: one candidate per square cell of this edge, at this chance. */
+export const HOSTILE_CAMP_CELL = 96;
+export const HOSTILE_CAMP_CHANCE = 0.6;
+/** No hostile camp this close to an animal camp's centre (blocks). */
+export const HOSTILE_CAMP_SPACING = 24;
+
 // --- The lab's dev tools panel (Lab 1b): `src/scenarios/CLAUDE.md`, "Dev tools".
 
 /** "Camp": the camp's centre lies this far ahead of the view, horizontally (blocks). */

@@ -1,16 +1,19 @@
-// The creatures' texture (Phase 9A1): a pure painter that writes both species into one RGBA
-// atlas, seeded and shaded with noise, plus a still orthographic view for the sheet. No canvas.
+// The creatures' texture (Phase 9A1): a pure painter that writes every species (and both
+// Snarlstump tiers, 9D1) into one RGBA atlas, seeded and shaded with noise, plus a still
+// orthographic view for the sheet. No canvas.
 import { TEXTURE_SEED } from '../../game/config';
 import {
   BOX_FACES,
   type BoxFace,
-  CREATURE_ATLAS_SIZE,
+  CREATURE_ATLAS_H,
+  CREATURE_ATLAS_W,
   CREATURE_MODELS,
   type CreatureModel,
   type ModelBox,
   Role,
   boxFaceCorners,
   boxFaceRect,
+  TIER_ATLAS_ROWS,
   modelOf,
 } from '../../creatures/creatureModel';
 import { SpeciesId } from '../../creatures/species';
@@ -19,7 +22,9 @@ import { deriveSeed, hash2 } from '../../util/rng';
 type Rgb = readonly [number, number, number];
 
 export interface CreatureAtlas {
-  size: number;
+  /** Texels across (the row stride) and down. */
+  width: number;
+  height: number;
   /** RGBA, row 0 at the top; every texel a box uses is opaque. */
   pixels: Uint8ClampedArray;
 }
@@ -45,6 +50,74 @@ const LEAF: Rgb = [96, 152, 64];
 const SNOUT: Rgb = [164, 138, 110];
 const PALE: Rgb = [226, 214, 196];
 
+// Snarlstump tier 1: light bark with darker plate seams, amber eye slits.
+const STUMP_BARK: Rgb = [156, 122, 86];
+const STUMP_SEAM: Rgb = [104, 78, 54];
+const STUMP_CUT: Rgb = [196, 164, 112];
+const STUMP_RING: Rgb = [160, 126, 84];
+const STUMP_ROOT: Rgb = [118, 90, 62];
+const AMBER: Rgb = [255, 180, 40];
+// Tier 2: dark bark, moss patches, red eye slits.
+const DARK_BARK: Rgb = [74, 56, 42];
+const DARK_SEAM: Rgb = [44, 32, 26];
+const DARK_CUT: Rgb = [110, 86, 60];
+const DARK_ROOT: Rgb = [58, 44, 34];
+const STUMP_MOSS: Rgb = [70, 108, 44];
+const EMBER_RED: Rgb = [232, 44, 30];
+const STUMP_SLIT: Rgb = [28, 20, 16];
+
+/** The Snarlstump's texel at a tier: plates, seams, moss (tier 2), the eye slits. */
+function stumpColor(
+  tier: number,
+  b: ModelBox,
+  face: BoxFace,
+  s: number,
+  t: number,
+  w: number,
+  h: number,
+): Rgb {
+  const strong = tier === 2;
+  const bark = strong ? DARK_BARK : STUMP_BARK;
+  const seam = strong ? DARK_SEAM : STUMP_SEAM;
+  // Moss on tier 2: patches on the upper sides and the top, by a fixed pattern.
+  const mossy = strong && (s * 5 + t * 3) % 7 < 2;
+  switch (b.role) {
+    case Role.BODY: {
+      if (face === 'top') {
+        // The cut top: rings around the centre.
+        const d = Math.max(Math.abs(s - (w - 1) / 2), Math.abs(t - (h - 1) / 2));
+        if (mossy && d > 2) return STUMP_MOSS;
+        return Math.floor(d) % 2 === 0 ? (strong ? DARK_CUT : STUMP_CUT) : STUMP_RING;
+      }
+      if (face === 'bottom') return seam;
+      if (face === 'front') {
+        // Two eye slits, two texels wide, with a dark rim below; a dark crack of a mouth.
+        if (t === 3 && (s === 2 || s === 3 || s === w - 4 || s === w - 3)) {
+          return strong ? EMBER_RED : AMBER;
+        }
+        if (t === 4 && (s === 2 || s === 3 || s === w - 4 || s === w - 3)) return STUMP_SLIT;
+        if (t === 7 && s >= 3 && s <= w - 4) return STUMP_SLIT;
+      }
+      if (strong && t < 4 && mossy) return STUMP_MOSS;
+      // Bark plates: vertical seams every third column, plate edges offset per column.
+      if (s % 3 === 2) return seam;
+      if ((t + (Math.floor(s / 3) % 2) * 2) % 4 === 0) return seam;
+      return bark;
+    }
+    case Role.LEG_FL:
+    case Role.LEG_FR:
+    case Role.ARM_L:
+    case Role.ARM_R:
+      if (face === 'bottom' || t >= h - 1) return seam;
+      return s % 2 === 0 ? (strong ? DARK_ROOT : STUMP_ROOT) : bark;
+    case Role.CROWN:
+      if (face === 'top') return strong ? STUMP_MOSS : STUMP_CUT;
+      return t === 0 && strong ? STUMP_MOSS : strong ? DARK_ROOT : STUMP_ROOT;
+    default:
+      return bark;
+  }
+}
+
 /** Colour of one texel of a box's face; `s`, `t` from the face's top left as seen from outside. */
 function texelColor(
   species: number,
@@ -54,7 +127,9 @@ function texelColor(
   t: number,
   w: number,
   h: number,
+  tier: number,
 ): Rgb {
+  if (species === SpeciesId.SNARLSTUMP) return stumpColor(tier, b, face, s, t, w, h);
   if (species === SpeciesId.TUFTHOP) {
     switch (b.role) {
       case Role.EAR:
@@ -116,33 +191,41 @@ function texelColor(
   }
 }
 
-/** Paints both species into one atlas; the same every time (seeded, no randomness of its own). */
+/**
+ * Paints every species into one atlas, the Snarlstump twice (tier 1, then tier 2
+ * `TIER_ATLAS_ROWS` lower); the same every time (seeded, no randomness of its own).
+ */
 export function paintCreatureAtlas(): CreatureAtlas {
-  const size = CREATURE_ATLAS_SIZE;
-  const pixels = new Uint8ClampedArray(size * size * 4);
+  const width = CREATURE_ATLAS_W;
+  const height = CREATURE_ATLAS_H;
+  const pixels = new Uint8ClampedArray(width * height * 4);
   const seed = deriveSeed(TEXTURE_SEED, SALT_CREATURE_TEXTURE);
   for (const model of CREATURE_MODELS) {
-    for (const b of model.boxes) {
-      for (const face of BOX_FACES) {
-        const r = boxFaceRect(b, face);
-        for (let t = 0; t < r.h; t++) {
-          for (let s = 0; s < r.w; s++) {
-            const u = r.u + s;
-            const v = r.v + t;
-            const [cr, cg, cb] = texelColor(model.species, b, face, s, t, r.w, r.h);
-            // Noise shading per texel, so no colour is flat.
-            const n = ((hash2(seed, u, v) & 0xff) / 255 - 0.5) * 0.16;
-            const i = (v * size + u) * 4;
-            pixels[i] = cr * (1 + n);
-            pixels[i + 1] = cg * (1 + n);
-            pixels[i + 2] = cb * (1 + n);
-            pixels[i + 3] = 255;
+    const tiers = model.species === SpeciesId.SNARLSTUMP ? 2 : 1;
+    for (let tier = 1; tier <= tiers; tier++) {
+      const dv = (tier - 1) * TIER_ATLAS_ROWS;
+      for (const b of model.boxes) {
+        for (const face of BOX_FACES) {
+          const r = boxFaceRect(b, face);
+          for (let t = 0; t < r.h; t++) {
+            for (let s = 0; s < r.w; s++) {
+              const u = r.u + s;
+              const v = r.v + t + dv;
+              const [cr, cg, cb] = texelColor(model.species, b, face, s, t, r.w, r.h, tier);
+              // Noise shading per texel, so no colour is flat.
+              const n = ((hash2(seed, u, v) & 0xff) / 255 - 0.5) * 0.16;
+              const i = (v * width + u) * 4;
+              pixels[i] = cr * (1 + n);
+              pixels[i + 1] = cg * (1 + n);
+              pixels[i + 2] = cb * (1 + n);
+              pixels[i + 3] = 255;
+            }
           }
         }
       }
     }
   }
-  return { size, pixels };
+  return { width, height, pixels };
 }
 
 /** FNV-1a over the texels: changes only with an intended change of the looks or the painter. */
@@ -184,7 +267,9 @@ export function creatureView(
   atlas: CreatureAtlas,
   species: number,
   side: ViewSide,
+  tier = 1,
 ): Uint8ClampedArray {
+  const dv = tier === 2 ? TIER_ATLAS_ROWS : 0;
   const out = new Uint8ClampedArray(CREATURE_VIEW_W * CREATURE_VIEW_H * 4);
   const model: CreatureModel | null = modelOf(species);
   if (!model) return out;
@@ -204,7 +289,9 @@ export function creatureView(
         if (depth[k] >= p.depth) continue;
         depth[k] = p.depth;
         const from =
-          ((r.v + Math.floor(py / VIEW_SCALE)) * atlas.size + r.u + Math.floor(px / VIEW_SCALE)) *
+          ((r.v + dv + Math.floor(py / VIEW_SCALE)) * atlas.width +
+            r.u +
+            Math.floor(px / VIEW_SCALE)) *
           4;
         out.set(atlas.pixels.subarray(from, from + 4), k * 4);
       }
