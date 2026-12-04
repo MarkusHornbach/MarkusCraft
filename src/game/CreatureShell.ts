@@ -324,8 +324,7 @@ export class CreatureShell {
       d.headYaw = 0;
       d.hurt = c.hurt;
       d.fall = c.fall;
-      // Rooms have no hostile creatures before Phase 9D2: every guest creature is tier 1.
-      d.tier = 1;
+      d.tier = c.tier;
       d.windup = 0;
       d.slam = 0;
       this.light(world, d);

@@ -11,7 +11,7 @@ import {
 import { CREATURE_ROW_HURT, CreatureState } from '../creatures/brain';
 import { CREATURE_TICK_MS } from '../creatures/CreatureSim';
 import { lerpAngle } from './interpolation';
-import { type CreatureEntry, byteToYaw } from './protocol';
+import { CREATURE_NUMBERS, type CreatureRow, byteToYaw, isEntryRow } from './protocol';
 
 interface Sample {
   x: number;
@@ -26,6 +26,7 @@ interface Sample {
 interface Track {
   id: number;
   species: number;
+  tier: number;
   state: number;
   samples: Sample[];
   heardMs: number;
@@ -41,6 +42,8 @@ interface Track {
 export interface GuestCreature {
   id: number;
   species: number;
+  /** The camp's tier (Phase 9 part D2; animals 1). */
+  tier: number;
   state: number;
   x: number;
   y: number;
@@ -60,6 +63,13 @@ const OFFSET_CREEP_MS = 1;
 
 export class CreatureBuffer {
   private readonly tracks = new Map<number, Track>();
+  /** Short number → creature id, or -1 (Phase 9 part D2: compact rows). */
+  private readonly numbers = new Float64Array(CREATURE_NUMBERS).fill(-1);
+  /** Species and tier per number: a track dropped by the timeout comes back with them. */
+  private readonly numberSpecies = new Uint16Array(CREATURE_NUMBERS);
+  private readonly numberTier = new Uint8Array(CREATURE_NUMBERS);
+  /** Messages refused as a whole (a row that does not fit the numbering). */
+  refused = 0;
   /** The guest's clock minus the host's tick time, or null before the first message. */
   private offset: number | null = null;
 
@@ -67,23 +77,39 @@ export class CreatureBuffer {
     return this.tracks.size;
   }
 
+  /** Forgets everything; a new numbering starts (a welcome, a reconnect). */
   clear(): void {
     this.tracks.clear();
+    this.numbers.fill(-1);
     this.offset = null;
   }
 
   /**
-   * What arrived at `nowMs`: changed creatures and the ids that left the interest set.
+   * What arrived at `nowMs`: changed creatures and the numbers that left the interest set.
    * `tick` is the host sim's tick of the positions (null for `welcome`): positions are
-   * placed in time by their tick, not by their arrival, so a late message is no jump.
+   * placed in time by their tick, not by their arrival, so a late message is no jump. A
+   * message with an entry row for a number in use, or a short row for a number not in use
+   * (after its `gone`), is refused as a whole (false; nothing changes).
    */
   apply(
-    entries: readonly CreatureEntry[],
+    rows: readonly CreatureRow[],
     gone: readonly number[],
     nowMs: number,
     tick: number | null = null,
-  ): void {
-    for (const id of gone) {
+  ): boolean {
+    const numbers = this.numbers;
+    for (const row of rows) {
+      const n = row[0];
+      const free = numbers[n] < 0 || gone.includes(n);
+      if (isEntryRow(row) !== free) {
+        this.refused++;
+        return false;
+      }
+    }
+    for (const n of gone) {
+      const id = numbers[n];
+      if (id < 0) continue;
+      numbers[n] = -1;
       const track = this.tracks.get(id);
       // A killed creature leaves the host after its fall; here the fall is drawn late.
       if (track && track.dyingAtMs !== null) track.gone = true;
@@ -92,7 +118,19 @@ export class CreatureBuffer {
     // Every message confirms the whole interest set: what it does not list stood still.
     for (const track of this.tracks.values()) track.heardMs = nowMs;
     const atMs = tick === null ? nowMs : this.timeOfTick(tick, nowMs);
-    for (const [id, species, cx, cy, cz, yaw, state] of entries) {
+    for (const row of rows) {
+      const n = row[0];
+      let cx: number, cy: number, cz: number, yaw: number, state: number;
+      if (isEntryRow(row)) {
+        let rowId: number, species: number, tier: number;
+        [, rowId, species, tier, cx, cy, cz, yaw, state] = row;
+        numbers[n] = rowId;
+        this.numberSpecies[n] = species;
+        this.numberTier[n] = tier;
+      } else {
+        [, cx, cy, cz, yaw, state] = row;
+      }
+      const id = numbers[n];
       const x = cx / 100;
       const y = cy / 100;
       const z = cz / 100;
@@ -102,7 +140,8 @@ export class CreatureBuffer {
       if (!track) {
         track = {
           id,
-          species,
+          species: this.numberSpecies[n],
+          tier: this.numberTier[n],
           state,
           samples: [],
           heardMs: nowMs,
@@ -112,7 +151,6 @@ export class CreatureBuffer {
         };
         this.tracks.set(id, track);
       }
-      track.species = species;
       track.state = state;
       track.heardMs = nowMs;
       const samples = track.samples;
@@ -135,6 +173,7 @@ export class CreatureBuffer {
         track.hurtAtMs = at;
       }
     }
+    return true;
   }
 
   /**
@@ -174,11 +213,23 @@ export class CreatureBuffer {
       // once, it would run ahead of the others by the delay.
       if (track.samples[0].atMs > t) continue;
       if (n >= out.length) {
-        out.push({ id: 0, species: 0, state: 0, x: 0, y: 0, z: 0, yaw: 0, hurt: false, fall: 0 });
+        out.push({
+          id: 0,
+          species: 0,
+          tier: 1,
+          state: 0,
+          x: 0,
+          y: 0,
+          z: 0,
+          yaw: 0,
+          hurt: false,
+          fall: 0,
+        });
       }
       const o = out[n++];
       o.id = id;
       o.species = track.species;
+      o.tier = track.tier;
       o.state = track.state;
       o.hurt = t >= track.hurtAtMs && t < track.hurtAtMs + CREATURE_HURT_FLASH_MS;
       o.fall =
@@ -198,6 +249,7 @@ export class CreatureBuffer {
       return {
         id: track.id,
         species: track.species,
+        tier: track.tier,
         state: track.state,
         x: s.x,
         y: s.y,

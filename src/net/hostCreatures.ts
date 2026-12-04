@@ -22,7 +22,13 @@ import { BLOCK_SOLID, Block } from '../world/blocks';
 import { blockIndex, toChunkCoord, toLocalCoord } from '../world/chunk';
 import type { World } from '../world/World';
 import type { FarReader } from './authority';
-import { type CreatureEntry, type CreaturesMessage, type NetPose, yawToByte } from './protocol';
+import {
+  CREATURE_NUMBERS,
+  type CreatureRow,
+  type CreaturesMessage,
+  type NetPose,
+  yawToByte,
+} from './protocol';
 
 /** A player of the room as the creatures see it. */
 export interface CreatureMember {
@@ -146,8 +152,20 @@ export class HostCreatureWorld implements CreatureWorld {
   }
 }
 
+/** A guest's interest set and the short numbers it holds (1 = in use). */
+interface GuestSet {
+  sent: Map<number, Sent>;
+  used: Uint8Array;
+}
+
+function newGuestSet(): GuestSet {
+  return { sent: new Map(), used: new Uint8Array(CREATURE_NUMBERS) };
+}
+
 /** What a guest was last sent of a creature. */
 interface Sent {
+  /** The creature's short number for this guest (Phase 9 part D2). */
+  n: number;
   x: number;
   y: number;
   z: number;
@@ -174,8 +192,8 @@ export class HostCreatures {
   messagesSent = 0;
   private lastSendMs = -Infinity;
   private readonly players: PlayerPoint[] = [];
-  /** Per guest: creature id → what it was last sent. */
-  private readonly interest = new Map<number, Map<number, Sent>>();
+  /** Per guest: its interest set (creature id → what it was last sent) and numbers. */
+  private readonly interest = new Map<number, GuestSet>();
   /** Per guest: when it was last sent a `creatures` message. */
   private readonly lastSent = new Map<number, number>();
   /** Send rate and radius: the plan's fallbacks change them (Phase 9A2 AC10.4). */
@@ -257,24 +275,28 @@ export class HostCreatures {
    * The creatures a guest at `pose` sees now (its interest set, which starts here): the
    * entries of `welcome`.
    */
-  welcomeFor(id: number, pose: NetPose, nowMs: number): CreatureEntry[] {
-    this.interest.set(id, new Map());
+  welcomeFor(id: number, pose: NetPose, nowMs: number): CreatureRow[] {
+    // A new welcome (a join, a reconnect) starts a fresh numbering.
+    this.interest.set(id, newGuestSet());
     return this.messageFor(id, pose, nowMs)?.c ?? [];
   }
 
   /**
    * The `creatures` message for a guest: creatures within the radius that changed since
-   * the last send, and the ids that left its interest set; null if there is nothing to say
-   * (an empty one at least every `CREATURE_KEEPALIVE_MS` while the set is not empty).
+   * the last send, and the numbers that left its interest set; null if there is nothing to
+   * say (an empty one at least every `CREATURE_KEEPALIVE_MS` while the set is not empty).
+   * A creature new to the set gets the smallest free number and an entry row; numbers freed
+   * here are reused only in a later message.
    */
   messageFor(id: number, pose: NetPose, nowMs: number): CreaturesMessage | null {
-    let sent = this.interest.get(id);
-    if (!sent) {
-      sent = new Map();
-      this.interest.set(id, sent);
+    let set = this.interest.get(id);
+    if (!set) {
+      set = newGuestSet();
+      this.interest.set(id, set);
     }
+    const { sent, used } = set;
     const sim = this.sim;
-    const c: CreatureEntry[] = [];
+    const c: CreatureRow[] = [];
     const keep = this.radius + CREATURE_GUEST_SLACK;
     const seen = new Set<number>();
     for (let i = 0; i < sim.count; i++) {
@@ -284,7 +306,6 @@ export class HostCreatures {
       const d = Math.sqrt(dx * dx + dz * dz);
       const before = sent.get(k.id);
       if (d > (before ? keep : this.radius)) continue;
-      seen.add(k.id);
       const x = Math.round(k.x * 100);
       const y = Math.round(k.y * 100);
       const z = Math.round(k.z * 100);
@@ -293,32 +314,54 @@ export class HostCreatures {
       // A hit since the last send is told once (the tint); a kill as `dying` (the fall).
       const hurt = before !== undefined && hits > before.hits && k.state !== CreatureState.DYING;
       const state = hurt ? CREATURE_ROW_HURT : k.state;
-      if (
-        before &&
-        before.x === x &&
-        before.y === y &&
-        before.z === z &&
-        before.yaw === yaw &&
-        before.state === state
-      ) {
+      if (before) {
+        seen.add(k.id);
+        if (
+          before.x === x &&
+          before.y === y &&
+          before.z === z &&
+          before.yaw === yaw &&
+          before.state === state
+        ) {
+          continue;
+        }
+        before.x = x;
+        before.y = y;
+        before.z = z;
+        before.yaw = yaw;
+        before.state = state;
+        before.hits = hits;
+        c.push([before.n, x, y, z, yaw, state]);
         continue;
       }
-      sent.set(k.id, { x, y, z, yaw, state, hits });
-      c.push([k.id, k.species.id, x, y, z, yaw, state]);
+      const n = used.indexOf(0);
+      // No free number (all in use or freed in this message): it enters with a later one.
+      if (n < 0) continue;
+      used[n] = 1;
+      seen.add(k.id);
+      sent.set(k.id, { n, x, y, z, yaw, state, hits });
+      c.push([n, k.id, k.species.id, k.tier, x, y, z, yaw, state]);
     }
     const gone: number[] = [];
-    for (const key of sent.keys()) {
+    for (const [key, entry] of sent) {
       if (seen.has(key)) continue;
-      gone.push(key);
+      gone.push(entry.n);
       sent.delete(key);
     }
     // Every message confirms the whole interest set (a guest drops what it has not heard
     // of for 2 s): with nothing changed, an empty one goes at least every second.
     const quiet = nowMs - (this.lastSent.get(id) ?? -Infinity) < CREATURE_KEEPALIVE_MS;
     if (c.length === 0 && gone.length === 0 && (quiet || sent.size === 0)) return null;
+    // Freed only now: the guest learns of them with this message.
+    for (const n of gone) used[n] = 0;
     this.lastSent.set(id, nowMs);
     this.messagesSent++;
     return { t: 'creatures', tick: sim.ticks, c, gone };
+  }
+
+  /** The short number a guest holds for a creature, or null (tests). */
+  numberOf(guest: number, creature: number): number | null {
+    return this.interest.get(guest)?.sent.get(creature)?.n ?? null;
   }
 
   /** A guest left: its interest set goes. */
@@ -329,6 +372,6 @@ export class HostCreatures {
 
   /** Creature ids a guest holds now (tests). */
   interestOf(id: number): number[] {
-    return [...(this.interest.get(id)?.keys() ?? [])].sort((a, b) => a - b);
+    return [...(this.interest.get(id)?.sent.keys() ?? [])].sort((a, b) => a - b);
   }
 }
