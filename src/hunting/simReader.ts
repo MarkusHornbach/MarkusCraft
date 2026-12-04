@@ -16,6 +16,7 @@ export function simReader(sim: CreatureSim): CreatureReader {
         z: c.z,
         health: c.health,
         dying: c.state === CreatureState.DYING,
+        tier: c.tier,
       };
     },
   };

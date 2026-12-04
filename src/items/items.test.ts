@@ -38,6 +38,7 @@ describe('item table (Phase 3 AC6.4)', () => {
       torch: 19,
       chest: 20,
       tuft_block: 21,
+      heartwood_block: 22,
       coal: 256,
       stick: 257,
       iron_ingot: 258,
@@ -55,6 +56,7 @@ describe('item table (Phase 3 AC6.4)', () => {
       antler: 270,
       tuft: 271,
       antler_spear: 272,
+      heartwood: 273,
     });
     expect(Item).toEqual({
       COAL: 256,
@@ -74,6 +76,7 @@ describe('item table (Phase 3 AC6.4)', () => {
       ANTLER: 270,
       TUFT: 271,
       ANTLER_SPEAR: 272,
+      HEARTWOOD: 273,
     });
   });
 
@@ -96,9 +99,10 @@ describe('item table (Phase 3 AC6.4)', () => {
       });
     }
     expect(BLOCK_ITEMS).toEqual(BLOCKS.filter((b) => isPlaceable(b.id)).map((b) => b.id));
-    // Part B3a2: the chest joins the Creative palette; Phase 9C1: the tuft block after it.
+    // Part B3a2: the chest joins the Creative palette; Phase 9C1: the tuft block after it;
+    // Phase 9D1: the heartwood block after that.
     expect(PALETTE_ITEMS).toEqual(BLOCK_ITEMS);
-    expect(PALETTE_ITEMS.slice(-2)).toEqual([Block.CHEST, Block.TUFT_BLOCK]);
+    expect(PALETTE_ITEMS.slice(-3)).toEqual([Block.CHEST, Block.TUFT_BLOCK, Block.HEARTWOOD_BLOCK]);
     expect(isItem(Block.CHEST)).toBe(true);
     expect(isItem(Block.AIR)).toBe(false);
     expect(isItem(Block.WATER)).toBe(false);
@@ -155,7 +159,10 @@ describe('item table (Phase 3 AC6.4)', () => {
       [270, 'Antler', null, null, null, null],
       [271, 'Tuft', null, null, null, null],
       [272, 'Antler spear', null, { damage: 5 }, null, null],
+      // Phase 9D1 AC4.1: the Snarlstump's drop, a material of stack 64.
+      [273, 'Heartwood', null, null, null, null],
     ]);
+    expect(stackSizeOf(Item.HEARTWOOD)).toBe(STACK_SIZE);
     expect(stackSizeOf(Item.ANTLER_SPEAR)).toBe(1);
     expect(stackSizeOf(Item.RAW_MEAT)).toBe(STACK_SIZE);
     expect(toolOf(Item.ANTLER_SPEAR)).toBeNull();

@@ -66,7 +66,7 @@ describe('item icons', () => {
   });
 
   it('every icon differs from every other in at least 10 % of its pixels (Phase 3 AC10.4)', () => {
-    expect(ICON_ITEMS.length).toBe(18);
+    expect(ICON_ITEMS.length).toBe(19);
     for (const a of ICON_ITEMS) {
       for (const b of ICON_ITEMS) {
         if (a >= b) continue;

@@ -35,6 +35,7 @@ export const Tile = {
   CHEST_TOP: 23,
   CHEST_SIDE: 24,
   TUFT_BLOCK: 25,
+  HEARTWOOD_BLOCK: 26,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -67,6 +68,7 @@ export const Block = {
   TORCH: 19,
   CHEST: 20,
   TUFT_BLOCK: 21,
+  HEARTWOOD_BLOCK: 22,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -263,6 +265,14 @@ export const BLOCKS: readonly BlockDef[] = [
   ),
   // Phase 9 part C: 4 tufts of a hunted Tufthop make one; soft, decorative.
   solidBlock(Block.TUFT_BLOCK, 'tuft_block', 'Tuft block', uniform(Tile.TUFT_BLOCK), null),
+  // Phase 9 part D: 4 heartwood of defeated Snarlstumps make one; breaks like planks.
+  solidBlock(
+    Block.HEARTWOOD_BLOCK,
+    'heartwood_block',
+    'Heartwood block',
+    uniform(Tile.HEARTWOOD_BLOCK),
+    null,
+  ),
 ];
 
 export const RENDER_NONE = 0;

@@ -206,7 +206,7 @@ export const RECIPE_UNLOCKS: readonly RecipeUnlock[] = [
   // The chest comes with "Mine 64 stone", when the inventory starts filling up.
   { recipe: 21, unlock: { task: 6 } },
   // Phase 9 part C: open from the start; hunting stays optional for chapters 1–5.
-  ...byLevel(1, [22, 23, 24]),
+  ...byLevel(1, [22, 23, 24, 25]),
 ];
 
 /** One unlock per feature. The radar comes with task 8 "Climb to height 64". */

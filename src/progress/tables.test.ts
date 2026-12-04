@@ -73,6 +73,7 @@ const PINNED_UNLOCKS: Record<number, string> = {
   22: 'L1',
   23: 'L1',
   24: 'L1',
+  25: 'L1',
 };
 
 function pinTasks(tasks: typeof TASKS): Record<number, [number, string, number]> {

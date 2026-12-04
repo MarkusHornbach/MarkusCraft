@@ -28,6 +28,7 @@ describe('light rules', () => {
       torch: [0, 14],
       chest: [15, 0],
       tuft_block: [15, 0],
+      heartwood_block: [15, 0],
     });
   });
 

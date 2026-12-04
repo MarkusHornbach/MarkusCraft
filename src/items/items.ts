@@ -27,6 +27,7 @@ export const Item = {
   ANTLER: 270,
   TUFT: 271,
   ANTLER_SPEAR: 272,
+  HEARTWOOD: 273,
 } as const;
 
 /** What a tool is made for. A block names the class that breaks it faster. */
@@ -157,6 +158,7 @@ food(Item.COOKED_MEAT, 'cooked_meat', 'Cooked meat', COOKED_MEAT_HEAL);
 material(Item.ANTLER, 'antler', 'Antler');
 material(Item.TUFT, 'tuft', 'Tuft');
 weapon(Item.ANTLER_SPEAR, 'antler_spear', 'Antler spear', SPEAR_DAMAGE);
+material(Item.HEARTWOOD, 'heartwood', 'Heartwood');
 
 /** All items in id order: the blocks first, then the other items. */
 export const ITEMS: readonly ItemDef[] = [...TABLE.values()].sort((a, b) => a.id - b.id);

@@ -474,6 +474,47 @@ function paintSpear(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/**
+ * Heartwood (Phase 9 part D): a gnarled knot of dark red-brown wood, cut open on its face
+ * to an amber core with a ring around it.
+ */
+function paintHeartwood(rng: Rng): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(S * S * 4);
+  const cx = 15.5;
+  const cy = 16.5;
+  // A lumpy outline: the radius wanders around the knot.
+  const lumps = 7;
+  const radii: number[] = [];
+  for (let i = 0; i < lumps; i++) radii.push(9 + rng() * 3);
+  const radiusAt = (dx: number, dy: number): number => {
+    const at = ((Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1) * lumps;
+    const i0 = Math.floor(at) % lumps;
+    const t = at - Math.floor(at);
+    return radii[i0] + (radii[(i0 + 1) % lumps] - radii[i0]) * t;
+  };
+  const bark: Rgb = [70, 34, 26];
+  const barkLight: Rgb = [108, 56, 38];
+  const ring: Rgb = [140, 78, 44];
+  const amber: Rgb = [222, 156, 64];
+  const amberLight: Rgb = [246, 196, 104];
+  fill(
+    px,
+    (x, y) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= radiusAt(x + 0.5 - cx, y + 0.5 - cy),
+    (x, y) => {
+      const dx = x + 0.5 - (cx + 1);
+      const dy = y + 0.5 - (cy - 1);
+      const d = Math.hypot(dx, dy);
+      if (d <= 2.6) return d < 1.4 ? amberLight : amber;
+      if (d <= 4.2) return ring;
+      if (d <= 5.2) return bark;
+      const lit = -(x - cx) - (y - cy) > 6;
+      return lit || rng() < 0.15 ? barkLight : bark;
+    },
+  );
+  outline(px, RIM);
+  return px;
+}
+
 /** Painters by item id. */
 const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.COAL, paintCoal],
@@ -486,6 +527,7 @@ const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.ANTLER, paintAntler],
   [Item.TUFT, paintTuft],
   [Item.ANTLER_SPEAR, paintSpear],
+  [Item.HEARTWOOD, paintHeartwood],
 ]);
 for (const item of ITEMS) {
   if (item.tool) ICON_PAINTERS.set(item.id, toolPainter(item.tool.class, item.tool.tier));

@@ -24,7 +24,7 @@ import {
 
 describe('block registry (AC3.3)', () => {
   it('has complete properties for every id, in id order', () => {
-    expect(BLOCKS.length).toBe(22);
+    expect(BLOCKS.length).toBe(23);
     BLOCKS.forEach((def, index) => {
       expect(def.id).toBe(index);
       expect(def.name).toMatch(/^[a-z_]+$/);
@@ -82,6 +82,7 @@ describe('block registry (AC3.3)', () => {
       'torch',
       'chest',
       'tuft_block',
+      'heartwood_block',
     ]);
     expect(HOTBAR_BLOCKS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(isSolid(Block.AIR)).toBe(false);
@@ -123,6 +124,7 @@ describe('block registry (AC3.3)', () => {
       TORCH: 19,
       CHEST: 20,
       TUFT_BLOCK: 21,
+      HEARTWOOD_BLOCK: 22,
     });
     expect(BLOCKS.map((b) => [b.id, b.name])).toEqual(
       Object.entries(Block).map(([key, id]) => [id, key.toLowerCase()]),
@@ -182,6 +184,18 @@ describe('block registry (AC3.3)', () => {
     expect(tuft.tiles).toEqual({ top: 25, side: 25, bottom: 25 });
   });
 
+  it('Phase 9D1 AC4.1: adds the heartwood block as block 22, an opaque breakable cube on tile 26', () => {
+    const heart = getBlockDef(Block.HEARTWOOD_BLOCK);
+    expect(heart.id).toBe(22);
+    expect(heart.label).toBe('Heartwood block');
+    expect([heart.solid, heart.breakable, heart.shape, heart.emission, heart.needsSupport]).toEqual(
+      [true, true, 'cube', 0, false],
+    );
+    expect(BLOCK_RENDER[Block.HEARTWOOD_BLOCK]).toBe(RENDER_OPAQUE);
+    expect(Tile.HEARTWOOD_BLOCK).toBe(26);
+    expect(heart.tiles).toEqual({ top: 26, side: 26, bottom: 26 });
+  });
+
   it('treats unknown ids like air', () => {
     expect(getBlockDef(200).name).toBe('air');
     expect(isSolid(200)).toBe(false);
@@ -217,6 +231,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
       torch: [false, true, 'torch', true],
       chest: cube(true, true),
       tuft_block: cube(true, true),
+      heartwood_block: cube(true, true),
     });
     for (const def of BLOCKS) {
       expect(BLOCK_TARGETABLE[def.id]).toBe(def.targetable ? 1 : 0);
@@ -240,7 +255,9 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
 
   it('makes the torch placeable and leaves every other block as it was', () => {
     const placeable = BLOCKS.filter((b) => isPlaceable(b.id)).map((b) => b.id);
-    expect(placeable).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+    expect(placeable).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+    ]);
   });
 
   it('lets only solid full cubes carry a torch', () => {
@@ -250,6 +267,6 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
     expect(supports).not.toContain('air');
     expect(supports).toContain('glass');
     expect(supports).toContain('leaves');
-    expect(supports.length).toBe(19);
+    expect(supports.length).toBe(20);
   });
 });

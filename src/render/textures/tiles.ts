@@ -847,6 +847,39 @@ function paintTuftBlock(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+function paintHeartwoodBlock(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  const dark: Rgb = [74, 34, 26];
+  const light: Rgb = [122, 62, 40];
+  const amber: Rgb = [196, 132, 58];
+  const wobble = blotches(rng, 4);
+  // Off-centre rings, as if cut across a thick old branch; every fourth ring darker.
+  const cx = S * 0.35 + rng() * 3;
+  const cy = S * 0.6 + rng() * 3;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const d = Math.hypot(x - cx, y - cy) + (wobble[y * S + x] - 0.5) * 3;
+      const ring = Math.abs((d % 4) - 2) / 2;
+      const c = mix(dark, light, ring * 0.75 + rng() * 0.25);
+      setPixel(px, x, y, c);
+      if (Math.floor(d / 4) % 4 === 3 && ring < 0.3) shadePixel(px, x, y, -14);
+    }
+  }
+  // A faint amber grain: short streaks between the rings.
+  for (let n = 0; n < 14; n++) {
+    const x = Math.floor(rng() * S);
+    const y = Math.floor(rng() * S);
+    const length = 2 + Math.floor(rng() * 3);
+    for (let k = 0; k < length; k++) {
+      const at = (y * S + wrap(x + k)) * 4;
+      const was: Rgb = [px[at], px[at + 1], px[at + 2]];
+      setPixel(px, wrap(x + k), y, mix(was, amber, 0.35));
+    }
+  }
+  speckle(px, rng, 24, 10);
+  return px;
+}
+
 export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   const painters: TilePainter[] = [];
   painters[Tile.GRASS_TOP] = paintGrassTop;
@@ -875,6 +908,7 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.CHEST_TOP] = paintChestTop;
   painters[Tile.CHEST_SIDE] = paintChestSide;
   painters[Tile.TUFT_BLOCK] = paintTuftBlock;
+  painters[Tile.HEARTWOOD_BLOCK] = paintHeartwoodBlock;
   return painters;
 })();
 

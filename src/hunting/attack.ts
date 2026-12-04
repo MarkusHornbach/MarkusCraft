@@ -21,8 +21,9 @@ export function damageOf(item: number | null): number {
 }
 
 /**
- * What a hunted creature puts into the hunter's inventory, by species id, in order. A
- * source of items like `NATURAL_BLOCKS` for the static check and the bot.
+ * What a hunted creature puts into the hunter's inventory, by species id, in order (a
+ * hostile species: its tier 1). A source of items like `NATURAL_BLOCKS` for the static
+ * check and the bot.
  */
 export const HUNT_DROPS: ReadonlyMap<number, readonly ItemStack[]> = new Map([
   [
@@ -39,10 +40,20 @@ export const HUNT_DROPS: ReadonlyMap<number, readonly ItemStack[]> = new Map([
       { item: Item.ANTLER, count: 1 },
     ],
   ],
+  [SpeciesId.SNARLSTUMP, [{ item: Item.HEARTWOOD, count: 1 }]],
 ]);
 
-/** The drops of a species (none for an unknown one). */
-export function huntDropsOf(species: number): readonly ItemStack[] {
+/** The drops of a tier-2 creature where they differ from `HUNT_DROPS` (Phase 9 part D). */
+const TIER_2_DROPS: ReadonlyMap<number, readonly ItemStack[]> = new Map([
+  [SpeciesId.SNARLSTUMP, [{ item: Item.HEARTWOOD, count: 2 }]],
+]);
+
+/** The drops of a species at a tier (none for an unknown one; animals have tier 1). */
+export function huntDropsOf(species: number, tier = 1): readonly ItemStack[] {
+  if (tier === 2) {
+    const strong = TIER_2_DROPS.get(species);
+    if (strong) return strong;
+  }
   return HUNT_DROPS.get(species) ?? [];
 }
 
@@ -94,6 +105,8 @@ export interface CreatureView {
   z: number;
   health: number;
   dying: boolean;
+  /** Phase 9 part D: a hostile creature's tier (its drops); absent: 1. */
+  tier?: number;
 }
 
 /**
