@@ -75,6 +75,11 @@ merged.
   waits there until they arrive.
 - **The panel is built on first use** and inserted before the progress notice, which
   stays above the screens over the game.
+- **The panel's buttons lie in a grid** (columns of at least 138 px, from the panel's
+  width), not in wrapping rows: CI's browser draws the text wider than this container, and
+  wrapping rows then moved buttons to other rows (the first CI run's `dev-panel-touch`
+  differed in 7 % of its pixels). A long name ("Wooden pickaxe") is cut with an ellipsis;
+  its `title` and `aria-label` carry the whole name.
 - **The pause menu's controls list** names "F4 · Dev tools" in a lab world in mouse mode.
 - **The touch reference** is taken from the real page at 640 × 360 (`?lab=hunting`), as the
   other layout references: test mode keeps the game root at 960 × 540.

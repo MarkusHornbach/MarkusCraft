@@ -3160,16 +3160,22 @@ button.task-row:hover {
   color: #a9c4e6;
 }
 
+/* A grid, not wrapping flex rows: the columns depend on the panel's width only, so a wider
+   font (another browser) never moves a button to another row. */
 .dev-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
   gap: 4px;
 }
 
 .dev-button {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   min-height: 36px;
   padding: 4px 10px;
   border: 2px solid transparent;
@@ -3197,7 +3203,16 @@ button.task-row:hover {
   font-size: 13px;
 }
 
+.dev-item-name,
+.dev-jump-name,
+.dev-jump-line {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .dev-item-icon {
+  flex: none;
   width: 28px;
   height: 28px;
   image-rendering: pixelated;

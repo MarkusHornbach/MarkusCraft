@@ -49,6 +49,8 @@ export class DevPanel {
       const b = button('dev-button dev-item', '');
       b.dataset.item = String(item.id);
       b.setAttribute('aria-label', `Give ${item.label}`);
+      // A long name may be cut in its grid cell: the full one shows on hover.
+      b.title = item.label;
       const icon = createItemIcon(item.id, tiles);
       icon.className = 'dev-item-icon';
       b.append(icon, element('span', 'dev-item-name', itemLabel(item.id)));
