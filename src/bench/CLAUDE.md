@@ -64,7 +64,8 @@ time, and the next block starts in the bench world again) and `animals` (Phase 9
 suite version 6, before `caves`: `radar`'s walk with the turning view without the circle,
 `Scenario.animals` = `BENCH_CREATURES` (32); `BenchHost.fillCreatures` places eight test
 camps of four on a ring of 10 around the start in a sim without derived camps,
-`clearCreatures` drops them when it ends). Every other scenario runs with no creatures
+`clearCreatures` drops them when it ends) and `enemies` (Phase 9 part D1, suite version 7,
+before `caves`: `Scenario.enemies`, `src/enemies/CLAUDE.md`). Every other scenario runs with no creatures
 (`Game` sets the page's cap to 0 for a run); `__mc.benchCreatures()` gives the most
 creatures active in each scenario's window, `scripts/benchRun.mjs` prints it.
 

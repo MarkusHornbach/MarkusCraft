@@ -21,8 +21,8 @@ DOM, `Math.random` or `Date.now`; in the coverage scope. The plan is
 record never holds 0: a death refills it in the same step. Creative records stay full and
 nothing changes them. **`DamageCause`** (`'fall' | 'drown' | 'void'`) is an append-only
 union sent as a string; an unknown cause (a newer build) is refused `invalid`, never thrown
-on; 9D adds `'creature'`. Texts: "You fell too far", "You ran out of air", "You fell out
-of the world"; `roomDeathText` gives "Anna fell too far", or "Anna died" for an unknown
+on; 9D adds `'creature'` (`src/enemies/CLAUDE.md`). Texts: "You fell too far", "You ran out of air", "You fell out
+of the world", "You lost a fight"; `roomDeathText` gives "Anna fell too far", or "Anna died" for an unknown
 cause.
 
 - `fallDamage(blocks)` = `max(0, floor(blocks − 4 + 1e-6))`: 5 blocks take 1, 24 take 20.

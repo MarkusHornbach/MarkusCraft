@@ -29,7 +29,8 @@ part B3a2: items a player moves from its own slots into a chest by `chestMove` o
 chest; event `{ kind: 'store', item, count }`). The chest (recipe 21) comes with task 6.
 `hunt` (Phase 9 part C, chapter 6 "Hunting", tasks 22–26: kills of the target species,
 event `{ kind: 'hunt', species }`; the static check takes `huntDrops` as a source and
-needs the species in `habitatSpecies`): `src/hunting/CLAUDE.md`. Counts, XP and the level thresholds are tuned with the goal bot
+needs the species in `habitatSpecies`): `src/hunting/CLAUDE.md`; chapter 7 "First fights" (tasks
+27–28, Snarlstumps): `src/enemies/CLAUDE.md`. Counts, XP and the level thresholds are tuned with the goal bot
 (`src/bot/CLAUDE.md`); the tuning rounds are in `docs/phase-8a1-report.md`. Engine tests use the plan's starting values
 (`src/testing/startingTables.ts`) so that tuning does not touch them.
 
