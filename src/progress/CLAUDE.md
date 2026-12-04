@@ -27,9 +27,10 @@ record decides). The static check does not use that rule. Task types: `mine`
 part B3a2: items a player moves from its own slots into a chest by `chestMove` or
 `quickMove`, what the chest gained of the target item; not `takeAll`, not moves inside the
 chest; event `{ kind: 'store', item, count }`). The chest (recipe 21) comes with task 6.
-Counts, XP and the
-level thresholds are tuned with the goal bot (`src/bot/CLAUDE.md`); the tuning rounds are
-in `docs/phase-8a1-report.md`. Engine tests use the plan's starting values
+`hunt` (Phase 9 part C, chapter 6 "Hunting", tasks 22–26: kills of the target species,
+event `{ kind: 'hunt', species }`; the static check takes `huntDrops` as a source and
+needs the species in `habitatSpecies`): `src/hunting/CLAUDE.md`. Counts, XP and the level thresholds are tuned with the goal bot
+(`src/bot/CLAUDE.md`); the tuning rounds are in `docs/phase-8a1-report.md`. Engine tests use the plan's starting values
 (`src/testing/startingTables.ts`) so that tuning does not touch them.
 
 ## Progress and the step

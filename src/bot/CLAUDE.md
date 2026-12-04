@@ -113,3 +113,9 @@ bot slow tests assert no death and lowest ≥ `BOT_MIN_HEALTH` (8). Measured ove
 worlds: no death, lowest 17, so no careful-descent rule (`docs/phase-9b1-report.md`).
 `walkTo`'s `maxDrop` (default unlimited) limits a step down; with `FALL_FREE_BLOCKS` every
 spawn shaft of the 12 worlds holds (`caveWalks.slow.test.ts`).
+
+## Hunting (Phase 9 part C)
+
+Chapter 6 uses the real creature sim (`src/hunting/CLAUDE.md`, "The bot"). The total
+(30–45) covers chapters 1–5; chapter 6 and loot trips have their own rows ("Hunting":
+`formatHunting`). Slow tests: ≥ 6 kills, recipes 22–24 in `BotRun.recipesCrafted`.

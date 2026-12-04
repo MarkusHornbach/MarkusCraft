@@ -7,7 +7,8 @@ DOM, `Math.random` or `Date.now`; in the coverage scope. The plan is
 
 ## Files
 
-- `health.ts` (`DamageCause`, `fallDamage`, `applyDamage`, `regenerate`, death texts),
+- `health.ts` (`DamageCause`, `fallDamage`, `applyDamage`, `regenerate`, `heal` for `eat`:
+  `src/hunting/CLAUDE.md`, death texts),
   `peakWindow.ts` (the host's fall cap, 9B2),
   `vitals.ts` (`Vitals`, `FRESH_VITALS`), `fallTracker.ts` (`FallTracker`, `feetInWater`,
   `headInWater`), `breath.ts` (`BreathTracker`)

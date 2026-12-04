@@ -63,8 +63,8 @@ States `idle` (2–6 s, head turns), `wander` (a hashed standing point within th
 nearer the centre after blocked attempts; gives up after 8 s or blocked twice), `flee` (a
 player within `fleeRadius`, 3D distance; the best of 8 directions `canEnter` allows, at most
 `leash + 6` from the centre; ends beyond `calmRadius`), `return` (beyond `leash + 6`). They
-think at `CREATURE_THINK_HZ` (4) and move every tick; randomness is a per-creature
-mulberry32 of `(seed, id, life)`. A wander that does not move a block in
+think at `CREATURE_THINK_HZ` (4), move every tick; randomness: a per-creature mulberry32
+of `(seed, id, life)`. Health, hits, panic, dying: `src/hunting/CLAUDE.md`. A wander that does not move a block in
 `CREATURE_STUCK_MS` (60 s) despawns (counted as stuck).
 
 `CreatureSim.step(nowMs, players, world)` runs every `CREATURE_TICK_STEPS` (3) fixed steps

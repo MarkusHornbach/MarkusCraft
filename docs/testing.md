@@ -189,6 +189,17 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   guest with `health: 'on'`) in `e2e/mpHealth.spec.ts`; there regeneration runs on the
   host's wall clock, not on `step`.
 
+- Phase 9 part C1 (hunting, `animals=on`, `health=on`): `creatures()` rows carry `health`
+  (null on a guest; dying creatures keep their row until removed, state `dying`);
+  `aimAt(id)` turns the view to the creature's drawn centre (false if not drawn);
+  `target()` → `{ kind: 'block' | 'creature' | null, id? }` (the crosshair, as
+  `updateTarget` chose); `hit()` presses the break input once (a creature target gets
+  `hit`; returns its answer, else null); `eat()` holds the place input for `EAT_MS` plus a
+  step and returns the `eat` answer or null. The ring is `.crosshair.on-creature`, the eat
+  bar `.eat-bar` / `.eat-fill`. Specs: `e2e/hunting.spec.ts` (references `hunt-target`,
+  `hunt-hurt`, `eat-bar`, `item-icons-hunting`; a creature flees after a hit, so tests
+  close in again before each hit), the room check in `e2e/mpRooms.spec.ts`.
+
 ## Controller
 
 Controller tests call `installFakePads(page)` (`e2e/gamepad.ts`) before `goto`; it
