@@ -66,6 +66,7 @@ export function applyDamage(
     return {
       record: withHealth(record, HEALTH_MAX),
       vitals: {
+        ...vitals,
         lastDamageMs: nowMs,
         protectedUntilMs: nowMs + DEATH_OVERLAY_MS + RESPAWN_PROTECTION_MS,
         regenDueMs: null,
@@ -76,6 +77,7 @@ export function applyDamage(
   return {
     record: withHealth(record, health),
     vitals: {
+      ...vitals,
       lastDamageMs: nowMs,
       protectedUntilMs: vitals.protectedUntilMs,
       regenDueMs: nowMs + REGEN_DELAY_MS + REGEN_INTERVAL_MS,
@@ -109,6 +111,15 @@ export function regenerate(record: PlayerRecord, vitals: Vitals, nowMs: number):
     record: { ...record, health },
     vitals: { ...vitals, regenDueMs: due + points * REGEN_INTERVAL_MS },
   };
+}
+
+/**
+ * Gives back `points` of health, up to `HEALTH_MAX` (eating, Phase 9 part C). Changes only
+ * the health: a break in progress and the regeneration timer go on. Never mutates.
+ */
+export function heal(record: PlayerRecord, points: number): PlayerRecord {
+  const health = Math.min(HEALTH_MAX, record.health + Math.max(0, Math.floor(points)));
+  return health === record.health ? record : { ...record, health };
 }
 
 const DEATH_TEXTS: Record<DamageCause, string> = {

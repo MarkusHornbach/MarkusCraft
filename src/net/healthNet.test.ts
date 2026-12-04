@@ -303,7 +303,12 @@ describe('joining, leaving and closing (Phase 9B2 AC9.5)', () => {
   });
 
   it("Phase 9B2 AC9.5: the host's vitals go in and come back", async () => {
-    const vitals = { lastDamageMs: -5, protectedUntilMs: 50_000, regenDueMs: 100 };
+    const vitals = {
+      lastDamageMs: -5,
+      protectedUntilMs: 50_000,
+      regenDueMs: 100,
+      lastHitMs: -Infinity,
+    };
     const rig = new Rig({ mode: 'gathering', hostVitals: vitals });
     await rig.open();
     expect(rig.host.hostVitals).toBe(vitals);

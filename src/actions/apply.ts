@@ -8,9 +8,20 @@ import {
   REACH,
   REACH_TOLERANCE,
   DROWN_DAMAGE,
+  HEALTH_MAX,
   WORLD_HEIGHT,
 } from '../game/config';
-import { type DamageCause, applyDamage, fallDamage } from '../health/health';
+import { type DamageCause, applyDamage, fallDamage, heal } from '../health/health';
+import { speciesById } from '../creatures/species';
+import {
+  type CreatureReader,
+  HIT_REACH,
+  checkHit,
+  damageOf,
+  huntDropsOf,
+  tooEarly,
+} from '../hunting/attack';
+import { healOf } from '../hunting/food';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { breakTimeMs, dropOf } from '../items/hardness';
 import { type BlockReader, breakResult } from '../player/interaction';
@@ -54,7 +65,9 @@ import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from '
  * block that needs a solid cube below it (the torch); `rate` for a guest that sent too
  * many actions within a second (the host's rule, Phase 6 part C; no text on screen);
  * `locked` for a recipe the player has not unlocked yet (Phase 8); `notEmpty` for a chest
- * that Creative may not break while it holds items (Phase 8 part B3a).
+ * that Creative may not break while it holds items (Phase 8 part B3a); `gone` for a hit
+ * on a creature that is not there or is dying (no text), `healthy` for eating at full
+ * health (Phase 9 part C).
  */
 export type RejectReason =
   | 'reach'
@@ -69,6 +82,8 @@ export type RejectReason =
   | 'mode'
   | 'rate'
   | 'notEmpty'
+  | 'gone'
+  | 'healthy'
   | 'invalid';
 
 export interface BlockChange {
@@ -106,6 +121,23 @@ export interface ActionContext {
    * player has no damage and no protection behind it.
    */
   vitals?: Vitals;
+  /**
+   * The creatures of the actor's world (Phase 9 part C). Without it every `hit` is refused
+   * `gone` (a room before 9C2, tests that never meet a creature).
+   */
+  creatures?: CreatureReader;
+}
+
+/**
+ * What an accepted `hit` decided, for the session to hand to its creature simulation: the
+ * damage, whether it kills, and where the hitter stood (the push goes away from there).
+ */
+export interface CreatureHitResult {
+  id: number;
+  damage: number;
+  killed: boolean;
+  fromX: number;
+  fromZ: number;
 }
 
 /** A pickup: `count` items of one kind went into the inventory. */
@@ -129,6 +161,10 @@ export type ActionResult =
       vitals?: Vitals;
       /** `hurt`: the player died (the record is already full again). */
       death?: { cause: DamageCause };
+      /** `hit` (Phase 9 part C): what happens to the creature. */
+      creature?: CreatureHitResult;
+      /** A kill's drops did not all fit: the rest is lost ("Inventory full"). */
+      lost?: true;
     }
   | { ok: false; reason: RejectReason };
 
@@ -490,7 +526,82 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
         ...(out.died ? { death: { cause: out.died } } : {}),
       };
     }
+    case 'hit':
+      return applyHit(ctx, action.creature, nowMs);
+    case 'eat': {
+      if (ctx.mode !== 'gathering') return reject('mode');
+      const points = healOf(action.item);
+      if (points <= 0) return reject('invalid');
+      if (ctx.record.slots[action.slot]?.item !== action.item) return reject('missing');
+      if (ctx.record.health >= HEALTH_MAX) return reject('healthy');
+      const slots = removeItems(ctx.record.slots, action.slot, 1);
+      if (!slots) return reject('missing');
+      // Only the slot and the health change: a break in progress goes on.
+      const player = heal({ ...ctx.record, slots }, points);
+      return { ok: true, blocks: [], player, notices: [] };
+    }
   }
+}
+
+/**
+ * `hit` (Phase 9 part C): the creature must be there and not dying (`gone`), its box within
+ * reach of the eye (`reach`), the last hit at least the cooldown minus the slack ago
+ * (`early`). Adventure: the held item's damage, the drops into the inventory on a kill
+ * (what does not fit is lost). Creative: every hit kills, nothing drops.
+ */
+function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
+  const target = ctx.creatures?.get(id) ?? null;
+  const species = target ? speciesById(target.species) : null;
+  if (!target || target.dying || !species) return reject('gone');
+  const eye = { x: ctx.pose.x, y: ctx.pose.y + PLAYER_EYE_HEIGHT, z: ctx.pose.z };
+  const vitals = ctx.vitals ?? FRESH_VITALS;
+  const box = { ...target, width: species.box.width, height: species.box.height };
+  // A room's host checks against recent positions too (9C2); else the current one decides.
+  const within = ctx.creatures?.within;
+  const last = Number.isFinite(vitals.lastHitMs) ? vitals.lastHitMs : null;
+  if (within && !within(id, eye, HIT_REACH)) return reject('reach');
+  const problem = within
+    ? tooEarly(last, nowMs)
+      ? 'early'
+      : null
+    : checkHit(eye, box, last, nowMs);
+  if (problem) return reject(problem);
+  const after: Vitals = { ...vitals, lastHitMs: nowMs };
+  const from = { fromX: ctx.pose.x, fromZ: ctx.pose.z };
+  if (ctx.mode === 'creative') {
+    return {
+      ok: true,
+      blocks: [],
+      player: null,
+      notices: [],
+      vitals: after,
+      creature: { id, damage: target.health, killed: true, ...from },
+    };
+  }
+  const damage = damageOf(heldItem(ctx.record));
+  const killed = damage >= target.health;
+  let slots = ctx.record.slots;
+  const notices: Notice[] = [];
+  let lost = false;
+  if (killed) {
+    for (const drop of huntDropsOf(target.species)) {
+      const added = addItems(slots, drop.item, drop.count);
+      if (added.left > 0) lost = true;
+      if (added.left < drop.count) noteItem(notices, drop.item, drop.count - added.left);
+      slots = added.slots;
+    }
+  }
+  // A hit ends a break in progress, like any other use of the hand.
+  const player: PlayerRecord = { ...ctx.record, slots, breaking: null };
+  return {
+    ok: true,
+    blocks: [],
+    player,
+    notices,
+    vitals: after,
+    creature: { id, damage, killed, ...from },
+    ...(lost ? { lost: true as const } : {}),
+  };
 }
 
 /** Whether a task can be chosen for the tracker: a task of the open chapter, not done. */

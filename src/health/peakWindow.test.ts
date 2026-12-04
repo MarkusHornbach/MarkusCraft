@@ -27,7 +27,10 @@ describe('shiftVitals (Phase 9B2 AC9.5)', () => {
   it('Phase 9B2 AC9.5: moves every time to another clock and keeps the empty ones', () => {
     expect(shiftVitals(FRESH_VITALS, 500)).toEqual(FRESH_VITALS);
     expect(
-      shiftVitals({ lastDamageMs: 100, protectedUntilMs: 300, regenDueMs: 200 }, -100),
-    ).toEqual({ lastDamageMs: 0, protectedUntilMs: 200, regenDueMs: 100 });
+      shiftVitals(
+        { lastDamageMs: 100, protectedUntilMs: 300, regenDueMs: 200, lastHitMs: -Infinity },
+        -100,
+      ),
+    ).toEqual({ lastDamageMs: 0, protectedUntilMs: 200, regenDueMs: 100, lastHitMs: -Infinity });
   });
 });

@@ -411,6 +411,8 @@ const REJECT_REASONS: readonly RejectReason[] = [
   'rate',
   'locked',
   'notEmpty',
+  'gone',
+  'healthy',
   'invalid',
 ];
 

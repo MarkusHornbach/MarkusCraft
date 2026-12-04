@@ -127,6 +127,22 @@ export type HurtAction =
   | { kind: 'hurt'; cause: 'drown' }
   | { kind: 'hurt'; cause: 'void' };
 
+/**
+ * Hits a creature by its id (Phase 9 part C): the damage comes from the selected slot, the
+ * session decides reach, cooldown and a kill (`src/hunting/CLAUDE.md`).
+ */
+export interface HitAction {
+  kind: 'hit';
+  creature: number;
+}
+
+/** Adventure: eats one piece of the food in a slot (0-based); `item` is what the screen showed. */
+export interface EatAction {
+  kind: 'eat';
+  slot: number;
+  item: number;
+}
+
 /** The longest drop a `hurt` may report: from the top of the world to the void. */
 export const HURT_BLOCKS_MAX = WORLD_HEIGHT - VOID_Y;
 
@@ -146,7 +162,9 @@ export type Action =
   | TakeAllAction
   | OpenChestAction
   | CloseChestAction
-  | HurtAction;
+  | HurtAction
+  | HitAction
+  | EatAction;
 export type ActionKind = Action['kind'];
 
 export type DecodeResult = { ok: true; action: Action } | { ok: false; error: string };
@@ -167,6 +185,10 @@ const isItemId: Check = (value) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 0xffff;
 
 const isBool: Check = (value) => typeof value === 'boolean';
+
+/** Creature ids are non-negative integers below 2⁵³ (`CreatureSim`'s ids). */
+const isCreatureId: Check = (value) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
 /** Whether the id names a recipe is checked by `applyAction`. */
 const isRecipeId: Check = isItemId;
@@ -208,6 +230,8 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   takeAll: { x: isCoord, y: isCoord, z: isCoord },
   openChest: { x: isCoord, y: isCoord, z: isCoord },
   closeChest: {},
+  hit: { creature: isCreatureId },
+  eat: { slot: isSlot, item: isItemId },
 };
 
 function fail(error: string): DecodeResult {

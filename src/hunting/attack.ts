@@ -78,8 +78,30 @@ export function checkHit(
   nowMs: number,
 ): 'reach' | 'early' | null {
   if (distanceToBox(eye.x, eye.y, eye.z, box) > HIT_REACH) return 'reach';
-  if (lastHitMs !== null && nowMs - lastHitMs < ATTACK_COOLDOWN_MS - ATTACK_COOLDOWN_SLACK_MS) {
-    return 'early';
-  }
-  return null;
+  return tooEarly(lastHitMs, nowMs) ? 'early' : null;
+}
+
+/** Whether a hit at `nowMs` comes before the cooldown minus the slack has passed. */
+export function tooEarly(lastHitMs: number | null, nowMs: number): boolean {
+  return lastHitMs !== null && nowMs - lastHitMs < ATTACK_COOLDOWN_MS - ATTACK_COOLDOWN_SLACK_MS;
+}
+
+/** What the action layer reads of a creature. */
+export interface CreatureView {
+  species: number;
+  x: number;
+  y: number;
+  z: number;
+  health: number;
+  dying: boolean;
+}
+
+/**
+ * Read access to the creatures of the acting player's world (`ActionContext.creatures`).
+ * `within` (9C2, a room's host) says whether any recent position of the creature lies
+ * within `limit` of the eye; without it the current position decides.
+ */
+export interface CreatureReader {
+  get(id: number): CreatureView | null;
+  within?(id: number, eye: { x: number; y: number; z: number }, limit: number): boolean;
 }

@@ -13,6 +13,7 @@ export type ProgressEvent =
   | { kind: 'craft'; recipe: number; item: number; count: number }
   | { kind: 'place'; block: number }
   | { kind: 'store'; item: number; count: number }
+  | { kind: 'hunt'; species: number }
   | { kind: 'pose'; y: number };
 
 const NONE: readonly ProgressEvent[] = Object.freeze([]);
@@ -57,6 +58,12 @@ export function eventsOf(
       if (!intoChest) return NONE;
       const count = storedCount(action, result, ctxBefore);
       return count > 0 ? [{ kind: 'store', item: action.item, count }] : NONE;
+    }
+    case 'hit': {
+      // A kill in Adventure (Phase 9 part C); a hit that does not kill counts for nothing.
+      if (ctxBefore.mode !== 'gathering' || !result.creature?.killed) return NONE;
+      const target = ctxBefore.creatures?.get(action.creature);
+      return target ? [{ kind: 'hunt', species: target.species }] : NONE;
     }
     default:
       return NONE;

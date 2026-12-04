@@ -12,6 +12,8 @@ import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
 import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
+import type { CreatureSim } from '../creatures/CreatureSim';
+import { simReader } from '../hunting/simReader';
 
 /** The players who have one chest open (a room). */
 export interface ChestViewers {
@@ -75,6 +77,11 @@ export interface LocalHost {
   pose(): PlayerPose;
   /** Simulation time in milliseconds. */
   nowMs(): number;
+  /**
+   * The creature simulation of the world, if it has one (Phase 9 part C): hits are checked
+   * against it and an accepted hit is handed to it. Without it every `hit` is `gone`.
+   */
+  creatures?(): CreatureSim | null;
 }
 
 /** The id of the single player in the progress step. */
@@ -194,6 +201,7 @@ export class LocalSession implements Session {
       return;
     }
     const pose = this.host.pose();
+    const sim = this.host.creatures?.() ?? null;
     const ctx = {
       world: this.host.world,
       mode: this.host.mode,
@@ -203,6 +211,7 @@ export class LocalSession implements Session {
       progress: this.book,
       states: this.stateReader(),
       vitals: this.health,
+      creatures: sim ? simReader(sim) : undefined,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.
@@ -220,6 +229,11 @@ export class LocalSession implements Session {
         this.listener.onStates?.(result.states);
       }
       if (result.vitals) this.health = result.vitals;
+      // The sim applies the hit on its own clock (Phase 9 part C).
+      if (result.creature && sim) {
+        const { id, damage, killed, fromX, fromZ } = result.creature;
+        sim.applyHit(id, { damage, killed, fromX, fromZ });
+      }
       if (result.player) {
         this.current = result.player;
         this.listener.onPlayer(result.player);
