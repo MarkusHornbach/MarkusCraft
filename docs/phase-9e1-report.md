@@ -62,3 +62,7 @@ Plan: `docs/phase-9e-plan.md`. Status: in progress.
   (AC2.3).
 - **A creature's strike on the bot** is booked as a slam in `struck`, and lunge strikes are
   moved from slams to lunges when the sim's stats are read.
+- **The chest screen on a 360 px phone** (AC5.3 of 8B3a): the info line made it 20 px too
+  tall. Below 480 px of height the panel's gap is 2 px, its padding 4 px, the info line
+  14 px high, and the header buttons on touch are 36 px (the test's floor) instead of 40.
+  Slots stay at 38 px; it fits exactly.

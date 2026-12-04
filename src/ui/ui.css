@@ -2845,9 +2845,16 @@ button.task-row:hover {
     --chest-icon: 28px;
   }
 
+  /* Tighter than elsewhere since the info line (Phase 9 part E1) still fits 360 px. */
   .chest-panel {
-    padding: 6px 12px;
-    gap: 4px;
+    padding: 4px 12px;
+    gap: 2px;
+  }
+
+  .chest-panel > .info-line {
+    height: 14px;
+    line-height: 14px;
+    font-size: 12px;
   }
 
   .chest-header .menu-button {
@@ -2858,15 +2865,15 @@ button.task-row:hover {
 
   /* Still a finger's size, a little lower than elsewhere so the bar fits. */
   .touch-mode .chest-header .menu-button {
-    min-height: 40px;
+    min-height: 36px;
   }
 
   .chest-contents {
-    padding-bottom: 4px;
+    padding-bottom: 3px;
   }
 
   .chest-bar {
-    padding-top: 4px;
+    padding-top: 3px;
   }
 
   .chest-hint {
