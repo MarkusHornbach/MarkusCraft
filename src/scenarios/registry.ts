@@ -35,6 +35,27 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    id: 'snarlstumps',
+    name: 'Snarlstumps',
+    line: 'Dodge the wind-up, strike back in the rest',
+    seed: SEED,
+    gen: 4,
+    anchor: 'spawn',
+    onSurface: true,
+    look: { x: 11, y: 0, z: -11 },
+    book: { openChapter: 7 },
+    inventory: [
+      { item: Item.ANTLER_SPEAR, count: 1 },
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.COOKED_MEAT, count: 8 },
+    ],
+    health: 20,
+    camps: [
+      { species: SpeciesId.SNARLSTUMP, at: { x: 11, y: 0, z: -11 }, count: 2, tier: 1 },
+      { species: SpeciesId.SNARLSTUMP, at: { x: -11, y: 0, z: 11 }, count: 2, tier: 2 },
+    ],
+  },
+  {
     id: 'fall',
     name: 'Fall damage',
     line: 'Step off the pillar: a 12-block drop costs 8',

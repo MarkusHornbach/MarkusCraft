@@ -36,6 +36,8 @@ for (;;) {
 console.log(`finished after ${((Date.now() - started) / 1000).toFixed(1)} s`);
 const creatures = await page.evaluate(() => window.__mc.benchCreatures());
 console.log(`creatures in the windows: ${JSON.stringify(creatures)}`);
+const hostile = await page.evaluate(() => window.__mc.benchHostile());
+console.log(`hostile in the windows: ${JSON.stringify(hostile)}`);
 await shot('result');
 const result = await page.evaluate(() => window.__mc.benchResult());
 if (result) {

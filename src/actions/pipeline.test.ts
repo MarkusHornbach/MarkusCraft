@@ -102,8 +102,9 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/game/CreatureShell.ts': 2,
   // The action layer's view of a creature's health (no records).
   'src/hunting/simReader.ts': 1,
-  // Lab 1a: a scenario's starting health (the registry's data, the resolved record).
-  'src/scenarios/registry.ts': 1,
+  // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
+  // 9D1's `snarlstumps` is the second entry with one.
+  'src/scenarios/registry.ts': 2,
   'src/scenarios/resolve.ts': 1,
   // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
   'src/game/lab.ts': 1,

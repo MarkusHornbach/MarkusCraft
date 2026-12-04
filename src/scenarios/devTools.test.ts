@@ -1,6 +1,13 @@
 // The dev tools' pure part (Lab 1b): stacks, camp counts, camp spots and jump targets.
 import { describe, expect, it } from 'vitest';
-import { DEV_CAMP_AHEAD, DEV_CAMP_APPROACH, DEV_CAMP_SEARCH, STACK_SIZE } from '../game/config';
+import {
+  DEV_CAMP_AHEAD,
+  DEV_CAMP_APPROACH,
+  DEV_CAMP_NEAR,
+  DEV_CAMP_SEARCH,
+  STACK_SIZE,
+} from '../game/config';
+import { isHostileCampId } from '../enemies/hostileCamps';
 import { SPECIES, SpeciesId } from '../creatures/species';
 import { ITEMS, Item } from '../items/items';
 import { Block } from '../world/blocks';
@@ -16,6 +23,7 @@ import {
   giveCount,
   isStandable,
   landCell,
+  nearestHostileCamp,
   placeJump,
   settle,
   surfaceY,
@@ -141,5 +149,22 @@ describe('where the tools land (Lab 1b, seed 1337)', () => {
     expect(campJump(blocks, camp, { x: 10.5, z: 0.5 })).not.toBeNull();
     // A camp far out at sea has no land around it.
     expect(campJump(blocks, { x: -38, z: 0 }, { x: -30, z: 0 })).toBeNull();
+  });
+});
+
+describe('the Snarlstump camp jump (Phase 9D1 AC7.2, seed 1337)', () => {
+  it('finds the nearest natural hostile camp within 256, else none', () => {
+    const camp = nearestHostileCamp(1337, gen, SpeciesId.SNARLSTUMP, spawn, DEV_CAMP_NEAR);
+    expect(camp).not.toBeNull();
+    if (!camp) return;
+    expect(isHostileCampId(camp.id)).toBe(true);
+    const d = Math.hypot(camp.x + 0.5 - spawn.x, camp.z + 0.5 - spawn.z);
+    expect(d).toBeLessThanOrEqual(DEV_CAMP_NEAR);
+    // Nothing that near the spawn: hostile camps lie beyond the safe zone.
+    expect(nearestHostileCamp(1337, gen, SpeciesId.SNARLSTUMP, spawn, 150)).toBeNull();
+    expect(nearestHostileCamp(1337, gen, SpeciesId.TUFTHOP, spawn, DEV_CAMP_NEAR)).toBeNull();
+    const pose = campJump(blocks, camp, spawn);
+    expect(pose).not.toBeNull();
+    if (pose) expect(standable(pose)).toBe(true);
   });
 });

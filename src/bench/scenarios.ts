@@ -5,6 +5,9 @@ import {
   BENCH_ANIMAL_RING,
   BENCH_ANIMALS_PER_CAMP,
   BENCH_CREATURES,
+  BENCH_ENEMIES,
+  BENCH_ENEMY_ANIMALS,
+  BENCH_ENEMY_CAMPS,
   BENCH_EDIT_INTERVAL,
   BENCH_TORCH_MOVE_SHARE,
   BENCH_FLY_STOP_STEPS,
@@ -24,6 +27,7 @@ import {
   SIM_HZ,
   WALK_SPEED,
 } from '../game/config';
+import { SpeciesId } from '../creatures/species';
 import { findSpawn } from '../world/generation/spawn';
 import { generateChunk, getTerrain } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
@@ -74,6 +78,11 @@ export interface Scenario {
    * every scenario without it runs with no creatures at all.
    */
   animals?: number;
+  /**
+   * Snarlstumps in test camps around the start, half of each tier, the player their
+   * target with damage off (Phase 9 part D1); `animals` are placed beside them.
+   */
+  enemies?: number;
 }
 
 /** A test camp of the scenario `animals`. */
@@ -82,6 +91,8 @@ export interface BenchCamp {
   x: number;
   z: number;
   count: number;
+  /** A hostile camp's strength (Phase 9 part D1); animals 1. */
+  tier: 1 | 2;
 }
 
 /**
@@ -101,10 +112,30 @@ export function animalCamps(scenario: Scenario): BenchCamp[] {
       x: Math.floor(scenario.start.x + Math.cos(a) * BENCH_ANIMAL_RING),
       z: Math.floor(scenario.start.z + Math.sin(a) * BENCH_ANIMAL_RING),
       count: Math.min(BENCH_ANIMALS_PER_CAMP, left),
+      tier: 1,
     });
     left -= BENCH_ANIMALS_PER_CAMP;
   }
+  // Phase 9D1: the Snarlstump camps on the same ring, between the animal camps' angles.
+  const enemies = scenario.enemies ?? 0;
+  const per = Math.ceil(enemies / BENCH_ENEMY_CAMPS);
+  for (let i = 0, rest = enemies; i < BENCH_ENEMY_CAMPS && rest > 0; i++) {
+    const a = ((i + 0.5) / BENCH_ENEMY_CAMPS) * Math.PI * 2;
+    camps.push({
+      species: SpeciesId.SNARLSTUMP,
+      x: Math.floor(scenario.start.x + Math.cos(a) * BENCH_ANIMAL_RING),
+      z: Math.floor(scenario.start.z + Math.sin(a) * BENCH_ANIMAL_RING),
+      count: Math.min(per, rest),
+      tier: i % 2 === 0 ? 1 : 2,
+    });
+    rest -= per;
+  }
   return camps;
+}
+
+/** The scenario places creatures (`animals` or `enemies`). */
+export function hasCreatures(scenario: Scenario): boolean {
+  return (scenario.animals ?? 0) > 0 || (scenario.enemies ?? 0) > 0;
 }
 
 /** The generator of a scenario's world. */
@@ -505,6 +536,21 @@ export const SCENARIOS: readonly Scenario[] = [
     action: noAction,
     yaw: (step) => WALK_YAW + step * RADAR_TURN_PER_STEP,
     animals: BENCH_CREATURES,
+  },
+  {
+    // Phase 9 part D1: 16 Snarlstumps (8 per tier, four camps) and 16 animals on the ring
+    // of `animals`, the player their target with damage off, so they chase, wind up and
+    // slam all the time; the walk with the turning view. Before `caves`.
+    id: 'enemies',
+    version: 1,
+    label: 'enemies',
+    steps: 1200,
+    start: { ...BENCH_SPAWN, yaw: WALK_YAW, pitch: 0, mode: 'walk' },
+    input: () => WALK_INPUT,
+    action: noAction,
+    yaw: (step) => WALK_YAW + step * RADAR_TURN_PER_STEP,
+    animals: BENCH_ENEMY_ANIMALS,
+    enemies: BENCH_ENEMIES,
   },
   {
     // Phase 8 part B2a: the walk in a generator 3 world (tunnels, ravines, the spawn

@@ -252,7 +252,7 @@ export const SAVE_DATABASE = 'markuscraft';
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
-export const BENCH_SUITE_VERSION = 6;
+export const BENCH_SUITE_VERSION = 7;
 /** Version of the result record and of the issue text built from it. */
 export const BENCH_FORMAT_VERSION = 1;
 export const BENCH_SEED = 1337;
@@ -553,6 +553,11 @@ export const BENCH_CREATURES = CREATURE_CAP;
 export const BENCH_ANIMAL_RING = 10;
 /** Creatures per test camp of `animals`. */
 export const BENCH_ANIMALS_PER_CAMP = 4;
+/** The bench scenario `enemies` (Phase 9D1): Snarlstumps, 8 per tier, in four camps. */
+export const BENCH_ENEMIES = 16;
+export const BENCH_ENEMY_CAMPS = 4;
+/** Animals of `enemies`, beside the Snarlstumps. */
+export const BENCH_ENEMY_ANIMALS = 16;
 
 // --- Creatures in rooms (Phase 9 part A2): `src/creatures/CLAUDE.md`, "Rooms".
 

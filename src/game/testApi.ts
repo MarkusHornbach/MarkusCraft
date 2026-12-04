@@ -442,6 +442,10 @@ export interface TestApi {
   creatureChecksum(): number;
   /** Most creatures active in each scenario's window of the current or last run, by id. */
   benchCreatures(): Record<string, number>;
+  /** Most hostile creatures active per scenario of the last run (Phase 9D1). */
+  benchHostile(): Record<string, number>;
+  /** Most creature draw calls per scenario of the last run (Phase 9D1). */
+  benchCreatureDraws(): Record<string, number>;
   /**
    * Turns the view to the centre of a creature as drawn (Phase 9 part C); false if it is
    * not drawn.

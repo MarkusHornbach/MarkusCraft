@@ -99,6 +99,8 @@ export class CreatureShell {
   private lastDrawMs = 0;
   /** A sim of the bench scenario `animals`: only its test camps; `sync` leaves it alone. */
   private bench = false;
+  /** The bench's scenario `enemies`: the player is a target, strikes do no damage. */
+  private benchTarget = false;
   /** The room now (Phase 9A2): the host's screen draws the room's ticks, a guest the host's. */
   private room: CreatureRoom = { role: 'off' };
   private readonly guestDraws: GuestCreature[] = [];
@@ -153,18 +155,20 @@ export class CreatureShell {
   }
 
   /**
-   * The bench scenario `animals`: a sim with no derived camps (the spawn camp would take
-   * part of the cap), only these test camps, the normal cap.
+   * The bench scenarios `animals` and `enemies`: a sim with no derived camps (the spawn
+   * camp would take part of the cap), only these test camps, the normal cap. With a hostile camp
+   * (`enemies`) the player is a target whose strikes do no damage.
    */
   startBench(world: World, camps: readonly BenchCamp[]): void {
     const terrain = getTerrain(world.seed, world.gen);
     const planner = new CampPlanner(terrain, findSpawn(terrain), undefined, false);
     this.bench = true;
+    this.benchTarget = camps.some((c) => speciesById(c.species)?.hostile === true);
     this.world = world;
     this.view = creatureWorldOf(world);
     this.sim = new CreatureSim(planner, { cap: CREATURE_CAP });
     this.steps = 0;
-    for (const c of camps) this.sim.spawnCamp(c.species, c.x, c.z, c.count);
+    for (const c of camps) this.sim.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
     this.renderer.creatures.clear();
   }
 
@@ -172,12 +176,23 @@ export class CreatureShell {
   stopBench(): void {
     if (!this.bench) return;
     this.bench = false;
+    this.benchTarget = false;
     this.drop();
   }
 
   /** Creatures active now (the bench's numbers). */
   get active(): number {
     return this.sim?.count ?? 0;
+  }
+
+  /** Hostile creatures active now (the bench's hard cap, Phase 9D1). */
+  get hostileActive(): number {
+    return this.sim?.hostileActive ?? 0;
+  }
+
+  /** Draw calls of the creatures' last draw (one per species at most). */
+  get drawCalls(): number {
+    return this.renderer.creatures.drawCalls;
   }
 
   private drop(): void {
@@ -209,7 +224,8 @@ export class CreatureShell {
     p.x = player.x;
     p.y = player.y;
     p.z = player.z;
-    p.target = target;
+    p.target = target || this.benchTarget;
+    if (this.benchTarget) strike = null;
     sim.tick(this.players, view);
     const strikes = sim.strikes;
     for (let i = 0; i < strikes.count; i++) {

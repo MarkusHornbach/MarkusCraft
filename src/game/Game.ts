@@ -224,6 +224,9 @@ interface BenchRun {
   figures: number;
   /** Most creatures active in each scenario's window, by scenario id (Phase 9A1). */
   creatures: Record<string, number>;
+  /** Most hostile creatures active, and most creature draw calls, per scenario (9D1). */
+  hostile: Record<string, number>;
+  creatureDraws: Record<string, number>;
 }
 
 type SimRoomModule = typeof import('../bench/simGuests');
@@ -355,6 +358,8 @@ export class Game {
   private simWanted: { script: GuestScript } | null = null;
   private lastBenchFigures = 0;
   private lastBenchCreatures: Record<string, number> = {};
+  private lastBenchHostile: Record<string, number> = {};
+  private lastBenchDraws: Record<string, number> = {};
   /** The result on the result screen. */
   private benchResult: BenchResult | null = null;
   private benchStop: BenchStop | null = null;
@@ -1828,6 +1833,8 @@ export class Game {
       wakeGranted: false,
       figures: 0,
       creatures: {},
+      hostile: {},
+      creatureDraws: {},
     };
     this.bench = run;
     // A run has no creatures except in its scenario `animals` (Phase 9A1).
@@ -1950,6 +1957,10 @@ export class Game {
     const scenario = run.runner.progress.scenario;
     if (run.runner.measuring && scenario) {
       run.creatures[scenario] = Math.max(run.creatures[scenario] ?? 0, this.creatures.active);
+      const hostile = this.creatures.hostileActive;
+      run.hostile[scenario] = Math.max(run.hostile[scenario] ?? 0, hostile);
+      const draws = this.creatures.drawCalls;
+      run.creatureDraws[scenario] = Math.max(run.creatureDraws[scenario] ?? 0, draws);
     }
     run.runner.frame(ms, frameMs, chunkWorkMs);
   }
@@ -1983,6 +1994,8 @@ export class Game {
     this.closeSimRoom();
     this.lastBenchFigures = run.figures;
     this.lastBenchCreatures = run.creatures;
+    this.lastBenchHostile = run.hostile;
+    this.lastBenchDraws = run.creatureDraws;
     this.creatures.stopBench();
     // The page's own animals come back with the next world.
     this.creatures.cap = this.params.animals;
@@ -4172,6 +4185,8 @@ export class Game {
         else this.closeDevTools();
       },
       benchCreatures: () => ({ ...(this.bench?.creatures ?? this.lastBenchCreatures) }),
+      benchHostile: () => ({ ...(this.bench?.hostile ?? this.lastBenchHostile) }),
+      benchCreatureDraws: () => ({ ...(this.bench?.creatureDraws ?? this.lastBenchDraws) }),
       net: {
         host: (options) => this.mp.openRoom(options),
         join: (code, options) => this.joinRoom(code, options),

@@ -262,6 +262,8 @@ export class Creatures {
   private readonly seen = new Set<number>();
   /** Creatures drawn in the last update. */
   drawn = 0;
+  /** Draw calls of the last draw: one per species with creatures in it (the bench's cap). */
+  drawCalls = 0;
 
   constructor(scene: THREE.Scene, uniforms: ChunkUniforms, capacity: number) {
     this.texture = createAtlasTexture();
@@ -382,9 +384,11 @@ export class Creatures {
       drawn++;
     }
     for (const id of this.motions.keys()) if (!this.seen.has(id)) this.motions.delete(id);
+    this.drawCalls = 0;
     for (const m of this.meshes) {
       m.mesh.visible = m.mesh.count > 0;
       if (!m.mesh.visible) continue;
+      this.drawCalls++;
       m.mesh.instanceMatrix.needsUpdate = true;
       m.gaitAttr.needsUpdate = true;
       m.headAttr.needsUpdate = true;
@@ -403,5 +407,6 @@ export class Creatures {
     }
     this.motions.clear();
     this.drawn = 0;
+    this.drawCalls = 0;
   }
 }

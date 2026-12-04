@@ -11,10 +11,12 @@ import {
   campJump,
   campSite,
   giveCount,
+  nearestHostileCamp,
   placeJump,
   usualCampCount,
 } from '../scenarios/devTools';
 import { anchorCell } from '../scenarios/resolve';
+import { speciesById } from '../creatures/species';
 import { DevPanel } from '../ui/DevPanel';
 import { getTerrain } from '../world/generation/terrain';
 import type { World } from '../world/World';
@@ -159,6 +161,10 @@ export class LabTools {
     if (target.kind === 'anchor') {
       const place = anchorCell(target.anchor, getTerrain(world.seed, world.gen), world.gen);
       return place ? placeJump(reader, place, p.yaw) : null;
+    }
+    if (speciesById(target.species)?.hostile) {
+      const camp = nearestHostileCamp(world.seed, world.gen, target.species, p, DEV_CAMP_NEAR);
+      return camp ? campJump(reader, camp, p) : null;
     }
     let nearest: { x: number; z: number } | null = null;
     let best = Infinity;
