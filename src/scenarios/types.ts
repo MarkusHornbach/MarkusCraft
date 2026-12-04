@@ -1,0 +1,100 @@
+// Lab scenarios (Lab 1a): the plain data a scenario is made of and what it resolves to.
+import type { PlayerRecord } from '../actions/playerRecord';
+import type { WorldProgress } from '../progress/progress';
+import type { WorldOptions } from '../world/generation/worldOptions';
+
+/**
+ * Where a scenario's set-up is built: a place the world code computes (generators are
+ * frozen, so an anchor never moves). The anchor cell is a feet cell.
+ */
+export type Anchor = 'spawn' | 'lootChest' | 'caveMouth' | 'ravine' | 'shaftChamber';
+
+export const ANCHORS: readonly Anchor[] = [
+  'spawn',
+  'lootChest',
+  'caveMouth',
+  'ravine',
+  'shaftChamber',
+];
+
+/** A cell relative to another one, in blocks. */
+export interface Offset {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** One block, or a box of blocks (both corners included), relative to the anchor. */
+export type BlockPlacement =
+  | { readonly at: Offset; readonly block: number }
+  | { readonly from: Offset; readonly to: Offset; readonly block: number };
+
+/** A camp of one species, its centre relative to the stand cell. */
+export interface ScenarioCamp {
+  readonly species: number;
+  readonly at: Offset;
+  readonly count: number;
+}
+
+/** A ready-made situation of the test lab: plain data, an entry of `SCENARIOS`. */
+export interface Scenario {
+  /** Stable, kebab-case, at most 24 characters; used in URLs and device tests, never reused. */
+  readonly id: string;
+  /** Card title, at most 24 characters. */
+  readonly name: string;
+  /** "What to try", at most 70 characters. */
+  readonly line: string;
+  readonly seed: number;
+  /** The generator version (only versions that exist). */
+  readonly gen: 2 | 3 | 4;
+  /** Terrain and trees; default Balanced, Few. */
+  readonly options?: WorldOptions;
+  readonly anchor: Anchor;
+  /** The player's feet cell relative to the anchor (default 0, 0, 0). */
+  readonly stand?: Offset;
+  /** Stand on the surface at the anchor + stand's x and z (stand's y is added to it). */
+  readonly onSurface?: boolean;
+  /** A cell to face (relative to the anchor), or the loot chest; default: north (yaw 0). */
+  readonly look?: Offset | 'chest';
+  /** Placed in order, later ones over earlier ones. */
+  readonly blocks?: readonly BlockPlacement[];
+  /** Every task of chapters 1 to n − 1 done; default a fresh book. */
+  readonly book?: { readonly openChapter: number };
+  /** The bar first, then the inventory. */
+  readonly inventory?: readonly { readonly item: number; readonly count: number }[];
+  /** 1–20, default 20. */
+  readonly health?: number;
+  readonly camps?: readonly ScenarioCamp[];
+  /** Time of day 0..1 (0 sunrise, 0.25 noon, 0.5 sunset), default 0.25. */
+  readonly time?: number;
+}
+
+/** A camp in world columns. */
+export interface ResolvedCamp {
+  readonly species: number;
+  readonly x: number;
+  readonly z: number;
+  readonly count: number;
+}
+
+/** The inputs of a world load, worked out from a scenario. */
+export interface ResolvedScenario {
+  readonly seed: number;
+  readonly gen: 2 | 3 | 4;
+  readonly options: WorldOptions;
+  readonly time: number;
+  readonly pose: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly yaw: number;
+    readonly pitch: number;
+  };
+  /** The feet cell of the pose. */
+  readonly stand: Offset;
+  readonly record: PlayerRecord;
+  readonly progress: WorldProgress;
+  /** The placed blocks as the edit map `World` and `loadWorld` take (chunk key → index → id). */
+  readonly edits: Map<string, Map<number, number>>;
+  readonly camps: readonly ResolvedCamp[];
+}

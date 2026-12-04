@@ -1,0 +1,146 @@
+// Turns a lab scenario into the inputs of a world load: pose, record, book, edits, camps.
+import { createPlayerRecord, type ItemStack } from '../actions/playerRecord';
+import { HEALTH_MAX, PLAYER_EYE_HEIGHT } from '../game/config';
+import { EMPTY_PROGRESS } from '../progress/progress';
+import { findSpawn } from '../world/generation/spawn';
+import { getTerrain, type TerrainSource } from '../world/generation/terrain';
+import { caveSites, type SiteCell, type TerrainV3 } from '../world/generation/terrainV3';
+import { lootSites, type TerrainV4 } from '../world/generation/terrainV4';
+import {
+  DEFAULT_WORLD_OPTIONS,
+  type WorldGen,
+  type WorldOptions,
+} from '../world/generation/worldOptions';
+import { ScenarioBlocks } from './blocks';
+import { scenarioBook } from './book';
+import type { Anchor, BlockPlacement, Offset, ResolvedScenario, Scenario } from './types';
+
+/** Noon: the default time of a scenario. */
+export const SCENARIO_NOON = 0.25;
+
+const ZERO: Offset = { x: 0, y: 0, z: 0 };
+
+export function scenarioGen(scenario: Scenario): WorldGen {
+  return { version: scenario.gen, options: scenarioOptions(scenario) };
+}
+
+function scenarioOptions(scenario: Scenario): WorldOptions {
+  return scenario.options ?? DEFAULT_WORLD_OPTIONS;
+}
+
+/**
+ * The anchor's cell in this world, or null if its generator has no such place (an anchor
+ * of a newer generator; a registry error the unit test catches).
+ */
+export function anchorCell(anchor: Anchor, terrain: TerrainSource, gen: WorldGen): SiteCell | null {
+  if (anchor === 'spawn') {
+    const s = findSpawn(terrain);
+    return { x: s.x, y: s.y, z: s.z };
+  }
+  if (gen.version < 3) return null;
+  if (anchor === 'lootChest') {
+    if (gen.version < 4) return null;
+    return lootSites(terrain as TerrainV4).spawn?.stand ?? null;
+  }
+  const sites = caveSites(terrain as TerrainV3);
+  if (anchor === 'caveMouth') return sites.entrance?.mouth ?? null;
+  if (anchor === 'ravine') return sites.ravine?.floor ?? null;
+  return sites.shaft?.chamber ?? null;
+}
+
+/** The spawn shaft's loot chest (for `look: 'chest'`), or null. */
+function chestCell(terrain: TerrainSource, gen: WorldGen): SiteCell | null {
+  if (gen.version < 4) return null;
+  return lootSites(terrain as TerrainV4).spawn?.chest ?? null;
+}
+
+function place(blocks: ScenarioBlocks, anchor: SiteCell, p: BlockPlacement): void {
+  const from = 'at' in p ? p.at : p.from;
+  const to = 'at' in p ? p.at : p.to;
+  for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++) {
+    for (let z = Math.min(from.z, to.z); z <= Math.max(from.z, to.z); z++) {
+      for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++) {
+        blocks.set(anchor.x + x, anchor.y + y, anchor.z + z, p.block);
+      }
+    }
+  }
+}
+
+/** Yaw and pitch of an eye looking at the centre of a cell (the player's convention). */
+export function lookAt(
+  eye: { x: number; y: number; z: number },
+  cell: SiteCell,
+): { yaw: number; pitch: number } {
+  const dx = cell.x + 0.5 - eye.x;
+  const dy = cell.y + 0.5 - eye.y;
+  const dz = cell.z + 0.5 - eye.z;
+  // `viewDirection` is (−sin yaw, ·, −cos yaw).
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) };
+}
+
+/** Bar first, then the inventory: one slot per entry. */
+function slotsOf(inventory: Scenario['inventory']): (ItemStack | null)[] {
+  const slots = [...createPlayerRecord('gathering').slots];
+  (inventory ?? []).forEach((s, i) => {
+    slots[i] = { item: s.item, count: s.count };
+  });
+  return slots;
+}
+
+/**
+ * The world load of a scenario: pure and deterministic. Throws for a scenario whose
+ * anchor its generator does not have (the registry test runs every entry).
+ */
+export function resolveScenario(scenario: Scenario): ResolvedScenario {
+  const gen = scenarioGen(scenario);
+  const terrain = getTerrain(scenario.seed, gen);
+  const anchor = anchorCell(scenario.anchor, terrain, gen);
+  if (!anchor) throw new Error(`Scenario ${scenario.id}: no ${scenario.anchor} in this world`);
+  const blocks = new ScenarioBlocks(scenario.seed, gen);
+  for (const p of scenario.blocks ?? []) place(blocks, anchor, p);
+
+  const s = scenario.stand ?? ZERO;
+  const stand = { x: anchor.x + s.x, y: anchor.y + s.y, z: anchor.z + s.z };
+  if (scenario.onSurface) stand.y = blocks.surfaceY(stand.x, stand.z) + 1 + s.y;
+
+  const eye = { x: stand.x + 0.5, y: stand.y + PLAYER_EYE_HEIGHT, z: stand.z + 0.5 };
+  let view = { yaw: 0, pitch: 0 };
+  if (scenario.look === 'chest') {
+    const chest = chestCell(terrain, gen);
+    if (!chest) throw new Error(`Scenario ${scenario.id}: no loot chest in this world`);
+    view = lookAt(eye, chest);
+  } else if (scenario.look) {
+    const l = scenario.look;
+    view = lookAt(eye, { x: anchor.x + l.x, y: anchor.y + l.y, z: anchor.z + l.z });
+  }
+
+  const book = scenario.book ? scenarioBook(scenario.book.openChapter) : null;
+  const fresh = createPlayerRecord('gathering');
+  return {
+    seed: scenario.seed >>> 0,
+    gen: scenario.gen,
+    options: scenarioOptions(scenario),
+    time: scenario.time ?? SCENARIO_NOON,
+    pose: { x: eye.x, y: stand.y, z: eye.z, yaw: view.yaw, pitch: view.pitch },
+    stand,
+    record: {
+      ...fresh,
+      slots: slotsOf(scenario.inventory),
+      xp: book?.xp ?? 0,
+      health: scenario.health ?? HEALTH_MAX,
+    },
+    progress: book?.progress ?? EMPTY_PROGRESS,
+    edits: blocks.edits,
+    camps: (scenario.camps ?? []).map((c) => ({
+      species: c.species,
+      x: stand.x + c.at.x,
+      z: stand.z + c.at.z,
+      count: c.count,
+    })),
+  };
+}
+
+/** The blocks of a resolved scenario's world (tests check where the player stands). */
+export function scenarioBlocks(scenario: Scenario, resolved: ResolvedScenario): ScenarioBlocks {
+  return new ScenarioBlocks(resolved.seed, scenarioGen(scenario), resolved.edits);
+}
