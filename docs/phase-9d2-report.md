@@ -103,7 +103,10 @@ worst < 0.5 block): 0.472 with cm, 0.493 with 5 cm, 0.576 at 4 Hz.
 
 ## Browser specs run in this container
 
-See the commit messages of this part; `MC_CONTAINER_GPU_STALL=1`, alone.
+With `MC_CONTAINER_GPU_STALL=1`, alone, after `npm run build`: `e2e/mpEnemies.spec.ts`
+(1 passed, 1.0 min); `e2e/mpAnimals.spec.ts`, `mpHunting.spec.ts`, `mpHealth.spec.ts`,
+`mpRooms.spec.ts`, `mpHarden.spec.ts` (24 passed, 7.4 min). The console stayed clean
+(`e2e/fixtures.ts`). The other mp specs touch no creature code and run in CI.
 
 ## Known issues
 
