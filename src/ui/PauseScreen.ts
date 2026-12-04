@@ -94,6 +94,8 @@ export interface PauseScreenOptions {
   onFullscreenExit: () => void;
   /** "Network test" on the settings page. */
   onNetTest: () => void;
+  /** "Restart scenario" in a lab world (Lab 1a), inside the click: it returns to play. */
+  onRestart: (via: InputMode | null) => void;
 }
 
 interface SliderHandle {
@@ -120,6 +122,12 @@ export class PauseScreen {
   private readonly radarSwitch: HTMLInputElement;
   private readonly radarRow: HTMLElement;
   private readonly radarSizeRow: HTMLElement;
+  /**
+   * "Developer tools" (Lab 1a): the last switch of the settings page, on its own line, in
+   * every input mode; not in a world's pause menu.
+   */
+  private readonly devToolsRow: HTMLElement;
+  private readonly devToolsSwitch: HTMLInputElement;
   private readonly invertSwitch: HTMLInputElement;
   /** A controller was used during this visit: its two settings rows are shown. */
   private padSeen = false;
@@ -134,6 +142,10 @@ export class PauseScreen {
   private roomPanel: HTMLElement | null = null;
   /** A guest's world: "Leave world" instead of "Save and back to worlds". */
   private guest = false;
+  /** A lab world's name (Lab 1a), or null: no room, seed or link; "Back to test lab". */
+  private lab: string | null = null;
+  private readonly title: HTMLElement;
+  private readonly restartButton: HTMLButtonElement;
   private readonly backButton: HTMLButtonElement;
   /** "Network test": only on the settings page. */
   private readonly netTestButton: HTMLButtonElement;
@@ -158,7 +170,8 @@ export class PauseScreen {
     const panel = element('div', 'pause-panel');
     this.element.appendChild(panel);
 
-    panel.appendChild(element('h1', 'pause-title', 'MarkusCraft'));
+    this.title = element('h1', 'pause-title', 'MarkusCraft');
+    panel.appendChild(this.title);
     this.buttonRow = element('div', 'pause-buttons');
     this.playButton = button('play-button', '');
     onActivate(this.playButton, (via) => options.onPlay(via));
@@ -166,6 +179,8 @@ export class PauseScreen {
     this.backButton.addEventListener('click', () => options.onBack());
     this.netTestButton = button('menu-button net-test-button', 'Network test');
     this.netTestButton.addEventListener('click', () => options.onNetTest());
+    this.restartButton = button('menu-button restart-button', 'Restart scenario');
+    onActivate(this.restartButton, (via) => options.onRestart(via));
     this.buttonRow.append(this.playButton, this.backButton);
     panel.appendChild(this.buttonRow);
     this.hint = element('div', 'pause-hint');
@@ -343,6 +358,17 @@ export class PauseScreen {
     );
     settings.appendChild(debugRow);
     this.touchOnly.push(debugRow);
+
+    // Lab 1a: the world menu offers "Test lab" while it is on.
+    const devTools = this.switchRow('setting-dev-tools', 'Developer tools');
+    this.devToolsRow = devTools.row;
+    this.devToolsSwitch = devTools.input;
+    this.devToolsSwitch.checked = this.settings.devTools;
+    this.devToolsSwitch.addEventListener('change', () => {
+      this.settings.devTools = this.devToolsSwitch.checked;
+      change();
+    });
+    settings.appendChild(this.devToolsRow);
     right.appendChild(settings);
 
     const world = element('section', 'pause-section');
@@ -397,10 +423,16 @@ export class PauseScreen {
       this.rightColumn.appendChild(this.worldSection);
       // Last: on a phone these are reached by scrolling, the rest stays where it was.
       if (this.playerSection) this.rightColumn.appendChild(this.playerSection);
-      if (this.roomPanel) this.rightColumn.appendChild(this.roomPanel);
+      if (this.roomPanel && this.lab === null) this.rightColumn.appendChild(this.roomPanel);
+      else this.roomPanel?.remove();
+      if (this.lab !== null) this.buttonRow.insertBefore(this.restartButton, this.backButton);
+      else this.restartButton.remove();
       this.netTestButton.remove();
+      this.devToolsRow.remove();
     } else {
       this.playButton.remove();
+      this.restartButton.remove();
+      this.settingsSection.appendChild(this.devToolsRow);
       if (this.playerSection) this.settingsSection.after(this.playerSection);
       this.roomPanel?.remove();
       this.worldSection.remove();
@@ -412,6 +444,7 @@ export class PauseScreen {
 
   private backLabel(): string {
     if (this.kind !== 'pause') return 'Back to worlds';
+    if (this.lab !== null) return 'Back to test lab';
     return this.guest ? 'Leave world' : 'Save and back to worlds';
   }
 
@@ -427,14 +460,27 @@ export class PauseScreen {
   /** The "Playing together" section; shown in the pause menu of a world. */
   setRoomPanel(panel: HTMLElement): void {
     this.roomPanel = panel;
-    if (this.kind === 'pause') this.rightColumn.appendChild(panel);
+    if (this.kind === 'pause' && this.lab === null) this.rightColumn.appendChild(panel);
+  }
+
+  /**
+   * A lab world (Lab 1a) with its name, or null for any other world: the title names it,
+   * "Restart scenario" joins the buttons, the room panel and the world section (seed, link)
+   * leave, and the back button leads to the test lab.
+   */
+  setLab(name: string | null): void {
+    this.lab = name;
+    this.title.textContent = name ?? 'MarkusCraft';
+    this.title.classList.toggle('lab-title', name !== null);
+    this.worldSection.hidden = this.guest || name !== null;
+    this.setKind(this.kind);
   }
 
   /** A guest's world is left, not saved; its seed link would open another world. */
   setGuest(guest: boolean): void {
     this.guest = guest;
     this.backButton.textContent = this.backLabel();
-    this.worldSection.hidden = guest;
+    this.worldSection.hidden = guest || this.lab !== null;
   }
 
   /** The world the pause menu is about: its seed and the link that recreates it. */
@@ -537,6 +583,8 @@ export class PauseScreen {
       place(this.radarRow, settings, null, true);
       place(this.radarSizeRow, settings, null, true);
       for (const node of this.touchOnly) place(node, settings, null, touch);
+      // Only on the settings page: it changes the world menu, not the open world.
+      place(this.devToolsRow, settings, null, this.kind !== 'pause');
     }
     this.placeFullscreenButton();
   }
@@ -557,6 +605,7 @@ export class PauseScreen {
     this.invertSwitch.checked = settings.padInvertY;
     this.leavesSwitch.checked = settings.collideLeaves;
     this.radarSwitch.checked = settings.radar;
+    this.devToolsSwitch.checked = settings.devTools;
   }
 
   setDebugChecked(checked: boolean): void {

@@ -26,6 +26,7 @@ describe('parseParams', () => {
       animals: 32,
       radar: false,
       health: true,
+      lab: null,
     });
   });
   it('reads all parameters', () => {
@@ -55,6 +56,7 @@ describe('parseParams', () => {
       animals: 0,
       radar: true,
       health: false,
+      lab: null,
     });
   });
   it('radar=1 alone shows the circle in a Creative test world', () => {
@@ -178,5 +180,25 @@ describe('parseParams', () => {
     }
     expect(animalsParam(' 12 ', true)).toBe(12);
     expect(animalsParam(null, false)).toBe(CREATURE_CAP);
+  });
+});
+
+describe('Lab 1a: the lab parameter', () => {
+  const random = () => 123456;
+  it('reads the scenario id and leaves it out without the parameter', () => {
+    expect(parseParams('', random).lab).toBeNull();
+    expect(parseParams('?lab=hunting', random).lab).toBe('hunting');
+    expect(parseParams('?lab=%20fall%20', random).lab).toBe('fall');
+    expect(parseParams(`?lab=${'x'.repeat(100)}`, random).lab).toHaveLength(64);
+  });
+
+  it('turns health and animals on in test mode unless the URL says otherwise', () => {
+    const lab = parseParams('?test=1&lab=fall', random);
+    expect(lab.health).toBe(true);
+    expect(lab.animals).toBe(CREATURE_CAP);
+    const off = parseParams('?test=1&lab=fall&health=off&animals=off', random);
+    expect(off.health).toBe(false);
+    expect(off.animals).toBe(0);
+    expect(parseParams('?test=1', random).health).toBe(false);
   });
 });

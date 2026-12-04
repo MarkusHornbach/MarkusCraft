@@ -45,10 +45,15 @@ export interface Settings {
   radar: boolean;
   /** "Radar circle size" (after Phase 8 part B2b): 0 Small, 1 Medium, 2 Large. */
   radarSize: number;
+  /** "Developer tools" (Lab 1a): the world menu offers the test lab. */
+  devTools: boolean;
 }
 
 /** The settings that are numbers (each has a slider). */
-export type NumberSetting = Exclude<keyof Settings, 'padInvertY' | 'collideLeaves' | 'radar'>;
+export type NumberSetting = Exclude<
+  keyof Settings,
+  'padInvertY' | 'collideLeaves' | 'radar' | 'devTools'
+>;
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   renderDistance: RENDER_DISTANCE_DEFAULT,
@@ -61,6 +66,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   collideLeaves: false,
   radar: true,
   radarSize: RADAR_SIZE_DEFAULT,
+  devTools: false,
 };
 
 /** The part of the Storage interface that is used; lets tests pass a fake. */
@@ -117,6 +123,8 @@ export function validateSettings(raw: unknown): Settings {
     radarSize: Math.round(
       numberInRange(source.radarSize, 0, RADAR_SIZE_MAX, DEFAULT_SETTINGS.radarSize),
     ),
+    // Only a stored `true` turns it on.
+    devTools: source.devTools === true,
   };
 }
 
@@ -153,6 +161,7 @@ export function saveSettings(storage: SettingsStorage | null, settings: Settings
       collideLeaves,
       radar,
       radarSize,
+      devTools,
       ...rest
     } = validateSettings(settings);
     // The settings added after Phase 1 are only written once they were changed, so the
@@ -165,6 +174,7 @@ export function saveSettings(storage: SettingsStorage | null, settings: Settings
     if (padSensitivity !== DEFAULT_SETTINGS.padSensitivity) stored.padSensitivity = padSensitivity;
     if (padInvertY !== DEFAULT_SETTINGS.padInvertY) stored.padInvertY = padInvertY;
     if (collideLeaves !== DEFAULT_SETTINGS.collideLeaves) stored.collideLeaves = collideLeaves;
+    if (devTools !== DEFAULT_SETTINGS.devTools) stored.devTools = devTools;
     if (radar !== DEFAULT_SETTINGS.radar) stored.radar = radar;
     if (radarSize !== DEFAULT_SETTINGS.radarSize) stored.radarSize = radarSize;
     storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(stored));

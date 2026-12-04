@@ -19,7 +19,8 @@ Shell (DOM). Screens change the world and items only through actions
 - `WorldMenu.ts` (start screen: list of worlds, new world, delete), `PauseScreen.ts` (pause
   menu of a world; also the settings page), `TouchHud.ts` (stick, buttons, rotate hint),
   `BenchScreen.ts` (performance test: start page, progress line, result, "Interrupted"),
-  `NetTestScreen.ts` (the network test; own chunk, loaded on its first use)
+  `NetTestScreen.ts` (the network test; own chunk, loaded on its first use), `LabScreen.ts`
+  (the test lab)
 - `FocusManager.ts` (the controller's focus on a screen, the focus frame), `PadHints.ts`
   (the hint bar), `padGlyphs.ts` (button glyphs drawn on canvases)
 - `JoinSection.ts` ("Join a world" on the world menu), `RoomPanel.ts` ("Playing together"

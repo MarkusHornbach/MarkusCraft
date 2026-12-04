@@ -423,7 +423,8 @@ canvas {
 }
 
 .pause-title,
-.bench-title {
+.bench-title,
+.lab-heading {
   margin: 0 0 8px;
   font-size: 34px;
   font-weight: 800;
@@ -776,7 +777,8 @@ canvas {
     padding: 6px 14px 8px;
   }
 
-  .touch-mode .pause-title {
+  .touch-mode .pause-title,
+  .touch-mode .lab-heading {
     margin-bottom: 4px;
     font-size: 20px;
     text-shadow: 0 2px 0 #2f7d3a;
@@ -1070,7 +1072,8 @@ canvas {
   color: #ffd27f;
 }
 
-.world-note {
+.world-note,
+.lab-note {
   margin-top: 2px;
   font-size: 12px;
   color: #a9c4e6;
@@ -2995,4 +2998,92 @@ button.task-row:hover {
   font-weight: 700;
   color: #ffffff;
   text-shadow: 0 2px 0 rgba(40, 0, 6, 0.8);
+}
+
+/* ---- Test lab (Lab 1a): the world menu's panel with one card per scenario ---- */
+
+.lab-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  touch-action: pan-y;
+  background: rgba(14, 20, 32, 0.72);
+  color: #eef2f6;
+}
+
+.lab-screen.hidden {
+  display: none;
+}
+
+.lab-screen.busy button {
+  pointer-events: none;
+}
+
+.lab-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+  max-height: min(320px, 56vh);
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(10, 16, 26, 0.55);
+}
+
+.lab-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: none;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  color: #eef2f6;
+  background: rgba(255, 255, 255, 0.06);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lab-card:hover {
+  border-color: #7fd15a;
+  background: rgba(127, 209, 90, 0.16);
+}
+
+.lab-card-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lab-card-line {
+  font-size: 13px;
+  color: #a9c4e6;
+}
+
+@media (max-height: 480px) {
+  .lab-panel {
+    padding: 6px 14px 6px;
+  }
+
+  .lab-panel .lab-heading {
+    margin: 2px 0;
+    font-size: 20px;
+  }
+
+  .lab-cards {
+    margin: 6px 0;
+    max-height: calc(100vh - 140px);
+  }
+}
+
+/* A lab world's pause menu names the scenario: smaller than the game's name. */
+.pause-title.lab-title {
+  font-size: 24px;
+  letter-spacing: 0;
 }

@@ -1,0 +1,108 @@
+// The test lab's scenarios in card order (Lab 1a). Adding one needs no UI code.
+import { Item } from '../items/items';
+import { SpeciesId } from '../creatures/species';
+import { Block } from '../world/blocks';
+import type { Scenario } from './types';
+
+/** Seed 1337: the seed of the specs; its places are known. */
+const SEED = 1337;
+
+export const SCENARIOS: readonly Scenario[] = [
+  {
+    id: 'hunting',
+    name: 'Hunting',
+    line: 'Hunt the animals ahead, then cook and eat the meat',
+    seed: SEED,
+    gen: 4,
+    anchor: 'spawn',
+    onSurface: true,
+    look: { x: 10, y: 0, z: 0 },
+    blocks: [
+      { at: { x: 0, y: 0, z: 2 }, block: Block.WORKBENCH },
+      { at: { x: 1, y: 0, z: 2 }, block: Block.FURNACE },
+    ],
+    book: { openChapter: 6 },
+    inventory: [
+      { item: Item.ANTLER_SPEAR, count: 1 },
+      { item: Item.RAW_MEAT, count: 4 },
+      { item: Item.COAL, count: 8 },
+      { item: Item.STONE_PICKAXE, count: 1 },
+    ],
+    health: 12,
+    camps: [
+      { species: SpeciesId.TUFTHOP, at: { x: 10, y: 0, z: 0 }, count: 4 },
+      { species: SpeciesId.BRAMBLEBUCK, at: { x: 16, y: 0, z: 0 }, count: 2 },
+    ],
+  },
+  {
+    id: 'fall',
+    name: 'Fall damage',
+    line: 'Step off the pillar: a 12-block drop costs 8',
+    seed: SEED,
+    gen: 4,
+    anchor: 'spawn',
+    stand: { x: 0, y: 12, z: 0 },
+    look: { x: 4, y: 12, z: 0 },
+    blocks: [{ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 11, z: 0 }, block: Block.STONE }],
+    inventory: [{ item: Block.DIRT, count: 16 }],
+  },
+  {
+    id: 'drown',
+    name: 'Drowning',
+    line: 'Stay under water until your breath runs out',
+    seed: SEED,
+    gen: 4,
+    anchor: 'spawn',
+    stand: { x: 0, y: -3, z: 0 },
+    blocks: [
+      // A stone basin first, so the water is enclosed on every side but the top.
+      { from: { x: -2, y: -4, z: -2 }, to: { x: 2, y: -1, z: 2 }, block: Block.STONE },
+      { from: { x: -1, y: -3, z: -1 }, to: { x: 1, y: -1, z: 1 }, block: Block.WATER },
+    ],
+  },
+  {
+    id: 'loot',
+    name: 'Loot chest',
+    line: 'Open the chest in the spawn shaft and take the loot',
+    seed: SEED,
+    gen: 4,
+    anchor: 'lootChest',
+    look: 'chest',
+    book: { openChapter: 3 },
+    inventory: [
+      { item: Block.TORCH, count: 16 },
+      { item: Item.STONE_PICKAXE, count: 1 },
+    ],
+  },
+  {
+    id: 'caves',
+    name: 'Caves and radar',
+    line: 'Follow the radar into the cave with your torches',
+    seed: SEED,
+    gen: 4,
+    anchor: 'caveMouth',
+    // The mouth cell lies above the carved floor: stand on the ground there, facing in.
+    onSurface: true,
+    look: { x: 4, y: -3, z: 1 },
+    book: { openChapter: 4 },
+    inventory: [
+      { item: Block.TORCH, count: 32 },
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.COAL, count: 8 },
+    ],
+    time: 0.46,
+  },
+];
+
+/** The scenario with this id, or null. */
+export function scenarioById(id: string): Scenario | null {
+  return SCENARIOS.find((s) => s.id === id) ?? null;
+}
+
+/** What a URL may name: kebab-case, at most 24 characters. */
+export const SCENARIO_ID_PATTERN = /^[a-z0-9-]{1,24}$/;
+
+/** The scenario a URL names (`lab=`): an id outside the pattern is unknown. */
+export function labScenario(id: string): Scenario | null {
+  return SCENARIO_ID_PATTERN.test(id) ? scenarioById(id) : null;
+}

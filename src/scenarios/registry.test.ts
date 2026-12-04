@@ -1,0 +1,178 @@
+// The lab scenarios: registry rules, where the player stands, the book (Lab 1a AC2.x).
+import { describe, expect, it } from 'vitest';
+import { HEALTH_MAX, WORLD_HEIGHT } from '../game/config';
+import { speciesById } from '../creatures/species';
+import { getItemDef, isItem } from '../items/items';
+import { featureUnlocked, openChapter } from '../progress/progress';
+import { PROGRESS_TABLES } from '../progress/tables';
+import { BLOCKS, Block } from '../world/blocks';
+import { getTerrain } from '../world/generation/terrain';
+import { isKnownGeneratorVersion } from '../world/generation/worldOptions';
+import { scenarioBook } from './book';
+import { SCENARIOS, SCENARIO_ID_PATTERN, labScenario, scenarioById } from './registry';
+import { anchorCell, resolveScenario, scenarioBlocks, scenarioGen } from './resolve';
+import { ANCHORS, type Scenario } from './types';
+
+const FAR = 16;
+
+function corners(s: Scenario) {
+  return (s.blocks ?? []).flatMap((p) => ('at' in p ? [p.at] : [p.from, p.to]));
+}
+
+describe('Lab 1a AC2.1: the registry', () => {
+  it('has unique ids, short names and lines', () => {
+    const ids = SCENARIOS.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const s of SCENARIOS) {
+      expect(s.id).toMatch(SCENARIO_ID_PATTERN);
+      expect(s.name.length).toBeGreaterThan(0);
+      expect(s.name.length).toBeLessThanOrEqual(24);
+      expect(s.line.length).toBeGreaterThan(0);
+      expect(s.line.length).toBeLessThanOrEqual(70);
+      expect(scenarioById(s.id)).toBe(s);
+    }
+    expect(scenarioById('nonsense')).toBeNull();
+    expect(labScenario('fall')?.id).toBe('fall');
+    expect(labScenario('Fall')).toBeNull();
+    expect(labScenario('nonsense')).toBeNull();
+  });
+
+  it('names only things that exist, within their limits', () => {
+    for (const s of SCENARIOS) {
+      expect(isKnownGeneratorVersion(s.gen), s.id).toBe(true);
+      for (const p of s.blocks ?? []) expect(BLOCKS[p.block], `${s.id} block`).toBeDefined();
+      for (const stack of s.inventory ?? []) {
+        expect(isItem(stack.item), `${s.id} item ${stack.item}`).toBe(true);
+        expect(stack.count).toBeGreaterThanOrEqual(1);
+        expect(stack.count).toBeLessThanOrEqual(getItemDef(stack.item)?.stackSize ?? 0);
+      }
+      expect((s.inventory ?? []).length).toBeLessThanOrEqual(36);
+      for (const c of s.camps ?? []) {
+        expect(speciesById(c.species), `${s.id} species`).not.toBeNull();
+        expect(c.count).toBeGreaterThanOrEqual(1);
+      }
+      const health = s.health ?? HEALTH_MAX;
+      expect(Number.isInteger(health) && health >= 1 && health <= HEALTH_MAX).toBe(true);
+      const time = s.time ?? 0.25;
+      expect(time >= 0 && time < 1).toBe(true);
+      if (s.book) {
+        const chapters = PROGRESS_TABLES.chapters.map((c) => c.id);
+        expect(chapters).toContain(s.book.openChapter);
+      }
+    }
+  });
+
+  it('uses anchors its generator has', () => {
+    for (const s of SCENARIOS) {
+      const gen = scenarioGen(s);
+      expect(anchorCell(s.anchor, getTerrain(s.seed, gen), gen), s.id).not.toBeNull();
+    }
+  });
+
+  it('knows no anchor of a newer generator in an older world', () => {
+    const gen2 = { version: 2, options: { terrain: 'balanced', trees: 'few' } } as const;
+    const terrain = getTerrain(1337, gen2);
+    expect(anchorCell('spawn', terrain, gen2)).not.toBeNull();
+    for (const a of ANCHORS.filter((a) => a !== 'spawn')) {
+      expect(anchorCell(a, terrain, gen2), a).toBeNull();
+    }
+    const gen3 = { version: 3, options: { terrain: 'balanced', trees: 'few' } } as const;
+    expect(anchorCell('lootChest', getTerrain(1337, gen3), gen3)).toBeNull();
+    expect(anchorCell('ravine', getTerrain(1337, gen3), gen3)).not.toBeNull();
+    expect(anchorCell('shaftChamber', getTerrain(1337, gen3), gen3)).not.toBeNull();
+    const bad: Scenario = { ...SCENARIOS[0], gen: 3, anchor: 'lootChest' };
+    expect(() => resolveScenario(bad)).toThrow(/lootChest/);
+  });
+});
+
+describe('Lab 1a AC2.2: the player stands', () => {
+  for (const s of SCENARIOS) {
+    it(`in ${s.id}`, () => {
+      const r = resolveScenario(s);
+      const blocks = scenarioBlocks(s, r);
+      const { x, y, z } = r.stand;
+      const free = s.id === 'drown' ? Block.WATER : Block.AIR;
+      expect(blocks.get(x, y, z), 'feet').toBe(free);
+      expect(blocks.get(x, y + 1, z), 'head').toBe(free);
+      expect(blocks.isSolid(x, y - 1, z), 'below').toBe(true);
+      expect(r.pose.x).toBe(x + 0.5);
+      expect(r.pose.y).toBe(y);
+      expect(r.pose.z).toBe(z + 0.5);
+    });
+  }
+});
+
+describe('Lab 1a AC2.3: camps and blocks stay near', () => {
+  for (const s of SCENARIOS) {
+    it(`in ${s.id}`, () => {
+      const r = resolveScenario(s);
+      const blocks = scenarioBlocks(s, r);
+      for (const c of r.camps) {
+        expect(Math.hypot(c.x - r.stand.x, c.z - r.stand.z)).toBeLessThanOrEqual(32);
+        const top = blocks.surfaceY(c.x, c.z);
+        expect(blocks.get(c.x, top, c.z), `camp at ${c.x},${c.z}`).not.toBe(Block.WATER);
+        expect(blocks.isSolid(c.x, top, c.z)).toBe(true);
+      }
+      const gen = scenarioGen(s);
+      const anchor = anchorCell(s.anchor, getTerrain(s.seed, gen), gen);
+      expect(anchor).not.toBeNull();
+      for (const o of corners(s)) {
+        expect(Math.max(Math.abs(o.x), Math.abs(o.y), Math.abs(o.z))).toBeLessThanOrEqual(FAR);
+        const y = (anchor?.y ?? 0) + o.y;
+        expect(y >= 0 && y < WORLD_HEIGHT).toBe(true);
+      }
+    });
+  }
+});
+
+describe('Lab 1a AC2.4: the book', () => {
+  it('marks chapters 1 to n − 1 done with their XP', () => {
+    for (let n = 1; n <= PROGRESS_TABLES.chapters.length; n++) {
+      const book = scenarioBook(n);
+      const before = PROGRESS_TABLES.tasks.filter((t) => t.chapter < n);
+      expect(book.progress.done).toEqual(before.map((t) => t.id));
+      expect(book.progress.counts).toEqual([]);
+      expect(book.xp).toBe(before.reduce((sum, t) => sum + t.xp, 0));
+      expect(openChapter(book.progress)?.id).toBe(n);
+    }
+  });
+
+  it('opens Hunting in hunting and unlocks the radar in caves', () => {
+    const hunting = resolveScenario(scenarioById('hunting') as Scenario);
+    expect(openChapter(hunting.progress)?.title).toBe('Hunting');
+    const caves = resolveScenario(scenarioById('caves') as Scenario);
+    expect(featureUnlocked('radar', caves.record, caves.progress)).toBe(true);
+    const fall = resolveScenario(scenarioById('fall') as Scenario);
+    expect(fall.progress.done).toEqual([]);
+    expect(fall.record.xp).toBe(0);
+  });
+
+  it('fills the bar first, then the inventory', () => {
+    const r = resolveScenario(scenarioById('hunting') as Scenario);
+    expect(r.record.slots[0]).toEqual({ item: 272, count: 1 });
+    expect(r.record.slots[1]).toEqual({ item: 268, count: 4 });
+    expect(r.record.slots.length).toBe(36);
+    expect(r.record.health).toBe(12);
+  });
+});
+
+describe('Lab 1a AC2.5: resolution', () => {
+  it('is deterministic and leaves the registry alone', () => {
+    const before = JSON.stringify(SCENARIOS);
+    for (const s of SCENARIOS) {
+      const a = resolveScenario(s);
+      const b = resolveScenario(s);
+      expect(a).toEqual(b);
+      expect(a.edits).not.toBe(b.edits);
+    }
+    expect(JSON.stringify(SCENARIOS)).toBe(before);
+  });
+
+  it('faces the loot chest and the camps', () => {
+    const loot = resolveScenario(scenarioById('loot') as Scenario);
+    expect(loot.pose.pitch).toBeLessThan(0);
+    const hunting = resolveScenario(scenarioById('hunting') as Scenario);
+    // Looking towards +x is yaw −π/2 (the view is (−sin yaw, ·, −cos yaw)).
+    expect(hunting.pose.yaw).toBeCloseTo(-Math.PI / 2, 5);
+  });
+});

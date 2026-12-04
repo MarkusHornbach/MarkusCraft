@@ -34,6 +34,7 @@ describe('settings', () => {
       collideLeaves: false,
       radar: true,
       radarSize: 1,
+      devTools: false,
     });
     expect(SETTINGS_STORAGE_KEY).toBe('markuscraft.settings.v1');
   });
@@ -50,6 +51,7 @@ describe('settings', () => {
       collideLeaves: false,
       radar: true,
       radarSize: 1,
+      devTools: false,
     });
     expect(validateSettings({ renderDistance: 99, mouseSensitivity: 0, fov: 10 })).toEqual({
       renderDistance: 16,
@@ -62,6 +64,7 @@ describe('settings', () => {
       collideLeaves: false,
       radar: true,
       radarSize: 1,
+      devTools: false,
     });
     expect(validateSettings({ touchSensitivity: 2 }).touchSensitivity).toBe(2);
     expect(validateSettings({ touchSensitivity: 9 }).touchSensitivity).toBe(3);
@@ -94,6 +97,7 @@ describe('settings', () => {
       collideLeaves: false,
       radar: true,
       radarSize: 1,
+      devTools: false,
     };
     saveSettings(storage, chosen);
     expect(hasStoredSettings(storage)).toBe(true);
@@ -140,6 +144,7 @@ describe('settings', () => {
       collideLeaves: false,
       radar: true,
       radarSize: 1,
+      devTools: false,
     });
     // Writing them back without a change of Brightness gives the same text.
     saveSettings(storage, loadSettings(storage));
@@ -256,5 +261,22 @@ describe('the radar circle size (after Phase 8B2b, the owner finding)', () => {
     expect(JSON.parse(stored.get(SETTINGS_STORAGE_KEY) ?? '{}')).not.toHaveProperty('radarSize');
     saveSettings(storage, { ...DEFAULT_SETTINGS, radarSize: 2 });
     expect(loadSettings(storage).radarSize).toBe(2);
+  });
+});
+
+describe('Lab 1a AC1.1: the developer tools setting', () => {
+  it('is off by default and for anything but a stored true', () => {
+    expect(validateSettings({}).devTools).toBe(false);
+    for (const junk of [1, 'true', null, {}, 'yes']) {
+      expect(validateSettings({ devTools: junk }).devTools).toBe(false);
+    }
+    expect(validateSettings({ devTools: false }).devTools).toBe(false);
+  });
+
+  it('loads a stored true as true', () => {
+    const storage = fakeStorage(JSON.stringify({ devTools: true }));
+    expect(loadSettings(storage).devTools).toBe(true);
+    saveSettings(storage, { ...DEFAULT_SETTINGS, devTools: true });
+    expect(loadSettings(storage).devTools).toBe(true);
   });
 });

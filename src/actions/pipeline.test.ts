@@ -62,6 +62,9 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/save/saveFormat.ts': 7,
   // The test world of `progress=all`: the maximum level (`withTestProgress`).
   'src/game/Game.ts': 1,
+  // Lab 1a: a scenario's starting record gets the XP of the chapters before its open one.
+  'src/scenarios/book.ts': 1,
+  'src/scenarios/resolve.ts': 1,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */
@@ -93,6 +96,9 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/game/CreatureShell.ts': 2,
   // The action layer's view of a creature's health (no records).
   'src/hunting/simReader.ts': 1,
+  // Lab 1a: a scenario's starting health (the registry's data, the resolved record).
+  'src/scenarios/registry.ts': 1,
+  'src/scenarios/resolve.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
