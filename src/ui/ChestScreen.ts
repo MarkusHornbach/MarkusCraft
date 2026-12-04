@@ -5,6 +5,7 @@ import type { GameMode, ItemStack } from '../actions/playerRecord';
 import { CHEST_SLOTS, HOTBAR_SLOTS, INVENTORY_SLOTS, QUICK_MOVE_MS } from '../game/config';
 import { getItemDef, itemLabel } from '../items/items';
 import { type InputMode, button, element, onActivate } from './activate';
+import { InfoLine } from './InfoLine';
 import { createItemIcon } from './itemIcon';
 
 /** A slot of the screen: one of the chest's, or one of the player's (both 0-based). */
@@ -40,6 +41,8 @@ export class ChestScreen {
   private readonly options: ChestScreenOptions;
   private readonly viewers: HTMLElement;
   private readonly grid: HTMLElement;
+  /** The pointed-at slot's item with its facts (Phase 9 part E1). */
+  private readonly info: InfoLine;
   private readonly chestNodes: HTMLButtonElement[] = [];
   private readonly playerNodes: HTMLButtonElement[] = [];
   private readonly chestShown: Shown[] = new Array<Shown>(CHEST_SLOTS).fill(null);
@@ -113,6 +116,8 @@ export class ChestScreen {
     const bar = element('div', 'chest-grid chest-bar');
     bar.append(...this.playerNodes.slice(0, HOTBAR_SLOTS));
     panel.appendChild(bar);
+    this.info = new InfoLine(panel);
+    panel.appendChild(this.info.element);
 
     panel.appendChild(element('div', 'chest-hint', HINT));
     parent.appendChild(this.element);
@@ -124,6 +129,7 @@ export class ChestScreen {
     node.dataset.side = ref.chest ? 'chest' : 'player';
     node.dataset.index = String(ref.slot);
     node.dataset.item = '';
+    node.dataset.itemId = '';
     node.setAttribute('aria-label', this.labelOf(ref, null));
     node.addEventListener('click', () => this.activate(ref));
     return node;
@@ -221,6 +227,8 @@ export class ChestScreen {
     if (!node) return;
     node.replaceChildren();
     node.dataset.item = stack ? (getItemDef(stack.item)?.name ?? 'unknown') : '';
+    node.dataset.itemId = stack ? String(stack.item) : '';
+    this.info.refresh();
     node.title = stack ? itemLabel(stack.item) : '';
     node.setAttribute('aria-label', this.labelOf(ref, stack));
     if (!stack) return;
@@ -255,6 +263,11 @@ export class ChestScreen {
     if (ref) this.nodeAt(ref)?.classList.add('picked');
   }
 
+  /** The info line's text (test API `infoLine()`). */
+  get infoText(): string {
+    return this.info.element.textContent ?? '';
+  }
+
   get isVisible(): boolean {
     return this.visible;
   }
@@ -265,6 +278,9 @@ export class ChestScreen {
     this.element.classList.toggle('hidden', !visible);
     this.setPicked(null);
     this.lastPick = null;
-    if (!visible) this.setViewers([]);
+    if (!visible) {
+      this.setViewers([]);
+      this.info.reset();
+    }
   }
 }

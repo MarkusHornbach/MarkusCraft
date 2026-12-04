@@ -319,6 +319,16 @@ export interface TestApi {
   setPlayer(patch: PlayerPatch): void;
   /** Feed a look delta in pixels, as if the mouse moved. */
   look(dx: number, dy: number): void;
+  /**
+   * The hotbar label while it shows: the selected item with its facts ("Iron sword ·
+   * Damage 8"); '' when hidden (Phase 9 part E1).
+   */
+  hotbarLabel(): string;
+  /**
+   * The info line of the open chest screen or inventory: the pointed-at slot's item with its
+   * facts; '' when empty or no such screen is open (Phase 9 part E1).
+   */
+  infoLine(): string;
   getBlock(x: number, y: number, z: number): number;
   /**
    * The slots of the chest in a cell (Phase 8 part B3a), or null if no chest is there

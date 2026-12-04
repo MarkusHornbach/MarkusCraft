@@ -1,6 +1,7 @@
 // HUD: crosshair and the item bar, as DOM elements over the canvas.
 import type { ItemStack } from '../actions/playerRecord';
 import { HOTBAR_SLOTS } from '../game/config';
+import { itemLine } from '../items/itemFacts';
 import { getItemDef, itemLabel } from '../items/items';
 import { createItemIcon } from './itemIcon';
 import { drawGlyph } from './padGlyphs';
@@ -161,6 +162,11 @@ export class Hud {
     });
   }
 
+  /** The hotbar label's text while it shows, else '' (test API). */
+  get labelText(): string {
+    return this.label.classList.contains('visible') ? (this.label.textContent ?? '') : '';
+  }
+
   /** Highlights a slot (1-based). `announce` briefly shows the name of the item in it. */
   setSelected(slot: number, announce: boolean): void {
     this.selected = slot;
@@ -176,7 +182,7 @@ export class Hud {
       this.label.classList.remove('visible');
       return;
     }
-    this.label.textContent = itemLabel(stack.item);
+    this.label.textContent = itemLine(stack.item);
     this.label.classList.add('visible');
     if (this.keepLabel) return;
     this.labelTimer = window.setTimeout(

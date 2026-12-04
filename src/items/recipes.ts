@@ -137,6 +137,27 @@ export const RECIPES: readonly Recipe[] = [
   recipe(24, 'tuft_block', null, [[Item.TUFT, 4]], [Block.TUFT_BLOCK, 1]),
   // Phase 9 part D.
   recipe(25, 'heartwood_block', null, [[Item.HEARTWOOD, 4]], [Block.HEARTWOOD_BLOCK, 1]),
+  // Phase 9 part E.
+  recipe(
+    26,
+    'stone_sword',
+    'workbench',
+    [
+      [Block.STONE, 2],
+      [Item.STICK, 1],
+    ],
+    [Item.STONE_SWORD, 1],
+  ),
+  recipe(
+    27,
+    'iron_sword',
+    'workbench',
+    [
+      [Item.IRON_INGOT, 2],
+      [Item.HEARTWOOD, 2],
+    ],
+    [Item.IRON_SWORD, 1],
+  ),
 ];
 
 const BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

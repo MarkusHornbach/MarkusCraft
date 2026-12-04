@@ -21,12 +21,12 @@ import {
   CREATURE_TEXELS_PER_BLOCK,
   type CreatureModel,
   Role,
-  TIER_ATLAS_ROWS,
   boxFaceCorners,
   boxFaceRect,
+  tierAtlasRows,
 } from '../creatures/creatureModel';
 import { type CreatureMotion, advanceMotion, createMotion } from '../creatures/creatureMotion';
-import { type Gait, speciesById } from '../creatures/species';
+import { type Gait, SpeciesId, speciesById } from '../creatures/species';
 import { toTier } from '../enemies/tiers';
 import { fightStats } from '../guards/stats';
 import type { ChunkUniforms } from './materials';
@@ -63,6 +63,10 @@ export interface CreatureDraw {
   /** Wind-up and slam weights of a hostile creature, 0..1 (`poseOf`); 0 for animals. */
   windup: number;
   slam: number;
+  /** Phase 9 part E1: the lunge's telegraph, dash and dazed weights (`lungePoseOf`). */
+  telegraph: number;
+  dash: number;
+  dazed: number;
 }
 
 /** The geometry of one species: its boxes, each vertex with its role, pivot, shade and uv. */
@@ -114,6 +118,7 @@ const VERTEX_SHADER = /* glsl */ `
   attribute vec2 aLevel;
   attribute vec2 aFx;
   attribute vec3 aPose;
+  attribute vec3 aLunge;
   uniform float uDaylight;
   uniform float uMinLight;
   uniform vec3 uHeadPivot;
@@ -124,6 +129,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec3 vLight;
   varying float vFogDepth;
   varying float vHurt;
+  varying vec3 vLunge;
   mat3 rotZ(float a) {
     float c = cos(a);
     float s = sin(a);
@@ -163,16 +169,26 @@ const VERTEX_SHADER = /* glsl */ `
       // Root-arms (Phase 9 part D): swing against the legs while walking, rise over the
       // crown in the wind-up (aPose.y) and swing forward and down in the slam (aPose.z).
       float swing = (aRole < 10.5 ? -0.35 : 0.35) * wave;
-      p = aPivot + rotX(swing * (1.0 - aPose.y) - 2.7 * aPose.y - 1.3 * aPose.z) * (p - aPivot);
+      // The lunge (Phase 9 part E1): the arms swing back in the telegraph's crouch and
+      // further in the dash; dazed they hang.
+      float back = 0.9 * aLunge.x + 1.2 * aLunge.y;
+      p = aPivot + rotX(swing * (1.0 - aPose.y) - 2.7 * aPose.y - 1.3 * aPose.z + back) * (p - aPivot);
     }
     bool headPart = (aRole > 0.5 && aRole < 1.5) || (aRole > 5.5 && aRole < 7.5);
     if (headPart) {
       float bob = uHop > 0.5 ? 0.0 : 0.08 * sin(2.0 * aGait.x) * aGait.y;
-      p = uHeadPivot + rotY(aHeadYaw) * (rotX(bob) * (p - uHeadPivot));
+      // Dazed, the head droops.
+      p = uHeadPivot + rotY(aHeadYaw) * (rotX(bob + 0.35 * aLunge.z) * (p - uHeadPivot));
     }
     // The upper body leans back in the wind-up and forward in the slam, about the hips.
     bool legPart = aRole > 1.5 && aRole < 5.5;
-    if (!legPart) p = uHip + rotX(-0.44 * aPose.y + 0.35 * aPose.z) * (p - uHip);
+    // The lunge: the trunk forward in the crouch, low and further forward in the dash,
+    // slumped while dazed; it sinks a little onto the legs.
+    float lean = -0.44 * aPose.y + 0.35 * aPose.z + 0.35 * aLunge.x + 0.6 * aLunge.y + 0.3 * aLunge.z;
+    if (!legPart) {
+      p = uHip + rotX(lean) * (p - uHip);
+      p.y -= 0.12 * aLunge.x + 0.16 * aLunge.y + 0.08 * aLunge.z;
+    }
     if (uHop > 0.5) {
       // The whole body tips forward at take-off and back at landing.
       vec3 c = vec3(0.0, 0.25, 0.0);
@@ -181,7 +197,8 @@ const VERTEX_SHADER = /* glsl */ `
     // Dying: a roll about the walking axis, about the feet (Phase 9 part C).
     p = rotZ(1.5708 * aFx.y) * p;
     vHurt = aFx.x;
-    // The tier's faces lie TIER_ATLAS_ROWS per tier lower in the atlas.
+    vLunge = aLunge;
+    // The tier's faces lie the species' tier rows lower in the atlas.
     vUv = vec2(uv.x, uv.y + aPose.x);
     vShade = aShade;
     // The chunks' light rule (materials.ts), from the feet cell's levels.
@@ -199,14 +216,20 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uFogColor;
   uniform float uFogNear;
   uniform float uFogFar;
+  uniform float uSeam;
   varying vec2 vUv;
   varying float vShade;
   varying vec3 vLight;
   varying float vFogDepth;
   varying float vHurt;
+  varying vec3 vLunge;
   void main() {
     vec4 texel = texture2D(uMap, vUv);
     vec3 color = texel.rgb * (pow(vShade, 2.2) * vLight);
+    // The Cragkeeper's seam (amber or red: much more red than blue) flares in the telegraph
+    // and dims while dazed. It lights nothing around it.
+    float seam = uSeam * step(0.45, texel.r - texel.b);
+    color *= 1.0 + seam * (2.5 * vLunge.x + 1.5 * vLunge.y - 0.6 * vLunge.z);
     // The hurt flash: towards red, keeping some of the texture.
     color = mix(color, vec3(0.75, 0.04, 0.02) * max(vLight.r, 0.3), 0.55 * vHurt);
     float fog = clamp((vFogDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
@@ -247,6 +270,8 @@ interface SpeciesMesh {
   fxAttr: THREE.InstancedBufferAttribute;
   pose: Float32Array;
   poseAttr: THREE.InstancedBufferAttribute;
+  lunge: Float32Array;
+  lungeAttr: THREE.InstancedBufferAttribute;
   gaitAttr: THREE.InstancedBufferAttribute;
   headAttr: THREE.InstancedBufferAttribute;
   levelAttr: THREE.InstancedBufferAttribute;
@@ -287,6 +312,7 @@ export class Creatures {
           },
           uHop: { value: speciesById(model.species)?.gait === 'hop' ? 1 : 0 },
           uHip: { value: hipOf(model).multiplyScalar(s) },
+          uSeam: { value: model.species === SpeciesId.CRAGKEEPER ? 1 : 0 },
         },
         defines: {
           LIGHT_GAMMA: LIGHT_GAMMA.toFixed(4),
@@ -306,7 +332,9 @@ export class Creatures {
       const fxAttr = new THREE.InstancedBufferAttribute(fx, 2);
       const pose = new Float32Array(capacity * 3);
       const poseAttr = new THREE.InstancedBufferAttribute(pose, 3);
-      for (const a of [gaitAttr, headAttr, levelAttr, fxAttr, poseAttr]) {
+      const lunge = new Float32Array(capacity * 3);
+      const lungeAttr = new THREE.InstancedBufferAttribute(lunge, 3);
+      for (const a of [gaitAttr, headAttr, levelAttr, fxAttr, poseAttr, lungeAttr]) {
         a.setUsage(THREE.DynamicDrawUsage);
       }
       geometry.setAttribute('aGait', gaitAttr);
@@ -314,6 +342,7 @@ export class Creatures {
       geometry.setAttribute('aLevel', levelAttr);
       geometry.setAttribute('aFx', fxAttr);
       geometry.setAttribute('aPose', poseAttr);
+      geometry.setAttribute('aLunge', lungeAttr);
       const mesh = new THREE.InstancedMesh(geometry, material, capacity);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -330,6 +359,8 @@ export class Creatures {
         fxAttr,
         pose,
         poseAttr,
+        lunge,
+        lungeAttr,
         gaitAttr,
         headAttr,
         levelAttr,
@@ -378,9 +409,12 @@ export class Creatures {
       m.level[i * 2 + 1] = c.block / LIGHT_MAX;
       m.fx[i * 2] = c.hurt ? 1 : 0;
       m.fx[i * 2 + 1] = c.fall;
-      m.pose[i * 3] = c.tier === 2 ? TIER_ATLAS_ROWS / CREATURE_ATLAS_H : 0;
+      m.pose[i * 3] = c.tier === 2 ? tierAtlasRows(c.species) / CREATURE_ATLAS_H : 0;
       m.pose[i * 3 + 1] = c.windup;
       m.pose[i * 3 + 2] = c.slam;
+      m.lunge[i * 3] = c.telegraph;
+      m.lunge[i * 3 + 1] = c.dash;
+      m.lunge[i * 3 + 2] = c.dazed;
       m.mesh.count = i + 1;
       drawn++;
     }
@@ -396,6 +430,7 @@ export class Creatures {
       m.levelAttr.needsUpdate = true;
       m.fxAttr.needsUpdate = true;
       m.poseAttr.needsUpdate = true;
+      m.lungeAttr.needsUpdate = true;
     }
     this.drawn = drawn;
   }

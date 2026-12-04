@@ -19,10 +19,12 @@ import {
 } from './creatureTexture';
 
 /**
- * Re-pinned in Phase 9D1 (the Snarlstump's two tiers, appended in rows 64–127); changes
- * only with an intended change of the looks. The animals' rows keep 9A1's checksum.
+ * Re-pinned in Phase 9E1 (the Cragkeeper's two tiers, appended in rows 128–255); changes
+ * only with an intended change of the looks. The animals' rows keep 9A1's checksum, rows
+ * 0–127 9D1's.
  */
-const CREATURE_ATLAS_CHECKSUM = 1128885222;
+const CREATURE_ATLAS_CHECKSUM = 2417277808;
+const ROWS_128_CHECKSUM_9D1 = 1128885222;
 const ANIMAL_ROWS_CHECKSUM_9A1 = 1453811774;
 
 const atlas = paintCreatureAtlas();
@@ -38,6 +40,30 @@ describe('creature texture (Phase 9A1 AC5.1)', () => {
     expect(creatureAtlasChecksum({ width: 64, height: 64, pixels: rows })).toBe(
       ANIMAL_ROWS_CHECKSUM_9A1,
     );
+  });
+
+  it('Phase 9E1 AC4.1: keeps rows 0–127 exactly as in 9D1', () => {
+    const rows = atlas.pixels.subarray(0, atlas.width * 128 * 4);
+    expect(creatureAtlasChecksum({ width: 64, height: 128, pixels: rows })).toBe(
+      ROWS_128_CHECKSUM_9D1,
+    );
+  });
+
+  it('Phase 9E1: paints the two Cragkeeper tiers apart, with the seam in amber and red', () => {
+    const front = (tier: number) => creatureView(atlas, SpeciesId.CRAGKEEPER, 'front', tier);
+    const one = front(1);
+    const two = front(2);
+    let differ = 0;
+    let amber = 0;
+    let red = 0;
+    for (let i = 0; i < one.length; i += 4) {
+      if (Math.abs(one[i] - two[i]) > 30) differ++;
+      if (one[i] > 200 && one[i + 1] > 140 && one[i + 2] < 80) amber++;
+      if (two[i] > 180 && two[i + 1] < 70 && two[i + 2] < 60) red++;
+    }
+    expect(differ).toBeGreaterThan(200);
+    expect(amber).toBeGreaterThan(0);
+    expect(red).toBeGreaterThan(0);
   });
 
   it('Phase 9D1: paints the two Snarlstump tiers apart, with the eyes in amber and red', () => {

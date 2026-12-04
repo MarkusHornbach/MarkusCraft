@@ -13,8 +13,8 @@ import {
   Role,
   boxFaceCorners,
   boxFaceRect,
-  TIER_ATLAS_ROWS,
   modelOf,
+  tierAtlasRows,
 } from '../../creatures/creatureModel';
 import { SpeciesId } from '../../creatures/species';
 import { deriveSeed, hash2 } from '../../util/rng';
@@ -118,6 +118,82 @@ function stumpColor(
   }
 }
 
+// Cragkeeper tier 1 (Phase 9 part E1): grey-green stone slabs, moss, an amber seam.
+const CRAG_SLAB: Rgb = [122, 130, 114];
+const CRAG_MORTAR: Rgb = [80, 86, 76];
+const CRAG_MOSS: Rgb = [86, 122, 58];
+const CRAG_KNUCKLE: Rgb = [156, 158, 146];
+const CRAG_ROOT: Rgb = [104, 80, 54];
+// Tier 2: dark slabs, red seam.
+const CRAG_DARK_SLAB: Rgb = [66, 64, 70];
+const CRAG_DARK_MORTAR: Rgb = [36, 34, 40];
+const CRAG_DARK_KNUCKLE: Rgb = [100, 96, 104];
+const CRAG_DARK_ROOT: Rgb = [62, 46, 34];
+/** The seam's glow: amber and red, picked out by the shader in the telegraph and daze. */
+export const CRAG_SEAM_1: Rgb = [255, 172, 40];
+export const CRAG_SEAM_2: Rgb = [240, 48, 28];
+
+/** The Cragkeeper's texel at a tier: slab courses, moss, root strands, the seam. */
+function cragColor(
+  tier: number,
+  b: ModelBox,
+  face: BoxFace,
+  s: number,
+  t: number,
+  w: number,
+  h: number,
+): Rgb {
+  const strong = tier === 2;
+  const slab = strong ? CRAG_DARK_SLAB : CRAG_SLAB;
+  const mortar = strong ? CRAG_DARK_MORTAR : CRAG_MORTAR;
+  const root = strong ? CRAG_DARK_ROOT : CRAG_ROOT;
+  // Moss in patches by a fixed pattern: more on tier 1, a little on tier 2.
+  const mossy = (s * 7 + t * 5) % 11 < (strong ? 1 : 3);
+  /** Stacked slabs: a course every `course` rows, joints offset from course to course. */
+  const courses = (course: number, joint: number): Rgb => {
+    if (t % course === course - 1) return mortar;
+    if ((s + Math.floor(t / course) * Math.floor(joint / 2)) % joint === joint - 1) return mortar;
+    return slab;
+  };
+  switch (b.role) {
+    case Role.BODY: {
+      if (face === 'top') return mossy || !strong ? CRAG_MOSS : slab;
+      if (face === 'bottom') return mortar;
+      // Root strands down the front and back from the shoulders.
+      if ((face === 'front' || face === 'back') && t < 13 && (s === 2 || s === w - 3)) {
+        return (t + s) % 3 === 0 ? mortar : root;
+      }
+      if (t < 4 && mossy) return CRAG_MOSS;
+      return courses(4, 6);
+    }
+    case Role.HEAD:
+      if (face === 'top') return strong ? slab : CRAG_MOSS;
+      if (face === 'bottom') return mortar;
+      // The seam: a glowing slit across the face, with a dark rim under it.
+      if (face === 'front') {
+        if (t === 3 && s >= 1 && s <= w - 2) return strong ? CRAG_SEAM_2 : CRAG_SEAM_1;
+        if (t === 4 && s >= 1 && s <= w - 2) return mortar;
+      }
+      if (t === 0 && mossy) return CRAG_MOSS;
+      return slab;
+    case Role.ARM_L:
+    case Role.ARM_R:
+      if (face === 'top') return mortar;
+      // Knuckle stones at the hand: the last rows, lighter and blocky.
+      if (t >= h - 4 || face === 'bottom') {
+        return (s + t) % 3 === 0 ? slab : strong ? CRAG_DARK_KNUCKLE : CRAG_KNUCKLE;
+      }
+      if (t < 3 && mossy) return CRAG_MOSS;
+      return courses(5, 4);
+    case Role.LEG_FL:
+    case Role.LEG_FR:
+      if (face === 'bottom' || t >= h - 1) return mortar;
+      return courses(3, 5);
+    default:
+      return slab;
+  }
+}
+
 /** Colour of one texel of a box's face; `s`, `t` from the face's top left as seen from outside. */
 function texelColor(
   species: number,
@@ -130,6 +206,7 @@ function texelColor(
   tier: number,
 ): Rgb {
   if (species === SpeciesId.SNARLSTUMP) return stumpColor(tier, b, face, s, t, w, h);
+  if (species === SpeciesId.CRAGKEEPER) return cragColor(tier, b, face, s, t, w, h);
   if (species === SpeciesId.TUFTHOP) {
     switch (b.role) {
       case Role.EAR:
@@ -192,8 +269,8 @@ function texelColor(
 }
 
 /**
- * Paints every species into one atlas, the Snarlstump twice (tier 1, then tier 2
- * `TIER_ATLAS_ROWS` lower); the same every time (seeded, no randomness of its own).
+ * Paints every species into one atlas, the hostile ones twice (tier 1, then tier 2
+ * `tierAtlasRows` lower); the same every time (seeded, no randomness of its own).
  */
 export function paintCreatureAtlas(): CreatureAtlas {
   const width = CREATURE_ATLAS_W;
@@ -201,9 +278,10 @@ export function paintCreatureAtlas(): CreatureAtlas {
   const pixels = new Uint8ClampedArray(width * height * 4);
   const seed = deriveSeed(TEXTURE_SEED, SALT_CREATURE_TEXTURE);
   for (const model of CREATURE_MODELS) {
-    const tiers = model.species === SpeciesId.SNARLSTUMP ? 2 : 1;
+    const rows = tierAtlasRows(model.species);
+    const tiers = rows > 0 ? 2 : 1;
     for (let tier = 1; tier <= tiers; tier++) {
-      const dv = (tier - 1) * TIER_ATLAS_ROWS;
+      const dv = (tier - 1) * rows;
       for (const b of model.boxes) {
         for (const face of BOX_FACES) {
           const r = boxFaceRect(b, face);
@@ -269,7 +347,7 @@ export function creatureView(
   side: ViewSide,
   tier = 1,
 ): Uint8ClampedArray {
-  const dv = tier === 2 ? TIER_ATLAS_ROWS : 0;
+  const dv = tier === 2 ? tierAtlasRows(species) : 0;
   const out = new Uint8ClampedArray(CREATURE_VIEW_W * CREATURE_VIEW_H * 4);
   const model: CreatureModel | null = modelOf(species);
   if (!model) return out;

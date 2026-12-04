@@ -138,6 +138,7 @@ export class CreatureSim {
     rescued: 0,
     lifted: 0,
     aggro: 0,
+    guardAggro: 0,
     strikes: 0,
     missed: 0,
     giveUps: 0,

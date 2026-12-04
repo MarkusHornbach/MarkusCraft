@@ -26,3 +26,39 @@ Plan: `docs/phase-9e-plan.md`. Status: in progress.
   target on a step out of reach ends the chase after `HOSTILE_STUCK_MS` whatever it does
   (AC2.5). The Snarlstump's rules are unchanged.
 - **`CRAG_WALK_SPEED` (1.0)** is a new constant: the species table needs a wander speed.
+- **Item facts are derived from the tables.** A pickaxe's "Mines …" names the gated
+  blocks of the highest tier it reaches (`gatedBlocks()` in `hardness.ts`), so a new gated
+  block needs no text. A tool's damage is `HIT_DAMAGE_TOOL` from the config.
+- **The info line's sources** (`src/ui/InfoLine.ts`): slots carry `data-item-id`; the
+  mouse pointer (`pointerover` / `pointerout`, mouse only) wins over the controller's
+  focus (`FocusManager` now dispatches a bubbling `padfocus` event on the focused element)
+  and that over the last pressed slot (`pointerdown`, any pointer). It is reset when the
+  screen closes. On touch and in narrow windows the hotbar label lies above the hearts
+  (`bottom` 102 / 98 px), so a long line never covers them.
+- **The Cragkeeper's atlas rows.** The atlas grew to 64 × 256: the Cragkeeper's tier 1 in
+  rows 128–191 and tier 2 in rows 192–255 (`tierAtlasRows(species)`); rows 0–127 keep
+  9D1's checksum, which a test pins. The sheet view (`creatureView`, 32 texels high) cuts
+  the top of the 35-texel figure; the sheet shows animals only, so it was left as it is.
+- **The lunge's pose** is a second instance attribute `aLunge` (telegraph, dash, dazed
+  from `src/guards/lungePose.ts`), so 9D's `poseOf` and its tests stay as they were. The
+  seam is told apart in the fragment shader by its colour (much more red than blue) and
+  brightened in the telegraph, dimmed while dazed; it lights nothing.
+- **Older worlds:** `unavailableText(task, gen)` in `src/progress/view.ts`; `bookView`,
+  `trackerCount` and `trackerText` take the world's generator. Task 30 needs no rule to
+  "never count": no Cragkeeper exists there.
+- **The bot restarts a break a strike ended** (`breakBlock`): with chapter 8 the bot crafts
+  near Snarlstump camps after its fights, and a strike during the break time cleared
+  `breaking` (as on screen). A world without guard camps ends the bot's run at task 30
+  (`BotRun.stoppedAt`).
+- **The bot leaves a Snarlstump camp after a won fight** (`fight.ts`, over land with
+  `landWay`, beyond the chase leash; it stays if there is no such way). With chapter 8 the
+  bot crafts the iron sword right after its heartwood fights, and the camp's other
+  Snarlstumps struck it down to 5 health (below `BOT_MIN_HEALTH`) on seed 42 hilly. A walk
+  that digs (`goTo`) was too slow with two of them chasing and ended in a death. Chapter 7's
+  times grew a little through these walks.
+- **Lunges in the bot's fights are rare.** The bot walks straight in and strikes, so the
+  guard is mostly in slam range; over the 12 worlds no lunge struck or missed it. The
+  side-step is in `guardFight.ts` all the same; dodging is proven by the brain's tests
+  (AC2.3).
+- **A creature's strike on the bot** is booked as a slam in `struck`, and lunge strikes are
+  moved from slams to lunges when the sim's stats are read.

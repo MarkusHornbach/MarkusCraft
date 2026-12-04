@@ -6,6 +6,7 @@ import { findSpawn } from '../world/generation/spawn';
 import { type Place, getTerrain } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { type BotRun, HUNT_CHAPTER, RADAR_CHECK_TASKS, playerMinutes } from './Bot';
+import type { ChapterEnemies } from './fight';
 
 /** Balance targets (plan 5.10), in estimated player minutes (median over the runs). */
 export const TARGETS = {
@@ -51,7 +52,9 @@ function row(label: string, values: readonly number[]): Row {
 
 export function buildReport(runs: readonly BotRun[]): BotReport {
   const done = runs.filter((r) => r.completed);
-  const failed = runs.filter((r) => !r.completed).map((r) => `seed ${r.seed}: ${r.error}`);
+  const failed = runs
+    .filter((r) => !r.completed)
+    .map((r) => `seed ${r.seed}: ${r.error ?? `task ${r.stoppedAt?.task}: ${r.stoppedAt?.text}`}`);
   const minutesOf = (run: BotRun, id: number): number =>
     playerMinutes(run.tasks.find((t) => t.id === id)?.ms ?? 0);
   const tasks = TASKS.map((t) =>
@@ -178,8 +181,8 @@ export function formatFights(runs: readonly BotRun[]): string {
   const lines = [
     '## Fights',
     '',
-    '| Task | Fights | Give-ups (max) | Slams taken | Slams dodged | Lowest health (min) | Eats | Retreats |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Task | Fights | Give-ups (max) | Slams taken | Slams dodged | Lunges taken | Lunges dodged | Lowest health (min) | Eats | Retreats |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
   for (const task of tasks) {
     const entries = runs
@@ -190,6 +193,7 @@ export function formatFights(runs: readonly BotRun[]): string {
     lines.push(
       `| ${task} | ${med((e) => e.fights)} | ${Math.max(0, ...entries.map((e) => e.giveUps))} | ` +
         `${med((e) => e.slamsTaken)} | ${med((e) => e.slamsDodged)} | ` +
+        `${med((e) => e.lungesTaken)} | ${med((e) => e.lungesDodged)} | ` +
         `${Math.min(...entries.map((e) => e.lowest))} | ${med((e) => e.eats)} | ${med((e) => e.retreats)} |`,
     );
   }
@@ -198,16 +202,27 @@ export function formatFights(runs: readonly BotRun[]): string {
   );
   lines.push(
     '',
-    '| Chapter | Aggro (all runs) | Creature damage (all runs) |',
-    '| --- | --- | --- |',
+    '| Chapter | Aggro (all runs) | Creature damage (all runs) | Guard aggro | Guarded stands |',
+    '| --- | --- | --- | --- | --- |',
   );
   for (const chapter of chapters) {
-    const of = (f: (c: { aggro: number; damage: number }) => number): number =>
+    const of = (f: (c: ChapterEnemies) => number): number =>
       runs.reduce((n, r) => {
         const c = r.enemies.chapters.find((e) => e.chapter === chapter);
         return n + (c ? f(c) : 0);
       }, 0);
-    lines.push(`| ${chapter} | ${of((c) => c.aggro)} | ${of((c) => c.damage)} |`);
+    lines.push(
+      `| ${chapter} | ${of((c) => c.aggro)} | ${of((c) => c.damage)} | ` +
+        `${of((c) => c.guardAggro)} | ${of((c) => c.guardStands)} |`,
+    );
+  }
+  const tiers = runs.map((r) => r.guardTier).filter((t) => t !== null);
+  if (tiers.length > 0) {
+    lines.push(
+      '',
+      `Cragkeepers defeated: ${tiers.length} of ${runs.length} runs, tier 1 in ` +
+        `${tiers.filter((t) => t === 1).length}, tier 2 in ${tiers.filter((t) => t === 2).length}.`,
+    );
   }
   return lines.join('\n');
 }

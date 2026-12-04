@@ -2068,7 +2068,13 @@ export class Game {
     const task = this.trackedNow();
     this.radarFocusKind = radarFocus(task);
     this.hud.setTracker(
-      task ? { id: task.id, label: task.label, count: trackerCount(task, this.progress) } : null,
+      task
+        ? {
+            id: task.id,
+            label: task.label,
+            count: trackerCount(task, this.progress, this.world.gen.version),
+          }
+        : null,
     );
   }
 
@@ -2085,7 +2091,7 @@ export class Game {
   private refreshBook(): void {
     if (!this.inventoryOpen || this.gameMode !== 'gathering') return;
     this.inventoryScreen.setBook(
-      bookView(this.progress, this.session.record),
+      bookView(this.progress, this.session.record, undefined, this.world.gen.version),
       this.trackedNow()?.id ?? null,
     );
   }
@@ -3872,7 +3878,9 @@ export class Game {
           }))
         : [],
       notice: this.progressNoticeText(),
-      tracked: tracked ? { id: tracked.id, text: trackerText(tracked, this.progress) } : null,
+      tracked: tracked
+        ? { id: tracked.id, text: trackerText(tracked, this.progress, this.world.gen.version) }
+        : null,
       // Read for the test API; the record field is set only by the action layer.
       track: this.session.record.track,
     };
@@ -4121,6 +4129,11 @@ export class Game {
       look: (dx, dy) => {
         // As the mouse: it turns nothing while the inventory is open.
         if (!this.overlayOpen) this.applyLookPixels(dx, dy);
+      },
+      hotbarLabel: () => this.hud.labelText,
+      infoLine: () => {
+        if (this.chestScreen.isVisible) return this.chestScreen.infoText;
+        return this.inventoryScreen.isVisible ? this.inventoryScreen.infoText : '';
       },
       getBlock: (x, y, z) => this.world.getBlock(x, y, z),
       getChest: (x, y, z) => {

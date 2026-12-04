@@ -314,6 +314,8 @@ export class FocusManager {
     this.focused?.classList.remove('pad-focused');
     this.focused = element;
     element?.classList.add('pad-focused');
+    // The inventory's info line follows the controller's focus (Phase 9 part E1).
+    element?.dispatchEvent(new CustomEvent('padfocus', { bubbles: true }));
   }
 
   /** Scrolls the element's scroll container just far enough to show it. */

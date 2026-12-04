@@ -26,6 +26,7 @@ import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { SOLO_PLAYER } from '../actions/Session';
 import { type Pose, poseOf } from '../enemies/pose';
+import { type LungePose, lungePoseOf } from '../guards/lungePose';
 import { toTier } from '../enemies/tiers';
 import { fightStats } from '../guards/stats';
 import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
@@ -45,10 +46,24 @@ export interface CreatureInfo {
    * How the screen draws it now (Phase 9 part C2): red, how far fallen over (0–1); Phase 9
    * part D2: the wind-up and slam weights (0–1).
    */
-  drawn: { hurt: boolean; fall: number; windup: number; slam: number } | null;
+  drawn: {
+    hurt: boolean;
+    fall: number;
+    windup: number;
+    slam: number;
+    /** Phase 9 part E1: the lunge's telegraph, dash and dazed weights (0–1). */
+    telegraph: number;
+    dash: number;
+    dazed: number;
+  } | null;
   /** Phase 9 part D: the tier (animals 1) and the targeted player id or null (a guest's). */
   tier: number;
   target: number | null;
+  /**
+   * Phase 9 part E1: a lunging creature's locked aim point while it telegraphs or dashes,
+   * else null (always null for creatures without a lunge and on a guest).
+   */
+  aim: { x: number; z: number } | null;
 }
 
 /** A slam that struck this screen's player (Phase 9 part D), as the test API reports it. */
@@ -99,6 +114,7 @@ export class CreatureShell {
   private readonly players: PlayerPoint[] = [{ x: 0, y: 0, z: 0, id: SOLO_PLAYER, target: false }];
   private readonly strikeLog: StrikeInfo[] = [];
   private readonly pose: Pose = { windup: 0, slam: 0 };
+  private readonly lungePose: LungePose = { telegraph: 0, dash: 0, dazed: 0 };
   private readonly draws: CreatureDraw[] = [];
   private lastDrawMs = 0;
   /** A sim of the bench scenario `animals`: only its test camps; `sync` leaves it alone. */
@@ -297,6 +313,10 @@ export class CreatureShell {
       poseOf(c, shownMs, this.pose);
       d.windup = this.pose.windup;
       d.slam = this.pose.slam;
+      lungePoseOf(c, shownMs, this.lungePose);
+      d.telegraph = this.lungePose.telegraph;
+      d.dash = this.lungePose.dash;
+      d.dazed = this.lungePose.dazed;
       this.light(world, d);
     }
     this.submit(nowMs, camera);
@@ -331,6 +351,10 @@ export class CreatureShell {
       d.tier = c.tier;
       d.windup = c.windup;
       d.slam = c.slam;
+      // No guards reach a guest before Phase 9 part E2.
+      d.telegraph = 0;
+      d.dash = 0;
+      d.dazed = 0;
       this.light(world, d);
     }
     this.draws.length = n;
@@ -369,6 +393,9 @@ export class CreatureShell {
         tier: 1,
         windup: 0,
         slam: 0,
+        telegraph: 0,
+        dash: 0,
+        dazed: 0,
       });
     }
     draws.length = count;
@@ -463,6 +490,7 @@ export class CreatureShell {
         drawn: this.drawnFx(c.id),
         tier: c.tier,
         target: null,
+        aim: null,
       }));
     }
     const sim = this.sim;
@@ -479,12 +507,27 @@ export class CreatureShell {
       drawn: this.drawnFx(c.id),
       tier: c.tier,
       target: c.targetId === NO_TARGET ? null : c.targetId,
+      aim:
+        c.fight.lunge !== null &&
+        (c.state === CreatureState.TELEGRAPH || c.state === CreatureState.LUNGE)
+          ? { x: c.aimX, z: c.aimZ }
+          : null,
     }));
   }
 
   private drawnFx(id: number): CreatureInfo['drawn'] {
     const d = this.draws.find((e) => e.id === id);
-    return d ? { hurt: d.hurt, fall: d.fall, windup: d.windup, slam: d.slam } : null;
+    return d
+      ? {
+          hurt: d.hurt,
+          fall: d.fall,
+          windup: d.windup,
+          slam: d.slam,
+          telegraph: d.telegraph,
+          dash: d.dash,
+          dazed: d.dazed,
+        }
+      : null;
   }
 
   /** The camps the sim knows, within `radius` (horizontal) of the player if given. */

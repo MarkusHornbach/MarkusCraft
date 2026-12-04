@@ -36,6 +36,8 @@ const PROGRESS_STEP = 1;
 export interface HostileStats extends LungeCounters {
   /** Chases started by sight or by a hit. */
   aggro: number;
+  /** The part of `aggro` started by guards (Phase 9 part E1). */
+  guardAggro: number;
   /** Slams that struck, and slams whose target was out of reach. */
   strikes: number;
   missed: number;
@@ -46,6 +48,7 @@ export interface HostileStats extends LungeCounters {
 export function emptyHostileStats(): HostileStats {
   return {
     aggro: 0,
+    guardAggro: 0,
     strikes: 0,
     missed: 0,
     giveUps: 0,
@@ -147,7 +150,10 @@ export function provoke(
   if (c.state === CreatureState.DYING) return;
   const retarget = c.targetId !== by;
   if (retarget) {
-    if (!isFighting(c)) stats.aggro++;
+    if (!isFighting(c)) {
+      stats.aggro++;
+      if (c.fight.lunge !== null) stats.guardAggro++;
+    }
     c.targetId = by;
   }
   // Planted states, the dash and the daze go on; only the calm states and a chase restart.
@@ -202,6 +208,7 @@ export function thinkHostile(
     }
     if (best >= 0) {
       stats.aggro++;
+      if (c.fight.lunge !== null) stats.guardAggro++;
       startChase(c, players[best], bestId, nowMs);
       return;
     }

@@ -49,6 +49,9 @@ export interface TaskFights {
   /** Slams that struck the bot, and slams on it that missed. */
   slamsTaken: number;
   slamsDodged: number;
+  /** Phase 9 part E1: lunges that struck the bot, and lunges on it that missed. */
+  lungesTaken: number;
+  lungesDodged: number;
   /** The lowest health during the task (`HEALTH_MAX` if never hit). */
   lowest: number;
   eats: number;
@@ -61,6 +64,9 @@ export interface ChapterEnemies {
   /** Chases started on the bot, and the health creatures took from it. */
   aggro: number;
   damage: number;
+  /** Phase 9 part E1: chases guards started, and moves into a guarded shaft's footprint. */
+  guardAggro: number;
+  guardStands: number;
 }
 
 /** What hostile creatures did over the run (Phase 9 part D). */
@@ -83,6 +89,8 @@ export function fightEntry(enemies: BotEnemies, task: number): TaskFights {
       giveUps: 0,
       slamsTaken: 0,
       slamsDodged: 0,
+      lungesTaken: 0,
+      lungesDodged: 0,
       lowest: HEALTH_MAX,
       eats: 0,
       retreats: 0,
@@ -95,7 +103,7 @@ export function fightEntry(enemies: BotEnemies, task: number): TaskFights {
 export function chapterEntry(enemies: BotEnemies, chapter: number): ChapterEnemies {
   let entry = enemies.chapters.find((c) => c.chapter === chapter);
   if (!entry) {
-    entry = { chapter, aggro: 0, damage: 0 };
+    entry = { chapter, aggro: 0, damage: 0, guardAggro: 0, guardStands: 0 };
     enemies.chapters.push(entry);
   }
   return entry;
@@ -182,7 +190,12 @@ export function fightOne(bot: Bot, species: number): void {
       continue;
     }
     const result = fightAt(bot, camp, species, name);
-    if (result === 'won') return;
+    if (result === 'won') {
+      // Out of the camp's reach before anything else (Phase 9 part E1): its other creatures
+      // kept striking while the bot crafted there.
+      leaveCampOnFoot(bot, camp);
+      return;
+    }
     // An empty camp until its respawn; a lost fight for a minute (another camp first).
     bot.emptyCamps.set(
       camp.id,
@@ -312,14 +325,37 @@ function stepAway(bot: Bot, c: Creature): void {
  * for full health.
  */
 function retreat(bot: Bot, camp: Camp): void {
+  leaveCamp(bot, camp);
+  for (let guard = 0; bot.session.record.health < HEALTH_MAX; guard++) {
+    if (guard > 600) bot.fail('no regeneration while retreating');
+    bot.pass(1000);
+  }
+}
+
+/**
+ * After a won fight: walks over land to the nearest cell beyond the chase leash, so the
+ * camp's other creatures give up (no digging on the way); stays if there is no such way.
+ */
+function leaveCampOnFoot(bot: Bot, camp: Camp): void {
+  const cx = camp.x + 0.5;
+  const cz = camp.z + 0.5;
+  const r2 = RETREAT_DISTANCE * RETREAT_DISTANCE;
+  const way = landWay(
+    bot,
+    (x, _y, z) => (x + 0.5 - cx) ** 2 + (z + 0.5 - cz) ** 2 >= r2,
+    { x: camp.x, z: camp.z },
+    RETREAT_DISTANCE + 4,
+    20_000,
+  );
+  if (way) bot.walkPath(way);
+}
+
+/** Walks beyond the chase leash, away from the camp's centre. */
+function leaveCamp(bot: Bot, camp: Camp): void {
   const dx = bot.pose.x - (camp.x + 0.5);
   const dz = bot.pose.z - (camp.z + 0.5);
   const d = Math.hypot(dx, dz) || 1;
   const tx = Math.floor(camp.x + (dx / d) * RETREAT_DISTANCE);
   const tz = Math.floor(camp.z + (dz / d) * RETREAT_DISTANCE);
   bot.goTo(surfaceCell(bot, tx, tz));
-  for (let guard = 0; bot.session.record.health < HEALTH_MAX; guard++) {
-    if (guard > 600) bot.fail('no regeneration while retreating');
-    bot.pass(1000);
-  }
 }

@@ -6,13 +6,23 @@ import { SpeciesId } from './species';
 export const CREATURE_TEXELS_PER_BLOCK = 16;
 /**
  * The creature atlas in texels: the animals in rows 0–63 (Phase 9A1), the Snarlstump's
- * tier 1 in rows 64–95 and its tier 2 in rows 96–127 (Phase 9D1, appended below, so the
- * animals' texels never move).
+ * tier 1 in rows 64–95 and its tier 2 in rows 96–127 (Phase 9D1), the Cragkeeper's tier 1
+ * in rows 128–191 and its tier 2 in rows 192–255 (Phase 9E1); each appended below, so the
+ * texels above never move.
  */
 export const CREATURE_ATLAS_W = 64;
-export const CREATURE_ATLAS_H = 128;
-/** Rows between a hostile species' tier 1 and tier 2 faces. */
+export const CREATURE_ATLAS_H = 256;
+/** Rows between the Snarlstump's tier 1 and tier 2 faces. */
 export const TIER_ATLAS_ROWS = 32;
+/** Rows between the Cragkeeper's tier 1 and tier 2 faces. */
+export const CRAG_TIER_ATLAS_ROWS = 64;
+
+/** Rows between a species' tier 1 and tier 2 faces; 0 for a species with one look. */
+export function tierAtlasRows(species: number): number {
+  if (species === SpeciesId.SNARLSTUMP) return TIER_ATLAS_ROWS;
+  if (species === SpeciesId.CRAGKEEPER) return CRAG_TIER_ATLAS_ROWS;
+  return 0;
+}
 
 /** What a box does when the creature moves; the vertex shader reads the number. */
 export const Role = {
@@ -217,7 +227,32 @@ const SNARLSTUMP: CreatureModel = {
   ],
 };
 
-export const CREATURE_MODELS: readonly CreatureModel[] = [TUFTHOP, BRAMBLEBUCK, SNARLSTUMP];
+/**
+ * Cragkeeper (Phase 9 part E1): a broad trunk of stacked stone slabs on short thick legs,
+ * a head block sunk between the shoulders with a glowing seam across its face, two long
+ * arms ending in knuckle stones that hang to the knees, root strands over the slabs. 35
+ * texels to the head's top (the box is 2.4 blocks), 20 across with the arms (1.3).
+ * Faces in rows 128–168 (tier 1); tier 2 repeats them 64 rows lower.
+ */
+const CRAGKEEPER: CreatureModel = {
+  species: SpeciesId.CRAGKEEPER,
+  headPivot: [0, 28, 1],
+  boxes: [
+    box(Role.BODY, [-6, 9, -4], [6, 30, 4], [0, 9, 0], 0, 128),
+    box(Role.ARM_L, [6, 8, -2], [10, 28, 2], [8, 28, 0], 0, 149),
+    box(Role.ARM_R, [-10, 8, -2], [-6, 28, 2], [-8, 28, 0], 0, 149),
+    box(Role.LEG_FL, [1, 0, -2.5], [6, 9, 2.5], [3.5, 9, 0], 24, 149),
+    box(Role.LEG_FR, [-6, 0, -2.5], [-1, 9, 2.5], [-3.5, 9, 0], 24, 149),
+    box(Role.HEAD, [-3, 27, -1], [3, 35, 5], [0, 28, 1], 24, 158),
+  ],
+};
+
+export const CREATURE_MODELS: readonly CreatureModel[] = [
+  TUFTHOP,
+  BRAMBLEBUCK,
+  SNARLSTUMP,
+  CRAGKEEPER,
+];
 
 /** The model of a species, or null for an unknown id. */
 export function modelOf(species: number): CreatureModel | null {

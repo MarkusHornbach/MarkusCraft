@@ -4,7 +4,17 @@ import { createPlayerRecord } from '../actions/playerRecord';
 import { Block } from '../world/blocks';
 import { EMPTY_PROGRESS, completeProgress, stepProgress } from './progress';
 import { STARTING_TABLES as T } from '../testing/startingTables';
-import { bookView, lockedText, noticeTexts, progressRow, trackedTask, trackerText } from './view';
+import { getTask } from './tables';
+import {
+  NEEDS_LOOT_WORLD,
+  bookView,
+  lockedText,
+  noticeTexts,
+  progressRow,
+  trackedTask,
+  trackerText,
+  unavailableText,
+} from './view';
 
 const record = (xp: number) => ({ ...createPlayerRecord('gathering'), xp });
 
@@ -23,7 +33,7 @@ describe('bookView', () => {
         { id: 3, label: 'Make a workbench', status: '0 / 1', done: false },
         { id: 4, label: 'Place a workbench', status: '0 / 1', done: false },
       ],
-      footer: '6 more chapters',
+      footer: '7 more chapters',
     });
   });
 
@@ -39,7 +49,7 @@ describe('bookView', () => {
     expect(view.xpText).toBe('120 / 150 XP');
     expect(view.xpFraction).toBeCloseTo(40 / 70, 6);
     expect(view.nextText).toBe('Next level: Stone bricks, Bricks');
-    expect(view.footer).toBe('4 more chapters');
+    expect(view.footer).toBe('5 more chapters');
     const reach = bookView({ done: [1, 2, 3, 4], counts: [] }, record(50), T);
     expect(reach.tasks[3]).toEqual({
       id: 8,
@@ -51,8 +61,8 @@ describe('bookView', () => {
 
   it('the last chapter and the complete book at the maximum level', () => {
     const last = bookView(
-      // Chapter 7 (Phase 9 part D) is the last.
-      { done: [...[...Array(26).keys()].map((i) => i + 1)], counts: [] },
+      // Chapter 8 (Phase 9 part E) is the last.
+      { done: [...[...Array(28).keys()].map((i) => i + 1)], counts: [] },
       record(400),
       T,
     );
@@ -67,7 +77,7 @@ describe('bookView', () => {
       tasks: [],
       footer: 'All tasks done.',
     });
-    expect(end.finished).toHaveLength(7);
+    expect(end.finished).toHaveLength(8);
   });
 });
 
@@ -174,5 +184,24 @@ describe('trackedTask (Polish 2 AC1.2)', () => {
     );
     const climb = trackedTask(tracking(0), progress, T);
     expect(climb && trackerText(climb, progress)).toBe('Climb to height 64  –');
+  });
+});
+
+describe('older worlds (Phase 9E1 AC5.1)', () => {
+  it('task 30 says it needs a world with loot chests on generators 1–3, and counts on 4', () => {
+    // Chapters 1–7 done: chapter 8 is open.
+    const progress = { done: [...Array(28).keys()].map((i) => i + 1), counts: [] };
+    const old = bookView(progress, record(400), undefined, 3);
+    expect(old.tasks.map((t) => t.status)).toEqual(['0 / 1', 'Needs a world with loot chests']);
+    const now = bookView(progress, record(400), undefined, 4);
+    expect(now.tasks.map((t) => t.status)).toEqual(['0 / 1', '0 / 1']);
+    const crag = getTask(30);
+    if (!crag) throw new Error('no task 30');
+    expect(unavailableText(crag, 2)).toBe(NEEDS_LOOT_WORLD);
+    expect(unavailableText(crag, 4)).toBeNull();
+    expect(trackerText(crag, progress, 3)).toBe(
+      'Defeat a Cragkeeper  Needs a world with loot chests',
+    );
+    expect(trackerText(crag, progress, 4)).toBe('Defeat a Cragkeeper  0 / 1');
   });
 });

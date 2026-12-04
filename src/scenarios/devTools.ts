@@ -52,7 +52,8 @@ export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
   { label: 'Cave mouth', target: { kind: 'anchor', anchor: 'caveMouth' } },
   { label: 'Ravine', target: { kind: 'anchor', anchor: 'ravine' } },
   { label: 'Mine shaft', target: { kind: 'anchor', anchor: 'shaftChamber' } },
-  ...SPECIES.map((s) => ({
+  // A chamber species (the Cragkeeper) has its own jump and camp (Phase 9 part E1).
+  ...SPECIES.filter((s) => s.habitat !== 'chamber').map((s) => ({
     label: `${s.name} camp`,
     target: { kind: 'camp', species: s.id } as JumpTarget,
   })),
@@ -62,15 +63,16 @@ export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
  * "Camp": one button per animal species, and per tier of a hostile one (Phase 9 part D:
  * "Snarlstump camp", "Strong snarlstump camp").
  */
-export const DEV_CAMPS: readonly { label: string; species: number; tier: 1 | 2 }[] =
-  SPECIES.flatMap((s) =>
-    s.hostile
-      ? [
-          { label: `${s.name} camp`, species: s.id, tier: 1 as const },
-          { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 as const },
-        ]
-      : [{ label: `${s.name} camp`, species: s.id, tier: 1 as const }],
-  );
+export const DEV_CAMPS: readonly { label: string; species: number; tier: 1 | 2 }[] = SPECIES.filter(
+  (s) => s.habitat !== 'chamber',
+).flatMap((s) =>
+  s.hostile
+    ? [
+        { label: `${s.name} camp`, species: s.id, tier: 1 as const },
+        { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 as const },
+      ]
+    : [{ label: `${s.name} camp`, species: s.id, tier: 1 as const }],
+);
 
 /** The line of a jump this world does not have. */
 export const NONE_NEARBY = 'None nearby';

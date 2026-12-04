@@ -769,14 +769,22 @@ export const CRAG_STRIKE_DY = 2.5;
 export const CRAG_LEASH = 2;
 /** Wandering speed (blocks per second). */
 export const CRAG_WALK_SPEED = 1.0;
+/** The Cragkeeper's drawn crouch grows over this long at a telegraph's start (ms). */
+export const CRAG_POSE_CROUCH_MS = 250;
+/** The drawn slump eases in over this long when it is dazed (ms). */
+export const CRAG_POSE_DAZE_MS = 200;
 /** A killed Cragkeeper comes back after this much simulation time (ms). */
 export const CRAG_RESPAWN_MS = 600_000;
 /** A guard gives up at once when its target's feet are this far above the chamber's floor. */
 export const GUARD_LOSE_DY = 8;
 /** Awake guards at most (within `HOSTILE_CAP`). */
 export const GUARD_CAP = 4;
-/** Health salve moss heals. */
+/** Health salve moss heals; it stacks to this many. */
 export const SALVE_MOSS_HEAL = 12;
+export const SALVE_MOSS_STACK = 16;
+/** Damage of a hit with the stone and the iron sword (the antler spear: 5). */
+export const STONE_SWORD_DAMAGE = 6;
+export const IRON_SWORD_DAMAGE = 8;
 /** The bot looks for a guarded chamber within this distance of the spawn (blocks). */
 export const GUARD_TRIP_RADIUS = 480;
 

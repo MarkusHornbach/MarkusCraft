@@ -30,6 +30,11 @@ export function isGuardCampId(id: number): boolean {
 }
 
 /** Whether a world's generator has guard camps (generator 4: loot chests). */
+/** Whether worlds of a generator have guard camps (generator 4: loot chests in shafts). */
+export function generatorHasGuards(gen: number): boolean {
+  return gen >= 4;
+}
+
 export function hasGuards(terrain: TerrainSource): boolean {
   return terrain instanceof TerrainV4;
 }
@@ -85,6 +90,12 @@ export class GuardGrid {
       tier: tierOf(ring),
       guard: siteOf(s),
     };
+  }
+
+  /** The shaft a guard camp guards (the bot walks its stair), or null. */
+  shaftOf(camp: Camp): Shaft | null {
+    if (!this.v4 || !camp.guard) return null;
+    return this.v4.shafts.shaftAt(camp.guard.shaftX, camp.guard.shaftZ);
   }
 
   /** The guard camp of the shaft whose footprint holds column (x, z), or null. */
