@@ -9,7 +9,7 @@ import { BLOCKS, Block } from '../world/blocks';
 import { getTerrain } from '../world/generation/terrain';
 import { isKnownGeneratorVersion } from '../world/generation/worldOptions';
 import { scenarioBook } from './book';
-import { SCENARIOS, SCENARIO_ID_PATTERN, scenarioById } from './registry';
+import { SCENARIOS, SCENARIO_ID_PATTERN, labScenario, scenarioById } from './registry';
 import { anchorCell, resolveScenario, scenarioBlocks, scenarioGen } from './resolve';
 import { ANCHORS, type Scenario } from './types';
 
@@ -32,6 +32,9 @@ describe('Lab 1a AC2.1: the registry', () => {
       expect(scenarioById(s.id)).toBe(s);
     }
     expect(scenarioById('nonsense')).toBeNull();
+    expect(labScenario('fall')?.id).toBe('fall');
+    expect(labScenario('Fall')).toBeNull();
+    expect(labScenario('nonsense')).toBeNull();
   });
 
   it('names only things that exist, within their limits', () => {

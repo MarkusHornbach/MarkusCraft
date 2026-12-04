@@ -101,3 +101,8 @@ export function scenarioById(id: string): Scenario | null {
 
 /** What a URL may name: kebab-case, at most 24 characters. */
 export const SCENARIO_ID_PATTERN = /^[a-z0-9-]{1,24}$/;
+
+/** The scenario a URL names (`lab=`): an id outside the pattern is unknown. */
+export function labScenario(id: string): Scenario | null {
+  return SCENARIO_ID_PATTERN.test(id) ? scenarioById(id) : null;
+}

@@ -58,7 +58,16 @@ export interface GameState {
   touch: boolean;
   /** What covers the view: a menu, the inventory, or nothing (`play`). */
   ui: {
-    screen: 'worlds' | 'settings' | 'pause' | 'play' | 'inventory' | 'chest' | 'bench' | 'nettest';
+    screen:
+      | 'worlds'
+      | 'settings'
+      | 'pause'
+      | 'play'
+      | 'inventory'
+      | 'chest'
+      | 'bench'
+      | 'nettest'
+      | 'lab';
     /**
      * The open chest of the chest screen (Phase 8 part B3a2) and the names its "Also open"
      * line shows. Left out while the screen is closed, like `focus`.
@@ -147,6 +156,8 @@ export interface GameState {
    * The performance test, or null while it is not open: its phase, the suite, the
    * scenario of a run (counted from 1) and why a run was interrupted.
    */
+  /** The lab world's scenario (Lab 1a), or null in any other world and without one. */
+  lab: { id: string; name: string } | null;
   bench: {
     phase: BenchPhase;
     suite: 'full' | 'quick';
@@ -376,6 +387,8 @@ export interface TestApi {
   clearInventory(): void;
   /** The result record on the performance test's result screen, or null. */
   benchResult(): BenchResult | null;
+  /** The test lab's scenarios in registry order (Lab 1a). */
+  labScenarios(): { id: string; name: string; line: string }[];
   /**
    * The PeerJS network of this page's configuration (loads `peerjs`), or null without a
    * signaling server. Tests drive its signaling and connections directly.

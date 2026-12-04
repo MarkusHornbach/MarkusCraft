@@ -168,6 +168,9 @@ import {
   trackerText,
 } from '../progress/view';
 import { ProgressNotice } from '../ui/ProgressNotice';
+import { SCENARIOS, labScenario } from '../scenarios/registry';
+import type { Scenario } from '../scenarios/types';
+import { LabScreen } from '../ui/LabScreen';
 import { IdbStore } from './idbStore';
 import { type NetConfig, readNetConfig } from './netConfig';
 import {
@@ -180,6 +183,7 @@ import {
 } from './testApi';
 import type { GameParams } from './urlParams';
 import { type ReleaseLock, acquireWorldLock } from './worldLock';
+import { type LabWorld, labWorld } from './lab';
 
 /** If the browser has not captured the mouse this long after a request, the game pauses. */
 const POINTER_LOCK_WAIT_MS = 1000;
@@ -192,7 +196,7 @@ const TOUCH_CIRCLE_GAP_PX = 8;
 const STATION_CHECK_STEPS = 15;
 
 /** What covers the view outside test mode: a menu, or nothing while playing. */
-type Screen = 'worlds' | 'settings' | 'pause' | 'play' | 'bench' | 'nettest';
+type Screen = 'worlds' | 'settings' | 'pause' | 'play' | 'bench' | 'nettest' | 'lab';
 
 /** Why a performance test run was thrown away, as the "Interrupted" screen says it. */
 const BENCH_STOP_TEXT: Record<BenchStop, string> = {
@@ -328,6 +332,10 @@ export class Game {
   private readonly pauseScreen: PauseScreen | null = null;
   /** The start screen with the list of worlds; like the pause screen not in test mode. */
   private readonly worldMenu: WorldMenu | null = null;
+  /** The test lab's screen (Lab 1a), next to the world menu. */
+  private readonly labScreen: LabScreen | null = null;
+  /** The open world is a lab world (Lab 1a): never stored, its own pause menu. */
+  private lab: LabWorld | null = null;
   private screen: Screen = 'play';
   /** Screens of the performance test; like the menus not in test mode. */
   private readonly benchScreen: BenchScreen | null = null;
@@ -639,6 +647,8 @@ export class Game {
         this.closeChest();
       } else if (e.code === 'Escape' && this.inventoryOpen) {
         this.closeInventory();
+      } else if (e.code === 'Escape' && this.screen === 'lab' && !this.meta) {
+        this.showScreen('worlds');
       } else if (e.code === 'Escape' && this.padActive && this.isPlaying()) {
         // Without pointer lock there is no lock for Esc to release: it pauses directly.
         this.setPaused(true);
@@ -659,6 +669,7 @@ export class Game {
           this.fullscreenDeclined = true;
         },
         onNetTest: () => void this.openNetTest(),
+        onRestart: (via) => this.restartScenario(via),
       });
       document.addEventListener('fullscreenchange', () => {
         this.orientationQuietUntil = performance.now() + FULLSCREEN_SETTLE_MS;
@@ -672,6 +683,12 @@ export class Game {
         onDelete: (id) => void this.deleteWorld(id),
         onSettings: () => this.showScreen('settings'),
         onBench: () => this.openBench(),
+        onLab: () => this.openLab(),
+      });
+      this.worldMenu.setDevTools(this.settings.devTools);
+      this.labScreen = new LabScreen(this.root, SCENARIOS, {
+        onOpen: (scenario, via) => this.startScenario(scenario, via),
+        onBack: () => this.showScreen('worlds'),
       });
       this.joinSection = new JoinSection({
         name: this.mp.identity.name,
@@ -723,6 +740,7 @@ export class Game {
       this.showScreen('worlds');
       if (params.bench === 'sample') this.showBenchResult(SAMPLE_RESULT);
       else if (params.bench !== 'off') this.openBench();
+      else if (params.lab !== null) this.openLabFromUrl(params.lab);
       this.backGuard = new BackGuard(
         () => this.onBrowserBack(),
         () => this.wantsBackGuard(),
@@ -730,6 +748,11 @@ export class Game {
       document.addEventListener('pointerlockchange', () => this.onPointerLockChange());
       document.addEventListener('pointerlockerror', () => this.onPointerLockError());
       void this.openStore();
+    } else if (params.lab !== null) {
+      // `test=1&lab=`: the scenario replaces the automatic test world, step-driven like it.
+      const scenario = labScenario(params.lab);
+      if (!scenario) throw new Error(`No test scenario named '${params.lab}'`);
+      this.loadScenario(scenario);
     } else if (params.save) {
       // The stored world arrives asynchronously; until then no world is open.
       void this.openStoredTestWorld();
@@ -841,9 +864,15 @@ export class Game {
    * session without reloading the page, and frees the GPU buffers of the old world.
    * `edits` and `states` are taken over by the new world.
    */
-  loadWorld(meta: WorldMeta, edits: WorldEdits, states: WorldStates = new Map()): void {
+  loadWorld(
+    meta: WorldMeta,
+    edits: WorldEdits,
+    states: WorldStates = new Map(),
+    lab: LabWorld | null = null,
+  ): void {
     // A room belongs to its world: another world closes it.
     if (this.mp.role === 'host') this.mp.leave();
+    this.lab = lab;
     this.renderer.clearChunkMeshes();
     const gen = metaGen(meta);
     this.world = new World(meta.seed, gen, edits, states);
@@ -890,6 +919,7 @@ export class Game {
     this.inventoryScreen.setSlots(meta.player.slots, meta.player.selectedSlot);
     this.pauseScreen?.setWorld(meta.seed);
     this.pauseScreen?.setGameMode(meta.mode);
+    this.pauseScreen?.setLab(lab ? meta.name : null);
     this.touchHud?.setFlyAvailable(meta.mode === 'creative');
     this.refreshTracker();
     this.syncCreatures();
@@ -936,8 +966,11 @@ export class Game {
     const store = this.store;
     return new Autosave(async (batch: SaveBatch) => {
       const meta = this.meta;
-      // The world of the performance test is never stored, nor a guest's copy of a room.
-      if (!meta || this.world !== world || this.bench || this.mp.role === 'guest') return;
+      // The world of the performance test is never stored, nor a guest's copy of a room,
+      // nor a lab world (Lab 1a).
+      if (!meta || this.world !== world || this.bench || this.lab || this.mp.role === 'guest') {
+        return;
+      }
       const start = performance.now();
       // Both calls take their snapshot at once, before anything is awaited.
       const chunks = store.saveChunks(meta.id, world.edits, batch.chunks, world.states);
@@ -1025,6 +1058,7 @@ export class Game {
     if (screen === 'worlds') this.roomListAt = -Infinity;
     this.screen = screen;
     this.worldMenu?.setVisible(screen === 'worlds');
+    this.labScreen?.setVisible(screen === 'lab');
     this.pauseScreen?.setKind(screen === 'settings' ? 'settings' : 'pause');
     this.pauseScreen?.setVisible(screen === 'settings' || screen === 'pause');
     this.playerSection?.setShown(screen === 'settings' || screen === 'pause');
@@ -1145,6 +1179,12 @@ export class Game {
       return;
     }
     if (this.menuBusy || !this.meta) return;
+    if (this.lab) {
+      // "Back to test lab": nothing of a lab world is kept.
+      this.closeWorld();
+      this.showScreen('lab');
+      return;
+    }
     if (this.mp.role === 'guest') {
       // "Leave world": nothing of a guest's world is kept.
       this.mp.leave();
@@ -1171,6 +1211,7 @@ export class Game {
   private closeWorld(): void {
     if (this.mp.role === 'host') this.mp.leave();
     this.meta = null;
+    this.lab = null;
     this.renderer.clearChunkMeshes();
     this.world = new World(0);
     this.movement = this.movementOf(this.world);
@@ -1611,6 +1652,71 @@ export class Game {
   // --- performance test (not in test mode) ---------------------------------------------
 
   /** Shows the start page of the performance test. */
+  // --- the test lab (Lab 1a) --------------------------------------------------------------
+
+  /** "Test lab" on the world menu. */
+  private openLab(): void {
+    if (this.menuBusy || this.bench) return;
+    this.worldMenu?.setMessage('');
+    this.showScreen('lab');
+  }
+
+  /**
+   * Opens a scenario's world in memory: resolved anew, so it starts from scratch, with its
+   * camps. The open world is closed first, unsaved (a lab world keeps nothing).
+   */
+  private loadScenario(scenario: Scenario): void {
+    if (this.meta) this.closeWorld();
+    const { lab, meta, edits } = labWorld(scenario);
+    this.loadWorld(meta, edits, new Map(), lab);
+    for (const c of lab.resolved.camps) this.creatures.spawnCamp(c.species, c.x, c.z, c.count);
+  }
+
+  /**
+   * A card of the lab screen: like a play button of the world menu, the pointer lock (or
+   * fullscreen) is requested inside the click; the world is there at once.
+   */
+  private startScenario(scenario: Scenario, via: InputMode | null): void {
+    if (this.menuBusy) return;
+    this.pauseScreen?.setHint('');
+    if (via) this.setPadActive(false);
+    if (via && via !== this.mode && !this.params.touch) this.setMode(via);
+    if (this.mode === 'touch') this.enterFullscreen();
+    else if (!this.padActive) this.requestPointerLock();
+    this.loadScenario(scenario);
+    if (this.mode === 'touch') {
+      if (this.isPortrait()) this.showScreen('pause');
+      else this.setPaused(false);
+    } else if (this.input.pointerLocked || this.padActive) {
+      this.setPaused(false);
+    } else {
+      // The lock arrives with `pointerlockchange`; until then "Click to play".
+      this.showScreen('pause');
+    }
+  }
+
+  /** "Restart scenario" in a lab world's pause menu: the same as choosing its card again. */
+  private restartScenario(via: InputMode | null): void {
+    const lab = this.lab;
+    if (!lab || this.menuBusy) return;
+    this.loadScenario(lab.scenario);
+    this.requestPlay(via);
+  }
+
+  /**
+   * `lab=<id>` without `test=1`: the scenario opens without a gesture, so the pause menu
+   * offers the play button; an unknown id stays on the world menu with a line saying so.
+   */
+  private openLabFromUrl(id: string): void {
+    const scenario = labScenario(id);
+    if (!scenario) {
+      this.worldMenu?.setMessage(`No test scenario named '${id}'.`);
+      return;
+    }
+    this.loadScenario(scenario);
+    this.showScreen('pause');
+  }
+
   private openBench(): void {
     if (this.menuBusy || this.bench || !this.benchScreen) return;
     this.benchPhase = 'start';
@@ -2436,6 +2542,7 @@ export class Game {
   /** Applies settings live and stores them. */
   private applySettings(settings: Settings): void {
     this.useSettings(settings);
+    this.worldMenu?.setDevTools(settings.devTools);
     saveSettings(browserStorage(), settings);
   }
 
@@ -3248,6 +3355,7 @@ export class Game {
     if (!this.pauseScreen) return null;
     if (this.screen === 'bench') return this.benchScreen?.element ?? null;
     if (this.screen === 'worlds') return this.worldMenu?.element ?? null;
+    if (this.screen === 'lab') return this.labScreen?.element ?? null;
     if (this.screen === 'pause' || this.screen === 'settings') return this.pauseScreen.element;
     if (this.screen === 'nettest') return this.netTestScreen?.element ?? null;
     return null;
@@ -3722,6 +3830,7 @@ export class Game {
       radar: this.radarState(),
       ...(this.mapState() ? { map: this.mapState() } : {}),
       smelting: this.smeltView(),
+      lab: this.lab ? { id: this.lab.scenario.id, name: this.lab.scenario.name } : null,
       bench: this.benchState(),
       net: this.netState(),
       player: {
@@ -3919,6 +4028,7 @@ export class Game {
       spawnCamp: (species, x, z, count) => this.creatures.spawnCamp(species, x, z, count),
       removeCreature: (id) => this.creatures.removeCreature(id),
       creatureChecksum: () => this.creatures.checksum(),
+      labScenarios: () => SCENARIOS.map((sc) => ({ id: sc.id, name: sc.name, line: sc.line })),
       benchCreatures: () => ({ ...(this.bench?.creatures ?? this.lastBenchCreatures) }),
       net: {
         host: (options) => this.mp.openRoom(options),

@@ -31,6 +31,8 @@ export interface WorldMenuOptions {
   onSettings: () => void;
   /** Open the performance test. */
   onBench: () => void;
+  /** Open the test lab (Lab 1a; the button exists only while "Developer tools" is on). */
+  onLab: () => void;
 }
 
 /** The parts of the menu: the list of worlds, the "New world" form, the confirmation. */
@@ -66,6 +68,15 @@ export class WorldMenu {
   private readonly message: HTMLElement;
   private readonly panel: HTMLElement;
   private readonly confirmText: HTMLElement;
+  /**
+   * The button rows of the list and the form, and the "Test lab" button: in the list's row
+   * while "Developer tools" is on, or in the form's while no world is stored (then the form
+   * is the only view).
+   */
+  private readonly listRow: HTMLElement;
+  private readonly formRow: HTMLElement;
+  private readonly labButton: HTMLButtonElement;
+  private devTools = false;
   private entries: WorldListEntry[] = [];
   private selectedId: string | null = null;
   private readonly modeButtons = new Map<GameMode, HTMLButtonElement>();
@@ -113,6 +124,11 @@ export class WorldMenu {
     const settings = button('menu-button world-settings-button', 'Settings');
     settings.addEventListener('click', () => options.onSettings());
     row.append(newButton, this.deleteButton, settings, this.benchButton(options));
+    this.listRow = row;
+    this.labButton = button('menu-button world-lab-button', 'Test lab');
+    this.labButton.addEventListener('click', () => {
+      if (!this.busy) options.onLab();
+    });
     this.listView.appendChild(row);
     panel.appendChild(this.listView);
 
@@ -170,6 +186,7 @@ export class WorldMenu {
     const formSettings = button('menu-button world-form-settings-button', 'Settings');
     formSettings.addEventListener('click', () => options.onSettings());
     formRow.append(create, this.backButton, formSettings, this.benchButton(options));
+    this.formRow = formRow;
     this.formView.appendChild(formRow);
     // Enter in a text field creates the world; the input mode stays as it is.
     this.formView.addEventListener('submit', (e) => {
@@ -324,6 +341,7 @@ export class WorldMenu {
     if (entries.length === 0) this.showForm();
     else this.setView('list');
     this.backButton.hidden = entries.length === 0;
+    this.placeLabButton();
   }
 
   private renderList(): void {
@@ -419,6 +437,17 @@ export class WorldMenu {
   private updatePlayLabel(): void {
     const verb = this.padActive ? 'Press A' : this.mode === 'touch' ? 'Tap' : 'Click';
     this.playButton.textContent = `${verb} to play`;
+  }
+
+  /** "Developer tools": the list view's "Test lab" button is in the document only while on. */
+  setDevTools(on: boolean): void {
+    this.devTools = on;
+    this.placeLabButton();
+  }
+
+  private placeLabButton(): void {
+    if (!this.devTools) this.labButton.remove();
+    else (this.entries.length === 0 ? this.formRow : this.listRow).appendChild(this.labButton);
   }
 
   /** Adds a section (joining a world) under the views, above the message line. */

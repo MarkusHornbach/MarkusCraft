@@ -67,6 +67,11 @@ export interface GameParams {
    * it, so older specs and references stay as they were. Creative has none either way.
    */
   health: boolean;
+  /**
+   * `lab=<id>` (Lab 1a): open this test scenario at once; null without the parameter. The
+   * text as given (at most 64 characters): an id outside `[a-z0-9-]{1,24}` is unknown.
+   */
+  lab: string | null;
 }
 
 /** Parses the query string. `randomSeed` supplies the seed when the URL has none. */
@@ -84,6 +89,10 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
   const time = Number.isFinite(parsedTime) ? ((parsedTime % 1) + 1) % 1 : START_TIME_OF_DAY;
 
   const test = query.get('test') === '1';
+  const labText = query.get('lab');
+  const lab = labText === null ? null : labText.trim().slice(0, 64);
+  // A scenario in test mode is about health and creatures: both default to on there.
+  const offByDefault = test && lab === null;
   const benchText = query.get('bench');
   const bench =
     benchText === '1'
@@ -110,9 +119,10 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
     name: query.get('name'),
     look: lookParam(query.get('look')),
     previewGl: query.get('previewgl') !== '0',
-    animals: animalsParam(query.get('animals'), test),
+    animals: animalsParam(query.get('animals'), offByDefault),
     radar: query.get('radar') === '1',
-    health: healthParam(query.get('health'), test),
+    health: healthParam(query.get('health'), offByDefault),
+    lab,
   };
 }
 
