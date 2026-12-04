@@ -202,7 +202,7 @@ describe('single pipeline for creature damage (Phase 9 part D)', () => {
     const found = countCalls(/cause:\s*'creature'/g, (file) => file.startsWith('src/health/'));
     // The screen alone (`Game.creatureStrike`, which `CreatureShell` calls per strike) and
     // the bot; 9D2's `HostCreatures` joins them.
-    const allowed = new Set(['src/game/Game.ts', 'src/bot/fight.ts', 'src/net/hostCreatures.ts']);
+    const allowed = new Set(['src/game/Game.ts', 'src/bot/Bot.ts', 'src/net/hostCreatures.ts']);
     expect(Object.keys(found).filter((file) => !allowed.has(file))).toEqual([]);
     expect(found['src/game/Game.ts']).toBe(1);
   });

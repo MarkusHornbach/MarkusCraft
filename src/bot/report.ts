@@ -166,6 +166,52 @@ export function formatHunting(runs: readonly BotRun[]): string {
   return lines.join('\n');
 }
 
+/**
+ * The "Fights" section (Phase 9 part D): per task with fights the medians of fights,
+ * give-ups, slams taken and dodged, the lowest health, eats and retreats; and the aggro and
+ * damage of every chapter over all runs (chapters 1–6 must have none).
+ */
+export function formatFights(runs: readonly BotRun[]): string {
+  const tasks = [...new Set(runs.flatMap((r) => r.enemies.tasks.map((t) => t.task)))].sort(
+    (a, b) => a - b,
+  );
+  const lines = [
+    '## Fights',
+    '',
+    '| Task | Fights | Give-ups (max) | Slams taken | Slams dodged | Lowest health (min) | Eats | Retreats |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+  ];
+  for (const task of tasks) {
+    const entries = runs
+      .map((r) => r.enemies.tasks.find((t) => t.task === task))
+      .filter((e) => e !== undefined);
+    const med = (f: (e: (typeof entries)[number]) => number): string =>
+      median(entries.map(f)).toFixed(0);
+    lines.push(
+      `| ${task} | ${med((e) => e.fights)} | ${Math.max(0, ...entries.map((e) => e.giveUps))} | ` +
+        `${med((e) => e.slamsTaken)} | ${med((e) => e.slamsDodged)} | ` +
+        `${Math.min(...entries.map((e) => e.lowest))} | ${med((e) => e.eats)} | ${med((e) => e.retreats)} |`,
+    );
+  }
+  const chapters = [...new Set(runs.flatMap((r) => r.enemies.chapters.map((c) => c.chapter)))].sort(
+    (a, b) => a - b,
+  );
+  lines.push(
+    '',
+    '| Chapter | Aggro (all runs) | Creature damage (all runs) |',
+    '| --- | --- | --- |',
+  );
+  for (const chapter of chapters) {
+    const of = (f: (c: { aggro: number; damage: number }) => number): number =>
+      runs.reduce((n, r) => {
+        const c = r.enemies.chapters.find((e) => e.chapter === chapter);
+        return n + (c ? f(c) : 0);
+      }, 0);
+    lines.push(`| ${chapter} | ${of((c) => c.aggro)} | ${of((c) => c.damage)} |`);
+  }
+  return lines.join('\n');
+}
+
 /** The report as Markdown tables (for the script's output and the phase report). */
 export function formatReport(report: BotReport): string {
   const minutes = (r: Row): string =>

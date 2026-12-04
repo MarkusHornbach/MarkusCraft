@@ -3,7 +3,7 @@
 import type { Action } from '../actions/actions';
 import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
-import { LocalSession } from '../actions/Session';
+import { LocalSession, SOLO_PLAYER } from '../actions/Session';
 import {
   HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
@@ -46,6 +46,8 @@ import { type CreatureWorld, creatureWorldOf } from '../creatures/creaturePhysic
 import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
 import { campPlanner } from '../creatures/camps';
 import { type BotHunting, eatIfLow, emptyHunting, huntFor, huntOne, speciesDropping } from './hunt';
+import { type BotEnemies, chapterEntry, emptyEnemies, fightEntry, fightOne } from './fight';
+import { speciesById } from '../creatures/species';
 
 export type Cell = readonly [number, number, number];
 
@@ -103,6 +105,8 @@ export interface BotRun {
   health: BotHealth;
   /** What hunting measured (Phase 9 part C). */
   hunting: BotHunting;
+  /** What hostile creatures did: aggro and damage per chapter, fights per task (9D). */
+  enemies: BotEnemies;
   /** Recipe ids the bot crafted at least once (the record's `crafted`). */
   recipesCrafted: readonly number[];
 }
@@ -265,6 +269,10 @@ export class Bot {
   creatures: CreatureSim | null = null;
   private creatureView: CreatureWorld | null = null;
   readonly hunting: BotHunting = emptyHunting();
+  readonly enemies: BotEnemies = emptyEnemies();
+  /** The sim's aggro and missed-slam counts already booked to a chapter or task. */
+  private bookedAggro = 0;
+  private bookedMissed = 0;
   /** Bot time of the last `hit` (the cooldown spans hunts). */
   lastHitMs = -Infinity;
   /** Camps found without a live creature: camp id → bot time their respawn is due. */
@@ -479,13 +487,60 @@ export class Bot {
     return sim;
   }
 
-  /** Ticks the sim up to the bot's clock, with the bot as the one player. */
+  /**
+   * Ticks the sim up to the bot's clock, with the bot as the one player and a target (it
+   * plays Adventure with health, Phase 9 part D). Each strike is creature damage to the
+   * session; a death ends the run.
+   */
   advanceCreatures(): void {
     const sim = this.creatures;
     const view = this.creatureView;
     if (!sim || !view) return;
-    const players = [this.pose];
-    while (sim.nowMs + CREATURE_TICK_MS <= this.clockMs) sim.tick(players, view);
+    const players = [{ ...this.pose, id: SOLO_PLAYER, target: true }];
+    while (sim.nowMs + CREATURE_TICK_MS <= this.clockMs) {
+      sim.tick(players, view);
+      for (let i = 0; i < sim.strikes.count; i++) this.struck(sim.strikes.items[i].damage);
+    }
+    const chapter = TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0;
+    if (sim.stats.aggro > this.bookedAggro) {
+      chapterEntry(this.enemies, chapter).aggro += sim.stats.aggro - this.bookedAggro;
+      this.bookedAggro = sim.stats.aggro;
+    }
+    if (sim.stats.missed > this.bookedMissed) {
+      fightEntry(this.enemies, this.currentTask).slamsDodged +=
+        sim.stats.missed - this.bookedMissed;
+      this.bookedMissed = sim.stats.missed;
+    }
+  }
+
+  /** A creature's slam on the bot: the session's damage (cause `creature`). */
+  private struck(amount: number): void {
+    const before = this.session.record.health;
+    const died = this.session.damage({ cause: 'creature', amount });
+    const chapter = TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0;
+    chapterEntry(this.enemies, chapter).damage += died
+      ? before
+      : before - this.session.record.health;
+    const fights = fightEntry(this.enemies, this.currentTask);
+    fights.slamsTaken++;
+    fights.lowest = Math.min(fights.lowest, died ? 0 : this.session.record.health);
+    this.health.lowest = Math.min(this.health.lowest, died ? 0 : this.session.record.health);
+    if (died) {
+      this.health.died = 'creature';
+      this.health.lowest = 0;
+      this.fail('died: creature');
+    }
+  }
+
+  /** While hunting animals (chapter 6) the bot keeps out of hostile zones (Phase 9 part D). */
+  get avoidHostile(): boolean {
+    return (TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0) <= HUNT_CHAPTER;
+  }
+
+  /** Bot time passes standing still: breath, regeneration and the creatures follow. */
+  pass(ms: number): void {
+    this.clockMs += ms;
+    this.noteHealth();
   }
 
   /**
@@ -1245,7 +1300,9 @@ export class Bot {
           this.storeOne(task.target, task.count - countOf(this.session.progress, task));
           break;
         case 'hunt':
-          huntOne(this, task.target);
+          // A hostile species is fought (Phase 9 part D).
+          if (speciesById(task.target)?.hostile) fightOne(this, task.target);
+          else huntOne(this, task.target);
           break;
       }
       eatIfLow(this);
@@ -1453,6 +1510,7 @@ export function runBot(seed: number, gen: WorldGen, options: BotOptions = {}): B
     maxTripSpawnDistance: bot.maxTripSpawnDistance,
     health: bot.health,
     hunting: bot.hunting,
+    enemies: bot.enemies,
     recipesCrafted: bot.session.record.crafted,
   };
 }
