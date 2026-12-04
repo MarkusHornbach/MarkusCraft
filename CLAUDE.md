@@ -215,9 +215,9 @@ writing specs: `e2e/CLAUDE.md`. Always:
 
 **The testing principle** (owner, 2026-11-29): the owner tests on a real device only when
 a concrete decision depends on it and progress is blocked, and such a test is startable at
-once (test world, teleport, URL parameter), never by playing through the adventure. Where
-a feel value is open, choose a conservative value as a constant in `src/game/config.ts`
-and record it in the report. Performance is secured by bench scenarios and hard caps, not
+once (from Lab 1a on a lab scenario, `?lab=<id>`; else a test world, teleport, URL
+parameter), never by playing through the adventure. Where a feel value is open, choose a
+conservative value as a constant in `src/game/config.ts` and record it in the report. Performance is secured by bench scenarios and hard caps, not
 by manual runs. The open list is `docs/device-tests.md` (with `docs/device-tests-2.md`);
 read both at a session's start. Passed, obsolete and "not required" tests are in
 `docs/device-tests-done.md`. Ids, origins and moving tests: the header of
@@ -249,6 +249,8 @@ hold:
    specs pass locally.
 3. `CI result` is green on the part's pull request.
 4. New logic has unit tests; every user-visible feature has at least one Playwright test.
+   From Lab 1a on, a part that adds a game element (block, item, recipe, creature, task,
+   mechanic) delivers a lab scenario that starts at it (`docs/lab-1-plan.md`, 6.9).
 5. Reference screenshots are up to date, committed, and were looked at by the session.
 6. The browser console shows no errors or warnings during the e2e run.
 7. `CLAUDE.md` reflects the current structure, commands and conventions.
@@ -314,8 +316,9 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
   guarded shafts): 9A is planned in `docs/phase-9a-plan.md` and built (9A1 single-player,
   9A2 rooms); 9B is planned in `docs/phase-9b-plan.md` (9B1 single-player, 9B2 rooms);
   both are built; 9C is planned in `docs/phase-9c-plan.md` (9C1 single-player, 9C2
-  rooms); both are built; 9D–9E are not planned. At a session's start look for issues
-  labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
+  rooms); both are built; 9D–9E are not planned. Lab 1 (test lab: scenarios, dev tools)
+  is planned in `docs/lab-1-plan.md` (1a scenarios, 1b dev tools panel), not built. At a
+  session's start look for issues labelled `perf-run`; the latest are all green (#37, Web Workers "not needed"). Numbers
   from software WebGL (cloud, CI) are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
