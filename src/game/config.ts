@@ -700,6 +700,12 @@ export const HOSTILE_CAMP_CELL = 96;
 export const HOSTILE_CAMP_CHANCE = 0.6;
 /** No hostile camp this close to an animal camp's centre (blocks). */
 export const HOSTILE_CAMP_SPACING = 24;
+/** The drawn wind-up: the arms rise over this long at its start (ms). */
+export const SNARL_POSE_RAISE_MS = 200;
+/** The drawn slam: arms and trunk swing forward and down over this long (ms). */
+export const SNARL_POSE_SLAM_MS = 150;
+/** After the slam the arms sink back to hanging over this long (ms). */
+export const SNARL_POSE_REST_MS = 400;
 
 // --- The lab's dev tools panel (Lab 1b): `src/scenarios/CLAUDE.md`, "Dev tools".
 

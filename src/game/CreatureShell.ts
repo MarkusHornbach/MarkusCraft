@@ -4,6 +4,7 @@
 import {
   CREATURE_ROW_HURT,
   CreatureState,
+  NO_TARGET,
   type PlayerPoint,
   STATE_NAMES,
 } from '../creatures/brain';
@@ -24,6 +25,8 @@ import type { BenchCamp } from '../bench/scenarios';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { SOLO_PLAYER } from '../actions/Session';
+import { type Pose, poseOf } from '../enemies/pose';
+import { tierStats, toTier } from '../enemies/tiers';
 import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
 
 /** A creature as the test API reports it. */
@@ -39,6 +42,9 @@ export interface CreatureInfo {
   health: number | null;
   /** How the screen draws it now (Phase 9 part C2): red, and how far fallen over (0–1). */
   drawn: { hurt: boolean; fall: number } | null;
+  /** Phase 9 part D: the tier (animals 1; a guest's 1) and the targeted player id or null. */
+  tier: number;
+  target: number | null;
 }
 
 /** A slam that struck this screen's player (Phase 9 part D), as the test API reports it. */
@@ -88,6 +94,7 @@ export class CreatureShell {
   private steps = 0;
   private readonly players: PlayerPoint[] = [{ x: 0, y: 0, z: 0, id: SOLO_PLAYER, target: false }];
   private readonly strikeLog: StrikeInfo[] = [];
+  private readonly pose: Pose = { windup: 0, slam: 0 };
   private readonly draws: CreatureDraw[] = [];
   private lastDrawMs = 0;
   /** A sim of the bench scenario `animals`: only its test camps; `sync` leaves it alone. */
@@ -266,6 +273,10 @@ export class CreatureShell {
         c.state === CreatureState.DYING
           ? Math.min(1, Math.max(0, 1 - (c.dyingUntilMs - shownMs) / CREATURE_DEATH_MS))
           : 0;
+      d.tier = c.tier;
+      poseOf(c, shownMs, this.pose);
+      d.windup = this.pose.windup;
+      d.slam = this.pose.slam;
       this.light(world, d);
     }
     this.submit(nowMs, camera);
@@ -297,6 +308,10 @@ export class CreatureShell {
       d.headYaw = 0;
       d.hurt = c.hurt;
       d.fall = c.fall;
+      // Rooms have no hostile creatures before Phase 9D2: every guest creature is tier 1.
+      d.tier = 1;
+      d.windup = 0;
+      d.slam = 0;
       this.light(world, d);
     }
     this.draws.length = n;
@@ -332,6 +347,9 @@ export class CreatureShell {
         block: 0,
         hurt: false,
         fall: 0,
+        tier: 1,
+        windup: 0,
+        slam: 0,
       });
     }
     draws.length = count;
@@ -368,11 +386,13 @@ export class CreatureShell {
         if (!c || c.state === CreatureState.DYING) continue;
       }
       const o = n * PICK_STRIDE;
+      // A tier-2 creature is drawn larger and picked as drawn (Phase 9 part D).
+      const scale = tierStats(toTier(d.tier)).scale;
       boxes[o] = d.x;
       boxes[o + 1] = d.y;
       boxes[o + 2] = d.z;
-      boxes[o + 3] = species.box.width;
-      boxes[o + 4] = species.box.height;
+      boxes[o + 3] = species.box.width * scale;
+      boxes[o + 4] = species.box.height * scale;
       this.pickIds[n] = d.id;
       n++;
     }
@@ -398,7 +418,9 @@ export class CreatureShell {
   drawnAt(id: number): { x: number; y: number; z: number; height: number } | null {
     const d = this.draws.find((e) => e.id === id);
     const species = d ? speciesById(d.species) : null;
-    return d && species ? { x: d.x, y: d.y, z: d.z, height: species.box.height } : null;
+    if (!d || !species) return null;
+    const height = species.box.height * tierStats(toTier(d.tier)).scale;
+    return { x: d.x, y: d.y, z: d.z, height };
   }
 
   /** The F3 row, or null while there is no sim (on a guest: the host's creatures). */
@@ -420,6 +442,8 @@ export class CreatureShell {
         state: c.state === CREATURE_ROW_HURT ? 'hurt' : (STATE_NAMES[c.state] ?? String(c.state)),
         health: null,
         drawn: this.drawnFx(c.id),
+        tier: 1,
+        target: null,
       }));
     }
     const sim = this.sim;
@@ -434,6 +458,8 @@ export class CreatureShell {
       state: STATE_NAMES[c.state] ?? String(c.state),
       health: c.health,
       drawn: this.drawnFx(c.id),
+      tier: c.tier,
+      target: c.targetId === NO_TARGET ? null : c.targetId,
     }));
   }
 
