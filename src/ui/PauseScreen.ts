@@ -96,6 +96,8 @@ export interface PauseScreenOptions {
   onNetTest: () => void;
   /** "Restart scenario" in a lab world (Lab 1a), inside the click: it returns to play. */
   onRestart: (via: InputMode | null) => void;
+  /** "Dev tools" in a lab world (Lab 1b), inside the click: back to play with the panel. */
+  onDevTools: (via: InputMode | null) => void;
 }
 
 interface SliderHandle {
@@ -146,6 +148,7 @@ export class PauseScreen {
   private lab: string | null = null;
   private readonly title: HTMLElement;
   private readonly restartButton: HTMLButtonElement;
+  private readonly devToolsButton: HTMLButtonElement;
   private readonly backButton: HTMLButtonElement;
   /** "Network test": only on the settings page. */
   private readonly netTestButton: HTMLButtonElement;
@@ -181,6 +184,8 @@ export class PauseScreen {
     this.netTestButton.addEventListener('click', () => options.onNetTest());
     this.restartButton = button('menu-button restart-button', 'Restart scenario');
     onActivate(this.restartButton, (via) => options.onRestart(via));
+    this.devToolsButton = button('menu-button dev-tools-button', 'Dev tools');
+    onActivate(this.devToolsButton, (via) => options.onDevTools(via));
     this.buttonRow.append(this.playButton, this.backButton);
     panel.appendChild(this.buttonRow);
     this.hint = element('div', 'pause-hint');
@@ -425,13 +430,19 @@ export class PauseScreen {
       if (this.playerSection) this.rightColumn.appendChild(this.playerSection);
       if (this.roomPanel && this.lab === null) this.rightColumn.appendChild(this.roomPanel);
       else this.roomPanel?.remove();
-      if (this.lab !== null) this.buttonRow.insertBefore(this.restartButton, this.backButton);
-      else this.restartButton.remove();
+      if (this.lab !== null) {
+        this.buttonRow.insertBefore(this.restartButton, this.backButton);
+        this.buttonRow.insertBefore(this.devToolsButton, this.backButton);
+      } else {
+        this.restartButton.remove();
+        this.devToolsButton.remove();
+      }
       this.netTestButton.remove();
       this.devToolsRow.remove();
     } else {
       this.playButton.remove();
       this.restartButton.remove();
+      this.devToolsButton.remove();
       this.settingsSection.appendChild(this.devToolsRow);
       if (this.playerSection) this.settingsSection.after(this.playerSection);
       this.roomPanel?.remove();

@@ -38,17 +38,22 @@ function sourceFiles(dir: string): string[] {
 /**
  * The player's items change the same way: only `applyAction` uses the functions that
  * build changed slots, and only the session stores a new record. The two exceptions are
- * the test API tools `give` and `clearInventory` in `Game.ts`.
+ * the test API tools `give` and `clearInventory` in `Game.ts`, and the lab's dev tools
+ * ("Give", "Heal") in `src/game/lab.ts` (Lab 1b), reachable from lab worlds only.
  */
 const INVENTORY_CALL =
   /\b(addItems|addItemsInOrder|removeItems|takeItems|takeIngredients|moveStack|transferStack|emptySlot|setSlot)\s*\(/g;
 const INVENTORY_ALLOWED: Record<string, number> = {
   // `give` adds items for tests.
   'src/game/Game.ts': 1,
+  // Lab 1b: "Give" of the dev tools panel, in lab worlds only.
+  'src/game/lab.ts': 1,
 };
 const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   // `give`, `clearInventory` and `setHealth` (Phase 9 part B1).
   'src/game/Game.ts': 3,
+  // Lab 1b: "Give" and "Heal" of the dev tools panel, in lab worlds only.
+  'src/game/lab.ts': 2,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
@@ -99,6 +104,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record).
   'src/scenarios/registry.ts': 1,
   'src/scenarios/resolve.ts': 1,
+  // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
+  'src/game/lab.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -125,7 +132,7 @@ describe('single pipeline for items (Phase 3 plan 5.2)', () => {
     expect(found).toEqual(INVENTORY_ALLOWED);
   });
 
-  it('a record is replaced past the session only by the test API', () => {
+  it('Lab 1b AC6.9: a record is replaced past the session only by the test API and the dev tools', () => {
     const found = countCalls(/\.replaceRecord\s*\(/g, () => false);
     expect(found).toEqual(REPLACE_RECORD_ALLOWED);
   });

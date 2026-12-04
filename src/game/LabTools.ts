@@ -1,0 +1,180 @@
+// The dev tools of lab worlds (Lab 1b): the panel and what its buttons do to the game.
+import type { PlayerRecord } from '../actions/playerRecord';
+import { DEV_CAMP_NEAR } from './config';
+import { itemLabel } from '../items/items';
+import {
+  type BlockReader,
+  DEV_CAMPS,
+  DEV_JUMPS,
+  type JumpPose,
+  NO_LAND_AHEAD,
+  campJump,
+  campSite,
+  giveCount,
+  placeJump,
+  usualCampCount,
+} from '../scenarios/devTools';
+import { anchorCell } from '../scenarios/resolve';
+import { DevPanel } from '../ui/DevPanel';
+import { getTerrain } from '../world/generation/terrain';
+import type { World } from '../world/World';
+import { type LabWorld, labGive, labHeal, labReader } from './lab';
+
+const TEXT_INVENTORY_FULL = 'Inventory full';
+
+/** The session of a lab world as the tools see it (a `LocalSession`). */
+export interface LabSession {
+  readonly record: PlayerRecord;
+  replaceRecord?: (record: PlayerRecord) => void;
+  readonly invulnerable?: boolean;
+  setInvulnerable?: (on: boolean) => void;
+}
+
+/** What the tools need of `Game`. */
+export interface LabToolsHost {
+  lab(): LabWorld | null;
+  session(): LabSession;
+  world(): World;
+  player(): { x: number; y: number; z: number; yaw: number };
+  /** A teleport (`Game.setPlayer`: never a fall). */
+  teleport(pose: JumpPose): void;
+  setTime(time: number): void;
+  spawnCamp(species: number, x: number, z: number, count: number): void;
+  camps(radius: number): readonly { species: number; x: number; z: number }[];
+  /** Health changed past the action layer: the hearts. */
+  healthChanged(): void;
+  /** "Close" (the button; F4, Esc and B are `Game`'s). */
+  close(): void;
+}
+
+export class LabTools {
+  private panel: DevPanel | null = null;
+
+  constructor(
+    private readonly parent: HTMLElement,
+    private readonly before: Node | null,
+    private readonly tiles: Uint8ClampedArray[],
+    private readonly host: LabToolsHost,
+  ) {}
+
+  /** The panel, built on first use (only lab worlds open it). */
+  private ensurePanel(): DevPanel {
+    if (this.panel) return this.panel;
+    this.panel = new DevPanel(this.parent, this.before, this.tiles, {
+      onGive: (item) => this.give(item),
+      onHeal: () => this.healFully(),
+      onInvulnerable: (on) => this.setInvulnerable(on),
+      onCamp: (species) => this.camp(species),
+      onTime: (time) => this.host.setTime(time),
+      onJump: (index) => this.jump(index),
+      onClose: () => this.host.close(),
+    });
+    return this.panel;
+  }
+
+  get element(): HTMLElement | null {
+    return this.panel?.element ?? null;
+  }
+
+  get open(): boolean {
+    return this.panel?.visible ?? false;
+  }
+
+  get invulnerable(): boolean {
+    return this.host.session().invulnerable ?? false;
+  }
+
+  get message(): string {
+    return this.panel?.messageText ?? '';
+  }
+
+  show(): void {
+    const panel = this.ensurePanel();
+    panel.setInvulnerable(this.invulnerable);
+    this.refreshJumps();
+    panel.setVisible(true);
+  }
+
+  hide(): void {
+    this.panel?.setVisible(false);
+  }
+
+  private say(text: string): void {
+    this.panel?.setMessage(text);
+  }
+
+  private give(item: number): void {
+    if (!this.host.lab()) return;
+    const all = labGive(this.host.session(), item);
+    this.say(all ? `Given: ${giveCount(item)} ${itemLabel(item)}` : TEXT_INVENTORY_FULL);
+  }
+
+  private healFully(): void {
+    if (!this.host.lab()) return;
+    labHeal(this.host.session());
+    this.host.healthChanged();
+    this.say('Healed');
+  }
+
+  setInvulnerable(on: boolean): void {
+    const session = this.host.session();
+    if (!this.host.lab() || !session.setInvulnerable) return;
+    session.setInvulnerable(on);
+    this.panel?.setInvulnerable(this.invulnerable);
+    this.say(on ? 'Invulnerable: no damage of any cause' : 'Damage is on again');
+  }
+
+  private camp(species: number): void {
+    if (!this.host.lab()) return;
+    const p = this.host.player();
+    const site = campSite(labReader(this.host.world()), p, p.yaw);
+    const label = DEV_CAMPS.find((c) => c.species === species)?.label ?? 'Camp';
+    if (!site) {
+      this.say(NO_LAND_AHEAD);
+      return;
+    }
+    this.host.spawnCamp(species, site.x, site.z, usualCampCount(species));
+    this.say(`${label} placed`);
+    this.refreshJumps();
+  }
+
+  private jump(index: number): void {
+    const pose = this.jumpPose(index, labReader(this.host.world()));
+    if (!pose) return;
+    this.host.teleport(pose);
+    this.say(`Jumped: ${DEV_JUMPS[index]?.label ?? ''}`);
+    this.refreshJumps();
+  }
+
+  /** Where a jump button leads in this world now, or null ("None nearby"). */
+  jumpPose(index: number, reader: BlockReader): JumpPose | null {
+    const lab = this.host.lab();
+    const target = DEV_JUMPS[index]?.target;
+    if (!lab || !target) return null;
+    if (target.kind === 'start') return { ...lab.resolved.pose };
+    const p = this.host.player();
+    const world = this.host.world();
+    if (target.kind === 'anchor') {
+      const place = anchorCell(target.anchor, getTerrain(world.seed, world.gen), world.gen);
+      return place ? placeJump(reader, place, p.yaw) : null;
+    }
+    let nearest: { x: number; z: number } | null = null;
+    let best = Infinity;
+    for (const camp of this.host.camps(DEV_CAMP_NEAR)) {
+      if (camp.species !== target.species) continue;
+      const d = Math.hypot(camp.x + 0.5 - p.x, camp.z + 0.5 - p.z);
+      if (d < best) {
+        best = d;
+        nearest = camp;
+      }
+    }
+    return nearest ? campJump(reader, nearest, p) : null;
+  }
+
+  /** Enables the jumps this world has from here (on opening and after each tool). */
+  refreshJumps(): void {
+    if (!this.panel) return;
+    const reader = labReader(this.host.world());
+    this.panel.setJumps(DEV_JUMPS.map((_, i) => this.jumpPose(i, reader) !== null));
+  }
+}

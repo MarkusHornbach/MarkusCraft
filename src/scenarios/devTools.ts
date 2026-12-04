@@ -1,0 +1,193 @@
+// The lab's dev tools (Lab 1b), pure part: what each tool gives, where camps and jumps land.
+import {
+  DEV_CAMP_AHEAD,
+  DEV_CAMP_APPROACH,
+  DEV_CAMP_SEARCH,
+  DEV_SETTLE_RANGE,
+  PLAYER_EYE_HEIGHT,
+  WORLD_HEIGHT,
+} from '../game/config';
+import { SPECIES, speciesById } from '../creatures/species';
+import { stackSizeOf } from '../items/items';
+import { BLOCK_SOLID, Block } from '../world/blocks';
+import type { SiteCell } from '../world/generation/terrainV3';
+import { lookAt } from './resolve';
+import type { Anchor } from './types';
+
+/** Reads blocks of a world (the open world, or generated terrain where it has no chunk). */
+export interface BlockReader {
+  get(x: number, y: number, z: number): number;
+}
+
+/** A pose a jump puts the player in: feet at the cell's centre. */
+export interface JumpPose {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+}
+
+/** "Time": the four buttons and the time of day each sets. */
+export const DEV_TIMES: readonly { label: string; time: number }[] = [
+  { label: 'Sunrise', time: 0 },
+  { label: 'Noon', time: 0.25 },
+  { label: 'Sunset', time: 0.5 },
+  { label: 'Midnight', time: 0.75 },
+];
+
+/** What a jump button aims at. */
+export type JumpTarget =
+  | { kind: 'start' }
+  | { kind: 'anchor'; anchor: Exclude<Anchor, 'spawn'> }
+  | { kind: 'camp'; species: number };
+
+/** "Jump": the buttons in panel order. */
+export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
+  { label: 'Back to start', target: { kind: 'start' } },
+  { label: 'Loot chest', target: { kind: 'anchor', anchor: 'lootChest' } },
+  { label: 'Cave mouth', target: { kind: 'anchor', anchor: 'caveMouth' } },
+  { label: 'Ravine', target: { kind: 'anchor', anchor: 'ravine' } },
+  { label: 'Mine shaft', target: { kind: 'anchor', anchor: 'shaftChamber' } },
+  ...SPECIES.map((s) => ({
+    label: `${s.name} camp`,
+    target: { kind: 'camp', species: s.id } as JumpTarget,
+  })),
+];
+
+/** "Camp": one button per species. */
+export const DEV_CAMPS: readonly { label: string; species: number }[] = SPECIES.map((s) => ({
+  label: `${s.name} camp`,
+  species: s.id,
+}));
+
+/** The line of a jump this world does not have. */
+export const NONE_NEARBY = 'None nearby';
+/** The panel's line when "Camp" finds no land. */
+export const NO_LAND_AHEAD = 'No land ahead';
+
+/** "Give": one full stack (tools have a stack size of 1). */
+export function giveCount(item: number): number {
+  return stackSizeOf(item);
+}
+
+/** "Camp": a species' usual group size, the middle of its range (rounded up). */
+export function usualCampCount(species: number): number {
+  const s = speciesById(species);
+  return s ? Math.ceil((s.group.min + s.group.max) / 2) : 1;
+}
+
+function isFree(r: BlockReader, x: number, y: number, z: number): boolean {
+  const id = r.get(x, y, z);
+  return BLOCK_SOLID[id] !== 1 && id !== Block.WATER;
+}
+
+/** Feet and head free (no solid block, no water) and a solid block below. */
+export function isStandable(r: BlockReader, x: number, y: number, z: number): boolean {
+  if (y < 1 || y + 1 >= WORLD_HEIGHT) return false;
+  return isFree(r, x, y, z) && isFree(r, x, y + 1, z) && BLOCK_SOLID[r.get(x, y - 1, z)] === 1;
+}
+
+/**
+ * The standing cell nearest to a place in its column: the cell itself, then down, then up,
+ * at most `DEV_SETTLE_RANGE` (a cave mouth's anchor lies above the carved floor).
+ */
+export function settle(r: BlockReader, cell: SiteCell): SiteCell | null {
+  if (isStandable(r, cell.x, cell.y, cell.z)) return cell;
+  for (let d = 1; d <= DEV_SETTLE_RANGE; d++) {
+    if (isStandable(r, cell.x, cell.y - d, cell.z)) return { ...cell, y: cell.y - d };
+  }
+  for (let d = 1; d <= DEV_SETTLE_RANGE; d++) {
+    if (isStandable(r, cell.x, cell.y + d, cell.z)) return { ...cell, y: cell.y + d };
+  }
+  return null;
+}
+
+/** Y of the highest block that is neither air nor leaves (as `World.surfaceY`), or -1. */
+export function surfaceY(r: BlockReader, x: number, z: number): number {
+  for (let y = WORLD_HEIGHT - 1; y >= 0; y--) {
+    const id = r.get(x, y, z);
+    if (id !== Block.AIR && id !== Block.LEAVES) return y;
+  }
+  return -1;
+}
+
+/** The standing cell on the surface of a land column (its top is no water), or null. */
+export function landCell(r: BlockReader, x: number, z: number): SiteCell | null {
+  const top = surfaceY(r, x, z);
+  if (top < 0 || r.get(x, top, z) === Block.WATER) return null;
+  return isStandable(r, x, top + 1, z) ? { x, y: top + 1, z } : null;
+}
+
+/**
+ * "Camp": the land column nearest to the spot `DEV_CAMP_AHEAD` ahead of the view
+ * (horizontally), within `DEV_CAMP_SEARCH`; null for "No land ahead". Ties go to the
+ * first in a fixed scan order, so the answer is deterministic.
+ */
+export function campSite(
+  r: BlockReader,
+  from: { x: number; z: number },
+  yaw: number,
+): SiteCell | null {
+  // `viewDirection` is (−sin yaw, ·, −cos yaw).
+  const cx = Math.floor(from.x - Math.sin(yaw) * DEV_CAMP_AHEAD);
+  const cz = Math.floor(from.z - Math.cos(yaw) * DEV_CAMP_AHEAD);
+  let best: SiteCell | null = null;
+  let bestD = Infinity;
+  for (let dz = -DEV_CAMP_SEARCH; dz <= DEV_CAMP_SEARCH; dz++) {
+    for (let dx = -DEV_CAMP_SEARCH; dx <= DEV_CAMP_SEARCH; dx++) {
+      const d = dx * dx + dz * dz;
+      if (d > DEV_CAMP_SEARCH * DEV_CAMP_SEARCH || d >= bestD) continue;
+      const cell = landCell(r, cx + dx, cz + dz);
+      if (!cell) continue;
+      best = cell;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+/** A pose standing in a cell, facing a point (its y is the eye's height when left out). */
+function poseIn(cell: SiteCell, face: { x: number; z: number } | null, yaw: number): JumpPose {
+  const eye = { x: cell.x + 0.5, y: cell.y + PLAYER_EYE_HEIGHT, z: cell.z + 0.5 };
+  const view = face
+    ? {
+        yaw: lookAt(eye, { x: Math.floor(face.x), y: cell.y + 1, z: Math.floor(face.z) }).yaw,
+        pitch: 0,
+      }
+    : { yaw, pitch: 0 };
+  return { x: eye.x, y: cell.y, z: eye.z, ...view };
+}
+
+/** A jump to a place: its standing cell, keeping the view's direction; null if none. */
+export function placeJump(r: BlockReader, place: SiteCell, yaw: number): JumpPose | null {
+  const cell = settle(r, place);
+  return cell ? poseIn(cell, null, yaw) : null;
+}
+
+/**
+ * A jump to a camp: the surface `DEV_CAMP_APPROACH` from its centre on the player's side,
+ * else on one of the eight compass sides (in a fixed order), facing the centre.
+ */
+export function campJump(
+  r: BlockReader,
+  camp: { x: number; z: number },
+  from: { x: number; z: number },
+): JumpPose | null {
+  const centre = { x: camp.x + 0.5, z: camp.z + 0.5 };
+  const dx = from.x - centre.x;
+  const dz = from.z - centre.z;
+  const len = Math.hypot(dx, dz);
+  const sides: { x: number; z: number }[] = len > 1e-6 ? [{ x: dx / len, z: dz / len }] : [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    sides.push({ x: Math.cos(a), z: Math.sin(a) });
+  }
+  for (const side of sides) {
+    const x = Math.floor(centre.x + side.x * DEV_CAMP_APPROACH);
+    const z = Math.floor(centre.z + side.z * DEV_CAMP_APPROACH);
+    const cell = landCell(r, x, z);
+    if (cell) return poseIn(cell, centre, 0);
+  }
+  return null;
+}
