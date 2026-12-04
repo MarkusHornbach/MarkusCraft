@@ -92,6 +92,7 @@ const HOST: HostMessage[] = [
   { t: 'result', seq: 9, ok: false, reason: 'notEmpty' },
   { t: 'ready' },
   { t: 'result', seq: 3, ok: true, notices: [{ item: 3, count: 1 }] },
+  { t: 'result', seq: 10, ok: true, notices: [{ item: 268, count: 3 }], lost: true },
   { t: 'result', seq: 4, ok: false, reason: 'reach' },
   { t: 'result', seq: 5, ok: false, reason: 'rate' },
   { t: 'result', seq: 6, ok: false, reason: 'locked' },
@@ -160,6 +161,7 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(bad('{"t":"ping","ts":NaN}')).toBe(true);
     expect(bad('{"t":"ping","ts":1e999}')).toBe(true);
     expect(bad(JSON.stringify({ t: 'ping', ts: Number.NaN }))).toBe(true);
+    expect(bad('{"t":"result","seq":1,"ok":true,"notices":[],"lost":1}', false)).toBe(true);
     expect(bad(JSON.stringify({ t: 'pose', ...POSE, x: Infinity, tp: false }))).toBe(true);
     expect(bad(JSON.stringify({ t: 'pose', ...POSE, y: 1e13, tp: false }))).toBe(true);
     expect(bad(JSON.stringify({ t: 'pose', ...POSE, tp: 1 }))).toBe(true);

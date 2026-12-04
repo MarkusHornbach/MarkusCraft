@@ -123,7 +123,7 @@ export interface ActionContext {
   vitals?: Vitals;
   /**
    * The creatures of the actor's world (Phase 9 part C). Without it every `hit` is refused
-   * `gone` (a room before 9C2, tests that never meet a creature).
+   * `gone` (a host page without animals, tests that never meet a creature).
    */
   creatures?: CreatureReader;
 }

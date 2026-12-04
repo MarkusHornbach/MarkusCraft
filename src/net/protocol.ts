@@ -181,7 +181,15 @@ export type GuestMessage =
 
 export type ResultMessage =
   /** `death`: this guest's `hurt` killed it (Phase 9 part B2); its screen shows the overlay. */
-  | { t: 'result'; seq: number; ok: true; notices: Notice[]; death?: { cause: DamageCause } }
+  | {
+      t: 'result';
+      seq: number;
+      ok: true;
+      notices: Notice[];
+      death?: { cause: DamageCause };
+      /** A kill's drops did not all fit (Phase 9 part C2): "Inventory full". */
+      lost?: true;
+    }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
 export type HostMessage =
@@ -638,10 +646,11 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             const n = obj(value, 'notice');
             return { item: int(n, 'item', 1, 0xffff), count: int(n, 'count', 1, 0xffff) };
           });
-          if (m.death === undefined) return { t: 'result', seq, ok: true, notices };
+          const lost = m.lost === undefined ? {} : bool(m, 'lost') ? { lost: true as const } : {};
+          if (m.death === undefined) return { t: 'result', seq, ok: true, notices, ...lost };
           const cause = obj(m.death, 'death').cause;
           if (!isDamageCause(cause)) fail('death');
-          return { t: 'result', seq, ok: true, notices, death: { cause } };
+          return { t: 'result', seq, ok: true, notices, death: { cause }, ...lost };
         }
         const reason = REJECT_REASONS.find((r) => r === m.reason);
         if (!reason) fail('reason');

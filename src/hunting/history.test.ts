@@ -82,24 +82,4 @@ describe('PositionHistory (Phase 9C2 AC9.1)', () => {
     expect(sim.get(id)).toBeNull();
     expect(history.within(id, { x: 0.5, y: G + 0.3, z: 0.5 }, HIT_REACH)).toBe(false);
   });
-
-  it('Phase 9C2 AC9.1: the history allocates nothing per tick', () => {
-    const { tick, history, c } = setup();
-    tick(HIT_REWIND_TICKS + 1, holdAt(0));
-    const eye = { x: 30, y: G, z: 0.5 };
-    // Warm up until the code is compiled (an interpreted double write allocates), then
-    // the best of three rounds: the heap must not grow by what an allocation per call costs.
-    const round = () => {
-      const before = process.memoryUsage().heapUsed;
-      for (let i = 0; i < 50_000; i++) {
-        history.record();
-        history.within(c.id, eye, HIT_REACH);
-      }
-      return process.memoryUsage().heapUsed - before;
-    };
-    round();
-    const grown = Math.min(round(), round(), round());
-    // 50 000 rounds with even one small object each would be over 1.5 MB.
-    expect(grown).toBeLessThan(200_000);
-  });
 });

@@ -315,7 +315,7 @@ describe('hit in LocalSession (Phase 9C1 AC1.2)', () => {
     expect(PLAYER_EYE_HEIGHT).toBeGreaterThan(1);
   });
 
-  it('a session without creatures refuses every hit gone (a room before 9C2)', () => {
+  it('a session without creatures refuses every hit gone (a room whose host has no animals)', () => {
     const results: ActionResult[] = [];
     const session = new LocalSession(
       {

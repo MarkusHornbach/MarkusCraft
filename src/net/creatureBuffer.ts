@@ -1,11 +1,14 @@
 // A guest's creatures (Phase 9 part A2): the positions the host sent, drawn
 // `CREATURE_INTERP_DELAY_MS` in the past between two of them; the guest never simulates.
 import {
+  CREATURE_DEATH_MS,
   CREATURE_GUEST_TIMEOUT_MS,
+  CREATURE_HURT_FLASH_MS,
   CREATURE_INTERP_DELAY_MS,
   CREATURE_SEND_HZ,
   CREATURE_SNAP_DISTANCE,
 } from '../game/config';
+import { CREATURE_ROW_HURT, CreatureState } from '../creatures/brain';
 import { CREATURE_TICK_MS } from '../creatures/CreatureSim';
 import { lerpAngle } from './interpolation';
 import { type CreatureEntry, byteToYaw } from './protocol';
@@ -26,6 +29,12 @@ interface Track {
   state: number;
   samples: Sample[];
   heardMs: number;
+  /** When (on the samples' time line) the last hit's tint starts (Phase 9 part C2). */
+  hurtAtMs: number;
+  /** When it starts to fall over (a kill), or null. */
+  dyingAtMs: number | null;
+  /** The host said goodbye while it fell: drawn until the fall is over. */
+  gone: boolean;
 }
 
 /** A creature as the guest draws it. */
@@ -37,6 +46,10 @@ export interface GuestCreature {
   y: number;
   z: number;
   yaw: number;
+  /** Drawn red now (a hit, Phase 9 part C2). */
+  hurt: boolean;
+  /** How far it has fallen over (0–1; a kill). */
+  fall: number;
 }
 
 /** Samples kept per creature: the delay at the send rate, with room for jitter. */
@@ -70,7 +83,12 @@ export class CreatureBuffer {
     nowMs: number,
     tick: number | null = null,
   ): void {
-    for (const id of gone) this.tracks.delete(id);
+    for (const id of gone) {
+      const track = this.tracks.get(id);
+      // A killed creature leaves the host after its fall; here the fall is drawn late.
+      if (track && track.dyingAtMs !== null) track.gone = true;
+      else this.tracks.delete(id);
+    }
     // Every message confirms the whole interest set: what it does not list stood still.
     for (const track of this.tracks.values()) track.heardMs = nowMs;
     const atMs = tick === null ? nowMs : this.timeOfTick(tick, nowMs);
@@ -79,8 +97,19 @@ export class CreatureBuffer {
       const y = cy / 100;
       const z = cz / 100;
       let track = this.tracks.get(id);
+      // A creature back after its death (a respawn) starts a new track.
+      if (track && track.dyingAtMs !== null && state !== CreatureState.DYING) track = undefined;
       if (!track) {
-        track = { id, species, state, samples: [], heardMs: nowMs };
+        track = {
+          id,
+          species,
+          state,
+          samples: [],
+          heardMs: nowMs,
+          hurtAtMs: -Infinity,
+          dyingAtMs: null,
+          gone: false,
+        };
         this.tracks.set(id, track);
       }
       track.species = species;
@@ -99,6 +128,12 @@ export class CreatureBuffer {
           CREATURE_SNAP_DISTANCE * CREATURE_SNAP_DISTANCE;
       samples.push({ x, y, z, yaw: byteToYaw(yaw), atMs: at, snap: far || !last });
       while (samples.length > KEEP) samples.shift();
+      // The tint and the fall play when the drawing reaches the row, like its position.
+      if (state === CREATURE_ROW_HURT) track.hurtAtMs = at;
+      if (state === CreatureState.DYING && track.dyingAtMs === null) {
+        track.dyingAtMs = at;
+        track.hurtAtMs = at;
+      }
     }
   }
 
@@ -130,18 +165,26 @@ export class CreatureBuffer {
     let n = 0;
     const t = nowMs - CREATURE_INTERP_DELAY_MS;
     for (const [id, track] of this.tracks) {
-      if (nowMs - track.heardMs > CREATURE_GUEST_TIMEOUT_MS) {
+      const fell = track.dyingAtMs !== null && t >= track.dyingAtMs + CREATURE_DEATH_MS;
+      if (nowMs - track.heardMs > CREATURE_GUEST_TIMEOUT_MS || (track.gone && fell)) {
         this.tracks.delete(id);
         continue;
       }
       // A creature new to this guest is shown once the render point reaches it: drawn at
       // once, it would run ahead of the others by the delay.
       if (track.samples[0].atMs > t) continue;
-      if (n >= out.length) out.push({ id: 0, species: 0, state: 0, x: 0, y: 0, z: 0, yaw: 0 });
+      if (n >= out.length) {
+        out.push({ id: 0, species: 0, state: 0, x: 0, y: 0, z: 0, yaw: 0, hurt: false, fall: 0 });
+      }
       const o = out[n++];
       o.id = id;
       o.species = track.species;
       o.state = track.state;
+      o.hurt = t >= track.hurtAtMs && t < track.hurtAtMs + CREATURE_HURT_FLASH_MS;
+      o.fall =
+        track.dyingAtMs === null
+          ? 0
+          : Math.min(1, Math.max(0, (t - track.dyingAtMs) / CREATURE_DEATH_MS));
       sampleInto(track.samples, t, o);
     }
     out.length = n;
@@ -160,6 +203,8 @@ export class CreatureBuffer {
         y: s.y,
         z: s.z,
         yaw: s.yaw,
+        hurt: false,
+        fall: track.dyingAtMs === null ? 0 : 1,
       };
     });
   }

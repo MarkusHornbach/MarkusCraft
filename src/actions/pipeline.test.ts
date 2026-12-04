@@ -173,7 +173,8 @@ describe('single pipeline for the tracked task (Polish 2)', () => {
 describe('single pipeline for hits (Phase 9 part C)', () => {
   it('Phase 9C1 AC1.2: the sim applies a hit only when a session accepted it', () => {
     const found = countCalls(/\.applyHit\(/g, (file) => file === 'src/creatures/CreatureSim.ts');
-    expect(found).toEqual({ 'src/actions/Session.ts': 1 });
+    // Alone `LocalSession`, in a room the host (Phase 9 part C2).
+    expect(found).toEqual({ 'src/actions/Session.ts': 1, 'src/net/HostSession.ts': 1 });
   });
 
   it('Phase 9C1 AC3.2: health is healed only by `heal` in `src/health/`, from `src/actions/`', () => {

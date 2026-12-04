@@ -466,7 +466,7 @@ test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's 
   await expect(host.page.locator('[data-debug="creatures"]')).toBeVisible();
 });
 
-test("Phase 9C1 AC7.3: before 9C2 nobody hunts in a room; a guest's eat heals through the host", async ({
+test("Phase 9C1 AC7.3: a guest's eat heals through the host (its hunting check moved to mpHunting.spec.ts in 9C2)", async ({
   players,
 }) => {
   const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on' };
@@ -476,41 +476,6 @@ test("Phase 9C1 AC7.3: before 9C2 nobody hunts in a room; a guest's eat heals th
   await joinRoom(guest.page, code);
   const guestId = (await netOf(guest.page)).selfId;
   if (guestId === null) throw new Error('the guest has no id');
-  const shown = (page: Page) =>
-    page.evaluate(() => {
-      window.__mc.step(3);
-      return window.__mc.creatures();
-    });
-  await expect
-    .poll(async () => (await shown(guest.page)).length, { timeout: 15_000 })
-    .toBeGreaterThan(0);
-  const prey = (await shown(host.page))[0];
-  expect(prey.health).toBe(4);
-
-  // A hit sent raw by the guest is refused `gone`; the host's own is too.
-  await guest.page.evaluate(
-    (id) =>
-      window.__mc.net.sendRaw({ t: 'action', seq: 9101, action: { kind: 'hit', creature: id } }),
-    prey.id,
-  );
-  await untilNet(guest.page, (n) => n.lastResult?.seq === 9101);
-  expect((await netOf(guest.page)).lastResult).toEqual({ seq: 9101, ok: false, reason: 'gone' });
-  const own = await host.page.evaluate((id) => {
-    const result = window.__mc.submit({ kind: 'hit', creature: id });
-    return result && !result.ok ? result.reason : result;
-  }, prey.id);
-  expect(own).toBe('gone');
-  expect((await shown(host.page)).find((c) => c.id === prey.id)?.health).toBe(4);
-  // Neither screen picks a creature: aimed straight at one, the crosshair has no ring.
-  for (const page of [host.page, guest.page]) {
-    await page.evaluate(
-      (c) => window.__mc.setPlayer({ x: c.x, y: c.y, z: c.z + 2, mode: 'walk' }),
-      prey,
-    );
-    await page.evaluate((id) => window.__mc.aimAt(id), prey.id);
-    expect((await page.evaluate(() => window.__mc.target())).kind).not.toBe('creature');
-    await expect(page.locator('.crosshair')).not.toHaveClass(/on-creature/);
-  }
 
   // A fall hurts the guest; raw meat from the host heals it back through the host.
   await platform(host.page, [guest.page]);

@@ -12,7 +12,10 @@ import {
   CREATURE_SEND_HZ,
   WORLD_HEIGHT,
 } from '../game/config';
-import type { PlayerPoint } from '../creatures/brain';
+import { CREATURE_ROW_HURT, CreatureState, type PlayerPoint } from '../creatures/brain';
+import type { CreatureReader } from '../hunting/attack';
+import { PositionHistory } from '../hunting/history';
+import { simReader } from '../hunting/simReader';
 import { CREATURE_TICK_MS, type CreatureSim } from '../creatures/CreatureSim';
 import type { CreatureWorld } from '../creatures/creaturePhysics';
 import { BLOCK_SOLID, Block } from '../world/blocks';
@@ -150,11 +153,21 @@ interface Sent {
   z: number;
   yaw: number;
   state: number;
+  /** The creature's hit count when this was sent (a new hit sends a `hurt` row). */
+  hits: number;
 }
 
 export class HostCreatures {
   readonly sim: CreatureSim;
   readonly view: HostCreatureWorld;
+  /** Recent positions, for guests' hits (Phase 9 part C2). */
+  readonly history: PositionHistory;
+  /** The host's own hits: the current position decides, as alone. */
+  readonly reader: CreatureReader;
+  /** Guests' hits: any position of the last `HIT_REWIND_MS` may decide. */
+  readonly rewindReader: CreatureReader;
+  /** Hits applied per creature id while it lives (a `hurt` row each). */
+  private readonly hits = new Map<number, number>();
   /** The host's clock (ms) of the last tick, or null before the first. */
   lastTickMs: number | null = null;
   /** Creature messages sent (tests). */
@@ -172,6 +185,20 @@ export class HostCreatures {
   constructor(sim: CreatureSim, world: World, reader: FarReader) {
     this.sim = sim;
     this.view = new HostCreatureWorld(world, reader);
+    this.history = new PositionHistory(sim);
+    this.reader = simReader(sim);
+    this.rewindReader = this.history.reader();
+  }
+
+  /**
+   * A hit the host applied (Phase 9 part C2): each guest that holds the creature gets a
+   * `hurt` row (or `dying`) with its next message. Entries of creatures gone are dropped.
+   */
+  noteHit(id: number): void {
+    if (this.hits.size >= this.sim.cap * 2) {
+      for (const key of this.hits.keys()) if (!this.sim.get(key)) this.hits.delete(key);
+    }
+    this.hits.set(id, (this.hits.get(id) ?? 0) + 1);
   }
 
   /**
@@ -186,6 +213,7 @@ export class HostCreatures {
     this.view.setGuests(members);
     while (nowMs - this.lastTickMs >= CREATURE_TICK_MS && ticks < CREATURE_CATCH_UP_TICKS) {
       this.sim.tick(this.players, this.view);
+      this.history.record();
       this.lastTickMs += CREATURE_TICK_MS;
       ticks++;
     }
@@ -253,7 +281,10 @@ export class HostCreatures {
       const y = Math.round(k.y * 100);
       const z = Math.round(k.z * 100);
       const yaw = yawToByte(k.yaw);
-      const state = k.state;
+      const hits = this.hits.get(k.id) ?? 0;
+      // A hit since the last send is told once (the tint); a kill as `dying` (the fall).
+      const hurt = before !== undefined && hits > before.hits && k.state !== CreatureState.DYING;
+      const state = hurt ? CREATURE_ROW_HURT : k.state;
       if (
         before &&
         before.x === x &&
@@ -264,7 +295,7 @@ export class HostCreatures {
       ) {
         continue;
       }
-      sent.set(k.id, { x, y, z, yaw, state });
+      sent.set(k.id, { x, y, z, yaw, state, hits });
       c.push([k.id, k.species.id, x, y, z, yaw, state]);
     }
     const gone: number[] = [];
