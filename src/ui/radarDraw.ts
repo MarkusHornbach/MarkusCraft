@@ -25,6 +25,10 @@ export function drawSymbol(
     drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim));
     return;
   }
+  if (kind.shape === 'target') {
+    drawTarget(ctx, x, y, r, css(kind.colour), css(kind.rim), -1);
+    return;
+  }
   if (kind.shape === 'ears' || kind.shape === 'antler' || kind.shape === 'paw') {
     drawAnimalCamp(ctx, kind.shape, x, y, r, css(kind.colour), css(kind.rim));
     return;
@@ -205,6 +209,63 @@ export function drawAnimalCamp(
  * A flag on a pole centred near (x, y) (the spawn, Map 1b): a dark pole with a foot and a
  * pennant to the right, filled with `fill` and rimmed with `rim`.
  */
+/**
+ * A task's target (Map 1b): a flag in the tracker's colour inside a ring, and a second ring
+ * that grows and fades with `pulse` (0 … 1; negative: none, as in the legend).
+ */
+export function drawTarget(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  fill: string,
+  rim: string,
+  pulse: number,
+): void {
+  const rings: [number, number][] = [[r * 1.7, 1]];
+  if (pulse >= 0) rings.push([r * (1.9 + 1.4 * pulse), 1 - pulse]);
+  for (const [radius, alpha] of rings) {
+    ctx.globalAlpha = alpha;
+    for (const [colour, w] of [
+      ['rgba(0, 0, 0, 0.75)', 4],
+      [fill, 2],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.lineWidth = w;
+      ctx.strokeStyle = colour;
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  drawFlag(ctx, x + r * 0.25, y, r * 0.9, fill, rim);
+}
+
+/** A rim arrow's distance ("240"), on a dark outline beside the arrow, towards the centre. */
+export function drawRimDistance(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  dist: number,
+  font: number,
+  colour: string,
+): void {
+  const text = `${Math.round(dist)}`;
+  ctx.font = `700 ${Math.round(font)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const tx = x - Math.sin(angle) * font * 1.6;
+  const ty = y + Math.cos(angle) * font * 1.6;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.strokeText(text, tx, ty);
+  ctx.fillStyle = colour;
+  ctx.fillText(text, tx, ty);
+  ctx.textAlign = 'start';
+}
+
 export function drawFlag(
   ctx: CanvasRenderingContext2D,
   x: number,

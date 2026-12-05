@@ -7,6 +7,8 @@ import {
   CHUNK_SIZE,
   CIRCLE_ZOOM_RADII,
   MAP_ORE_RANGE,
+  MAP_TARGET_PULSE_PHASES,
+  MAP_TARGET_PULSE_STEPS,
   MAP_ZOOM_RADII,
   RADAR_FAR_RADIUS,
   RADAR_MAP_CAMPS,
@@ -106,6 +108,8 @@ export interface MapOverlays {
   warning: BorderWarning | null;
   /** The player's arrow (the forced `self` layer). */
   self: boolean;
+  /** Map 1b: the task target's pulse, 0 … 1 (its ring grows and fades). */
+  pulse: number;
 }
 
 export const NO_OVERLAYS: MapOverlays = {
@@ -113,6 +117,7 @@ export const NO_OVERLAYS: MapOverlays = {
   borders: [],
   warning: null,
   self: true,
+  pulse: 0,
 };
 
 export interface RadarCircleEntry extends RadarEntry {
@@ -319,6 +324,21 @@ export class Radar {
         });
       }
     }
+    const target = s.context.target;
+    this.pulse = 0;
+    if (target && this.isShown('target')) {
+      const dx = target.x - this.feet.x;
+      const dy = target.y - this.feet.y;
+      const dz = target.z - this.feet.z;
+      const flat = Math.hypot(dx, dz);
+      extras.push({ kind: 'target', dx, dy, dz, dist: Math.hypot(dx, dy, dz), hint: 'none' });
+      // The pulse (plan 6.13) is driven by the step and redraws only while the target is
+      // drawn within a shown view's zoom; as a rim arrow it stands still.
+      const reach = Math.max(s.circle ? this.zooms.circle : 0, this.map ? this.zooms.map : 0);
+      if (flat <= reach) {
+        this.pulse = Math.floor(s.step / MAP_TARGET_PULSE_STEPS) % MAP_TARGET_PULSE_PHASES;
+      }
+    }
     // The warning edge follows the feet within a cell's steps, so it is part of the key.
     const warn = borderWarning(
       { x: s.x, z: s.z },
@@ -327,7 +347,8 @@ export class Radar {
     );
     const key =
       extras.map((e) => `${e.kind}:${e.dx}:${e.dz}:${e.yaw ?? ''}:${e.colour ?? ''}`).join(';') +
-      (warn ? `|${Math.round(warn.dist)}:${Math.round(warn.angle * 20)}` : '');
+      (warn ? `|${Math.round(warn.dist)}:${Math.round(warn.angle * 20)}` : '') +
+      `|${this.pulse}`;
     if (this.fullScan && scan === this.lastScanned && key === this.extrasKey) return this.fullScan;
     if (key !== this.extrasKey) {
       this.extrasKey = key;
@@ -340,6 +361,8 @@ export class Radar {
   }
 
   private lastScanned: RadarScan | null = null;
+  /** The target's pulse phase of this step (0 while it is not drawn within a view). */
+  private pulse = 0;
 
   /** Whether a layer is not hidden at this step. */
   private isShown(key: string): boolean {
@@ -355,6 +378,7 @@ export class Radar {
       borders: borders ? shownBorders(ring) : [],
       warning: circle && borders ? borderWarning({ x: s.x, z: s.z }, s.context.spawn, ring) : null,
       self: layers.some((l) => l.key === 'self'),
+      pulse: this.pulse / MAP_TARGET_PULSE_PHASES,
     };
   }
 

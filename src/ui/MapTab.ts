@@ -35,7 +35,9 @@ import {
   drawHint,
   drawLegendSymbol,
   drawPlayer,
+  drawRimDistance,
   drawSymbol,
+  drawTarget,
   fitCanvas,
   hatchCanvas,
 } from './radarDraw';
@@ -332,6 +334,19 @@ export class MapTab {
         );
         continue;
       }
+      if (layer.symbol.shape === 'target') {
+        const t = layer.symbol;
+        drawTarget(
+          ctx,
+          dc.x[i],
+          dc.y[i],
+          dc.radius[i],
+          css(t.colour),
+          css(t.rim),
+          view.overlays.pulse,
+        );
+        continue;
+      }
       drawSymbol(ctx, layer, dc.x[i], dc.y[i], dc.radius[i], e.guarded === true);
     }
     for (const i of drawn) {
@@ -359,15 +374,13 @@ export class MapTab {
       this.arrows.push(beyond.kind);
       const angle = Math.atan2(beyond.dx, -beyond.dz);
       const at = c - 8 * unit;
-      drawArrow(
-        ctx,
-        c + Math.sin(angle) * at,
-        c - Math.cos(angle) * at,
-        angle,
-        7 * unit,
-        css(beyond.colour ?? layer.symbol.colour),
-        css(layer.symbol.rim),
-      );
+      const ax = c + Math.sin(angle) * at;
+      const ay = c - Math.cos(angle) * at;
+      const colour = css(beyond.colour ?? layer.symbol.colour);
+      drawArrow(ctx, ax, ay, angle, 7 * unit, colour, css(layer.symbol.rim));
+      // The target's arrow says how far (plan 6.13).
+      if (beyond.kind === 'target')
+        drawRimDistance(ctx, ax, ay, angle, beyond.dist, labelPx, colour);
     }
     // The player (the forced `self` layer): an arrow turned by the yaw (forward is
     // (−sin yaw, −cos yaw)).

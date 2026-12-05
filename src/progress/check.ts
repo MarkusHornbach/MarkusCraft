@@ -7,6 +7,7 @@ import { BLOCK_EMISSION, Block, getBlockDef } from '../world/blocks';
 import { speciesById } from '../creatures/species';
 import {
   FEATURES,
+  MAP_TARGET_KINDS,
   NATURAL_BLOCKS,
   type Feature,
   type ProgressTables,
@@ -72,6 +73,10 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
       case 'hunt':
         if (!speciesById(task.target)) errors.push(`${name}: unknown species ${task.target}`);
         break;
+    }
+    // Map 1b: a map target must be a kind the map can find.
+    if (task.mapTarget !== undefined && !MAP_TARGET_KINDS.includes(task.mapTarget.kind)) {
+      errors.push(`${name}: unknown map target ${String(task.mapTarget.kind)}`);
     }
   }
   for (const chapter of tables.chapters) {

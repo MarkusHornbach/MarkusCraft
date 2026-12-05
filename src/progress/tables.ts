@@ -39,6 +39,22 @@ export interface Task {
   /** How many items or blocks; 1 for the reach tasks. */
   readonly count: number;
   readonly xp: number;
+  /** Where the map points while the task is tracked (Map 1b; table data, never saved). */
+  readonly mapTarget?: MapTarget;
+}
+
+/** The kinds of task target the map can find (Map 1b, `src/radar/layers/targets.ts`). */
+export type MapTargetKind = 'hostileCamp' | 'guardCamp';
+export const MAP_TARGET_KINDS: readonly MapTargetKind[] = ['hostileCamp', 'guardCamp'];
+
+/**
+ * A task's map target: `hostileCamp` the nearest natural camp of the task's species (with
+ * `filter`, only camps in a ring at most `elementRing`); `guardCamp` the nearest guard
+ * camp's shaft.
+ */
+export interface MapTarget {
+  readonly kind: MapTargetKind;
+  readonly filter?: { readonly elementRing: number };
 }
 
 /** A recipe is unlocked by a level, or by a finished task: exactly one of them. */
@@ -179,11 +195,14 @@ export const TASKS: readonly Task[] = [
   task(25, 6, 'Make 8 cooked meat', 'craft', Item.COOKED_MEAT, 8, 35),
   task(26, 6, 'Make 4 tuft blocks', 'craft', Block.TUFT_BLOCK, 4, 35),
   // Phase 9 part D: `hunt` counts kills of species 3 (the Snarlstump), whatever the tier.
-  task(27, 7, 'Defeat 3 Snarlstumps', 'hunt', 3, 3, 40),
+  {
+    ...task(27, 7, 'Defeat 3 Snarlstumps', 'hunt', 3, 3, 40),
+    mapTarget: { kind: 'hostileCamp', filter: { elementRing: 1 } },
+  },
   task(28, 7, 'Make a heartwood block', 'craft', Block.HEARTWOOD_BLOCK, 1, 40),
   // Phase 9 part E: task 30 counts kills of species 4 (the Cragkeeper), whatever the tier.
   task(29, 8, 'Make an iron sword', 'craft', Item.IRON_SWORD, 1, 40),
-  task(30, 8, 'Defeat a Cragkeeper', 'hunt', 4, 1, 60),
+  { ...task(30, 8, 'Defeat a Cragkeeper', 'hunt', 4, 1, 60), mapTarget: { kind: 'guardCamp' } },
 ];
 
 /** Total XP at which each level starts: level 1 at 0; the last entry is the maximum level. */

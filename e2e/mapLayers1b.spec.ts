@@ -248,6 +248,8 @@ test.describe('Map 1b: danger zones', () => {
     const z = Math.floor(cz - (camp.dz / d) * 30);
     await page.keyboard.press('KeyM');
     await setPlayer(page, { x: x + 0.5, y: (await surfaceY(page, x, z)) + 1, z: z + 0.5 });
+    // Past a whole scan pause (`RADAR_SCAN_STEPS`), then a draw.
+    await step(page, 16);
     await redraw(page);
     const radar = await radarOf(page);
     expect(radar.zones.length).toBeGreaterThan(0);
@@ -259,5 +261,46 @@ test.describe('Map 1b: danger zones', () => {
     // Opposite the camp, as far from the centre: outside every zone.
     const outs = await patch(page, '.radar-circle', size / 2 - ring.x, size / 2 - ring.y);
     expect(redness(ins)).toBeGreaterThan(redness(outs) + 15);
+  });
+});
+
+test.describe('Map 1b: task targets', () => {
+  test('AC11.2: tracked task 27 forces the target; beyond the zoom a rim arrow with its distance; untracked it is gone', async ({
+    page,
+  }) => {
+    await openLab(page);
+    expect((await getState(page)).progress?.tracked?.id).toBe(27);
+    let radar = await radarOf(page);
+    expect(radar.layers.find((l) => l.key === 'target')?.state).toBe('forced');
+    // The map at its widest zoom: the target (the nearest Snarlstump camp in ring 1) is drawn.
+    await openMap(page, 2);
+    let map = await mapOf(page);
+    const target = map.entries.find((e) => e.kind === 'target');
+    expect(target).toBeDefined();
+    if (!target) return;
+    const camp = map.entries.find(
+      (e) => e.kind === 'camp' && e.dx === target.dx && e.dz === target.dz,
+    );
+    expect(camp).toBeDefined();
+    expect(map.symbols.some((s) => s.layer === 'target')).toBe(true);
+    expect(map.legend).toContain(`Target · ${Math.round(target.dist)} blocks · always shown`);
+    // Zoomed in until it lies beyond: a rim arrow instead.
+    await page.evaluate(() => window.__mc.setMapZoom(0));
+    await redraw(page);
+    map = await mapOf(page);
+    expect(Math.hypot(target.dx, target.dz)).toBeGreaterThan(map.zoom);
+    expect(map.symbols.some((s) => s.layer === 'target')).toBe(false);
+    expect(map.arrows).toContain('target');
+    // The circle (zoom 48 at most) shows it as a rim arrow too.
+    await page.keyboard.press('KeyM');
+    await redraw(page);
+    radar = await radarOf(page);
+    expect(radar.beyond.some((b) => b.kind === 'target')).toBe(true);
+    // Untracked: hidden, no row, no arrow.
+    await page.evaluate(() => window.__mc.submit({ kind: 'track', task: -1 }));
+    await redraw(page);
+    radar = await radarOf(page);
+    expect(radar.layers.find((l) => l.key === 'target')?.state).toBe('hidden');
+    expect(radar.beyond.some((b) => b.kind === 'target')).toBe(false);
   });
 });

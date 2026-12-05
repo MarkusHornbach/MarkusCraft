@@ -160,6 +160,8 @@ import {
 import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
+import { TargetCache } from '../radar/layers/targets';
+import { campPlanner } from '../creatures/camps';
 import { ringOf } from '../creatures/species';
 import { MapTab } from '../ui/MapTab';
 import { Radar, type RadarPlayer } from './Radar';
@@ -3039,15 +3041,21 @@ export class Game {
    * What the map's reveal rules look at (Map 1a): the book and the record (Adventure), the
    * tracked task, the generator, the player's ring around the spawn and the room.
    */
+  /** Map 1b: the tracked task's map target, cached per feet square. */
+  private readonly targetCache = new TargetCache();
+
   private mapContext(): MapContext {
     const p = this.player;
     const record = this.session.record;
     const gathering = this.gameMode === 'gathering';
+    const tracked = this.trackedNow();
     return {
       progress: gathering ? this.progress : null,
       tables: PROGRESS_TABLES,
       record,
-      tracked: this.trackedNow(),
+      tracked,
+      // Map 1b: the tracked task's target, found again only past a 16-block square.
+      target: this.targetCache.get(tracked, p, campPlanner(this.world.seed, this.world.gen)),
       mode: this.gameMode,
       gen: this.world.gen.version,
       feet: { x: p.x, y: p.y, z: p.z },

@@ -38,6 +38,11 @@ describe('evalRule', () => {
     expect(evalRule({ hasItem: Item.COAL }, fresh)).toBe(false);
     expect(evalRule({ inRoom: true }, mapContext({ inRoom: true }))).toBe(true);
     expect(evalRule({ inRoom: true }, fresh)).toBe(false);
+    // Map 1b: a found task target.
+    const target = { x: 1, y: 2, z: 3 };
+    expect(evalRule({ hasTarget: true }, { ...fresh, target })).toBe(true);
+    expect(evalRule({ hasTarget: true }, { ...fresh, target: null })).toBe(false);
+    expect(evalRule({ hasTarget: true }, fresh)).toBe(false);
     // Creative has no book: book rules are false here; `layerStates` treats it as complete.
     expect(evalRule({ feature: 'radar' }, mapContext({ mode: 'creative' }))).toBe(false);
     expect(evalRule({ taskDone: 1 }, mapContext({ mode: 'creative' }))).toBe(false);

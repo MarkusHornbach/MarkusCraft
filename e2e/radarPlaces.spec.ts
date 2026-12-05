@@ -58,7 +58,7 @@ test('Phase 8B2b AC6.1 AC6.3: generator 3: the circle shows a shaft and a cave w
   await page.keyboard.press('F3');
   await step(page, 1);
   await expect(page.locator('[data-debug="radar"]')).toHaveText(
-    /^zoom 48 \/ 48 · 11 layers · 2 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
+    /^zoom 48 \/ 48 · 13 layers · 4 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
   );
   await page.keyboard.press('F3');
   await hideWorld(page);

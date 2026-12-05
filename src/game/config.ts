@@ -860,6 +860,12 @@ export const MAP_BORDER_LINE_PX = 2.5;
 export const MAP_BORDER_DASH_PX: readonly number[] = [8, 5];
 /** Task target markers search this far (blocks) from the feet; none found shows nothing. */
 export const MAP_TARGET_RADIUS = 512;
+/**
+ * The target's pulsing ring: one phase per this many simulation steps, this many phases per
+ * pulse (8 × 8 steps: about a second). It redraws only while the target is within a view.
+ */
+export const MAP_TARGET_PULSE_STEPS = 8;
+export const MAP_TARGET_PULSE_PHASES = 8;
 /** Animal camps per view (circle, map). */
 export const RADAR_CIRCLE_CAMPS = 2;
 export const RADAR_MAP_CAMPS = 8;

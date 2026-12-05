@@ -31,16 +31,20 @@ export type LayerShape =
   | 'paw'
   | 'player'
   | 'flag'
-  | 'border';
+  | 'border'
+  // Map 1b: a task's target, a flag in the tracker's colour with a pulsing ring.
+  | 'target';
 
 export type LayerCategory = 'resource' | 'place' | 'creature' | 'player' | 'marker' | 'overlay';
 
 /**
  * Where a layer's elements come from: ores from `VeinIndex`, places from `PlaceIndex`; the
- * scan covers those. Map 1b: `self` (the player's arrow), `spawn` (the world's spawn) and
- * `rings` (the ring borders, an overlay) come from the map context in the shell.
+ * scan covers those. Map 1b: `self` (the player's arrow), `spawn` (the world's spawn),
+ * `rings` (the ring borders, an overlay), `players` (the room's others) and `target` (a task's target)
+ * come from the map context in the shell.
  */
-export type LayerSource = 'veins' | 'places' | 'camps' | 'self' | 'players' | 'spawn' | 'rings';
+export type LayerSource =
+  'veins' | 'places' | 'camps' | 'self' | 'players' | 'spawn' | 'rings' | 'target';
 
 /** The sources `scanRadar` looks up (the rest come from the map context). */
 export const SCANNED_SOURCES: readonly LayerSource[] = ['veins', 'places', 'camps'];
@@ -266,6 +270,22 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     views: BOTH,
   },
   {
+    // Map 1b: the tracked task's target (tasks 27 and 30), forced while one was found.
+    key: 'target',
+    category: 'marker',
+    source: 'target',
+    block: -1,
+    label: 'Target',
+    symbol: { shape: 'target', colour: 0xffd27f, rim: 0x2a1c00 },
+    priority: 0,
+    limits: { circle: 1, map: 1 },
+    range: 'zoom',
+    default: true,
+    reveal: { hasTarget: true },
+    forced: { hasTarget: true },
+    views: BOTH,
+  },
+  {
     // Map 1b: the player's own arrow, always drawn on top; no legend row.
     key: 'self',
     category: 'player',
@@ -299,6 +319,7 @@ export const LAYER_KEYS: readonly string[] = [
   'players',
   'spawn',
   'borders',
+  'target',
   'self',
 ];
 

@@ -19,7 +19,16 @@ import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue
 import { Declutter } from '../radar/layers/declutter';
 import { hintLabel, type RadarScan } from '../radar/scan';
 import { ZONE_FILL, ZONE_RIM } from './MapTab';
-import { css, drawArrow, drawHint, drawPlayer, drawSymbol, fitCanvas } from './radarDraw';
+import {
+  css,
+  drawArrow,
+  drawHint,
+  drawPlayer,
+  drawRimDistance,
+  drawSymbol,
+  drawTarget,
+  fitCanvas,
+} from './radarDraw';
 
 /** Where a vein was drawn, relative to the circle's centre in CSS pixels (y down). */
 export interface ScreenSpot {
@@ -240,6 +249,17 @@ export class RadarCircle {
         if (e.colour !== undefined) {
           // Another player (Map 1b): heading-up, so its arrow turns by the yaw difference.
           drawPlayer(ctx, c + spot.x, c + spot.y, spot.size, yaw - (e.yaw ?? 0), e.colour, '', 0);
+        } else if (layer.symbol.shape === 'target') {
+          const t = layer.symbol;
+          drawTarget(
+            ctx,
+            c + spot.x,
+            c + spot.y,
+            spot.size,
+            css(t.colour),
+            css(t.rim),
+            overlays.pulse,
+          );
         } else {
           drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, e.guarded === true);
         }
@@ -265,15 +285,12 @@ export class RadarCircle {
       const spot = toScreen(beyond.dx, beyond.dz);
       const angle = Math.atan2(spot.x, -spot.y);
       const at = rim - 7 * grow;
-      drawArrow(
-        ctx,
-        c + Math.sin(angle) * at,
-        c - Math.cos(angle) * at,
-        angle,
-        6 * grow,
-        css(beyond.colour ?? layer.symbol.colour),
-        css(layer.symbol.rim),
-      );
+      const ax = c + Math.sin(angle) * at;
+      const ay = c - Math.cos(angle) * at;
+      const colour = css(beyond.colour ?? layer.symbol.colour);
+      drawArrow(ctx, ax, ay, angle, 6 * grow, colour, css(layer.symbol.rim));
+      if (beyond.kind === 'target')
+        drawRimDistance(ctx, ax, ay, angle, beyond.dist, 9 * grow, colour);
     }
     if (overlays.self) drawArrow(ctx, c, c, 0, 6 * grow, '#ffffff', 'rgba(0, 0, 0, 0.7)');
     this.drawWarning(ctx, overlays, c, rim, sin, cos);
