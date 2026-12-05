@@ -119,7 +119,9 @@ Enemies in rooms (Phase 9 part D2: strikes, the grace, early wind-up): `src/enem
 
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
+Guarded shafts in rooms (Phase 9 part E2: delta rows, the dash's grace, early lunge rows):
+`src/guards/CLAUDE.md`, "Rooms".
+
 Before changing the network layer read the "Decisions and deviations" of
-`docs/phase-6a-report.md` to `docs/phase-6e-report.md` (sessions and protocol: 6B; timed
-breaking and the save: 6C; the figure: 6D; overlay and relayed poses: 6E), for shared
-progress `docs/phase-8a2-report.md`.
+`docs/phase-6a-report.md` to `docs/phase-6e-report.md` (protocol 6B, timed breaks 6C,
+figure 6D, overlay 6E), for shared progress `docs/phase-8a2-report.md`.

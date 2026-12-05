@@ -4,13 +4,15 @@
 import {
   AUTHORITY_CACHE_CHUNKS,
   CHUNK_SIZE,
+  CREATURE_ABSOLUTE_MS,
+  CREATURE_DELTA_MAX,
   CREATURE_CATCH_UP_TICKS,
   CREATURE_FAR_RESERVE,
   CREATURE_GUEST_RADIUS,
   CREATURE_GUEST_SLACK,
   CREATURE_KEEPALIVE_MS,
   CREATURE_SEND_HZ,
-  SNARL_STRIKE_DY,
+  CRAG_LUNGE_HIT_GAP,
   SNARL_STRIKE_REACH,
   STRIKE_GRACE_MS,
   WORLD_HEIGHT,
@@ -59,11 +61,16 @@ export interface StrikeTarget {
   damage(id: number, damage: Damage): boolean;
 }
 
-/** A slam on a guest, held for `STRIKE_GRACE_MS` on the host's clock (the defender's grace). */
+/**
+ * A slam or a dash on a guest, held for `STRIKE_GRACE_MS` on the host's clock (the
+ * defender's grace).
+ */
 interface HeldStrike {
   creature: number;
   player: number;
   damage: number;
+  /** A dash's end (Phase 9 part E2): it misses beyond `CRAG_LUNGE_HIT_GAP`, else the slam's reach. */
+  lunge: boolean;
   /** The host's clock of the slam's tick, and when the strike is decided. */
   atMs: number;
   dueMs: number;
@@ -214,6 +221,8 @@ interface Sent {
   state: number;
   /** The creature's hit count when this was sent (a new hit sends a `hurt` row). */
   hits: number;
+  /** When its last entry or absolute row was sent (Phase 9 part E2: delta rows). */
+  absMs: number;
 }
 
 export class HostCreatures {
@@ -257,9 +266,6 @@ export class HostCreatures {
     private readonly target: StrikeTarget | null = null,
   ) {
     this.sim = sim;
-    // Rooms have no guards before 9E2 (Phase 9 part E1): their camps sleep while a room
-    // holds the sim, and wake again once it is handed back.
-    sim.setGuards(false);
     this.view = new HostCreatureWorld(world, reader);
     this.history = new PositionHistory(sim);
     this.reader = simReader(sim);
@@ -269,7 +275,6 @@ export class HostCreatures {
   /** The room closed: strikes still held are dropped (the screen's sim goes on alone). */
   release(): void {
     this.held.length = 0;
-    this.sim.setGuards(true);
   }
 
   /**
@@ -315,10 +320,13 @@ export class HostCreatures {
     for (let i = 0; i < strikes.count; i++) {
       const s = strikes.items[i];
       if (this.guestIds.has(s.player)) {
+        // A dash's strike leaves its creature dazed in the same tick; a slam's in its rest.
+        const c = this.sim.get(s.creature);
         this.held.push({
           creature: s.creature,
           player: s.player,
           damage: s.damage,
+          lunge: c?.state === CreatureState.DAZED,
           atMs,
           dueMs: atMs + STRIKE_GRACE_MS,
           missed: false,
@@ -347,17 +355,17 @@ export class HostCreatures {
 
   /**
    * A guest's pose arrived at `nowMs` (the defender's grace): a held strike on it whose
-   * window is still open misses if this pose is out of the slam's reach.
+   * window is still open misses if this pose is out of the slam's reach, or for a dash
+   * farther than `CRAG_LUNGE_HIT_GAP` from the dash's end (the creature stands there,
+   * dazed), or beyond the creature's strike height.
    */
   notePose(player: number, pose: NetPose, nowMs: number): void {
     for (const h of this.held) {
       if (h.player !== player || h.missed || nowMs > h.dueMs) continue;
       const c = this.sim.get(h.creature);
       if (!c) continue;
-      if (
-        boxGap(c, pose.x, pose.z) > SNARL_STRIKE_REACH ||
-        Math.abs(pose.y - c.y) > SNARL_STRIKE_DY
-      ) {
+      const reach = h.lunge ? CRAG_LUNGE_HIT_GAP : SNARL_STRIKE_REACH;
+      if (boxGap(c, pose.x, pose.z) > reach || Math.abs(pose.y - c.y) > c.fight.strikeDy) {
         h.missed = true;
       }
     }
@@ -390,7 +398,8 @@ export class HostCreatures {
 
   /**
    * After a tick: creatures that entered their wind-up, or slammed (wind-up → rest), go to
-   * every guest that holds them at once (the early wind-up, Phase 9 part D2).
+   * every guest that holds them at once (the early wind-up, Phase 9 part D2); so do those
+   * entering a telegraph, a dash or a daze (Phase 9 part E2).
    */
   private noteStates(): void {
     const sim = this.sim;
@@ -401,9 +410,13 @@ export class HostCreatures {
       const before = last.get(c);
       if (before === c.state) continue;
       last.set(c, c.state);
+      // Phase 9 part E2: the lunge's telegraph, dash and daze go at once too.
       if (
         c.state === CreatureState.WINDUP ||
-        (c.state === CreatureState.RECOVER && before === CreatureState.WINDUP)
+        (c.state === CreatureState.RECOVER && before === CreatureState.WINDUP) ||
+        c.state === CreatureState.TELEGRAPH ||
+        c.state === CreatureState.LUNGE ||
+        c.state === CreatureState.DAZED
       ) {
         this.urgent.add(c.id);
       }
@@ -493,7 +506,11 @@ export class HostCreatures {
       const state = hurt ? CREATURE_ROW_HURT : k.state;
       if (before) {
         seen.add(k.id);
+        // An absolute row at least every `CREATURE_ABSOLUTE_MS`, also for a creature that
+        // stands still: a guest that missed a delta is back in step (Phase 9 part E2).
+        const absolute = nowMs - before.absMs >= CREATURE_ABSOLUTE_MS;
         if (
+          !absolute &&
           before.x === x &&
           before.y === y &&
           before.z === z &&
@@ -502,13 +519,33 @@ export class HostCreatures {
         ) {
           continue;
         }
+        const dx = x - before.x;
+        const dy = y - before.y;
+        const dz = z - before.z;
+        const turned = before.yaw !== yaw;
+        const changed = before.state !== state;
         before.x = x;
         before.y = y;
         before.z = z;
         before.yaw = yaw;
         before.state = state;
         before.hits = hits;
-        c.push([before.n, x, y, z, yaw, state]);
+        if (
+          absolute ||
+          Math.abs(dx) > CREATURE_DELTA_MAX ||
+          Math.abs(dy) > CREATURE_DELTA_MAX ||
+          Math.abs(dz) > CREATURE_DELTA_MAX
+        ) {
+          before.absMs = nowMs;
+          c.push([before.n + CREATURE_NUMBERS, x, y, z, yaw, state]);
+        } else if (changed) {
+          c.push([before.n, dx, dy, dz, yaw, state]);
+        } else if (turned) {
+          // Yaw and state only when they changed (the plan's traffic fallback, Phase 9E2).
+          c.push([before.n, dx, dy, dz, yaw]);
+        } else {
+          c.push([before.n, dx, dy, dz]);
+        }
         continue;
       }
       const n = used.indexOf(0);
@@ -516,14 +553,14 @@ export class HostCreatures {
       if (n < 0) continue;
       used[n] = 1;
       seen.add(k.id);
-      sent.set(k.id, { n, x, y, z, yaw, state, hits });
+      sent.set(k.id, { n, x, y, z, yaw, state, hits, absMs: nowMs });
       c.push([n, k.id, k.species.id, k.tier, x, y, z, yaw, state]);
     }
     const gone: number[] = [];
     if (only) {
       if (c.length === 0) return null;
       this.messagesSent++;
-      return { t: 'creatures', tick: sim.ticks, c, gone };
+      return { t: 'creatures', tick: sim.ticks, c };
     }
     for (const [key, entry] of sent) {
       if (seen.has(key)) continue;
@@ -538,7 +575,9 @@ export class HostCreatures {
     for (const n of gone) used[n] = 0;
     this.lastSent.set(id, nowMs);
     this.messagesSent++;
-    return { t: 'creatures', tick: sim.ticks, c, gone };
+    return gone.length > 0
+      ? { t: 'creatures', tick: sim.ticks, c, gone }
+      : { t: 'creatures', tick: sim.ticks, c };
   }
 
   /** The short number a guest holds for a creature, or null (tests). */

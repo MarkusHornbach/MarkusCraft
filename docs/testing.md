@@ -251,6 +251,12 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   placed from the camp planner's `GuardSite`; references `crag-tiers`, `crag-telegraph`,
   `sword-items`, `radar-camp`), `e2e/itemInfo.spec.ts`.
 
+- Phase 9 part E2 (guarded shafts in rooms): a guest's `creatures()` rows carry
+  `drawn.telegraph`, `drawn.dash`, `drawn.dazed` as the guest draws them from the early
+  rows (`aim` stays null there). Spec: `e2e/mpGuards.spec.ts` (a guard test camp in a pit
+  dug by the host next to the guest: telegraph and dash seen, the hearts fall, salve moss
+  heals).
+
 ## Controller
 
 Controller tests call `installFakePads(page)` (`e2e/gamepad.ts`) before `goto`; it

@@ -367,10 +367,9 @@ export class CreatureShell {
       d.tier = c.tier;
       d.windup = c.windup;
       d.slam = c.slam;
-      // No guards reach a guest before Phase 9 part E2.
-      d.telegraph = 0;
-      d.dash = 0;
-      d.dazed = 0;
+      d.telegraph = c.telegraph;
+      d.dash = c.dash;
+      d.dazed = c.dazed;
       this.light(world, d);
     }
     this.draws.length = n;

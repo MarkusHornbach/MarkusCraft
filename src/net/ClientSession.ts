@@ -512,7 +512,7 @@ export class ClientSession implements Session {
         }
         break;
       case 'creatures':
-        this.creatures.apply(m.c, m.gone, now, m.tick);
+        this.creatures.apply(m.c, m.gone ?? [], now, m.tick);
         break;
       case 'joined':
         this.roster.add(m.id, m.name, m.slot, m.look, false, null, now);

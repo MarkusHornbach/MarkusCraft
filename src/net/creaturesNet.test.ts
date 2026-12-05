@@ -6,6 +6,7 @@ import { CreatureState } from '../creatures/brain';
 import { boxHitsSolid } from '../creatures/creaturePhysics';
 import {
   AUTHORITY_CACHE_CHUNKS,
+  CREATURE_DELTA_MAX,
   CREATURE_GUEST_RADIUS,
   CREATURE_INTERP_DELAY_MS,
   CREATURE_LEASH_SLACK,
@@ -20,11 +21,14 @@ import { BLOCK_SOLID, Block } from '../world/blocks';
 import { HostCreatureWorld } from './hostCreatures';
 import { FarReader } from './authority';
 import {
+  CREATURE_NUMBERS,
   CREATURE_POS_UNIT,
   byteToYaw,
   decodeHostMessage,
   encodeMessage,
+  isAbsoluteRow,
   isEntryRow,
+  rowNumber,
   yawToByte,
 } from './protocol';
 import { TrafficMeter, countedNetwork } from './traffic';
@@ -47,22 +51,33 @@ function drawn(guest: RigGuest, nowMs: number): GuestCreature[] {
   return guest.client.creatures.sample(nowMs, []);
 }
 
-describe('the creatures message: compact rows (Phase 9D2 AC12.1)', () => {
+describe('the creatures message: compact, delta and absolute rows (Phase 9D2 AC12.1, Phase 9E2 AC12.1)', () => {
   const good = {
     t: 'creatures',
     tick: 12,
     c: [
       [0, 17, 1, 1, 150, 1400, -325, 4, 1],
-      [5, 150, 1400, -325, 4, 7],
+      [5, 3, -1, 0, 4, 7],
+      [64 + 6, 150, 1400, -325, 4, 7],
     ],
     gone: [3],
   };
-  it('Phase 9D2 AC12.1: round-trips entry and short rows and validates every field', () => {
+  it('Phase 9E2 AC12.1: round-trips entry, delta and absolute rows and refuses bad ones without throwing', () => {
     const ok = decodeHostMessage(JSON.stringify(good));
     expect(ok).toEqual({ ok: true, message: good });
     const entry = [0, 17, 1, 1, 150, 1400, -325, 4, 1];
-    const short = [5, 150, 1400, -325, 4, 7];
+    const delta = [5, 3, -1, 0, 4, 7];
+    const absolute = [64 + 5, 150, 1400, -325, 4, 7];
     const withEntry = (row: unknown[]): unknown => ({ ...good, c: [row] });
+    // The largest deltas pass; a delta row without state (5 fields) or yaw and state (4).
+    for (const row of [
+      [5, 3, -1, 0, 4],
+      [5, 3, -1, 0],
+      [5, CREATURE_DELTA_MAX, -CREATURE_DELTA_MAX, 0, 0, 0],
+      [127, 4e5, 1400, -4e5, 0, 0],
+    ]) {
+      expect(decodeHostMessage(JSON.stringify(withEntry(row))).ok).toBe(true);
+    }
     const bad: unknown[] = [
       { ...good, tick: -1 },
       { ...good, tick: 1.5 },
@@ -70,14 +85,19 @@ describe('the creatures message: compact rows (Phase 9D2 AC12.1)', () => {
       // Wrong lengths.
       withEntry(entry.slice(0, 8)),
       withEntry([...entry, 1]),
-      withEntry(short.slice(0, 5)),
-      withEntry([...short, 1]),
+      withEntry(delta.slice(0, 3)),
+      withEntry([...delta, 1]),
+      withEntry([...entry.slice(0, 8)]),
+      withEntry([...absolute, 1]),
       withEntry([...entry.slice(0, 7)]),
-      // Numbers: negative, broken, ≥ 64.
+      // Numbers: negative, broken, ≥ 64 for an entry, ≥ 128 for a short row.
       withEntry([-1, ...entry.slice(1)]),
       withEntry([1.5, ...entry.slice(1)]),
       withEntry([64, ...entry.slice(1)]),
-      withEntry([64, ...short.slice(1)]),
+      withEntry([128, ...delta.slice(1)]),
+      withEntry([69, 3, -1, 0, 4]),
+      withEntry([69, 3, -1, 0]),
+      withEntry([-1, ...delta.slice(1)]),
       // Fields of an entry row.
       withEntry([0, -1, 1, 1, 150, 1400, -325, 4, 1]),
       withEntry([0, 2 ** 60, 1, 1, 150, 1400, -325, 4, 1]),
@@ -88,30 +108,40 @@ describe('the creatures message: compact rows (Phase 9D2 AC12.1)', () => {
       withEntry([0, 17, 1, 1, 150, 1400, 'a', 4, 1]),
       withEntry([0, 17, 1, 1, 150, 1400, -325, 256, 1]),
       withEntry([0, 17, 1, 1, 150, 1400, -325, 4, -1]),
-      // Fields of a short row.
-      withEntry([5, 1.5, 1400, -325, 4, 7]),
-      withEntry([5, 150, 1400, -325, 4, 256]),
-      // The same number twice.
-      { ...good, c: [entry, [0, ...short.slice(1)]] },
+      // Fields of a delta row: beyond ± CREATURE_DELTA_MAX, broken.
+      withEntry([5, 1.5, 0, 0, 4, 7]),
+      withEntry([5, CREATURE_DELTA_MAX + 1, 0, 0, 4, 7]),
+      withEntry([5, 0, -CREATURE_DELTA_MAX - 1, 0, 4, 7]),
+      withEntry([5, 0, 0, 'a', 4, 7]),
+      withEntry([5, 0, 0, 0, 4, 256]),
+      withEntry([5, 0, 0, 0, 256, 0]),
+      // Fields of an absolute row.
+      withEntry([69, 4e9, 1400, -325, 4, 7]),
+      withEntry([69, 150, 1e6, -325, 4, 7]),
+      withEntry([69, 150, 1400, -325, 4, 256]),
+      // The same number twice, also as delta and absolute.
+      { ...good, c: [entry, [0, ...delta.slice(1)]] },
+      { ...good, c: [delta, absolute] },
       { ...good, c: Array.from({ length: 65 }, (_, i) => [i % 64, 0, 0, 0, 0, 0]) },
       { ...good, gone: [1, 1] },
       { ...good, gone: [-3] },
       { ...good, gone: [64] },
       { ...good, gone: 'x' },
-      { t: 'creatures', tick: 1, c: [] },
+      // An empty `gone` is left out, never sent.
+      { ...good, gone: [] },
     ];
     for (const m of bad) expect(decodeHostMessage(JSON.stringify(m)).ok).toBe(false);
   });
 
   it('Phase 9D2 AC12.1: a species this build does not know stays in; the guest draws nothing of it', () => {
-    const m = { ...good, c: [[0, 17, 999, 1, 150, 1400, -325, 4, 1]], gone: [] };
+    const m = { t: 'creatures', tick: 12, c: [[0, 17, 999, 1, 150, 1400, -325, 4, 1]] };
     const decoded = decodeHostMessage(JSON.stringify(m));
     expect(decoded.ok).toBe(true);
     if (decoded.ok && decoded.message.t === 'creatures') {
       const buffer = new CreatureBuffer();
       expect(buffer.apply(decoded.message.c, [], 1000, 10)).toBe(true);
       // Its number is in use: a later short row is no error.
-      expect(buffer.apply([[0, 160, 1400, -325, 4, 1]], [], 1100, 12)).toBe(true);
+      expect(buffer.apply([[0, 10, 0, 0, 4, 1]], [], 1100, 12)).toBe(true);
     }
   });
 
@@ -221,6 +251,130 @@ function circle(
   };
 }
 
+describe('delta rows (Phase 9E2 AC12.1)', () => {
+  const U = CREATURE_POS_UNIT;
+  const A = CREATURE_NUMBERS;
+  it('Phase 9E2 AC12.1: the guest adds deltas to the last position; yaw and state stay when left out', () => {
+    const buffer = new CreatureBuffer();
+    expect(buffer.apply([[0, 17, 1, 1, 10 * U, 60 * U, 5 * U, 40, 1]], [], 1000, 10)).toBe(true);
+    expect(buffer.apply([[0, U, 0, -2 * U, 50, 2]], [], 1200, 14)).toBe(true);
+    expect(buffer.apply([[0, U, 0, 0]], [], 1400, 18)).toBe(true);
+    expect(buffer.apply([[0, 0, U, 0, 60]], [], 1600, 22)).toBe(true);
+    const c = buffer.latest()[0];
+    expect([c.x, c.y, c.z, c.state]).toEqual([12, 61, 3, 2]);
+    expect(c.yaw).toBeCloseTo(byteToYaw(60), 9);
+    // An absolute row sets the position.
+    expect(buffer.apply([[A, 0, 60 * U, 0, 0, 1]], [], 1800, 26)).toBe(true);
+    expect(buffer.latest()[0]).toMatchObject({ x: 0, y: 60, z: 0, state: 1 });
+  });
+
+  it('Phase 9E2 AC12.1: after a refused message the guest skips deltas of its creatures and is back in step at the next absolute row', () => {
+    const buffer = new CreatureBuffer();
+    buffer.apply(
+      [
+        [0, 17, 1, 1, 0, 60 * U, 0, 0, 1],
+        [1, 18, 1, 1, 4 * U, 60 * U, 0, 0, 1],
+      ],
+      [],
+      1000,
+      10,
+    );
+    // A message with a delta of 17 and a row for an unknown number: refused as a whole.
+    expect(
+      buffer.apply(
+        [
+          [0, U, 0, 0],
+          [9, U, 0, 0],
+        ],
+        [],
+        1200,
+        14,
+      ),
+    ).toBe(false);
+    // The delta of 17 was lost: its next deltas are skipped; 18 (not named) goes on.
+    expect(
+      buffer.apply(
+        [
+          [0, U, 0, 0],
+          [1, U, 0, 0],
+        ],
+        [],
+        1400,
+        18,
+      ),
+    ).toBe(true);
+    expect(buffer.skipped).toBe(1);
+    const at = (id: number): GuestCreature | undefined => buffer.latest().find((k) => k.id === id);
+    expect(at(17)?.x).toBe(0);
+    expect(at(18)?.x).toBe(5);
+    // The host's absolute row (17 is at 2 now) puts it back in step; deltas count again.
+    expect(buffer.apply([[A, 2 * U, 60 * U, 0, 0, 1]], [], 1600, 22)).toBe(true);
+    expect(buffer.apply([[0, U, 0, 0]], [], 1800, 26)).toBe(true);
+    expect(at(17)?.x).toBe(3);
+  });
+
+  it("Phase 9E2 AC12.1: every creature of a guest's set gets an absolute row at least every 2 s, moving or still; a long step is absolute", async () => {
+    const sim = testSim();
+    const rig = new Rig({ creatures: sim, hostChunks: 4, minDelayMs: 5, maxDelayMs: 20 });
+    const base = { ...rig.hostPose };
+    ringOfCamps(sim, base.x, base.z, 10);
+    await rig.open();
+    const g = rig.guest();
+    expect(await rig.join(g)).toBeNull();
+    const host = rig.host.creatures;
+    if (!host) throw new Error('no creatures');
+    // Every row the guest is sent, by creature number, with its time.
+    const lastAbsolute = new Map<number, number>();
+    const send = host.messageFor.bind(host);
+    let worstGap = 0;
+    let deltas = 0;
+    host.messageFor = (...args) => {
+      const m = send(...args);
+      if (m && args[0] === 2) {
+        const now = args[2];
+        for (const row of m.c) {
+          const n = rowNumber(row);
+          if (isEntryRow(row) || isAbsoluteRow(row)) lastAbsolute.set(n, now);
+          else deltas++;
+        }
+        for (const n of m.gone ?? []) lastAbsolute.delete(n);
+      }
+      return m;
+    };
+    const start = rig.net.nowMs;
+    while (rig.net.nowMs - start < 12_000) {
+      await rig.run(50);
+      if (rig.net.nowMs - start < 1000) continue;
+      for (const [n, at] of lastAbsolute) {
+        if (host.interestOf(2).some((id) => host.numberOf(2, id) === n)) {
+          worstGap = Math.max(worstGap, rig.net.nowMs - at);
+        }
+      }
+    }
+    console.log(`AC12.1: ${deltas} delta rows, longest without an absolute row ${worstGap} ms`);
+    expect(lastAbsolute.size).toBeGreaterThan(8);
+    expect(deltas).toBeGreaterThan(100);
+    // A round every 200 ms: the absolute row comes with the first round after 2 s.
+    expect(worstGap).toBeLessThanOrEqual(2000 + 200 + 50);
+    // The guest's positions equal the host's newest sent ones (no drift).
+    for (const c of g.client.creatures.latest()) {
+      const k = sim.get(c.id);
+      if (!k) continue;
+      expect(Math.abs(c.x - k.x)).toBeLessThan(1);
+    }
+    // A step beyond `CREATURE_DELTA_MAX` goes as an absolute row.
+    const id = host.interestOf(2)[0];
+    const k = sim.get(id);
+    if (!k) throw new Error('no creature');
+    const n = host.numberOf(2, id);
+    // (Only a fall or a climb can: 1024 steps are farther than the interest radius.)
+    k.y += (CREATURE_DELTA_MAX + 1) / U;
+    const m = host.messageFor(2, rig.hostPose, rig.net.nowMs + 1);
+    const row = m?.c.find((r) => rowNumber(r) === n);
+    expect(row && isAbsoluteRow(row)).toBe(true);
+  }, 30_000);
+});
+
 describe("guests see the host's creatures (Phase 9A2 AC10.2)", () => {
   it('Phase 9A2 AC10.2: one host, three guests, 40 s: close to the host, in range within 1 s, never far beyond', async () => {
     const sim = testSim();
@@ -313,8 +467,8 @@ function playersPose(base: { x: number; y: number; z: number }, i: number, t: nu
   };
 }
 
-describe('the traffic of creatures (Phase 9A2 AC10.4, Phase 9D2 AC12.2)', () => {
-  it('Phase 9D2 AC12.2: four moving players and 32 creatures in range of all: compact rows, creatures ≤ 5.0 kB/s, all ≤ 17 kB/s', async () => {
+describe('the traffic of creatures (Phase 9A2 AC10.4, Phase 9D2 AC12.2, Phase 9E2 AC12.2)', () => {
+  it('Phase 9E2 AC12.2: four moving players and 32 creatures in range of all: delta rows, creatures ≤ 4.5 kB/s, all ≤ 17 kB/s', async () => {
     const sim = testSim();
     const rig = new Rig({ creatures: sim, hostChunks: 4, minDelayMs: 5, maxDelayMs: 20 });
     const meter = new TrafficMeter(() => rig.net.nowMs);
@@ -369,8 +523,8 @@ describe('the traffic of creatures (Phase 9A2 AC10.4, Phase 9D2 AC12.2)', () => 
     );
     expect(active / ticks).toBe(32);
     for (const g of rig.guests) expect(g.client.creatures.size).toBe(32);
-    // 9A2 measured 7.6 and 19.6 with full rows (limits 8 and 20).
-    expect(mine).toBeLessThanOrEqual(5.0 * 1024);
+    // 9A2 measured 7.6 and 19.6 with full rows (limits 8 and 20), 9D2 4.52 with compact ones.
+    expect(mine).toBeLessThanOrEqual(4.5 * 1024);
     expect(all).toBeLessThanOrEqual(17 * 1024);
   }, 60_000);
 });
@@ -394,7 +548,7 @@ describe('short numbers per guest (Phase 9D2 AC12.1)', () => {
     // number is not reused before the guest got its `gone`.
     const leaving = ids[1];
     const freed = host.numberOf(2, leaving);
-    const sent: { c: unknown[][]; gone: number[] }[] = [];
+    const sent: { c: unknown[][]; gone?: number[] }[] = [];
     const pose = { x, y: rig.hostPose.y, z, yaw: 0, pitch: 0 };
     sim.remove(leaving, 'killed');
     sim.spawnCamp(SpeciesId.BRAMBLEBUCK, x - 6, z, 1);

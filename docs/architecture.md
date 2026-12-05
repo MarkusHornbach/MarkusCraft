@@ -142,16 +142,23 @@ leave out flags that are false: with four moving players the host sends about 13
 **Creature rows** (Phase 9 part D2, `hostCreatures.ts`, `creatureBuffer.ts`): per guest the
 host gives each creature in its interest set a short number (the smallest free, below
 `CREATURE_NUMBERS` 64). Entering the set it is sent once as an entry row `[n, id, species,
-tier, x, y, z, yaw, state]`, later as `[n, x, y, z, yaw, state]`; positions in steps of
-1/20 block (`CREATURE_POS_UNIT`, 5 cm), yaw in 1/256 turn; `gone` lists numbers, freed only
-with that message and reused in a later one. A welcome (a join, a reconnect) numbers
-afresh. The decoder refuses wrong lengths, numbers ≥ 64 and a number twice; the guest
-refuses a message whose entry row names a number in use or whose short row names one not
-in use (after its `gone`), and keeps an unknown species' number. Measured (Node, 30 s,
-`src/net/creaturesNet.test.ts`, `enemiesNet.test.ts`): four moving players and 32 animals,
-creatures 4.52 kB/s and all 16.51 (9A2 with full rows: 7.6 and 19.6; limits 5.0 and 17);
-plus 16 Snarlstumps fighting (16 animals, 16 Snarlstumps), creatures 7.55 and all 18.58
-(limits 8 and 20).
+tier, x, y, z, yaw, state]`; positions in steps of 1/20 block (`CREATURE_POS_UNIT`, 5 cm),
+yaw in 1/256 turn; `gone` lists numbers (left out when empty), freed only with that message
+and reused in a later one. A welcome (a join, a reconnect) numbers afresh. **Delta rows**
+(Phase 9 part E2): later rows are `[n, dx, dy, dz, yaw, state]` against the last position
+sent to that guest (each within ± `CREATURE_DELTA_MAX` 1024), without `state` (5 fields) or
+`yaw` and `state` (4) when they did not change; an **absolute row** `[n + 64, x, y, z,
+yaw, state]` goes at least every `CREATURE_ABSOLUTE_MS` (2 s) per creature, still ones too,
+and for a larger step. The decoder refuses wrong lengths, numbers ≥ 64 (≥ 128 for an
+absolute row), deltas beyond the limit and a number twice; the guest refuses a message
+whose entry row names a number in use or whose other row names one not in use (after its
+`gone`), keeps an unknown species' number, and after a refusal skips the deltas of the
+numbers it named until their next absolute row. Measured (Node, 30 s,
+`src/net/creaturesNet.test.ts`, `enemiesNet.test.ts`, `guardsNet.test.ts`), creatures and
+all from the host: four moving players and 32 animals 3.51 and 15.50 kB/s (9A2 full rows
+7.6 / 19.6, 9D2 compact rows 4.52 / 16.51; limits 4.5 and 17); plus 16 Snarlstumps fighting
+(16 animals) 5.69 and 16.71 (9D2 7.55 / 18.58; limits 6.0 and 20); 16 animals, 12
+Snarlstumps and 4 Cragkeepers fighting 5.78 and 16.99 (limits 8 and 20).
 
 ## Radar on screen
 
