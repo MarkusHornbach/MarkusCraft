@@ -58,7 +58,7 @@ test('Phase 8B2b AC6.1 AC6.3: generator 3: the circle shows a shaft and a cave w
   await page.keyboard.press('F3');
   await step(page, 1);
   await expect(page.locator('[data-debug="radar"]')).toHaveText(
-    /^zoom 48 \/ 48 · 6 layers · 2 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
+    /^zoom 48 \/ 48 · 13 layers · 4 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
   );
   await page.keyboard.press('F3');
   await hideWorld(page);
@@ -82,7 +82,16 @@ test('Phase 8B2b AC6.2: the legend has Shaft and Cave rows in generator 3 only; 
   await openGame(page, { mode: 'gathering', gen: 3 });
   await openMap(page);
   const legend = await legendOf(page);
-  expect(legend).toHaveLength(4);
+  // Map 1b: the rows of its new layers follow the four (animal camps, spawn, ring borders).
+  expect(legend.slice(0, 4).map((r) => r.split(' · ')[0])).toEqual([
+    'Coal',
+    'Iron',
+    'Shaft',
+    'Cave',
+  ]);
+  expect(
+    legend.slice(4).every((r) => /^(Tufthop camp|Bramblebuck camp|Spawn|Ring borders) · /.test(r)),
+  ).toBe(true);
   expect(legend[2]).toMatch(
     /^Shaft · (\d+ blocks? · (\d+ (below|above)|level|below|above|far)|none within 192)$/,
   );
@@ -101,9 +110,10 @@ test('Phase 8B2b AC6.2: the legend has Shaft and Cave rows in generator 3 only; 
   for (const gen of [undefined, 2] as const) {
     await openGame(page, { mode: 'gathering', gen });
     await openMap(page);
-    const rows = await legendOf(page);
-    expect(rows.map((r) => r.split(' · ')[0])).toEqual(['Coal', 'Iron']);
-    await expect(page.locator('.map-legend-row:visible')).toHaveCount(2);
+    const rows = (await legendOf(page)).map((r) => r.split(' · ')[0]);
+    expect(rows.slice(0, 2)).toEqual(['Coal', 'Iron']);
+    expect(rows).not.toContain('Shaft');
+    expect(rows).not.toContain('Cave');
   }
 });
 
@@ -149,7 +159,7 @@ test('Phase 8B2b: "Radar circle size": Medium by default, Small and Large on the
 test.describe('touch', () => {
   test.use(TOUCH_DEVICE);
 
-  test('Phase 8B2b AC6.2 AC6.3 Phase 8B3b AC5.1 AC5.4 Phase 9E1 AC10.2: 640 × 360: six legend rows (Chest and Camp too) beside a full-height map, no scrolling; reference', async ({
+  test('Phase 8B2b AC6.2 AC6.3 Phase 8B3b AC5.1 AC5.4 Phase 9E1 AC10.2 Map 1b: 640 × 360: the legend (Chest and Camp too) beside a full-height map scrolls its rows, the page does not; reference', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 640, height: 360 });
@@ -159,7 +169,9 @@ test.describe('touch', () => {
     await page.locator('.inventory-tab[data-tab="map"]').tap();
     await expect.poll(async () => (await getState(page)).ui.tab).toBe('map');
     await page.waitForFunction(() => (window.__mc.getState().map?.draws ?? 0) > 0);
-    await expect.poll(async () => (await legendOf(page)).length).toBe(6);
+    // Map 1b: more rows follow (animal camps, spawn, ring borders), so the rows scroll
+    // (B2b AC6.3's "no scrolling" changed on purpose: docs/map-1b-report.md).
+    await expect.poll(async () => (await legendOf(page)).length).toBeGreaterThan(6);
     const legend = await legendOf(page);
     expect(legend[2]).toMatch(/^Shaft · /);
     expect(legend[3]).toMatch(/^Cave · /);
@@ -182,6 +194,11 @@ test.describe('touch', () => {
           (panel?.scrollHeight ?? 0) > (panel?.clientHeight ?? 0) + 1,
         canvas: box('.map-canvas'),
         legend: box('.map-legend'),
+        list: box('.map-legend-rows'),
+        listScrolls: (() => {
+          const list = document.querySelector<HTMLElement>('.map-legend-rows');
+          return (list?.scrollHeight ?? 0) > (list?.clientHeight ?? 0) + 1;
+        })(),
         rows: [...document.querySelectorAll<HTMLElement>('.map-legend-row')]
           .filter((r) => !r.hidden)
           .map((r) => r.getBoundingClientRect().bottom),
@@ -197,8 +214,11 @@ test.describe('touch', () => {
     // The square map is as high as the screen allows (it was 288 px before).
     expect(layout.canvas.bottom - layout.canvas.top).toBeGreaterThanOrEqual(340);
     expect(layout.canvas.bottom).toBeLessThanOrEqual(360);
-    // Legend rows and every header button lie on the screen, beside the map.
-    for (const bottom of layout.rows) expect(bottom).toBeLessThanOrEqual(360);
+    // The legend's list lies on the screen and scrolls; every header button lies on the
+    // screen, beside the map.
+    expect(layout.list.bottom).toBeLessThanOrEqual(360);
+    expect(layout.listScrolls).toBe(true);
+    expect(layout.rows[0]).toBeLessThanOrEqual(360);
     expect(layout.legend.left).toBeGreaterThanOrEqual(layout.canvas.right);
     expect(layout.buttons).toHaveLength(5);
     for (const b of layout.buttons) {

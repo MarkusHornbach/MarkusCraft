@@ -20,7 +20,9 @@ export type MapRule =
   | { readonly mode: GameMode }
   | { readonly level: number }
   | { readonly hasItem: number }
-  | { readonly inRoom: true };
+  | { readonly inRoom: true }
+  // Map 1b: the tracked task has a map target and one was found (`MapContext.target`).
+  | { readonly hasTarget: true };
 
 /** An element filter (not a layer rule): an element's ring at most `elementRing`. */
 export interface ElementFilter {
@@ -42,6 +44,11 @@ export interface MapContext {
   readonly spawn: { readonly x: number; readonly z: number };
   readonly inRoom: boolean;
   readonly inventory: readonly (ItemStack | null)[];
+  /**
+   * Map 1b: the tracked task's map target (`taskTarget`), null or absent if it has none or
+   * none was found.
+   */
+  readonly target?: { readonly x: number; readonly y: number; readonly z: number } | null;
   /** Room for a later story mode's world flags; absent in Map 1 and ignored by every rule. */
   readonly flags?: ReadonlySet<string>;
 }
@@ -78,6 +85,7 @@ export function evalRule(rule: MapRule, ctx: MapContext, complete = false): bool
     return ctx.record !== null && levelOf(ctx.record.xp, ctx.tables) >= rule.level;
   }
   if ('hasItem' in rule) return ctx.inventory.some((s) => s !== null && s.item === rule.hasItem);
+  if ('hasTarget' in rule) return ctx.target !== undefined && ctx.target !== null;
   return ctx.inRoom;
 }
 

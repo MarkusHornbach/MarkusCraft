@@ -1,6 +1,9 @@
 // The radar circle (Phase 8 part B1): heading-up, top-right, part of the HUD. No focus; on
 // touch a tap opens the map (Map 1a).
 import {
+  MAP_BORDER_DASH_PX,
+  MAP_BORDER_LINE_PX,
+  MAP_BORDER_WARN_ARC_DEG,
   MAP_LABEL_PX,
   MAP_TAP_MAX_MS,
   MAP_TAP_SLOP_PX,
@@ -9,10 +12,23 @@ import {
   RADAR_CIRCLE_TOUCH_SIZES_PX,
   RADAR_SIZE_DEFAULT,
 } from '../game/config';
-import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
+import type { MapOverlays } from '../game/Radar';
+import { warningAlpha } from '../radar/layers/borders';
+import { zoneRadiusAt } from '../radar/layers/zones';
+import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue';
 import { Declutter } from '../radar/layers/declutter';
 import { hintLabel, type RadarScan } from '../radar/scan';
-import { css, drawArrow, drawHint, drawSymbol, fitCanvas } from './radarDraw';
+import { ZONE_FILL, ZONE_RIM } from './MapTab';
+import {
+  css,
+  drawArrow,
+  drawHint,
+  drawPlayer,
+  drawRimDistance,
+  drawSymbol,
+  drawTarget,
+  fitCanvas,
+} from './radarDraw';
 
 /** Where a vein was drawn, relative to the circle's centre in CSS pixels (y down). */
 export interface ScreenSpot {
@@ -138,6 +154,7 @@ export class RadarCircle {
     layers: readonly MapLayer[],
     zoom: number,
     symbolSize: number,
+    overlays: MapOverlays,
   ): (CircleSpot | null)[] {
     const size = this.size;
     const scale = fitCanvas(this.element, size, size);
@@ -197,6 +214,9 @@ export class RadarCircle {
     ctx.fillText('N', c + this.northAt.x, c + this.northAt.y);
     ctx.textAlign = 'start';
 
+    this.drawBorders(ctx, overlays, c, reach, zoom, sin, cos);
+    this.drawZones(ctx, scan, overlays, c, toScreen);
+
     const byKey = new Map(layers.map((l) => [l.key, l]));
     const fit = (x: number, width: number): number => Math.min(x, size - 4 - width);
     const r = MAP_SYMBOL_PX[clampIndex(symbolSize)];
@@ -225,7 +245,24 @@ export class RadarCircle {
       const layer = byKey.get(scan.entries[i].kind);
       const spot = spots[i];
       if (layer && spot) {
-        drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, scan.entries[i].guarded === true);
+        const e = scan.entries[i];
+        if (e.colour !== undefined) {
+          // Another player (Map 1b): heading-up, so its arrow turns by the yaw difference.
+          drawPlayer(ctx, c + spot.x, c + spot.y, spot.size, yaw - (e.yaw ?? 0), e.colour, '', 0);
+        } else if (layer.symbol.shape === 'target') {
+          const t = layer.symbol;
+          drawTarget(
+            ctx,
+            c + spot.x,
+            c + spot.y,
+            spot.size,
+            css(t.colour),
+            css(t.rim),
+            overlays.pulse,
+          );
+        } else {
+          drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, e.guarded === true);
+        }
       }
     }
     const labels: { x: number; y: number; w: number }[] = [];
@@ -248,20 +285,143 @@ export class RadarCircle {
       const spot = toScreen(beyond.dx, beyond.dz);
       const angle = Math.atan2(spot.x, -spot.y);
       const at = rim - 7 * grow;
-      drawArrow(
-        ctx,
-        c + Math.sin(angle) * at,
-        c - Math.cos(angle) * at,
-        angle,
-        6 * grow,
-        css(layer.symbol.colour),
-        css(layer.symbol.rim),
-      );
+      const ax = c + Math.sin(angle) * at;
+      const ay = c - Math.cos(angle) * at;
+      const colour = css(beyond.colour ?? layer.symbol.colour);
+      drawArrow(ctx, ax, ay, angle, 6 * grow, colour, css(layer.symbol.rim));
+      if (beyond.kind === 'target')
+        drawRimDistance(ctx, ax, ay, angle, beyond.dist, 9 * grow, colour);
     }
-    drawArrow(ctx, c, c, 0, 6 * grow, '#ffffff', 'rgba(0, 0, 0, 0.7)');
+    if (overlays.self) drawArrow(ctx, c, c, 0, 6 * grow, '#ffffff', 'rgba(0, 0, 0, 0.7)');
+    this.drawWarning(ctx, overlays, c, rim, sin, cos);
     return spots;
   }
+
+  /** The danger zones drawn last: centre and mean radius relative to the centre (AC9.2). */
+  zones: { x: number; y: number; r: number }[] = [];
+
+  /**
+   * The hostile camps' danger zones (Map 1b): each zone's rim as 24 points through the
+   * cube-root scale (clamped to the rim), filled translucent red below the symbols.
+   */
+  private drawZones(
+    ctx: CanvasRenderingContext2D,
+    scan: RadarScan,
+    overlays: MapOverlays,
+    c: number,
+    toScreen: (dx: number, dz: number) => ScreenSpot,
+  ): void {
+    this.zones = [];
+    for (const e of scan.entries) {
+      if (e.kind !== 'camp') continue;
+      const radius = zoneRadiusAt(e.dx, e.dz, overlays.spawn.dx, overlays.spawn.dz);
+      const centre = toScreen(e.dx, e.dz);
+      let sum = 0;
+      ctx.beginPath();
+      for (let i = 0; i < ZONE_POINTS; i++) {
+        const a = (i / ZONE_POINTS) * Math.PI * 2;
+        const p = toScreen(e.dx + Math.sin(a) * radius, e.dz - Math.cos(a) * radius);
+        sum += Math.hypot(p.x - centre.x, p.y - centre.y);
+        if (i === 0) ctx.moveTo(c + p.x, c + p.y);
+        else ctx.lineTo(c + p.x, c + p.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = ZONE_FILL;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = ZONE_RIM;
+      ctx.stroke();
+      this.zones.push({ x: centre.x, y: centre.y, r: sum / ZONE_POINTS });
+    }
+  }
+
+  /** Where the warning edge was drawn last: its centre angle on screen (radians, 0 up), or null. */
+  warningAt: number | null = null;
+
+  /**
+   * The ring borders within the zoom (Map 1b): each border's points around the spawn,
+   * through the cube-root scale, as bold dashed lines (amber, then red), only where they
+   * lie within the rim's radius.
+   */
+  private drawBorders(
+    ctx: CanvasRenderingContext2D,
+    overlays: MapOverlays,
+    c: number,
+    reach: number,
+    zoom: number,
+    sin: number,
+    cos: number,
+  ): void {
+    const symbol = layerByKey('borders')?.symbol;
+    if (!symbol || overlays.borders.length === 0) return;
+    ctx.save();
+    ctx.setLineDash(MAP_BORDER_DASH_PX as number[]);
+    for (const b of overlays.borders) {
+      // About one point per 3 blocks of the border.
+      const n = Math.max(48, Math.ceil((2 * Math.PI * b.radius) / 3));
+      ctx.beginPath();
+      let open = false;
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const dx = overlays.spawn.dx + Math.sin(a) * b.radius;
+        const dz = overlays.spawn.dz - Math.cos(a) * b.radius;
+        const h = Math.hypot(dx, dz);
+        if (h > zoom) {
+          open = false;
+          continue;
+        }
+        const f = h === 0 ? 0 : (reach * Math.cbrt(h / zoom)) / h;
+        const x = c + (dx * cos - dz * sin) * f;
+        const y = c + (dx * sin + dz * cos) * f;
+        if (open) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+        open = true;
+      }
+      ctx.lineWidth = MAP_BORDER_LINE_PX + 2;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.stroke();
+      ctx.lineWidth = MAP_BORDER_LINE_PX;
+      ctx.strokeStyle = css(b.k === 0 ? symbol.colour : symbol.rim);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * The warning edge (plan 6.11): a red arc on the rim, centred on the direction away from
+   * the spawn, more opaque as the next border comes nearer.
+   */
+  private drawWarning(
+    ctx: CanvasRenderingContext2D,
+    overlays: MapOverlays,
+    c: number,
+    rim: number,
+    sin: number,
+    cos: number,
+  ): void {
+    const warning = overlays.warning;
+    this.warningAt = null;
+    if (!warning) return;
+    // The world direction (sin a, −cos a) heading-up on screen; canvas angles start at +x.
+    const wx = Math.sin(warning.angle);
+    const wz = -Math.cos(warning.angle);
+    const sx = wx * cos - wz * sin;
+    const sy = wx * sin + wz * cos;
+    this.warningAt = Math.atan2(sx, -sy);
+    const at = Math.atan2(sy, sx);
+    const half = ((MAP_BORDER_WARN_ARC_DEG / 2) * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.arc(c, c, rim - 1, at - half, at + half);
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(232, 48, 36, ${warningAlpha(warning.dist).toFixed(2)})`;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
 }
+
+/** Points of a danger zone's rim on the circle (plan 6.12). */
+const ZONE_POINTS = 24;
 
 function clampIndex(index: number): number {
   return Math.max(0, Math.min(RADAR_CIRCLE_SIZES_PX.length - 1, Math.round(index)));

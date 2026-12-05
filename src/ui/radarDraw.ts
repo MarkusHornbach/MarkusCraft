@@ -21,6 +21,42 @@ export function drawSymbol(
 ): void {
   const kind = layer.symbol;
   ctx.beginPath();
+  if (kind.shape === 'flag') {
+    drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim));
+    return;
+  }
+  if (kind.shape === 'target') {
+    drawTarget(ctx, x, y, r, css(kind.colour), css(kind.rim), -1);
+    return;
+  }
+  if (kind.shape === 'ears' || kind.shape === 'antler' || kind.shape === 'paw') {
+    drawAnimalCamp(ctx, kind.shape, x, y, r, css(kind.colour), css(kind.rim));
+    return;
+  }
+  if (kind.shape === 'player') {
+    drawArrow(ctx, x, y, 0, r * 1.4, css(kind.colour), css(kind.rim));
+    return;
+  }
+  if (kind.shape === 'border') {
+    // The legend's sample of a ring border: two dashes, amber and red, on a dark line.
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.moveTo(x - r * 1.4, y + r * 0.6);
+    ctx.lineTo(x + r * 1.4, y - r * 0.6);
+    ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 1.4, y + r * 0.6);
+    ctx.lineTo(x - r * 0.2, y + r * 0.09);
+    ctx.strokeStyle = css(kind.colour);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + r * 0.3, y - r * 0.13);
+    ctx.lineTo(x + r * 1.4, y - r * 0.6);
+    ctx.strokeStyle = css(kind.rim);
+    ctx.stroke();
+    return;
+  }
   if (kind.shape === 'camp') {
     ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
     ctx.fillStyle = css(kind.rim);
@@ -96,6 +132,207 @@ export function drawSymbol(
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = css(kind.rim);
   ctx.stroke();
+}
+
+/**
+ * An animal camp (Map 1b): a light disc with the species' mark in the rim colour, a pair of
+ * long rounded ears (Tufthop), a forked antler (Bramblebuck) or a paw (any later species).
+ */
+export function drawAnimalCamp(
+  ctx: CanvasRenderingContext2D,
+  shape: 'ears' | 'antler' | 'paw',
+  x: number,
+  y: number,
+  r: number,
+  fill: string,
+  rim: string,
+): void {
+  const d = r * 1.15;
+  ctx.beginPath();
+  ctx.arc(x, y, d, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = rim;
+  ctx.stroke();
+  ctx.fillStyle = rim;
+  ctx.strokeStyle = rim;
+  if (shape === 'ears') {
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(
+        x + side * d * 0.32,
+        y - d * 0.05,
+        d * 0.2,
+        d * 0.62,
+        side * 0.28,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+    return;
+  }
+  if (shape === 'antler') {
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.5, d * 0.2);
+    ctx.beginPath();
+    ctx.moveTo(x, y + d * 0.7);
+    ctx.lineTo(x, y);
+    ctx.moveTo(x, y + d * 0.1);
+    ctx.lineTo(x - d * 0.55, y - d * 0.6);
+    ctx.moveTo(x, y + d * 0.1);
+    ctx.lineTo(x + d * 0.55, y - d * 0.6);
+    ctx.moveTo(x - d * 0.3, y - d * 0.25);
+    ctx.lineTo(x - d * 0.62, y - d * 0.05);
+    ctx.moveTo(x + d * 0.3, y - d * 0.25);
+    ctx.lineTo(x + d * 0.62, y - d * 0.05);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    return;
+  }
+  ctx.beginPath();
+  ctx.arc(x, y + d * 0.25, d * 0.32, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [ox, oy] of [
+    [-0.45, -0.25],
+    [0, -0.5],
+    [0.45, -0.25],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(x + ox * d, y + oy * d, d * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/**
+ * A flag on a pole centred near (x, y) (the spawn, Map 1b): a dark pole with a foot and a
+ * pennant to the right, filled with `fill` and rimmed with `rim`.
+ */
+/**
+ * A task's target (Map 1b): a flag in the tracker's colour inside a ring, and a second ring
+ * that grows and fades with `pulse` (0 … 1; negative: none, as in the legend).
+ */
+export function drawTarget(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  fill: string,
+  rim: string,
+  pulse: number,
+): void {
+  const rings: [number, number][] = [[r * 1.7, 1]];
+  if (pulse >= 0) rings.push([r * (1.9 + 1.4 * pulse), 1 - pulse]);
+  for (const [radius, alpha] of rings) {
+    ctx.globalAlpha = alpha;
+    for (const [colour, w] of [
+      ['rgba(0, 0, 0, 0.75)', 4],
+      [fill, 2],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.lineWidth = w;
+      ctx.strokeStyle = colour;
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  drawFlag(ctx, x + r * 0.25, y, r * 0.9, fill, rim);
+}
+
+/** A rim arrow's distance ("240"), on a dark outline beside the arrow, towards the centre. */
+export function drawRimDistance(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  dist: number,
+  font: number,
+  colour: string,
+): void {
+  const text = `${Math.round(dist)}`;
+  ctx.font = `700 ${Math.round(font)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const tx = x - Math.sin(angle) * font * 1.6;
+  const ty = y + Math.cos(angle) * font * 1.6;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.strokeText(text, tx, ty);
+  ctx.fillStyle = colour;
+  ctx.fillText(text, tx, ty);
+  ctx.textAlign = 'start';
+}
+
+export function drawFlag(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  fill: string,
+  rim: string,
+): void {
+  // A thin shape: drawn larger than a disc of the same radius to weigh the same.
+  const r = size * 1.35;
+  const px = x - r * 0.6;
+  const top = y - r * 1.2;
+  const foot = y + r * 1.1;
+  ctx.lineCap = 'round';
+  // The pole and its foot: light over a dark rim, seen on dark and light ground alike.
+  const width = Math.max(2, r * 0.28);
+  for (const [colour, w] of [
+    [rim, width + 2],
+    [fill, width],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(px, foot);
+    ctx.lineTo(px, top);
+    ctx.moveTo(px - r * 0.5, foot);
+    ctx.lineTo(px + r * 0.5, foot);
+    ctx.lineWidth = w;
+    ctx.strokeStyle = colour;
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  ctx.moveTo(px, top);
+  ctx.lineTo(px + r * 1.6, top + r * 0.5);
+  ctx.lineTo(px, top + r);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = rim;
+  ctx.stroke();
+}
+
+/**
+ * Another player (Map 1b): an arrow in the look colour at (x, y) pointing in `angle`
+ * (radians, 0 up, clockwise), with `letter` beside it on a dark rim (none if empty).
+ */
+export function drawPlayer(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  angle: number,
+  colour: number,
+  letter: string,
+  font: number,
+): void {
+  drawArrow(ctx, x, y, angle, r * 1.4, css(colour), 'rgba(0, 0, 0, 0.85)');
+  if (letter === '' || font <= 0) return;
+  ctx.font = `700 ${Math.round(font)}px system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.strokeText(letter, x + r * 1.5, y - r * 0.6);
+  ctx.fillStyle = css(colour);
+  ctx.fillText(letter, x + r * 1.5, y - r * 0.6);
+  ctx.textAlign = 'start';
 }
 
 /** A hint label ("5↓"), upright, beside a symbol; kept inside `bounds` (a circle or a box). */

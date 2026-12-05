@@ -69,7 +69,7 @@ import { Multiplayer } from './multiplayer';
 import { JoinSection, type RoomListView, TEXT_UNAVAILABLE } from '../ui/JoinSection';
 import { RoomPanel } from '../ui/RoomPanel';
 import { PlayerSection } from '../ui/PlayerSection';
-import { lookForKey } from '../player/looks';
+import { lookById, lookForKey } from '../player/looks';
 import { CRACK_STAGES } from '../render/textures/cracks';
 import { Block, getBlockDef } from '../world/blocks';
 import {
@@ -160,9 +160,11 @@ import {
 import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
+import { TargetCache } from '../radar/layers/targets';
+import { campPlanner } from '../creatures/camps';
 import { ringOf } from '../creatures/species';
 import { MapTab } from '../ui/MapTab';
-import { Radar } from './Radar';
+import { Radar, type RadarPlayer } from './Radar';
 import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureShell';
 import { EatTimer } from '../hunting/eatTimer';
 import { isFood } from '../hunting/food';
@@ -3012,22 +3014,48 @@ export class Game {
       circleZoom: wide ? CIRCLE_ZOOM_RADII.length - 1 : this.settings.circleZoom,
       mapZoom: wide ? MAP_ZOOM_RADII.length - 1 : this.settings.mapZoom,
       symbolSize: this.settings.mapSymbolSize,
+      players: this.radarPlayers(),
     });
+  }
+
+  /**
+   * The other members of a room at the poses their figures are drawn with (Map 1b): the
+   * roster's interpolated poses at the overlay's clock (`updateFigures`), in look colours.
+   */
+  private radarPlayers(): RadarPlayer[] {
+    const sim = this.simRoom;
+    const roster = sim?.roster ?? this.mp.host?.roster ?? this.mp.client?.roster ?? null;
+    if (!roster) return [];
+    const now = sim ? sim.nowMs : performance.now();
+    const out: RadarPlayer[] = [];
+    for (const p of roster.list()) {
+      const pose = p.poses.sample(now);
+      if (!pose) continue;
+      const [r, g, b] = lookById(p.look).top;
+      out.push({ name: p.name, colour: (r << 16) | (g << 8) | b, ...pose });
+    }
+    return out;
   }
 
   /**
    * What the map's reveal rules look at (Map 1a): the book and the record (Adventure), the
    * tracked task, the generator, the player's ring around the spawn and the room.
    */
+  /** Map 1b: the tracked task's map target, cached per feet square. */
+  private readonly targetCache = new TargetCache();
+
   private mapContext(): MapContext {
     const p = this.player;
     const record = this.session.record;
     const gathering = this.gameMode === 'gathering';
+    const tracked = this.trackedNow();
     return {
       progress: gathering ? this.progress : null,
       tables: PROGRESS_TABLES,
       record,
-      tracked: this.trackedNow(),
+      tracked,
+      // Map 1b: the tracked task's target, found again only past a 16-block square.
+      target: this.targetCache.get(tracked, p, campPlanner(this.world.seed, this.world.gen)),
       mode: this.gameMode,
       gen: this.world.gen.version,
       feet: { x: p.x, y: p.y, z: p.z },
@@ -4097,6 +4125,9 @@ export class Game {
       layers: this.radar.layerStates.map((l) => ({ key: l.key, state: l.state, on: l.on })),
       north: this.radar.circle.northAt,
       size: this.radar.circle.size,
+      warning: this.radar.circle.warningAt,
+      borders: this.radar.circleOverlay.borders.map((b) => b.k),
+      zones: this.radar.circle.zones,
     };
   }
 
@@ -4114,6 +4145,10 @@ export class Game {
       zoom: this.radar.zoomRadii.map,
       rings: map.isLocked ? [] : map.ringLabels,
       toggles: { ...this.settings.mapLayers },
+      scaleBoxes: map.isLocked ? [] : map.scaleBoxes,
+      arrows: map.isLocked ? [] : map.arrows,
+      zones: map.isLocked ? [] : map.zones,
+      borders: map.isLocked ? [] : map.borders,
     };
   }
 

@@ -4,7 +4,12 @@ import { Item } from '../items/items';
 import { Block } from '../world/blocks';
 import { checkTables } from './check';
 import { STARTING_TABLES } from '../testing/startingTables';
-import { PROGRESS_TABLES as SHIPPED, type ProgressTables, type RecipeUnlock } from './tables';
+import {
+  PROGRESS_TABLES as SHIPPED,
+  type ProgressTables,
+  type RecipeUnlock,
+  type Task,
+} from './tables';
 
 /** Broken variants start from the plan's starting values, which the tuning leaves alone. */
 const PROGRESS_TABLES = STARTING_TABLES;
@@ -85,6 +90,12 @@ describe('static check (Phase 8 AC1.2)', () => {
       { ...PROGRESS_TABLES.tasks[0], id: 41, type: 'place' as const, target: Item.STICK },
       { ...PROGRESS_TABLES.tasks[0], id: 42, type: 'reachBelow' as const, target: 500 },
       { ...PROGRESS_TABLES.tasks[0], id: 43, type: 'craft' as const, target: 9999, count: 0 },
+      // Map 1b AC11.1: an unknown map target kind (a table typed elsewhere could carry one).
+      {
+        ...PROGRESS_TABLES.tasks[0],
+        id: 44,
+        mapTarget: JSON.parse('{"kind":"chestCamp"}') as Task['mapTarget'],
+      },
     ];
     const errors = errorsOf(
       variant({
@@ -107,6 +118,7 @@ describe('static check (Phase 8 AC1.2)', () => {
         'task 42 "Mine 4 logs": bad height',
         'task 43 "Mine 4 logs": unknown item 9999',
         'task 43 "Mine 4 logs": bad count',
+        'task 44 "Mine 4 logs": unknown map target chestCamp',
         'chapter 10 "Empty" has 0 tasks (1–6)',
         'level 1 must start at 0 XP',
         'unlock of unknown recipe 99',

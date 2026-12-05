@@ -151,6 +151,14 @@ export interface GameState {
     north: { x: number; y: number };
     /** The circle's edge in CSS pixels. */
     size: number;
+    /**
+     * Map 1b: the warning edge's centre on the circle (radians, 0 up, clockwise) or null,
+     * and the ring borders the circle draws (their k: 0 is the safe zone's edge).
+     */
+    warning: number | null;
+    borders: number[];
+    /** Map 1b (AC9.2): the danger zones drawn, relative to the circle's centre (CSS px). */
+    zones: { x: number; y: number; r: number }[];
   } | null;
   /** The Map tab while it is open (Phase 8 part B1); left out otherwise. */
   map?: {
@@ -164,6 +172,21 @@ export interface GameState {
     zoom: number;
     rings: string[];
     toggles: Record<string, boolean>;
+    /**
+     * Map 1b (AC8.3): the scale labels' boxes and the ring borders with their colour and
+     * label box (null: no room), in map pixels.
+     */
+    scaleBoxes: { x: number; y: number; w: number; h: number }[];
+    /** The layers of the rim arrows drawn (Map 1b). */
+    arrows: string[];
+    /** The danger zones drawn, in map pixels (Map 1b, AC9.2). */
+    zones: { x: number; y: number; r: number }[];
+    borders: {
+      k: number;
+      label: string;
+      colour: string;
+      box: { x: number; y: number; w: number; h: number } | null;
+    }[];
   };
   /** The furnace recipe whose progress bar runs (0..1), or null. */
   smelting: { recipe: number; progress: number } | null;

@@ -9,7 +9,9 @@ import {
   RADAR_MAP_PLACES,
   RADAR_PLACE_FAR_RADIUS,
   RADAR_RADIUS,
+  RADAR_MAP_CAMPS,
 } from '../game/config';
+import { CampPlanner } from '../creatures/camps';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { World } from '../world/World';
@@ -19,6 +21,9 @@ import { MAP_LAYERS, ORE_LAYERS } from './layers/catalogue';
 import { PlaceIndex } from './places';
 import { scanRadar, worldChestProbe, worldProbe, type ScanInput } from './scan';
 import { VeinIndex } from './veins';
+
+/** Map 1a's six layers: the baseline of the scan costs. */
+const MAP_1A = MAP_LAYERS.filter((l) => l.source === 'veins' || l.source === 'places');
 
 /** Warm scans per sample in `scanTimes`. */
 const WARM_BATCH = 10;
@@ -83,6 +88,11 @@ function scanTimes(
   chests = false,
   wide = false,
 ): { warm: number; cold: number } {
+  // Map 1b: the widest zoom scans every layer, the animal camps too (a new planner when
+  // cold); today's scans keep Map 1a's six layers, so their times stay the baseline.
+  const terrain = getTerrain(1337, gen);
+  const planner = (): CampPlanner | null =>
+    wide ? new CampPlanner(terrain, findSpawn(terrain)) : null;
   const spawn = findSpawn(getTerrain(1337, gen));
   const world = new World(1337, gen);
   const r = Math.ceil(64 / CHUNK_SIZE);
@@ -92,19 +102,28 @@ function scanTimes(
     for (let dx = -r; dx <= r; dx++) world.generate(scx + dx, scz + dz);
   // A warm scan takes about 0.2 ms, where one run is mostly noise: a warm sample is the mean
   // of `WARM_BATCH` scans in a row (a cold one stays a single scan with fresh indexes).
-  const scan = (index: VeinIndex, placeIndex: PlaceIndex | null, runs = 1): number => {
+  const scan = (
+    index: VeinIndex,
+    placeIndex: PlaceIndex | null,
+    camps: CampPlanner | null,
+    runs = 1,
+  ): number => {
     const start = performance.now();
-    for (let run = 0; run < runs; run++) scanOnce(index, placeIndex);
+    for (let run = 0; run < runs; run++) scanOnce(index, placeIndex, camps);
     return (performance.now() - start) / runs;
   };
-  const scanOnce = (index: VeinIndex, placeIndex: PlaceIndex | null): void => {
+  const scanOnce = (
+    index: VeinIndex,
+    placeIndex: PlaceIndex | null,
+    camps: CampPlanner | null,
+  ): void => {
     scanRadar({
       index,
       x: Math.floor(spawn.x),
       y: Math.floor(spawn.y),
       z: Math.floor(spawn.z),
       probe: worldProbe(world),
-      kinds: places ? (chests ? MAP_LAYERS : MAP_LAYERS.slice(0, 4)) : ORE_LAYERS,
+      kinds: places ? (chests ? (wide ? MAP_LAYERS : MAP_1A) : MAP_LAYERS.slice(0, 4)) : ORE_LAYERS,
       perKind: RADAR_CIRCLE_PER_KIND,
       // Map 1a's widest zoom: ores to `MAP_ORE_RANGE`, places to the map's 192.
       radius: wide ? MAP_ORE_RANGE : RADAR_RADIUS,
@@ -114,20 +133,23 @@ function scanTimes(
       ...(wide ? { placeRadius: WIDE_PLACES } : {}),
       placeFarRadius: wide ? WIDE_PLACES : RADAR_PLACE_FAR_RADIUS,
       chests: chests ? worldChestProbe(world) : undefined,
+      camps,
+      campsPerKind: RADAR_MAP_CAMPS,
     });
   };
   const fresh = (): PlaceIndex | null => (places ? new PlaceIndex(1337, gen) : null);
   const warmIndex = new VeinIndex(1337, gen);
   const warmPlaces = fresh();
+  const warmCamps = planner();
   let warm = Infinity;
   let cold = Infinity;
   for (let i = 0; i < (TIMING_ENFORCED ? 10 : 0); i++) {
-    scan(warmIndex, warmPlaces, WARM_BATCH);
-    scan(new VeinIndex(1337, gen), fresh());
+    scan(warmIndex, warmPlaces, warmCamps, WARM_BATCH);
+    scan(new VeinIndex(1337, gen), fresh(), planner());
   }
   for (let i = 0; i < (TIMING_ENFORCED ? 30 : 1); i++) {
-    warm = Math.min(warm, scan(warmIndex, warmPlaces, WARM_BATCH));
-    cold = Math.min(cold, scan(new VeinIndex(1337, gen), fresh()));
+    warm = Math.min(warm, scan(warmIndex, warmPlaces, warmCamps, WARM_BATCH));
+    cold = Math.min(cold, scan(new VeinIndex(1337, gen), fresh(), planner()));
   }
   return { warm, cold };
 }
@@ -201,7 +223,7 @@ const WARM_LIMIT_MS = 10;
 const COLD_LIMIT_MS = 80;
 
 describe('radar scan cost at the widest zoom', () => {
-  it('Map 1a AC3.2 ores to 96 and places to 192 cost at most 3 × today’s warm scan, cold ≤ 60 ms', () => {
+  it('Map 1a AC3.2 Map 1b AC12.1 ores to 96, places and animal camps to 192 cost at most 3 × today’s warm scan, cold ≤ 60 ms', () => {
     const gen: WorldGen = { version: 4, options: { terrain: 'balanced', trees: 'few' } };
     let today = { warm: Infinity, cold: Infinity };
     let wide = { warm: Infinity, cold: Infinity };

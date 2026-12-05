@@ -20,6 +20,7 @@
       "inventoryScreen.spec.ts",
       "leaves.spec.ts",
       "light.spec.ts",
+      "mapLayers1b.spec.ts",
       "night.spec.ts",
       "progressTouch.spec.ts",
       "touch.spec.ts",

@@ -117,6 +117,22 @@ Agreed with the owner in the planning session:
    zoom levels and layer count in the F3 row; the bench scenario `radarWide` with a
    ceiling on scan and draw time.
 
+Agreed with the owner on 2026-12-05 (before Map 1b's implementation):
+
+10. **Ring display: scale circles and ring borders told apart.** Map 1a's three distance
+    circles around the player (thirds of the zoom) stay unchanged as the scale: thin,
+    faint grey lines centred on the player, labelled with plain distance numbers ("64") in
+    grey on the vertical centre line, with no legend row and no toggle. The ring borders
+    of 6.11 are circles centred on the spawn: bold dashed lines (at least 2 CSS px), amber
+    for the safe zone's edge (`SAFE_RADIUS`), red further out, labelled "Ring 1", "Ring 2"
+    in the line's colour on a dark backing where the border crosses the top half, never on
+    the vertical centre line, so they cannot collide with the scale labels; a border label
+    that would overlap a scale label moves along its circle. The borders get a legend row
+    "Ring borders" (key `borders`) that can be switched off like the other layers, revealed
+    as decision 6 says. The radar circle uses the same styling (faint scale, bold dashed
+    borders); 6.11's warning edge is unchanged. Reason: two kinds of circles on one map
+    must never be mistaken for each other.
+
 ## 5. Out of scope (do not build)
 
 - Any save format change; remembering visited places or seen camps; fog of war or a
@@ -462,6 +478,9 @@ p95) beside the frame times. Ceiling (judged on real devices in a `perf-run`, li
   in the lab scenario `map` at zoom 192 the ring-1 border is drawn; the dev ring override
   moves the warning edge (spec).
 - **AC8.2** The spawn symbol is on the map within the zoom and as an edge arrow beyond.
+- **AC8.3** In the lab scenario `map` at zoom 192, scale circles and ring borders are both
+  drawn and tell apart: grey thin against dashed amber or red; no border label lies on the
+  centre line or overlaps a scale label (pixel or state test).
 - **AC9.1** Animal camp layers: the listed camps equal `CampPlanner`'s natural camps
   within the radius (seed 1337, generators 1–4), revealed from chapter 6, hidden before. A
   progress step that opens chapter 6 gives "New on the map: Tufthop camp, Bramblebuck

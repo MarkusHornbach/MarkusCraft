@@ -70,6 +70,10 @@ where `GuardGrid.campAt` finds a guard camp for its column: the chest symbol wit
 frame, and the legend's Chest row reads "Guarded chest" when the nearest is one. The flag
 travels in the scan's `TopList` without allocations (`RadarEntry.guarded`).
 
+**Animal camps** (Map 1b): `scanRadar` lists the planner's natural animal camps once per
+scan over the place square (`CampPlanner.animalCampsIn`), then per `camps` layer the
+nearest `RADAR_MAP_CAMPS` (8) of its species, at one above the surface of the centre.
+
 ## Selection and hints
 
 Per layer the N nearest veins by 3D distance from the feet cell to the vein's nearest
@@ -95,7 +99,8 @@ that distance (looked at when the world's chunk count changes), the scanned laye
 radii (zoom), the unlock or the setting. The circle and the Map tab each draw at most once per `RADAR_DRAW_STEPS` (4),
 after a scan with a changed result, a turn of `RADAR_TURN_DEG` (2°) or a change of layer
 states, toggles, focus, zoom or symbol size. Nothing is scanned
-while neither shows. Standing still draws and scans nothing.
+while neither shows. Standing still draws and scans nothing, except the task target's
+pulse while it lies within a view (Map 1b).
 
 ## On screen
 

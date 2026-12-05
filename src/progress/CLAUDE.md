@@ -32,7 +32,8 @@ event `{ kind: 'hunt', species }`; the static check takes `huntDrops` as a sourc
 needs the species in `habitatSpecies`): `src/hunting/CLAUDE.md`; chapter 7 "First fights" (tasks
 27–28, Snarlstumps): `src/enemies/CLAUDE.md`; chapter 8 "Guarded shafts" (tasks 29–30, the iron
 sword and a Cragkeeper; task 30 reads "Needs a world with loot chests" where the generator
-has no guard camps and never counts there, `view.ts`): `src/guards/CLAUDE.md`. Counts, XP and the level thresholds are tuned with the goal bot
+has no guard camps and never counts there, `view.ts`): `src/guards/CLAUDE.md`. A task may carry `mapTarget` (Map 1b, table data, not saved; tasks 27
+and 30: `src/radar/layers/CLAUDE.md`). Counts, XP and the level thresholds are tuned with the goal bot
 (`src/bot/CLAUDE.md`); the tuning rounds are in `docs/phase-8a1-report.md`. Engine tests use the plan's starting values
 (`src/testing/startingTables.ts`) so that tuning does not touch them.
 

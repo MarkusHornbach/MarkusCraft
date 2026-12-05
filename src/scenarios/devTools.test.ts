@@ -223,9 +223,16 @@ describe('Map 1a AC6.1: the Map section', () => {
     expect(NO_DEV.layers).toEqual({});
   });
 
-  it('offers rings Auto, 0–3 and focus Auto, None and the ore layers', () => {
+  it('offers rings Auto, 0–3 and focus Auto, None, the ore layers and (Map 1b) the animals', () => {
     expect(DEV_MAP_RINGS.map((r) => r.ring)).toEqual([null, 0, 1, 2, 3]);
-    expect(DEV_MAP_FOCUS.map((f) => f.focus)).toEqual([null, 'none', 'coal', 'iron']);
+    expect(DEV_MAP_FOCUS.map((f) => f.focus)).toEqual([
+      null,
+      'none',
+      'coal',
+      'iron',
+      'animal1',
+      'animal2',
+    ]);
     expect(effectiveFocus('iron', { ...NO_DEV, focus: 'coal' })).toBe('coal');
     expect(effectiveFocus('iron', { ...NO_DEV, focus: 'none' })).toBeNull();
   });
@@ -233,9 +240,10 @@ describe('Map 1a AC6.1: the Map section', () => {
   it('acts on the layer states: force, hide and reveal all', () => {
     // A fresh book: no radar, every layer hidden.
     const ctx = mapContext({ done: [], gen: 4 });
-    expect(layerStates(ctx, {}).every((s) => s.state === 'hidden')).toBe(true);
+    expect(layerStates(ctx, {}).every((s) => s.state === 'hidden' || s.key === 'self')).toBe(true);
     const all = layerStates(ctx, {}, { ...NO_DEV, revealAll: true });
-    expect(all.every((s) => s.state === 'revealed')).toBe(true);
+    // Every layer is drawn: revealed, or forced like the player's own arrow (Map 1b).
+    expect(all.every((s) => s.state !== 'hidden')).toBe(true);
     const dev = cycleDevLayer(cycleDevLayer({ ...NO_DEV, revealAll: true }, 'coal'), 'coal');
     const states = layerStates(ctx, {}, cycleDevLayer(dev, 'iron'));
     expect(states.find((s) => s.key === 'coal')?.state).toBe('hidden');

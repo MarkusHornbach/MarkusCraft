@@ -15,14 +15,21 @@ import {
   viewLayers,
 } from './states';
 
+// Map 1a's tests look at its six layers; Map 1b's rows are tested below.
+const A: readonly MapLayer[] = MAP_LAYERS.filter((l) =>
+  ['coal', 'iron', 'shaft', 'cave', 'chest', 'camp'].includes(l.key),
+);
+const states1a = (...args: Parameters<typeof layerStates>) =>
+  layerStates(args[0], args[1], args[2] ?? NO_DEV, args[3] ?? A);
+
 const stateOf = (states: ReturnType<typeof layerStates>, key: string) =>
   states.find((s) => s.key === key)?.state;
 
 describe('layerStates', () => {
   it('Map 1a AC1.3 hides before the radar and reveals after it', () => {
-    const before = layerStates(mapContext({ done: doneBefore(8) }), {});
+    const before = states1a(mapContext({ done: doneBefore(8) }), {});
     expect(before.every((s) => s.state === 'hidden')).toBe(true);
-    const after = layerStates(mapContext({ done: doneBefore(8, true), gen: 3 }), {});
+    const after = states1a(mapContext({ done: doneBefore(8, true), gen: 3 }), {});
     expect(after.map((s) => s.state)).toEqual([
       'revealed',
       'revealed',
@@ -34,7 +41,7 @@ describe('layerStates', () => {
   });
 
   it('Map 1a AC1.3 lets Creative reveal what the generator allows', () => {
-    const states = layerStates(mapContext({ mode: 'creative', gen: 2 }), {});
+    const states = states1a(mapContext({ mode: 'creative', gen: 2 }), {});
     expect(states.map((s) => s.state)).toEqual([
       'revealed',
       'revealed',
@@ -44,36 +51,31 @@ describe('layerStates', () => {
       'hidden',
     ]);
     const noRecord = { ...mapContext({ mode: 'creative', gen: 4 }), record: null };
-    expect(layerStates(noRecord, {}).every((s) => s.state === 'revealed')).toBe(true);
+    expect(states1a(noRecord, {}).every((s) => s.state === 'revealed')).toBe(true);
   });
 
   it('Map 1a AC1.3 lets forced win and keeps toggles apart', () => {
     const forcedCoal: MapLayer = { ...MAP_LAYERS[0], forced: { generator: 1 } };
     const layers = [forcedCoal, ...MAP_LAYERS.slice(1)];
-    const states = layerStates(
-      mapContext({ done: doneBefore(8) }),
-      { coal: false },
-      NO_DEV,
-      layers,
-    );
+    const states = states1a(mapContext({ done: doneBefore(8) }), { coal: false }, NO_DEV, layers);
     expect(states[0]).toEqual({ key: 'coal', state: 'forced', on: false });
     expect(isDrawn(states[0])).toBe(true);
     expect(stateOf(states, 'iron')).toBe('hidden');
-    const toggled = layerStates(mapContext({ done: doneBefore(8, true) }), { iron: false });
+    const toggled = states1a(mapContext({ done: doneBefore(8, true) }), { iron: false });
     expect(toggled[1]).toEqual({ key: 'iron', state: 'revealed', on: false });
     expect(isDrawn(toggled[1])).toBe(false);
-    expect(viewLayers(toggled, 'map', null).map((l) => l.key)).not.toContain('iron');
+    expect(viewLayers(toggled, 'map', null, A).map((l) => l.key)).not.toContain('iron');
     expect(toggleOf(MAP_LAYERS[0], { coal: 'yes' as unknown as boolean })).toBe(true);
   });
 
   it('Map 1a AC1.3 applies the dev overrides', () => {
     const ctx = mapContext({ done: doneBefore(8), gen: 3 });
-    const all = layerStates(ctx, {}, { ...NO_DEV, revealAll: true });
+    const all = states1a(ctx, {}, { ...NO_DEV, revealAll: true });
     expect(all.every((s) => s.state === 'revealed')).toBe(true);
-    const some = layerStates(ctx, {}, { ...NO_DEV, layers: { iron: 'force', coal: 'hide' } });
+    const some = states1a(ctx, {}, { ...NO_DEV, layers: { iron: 'force', coal: 'hide' } });
     expect(stateOf(some, 'iron')).toBe('forced');
     expect(stateOf(some, 'coal')).toBe('hidden');
-    const ringed = layerStates(ctx, {}, { ...NO_DEV, ring: 2 }, [
+    const ringed = states1a(ctx, {}, { ...NO_DEV, ring: 2 }, [
       { ...MAP_LAYERS[0], reveal: { playerRing: 2 } },
     ]);
     expect(ringed[0].state).toBe('revealed');
@@ -84,16 +86,16 @@ describe('layerStates', () => {
 
   it('Map 1a AC1.3 narrows the circle by the focus, never a forced layer', () => {
     const ctx = mapContext({ done: doneBefore(16) });
-    const states = layerStates(ctx, {});
+    const states = states1a(ctx, {});
     const keys = (v: 'circle' | 'map', f: string | null) =>
-      viewLayers(states, v, f).map((l) => l.key);
+      viewLayers(states, v, f, A).map((l) => l.key);
     expect(keys('circle', 'iron')).toEqual(['iron', 'shaft', 'cave', 'chest', 'camp']);
     expect(keys('map', 'iron')).toEqual(['coal', 'iron', 'shaft', 'cave', 'chest', 'camp']);
-    const forced = layerStates(ctx, {}, { ...NO_DEV, layers: { coal: 'force' } });
-    expect(viewLayers(forced, 'circle', 'iron').map((l) => l.key)[0]).toBe('coal');
+    const forced = states1a(ctx, {}, { ...NO_DEV, layers: { coal: 'force' } });
+    expect(viewLayers(forced, 'circle', 'iron', A).map((l) => l.key)[0]).toBe('coal');
     // A focused layer toggled off stays off.
-    const off = layerStates(ctx, { iron: false });
-    expect(viewLayers(off, 'circle', 'iron').map((l) => l.key)).toEqual([
+    const off = states1a(ctx, { iron: false });
+    expect(viewLayers(off, 'circle', 'iron', A).map((l) => l.key)).toEqual([
       'shaft',
       'cave',
       'chest',
@@ -104,8 +106,8 @@ describe('layerStates', () => {
 
 describe('newlyRevealed', () => {
   it('Map 1a AC1.3 lists exactly the hidden → revealed or forced layers', () => {
-    const before = layerStates(mapContext({ done: doneBefore(8), gen: 4 }), {});
-    const after = layerStates(mapContext({ done: doneBefore(8, true), gen: 4 }), {});
+    const before = states1a(mapContext({ done: doneBefore(8), gen: 4 }), {});
+    const after = states1a(mapContext({ done: doneBefore(8, true), gen: 4 }), {});
     expect(newlyRevealed(before, after)).toEqual([
       'coal',
       'iron',
@@ -116,7 +118,7 @@ describe('newlyRevealed', () => {
     ]);
     expect(newlyRevealed(after, after)).toEqual([]);
     expect(newlyRevealed(after, before)).toEqual([]);
-    const forced = layerStates(
+    const forced = states1a(
       mapContext({ done: doneBefore(8) }),
       {},
       {
@@ -174,5 +176,23 @@ describe('progressMapLine', () => {
       { kind: 'unlocked', recipes: [], features: ['radar'] },
     ];
     expect(progressMapLine(radar, at(doneBefore(8)), at(doneBefore(8, true)))).toBeNull();
+  });
+});
+
+describe('Map 1b layers of the map context', () => {
+  it('Map 1b AC8.1 reveals borders and spawn with the radar, forces self always', () => {
+    const before = layerStates(mapContext({ done: doneBefore(8) }), {});
+    expect(stateOf(before, 'borders')).toBe('hidden');
+    expect(stateOf(before, 'spawn')).toBe('hidden');
+    expect(stateOf(before, 'self')).toBe('forced');
+    const after = layerStates(mapContext({ done: doneBefore(8, true), gen: 1 }), {});
+    expect(stateOf(after, 'borders')).toBe('revealed');
+    expect(stateOf(after, 'spawn')).toBe('revealed');
+    const keys = (v: 'circle' | 'map') => viewLayers(after, v, null).map((l) => l.key);
+    expect(keys('map')).toEqual(['coal', 'iron', 'spawn', 'borders', 'self']);
+    // The spawn is drawn on the map only.
+    expect(keys('circle')).toEqual(['coal', 'iron', 'borders', 'self']);
+    const off = layerStates(mapContext({ done: doneBefore(8, true) }), { borders: false });
+    expect(viewLayers(off, 'map', null).map((l) => l.key)).not.toContain('borders');
   });
 });

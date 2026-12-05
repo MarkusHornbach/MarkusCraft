@@ -261,6 +261,8 @@ describe('Map 1a AC6.2: the map scenario', () => {
       placesPerKind: 8,
       placeRadius: 192,
       placeFarRadius: 192,
+      camps: campPlanner(s.seed, gen),
+      campsPerKind: 8,
     });
     const reach: Record<string, number> = {
       coal: 48,
@@ -269,6 +271,9 @@ describe('Map 1a AC6.2: the map scenario', () => {
       cave: 96,
       chest: 96,
       camp: 192,
+      // Map 1b: both animal species.
+      animal1: 192,
+      animal2: 192,
     };
     for (const [key, within] of Object.entries(reach)) {
       const near = scan.entries.filter((e) => e.kind === key && Math.hypot(e.dx, e.dz) <= within);

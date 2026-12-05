@@ -519,8 +519,9 @@ test.describe('Lab 1b: touch and controller', () => {
     // Phase 9D1 added five: "Give" heartwood and its block, two camps, one jump. Phase 9E1
     // four: "Give" the two swords and salve moss, the Cragkeeper camp ("Guarded chamber"
     // is disabled here: none within 256). Map 1a sixteen: "Reveal all", one per layer, five
-    // rings, four focus buttons.
-    expect(targets.length).toBe(77);
+    // rings, four focus buttons. Map 1b nine: one per new layer (animal1, animal2, players,
+    // spawn, borders, target, self), two focus buttons (the animal camps).
+    expect(targets.length).toBe(86);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);

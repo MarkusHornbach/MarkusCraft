@@ -21,8 +21,12 @@ async function mapOf(page: Page) {
 }
 
 /** A redraw after a change: the next draw step and a frame. */
+/**
+ * Steps past a whole scan pause (`RADAR_SCAN_STEPS`, 15) and a draw after it: a change of
+ * zoom or position made within the pause is otherwise drawn from the scan before it.
+ */
 async function redraw(page: Page): Promise<void> {
-  await step(page, 8);
+  await step(page, 24);
   await whenIdle(page);
 }
 
@@ -217,10 +221,23 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
     await page.evaluate(() => window.__mc.setMapZoom(2));
     await redraw(page);
     const rows = page.locator('.map-legend-row:visible');
-    // Generator 4, chapter 7: all six layers have a row.
+    // Generator 4, chapter 7 open, task 27 tracked: Map 1a's six layers and Map 1b's rows
+    // (no Players row outside a room; the player's own arrow has none).
     expect(
       await rows.evaluateAll((list) => list.map((r) => (r as HTMLElement).dataset.layer)),
-    ).toEqual(['coal', 'iron', 'shaft', 'cave', 'chest', 'camp']);
+    ).toEqual([
+      'coal',
+      'iron',
+      'shaft',
+      'cave',
+      'chest',
+      'camp',
+      'animal1',
+      'animal2',
+      'spawn',
+      'borders',
+      'target',
+    ]);
     let map = await mapOf(page);
     expect(map.symbols.some((s) => s.layer === 'camp')).toBe(true);
     const camp = page.locator('.map-legend-row[data-layer="camp"]');
@@ -291,9 +308,7 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
   });
 });
 
-test('AC7.1: references of the zoomed circle, the wide map and the legend with a layer off', async ({
-  page,
-}) => {
+test('AC7.1: references of the zoomed circle and the wide map', async ({ page }) => {
   // At the test view's 960 × 540 (outside the 1280 × 720 group): in CI a capture of the larger
   // page took 11 s and then over 30 s, the others 1 to 3 s.
   test.setTimeout(120_000);
@@ -313,6 +328,18 @@ test('AC7.1: references of the zoomed circle, the wide map and the legend with a
     clip: await clipOf(page, '.map-tab'),
     maxDiffPixelRatio: 0.05,
   });
+});
+
+// A page of its own (Map 1b): as the third capture of one page, in CI this one never
+// finished within 30 s (on main and on PR #66, in shards 1 and 3), the two before it did.
+test('AC7.1: reference of the legend with a layer off', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openLab(page);
+  await page.keyboard.press('KeyM');
+  await expect.poll(async () => (await getState(page)).ui.tab).toBe('map');
+  await page.evaluate(() => window.__mc.setMapZoom(2));
+  await redraw(page);
+  await hideWorld(page);
   // Through the test API, not clicks (AC2.5 clicks the rows): in CI, the capture after the
   // clicks never finished, while the one before them did.
   await page.evaluate(() => {

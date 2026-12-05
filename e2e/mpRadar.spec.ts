@@ -87,3 +87,48 @@ test('Phase 8B1 AC5.1: the guest has the radar; at the same cell it shows the ho
   expect(after).toBeDefined();
   expect([after?.dx, after?.dy, after?.dz]).not.toEqual([nearest?.dx, nearest?.dy, nearest?.dz]);
 });
+
+test('Map 1b AC10.1: in a room host and guest see each other on the circle and the map; outside a room there is no Players row', async ({
+  players,
+}) => {
+  const host = await openTestPlayer(players, {
+    query: { mode: 'gathering', terrain: 'balanced', trees: 'few' },
+  });
+  await stepIdle(host.page, 20);
+  const alone = await radar(host.page);
+  expect(alone.layers.find((l) => l.key === 'players')?.state).toBe('hidden');
+  const guest = await openTestPlayer(players, { query: { name: 'Anna' } });
+  const code = await hostRoom(host.page);
+  await joinRoom(guest.page, code);
+  // The guest 20 blocks east of the host, on the ground.
+  const pose = (await host.page.evaluate(() => window.__mc.getState())).player;
+  await guest.page.evaluate(async (p) => {
+    const x = Math.floor(p.x) + 20;
+    const z = Math.floor(p.z);
+    let y = 120;
+    while (y > 0 && window.__mc.getBlock(x, y - 1, z) === 0) y--;
+    window.__mc.setPlayer({ x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0 });
+    await window.__mc.whenIdle();
+  }, pose);
+  for (const p of [host.page, guest.page]) {
+    await expect
+      .poll(async () => {
+        await stepIdle(p, 8);
+        return (await radar(p)).entries.filter((e) => e.kind === 'players').length;
+      })
+      .toBe(1);
+    expect((await radar(p)).layers.find((l) => l.key === 'players')?.state).toBe('revealed');
+  }
+  const seen = (await radar(host.page)).entries.find((e) => e.kind === 'players');
+  expect(Math.abs((seen?.dx ?? 0) - 20)).toBeLessThanOrEqual(1);
+  // The Map tab shows the other player too, within one draw.
+  for (const p of [host.page, guest.page]) {
+    await p.keyboard.press('KeyM');
+    await expect.poll(() => p.evaluate(() => window.__mc.getState().ui.tab)).toBe('map');
+    await stepIdle(p, 8);
+    const map = await p.evaluate(() => window.__mc.getState().map);
+    expect(map?.entries.filter((e) => e.kind === 'players')).toHaveLength(1);
+    expect(map?.symbols.some((s) => s.layer === 'players')).toBe(true);
+    expect(map?.legend.some((t) => /^Players · \d+ blocks$/.test(t))).toBe(true);
+  }
+});
