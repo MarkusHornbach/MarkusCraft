@@ -113,11 +113,13 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
   `openMenu` does): at the default distance they starved the other CI workers, and a
   reference screenshot beside them timed out. `map-tab-phone` therefore shows the hatch
   around the loaded 5 × 5 chunks.
-- **References and CI's font**: `map-legend-toggles` clipped the legend's own box, which is
-  as wide as its text; in DejaVu Sans it had another size than the reference, so the
-  comparison never settled (a timeout, three CI runs). It clips the whole Map tab now, like
-  `map-tab-wide`. To see CI's layout here, Chromium can be started with a `FONTCONFIG_FILE`
-  that rejects Inter (it then falls back to DejaVu Sans): the Map 1a specs pass that way.
+- **References and CI's font**: in CI the third reference of AC7.1 (`map-legend-toggles`)
+  never finished its capture (four runs), while the one before it did. It clipped the
+  legend's own box, which is as wide as its text (9 px wider in CI's DejaVu Sans); it now
+  clips the whole Map tab like `map-tab-wide`, and switches the two layers off through
+  `__mc.setLayer` instead of clicks (AC2.5 still clicks the rows). The root cause in CI is
+  not proven; see "Known issues". To see CI's layout here, Chromium can be started with a
+  `FONTCONFIG_FILE` that rejects Inter (it falls back to DejaVu Sans): the Map 1a specs pass.
 - **Select opens the map**, so `chestHint.spec.ts` wakes the pad with the right stick click
   (nothing in play) instead of Select; `worldMenu.spec.ts` counts the two new controls rows.
 
@@ -146,6 +148,8 @@ browser numbers of `radarWide` come from software WebGL here and are no evidence
   can touch a neighbouring symbol (see `map-tab`).
 - The bench start page still says "Takes about 5 minutes"; two more scenarios add about
   40 s to a full run.
+- In CI the capture after two clicks on legend rows hung in AC7.1 (see "Decisions and
+  deviations"); it was not reproduced here, with three workers or with CI's font.
 
 ## For the Pi side
 

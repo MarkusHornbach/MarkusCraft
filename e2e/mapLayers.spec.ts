@@ -285,8 +285,12 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
       clip: await clipOf(page, '.map-tab'),
       maxDiffPixelRatio: 0.05,
     });
-    await page.locator('.map-legend-row[data-layer="camp"]').click();
-    await page.locator('.map-legend-row[data-layer="coal"]').click();
+    // Through the test API, not clicks (AC2.5 clicks the rows): in CI, the capture after the
+    // clicks never finished, while the one before them did.
+    await page.evaluate(() => {
+      window.__mc.setLayer('camp', false);
+      window.__mc.setLayer('coal', false);
+    });
     await redraw(page);
     // The whole tab, not the legend's box: that box is as wide as its text, so in CI's font
     // (DejaVu Sans) it had another size than the reference and the comparison never settled.
