@@ -20,6 +20,17 @@ async function mapOf(page: Page) {
   return map;
 }
 
+/**
+ * A key press of another layout, sent through the DevTools protocol: `keyboard.press`
+ * always types the US key at that position.
+ */
+async function pressByLabel(page: Page, code: string, key: string): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, text: key });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key });
+  await cdp.detach();
+}
+
 /** A redraw after a change: the next draw step and a frame. */
 /**
  * Steps past a whole scan pause (`RADAR_SCAN_STEPS`, 15) and a draw after it: a change of
@@ -210,6 +221,20 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
     // The F3 row names both zooms.
     await page.keyboard.press('KeyM');
     expect((await getState(page)).ui.screen).toBe('play');
+  });
+
+  test('AC2.3: the key labelled Z zooms the circle on a German keyboard', async ({ page }) => {
+    await openLab(page);
+    expect((await radarOf(page)).zoom.circle).toBe(48);
+    // German QWERTZ swaps Z and Y: the labelled Z sends `KeyY` and types "z".
+    await pressByLabel(page, 'KeyY', 'z');
+    await redraw(page);
+    expect((await radarOf(page)).zoom.circle).toBe(96);
+    expect((await getState(page)).settings.circleZoom).toBe(2);
+    // Its labelled Y (`KeyZ`, "y") is no zoom key there.
+    await pressByLabel(page, 'KeyZ', 'y');
+    await redraw(page);
+    expect((await radarOf(page)).zoom.circle).toBe(96);
   });
 
   test('AC2.5: a legend row switches its layer off and on; the choice survives a reload', async ({

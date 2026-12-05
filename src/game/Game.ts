@@ -16,6 +16,7 @@ import {
 import { chamberEdits } from '../guards/chamber';
 import { GamepadSource, type PadTarget } from '../input/GamepadSource';
 import { Input, type PressAction } from '../input/Input';
+import { isLetterKey } from '../input/keyLabels';
 import { PadButton, type PadFrame } from '../input/padMapping';
 import { breakTimeMs, missingTool } from '../items/hardness';
 import { addItems } from '../items/inventory';
@@ -722,7 +723,8 @@ export class Game {
         // Map 1a: M opens the inventory on the Map tab and closes it there.
         if (this.inventoryOpen && this.inventoryScreen.currentTab === 'map') this.closeInventory();
         else this.openMap();
-      } else if (e.code === 'KeyZ' && this.isPlaying()) {
+      } else if (isLetterKey(e.code, e.key, 'z') && this.isPlaying()) {
+        // By the label: the Z of a German keyboard is at `KeyY` (`src/input/keyLabels.ts`).
         this.cycleCircleZoom();
       } else if (e.code === 'Escape' && this.chestOpen) {
         this.closeChest();
@@ -3078,7 +3080,7 @@ export class Game {
     if (next !== this.settings.mapZoom) this.changeMapSettings({ mapZoom: next });
   }
 
-  /** The circle's zoom cycles 32 → 48 → 96 → 32 (`KeyZ`, D-pad up). */
+  /** The circle's zoom cycles 32 → 48 → 96 → 32 (the key labelled Z, D-pad up). */
   private cycleCircleZoom(): void {
     this.changeMapSettings({
       circleZoom: (this.settings.circleZoom + 1) % CIRCLE_ZOOM_RADII.length,

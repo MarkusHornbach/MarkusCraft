@@ -20,7 +20,7 @@ export type PressAction =
   | { type: 'selectSlot'; slot: number }
   | { type: 'cycleSlot'; direction: 1 | -1 };
 
-const KEY_HELD: Record<string, HeldAction> = {
+export const KEY_HELD: Readonly<Record<string, HeldAction>> = {
   KeyW: 'forward',
   KeyS: 'back',
   KeyA: 'left',

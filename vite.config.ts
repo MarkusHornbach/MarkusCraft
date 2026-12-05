@@ -55,6 +55,7 @@ export default defineConfig({
         'src/input/TouchTracker.ts',
         'src/input/padMapping.ts',
         'src/input/focusMove.ts',
+        'src/input/keyLabels.ts',
         'src/game/autosave.ts',
         'src/game/perfStats.ts',
         'src/game/netConfig.ts',
