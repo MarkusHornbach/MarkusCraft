@@ -32,6 +32,10 @@ export interface RadarEntry {
   hint: RadarHint;
   /** A chest in a guarded shaft (Phase 9 part E1); absent otherwise. */
   guarded?: true;
+  /** Map 1b, another player: the look colour (0xRRGGBB), the name's first letter, the yaw. */
+  colour?: number;
+  letter?: string;
+  yaw?: number;
 }
 
 /** Direction and distance to the nearest vein of a kind with none in range. */
@@ -42,6 +46,8 @@ export interface RadarBeyond {
   dist: number;
   /** A chest in a guarded shaft (Phase 9 part E1); absent otherwise. */
   guarded?: true;
+  /** Map 1b: another player's look colour. */
+  colour?: number;
 }
 
 export interface RadarScan {

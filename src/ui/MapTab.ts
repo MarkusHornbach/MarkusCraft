@@ -34,6 +34,7 @@ import {
   drawArrow,
   drawHint,
   drawLegendSymbol,
+  drawPlayer,
   drawSymbol,
   fitCanvas,
   hatchCanvas,
@@ -316,7 +317,22 @@ export class MapTab {
     for (const i of [...drawn].reverse()) {
       const layer = byKey.get(shown.entries[i].kind);
       if (!layer) continue;
-      drawSymbol(ctx, layer, dc.x[i], dc.y[i], dc.radius[i], shown.entries[i].guarded === true);
+      const e = shown.entries[i];
+      if (e.colour !== undefined) {
+        // Another player (Map 1b): an arrow turned by its yaw, its name's first letter beside.
+        drawPlayer(
+          ctx,
+          dc.x[i],
+          dc.y[i],
+          dc.radius[i],
+          -(e.yaw ?? 0),
+          e.colour,
+          e.letter ?? '',
+          labelPx,
+        );
+        continue;
+      }
+      drawSymbol(ctx, layer, dc.x[i], dc.y[i], dc.radius[i], e.guarded === true);
     }
     for (const i of drawn) {
       this.symbols.push({ layer: shown.entries[i].kind, x: dc.x[i], y: dc.y[i], r: dc.radius[i] });
@@ -349,7 +365,7 @@ export class MapTab {
         c - Math.cos(angle) * at,
         angle,
         7 * unit,
-        css(layer.symbol.colour),
+        css(beyond.colour ?? layer.symbol.colour),
         css(layer.symbol.rim),
       );
     }

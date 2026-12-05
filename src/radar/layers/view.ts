@@ -63,6 +63,7 @@ export function viewScan(
         dist: outside.dist,
       };
       if (outside.guarded) arrow.guarded = true;
+      if (outside.colour !== undefined) arrow.colour = outside.colour;
       beyond.push(arrow);
     }
   }

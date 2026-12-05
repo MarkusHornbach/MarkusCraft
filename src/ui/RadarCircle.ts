@@ -19,7 +19,7 @@ import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue
 import { Declutter } from '../radar/layers/declutter';
 import { hintLabel, type RadarScan } from '../radar/scan';
 import { ZONE_FILL, ZONE_RIM } from './MapTab';
-import { css, drawArrow, drawHint, drawSymbol, fitCanvas } from './radarDraw';
+import { css, drawArrow, drawHint, drawPlayer, drawSymbol, fitCanvas } from './radarDraw';
 
 /** Where a vein was drawn, relative to the circle's centre in CSS pixels (y down). */
 export interface ScreenSpot {
@@ -236,7 +236,13 @@ export class RadarCircle {
       const layer = byKey.get(scan.entries[i].kind);
       const spot = spots[i];
       if (layer && spot) {
-        drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, scan.entries[i].guarded === true);
+        const e = scan.entries[i];
+        if (e.colour !== undefined) {
+          // Another player (Map 1b): heading-up, so its arrow turns by the yaw difference.
+          drawPlayer(ctx, c + spot.x, c + spot.y, spot.size, yaw - (e.yaw ?? 0), e.colour, '', 0);
+        } else {
+          drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, e.guarded === true);
+        }
       }
     }
     const labels: { x: number; y: number; w: number }[] = [];
@@ -265,7 +271,7 @@ export class RadarCircle {
         c - Math.cos(angle) * at,
         angle,
         6 * grow,
-        css(layer.symbol.colour),
+        css(beyond.colour ?? layer.symbol.colour),
         css(layer.symbol.rim),
       );
     }

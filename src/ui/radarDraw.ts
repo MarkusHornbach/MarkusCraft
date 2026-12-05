@@ -247,6 +247,33 @@ export function drawFlag(
   ctx.stroke();
 }
 
+/**
+ * Another player (Map 1b): an arrow in the look colour at (x, y) pointing in `angle`
+ * (radians, 0 up, clockwise), with `letter` beside it on a dark rim (none if empty).
+ */
+export function drawPlayer(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  angle: number,
+  colour: number,
+  letter: string,
+  font: number,
+): void {
+  drawArrow(ctx, x, y, angle, r * 1.4, css(colour), 'rgba(0, 0, 0, 0.85)');
+  if (letter === '' || font <= 0) return;
+  ctx.font = `700 ${Math.round(font)}px system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.strokeText(letter, x + r * 1.5, y - r * 0.6);
+  ctx.fillStyle = css(colour);
+  ctx.fillText(letter, x + r * 1.5, y - r * 0.6);
+  ctx.textAlign = 'start';
+}
+
 /** A hint label ("5↓"), upright, beside a symbol; kept inside `bounds` (a circle or a box). */
 export function drawHint(
   ctx: CanvasRenderingContext2D,

@@ -40,7 +40,7 @@ export type LayerCategory = 'resource' | 'place' | 'creature' | 'player' | 'mark
  * scan covers those. Map 1b: `self` (the player's arrow), `spawn` (the world's spawn) and
  * `rings` (the ring borders, an overlay) come from the map context in the shell.
  */
-export type LayerSource = 'veins' | 'places' | 'camps' | 'self' | 'spawn' | 'rings';
+export type LayerSource = 'veins' | 'places' | 'camps' | 'self' | 'players' | 'spawn' | 'rings';
 
 /** The sources `scanRadar` looks up (the rest come from the map context). */
 export const SCANNED_SOURCES: readonly LayerSource[] = ['veins', 'places', 'camps'];
@@ -219,6 +219,22 @@ export const MAP_LAYERS: readonly MapLayer[] = [
   },
   ...animalLayers(),
   {
+    // Map 1b: the other members of a room at their drawn poses, an arrow in each one's
+    // look colour (the symbol's colour is the rim arrows' fallback).
+    key: 'players',
+    category: 'player',
+    source: 'players',
+    block: -1,
+    label: 'Players',
+    symbol: { shape: 'player', colour: 0xf0f0f0, rim: 0x101010 },
+    priority: 1,
+    limits: { circle: 3, map: 3 },
+    range: 'zoom',
+    default: true,
+    reveal: { inRoom: true },
+    views: BOTH,
+  },
+  {
     // Map 1b: the world's spawn, a flag on a pole; the map only.
     key: 'spawn',
     category: 'marker',
@@ -280,6 +296,7 @@ export const LAYER_KEYS: readonly string[] = [
   'chest',
   'camp',
   ...SPECIES.filter((s) => !s.hostile).map((s) => `animal${s.id}`),
+  'players',
   'spawn',
   'borders',
   'self',

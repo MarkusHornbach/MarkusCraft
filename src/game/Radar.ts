@@ -64,10 +64,23 @@ export interface RadarStep {
   dev: MapDev;
   /** The tracked task's focus (a layer key) before the dev override, or null. */
   focus: string | null;
+  /** Map 1b: the other members of a room at their drawn poses (empty alone). */
+  players: readonly RadarPlayer[];
   /** Zoom levels (indices) and "Map symbol size". */
   circleZoom: number;
   mapZoom: number;
   symbolSize: number;
+}
+
+/** Another member of a room as the overlay draws it (Map 1b). */
+export interface RadarPlayer {
+  name: string;
+  /** The look colour, 0xRRGGBB. */
+  colour: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
 }
 
 /** A surface that shows the scan besides the circle (the Map tab). */
@@ -108,6 +121,9 @@ export interface RadarCircleEntry extends RadarEntry {
   /** The drawn symbol's radius in CSS pixels (Map 1a). */
   size: number;
 }
+
+/** Other players' arrows turn in these steps (radians, 10°). */
+const YAW_STEP = Math.PI / 18;
 
 /** Loaded chunks within this many chunks of the feet make the scan stale when they change. */
 const WATCH_CHUNKS = Math.ceil((RADAR_FAR_RADIUS + 2) / CHUNK_SIZE);
@@ -281,6 +297,28 @@ export class Radar {
       const dz = s.context.spawn.z - this.feet.z;
       extras.push({ kind: 'spawn', dx, dy: 0, dz, dist: Math.hypot(dx, dz), hint: 'none' });
     }
+    if (this.isShown('players')) {
+      // Nearest first, like the scan's entries (the view's limit takes the first).
+      const near = s.players
+        .map((p) => ({ p, dx: Math.floor(p.x) - this.feet.x, dz: Math.floor(p.z) - this.feet.z }))
+        .map((q) => ({ ...q, dy: Math.floor(q.p.y) - this.feet.y }))
+        .map((q) => ({ ...q, dist: Math.hypot(q.dx, q.dy, q.dz) }))
+        .sort((a, b) => a.dist - b.dist);
+      for (const { p, dx, dy, dz, dist } of near) {
+        extras.push({
+          kind: 'players',
+          dx,
+          dy,
+          dz,
+          dist,
+          hint: 'none',
+          colour: p.colour,
+          letter: (p.name.trim()[0] ?? '?').toUpperCase(),
+          // In 10° steps: a turn redraws, a twitch does not.
+          yaw: Math.round(p.yaw / YAW_STEP) * YAW_STEP,
+        });
+      }
+    }
     // The warning edge follows the feet within a cell's steps, so it is part of the key.
     const warn = borderWarning(
       { x: s.x, z: s.z },
@@ -288,7 +326,7 @@ export class Radar {
       s.dev.ring ?? s.context.playerRing,
     );
     const key =
-      extras.map((e) => `${e.kind}:${e.dx}:${e.dz}`).join(';') +
+      extras.map((e) => `${e.kind}:${e.dx}:${e.dz}:${e.yaw ?? ''}:${e.colour ?? ''}`).join(';') +
       (warn ? `|${Math.round(warn.dist)}:${Math.round(warn.angle * 20)}` : '');
     if (this.fullScan && scan === this.lastScanned && key === this.extrasKey) return this.fullScan;
     if (key !== this.extrasKey) {
