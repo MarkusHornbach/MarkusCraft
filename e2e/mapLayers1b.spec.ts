@@ -1,4 +1,5 @@
-// Map 1b: ring borders, the warning edge and the spawn (AC8.1–AC8.3) in the lab scenario `map`.
+// Map 1b: ring borders, the warning edge and the spawn (AC8.1–AC8.3), animal camps (AC9.1),
+// danger zones (AC9.2) and task targets (AC11.2) in the lab scenario `map`.
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { getState, setPlayer, step, surfaceY, whenIdle } from './game';
@@ -164,5 +165,19 @@ test.describe('Map 1b: ring borders and the spawn', () => {
     await page.evaluate(() => window.__mc.devTools(false));
     await redraw(page);
     expect((await radarOf(page)).warning).not.toBeNull();
+  });
+});
+
+test.describe('Map 1b: animal camps', () => {
+  test('AC9.1: both species on the map at zoom 192 with their legend rows', async ({ page }) => {
+    await openLab(page);
+    await openMap(page, 2);
+    const map = await mapOf(page);
+    expect(map.symbols.some((s) => s.layer === 'animal1')).toBe(true);
+    expect(map.symbols.some((s) => s.layer === 'animal2')).toBe(true);
+    expect(map.legend.some((t) => /^Tufthop camp · \d+ blocks$/.test(t))).toBe(true);
+    expect(map.legend.some((t) => /^Bramblebuck camp · \d+ blocks$/.test(t))).toBe(true);
+    // Task 27 (a Snarlstump hunt) is tracked: no animal focus on the circle.
+    expect((await radarOf(page)).focus).toBeNull();
   });
 });

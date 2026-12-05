@@ -7,6 +7,7 @@ import {
   RADAR_EXACT_DIST,
   RADAR_LEVEL_DY,
 } from '../game/config';
+import type { Camp, CampPlanner } from '../creatures/camps';
 import { Block } from '../world/blocks';
 import { isEmptyState } from '../world/blockState';
 import { blockIndex, chunkKey } from '../world/chunk';
@@ -82,6 +83,13 @@ export interface ScanInput {
   placeFarRadius?: number;
   /** Hides emptied or broken loot chests (the Chest kind). */
   chests?: ChestProbe;
+  /**
+   * Map 1b: the world's camp planner; the animal camp layers (`camps`) list its natural
+   * animal camps (the spawn camp too) with the places' numbers. None: no camps.
+   */
+  camps?: CampPlanner | null;
+  /** Animal camps per layer (default `placesPerKind`). */
+  campsPerKind?: number;
 }
 
 /** The hint of a vein at 3D distance `dist` and height difference `dy`. */
@@ -278,8 +286,15 @@ export function scanRadar(input: ScanInput): RadarScan {
   const beyond: RadarBeyond[] = [];
   const r2 = input.radius * input.radius;
   const far2 = input.farRadius * input.farRadius;
+  // The animal camps around, listed once for every camp layer of this scan.
+  let camps: readonly Camp[] | undefined;
   for (const kind of input.kinds) {
     // Layers of the map context (spawn, borders, self) have nothing to scan.
+    if (kind.source === 'camps') {
+      camps ??= campsAround(input);
+      scanCamps(input, kind, camps, entries, beyond);
+      continue;
+    }
     if (kind.source !== 'veins' && kind.source !== 'places') continue;
     if (kind.source === 'places') {
       scanPlaces(input, kind, entries, beyond);
@@ -391,6 +406,74 @@ function scanPlaces(
     };
     if (nearest.flag[0] === 1) far.guarded = true;
     beyond.push(far);
+  }
+}
+
+/** The far radius of the place and camp layers (never below their radius). */
+function placeFar(input: ScanInput): number {
+  return Math.max(input.placeFarRadius ?? input.farRadius, input.placeRadius ?? input.radius);
+}
+
+/**
+ * The natural animal camps whose centre lies in the square of the place far radius around
+ * the feet (Map 1b): the planner's cell cache keeps this cheap (no cache of its own).
+ */
+function campsAround(input: ScanInput): readonly Camp[] {
+  const planner = input.camps;
+  if (!planner) return [];
+  const far = placeFar(input);
+  const out: Camp[] = [];
+  planner.animalCampsIn(input.x - far, input.z - far, input.x + far, input.z + far, out);
+  return out;
+}
+
+/**
+ * One animal camp layer (Map 1b): the camps of its species like places (horizontal reach
+ * the place radius, nearest by 3D distance from the feet cell to one above the centre's
+ * surface, `beyond` up to the place far radius). Camps are permanent: no probe.
+ */
+function scanCamps(
+  input: ScanInput,
+  kind: MapLayer,
+  camps: readonly Camp[],
+  entries: RadarEntry[],
+  beyond: RadarBeyond[],
+): void {
+  const planner = input.camps;
+  if (!planner || camps.length === 0) return;
+  const radius = input.placeRadius ?? input.radius;
+  const r2 = radius * radius;
+  const far = placeFar(input);
+  const far2 = far * far;
+  const top = new TopList(input.campsPerKind ?? input.placesPerKind ?? input.perKind);
+  const nearest = new TopList(1);
+  for (const c of camps) {
+    if (c.species !== kind.species) continue;
+    const dx = c.x - input.x;
+    const dy = planner.terrain.heightAt(c.x, c.z) + 1 - input.y;
+    const dz = c.z - input.z;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (dx * dx + dz * dz <= r2) top.offer(d2, dx, dy, dz);
+    else if (d2 <= far2) nearest.offer(d2, dx, dy, dz);
+  }
+  for (let i = 0; i < top.size; i++) {
+    const dist = Math.sqrt(top.d2[i]);
+    entries.push({
+      kind: kind.key,
+      dx: top.dx[i],
+      dy: top.dy[i],
+      dz: top.dz[i],
+      dist,
+      hint: hintOf(dist, top.dy[i]),
+    });
+  }
+  if (top.size === 0 && nearest.size > 0) {
+    beyond.push({
+      kind: kind.key,
+      dx: nearest.dx[0],
+      dz: nearest.dz[0],
+      dist: Math.sqrt(nearest.d2[0]),
+    });
   }
 }
 

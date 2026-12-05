@@ -223,9 +223,16 @@ describe('Map 1a AC6.1: the Map section', () => {
     expect(NO_DEV.layers).toEqual({});
   });
 
-  it('offers rings Auto, 0–3 and focus Auto, None and the ore layers', () => {
+  it('offers rings Auto, 0–3 and focus Auto, None, the ore layers and (Map 1b) the animals', () => {
     expect(DEV_MAP_RINGS.map((r) => r.ring)).toEqual([null, 0, 1, 2, 3]);
-    expect(DEV_MAP_FOCUS.map((f) => f.focus)).toEqual([null, 'none', 'coal', 'iron']);
+    expect(DEV_MAP_FOCUS.map((f) => f.focus)).toEqual([
+      null,
+      'none',
+      'coal',
+      'iron',
+      'animal1',
+      'animal2',
+    ]);
     expect(effectiveFocus('iron', { ...NO_DEV, focus: 'coal' })).toBe('coal');
     expect(effectiveFocus('iron', { ...NO_DEV, focus: 'none' })).toBeNull();
   });

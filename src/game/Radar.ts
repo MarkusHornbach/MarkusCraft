@@ -2,12 +2,14 @@
 // allow and draws the circle and the Map tab from one scan. The rules: `src/radar/CLAUDE.md`,
 // the layers: `src/radar/layers/CLAUDE.md`.
 import type { BlockChange } from '../actions/apply';
+import { campPlanner } from '../creatures/camps';
 import {
   CHUNK_SIZE,
   CIRCLE_ZOOM_RADII,
   MAP_ORE_RANGE,
   MAP_ZOOM_RADII,
   RADAR_FAR_RADIUS,
+  RADAR_MAP_CAMPS,
   RADAR_MAP_PER_KIND,
   RADAR_MAP_PLACES,
   RADAR_PLACE_FAR_RADIUS,
@@ -384,6 +386,8 @@ export class Radar {
       placeRadius: radii.place,
       placeFarRadius: Math.max(RADAR_PLACE_FAR_RADIUS, radii.place),
       chests: worldChestProbe(s.world),
+      camps: campPlanner(s.world.seed, s.world.gen),
+      campsPerKind: RADAR_MAP_CAMPS,
     });
     this.scanMs = performance.now() - start;
     this.onTiming?.('scan', this.scanMs);

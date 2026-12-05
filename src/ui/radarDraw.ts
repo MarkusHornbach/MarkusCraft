@@ -25,6 +25,10 @@ export function drawSymbol(
     drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim));
     return;
   }
+  if (kind.shape === 'ears' || kind.shape === 'antler' || kind.shape === 'paw') {
+    drawAnimalCamp(ctx, kind.shape, x, y, r, css(kind.colour), css(kind.rim));
+    return;
+  }
   if (kind.shape === 'player') {
     drawArrow(ctx, x, y, 0, r * 1.4, css(kind.colour), css(kind.rim));
     return;
@@ -124,6 +128,77 @@ export function drawSymbol(
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = css(kind.rim);
   ctx.stroke();
+}
+
+/**
+ * An animal camp (Map 1b): a light disc with the species' mark in the rim colour, a pair of
+ * long rounded ears (Tufthop), a forked antler (Bramblebuck) or a paw (any later species).
+ */
+export function drawAnimalCamp(
+  ctx: CanvasRenderingContext2D,
+  shape: 'ears' | 'antler' | 'paw',
+  x: number,
+  y: number,
+  r: number,
+  fill: string,
+  rim: string,
+): void {
+  const d = r * 1.15;
+  ctx.beginPath();
+  ctx.arc(x, y, d, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = rim;
+  ctx.stroke();
+  ctx.fillStyle = rim;
+  ctx.strokeStyle = rim;
+  if (shape === 'ears') {
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(
+        x + side * d * 0.32,
+        y - d * 0.05,
+        d * 0.2,
+        d * 0.62,
+        side * 0.28,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+    return;
+  }
+  if (shape === 'antler') {
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.5, d * 0.2);
+    ctx.beginPath();
+    ctx.moveTo(x, y + d * 0.7);
+    ctx.lineTo(x, y);
+    ctx.moveTo(x, y + d * 0.1);
+    ctx.lineTo(x - d * 0.55, y - d * 0.6);
+    ctx.moveTo(x, y + d * 0.1);
+    ctx.lineTo(x + d * 0.55, y - d * 0.6);
+    ctx.moveTo(x - d * 0.3, y - d * 0.25);
+    ctx.lineTo(x - d * 0.62, y - d * 0.05);
+    ctx.moveTo(x + d * 0.3, y - d * 0.25);
+    ctx.lineTo(x + d * 0.62, y - d * 0.05);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    return;
+  }
+  ctx.beginPath();
+  ctx.arc(x, y + d * 0.25, d * 0.32, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [ox, oy] of [
+    [-0.45, -0.25],
+    [0, -0.5],
+    [0.45, -0.25],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(x + ox * d, y + oy * d, d * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 /**

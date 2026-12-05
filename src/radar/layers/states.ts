@@ -76,13 +76,20 @@ export function isDrawn(s: LayerState): boolean {
 
 /**
  * The focus of a tracked task: the key of the ore layer whose block drops a `mine` task's
- * target (through the drop table, with the best pickaxe in hand), or null.
+ * target (through the drop table, with the best pickaxe in hand), or (Map 1b) the animal
+ * camp layer of a `hunt` task's species; else null.
  */
 export function focusOf(
   tracked: Task | null,
   layers: readonly MapLayer[] = MAP_LAYERS,
 ): string | null {
-  if (!tracked || tracked.type !== 'mine') return null;
+  if (!tracked) return null;
+  if (tracked.type === 'hunt') {
+    // Map 1b: a hunt narrows the circle's animal camps to its species.
+    const camp = layers.find((l) => l.focus === 'huntSpecies' && l.species === tracked.target);
+    return camp?.key ?? null;
+  }
+  if (tracked.type !== 'mine') return null;
   const layer = layers.find(
     (l) => l.focus === 'mineTarget' && dropOf(l.block, Item.IRON_PICKAXE)?.item === tracked.target,
   );
