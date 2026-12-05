@@ -62,6 +62,14 @@ from `onStates`) makes a scan due. The agreement test proves every
 listed place exists in the blocks and every shaft and tunnel opening near the spawn and the
 spawn shaft belongs to a listed place.
 
+**Camps and guarded chests** (Phase 9 part E1, generator 4, with chests): `PlaceIndex`
+adds to a region, after the generator's places, the Snarlstump camps whose centre lies in
+it (`CampPlanner.hostile`, never guard camps), kind `camp` ("Camp", a dark disc with a red
+claw), at one above the surface of the centre; permanent, no probe. A chest is `guarded`
+where `GuardGrid.campAt` finds a guard camp for its column: the chest symbol with a red
+frame, and the legend's Chest row reads "Guarded chest" when the nearest is one. The flag
+travels in the scan's `TopList` without allocations (`RadarEntry.guarded`).
+
 ## Selection and hints
 
 Per kind the N nearest veins by 3D distance from the feet cell to the vein's nearest

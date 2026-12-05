@@ -92,6 +92,8 @@ is over. Traffic: four players hunting 32 creatures for 30 s: 2.6 kB/s of creatu
 guest, 11.8 kB/s from the host (AC9.5; limits 8, 20).
 
 **Snarlstumps** (9D): tier-aware drops (`huntDropsOf`), heartwood, chapter 7: `src/enemies/CLAUDE.md`.
+**Cragkeepers** (9E1): salve moss (1 / 2 by tier; a food, heals 12, stack 16), the swords,
+chapter 8: `src/guards/CLAUDE.md`.
 
 ## Test API
 

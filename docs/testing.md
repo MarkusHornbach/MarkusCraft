@@ -239,6 +239,18 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   Spec: `e2e/mpEnemies.spec.ts` (a hostile test camp next to the guest: the wind-up seen,
   the slam, the death and the host's notice).
 
+- Phase 9 part E1 (guarded shafts): `creatures()` rows gain the states `telegraph`,
+  `lunge`, `dazed`, `drawn.telegraph`, `drawn.dash`, `drawn.dazed` (0–1) and `aim` (a
+  lunging creature's locked `{ x, z }` while it telegraphs or dashes, else null);
+  `strikes()` lists dashes too. `spawnGuardCamp(x, y, z, tier?)` (a guard test camp whose
+  chamber is the 7 × 7 × 3 box around column (x, z) from floor y; home (x − 2, z + 2); the
+  box must be free and floored, as `chamberEdits` makes it); `benchGuards()` (most guards
+  active per scenario of the last run). `hotbarLabel()` and `infoLine()`: the shown item
+  texts (`itemLine`; '' while hidden or empty). Radar and map entries carry `guarded: true` for a
+  guarded chest. Specs: `e2e/guards.spec.ts` (from `?test=1&lab=cragkeeper`, the player
+  placed from the camp planner's `GuardSite`; references `crag-tiers`, `crag-telegraph`,
+  `sword-items`, `radar-camp`), `e2e/itemInfo.spec.ts`.
+
 ## Controller
 
 Controller tests call `installFakePads(page)` (`e2e/gamepad.ts`) before `goto`; it

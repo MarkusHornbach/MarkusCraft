@@ -1,7 +1,6 @@
 # src/bot/ — the goal bot (Phase 8 part A)
 
-Pure core like `src/progress/` (no `three`, DOM, `Math.random`, `Date.now`; in the coverage
-scope). The seed of the bot and balancing tool later parts extend.
+Pure core like `src/progress/`. The seed of the bot and balancing tool later parts extend.
 
 ## Files
 
@@ -15,6 +14,7 @@ scope). The seed of the bot and balancing tool later parts extend.
   1, 1337, 42, 2024 × flat, balanced, hilly, trees "Few", generator 4; about a minute),
   `--quick` (seed 1337 balanced only), `--gen 2|3` (for comparisons), `--loot` (below).
 - `botLoot.slow.test.ts` (the loot run on generator 4, Phase 8 part B3b)
+- `guardFight.ts` (task 30, Phase 9 part E1: `src/guards/CLAUDE.md`)
 
 ## Loot (Phase 8 part B3b)
 

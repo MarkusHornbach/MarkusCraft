@@ -1,7 +1,6 @@
 # src/scenarios/ — the test lab's scenarios and dev tools (Lab 1)
 
-Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or DOM, no
-`Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
+Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
 `docs/lab-1-plan.md`; decisions: `docs/lab-1a-report.md`, `docs/lab-1b-report.md`.
 
 ## Files
@@ -32,8 +31,9 @@ is Adventure.
 `spawn` (the spawn's feet cell), `lootChest` (`lootSites().spawn.stand`, generator 4),
 `caveMouth` (`caveSites().entrance.mouth`: a cell above the carved floor, so scenarios
 there use `onSurface`), `ravine` (`.ravine.floor`), `shaftChamber` (`.shaft.chamber`);
-3 and later. An anchor its generator lacks makes `resolveScenario` throw (the test runs
-every entry). **The book:** `openChapter: n` marks the tasks of chapters 1 to n − 1 done
+3 and later; `guardedChamber` (generator 4: the stair 6 above the floor of the guard camp
+nearest the spawn, `src/guards/CLAUDE.md`). An anchor its generator lacks makes
+`resolveScenario` throw (the test runs every entry). **The book:** `openChapter: n` marks the tasks of chapters 1 to n − 1 done
 (table order, no counts) and gives their XP sum; finds and crafts stay empty.
 
 `resolveScenario` gives the world load: seed, generator, time, pose (feet cell centre,
@@ -78,8 +78,8 @@ device test names the scenario that starts it. The part's own specs may start fr
 code: the lab screen and `labScenarios()` come from the registry. `registry.test.ts`
 checks it at once (limits, anchor, standing cell, camps on land within 32, blocks within
 16 of the anchor), `e2e/lab.spec.ts` opens it with and without `test=1` (AC3.1, AC3.2).
-Choose offsets by printing the blocks around the anchor with `ScenarioBlocks` (a
-`vite-node` script); never hand-found absolute coordinates. Add a behaviour spec of its
+Choose offsets by printing the blocks around the anchor (`ScenarioBlocks` in a
+`vite-node` script), never by hand. Add a behaviour spec of its
 own where the scenario promises something ("a 12-block drop costs 8"). At about 20
 scenarios split `e2e/lab.spec.ts` across shards.
 
