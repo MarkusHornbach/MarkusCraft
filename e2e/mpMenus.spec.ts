@@ -135,6 +135,9 @@ test('Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave wor
   players,
 }) => {
   const host = await pausedHost(players, 'Ada');
+  // Cy's world is generated before the room opens: on a busy CI machine that load once kept
+  // Bo silent past the heartbeat, the host dropped Bo, and Bo came back after Cy with a new id.
+  const cy = await openTestPlayer(players, { query: { name: 'Cy' } });
   const code = await hostRoom(host.page);
   await untilList(host.page, ['Ada (host) (you)']);
   const bo = await menuPlayer(players, 'Bo');
@@ -143,7 +146,6 @@ test('Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave wor
   await untilList(host.page, ['Ada (host) (you)', 'Bo']);
   await untilList(bo.page, ['Ada (host)', 'Bo (you)']);
   await expect(bo.page.locator('.back-button')).toHaveText('Leave world');
-  const cy = await openTestPlayer(players, { query: { name: 'Cy' } });
   await joinRoom(cy.page, code);
   await untilList(host.page, ['Ada (host) (you)', 'Bo', 'Cy']);
   await untilList(bo.page, ['Ada (host)', 'Bo (you)', 'Cy']);
