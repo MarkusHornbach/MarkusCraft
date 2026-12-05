@@ -113,6 +113,11 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
   `openMenu` does): at the default distance they starved the other CI workers, and a
   reference screenshot beside them timed out. `map-tab-phone` therefore shows the hatch
   around the loaded 5 × 5 chunks.
+- **References and CI's font**: `map-legend-toggles` clipped the legend's own box, which is
+  as wide as its text; in DejaVu Sans it had another size than the reference, so the
+  comparison never settled (a timeout, three CI runs). It clips the whole Map tab now, like
+  `map-tab-wide`. To see CI's layout here, Chromium can be started with a `FONTCONFIG_FILE`
+  that rejects Inter (it then falls back to DejaVu Sans): the Map 1a specs pass that way.
 - **Select opens the map**, so `chestHint.spec.ts` wakes the pad with the right stick click
   (nothing in play) instead of Select; `worldMenu.spec.ts` counts the two new controls rows.
 

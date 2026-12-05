@@ -288,8 +288,10 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
     await page.locator('.map-legend-row[data-layer="camp"]').click();
     await page.locator('.map-legend-row[data-layer="coal"]').click();
     await redraw(page);
+    // The whole tab, not the legend's box: that box is as wide as its text, so in CI's font
+    // (DejaVu Sans) it had another size than the reference and the comparison never settled.
     await expect(page).toHaveScreenshot('map-legend-toggles.png', {
-      clip: await clipOf(page, '.map-legend'),
+      clip: await clipOf(page, '.map-tab'),
       maxDiffPixelRatio: 0.05,
     });
   });
