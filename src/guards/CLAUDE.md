@@ -11,10 +11,11 @@ constants under "Guarded shafts" in `src/game/config.ts` (named in the report).
   `nearestGuardCamp`; `chamber.ts`: `GuardSite`, `guardHome`, `inChamber`, `inFootprint`,
   `detourAround`, `stairCellAt`, `chamberEdits`; `stats.ts`: `CRAG_STATS`, `fightStats`;
   `lunge.ts`: `lungeWanted`, `startTelegraph`, `stepLunge`; `lungePose.ts`: the drawn
-  telegraph, dash and dazed weights
+  telegraph, dash and dazed weights; `guestLunge.ts`: a guest's drawing of the lunge (9E2)
 - Tests: `guardCamps.test.ts` (AC1.2, AC1.3), `guard.test.ts` (AC2.1–AC2.6, AC10.3),
-  `chamber.test.ts`, `lungePose.test.ts`, `guards.slow.test.ts` (confinement AC2.4, the
-  soak); helpers `src/testing/guardWorlds.ts`
+  `chamber.test.ts`, `lungePose.test.ts`, `guestLunge.test.ts`, `guards.slow.test.ts`
+  (confinement AC2.4, the soak); helpers `src/testing/guardWorlds.ts`; rooms:
+  `src/net/guardsNet.test.ts` (AC12.3–AC12.6), `e2e/mpGuards.spec.ts`
 - Elsewhere: `src/enemies/hostile.ts` (aggro, chase, slam, give-up with the Cragkeeper's
   stats), `src/creatures/CreatureSim.ts` (`GUARD_CAP`, the lunge's tick),
   `src/bot/guardFight.ts`, `e2e/guards.spec.ts`
@@ -38,7 +39,7 @@ camp wakes and sleeps like any camp and counts towards `CREATURE_CAP`, `HOSTILE_
 `CRAG_WIDTH` × `CRAG_HEIGHT` (1.3 × 2.4) fits no standing cell of the stair (AC2.4 over
 every guarded shaft within 480 of the 12 bot worlds). The guard steers round the log
 column (`detourAround`: to the next corner of the band when it and its goal lie more than
-45° apart round the centre). Rooms of 9E1 wake no guard camp (`guardsActive` off).
+45° apart round the centre). Guard camps wake in rooms too (below, "Rooms").
 
 ## The Cragkeeper
 
@@ -100,3 +101,21 @@ fail the run. `report.ts` shows lunges taken and dodged and the tiers defeated.
   "Guarded chamber" (`guardedJump`, within `DEV_CAMP_NEAR`).
 - Bench scenario `guards`: `src/bench/CLAUDE.md`. Test API `spawnGuardCamp`,
   `benchGuards`, the rows' `aim` and `drawn` weights: `docs/testing.md`.
+
+## Rooms (Phase 9 part E2)
+
+Decisions: `docs/phase-9e2-report.md`. Creature rows are deltas since 9E2
+(`docs/architecture.md`, "Network overlay and traffic"). Guard camps wake in rooms; every
+member is a target as in 9D2 (`src/enemies/CLAUDE.md`, "Rooms"); `setGuards` stays for
+tests. **Strikes:** a strike whose creature is `dazed` in its tick is a dash
+(`HeldStrike.lunge`). On a guest it is held for `STRIKE_GRACE_MS` (150) like a slam and
+misses if a pose arriving in the window has a box gap > `CRAG_LUNGE_HIT_GAP` or `|dy|` >
+`CRAG_STRIKE_DY` to the dazed guard; a slam's height is the creature's `fight.strikeDy`.
+The host's own player is struck at once. **Early rows:** entering `telegraph`, `lunge` or
+`dazed` is sent at once (9D2's urgent rounds). The guest (`guestLunge.ts`) draws from each
+row's arrival: the crouch, gliding to the planted place within `CREATURE_EARLY_GLIDE_MS`;
+the dash along the facing at `CRAG_LUNGE_SPEED` (at most `CRAG_LUNGE_MAX`), on the line to
+the `dazed` row's position once known; the slump from the drawn end; its late drawing takes
+over at the `dazed` row. Salve moss is the existing `eat`. Measured: telegraph drawn 790 ms
+before a tier-1 dash (100 ms each way, AC12.4); with 4 guards creatures 5.78 kB/s, all
+16.99 (AC12.6).
