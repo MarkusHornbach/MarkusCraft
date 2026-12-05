@@ -107,6 +107,8 @@ export class Radar {
   scanMs = 0;
   drawMs = 0;
   mapDrawMs = 0;
+  /** The performance test's ear (Map 1a): each scan, and each step's draws together. */
+  onTiming: ((kind: 'scan' | 'draw', ms: number) => void) | null = null;
 
   constructor(hud: HTMLElement) {
     this.circle = new RadarCircle(hud);
@@ -177,11 +179,15 @@ export class Radar {
     if (this.scans.due(s.step)) this.runScan(s);
     const scan = this.scan;
     if (!scan) return;
+    let drew = 0;
+    let drawn = false;
     if (s.circle && this.circleDraws.due(s.step, s.yaw)) {
       const start = performance.now();
       this.drawCircle(scan, s);
       this.drawMs = performance.now() - start;
       this.circleDraws.done(s.step, s.yaw);
+      drew += this.drawMs;
+      drawn = true;
     }
     if (this.map && this.mapDraws.due(s.step, s.yaw)) {
       const start = performance.now();
@@ -194,7 +200,10 @@ export class Radar {
       });
       this.mapDrawMs = performance.now() - start;
       this.mapDraws.done(s.step, s.yaw);
+      drew += this.mapDrawMs;
+      drawn = true;
     }
+    if (drawn) this.onTiming?.('draw', drew);
   }
 
   /**
@@ -290,6 +299,7 @@ export class Radar {
       chests: worldChestProbe(s.world),
     });
     this.scanMs = performance.now() - start;
+    this.onTiming?.('scan', this.scanMs);
     this.scans.done(s.step);
     if (sameScan(scan, this.scan)) return;
     this.scan = scan;

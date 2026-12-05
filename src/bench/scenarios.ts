@@ -74,6 +74,11 @@ export interface Scenario {
   guests?: GuestScript;
   /** The radar circle shows while it runs, in the bench's Creative world (Phase 8 part B1). */
   radar?: boolean;
+  /**
+   * Map 1a: the radar at its widest: circle zoom 96, the Map tab drawn off screen at zoom
+   * 192, every layer revealed (with `radar`).
+   */
+  radarWide?: boolean;
   /** The view direction (yaw, radians) to set before this step, if the script turns. */
   yaw?(step: number, steps: number): number;
   /** The world's generator; the bench's generator 1 world if absent (Phase 8 part B2a). */
@@ -200,6 +205,29 @@ function cavesStart(): ScenarioPose {
     };
   }
   return cavesSpawn;
+}
+
+/** The world of `radarWide`: generator 4 (every layer has places), default options. */
+export const RADAR_WIDE_GEN: WorldGen = {
+  version: 4,
+  options: { terrain: 'balanced', trees: 'few' },
+};
+let radarWideSpawn: ScenarioPose | null = null;
+
+/** The start of `radarWide`: the spawn of its world (worked out once), facing like `walk`. */
+function radarWideStart(): ScenarioPose {
+  if (!radarWideSpawn) {
+    const spawn = findSpawn(getTerrain(BENCH_SEED, RADAR_WIDE_GEN));
+    radarWideSpawn = {
+      x: spawn.x + 0.5,
+      y: spawn.y,
+      z: spawn.z + 0.5,
+      yaw: WALK_YAW,
+      pitch: 0,
+      mode: 'walk',
+    };
+  }
+  return radarWideSpawn;
 }
 
 /** Where a simulated guest is before a step, and whether it holds break. */
@@ -607,6 +635,25 @@ export const SCENARIOS: readonly Scenario[] = [
     animals: BENCH_GUARD_ANIMALS,
     enemies: BENCH_GUARD_ENEMIES,
     guards: BENCH_GUARDS,
+  },
+  {
+    // Map 1a: the walk of `radar` with the view turning, from the spawn of a generator 4
+    // world (shafts, caves, chests, camps), the circle at zoom 96 and the Map tab drawn off
+    // screen at 192 every `RADAR_DRAW_STEPS`, every layer revealed. Before `caves`, which
+    // stays last.
+    id: 'radarWide',
+    version: 1,
+    label: 'radar wide',
+    steps: 1200,
+    get start(): ScenarioPose {
+      return radarWideStart();
+    },
+    input: () => WALK_INPUT,
+    action: noAction,
+    radar: true,
+    radarWide: true,
+    yaw: (step) => WALK_YAW + step * RADAR_TURN_PER_STEP,
+    gen: RADAR_WIDE_GEN,
   },
   {
     // Phase 8 part B2a: the walk in a generator 3 world (tunnels, ravines, the spawn

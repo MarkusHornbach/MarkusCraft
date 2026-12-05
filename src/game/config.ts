@@ -252,7 +252,7 @@ export const SAVE_DATABASE = 'markuscraft';
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
-export const BENCH_SUITE_VERSION = 8;
+export const BENCH_SUITE_VERSION = 9;
 /** Version of the result record and of the issue text built from it. */
 export const BENCH_FORMAT_VERSION = 1;
 export const BENCH_SEED = 1337;
@@ -306,6 +306,14 @@ export const BENCH_WORK_SHARE_GREEN = 0.001;
 export const BENCH_WORK_SHARE_YELLOW = 0.01;
 /** The device "slowed down" if the last `stand` has frames this much longer than the first. */
 export const BENCH_THROTTLE_FACTOR = 1.2;
+/**
+ * Radar light (Map 1a): scan p95 and draw p95 (circle and map together) at most these;
+ * yellow above, red above twice.
+ */
+export const BENCH_RADAR_SCAN_MS = 4;
+export const BENCH_RADAR_DRAW_MS = 6;
+/** The side of `radarWide`'s off-screen map in CSS px (a phone's map tab is about this). */
+export const BENCH_RADAR_MAP_PX = 320;
 /** The Web Workers line is decided at this render distance (the touch default). */
 export const BENCH_WORKERS_RENDER_DISTANCE = 5;
 /** Longest issue link, after encoding. */

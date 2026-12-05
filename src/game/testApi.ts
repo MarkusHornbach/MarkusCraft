@@ -177,7 +177,18 @@ export interface GameState {
    * The dev tools panel of a lab world (Lab 1b): open, "Invulnerable" and the panel's line
    * ("Inventory full", "No land ahead"); null outside lab worlds.
    */
-  devTools: { open: boolean; invulnerable: boolean; message: string } | null;
+  devTools: {
+    open: boolean;
+    invulnerable: boolean;
+    message: string;
+    /** Map 1a: the dev tools' map overrides. */
+    map: {
+      revealAll: boolean;
+      layers: Readonly<Record<string, 'force' | 'hide'>>;
+      ring: number | null;
+      focus: string | null;
+    };
+  } | null;
   bench: {
     phase: BenchPhase;
     suite: 'full' | 'quick';

@@ -14,9 +14,15 @@ import { Block } from '../world/blocks';
 import { getTerrain } from '../world/generation/terrain';
 import { DEFAULT_WORLD_OPTIONS } from '../world/generation/worldOptions';
 import { ScenarioBlocks } from './blocks';
+import { mapContext } from '../testing/mapContext';
+import { NO_DEV, effectiveFocus, layerStates } from '../radar/layers/states';
 import {
   DEV_CAMPS,
   DEV_JUMPS,
+  DEV_MAP_FOCUS,
+  DEV_MAP_RINGS,
+  cycleDevLayer,
+  devLayerMode,
   DEV_TIMES,
   campJump,
   campSite,
@@ -199,5 +205,40 @@ describe('the Cragkeeper tools (Phase 9E1 AC8.2, seed 1337)', () => {
       shaftZ: -4,
       floorY: 64,
     });
+  });
+});
+
+describe('Map 1a AC6.1: the Map section', () => {
+  it('cycles a layer Auto, Force, Hide and back, leaving the others alone', () => {
+    let dev = NO_DEV;
+    expect(devLayerMode(dev, 'iron')).toBe('auto');
+    dev = cycleDevLayer(dev, 'iron');
+    expect(devLayerMode(dev, 'iron')).toBe('force');
+    dev = cycleDevLayer(dev, 'coal');
+    dev = cycleDevLayer(dev, 'iron');
+    expect(devLayerMode(dev, 'iron')).toBe('hide');
+    dev = cycleDevLayer(dev, 'iron');
+    expect(devLayerMode(dev, 'iron')).toBe('auto');
+    expect(dev.layers).toEqual({ coal: 'force' });
+    expect(NO_DEV.layers).toEqual({});
+  });
+
+  it('offers rings Auto, 0–3 and focus Auto, None and the ore layers', () => {
+    expect(DEV_MAP_RINGS.map((r) => r.ring)).toEqual([null, 0, 1, 2, 3]);
+    expect(DEV_MAP_FOCUS.map((f) => f.focus)).toEqual([null, 'none', 'coal', 'iron']);
+    expect(effectiveFocus('iron', { ...NO_DEV, focus: 'coal' })).toBe('coal');
+    expect(effectiveFocus('iron', { ...NO_DEV, focus: 'none' })).toBeNull();
+  });
+
+  it('acts on the layer states: force, hide and reveal all', () => {
+    // A fresh book: no radar, every layer hidden.
+    const ctx = mapContext({ done: [], gen: 4 });
+    expect(layerStates(ctx, {}).every((s) => s.state === 'hidden')).toBe(true);
+    const all = layerStates(ctx, {}, { ...NO_DEV, revealAll: true });
+    expect(all.every((s) => s.state === 'revealed')).toBe(true);
+    const dev = cycleDevLayer(cycleDevLayer({ ...NO_DEV, revealAll: true }, 'coal'), 'coal');
+    const states = layerStates(ctx, {}, cycleDevLayer(dev, 'iron'));
+    expect(states.find((s) => s.key === 'coal')?.state).toBe('hidden');
+    expect(states.find((s) => s.key === 'iron')?.state).toBe('forced');
   });
 });

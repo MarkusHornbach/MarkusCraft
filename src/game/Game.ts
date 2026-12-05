@@ -101,6 +101,7 @@ import { BackGuard } from './backGuard';
 import { heapMb, readBenchEnv } from './benchEnv';
 import {
   ACTION_REPEAT_MS,
+  BENCH_RADAR_MAP_PX,
   BENCH_SEED,
   BENCH_START_DELAY_MS,
   BENCH_STORAGE_KEY,
@@ -160,7 +161,7 @@ import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
 import { ringOf } from '../creatures/species';
-import type { MapTab } from '../ui/MapTab';
+import { MapTab } from '../ui/MapTab';
 import { Radar } from './Radar';
 import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureShell';
 import { EatTimer } from '../hunting/eatTimer';
@@ -304,6 +305,9 @@ function prefersTouch(): boolean {
   return window.matchMedia('(pointer: coarse)').matches;
 }
 
+/** The bench scenario `radarWide` reveals every layer (Map 1a). */
+const BENCH_MAP_DEV: MapDev = Object.freeze({ ...NO_DEV, revealAll: true });
+
 export class Game {
   readonly params: GameParams;
   // World, chunk manager, player and session belong to the open world; `loadWorld`
@@ -346,6 +350,8 @@ export class Game {
   private radarFocusKey: string | null = null;
   /** The dev tools' map section (Map 1a): in memory, never saved. */
   private mapDev: MapDev = NO_DEV;
+  /** The bench scenario `radarWide`'s off-screen Map tab (Map 1a). */
+  private benchMap: MapTab | null = null;
   /** The book and XP the map's layers were last worked out for ("New on the map"). */
   private mapSeen: { progress: WorldProgress; record: PlayerRecord } | null = null;
   /** The radar was unlocked and on at the last step (a change makes the scan stale). */
@@ -583,6 +589,7 @@ export class Game {
     this.hurtEffects = new HurtEffects(this.root);
     this.hud.setSelected(this.selectedSlot, false);
     this.radar = new Radar(this.hud.element);
+    this.radar.onTiming = (kind, ms) => this.bench?.runner.noteRadar(kind, ms);
     this.creatures = new CreatureShell(this.renderer, params.animals);
     this.radar.circle.setSize(this.settings.radarSize);
     this.radar.circle.setRoomMeasure(() => this.touchCircleRoom());
@@ -684,6 +691,10 @@ export class Game {
         spawnGuardCamp: (site, tier) => void this.creatures.spawnGuardCamp(site, tier),
         camps: (radius) => this.creatures.camps(this.player, radius),
         healthChanged: () => this.updateHealthHud(),
+        mapDev: () => this.mapDev,
+        setMapDev: (dev) => {
+          this.mapDev = dev;
+        },
         close: () => this.closeDevTools(),
       },
     );
@@ -2941,6 +2952,16 @@ export class Game {
    * radar draws on it; its background cache goes when it closes.
    */
   private syncMapTab(): void {
+    if (this.bench?.runner.wideRadar) {
+      const bench = this.benchMapTab();
+      bench.setWorld(this.world);
+      if (this.mapSurface !== bench) {
+        this.mapSurface = bench;
+        this.radar.setMap(bench);
+      }
+      return;
+    }
+    if (this.benchMap && this.mapSurface === this.benchMap) this.benchMap.clear();
     const map = this.inventoryScreen.map;
     const open = this.inventoryOpen && this.inventoryScreen.currentTab === 'map';
     const unlocked = this.radarUnlocked();
@@ -2953,6 +2974,19 @@ export class Game {
     this.radar.setMap(surface);
   }
 
+  /**
+   * The off-screen Map tab of the bench scenario `radarWide` (Map 1a), made on first use:
+   * the same drawing as the real tab into a detached element of a fixed size.
+   */
+  private benchMapTab(): MapTab {
+    if (!this.benchMap) {
+      this.benchMap = new MapTab(document.createElement('div'));
+      this.benchMap.fixedSize = BENCH_RADAR_MAP_PX;
+      this.benchMap.setLocked(false, '');
+    }
+    return this.benchMap;
+  }
+
   private stepRadar(): void {
     this.syncMapTab();
     this.mapSeen ??= { progress: this.progress, record: this.session.record };
@@ -2962,6 +2996,7 @@ export class Game {
       this.radar.invalidate();
     }
     const p = this.player;
+    const wide = this.bench?.runner.wideRadar ?? false;
     this.radar.step({
       world: this.world,
       x: p.x,
@@ -2972,10 +3007,10 @@ export class Game {
       circle: this.radarCircleWanted(),
       context: this.mapContext(),
       toggles: this.settings.mapLayers,
-      dev: this.lab ? this.mapDev : NO_DEV,
+      dev: wide ? BENCH_MAP_DEV : this.lab ? this.mapDev : NO_DEV,
       focus: this.radarFocusKey,
-      circleZoom: this.settings.circleZoom,
-      mapZoom: this.settings.mapZoom,
+      circleZoom: wide ? CIRCLE_ZOOM_RADII.length - 1 : this.settings.circleZoom,
+      mapZoom: wide ? MAP_ZOOM_RADII.length - 1 : this.settings.mapZoom,
       symbolSize: this.settings.mapSymbolSize,
     });
   }
@@ -4155,6 +4190,7 @@ export class Game {
             open: this.labTools.open,
             invulnerable: this.labTools.invulnerable,
             message: this.labTools.message,
+            map: this.mapDev,
           }
         : null,
       bench: this.benchState(),

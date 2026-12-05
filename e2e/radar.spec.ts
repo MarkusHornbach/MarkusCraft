@@ -54,7 +54,7 @@ test('Phase 8B1 AC3.1 AC3.2 AC3.6: with progress=all the circle shows top-right 
   await page.keyboard.press('F3');
   await step(page, 1);
   await expect(page.locator('[data-debug="radar"]')).toHaveText(
-    /^4 coal · \d iron · scan \d+\.\d ms · draw \d+\.\d ms$/,
+    /^zoom 48 \/ 48 · 6 layers · 4 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
   );
   await page.keyboard.press('F3');
   // The inventory hides it (the HUD with it).

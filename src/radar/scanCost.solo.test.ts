@@ -2,6 +2,8 @@
 import { describe, it } from 'vitest';
 import {
   CHUNK_SIZE,
+  MAP_ORE_RANGE,
+  MAP_ZOOM_RADII,
   RADAR_CIRCLE_PER_KIND,
   RADAR_FAR_RADIUS,
   RADAR_MAP_PLACES,
@@ -17,6 +19,9 @@ import { MAP_LAYERS, ORE_LAYERS } from './layers/catalogue';
 import { PlaceIndex } from './places';
 import { scanRadar, worldChestProbe, worldProbe, type ScanInput } from './scan';
 import { VeinIndex } from './veins';
+
+/** The map's widest zoom (Map 1a). */
+const WIDE_PLACES = MAP_ZOOM_RADII[MAP_ZOOM_RADII.length - 1];
 
 const GEN = { version: 2, options: { terrain: 'balanced', trees: 'few' } } as const;
 
@@ -69,7 +74,12 @@ describe('radar scan cost', () => {
  * Warm and cold best times of a scan around the spawn of a world of `gen`; with `places`
  * the place kinds too (cold: a new place index as well).
  */
-function scanTimes(gen: WorldGen, places = false, chests = false): { warm: number; cold: number } {
+function scanTimes(
+  gen: WorldGen,
+  places = false,
+  chests = false,
+  wide = false,
+): { warm: number; cold: number } {
   const spawn = findSpawn(getTerrain(1337, gen));
   const world = new World(1337, gen);
   const r = Math.ceil(64 / CHUNK_SIZE);
@@ -87,11 +97,13 @@ function scanTimes(gen: WorldGen, places = false, chests = false): { warm: numbe
       probe: worldProbe(world),
       kinds: places ? (chests ? MAP_LAYERS : MAP_LAYERS.slice(0, 4)) : ORE_LAYERS,
       perKind: RADAR_CIRCLE_PER_KIND,
-      radius: RADAR_RADIUS,
-      farRadius: RADAR_FAR_RADIUS,
+      // Map 1a's widest zoom: ores to `MAP_ORE_RANGE`, places to the map's 192.
+      radius: wide ? MAP_ORE_RANGE : RADAR_RADIUS,
+      farRadius: wide ? MAP_ORE_RANGE : RADAR_FAR_RADIUS,
       places: placeIndex,
       placesPerKind: RADAR_MAP_PLACES,
-      placeFarRadius: RADAR_PLACE_FAR_RADIUS,
+      ...(wide ? { placeRadius: WIDE_PLACES } : {}),
+      placeFarRadius: wide ? WIDE_PLACES : RADAR_PLACE_FAR_RADIUS,
       chests: chests ? worldChestProbe(world) : undefined,
     });
     return performance.now() - start;
@@ -177,3 +189,22 @@ describe('radar scan cost with chests', () => {
 /** At least three times the measured median (numbers in docs/phase-8b1-report.md). */
 const WARM_LIMIT_MS = 10;
 const COLD_LIMIT_MS = 80;
+
+describe('radar scan cost at the widest zoom', () => {
+  it('Map 1a AC3.2 ores to 96 and places to 192 cost at most 3 × today’s warm scan, cold ≤ 60 ms', () => {
+    const gen: WorldGen = { version: 4, options: { terrain: 'balanced', trees: 'few' } };
+    let today = { warm: Infinity, cold: Infinity };
+    let wide = { warm: Infinity, cold: Infinity };
+    for (let round = 0; round < (TIMING_ENFORCED ? 3 : 1); round++) {
+      const a = scanTimes(gen, true, true);
+      const b = scanTimes(gen, true, true, true);
+      today = { warm: Math.min(today.warm, a.warm), cold: Math.min(today.cold, a.cold) };
+      wide = { warm: Math.min(wide.warm, b.warm), cold: Math.min(wide.cold, b.cold) };
+    }
+    console.log(
+      `radar scan generator 4, today → widest zoom: warm ${today.warm.toFixed(2)} → ${wide.warm.toFixed(2)} ms, cold ${today.cold.toFixed(2)} → ${wide.cold.toFixed(2)} ms`,
+    );
+    expectFasterThan(wide.warm, today.warm * 3);
+    expectFasterThan(wide.cold, 60);
+  });
+});

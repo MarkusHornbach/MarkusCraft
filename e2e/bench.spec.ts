@@ -22,6 +22,7 @@ const ORDER = [
   'animals',
   'enemies',
   'guards',
+  'radarWide',
   'caves',
   'stand',
   'walk',
@@ -33,6 +34,7 @@ const ORDER = [
   'animals',
   'enemies',
   'guards',
+  'radarWide',
   'caves',
   'stand',
 ];
@@ -67,7 +69,7 @@ async function untilPhase(page: Page, wanted: string, timeout = 200_000): Promis
 
 /** Waits until the run has loaded its world: from then on the rules of 5.5 watch it. */
 async function untilMeasuring(page: Page): Promise<void> {
-  await expect(page.locator('.bench-progress')).toContainText('scenario 1 of 23', {
+  await expect(page.locator('.bench-progress')).toContainText('scenario 1 of 25', {
     timeout: 60_000,
   });
 }
@@ -201,12 +203,12 @@ test('Phase 4P AC2.5, AC2.6, AC2.8, AC3.2, AC3.3, AC3.5, AC3.6, AC4.5, Phase 6 A
   expect(lines.length).toBeGreaterThanOrEqual(5);
   for (const text of lines) {
     expect(text).toMatch(
-      /^Performance test – scenario \d+ of 23: (standing|walking|flying|building|torches at night|four players|radar|animals|enemies|guards|caves)$/,
+      /^Performance test – scenario \d+ of 25: (standing|walking|flying|building|torches at night|four players|radar|animals|enemies|guards|radar wide|caves)$/,
     );
   }
   const numbers = lines.map((text) => Number(/scenario (\d+)/.exec(text)?.[1]));
   expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
-  expect(numbers[numbers.length - 1]).toBe(23);
+  expect(numbers[numbers.length - 1]).toBe(25);
   // Phase 6 AC15.2: the three simulated guests were drawn during `players`.
   expect((await getState(page)).bench?.figures).toBe(3);
   // None of them is left once the run is over.
@@ -217,7 +219,7 @@ test('Phase 4P AC2.5, AC2.6, AC2.8, AC3.2, AC3.3, AC3.5, AC3.6, AC4.5, Phase 6 A
   for (const [id, n] of Object.entries(creatures)) {
     expect(n, id).toBe(id === 'animals' || id === 'enemies' || id === 'guards' ? 32 : 0);
   }
-  expect(Object.keys(creatures).length).toBe(11);
+  expect(Object.keys(creatures).length).toBe(12);
   // Phase 9D1 AC7.3: hostile awake ≤ 16 (16 in `enemies`, none elsewhere), all ≤ 32, draw
   // calls with creatures at most one per species.
   const hostile = await page.evaluate(() => window.__mc.benchHostile());
@@ -243,12 +245,25 @@ test('Phase 4P AC2.5, AC2.6, AC2.8, AC3.2, AC3.3, AC3.5, AC3.6, AC4.5, Phase 6 A
   if (!result) throw new Error('no result');
   expect(result.quick).toBe(true);
   expect(result.format).toBe(1);
-  expect(result.suite).toBe(8);
+  expect(result.suite).toBe(9);
   expect(result.workers).toBe('quick');
   expect(result.scenarios.map((s) => s.id)).toEqual(ORDER);
   expect(result.scenarios.map((s) => s.rd)).toEqual([
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
   ]);
+  // Map 1a AC6.3: `radar` and `radarWide` report the radar's scan and draw times.
+  for (const s of result.scenarios) {
+    const radar = s.id === 'radar' || s.id === 'radarWide';
+    expect(s.radar !== undefined, s.id).toBe(radar);
+    if (s.radar) {
+      expect(s.radar.drawMed, s.id).toBeGreaterThan(0);
+      expect(s.radar.drawP95, s.id).toBeGreaterThanOrEqual(s.radar.drawMed);
+      expect(s.radar.scanP95, s.id).toBeGreaterThanOrEqual(s.radar.scanMed);
+    }
+  }
+  expect(
+    result.scenarios.filter((s) => s.id === 'radarWide' && s.radar && s.radar.scanMed > 0),
+  ).toHaveLength(2);
   for (const s of result.scenarios) {
     expect(s.frames, s.id).toBeGreaterThan(0);
     expect(s.ms, s.id).toBeGreaterThan(0);
@@ -280,12 +295,12 @@ test('Phase 4P AC2.5, AC2.6, AC2.8, AC3.2, AC3.3, AC3.5, AC3.6, AC4.5, Phase 6 A
 
   // AC3.2: the result screen.
   const rows = page.locator('.bench-row');
-  await expect(rows).toHaveCount(23);
+  await expect(rows).toHaveCount(25);
   expect(
     await rows.evaluateAll((list) => list.map((r) => (r as HTMLElement).dataset.scenario)),
   ).toEqual(ORDER);
   const lights = await page.locator('.bench-row .bench-light').allTextContents();
-  expect(lights.length).toBe(23);
+  expect(lights.length).toBe(25);
   for (const light of lights) expect(light).toMatch(/^[GYR]( \(cut off\))?$/);
   await expect(page.locator('.bench-workers')).toHaveText(
     'Web Workers (Part C): not a measurement',
@@ -361,7 +376,7 @@ test('Phase 4P AC2.5, AC2.6, AC2.8, AC3.2, AC3.3, AC3.5, AC3.6, AC4.5, Phase 6 A
   await page.locator('.bench-last-button').click();
   expect(await phase(page)).toBe('result');
   expect(await page.evaluate(() => window.__mc.benchResult())).toEqual(result);
-  await expect(page.locator('.bench-row')).toHaveCount(23);
+  await expect(page.locator('.bench-row')).toHaveCount(25);
   // An interrupted run does not replace it.
   await page.locator('.bench-again-button').click();
   await untilPhase(page, 'running');

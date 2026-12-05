@@ -101,6 +101,9 @@ export class MapTab {
   /** A legend row was pressed: switch the layer. */
   onToggle: ((key: string) => void) | null = null;
 
+  /** A size of its own (the performance test's map, drawn off screen); null: the layout's. */
+  fixedSize: number | null = null;
+
   constructor(parent: HTMLElement) {
     this.element = element('div', 'map-tab');
     this.element.setAttribute('role', 'region');
@@ -328,6 +331,7 @@ export class MapTab {
    * tab lays its parts into the panel's grid) the panel's height beside the side column.
    */
   private squareSize(): number {
+    if (this.fixedSize !== null) return this.fixedSize;
     const panel = this.element.parentElement;
     let height = this.body.clientHeight;
     let width = this.body.clientWidth - LEGEND_MIN_PX - gapOf(this.body);

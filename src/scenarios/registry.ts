@@ -131,6 +131,23 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.COOKED_MEAT, count: 8 },
     ],
   },
+  {
+    id: 'map',
+    name: 'Map and radar',
+    line: 'Zoom out, switch layers on and off',
+    seed: SEED,
+    gen: 4,
+    // 147 north of the spawn: coal and iron within 48, a shaft, a cave and a chest within
+    // 96, a Snarlstump camp, the ring-1 border and the spawn within 192 (`mapAnchor.ts`).
+    anchor: 'mapView',
+    onSurface: true,
+    // Chapter 7 is open, so task 27 "Defeat 3 Snarlstumps" is tracked (plan: chapter 8).
+    book: { openChapter: 7 },
+    inventory: [
+      { item: Item.IRON_PICKAXE, count: 1 },
+      { item: Item.IRON_SWORD, count: 1 },
+    ],
+  },
 ];
 
 /** The scenario with this id, or null. */
