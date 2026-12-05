@@ -73,6 +73,8 @@ paused), the time of day comes from the room (`Multiplayer.timeOfDay`: the host'
 clock, the guest's last pong), and a 250 ms timer keeps the session answering in a hidden
 tab. The host needs no timer of its own. Both modes can be opened to others. Notices
 ("Anna joined") use wall-clock time (`NET_NOTICE_MS`, at most `NET_NOTICES_MAX`).
+The pause menu's player list is in admission order (by player id, on host and guest alike);
+a guest dropped by the heartbeat comes back with a new id, at the end of the list.
 
 ## Player identity
 
