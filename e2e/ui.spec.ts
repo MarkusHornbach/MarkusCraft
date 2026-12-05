@@ -72,8 +72,10 @@ test('the pause screen shows the controls and the simulation stands still (AC11.
   await expect(page.locator('.pause-screen')).toBeVisible();
   await expect(page.locator('.pause-title')).toHaveText(['MarkusCraft', 'MarkusCraft']);
   await expect(page.locator('.play-button:visible')).toHaveText('Click to continue');
-  await expect(page.locator('.controls-list dt')).toHaveCount(12);
+  // Map 1a added M (Map) and Z (Radar zoom).
+  await expect(page.locator('.controls-list dt')).toHaveCount(14);
   await expect(page.locator('.controls-list')).toContainText('Toggle fly mode');
+  await expect(page.locator('.controls-list')).toContainText('Radar zoom');
   // Crosshair and selector bar are hidden behind the pause screen.
   await expect(page.locator('.crosshair')).toBeHidden();
   await expect(page.locator('.hotbar')).toBeHidden();

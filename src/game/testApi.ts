@@ -303,6 +303,8 @@ export interface GameState {
     mapZoom: number;
     circleZoom: number;
     mapSymbolSize: number;
+    /** The stored layer toggles: only differences from the defaults (Map 1a). */
+    mapLayers: Record<string, boolean>;
   };
   /**
    * The controller: pads the browser reports, whether one is the active source, how often
@@ -432,6 +434,8 @@ export interface TestApi {
   setMapZoom(index: number): void;
   /** Sets the circle's zoom level (0–2) and stores it, like `Z` (Map 1a). */
   setCircleZoom(index: number): void;
+  /** Sets "Map symbol size" (0–2) and stores it, like its slider (Map 1a). */
+  setMapSymbolSize(index: number): void;
   /** Switches a map layer on or off and stores it, like its legend row (Map 1a). */
   setLayer(key: string, on: boolean): void;
   /** Empties the inventory directly (test tool). */

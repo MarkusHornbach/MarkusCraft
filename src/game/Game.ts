@@ -4227,6 +4227,7 @@ export class Game {
         mapZoom: this.settings.mapZoom,
         circleZoom: this.settings.circleZoom,
         mapSymbolSize: this.settings.mapSymbolSize,
+        mapLayers: { ...this.settings.mapLayers },
       },
       pad: this.gamepad.state(this.padActive),
       render: {
@@ -4382,6 +4383,7 @@ export class Game {
       setCollideLeaves: (on) => this.useSettings({ ...this.settings, collideLeaves: on }),
       setMapZoom: (i) => this.changeMapSettings({ mapZoom: i }),
       setCircleZoom: (i) => this.changeMapSettings({ circleZoom: i }),
+      setMapSymbolSize: (i) => this.changeMapSettings({ mapSymbolSize: i }),
       setLayer: (key, on) => this.toggleMapLayer(key, on),
       clearInventory: () => this.testClearInventory(),
       benchResult: () => (this.benchPhase === 'result' ? this.benchResult : null),

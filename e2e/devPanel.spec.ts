@@ -83,6 +83,7 @@ test.describe('Lab 1b: opening the panel', () => {
       open: false,
       invulnerable: false,
       message: '',
+      map: { revealAll: false, layers: {}, ring: null, focus: null },
     });
     await page.keyboard.press('F4');
     let s = await getState(page);
@@ -517,8 +518,9 @@ test.describe('Lab 1b: touch and controller', () => {
     );
     // Phase 9D1 added five: "Give" heartwood and its block, two camps, one jump. Phase 9E1
     // four: "Give" the two swords and salve moss, the Cragkeeper camp ("Guarded chamber"
-    // is disabled here: none within 256).
-    expect(targets.length).toBe(61);
+    // is disabled here: none within 256). Map 1a sixteen: "Reveal all", one per layer, five
+    // rings, four focus buttons.
+    expect(targets.length).toBe(77);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);
@@ -533,5 +535,75 @@ test.describe('Lab 1b: touch and controller', () => {
     expect(Math.abs((await getState(page)).time - 0.25)).toBeLessThan(0.01);
     await pad.tap(BUTTON.B);
     expect((await getState(page)).ui.screen).toBe('play');
+  });
+});
+
+test.describe('Map 1a: the Map section', () => {
+  test('AC6.1: reveal all, force and hide a layer, ring and focus act on the next draw', async ({
+    page,
+  }) => {
+    await openPanel(page, 'map');
+    const radar = async () => {
+      const r = (await getState(page)).radar;
+      if (!r) throw new Error('no radar');
+      return r;
+    };
+    const layer = async (key: string) => (await radar()).layers.find((l) => l.key === key);
+    const close = async () => {
+      await page.evaluate(() => window.__mc.devTools(false));
+      await step(page, 20);
+    };
+    // Chapter 7 is open (task 27 tracked, no focus): all six layers are revealed.
+    expect((await layer('coal'))?.state).toBe('revealed');
+    const coal = page.locator('.dev-map-layer[data-layer="coal"]');
+    await expect(coal).toHaveText('Coal: Auto');
+    await coal.click();
+    await expect(coal).toHaveText('Coal: Force');
+    expect(await message(page)).toBe('Map layer coal: Force');
+    await page.locator('.dev-map-layer[data-layer="iron"]').click();
+    await page.locator('.dev-map-layer[data-layer="iron"]').click();
+    await expect(page.locator('.dev-map-layer[data-layer="iron"]')).toHaveText('Iron: Hide');
+    await page.getByRole('button', { name: 'Ring: 2' }).click();
+    await page.getByRole('button', { name: 'Focus: Coal' }).click();
+    await expect(page.getByRole('button', { name: 'Focus: Coal' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect((await getState(page)).devTools?.map).toEqual({
+      revealAll: false,
+      layers: { coal: 'force', iron: 'hide' },
+      ring: 2,
+      focus: 'coal',
+    });
+    const draws = (await radar()).draws;
+    await close();
+    let r = await radar();
+    expect(r.draws).toBeGreaterThan(draws);
+    expect(r.focus).toBe('coal');
+    expect(r.layers.find((l) => l.key === 'coal')?.state).toBe('forced');
+    expect(r.layers.find((l) => l.key === 'iron')?.state).toBe('hidden');
+    expect(r.entries.some((e) => e.kind === 'iron')).toBe(false);
+    expect(r.entries.some((e) => e.kind === 'coal')).toBe(true);
+
+    // Iron back to Auto, "Reveal all" on and no focus.
+    await page.evaluate(() => window.__mc.devTools(true));
+    await page.locator('.dev-map-layer[data-layer="iron"]').click();
+    await expect(page.locator('.dev-map-layer[data-layer="iron"]')).toHaveText('Iron: Auto');
+    await page.locator('.dev-map-reveal').click();
+    await expect(page.locator('.dev-map-reveal')).toHaveText('Reveal all: on');
+    await page.getByRole('button', { name: 'Focus: None' }).click();
+    await close();
+    r = await radar();
+    expect(r.focus).toBeNull();
+    expect(r.layers.find((l) => l.key === 'iron')?.state).toBe('revealed');
+    // A restart of the world puts everything back to automatic.
+    await page.goto('/?test=1&lab=map');
+    await untilReady(page);
+    expect((await getState(page)).devTools?.map).toEqual({
+      revealAll: false,
+      layers: {},
+      ring: null,
+      focus: null,
+    });
   });
 });

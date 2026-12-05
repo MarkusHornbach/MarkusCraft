@@ -392,6 +392,7 @@ export class PauseScreen {
     this.radarSizeRow = radarSize.row;
     settings.appendChild(this.radarSizeRow);
     this.mapRows = [circleZoom.row, mapSymbolSize.row];
+    for (const row of this.mapRows) row.classList.add('map-setting');
     settings.append(...this.mapRows);
 
     // Touch devices have no F3 key; this switch replaces it.
@@ -456,6 +457,8 @@ export class PauseScreen {
   setKind(kind: PauseKind): void {
     this.kind = kind;
     const pause = kind === 'pause';
+    // A world's pause menu (Map 1a: phones leave the map rows to the settings page).
+    this.element.classList.toggle('in-world', pause);
     this.backButton.textContent = this.backLabel();
     // Where the controller's focus starts and what B does (plan 5.6).
     this.mark(this.playButton, pause, pause);

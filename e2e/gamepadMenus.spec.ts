@@ -349,7 +349,7 @@ test('Phase 5 AC3.4: the debug switch toggles with A (touch mode)', async ({ pag
   expect(await focusOf(page)).toBe('Settings');
   await pad.tap(BUTTON.A);
   expect((await getState(page)).ui.screen).toBe('settings');
-  await focusTo(page, pad, 'Debug overlay', Array<number>(10).fill(BUTTON.DOWN));
+  await focusTo(page, pad, 'Debug overlay', Array<number>(12).fill(BUTTON.DOWN));
   await pad.tap(BUTTON.A);
   await expect(page.locator('#setting-debug')).toBeChecked();
   await pad.tap(BUTTON.A);
@@ -377,7 +377,8 @@ test('Phase 5 AC3.5: the controller rows appear after the first press; the pad l
   await expect(page.locator('#setting-pad-sensitivity')).toHaveCount(1);
   await expect(page.locator('#setting-pad-invert')).toHaveCount(1);
   await expect(page.locator('.controls-list')).not.toContainText('Press a button');
-  await expect(page.locator('.controls-list dt.control-glyphs')).toHaveCount(11);
+  // Map 1a added Select (Map) and the D-pad up (Radar zoom).
+  await expect(page.locator('.controls-list dt.control-glyphs')).toHaveCount(13);
   await expect(page.locator('.controls-list .pad-glyph[data-glyph="RT"]')).toHaveCount(1);
 
   // Back to the mouse: its lines return, the controller's rows stay for this visit.

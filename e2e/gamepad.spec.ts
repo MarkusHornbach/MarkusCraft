@@ -371,3 +371,27 @@ test.describe('touch mode', () => {
     expect(await getBlock(page, px, PLATFORM_Y, pz - 1)).toBe(AIR);
   });
 });
+
+test('Map 1a AC2.2 AC2.4: Select opens and closes the map, the D-pad zooms it; up zooms the circle', async ({
+  page,
+}) => {
+  const pad = await padGame(page, { mode: 'gathering' });
+  // In play the D-pad up cycles the circle's zoom (48 → 96); left and right keep the slot.
+  await pad.tap(BUTTON.UP);
+  await step(page, 8);
+  expect((await getState(page)).radar?.zoom.circle).toBe(96);
+  await pad.tap(BUTTON.SELECT);
+  let s = await getState(page);
+  expect(s.ui.screen).toBe('inventory');
+  expect(s.ui.tab).toBe('map');
+  // On the Map tab the D-pad down zooms out, up zooms in.
+  await pad.tap(BUTTON.DOWN);
+  await step(page, 8);
+  expect((await getState(page)).map?.zoom).toBe(96);
+  await pad.tap(BUTTON.UP);
+  await step(page, 8);
+  expect((await getState(page)).map?.zoom).toBe(48);
+  await pad.tap(BUTTON.SELECT);
+  s = await getState(page);
+  expect(s.ui.screen).toBe('play');
+});
