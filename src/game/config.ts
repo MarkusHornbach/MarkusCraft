@@ -252,7 +252,7 @@ export const SAVE_DATABASE = 'markuscraft';
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
-export const BENCH_SUITE_VERSION = 7;
+export const BENCH_SUITE_VERSION = 8;
 /** Version of the result record and of the issue text built from it. */
 export const BENCH_FORMAT_VERSION = 1;
 export const BENCH_SEED = 1337;
@@ -558,6 +558,15 @@ export const BENCH_ENEMIES = 16;
 export const BENCH_ENEMY_CAMPS = 4;
 /** Animals of `enemies`, beside the Snarlstumps. */
 export const BENCH_ENEMY_ANIMALS = 16;
+/**
+ * The bench scenario `guards` (Phase 9E1): four Cragkeeper test camps (two per tier) whose
+ * chambers' centres lie on a ring this wide, so the walk passes their lunge range; 12
+ * Snarlstumps and 16 animals on `animals`' ring.
+ */
+export const BENCH_GUARDS = 4;
+export const BENCH_GUARD_RING = 6;
+export const BENCH_GUARD_ENEMIES = 12;
+export const BENCH_GUARD_ANIMALS = 16;
 
 // --- Creatures in rooms (Phase 9 part A2): `src/creatures/CLAUDE.md`, "Rooms".
 
@@ -718,6 +727,75 @@ export const SNARL_POSE_RAISE_MS = 200;
 export const SNARL_POSE_SLAM_MS = 150;
 /** After the slam the arms sink back to hanging over this long (ms). */
 export const SNARL_POSE_REST_MS = 400;
+
+// --- Guarded shafts (Phase 9 part E1): `src/guards/CLAUDE.md`. Feel values (plan 6.2).
+
+/** Cragkeeper health per tier (iron sword 8: 5 / 8 hits). */
+export const CRAG_HEALTH_1 = 40;
+export const CRAG_HEALTH_2 = 60;
+/** Chase speed per tier (blocks per second). */
+export const CRAG_CHASE_SPEED_1 = 3.0;
+export const CRAG_CHASE_SPEED_2 = 3.3;
+/** A Cragkeeper notices a player this close, horizontally (blocks), both tiers. */
+export const CRAG_AGGRO_RADIUS = 8;
+/** The slam's wind-up, planted (ms). */
+export const CRAG_WINDUP_MS_1 = 900;
+export const CRAG_WINDUP_MS_2 = 800;
+/** Health points a slam takes. */
+export const CRAG_SLAM_DAMAGE_1 = 4;
+export const CRAG_SLAM_DAMAGE_2 = 5;
+/** Rest after a slam (ms). */
+export const CRAG_COOLDOWN_MS_1 = 1_800;
+export const CRAG_COOLDOWN_MS_2 = 1_600;
+/** The lunge's telegraph: planted, the aim locked at its start (ms). */
+export const CRAG_TELEGRAPH_MS_1 = 900;
+export const CRAG_TELEGRAPH_MS_2 = 800;
+/** Health points a lunge that hits takes. */
+export const CRAG_LUNGE_DAMAGE_1 = 5;
+export const CRAG_LUNGE_DAMAGE_2 = 6;
+/** Standing still after every dash (ms). */
+export const CRAG_DAZED_MS_1 = 1_500;
+export const CRAG_DAZED_MS_2 = 1_200;
+/** From one telegraph's start to the next at the earliest (ms). */
+export const CRAG_LUNGE_COOLDOWN_MS = 5_000;
+/** The gap band between the boxes in which a lunge may start (blocks). */
+export const CRAG_LUNGE_MIN_GAP = 2.5;
+export const CRAG_LUNGE_MAX_GAP = 5.5;
+/** Speed of the dash (blocks per second). */
+export const CRAG_LUNGE_SPEED = 14;
+/** The dash runs to the locked spot plus this (blocks). */
+export const CRAG_LUNGE_OVERSHOOT = 1.0;
+/** The dash's longest length (blocks). */
+export const CRAG_LUNGE_MAX = 6.5;
+/** The dash hits if the gap between the boxes at its end is at most this (blocks). */
+export const CRAG_LUNGE_HIT_GAP = 1.0;
+/** The Cragkeeper's box, both tiers (the chamber is 3 high, the spiral 1 wide). */
+export const CRAG_WIDTH = 1.3;
+export const CRAG_HEIGHT = 2.4;
+/** Slam and dash strike when the feet heights differ by at most this (blocks). */
+export const CRAG_STRIKE_DY = 2.5;
+/** Wander radius around its home cell (blocks). */
+export const CRAG_LEASH = 2;
+/** Wandering speed (blocks per second). */
+export const CRAG_WALK_SPEED = 1.0;
+/** The Cragkeeper's drawn crouch grows over this long at a telegraph's start (ms). */
+export const CRAG_POSE_CROUCH_MS = 250;
+/** The drawn slump eases in over this long when it is dazed (ms). */
+export const CRAG_POSE_DAZE_MS = 200;
+/** A killed Cragkeeper comes back after this much simulation time (ms). */
+export const CRAG_RESPAWN_MS = 600_000;
+/** A guard gives up at once when its target's feet are this far above the chamber's floor. */
+export const GUARD_LOSE_DY = 8;
+/** Awake guards at most (within `HOSTILE_CAP`). */
+export const GUARD_CAP = 4;
+/** Health salve moss heals; it stacks to this many. */
+export const SALVE_MOSS_HEAL = 12;
+export const SALVE_MOSS_STACK = 16;
+/** Damage of a hit with the stone and the iron sword (the antler spear: 5). */
+export const STONE_SWORD_DAMAGE = 6;
+export const IRON_SWORD_DAMAGE = 8;
+/** The bot looks for a guarded chamber within this distance of the spawn (blocks). */
+export const GUARD_TRIP_RADIUS = 480;
 
 // --- The lab's dev tools panel (Lab 1b): `src/scenarios/CLAUDE.md`, "Dev tools".
 

@@ -133,6 +133,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { id: 5, title: 'Iron' },
   { id: 6, title: 'Hunting' },
   { id: 7, title: 'First fights' },
+  { id: 8, title: 'Guarded shafts' },
 ];
 
 function task(
@@ -180,6 +181,9 @@ export const TASKS: readonly Task[] = [
   // Phase 9 part D: `hunt` counts kills of species 3 (the Snarlstump), whatever the tier.
   task(27, 7, 'Defeat 3 Snarlstumps', 'hunt', 3, 3, 40),
   task(28, 7, 'Make a heartwood block', 'craft', Block.HEARTWOOD_BLOCK, 1, 40),
+  // Phase 9 part E: task 30 counts kills of species 4 (the Cragkeeper), whatever the tier.
+  task(29, 8, 'Make an iron sword', 'craft', Item.IRON_SWORD, 1, 40),
+  task(30, 8, 'Defeat a Cragkeeper', 'hunt', 4, 1, 60),
 ];
 
 /** Total XP at which each level starts: level 1 at 0; the last entry is the maximum level. */
@@ -211,6 +215,9 @@ export const RECIPE_UNLOCKS: readonly RecipeUnlock[] = [
   { recipe: 21, unlock: { task: 6 } },
   // Phase 9 part C: open from the start; hunting stays optional for chapters 1–5.
   ...byLevel(1, [22, 23, 24, 25]),
+  // Phase 9 part E: the stone sword from the start, the iron sword once heartwood was used.
+  ...byLevel(1, [26]),
+  { recipe: 27, unlock: { task: 28 } },
 ];
 
 /** One unlock per feature. The radar comes with task 8 "Climb to height 64". */

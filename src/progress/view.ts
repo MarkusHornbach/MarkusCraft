@@ -1,5 +1,7 @@
 // What the screens show of the book: Tasks tab, tracker, notices, F3 row, lock texts. Pure.
 import { type PlayerRecord, TRACK_HIDDEN } from '../actions/playerRecord';
+import { SpeciesId } from '../creatures/species';
+import { generatorHasGuards } from '../guards/guardCamps';
 import { itemLabel } from '../items/items';
 import { getRecipe } from '../items/recipes';
 import { getBlockDef } from '../world/blocks';
@@ -59,10 +61,26 @@ export function recipeNames(recipes: readonly number[]): string {
     .join(', ');
 }
 
+/** The line of a task the world cannot give (Phase 9 part E1). */
+export const NEEDS_LOOT_WORLD = 'Needs a world with loot chests';
+
+/**
+ * Why a task can never count in a world of generator `gen`, or null: defeating a
+ * Cragkeeper needs guard camps, which only worlds with loot chests (generator 4) have.
+ */
+export function unavailableText(task: Task, gen: number): string | null {
+  if (task.type === 'hunt' && task.target === SpeciesId.CRAGKEEPER && !generatorHasGuards(gen)) {
+    return NEEDS_LOOT_WORLD;
+  }
+  return null;
+}
+
+/** `gen`: the world's generator (an older world shows tasks it lacks as such). */
 export function bookView(
   progress: WorldProgress,
   record: PlayerRecord,
   tables: ProgressTables = PROGRESS_TABLES,
+  gen = 4,
 ): BookView {
   const chapters = tables.chapters;
   const xp = record.xp;
@@ -90,7 +108,10 @@ export function bookView(
       ? tasksOf(chapter.id, tables).map((task) => {
           const done = progress.done.includes(task.id);
           const reach = task.type === 'reachBelow' || task.type === 'reachAbove';
-          const status = done ? '✓' : reach ? '–' : `${countOf(progress, task)} / ${task.count}`;
+          const status = done
+            ? '✓'
+            : (unavailableText(task, gen) ??
+              (reach ? '–' : `${countOf(progress, task)} / ${task.count}`));
           return { id: task.id, label: task.label, status, done };
         })
       : [],
@@ -128,15 +149,20 @@ export function trackedTask(
   return open[0] ?? null;
 }
 
-/** The count part of the tracker's line: "12 / 32", or "–" for a reach task. */
-export function trackerCount(task: Task, progress: WorldProgress): string {
+/**
+ * The count part of the tracker's line: "12 / 32", or "–" for a reach task; in a world
+ * that cannot give the task, why not.
+ */
+export function trackerCount(task: Task, progress: WorldProgress, gen = 4): string {
+  const unavailable = unavailableText(task, gen);
+  if (unavailable !== null) return unavailable;
   const reach = task.type === 'reachBelow' || task.type === 'reachAbove';
   return reach ? '–' : `${countOf(progress, task)} / ${task.count}`;
 }
 
 /** The tracker's line: "Mine 32 logs  12 / 32", "Reach depth 30  –". */
-export function trackerText(task: Task, progress: WorldProgress): string {
-  return `${task.label}  ${trackerCount(task, progress)}`;
+export function trackerText(task: Task, progress: WorldProgress, gen = 4): string {
+  return `${task.label}  ${trackerCount(task, progress, gen)}`;
 }
 
 /** The F3 row "Progress": "Chapter 3 · Task 2/4 done · Level 4 · 160/240 XP". */

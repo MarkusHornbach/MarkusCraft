@@ -6,6 +6,7 @@ import { HOTBAR_SLOTS, INVENTORY_SLOTS } from '../game/config';
 import { PALETTE_ITEMS, getItemDef, itemLabel } from '../items/items';
 import type { RecipeStatus } from '../items/recipes';
 import { type InputMode, button, element, onActivate } from './activate';
+import { InfoLine } from './InfoLine';
 import { createItemIcon } from './itemIcon';
 import type { BookView } from '../progress/view';
 import { RecipeList } from './RecipeList';
@@ -89,6 +90,8 @@ export class InventoryScreen {
   readonly element: HTMLElement;
   private readonly title: HTMLElement;
   private readonly hint: HTMLElement;
+  /** The pointed-at slot's item with its facts (Phase 9 part E1). */
+  private readonly info: InfoLine;
   private readonly grid: HTMLElement;
   private readonly palette: HTMLElement;
   private readonly bin: HTMLButtonElement;
@@ -180,6 +183,7 @@ export class InventoryScreen {
       const slot = button('inv-slot', '');
       slot.dataset.index = String(index);
       slot.dataset.item = '';
+      slot.dataset.itemId = '';
       slot.setAttribute('aria-label', `Slot ${index + 1}`);
       slot.addEventListener('click', () => {
         if (this.picked === null) {
@@ -207,6 +211,7 @@ export class InventoryScreen {
     for (const item of PALETTE_ITEMS) {
       const choice = button('inv-slot palette-slot', '');
       choice.dataset.item = getItemDef(item)?.name ?? '';
+      choice.dataset.itemId = String(item);
       choice.title = itemLabel(item);
       choice.setAttribute('aria-label', itemLabel(item));
       choice.appendChild(createItemIcon(item, this.tiles));
@@ -234,6 +239,8 @@ export class InventoryScreen {
     });
     barRow.append(bar, this.bin);
     this.itemsPage.appendChild(barRow);
+    this.info = new InfoLine(this.itemsPage);
+    this.itemsPage.appendChild(this.info.element);
 
     this.hint = element('div', 'inventory-hint', '');
     this.itemsPage.appendChild(this.hint);
@@ -271,6 +278,7 @@ export class InventoryScreen {
     // In Creative the controller's focus starts on the first block of the palette.
     this.palette.firstElementChild?.toggleAttribute('data-pad-default', mode === 'creative');
     this.setTab('items');
+    this.info.reset();
     // A world was loaded: its list starts at the top.
     this.recipes.scrollToTop();
     this.tasks.scrollToTop();
@@ -362,6 +370,7 @@ export class InventoryScreen {
       this.shown[index] = stack ? { ...stack } : null;
       node.replaceChildren();
       node.dataset.item = stack ? (getItemDef(stack.item)?.name ?? 'unknown') : '';
+      node.dataset.itemId = stack ? String(stack.item) : '';
       node.title = stack ? itemLabel(stack.item) : '';
       node.setAttribute(
         'aria-label',
@@ -372,6 +381,7 @@ export class InventoryScreen {
       // Creative blocks are never used up: no numbers there.
       if (stack.count > 1) node.appendChild(element('span', 'slot-count', String(stack.count)));
     });
+    this.info.refresh();
     // The picked slot may have been emptied by something else.
     if (this.picked !== null && !this.shown[this.picked]) this.setPicked(null);
   }
@@ -382,6 +392,11 @@ export class InventoryScreen {
     this.bin.classList.toggle('ready', index !== null);
   }
 
+  /** The info line's text (test API `infoLine()`). */
+  get infoText(): string {
+    return this.info.element.textContent ?? '';
+  }
+
   get isVisible(): boolean {
     return this.visible;
   }
@@ -390,6 +405,7 @@ export class InventoryScreen {
     if (visible && !this.visible) this.armed = false;
     this.visible = visible;
     this.element.classList.toggle('hidden', !visible);
+    if (!visible) this.info.reset();
     if (visible && this.tab === 'crafting' && this.gameMode === 'gathering') {
       this.recipes.restoreScroll();
     }

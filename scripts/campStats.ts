@@ -4,11 +4,42 @@
 // worlds (generator 4, trees "Few"; Phase 9C1 step 1, AC6.1).
 // With `--hostile`: the nearest tier-1 and tier-2 hostile camp from the spawn on the bot's
 // 12 worlds (Phase 9D1 step 1, AC1.3; the bot fights within `FIGHT_CAMP_RADIUS` 320).
-// Run: npx vite-node scripts/campStats.ts [--bot | --hostile]
+// With `--guards`: the nearest guard camp per tier from the spawn on the bot's 12 worlds
+// (Phase 9E1 step 1, AC1.3; the bot looks within `GUARD_TRIP_RADIUS` 480).
+// Run: npx vite-node scripts/campStats.ts [--bot | --hostile | --guards]
 import { type Camp, campPlanner } from '../src/creatures/camps';
 import { SpeciesId } from '../src/creatures/species';
+import { GUARD_TRIP_RADIUS } from '../src/game/config';
 import { CAMP_SEEDS, campWorlds } from '../src/testing/campWorlds';
 import { TERRAIN_SHAPES } from '../src/world/generation/worldOptions';
+
+if (process.argv.includes('--guards')) {
+  const far = 960;
+  let within = 0;
+  console.log('world | nearest tier 1 (floor) | nearest tier 2 (floor) | guard camps within 480');
+  for (const seed of CAMP_SEEDS) {
+    for (const terrain of TERRAIN_SHAPES) {
+      const planner = campPlanner(seed, { version: 4, options: { terrain, trees: 'few' } });
+      const { x, z } = planner.spawn;
+      const camps: Camp[] = [];
+      planner.guards.campsIn(x - far, z - far, x + far, z + far, camps);
+      const dist = (c: Camp): number => Math.hypot(c.x - x, c.z - z);
+      const nearest = (tier: number): Camp | null => {
+        const list = camps.filter((c) => c.tier === tier).sort((a, b) => dist(a) - dist(b));
+        return list[0] ?? null;
+      };
+      const f = (c: Camp | null): string =>
+        c === null ? 'none' : `${dist(c).toFixed(0)} (${c.guard?.floorY ?? '?'})`;
+      const t1 = nearest(1);
+      const t2 = nearest(2);
+      const near = camps.filter((c) => dist(c) <= GUARD_TRIP_RADIUS).length;
+      if (near > 0) within++;
+      console.log(`${seed} ${terrain} | ${f(t1)} | ${f(t2)} | ${near}`);
+    }
+  }
+  console.log(`a guard camp within ${GUARD_TRIP_RADIUS}: ${within} of 12`);
+  process.exit(0);
+}
 
 if (process.argv.includes('--hostile')) {
   const far = 640;

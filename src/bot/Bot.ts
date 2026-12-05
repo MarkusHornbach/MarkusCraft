@@ -5,6 +5,7 @@ import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession, SOLO_PLAYER } from '../actions/Session';
 import {
+  EAT_MS,
   HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
   RADAR_FAR_RADIUS,
@@ -47,7 +48,9 @@ import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
 import { campPlanner } from '../creatures/camps';
 import { type BotHunting, eatIfLow, emptyHunting, huntFor, huntOne, speciesDropping } from './hunt';
 import { type BotEnemies, chapterEntry, emptyEnemies, fightEntry, fightOne } from './fight';
-import { speciesById } from '../creatures/species';
+import { SpeciesId, speciesById } from '../creatures/species';
+import { unavailableText } from '../progress/view';
+import { fightGuard, inGuardedShaft } from './guardFight';
 
 export type Cell = readonly [number, number, number];
 
@@ -68,6 +71,13 @@ export interface BotRun {
   completed: boolean;
   /** Why the run stopped early, with the task and position. */
   error: string | null;
+  /**
+   * Phase 9 part E1: the task the run ended at because the world cannot give it (task 30
+   * on generators 1–3: "Needs a world with loot chests"), or null.
+   */
+  stoppedAt: { task: number; text: string } | null;
+  /** Phase 9 part E1: the tier of the Cragkeeper the bot defeated, or null. */
+  guardTier: number | null;
   tasks: TaskTime[];
   levelUps: { level: number; atMs: number }[];
   totalMs: number;
@@ -150,6 +160,8 @@ export const LOOT_TRIP_RADIUS = 192;
 export const LOOT_TRIP_CHAPTER = 4;
 /** The hunting chapter (Phase 9 part C): from here on the safe zone is not measured. */
 export const HUNT_CHAPTER = 6;
+/** The guarded shafts' chapter (Phase 9 part E1): before it no guard may notice the bot. */
+export const GUARD_CHAPTER = 8;
 
 export interface BotOptions {
   /** The loot run: fetch the spawn chest before task 1 and a far one at chapter 4. */
@@ -273,6 +285,9 @@ export class Bot {
   /** The sim's aggro and missed-slam counts already booked to a chapter or task. */
   private bookedAggro = 0;
   private bookedMissed = 0;
+  private bookedGuardAggro = 0;
+  private bookedLungeMisses = 0;
+  private bookedLungeStrikes = 0;
   /** Bot time of the last `hit` (the cooldown spans hunts). */
   lastHitMs = -Infinity;
   /** Camps found without a live creature: camp id → bot time their respawn is due. */
@@ -506,6 +521,23 @@ export class Bot {
       chapterEntry(this.enemies, chapter).aggro += sim.stats.aggro - this.bookedAggro;
       this.bookedAggro = sim.stats.aggro;
     }
+    if (sim.stats.guardAggro > this.bookedGuardAggro) {
+      chapterEntry(this.enemies, chapter).guardAggro +=
+        sim.stats.guardAggro - this.bookedGuardAggro;
+      this.bookedGuardAggro = sim.stats.guardAggro;
+    }
+    if (sim.stats.lungeMisses > this.bookedLungeMisses) {
+      fightEntry(this.enemies, this.currentTask).lungesDodged +=
+        sim.stats.lungeMisses - this.bookedLungeMisses;
+      this.bookedLungeMisses = sim.stats.lungeMisses;
+    }
+    if (sim.stats.lungeStrikes > this.bookedLungeStrikes) {
+      // `struck` booked these as slams; they were lunges.
+      const entry = fightEntry(this.enemies, this.currentTask);
+      entry.lungesTaken += sim.stats.lungeStrikes - this.bookedLungeStrikes;
+      entry.slamsTaken -= sim.stats.lungeStrikes - this.bookedLungeStrikes;
+      this.bookedLungeStrikes = sim.stats.lungeStrikes;
+    }
     if (sim.stats.missed > this.bookedMissed) {
       fightEntry(this.enemies, this.currentTask).slamsDodged +=
         sim.stats.missed - this.bookedMissed;
@@ -602,6 +634,7 @@ export class Bot {
     const fromY = this.pose.y;
     this.pose = { x: x + 0.5, y, z: z + 0.5 };
     this.noteSpawnDistance(x, z);
+    this.noteGuardedShaft(x, y, z);
     this.session.notePose(y);
     if (!climbing) {
       this.fall();
@@ -671,6 +704,22 @@ export class Bot {
     }
   }
 
+  /** Before chapter 8 the bot never stands in a guarded shaft below its collar (9E1 AC9.2). */
+  private noteGuardedShaft(x: number, y: number, z: number): void {
+    const chapter = TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0;
+    if (chapter >= GUARD_CHAPTER || !campPlanner(this.seed, this.gen).guards.active) return;
+    if (inGuardedShaft(this, x, y, z)) chapterEntry(this.enemies, chapter).guardStands++;
+  }
+
+  /** Eats one piece of a food (Phase 9 parts C, E1): held, the eating time, `eat`. */
+  eat(food: number): void {
+    this.hold(food);
+    const slot = this.session.record.selectedSlot;
+    this.clockMs += EAT_MS;
+    this.submit({ kind: 'eat', slot, item: food });
+    this.hunting.eats++;
+  }
+
   /** Records how far from the spawn a cell the bot stands in or breaks lies. */
   private noteSpawnDistance(x: number, z: number): void {
     if (this.beyondSafeZone) return;
@@ -697,6 +746,15 @@ export class Bot {
     const [x, y, z] = cell;
     this.submit({ kind: 'startBreak', x, y, z });
     this.clockMs += breakTimeMs(block, held) ?? 0;
+    // The creatures act during the break time; a strike ends the break (as on screen):
+    // start again.
+    this.noteHealth();
+    for (let again = 0; this.session.record.breaking === null; again++) {
+      if (again >= 5) this.fail(`breaking at ${cell.join(',')} is interrupted again and again`);
+      this.submit({ kind: 'startBreak', x, y, z });
+      this.clockMs += breakTimeMs(block, held) ?? 0;
+      this.noteHealth();
+    }
     this.submit({ kind: 'break', x, y, z });
     this.broken++;
   }
@@ -767,8 +825,10 @@ export class Bot {
     const r = LOOT_TRIP_RADIUS;
     let best: Cell | null = null;
     let bestD = Infinity;
+    const guards = campPlanner(this.seed, this.gen).guards;
     for (const s of terrain.shafts.shaftsIn(px - r, pz - r, px + r, pz + r)) {
-      if (s.spawn) continue;
+      // A guarded chest is chapter 8's (Phase 9 part E1), never a loot trip's.
+      if (s.spawn || guards.campAt(s.x, s.z) !== null) continue;
       const c = shaftChestCell(s);
       const d = Math.hypot(c.x - px, c.z - pz);
       if (d <= r && d < bestD) {
@@ -1300,8 +1360,9 @@ export class Bot {
           this.storeOne(task.target, task.count - countOf(this.session.progress, task));
           break;
         case 'hunt':
-          // A hostile species is fought (Phase 9 part D).
-          if (speciesById(task.target)?.hostile) fightOne(this, task.target);
+          // A hostile species is fought (Phase 9 part D), a guard in its chamber (9E1).
+          if (task.target === SpeciesId.CRAGKEEPER) fightGuard(this);
+          else if (speciesById(task.target)?.hostile) fightOne(this, task.target);
           else huntOne(this, task.target);
           break;
       }
@@ -1309,6 +1370,11 @@ export class Bot {
     }
     this.collectStations();
   }
+
+  /** The task the run ended at, if the world cannot give it (`BotRun.stoppedAt`). */
+  stoppedAt: { task: number; text: string } | null = null;
+  /** The tier of the Cragkeeper defeated (`BotRun.guardTier`). */
+  guardTier: number | null = null;
 
   /** Plays the open chapter's tasks in table order until the book is complete. */
   play(): void {
@@ -1324,6 +1390,12 @@ export class Bot {
       }
       const task = TASKS.find((t) => t.chapter === chapter.id && !this.taskDone(t));
       if (!task) return;
+      // A task this world cannot give ends the run, as it ends a player's book.
+      const unavailable = unavailableText(task, this.gen.version);
+      if (unavailable !== null) {
+        this.stoppedAt = { task: task.id, text: unavailable };
+        return;
+      }
       if (chapter.id >= HUNT_CHAPTER) this.beyondSafeZone = true;
       this.currentTask = task.id;
       if (RADAR_CHECK_TASKS.includes(task.id)) this.checkRadar(task);
@@ -1396,7 +1468,11 @@ export class Bot {
     const far = RADAR_PLACE_FAR_RADIUS;
     const all: Place[] = [];
     terrain.placesIn?.(fx - far, fz - far, fx + far, fz + far, all);
-    const kinds = PLACE_RADAR_KINDS.filter((k) => k.key !== 'chest' || this.places.hasChests);
+    // Camps come from the camp planner, not `placesIn` (their agreement:
+    // `placesAgreement.slow.test.ts`).
+    const kinds = PLACE_RADAR_KINDS.filter(
+      (k) => k.key !== 'camp' && (k.key !== 'chest' || this.places.hasChests),
+    );
     for (const kind of kinds) {
       const scan = scanRadar({
         index: this.veins,
@@ -1492,6 +1568,8 @@ export function runBot(seed: number, gen: WorldGen, options: BotOptions = {}): B
     gen,
     completed: error === null && openChapter(bot.session.progress) === null,
     error,
+    stoppedAt: bot.stoppedAt,
+    guardTier: bot.guardTier,
     tasks: bot.tasks,
     levelUps: bot.levelUps,
     totalMs: bot.clockMs,

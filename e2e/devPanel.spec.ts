@@ -28,6 +28,7 @@ const RAW_MEAT = 268;
 const TUFTHOP = 1;
 const BRAMBLEBUCK = 2;
 const SNARLSTUMP = 3;
+const CRAGKEEPER = 4;
 /** DROWN_INTERVAL_MS in steps. */
 const DROWN_STEPS = 120;
 const VOID_Y = -20;
@@ -306,7 +307,38 @@ test.describe('Lab 1b: the tools', () => {
       'Bramblebuck camp',
       'Snarlstump camp',
       'Strong snarlstump camp',
+      'Cragkeeper camp',
     ]);
+  });
+
+  test('Phase 9E1 AC8.2: "Cragkeeper camp" places a guard camp; "Guarded chamber" lands on the stair', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openPanel(page, 'cragkeeper');
+    // From the scenario's start the chamber below is the nearest: the jump is there.
+    const jump = page.locator('.dev-jump', { hasText: 'Guarded chamber' });
+    await expect(jump).toBeEnabled();
+    const start = (await getState(page)).player;
+    await page.evaluate(() => window.__mc.setPlayer({ y: 120 }));
+    await jump.click();
+    expect(await message(page)).toBe('Jumped: Guarded chamber');
+    const landed = (await getState(page)).player;
+    expect([Math.floor(landed.x), Math.floor(landed.y), Math.floor(landed.z)]).toEqual([
+      Math.floor(start.x),
+      Math.floor(start.y),
+      Math.floor(start.z),
+    ]);
+    const before = new Set((await page.evaluate(() => window.__mc.camps())).map((c) => c.id));
+    await page.locator(`.dev-camp[data-species="${CRAGKEEPER}"]`).click();
+    expect(await message(page)).toBe('Cragkeeper camp placed');
+    await step(page, 3);
+    const added = (await page.evaluate(() => window.__mc.camps())).filter((c) => !before.has(c.id));
+    expect(added).toHaveLength(1);
+    expect(added[0].species).toBe(CRAGKEEPER);
+    expect(added[0].tier).toBe(1);
+    // Its home is the chamber's guard cell around the player's spot.
+    expect([added[0].x, added[0].z]).toEqual([Math.floor(landed.x) - 2, Math.floor(landed.z) + 2]);
   });
 
   test('Phase 9D1 AC7.2: the Snarlstump camp jump faces a natural hostile camp', async ({
@@ -352,7 +384,7 @@ test.describe('Lab 1b: the tools', () => {
       test.setTimeout(180_000);
       const r = await openPanel(page, id);
       const jumps = page.locator('.dev-jump');
-      expect(await jumps.count()).toBe(8);
+      expect(await jumps.count()).toBe(9);
       for (let i = 0; i < 8; i++) {
         // The scenario's start each time: the targets are searched from there.
         await page.evaluate(() => window.__mc.devTools(true));
@@ -483,8 +515,10 @@ test.describe('Lab 1b: touch and controller', () => {
         },
       ),
     );
-    // Phase 9D1 added five: "Give" heartwood and its block, two camps, one jump.
-    expect(targets.length).toBe(57);
+    // Phase 9D1 added five: "Give" heartwood and its block, two camps, one jump. Phase 9E1
+    // four: "Give" the two swords and salve moss, the Cragkeeper camp ("Guarded chamber"
+    // is disabled here: none within 256).
+    expect(targets.length).toBe(61);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);

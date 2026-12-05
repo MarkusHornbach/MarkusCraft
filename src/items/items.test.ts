@@ -57,6 +57,9 @@ describe('item table (Phase 3 AC6.4)', () => {
       tuft: 271,
       antler_spear: 272,
       heartwood: 273,
+      stone_sword: 274,
+      iron_sword: 275,
+      salve_moss: 276,
     });
     expect(Item).toEqual({
       COAL: 256,
@@ -77,6 +80,9 @@ describe('item table (Phase 3 AC6.4)', () => {
       TUFT: 271,
       ANTLER_SPEAR: 272,
       HEARTWOOD: 273,
+      STONE_SWORD: 274,
+      IRON_SWORD: 275,
+      SALVE_MOSS: 276,
     });
   });
 
@@ -112,8 +118,9 @@ describe('item table (Phase 3 AC6.4)', () => {
   it('keeps items that are not blocks at ids from 256 and has unique ids and names', () => {
     for (const item of ITEMS) {
       expect(item.block === null).toBe(item.id >= FIRST_ITEM_ID);
-      // Tools and weapons do not stack; everything else does, up to 99.
-      expect(item.stackSize).toBe(item.tool || item.weapon ? 1 : STACK_SIZE);
+      // Tools and weapons do not stack; salve moss up to 16 (9E); everything else up to 99.
+      const stack = item.tool || item.weapon ? 1 : item.id === Item.SALVE_MOSS ? 16 : STACK_SIZE;
+      expect(item.stackSize).toBe(stack);
       expect(item.label.length).toBeGreaterThan(0);
     }
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
@@ -161,13 +168,22 @@ describe('item table (Phase 3 AC6.4)', () => {
       [272, 'Antler spear', null, { damage: 5 }, null, null],
       // Phase 9D1 AC4.1: the Snarlstump's drop, a material of stack 64.
       [273, 'Heartwood', null, null, null, null],
+      // Phase 9E1 AC4.1: the swords and the Cragkeeper's salve moss.
+      [274, 'Stone sword', null, { damage: 6 }, null, null],
+      [275, 'Iron sword', null, { damage: 8 }, null, null],
+      [276, 'Salve moss', { heal: 12 }, null, null, null],
     ]);
+    expect(stackSizeOf(Item.SALVE_MOSS)).toBe(16);
+    expect(stackSizeOf(Item.IRON_SWORD)).toBe(1);
+    expect(toolOf(Item.IRON_SWORD)).toBeNull();
     expect(stackSizeOf(Item.HEARTWOOD)).toBe(STACK_SIZE);
     expect(stackSizeOf(Item.ANTLER_SPEAR)).toBe(1);
     expect(stackSizeOf(Item.RAW_MEAT)).toBe(STACK_SIZE);
     expect(toolOf(Item.ANTLER_SPEAR)).toBeNull();
     // Only these items are food or weapons.
-    expect(ITEMS.filter((i) => i.food || i.weapon).map((i) => i.id)).toEqual([268, 269, 272]);
+    expect(ITEMS.filter((i) => i.food || i.weapon).map((i) => i.id)).toEqual([
+      268, 269, 272, 274, 275, 276,
+    ]);
   });
 
   it('answers for unknown ids without throwing', () => {

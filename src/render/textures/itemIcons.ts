@@ -515,6 +515,154 @@ function paintHeartwood(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/** Tones of a sword's blade (light edge, middle, dark edge) and of its grip. */
+interface SwordTones {
+  readonly blade: readonly [Rgb, Rgb, Rgb];
+  readonly grip: readonly [Rgb, Rgb];
+  readonly guard: readonly [Rgb, Rgb];
+}
+
+/**
+ * A sword (Phase 9 part E1), point to the upper right: a straight blade with a ridge, a
+ * crossguard across it and a wrapped grip with a round pommel.
+ */
+function swordPainter(tones: SwordTones): IconPainter {
+  return (rng) => {
+    const px = new Uint8ClampedArray(S * S * 4);
+    const ux = Math.SQRT1_2;
+    const uy = -Math.SQRT1_2;
+    // Positions along the sword from the guard's centre (12, 20) towards the point.
+    const gx = 12;
+    const gy = 20;
+    const nicks: number[] = [];
+    for (let i = 0; i < 12; i++) nicks.push(rng());
+    fill(
+      px,
+      (x, y) => {
+        const a = (x + 0.5 - gx) * ux + (y + 0.5 - gy) * uy;
+        const b = (x + 0.5 - gx) * -uy + (y + 0.5 - gy) * ux;
+        // Full width to 12 px, then a point to 17.
+        const half = a <= 12 ? 2.4 : 2.4 * (1 - (a - 12) / 5);
+        return a >= 1 && a <= 17 && Math.abs(b) <= half;
+      },
+      (x, y) => {
+        const a = (x + 0.5 - gx) * ux + (y + 0.5 - gy) * uy;
+        const b = (x + 0.5 - gx) * -uy + (y + 0.5 - gy) * ux;
+        if (Math.abs(b) < 0.6) return tones.blade[0];
+        if (b < 0) return nicks[Math.floor(a) % 12] < 0.15 ? tones.blade[1] : tones.blade[0];
+        return b > 1.6 ? tones.blade[2] : tones.blade[1];
+      },
+    );
+    // The crossguard: a short bar across the blade's foot.
+    branch(px, 8.5, 16.5, 15.5, 23.5, 2.6, tones.guard[0], tones.guard[1]);
+    // The grip, wrapped in bands, and the pommel.
+    fill(
+      px,
+      (x, y) => {
+        const a = (x + 0.5 - gx) * ux + (y + 0.5 - gy) * uy;
+        const b = (x + 0.5 - gx) * -uy + (y + 0.5 - gy) * ux;
+        return a >= -7 && a < -1 && Math.abs(b) <= 1.3;
+      },
+      (x, y) => {
+        const a = (x + 0.5 - gx) * ux + (y + 0.5 - gy) * uy;
+        return Math.floor(-a) % 2 === 0 ? tones.grip[0] : tones.grip[1];
+      },
+    );
+    fill(
+      px,
+      (x, y) => Math.hypot(x + 0.5 - 6, y + 0.5 - 26) <= 2,
+      (x, y) => (x + y < 31 ? tones.guard[0] : tones.guard[1]),
+    );
+    outline(px, RIM);
+    return px;
+  };
+}
+
+const STONE_SWORD: SwordTones = {
+  blade: [
+    [170, 170, 166],
+    [128, 128, 124],
+    [88, 88, 86],
+  ],
+  grip: [
+    [124, 88, 52],
+    [84, 56, 32],
+  ],
+  guard: [
+    [110, 110, 106],
+    [70, 70, 68],
+  ],
+};
+
+const IRON_SWORD: SwordTones = {
+  blade: [
+    [240, 242, 246],
+    [196, 200, 208],
+    [140, 146, 158],
+  ],
+  grip: [
+    [72, 34, 26],
+    [44, 22, 18],
+  ],
+  guard: [
+    [222, 156, 64],
+    [150, 96, 40],
+  ],
+};
+
+/**
+ * Salve moss (Phase 9 part E1): a cushion of green-gold moss whose strands curl up from
+ * the bottom, with glowing specks that make it read as a remedy.
+ */
+function paintSalveMoss(rng: Rng): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(S * S * 4);
+  const deep: Rgb = [58, 112, 52];
+  const moss: Rgb = [104, 168, 66];
+  const gold: Rgb = [196, 206, 92];
+  // The cushion: a low dome.
+  fill(
+    px,
+    (x, y) => {
+      const dx = (x + 0.5 - 16) / 12;
+      const dy = (y + 0.5 - 24) / 7;
+      return dx * dx + dy * dy <= 1 && y + 0.5 <= 27;
+    },
+    (_x, y) => {
+      const r = rng();
+      if (y < 20) return r < 0.4 ? gold : moss;
+      return r < 0.25 ? deep : moss;
+    },
+  );
+  // Strands curling up from the dome.
+  for (const [x0, top, lean] of [
+    [9, 9, -1],
+    [13, 5, 0],
+    [17, 4, 1],
+    [21, 7, 1],
+    [24, 12, 2],
+  ] as const) {
+    branch(px, x0, 19, x0 + lean, top, 1.8, gold, moss);
+  }
+  outline(px, [30, 44, 22]);
+  // The glow: bright specks on the strands' tips and the dome.
+  const glow: Rgb = [248, 244, 168];
+  for (const [x, y] of [
+    [8, 9],
+    [13, 5],
+    [18, 4],
+    [22, 7],
+    [26, 12],
+  ] as const) {
+    setPixel(px, x, y, glow);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = Math.floor(8 + rng() * 16);
+    const y = Math.floor(19 + rng() * 4);
+    if (isSet(px, x, y)) setPixel(px, x, y, glow);
+  }
+  return px;
+}
+
 /** Painters by item id. */
 const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.COAL, paintCoal],
@@ -528,6 +676,9 @@ const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.TUFT, paintTuft],
   [Item.ANTLER_SPEAR, paintSpear],
   [Item.HEARTWOOD, paintHeartwood],
+  [Item.STONE_SWORD, swordPainter(STONE_SWORD)],
+  [Item.IRON_SWORD, swordPainter(IRON_SWORD)],
+  [Item.SALVE_MOSS, paintSalveMoss],
 ]);
 for (const item of ITEMS) {
   if (item.tool) ICON_PAINTERS.set(item.id, toolPainter(item.tool.class, item.tool.tier));

@@ -65,7 +65,10 @@ suite version 6, before `caves`: `radar`'s walk with the turning view without th
 `Scenario.animals` = `BENCH_CREATURES` (32); `BenchHost.fillCreatures` places eight test
 camps of four on a ring of 10 around the start in a sim without derived camps,
 `clearCreatures` drops them when it ends) and `enemies` (Phase 9 part D1, suite version 7,
-before `caves`: `Scenario.enemies`, `src/enemies/CLAUDE.md`). Every other scenario runs with no creatures
+before `caves`: `Scenario.enemies`, `src/enemies/CLAUDE.md`) and `guards` (Phase 9 part E1,
+suite version 8, before `caves`: four guard test camps, tiers 1, 2, 1, 2, on a ring of 6,
+their chambers levelled by `chamberEdits` before the run, 12 Snarlstumps and 16 animals;
+`__mc.benchGuards()`; `src/guards/CLAUDE.md`). Every other scenario runs with no creatures
 (`Game` sets the page's cap to 0 for a run); `__mc.benchCreatures()` gives the most
 creatures active in each scenario's window, `scripts/benchRun.mjs` prints it.
 

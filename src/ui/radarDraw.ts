@@ -1,5 +1,5 @@
 // Drawing pieces shared by the radar circle and the Map tab: symbols, hints, arrows. By code.
-import type { RadarKind } from '../radar/kinds';
+import { GUARDED_FRAME, type RadarKind } from '../radar/kinds';
 
 export function css(colour: number): string {
   return `#${colour.toString(16).padStart(6, '0')}`;
@@ -7,8 +7,9 @@ export function css(colour: number): string {
 
 /**
  * A kind's symbol centred at (x, y): a dot, a diamond, a hollow square (shaft), a
- * downward triangle (cave) or a filled square with a dark band (chest), each with a rim, so
- * the shape alone tells them apart.
+ * downward triangle (cave), a filled square with a dark band (chest; a guarded chest with
+ * a red frame around it) or three red claw strokes on a dark disc (camp), each with a rim,
+ * so the shape alone tells them apart.
  */
 export function drawSymbol(
   ctx: CanvasRenderingContext2D,
@@ -16,8 +17,29 @@ export function drawSymbol(
   x: number,
   y: number,
   r: number,
+  guarded = false,
 ): void {
   ctx.beginPath();
+  if (kind.shape === 'camp') {
+    ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
+    ctx.fillStyle = css(kind.rim);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = css(kind.colour);
+    ctx.stroke();
+    // Three slanted strokes, a claw's rake.
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.5, r * 0.32);
+    ctx.strokeStyle = css(kind.colour);
+    for (const o of [-0.5, 0, 0.5]) {
+      ctx.beginPath();
+      ctx.moveTo(x + (o - 0.25) * r, y - 0.7 * r);
+      ctx.lineTo(x + (o + 0.25) * r, y + 0.7 * r);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    return;
+  }
   if (kind.shape === 'square') {
     // Hollow: a thick frame in the kind's colour between two thin rims.
     const d = r * 1.05;
@@ -42,6 +64,14 @@ export function drawSymbol(
     ctx.stroke();
     ctx.fillStyle = css(kind.rim);
     ctx.fillRect(x - d, y - Math.max(1, d * 0.22), 2 * d, Math.max(2, d * 0.44));
+    if (guarded) {
+      const g = d + Math.max(2, r * 0.45);
+      ctx.beginPath();
+      ctx.rect(x - g, y - g, 2 * g, 2 * g);
+      ctx.lineWidth = Math.max(1.5, r * 0.35);
+      ctx.strokeStyle = css(GUARDED_FRAME);
+      ctx.stroke();
+    }
     return;
   }
   if (kind.shape === 'dot') {

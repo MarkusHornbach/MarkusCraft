@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SAFE_RADIUS, BOT_MIN_HEALTH } from '../game/config';
 import { TASKS } from '../progress/tables';
+import { NEEDS_LOOT_WORLD } from '../progress/view';
 import { runBot } from './Bot';
 import { fightFailures } from './fightChecks';
 
@@ -9,9 +10,13 @@ describe('goal bot (Phase 8 AC6.2)', () => {
   it('finishes the book on seed 1337 balanced/few with valid actions only', () => {
     const run = runBot(1337, { version: 2, options: { terrain: 'balanced', trees: 'few' } });
     expect(run.error).toBeNull();
-    expect(run.completed).toBe(true);
+    // Phase 9E1 AC9.3: a world without guard camps ends the book at task 30, which says why.
+    expect(run.completed).toBe(false);
+    expect(run.stoppedAt).toEqual({ task: 30, text: NEEDS_LOOT_WORLD });
     expect(run.tasks.map((t) => t.id).sort((a, b) => a - b)).toEqual(
-      TASKS.map((t) => t.id).sort((a, b) => a - b),
+      TASKS.filter((t) => t.id !== 30)
+        .map((t) => t.id)
+        .sort((a, b) => a - b),
     );
     expect(run.allUnlocked).toBe(true);
     expect(run.levelUps.map((l) => l.level)).toEqual([2, 3, 4, 5, 6, 7]);
@@ -25,6 +30,8 @@ describe('goal bot (Phase 8 AC6.2)', () => {
     expect(run.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
     // Phase 9D1 AC8.1, AC8.2: no enemy before chapter 7, then 3 fights and the block.
     expect(fightFailures(run)).toEqual([]);
+    // Phase 9E1 AC9.2: no guard camp exists here, so none ever wakes for the bot.
+    for (const c of run.enemies.chapters) expect([c.guardAggro, c.guardStands]).toEqual([0, 0]);
     expect(run.actions).toBeGreaterThan(100);
     // Fix Adventure 1 AC2.3: dark breaks are reported until the torch is unlocked (task 11),
     // never after it. How many there are before it is a report, not a failure.

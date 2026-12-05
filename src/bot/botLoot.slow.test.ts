@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { TASKS } from '../progress/tables';
 import { runBot } from './Bot';
-import { fightFailures } from './fightChecks';
+import { fightFailures, guardFailures } from './fightChecks';
 import { BOT_MIN_HEALTH } from '../game/config';
 
 // Seed 1337 balanced has no rich chest within 192 blocks at the start of chapter 4 (its
@@ -17,6 +17,7 @@ describe('goal bot loot run on generator 4', () => {
     );
     expect(run.error).toBeNull();
     expect(run.completed).toBe(true);
+    expect(run.stoppedAt).toBeNull();
     expect(run.tasks.map((t) => t.id).sort((a, b) => a - b)).toEqual(
       TASKS.map((t) => t.id).sort((a, b) => a - b),
     );
@@ -31,6 +32,8 @@ describe('goal bot loot run on generator 4', () => {
     expect(run.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
     // Phase 9D1 AC8.1, AC8.2: no enemy before chapter 7, then 3 fights and the block.
     expect(fightFailures(run)).toEqual([]);
+    // Phase 9E1 AC9.1, AC9.2: no guard before chapter 8, then the Cragkeeper and the sword.
+    expect(guardFailures(run)).toEqual([]);
     expect(run.trips.map((t) => t.label)).toEqual(['Loot trip 1', 'Loot trip 2']);
     for (const trip of run.trips) {
       expect(trip.distance, trip.label).not.toBeNull();

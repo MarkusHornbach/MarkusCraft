@@ -31,8 +31,9 @@ describe('static check (Phase 8 AC1.2)', () => {
   it('passes on the starting tables with the planned XP per chapter', () => {
     const result = checkTables(PROGRESS_TABLES);
     expect(result.ok).toBe(true);
-    // Chapter 6 (Phase 9 part C): five tasks of 35 and three first crafts of 5.
-    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545, 735, 820]);
+    // Chapter 6 (Phase 9 part C): five tasks of 35 and three first crafts of 5; chapter 8
+    // (9E1): 40 + 60 and the iron sword's first craft of 5.
+    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545, 735, 820, 925]);
   });
 
   it('a recipe without unlock', () => {
@@ -80,10 +81,10 @@ describe('static check (Phase 8 AC1.2)', () => {
     const tasks = [
       ...PROGRESS_TABLES.tasks,
       { ...PROGRESS_TABLES.tasks[0], id: 1 },
-      { ...PROGRESS_TABLES.tasks[0], id: 30, chapter: 9 },
-      { ...PROGRESS_TABLES.tasks[0], id: 31, type: 'place' as const, target: Item.STICK },
-      { ...PROGRESS_TABLES.tasks[0], id: 32, type: 'reachBelow' as const, target: 500 },
-      { ...PROGRESS_TABLES.tasks[0], id: 33, type: 'craft' as const, target: 9999, count: 0 },
+      { ...PROGRESS_TABLES.tasks[0], id: 40, chapter: 99 },
+      { ...PROGRESS_TABLES.tasks[0], id: 41, type: 'place' as const, target: Item.STICK },
+      { ...PROGRESS_TABLES.tasks[0], id: 42, type: 'reachBelow' as const, target: 500 },
+      { ...PROGRESS_TABLES.tasks[0], id: 43, type: 'craft' as const, target: 9999, count: 0 },
     ];
     const errors = errorsOf(
       variant({
@@ -91,7 +92,7 @@ describe('static check (Phase 8 AC1.2)', () => {
         chapters: [
           ...PROGRESS_TABLES.chapters,
           { id: 1, title: 'Again' },
-          { id: 8, title: 'Empty' },
+          { id: 10, title: 'Empty' },
         ],
         levels: [5, 10],
         recipeUnlocks: [...PROGRESS_TABLES.recipeUnlocks, { recipe: 99, unlock: { level: 9 } }],
@@ -101,12 +102,12 @@ describe('static check (Phase 8 AC1.2)', () => {
       expect.arrayContaining([
         'chapter 1 is listed twice',
         'task 1 "Mine 4 logs": id is used twice',
-        'task 30 "Mine 4 logs": unknown chapter 9',
-        'task 31 "Mine 4 logs": unknown block 257',
-        'task 32 "Mine 4 logs": bad height',
-        'task 33 "Mine 4 logs": unknown item 9999',
-        'task 33 "Mine 4 logs": bad count',
-        'chapter 8 "Empty" has 0 tasks (1–6)',
+        'task 40 "Mine 4 logs": unknown chapter 99',
+        'task 41 "Mine 4 logs": unknown block 257',
+        'task 42 "Mine 4 logs": bad height',
+        'task 43 "Mine 4 logs": unknown item 9999',
+        'task 43 "Mine 4 logs": bad count',
+        'chapter 10 "Empty" has 0 tasks (1–6)',
         'level 1 must start at 0 XP',
         'unlock of unknown recipe 99',
         'recipe 99: unknown level 9',
@@ -123,8 +124,9 @@ describe('the light rule (Fix Adventure 1 AC2.1)', () => {
     expect(SHIPPED.darkBlocks).toEqual([Block.COAL_ORE, Block.IRON_ORE]);
     const result = checkTables(SHIPPED);
     expect(result.errors).toEqual([]);
-    // Chapter 6 (Phase 9 part C): five tasks of 35 and three first crafts of 5.
-    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545, 735, 820]);
+    // Chapter 6 (Phase 9 part C): five tasks of 35 and three first crafts of 5; chapter 8
+    // (9E1): 40 + 60 and the iron sword's first craft of 5.
+    expect(result.chapters.map((c) => c.xp)).toEqual([50, 125, 260, 405, 545, 735, 820, 925]);
   });
 
   it('Phase 8B3a AC6.4: the chest recipe is unlocked before chapter 3, where task 21 needs it', () => {

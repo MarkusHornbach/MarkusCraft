@@ -73,8 +73,10 @@ export function legendText(
   beyond: RadarBeyond | null,
   farRadius: number,
 ): string {
-  if (nearest) return `${kind.label} · ${blocksText(nearest.dist)} · ${hintText(nearest.hint)}`;
-  if (beyond) return `${kind.label} · ${blocksText(beyond.dist)} · far`;
+  // The chest row names a guarded chest when the nearest one is (Phase 9 part E1).
+  const label = (nearest ?? beyond)?.guarded ? `Guarded ${kind.label.toLowerCase()}` : kind.label;
+  if (nearest) return `${label} · ${blocksText(nearest.dist)} · ${hintText(nearest.hint)}`;
+  if (beyond) return `${label} · ${blocksText(beyond.dist)} · far`;
   return `${kind.label} · none within ${farRadius}`;
 }
 

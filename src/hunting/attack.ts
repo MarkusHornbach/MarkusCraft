@@ -41,11 +41,14 @@ export const HUNT_DROPS: ReadonlyMap<number, readonly ItemStack[]> = new Map([
     ],
   ],
   [SpeciesId.SNARLSTUMP, [{ item: Item.HEARTWOOD, count: 1 }]],
+  // Phase 9 part E: the Cragkeeper's salve moss.
+  [SpeciesId.CRAGKEEPER, [{ item: Item.SALVE_MOSS, count: 1 }]],
 ]);
 
 /** The drops of a tier-2 creature where they differ from `HUNT_DROPS` (Phase 9 part D). */
 const TIER_2_DROPS: ReadonlyMap<number, readonly ItemStack[]> = new Map([
   [SpeciesId.SNARLSTUMP, [{ item: Item.HEARTWOOD, count: 2 }]],
+  [SpeciesId.CRAGKEEPER, [{ item: Item.SALVE_MOSS, count: 2 }]],
 ]);
 
 /** The drops of a species at a tier (none for an unknown one; animals have tier 1). */

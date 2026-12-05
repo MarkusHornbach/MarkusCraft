@@ -13,6 +13,7 @@ import {
   SNARL_HEALTH_2,
   SNARL_LEASH,
   SNARL_SCALE_2,
+  SNARL_STRIKE_DY,
   SNARL_WINDUP_MS_1,
   SNARL_WINDUP_MS_2,
 } from '../game/config';
@@ -31,6 +32,17 @@ export interface TierStats {
   cooldownMs: number;
   /** Box and drawing scale. */
   scale: number;
+  /** The slam strikes when the feet heights differ by at most this (blocks). */
+  strikeDy: number;
+  /** The lunge (Phase 9 part E, the Cragkeeper), or null for a species without one. */
+  lunge: LungeStats | null;
+}
+
+/** The lunge's values of one tier (Phase 9 part E, `src/guards/`). */
+export interface LungeStats {
+  telegraphMs: number;
+  damage: number;
+  dazedMs: number;
 }
 
 /** The feel values of 6.2 per tier. */
@@ -43,6 +55,8 @@ export const TIER_STATS: Readonly<Record<Tier, TierStats>> = {
     damage: SNARL_DAMAGE_1,
     cooldownMs: SNARL_COOLDOWN_MS_1,
     scale: 1,
+    strikeDy: SNARL_STRIKE_DY,
+    lunge: null,
   },
   2: {
     health: SNARL_HEALTH_2,
@@ -52,6 +66,8 @@ export const TIER_STATS: Readonly<Record<Tier, TierStats>> = {
     damage: SNARL_DAMAGE_2,
     cooldownMs: SNARL_COOLDOWN_MS_2,
     scale: SNARL_SCALE_2,
+    strikeDy: SNARL_STRIKE_DY,
+    lunge: null,
   },
 };
 

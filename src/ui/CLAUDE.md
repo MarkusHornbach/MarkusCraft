@@ -5,10 +5,9 @@ Shell (DOM). Screens change the world and items only through actions
 
 ## Files
 
-- `Hud.ts` (bar with counts, break progress, notices, the chest hint: "Right click: Open",
-  "Place: Open" or the LT glyph and "Open" under the crosshair on a chest, never while
-  breaking; Phase 8 part B3b), `TaskTracker.ts` (the tracked
-  task, part of the HUD), `blockIcon.ts`, `itemIcon.ts`,
+- `Hud.ts` (bar with counts, break progress, notices, the chest hint under the crosshair:
+  "Right click: Open", "Place: Open" or LT "Open", never while breaking),
+  `TaskTracker.ts` (the tracked task, part of the HUD), `blockIcon.ts`, `itemIcon.ts`,
   `DebugOverlay.ts`, `settings.ts`, `ui.css`, `activate.ts` (button helpers)
 - `HealthBar.ts`, `HurtEffects.ts`: hearts, breath, flash, overlay (`src/health/CLAUDE.md`)
 - `InventoryScreen.ts` (27 slots or the Creative palette, bar, bin, tabs), `ChestScreen.ts`
@@ -24,8 +23,8 @@ Shell (DOM). Screens change the world and items only through actions
 - `FocusManager.ts` (the controller's focus on a screen, the focus frame), `PadHints.ts`
   (the hint bar), `padGlyphs.ts` (button glyphs drawn on canvases)
 - `JoinSection.ts` ("Join a world" on the world menu), `RoomPanel.ts` ("Playing together"
-  in the pause menu, with head icons), `PlayerSection.ts` ("Your player": name, preview,
-  look picker), `figureIcons.ts` (head icons and the figure sheet on canvases)
+  in the pause menu, with head icons), `PlayerSection.ts` ("Your player" in the pause
+  screen: `src/game/CLAUDE.md`), `figureIcons.ts` (head icons and the figure sheet on canvases)
 
 **The focus system and the controller on the inventory** are described in
 `src/input/CLAUDE.md` (`FocusManager.ts` lives here, the rules there). **Screens**, the order between them and the "New world" form:
@@ -88,8 +87,8 @@ simulation time, then one every `CRAFT_REPEAT_MS` (250); a quick press crafts on
 release. While a furnace row smelts its "Craft" button stays in place, visible and
 focusable, with the bar filling it behind the label (Fix Adventure 1); a press then starts
 nothing, a held one starts the next smelt after the delivery. The recipe table itself:
-`src/items/CLAUDE.md`. The label column of the settings
-rows is 136 px wide, so the controller labels fit on one line.
+`src/items/CLAUDE.md`. Settings labels are 136 px wide (controller
+labels fit one line).
 
 ## The chest screen (Phase 8 part B3a2)
 
@@ -107,10 +106,9 @@ touch controls (so `bag` cannot close it: "Close" does). The room's `viewers` ne
 as it reaches a guest before the answer to its `openChest`. Slots are 48 px, on screens up
 to 480 px high 38 px (icons 28, the hint line hidden): 640 × 360 needs no scrolling.
 
-## "Your player" (Phase 6 part D)
-
-A section of the pause screen after "Settings": name, figure preview and nine look buttons;
-details and where it is stored: `src/game/CLAUDE.md`, "Player identity".
+**Item facts** (Phase 9 part E1): the hotbar label and a fixed-height info line under the
+slots of both screens show `itemLine` (`src/items/CLAUDE.md`) of the slot under the
+pointer, else the focus, else the last touched; up to 480 px high the line is 14 px.
 
 Before changing the inventory screen or the recipe list read the "Decisions and
 deviations" of `docs/phase-3b-report.md`, `docs/polish-1-report.md` and

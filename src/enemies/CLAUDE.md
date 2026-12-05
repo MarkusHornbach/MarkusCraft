@@ -1,7 +1,6 @@
 # src/enemies/ — hostile creatures (Phase 9 part D)
 
-Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or DOM, no
-`Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
+Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
 `docs/phase-9d-plan.md`; decisions: `docs/phase-9d1-report.md`, `docs/phase-9d2-report.md`. The feel values
 ("Gentle") are the constants under "First enemies" in `src/game/config.ts`.
 
@@ -13,10 +12,11 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or
 - `hostile.ts`: the brain (`thinkHostile`, `stepHostile`, `provoke`, `giveUp`,
   `forgetPlayer`, `HostileStats`); `pose.ts`: `poseOf` (wind-up, slam and rest as drawn)
 - Tests: `tiers`, `hostileCamps`, `sight`, `hostile` (states, timings, sight, give-ups,
-  cap, AC2.3's reaction window, no allocation), `damage` (the session's damage), `pose`
+  cap, AC2.3's reaction window, no allocation), `damage`, `pose`; the soak
+  `hostileSoak.slow.test.ts` (`src/testing/hostileSoak.ts`); `e2e/enemies.spec.ts`
 - Elsewhere: species 3 in `src/creatures/species.ts`, the states in `brain.ts`, the sim's
-  calls in `CreatureSim.ts`; `src/bot/fight.ts`, `fightChecks.ts`; the soak
-  `src/enemies/hostileSoak.slow.test.ts` (with `src/testing/hostileSoak.ts`); `e2e/enemies.spec.ts`.
+  calls in `CreatureSim.ts`; `src/bot/fight.ts`, `fightChecks.ts`. The Cragkeeper (9E1)
+  runs this brain with its own stats and a lunge: `src/guards/CLAUDE.md`.
 
 ## Tiers
 

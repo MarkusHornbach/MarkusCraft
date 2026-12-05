@@ -8,6 +8,10 @@ import {
   BENCH_ENEMIES,
   BENCH_ENEMY_ANIMALS,
   BENCH_ENEMY_CAMPS,
+  BENCH_GUARD_ANIMALS,
+  BENCH_GUARD_ENEMIES,
+  BENCH_GUARD_RING,
+  BENCH_GUARDS,
   BENCH_EDIT_INTERVAL,
   BENCH_TORCH_MOVE_SHARE,
   BENCH_FLY_STOP_STEPS,
@@ -28,6 +32,7 @@ import {
   WALK_SPEED,
 } from '../game/config';
 import { SpeciesId } from '../creatures/species';
+import type { GuardSite } from '../guards/chamber';
 import { findSpawn } from '../world/generation/spawn';
 import { generateChunk, getTerrain } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
@@ -83,6 +88,11 @@ export interface Scenario {
    * target with damage off (Phase 9 part D1); `animals` are placed beside them.
    */
   enemies?: number;
+  /**
+   * Cragkeeper test camps around the start, half of each tier, the player their target with
+   * damage off (Phase 9 part E1).
+   */
+  guards?: number;
 }
 
 /** A test camp of the scenario `animals`. */
@@ -93,6 +103,11 @@ export interface BenchCamp {
   count: number;
   /** A hostile camp's strength (Phase 9 part D1); animals 1. */
   tier: 1 | 2;
+  /**
+   * A guard test camp (Phase 9 part E1): (x, z) is its chamber's centre; the shell puts the
+   * floor on the surface there.
+   */
+  guard?: true;
 }
 
 /**
@@ -130,12 +145,36 @@ export function animalCamps(scenario: Scenario): BenchCamp[] {
     });
     rest -= per;
   }
+  // Phase 9E1: the guard camps on a ring of their own, tiers in turn.
+  const guards = scenario.guards ?? 0;
+  for (let i = 0; i < guards; i++) {
+    const a = ((i + 0.25) / guards) * Math.PI * 2;
+    camps.push({
+      species: SpeciesId.CRAGKEEPER,
+      x: Math.floor(scenario.start.x + Math.cos(a) * BENCH_GUARD_RING),
+      z: Math.floor(scenario.start.z + Math.sin(a) * BENCH_GUARD_RING),
+      count: 1,
+      tier: i % 2 === 0 ? 1 : 2,
+      guard: true,
+    });
+  }
   return camps;
 }
 
-/** The scenario places creatures (`animals` or `enemies`). */
+/**
+ * The chamber of a guard camp of the bench (Phase 9 part E1): centred on the camp's column,
+ * its floor one above the ground there; the shell levels it first (`chamberEdits`).
+ */
+export function benchGuardSite(
+  camp: BenchCamp,
+  heightAt: (x: number, z: number) => number,
+): GuardSite {
+  return { shaftX: camp.x, shaftZ: camp.z, floorY: heightAt(camp.x, camp.z) + 1 };
+}
+
+/** The scenario places creatures (`animals`, `enemies` or `guards`). */
 export function hasCreatures(scenario: Scenario): boolean {
-  return (scenario.animals ?? 0) > 0 || (scenario.enemies ?? 0) > 0;
+  return (scenario.animals ?? 0) > 0 || (scenario.enemies ?? 0) > 0 || (scenario.guards ?? 0) > 0;
 }
 
 /** The generator of a scenario's world. */
@@ -551,6 +590,23 @@ export const SCENARIOS: readonly Scenario[] = [
     yaw: (step) => WALK_YAW + step * RADAR_TURN_PER_STEP,
     animals: BENCH_ENEMY_ANIMALS,
     enemies: BENCH_ENEMIES,
+  },
+  {
+    // Phase 9 part E1: four Cragkeeper test camps (two per tier) around the start, 12
+    // Snarlstumps and 16 animals, the player their target with damage off, so guards
+    // lunge and slam all the time; the walk with the turning view. Before `caves`, which
+    // stays last (it loads another world).
+    id: 'guards',
+    version: 1,
+    label: 'guards',
+    steps: 1200,
+    start: { ...BENCH_SPAWN, yaw: WALK_YAW, pitch: 0, mode: 'walk' },
+    input: () => WALK_INPUT,
+    action: noAction,
+    yaw: (step) => WALK_YAW + step * RADAR_TURN_PER_STEP,
+    animals: BENCH_GUARD_ANIMALS,
+    enemies: BENCH_GUARD_ENEMIES,
+    guards: BENCH_GUARDS,
   },
   {
     // Phase 8 part B2a: the walk in a generator 3 world (tunnels, ravines, the spawn

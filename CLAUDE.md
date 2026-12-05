@@ -66,7 +66,8 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - `index.html`, `src/main.ts` (entry point)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
-  `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`
+  `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`,
+  `src/guards/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -85,7 +86,7 @@ many rounds, the two sides in turn.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/` and `scenarios/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/` and `scenarios/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
@@ -155,6 +156,7 @@ deviations" of the reports whose status row names it:
 - `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death, the hearts, `health=`
 - `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
 - `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam, strikes, chapter 7, fights
+- `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`, dev tools
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
@@ -315,11 +317,13 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | Lab 1b    | `docs/lab-1-plan.md`           | `docs/lab-1b-report.md`          | dev tools panel, invulnerable, record door  |
 | 9D1       | `docs/phase-9d-plan.md`        | `docs/phase-9d1-report.md`       | enemies, tiers, `strikes`, chapter 7, bench |
 | 9D2       | `docs/phase-9d-plan.md`        | `docs/phase-9d2-report.md`       | compact rows, room strikes, grace, mp specs |
+| 9E1       | `docs/phase-9e-plan.md`        | `docs/phase-9e1-report.md`       | guards, lunge, swords, chapter 8, bench     |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
-  single-player, part 2 rooms): 9A–9D are built; 9E (guarded shafts) is not planned. Lab 1 is built. At a
-  session's start look for issues labelled `perf-run` (latest all green, #37). Numbers from
-  software WebGL (cloud, CI) are never evidence.
+  single-player, part 2 rooms): 9A–9D and 9E1 are built; 9E2 (guarded shafts in rooms)
+  is planned (`docs/phase-9e-plan.md`). Lab 1 is built. At a session's start look for issues
+  labelled `perf-run` (latest all green, #37). Numbers from software WebGL (cloud, CI)
+  are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

@@ -163,7 +163,7 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
       suite.map((e) => [e.scenario.id, e.renderDistance, e.scenario.version]),
     );
     expect(run.progress.map((p) => [p.index, p.total, p.scenario])).toEqual(
-      suite.map((e, i) => [i + 1, 21, e.scenario.id]),
+      suite.map((e, i) => [i + 1, 23, e.scenario.id]),
     );
     expect(run.progress[2].label).toBe('flying');
     // A fresh world per block, and the player put in place for every scenario.
@@ -190,7 +190,7 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
     });
     expect(result.env).toEqual({ ...SAMPLE_RESULT.env, input: 'mouse', hz: 63 });
     expect(run.runner.running).toBe(false);
-    expect(run.runner.total).toBe(21);
+    expect(run.runner.total).toBe(23);
     // The simulated guests of `players`: opened when it is prepared, ready before its
     // warm-up, stepped with every step of it and closed when it ends.
     expect(run.host.log.filter((line) => line.startsWith('guests'))).toEqual([
@@ -203,6 +203,10 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
     expect(run.host.guestSteps.slice(0, 7)).toEqual([-6, -5, -4, -3, -2, -1, 0]);
     // The creatures of `animals` (Phase 9A1): placed when it is prepared, dropped when it ends.
     expect(run.host.log.filter((line) => line.startsWith('creatures'))).toEqual([
+      'creatures 32',
+      'creatures clear',
+      'creatures 32',
+      'creatures clear',
       'creatures 32',
       'creatures clear',
       'creatures 32',
@@ -226,10 +230,10 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
     const flying = 6 + 60 - 20;
     // The torches move past their line in the last 24 of their 60 steps.
     const passing = 24;
-    // `radar` (Phase 8 part B1), `animals` (9A1), `enemies` (9D1) and `caves` (B2a) walk
-    // like `walk`.
+    // `radar` (Phase 8 part B1), `animals` (9A1), `enemies` (9D1), `guards` (9E1) and `caves`
+    // (B2a) walk like `walk`.
     expect(run.host.movingSteps).toBe(
-      2 * (walking + flying + passing + walking + walking + walking + walking),
+      2 * (walking + flying + passing + walking + walking + walking + walking + walking),
     );
     // The edit scenario: three cells placed and broken per block, none in the warm-up;
     // the torches: the torch into the bar, then five placed.
@@ -297,7 +301,7 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
 
   it('a slower last scenario sets the throttling flag', () => {
     const run = start('quick');
-    run.play(() => run.runner.progress.index === 21);
+    run.play(() => run.runner.progress.index === 23);
     const slow = start('quick');
     slow.play(() => slow.runner.progress.index === 17);
     // The same run, but the last scenario with frames of 20 ms instead of 16.
@@ -321,7 +325,7 @@ describe('BenchRunner cut-offs (Phase 4P AC2.2)', () => {
     run.play();
     const result = run.result;
     if (!result) throw new Error('no result');
-    expect(result.scenarios.length).toBe(21);
+    expect(result.scenarios.length).toBe(23);
     expect(result.scenarios.every((s) => s.cut)).toBe(true);
     const stand = result.scenarios[0];
     expect(stand.ms).toBeGreaterThan(1500);
@@ -329,7 +333,7 @@ describe('BenchRunner cut-offs (Phase 4P AC2.2)', () => {
     // Exactly three times is not cut.
     const edge = start('quick', 50);
     edge.play();
-    expect(edge.result?.scenarios.map((s) => s.cut)).toEqual(new Array(21).fill(false));
+    expect(edge.result?.scenarios.map((s) => s.cut)).toEqual(new Array(23).fill(false));
   });
 
   it('gives up waiting for idle chunks after 120 s and marks the scenario', () => {

@@ -1,3 +1,4 @@
+import { SpeciesId } from '../creatures/species';
 import { describe, expect, it } from 'vitest';
 import { createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession } from '../actions/Session';
@@ -294,6 +295,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       ['radar', 1, 1200, 'radar'],
       ['animals', 1, 1200, 'animals'],
       ['enemies', 1, 1200, 'enemies'],
+      ['guards', 1, 1200, 'guards'],
       ['caves', 1, 1200, 'caves'],
     ]);
     expect(SCENARIOS.map((s) => s.time ?? null)).toEqual([
@@ -302,6 +304,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       0.75,
+      null,
       null,
       null,
       null,
@@ -320,15 +323,16 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       null,
+      null,
     ]);
     expect(getScenario('players')?.start).toMatchObject({
       ...BENCH_SPAWN,
       yaw: PLAYERS_YAW,
       mode: 'walk',
     });
-    expect(BENCH_SUITE_VERSION).toBe(7);
+    expect(BENCH_SUITE_VERSION).toBe(8);
     // Phase 8B2a AC2.5: only `caves` plays in another world, generator 3 at the spawn.
-    expect(SCENARIOS.map((s) => scenarioGen(s).version)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(SCENARIOS.map((s) => scenarioGen(s).version)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
     const caves = getScenario('caves');
     const spawn = findSpawn(getTerrain(BENCH_SEED, CAVES_GEN));
     expect(caves?.start).toMatchObject({
@@ -350,6 +354,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       false,
       false,
       false,
+      false,
     ]);
     const radar = getScenario('radar');
     expect(radar?.start).toMatchObject({ ...BENCH_SPAWN, mode: 'walk' });
@@ -357,6 +362,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'radar',
       'animals',
       'enemies',
+      'guards',
     ]);
     expect((radar?.yaw?.(10, 1200) ?? 0) - (radar?.yaw?.(9, 1200) ?? 0)).toBeCloseTo(
       (1.5 * Math.PI) / 180,
@@ -376,6 +382,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'radar@5',
       'animals@5',
       'enemies@5',
+      'guards@5',
       'caves@5',
       'stand@8',
       'walk@8',
@@ -386,18 +393,19 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'radar@8',
       'animals@8',
       'enemies@8',
+      'guards@8',
       'caves@8',
       'stand@5',
     ]);
     expect(full.map((e) => e.steps)).toEqual([
-      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200, 900, 1200, 1200,
-      1200, 1200, 1200, 1200, 600,
+      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200, 900, 1200,
+      1200, 1200, 1200, 1200, 1200, 1200, 600,
     ]);
     expect(full.every((e) => e.warmup === 120)).toBe(true);
     // A fresh world per block.
     expect(full.map((e) => e.fresh)).toEqual([
-      ...[true, ...new Array<boolean>(9).fill(false)],
-      ...[true, ...new Array<boolean>(9).fill(false)],
+      ...[true, ...new Array<boolean>(10).fill(false)],
+      ...[true, ...new Array<boolean>(10).fill(false)],
       true,
     ]);
   });
@@ -408,10 +416,10 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
     expect(quick.map((e) => e.scenario.id)).toEqual(full.map((e) => e.scenario.id));
     expect(quick.map((e) => e.fresh)).toEqual(full.map((e) => e.fresh));
     expect(quick.map((e) => e.renderDistance)).toEqual([
-      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
+      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
     ]);
     expect(quick.map((e) => e.steps)).toEqual([
-      30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 30,
+      30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60, 30,
     ]);
     expect(quick.every((e) => e.warmup === 6)).toBe(true);
   });
@@ -422,7 +430,11 @@ describe('the scenario animals (Phase 9A1 AC7.1)', () => {
     const animals = getScenario('animals');
     expect(animals?.version).toBe(1);
     expect(animals?.animals).toBe(CREATURE_CAP);
-    expect(SCENARIOS.filter((s) => s.animals).map((s) => s.id)).toEqual(['animals', 'enemies']);
+    expect(SCENARIOS.filter((s) => s.animals).map((s) => s.id)).toEqual([
+      'animals',
+      'enemies',
+      'guards',
+    ]);
     const camps = animals ? animalCamps(animals) : [];
     expect(camps.length).toBe(8);
     expect(camps.reduce((n, c) => n + c.count, 0)).toBe(CREATURE_CAP);
@@ -444,7 +456,7 @@ describe('the scenario enemies (Phase 9D1 AC7.3)', () => {
   it('is version 1 with 16 Snarlstumps (8 per tier, four camps) and 16 animals on the ring', () => {
     const enemies = getScenario('enemies');
     expect(enemies?.version).toBe(1);
-    expect(SCENARIOS.filter((s) => s.enemies).map((s) => s.id)).toEqual(['enemies']);
+    expect(SCENARIOS.filter((s) => s.enemies).map((s) => s.id)).toEqual(['enemies', 'guards']);
     const camps = enemies ? animalCamps(enemies) : [];
     const hostile = camps.filter((c) => c.species === 3);
     expect(hostile.map((c) => [c.tier, c.count])).toEqual([
@@ -467,5 +479,34 @@ describe('the scenario enemies (Phase 9D1 AC7.3)', () => {
     expect(new Set(camps.map((c) => `${c.x},${c.z}`)).size).toBe(camps.length);
     expect(hasCreatures(SCENARIOS[0])).toBe(false);
     expect(enemies && hasCreatures(enemies)).toBe(true);
+  });
+});
+
+describe('the scenario guards (Phase 9E1 AC8.3)', () => {
+  it('is version 1 with 4 Cragkeeper camps (2 per tier) on a ring of 6, 12 Snarlstumps and 16 animals', () => {
+    const guards = getScenario('guards');
+    expect(guards?.version).toBe(1);
+    expect(SCENARIOS.filter((s) => s.guards).map((s) => s.id)).toEqual(['guards']);
+    const camps = guards ? animalCamps(guards) : [];
+    const crag = camps.filter((c) => c.guard === true);
+    expect(crag.map((c) => [c.species, c.tier, c.count])).toEqual([
+      [SpeciesId.CRAGKEEPER, 1, 1],
+      [SpeciesId.CRAGKEEPER, 2, 1],
+      [SpeciesId.CRAGKEEPER, 1, 1],
+      [SpeciesId.CRAGKEEPER, 2, 1],
+    ]);
+    for (const c of crag) {
+      const d = Math.hypot(c.x + 0.5 - (guards?.start.x ?? 0), c.z + 0.5 - (guards?.start.z ?? 0));
+      expect(d).toBeGreaterThan(4.5);
+      expect(d).toBeLessThan(7.5);
+    }
+    const snarl = camps.filter((c) => c.species === SpeciesId.SNARLSTUMP);
+    expect(snarl.reduce((n, c) => n + c.count, 0)).toBe(12);
+    const animals = camps.filter((c) => c.species !== SpeciesId.SNARLSTUMP && !c.guard);
+    expect(animals.reduce((n, c) => n + c.count, 0)).toBe(16);
+    expect(camps.filter((c) => !c.guard).every((c) => c.guard === undefined)).toBe(true);
+    expect(guards && hasCreatures(guards)).toBe(true);
+    // The last scenario still loads another world.
+    expect(SCENARIOS[SCENARIOS.length - 1].id).toBe('caves');
   });
 });

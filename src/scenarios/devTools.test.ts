@@ -21,6 +21,8 @@ import {
   campJump,
   campSite,
   giveCount,
+  guardTestSite,
+  guardedJump,
   isStandable,
   landCell,
   nearestHostileCamp,
@@ -30,6 +32,7 @@ import {
   usualCampCount,
 } from './devTools';
 import { anchorCell } from './resolve';
+import { GUARD_TRIP_RADIUS } from '../game/config';
 import { ANCHORS } from './types';
 
 const gen = { version: 4 as const, options: DEFAULT_WORLD_OPTIONS };
@@ -59,9 +62,11 @@ describe('dev tools tables (Lab 1b)', () => {
       'Bramblebuck camp',
       'Snarlstump camp',
       'Strong snarlstump camp',
+      'Cragkeeper camp',
     ]);
-    // Phase 9D1 AC7.2: the Snarlstump's buttons name their tier.
-    expect(DEV_CAMPS.map((c) => c.tier)).toEqual([1, 1, 1, 2]);
+    // Phase 9D1 AC7.2: the Snarlstump's buttons name their tier; 9E1: a tier-1 guard camp.
+    expect(DEV_CAMPS.map((c) => c.tier)).toEqual([1, 1, 1, 2, 1]);
+    expect(DEV_CAMPS.map((c) => c.guard === true)).toEqual([false, false, false, false, true]);
     expect(usualCampCount(SpeciesId.SNARLSTUMP)).toBe(3);
     expect(usualCampCount(SpeciesId.TUFTHOP)).toBe(4);
     expect(usualCampCount(SpeciesId.BRAMBLEBUCK)).toBe(3);
@@ -89,6 +94,7 @@ describe('dev tools tables (Lab 1b)', () => {
       'Tufthop camp',
       'Bramblebuck camp',
       'Snarlstump camp',
+      'Guarded chamber',
     ]);
   });
 });
@@ -166,5 +172,32 @@ describe('the Snarlstump camp jump (Phase 9D1 AC7.2, seed 1337)', () => {
     const pose = campJump(blocks, camp, spawn);
     expect(pose).not.toBeNull();
     if (pose) expect(standable(pose)).toBe(true);
+  });
+});
+
+describe('the Cragkeeper tools (Phase 9E1 AC8.2, seed 1337)', () => {
+  it('"Guarded chamber" lands on the stair 6 above the nearest chamber within the radius', () => {
+    const at = { x: spawn.x, z: spawn.z, yaw: 0.5 };
+    // The nearest chamber lies 257 from the spawn: beyond the dev tools' 256.
+    expect(guardedJump(blocks, 1337, gen, at, DEV_CAMP_NEAR)).toBeNull();
+    const pose = guardedJump(blocks, 1337, gen, at, GUARD_TRIP_RADIUS);
+    expect(pose).not.toBeNull();
+    if (!pose) return;
+    expect(standable(pose)).toBe(true);
+    expect(pose.yaw).toBe(0.5);
+    const anchor = anchorCell('guardedChamber', terrain, gen);
+    expect([Math.floor(pose.x), Math.floor(pose.y), Math.floor(pose.z)]).toEqual([
+      anchor?.x,
+      anchor?.y,
+      anchor?.z,
+    ]);
+  });
+
+  it('"Cragkeeper camp" makes the player\'s feet cell the chamber\'s centre and floor', () => {
+    expect(guardTestSite({ x: 10.7, y: 64, z: -3.2 })).toEqual({
+      shaftX: 10,
+      shaftZ: -4,
+      floorY: 64,
+    });
   });
 });

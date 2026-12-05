@@ -319,6 +319,16 @@ export interface TestApi {
   setPlayer(patch: PlayerPatch): void;
   /** Feed a look delta in pixels, as if the mouse moved. */
   look(dx: number, dy: number): void;
+  /**
+   * The hotbar label while it shows: the selected item with its facts ("Iron sword ·
+   * Damage 8"); '' when hidden (Phase 9 part E1).
+   */
+  hotbarLabel(): string;
+  /**
+   * The info line of the open chest screen or inventory: the pointed-at slot's item with its
+   * facts; '' when empty or no such screen is open (Phase 9 part E1).
+   */
+  infoLine(): string;
   getBlock(x: number, y: number, z: number): number;
   /**
    * The slots of the chest in a cell (Phase 8 part B3a), or null if no chest is there
@@ -437,6 +447,11 @@ export interface TestApi {
   /** A test camp at a position (id ≥ 2³⁰); null without a sim or for an unknown species. */
   /** `tier` (Phase 9 part D): a hostile camp's strength, 1 or 2 (default 1). */
   spawnCamp(species: number, x: number, z: number, count: number, tier?: number): number | null;
+  /**
+   * A guard test camp (Phase 9 part E1): one Cragkeeper whose chamber is the 7 × 7 × 3 box
+   * around column (x, z) from floor y up, its home at (x − 2, z + 2); tier 1 or 2.
+   */
+  spawnGuardCamp(x: number, y: number, z: number, tier?: number): number | null;
   /** Despawns a creature with its respawn timer; false if it is not active. */
   removeCreature(id: number): boolean;
   creatureChecksum(): number;
@@ -444,6 +459,8 @@ export interface TestApi {
   benchCreatures(): Record<string, number>;
   /** Most hostile creatures active per scenario of the last run (Phase 9D1). */
   benchHostile(): Record<string, number>;
+  /** Guards active at most in each scenario's window of the last run (Phase 9E1, ≤ 4). */
+  benchGuards(): Record<string, number>;
   /** Most creature draw calls per scenario of the last run (Phase 9D1). */
   benchCreatureDraws(): Record<string, number>;
   /**
@@ -486,4 +503,6 @@ export interface RadarStateEntry {
   dist: number;
   hint: 'none' | { coarse: 'up' | 'level' | 'down' } | { exact: number };
   screen?: { x: number; y: number } | null;
+  /** A chest in a guarded chamber (Phase 9 part E1). */
+  guarded?: true;
 }

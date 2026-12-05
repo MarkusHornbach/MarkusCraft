@@ -44,6 +44,8 @@ const PINNED_TASKS: Record<number, [number, string, number]> = {
   26: [6, 'craft', 21],
   27: [7, 'hunt', 3],
   28: [7, 'craft', 22],
+  29: [8, 'craft', 275],
+  30: [8, 'hunt', 4],
 };
 
 /** recipe id → its unlock. */
@@ -76,6 +78,9 @@ const PINNED_UNLOCKS: Record<number, string> = {
   23: 'L1',
   24: 'L1',
   25: 'L1',
+  // Phase 9 part E1: the stone sword is open from the start, the iron sword comes with task 28.
+  26: 'L1',
+  27: 'T28',
 };
 
 function pinTasks(tasks: typeof TASKS): Record<number, [number, string, number]> {
@@ -100,6 +105,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
       [5, 'Iron'],
       [6, 'Hunting'],
       [7, 'First fights'],
+      [8, 'Guarded shafts'],
     ]);
   });
 
@@ -108,7 +114,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
     // Book order: task 21 (Phase 8 part B3a2) follows task 12 at the end of chapter 3.
     expect(TASKS.map((t) => t.id)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 21, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26,
-      27, 28,
+      27, 28, 29, 30,
     ]);
   });
 
@@ -124,7 +130,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
   });
 
   it('a task added at the end passes the pin; a renumbered one fails it', () => {
-    const appended = [...TASKS, { ...TASKS[0], id: 29, chapter: 7, label: 'New' }];
+    const appended = [...TASKS, { ...TASKS[0], id: 31, chapter: 8, label: 'New' }];
     expect(covers(appended)).toBe(true);
     const renumbered = TASKS.map((t) =>
       t.id === 2 ? { ...t, id: 3 } : t.id === 3 ? { ...t, id: 2 } : t,
@@ -152,7 +158,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
     const result = checkTables(PROGRESS_TABLES);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
-    // Chapters 6 and 7 (Phase 9 parts C, D) lie beyond the last level.
-    expect(result.chapters.map((c) => c.level)).toEqual([2, 3, 4, 6, 7, 7, 7]);
+    // Chapters 6 to 8 (Phase 9 parts C to E) lie beyond the last level.
+    expect(result.chapters.map((c) => c.level)).toEqual([2, 3, 4, 6, 7, 7, 7, 7]);
   });
 });

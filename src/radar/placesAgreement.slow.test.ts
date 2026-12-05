@@ -8,6 +8,7 @@ import { SHAFT_HALF } from '../world/generation/shafts';
 import { getTerrain, type Place } from '../world/generation/terrain';
 import type { TerrainV3 } from '../world/generation/terrainV3';
 import { TERRAIN_SHAPES, TREE_DENSITIES, type WorldGen } from '../world/generation/worldOptions';
+import { campPlanner, type Camp } from '../creatures/camps';
 import { PlaceIndex } from './places';
 
 const LAYER = CHUNK_SIZE * CHUNK_SIZE;
@@ -54,7 +55,10 @@ describe('places agreement on generator 3', () => {
         const index = new PlaceIndex(seed, gen);
         const viaIndex: Place[] = [];
         index.near(spawn.x, spawn.z, 128, (p) => {
-          if (Math.abs(p.x - spawn.x) <= 128 && Math.abs(p.z - spawn.z) <= 128) viaIndex.push(p);
+          if (p.kind === 'camp') return;
+          if (Math.abs(p.x - spawn.x) <= 128 && Math.abs(p.z - spawn.z) <= 128) {
+            viaIndex.push({ kind: p.kind, x: p.x, y: p.y, z: p.z });
+          }
         });
         const key = (p: Place) => `${p.kind} ${p.x} ${p.y} ${p.z}`;
         expect(viaIndex.map(key).sort(), label).toEqual(listed.map(key).sort());
@@ -202,5 +206,59 @@ describe('places agreement on generator 4 (Phase 8B3b AC5.3)', () => {
     }
     expect(listedChests).toBeGreaterThan(48);
     expect(found).toBeGreaterThanOrEqual(48);
+  });
+});
+
+describe('camps and guarded chests on generator 4 (Phase 9E1 AC6.1)', () => {
+  it('Phase 9E1 AC6.1 every listed camp is a Snarlstump camp of the planner and back; a chest is guarded exactly where a guard camp is', () => {
+    let camps = 0;
+    let guarded = 0;
+    for (const seed of [1, 42, 1337, 2024]) {
+      for (const shape of TERRAIN_SHAPES) {
+        const gen: WorldGen = { version: 4, options: { terrain: shape, trees: 'few' } };
+        const label = `seed ${seed} ${shape}`;
+        const terrain = getTerrain(seed, gen) as TerrainV3;
+        const planner = campPlanner(seed, gen);
+        const spawn = terrain.spawnPoint();
+        const R = 320;
+        const inArea = (x: number, z: number) =>
+          Math.abs(x - spawn.x) <= R && Math.abs(z - spawn.z) <= R;
+        const index = new PlaceIndex(seed, gen);
+        const listedCamps: string[] = [];
+        const chests: { x: number; z: number; guarded: boolean }[] = [];
+        index.near(spawn.x, spawn.z, R, (p) => {
+          if (!inArea(p.x, p.z)) return;
+          if (p.kind === 'camp') listedCamps.push(`${p.x},${p.y},${p.z}`);
+          if (p.kind === 'chest') chests.push(p);
+          if (p.kind !== 'chest') expect(p.guarded, label).toBe(false);
+        });
+        const hostile: Camp[] = [];
+        planner.hostile.campsIn(spawn.x - R, spawn.z - R, spawn.x + R, spawn.z + R, hostile);
+        expect(hostile.every((c) => c.guard === undefined && c.species !== 4)).toBe(true);
+        const expected = hostile.map((c) => `${c.x},${terrain.heightAt(c.x, c.z) + 1},${c.z}`);
+        expect(listedCamps.sort(), label).toEqual(expected.sort());
+        camps += listedCamps.length;
+        const guards: Camp[] = [];
+        planner.guards.campsIn(spawn.x - R, spawn.z - R, spawn.x + R, spawn.z + R, guards);
+        for (const chest of chests) {
+          expect(chest.guarded, `${label} ${chest.x},${chest.z}`).toBe(
+            planner.guards.campAt(chest.x, chest.z) !== null,
+          );
+          if (chest.guarded) guarded++;
+        }
+        // Every guard camp's shaft (well inside the area) has its chest listed as guarded.
+        for (const g of guards) {
+          const site = g.guard;
+          if (!site || !inArea(site.shaftX + 8, site.shaftZ + 8)) continue;
+          if (!inArea(site.shaftX - 8, site.shaftZ - 8)) continue;
+          const own = chests.filter(
+            (c) => planner.guards.campAt(c.x, c.z)?.id === g.id && c.guarded,
+          );
+          expect(own.length, `${label} guard camp ${g.id}`).toBe(1);
+        }
+      }
+    }
+    expect(camps).toBeGreaterThan(20);
+    expect(guarded).toBeGreaterThan(5);
   });
 });

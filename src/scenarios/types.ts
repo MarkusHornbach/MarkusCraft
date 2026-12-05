@@ -7,7 +7,8 @@ import type { WorldOptions } from '../world/generation/worldOptions';
  * Where a scenario's set-up is built: a place the world code computes (generators are
  * frozen, so an anchor never moves). The anchor cell is a feet cell.
  */
-export type Anchor = 'spawn' | 'lootChest' | 'caveMouth' | 'ravine' | 'shaftChamber';
+export type Anchor =
+  'spawn' | 'lootChest' | 'caveMouth' | 'ravine' | 'shaftChamber' | 'guardedChamber';
 
 export const ANCHORS: readonly Anchor[] = [
   'spawn',
@@ -15,6 +16,7 @@ export const ANCHORS: readonly Anchor[] = [
   'caveMouth',
   'ravine',
   'shaftChamber',
+  'guardedChamber',
 ];
 
 /** A cell relative to another one, in blocks. */

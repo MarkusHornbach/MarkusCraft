@@ -44,12 +44,21 @@ function reason(result: ActionResult): string | null {
 }
 
 describe('food (Phase 9C1 AC3.2)', () => {
-  it('raw meat heals 2, cooked meat 6, nothing else is food', () => {
-    expect(FOODS).toEqual([Item.RAW_MEAT, Item.COOKED_MEAT]);
+  it('raw meat heals 2, cooked meat 6, salve moss 12 (9E1 AC4.1), nothing else is food', () => {
+    expect(FOODS).toEqual([Item.RAW_MEAT, Item.COOKED_MEAT, Item.SALVE_MOSS]);
+    expect(healOf(Item.SALVE_MOSS)).toBe(12);
     expect(healOf(Item.RAW_MEAT)).toBe(RAW_MEAT_HEAL);
     expect(healOf(Item.COOKED_MEAT)).toBe(COOKED_MEAT_HEAL);
     expect([RAW_MEAT_HEAL, COOKED_MEAT_HEAL]).toEqual([2, 6]);
-    for (const item of [null, Block.DIRT, Item.TUFT, Item.ANTLER, Item.ANTLER_SPEAR, 9999]) {
+    for (const item of [
+      null,
+      Block.DIRT,
+      Item.TUFT,
+      Item.ANTLER,
+      Item.ANTLER_SPEAR,
+      Item.IRON_SWORD,
+      9999,
+    ]) {
       expect(isFood(item)).toBe(false);
     }
   });

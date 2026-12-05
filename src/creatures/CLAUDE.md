@@ -1,14 +1,14 @@
 # src/creatures/ — creatures, camps, species (Phase 9 part A)
 
-Pure core (root `CLAUDE.md`, "Architecture invariants"): no `three`, `peerjs` or DOM, no
-`Math.random` / `Date.now`; tested in Node, in the coverage scope. Plan:
+Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
 `docs/phase-9a-plan.md`; decisions: `docs/phase-9a1-report.md`, `docs/phase-9a2-report.md`.
 
 ## Files
 
 - `species.ts`: `SPECIES` (append-only ids, pinned by `species.test.ts`: 1 Tufthop, 2
-  Bramblebuck, 3 Snarlstump (hostile: `src/enemies/CLAUDE.md`); 0 none; `speciesById` ignores unknown ids), `SpawnCondition` (one member,
-  `always`; a new one is a union member and a `case` in `conditionHolds`), `ringOf`,
+  Bramblebuck, 3 Snarlstump (hostile: `src/enemies/CLAUDE.md`), 4 Cragkeeper (habitat
+  `'chamber'`, guard camps: `src/guards/CLAUDE.md`); 0 none; `speciesById` ignores unknown
+  ids), `SpawnCondition` (one member, `always`; a new one is a union member and a `case` in `conditionHolds`), `ringOf`,
   `checkSpeciesTable` (a hostile species needs `rings.min ≥ 1`)
 - `camps.ts`: `CampPlanner`, `campPlanner(seed, gen)` (cached), `campsIn`, `habitatFits`,
   ids; `checksum.ts`: `campChecksum`, `creatureChecksum`

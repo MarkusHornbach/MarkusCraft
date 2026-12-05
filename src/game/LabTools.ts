@@ -11,12 +11,15 @@ import {
   campJump,
   campSite,
   giveCount,
+  guardTestSite,
+  guardedJump,
   nearestHostileCamp,
   placeJump,
   usualCampCount,
 } from '../scenarios/devTools';
 import { anchorCell } from '../scenarios/resolve';
 import { speciesById } from '../creatures/species';
+import type { GuardSite } from '../guards/chamber';
 import { DevPanel } from '../ui/DevPanel';
 import { getTerrain } from '../world/generation/terrain';
 import type { World } from '../world/World';
@@ -42,6 +45,8 @@ export interface LabToolsHost {
   teleport(pose: JumpPose): void;
   setTime(time: number): void;
   spawnCamp(species: number, x: number, z: number, count: number, tier: 1 | 2): void;
+  /** A guard test camp whose chamber is the 7 × 7 × 3 box at the site (Phase 9 part E1). */
+  spawnGuardCamp(site: GuardSite, tier: 1 | 2): void;
   camps(radius: number): readonly { species: number; x: number; z: number }[];
   /** Health changed past the action layer: the hearts. */
   healthChanged(): void;
@@ -131,6 +136,12 @@ export class LabTools {
     const entry = DEV_CAMPS[index];
     if (!this.host.lab() || !entry) return;
     const p = this.host.player();
+    if (entry.guard) {
+      this.host.spawnGuardCamp(guardTestSite(p), entry.tier);
+      this.say(`${entry.label} placed`);
+      this.refreshJumps();
+      return;
+    }
     const site = campSite(labReader(this.host.world()), p, p.yaw);
     if (!site) {
       this.say(NO_LAND_AHEAD);
@@ -161,6 +172,9 @@ export class LabTools {
     if (target.kind === 'anchor') {
       const place = anchorCell(target.anchor, getTerrain(world.seed, world.gen), world.gen);
       return place ? placeJump(reader, place, p.yaw) : null;
+    }
+    if (target.kind === 'guarded') {
+      return guardedJump(reader, world.seed, world.gen, p, DEV_CAMP_NEAR);
     }
     if (speciesById(target.species)?.hostile) {
       const camp = nearestHostileCamp(world.seed, world.gen, target.species, p, DEV_CAMP_NEAR);

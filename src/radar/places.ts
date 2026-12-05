@@ -1,10 +1,22 @@
 // The places side of the radar (Phase 8 part B2b): mine shafts, cave entrances and (B3b)
-// loot chests per region.
+// loot chests per region; on generator 4 also Snarlstump camps and guarded chests (9E1).
 import { PLACE_INDEX_REGIONS, PLACE_REGION } from '../game/config';
+import { type Camp, campPlanner } from '../creatures/camps';
 import { getTerrain, type Place, type TerrainSource } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
 
-const NONE: readonly Place[] = [];
+/** A place on the radar: the generator's places and (generator 4) the Snarlstump camps. */
+export interface RadarPlace {
+  kind: Place['kind'] | 'camp';
+  /** A camp: its centre column, one above the surface (where its creatures stand). */
+  x: number;
+  y: number;
+  z: number;
+  /** A chest in a shaft with a guard camp (Phase 9 part E1). */
+  guarded: boolean;
+}
+
+const NONE: readonly RadarPlace[] = [];
 
 function regionKey(rx: number, rz: number): number {
   return (rx & 0xffff) * 0x10000 + (rz & 0xffff);
@@ -20,7 +32,7 @@ export class PlaceIndex {
   readonly seed: number;
   readonly gen: WorldGen;
   private readonly terrain: TerrainSource;
-  private readonly regions = new Map<number, readonly Place[]>();
+  private readonly regions = new Map<number, readonly RadarPlace[]>();
   /** Regions worked out since the index was made (tests: the cache works). */
   built = 0;
 
@@ -40,8 +52,11 @@ export class PlaceIndex {
     return this.terrain.lootAt !== undefined;
   }
 
-  /** The places whose cell lies in region (rx, rz). */
-  region(rx: number, rz: number): readonly Place[] {
+  /**
+   * The places whose cell lies in region (rx, rz); with chests (generator 4) also the
+   * Snarlstump camps whose centre lies in it, after the generator's places.
+   */
+  region(rx: number, rz: number): readonly RadarPlace[] {
     const placesIn = this.terrain.placesIn;
     if (!placesIn) return NONE;
     const key = regionKey(rx, rz);
@@ -54,17 +69,33 @@ export class PlaceIndex {
       }
     }
     this.built++;
-    const out: Place[] = [];
+    const listed: Place[] = [];
     const x0 = rx * PLACE_REGION;
     const z0 = rz * PLACE_REGION;
-    placesIn.call(this.terrain, x0, z0, x0 + PLACE_REGION - 1, z0 + PLACE_REGION - 1, out);
+    const x1 = x0 + PLACE_REGION - 1;
+    const z1 = z0 + PLACE_REGION - 1;
+    placesIn.call(this.terrain, x0, z0, x1, z1, listed);
+    const out: RadarPlace[] = [];
+    const planner = this.hasChests ? campPlanner(this.seed, this.gen) : null;
+    for (const p of listed) {
+      const guarded = p.kind === 'chest' && planner?.guards.campAt(p.x, p.z) != null;
+      out.push({ kind: p.kind, x: p.x, y: p.y, z: p.z, guarded });
+    }
+    if (planner) {
+      const camps: Camp[] = [];
+      planner.hostile.campsIn(x0, z0, x1, z1, camps);
+      for (const c of camps) {
+        const y = this.terrain.heightAt(c.x, c.z) + 1;
+        out.push({ kind: 'camp', x: c.x, y, z: c.z, guarded: false });
+      }
+    }
     places = out.length > 0 ? out : NONE;
     this.regions.set(key, places);
     return places;
   }
 
   /** Calls `visit` for every place within `radius` columns (a square) of (x, z). */
-  near(x: number, z: number, radius: number, visit: (place: Place) => void): void {
+  near(x: number, z: number, radius: number, visit: (place: RadarPlace) => void): void {
     if (!this.hasPlaces) return;
     const r0x = Math.floor((x - radius) / PLACE_REGION);
     const r1x = Math.floor((x + radius) / PLACE_REGION);

@@ -86,6 +86,11 @@ const NEEDED_TOOL: ReadonlyMap<number, ToolDef> = new Map<number, ToolDef>([
   [Block.IRON_ORE, { class: 'pickaxe', tier: 2 }],
 ]);
 
+/** The gated blocks and the tool each needs, in table order (item facts, 9E1). */
+export function gatedBlocks(): readonly (readonly [number, ToolDef])[] {
+  return [...NEEDED_TOOL];
+}
+
 /**
  * The tool a block needs to yield its item, if the held item is not good enough; null if
  * the block needs none or the held item does. The HUD turns this into "Needs a pickaxe".

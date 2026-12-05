@@ -43,6 +43,7 @@ export default tseslint.config(
       'src/health/**',
       'src/hunting/**',
       'src/enemies/**',
+      'src/guards/**',
       'src/scenarios/**',
       'src/save/**',
       'src/bench/**',

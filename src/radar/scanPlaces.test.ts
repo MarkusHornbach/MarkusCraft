@@ -29,6 +29,8 @@ import { shaftChestCell } from '../world/generation/shafts';
 import type { TerrainV4 } from '../world/generation/terrainV4';
 import { World } from '../world/World';
 import { VeinIndex } from './veins';
+import { type Camp, campPlanner } from '../creatures/camps';
+import { legendText } from './map';
 
 const GEN3: WorldGen = { version: 3, options: { terrain: 'balanced', trees: 'few' } };
 const NO_WORLD: BlockProbe = () => null;
@@ -173,6 +175,7 @@ describe('places in the scan', () => {
       'shaft',
       'cave',
       'chest',
+      'camp',
     ]);
     expect(circleKinds(null, true).map((k) => k.key)).toEqual(['coal', 'iron', 'shaft', 'cave']);
     expect(circleKinds(iron, false).map((k) => k.key)).toEqual(['iron']);
@@ -307,5 +310,65 @@ describe('the Chest kind (Phase 8B3b 6.6)', () => {
     );
     expect(scan.entries.some((e) => e.kind === 'chest')).toBe(false);
     expect(scan.beyond.some((b) => b.kind === 'chest')).toBe(false);
+  });
+});
+
+describe('camps and guarded chests (Phase 9E1 AC6.1)', () => {
+  it('Phase 9E1 AC6.1 lists the Snarlstump camps, permanent, and flags a guarded chest', () => {
+    const planner = campPlanner(1337, GEN4);
+    const terrain = getTerrain(1337, GEN4) as TerrainV4;
+    const spawn = terrain.spawnPoint();
+    const guards: Camp[] = [];
+    planner.guards.campsIn(spawn.x - 400, spawn.z - 400, spawn.x + 400, spawn.z + 400, guards);
+    const site = guards[0]?.guard;
+    if (!site) throw new Error('no guard camp near the spawn of seed 1337');
+    const camp = radarKindByKey('camp');
+    const chest = radarKindByKey('chest');
+    if (!camp || !chest) throw new Error('no camp or chest kind');
+    const at: [number, number, number] = [site.shaftX + 3, site.floorY + 20, site.shaftZ];
+    const run = (chests?: (x: number, y: number, z: number) => boolean) =>
+      scanRadar({
+        ...input(1337, GEN4, at, new PlaceIndex(1337, GEN4)),
+        kinds: [chest, camp],
+        chests,
+      });
+    const scan = run();
+    const own = scan.entries.find((e) => e.kind === 'chest' && e.guarded === true);
+    expect(own, 'the guarded chest of the chamber below').toBeDefined();
+    expect(Math.abs((own?.dx ?? 99) + 3)).toBeLessThanOrEqual(4);
+    // Only chests carry the flag; unguarded chests have no `guarded` key at all.
+    for (const e of scan.entries) {
+      if (e.kind === 'camp') expect(e.guarded).toBeUndefined();
+      if (e.guarded === undefined) expect('guarded' in e).toBe(false);
+    }
+    // Camps are permanent: a probe that hides every chest leaves them as they were.
+    const camps = (sc: RadarScan) => sc.entries.filter((e) => e.kind === 'camp');
+    const hidden = run(() => false);
+    expect(hidden.entries.some((e) => e.kind === 'chest')).toBe(false);
+    expect(camps(hidden)).toEqual(camps(scan));
+    expect(camps(scan).length + scan.beyond.filter((b) => b.kind === 'camp').length).toBe(
+      camps(scan).length > 0 ? camps(scan).length : 1,
+    );
+    expect(legendText(chest, own ?? null, null, RADAR_PLACE_FAR_RADIUS)).toMatch(
+      /^Guarded chest · \d+ blocks · /,
+    );
+    expect(legendText(camp, null, null, RADAR_PLACE_FAR_RADIUS)).toBe('Camp · none within 192');
+  });
+
+  it('Phase 9E1 AC6.1 generators 1-3 list no camp and the kinds they did', () => {
+    const gens: WorldGen[] = [
+      { version: 1 },
+      { version: 2, options: { terrain: 'balanced', trees: 'few' } },
+      GEN3,
+    ];
+    for (const gen of gens) {
+      const index = new PlaceIndex(1337, gen);
+      let n = 0;
+      index.near(0, 0, 192, (p) => {
+        if (p.kind === 'camp' || p.guarded) n++;
+      });
+      expect(n).toBe(0);
+      expect(mapKinds(index.hasPlaces, index.hasChests).some((k) => k.key === 'camp')).toBe(false);
+    }
   });
 });

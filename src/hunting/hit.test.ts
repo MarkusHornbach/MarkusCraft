@@ -101,6 +101,9 @@ describe('the attack (Phase 9C1 AC1.1)', () => {
     expect(tools.length).toBe(9);
     for (const tool of tools) expect(damageOf(tool.id), tool.name).toBe(2);
     expect(damageOf(Item.ANTLER_SPEAR)).toBe(5);
+    // Phase 9E1 AC4.1: the swords.
+    expect(damageOf(Item.STONE_SWORD)).toBe(6);
+    expect(damageOf(Item.IRON_SWORD)).toBe(8);
   });
 
   it('HUNT_DROPS gives the table of section 1', () => {
@@ -120,7 +123,13 @@ describe('the attack (Phase 9C1 AC1.1)', () => {
         ],
       ],
       [SpeciesId.SNARLSTUMP, [{ item: Item.HEARTWOOD, count: 1 }]],
+      [SpeciesId.CRAGKEEPER, [{ item: Item.SALVE_MOSS, count: 1 }]],
     ]);
+  });
+
+  it('Phase 9E1 AC4.1: a Cragkeeper drops 1 salve moss at tier 1 and 2 at tier 2', () => {
+    expect(huntDropsOf(SpeciesId.CRAGKEEPER, 1)).toEqual([{ item: Item.SALVE_MOSS, count: 1 }]);
+    expect(huntDropsOf(SpeciesId.CRAGKEEPER, 2)).toEqual([{ item: Item.SALVE_MOSS, count: 2 }]);
   });
 
   it('Phase 9D1 AC4.1: a Snarlstump drops 1 heartwood at tier 1 and 2 at tier 2; animals ignore the tier', () => {

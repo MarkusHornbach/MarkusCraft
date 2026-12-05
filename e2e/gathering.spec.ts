@@ -409,7 +409,10 @@ test('Phase 3 AC13.1: gather wood, craft planks, sticks, a workbench and a woode
   expect(await have(page, STICK)).toBe(0);
   expect(await have(page, WOODEN_PICKAXE)).toBe(1);
   await selectItem(page, STONE_PICKAXE);
-  await expect(page.locator('.hotbar-label')).toHaveText('Stone pickaxe');
+  // Phase 9E1: the label names the item's facts too.
+  await expect(page.locator('.hotbar-label')).toHaveText(
+    'Stone pickaxe · 4× faster · Mines iron ore · Damage 2',
+  );
   await step(page, 5);
 
   const before = await getState(page);

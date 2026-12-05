@@ -17,8 +17,11 @@ function fnv(bytes: Uint8ClampedArray, hash = 0x811c9dc5): number {
 
 /** Phase 9C1: the tuft block's tile (25) joined the atlas; 9D1: the heartwood block's (26). */
 const TILES_CHECKSUM = 2987922641;
-/** Phase 9C1: raw and cooked meat, antler, tuft and the antler spear joined; 9D1: heartwood. */
-const ICONS_CHECKSUM = 1891622046;
+/**
+ * Phase 9C1: raw and cooked meat, antler, tuft and the antler spear joined; 9D1: heartwood;
+ * 9E1: the stone and iron swords and salve moss.
+ */
+const ICONS_CHECKSUM = 1567416505;
 
 describe('texture checksums (Phase 9C1 AC3.3)', () => {
   it('pins every tile, in tile order', () => {

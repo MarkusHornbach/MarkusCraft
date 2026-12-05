@@ -17,16 +17,19 @@ import type { Renderer } from '../render/Renderer';
 import { creaturesRow, guestCreaturesRow } from '../ui/DebugOverlay';
 import type { CreatureBuffer, GuestCreature } from '../net/creatureBuffer';
 import type { HostCreatures } from '../net/hostCreatures';
-import { speciesById } from '../creatures/species';
+import { SpeciesId, speciesById } from '../creatures/species';
+import { type GuardSite, guardHome } from '../guards/chamber';
 import { PICK_STRIDE, type PickResult, pickCreature } from '../hunting/pick';
 import { blockOf, skyOf } from '../world/light/lightRules';
 import type { World } from '../world/World';
-import type { BenchCamp } from '../bench/scenarios';
+import { type BenchCamp, benchGuardSite } from '../bench/scenarios';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { SOLO_PLAYER } from '../actions/Session';
 import { type Pose, poseOf } from '../enemies/pose';
-import { tierStats, toTier } from '../enemies/tiers';
+import { type LungePose, lungePoseOf } from '../guards/lungePose';
+import { toTier } from '../enemies/tiers';
+import { fightStats } from '../guards/stats';
 import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
 
 /** A creature as the test API reports it. */
@@ -44,10 +47,24 @@ export interface CreatureInfo {
    * How the screen draws it now (Phase 9 part C2): red, how far fallen over (0–1); Phase 9
    * part D2: the wind-up and slam weights (0–1).
    */
-  drawn: { hurt: boolean; fall: number; windup: number; slam: number } | null;
+  drawn: {
+    hurt: boolean;
+    fall: number;
+    windup: number;
+    slam: number;
+    /** Phase 9 part E1: the lunge's telegraph, dash and dazed weights (0–1). */
+    telegraph: number;
+    dash: number;
+    dazed: number;
+  } | null;
   /** Phase 9 part D: the tier (animals 1) and the targeted player id or null (a guest's). */
   tier: number;
   target: number | null;
+  /**
+   * Phase 9 part E1: a lunging creature's locked aim point while it telegraphs or dashes,
+   * else null (always null for creatures without a lunge and on a guest).
+   */
+  aim: { x: number; z: number } | null;
 }
 
 /** A slam that struck this screen's player (Phase 9 part D), as the test API reports it. */
@@ -98,6 +115,7 @@ export class CreatureShell {
   private readonly players: PlayerPoint[] = [{ x: 0, y: 0, z: 0, id: SOLO_PLAYER, target: false }];
   private readonly strikeLog: StrikeInfo[] = [];
   private readonly pose: Pose = { windup: 0, slam: 0 };
+  private readonly lungePose: LungePose = { telegraph: 0, dash: 0, dazed: 0 };
   private readonly draws: CreatureDraw[] = [];
   private lastDrawMs = 0;
   /** A sim of the bench scenario `animals`: only its test camps; `sync` leaves it alone. */
@@ -171,7 +189,17 @@ export class CreatureShell {
     this.view = creatureWorldOf(world);
     this.sim = new CreatureSim(planner, { cap: CREATURE_CAP });
     this.steps = 0;
-    for (const c of camps) this.sim.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
+    for (const c of camps) {
+      if (c.guard) {
+        // Phase 9E1: `Game` has levelled the chamber (`chamberEdits`).
+        this.spawnGuardCamp(
+          benchGuardSite(c, (x, z) => terrain.heightAt(x, z)),
+          c.tier,
+        );
+      } else {
+        this.sim.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
+      }
+    }
     this.renderer.creatures.clear();
   }
 
@@ -191,6 +219,11 @@ export class CreatureShell {
   /** Hostile creatures active now (the bench's hard cap, Phase 9D1). */
   get hostileActive(): number {
     return this.sim?.hostileActive ?? 0;
+  }
+
+  /** Guards active now (Phase 9E1: the bench's hard cap `GUARD_CAP`). */
+  get guardsActive(): number {
+    return this.sim?.guardsActive ?? 0;
   }
 
   /** Draw calls of the creatures' last draw (one per species at most). */
@@ -296,6 +329,10 @@ export class CreatureShell {
       poseOf(c, shownMs, this.pose);
       d.windup = this.pose.windup;
       d.slam = this.pose.slam;
+      lungePoseOf(c, shownMs, this.lungePose);
+      d.telegraph = this.lungePose.telegraph;
+      d.dash = this.lungePose.dash;
+      d.dazed = this.lungePose.dazed;
       this.light(world, d);
     }
     this.submit(nowMs, camera);
@@ -330,6 +367,10 @@ export class CreatureShell {
       d.tier = c.tier;
       d.windup = c.windup;
       d.slam = c.slam;
+      // No guards reach a guest before Phase 9 part E2.
+      d.telegraph = 0;
+      d.dash = 0;
+      d.dazed = 0;
       this.light(world, d);
     }
     this.draws.length = n;
@@ -368,6 +409,9 @@ export class CreatureShell {
         tier: 1,
         windup: 0,
         slam: 0,
+        telegraph: 0,
+        dash: 0,
+        dazed: 0,
       });
     }
     draws.length = count;
@@ -405,7 +449,7 @@ export class CreatureShell {
       }
       const o = n * PICK_STRIDE;
       // A tier-2 creature is drawn larger and picked as drawn (Phase 9 part D).
-      const scale = tierStats(toTier(d.tier)).scale;
+      const scale = fightStats(d.species, toTier(d.tier)).scale;
       boxes[o] = d.x;
       boxes[o + 1] = d.y;
       boxes[o + 2] = d.z;
@@ -437,7 +481,7 @@ export class CreatureShell {
     const d = this.draws.find((e) => e.id === id);
     const species = d ? speciesById(d.species) : null;
     if (!d || !species) return null;
-    const height = species.box.height * tierStats(toTier(d.tier)).scale;
+    const height = species.box.height * fightStats(d.species, toTier(d.tier)).scale;
     return { x: d.x, y: d.y, z: d.z, height };
   }
 
@@ -462,6 +506,7 @@ export class CreatureShell {
         drawn: this.drawnFx(c.id),
         tier: c.tier,
         target: null,
+        aim: null,
       }));
     }
     const sim = this.sim;
@@ -478,12 +523,27 @@ export class CreatureShell {
       drawn: this.drawnFx(c.id),
       tier: c.tier,
       target: c.targetId === NO_TARGET ? null : c.targetId,
+      aim:
+        c.fight.lunge !== null &&
+        (c.state === CreatureState.TELEGRAPH || c.state === CreatureState.LUNGE)
+          ? { x: c.aimX, z: c.aimZ }
+          : null,
     }));
   }
 
   private drawnFx(id: number): CreatureInfo['drawn'] {
     const d = this.draws.find((e) => e.id === id);
-    return d ? { hurt: d.hurt, fall: d.fall, windup: d.windup, slam: d.slam } : null;
+    return d
+      ? {
+          hurt: d.hurt,
+          fall: d.fall,
+          windup: d.windup,
+          slam: d.slam,
+          telegraph: d.telegraph,
+          dash: d.dash,
+          dazed: d.dazed,
+        }
+      : null;
   }
 
   /** The camps the sim knows, within `radius` (horizontal) of the player if given. */
@@ -510,6 +570,15 @@ export class CreatureShell {
 
   spawnCamp(species: number, x: number, z: number, count: number, tier = 1): number | null {
     return this.sim?.spawnCamp(species, x, z, count, tier)?.id ?? null;
+  }
+
+  /**
+   * A guard test camp (Phase 9 part E1): one Cragkeeper whose chamber is the 7 × 7 × 3 box
+   * around the site's centre from its floor up; its home the chamber's guard cell.
+   */
+  spawnGuardCamp(site: GuardSite, tier = 1): number | null {
+    const home = guardHome({ x: site.shaftX, z: site.shaftZ });
+    return this.sim?.spawnCamp(SpeciesId.CRAGKEEPER, home.x, home.z, 1, tier, site)?.id ?? null;
   }
 
   /** Drops the test camps and their creatures (the bench, after its scenario). */

@@ -1,5 +1,14 @@
 // Item table: everything a player can hold. A block is the item with the same id.
-import { COOKED_MEAT_HEAL, RAW_MEAT_HEAL, SPEAR_DAMAGE, STACK_SIZE } from '../game/config';
+import {
+  COOKED_MEAT_HEAL,
+  IRON_SWORD_DAMAGE,
+  RAW_MEAT_HEAL,
+  SALVE_MOSS_HEAL,
+  SALVE_MOSS_STACK,
+  SPEAR_DAMAGE,
+  STACK_SIZE,
+  STONE_SWORD_DAMAGE,
+} from '../game/config';
 import { BLOCKS, isPlaceable } from '../world/blocks';
 
 /** Items that are not blocks start here; block ids stay below. */
@@ -28,6 +37,9 @@ export const Item = {
   TUFT: 271,
   ANTLER_SPEAR: 272,
   HEARTWOOD: 273,
+  STONE_SWORD: 274,
+  IRON_SWORD: 275,
+  SALVE_MOSS: 276,
 } as const;
 
 /** What a tool is made for. A block names the class that breaks it faster. */
@@ -100,12 +112,12 @@ function material(id: number, name: string, label: string): void {
   });
 }
 
-function food(id: number, name: string, label: string, heal: number): void {
+function food(id: number, name: string, label: string, heal: number, stack = STACK_SIZE): void {
   TABLE.set(id, {
     id,
     name,
     label,
-    stackSize: STACK_SIZE,
+    stackSize: stack,
     block: null,
     tool: null,
     food: { heal },
@@ -159,6 +171,9 @@ material(Item.ANTLER, 'antler', 'Antler');
 material(Item.TUFT, 'tuft', 'Tuft');
 weapon(Item.ANTLER_SPEAR, 'antler_spear', 'Antler spear', SPEAR_DAMAGE);
 material(Item.HEARTWOOD, 'heartwood', 'Heartwood');
+weapon(Item.STONE_SWORD, 'stone_sword', 'Stone sword', STONE_SWORD_DAMAGE);
+weapon(Item.IRON_SWORD, 'iron_sword', 'Iron sword', IRON_SWORD_DAMAGE);
+food(Item.SALVE_MOSS, 'salve_moss', 'Salve moss', SALVE_MOSS_HEAL, SALVE_MOSS_STACK);
 
 /** All items in id order: the blocks first, then the other items. */
 export const ITEMS: readonly ItemDef[] = [...TABLE.values()].sort((a, b) => a.id - b.id);

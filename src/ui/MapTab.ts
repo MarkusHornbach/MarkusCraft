@@ -154,7 +154,7 @@ export class MapTab {
     for (const i of [...order].reverse()) {
       const kind = RADAR_KINDS.find((kd) => kd.key === scan.entries[i].kind);
       const p = spot(i);
-      if (kind) drawSymbol(ctx, kind, p.x, p.y, 5 * unit);
+      if (kind) drawSymbol(ctx, kind, p.x, p.y, 5 * unit, scan.entries[i].guarded === true);
     }
     const font = Math.round(12 * unit);
     const fit = (x: number, w: number) => Math.min(x, size - 4 - w);

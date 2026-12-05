@@ -19,7 +19,7 @@ import {
 import { Block } from '../world/blocks';
 import { emptyHunting } from './hunt';
 import { emptyEnemies, fightEntry } from './fight';
-import { fightFailures } from './fightChecks';
+import { fightFailures, guardFailures } from './fightChecks';
 
 /** A run whose tasks each took `minutes` of estimated player time (bot time / 2.5). */
 function run(minutes: number, completed = true): BotRun {
@@ -29,6 +29,8 @@ function run(minutes: number, completed = true): BotRun {
     gen: { version: 1 },
     completed,
     error: completed ? null : 'stuck',
+    stoppedAt: null,
+    guardTier: null,
     tasks: TASKS.map((t, i) => ({
       id: t.id,
       label: t.label,
@@ -223,16 +225,54 @@ describe('the Fights section and checks (Phase 9D1 AC8.1–AC8.3)', () => {
     const enemies = emptyEnemies();
     const t = fightEntry(enemies, 27);
     Object.assign(t, { fights: 3, kills: 3, slamsTaken: 1, slamsDodged: 2, lowest, eats: 0 });
-    enemies.chapters.push({ chapter: 7, aggro: 4, damage: 2 });
-    if (aggroBefore > 0) enemies.chapters.push({ chapter: 6, aggro: aggroBefore, damage: 0 });
+    enemies.chapters.push({ chapter: 7, aggro: 4, damage: 2, guardAggro: 0, guardStands: 0 });
+    if (aggroBefore > 0)
+      enemies.chapters.push({
+        chapter: 6,
+        aggro: aggroBefore,
+        damage: 0,
+        guardAggro: 0,
+        guardStands: 0,
+      });
     return { ...base, enemies, recipesCrafted: [25] };
   }
 
   it('Phase 9D1 AC8.3: medians per task, the lowest health, aggro and damage per chapter', () => {
     const text = formatFights([fought(18), fought(14), fought(20)]);
     expect(text).toContain('## Fights');
-    expect(text).toContain('| 27 | 3 | 0 | 1 | 2 | 14 | 0 | 0 |');
-    expect(text).toContain('| 7 | 12 | 6 |');
+    expect(text).toContain('| 27 | 3 | 0 | 1 | 2 | 0 | 0 | 14 | 0 | 0 |');
+    expect(text).toContain('| 7 | 12 | 6 | 0 | 0 |');
+    expect(text).not.toContain('Cragkeepers defeated');
+  });
+
+  it('Phase 9E1 AC9.4: lunges taken and dodged, guard aggro per chapter, the tiers fought', () => {
+    const runs = [fought(18), fought(14)].map((r, i) => {
+      const t = fightEntry(r.enemies, 30);
+      Object.assign(t, { fights: 1, kills: 1, lungesTaken: i, lungesDodged: 2 + i });
+      r.enemies.chapters.push({ chapter: 8, aggro: 1, damage: 5, guardAggro: 1, guardStands: 0 });
+      return { ...r, guardTier: i + 1 };
+    });
+    const text = formatFights(runs);
+    expect(text).toContain('| 30 | 1 | 0 | 0 | 0 | 1 | 3 | 20 | 0 | 0 |');
+    expect(text).toContain('| 8 | 2 | 10 | 2 | 0 |');
+    expect(text).toContain('Cragkeepers defeated: 2 of 2 runs, tier 1 in 1, tier 2 in 1.');
+  });
+
+  it('Phase 9E1 AC9.2, AC9.3: the guard checks', () => {
+    const r = { ...fought(18), tasks: [] };
+    expect(guardFailures(r)).toEqual(['no Cragkeeper defeated', 'no iron sword crafted']);
+    r.enemies.chapters.push({ chapter: 5, aggro: 0, damage: 0, guardAggro: 1, guardStands: 2 });
+    const done: BotRun = {
+      ...r,
+      recipesCrafted: [25, 27],
+      tasks: [{ id: 30, label: 'Defeat a Cragkeeper', chapter: 8, ms: 1000, atMs: 1000 }],
+    };
+    expect(guardFailures(done)).toEqual(['chapter 5: 1 guard aggro, 2 stands']);
+  });
+
+  it('Phase 9E1 AC9.3: a run stopped at a task the world cannot give is listed as failed', () => {
+    const r = { ...run(2), completed: false, stoppedAt: { task: 30, text: 'Needs it' } };
+    expect(buildReport([r]).failed).toEqual(['seed 1: task 30: Needs it']);
   });
 
   it('Phase 9D1 AC8.1: aggro before chapter 7 and a run without the block fail', () => {

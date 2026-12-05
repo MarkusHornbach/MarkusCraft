@@ -23,6 +23,8 @@ export function habitatFits(
   z: number,
   habitat: Habitat,
 ): boolean {
+  // Only guard camps hold a chamber species (Phase 9 part E): no grid ever picks it.
+  if (habitat === 'chamber') return false;
   if (!terrain.isGrass(x, z)) return false;
   // Every generator's "under water" is a ground height below the sea.
   const heights = aroundHeights;
