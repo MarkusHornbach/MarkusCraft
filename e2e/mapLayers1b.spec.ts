@@ -19,8 +19,12 @@ async function mapOf(page: Page) {
   return map;
 }
 
+/**
+ * Steps past a whole scan pause (`RADAR_SCAN_STEPS`, 15) and a draw after it: a change of
+ * zoom or position made within the pause is otherwise drawn from the scan before it.
+ */
 async function redraw(page: Page): Promise<void> {
-  await step(page, 8);
+  await step(page, 24);
   await whenIdle(page);
 }
 
@@ -248,8 +252,6 @@ test.describe('Map 1b: danger zones', () => {
     const z = Math.floor(cz - (camp.dz / d) * 30);
     await page.keyboard.press('KeyM');
     await setPlayer(page, { x: x + 0.5, y: (await surfaceY(page, x, z)) + 1, z: z + 0.5 });
-    // Past a whole scan pause (`RADAR_SCAN_STEPS`), then a draw.
-    await step(page, 16);
     await redraw(page);
     const radar = await radarOf(page);
     expect(radar.zones.length).toBeGreaterThan(0);
@@ -302,5 +304,28 @@ test.describe('Map 1b: task targets', () => {
     radar = await radarOf(page);
     expect(radar.layers.find((l) => l.key === 'target')?.state).toBe('hidden');
     expect(radar.beyond.some((b) => b.kind === 'target')).toBe(false);
+  });
+});
+
+test.describe('Map 1b: reference', () => {
+  test('AC12.2: map-tab-rings: zoom 192 with ring borders, spawn, zones, animal camps and the target', async ({
+    page,
+  }) => {
+    await openLab(page);
+    await openMap(page, 2);
+    const map = await mapOf(page);
+    expect(map.borders.length).toBeGreaterThan(0);
+    expect(map.zones.length).toBeGreaterThan(0);
+    for (const layer of ['spawn', 'target', 'animal1', 'animal2'])
+      expect(map.symbols.some((s) => s.layer === layer)).toBe(true);
+    // The world behind is hidden (the panel is translucent); the canvas is a square whose
+    // size does not depend on the font.
+    await page.locator('canvas.game-canvas').evaluate((node) => {
+      (node as HTMLElement).style.visibility = 'hidden';
+    });
+    await whenIdle(page);
+    await expect(page.locator('.map-canvas')).toHaveScreenshot('map-tab-rings.png', {
+      maxDiffPixelRatio: 0.02,
+    });
   });
 });

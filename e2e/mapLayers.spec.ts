@@ -21,8 +21,12 @@ async function mapOf(page: Page) {
 }
 
 /** A redraw after a change: the next draw step and a frame. */
+/**
+ * Steps past a whole scan pause (`RADAR_SCAN_STEPS`, 15) and a draw after it: a change of
+ * zoom or position made within the pause is otherwise drawn from the scan before it.
+ */
 async function redraw(page: Page): Promise<void> {
-  await step(page, 8);
+  await step(page, 24);
   await whenIdle(page);
 }
 

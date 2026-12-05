@@ -268,6 +268,13 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   without `test=1` and waits on draw counts. Specs: `e2e/mapLayers.spec.ts` (references
   `map-tab-wide`, `map-tab-phone`, `radar-circle-zoom`, `map-legend-toggles`), the Map
   section in `e2e/devPanel.spec.ts`; the bench's radar times: `src/bench/CLAUDE.md`.
+- Map 1b (borders, camps, players, targets): entry kinds `animal<id>`, `players`, `spawn`,
+  `target` (players carry `colour`, `letter`, `yaw`). `getState().radar` adds `warning` (the
+  warning edge's angle or null), `borders` (the k drawn) and `zones`; `map` adds
+  `scaleBoxes`, `borders` (`{ k, label, colour, box }`), `arrows` (the rim arrows' layers)
+  and `zones` (`{ x, y, r }`). A redraw after a move or zoom steps past a whole scan pause
+  (`RADAR_SCAN_STEPS`). Specs: `e2e/mapLayers1b.spec.ts` (reference `map-tab-rings`, the
+  map canvas at zoom 192), `e2e/mpRadar.spec.ts` (players).
 
 ## Controller
 

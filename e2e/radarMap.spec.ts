@@ -70,6 +70,9 @@ async function hideWorld(page: Page): Promise<void> {
   await whenIdle(page);
 }
 
+/** The legend rows of a generator 1 world with the whole book (Map 1b: after the ores). */
+const ROWS_1B = ['Coal', 'Iron', 'Tufthop camp', 'Bramblebuck camp', 'Spawn', 'Ring borders'];
+
 test('Phase 8B1 AC4.1 AC4.3 AC4.5: four tabs; the map with legend; it reopens on Map; reference', async ({
   page,
 }) => {
@@ -84,7 +87,8 @@ test('Phase 8B1 AC4.1 AC4.3 AC4.5: four tabs; the map with legend; it reopens on
   expect(map.locked).toBe(false);
   expect(map.draws).toBeGreaterThan(0);
   await expect(page.locator('.map-canvas')).toBeVisible();
-  expect(map.legend).toHaveLength(2);
+  // Map 1b: animal camps, the spawn and the ring borders follow the ores.
+  expect(map.legend.map((t) => t.split(' · ')[0])).toEqual(ROWS_1B);
   expect(map.legend[0]).toMatch(/^Coal · \d+ blocks? · (\d+ (below|above)|level|below|above|far)$/);
   expect(map.legend[1]).toMatch(/^Iron · /);
   // Generator 1: the place rows are hidden (Phase 8B2b).
@@ -95,7 +99,7 @@ test('Phase 8B1 AC4.1 AC4.3 AC4.5: four tabs; the map with legend; it reopens on
     expect(n).toBeLessThanOrEqual(8);
   }
   // Map 1a: the zoom buttons and one toggle per shown layer (they take the focus).
-  await expect(page.locator('.map-legend-row:visible')).toHaveCount(2);
+  await expect(page.locator('.map-legend-row:visible')).toHaveCount(ROWS_1B.length);
   await expect(page.locator('.map-zoom-button')).toHaveCount(2);
   // The canvas and the legend lie inside the panel.
   const panel = await page.locator('.inventory-panel').boundingBox();
@@ -139,7 +143,7 @@ test('Creative has the Map tab from the start: unlocked, every ore kind, the hea
   const map = await mapOf(page);
   expect(map.locked).toBe(false);
   expect(map.draws).toBeGreaterThan(0);
-  expect(map.legend).toHaveLength(2);
+  expect(map.legend.map((t) => t.split(' · ')[0])).toEqual(ROWS_1B);
   expect(map.legend[1]).toMatch(/^Iron · /);
   await expect(page.locator('.map-canvas')).toBeVisible();
   await expect(page.locator('.map-locked')).toBeHidden();

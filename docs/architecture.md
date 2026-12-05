@@ -199,6 +199,23 @@ square is as high as the screen (640 × 360: 348 px); a world's pause menu there
 "Radar circle zoom" and "Map symbol size" to the settings page. F3 row "Radar": "zoom 48 /
 96 · 6 layers · 3 hidden · scan 0.4 ms · draw 0.2 ms".
 
+**Map 1b** (decision 10 of `docs/map-1-plan.md`): the scale circles stay thin grey, labelled
+on the centre line. Ring borders are circles around the spawn, dashed (`MAP_BORDER_DASH_PX`)
+and `MAP_BORDER_LINE_PX` (2.5) wide over a dark under-stroke, amber for the safe zone's
+edge and red beyond; on the map each is labelled "Ring 1", "Ring 2" on a dark backing in
+the top half, moved along its circle off the centre line, the scale labels and the "N"
+(`placeBorderLabel`); the circle draws them through its cube-root scale, unlabelled. The
+circle's warning edge: an arc on the rim toward the next border outward, within
+`MAP_BORDER_WARN` (16), stronger as it nears. Hostile camps get a translucent red zone of
+the danger radius under the symbols (`ZONE_FILL`, `zones.ts`); animal camps are a cream
+disc with ears (Tufthop), a tan one with an antler (Bramblebuck), else a paw; the spawn a
+white flag (map only); other players an arrow in their look's top colour turned by their
+yaw, their name's first letter beside it on the map, rim arrows in that colour; the task
+target a flag in the tracker's amber in a ring with a pulsing second ring, its rim arrow
+with the distance ("106"). The pulse redraws every `MAP_TARGET_PULSE_STEPS` (8) while the
+target lies within a shown view's zoom, the one exception to "standing still draws
+nothing".
+
 ## Status of earlier parts
 
 Moved from the root `CLAUDE.md` (Phase 9 part A planning). Before changing an area, read
