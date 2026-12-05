@@ -87,6 +87,9 @@ context with the console checks. Playwright starts the local PeerJS server
 (test mode, seed 1337, noon, frozen, the local server), `hostRoom`, `joinRoom` (waits until
 the guest's world is ready), `joinError` and `untilNet`. Room codes in tests must use the
 code alphabet (no I, O, 0, 1).
+Open heavy pages (`openTestPlayer` generates a world) before a room opens: on a busy CI
+runner a load seconds long can starve a guest past the heartbeat, which then rejoins with a
+new id (`docs/fix-mp-list-report.md`).
 
 ## Multiplayer tests
 

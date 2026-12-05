@@ -322,6 +322,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | 9E2       | `docs/phase-9e-plan.md`        | `docs/phase-9e2-report.md`       | delta rows, guards in rooms, mp specs        |
 | Map 1a    | `docs/map-1-plan.md`           | `docs/map-1a-report.md`          | radar, layers, zoom, settings, bench suite 9 |
 | Map 1b    | `docs/map-1-plan.md`           | `docs/map-1b-report.md`          | ring borders, camps, players, task targets   |
+| Fix MP    | –                              | `docs/fix-mp-list-report.md`     | player list order, heavy pages in mp specs   |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
