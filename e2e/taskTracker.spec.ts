@@ -143,9 +143,9 @@ test('Polish 2 AC3.2: the tracker moves on when its task is done, to the next ch
   // The record keeps the choice; the derivation decides what shows.
   expect((await getState(page)).progress?.track).toBe(4);
 
-  // A complete book shows nothing.
+  // A complete book (30 tasks since Phase 9E1) shows nothing.
   await page.evaluate(() =>
-    window.__mc.setProgress({ done: Array.from({ length: 28 }, (_, i) => i + 1) }),
+    window.__mc.setProgress({ done: Array.from({ length: 30 }, (_, i) => i + 1) }),
   );
   expect(await tracked(page)).toBeNull();
   await expect(page.locator('.task-tracker')).toBeHidden();
