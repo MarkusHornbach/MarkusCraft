@@ -90,6 +90,9 @@ export interface BenchResult {
 
 export const ISSUE_MARKER = `<!-- markuscraft-perf v${BENCH_FORMAT_VERSION} -->`;
 export const FULL_DATA_LINE = 'Full data: paste the copied result as a comment.';
+/** Instead of the table in a link too long for it (Map 1a): the JSON holds every row. */
+export const TABLE_LEFT_OUT_LINE =
+  'The table did not fit into the link; the JSON below holds every row and the lights.';
 const TITLE = 'Performance run';
 
 /** Rounds to one decimal. */
@@ -483,17 +486,21 @@ export function issueTitle(result: BenchResult): string {
  * and the whole record as JSON. Without `withJson` the JSON gives way to a line that
  * asks for it as a comment.
  */
-export function issueText(result: BenchResult, withJson = true): string {
+export function issueText(result: BenchResult, withJson = true, withTable = true): string {
   const lines: string[] = [`**${workersText(result.workers)}**`, ''];
   if (result.throttled) lines.push(THROTTLED_TEXT, '');
   lines.push(readyText(result), '');
-  lines.push(`|${TABLE_HEADER.join('|')}|`, `|${TABLE_HEADER.map(() => '-').join('|')}|`);
-  for (const s of result.scenarios) lines.push(`|${tableRow(s).join('|')}|`);
-  lines.push('');
-  const radar = radarLines(result);
-  if (radar.length > 0) lines.push(...radar, '');
-  for (const line of envLines(result)) lines.push(`- ${line}`);
-  lines.push('');
+  if (withTable) {
+    lines.push(`|${TABLE_HEADER.join('|')}|`, `|${TABLE_HEADER.map(() => '-').join('|')}|`);
+    for (const s of result.scenarios) lines.push(`|${tableRow(s).join('|')}|`);
+    lines.push('');
+    const radar = radarLines(result);
+    if (radar.length > 0) lines.push(...radar, '');
+    for (const line of envLines(result)) lines.push(`- ${line}`);
+    lines.push('');
+  } else {
+    lines.push(TABLE_LEFT_OUT_LINE, '');
+  }
   if (withJson) lines.push(ISSUE_MARKER, '```json', resultToJson(result), '```');
   else lines.push(FULL_DATA_LINE);
   return lines.join('\n');
@@ -518,11 +525,14 @@ function urlWithBody(result: BenchResult, body: string): string {
 
 /**
  * The link that opens a pre-filled issue. A result too long for a link goes without its
- * JSON; one that is still too long keeps only the verdict.
+ * table (the JSON is what sessions read, and the lights come from it); one still too long
+ * goes with the table but without the JSON; one even too long for that keeps only the verdict.
  */
 export function issueUrl(result: BenchResult): string {
   const full = urlWithBody(result, issueText(result));
   if (full.length <= BENCH_ISSUE_URL_MAX) return full;
+  const jsonOnly = urlWithBody(result, issueText(result, true, false));
+  if (jsonOnly.length <= BENCH_ISSUE_URL_MAX) return jsonOnly;
   const short = urlWithBody(result, issueText(result, false));
   if (short.length <= BENCH_ISSUE_URL_MAX) return short;
   return urlWithBody(result, `**${workersText(result.workers)}**\n\n${FULL_DATA_LINE}`);

@@ -152,6 +152,9 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
   test('AC4.1: readable at every zoom and symbol size (1280 × 720)', async ({ page }) => {
+    // 18 real draws on the real page: CI's software-rendered pages, three at once, draw at
+    // a few frames per second (23 s here, over 60 s in CI).
+    test.setTimeout(180_000);
     await openRealLab(page, false);
     await sweep(page, '1280 × 720');
   });
@@ -261,6 +264,8 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
   test('AC7.1: references of the zoomed circle, the wide map and the legend with a layer off', async ({
     page,
   }) => {
+    // Three references of a 1280 × 720 page, each compared until stable: over 60 s in CI.
+    test.setTimeout(120_000);
     await openLab(page);
     await page.evaluate(() => window.__mc.setCircleZoom(2));
     await redraw(page);
@@ -317,6 +322,7 @@ test.describe('Map 1a: on a phone', () => {
   test.use({ ...TOUCH_DEVICE, viewport: { width: 640, height: 360 } });
 
   test('AC4.1: readable at every zoom and symbol size (640 × 360, touch)', async ({ page }) => {
+    test.setTimeout(180_000); // the same 18 real draws as on the PC
     await openRealLab(page, true);
     await sweep(page, '640 × 360');
     // The reference: zoom 96, symbols Small; the panel, the map and the legend fit the screen.

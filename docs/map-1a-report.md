@@ -95,6 +95,21 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
   `scanCost.solo.test.ts` takes each warm sample as the mean of 10 scans in a row, and
   AC5.4 measures four rounds like AC5.3 (the places add about 0.003 ms).
 
+- **The issue link** (first CI run): 25 scenarios, the radar lines and `rad` made a quick
+  run's link longer than `BENCH_ISSUE_URL_MAX` (7 000) with CI's GPU name (6 875 here), so it
+  went without its JSON. A real suite 9 run would too (issue #37, suite 3 with 13 scenarios,
+  already needed 4 400). `issueUrl` now tries, before dropping the JSON, the verdict, the
+  ready line and the JSON without the table (`TABLE_LEFT_OUT_LINE`): sessions read the JSON
+  and the lights come from it. The copied text is unchanged.
+- **Phone legend rows 28 px** (first CI run): the toggles made each legend row a 32 px
+  button, which left 6 px under six rows at 640 × 360; CI's wider fallback font wraps one
+  label and broke B2b AC6.3 ("no scrolling"). Up to 480 px high rows and zoom buttons are
+  28 px (34 px to spare).
+- **Test timeouts**: the readability sweeps (18 real draws) get 180 s and the three
+  references 120 s, like other real-page specs; CI's software-rendered pages took over 60 s.
+- **Select opens the map**, so `chestHint.spec.ts` wakes the pad with the right stick click
+  (nothing in play) instead of Select; `worldMenu.spec.ts` counts the two new controls rows.
+
 ## Feel values chosen as constants (`src/game/config.ts`)
 
 `MAP_ZOOM_RADII` [48, 96, 192], `CIRCLE_ZOOM_RADII` [32, 48, 96] (defaults 48 / 48),

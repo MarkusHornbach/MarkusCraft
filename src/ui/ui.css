@@ -2773,6 +2773,17 @@ button.task-row:hover {
     font-size: 13px;
     gap: 6px;
   }
+
+  /* 28 px instead of 32: six rows and the zoom row keep room for a label that wraps in a
+     wider font, so 640 × 360 needs no scrolling (Phase 8B2b AC6.3). */
+  .touch-mode .map-legend-row,
+  .touch-mode .map-zoom-button {
+    min-height: 28px;
+  }
+
+  .map-zoom-button {
+    height: 28px;
+  }
 }
 
 /* ---- Chest screen (Phase 8 part B3a2) ---- */

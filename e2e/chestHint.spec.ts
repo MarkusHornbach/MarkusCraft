@@ -93,8 +93,9 @@ test('Phase 8B3b AC7.1: controller: the LT glyph with "Open"; gone while breakin
   const pad = new Pad(page);
   await pad.connect();
   await chestAhead(page);
-  // A press makes the pad the active input (the wake-up press of connect does not).
-  await pad.tap(BUTTON.SELECT);
+  // A press makes the pad the active input (the wake-up press of connect does not); the
+  // right stick click does nothing in play (Select opens the map since Map 1a).
+  await pad.tap(BUTTON.RS);
   await step(page, 1);
   await whenIdle(page);
   await expect(page.locator(hint)).toHaveAttribute('data-input', 'pad');

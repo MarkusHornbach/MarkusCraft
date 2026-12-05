@@ -2,7 +2,7 @@
 // Everything here runs without `test=1`, in the real loop under software WebGL: the tests
 // wait on `getState().bench` and never look at a measured time or a light.
 import type { Page } from '@playwright/test';
-import { parseIssueBody } from '../src/bench/benchReport';
+import { issueText, parseIssueBody } from '../src/bench/benchReport';
 import { SAMPLE_RESULT } from '../src/bench/sampleResult';
 import { expect, test } from './fixtures';
 import { backToWorlds, createWorld, getState, pauseWithMouse } from './game';
@@ -331,7 +331,8 @@ test('Phase 4P AC2.5, AC2.6, AC2.8, AC3.2, AC3.3, AC3.5, AC3.6, AC4.5, Phase 6 A
   await expect(page.locator('.bench-status')).toHaveText('Copied');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(parseIssueBody(copied)).toEqual(result);
-  expect(copied).toBe(url.searchParams.get('body'));
+  // The link holds the same text, or (Map 1a) without the table where that is too long.
+  expect([copied, issueText(result, true, false)]).toContain(url.searchParams.get('body'));
   await expect(page.locator('.bench-text')).toBeHidden();
   await page.locator('.bench-text-button').click();
   await expect(page.locator('.bench-text')).toBeVisible();
