@@ -101,10 +101,12 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
   already needed 4 400). `issueUrl` now tries, before dropping the JSON, the verdict, the
   ready line and the JSON without the table (`TABLE_LEFT_OUT_LINE`): sessions read the JSON
   and the lights come from it. The copied text is unchanged.
-- **Phone legend rows 28 px** (first CI run): the toggles made each legend row a 32 px
-  button, which left 6 px under six rows at 640 × 360; CI's wider fallback font wraps one
-  label and broke B2b AC6.3 ("no scrolling"). Up to 480 px high rows and zoom buttons are
-  28 px (34 px to spare).
+- **The phone legend** (CI): the toggles made each legend row a 32 px button and added the
+  zoom row. In CI's fallback font (DejaVu Sans; this container renders Inter) the tabs beside
+  the map took three rows, and the last legend row ended at 380 of 360 px, breaking B2b AC6.3
+  ("no scrolling"). Up to 480 px high the Map tab's tabs have 8 px side padding and 14 px
+  text (two rows in both fonts) and rows and zoom buttons are 28 px: the last row ends at
+  326 px in DejaVu Sans, Liberation Sans and Inter alike (measured by forcing each font).
 - **Test timeouts and load**: the readability sweeps (18 real draws) get 180 s and the
   three references 120 s, like other real-page specs; CI's software-rendered pages took over
   60 s. The sweeps' real pages store render distance 2 first (`storeSmallSettings`, as

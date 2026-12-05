@@ -2733,6 +2733,15 @@ button.task-row:hover {
     display: none;
   }
 
+  /* Narrower tabs: in a wide fallback font (DejaVu Sans, CI's) the tabs would take three
+     rows beside the map and push the legend below the screen (Map 1a). */
+  .inventory-screen[data-tab='map'] .inventory-tab,
+  .inventory-screen[data-tab='map'] .inventory-close {
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 14px;
+  }
+
   .inventory-screen[data-tab='map'] .inventory-tabs {
     flex: 1 1 0;
     min-width: 0;
