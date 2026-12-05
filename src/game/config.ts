@@ -582,6 +582,13 @@ export const CREATURE_INTERP_DELAY_MS = 300;
 export const CREATURE_GUEST_TIMEOUT_MS = 2_000;
 /** The host sends a creature that did not change at least this often, so it is not dropped. */
 export const CREATURE_KEEPALIVE_MS = 1_000;
+/**
+ * Delta rows (Phase 9 part E2): every creature in a guest's set gets an absolute row at
+ * least this often, so a guest that missed a delta is back in step soon.
+ */
+export const CREATURE_ABSOLUTE_MS = 2_000;
+/** A delta row's position components stay within ± this many `CREATURE_POS_UNIT` steps. */
+export const CREATURE_DELTA_MAX = 1024;
 /** Chunks of `AUTHORITY_CACHE_CHUNKS` the host's creatures leave for guests' actions. */
 export const CREATURE_FAR_RESERVE = 8;
 /** Creature ticks the host makes up after a stall at most; beyond, it skips ahead. */

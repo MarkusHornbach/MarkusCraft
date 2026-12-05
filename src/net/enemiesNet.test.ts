@@ -15,7 +15,7 @@ import {
   WALK_SPEED,
 } from '../game/config';
 import { CreatureBuffer, type GuestCreature } from './creatureBuffer';
-import { CREATURE_POS_UNIT, type NetPose } from './protocol';
+import { CREATURE_NUMBERS, CREATURE_POS_UNIT, type NetPose } from './protocol';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { CLASSIC_GEN } from '../world/generation/worldOptions';
@@ -245,6 +245,8 @@ describe("the guest's early wind-up drawing (Phase 9D2 AC12.4)", () => {
   it('Phase 9D2 AC12.4: the pose starts on arrival, the drawing glides to the planted place within 100 ms, a hurt row keeps the wind-up', () => {
     const buffer = new CreatureBuffer();
     const U = CREATURE_POS_UNIT;
+    // Absolute short rows of number 0 (Phase 9E2: the number plus `CREATURE_NUMBERS`).
+    const A = CREATURE_NUMBERS;
     // A chasing tier-1 Snarlstump moving along x, then planted at x = 12.
     buffer.apply(
       [[0, 99, SpeciesId.SNARLSTUMP, 1, 10 * U, 60 * U, 0, 0, CreatureState.CHASE]],
@@ -252,8 +254,8 @@ describe("the guest's early wind-up drawing (Phase 9D2 AC12.4)", () => {
       1000,
       20,
     );
-    buffer.apply([[0, 11 * U, 60 * U, 0, 0, CreatureState.CHASE]], [], 1200, 24);
-    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CreatureState.WINDUP]], [], 1400, 28);
+    buffer.apply([[A, 11 * U, 60 * U, 0, 0, CreatureState.CHASE]], [], 1200, 24);
+    buffer.apply([[A, 12 * U, 60 * U, 0, 0, CreatureState.WINDUP]], [], 1400, 28);
     const at = (now: number): GuestCreature => {
       const c = buffer.sample(now, []).find((k) => k.id === 99);
       if (!c) throw new Error('not drawn');
@@ -269,12 +271,12 @@ describe("the guest's early wind-up drawing (Phase 9D2 AC12.4)", () => {
     expect(at(1500).x).toBeCloseTo(12, 5);
     // A hit (the hurt row) keeps the wind-up's start.
     const before = at(1600).windup;
-    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CREATURE_ROW_HURT]], [], 1600, 32);
+    buffer.apply([[A, 12 * U, 60 * U, 0, 0, CREATURE_ROW_HURT]], [], 1600, 32);
     expect(at(1600).windup).toBe(before);
-    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CreatureState.WINDUP]], [], 1700, 34);
+    buffer.apply([[A, 12 * U, 60 * U, 0, 0, CreatureState.WINDUP]], [], 1700, 34);
     expect(at(1700).windup).toBe(1);
     // The slam (wind-up → rest) shows on arrival too.
-    buffer.apply([[0, 12 * U, 60 * U, 0, 0, CreatureState.RECOVER]], [], 2200, 44);
+    buffer.apply([[A, 12 * U, 60 * U, 0, 0, CreatureState.RECOVER]], [], 2200, 44);
     expect(at(2200).windup).toBe(1);
     expect(at(2260).slam).toBeGreaterThan(0);
     expect(at(2260).windup).toBeLessThan(1);
@@ -359,8 +361,8 @@ function circling(base: NetPose, i: number, t: number): NetPose {
   return ground(base.x + Math.cos(a) * r, base.z + Math.sin(a) * r);
 }
 
-describe('the traffic with enemies (Phase 9D2 AC12.6)', () => {
-  it('Phase 9D2 AC12.6: four players, 16 animals and 16 Snarlstumps fighting for 30 s: creatures ≤ 8 kB/s, all ≤ 20 kB/s', async () => {
+describe('the traffic with enemies (Phase 9D2 AC12.6, Phase 9E2 AC12.2)', () => {
+  it('Phase 9E2 AC12.2: four players, 16 animals and 16 Snarlstumps fighting for 30 s: delta rows, creatures ≤ 6.0 kB/s, all ≤ 20 kB/s', async () => {
     const sim = testSim();
     const rig = new Rig({
       creatures: sim,
@@ -438,7 +440,8 @@ describe('the traffic with enemies (Phase 9D2 AC12.6)', () => {
     // Most Snarlstumps fight most of the time, and slam.
     expect(fighting / ticks).toBeGreaterThan(8);
     expect(slams).toBeGreaterThan(30);
-    expect(mine).toBeLessThanOrEqual(8 * 1024);
+    // Phase 9E2 AC12.2: with delta rows at most 6.0 (9D2 measured 7.55 with compact rows).
+    expect(mine).toBeLessThanOrEqual(6.0 * 1024);
     expect(all).toBeLessThanOrEqual(20 * 1024);
   }, 120_000);
 });

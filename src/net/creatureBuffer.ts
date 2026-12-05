@@ -12,13 +12,16 @@ import {
 import { CREATURE_ROW_HURT, CreatureState } from '../creatures/brain';
 import { CREATURE_TICK_MS } from '../creatures/CreatureSim';
 import { type Pose, poseAt } from '../enemies/pose';
+import { type EarlyLunge, drawLunge, newEarlyLunge, noteLungeRow } from '../guards/guestLunge';
 import { lerpAngle } from './interpolation';
 import {
   CREATURE_NUMBERS,
   CREATURE_POS_UNIT,
   type CreatureRow,
   byteToYaw,
+  isAbsoluteRow,
   isEntryRow,
+  rowNumber,
 } from './protocol';
 
 interface Sample {
@@ -58,6 +61,8 @@ interface Track {
   plantedY: number;
   plantedZ: number;
   plantedYaw: number;
+  /** The early lunge (Phase 9 part E2): telegraph, dash and daze as their rows arrive. */
+  lunge: EarlyLunge;
 }
 
 /** A creature as the guest draws it. */
@@ -78,6 +83,10 @@ export interface GuestCreature {
   /** Wind-up and slam weights (0–1; Phase 9 part D2), shown as they arrive. */
   windup: number;
   slam: number;
+  /** The lunge's telegraph, dash and dazed weights (0–1; Phase 9 part E2). */
+  telegraph: number;
+  dash: number;
+  dazed: number;
 }
 
 /** Samples kept per creature: the delay at the send rate, with room for jitter. */
@@ -93,6 +102,19 @@ export class CreatureBuffer {
   /** Species and tier per number: a track dropped by the timeout comes back with them. */
   private readonly numberSpecies = new Uint16Array(CREATURE_NUMBERS);
   private readonly numberTier = new Uint8Array(CREATURE_NUMBERS);
+  /**
+   * The last position received per number, in `CREATURE_POS_UNIT` steps (Phase 9 part E2:
+   * delta rows add to it), and whether it is known: a refused message makes the positions
+   * of the numbers it names unknown until their next absolute row.
+   */
+  private readonly lastX = new Int32Array(CREATURE_NUMBERS);
+  private readonly lastY = new Int32Array(CREATURE_NUMBERS);
+  private readonly lastZ = new Int32Array(CREATURE_NUMBERS);
+  private readonly lastYaw = new Uint8Array(CREATURE_NUMBERS);
+  private readonly lastState = new Uint8Array(CREATURE_NUMBERS);
+  private readonly known = new Uint8Array(CREATURE_NUMBERS);
+  /** Delta rows skipped because their number's position was unknown (tests). */
+  skipped = 0;
   private readonly pose: Pose = { windup: 0, slam: 0 };
   /** Messages refused as a whole (a row that does not fit the numbering). */
   refused = 0;
@@ -107,6 +129,7 @@ export class CreatureBuffer {
   clear(): void {
     this.tracks.clear();
     this.numbers.fill(-1);
+    this.known.fill(0);
     this.offset = null;
   }
 
@@ -125,10 +148,12 @@ export class CreatureBuffer {
   ): boolean {
     const numbers = this.numbers;
     for (const row of rows) {
-      const n = row[0];
+      const n = rowNumber(row);
       const free = numbers[n] < 0 || gone.includes(n);
       if (isEntryRow(row) !== free) {
         this.refused++;
+        // A delta of this message is lost: its creatures wait for their next absolute row.
+        for (const r of rows) this.known[rowNumber(r)] = 0;
         return false;
       }
     }
@@ -145,7 +170,7 @@ export class CreatureBuffer {
     for (const track of this.tracks.values()) track.heardMs = nowMs;
     const atMs = tick === null ? nowMs : this.timeOfTick(tick, nowMs);
     for (const row of rows) {
-      const n = row[0];
+      const n = rowNumber(row);
       let cx: number, cy: number, cz: number, yaw: number, state: number;
       if (isEntryRow(row)) {
         let rowId: number, species: number, tier: number;
@@ -153,9 +178,30 @@ export class CreatureBuffer {
         numbers[n] = rowId;
         this.numberSpecies[n] = species;
         this.numberTier[n] = tier;
+      } else if (isAbsoluteRow(row)) {
+        cx = row[1];
+        cy = row[2];
+        cz = row[3];
+        yaw = row[4] ?? 0;
+        state = row[5] ?? 0;
       } else {
-        [, cx, cy, cz, yaw, state] = row;
+        // A delta row: yaw and state only when they changed.
+        if (this.known[n] === 0) {
+          this.skipped++;
+          continue;
+        }
+        cx = this.lastX[n] + row[1];
+        cy = this.lastY[n] + row[2];
+        cz = this.lastZ[n] + row[3];
+        yaw = row.length >= 5 ? (row[4] ?? 0) : this.lastYaw[n];
+        state = row.length === 6 ? (row[5] ?? 0) : this.lastState[n];
       }
+      this.lastX[n] = cx;
+      this.lastY[n] = cy;
+      this.lastZ[n] = cz;
+      this.lastYaw[n] = yaw;
+      this.lastState[n] = state;
+      this.known[n] = 1;
       const id = numbers[n];
       const x = cx / CREATURE_POS_UNIT;
       const y = cy / CREATURE_POS_UNIT;
@@ -182,6 +228,7 @@ export class CreatureBuffer {
           plantedY: 0,
           plantedZ: 0,
           plantedYaw: 0,
+          lunge: newEarlyLunge(),
         };
         this.tracks.set(id, track);
       }
@@ -214,6 +261,8 @@ export class CreatureBuffer {
         if (state === CreatureState.RECOVER && track.brain === CreatureState.WINDUP) {
           track.slamAtMs = nowMs;
         }
+        // The lunge too: telegraph, dash and daze as they arrive (Phase 9 part E2).
+        noteLungeRow(track.lunge, track.brain, state, x, y, z, byteToYaw(yaw), nowMs, at);
         track.brain = state;
       }
       // The tint and the fall play when the drawing reaches the row, like its position.
@@ -270,6 +319,9 @@ export class CreatureBuffer {
           state: 0,
           windup: 0,
           slam: 0,
+          telegraph: 0,
+          dash: 0,
+          dazed: 0,
           x: 0,
           y: 0,
           z: 0,
@@ -297,6 +349,7 @@ export class CreatureBuffer {
         o.z += (track.plantedZ - o.z) * f;
         o.yaw = lerpAngle(o.yaw, track.plantedYaw, f);
       }
+      drawLunge(track.lunge, track.brain, nowMs, t, o);
       poseAt(track.brain, track.windupAtMs, track.slamAtMs, nowMs, this.pose);
       o.windup = this.pose.windup;
       o.slam = this.pose.slam;
@@ -322,6 +375,9 @@ export class CreatureBuffer {
         fall: track.dyingAtMs === null ? 0 : 1,
         windup: 0,
         slam: 0,
+        telegraph: 0,
+        dash: 0,
+        dazed: 0,
       };
     });
   }

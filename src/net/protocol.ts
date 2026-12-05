@@ -16,6 +16,7 @@ import {
   RENDER_DISTANCE_MAX,
   RENDER_DISTANCE_MIN,
   CREATURE_CAP,
+  CREATURE_DELTA_MAX,
   STACK_SIZE,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
@@ -75,7 +76,13 @@ export type CreatureEntryRow = [
   state: number,
 ];
 
-/** A later change of a creature the guest knows by its number `n`. */
+/**
+ * A later change of a creature the guest knows by its number (Phase 9 part E2: delta
+ * rows). `n` below `CREATURE_NUMBERS`: a **delta row**, `x`, `y`, `z` the change against the
+ * last position sent to this guest (within ± `CREATURE_DELTA_MAX`); yaw and state come
+ * only when they changed (`CreatureDeltaRow`'s shorter forms). `n` plus
+ * `CREATURE_NUMBERS`: an **absolute row**, `x`, `y`, `z` the feet as in an entry row.
+ */
 export type CreatureShortRow = [
   n: number,
   x: number,
@@ -85,7 +92,12 @@ export type CreatureShortRow = [
   state: number,
 ];
 
-export type CreatureRow = CreatureEntryRow | CreatureShortRow;
+/** A delta row whose state (5 fields), or state and yaw (4), did not change. */
+export type CreatureDeltaRow =
+  | [n: number, x: number, y: number, z: number, yaw: number]
+  | [n: number, x: number, y: number, z: number];
+
+export type CreatureRow = CreatureEntryRow | CreatureShortRow | CreatureDeltaRow;
 
 /**
  * Creature positions travel in steps of 1/20 block (5 cm; Phase 9 part D2, the plan's
@@ -99,13 +111,14 @@ export const CREATURE_NUMBERS = CREATURE_CAP * 2;
 /**
  * The creatures of a guest's interest set that changed since the last send (Phase 9 part
  * A2), and the short numbers that left it (freed: the host reuses one only in a later
- * message). `tick` is the host sim's tick of the positions.
+ * message). `tick` is the host sim's tick of the positions. An empty `gone` is left out
+ * (Phase 9 part E2: traffic).
  */
 export interface CreaturesMessage {
   t: 'creatures';
   tick: number;
   c: CreatureRow[];
-  gone: number[];
+  gone?: number[];
 }
 
 /** A yaw (radians) as 1/256 of a turn, 0–255. */
@@ -493,17 +506,21 @@ const CREATURE_POS_XZ = POSE_LIMIT_XZ * CREATURE_POS_UNIT;
 const CREATURE_POS_Y_MIN = -100 * CREATURE_POS_UNIT;
 const CREATURE_POS_Y_MAX = (WORLD_HEIGHT + 100) * CREATURE_POS_UNIT;
 /**
- * The creature rows of a message: each an entry row (9 fields) or a short row (6), its
- * number below `CREATURE_NUMBERS` and used once. A species this build does not know stays
- * in (the guest keeps its number and draws nothing), never an error.
+ * The creature rows of a message: each an entry row (9 fields), an absolute row (6, its
+ * number plus `CREATURE_NUMBERS`) or a delta row (4 to 6), its number below
+ * `CREATURE_NUMBERS` and used once. A species this build does not know stays in (the guest
+ * keeps its number and draws nothing), never an error.
  */
 function creatureRows(m: Fields, key: string): CreatureRow[] {
   const rows = arr(m, key, CREATURE_NUMBERS);
   const out: CreatureRow[] = [];
   const seen = new Set<number>();
   for (const row of rows) {
-    if (!Array.isArray(row) || (row.length !== 9 && row.length !== 6)) fail('creature');
+    if (!Array.isArray(row) || row.length < 4 || row.length > 9 || row.length === 7) {
+      fail('creature');
+    }
     const v = row as unknown[];
+    if (v.length === 8) fail('creature');
     const entry = v.length === 9;
     const c = entry
       ? {
@@ -517,15 +534,25 @@ function creatureRows(m: Fields, key: string): CreatureRow[] {
           yaw: v[7],
           state: v[8],
         }
-      : { n: v[0], x: v[1], y: v[2], z: v[3], yaw: v[4], state: v[5] };
-    const n = int(c, 'n', 0, CREATURE_NUMBERS - 1);
-    if (seen.has(n)) fail('creature number');
-    seen.add(n);
+      : { n: v[0], x: v[1], y: v[2], z: v[3], yaw: v[4] ?? 0, state: v[5] ?? 0 };
+    const most = v.length === 6 ? CREATURE_NUMBERS * 2 - 1 : CREATURE_NUMBERS - 1;
+    const n = int(c, 'n', 0, most);
+    if (seen.has(n % CREATURE_NUMBERS)) fail('creature number');
+    seen.add(n % CREATURE_NUMBERS);
+    const yaw = int(c, 'yaw', 0, 255);
+    const state = int(c, 'state', 0, 255);
+    if (!entry && n < CREATURE_NUMBERS) {
+      const dx = int(c, 'x', -CREATURE_DELTA_MAX, CREATURE_DELTA_MAX);
+      const dy = int(c, 'y', -CREATURE_DELTA_MAX, CREATURE_DELTA_MAX);
+      const dz = int(c, 'z', -CREATURE_DELTA_MAX, CREATURE_DELTA_MAX);
+      if (v.length === 4) out.push([n, dx, dy, dz]);
+      else if (v.length === 5) out.push([n, dx, dy, dz, yaw]);
+      else out.push([n, dx, dy, dz, yaw, state]);
+      continue;
+    }
     const x = int(c, 'x', -CREATURE_POS_XZ, CREATURE_POS_XZ);
     const y = int(c, 'y', CREATURE_POS_Y_MIN, CREATURE_POS_Y_MAX);
     const z = int(c, 'z', -CREATURE_POS_XZ, CREATURE_POS_XZ);
-    const yaw = int(c, 'yaw', 0, 255);
-    const state = int(c, 'state', 0, 255);
     if (!entry) {
       out.push([n, x, y, z, yaw, state]);
       continue;
@@ -541,6 +568,16 @@ function creatureRows(m: Fields, key: string): CreatureRow[] {
 /** Whether a creature row is an entry row (it names the creature). */
 export function isEntryRow(row: CreatureRow): row is CreatureEntryRow {
   return row.length === 9;
+}
+
+/** Whether a row is an absolute short row (its number plus `CREATURE_NUMBERS`). */
+export function isAbsoluteRow(row: CreatureRow): boolean {
+  return row.length === 6 && row[0] >= CREATURE_NUMBERS;
+}
+
+/** The creature number a row names (an absolute row's without its marker). */
+export function rowNumber(row: CreatureRow): number {
+  return row[0] % CREATURE_NUMBERS;
 }
 
 // --- decoders --------------------------------------------------------------------------
@@ -743,16 +780,17 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           }),
         };
       case 'creatures': {
-        const gone = arr(m, 'gone', CREATURE_NUMBERS).map((n) =>
-          int({ n }, 'n', 0, CREATURE_NUMBERS - 1),
-        );
-        if (new Set(gone).size !== gone.length) fail('gone');
-        return {
+        const message: CreaturesMessage = {
           t: 'creatures',
           tick: int(m, 'tick', 0, Number.MAX_SAFE_INTEGER),
           c: creatureRows(m, 'c'),
-          gone,
         };
+        if (m.gone === undefined) return message;
+        const gone = arr(m, 'gone', CREATURE_NUMBERS).map((n) =>
+          int({ n }, 'n', 0, CREATURE_NUMBERS - 1),
+        );
+        if (gone.length === 0 || new Set(gone).size !== gone.length) fail('gone');
+        return { ...message, gone };
       }
       case 'joined':
         return {

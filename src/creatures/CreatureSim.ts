@@ -249,7 +249,7 @@ export class CreatureSim {
   }
 
   /**
-   * Whether guard camps may wake (Phase 9 part E1: rooms have no guards before 9E2). Off
+   * Whether guard camps may wake (Phase 9 part E1; rooms wake them since 9E2, tests only). Off
    * puts every guard camp to sleep at once; on lets them wake by the usual rules.
    */
   setGuards(on: boolean): void {
