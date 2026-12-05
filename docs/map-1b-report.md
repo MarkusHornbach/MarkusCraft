@@ -69,11 +69,13 @@ Rules now: `src/radar/layers/CLAUDE.md`, `src/radar/CLAUDE.md`, `docs/architectu
   `mapLayers.spec.ts`'s step past a whole scan pause (24 steps): within the pause a draw
   showed the scan before the change, which made the 1a `map-tab-wide` reference show a
   stale camp arrow.
-- **`mapLayers.spec.ts` moved from shard 1 to shard 3**: since Map 1a's merge, CI's
-  shard 1 failed AC7.1 (`map-legend-toggles`) on `main` and twice on this PR. The page
-  capture never finished within 30 s while `padSoak.spec.ts` (2 000 random controller frames)
-  ran in a parallel worker; here, even with the CPU throttled 6 ×, each capture takes
-  0.1 s. Shard 3 has no soak test and took about 9 minutes.
+- **`map-legend-toggles` is taken in a test of its own**: since Map 1a's merge, CI failed
+  AC7.1 on that capture on `main` and on this PR: it never finished within 30 s while the
+  two captures before it in the same page did. Moving the spec to another shard did not
+  help (it failed there too), so the spec stays in shard 1. The reference now comes from a
+  fresh page: open the `map` lab, set zoom 192, switch the layers off, capture. Here every
+  capture takes about 0.1 s, even with the CPU throttled 6 ×, so the cause in CI is not
+  known.
 - **Players' yaw** is rounded to 10° steps, so a turn redraws and a twitch does not.
 
 ## Feel values chosen as constants (`src/game/config.ts`)
