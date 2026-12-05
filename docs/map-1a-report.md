@@ -79,6 +79,22 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
   view whatever the window, so the sweep opens `?lab=map`, starts it with its play button
   and waits on draw counts.
 
+- **The wide scan's cost (AC3.2)**: the first version walked every ore cell column within
+  96 for each ore layer and failed the warm 3 × limit in CI (3.01 ×). The plan's fallback
+  (restrict the place scan to the regions in the zoom circle) would not have helped: places
+  were already cached per region, the cost was the ore walk. The scan now walks the columns
+  in square rings outward from the feet and skips a column whose veins cannot come nearer
+  than the layer's current last entry (a strict lower bound, so the result is unchanged;
+  `scan.test.ts` compares it with a walk over every column). The ores got so cheap that
+  B2b's AC5.4 (places at most 1.2 × the ore scan, cold) then failed at 1.25 ×, so the place
+  scan walks its regions in rings the same way (a region is skipped past a full list's
+  last entry, past the radius once a place is in range, else past the nearest so far);
+  `scan.test.ts` compares it with every place in reach. Every scan got cheaper, today's
+  included, and no limit was changed. A place that cannot enter its list no longer asks the
+  chest probe. With a warm scan now about 0.2 ms, single runs were mostly noise:
+  `scanCost.solo.test.ts` takes each warm sample as the mean of 10 scans in a row, and
+  AC5.4 measures four rounds like AC5.3 (the places add about 0.003 ms).
+
 ## Feel values chosen as constants (`src/game/config.ts`)
 
 `MAP_ZOOM_RADII` [48, 96, 192], `CIRCLE_ZOOM_RADII` [32, 48, 96] (defaults 48 / 48),
@@ -90,17 +106,16 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
 ## Measured performance
 
 Node, this container (`scanCost.solo.test.ts`, best of rounds, seed 1337, generator 4,
-balanced, few trees, chunks loaded within 64): today's scan warm 1.32 ms, cold 14.9 ms;
-the widest zoom (ores 96, places 192) warm 3.61 ms (limit 3 × = 3.96 ms), cold 48.8 ms
-(limit 60 ms). Both hold, the warm one with about 10 % to spare. The browser numbers of
-`radarWide` come from software WebGL here and are no evidence; the next `perf-run` on a
-real device gives the radar light.
+balanced, few trees, chunks loaded within 64). First version: today's scan warm 1.32 ms,
+cold 14.9 ms; the widest zoom (ores 96, places 192) warm 3.61 ms, cold 48.8 ms. CI then
+measured 1.45 → 4.36 ms warm (3.01 ×) and failed the 3 × limit. With the ring walks
+(below): today's scan warm 0.20 ms, cold 3.49 ms; the widest zoom warm 0.22 ms, cold
+3.51 ms; generator 3 with places 1.02 × the ore scan cold (limit 1.2 ×). The
+browser numbers of `radarWide` come from software WebGL here and are no evidence; the next
+`perf-run` on a real device gives the radar light.
 
 ## Known issues
 
-- The warm wide scan is close to its limit (2.7 × of 3 ×). If it fails on a busy machine,
-  the plan's fallback applies: restrict the place scan to the regions inside the zoom
-  circle and cache their sorted lists.
 - Hint labels ("3↓") are not part of the overlap rule; near the player on the map they
   can touch a neighbouring symbol (see `map-tab`).
 - The bench start page still says "Takes about 5 minutes"; two more scenarios add about

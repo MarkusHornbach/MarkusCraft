@@ -2,6 +2,7 @@
 // rule, and generators 1 and 2 without places; the Chest kind (Phase 8B3b AC5.1, AC5.2).
 import { describe, expect, it } from 'vitest';
 import {
+  PLACE_REGION,
   RADAR_CIRCLE_PLACES,
   RADAR_FAR_RADIUS,
   RADAR_MAP_PER_KIND,
@@ -63,7 +64,10 @@ function input(
 function fakeIndex(places: Place[]): PlaceIndex {
   return {
     hasPlaces: true,
-    near: (_x: number, _z: number, _r: number, visit: (p: Place) => void) => places.forEach(visit),
+    region: (rx: number, rz: number) =>
+      places.filter(
+        (p) => Math.floor(p.x / PLACE_REGION) === rx && Math.floor(p.z / PLACE_REGION) === rz,
+      ),
   } as unknown as PlaceIndex;
 }
 

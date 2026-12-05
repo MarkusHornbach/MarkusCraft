@@ -77,7 +77,9 @@ counting cell, whose horizontal distance is at most the ore radius (Map 1a: the 
 zoom shown, at most `MAP_ORE_RANGE` 96); order: d², then `dy`, `dx`, `dz`. N is 8 for the
 scan; each view then takes its own limit within the layer's range at its zoom
 (`viewScan`). A layer with none in range gets `beyond`: the direction and 3D distance of
-its nearest counting cell up to `RADAR_FAR_RADIUS` (96), else nothing. Places follow the
+its nearest counting cell up to `RADAR_FAR_RADIUS` (96), else nothing. The scan walks ore cell columns and place regions in square rings outward and
+skips one that cannot change the layer's result (exact: `scan.test.ts` compares a walk
+over everything in reach). Places follow the
 same rule with their own numbers: `RADAR_MAP_PLACES` (6) per kind, reach the larger zoom,
 `beyond` up to `RADAR_PLACE_FAR_RADIUS` (192) or the zoom. Hints relative to the feet: 3D
 distance over 24 none; 12–24 coarse (`up`, `level` within ±3, `down`; "↑", "=", "↓"); up
