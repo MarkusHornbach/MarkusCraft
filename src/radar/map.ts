@@ -1,7 +1,7 @@
 // Pure helpers of the Map tab: the colours of the terrain background and the legend texts.
 import { CHUNK_SIZE, SEA_LEVEL, WORLD_HEIGHT } from '../game/config';
 import { Block } from '../world/blocks';
-import type { RadarKind } from './kinds';
+import type { MapLayer } from './layers/catalogue';
 import type { RadarBeyond, RadarEntry, RadarHint } from './scan';
 
 /** Map colour per top block (0xRRGGBB), generated here; other blocks use `MAP_UNKNOWN`. */
@@ -68,7 +68,7 @@ export function hintText(hint: RadarHint): string {
  * "Iron · none within 96".
  */
 export function legendText(
-  kind: RadarKind,
+  kind: MapLayer,
   nearest: RadarEntry | null,
   beyond: RadarBeyond | null,
   farRadius: number,

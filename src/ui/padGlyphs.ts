@@ -21,7 +21,8 @@ export type GlyphName =
   | 'dpad-right'
   | 'dpad-horizontal'
   | 'dpad-vertical'
-  | 'start';
+  | 'start'
+  | 'select';
 
 /** Every glyph, in the order of the reference sheet. */
 export const GLYPH_NAMES: readonly GlyphName[] = [
@@ -45,6 +46,7 @@ export const GLYPH_NAMES: readonly GlyphName[] = [
   'dpad-horizontal',
   'dpad-vertical',
   'start',
+  'select',
 ];
 
 /** How a screen reader names each glyph. */
@@ -69,6 +71,7 @@ const LABELS: Record<GlyphName, string> = {
   'dpad-horizontal': 'D-pad left and right',
   'dpad-vertical': 'D-pad up and down',
   start: 'Start',
+  select: 'Select',
 };
 
 const FILL = '#1b2230';
@@ -78,7 +81,7 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 /** Width of a glyph in units of its height. */
 function widthOf(name: GlyphName): number {
   if (name === 'LB' || name === 'RB' || name === 'LT' || name === 'RT') return 1.6;
-  if (name === 'start') return 1.5;
+  if (name === 'start' || name === 'select') return 1.5;
   return 1;
 }
 
@@ -218,6 +221,17 @@ function drawStart(ctx: CanvasRenderingContext2D, w: number, s: number): void {
   ctx.stroke();
 }
 
+/** Select (Map 1a): the same pill as Start with two overlapping squares (two pages). */
+function drawSelect(ctx: CanvasRenderingContext2D, w: number, s: number): void {
+  roundedRect(ctx, s * 0.06, s * 0.2, w - s * 0.12, s * 0.6, s * 0.3);
+  shape(ctx, s * 0.07);
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = s * 0.06;
+  const d = s * 0.2;
+  ctx.strokeRect(w / 2 - d * 0.9, s * 0.5 - d * 0.9, d, d);
+  ctx.strokeRect(w / 2 - d * 0.1, s * 0.5 - d * 0.1, d, d);
+}
+
 const DPAD_ARMS: Partial<Record<GlyphName, readonly Arm[]>> = {
   dpad: [],
   'dpad-up': ['up'],
@@ -250,6 +264,7 @@ export function drawGlyph(name: GlyphName, size = 22): HTMLCanvasElement {
   else if (name === 'LB' || name === 'RB') drawBumper(ctx, name, width, size);
   else if (name === 'LT' || name === 'RT') drawTrigger(ctx, name, width, size);
   else if (name === 'start') drawStart(ctx, width, size);
+  else if (name === 'select') drawSelect(ctx, width, size);
   else drawStick(ctx, name[0], name.endsWith('click'), size);
   return canvas;
 }

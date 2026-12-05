@@ -1,9 +1,7 @@
-// The circle's task focus (Phase 8B1 AC1.5) and the Map tab's pure helpers.
+// The Map tab's pure helpers (Phase 8 part B1); the focus moved to `layers/catalogue.test.ts`.
 import { describe, expect, it } from 'vitest';
 import { Block } from '../world/blocks';
-import { TASKS } from '../progress/tables';
-import { radarFocus } from './focus';
-import { RADAR_KINDS } from './kinds';
+import { MAP_LAYERS } from './layers/catalogue';
 import {
   hintText,
   legendText,
@@ -14,24 +12,6 @@ import {
   topBlockOf,
 } from './map';
 import { CHUNK_VOLUME, SEA_LEVEL } from '../game/config';
-
-function task(id: number) {
-  const t = TASKS.find((x) => x.id === id);
-  if (!t) throw new Error(`no task ${id}`);
-  return t;
-}
-
-describe('radarFocus', () => {
-  it('Phase 8B1 AC1.5 follows a tracked mine task of a radar resource', () => {
-    expect(radarFocus(task(12))?.key).toBe('coal');
-    expect(radarFocus(task(16))?.key).toBe('iron');
-    expect(radarFocus(task(1))).toBeNull();
-    expect(radarFocus(task(6))).toBeNull();
-    expect(radarFocus(task(11))).toBeNull();
-    expect(radarFocus(task(8))).toBeNull();
-    expect(radarFocus(null)).toBeNull();
-  });
-});
 
 describe('map helpers', () => {
   it('colours top blocks, shades by height and finds the top block', () => {
@@ -50,7 +30,7 @@ describe('map helpers', () => {
   });
 
   it('writes the legend texts', () => {
-    const [coal, iron] = RADAR_KINDS;
+    const [coal, iron] = MAP_LAYERS;
     const entry = { kind: 'coal', dx: 3, dy: -2, dz: 6, dist: 7.02, hint: { exact: -2 } } as const;
     expect(legendText(coal, entry, null, 96)).toBe('Coal · 7 blocks · 2 below');
     expect(legendText(iron, null, { kind: 'iron', dx: 70, dz: 1, dist: 70.3 }, 96)).toBe(

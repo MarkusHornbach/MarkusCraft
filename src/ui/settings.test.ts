@@ -35,6 +35,10 @@ describe('settings', () => {
       radar: true,
       radarSize: 1,
       devTools: false,
+      mapZoom: 0,
+      circleZoom: 1,
+      mapSymbolSize: 1,
+      mapLayers: {},
     });
     expect(SETTINGS_STORAGE_KEY).toBe('markuscraft.settings.v1');
   });
@@ -52,6 +56,10 @@ describe('settings', () => {
       radar: true,
       radarSize: 1,
       devTools: false,
+      mapZoom: 0,
+      circleZoom: 1,
+      mapSymbolSize: 1,
+      mapLayers: {},
     });
     expect(validateSettings({ renderDistance: 99, mouseSensitivity: 0, fov: 10 })).toEqual({
       renderDistance: 16,
@@ -65,6 +73,10 @@ describe('settings', () => {
       radar: true,
       radarSize: 1,
       devTools: false,
+      mapZoom: 0,
+      circleZoom: 1,
+      mapSymbolSize: 1,
+      mapLayers: {},
     });
     expect(validateSettings({ touchSensitivity: 2 }).touchSensitivity).toBe(2);
     expect(validateSettings({ touchSensitivity: 9 }).touchSensitivity).toBe(3);
@@ -98,6 +110,10 @@ describe('settings', () => {
       radar: true,
       radarSize: 1,
       devTools: false,
+      mapZoom: 0,
+      circleZoom: 1,
+      mapSymbolSize: 1,
+      mapLayers: {},
     };
     saveSettings(storage, chosen);
     expect(hasStoredSettings(storage)).toBe(true);
@@ -145,6 +161,10 @@ describe('settings', () => {
       radar: true,
       radarSize: 1,
       devTools: false,
+      mapZoom: 0,
+      circleZoom: 1,
+      mapSymbolSize: 1,
+      mapLayers: {},
     });
     // Writing them back without a change of Brightness gives the same text.
     saveSettings(storage, loadSettings(storage));
@@ -278,5 +298,40 @@ describe('Lab 1a AC1.1: the developer tools setting', () => {
     expect(loadSettings(storage).devTools).toBe(true);
     saveSettings(storage, { ...DEFAULT_SETTINGS, devTools: true });
     expect(loadSettings(storage).devTools).toBe(true);
+  });
+});
+
+describe('Map 1a AC2.1: the map settings', () => {
+  it('decode tolerantly and round-trip', () => {
+    const d = validateSettings({});
+    expect([d.mapZoom, d.circleZoom, d.mapSymbolSize, d.mapLayers]).toEqual([0, 1, 1, {}]);
+    for (const bad of ['far', null, NaN, true, {}]) {
+      const v = validateSettings({ mapZoom: bad, circleZoom: bad, mapSymbolSize: bad });
+      expect([v.mapZoom, v.circleZoom, v.mapSymbolSize]).toEqual([0, 1, 1]);
+    }
+    const clamped = validateSettings({ mapZoom: 9, circleZoom: -3, mapSymbolSize: 1.6 });
+    expect([clamped.mapZoom, clamped.circleZoom, clamped.mapSymbolSize]).toEqual([2, 0, 2]);
+    for (const bad of [null, 'coal', [true], 5]) {
+      expect(validateSettings({ mapLayers: bad }).mapLayers).toEqual({});
+    }
+    expect(
+      validateSettings({ mapLayers: { coal: false, futureLayer: true, iron: 'off', cave: 1 } })
+        .mapLayers,
+    ).toEqual({ coal: false, futureLayer: true });
+    const storage = fakeStorage();
+    saveSettings(storage, { ...DEFAULT_SETTINGS });
+    const plain = JSON.parse(storage.data.get(SETTINGS_STORAGE_KEY) ?? '{}') as object;
+    for (const key of ['mapZoom', 'circleZoom', 'mapSymbolSize', 'mapLayers']) {
+      expect(plain).not.toHaveProperty(key);
+    }
+    const changed = {
+      ...DEFAULT_SETTINGS,
+      mapZoom: 2,
+      circleZoom: 0,
+      mapSymbolSize: 0,
+      mapLayers: { iron: false, futureLayer: true },
+    };
+    saveSettings(storage, changed);
+    expect(loadSettings(storage)).toEqual(changed);
   });
 });

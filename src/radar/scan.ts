@@ -6,7 +6,7 @@ import { isEmptyState } from '../world/blockState';
 import { blockIndex, chunkKey } from '../world/chunk';
 import type { World } from '../world/World';
 import { ORE_CELL, VEIN_REACH } from '../world/generation/ores';
-import type { RadarKind } from './kinds';
+import type { MapLayer } from './layers/catalogue';
 import type { PlaceIndex } from './places';
 import { VeinIndex } from './veins';
 
@@ -60,7 +60,7 @@ export interface ScanInput {
   y: number;
   z: number;
   probe: BlockProbe;
-  kinds: readonly RadarKind[];
+  kinds: readonly MapLayer[];
   perKind: number;
   radius: number;
   farRadius: number;
@@ -71,6 +71,8 @@ export interface ScanInput {
   places?: PlaceIndex | null;
   /** Places per place kind (default `perKind`) and their far radius (default `farRadius`). */
   placesPerKind?: number;
+  /** Horizontal reach of the place kinds (Map 1a: up to the zoom; default `radius`). */
+  placeRadius?: number;
   placeFarRadius?: number;
   /** Hides emptied or broken loot chests (the Chest kind). */
   chests?: ChestProbe;
@@ -238,7 +240,7 @@ export function scanRadar(input: ScanInput): RadarScan {
   const r2 = input.radius * input.radius;
   const far2 = input.farRadius * input.farRadius;
   for (const kind of input.kinds) {
-    if (kind.category === 'place') {
+    if (kind.source === 'places') {
       scanPlaces(input, kind, entries, beyond);
       continue;
     }
@@ -282,14 +284,15 @@ export function scanRadar(input: ScanInput): RadarScan {
  */
 function scanPlaces(
   input: ScanInput,
-  kind: RadarKind,
+  kind: MapLayer,
   entries: RadarEntry[],
   beyond: RadarBeyond[],
 ): void {
   const places = input.places;
   if (!places?.hasPlaces) return;
-  const r2 = input.radius * input.radius;
-  const farRadius = input.placeFarRadius ?? input.farRadius;
+  const radius = input.placeRadius ?? input.radius;
+  const r2 = radius * radius;
+  const farRadius = Math.max(input.placeFarRadius ?? input.farRadius, radius);
   const far2 = farRadius * farRadius;
   const top = new TopList(input.placesPerKind ?? input.perKind);
   const nearest = new TopList(1);

@@ -13,8 +13,7 @@ import { getTerrain } from '../world/generation/terrain';
 import { World } from '../world/World';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { TIMING_ENFORCED, expectFasterThan } from '../testing/timing';
-import { mapKinds } from './focus';
-import { ORE_RADAR_KINDS } from './kinds';
+import { MAP_LAYERS, ORE_LAYERS } from './layers/catalogue';
 import { PlaceIndex } from './places';
 import { scanRadar, worldChestProbe, worldProbe, type ScanInput } from './scan';
 import { VeinIndex } from './veins';
@@ -36,7 +35,7 @@ describe('radar scan cost', () => {
       y: Math.floor(spawn.y),
       z: Math.floor(spawn.z),
       probe: worldProbe(world),
-      kinds: ORE_RADAR_KINDS,
+      kinds: ORE_LAYERS,
       perKind: RADAR_CIRCLE_PER_KIND,
       radius: RADAR_RADIUS,
       farRadius: RADAR_FAR_RADIUS,
@@ -86,7 +85,7 @@ function scanTimes(gen: WorldGen, places = false, chests = false): { warm: numbe
       y: Math.floor(spawn.y),
       z: Math.floor(spawn.z),
       probe: worldProbe(world),
-      kinds: places ? mapKinds(true, chests) : ORE_RADAR_KINDS,
+      kinds: places ? (chests ? MAP_LAYERS : MAP_LAYERS.slice(0, 4)) : ORE_LAYERS,
       perKind: RADAR_CIRCLE_PER_KIND,
       radius: RADAR_RADIUS,
       farRadius: RADAR_FAR_RADIUS,

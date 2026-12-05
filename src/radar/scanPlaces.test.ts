@@ -12,8 +12,10 @@ import {
 import { getTerrain, type Place } from '../world/generation/terrain';
 import type { TerrainV3 } from '../world/generation/terrainV3';
 import type { WorldGen } from '../world/generation/worldOptions';
-import { circleKinds, circleScan, mapKinds } from './focus';
-import { ORE_RADAR_KINDS, PLACE_RADAR_KINDS, RADAR_KINDS, radarKindByKey } from './kinds';
+import { layerByKey, MAP_LAYERS, ORE_LAYERS, PLACE_LAYERS } from './layers/catalogue';
+import { layerStates, viewLayers } from './layers/states';
+import { viewScan } from './layers/view';
+import { doneBefore, mapContext, task } from '../testing/mapContext';
 import { PlaceIndex } from './places';
 import {
   scanRadar,
@@ -47,7 +49,7 @@ function input(
     y: at[1],
     z: at[2],
     probe: NO_WORLD,
-    kinds: RADAR_KINDS,
+    kinds: MAP_LAYERS,
     perKind: RADAR_MAP_PER_KIND,
     radius: RADAR_RADIUS,
     farRadius: RADAR_FAR_RADIUS,
@@ -96,7 +98,7 @@ describe('places in the scan', () => {
       ]) {
         const at: [number, number, number] = [spawn.x + ox, spawn.y, spawn.z + oz];
         const scan = scanRadar(input(seed, GEN3, at, index));
-        for (const kind of PLACE_RADAR_KINDS) {
+        for (const kind of PLACE_LAYERS) {
           const expected = bruteForce(terrain, at, kind.key);
           const inRange = expected.filter((p) => p.dx * p.dx + p.dz * p.dz <= RADAR_RADIUS ** 2);
           const got = scan.entries.filter((e) => e.kind === kind.key);
@@ -125,9 +127,9 @@ describe('places in the scan', () => {
   });
 
   it('Phase 8B2b AC5.2 points beyond only up to 192 and orders ties deterministically', () => {
-    const shaft = radarKindByKey('shaft');
+    const shaft = layerByKey('shaft');
     if (!shaft) throw new Error('no shaft kind');
-    const base = { ...input(1337, GEN3, [0, 60, 0], null), kinds: [shaft] };
+    const base = { ...input(1337, GEN3, [0, 60, 0], null), kinds: [shaft], placesPerKind: 4 };
     const scanWith = (places: Place[]): RadarScan =>
       scanRadar({ ...base, places: fakeIndex(places) });
     // 150 horizontal, 3D 150.1: beyond.
@@ -160,29 +162,18 @@ describe('places in the scan', () => {
     ] as WorldGen[]) {
       const at: [number, number, number] = [5, 60, -7];
       const withPlaces = scanRadar(input(1337, gen, at, new PlaceIndex(1337, gen)));
-      const b1 = scanRadar({ ...input(1337, gen, at, null), kinds: ORE_RADAR_KINDS });
+      const b1 = scanRadar({ ...input(1337, gen, at, null), kinds: ORE_LAYERS });
       expect(withPlaces).toEqual(b1);
       expect(withPlaces.entries.some((e) => e.kind === 'shaft' || e.kind === 'cave')).toBe(false);
     }
   });
 
   it('Phase 8B2b AC5.2 a focus narrows the ore kinds only; the circle keeps 2 places per kind', () => {
-    const iron = radarKindByKey('iron');
-    if (!iron) throw new Error('no iron kind');
-    expect(circleKinds(iron, true).map((k) => k.key)).toEqual(['iron', 'shaft', 'cave']);
-    expect(circleKinds(iron, true, true).map((k) => k.key)).toEqual([
-      'iron',
-      'shaft',
-      'cave',
-      'chest',
-      'camp',
-    ]);
-    expect(circleKinds(null, true).map((k) => k.key)).toEqual(['coal', 'iron', 'shaft', 'cave']);
-    expect(circleKinds(iron, false).map((k) => k.key)).toEqual(['iron']);
-    expect(circleKinds(null, false).map((k) => k.key)).toEqual(['coal', 'iron']);
-    expect(mapKinds(false)).toEqual(ORE_RADAR_KINDS);
-    expect(mapKinds(true).map((k) => k.key)).toEqual(['coal', 'iron', 'shaft', 'cave']);
-    expect(mapKinds(true, true)).toEqual(RADAR_KINDS);
+    // The kinds themselves: Map 1a AC1.4 (`layers/catalogue.test.ts`).
+    const circle = (gen: number, focus: string | null) =>
+      viewLayers(layerStates(mapContext({ gen, done: doneBefore(16) }), {}), 'circle', focus);
+    expect(circle(3, 'iron').map((k) => k.key)).toEqual(['iron', 'shaft', 'cave']);
+    expect(task(16).type).toBe('mine');
     const entry = (kind: string, dist: number) => ({
       kind,
       dx: dist,
@@ -199,13 +190,13 @@ describe('places in the scan', () => {
       ],
       beyond: [{ kind: 'shaft', dx: 100, dz: 0, dist: 100 }],
     };
-    const shown = circleScan(scan, circleKinds(iron, true));
+    const shown = viewScan(scan, circle(3, 'iron'), 'circle', RADAR_RADIUS);
     expect(shown.entries.filter((e) => e.kind === 'coal')).toHaveLength(0);
     expect(shown.entries.filter((e) => e.kind === 'iron')).toHaveLength(4);
     expect(shown.entries.filter((e) => e.kind === 'cave').map((e) => e.dist)).toEqual([6, 7]);
     expect(RADAR_CIRCLE_PLACES).toBe(2);
     expect(shown.beyond).toEqual(scan.beyond);
-    expect(circleScan(scan, circleKinds(null, false)).beyond).toEqual([]);
+    expect(viewScan(scan, circle(1, null), 'circle', RADAR_RADIUS).beyond).toEqual([]);
   });
 });
 
@@ -228,7 +219,7 @@ describe('the Chest kind (Phase 8B3b 6.6)', () => {
   }
 
   function chestsSeen(world: World, at: { x: number; y: number; z: number }): string[] {
-    const chest = radarKindByKey('chest');
+    const chest = layerByKey('chest');
     if (!chest) throw new Error('no chest kind');
     const scan = scanRadar({
       ...input(1337, GEN4, [at.x, at.y, at.z], new PlaceIndex(1337, GEN4)),
@@ -322,8 +313,8 @@ describe('camps and guarded chests (Phase 9E1 AC6.1)', () => {
     planner.guards.campsIn(spawn.x - 400, spawn.z - 400, spawn.x + 400, spawn.z + 400, guards);
     const site = guards[0]?.guard;
     if (!site) throw new Error('no guard camp near the spawn of seed 1337');
-    const camp = radarKindByKey('camp');
-    const chest = radarKindByKey('chest');
+    const camp = layerByKey('camp');
+    const chest = layerByKey('chest');
     if (!camp || !chest) throw new Error('no camp or chest kind');
     const at: [number, number, number] = [site.shaftX + 3, site.floorY + 20, site.shaftZ];
     const run = (chests?: (x: number, y: number, z: number) => boolean) =>
@@ -368,7 +359,8 @@ describe('camps and guarded chests (Phase 9E1 AC6.1)', () => {
         if (p.kind === 'camp' || p.guarded) n++;
       });
       expect(n).toBe(0);
-      expect(mapKinds(index.hasPlaces, index.hasChests).some((k) => k.key === 'camp')).toBe(false);
+      const states = layerStates(mapContext({ gen: gen.version, done: doneBefore(16) }), {});
+      expect(viewLayers(states, 'map', null).some((k) => k.key === 'camp')).toBe(false);
     }
   });
 });

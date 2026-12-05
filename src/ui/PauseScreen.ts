@@ -1,8 +1,10 @@
 // Pause screen: continue button, controls, settings and the open world. Opened from the
 // world menu it is the settings page (no world, no continue button).
 import {
+  CIRCLE_ZOOM_RADII,
   FOV_MAX,
   FOV_MIN,
+  MAP_SYMBOL_PX,
   MOUSE_SENSITIVITY_MAX,
   MOUSE_SENSITIVITY_MIN,
   PAD_SENSITIVITY_MAX,
@@ -45,6 +47,8 @@ const CONTROLS: readonly ControlLine[] = [
   ['Right click', 'Place block'],
   ['1–9, wheel', 'Select block'],
   ['E', 'Inventory'],
+  ['M', 'Map'],
+  ['Z', 'Radar zoom'],
   ['F3', 'Debug overlay'],
   ['Esc', 'Pause'],
 ];
@@ -58,6 +62,7 @@ const TOUCH_CONTROLS: readonly ControlLine[] = [
   ['Fly', 'Toggle fly mode', null],
   ['Block bar', 'Tap a block to select it'],
   ['Bag', 'Open the inventory'],
+  ['Radar', 'Tap it to open the map'],
   ['Menu', 'Pause and open this menu'],
 ];
 
@@ -75,6 +80,8 @@ const PAD_CONTROLS: readonly PadControlLine[] = [
   [['LT'], 'Place block'],
   [['LB', 'RB'], 'Select block (also the D-pad)'],
   [['Y'], 'Inventory'],
+  [['select'], 'Map'],
+  [['dpad-up'], 'Radar zoom'],
   [['start'], 'Pause'],
 ];
 
@@ -124,6 +131,8 @@ export class PauseScreen {
   private readonly radarSwitch: HTMLInputElement;
   private readonly radarRow: HTMLElement;
   private readonly radarSizeRow: HTMLElement;
+  /** "Radar circle zoom" and "Map symbol size" (Map 1a), after "Radar circle size". */
+  private readonly mapRows: HTMLElement[];
   /**
    * "Developer tools" (Lab 1a): the last switch of the settings page, on its own line, in
    * every input mode; not in a world's pause menu.
@@ -300,8 +309,37 @@ export class PauseScreen {
         change();
       },
     });
+    // Map 1a: the circle's zoom (touch has no key for it) and the symbols of circle and map.
+    const circleZoom = this.slider({
+      id: 'setting-circle-zoom',
+      label: 'Radar circle zoom',
+      min: 0,
+      max: CIRCLE_ZOOM_RADII.length - 1,
+      step: 1,
+      value: this.settings.circleZoom,
+      format: (v) => `${CIRCLE_ZOOM_RADII[v] ?? ''} blocks`,
+      apply: (v) => {
+        this.settings.circleZoom = v;
+        change();
+      },
+    });
+    const mapSymbolSize = this.slider({
+      id: 'setting-map-symbol-size',
+      label: 'Map symbol size',
+      min: 0,
+      max: MAP_SYMBOL_PX.length - 1,
+      step: 1,
+      value: this.settings.mapSymbolSize,
+      format: (v) => RADAR_SIZE_NAMES[v] ?? '',
+      apply: (v) => {
+        this.settings.mapSymbolSize = v;
+        change();
+      },
+    });
     this.sliders = {
       radarSize,
+      circleZoom,
+      mapSymbolSize,
       renderDistance,
       mouseSensitivity,
       touchSensitivity,
@@ -353,6 +391,8 @@ export class PauseScreen {
 
     this.radarSizeRow = radarSize.row;
     settings.appendChild(this.radarSizeRow);
+    this.mapRows = [circleZoom.row, mapSymbolSize.row];
+    settings.append(...this.mapRows);
 
     // Touch devices have no F3 key; this switch replaces it.
     const debug = this.switchRow('setting-debug', 'Debug overlay');
@@ -598,6 +638,7 @@ export class PauseScreen {
       place(this.leavesRow, settings, null, true);
       place(this.radarRow, settings, null, true);
       place(this.radarSizeRow, settings, null, true);
+      for (const row of this.mapRows) place(row, settings, null, true);
       for (const node of this.touchOnly) place(node, settings, null, touch);
       // Only on the settings page: it changes the world menu, not the open world.
       place(this.devToolsRow, settings, null, this.kind !== 'pause');

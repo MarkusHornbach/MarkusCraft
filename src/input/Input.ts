@@ -12,6 +12,9 @@ export type PressAction =
   | { type: 'toggleDebug' }
   | { type: 'menu' }
   | { type: 'inventory' }
+  /** Map 1a: the Map tab (pad Select) and the circle's zoom (pad D-pad up). */
+  | { type: 'map' }
+  | { type: 'radarZoom' }
   | { type: 'break' }
   | { type: 'place' }
   | { type: 'selectSlot'; slot: number }

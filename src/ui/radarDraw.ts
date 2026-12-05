@@ -1,5 +1,5 @@
 // Drawing pieces shared by the radar circle and the Map tab: symbols, hints, arrows. By code.
-import { GUARDED_FRAME, type RadarKind } from '../radar/kinds';
+import { GUARDED_FRAME, type MapLayer } from '../radar/layers/catalogue';
 
 export function css(colour: number): string {
   return `#${colour.toString(16).padStart(6, '0')}`;
@@ -13,12 +13,13 @@ export function css(colour: number): string {
  */
 export function drawSymbol(
   ctx: CanvasRenderingContext2D,
-  kind: RadarKind,
+  layer: MapLayer,
   x: number,
   y: number,
   r: number,
   guarded = false,
 ): void {
+  const kind = layer.symbol;
   ctx.beginPath();
   if (kind.shape === 'camp') {
     ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
@@ -153,4 +154,55 @@ export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: numb
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
   return scale;
+}
+
+/**
+ * The dark diagonal hatch where no chunk is loaded (Map 1a): lines every `MAP_HATCH_PX` CSS
+ * px over the map's background colour, drawn once per canvas size.
+ */
+export function hatchCanvas(size: number, scale: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(size * scale);
+  canvas.height = Math.round(size * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = '#10141c';
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = 'rgba(150, 160, 180, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let d = -size; d < size; d += MAP_HATCH_PX) {
+    ctx.moveTo(d, size);
+    ctx.lineTo(d + size, 0);
+  }
+  ctx.stroke();
+  return canvas;
+}
+
+/** The spacing of the "not loaded" hatch (CSS px). */
+export const MAP_HATCH_PX = 6;
+
+/** A legend row's symbol; a toggled-off layer's is struck through. */
+export function drawLegendSymbol(
+  canvas: HTMLCanvasElement,
+  layer: MapLayer,
+  struck: boolean,
+): void {
+  const scale = fitCanvas(canvas, 16, 16);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, 16, 16);
+  drawSymbol(ctx, layer, 8, 8, 5);
+  if (!struck) return;
+  ctx.beginPath();
+  ctx.moveTo(1, 15);
+  ctx.lineTo(15, 1);
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
 }

@@ -138,6 +138,8 @@ import {
   TOUCH_RENDER_DISTANCE_DEFAULT,
   VOID_Y,
   WATER_SURFACE_DROP,
+  CIRCLE_ZOOM_RADII,
+  MAP_ZOOM_RADII,
 } from './config';
 import {
   EMPTY_PROGRESS,
@@ -154,15 +156,17 @@ import {
   tasksOf,
   unlockText,
 } from '../progress/progress';
-import { radarFocus } from '../radar/focus';
+import { layerByKey } from '../radar/layers/catalogue';
+import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
+import type { MapContext } from '../radar/layers/rules';
+import { ringOf } from '../creatures/species';
 import type { MapTab } from '../ui/MapTab';
-import type { RadarKind } from '../radar/kinds';
 import { Radar } from './Radar';
 import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureShell';
 import { EatTimer } from '../hunting/eatTimer';
 import { isFood } from '../hunting/food';
 import { creatureSheet } from '../ui/creatureSheet';
-import { type Task, unlockOf } from '../progress/tables';
+import { PROGRESS_TABLES, type Task, unlockOf } from '../progress/tables';
 import {
   bookView,
   featureLockText,
@@ -338,8 +342,12 @@ export class Game {
   private readonly radar: Radar;
   /** The creatures of the open world (Phase 9 part A1). */
   private readonly creatures: CreatureShell;
-  /** The circle's task focus, set with the tracker. */
-  private radarFocusKind: RadarKind | null = null;
+  /** The circle's task focus (a layer key), set with the tracker. */
+  private radarFocusKey: string | null = null;
+  /** The dev tools' map section (Map 1a): in memory, never saved. */
+  private mapDev: MapDev = NO_DEV;
+  /** The book and XP the map's layers were last worked out for ("New on the map"). */
+  private mapSeen: { progress: WorldProgress; record: PlayerRecord } | null = null;
   /** The radar was unlocked and on at the last step (a change makes the scan stale). */
   private radarActive = false;
   /** The Map tab while the radar draws on it (open and unlocked). */
@@ -578,6 +586,9 @@ export class Game {
     this.creatures = new CreatureShell(this.renderer, params.animals);
     this.radar.circle.setSize(this.settings.radarSize);
     this.radar.circle.setRoomMeasure(() => this.touchCircleRoom());
+    this.radar.circle.onTap = () => {
+      if (this.isPlaying()) this.openMap();
+    };
     this.debug = new DebugOverlay(this.root);
     this.inventoryScreen = new InventoryScreen(this.root, {
       tiles: this.renderer.atlas.tiles,
@@ -616,6 +627,9 @@ export class Game {
         this.session.submit({ kind: 'track', task: shown?.id === task ? TRACK_HIDDEN : task });
       },
     });
+    // Map 1a: the Map tab's zoom buttons, wheel and legend toggles change the settings.
+    this.inventoryScreen.map.onZoom = (delta) => this.zoomMap(delta);
+    this.inventoryScreen.map.onToggle = (key) => this.toggleMapLayer(key);
     this.chestScreen = new ChestScreen(this.root, {
       tiles: this.renderer.atlas.tiles,
       onMove: (from, to, item) => {
@@ -691,6 +705,12 @@ export class Game {
         if (this.chestOpen) this.closeChest();
         else if (this.inventoryOpen) this.closeInventory();
         else this.openInventory();
+      } else if (e.code === 'KeyM' && !this.chestOpen) {
+        // Map 1a: M opens the inventory on the Map tab and closes it there.
+        if (this.inventoryOpen && this.inventoryScreen.currentTab === 'map') this.closeInventory();
+        else this.openMap();
+      } else if (e.code === 'KeyZ' && this.isPlaying()) {
+        this.cycleCircleZoom();
       } else if (e.code === 'Escape' && this.chestOpen) {
         this.closeChest();
       } else if (e.code === 'Escape' && this.inventoryOpen) {
@@ -956,6 +976,9 @@ export class Game {
     this.stopCrafting();
     this.meta = meta;
     this.progress = meta.mode === 'gathering' ? meta.progress : EMPTY_PROGRESS;
+    // A load never notifies "New on the map"; the dev tools' map section starts empty.
+    this.mapSeen = null;
+    this.mapDev = NO_DEV;
     this.session = this.createSession(meta.player);
     this.lastHealth = meta.player.health;
     this.autosave = this.createAutosave();
@@ -2061,14 +2084,24 @@ export class Game {
 
   /** The task book changed or a step had outcomes: keep it, save it, show it. */
   private onProgressChanged(progress: WorldProgress, outcomes: readonly ProgressOutcome[]): void {
+    const before = this.mapSeen;
     this.progress = progress;
     this.markMetaDirty();
-    this.showProgress(outcomes);
+    this.mapSeen = { progress, record: this.session.record };
+    let line: string | null = null;
+    if (before && this.gameMode === 'gathering') {
+      const after = this.mapContext();
+      const was = { ...after, progress: before.progress, record: before.record };
+      line = progressMapLine(outcomes, was, after);
+    }
+    this.showProgress(outcomes, line);
   }
 
   /** Shows what changed in the task book: notices, the Tasks tab, unlocked rows. */
-  private showProgress(outcomes: readonly ProgressOutcome[]): void {
+  private showProgress(outcomes: readonly ProgressOutcome[], mapLine: string | null = null): void {
     this.progressQueue.push(...noticeTexts(outcomes, LOCAL_PLAYER_ID));
+    // Map 1a: one more line of the same notice when the step revealed a map layer.
+    if (mapLine !== null) this.progressQueue.push(mapLine);
     this.advanceProgressNotice();
     this.refreshRecipes();
     this.refreshBook();
@@ -2084,7 +2117,7 @@ export class Game {
   /** The HUD's task tracker; it hides with the HUD by itself. */
   private refreshTracker(): void {
     const task = this.trackedNow();
-    this.radarFocusKind = radarFocus(task);
+    this.radarFocusKey = focusOf(task);
     this.hud.setTracker(
       task
         ? {
@@ -2922,6 +2955,7 @@ export class Game {
 
   private stepRadar(): void {
     this.syncMapTab();
+    this.mapSeen ??= { progress: this.progress, record: this.session.record };
     const active = this.radarUnlocked() && this.settings.radar;
     if (active !== this.radarActive) {
       this.radarActive = active;
@@ -2936,8 +2970,77 @@ export class Game {
       yaw: p.yaw,
       step: this.simSteps,
       circle: this.radarCircleWanted(),
-      focus: this.radarFocusKind,
+      context: this.mapContext(),
+      toggles: this.settings.mapLayers,
+      dev: this.lab ? this.mapDev : NO_DEV,
+      focus: this.radarFocusKey,
+      circleZoom: this.settings.circleZoom,
+      mapZoom: this.settings.mapZoom,
+      symbolSize: this.settings.mapSymbolSize,
     });
+  }
+
+  /**
+   * What the map's reveal rules look at (Map 1a): the book and the record (Adventure), the
+   * tracked task, the generator, the player's ring around the spawn and the room.
+   */
+  private mapContext(): MapContext {
+    const p = this.player;
+    const record = this.session.record;
+    const gathering = this.gameMode === 'gathering';
+    return {
+      progress: gathering ? this.progress : null,
+      tables: PROGRESS_TABLES,
+      record,
+      tracked: this.trackedNow(),
+      mode: this.gameMode,
+      gen: this.world.gen.version,
+      feet: { x: p.x, y: p.y, z: p.z },
+      playerRing: ringOf(Math.hypot(p.x - this.spawn.x, p.z - this.spawn.z)),
+      spawn: { x: this.spawn.x, z: this.spawn.z },
+      inRoom: this.mp.active,
+      inventory: record.slots,
+    };
+  }
+
+  /** Changes the map settings (zoom, toggles) and stores them, like the settings page. */
+  private changeMapSettings(patch: Partial<Settings>): void {
+    this.applySettings({ ...this.settings, ...patch });
+    this.pauseScreen?.setSettings(this.settings);
+  }
+
+  /** The Map tab's zoom one level out (+1) or in (−1), within the levels. */
+  private zoomMap(delta: number): void {
+    const next = Math.max(0, Math.min(MAP_ZOOM_RADII.length - 1, this.settings.mapZoom + delta));
+    if (next !== this.settings.mapZoom) this.changeMapSettings({ mapZoom: next });
+  }
+
+  /** The circle's zoom cycles 32 → 48 → 96 → 32 (`KeyZ`, D-pad up). */
+  private cycleCircleZoom(): void {
+    this.changeMapSettings({
+      circleZoom: (this.settings.circleZoom + 1) % CIRCLE_ZOOM_RADII.length,
+    });
+  }
+
+  /** A legend row: the layer's toggle flips; only differences from its default are kept. */
+  private toggleMapLayer(key: string, on?: boolean): void {
+    const layer = layerByKey(key);
+    if (!layer) return;
+    const now = this.settings.mapLayers[key] ?? layer.default;
+    const want = on ?? !now;
+    const mapLayers = { ...this.settings.mapLayers };
+    if (want === layer.default) delete mapLayers[key];
+    else mapLayers[key] = want;
+    this.changeMapSettings({ mapLayers });
+  }
+
+  /** Opens the inventory on the Map tab (`KeyM`, pad Select, a tap on the circle). */
+  private openMap(): void {
+    if (!this.inventoryOpen) this.openInventory();
+    if (!this.inventoryOpen) return;
+    this.inventoryScreen.setTab('map');
+    this.syncMapTab();
+    this.syncFocus();
   }
 
   /**
@@ -3402,6 +3505,12 @@ export class Game {
       case 'inventory':
         this.openInventory();
         break;
+      case 'map':
+        this.openMap();
+        break;
+      case 'radarZoom':
+        this.cycleCircleZoom();
+        break;
       case 'menu':
         // Test mode has no menu to come back from.
         if (this.pauseScreen) this.setPaused(true);
@@ -3457,7 +3566,8 @@ export class Game {
    * The controller on the inventory: Y closes it, Start closes it and pauses, B puts a
    * picked slot down or closes, LB / RB change the tab; the rest is the focus system.
    */
-  private onInventoryPadFrame(frame: PadFrame, elapsedMs: number): void {
+  private onInventoryPadFrame(input: PadFrame, elapsedMs: number): void {
+    let frame = input;
     const pressed = frame.pressed;
     if (pressed.includes(PadButton.START)) {
       this.closeInventory();
@@ -3467,6 +3577,17 @@ export class Game {
     if (pressed.includes(PadButton.Y)) {
       this.closeInventory();
       return;
+    }
+    const onMap = this.inventoryScreen.currentTab === 'map';
+    // Map 1a: Select closes the Map tab; D-pad up and down zoom it (the stick moves the focus).
+    if (onMap && pressed.includes(PadButton.SELECT)) {
+      this.closeInventory();
+      return;
+    }
+    if (onMap && pressed.includes(PadButton.UP)) this.zoomMap(-1);
+    if (onMap && pressed.includes(PadButton.DOWN)) this.zoomMap(1);
+    if (onMap && frame.navDpad && (frame.nav === 'up' || frame.nav === 'down')) {
+      frame = { ...frame, nav: null };
     }
     if (pressed.includes(PadButton.B)) {
       this.inventoryBack();
@@ -3500,11 +3621,17 @@ export class Game {
     if (element.classList.contains('recipe-craft')) select = 'Craft';
     else if (element.classList.contains('task-row')) select = 'Track';
     else if (element.classList.contains('inv-slot')) select = 'Pick / Put';
+    else if (element.classList.contains('map-legend-row')) select = 'Show / hide';
+    else if (element.classList.contains('map-zoom-button')) select = 'Zoom';
     const hints: PadHint[] = [
       { glyphs: ['A'], text: select },
       { glyphs: ['B'], text: 'Back' },
       { glyphs: ['Y'], text: 'Close' },
     ];
+    // Map 1a: on the Map tab the D-pad's up and down zoom.
+    if (this.inventoryScreen.currentTab === 'map') {
+      hints.push({ glyphs: ['dpad-vertical'], text: 'Zoom' });
+    }
     hints.push({ glyphs: ['LB', 'RB'], text: 'Tabs' });
     return hints;
   }
@@ -3926,11 +4053,15 @@ export class Game {
       unlocked: this.radarUnlocked(),
       setting: this.settings.radar,
       shown: this.radar.circle.shown && this.radarCircleWanted(),
-      focus: this.radarFocusKind?.key ?? null,
+      focus: this.radar.focusKey,
       entries: circle.entries,
       beyond: circle.beyond,
       scans: this.radar.scanCount,
       draws: this.radar.drawCount,
+      zoom: this.radar.zoomRadii,
+      layers: this.radar.layerStates.map((l) => ({ key: l.key, state: l.state, on: l.on })),
+      north: this.radar.circle.northAt,
+      size: this.radar.circle.size,
     };
   }
 
@@ -3944,6 +4075,10 @@ export class Game {
       entries: map.isLocked ? [] : map.entries,
       legend: map.isLocked ? [] : map.legendTexts,
       draws: this.radar.mapDrawCount,
+      symbols: map.isLocked ? [] : map.symbols,
+      zoom: this.radar.zoomRadii.map,
+      rings: map.isLocked ? [] : map.ringLabels,
+      toggles: { ...this.settings.mapLayers },
     };
   }
 
@@ -4053,6 +4188,9 @@ export class Game {
         collideLeaves: this.settings.collideLeaves,
         radar: this.settings.radar,
         radarSize: this.settings.radarSize,
+        mapZoom: this.settings.mapZoom,
+        circleZoom: this.settings.circleZoom,
+        mapSymbolSize: this.settings.mapSymbolSize,
       },
       pad: this.gamepad.state(this.padActive),
       render: {
@@ -4206,6 +4344,9 @@ export class Game {
           blocks === undefined ? { kind: 'hurt', cause } : { kind: 'hurt', cause, blocks },
         ),
       setCollideLeaves: (on) => this.useSettings({ ...this.settings, collideLeaves: on }),
+      setMapZoom: (i) => this.changeMapSettings({ mapZoom: i }),
+      setCircleZoom: (i) => this.changeMapSettings({ circleZoom: i }),
+      setLayer: (key, on) => this.toggleMapLayer(key, on),
       clearInventory: () => this.testClearInventory(),
       benchResult: () => (this.benchPhase === 'result' ? this.benchResult : null),
       netNetwork: () =>

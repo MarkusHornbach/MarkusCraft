@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { CHUNK_SIZE, RADAR_FAR_RADIUS, RADAR_RADIUS } from '../game/config';
 import { Block } from '../world/blocks';
 import { World } from '../world/World';
-import { ORE_RADAR_KINDS, RADAR_KINDS, radarKindByKey } from './kinds';
+import { layerByKey, MAP_LAYERS, ORE_LAYERS } from './layers/catalogue';
 import { hintLabel, hintOf, scanRadar, worldProbe, type BlockProbe, type ScanInput } from './scan';
 import { VEIN_INDEX_COLUMNS, VeinIndex } from './veins';
 
 const GEN = { version: 2, options: { terrain: 'balanced', trees: 'few' } } as const;
-const COAL = RADAR_KINDS[0];
-const IRON = RADAR_KINDS[1];
+const COAL = MAP_LAYERS[0];
+const IRON = MAP_LAYERS[1];
 const NO_WORLD: BlockProbe = () => null;
 
 function input(
@@ -24,7 +24,7 @@ function input(
     y: at[1],
     z: at[2],
     probe,
-    kinds: RADAR_KINDS,
+    kinds: MAP_LAYERS,
     perKind,
     radius: RADAR_RADIUS,
     farRadius: RADAR_FAR_RADIUS,
@@ -69,7 +69,7 @@ describe('scanRadar', () => {
     const index = new VeinIndex(1337, GEN);
     const scan = scanRadar(input(index, at, NO_WORLD, 4));
     const many = scanRadar(input(index, at, NO_WORLD, 50));
-    for (const kind of ORE_RADAR_KINDS) {
+    for (const kind of ORE_LAYERS) {
       const few = scan.entries.filter((e) => e.kind === kind.key);
       const all = many.entries.filter((e) => e.kind === kind.key);
       expect(few.length).toBe(4);
@@ -205,7 +205,7 @@ describe('scanRadar', () => {
     for (let i = 0; i < 60; i++) index.column(i * 50, 0);
     for (let x = 0; x < 50; x++) for (let z = 0; z < 50; z++) index.column(x, z);
     expect(index.cachedColumns).toBeLessThanOrEqual(VEIN_INDEX_COLUMNS);
-    expect(radarKindByKey('iron')).toBe(IRON);
-    expect(radarKindByKey('gold')).toBeUndefined();
+    expect(layerByKey('iron')).toBe(IRON);
+    expect(layerByKey('gold')).toBeUndefined();
   });
 });

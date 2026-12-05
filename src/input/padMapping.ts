@@ -61,6 +61,9 @@ export const PAD_PLAY_MAPPING: readonly PadBinding[] = [
   { button: PadButton.LT, held: 'place', press: { type: 'place' } },
   { button: PadButton.RT, held: 'break', press: { type: 'break' } },
   { button: PadButton.START, press: { type: 'menu' } },
+  // Map 1a: Select opens the Map tab, D-pad up cycles the circle's zoom.
+  { button: PadButton.SELECT, press: { type: 'map' } },
+  { button: PadButton.UP, press: { type: 'radarZoom' } },
   { button: PadButton.LEFT, press: { type: 'cycleSlot', direction: -1 } },
   { button: PadButton.RIGHT, press: { type: 'cycleSlot', direction: 1 } },
 ];
@@ -91,6 +94,8 @@ export interface PadFrame {
   released: number[];
   /** A move of the menu focus in this poll (D-pad or left stick, with repeat), or null. */
   nav: Direction | null;
+  /** The D-pad (not the left stick) gave `nav` (Map 1a: the Map tab zooms with it). */
+  navDpad: boolean;
   /** Right stick vertically after the dead zone, −1 (up) … 1 (down): menu scrolling. */
   scroll: number;
   /** A button was pressed, or a stick pushed beyond the activation threshold. */
@@ -144,6 +149,7 @@ export class PadMapper {
     pressed: [],
     released: [],
     nav: null,
+    navDpad: false,
     scroll: 0,
     used: false,
   };
@@ -262,6 +268,12 @@ export class PadMapper {
 
     f.scroll = right.y;
     f.nav = this.nav.update(this.navDirection(lx, ly), dt);
+    f.navDpad =
+      f.nav !== null &&
+      (this.isDown(PadButton.UP) ||
+        this.isDown(PadButton.DOWN) ||
+        this.isDown(PadButton.LEFT) ||
+        this.isDown(PadButton.RIGHT));
     return f;
   }
 
