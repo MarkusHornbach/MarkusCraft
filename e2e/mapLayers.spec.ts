@@ -2,7 +2,7 @@
 // and the readability sweep (AC4.1) in the lab scenario `map`.
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { getState, step, whenIdle } from './game';
+import { getState, step, storeSmallSettings, whenIdle } from './game';
 import { radarOf } from './radar';
 import { TOUCH_DEVICE, withoutFullscreen } from './touch';
 
@@ -56,6 +56,9 @@ function expectReadable(discs: readonly Disc[], what: string): void {
  */
 async function openRealLab(page: Page, touch: boolean): Promise<void> {
   if (touch) await withoutFullscreen(page);
+  // Render distance 2 like `openMenu`: the sweeps' real loop at 1280 × 720 starved the
+  // other CI workers (a reference screenshot beside them timed out).
+  await storeSmallSettings(page);
   await page.goto('/?lab=map');
   await page.waitForFunction(() => window.__mc !== undefined && window.__mc.isReady(), null, {
     timeout: 60_000,

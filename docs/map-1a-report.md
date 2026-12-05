@@ -105,8 +105,12 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
   button, which left 6 px under six rows at 640 × 360; CI's wider fallback font wraps one
   label and broke B2b AC6.3 ("no scrolling"). Up to 480 px high rows and zoom buttons are
   28 px (34 px to spare).
-- **Test timeouts**: the readability sweeps (18 real draws) get 180 s and the three
-  references 120 s, like other real-page specs; CI's software-rendered pages took over 60 s.
+- **Test timeouts and load**: the readability sweeps (18 real draws) get 180 s and the
+  three references 120 s, like other real-page specs; CI's software-rendered pages took over
+  60 s. The sweeps' real pages store render distance 2 first (`storeSmallSettings`, as
+  `openMenu` does): at the default distance they starved the other CI workers, and a
+  reference screenshot beside them timed out. `map-tab-phone` therefore shows the hatch
+  around the loaded 5 × 5 chunks.
 - **Select opens the map**, so `chestHint.spec.ts` wakes the pad with the right stick click
   (nothing in play) instead of Select; `worldMenu.spec.ts` counts the two new controls rows.
 

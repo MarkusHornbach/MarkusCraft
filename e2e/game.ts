@@ -158,19 +158,25 @@ const SMALL_SETTINGS = { renderDistance: 2, mouseSensitivity: 1, fov: 75 };
  * Opens the page as a player does: the world menu first, no world open. Unless
  * `storeSettings` is false, a render distance of 2 is stored first (once per profile).
  */
+/**
+ * Stores render distance 2 (unless settings are stored) before the page loads: pages without
+ * `test=1` run the real loop, and three software-rendered ones at once starve each other.
+ */
+export async function storeSmallSettings(page: Page): Promise<void> {
+  await page.addInitScript(
+    ([key, value]) => {
+      try {
+        if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value);
+      } catch {
+        // A page without storage (about:blank after leaving the game) needs nothing.
+      }
+    },
+    [SETTINGS_KEY, JSON.stringify(SMALL_SETTINGS)],
+  );
+}
+
 export async function openMenu(page: Page, query = '', storeSettings = true): Promise<void> {
-  if (storeSettings) {
-    await page.addInitScript(
-      ([key, value]) => {
-        try {
-          if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value);
-        } catch {
-          // A page without storage (about:blank after leaving the game) needs nothing.
-        }
-      },
-      [SETTINGS_KEY, JSON.stringify(SMALL_SETTINGS)],
-    );
-  }
+  if (storeSettings) await storeSmallSettings(page);
   await page.goto(`/${query}`);
   await page.waitForFunction(() => window.__mc !== undefined);
   // The form is on screen from the start and is reset when the list of stored worlds
