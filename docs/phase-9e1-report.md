@@ -198,7 +198,7 @@ with "Needs a world with loot chests".
 ## References
 
 New: `crag-tiers`, `crag-telegraph`, `sword-items`, `radar-camp`. Regenerated because the
-info line or the new items reach them: `inventory`, `pad-inventory`, `chest-screen`,
+info line or the new items reach them: `inventory`, `inventory-touch`, `pad-inventory`, `chest-screen`,
 `chest-screen-touch`, `pad-chest-screen`, `palette`, `heartwood-items`, `item-icons` (the
 three new icons appended), `map-tab-loot` (the Camp row). Each was looked at: the figures
 and icons are drawn by code, the slots do not move, the line keeps its height.
