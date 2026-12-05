@@ -279,6 +279,8 @@ export function scanRadar(input: ScanInput): RadarScan {
   const r2 = input.radius * input.radius;
   const far2 = input.farRadius * input.farRadius;
   for (const kind of input.kinds) {
+    // Layers of the map context (spawn, borders, self) have nothing to scan.
+    if (kind.source !== 'veins' && kind.source !== 'places') continue;
     if (kind.source === 'places') {
       scanPlaces(input, kind, entries, beyond);
       continue;

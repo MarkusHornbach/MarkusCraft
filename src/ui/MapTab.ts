@@ -3,6 +3,8 @@
 // labels, the radar's symbols, and a legend whose rows switch layers on and off.
 import {
   CHUNK_SIZE,
+  MAP_BORDER_DASH_PX,
+  MAP_BORDER_LINE_PX,
   MAP_LABEL_PX,
   MAP_ORE_RANGE,
   MAP_SYMBOL_GROWTH,
@@ -10,7 +12,14 @@ import {
   MAP_ZOOM_RADII,
   RADAR_PLACE_FAR_RADIUS,
 } from '../game/config';
-import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
+import type { MapOverlays } from '../game/Radar';
+import {
+  borderLabel,
+  borderRadius,
+  placeBorderLabel,
+  type LabelBox,
+} from '../radar/layers/borders';
+import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue';
 import { Declutter } from '../radar/layers/declutter';
 import type { LayerState } from '../radar/layers/states';
 import { legendText, mapColour, shadeColour, surfaceShade, topBlockOf } from '../radar/map';
@@ -45,6 +54,16 @@ export interface MapView {
   zoom: number;
   /** "Map symbol size": 0 Small, 1 Medium, 2 Large. */
   symbolSize: number;
+  /** The overlays and the player's arrow (Map 1b). */
+  overlays: MapOverlays;
+}
+
+/** A ring border as drawn last (the test API): its label's box, or null without room. */
+export interface MapBorder {
+  k: number;
+  label: string;
+  colour: string;
+  box: LabelBox | null;
 }
 
 /** A drawn symbol in map pixels (the test API). */
@@ -94,6 +113,11 @@ export class MapTab {
   symbols: MapSymbol[] = [];
   /** The ring labels drawn last ("32", "64", "96"). */
   ringLabels: string[] = [];
+  /** The scale labels' boxes and the ring borders drawn last (Map 1b, AC8.3). */
+  scaleBoxes: LabelBox[] = [];
+  /** The layers of the rim arrows drawn last (Map 1b). */
+  arrows: string[] = [];
+  borders: MapBorder[] = [];
   draws = 0;
   isLocked = true;
   /** "−" / "+" and the wheel: −1 zooms in (a smaller radius), +1 out. */
@@ -246,17 +270,21 @@ export class MapTab {
     ctx.font = `600 ${Math.round(labelPx)}px system-ui, sans-serif`;
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
+    this.scaleBoxes = [];
     for (let i = 1; i <= 3; i++) {
       const ring = (radius * i) / 3;
       const text = String(Math.round(ring));
       this.ringLabels.push(text);
       const y = Math.max(2, c - ring * k + 2);
+      this.scaleBoxes.push({ x: c + 5, y, w: ctx.measureText(text).width, h: labelPx });
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
       ctx.strokeText(text, c + 5, y);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
       ctx.fillText(text, c + 5, y);
     }
+
+    this.drawBorders(ctx, view, c, k, unit, labelPx, size);
 
     const byKey = new Map(MAP_LAYERS.map((l) => [l.key, l]));
     const r = MAP_SYMBOL_PX[view.symbolSize] * unit;
@@ -301,9 +329,11 @@ export class MapTab {
       labels.push({ x, y, w });
       drawHint(ctx, text, dc.x[i], y, font, fit);
     }
+    this.arrows = [];
     for (const beyond of shown.beyond) {
       const layer = byKey.get(beyond.kind);
       if (!layer) continue;
+      this.arrows.push(beyond.kind);
       const angle = Math.atan2(beyond.dx, -beyond.dz);
       const at = c - 8 * unit;
       drawArrow(
@@ -316,13 +346,76 @@ export class MapTab {
         css(layer.symbol.rim),
       );
     }
-    // The player: an arrow turned by the yaw (forward is (−sin yaw, −cos yaw)).
-    drawArrow(ctx, c, c, -yaw, 8 * unit, '#ffffff', 'rgba(0, 0, 0, 0.8)');
+    // The player (the forced `self` layer): an arrow turned by the yaw (forward is
+    // (−sin yaw, −cos yaw)).
+    if (view.overlays.self) drawArrow(ctx, c, c, -yaw, 8 * unit, '#ffffff', 'rgba(0, 0, 0, 0.8)');
     ctx.font = `700 ${Math.round(11 * unit)}px system-ui, sans-serif`;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';
     ctx.fillText('N', c - 10 * unit, 3);
+    ctx.textAlign = 'start';
+  }
+
+  /**
+   * The ring borders (Map 1b, owner 2026-12-05): bold dashed circles around the spawn, amber
+   * for the safe zone's edge and red further out, each labelled "Ring 1", "Ring 2" in its
+   * colour on a dark backing in the map's top half, clear of the centre line, the scale
+   * labels beside it and the "N".
+   */
+  private drawBorders(
+    ctx: CanvasRenderingContext2D,
+    view: MapView,
+    c: number,
+    k: number,
+    unit: number,
+    labelPx: number,
+    size: number,
+  ): void {
+    this.borders = [];
+    const ov = view.overlays;
+    if (ov.borders.length === 0) return;
+    const symbol = layerByKey('borders')?.symbol;
+    if (!symbol) return;
+    const bx = c + ov.spawn.dx * k;
+    const by = c + ov.spawn.dz * k;
+    const colours = ov.borders.map((b) => css(b.k === 0 ? symbol.colour : symbol.rim));
+    ctx.save();
+    ctx.setLineDash(MAP_BORDER_DASH_PX.map((d) => d * unit));
+    ov.borders.forEach((b, i) => {
+      ctx.beginPath();
+      ctx.arc(bx, by, b.radius * k, 0, Math.PI * 2);
+      ctx.lineWidth = MAP_BORDER_LINE_PX * unit + 2;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.stroke();
+      ctx.lineWidth = MAP_BORDER_LINE_PX * unit;
+      ctx.strokeStyle = colours[i];
+      ctx.stroke();
+    });
+    ctx.restore();
+    const font = Math.round(labelPx);
+    ctx.font = `700 ${font}px system-ui, sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    // The centre line and the scale labels right of it; the "N" left of it.
+    const scaleRight = Math.max(c + 5, ...this.scaleBoxes.map((b) => b.x + b.w));
+    const north = { x: c - 10 * unit - 6 * unit, y: 0, w: 12 * unit, h: 16 * unit };
+    const avoid: LabelBox[] = [...this.scaleBoxes, north];
+    ov.borders.forEach((b, i) => {
+      const text = borderLabel(b.k);
+      const w = ctx.measureText(text).width + 8;
+      const h = font + 5;
+      const box = placeBorderLabel(bx, by, b.radius * k, w, h, size, c - 4, scaleRight + 4, avoid);
+      this.borders.push({ k: b.k, label: text, colour: colours[i], box });
+      if (!box) return;
+      avoid.push(box);
+      ctx.fillStyle = 'rgba(10, 12, 16, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(box.x, box.y, box.w, box.h, 3);
+      ctx.fill();
+      ctx.fillStyle = colours[i];
+      ctx.fillText(text, box.x + box.w / 2, box.y + box.h / 2 + 0.5);
+    });
     ctx.textAlign = 'start';
   }
 
@@ -357,7 +450,7 @@ export class MapTab {
     const texts: string[] = [];
     this.rows.forEach((r, i) => {
       const state = view.states[i];
-      const shown = state !== undefined && state.state !== 'hidden';
+      const shown = state !== undefined && state.state !== 'hidden' && r.layer.legend !== false;
       if (r.row.hidden === shown) r.row.hidden = !shown;
       if (!shown) return;
       const forced = state.state === 'forced';
@@ -368,7 +461,10 @@ export class MapTab {
         r.layer.source === 'places'
           ? Math.max(RADAR_PLACE_FAR_RADIUS, MAP_ZOOM_RADII[view.zoom])
           : MAP_ORE_RANGE;
-      let text = legendText(r.layer, nearest, beyond, far);
+      let text =
+        r.layer.source === 'rings'
+          ? bordersText(view.overlays)
+          : legendText(r.layer, nearest, beyond, far);
       if (forced) text += ' · always shown';
       if (r.text.textContent !== text) r.text.textContent = text;
       const pressed = String(on);
@@ -445,6 +541,15 @@ function tileOf(chunk: Chunk): HTMLCanvasElement {
   }
   ctx.putImageData(image, 0, 0);
   return canvas;
+}
+
+/** The borders row: "Ring borders · Ring 2 · 29 blocks" (the next border outward). */
+function bordersText(overlays: MapOverlays): string {
+  const next = overlays.borders[overlays.borders.length - 1];
+  if (!next) return 'Ring borders';
+  const d = borderRadius(next.k) - Math.hypot(overlays.spawn.dx, overlays.spawn.dz);
+  const n = Math.max(0, Math.round(d));
+  return `Ring borders · ${borderLabel(next.k)} · ${n === 1 ? '1 block' : `${n} blocks`}`;
 }
 
 function gapOf(node: HTMLElement): number {

@@ -21,6 +21,34 @@ export function drawSymbol(
 ): void {
   const kind = layer.symbol;
   ctx.beginPath();
+  if (kind.shape === 'flag') {
+    drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim));
+    return;
+  }
+  if (kind.shape === 'player') {
+    drawArrow(ctx, x, y, 0, r * 1.4, css(kind.colour), css(kind.rim));
+    return;
+  }
+  if (kind.shape === 'border') {
+    // The legend's sample of a ring border: two dashes, amber and red, on a dark line.
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.moveTo(x - r * 1.4, y + r * 0.6);
+    ctx.lineTo(x + r * 1.4, y - r * 0.6);
+    ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 1.4, y + r * 0.6);
+    ctx.lineTo(x - r * 0.2, y + r * 0.09);
+    ctx.strokeStyle = css(kind.colour);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + r * 0.3, y - r * 0.13);
+    ctx.lineTo(x + r * 1.4, y - r * 0.6);
+    ctx.strokeStyle = css(kind.rim);
+    ctx.stroke();
+    return;
+  }
   if (kind.shape === 'camp') {
     ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
     ctx.fillStyle = css(kind.rim);
@@ -95,6 +123,52 @@ export function drawSymbol(
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = css(kind.rim);
+  ctx.stroke();
+}
+
+/**
+ * A flag on a pole centred near (x, y) (the spawn, Map 1b): a dark pole with a foot and a
+ * pennant to the right, filled with `fill` and rimmed with `rim`.
+ */
+export function drawFlag(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  fill: string,
+  rim: string,
+): void {
+  // A thin shape: drawn larger than a disc of the same radius to weigh the same.
+  const r = size * 1.35;
+  const px = x - r * 0.6;
+  const top = y - r * 1.2;
+  const foot = y + r * 1.1;
+  ctx.lineCap = 'round';
+  // The pole and its foot: light over a dark rim, seen on dark and light ground alike.
+  const width = Math.max(2, r * 0.28);
+  for (const [colour, w] of [
+    [rim, width + 2],
+    [fill, width],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(px, foot);
+    ctx.lineTo(px, top);
+    ctx.moveTo(px - r * 0.5, foot);
+    ctx.lineTo(px + r * 0.5, foot);
+    ctx.lineWidth = w;
+    ctx.strokeStyle = colour;
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  ctx.moveTo(px, top);
+  ctx.lineTo(px + r * 1.6, top + r * 0.5);
+  ctx.lineTo(px, top + r);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = rim;
   ctx.stroke();
 }
 

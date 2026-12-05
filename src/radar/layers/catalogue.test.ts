@@ -60,6 +60,7 @@ describe('checkLayers', () => {
  * the map's kinds once the radar is open (none while it is locked), and the circle's with
  * and without a tracked task 16 (the focus narrows the ores to iron).
  */
+const MAP_1A_KEYS = ['coal', 'iron', 'shaft', 'cave', 'chest', 'camp'];
 const OLD_MAP: Record<number, string[]> = {
   1: ['coal', 'iron'],
   2: ['coal', 'iron'],
@@ -90,7 +91,9 @@ describe('equivalence with the old kinds', () => {
           const open = variant !== 'before8';
           const map = open ? OLD_MAP[gen] : [];
           const circle = !open ? [] : focus === 'iron' ? OLD_CIRCLE_IRON[gen] : OLD_MAP[gen];
-          const keys = (ls: readonly MapLayer[]) => ls.map((l) => l.key);
+          // Map 1b's layers (spawn, borders, self, …) came later: the old kinds are the 1a keys.
+          const keys = (ls: readonly MapLayer[]) =>
+            ls.map((l) => l.key).filter((k) => MAP_1A_KEYS.includes(k));
           expect(keys(shownLayers(states)), `${gen} ${variant}`).toEqual(map);
           expect(keys(viewLayers(states, 'map', focus))).toEqual(map);
           expect(keys(viewLayers(states, 'circle', focus)), `${gen} ${variant} circle`).toEqual(

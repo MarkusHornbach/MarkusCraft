@@ -1,6 +1,9 @@
 // The radar circle (Phase 8 part B1): heading-up, top-right, part of the HUD. No focus; on
 // touch a tap opens the map (Map 1a).
 import {
+  MAP_BORDER_DASH_PX,
+  MAP_BORDER_LINE_PX,
+  MAP_BORDER_WARN_ARC_DEG,
   MAP_LABEL_PX,
   MAP_TAP_MAX_MS,
   MAP_TAP_SLOP_PX,
@@ -9,7 +12,9 @@ import {
   RADAR_CIRCLE_TOUCH_SIZES_PX,
   RADAR_SIZE_DEFAULT,
 } from '../game/config';
-import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
+import type { MapOverlays } from '../game/Radar';
+import { warningAlpha } from '../radar/layers/borders';
+import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue';
 import { Declutter } from '../radar/layers/declutter';
 import { hintLabel, type RadarScan } from '../radar/scan';
 import { css, drawArrow, drawHint, drawSymbol, fitCanvas } from './radarDraw';
@@ -138,6 +143,7 @@ export class RadarCircle {
     layers: readonly MapLayer[],
     zoom: number,
     symbolSize: number,
+    overlays: MapOverlays,
   ): (CircleSpot | null)[] {
     const size = this.size;
     const scale = fitCanvas(this.element, size, size);
@@ -196,6 +202,8 @@ export class RadarCircle {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.fillText('N', c + this.northAt.x, c + this.northAt.y);
     ctx.textAlign = 'start';
+
+    this.drawBorders(ctx, overlays, c, reach, zoom, sin, cos);
 
     const byKey = new Map(layers.map((l) => [l.key, l]));
     const fit = (x: number, width: number): number => Math.min(x, size - 4 - width);
@@ -258,8 +266,93 @@ export class RadarCircle {
         css(layer.symbol.rim),
       );
     }
-    drawArrow(ctx, c, c, 0, 6 * grow, '#ffffff', 'rgba(0, 0, 0, 0.7)');
+    if (overlays.self) drawArrow(ctx, c, c, 0, 6 * grow, '#ffffff', 'rgba(0, 0, 0, 0.7)');
+    this.drawWarning(ctx, overlays, c, rim, sin, cos);
     return spots;
+  }
+
+  /** Where the warning edge was drawn last: its centre angle on screen (radians, 0 up), or null. */
+  warningAt: number | null = null;
+
+  /**
+   * The ring borders within the zoom (Map 1b): each border's points around the spawn,
+   * through the cube-root scale, as bold dashed lines (amber, then red), only where they
+   * lie within the rim's radius.
+   */
+  private drawBorders(
+    ctx: CanvasRenderingContext2D,
+    overlays: MapOverlays,
+    c: number,
+    reach: number,
+    zoom: number,
+    sin: number,
+    cos: number,
+  ): void {
+    const symbol = layerByKey('borders')?.symbol;
+    if (!symbol || overlays.borders.length === 0) return;
+    ctx.save();
+    ctx.setLineDash(MAP_BORDER_DASH_PX as number[]);
+    for (const b of overlays.borders) {
+      // About one point per 3 blocks of the border.
+      const n = Math.max(48, Math.ceil((2 * Math.PI * b.radius) / 3));
+      ctx.beginPath();
+      let open = false;
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const dx = overlays.spawn.dx + Math.sin(a) * b.radius;
+        const dz = overlays.spawn.dz - Math.cos(a) * b.radius;
+        const h = Math.hypot(dx, dz);
+        if (h > zoom) {
+          open = false;
+          continue;
+        }
+        const f = h === 0 ? 0 : (reach * Math.cbrt(h / zoom)) / h;
+        const x = c + (dx * cos - dz * sin) * f;
+        const y = c + (dx * sin + dz * cos) * f;
+        if (open) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+        open = true;
+      }
+      ctx.lineWidth = MAP_BORDER_LINE_PX + 2;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.stroke();
+      ctx.lineWidth = MAP_BORDER_LINE_PX;
+      ctx.strokeStyle = css(b.k === 0 ? symbol.colour : symbol.rim);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * The warning edge (plan 6.11): a red arc on the rim, centred on the direction away from
+   * the spawn, more opaque as the next border comes nearer.
+   */
+  private drawWarning(
+    ctx: CanvasRenderingContext2D,
+    overlays: MapOverlays,
+    c: number,
+    rim: number,
+    sin: number,
+    cos: number,
+  ): void {
+    const warning = overlays.warning;
+    this.warningAt = null;
+    if (!warning) return;
+    // The world direction (sin a, −cos a) heading-up on screen; canvas angles start at +x.
+    const wx = Math.sin(warning.angle);
+    const wz = -Math.cos(warning.angle);
+    const sx = wx * cos - wz * sin;
+    const sy = wx * sin + wz * cos;
+    this.warningAt = Math.atan2(sx, -sy);
+    const at = Math.atan2(sy, sx);
+    const half = ((MAP_BORDER_WARN_ARC_DEG / 2) * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.arc(c, c, rim - 1, at - half, at + half);
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(232, 48, 36, ${warningAlpha(warning.dist).toFixed(2)})`;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
   }
 }
 

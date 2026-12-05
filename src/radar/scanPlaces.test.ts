@@ -175,7 +175,9 @@ describe('places in the scan', () => {
   it('Phase 8B2b AC5.2 a focus narrows the ore kinds only; the circle keeps 2 places per kind', () => {
     // The kinds themselves: Map 1a AC1.4 (`layers/catalogue.test.ts`).
     const circle = (gen: number, focus: string | null) =>
-      viewLayers(layerStates(mapContext({ gen, done: doneBefore(16) }), {}), 'circle', focus);
+      viewLayers(layerStates(mapContext({ gen, done: doneBefore(16) }), {}), 'circle', focus)
+        // Map 1b's layers of the map context (borders, self) take no scan entries.
+        .filter((l) => l.source === 'veins' || l.source === 'places');
     expect(circle(3, 'iron').map((k) => k.key)).toEqual(['iron', 'shaft', 'cave']);
     expect(task(16).type).toBe('mine');
     const entry = (kind: string, dist: number) => ({

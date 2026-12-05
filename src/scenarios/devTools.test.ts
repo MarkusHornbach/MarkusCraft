@@ -233,9 +233,10 @@ describe('Map 1a AC6.1: the Map section', () => {
   it('acts on the layer states: force, hide and reveal all', () => {
     // A fresh book: no radar, every layer hidden.
     const ctx = mapContext({ done: [], gen: 4 });
-    expect(layerStates(ctx, {}).every((s) => s.state === 'hidden')).toBe(true);
+    expect(layerStates(ctx, {}).every((s) => s.state === 'hidden' || s.key === 'self')).toBe(true);
     const all = layerStates(ctx, {}, { ...NO_DEV, revealAll: true });
-    expect(all.every((s) => s.state === 'revealed')).toBe(true);
+    // Every layer is drawn: revealed, or forced like the player's own arrow (Map 1b).
+    expect(all.every((s) => s.state !== 'hidden')).toBe(true);
     const dev = cycleDevLayer(cycleDevLayer({ ...NO_DEV, revealAll: true }, 'coal'), 'coal');
     const states = layerStates(ctx, {}, cycleDevLayer(dev, 'iron'));
     expect(states.find((s) => s.key === 'coal')?.state).toBe('hidden');

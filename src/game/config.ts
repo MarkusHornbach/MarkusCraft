@@ -848,3 +848,18 @@ export const MAP_SHRINK = 0.6;
 /** A tap on the touch circle: released within this long, moved less than this. */
 export const MAP_TAP_MAX_MS = 300;
 export const MAP_TAP_SLOP_PX = 10;
+
+// --- Map 1b: `src/radar/layers/CLAUDE.md`.
+
+/** The circle's warning edge shows within this many blocks of the next ring border outward. */
+export const MAP_BORDER_WARN = 16;
+/** The warning edge's arc on the circle's rim (degrees), centred away from the spawn. */
+export const MAP_BORDER_WARN_ARC_DEG = 60;
+/** Ring borders: line width in CSS px (at least 2, owner 2026-12-05) and the dash pattern. */
+export const MAP_BORDER_LINE_PX = 2.5;
+export const MAP_BORDER_DASH_PX: readonly number[] = [8, 5];
+/** Task target markers search this far (blocks) from the feet; none found shows nothing. */
+export const MAP_TARGET_RADIUS = 512;
+/** Animal camps per view (circle, map). */
+export const RADAR_CIRCLE_CAMPS = 2;
+export const RADAR_MAP_CAMPS = 8;

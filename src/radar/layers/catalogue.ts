@@ -14,12 +14,29 @@ import { ORE_KINDS, type OreKind } from '../../world/generation/ores';
 import { eachRule, type ElementFilter, type MapRule } from './rules';
 
 /** Symbols differ by shape, so colour is never the only difference. */
-export type LayerShape = 'dot' | 'diamond' | 'square' | 'triangle' | 'chest' | 'camp';
+export type LayerShape =
+  | 'dot'
+  | 'diamond'
+  | 'square'
+  | 'triangle'
+  | 'chest'
+  | 'camp'
+  // Map 1b: the player, the spawn's flag, the ring border's dashed line.
+  | 'player'
+  | 'flag'
+  | 'border';
 
 export type LayerCategory = 'resource' | 'place' | 'creature' | 'player' | 'marker' | 'overlay';
 
-/** Where a layer's elements come from: ores from `VeinIndex`, places from `PlaceIndex`. */
-export type LayerSource = 'veins' | 'places';
+/**
+ * Where a layer's elements come from: ores from `VeinIndex`, places from `PlaceIndex`; the
+ * scan covers those. Map 1b: `self` (the player's arrow), `spawn` (the world's spawn) and
+ * `rings` (the ring borders, an overlay) come from the map context in the shell.
+ */
+export type LayerSource = 'veins' | 'places' | 'self' | 'spawn' | 'rings';
+
+/** The sources `scanRadar` looks up (the rest come from the map context). */
+export const SCANNED_SOURCES: readonly LayerSource[] = ['veins', 'places'];
 
 export type LayerView = 'circle' | 'map';
 
@@ -58,6 +75,8 @@ export interface MapLayer {
   /** An element filter (Map 1b: task targets). */
   readonly filter?: ElementFilter;
   readonly views: readonly LayerView[];
+  /** False: no legend row and no toggle (the player's own arrow). Default true. */
+  readonly legend?: false;
 }
 
 const BOTH: readonly LayerView[] = ['circle', 'map'];
@@ -155,13 +174,71 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     reveal: { all: [RADAR, { generator: 4 }] },
     views: BOTH,
   },
+  {
+    // Map 1b: the world's spawn, a flag on a pole; the map only.
+    key: 'spawn',
+    category: 'marker',
+    source: 'spawn',
+    block: -1,
+    label: 'Spawn',
+    symbol: { shape: 'flag', colour: 0xf4f4f4, rim: 0x1a1a1a },
+    priority: 2,
+    limits: { circle: 1, map: 1 },
+    range: 'zoom',
+    default: true,
+    reveal: RADAR,
+    views: ['map'],
+  },
+  {
+    // Map 1b: the ring borders around the spawn, bold dashed lines (an overlay): amber for
+    // the safe zone's edge, red further out (owner, 2026-12-05).
+    key: 'borders',
+    category: 'overlay',
+    source: 'rings',
+    block: -1,
+    label: 'Ring borders',
+    symbol: { shape: 'border', colour: 0xf0b030, rim: 0xe0402a },
+    priority: 9,
+    limits: { circle: 0, map: 0 },
+    range: 'zoom',
+    default: true,
+    reveal: RADAR,
+    views: BOTH,
+  },
+  {
+    // Map 1b: the player's own arrow, always drawn on top; no legend row.
+    key: 'self',
+    category: 'player',
+    source: 'self',
+    block: -1,
+    label: 'You',
+    symbol: { shape: 'player', colour: 0xffffff, rim: 0x000000 },
+    priority: 1,
+    limits: { circle: 0, map: 0 },
+    range: 'zoom',
+    default: true,
+    reveal: { always: true },
+    forced: { always: true },
+    views: BOTH,
+    legend: false,
+  },
 ];
 
 /** The red frame of a guarded chest's symbol (Phase 9 part E1). */
 export const GUARDED_FRAME = 0xe0302a;
 
 /** The keys a catalogue may use (Map 1b adds its own). */
-export const LAYER_KEYS: readonly string[] = ['coal', 'iron', 'shaft', 'cave', 'chest', 'camp'];
+export const LAYER_KEYS: readonly string[] = [
+  'coal',
+  'iron',
+  'shaft',
+  'cave',
+  'chest',
+  'camp',
+  'spawn',
+  'borders',
+  'self',
+];
 
 export const ORE_LAYERS: readonly MapLayer[] = MAP_LAYERS.filter((l) => l.source === 'veins');
 export const PLACE_LAYERS: readonly MapLayer[] = MAP_LAYERS.filter((l) => l.source === 'places');

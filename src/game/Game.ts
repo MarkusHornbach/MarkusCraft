@@ -4097,6 +4097,8 @@ export class Game {
       layers: this.radar.layerStates.map((l) => ({ key: l.key, state: l.state, on: l.on })),
       north: this.radar.circle.northAt,
       size: this.radar.circle.size,
+      warning: this.radar.circle.warningAt,
+      borders: this.radar.circleOverlay.borders.map((b) => b.k),
     };
   }
 
@@ -4114,6 +4116,9 @@ export class Game {
       zoom: this.radar.zoomRadii.map,
       rings: map.isLocked ? [] : map.ringLabels,
       toggles: { ...this.settings.mapLayers },
+      scaleBoxes: map.isLocked ? [] : map.scaleBoxes,
+      arrows: map.isLocked ? [] : map.arrows,
+      borders: map.isLocked ? [] : map.borders,
     };
   }
 

@@ -75,6 +75,10 @@ export function legendText(
 ): string {
   // The chest row names a guarded chest when the nearest one is (Phase 9 part E1).
   const label = (nearest ?? beyond)?.guarded ? `Guarded ${kind.label.toLowerCase()}` : kind.label;
+  // Map 1b: the map context's elements (the spawn, a target, players) have no depth hint.
+  const plain = kind.source !== 'veins' && kind.source !== 'places';
+  if (plain && (nearest ?? beyond))
+    return `${label} · ${blocksText((nearest ?? beyond)?.dist ?? 0)}`;
   if (nearest) return `${label} · ${blocksText(nearest.dist)} · ${hintText(nearest.hint)}`;
   if (beyond) return `${label} · ${blocksText(beyond.dist)} · far`;
   return `${kind.label} · none within ${farRadius}`;

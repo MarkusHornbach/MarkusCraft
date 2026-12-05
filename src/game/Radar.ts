@@ -12,6 +12,12 @@ import {
   RADAR_MAP_PLACES,
   RADAR_PLACE_FAR_RADIUS,
 } from './config';
+import {
+  borderWarning,
+  shownBorders,
+  type BorderWarning,
+  type RingBorder,
+} from '../radar/layers/borders';
 import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
 import type { MapContext } from '../radar/layers/rules';
 import {
@@ -72,6 +78,28 @@ export interface RadarSurface {
   ): void;
 }
 
+/**
+ * What a view draws besides the scan's symbols (Map 1b): the overlays and the player's own
+ * arrow. Positions are relative to the feet cell, like the scan's entries.
+ */
+export interface MapOverlays {
+  /** The spawn cell relative to the feet cell (the borders' centre). */
+  spawn: { dx: number; dz: number };
+  /** The ring borders this view draws (none while the layer is off or hidden). */
+  borders: readonly RingBorder[];
+  /** The circle's warning edge, or null. */
+  warning: BorderWarning | null;
+  /** The player's arrow (the forced `self` layer). */
+  self: boolean;
+}
+
+export const NO_OVERLAYS: MapOverlays = {
+  spawn: { dx: 0, dz: 0 },
+  borders: [],
+  warning: null,
+  self: true,
+};
+
 export interface RadarCircleEntry extends RadarEntry {
   /** Where it was drawn, relative to the circle's centre in CSS pixels (y down). */
   screen: ScreenSpot | null;
@@ -91,6 +119,10 @@ export class Radar {
   private readonly mapDraws = new DrawPacer();
   private scan: RadarScan | null = null;
   private circleEntries: RadarCircleEntry[] = [];
+  private circleOverlays: MapOverlays = NO_OVERLAYS;
+  /** The scan with the map context's entries (spawn) added, as the views last drew it. */
+  private fullScan: RadarScan | null = null;
+  private extrasKey = '';
   private circleBeyond: RadarBeyond[] = [];
   private feet = { x: NaN, y: NaN, z: NaN };
   private chunkCount = -1;
@@ -127,6 +159,9 @@ export class Radar {
     this.world = null;
     this.scanKey = '';
     this.drawKey = '';
+    this.extrasKey = '';
+    this.fullScan = null;
+    this.circleOverlays = NO_OVERLAYS;
     this.circle.setShown(false);
   }
 
@@ -177,8 +212,9 @@ export class Radar {
     this.updateLayers(s);
     this.watch(s);
     if (this.scans.due(s.step)) this.runScan(s);
-    const scan = this.scan;
-    if (!scan) return;
+    const scanned = this.scan;
+    if (!scanned) return;
+    const scan = this.withExtras(scanned, s);
     let drew = 0;
     let drawn = false;
     if (s.circle && this.circleDraws.due(s.step, s.yaw)) {
@@ -197,6 +233,7 @@ export class Radar {
         states: this.states,
         zoom: s.mapZoom,
         symbolSize: s.symbolSize,
+        overlays: this.overlays(layers, s, false),
       });
       this.mapDrawMs = performance.now() - start;
       this.mapDraws.done(s.step, s.yaw);
@@ -223,12 +260,62 @@ export class Radar {
       this.scanKey = scanKey;
       this.scans.invalidate();
     }
-    const drawKey = `${this.states.map((l) => `${l.state[0]}${l.on ? 1 : 0}`).join('')}:${this.focus}:${s.circleZoom}:${s.mapZoom}:${s.symbolSize}`;
+    const drawKey = `${this.states.map((l) => `${l.state[0]}${l.on ? 1 : 0}`).join('')}:${this.focus}:${s.circleZoom}:${s.mapZoom}:${s.symbolSize}:${s.dev.ring ?? s.context.playerRing}`;
     if (drawKey !== this.drawKey) {
       this.drawKey = drawKey;
       this.circleDraws.invalidate();
       this.mapDraws.invalidate();
     }
+  }
+
+  /**
+   * The scan with the entries of the map context (Map 1b: the spawn) after the scanned
+   * ones; a change of them makes a draw due. Made again only when the scan or they change.
+   */
+  private withExtras(scan: RadarScan, s: RadarStep): RadarScan {
+    const extras: RadarEntry[] = [];
+    if (this.isShown('spawn')) {
+      const dx = s.context.spawn.x - this.feet.x;
+      const dz = s.context.spawn.z - this.feet.z;
+      extras.push({ kind: 'spawn', dx, dy: 0, dz, dist: Math.hypot(dx, dz), hint: 'none' });
+    }
+    // The warning edge follows the feet within a cell's steps, so it is part of the key.
+    const warn = borderWarning(
+      { x: s.x, z: s.z },
+      s.context.spawn,
+      s.dev.ring ?? s.context.playerRing,
+    );
+    const key =
+      extras.map((e) => `${e.kind}:${e.dx}:${e.dz}`).join(';') +
+      (warn ? `|${Math.round(warn.dist)}:${Math.round(warn.angle * 20)}` : '');
+    if (this.fullScan && scan === this.lastScanned && key === this.extrasKey) return this.fullScan;
+    if (key !== this.extrasKey) {
+      this.extrasKey = key;
+      this.circleDraws.invalidate();
+      this.mapDraws.invalidate();
+    }
+    this.lastScanned = scan;
+    this.fullScan = { entries: [...scan.entries, ...extras], beyond: scan.beyond };
+    return this.fullScan;
+  }
+
+  private lastScanned: RadarScan | null = null;
+
+  /** Whether a layer is not hidden at this step. */
+  private isShown(key: string): boolean {
+    return this.states.some((l) => l.key === key && l.state !== 'hidden');
+  }
+
+  /** A view's overlays: the borders of its drawn layers, the warning edge (circle), self. */
+  private overlays(layers: readonly MapLayer[], s: RadarStep, circle: boolean): MapOverlays {
+    const ring = s.dev.ring ?? s.context.playerRing;
+    const borders = layers.some((l) => l.key === 'borders');
+    return {
+      spawn: { dx: s.context.spawn.x - this.feet.x, dz: s.context.spawn.z - this.feet.z },
+      borders: borders ? shownBorders(ring) : [],
+      warning: circle && borders ? borderWarning({ x: s.x, z: s.z }, s.context.spawn, ring) : null,
+      self: layers.some((l) => l.key === 'self'),
+    };
   }
 
   /** Marks the scan stale when the feet cell or the loaded chunks around changed. */
@@ -310,7 +397,9 @@ export class Radar {
   private drawCircle(scan: RadarScan, s: RadarStep): void {
     const layers = viewLayers(this.states, 'circle', this.focus);
     const shown = viewScan(scan, layers, 'circle', this.zooms.circle);
-    const spots = this.circle.draw(shown, s.yaw, layers, this.zooms.circle, s.symbolSize);
+    const overlays = this.overlays(layers, s, true);
+    this.circleOverlays = overlays;
+    const spots = this.circle.draw(shown, s.yaw, layers, this.zooms.circle, s.symbolSize, overlays);
     const entries: RadarCircleEntry[] = [];
     shown.entries.forEach((e, i) => {
       const spot = spots[i];
@@ -340,9 +429,14 @@ export class Radar {
     return this.zooms;
   }
 
-  /** The last full scan (the Map tab's), or null. */
+  /** The last full scan (the Map tab's, with the map context's entries), or null. */
   get lastScan(): RadarScan | null {
-    return this.scan;
+    return this.fullScan ?? this.scan;
+  }
+
+  /** The circle's last overlays (the warning edge, its borders). */
+  get circleOverlay(): MapOverlays {
+    return this.circleOverlays;
   }
 
   get scanCount(): number {
