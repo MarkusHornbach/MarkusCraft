@@ -447,6 +447,11 @@ export interface TestApi {
   /** A test camp at a position (id ≥ 2³⁰); null without a sim or for an unknown species. */
   /** `tier` (Phase 9 part D): a hostile camp's strength, 1 or 2 (default 1). */
   spawnCamp(species: number, x: number, z: number, count: number, tier?: number): number | null;
+  /**
+   * A guard test camp (Phase 9 part E1): one Cragkeeper whose chamber is the 7 × 7 × 3 box
+   * around column (x, z) from floor y up, its home at (x − 2, z + 2); tier 1 or 2.
+   */
+  spawnGuardCamp(x: number, y: number, z: number, tier?: number): number | null;
   /** Despawns a creature with its respawn timer; false if it is not active. */
   removeCreature(id: number): boolean;
   creatureChecksum(): number;
@@ -454,6 +459,8 @@ export interface TestApi {
   benchCreatures(): Record<string, number>;
   /** Most hostile creatures active per scenario of the last run (Phase 9D1). */
   benchHostile(): Record<string, number>;
+  /** Guards active at most in each scenario's window of the last run (Phase 9E1, ≤ 4). */
+  benchGuards(): Record<string, number>;
   /** Most creature draw calls per scenario of the last run (Phase 9D1). */
   benchCreatureDraws(): Record<string, number>;
   /**

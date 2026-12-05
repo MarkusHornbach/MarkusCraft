@@ -1,6 +1,7 @@
 // A guarded chamber: the box at the foot of a shaft, the guard's home cell and its feet range.
 import type { Shaft } from '../world/generation/shafts';
-import { SHAFT_HALF } from '../world/generation/shafts';
+import { BLOCK_SOLID, Block } from '../world/blocks';
+import { RING, SHAFT_HALF } from '../world/generation/shafts';
 
 /** The air layers of a chamber above its floor (the shaft's `CHAMBER_AIR`). */
 export const CHAMBER_HEIGHT = 3;
@@ -97,4 +98,45 @@ export function detourAround(
   detour.x = cx + Math.cos(best) * r;
   detour.z = cz + Math.sin(best) * r;
   return true;
+}
+
+/**
+ * The feet cell on the shaft's stair at height `y` (step k stands on `top − k` at ring cell
+ * `entry + k`), or null outside the stair (above the first step or at the floor and below).
+ */
+export function stairCellAt(s: Shaft, y: number): { x: number; y: number; z: number } | null {
+  const k = s.top - y;
+  if (k < 0 || k >= s.top - s.floor) return null;
+  const [dx, dz] = RING[(s.entry + k) % RING.length];
+  return { x: s.x + dx, y, z: s.z + dz };
+}
+
+/** How deep `chamberEdits` fills a gap under the floor at most. */
+const FILL_DEPTH = 8;
+
+/**
+ * The blocks that make a chamber at the site where there is none (Phase 9 part E1: the
+ * bench's guard test camps on sloped ground): the 7 × 7 footprint cleared to air for
+ * `CHAMBER_HEIGHT` layers from the floor up, and stone under every column down to solid
+ * ground. Only blocks that differ; a level chamber gives none.
+ */
+export function chamberEdits(
+  get: (x: number, y: number, z: number) => number,
+  site: GuardSite,
+): { x: number; y: number; z: number; id: number }[] {
+  const out: { x: number; y: number; z: number; id: number }[] = [];
+  for (let dz = -SHAFT_HALF; dz <= SHAFT_HALF; dz++) {
+    for (let dx = -SHAFT_HALF; dx <= SHAFT_HALF; dx++) {
+      const x = site.shaftX + dx;
+      const z = site.shaftZ + dz;
+      for (let y = site.floorY; y < site.floorY + CHAMBER_HEIGHT; y++) {
+        if (get(x, y, z) !== Block.AIR) out.push({ x, y, z, id: Block.AIR });
+      }
+      for (let y = site.floorY - 1; y >= site.floorY - FILL_DEPTH; y--) {
+        if (BLOCK_SOLID[get(x, y, z)]) break;
+        out.push({ x, y, z, id: Block.STONE });
+      }
+    }
+  }
+  return out;
 }

@@ -18,7 +18,9 @@ import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { TerrainV4 } from '../world/generation/terrainV4';
 import { TERRAIN_SHAPES, type WorldGen } from '../world/generation/worldOptions';
-import { GUARD_CAMP_BASE, guardCampId, isGuardCampId } from './guardCamps';
+import { GUARD_CAMP_BASE, guardCampId, isGuardCampId, nearestGuardCamp } from './guardCamps';
+import { stairCellAt } from './chamber';
+import { shaftBlock } from '../world/generation/shafts';
 
 /**
  * Guard camps within 480 of seed 1337's spawn for the three generator-4 presets (few
@@ -162,5 +164,28 @@ describe('guard camps on the bot worlds (Phase 9E1 AC1.3)', () => {
         expect(near.length, `${seed} ${t}`).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('the nearest guard camp and the stair (Phase 9E1 6.12)', () => {
+  it('Phase 9E1 AC8.1 nearestGuardCamp is the closest home within the radius; stairCellAt is a step', () => {
+    const gen: WorldGen = { version: 4, options: { terrain: 'balanced', trees: 'few' } };
+    const guards = campPlanner(1337, gen).guards;
+    const out: Camp[] = [];
+    guards.campsIn(-600, -600, 600, 600, out);
+    const d = (c: Camp) => Math.hypot(c.x, c.z);
+    const near = out.filter((c) => d(c) <= GUARD_TRIP_RADIUS).sort((a, b) => d(a) - d(b));
+    expect(nearestGuardCamp(guards, 0, 0, GUARD_TRIP_RADIUS)).toEqual(near[0]);
+    expect(nearestGuardCamp(guards, 0, 0, 10)).toBeNull();
+    const shaft = guards.shaftOf(near[0]);
+    if (!shaft) throw new Error('no shaft');
+    for (let y = shaft.floor + 1; y < shaft.top; y++) {
+      const cell = stairCellAt(shaft, y);
+      if (!cell) throw new Error(`no step at ${y}`);
+      expect(shaftBlock(shaft, cell.x, y - 1, cell.z)).toBe(Block.PLANKS);
+      expect(shaftBlock(shaft, cell.x, y, cell.z)).not.toBe(Block.PLANKS);
+    }
+    expect(stairCellAt(shaft, shaft.floor)).toBeNull();
+    expect(stairCellAt(shaft, shaft.top + 1)).toBeNull();
   });
 });

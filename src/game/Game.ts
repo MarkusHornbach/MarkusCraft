@@ -7,7 +7,13 @@ import { type ChestViewers, LOCAL_PLAYER_ID, LocalSession, type Session } from '
 import { type BenchResult, issueText, parseIssueBody } from '../bench/benchReport';
 import { type BenchHost, BenchRunner } from '../bench/BenchRunner';
 import { SAMPLE_RESULT } from '../bench/sampleResult';
-import type { GuestScript, SuiteKind } from '../bench/scenarios';
+import {
+  type BenchCamp,
+  type GuestScript,
+  type SuiteKind,
+  benchGuardSite,
+} from '../bench/scenarios';
+import { chamberEdits } from '../guards/chamber';
 import { GamepadSource, type PadTarget } from '../input/GamepadSource';
 import { Input, type PressAction } from '../input/Input';
 import { PadButton, type PadFrame } from '../input/padMapping';
@@ -168,6 +174,7 @@ import {
   trackerText,
 } from '../progress/view';
 import { ProgressNotice } from '../ui/ProgressNotice';
+import { guardTestSite } from '../scenarios/devTools';
 import { SCENARIOS, labScenario } from '../scenarios/registry';
 import type { Scenario } from '../scenarios/types';
 import { LabScreen } from '../ui/LabScreen';
@@ -226,6 +233,8 @@ interface BenchRun {
   creatures: Record<string, number>;
   /** Most hostile creatures active, and most creature draw calls, per scenario (9D1). */
   hostile: Record<string, number>;
+  /** Guards active in each scenario's window (Phase 9E1). */
+  guards: Record<string, number>;
   creatureDraws: Record<string, number>;
 }
 
@@ -359,6 +368,7 @@ export class Game {
   private lastBenchFigures = 0;
   private lastBenchCreatures: Record<string, number> = {};
   private lastBenchHostile: Record<string, number> = {};
+  private lastBenchGuards: Record<string, number> = {};
   private lastBenchDraws: Record<string, number> = {};
   /** The result on the result screen. */
   private benchResult: BenchResult | null = null;
@@ -657,6 +667,7 @@ export class Game {
         },
         spawnCamp: (species, x, z, count, tier) =>
           void this.creatures.spawnCamp(species, x, z, count, tier),
+        spawnGuardCamp: (site, tier) => void this.creatures.spawnGuardCamp(site, tier),
         camps: (radius) => this.creatures.camps(this.player, radius),
         healthChanged: () => this.updateHealthHud(),
         close: () => this.closeDevTools(),
@@ -1835,6 +1846,7 @@ export class Game {
       figures: 0,
       creatures: {},
       hostile: {},
+      guards: {},
       creatureDraws: {},
     };
     this.bench = run;
@@ -1907,7 +1919,10 @@ export class Game {
       guestsReady: () => this.simWanted === null || this.simRoom?.ready === true,
       stepGuests: (step, steps) => this.simRoom?.step(step, steps),
       closeGuests: () => this.closeSimRoom(),
-      fillCreatures: (camps) => this.creatures.startBench(this.world, camps),
+      fillCreatures: (camps) => {
+        this.levelBenchChambers(camps);
+        this.creatures.startBench(this.world, camps);
+      },
       clearCreatures: () => this.creatures.stopBench(),
     };
   }
@@ -1960,6 +1975,8 @@ export class Game {
       run.creatures[scenario] = Math.max(run.creatures[scenario] ?? 0, this.creatures.active);
       const hostile = this.creatures.hostileActive;
       run.hostile[scenario] = Math.max(run.hostile[scenario] ?? 0, hostile);
+      const guards = this.creatures.guardsActive;
+      run.guards[scenario] = Math.max(run.guards[scenario] ?? 0, guards);
       const draws = this.creatures.drawCalls;
       run.creatureDraws[scenario] = Math.max(run.creatureDraws[scenario] ?? 0, draws);
     }
@@ -1996,6 +2013,7 @@ export class Game {
     this.lastBenchFigures = run.figures;
     this.lastBenchCreatures = run.creatures;
     this.lastBenchHostile = run.hostile;
+    this.lastBenchGuards = run.guards;
     this.lastBenchDraws = run.creatureDraws;
     this.creatures.stopBench();
     // The page's own animals come back with the next world.
@@ -3763,6 +3781,21 @@ export class Game {
     if (!this.chunksIdle()) this.framesSinceIdle = 0;
   }
 
+  /**
+   * The bench's guard camps (Phase 9E1) need a level chamber on sloped ground: its blocks
+   * set like the test tool's, past the action layer (the bench's Creative world is never
+   * stored).
+   */
+  private levelBenchChambers(camps: readonly BenchCamp[]): void {
+    const terrain = getTerrain(this.world.seed, this.world.gen);
+    for (const c of camps) {
+      if (!c.guard) continue;
+      const site = benchGuardSite(c, (x, z) => terrain.heightAt(x, z));
+      const get = (x: number, y: number, z: number) => this.world.getBlock(x, y, z);
+      for (const e of chamberEdits(get, site)) this.testSetBlock(e.x, e.y, e.z, e.id);
+    }
+  }
+
   /** Test tool: sets a block directly, past the action layer. */
   private testSetBlock(x: number, y: number, z: number, id: number): void {
     // A guest's world is the host's: it changes only through the host.
@@ -4191,6 +4224,8 @@ export class Game {
       camps: (radius) => this.creatures.camps(this.player, radius),
       spawnCamp: (species, x, z, count, tier) =>
         this.creatures.spawnCamp(species, x, z, count, tier === 2 ? 2 : 1),
+      spawnGuardCamp: (x, y, z, tier) =>
+        this.creatures.spawnGuardCamp(guardTestSite({ x, y, z }), tier === 2 ? 2 : 1),
       removeCreature: (id) => this.creatures.removeCreature(id),
       creatureChecksum: () => this.creatures.checksum(),
       labScenarios: () => SCENARIOS.map((sc) => ({ id: sc.id, name: sc.name, line: sc.line })),
@@ -4200,6 +4235,7 @@ export class Game {
       },
       benchCreatures: () => ({ ...(this.bench?.creatures ?? this.lastBenchCreatures) }),
       benchHostile: () => ({ ...(this.bench?.hostile ?? this.lastBenchHostile) }),
+      benchGuards: () => ({ ...(this.bench?.guards ?? this.lastBenchGuards) }),
       benchCreatureDraws: () => ({ ...(this.bench?.creatureDraws ?? this.lastBenchDraws) }),
       net: {
         host: (options) => this.mp.openRoom(options),

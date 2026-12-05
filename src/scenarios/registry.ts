@@ -113,6 +113,24 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
     time: 0.46,
   },
+  {
+    id: 'cragkeeper',
+    name: 'Cragkeeper',
+    line: 'Side-step the lunge, strike while it is dazed',
+    seed: SEED,
+    gen: 4,
+    // The stair step 6 above the floor of the guarded chamber nearest the spawn (tier 1,
+    // 257 from it), out of the guard's reach; facing two steps down the stair.
+    anchor: 'guardedChamber',
+    look: { x: -2, y: -2, z: 0 },
+    book: { openChapter: 8 },
+    inventory: [
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.SALVE_MOSS, count: 4 },
+      { item: Item.COOKED_MEAT, count: 8 },
+    ],
+  },
 ];
 
 /** The scenario with this id, or null. */

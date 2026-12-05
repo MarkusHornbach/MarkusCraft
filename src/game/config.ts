@@ -252,7 +252,7 @@ export const SAVE_DATABASE = 'markuscraft';
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
-export const BENCH_SUITE_VERSION = 7;
+export const BENCH_SUITE_VERSION = 8;
 /** Version of the result record and of the issue text built from it. */
 export const BENCH_FORMAT_VERSION = 1;
 export const BENCH_SEED = 1337;
@@ -558,6 +558,15 @@ export const BENCH_ENEMIES = 16;
 export const BENCH_ENEMY_CAMPS = 4;
 /** Animals of `enemies`, beside the Snarlstumps. */
 export const BENCH_ENEMY_ANIMALS = 16;
+/**
+ * The bench scenario `guards` (Phase 9E1): four Cragkeeper test camps (two per tier) whose
+ * chambers' centres lie on a ring this wide, so the walk passes their lunge range; 12
+ * Snarlstumps and 16 animals on `animals`' ring.
+ */
+export const BENCH_GUARDS = 4;
+export const BENCH_GUARD_RING = 6;
+export const BENCH_GUARD_ENEMIES = 12;
+export const BENCH_GUARD_ANIMALS = 16;
 
 // --- Creatures in rooms (Phase 9 part A2): `src/creatures/CLAUDE.md`, "Rooms".
 

@@ -14,7 +14,9 @@ import { stackSizeOf } from '../items/items';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import type { SiteCell } from '../world/generation/terrainV3';
 import type { WorldGen } from '../world/generation/worldOptions';
-import { lookAt } from './resolve';
+import { GUARD_ANCHOR_ABOVE, lookAt } from './resolve';
+import { type GuardSite, stairCellAt } from '../guards/chamber';
+import { nearestGuardCamp } from '../guards/guardCamps';
 import type { Anchor } from './types';
 
 /** Reads blocks of a world (the open world, or generated terrain where it has no chunk). */
@@ -43,7 +45,9 @@ export const DEV_TIMES: readonly { label: string; time: number }[] = [
 export type JumpTarget =
   | { kind: 'start' }
   | { kind: 'anchor'; anchor: Exclude<Anchor, 'spawn'> }
-  | { kind: 'camp'; species: number };
+  | { kind: 'camp'; species: number }
+  /** The stair step above the nearest guarded chamber (Phase 9 part E1). */
+  | { kind: 'guarded' };
 
 /** "Jump": the buttons in panel order. */
 export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
@@ -57,22 +61,64 @@ export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
     label: `${s.name} camp`,
     target: { kind: 'camp', species: s.id } as JumpTarget,
   })),
+  { label: 'Guarded chamber', target: { kind: 'guarded' } },
 ];
+
+/** A camp button: its species and tier; `guard`: a guard test camp around the player. */
+export interface DevCamp {
+  label: string;
+  species: number;
+  tier: 1 | 2;
+  guard?: true;
+}
 
 /**
  * "Camp": one button per animal species, and per tier of a hostile one (Phase 9 part D:
- * "Snarlstump camp", "Strong snarlstump camp").
+ * "Snarlstump camp", "Strong snarlstump camp"); last the Cragkeeper's (Phase 9 part E1: a
+ * tier-1 guard test camp whose chamber is the 7 × 7 × 3 box around the player's spot).
  */
-export const DEV_CAMPS: readonly { label: string; species: number; tier: 1 | 2 }[] = SPECIES.filter(
-  (s) => s.habitat !== 'chamber',
-).flatMap((s) =>
-  s.hostile
-    ? [
-        { label: `${s.name} camp`, species: s.id, tier: 1 as const },
-        { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 as const },
-      ]
-    : [{ label: `${s.name} camp`, species: s.id, tier: 1 as const }],
-);
+export const DEV_CAMPS: readonly DevCamp[] = [
+  ...SPECIES.filter((s) => s.habitat !== 'chamber').flatMap((s): DevCamp[] =>
+    s.hostile
+      ? [
+          { label: `${s.name} camp`, species: s.id, tier: 1 },
+          { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 },
+        ]
+      : [{ label: `${s.name} camp`, species: s.id, tier: 1 }],
+  ),
+  ...SPECIES.filter((s) => s.habitat === 'chamber').map((s): DevCamp => ({
+    label: `${s.name} camp`,
+    species: s.id,
+    tier: 1,
+    guard: true,
+  })),
+];
+
+/**
+ * The guard test site of "Cragkeeper camp": the chamber's centre and floor are the player's
+ * feet cell (Phase 9 part E1).
+ */
+export function guardTestSite(p: { x: number; y: number; z: number }): GuardSite {
+  return { shaftX: Math.floor(p.x), shaftZ: Math.floor(p.z), floorY: Math.floor(p.y) };
+}
+
+/**
+ * "Guarded chamber": the stair step `GUARD_ANCHOR_ABOVE` above the floor of the natural guard
+ * camp nearest the player within `radius`, facing the way it was; null if there is none.
+ */
+export function guardedJump(
+  r: BlockReader,
+  seed: number,
+  gen: WorldGen,
+  from: { x: number; z: number; yaw: number },
+  radius: number,
+): JumpPose | null {
+  const guards = campPlanner(seed, gen).guards;
+  const camp = nearestGuardCamp(guards, Math.floor(from.x), Math.floor(from.z), radius);
+  const shaft = camp ? guards.shaftOf(camp) : null;
+  const step = shaft ? stairCellAt(shaft, shaft.floor + GUARD_ANCHOR_ABOVE) : null;
+  return step ? placeJump(r, step, from.yaw) : null;
+}
 
 /** The line of a jump this world does not have. */
 export const NONE_NEARBY = 'None nearby';

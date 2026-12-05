@@ -17,11 +17,12 @@ import type { Renderer } from '../render/Renderer';
 import { creaturesRow, guestCreaturesRow } from '../ui/DebugOverlay';
 import type { CreatureBuffer, GuestCreature } from '../net/creatureBuffer';
 import type { HostCreatures } from '../net/hostCreatures';
-import { speciesById } from '../creatures/species';
+import { SpeciesId, speciesById } from '../creatures/species';
+import { type GuardSite, guardHome } from '../guards/chamber';
 import { PICK_STRIDE, type PickResult, pickCreature } from '../hunting/pick';
 import { blockOf, skyOf } from '../world/light/lightRules';
 import type { World } from '../world/World';
-import type { BenchCamp } from '../bench/scenarios';
+import { type BenchCamp, benchGuardSite } from '../bench/scenarios';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { SOLO_PLAYER } from '../actions/Session';
@@ -188,7 +189,17 @@ export class CreatureShell {
     this.view = creatureWorldOf(world);
     this.sim = new CreatureSim(planner, { cap: CREATURE_CAP });
     this.steps = 0;
-    for (const c of camps) this.sim.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
+    for (const c of camps) {
+      if (c.guard) {
+        // Phase 9E1: `Game` has levelled the chamber (`chamberEdits`).
+        this.spawnGuardCamp(
+          benchGuardSite(c, (x, z) => terrain.heightAt(x, z)),
+          c.tier,
+        );
+      } else {
+        this.sim.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
+      }
+    }
     this.renderer.creatures.clear();
   }
 
@@ -208,6 +219,11 @@ export class CreatureShell {
   /** Hostile creatures active now (the bench's hard cap, Phase 9D1). */
   get hostileActive(): number {
     return this.sim?.hostileActive ?? 0;
+  }
+
+  /** Guards active now (Phase 9E1: the bench's hard cap `GUARD_CAP`). */
+  get guardsActive(): number {
+    return this.sim?.guardsActive ?? 0;
   }
 
   /** Draw calls of the creatures' last draw (one per species at most). */
@@ -554,6 +570,15 @@ export class CreatureShell {
 
   spawnCamp(species: number, x: number, z: number, count: number, tier = 1): number | null {
     return this.sim?.spawnCamp(species, x, z, count, tier)?.id ?? null;
+  }
+
+  /**
+   * A guard test camp (Phase 9 part E1): one Cragkeeper whose chamber is the 7 × 7 × 3 box
+   * around the site's centre from its floor up; its home the chamber's guard cell.
+   */
+  spawnGuardCamp(site: GuardSite, tier = 1): number | null {
+    const home = guardHome({ x: site.shaftX, z: site.shaftZ });
+    return this.sim?.spawnCamp(SpeciesId.CRAGKEEPER, home.x, home.z, 1, tier, site)?.id ?? null;
   }
 
   /** Drops the test camps and their creatures (the bench, after its scenario). */

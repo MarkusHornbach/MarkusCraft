@@ -75,3 +75,23 @@ Plan: `docs/phase-9e-plan.md`. Status: in progress.
   guarded symbol is the chest with a red frame; a flag in the scan's `TopList` carries it
   without allocations. `map-tab-loot.png` gained the Camp row (`radarPlaces.spec.ts`
   expects six rows).
+- **The lab scenario `cragkeeper`** stands on the shaft stair `GUARD_ANCHOR_ABOVE` (6)
+  above the floor of the guard camp nearest seed 1337's spawn (the new anchor
+  `guardedChamber`, generator 4 only), looking down into the chamber, with chapter 8 open.
+  That camp is a tier-1 camp 257 from the spawn (the plan said about 255).
+  `stairCellAt` and `nearestGuardCamp` live in `src/guards/`.
+- **Dev tools:** "Cragkeeper camp" makes the player's feet cell the chamber's centre and
+  floor (`guardTestSite`, tier 1), and "Guarded chamber" jumps to the stair above the
+  nearest natural chamber within `DEV_CAMP_NEAR` (256). From seed 1337's spawn it is
+  disabled ("None nearby") because that chamber lies at 257; the button belongs to the
+  scenario's world, where the player starts beside one.
+- **The bench scenario `guards`** (suite 8) puts four guard camps (tiers 1, 2, 1, 2) on a
+  ring of 6 chunks, not 10 as for the hostile camps, so the walk passes within a lunge's
+  range. The sloped bench world has no flat 3 × 3 floor, so `Game` levels each chamber
+  with `chamberEdits` (air box, stone below) through the test tools' block path before the
+  sim starts. `guards` sits before `caves`, which stays last.
+- **The controller walk in specs** (`focusOn`, `e2e/gamepad.ts`): the fifth camp button
+  wraps to a short row of its own. "Down" from the row's right end skips it (to
+  "Midnight"), as `nextFocus` should, and "up" comes back. The walker now turns sideways
+  when a vertical move would only undo the last one, as a player would. `nextFocus` is
+  unchanged.

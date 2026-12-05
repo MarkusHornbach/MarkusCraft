@@ -1,6 +1,7 @@
 // The lab scenarios: registry rules, where the player stands, the book (Lab 1a AC2.x).
 import { describe, expect, it } from 'vitest';
 import {
+  GUARD_TRIP_RADIUS,
   HEALTH_MAX,
   SNARL_AGGRO_RADIUS_1,
   SNARL_AGGRO_RADIUS_2,
@@ -12,10 +13,20 @@ import { featureUnlocked, openChapter } from '../progress/progress';
 import { PROGRESS_TABLES } from '../progress/tables';
 import { BLOCKS, Block } from '../world/blocks';
 import { getTerrain } from '../world/generation/terrain';
-import { isKnownGeneratorVersion } from '../world/generation/worldOptions';
+import { isKnownGeneratorVersion, type WorldGen } from '../world/generation/worldOptions';
 import { scenarioBook } from './book';
 import { SCENARIOS, SCENARIO_ID_PATTERN, labScenario, scenarioById } from './registry';
-import { anchorCell, resolveScenario, scenarioBlocks, scenarioGen } from './resolve';
+import {
+  GUARD_ANCHOR_ABOVE,
+  anchorCell,
+  resolveScenario,
+  scenarioBlocks,
+  scenarioGen,
+} from './resolve';
+import { campPlanner } from '../creatures/camps';
+import { stairCellAt } from '../guards/chamber';
+import { nearestGuardCamp } from '../guards/guardCamps';
+import { findSpawn } from '../world/generation/spawn';
 import { ANCHORS, type Scenario } from './types';
 
 const FAR = 16;
@@ -198,5 +209,27 @@ describe('Phase 9D1 AC7.1: the Snarlstumps scenario', () => {
     );
     expect(openChapter(r.progress)?.id).toBe(7);
     expect(r.record.health).toBe(20);
+  });
+});
+
+describe('the cragkeeper scenario (Phase 9E1 AC8.1)', () => {
+  it('Phase 9E1 AC8.1 starts on the stair 6 above the nearest guarded chamber, facing down', () => {
+    const s = scenarioById('cragkeeper') as Scenario;
+    const gen = scenarioGen(s);
+    const terrain = getTerrain(s.seed, gen);
+    const spawn = findSpawn(terrain);
+    const guards = campPlanner(s.seed, gen).guards;
+    const camp = nearestGuardCamp(guards, spawn.x, spawn.z, GUARD_TRIP_RADIUS);
+    expect(camp?.tier).toBe(1);
+    const shaft = camp ? guards.shaftOf(camp) : null;
+    if (!shaft) throw new Error('no guarded shaft');
+    const r = resolveScenario(s);
+    expect(r.stand).toEqual(stairCellAt(shaft, shaft.floor + GUARD_ANCHOR_ABOVE));
+    // The step is a plank one below the feet, and the look goes down (towards the chamber).
+    expect(scenarioBlocks(s, r).get(r.stand.x, r.stand.y - 1, r.stand.z)).toBe(Block.PLANKS);
+    expect(r.pose.pitch).toBeLessThan(0);
+    expect(openChapter(r.progress)?.id).toBe(8);
+    const gen3: WorldGen = { version: 3, options: { terrain: 'balanced', trees: 'few' } };
+    expect(anchorCell('guardedChamber', getTerrain(s.seed, gen3), gen3)).toBeNull();
   });
 });

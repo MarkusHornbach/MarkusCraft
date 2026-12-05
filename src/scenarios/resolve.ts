@@ -1,6 +1,9 @@
 // Turns a lab scenario into the inputs of a world load: pose, record, book, edits, camps.
 import { createPlayerRecord, type ItemStack } from '../actions/playerRecord';
-import { HEALTH_MAX, PLAYER_EYE_HEIGHT } from '../game/config';
+import { campPlanner } from '../creatures/camps';
+import { GUARD_TRIP_RADIUS, HEALTH_MAX, PLAYER_EYE_HEIGHT } from '../game/config';
+import { stairCellAt } from '../guards/chamber';
+import { nearestGuardCamp } from '../guards/guardCamps';
 import { EMPTY_PROGRESS } from '../progress/progress';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain, type TerrainSource } from '../world/generation/terrain';
@@ -19,6 +22,9 @@ import type { Anchor, BlockPlacement, Offset, ResolvedScenario, Scenario } from 
 export const SCENARIO_NOON = 0.25;
 
 const ZERO: Offset = { x: 0, y: 0, z: 0 };
+
+/** The `guardedChamber` anchor's step: this far above the chamber's floor (out of reach). */
+export const GUARD_ANCHOR_ABOVE = 6;
 
 export function scenarioGen(scenario: Scenario): WorldGen {
   return { version: scenario.gen, options: scenarioOptions(scenario) };
@@ -42,10 +48,24 @@ export function anchorCell(anchor: Anchor, terrain: TerrainSource, gen: WorldGen
     if (gen.version < 4) return null;
     return lootSites(terrain as TerrainV4).spawn?.stand ?? null;
   }
+  if (anchor === 'guardedChamber') return guardedChamberStep(terrain, gen);
   const sites = caveSites(terrain as TerrainV3);
   if (anchor === 'caveMouth') return sites.entrance?.mouth ?? null;
   if (anchor === 'ravine') return sites.ravine?.floor ?? null;
   return sites.shaft?.chamber ?? null;
+}
+
+/**
+ * Phase 9 part E1: the stair step `GUARD_ANCHOR_ABOVE` above the floor of the guarded
+ * chamber nearest the spawn (within `GUARD_TRIP_RADIUS`; generator 4 only).
+ */
+export function guardedChamberStep(terrain: TerrainSource, gen: WorldGen): SiteCell | null {
+  if (gen.version < 4) return null;
+  const spawn = findSpawn(terrain);
+  const guards = campPlanner(terrain.seed, gen).guards;
+  const camp = nearestGuardCamp(guards, spawn.x, spawn.z, GUARD_TRIP_RADIUS);
+  const shaft = camp ? guards.shaftOf(camp) : null;
+  return shaft ? stairCellAt(shaft, shaft.floor + GUARD_ANCHOR_ABOVE) : null;
 }
 
 /** The spawn shaft's loot chest (for `look: 'chest'`), or null. */

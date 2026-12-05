@@ -122,3 +122,28 @@ export class GuardGrid {
     }
   }
 }
+
+/**
+ * The guard camp nearest to column (x, z) within `radius` (horizontal distance to its home),
+ * ties by id; null if there is none.
+ */
+export function nearestGuardCamp(
+  guards: GuardGrid,
+  x: number,
+  z: number,
+  radius: number,
+): Camp | null {
+  const out: Camp[] = [];
+  guards.campsIn(x - radius, z - radius, x + radius, z + radius, out);
+  let best: Camp | null = null;
+  let bestD2 = 0;
+  for (const c of out) {
+    const d2 = (c.x - x) ** 2 + (c.z - z) ** 2;
+    if (d2 > radius * radius) continue;
+    if (best === null || d2 < bestD2 || (d2 === bestD2 && c.id < best.id)) {
+      best = c;
+      bestD2 = d2;
+    }
+  }
+  return best;
+}
