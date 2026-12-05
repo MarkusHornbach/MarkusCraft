@@ -503,4 +503,6 @@ export interface RadarStateEntry {
   dist: number;
   hint: 'none' | { coarse: 'up' | 'level' | 'down' } | { exact: number };
   screen?: { x: number; y: number } | null;
+  /** A chest in a guarded chamber (Phase 9 part E1). */
+  guarded?: true;
 }

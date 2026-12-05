@@ -95,3 +95,12 @@ Plan: `docs/phase-9e-plan.md`. Status: in progress.
   "Midnight"), as `nextFocus` should, and "up" comes back. The walker now turns sideways
   when a vertical move would only undo the last one, as a player would. `nextFocus` is
   unchanged.
+- **`e2e/guards.spec.ts` places the player from the chamber's site** (the guard camp below
+  the scenario's start, from the camp planner), never from the guard's position: the guard
+  wanders within its leash, and a cell five from it can lie in the wall. The cell (3, 2)
+  from the shaft's column lies five from the home at the east wall; the side-step goes to
+  (3, −1), three blocks off the locked line.
+- **The Map tab's Camp row in the scenario** reads "Camp · 48 blocks · far" (the
+  Snarlstump camp north-west of the chamber); `map.draws` is not counted in test mode, so
+  the spec waits on steps. `RadarStateEntry` in the test API names the `guarded` field
+  the entries already carried.
