@@ -264,42 +264,6 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
     });
   });
 
-  test('AC7.1: references of the zoomed circle, the wide map and the legend with a layer off', async ({
-    page,
-  }) => {
-    // Three references of a 1280 × 720 page, each compared until stable: over 60 s in CI.
-    test.setTimeout(120_000);
-    await openLab(page);
-    await page.evaluate(() => window.__mc.setCircleZoom(2));
-    await redraw(page);
-    await hideWorld(page);
-    await expect(page.locator('.radar-circle')).toHaveScreenshot('radar-circle-zoom.png', {
-      maxDiffPixelRatio: 0.05,
-    });
-    await page.keyboard.press('KeyM');
-    await expect.poll(async () => (await getState(page)).ui.tab).toBe('map');
-    await page.evaluate(() => window.__mc.setMapZoom(2));
-    await redraw(page);
-    await hideWorld(page);
-    await expect(page).toHaveScreenshot('map-tab-wide.png', {
-      clip: await clipOf(page, '.map-tab'),
-      maxDiffPixelRatio: 0.05,
-    });
-    // Through the test API, not clicks (AC2.5 clicks the rows): in CI, the capture after the
-    // clicks never finished, while the one before them did.
-    await page.evaluate(() => {
-      window.__mc.setLayer('camp', false);
-      window.__mc.setLayer('coal', false);
-    });
-    await redraw(page);
-    // The whole tab, not the legend's box: that box is as wide as its text, so in CI's font
-    // (DejaVu Sans) it had another size than the reference and the comparison never settled.
-    await expect(page).toHaveScreenshot('map-legend-toggles.png', {
-      clip: await clipOf(page, '.map-tab'),
-      maxDiffPixelRatio: 0.05,
-    });
-  });
-
   test('AC3.3: at zoom 192 the hatch covers the ground without loaded chunks', async ({ page }) => {
     await openLab(page);
     await page.keyboard.press('KeyM');
@@ -324,6 +288,43 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
       expect(b - r).toBeLessThanOrEqual(40);
       expect(Math.max(r, g, b)).toBeLessThanOrEqual(110);
     }
+  });
+});
+
+test('AC7.1: references of the zoomed circle, the wide map and the legend with a layer off', async ({
+  page,
+}) => {
+  // At the test view's 960 × 540 (outside the 1280 × 720 group): in CI a capture of the larger
+  // page took 11 s and then over 30 s, the others 1 to 3 s.
+  test.setTimeout(120_000);
+  await openLab(page);
+  await page.evaluate(() => window.__mc.setCircleZoom(2));
+  await redraw(page);
+  await hideWorld(page);
+  await expect(page.locator('.radar-circle')).toHaveScreenshot('radar-circle-zoom.png', {
+    maxDiffPixelRatio: 0.05,
+  });
+  await page.keyboard.press('KeyM');
+  await expect.poll(async () => (await getState(page)).ui.tab).toBe('map');
+  await page.evaluate(() => window.__mc.setMapZoom(2));
+  await redraw(page);
+  await hideWorld(page);
+  await expect(page).toHaveScreenshot('map-tab-wide.png', {
+    clip: await clipOf(page, '.map-tab'),
+    maxDiffPixelRatio: 0.05,
+  });
+  // Through the test API, not clicks (AC2.5 clicks the rows): in CI, the capture after the
+  // clicks never finished, while the one before them did.
+  await page.evaluate(() => {
+    window.__mc.setLayer('camp', false);
+    window.__mc.setLayer('coal', false);
+  });
+  await redraw(page);
+  // The whole tab, not the legend's box: that box is as wide as its text, so in CI's font
+  // (DejaVu Sans) it had another size than the reference and the comparison never settled.
+  await expect(page).toHaveScreenshot('map-legend-toggles.png', {
+    clip: await clipOf(page, '.map-tab'),
+    maxDiffPixelRatio: 0.05,
   });
 });
 

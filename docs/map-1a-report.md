@@ -113,13 +113,14 @@ Plan: `docs/map-1-plan.md` (part 1a). Rules now: `src/radar/layers/CLAUDE.md`,
   `openMenu` does): at the default distance they starved the other CI workers, and a
   reference screenshot beside them timed out. `map-tab-phone` therefore shows the hatch
   around the loaded 5 × 5 chunks.
-- **References and CI's font**: in CI the third reference of AC7.1 (`map-legend-toggles`)
-  never finished its capture (four runs), while the one before it did. It clipped the
-  legend's own box, which is as wide as its text (9 px wider in CI's DejaVu Sans); it now
-  clips the whole Map tab like `map-tab-wide`, and switches the two layers off through
-  `__mc.setLayer` instead of clicks (AC2.5 still clicks the rows). The root cause in CI is
-  not proven; see "Known issues". To see CI's layout here, Chromium can be started with a
-  `FONTCONFIG_FILE` that rejects Inter (it falls back to DejaVu Sans): the Map 1a specs pass.
+- **AC7.1's references run at 960 × 540**: in CI the third reference (`map-legend-toggles`)
+  timed out in four runs. CI's step times showed why: captures of the 1280 × 720 page took
+  11.5 s (`map-tab-wide`) and over 30 s, every 960 × 540 reference 1 to 3.5 s. The test now
+  runs at the test view's size, which gives the same pixels for the Map tab. On the way, the
+  legend reference clips the whole Map tab (the legend's own box is as wide as its text, 9 px
+  wider in CI's DejaVu Sans) and switches the layers through `__mc.setLayer` (AC2.5 clicks the
+  rows). To see CI's layout here, Chromium can be started with a `FONTCONFIG_FILE` that
+  rejects Inter (it falls back to DejaVu Sans): the Map 1a specs pass that way.
 - **Select opens the map**, so `chestHint.spec.ts` wakes the pad with the right stick click
   (nothing in play) instead of Select; `worldMenu.spec.ts` counts the two new controls rows.
 
@@ -148,8 +149,8 @@ browser numbers of `radarWide` come from software WebGL here and are no evidence
   can touch a neighbouring symbol (see `map-tab`).
 - The bench start page still says "Takes about 5 minutes"; two more scenarios add about
   40 s to a full run.
-- In CI the capture after two clicks on legend rows hung in AC7.1 (see "Decisions and
-  deviations"); it was not reproduced here, with three workers or with CI's font.
+- Captures of a 1280 × 720 page take 10 to 30 s in CI (AC7.1 above); a later reference at
+  that size should use the test view's 960 × 540.
 
 ## For the Pi side
 
