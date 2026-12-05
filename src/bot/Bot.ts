@@ -1468,7 +1468,11 @@ export class Bot {
     const far = RADAR_PLACE_FAR_RADIUS;
     const all: Place[] = [];
     terrain.placesIn?.(fx - far, fz - far, fx + far, fz + far, all);
-    const kinds = PLACE_RADAR_KINDS.filter((k) => k.key !== 'chest' || this.places.hasChests);
+    // Camps come from the camp planner, not `placesIn` (their agreement:
+    // `placesAgreement.slow.test.ts`).
+    const kinds = PLACE_RADAR_KINDS.filter(
+      (k) => k.key !== 'camp' && (k.key !== 'chest' || this.places.hasChests),
+    );
     for (const kind of kinds) {
       const scan = scanRadar({
         index: this.veins,

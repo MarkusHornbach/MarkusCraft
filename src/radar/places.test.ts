@@ -1,8 +1,7 @@
 // The place index (Phase 8 part B2b): generators 1 and 2 have none; regions are cached.
 import { describe, expect, it } from 'vitest';
 import { PLACE_INDEX_REGIONS, PLACE_REGION } from '../game/config';
-import type { Place } from '../world/generation/terrain';
-import { PlaceIndex } from './places';
+import { PlaceIndex, type RadarPlace } from './places';
 
 describe('PlaceIndex', () => {
   it('Phase 8B2b AC5.2 has no places in generators 1 and 2', () => {
@@ -24,11 +23,11 @@ describe('PlaceIndex', () => {
       options: { terrain: 'balanced', trees: 'few' },
     });
     expect(index.hasPlaces).toBe(true);
-    const first: Place[] = [];
+    const first: RadarPlace[] = [];
     index.near(0, 0, 192, (p) => first.push(p));
     const built = index.built;
     expect(built).toBeGreaterThan(0);
-    const again: Place[] = [];
+    const again: RadarPlace[] = [];
     index.near(0, 0, 192, (p) => again.push(p));
     expect(index.built).toBe(built);
     expect(again).toEqual(first);

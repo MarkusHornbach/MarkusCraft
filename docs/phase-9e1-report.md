@@ -66,3 +66,12 @@ Plan: `docs/phase-9e-plan.md`. Status: in progress.
   tall. Below 480 px of height the panel's gap is 2 px, its padding 4 px, the info line
   14 px high, and the header buttons on touch are 36 px (the test's floor) instead of 40.
   Slots stay at 38 px; it fits exactly.
+- **Radar camps and guarded chests come from `PlaceIndex`** (generator 4): a region lists
+  the generator's places, then the Snarlstump camps whose centre lies in it
+  (`CampPlanner.hostile`); a camp's cell is one above the surface of its centre (where its
+  creatures stand), so its hint is a height difference like the others. A chest is
+  `guarded` where `GuardGrid.campAt` finds a guard camp for its column. The Map tab's legend
+  has one Chest row: it reads "Guarded chest · …" when the nearest chest is guarded. The
+  guarded symbol is the chest with a red frame; a flag in the scan's `TopList` carries it
+  without allocations. `map-tab-loot.png` gained the Camp row (`radarPlaces.spec.ts`
+  expects six rows).

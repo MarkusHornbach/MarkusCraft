@@ -160,7 +160,9 @@ export class RadarCircle {
     for (const i of [...drawn].reverse()) {
       const kind = kinds.find((kd) => kd.key === scan.entries[i].kind);
       const spot = spots[i];
-      if (kind && spot) drawSymbol(ctx, kind, c + spot.x, c + spot.y, r);
+      if (kind && spot) {
+        drawSymbol(ctx, kind, c + spot.x, c + spot.y, r, scan.entries[i].guarded === true);
+      }
     }
     const labels: { x: number; y: number; w: number }[] = [];
     ctx.font = `700 ${font}px system-ui, sans-serif`;

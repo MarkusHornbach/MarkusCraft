@@ -23,6 +23,8 @@ export interface RadarEntry {
   /** 3D distance. */
   dist: number;
   hint: RadarHint;
+  /** A chest in a guarded shaft (Phase 9 part E1); absent otherwise. */
+  guarded?: true;
 }
 
 /** Direction and distance to the nearest vein of a kind with none in range. */
@@ -31,6 +33,8 @@ export interface RadarBeyond {
   dx: number;
   dz: number;
   dist: number;
+  /** A chest in a guarded shaft (Phase 9 part E1); absent otherwise. */
+  guarded?: true;
 }
 
 export interface RadarScan {
@@ -153,6 +157,8 @@ class TopList {
   readonly dx: Int32Array;
   readonly dy: Int32Array;
   readonly dz: Int32Array;
+  /** Place kinds: 1 for a guarded chest. */
+  readonly flag: Uint8Array;
   size = 0;
 
   constructor(readonly capacity: number) {
@@ -160,9 +166,10 @@ class TopList {
     this.dx = new Int32Array(capacity);
     this.dy = new Int32Array(capacity);
     this.dz = new Int32Array(capacity);
+    this.flag = new Uint8Array(capacity);
   }
 
-  offer(d2: number, dx: number, dy: number, dz: number): void {
+  offer(d2: number, dx: number, dy: number, dz: number, flag = 0): void {
     let i = this.size;
     if (i === this.capacity) {
       const last = i - 1;
@@ -180,12 +187,14 @@ class TopList {
       this.dx[i] = this.dx[i - 1];
       this.dy[i] = this.dy[i - 1];
       this.dz[i] = this.dz[i - 1];
+      this.flag[i] = this.flag[i - 1];
       i--;
     }
     this.d2[i] = d2;
     this.dx[i] = dx;
     this.dy[i] = dy;
     this.dz[i] = dz;
+    this.flag[i] = flag;
   }
 }
 
@@ -293,27 +302,32 @@ function scanPlaces(
     const dy = place.y - input.y;
     const dz = place.z - input.z;
     const d2 = dx * dx + dy * dy + dz * dz;
-    if (dx * dx + dz * dz <= r2) top.offer(d2, dx, dy, dz);
-    else if (d2 <= far2) nearest.offer(d2, dx, dy, dz);
+    const flag = place.guarded ? 1 : 0;
+    if (dx * dx + dz * dz <= r2) top.offer(d2, dx, dy, dz, flag);
+    else if (d2 <= far2) nearest.offer(d2, dx, dy, dz, flag);
   });
   for (let i = 0; i < top.size; i++) {
     const dist = Math.sqrt(top.d2[i]);
-    entries.push({
+    const entry: RadarEntry = {
       kind: kind.key,
       dx: top.dx[i],
       dy: top.dy[i],
       dz: top.dz[i],
       dist,
       hint: hintOf(dist, top.dy[i]),
-    });
+    };
+    if (top.flag[i] === 1) entry.guarded = true;
+    entries.push(entry);
   }
   if (top.size === 0 && nearest.size > 0) {
-    beyond.push({
+    const far: RadarBeyond = {
       kind: kind.key,
       dx: nearest.dx[0],
       dz: nearest.dz[0],
       dist: Math.sqrt(nearest.d2[0]),
-    });
+    };
+    if (nearest.flag[0] === 1) far.guarded = true;
+    beyond.push(far);
   }
 }
 

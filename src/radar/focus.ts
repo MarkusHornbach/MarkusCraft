@@ -33,17 +33,19 @@ export function circleKinds(
 }
 
 /**
- * The kinds the Map tab and its legend show: every ore kind, and the places if any (the
- * chest only where the generator puts loot chests, version 4).
+ * The kinds the Map tab and its legend show: every ore kind, and the places if any (chest
+ * and camp only where the generator puts loot chests, version 4).
  */
 export function mapKinds(hasPlaces: boolean, hasChests = false): readonly RadarKind[] {
   if (!hasPlaces) return ORE_RADAR_KINDS;
   return hasChests ? RADAR_KINDS : WITHOUT_CHESTS;
 }
 
-const WITHOUT_CHESTS: readonly RadarKind[] = RADAR_KINDS.filter((k) => k.key !== 'chest');
+// Chests and (Phase 9 part E1) camps come with generator 4 only.
+const V4_ONLY = new Set(['chest', 'camp']);
+const WITHOUT_CHESTS: readonly RadarKind[] = RADAR_KINDS.filter((k) => !V4_ONLY.has(k.key));
 const PLACES_WITHOUT_CHESTS: readonly RadarKind[] = PLACE_RADAR_KINDS.filter(
-  (k) => k.key !== 'chest',
+  (k) => !V4_ONLY.has(k.key),
 );
 
 function placeKinds(hasChests: boolean): readonly RadarKind[] {

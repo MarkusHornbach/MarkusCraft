@@ -149,21 +149,22 @@ test('Phase 8B2b: "Radar circle size": Medium by default, Small and Large on the
 test.describe('touch', () => {
   test.use(TOUCH_DEVICE);
 
-  test('Phase 8B2b AC6.2 AC6.3 Phase 8B3b AC5.1 AC5.4: 640 × 360: five legend rows (Chest too) beside a full-height map, no scrolling; reference', async ({
+  test('Phase 8B2b AC6.2 AC6.3 Phase 8B3b AC5.1 AC5.4 Phase 9E1 AC10.2: 640 × 360: six legend rows (Chest and Camp too) beside a full-height map, no scrolling; reference', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 640, height: 360 });
-    // The menu makes a generator 4 world (B3b): its legend has a Chest row.
+    // The menu makes a generator 4 world (B3b): its legend has a Chest and (9E1) a Camp row.
     await openTouchAdventure(page);
     await page.locator('.touch-bag').tap();
     await page.locator('.inventory-tab[data-tab="map"]').tap();
     await expect.poll(async () => (await getState(page)).ui.tab).toBe('map');
     await page.waitForFunction(() => (window.__mc.getState().map?.draws ?? 0) > 0);
-    await expect.poll(async () => (await legendOf(page)).length).toBe(5);
+    await expect.poll(async () => (await legendOf(page)).length).toBe(6);
     const legend = await legendOf(page);
     expect(legend[2]).toMatch(/^Shaft · /);
     expect(legend[3]).toMatch(/^Cave · /);
     expect(legend[4]).toMatch(/^Chest · (\d+ blocks? · |none within 192)/);
+    expect(legend[5]).toMatch(/^Camp · (\d+ blocks? · |none within 192)/);
     const map = (await getState(page)).map;
     expect(map?.entries.some((e) => e.kind === 'chest')).toBe(true);
     const layout = await page.evaluate(() => {
