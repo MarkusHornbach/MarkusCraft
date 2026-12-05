@@ -58,7 +58,7 @@ describe('repository hygiene (AC12.4)', () => {
     // `dev-panel` and `dev-panel-touch`. Phase 9 part D1 added `snarl-tiers`,
     // `snarl-windup` and `heartwood-items`; part E1 `crag-tiers`, `crag-telegraph`,
     // `sword-items` and `radar-camp`. Map 1a added `map-tab-wide`, `map-tab-phone`,
-    // `radar-circle-zoom` and `map-legend-toggles`.
-    expect(assets.length).toBe(86);
+    // `radar-circle-zoom` and `map-legend-toggles`. Map 1b added `map-tab-rings`.
+    expect(assets.length).toBe(87);
   });
 });
