@@ -6,7 +6,7 @@ the pure discipline (no DOM, unit-tested in Node, in the coverage scope).
 ## Files
 
 - `Input.ts`: keyboard/mouse/pointer-lock abstraction, fed by touch and the controller as
-  well
+  well; `keyLabels.ts` (pure: a letter shortcut by its label, so Z works on QWERTZ)
 - `TouchTracker.ts` (pure: finger events → stick, look, buttons), `TouchControls.ts`
   (pointer events of fingers → TouchTracker → Input)
 - `padMapping.ts` (pure: `PadMapper`, one pad snapshot → `PadFrame`), `focusMove.ts`
@@ -84,7 +84,7 @@ keeps its element when the mark or count changes, so the focus stays on it after
 fourth tab, Map, follows Tasks; its zoom buttons and legend rows take the focus (a forced
 row is `data-pad-skip`). On it the D-pad up zooms in, down out (`PadFrame.navDpad` keeps
 them from `FocusManager`), Select closes. **Map 1a:** `KeyM` and Select open the Map tab
-(again: close), `KeyZ` and the D-pad up in play cycle the circle's zoom, a tap on the
+(again: close), the key labelled Z and the D-pad up in play cycle the circle's zoom, a tap on the
 touch circle (≤ `MAP_TAP_MAX_MS`, < `MAP_TAP_SLOP_PX`) opens it; a drag still turns.
 
 ## The controller on the chest screen (Phase 8 part B3a2)
