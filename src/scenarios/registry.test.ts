@@ -28,6 +28,10 @@ import { stairCellAt } from '../guards/chamber';
 import { nearestGuardCamp } from '../guards/guardCamps';
 import { findSpawn } from '../world/generation/spawn';
 import { ANCHORS, type Scenario } from './types';
+import { MAP_LAYERS } from '../radar/layers/catalogue';
+import { PlaceIndex } from '../radar/places';
+import { scanRadar } from '../radar/scan';
+import { VeinIndex } from '../radar/veins';
 
 const FAR = 16;
 
@@ -231,5 +235,46 @@ describe('the cragkeeper scenario (Phase 9E1 AC8.1)', () => {
     expect(openChapter(r.progress)?.id).toBe(8);
     const gen3: WorldGen = { version: 3, options: { terrain: 'balanced', trees: 'few' } };
     expect(anchorCell('guardedChamber', getTerrain(s.seed, gen3), gen3)).toBeNull();
+  });
+});
+
+describe('Map 1a AC6.2: the map scenario', () => {
+  it('stands 130–165 from the spawn with every layer of plan 6.14 in reach, task 27 tracked', () => {
+    const s = scenarioById('map') as Scenario;
+    const gen = scenarioGen(s);
+    const terrain = getTerrain(s.seed, gen);
+    const spawn = findSpawn(terrain);
+    const r = resolveScenario(s);
+    const fromSpawn = Math.hypot(r.stand.x - Math.floor(spawn.x), r.stand.z - Math.floor(spawn.z));
+    expect(fromSpawn).toBeGreaterThanOrEqual(130);
+    expect(fromSpawn).toBeLessThanOrEqual(165);
+    expect(openChapter(r.progress)?.id).toBe(7);
+    const scan = scanRadar({
+      index: new VeinIndex(s.seed, gen),
+      ...r.stand,
+      probe: () => null,
+      kinds: MAP_LAYERS,
+      perKind: 1,
+      radius: 48,
+      farRadius: 48,
+      places: new PlaceIndex(s.seed, gen),
+      placesPerKind: 8,
+      placeRadius: 192,
+      placeFarRadius: 192,
+    });
+    const reach: Record<string, number> = {
+      coal: 48,
+      iron: 48,
+      shaft: 96,
+      cave: 96,
+      chest: 96,
+      camp: 192,
+    };
+    for (const [key, within] of Object.entries(reach)) {
+      const near = scan.entries.filter((e) => e.kind === key && Math.hypot(e.dx, e.dz) <= within);
+      expect(near.length, key).toBeGreaterThan(0);
+    }
+    const gen3: WorldGen = { version: 3, options: { terrain: 'balanced', trees: 'few' } };
+    expect(anchorCell('mapView', getTerrain(s.seed, gen3), gen3)).toBeNull();
   });
 });

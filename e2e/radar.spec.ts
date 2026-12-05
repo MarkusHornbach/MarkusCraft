@@ -25,7 +25,10 @@ test('Phase 8B1 AC3.1 AC3.2 AC3.6: with progress=all the circle shows top-right 
   expect(radar).toMatchObject({ unlocked: true, setting: true, shown: true, focus: null });
   expect(radar.scans).toBeGreaterThan(0);
   expect(radar.draws).toBeGreaterThan(0);
-  expect(radar.entries.filter((e) => e.kind === 'coal').length).toBe(4);
+  // At most the circle's 4 per ore layer; Map 1a's overlap rule may leave one out.
+  const coal = radar.entries.filter((e) => e.kind === 'coal').length;
+  expect(coal).toBeGreaterThanOrEqual(3);
+  expect(coal).toBeLessThanOrEqual(4);
   expect(
     radar.entries.filter((e) => e.kind === 'coal').length + radar.beyond.length,
   ).toBeGreaterThan(0);
@@ -54,7 +57,7 @@ test('Phase 8B1 AC3.1 AC3.2 AC3.6: with progress=all the circle shows top-right 
   await page.keyboard.press('F3');
   await step(page, 1);
   await expect(page.locator('[data-debug="radar"]')).toHaveText(
-    /^4 coal · \d iron · scan \d+\.\d ms · draw \d+\.\d ms$/,
+    /^zoom 48 \/ 48 · 6 layers · 4 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
   );
   await page.keyboard.press('F3');
   // The inventory hides it (the HUD with it).

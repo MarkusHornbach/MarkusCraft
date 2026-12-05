@@ -4,6 +4,7 @@
       "gamepad.spec.ts",
       "gamepadInventory.spec.ts",
       "loot.spec.ts",
+      "mapLayers.spec.ts",
       "padSoak.spec.ts",
       "player.spec.ts",
       "radarMap.spec.ts",

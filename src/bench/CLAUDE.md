@@ -11,7 +11,8 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`). The screen is
   `benchStats.ts` (numbers of one measurement window), `verdict.ts` (lights, throttling
   flag, Web Workers line), `benchReport.ts` (result record ⇄ issue text, issue link,
   `parseIssueBody`), `BenchRunner.ts` (state machine of a run, `BenchHost`),
-  `sampleResult.ts` (what `bench=sample` shows), `compare.ts` (table of several runs)
+  `sampleResult.ts` (what `bench=sample` shows), `compare.ts` (table of several runs),
+  `radarTimes.ts` (the radar's scan and draw times of a window)
 - Elsewhere: `src/game/perfStats.ts` (pure: frames and chunk work of the last ten
   seconds), `src/game/benchEnv.ts` (browser, GPU and screen for a result),
   `scripts/benchRun.mjs`, `scripts/perfRuns.ts`.
@@ -68,9 +69,22 @@ camps of four on a ring of 10 around the start in a sim without derived camps,
 before `caves`: `Scenario.enemies`, `src/enemies/CLAUDE.md`) and `guards` (Phase 9 part E1,
 suite version 8, before `caves`: four guard test camps, tiers 1, 2, 1, 2, on a ring of 6,
 their chambers levelled by `chamberEdits` before the run, 12 Snarlstumps and 16 animals;
-`__mc.benchGuards()`; `src/guards/CLAUDE.md`). Every other scenario runs with no creatures
+`__mc.benchGuards()`; `src/guards/CLAUDE.md`) and `radarWide` (Map 1a, suite version 9,
+before `caves`: `radar`'s walk from the spawn of a generator 4 world (`RADAR_WIDE_GEN`), the
+circle at zoom 96, a detached `MapTab` of `BENCH_RADAR_MAP_PX` drawn at 192 every
+`RADAR_DRAW_STEPS`, every layer revealed). Every other scenario runs with no creatures
 (`Game` sets the page's cap to 0 for a run); `__mc.benchCreatures()` gives the most
 creatures active in each scenario's window, `scripts/benchRun.mjs` prints it.
+
+## Radar times (Map 1a)
+
+In `radar` and `radarWide` the runner collects each scan and each step's draws (circle and
+map together; `Radar.onTiming` → `BenchRunner.noteRadar`, window only) in `RadarTimes`
+(`radarTimes.ts`); the result's `radar` holds median and p95 of both, in the issue JSON as
+the extra key `rad` (rows `[row, scanMed, scanP95, drawMed, drawP95]`; older readers ignore
+it, the format stays 1) and one text line per scenario. The radar light (`radarLight`):
+scan p95 ≤ `BENCH_RADAR_SCAN_MS` (4) and draw p95 ≤ `BENCH_RADAR_DRAW_MS` (6) green, up to
+twice yellow, else red; part of the scenario's light. Scenario ids may now hold capitals.
 
 ## The scenario `players` (Phase 6 part E)
 

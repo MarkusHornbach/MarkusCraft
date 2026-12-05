@@ -246,11 +246,11 @@ describe('sprint and the mapping (Phase 5 AC1.5)', () => {
       [PadButton.RB, [], [{ type: 'cycleSlot', direction: 1 }]],
       [PadButton.LT, ['place'], [{ type: 'place' }]],
       [PadButton.RT, ['break'], [{ type: 'break' }]],
-      [PadButton.SELECT, [], []],
+      [PadButton.SELECT, [], [{ type: 'map' }]],
       [PadButton.START, [], [{ type: 'menu' }]],
       [PadButton.LS, ['sprint'], []],
       [PadButton.RS, [], []],
-      [PadButton.UP, [], []],
+      [PadButton.UP, [], [{ type: 'radarZoom' }]],
       [PadButton.DOWN, [], []],
       [PadButton.LEFT, [], [{ type: 'cycleSlot', direction: -1 }]],
       [PadButton.RIGHT, [], [{ type: 'cycleSlot', direction: 1 }]],
@@ -264,7 +264,20 @@ describe('sprint and the mapping (Phase 5 AC1.5)', () => {
       expect(f.presses, `presses of button ${button}`).toEqual(presses);
       expect(f.pressed).toEqual([button]);
     }
-    expect(PAD_PLAY_MAPPING.length).toBe(11);
+    expect(PAD_PLAY_MAPPING.length).toBe(13);
+  });
+
+  it('Map 1a AC2.2 tells a D-pad move from a stick move', () => {
+    const pad = awake();
+    expect(pad.update(snapshot({ [PadButton.DOWN]: 1 }), STEP_MS)).toMatchObject({
+      nav: 'down',
+      navDpad: true,
+    });
+    const stick = awake();
+    expect(stick.update(snapshot({}, [0, 1, 0, 0]), STEP_MS)).toMatchObject({
+      nav: 'down',
+      navDpad: false,
+    });
   });
 
   it('counts as used on a press or a stick beyond 0.5, never on drift', () => {

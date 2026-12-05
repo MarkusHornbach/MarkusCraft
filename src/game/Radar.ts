@@ -1,16 +1,28 @@
-// The radar in the shell (Phase 8 part B1): scans the world as the pacers allow and draws the
-// circle and the Map tab from one scan. The rules: `src/radar/CLAUDE.md`.
+// The radar in the shell (Phase 8 part B1; Map 1a: layers, zoom): scans the world as the pacers
+// allow and draws the circle and the Map tab from one scan. The rules: `src/radar/CLAUDE.md`,
+// the layers: `src/radar/layers/CLAUDE.md`.
 import type { BlockChange } from '../actions/apply';
 import {
   CHUNK_SIZE,
+  CIRCLE_ZOOM_RADII,
+  MAP_ORE_RANGE,
+  MAP_ZOOM_RADII,
   RADAR_FAR_RADIUS,
   RADAR_MAP_PER_KIND,
   RADAR_MAP_PLACES,
   RADAR_PLACE_FAR_RADIUS,
-  RADAR_RADIUS,
 } from './config';
-import { circleKinds, circleScan, mapKinds } from '../radar/focus';
-import type { RadarKind } from '../radar/kinds';
+import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
+import type { MapContext } from '../radar/layers/rules';
+import {
+  effectiveFocus,
+  layerStates,
+  shownLayers,
+  viewLayers,
+  type LayerState,
+  type MapDev,
+} from '../radar/layers/states';
+import { scanRadii, viewScan, type ScanRadii } from '../radar/layers/view';
 import { PlaceIndex } from '../radar/places';
 import {
   scanRadar,
@@ -22,6 +34,7 @@ import {
 } from '../radar/scan';
 import { DrawPacer, ScanPacer, radarDebugText, sameScan } from '../radar/schedule';
 import { VeinIndex } from '../radar/veins';
+import type { MapView } from '../ui/MapTab';
 import { RadarCircle, type ScreenSpot } from '../ui/RadarCircle';
 import type { World } from '../world/World';
 
@@ -35,24 +48,35 @@ export interface RadarStep {
   step: number;
   /** The circle should show (Adventure, unlocked, the setting, playing; or the bench). */
   circle: boolean;
-  /** The circle's task focus, or null (all kinds). */
-  focus: RadarKind | null;
+  /** What the reveal rules look at (progress, mode, generator, ring, …). */
+  context: MapContext;
+  /** The layer toggles (settings). */
+  toggles: Readonly<Record<string, boolean>>;
+  /** The dev tools' map overrides (in memory only). */
+  dev: MapDev;
+  /** The tracked task's focus (a layer key) before the dev override, or null. */
+  focus: string | null;
+  /** Zoom levels (indices) and "Map symbol size". */
+  circleZoom: number;
+  mapZoom: number;
+  symbolSize: number;
 }
 
 /** A surface that shows the scan besides the circle (the Map tab). */
 export interface RadarSurface {
-  /** Draws the whole scan of `kinds` for the view direction `yaw`. */
   draw(
     scan: RadarScan,
     yaw: number,
     feet: { x: number; y: number; z: number },
-    kinds: readonly RadarKind[],
+    view: MapView,
   ): void;
 }
 
 export interface RadarCircleEntry extends RadarEntry {
   /** Where it was drawn, relative to the circle's centre in CSS pixels (y down). */
   screen: ScreenSpot | null;
+  /** The drawn symbol's radius in CSS pixels (Map 1a). */
+  size: number;
 }
 
 /** Loaded chunks within this many chunks of the feet make the scan stale when they change. */
@@ -69,13 +93,22 @@ export class Radar {
   private circleEntries: RadarCircleEntry[] = [];
   private circleBeyond: RadarBeyond[] = [];
   private feet = { x: NaN, y: NaN, z: NaN };
-  private focusKey: string | null = null;
   private chunkCount = -1;
   private chunkSignature = -1;
   private world: World | null = null;
   private map: RadarSurface | null = null;
+  /** The layer states and focus of the last step, and what changed them. */
+  private states: LayerState[] = layerStatesNone();
+  private focus: string | null = null;
+  private scanKey = '';
+  private drawKey = '';
+  private radii: ScanRadii | null = null;
+  private zooms = { circle: CIRCLE_ZOOM_RADII[1], map: MAP_ZOOM_RADII[0] };
   scanMs = 0;
   drawMs = 0;
+  mapDrawMs = 0;
+  /** The performance test's ear (Map 1a): each scan, and each step's draws together. */
+  onTiming: ((kind: 'scan' | 'draw', ms: number) => void) | null = null;
 
   constructor(hud: HTMLElement) {
     this.circle = new RadarCircle(hud);
@@ -92,6 +125,8 @@ export class Radar {
     this.feet = { x: NaN, y: NaN, z: NaN };
     this.chunkCount = -1;
     this.world = null;
+    this.scanKey = '';
+    this.drawKey = '';
     this.circle.setShown(false);
   }
 
@@ -104,19 +139,19 @@ export class Radar {
 
   /** Blocks changed: a scan is due if one lies within the far radius of the feet. */
   noteBlocks(changes: readonly BlockChange[]): void {
-    this.noteCells(changes);
+    this.noteCells(changes, RADAR_FAR_RADIUS + 2);
   }
 
   /**
-   * Chest states changed (Phase 8 part B3b): a scan is due if one lies within the far
+   * Chest states changed (Phase 8 part B3b): a scan is due if one lies within the place
    * radius, since an emptied loot chest leaves the radar.
    */
   noteStates(changes: readonly { x: number; z: number }[]): void {
-    this.noteCells(changes);
+    const place = Math.max(RADAR_FAR_RADIUS, this.radii?.place ?? 0);
+    this.noteCells(changes, place + 2);
   }
 
-  private noteCells(changes: readonly { x: number; z: number }[]): void {
-    const reach = RADAR_FAR_RADIUS + 2;
+  private noteCells(changes: readonly { x: number; z: number }[], reach: number): void {
     for (const { x, z } of changes) {
       if (Math.abs(x - this.feet.x) <= reach && Math.abs(z - this.feet.z) <= reach) {
         this.scans.invalidate();
@@ -129,6 +164,7 @@ export class Radar {
   invalidate(): void {
     this.scans.invalidate();
     this.circleDraws.invalidate();
+    this.mapDraws.invalidate();
   }
 
   step(s: RadarStep): void {
@@ -136,24 +172,66 @@ export class Radar {
       this.circle.setShown(s.circle);
       if (s.circle) this.circleDraws.invalidate();
     }
+    this.zooms = { circle: CIRCLE_ZOOM_RADII[s.circleZoom], map: MAP_ZOOM_RADII[s.mapZoom] };
     if (!s.circle && !this.map) return;
+    this.updateLayers(s);
     this.watch(s);
     if (this.scans.due(s.step)) this.runScan(s);
     const scan = this.scan;
     if (!scan) return;
+    let drew = 0;
+    let drawn = false;
     if (s.circle && this.circleDraws.due(s.step, s.yaw)) {
       const start = performance.now();
       this.drawCircle(scan, s);
       this.drawMs = performance.now() - start;
       this.circleDraws.done(s.step, s.yaw);
+      drew += this.drawMs;
+      drawn = true;
     }
     if (this.map && this.mapDraws.due(s.step, s.yaw)) {
-      this.map.draw(scan, s.yaw, this.feet, this.kinds());
+      const start = performance.now();
+      const layers = viewLayers(this.states, 'map', null);
+      this.map.draw(scan, s.yaw, this.feet, {
+        shown: viewScan(scan, layers, 'map', this.zooms.map),
+        states: this.states,
+        zoom: s.mapZoom,
+        symbolSize: s.symbolSize,
+      });
+      this.mapDrawMs = performance.now() - start;
       this.mapDraws.done(s.step, s.yaw);
+      drew += this.mapDrawMs;
+      drawn = true;
+    }
+    if (drawn) this.onTiming?.('draw', drew);
+  }
+
+  /**
+   * The layer states, the focus and the radii of this step. A change of the layers that
+   * are scanned, or of the radii, makes a scan due; a change of what is drawn, a draw.
+   */
+  private updateLayers(s: RadarStep): void {
+    this.states = layerStates(s.context, s.toggles, s.dev);
+    this.focus = effectiveFocus(s.focus, s.dev);
+    this.radii = scanRadii(
+      s.circle ? this.zooms.circle : null,
+      this.map ? this.zooms.map : null,
+      MAP_ORE_RANGE,
+    );
+    const scanKey = `${this.states.map((l) => (l.state === 'hidden' ? 0 : 1)).join('')}:${this.radii?.ore}:${this.radii?.place}`;
+    if (scanKey !== this.scanKey) {
+      this.scanKey = scanKey;
+      this.scans.invalidate();
+    }
+    const drawKey = `${this.states.map((l) => `${l.state[0]}${l.on ? 1 : 0}`).join('')}:${this.focus}:${s.circleZoom}:${s.mapZoom}:${s.symbolSize}`;
+    if (drawKey !== this.drawKey) {
+      this.drawKey = drawKey;
+      this.circleDraws.invalidate();
+      this.mapDraws.invalidate();
     }
   }
 
-  /** Marks the scan stale when the feet cell, the focus or the loaded chunks around changed. */
+  /** Marks the scan stale when the feet cell or the loaded chunks around changed. */
   private watch(s: RadarStep): void {
     const fx = Math.floor(s.x);
     const fy = Math.floor(s.y);
@@ -161,12 +239,6 @@ export class Radar {
     if (fx !== this.feet.x || fy !== this.feet.y || fz !== this.feet.z) {
       this.feet = { x: fx, y: fy, z: fz };
       this.scans.invalidate();
-    }
-    const focus = s.focus?.key ?? null;
-    if (focus !== this.focusKey) {
-      this.focusKey = focus;
-      this.scans.invalidate();
-      this.circleDraws.invalidate();
     }
     if (s.world !== this.world) {
       this.world = s.world;
@@ -207,7 +279,8 @@ export class Radar {
 
   private runScan(s: RadarStep): void {
     const index = this.index;
-    if (!index) return;
+    const radii = this.radii;
+    if (!index || !radii) return;
     const start = performance.now();
     const scan = scanRadar({
       index,
@@ -217,14 +290,16 @@ export class Radar {
       probe: worldProbe(s.world),
       kinds: this.kinds(),
       perKind: RADAR_MAP_PER_KIND,
-      radius: RADAR_RADIUS,
-      farRadius: RADAR_FAR_RADIUS,
+      radius: radii.ore,
+      farRadius: Math.max(RADAR_FAR_RADIUS, radii.ore),
       places: this.places,
       placesPerKind: RADAR_MAP_PLACES,
-      placeFarRadius: RADAR_PLACE_FAR_RADIUS,
+      placeRadius: radii.place,
+      placeFarRadius: Math.max(RADAR_PLACE_FAR_RADIUS, radii.place),
       chests: worldChestProbe(s.world),
     });
     this.scanMs = performance.now() - start;
+    this.onTiming?.('scan', this.scanMs);
     this.scans.done(s.step);
     if (sameScan(scan, this.scan)) return;
     this.scan = scan;
@@ -233,26 +308,36 @@ export class Radar {
   }
 
   private drawCircle(scan: RadarScan, s: RadarStep): void {
-    const kinds = circleKinds(s.focus, this.hasPlaces, this.hasChests);
-    const shown = circleScan(scan, kinds);
-    const spots = this.circle.draw(shown, s.yaw, kinds);
-    this.circleEntries = shown.entries.map((e, i) => ({ ...e, screen: spots[i] }));
+    const layers = viewLayers(this.states, 'circle', this.focus);
+    const shown = viewScan(scan, layers, 'circle', this.zooms.circle);
+    const spots = this.circle.draw(shown, s.yaw, layers, this.zooms.circle, s.symbolSize);
+    const entries: RadarCircleEntry[] = [];
+    shown.entries.forEach((e, i) => {
+      const spot = spots[i];
+      if (spot) entries.push({ ...e, screen: { x: spot.x, y: spot.y }, size: spot.size });
+    });
+    this.circleEntries = entries;
     this.circleBeyond = shown.beyond;
   }
 
-  /** The world's generator has places (version 3). */
-  get hasPlaces(): boolean {
-    return this.places?.hasPlaces ?? false;
+  /** The layers of the scan and the legend: every layer that is not hidden. */
+  kinds(): readonly MapLayer[] {
+    return shownLayers(this.states);
   }
 
-  /** The world's generator puts loot chests (version 4). */
-  get hasChests(): boolean {
-    return this.places?.hasChests ?? false;
+  /** Each layer's state at the last step. */
+  get layerStates(): readonly LayerState[] {
+    return this.states;
   }
 
-  /** The kinds of the scan, the Map tab and the F3 row. */
-  kinds(): readonly RadarKind[] {
-    return mapKinds(this.hasPlaces, this.hasChests);
+  /** The circle's focus at the last step (after the dev override). */
+  get focusKey(): string | null {
+    return this.focus;
+  }
+
+  /** The zoom radii of the last step. */
+  get zoomRadii(): { circle: number; map: number } {
+    return this.zooms;
   }
 
   /** The last full scan (the Map tab's), or null. */
@@ -272,19 +357,26 @@ export class Radar {
     return this.mapDraws.count;
   }
 
-  /** The circle's last drawing: its entries (with screen spots) and rim arrows. */
+  /** The circle's last drawing: its drawn entries (with screen spots) and rim arrows. */
   circleState(): { entries: RadarCircleEntry[]; beyond: RadarBeyond[] } {
     return { entries: this.circleEntries, beyond: this.circleBeyond };
   }
 
-  /** The F3 row. */
+  /** The F3 row (Map 1a): zooms, layers, hidden layers, scan and draw times. */
   debugText(): string {
-    const circle = { entries: this.circleEntries, beyond: this.circleBeyond };
+    const hidden = this.states.filter((l) => l.state === 'hidden').length;
     return radarDebugText(
-      circle,
-      this.kinds().map((k) => k.key),
+      this.zooms.circle,
+      this.zooms.map,
+      MAP_LAYERS.length,
+      hidden,
       this.scanMs,
-      this.drawMs,
+      this.drawMs + (this.map ? this.mapDrawMs : 0),
     );
   }
+}
+
+/** Every layer hidden: the state before the first step. */
+function layerStatesNone(): LayerState[] {
+  return MAP_LAYERS.map((l) => ({ key: l.key, state: 'hidden', on: l.default }));
 }

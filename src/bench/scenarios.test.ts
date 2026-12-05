@@ -19,6 +19,7 @@ import { getTerrain } from '../world/generation/terrain';
 import { World } from '../world/World';
 import {
   CAVES_GEN,
+  RADAR_WIDE_GEN,
   BENCH_SPAWN,
   EDIT_CELLS,
   FLY_HEIGHT,
@@ -296,6 +297,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       ['animals', 1, 1200, 'animals'],
       ['enemies', 1, 1200, 'enemies'],
       ['guards', 1, 1200, 'guards'],
+      ['radarWide', 1, 1200, 'radar wide'],
       ['caves', 1, 1200, 'caves'],
     ]);
     expect(SCENARIOS.map((s) => s.time ?? null)).toEqual([
@@ -304,6 +306,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       0.75,
+      null,
       null,
       null,
       null,
@@ -324,15 +327,19 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       null,
+      null,
     ]);
     expect(getScenario('players')?.start).toMatchObject({
       ...BENCH_SPAWN,
       yaw: PLAYERS_YAW,
       mode: 'walk',
     });
-    expect(BENCH_SUITE_VERSION).toBe(8);
-    // Phase 8B2a AC2.5: only `caves` plays in another world, generator 3 at the spawn.
-    expect(SCENARIOS.map((s) => scenarioGen(s).version)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(BENCH_SUITE_VERSION).toBe(9);
+    // Phase 8B2a AC2.5: `caves` plays in another world, generator 3 at the spawn; Map 1a's
+    // `radarWide` in a generator 4 world.
+    expect(SCENARIOS.map((s) => scenarioGen(s).version)).toEqual([
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 3,
+    ]);
     const caves = getScenario('caves');
     const spawn = findSpawn(getTerrain(BENCH_SEED, CAVES_GEN));
     expect(caves?.start).toMatchObject({
@@ -342,7 +349,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       mode: 'walk',
     });
     expect(caves?.start.yaw).toBe(getScenario('walk')?.start.yaw);
-    // Phase 8B1 AC6.1: only `radar` shows the circle and turns the view (1.5° per step).
+    // Phase 8B1 AC6.1 (and Map 1a): only `radar` and `radarWide` show the circle and turns the view (1.5° per step).
     expect(SCENARIOS.map((s) => s.radar === true)).toEqual([
       false,
       false,
@@ -354,6 +361,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       false,
       false,
       false,
+      true,
       false,
     ]);
     const radar = getScenario('radar');
@@ -363,6 +371,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'animals',
       'enemies',
       'guards',
+      'radarWide',
     ]);
     expect((radar?.yaw?.(10, 1200) ?? 0) - (radar?.yaw?.(9, 1200) ?? 0)).toBeCloseTo(
       (1.5 * Math.PI) / 180,
@@ -383,6 +392,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'animals@5',
       'enemies@5',
       'guards@5',
+      'radarWide@5',
       'caves@5',
       'stand@8',
       'walk@8',
@@ -394,18 +404,19 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'animals@8',
       'enemies@8',
       'guards@8',
+      'radarWide@8',
       'caves@8',
       'stand@5',
     ]);
     expect(full.map((e) => e.steps)).toEqual([
-      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200, 900, 1200,
-      1200, 1200, 1200, 1200, 1200, 1200, 600,
+      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200, 900,
+      1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600,
     ]);
     expect(full.every((e) => e.warmup === 120)).toBe(true);
     // A fresh world per block.
     expect(full.map((e) => e.fresh)).toEqual([
-      ...[true, ...new Array<boolean>(10).fill(false)],
-      ...[true, ...new Array<boolean>(10).fill(false)],
+      ...[true, ...new Array<boolean>(11).fill(false)],
+      ...[true, ...new Array<boolean>(11).fill(false)],
       true,
     ]);
   });
@@ -416,10 +427,11 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
     expect(quick.map((e) => e.scenario.id)).toEqual(full.map((e) => e.scenario.id));
     expect(quick.map((e) => e.fresh)).toEqual(full.map((e) => e.fresh));
     expect(quick.map((e) => e.renderDistance)).toEqual([
-      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
+      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
     ]);
     expect(quick.map((e) => e.steps)).toEqual([
-      30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60, 30,
+      30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60,
+      60, 30,
     ]);
     expect(quick.every((e) => e.warmup === 6)).toBe(true);
   });
@@ -508,5 +520,20 @@ describe('the scenario guards (Phase 9E1 AC8.3)', () => {
     expect(guards && hasCreatures(guards)).toBe(true);
     // The last scenario still loads another world.
     expect(SCENARIOS[SCENARIOS.length - 1].id).toBe('caves');
+  });
+});
+
+describe('the scenario radarWide (Map 1a AC6.3)', () => {
+  it('walks from the spawn of a generator 4 world with the wide radar, before caves', () => {
+    const wide = getScenario('radarWide');
+    expect(wide?.version).toBe(1);
+    expect(wide?.radar && wide.radarWide).toBe(true);
+    expect(wide?.gen?.version).toBe(4);
+    const spawn = findSpawn(getTerrain(1337, RADAR_WIDE_GEN));
+    expect(wide?.start).toMatchObject({ x: spawn.x + 0.5, y: spawn.y, z: spawn.z + 0.5 });
+    expect(SCENARIOS.filter((s) => s.radar).map((s) => s.id)).toEqual(['radar', 'radarWide']);
+    expect(SCENARIOS.filter((s) => s.radarWide).map((s) => s.id)).toEqual(['radarWide']);
+    expect(SCENARIOS.map((s) => s.id).slice(-2)).toEqual(['radarWide', 'caves']);
+    expect(wide && hasCreatures(wide)).toBe(false);
   });
 });

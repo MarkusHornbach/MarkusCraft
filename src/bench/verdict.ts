@@ -5,6 +5,8 @@ import {
   BENCH_LONG_SHARE_YELLOW,
   BENCH_P99_GREEN_MS,
   BENCH_P99_YELLOW_MS,
+  BENCH_RADAR_DRAW_MS,
+  BENCH_RADAR_SCAN_MS,
   BENCH_THROTTLE_FACTOR,
   BENCH_WORKERS_RENDER_DISTANCE,
   BENCH_WORK_SHARE_GREEN,
@@ -27,6 +29,8 @@ export interface JudgedScenario {
   cwOver: number;
   lagAvg: number;
   cut: boolean;
+  /** The radar's times (Map 1a), in scenarios that show it. */
+  radar?: { scanP95: number; drawP95: number };
 }
 
 const ORDER: readonly Light[] = ['green', 'yellow', 'red'];
@@ -61,10 +65,21 @@ export function chunkWorkLight(s: JudgedScenario): Light {
   return 'red';
 }
 
+/** The radar's scan and draw p95 against their ceilings (Map 1a); null without radar. */
+export function radarLight(s: JudgedScenario): Light | null {
+  if (!s.radar) return null;
+  const share = Math.max(
+    s.radar.scanP95 / BENCH_RADAR_SCAN_MS,
+    s.radar.drawP95 / BENCH_RADAR_DRAW_MS,
+  );
+  if (share <= 1) return 'green';
+  return share <= 2 ? 'yellow' : 'red';
+}
+
 /** The light of a scenario: its worst one; a window that was cut off is red. */
 export function scenarioLight(s: JudgedScenario): Light {
   if (s.cut) return 'red';
-  return worstLight([smoothnessLight(s), loadingLight(s), chunkWorkLight(s)]);
+  return worstLight([smoothnessLight(s), loadingLight(s), chunkWorkLight(s), radarLight(s)]);
 }
 
 /** One letter per light, so the table reads without colour. */

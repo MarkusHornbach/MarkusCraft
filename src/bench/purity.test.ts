@@ -14,6 +14,7 @@ describe('src/bench is pure (Phase 4P AC1.9)', () => {
       'benchReport.ts',
       'benchStats.ts',
       'compare.ts',
+      'radarTimes.ts',
       'sampleResult.ts',
       'scenarios.ts',
       'simGuests.ts',

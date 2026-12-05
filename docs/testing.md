@@ -257,6 +257,18 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   dug by the host next to the guest: telegraph and dash seen, the hearts fall, salve moss
   heals).
 
+- Map 1a (layers, zoom): `getState().radar` adds `zoom` (`{ circle, map }` in blocks),
+  `layers` (`{ key, state, on }` per layer), `north` (the circle's "N", relative to its
+  centre) and `size`; circle `entries` carry `size` (the drawn radius) and list only drawn
+  symbols. `map` adds `symbols` (`{ layer, x, y, r }` in map pixels), `zoom`, `rings` (the
+  ring labels) and `toggles`; `settings` adds `mapZoom`, `circleZoom`, `mapSymbolSize` (0–2)
+  and `mapLayers`; `devTools.map` the dev overrides. Tools: `setMapZoom(i)`,
+  `setCircleZoom(i)`, `setMapSymbolSize(i)`, `setLayer(key, on)` (stored, like the
+  controls). Test mode keeps 960 × 540, so the readability sweep (AC4.1) runs `?lab=map`
+  without `test=1` and waits on draw counts. Specs: `e2e/mapLayers.spec.ts` (references
+  `map-tab-wide`, `map-tab-phone`, `radar-circle-zoom`, `map-legend-toggles`), the Map
+  section in `e2e/devPanel.spec.ts`; the bench's radar times: `src/bench/CLAUDE.md`.
+
 ## Controller
 
 Controller tests call `installFakePads(page)` (`e2e/gamepad.ts`) before `goto`; it

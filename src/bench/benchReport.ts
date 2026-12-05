@@ -1,6 +1,7 @@
 // The result record of a performance test run: built from the measured numbers, turned
 // into the text and the link of a GitHub issue, and read back from such a text. Pure;
 // reading validates every field and never throws.
+import type { RadarTimesSummary } from './radarTimes';
 import {
   BENCH_FORMAT_VERSION,
   BENCH_ISSUE_URL_MAX,
@@ -44,6 +45,8 @@ export interface ScenarioResult {
   cut: boolean;
   fh: number[];
   ch: number[];
+  /** Radar scan and draw times (Map 1a), in scenarios that show the radar. */
+  radar?: RadarTimesSummary;
 }
 
 export interface BenchEnv {
@@ -87,6 +90,9 @@ export interface BenchResult {
 
 export const ISSUE_MARKER = `<!-- markuscraft-perf v${BENCH_FORMAT_VERSION} -->`;
 export const FULL_DATA_LINE = 'Full data: paste the copied result as a comment.';
+/** Instead of the table in a link too long for it (Map 1a): the JSON holds every row. */
+export const TABLE_LEFT_OUT_LINE =
+  'The table did not fit into the link; the JSON below holds every row and the lights.';
 const TITLE = 'Performance run';
 
 /** Rounds to one decimal. */
@@ -109,9 +115,10 @@ export function scenarioResult(
     catchUpMs: number | null;
     heap: number | null;
     cut: boolean;
+    radar?: RadarTimesSummary | null;
   },
 ): ScenarioResult {
-  return {
+  const result: ScenarioResult = {
     id: info.id,
     v: info.v,
     rd: info.rd,
@@ -133,6 +140,8 @@ export function scenarioResult(
     fh: [...stats.fh],
     ch: [...stats.ch],
   };
+  if (info.radar) result.radar = { ...info.radar };
+  return result;
 }
 
 // --- JSON ------------------------------------------------------------------------------
@@ -185,6 +194,11 @@ export function resultToJson(result: BenchResult): string {
     ...s.fh,
     ...s.ch,
   ]);
+  const radarRows: number[][] = [];
+  result.scenarios.forEach((s, i) => {
+    const r = s.radar;
+    if (r) radarRows.push([i, r.scanMed, r.scanP95, r.drawMed, r.drawP95]);
+  });
   const env = result.env;
   return JSON.stringify({
     f: result.format,
@@ -213,6 +227,9 @@ export function resultToJson(result: BenchResult): string {
     ids,
     cols: COLUMNS,
     rows,
+    // Map 1a: radar times per row that has them, beside the fixed columns (older readers
+    // ignore the key).
+    ...(radarRows.length > 0 ? { rad: radarRows } : {}),
   });
 }
 
@@ -291,7 +308,10 @@ function resultFromJson(raw: unknown): BenchResult | null {
   const chunkEdges = numberList(raw.ce, isNumber);
   if (!env || !readyList || readyList.length % 2 !== 0 || !frameEdges || !chunkEdges) return null;
   const ids = raw.ids;
-  if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string' && /^[a-z]{1,16}$/.test(id)))
+  if (
+    !Array.isArray(ids) ||
+    !ids.every((id) => typeof id === 'string' && /^[a-zA-Z]{1,16}$/.test(id))
+  )
     return null;
   const cols = raw.cols;
   if (!Array.isArray(cols) || cols.length !== COLUMNS.length) return null;
@@ -333,6 +353,14 @@ function resultFromJson(raw: unknown): BenchResult | null {
       fh: histograms.slice(0, frameEdges.length + 1),
       ch: histograms.slice(frameEdges.length + 1),
     });
+  }
+  if (raw.rad !== undefined) {
+    if (!Array.isArray(raw.rad)) return null;
+    for (const row of raw.rad as unknown[]) {
+      const r = numberList(row, isNumber);
+      if (!r || r.length !== 5 || !isCount(r[0]) || r[0] >= scenarios.length) return null;
+      scenarios[r[0]].radar = { scanMed: r[1], scanP95: r[2], drawMed: r[3], drawP95: r[4] };
+    }
   }
   const ready: { rd: number; ms: number }[] = [];
   for (let i = 0; i < readyList.length; i += 2) {
@@ -410,6 +438,17 @@ export function tableRow(s: ScenarioResult): string[] {
 }
 
 /** "1.2 s at render distance 5, 3.4 s at 8". */
+/** One line per scenario with radar times: "Radar radarWide (rd 5): scan 0.4 / 1.2 ms, …". */
+export function radarLines(result: BenchResult): string[] {
+  return result.scenarios.flatMap((s) =>
+    s.radar
+      ? [
+          `Radar ${s.id} (rd ${s.rd}): scan ${s.radar.scanMed} / ${s.radar.scanP95} ms, draw ${s.radar.drawMed} / ${s.radar.drawP95} ms (median / p95)`,
+        ]
+      : [],
+  );
+}
+
 export function readyText(result: BenchResult): string {
   if (result.ready.length === 0) return 'Time until ready: not measured';
   const parts = result.ready.map(
@@ -447,15 +486,21 @@ export function issueTitle(result: BenchResult): string {
  * and the whole record as JSON. Without `withJson` the JSON gives way to a line that
  * asks for it as a comment.
  */
-export function issueText(result: BenchResult, withJson = true): string {
+export function issueText(result: BenchResult, withJson = true, withTable = true): string {
   const lines: string[] = [`**${workersText(result.workers)}**`, ''];
   if (result.throttled) lines.push(THROTTLED_TEXT, '');
   lines.push(readyText(result), '');
-  lines.push(`|${TABLE_HEADER.join('|')}|`, `|${TABLE_HEADER.map(() => '-').join('|')}|`);
-  for (const s of result.scenarios) lines.push(`|${tableRow(s).join('|')}|`);
-  lines.push('');
-  for (const line of envLines(result)) lines.push(`- ${line}`);
-  lines.push('');
+  if (withTable) {
+    lines.push(`|${TABLE_HEADER.join('|')}|`, `|${TABLE_HEADER.map(() => '-').join('|')}|`);
+    for (const s of result.scenarios) lines.push(`|${tableRow(s).join('|')}|`);
+    lines.push('');
+    const radar = radarLines(result);
+    if (radar.length > 0) lines.push(...radar, '');
+    for (const line of envLines(result)) lines.push(`- ${line}`);
+    lines.push('');
+  } else {
+    lines.push(TABLE_LEFT_OUT_LINE, '');
+  }
   if (withJson) lines.push(ISSUE_MARKER, '```json', resultToJson(result), '```');
   else lines.push(FULL_DATA_LINE);
   return lines.join('\n');
@@ -480,11 +525,14 @@ function urlWithBody(result: BenchResult, body: string): string {
 
 /**
  * The link that opens a pre-filled issue. A result too long for a link goes without its
- * JSON; one that is still too long keeps only the verdict.
+ * table (the JSON is what sessions read, and the lights come from it); one still too long
+ * goes with the table but without the JSON; one even too long for that keeps only the verdict.
  */
 export function issueUrl(result: BenchResult): string {
   const full = urlWithBody(result, issueText(result));
   if (full.length <= BENCH_ISSUE_URL_MAX) return full;
+  const jsonOnly = urlWithBody(result, issueText(result, true, false));
+  if (jsonOnly.length <= BENCH_ISSUE_URL_MAX) return jsonOnly;
   const short = urlWithBody(result, issueText(result, false));
   if (short.length <= BENCH_ISSUE_URL_MAX) return short;
   return urlWithBody(result, `**${workersText(result.workers)}**\n\n${FULL_DATA_LINE}`);

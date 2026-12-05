@@ -1,0 +1,216 @@
+// The map's layer catalogue (Map 1a): one plain-data row per layer, in priority order. What a
+// layer shows, how it is drawn, how far it reaches and when it is revealed all come from here.
+import {
+  MAP_ORE_RANGE,
+  RADAR_CIRCLE_PER_KIND,
+  RADAR_CIRCLE_PLACES,
+  RADAR_MAP_PER_KIND,
+  RADAR_MAP_PLACES,
+} from '../../game/config';
+import { getItemDef } from '../../items/items';
+import { FEATURES, PROGRESS_TABLES, type ProgressTables } from '../../progress/tables';
+import { Block } from '../../world/blocks';
+import { ORE_KINDS, type OreKind } from '../../world/generation/ores';
+import { eachRule, type ElementFilter, type MapRule } from './rules';
+
+/** Symbols differ by shape, so colour is never the only difference. */
+export type LayerShape = 'dot' | 'diamond' | 'square' | 'triangle' | 'chest' | 'camp';
+
+export type LayerCategory = 'resource' | 'place' | 'creature' | 'player' | 'marker' | 'overlay';
+
+/** Where a layer's elements come from: ores from `VeinIndex`, places from `PlaceIndex`. */
+export type LayerSource = 'veins' | 'places';
+
+export type LayerView = 'circle' | 'map';
+
+/** How the focus (the tracked task) narrows a layer on the circle. */
+export type LayerFocus = 'mineTarget';
+
+export interface LayerSymbol {
+  readonly shape: LayerShape;
+  /** Fill and rim colour as 0xRRGGBB. */
+  readonly colour: number;
+  readonly rim: number;
+}
+
+export interface MapLayer {
+  /** Stable key, used by the settings (toggles), the test API and the screens. */
+  readonly key: string;
+  readonly category: LayerCategory;
+  readonly source: LayerSource;
+  /** The ore block of a `veins` layer; -1 otherwise. */
+  readonly block: number;
+  /** The legend text ("Coal"). */
+  readonly label: string;
+  readonly symbol: LayerSymbol;
+  /** The overlap rule: lower wins (marker 0, player 1, place / camp 2, resource 3). */
+  readonly priority: number;
+  /** Elements per view at most. */
+  readonly limits: { readonly circle: number; readonly map: number };
+  /** `zoom`: the view's radius; a number: at most that far at every zoom. */
+  readonly range: 'zoom' | number;
+  /** On or off in the toggles before the player changes it. */
+  readonly default: boolean;
+  readonly reveal: MapRule;
+  /** Drawn whatever the toggle says while this holds. */
+  readonly forced?: MapRule;
+  readonly focus?: LayerFocus;
+  /** An element filter (Map 1b: task targets). */
+  readonly filter?: ElementFilter;
+  readonly views: readonly LayerView[];
+}
+
+const BOTH: readonly LayerView[] = ['circle', 'map'];
+const RADAR: MapRule = { feature: 'radar' };
+const ORE_LIMITS = { circle: RADAR_CIRCLE_PER_KIND, map: RADAR_MAP_PER_KIND } as const;
+const PLACE_LIMITS = { circle: RADAR_CIRCLE_PLACES, map: RADAR_MAP_PLACES } as const;
+
+export const MAP_LAYERS: readonly MapLayer[] = [
+  {
+    key: 'coal',
+    category: 'resource',
+    source: 'veins',
+    block: Block.COAL_ORE,
+    label: 'Coal',
+    symbol: { shape: 'dot', colour: 0x2a2a2a, rim: 0xe0e0e0 },
+    priority: 3,
+    limits: ORE_LIMITS,
+    range: MAP_ORE_RANGE,
+    default: true,
+    reveal: RADAR,
+    focus: 'mineTarget',
+    views: BOTH,
+  },
+  {
+    key: 'iron',
+    category: 'resource',
+    source: 'veins',
+    block: Block.IRON_ORE,
+    label: 'Iron',
+    symbol: { shape: 'diamond', colour: 0xd9a46c, rim: 0x3b2614 },
+    priority: 3,
+    limits: ORE_LIMITS,
+    range: MAP_ORE_RANGE,
+    default: true,
+    reveal: RADAR,
+    focus: 'mineTarget',
+    views: BOTH,
+  },
+  {
+    key: 'shaft',
+    category: 'place',
+    source: 'places',
+    block: -1,
+    label: 'Shaft',
+    symbol: { shape: 'square', colour: 0xc8a070, rim: 0x2a1a0c },
+    priority: 2,
+    limits: PLACE_LIMITS,
+    range: 'zoom',
+    default: true,
+    reveal: { all: [RADAR, { generator: 3 }] },
+    views: BOTH,
+  },
+  {
+    key: 'cave',
+    category: 'place',
+    source: 'places',
+    block: -1,
+    label: 'Cave',
+    symbol: { shape: 'triangle', colour: 0xd0d4da, rim: 0x1c2026 },
+    priority: 2,
+    limits: PLACE_LIMITS,
+    range: 'zoom',
+    default: true,
+    reveal: { all: [RADAR, { generator: 3 }] },
+    views: BOTH,
+  },
+  {
+    // Generator 4's loot chests while they hold items: a filled amber square with a dark
+    // band, unlike the shaft's hollow square; a guarded one has a red frame.
+    key: 'chest',
+    category: 'place',
+    source: 'places',
+    block: -1,
+    label: 'Chest',
+    symbol: { shape: 'chest', colour: 0xf0a020, rim: 0x2a1600 },
+    priority: 2,
+    limits: PLACE_LIMITS,
+    range: 'zoom',
+    default: true,
+    reveal: { all: [RADAR, { generator: 4 }] },
+    views: BOTH,
+  },
+  {
+    // Generator 4's Snarlstump camps: three red claw strokes on a dark disc.
+    key: 'camp',
+    category: 'place',
+    source: 'places',
+    block: -1,
+    label: 'Camp',
+    symbol: { shape: 'camp', colour: 0xd83a2a, rim: 0x1a0806 },
+    priority: 2,
+    limits: PLACE_LIMITS,
+    range: 'zoom',
+    default: true,
+    reveal: { all: [RADAR, { generator: 4 }] },
+    views: BOTH,
+  },
+];
+
+/** The red frame of a guarded chest's symbol (Phase 9 part E1). */
+export const GUARDED_FRAME = 0xe0302a;
+
+/** The keys a catalogue may use (Map 1b adds its own). */
+export const LAYER_KEYS: readonly string[] = ['coal', 'iron', 'shaft', 'cave', 'chest', 'camp'];
+
+export const ORE_LAYERS: readonly MapLayer[] = MAP_LAYERS.filter((l) => l.source === 'veins');
+export const PLACE_LAYERS: readonly MapLayer[] = MAP_LAYERS.filter((l) => l.source === 'places');
+
+export function layerByKey(key: string): MapLayer | undefined {
+  return MAP_LAYERS.find((l) => l.key === key);
+}
+
+/** The generator's row of an ore layer (its veins, height range and order). */
+export function oreKindOf(layer: MapLayer): OreKind {
+  const ore = ORE_KINDS.find((o) => o.block === layer.block);
+  if (!ore) throw new Error(`No ore kind for layer ${layer.key}`);
+  return ore;
+}
+
+/** A layer's reach in a view of radius `zoom`. */
+export function rangeOf(layer: MapLayer, zoom: number): number {
+  return layer.range === 'zoom' ? zoom : Math.min(zoom, layer.range);
+}
+
+/**
+ * The static check of a catalogue (like `checkTables`): unknown or duplicate keys, and
+ * unknown tasks, chapters, items and features in its rules. Empty: valid.
+ */
+export function checkLayers(
+  layers: readonly MapLayer[],
+  tables: ProgressTables = PROGRESS_TABLES,
+  keys: readonly string[] = LAYER_KEYS,
+): string[] {
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  for (const layer of layers) {
+    if (!keys.includes(layer.key)) errors.push(`unknown layer key "${layer.key}"`);
+    if (seen.has(layer.key)) errors.push(`duplicate layer key "${layer.key}"`);
+    seen.add(layer.key);
+    if (layer.views.length === 0) errors.push(`layer "${layer.key}" has no view`);
+    const check = (rule: MapRule) =>
+      eachRule(rule, (r) => {
+        if ('feature' in r && !FEATURES.includes(r.feature))
+          errors.push(`layer "${layer.key}": unknown feature "${String(r.feature)}"`);
+        if ('taskDone' in r && !tables.tasks.some((t) => t.id === r.taskDone))
+          errors.push(`layer "${layer.key}": unknown task ${r.taskDone}`);
+        if ('chapterReached' in r && !tables.chapters.some((c) => c.id === r.chapterReached))
+          errors.push(`layer "${layer.key}": unknown chapter ${r.chapterReached}`);
+        if ('hasItem' in r && !getItemDef(r.hasItem))
+          errors.push(`layer "${layer.key}": unknown item ${r.hasItem}`);
+      });
+    check(layer.reveal);
+    if (layer.forced) check(layer.forced);
+  }
+  return errors;
+}

@@ -112,7 +112,8 @@ per shard, `game-N.json` / `mp-N.json`, the merged `merged.json` and `summary.md
   reference next to new), `benchRun.mjs` (plays the performance test headlessly),
   `perfRuns.ts` (comparison table from saved `perf-run` issues), `editCost.ts` (where an
   edit's time goes on the `edit` route; run it bundled), `docsCoverage.mjs` (names of an
-  old `CLAUDE.md` missing from today's rule files).
+  old `CLAUDE.md` missing from today's rule files), `mapAnchor.ts` (the lab anchor
+  `mapView`: `src/radar/layers/CLAUDE.md`), `campStats.ts` (camp distances per world).
 - `scripts/ci/` (the CI jobs' logic, no dependencies): `changes.mjs` (does the run need the
   full suite), `ciResult.mjs` (the verdict of `CI result`), `timings.mjs` (blob reports'
   JSON → timing summary; `--assign`: spec lists per shard; `--files`: the specs of one
@@ -162,27 +163,41 @@ Snarlstumps and 4 Cragkeepers fighting 5.78 and 16.99 (limits 8 and 20).
 
 ## Radar on screen
 
-Moved from `src/radar/CLAUDE.md` (Phase 8 parts B1, B2b, B3b).
+Moved from `src/radar/CLAUDE.md` (Phase 8 parts B1, B2b, B3b); zoom, symbols and legend
+from Map 1a (what is shown: `src/radar/layers/CLAUDE.md`).
 
 The circle (`RadarCircle`, in the HUD, so it hides with it): heading-up, a cube-root
-distance scale (near veins spread out; the rim is 48), coal a dark dot with a light rim,
-iron a tan diamond, a shaft a light brown hollow square, a cave a grey downward triangle, a
-chest a filled amber square with a dark band;
-hint labels upright, nearest first, one that would cover another is left out; `beyond`
-arrows on the rim. Size: the setting "Radar circle size" (`settings.radarSize`, 0–2,
+distance scale whose rim is the circle's zoom (`settings.circleZoom`: 32 / 48 / 96 blocks,
+default 48; `KeyZ`, the D-pad up, the settings row "Radar circle zoom"), an "N" tick on the
+rim that turns with the view; coal a dark dot with a light rim, iron a tan diamond, a shaft
+a light brown hollow square, a cave a grey downward triangle, a chest a filled amber square
+with a dark band (a red frame when guarded), a camp a dark disc with a red claw; hint
+labels upright, nearest first, one that would cover another is left out; `beyond` arrows on
+the rim. Symbol radius `MAP_SYMBOL_PX` (4 / 5 / 6 px by "Map symbol size", default Medium)
+and label size `MAP_LABEL_PX` do not change with the circle's size; overlapping symbols
+follow the overlap rule. Size: the setting "Radar circle size" (`settings.radarSize`, 0–2,
 default 1 Medium): PC 112 / 168 / 224 px, top-right 12 px; touch 88 / 128 / 168 px below
 the bag button, never larger than the room down to 4 px above the highest right-hand
-button (`Game.touchCircleRoom`; never below Small); symbols and labels grow with √(size /
-Small). The bench keeps Small. Shown in Adventure while playing, unlocked, with the setting
-"Radar circle" on, or in the bench scenario `radar`. The Map tab (`MapTab`): north-up,
-linear, rings at 16/32/48, a background of the loaded chunks' top blocks (leaves included,
-shaded by height, cached per chunk while the tab is open, redone on `onBlocks` or a
-reloaded chunk), the player arrow, up to 8 veins and 4 places per kind and one legend row
-per kind shown ("Shaft · 24 blocks · far", "Cave · none within 192"). On the Map tab the
-panel fills the screen (12 px margin); the canvas is the largest square leaving the legend
-200 px; symbols and labels grow with the square (up to 2.2 ×). On screens up to 480 px high
-the header (tabs in two rows, Close) moves beside the map above the legend, so the square
-is as high as the screen (640 × 360: 348 px). F3 row "Radar".
+button (`Game.touchCircleRoom`; never below Small). On touch a tap on it opens the Map tab.
+The bench keeps Small. Shown in Adventure while playing, unlocked, with the setting "Radar
+circle" on, or in the bench scenarios `radar` and `radarWide`.
+
+The Map tab (`MapTab`): north-up ("N" above the centre), linear, at the map's zoom
+(`settings.mapZoom`: 48 / 96 / 192, default 48; "−" / "+" above the legend, the wheel over
+the map, the D-pad down / up), rings at thirds of it labelled with their distance, a
+background of the loaded chunks' top blocks (leaves included, shaded by height, cached per
+chunk while the tab is open, redone on `onBlocks` or a reloaded chunk) over a dark hatch
+where no chunk is loaded, the player arrow, up to 8 veins and 6 places per layer and one
+legend row per shown layer ("Shaft · 24 blocks · far", "Cave · none within 192"). A row is
+a toggle button (`aria-pressed`; off: dimmed, its symbol struck through, nothing drawn;
+stored in `settings.mapLayers`); a forced layer's row is disabled and says "· always
+shown". On the Map tab the panel fills the screen (12 px margin); the canvas is the largest
+square leaving the legend 200 px; symbols and labels grow with the square, at most
+`MAP_SYMBOL_GROWTH` (1.3 ×). On screens up to 480 px high the header (tabs in two rows,
+Close) moves beside the map above the zoom row and the legend (which scrolls), so the
+square is as high as the screen (640 × 360: 348 px); a world's pause menu there leaves
+"Radar circle zoom" and "Map symbol size" to the settings page. F3 row "Radar": "zoom 48 /
+96 · 6 layers · 3 hidden · scan 0.4 ms · draw 0.2 ms".
 
 ## Status of earlier parts
 

@@ -30,8 +30,8 @@ import {
   recipeUnlocked,
 } from '../progress/progress';
 import { BOT_TIME, FEATURE_UNLOCKS, NATURAL_BLOCKS, TASKS, type Task } from '../progress/tables';
-import { radarFocus } from '../radar/focus';
-import { PLACE_RADAR_KINDS } from '../radar/kinds';
+import { layerByKey, PLACE_LAYERS } from '../radar/layers/catalogue';
+import { focusOf } from '../radar/layers/states';
 import { PlaceIndex } from '../radar/places';
 import { scanRadar, worldProbe } from '../radar/scan';
 import { VeinIndex } from '../radar/veins';
@@ -1414,7 +1414,8 @@ export class Bot {
    * generated, against the nearest ore block of a brute-force scan of those chunks.
    */
   checkRadar(task: Task): void {
-    const kind = radarFocus(task);
+    const focus = focusOf(task);
+    const kind = focus === null ? undefined : layerByKey(focus);
     if (!kind) return;
     const fx = Math.floor(this.pose.x);
     const fy = Math.floor(this.pose.y);
@@ -1470,7 +1471,7 @@ export class Bot {
     terrain.placesIn?.(fx - far, fz - far, fx + far, fz + far, all);
     // Camps come from the camp planner, not `placesIn` (their agreement:
     // `placesAgreement.slow.test.ts`).
-    const kinds = PLACE_RADAR_KINDS.filter(
+    const kinds = PLACE_LAYERS.filter(
       (k) => k.key !== 'camp' && (k.key !== 'chest' || this.places.hasChests),
     );
     for (const kind of kinds) {

@@ -27,13 +27,13 @@ reused), `name` (≤ 24), `line` ("what to try", ≤ 70), `seed`, `gen` (2–4) 
 relative to the stand cell), `time` (0 sunrise, 0.25 noon, default noon). Every lab world
 is Adventure.
 
-**Anchors** (computed by the world code; generators are frozen, so they never move):
+**Anchors** (computed by the world code, frozen like the generators):
 `spawn` (the spawn's feet cell), `lootChest` (`lootSites().spawn.stand`, generator 4),
 `caveMouth` (`caveSites().entrance.mouth`: a cell above the carved floor, so scenarios
 there use `onSurface`), `ravine` (`.ravine.floor`), `shaftChamber` (`.shaft.chamber`);
 3 and later; `guardedChamber` (generator 4: the stair 6 above the floor of the guard camp
-nearest the spawn, `src/guards/CLAUDE.md`). An anchor its generator lacks makes
-`resolveScenario` throw (the test runs every entry). **The book:** `openChapter: n` marks the tasks of chapters 1 to n − 1 done
+nearest the spawn, `src/guards/CLAUDE.md`); `mapView` (4: `src/radar/layers/CLAUDE.md`).
+An anchor its generator lacks makes `resolveScenario` throw (the test runs every entry). **The book:** `openChapter: n` marks the tasks of chapters 1 to n − 1 done
 (table order, no counts) and gives their XP sum; finds and crafts stay empty.
 
 `resolveScenario` gives the world load: seed, generator, time, pose (feet cell centre,
@@ -77,17 +77,16 @@ device test names the scenario that starts it. The part's own specs may start fr
 **How to add a scenario:** one entry in `SCENARIOS` (a new id, never a reused one). No UI
 code: the lab screen and `labScenarios()` come from the registry. `registry.test.ts`
 checks it at once (limits, anchor, standing cell, camps on land within 32, blocks within
-16 of the anchor), `e2e/lab.spec.ts` opens it with and without `test=1` (AC3.1, AC3.2).
-Choose offsets by printing the blocks around the anchor (`ScenarioBlocks` in a
-`vite-node` script), never by hand. Add a behaviour spec of its
-own where the scenario promises something ("a 12-block drop costs 8"). At about 20
+16 of the anchor), `e2e/lab.spec.ts` opens it with and without `test=1`.
+Choose offsets with a `vite-node` script (`ScenarioBlocks`), never by hand. Add a
+behaviour spec of its own where the scenario promises something ("a 12-block drop costs 8"). At about 20
 scenarios split `e2e/lab.spec.ts` across shards.
 
 ## Dev tools (Lab 1b)
 
 Files: `devTools.ts` (pure: the button tables `DEV_TIMES`, `DEV_JUMPS`, `DEV_CAMPS`,
 `giveCount`, `usualCampCount`, `isStandable`, `settle`, `campSite`, `placeJump`,
-`campJump`; tested in `devTools.test.ts` on seed 1337), `src/game/LabTools.ts` (the tools
+`campJump`; tested in `devTools.test.ts`), `src/game/LabTools.ts` (the tools
 on the game), `src/game/lab.ts` (`labGive`, `labHeal`, `labReader`), `src/ui/DevPanel.ts`,
 `e2e/devPanel.spec.ts`. Decisions: `docs/lab-1b-report.md`.
 
@@ -104,10 +103,10 @@ button. A line under the title answers each tool.
   `protectedUntilMs` is `Infinity` or `-Infinity`, so `applyDamage` takes nothing of any
   cause; breath still drains). Invulnerable, a fall below `VOID_Y` puts the player at the
   scenario's start pose instead of the spawn. A restart (new session) switches it off.
-- **Camp:** a test camp (Snarlstump: one per tier) of the species' usual count (the middle of its group range,
-  rounded up) on the nearest land column within `DEV_CAMP_SEARCH` (4) of the spot
+- **Camp:** a test camp (Snarlstump: one per tier) of the species' usual count (`usualCampCount`) on the nearest land column within `DEV_CAMP_SEARCH` (4) of the spot
   `DEV_CAMP_AHEAD` (8) ahead; else "No land ahead".
 - **Time:** Sunrise 0, Noon 0.25, Sunset 0.5, Midnight 0.75.
+- **Map** (Map 1a): `src/radar/layers/CLAUDE.md`.
 - **Jump** (a teleport, never a fall): "Back to start" (the resolved pose), the four
   places (the anchor's cell, settled to the nearest standing cell within
   `DEV_SETTLE_RANGE` down, then up; the view's direction kept), the nearest camp of each

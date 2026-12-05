@@ -81,7 +81,11 @@ reports; recipe buttons "Craft <item>" (e.g. "Craft Stick"). On the Tasks tab (P
 D-pad down from the tab reaches the open task rows (buttons with the task's label as
 `aria-label`, hint "A Track"); done rows are no buttons and never take the focus. A row
 keeps its element when the mark or count changes, so the focus stays on it after A. The
-fourth tab, Map (Phase 8 part B1), follows Tasks; nothing inside it is focusable.
+fourth tab, Map, follows Tasks; its zoom buttons and legend rows take the focus (a forced
+row is `data-pad-skip`). On it the D-pad up zooms in, down out (`PadFrame.navDpad` keeps
+them from `FocusManager`), Select closes. **Map 1a:** `KeyM` and Select open the Map tab
+(again: close), `KeyZ` and the D-pad up in play cycle the circle's zoom, a tap on the
+touch circle (≤ `MAP_TAP_MAX_MS`, < `MAP_TAP_SLOP_PX`) opens it; a drag still turns.
 
 ## The controller on the chest screen (Phase 8 part B3a2)
 

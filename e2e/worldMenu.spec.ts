@@ -444,7 +444,7 @@ test('the settings page opens from the world menu and leads back (Phase 3 AC4.10
   await page.locator('.world-form-settings-button').click();
   await expect(page.locator('.world-menu')).toBeHidden();
   await expect(page.locator('.pause-screen')).toBeVisible();
-  await expect(page.locator('.controls-list dt')).toHaveCount(12);
+  await expect(page.locator('.controls-list dt')).toHaveCount(14);
   await expect(page.locator('#setting-fov')).toBeVisible();
   // No world is open: no continue button, no seed, no link.
   await expect(page.locator('.pause-screen .play-button')).toHaveCount(0);

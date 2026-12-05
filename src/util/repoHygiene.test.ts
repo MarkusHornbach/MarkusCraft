@@ -57,7 +57,8 @@ describe('repository hygiene (AC12.4)', () => {
     // `item-icons-hunting`. Lab 1a added `lab-screen` and `lab-screen-touch`; Lab 1b
     // `dev-panel` and `dev-panel-touch`. Phase 9 part D1 added `snarl-tiers`,
     // `snarl-windup` and `heartwood-items`; part E1 `crag-tiers`, `crag-telegraph`,
-    // `sword-items` and `radar-camp`.
-    expect(assets.length).toBe(82);
+    // `sword-items` and `radar-camp`. Map 1a added `map-tab-wide`, `map-tab-phone`,
+    // `radar-circle-zoom` and `map-legend-toggles`.
+    expect(assets.length).toBe(86);
   });
 });

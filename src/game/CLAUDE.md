@@ -47,7 +47,9 @@ F3 overlay has a row "World" ("Generator 2 · balanced · few", "Generator 1"). 
 page has the switch "Collide with leaves" below "Invert controller look", then "Radar
 circle" (`settings.radar`, default on), in every input mode; on phones "Collide with leaves"
 and "Radar circle" share a line. The slider "Radar circle size" (Small, Medium, Large)
-follows (B2b; sizes and the full-screen Map tab: `src/radar/CLAUDE.md`).
+follows (B2b; sizes and the full-screen Map tab: `src/radar/CLAUDE.md`), then "Radar circle
+zoom" and "Map symbol size" (Map 1a; on phones not in a world's pause menu, where 360 px
+leave no room: `docs/architecture.md`, "Radar on screen").
 
 ## Multiplayer configuration (Phase 6)
 

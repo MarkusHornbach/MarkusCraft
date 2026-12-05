@@ -94,8 +94,9 @@ test('Phase 8B1 AC4.1 AC4.3 AC4.5: four tabs; the map with legend; it reopens on
     expect(n).toBeGreaterThan(0);
     expect(n).toBeLessThanOrEqual(8);
   }
-  // Nothing in it takes the focus.
-  expect(await page.locator('.map-tab button, .map-tab [data-pad-focus]').count()).toBe(0);
+  // Map 1a: the zoom buttons and one toggle per shown layer (they take the focus).
+  await expect(page.locator('.map-legend-row:visible')).toHaveCount(2);
+  await expect(page.locator('.map-zoom-button')).toHaveCount(2);
   // The canvas and the legend lie inside the panel.
   const panel = await page.locator('.inventory-panel').boundingBox();
   for (const part of ['.map-canvas', '.map-legend']) {

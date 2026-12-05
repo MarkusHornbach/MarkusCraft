@@ -11,6 +11,7 @@ import {
   type ScenarioResult,
   FULL_DATA_LINE,
   ISSUE_MARKER,
+  TABLE_LEFT_OUT_LINE,
   cutText,
   issueText,
   issueTitle,
@@ -24,6 +25,7 @@ import {
 } from './benchReport';
 import { BenchStats } from './benchStats';
 import { SAMPLE_RESULT } from './sampleResult';
+import { SCENARIOS } from './scenarios';
 
 /** The body a browser hands to GitHub from the link. */
 function bodyOf(url: string): string {
@@ -301,6 +303,31 @@ describe('the issue link (Phase 4P AC1.8)', () => {
     expect(parseIssueBody(bodyOf(url))).toEqual(result);
     expect(new URL(url).searchParams.get('labels')).toBe('perf-run');
     expect(new URL(url).searchParams.get('title')).toMatch(/^Performance run: /);
+  });
+
+  it('Map 1a: a result too long for its table keeps the JSON without the table', () => {
+    const result = worstCase(15);
+    expect(encodeURIComponent(issueText(result)).length).toBeGreaterThan(BENCH_ISSUE_URL_MAX);
+    const url = issueUrl(result);
+    expect(url.length).toBeLessThanOrEqual(BENCH_ISSUE_URL_MAX);
+    const body = bodyOf(url);
+    expect(body).toBe(issueText(result, true, false));
+    expect(body).toContain(TABLE_LEFT_OUT_LINE);
+    expect(body).not.toContain('|Scenario|');
+    expect(parseIssueBody(body)).toEqual(result);
+  });
+
+  it('Map 1a: a whole suite with real-sized numbers and the longest names keeps its JSON', () => {
+    const wide = worstCase(1);
+    const result: BenchResult = {
+      ...SAMPLE_RESULT,
+      env: wide.env,
+      scenarios: Array.from({ length: SCENARIOS.length }, (_, i) => ({
+        ...SAMPLE_RESULT.scenarios[i % SAMPLE_RESULT.scenarios.length],
+        id: SCENARIOS[i].id,
+      })),
+    };
+    expect(parseIssueBody(bodyOf(issueUrl(result)))).toEqual(result);
   });
 
   it('a result that cannot fit goes without its JSON', () => {

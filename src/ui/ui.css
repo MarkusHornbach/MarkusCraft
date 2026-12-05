@@ -857,6 +857,12 @@ canvas {
     min-height: 24px;
   }
 
+  /* Map 1a: in a world's pause menu "Radar circle zoom" and "Map symbol size" would push it
+     past 360 px; on phones they are on the settings page only (the Map tab zooms itself). */
+  .touch-mode .pause-screen.in-world .map-setting {
+    display: none;
+  }
+
   /* "Collide with leaves" and "Radar circle" (Phase 8 part B1) share a line: the pause
      menu still fits 360 px. The longer labels keep a whole row (one line each). */
   .touch-mode .pause-section .switch-row.half-switch {
@@ -2542,6 +2548,8 @@ button.task-row:hover {
 }
 
 .touch-mode .radar-circle {
+  /* A tap opens the map (Map 1a). */
+  pointer-events: auto;
   top: calc(var(--touch-size) + 2 * var(--touch-gap));
   right: var(--touch-gap);
   width: 88px;
@@ -2609,12 +2617,83 @@ button.task-row:hover {
   padding-top: 4px;
 }
 
+.map-legend {
+  min-height: 0;
+}
+
+/* Map 1a: the zoom row ("−", "96 blocks", "+") above the layer toggles. */
+.map-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.map-zoom-button {
+  width: 36px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font:
+    700 18px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.map-zoom-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.map-zoom-text {
+  min-width: 80px;
+  text-align: center;
+  font-size: 14px;
+  color: #c8d2e0;
+}
+
+/* The layer toggles scroll when they do not fit (640 × 360). */
+.map-legend-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .map-legend-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
   font-size: 15px;
   color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-legend-row:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.map-legend-row.off {
+  opacity: 0.5;
+}
+
+.map-legend-row.forced {
+  cursor: default;
+}
+
+.touch-mode .map-legend-row,
+.touch-mode .map-zoom-button {
+  min-height: 32px;
 }
 
 .map-legend-row[hidden] {
@@ -2654,6 +2733,15 @@ button.task-row:hover {
     display: none;
   }
 
+  /* Narrower tabs: in a wide fallback font (DejaVu Sans, CI's) the tabs would take three
+     rows beside the map and push the legend below the screen (Map 1a). */
+  .inventory-screen[data-tab='map'] .inventory-tab,
+  .inventory-screen[data-tab='map'] .inventory-close {
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 14px;
+  }
+
   .inventory-screen[data-tab='map'] .inventory-tabs {
     flex: 1 1 0;
     min-width: 0;
@@ -2686,9 +2774,24 @@ button.task-row:hover {
     padding-top: 0;
   }
 
+  .map-legend-rows {
+    gap: 2px;
+  }
+
   .map-legend-row {
     font-size: 13px;
     gap: 6px;
+  }
+
+  /* 28 px instead of 32: six rows and the zoom row keep room for a label that wraps in a
+     wider font, so 640 × 360 needs no scrolling (Phase 8B2b AC6.3). */
+  .touch-mode .map-legend-row,
+  .touch-mode .map-zoom-button {
+    min-height: 28px;
+  }
+
+  .map-zoom-button {
+    height: 28px;
   }
 }
 

@@ -1,11 +1,16 @@
-// The radar circle (Phase 8 part B1): heading-up, top-right, part of the HUD. No pointer, no focus.
+// The radar circle (Phase 8 part B1): heading-up, top-right, part of the HUD. No focus; on
+// touch a tap opens the map (Map 1a).
 import {
+  MAP_LABEL_PX,
+  MAP_TAP_MAX_MS,
+  MAP_TAP_SLOP_PX,
+  MAP_SYMBOL_PX,
   RADAR_CIRCLE_SIZES_PX,
   RADAR_CIRCLE_TOUCH_SIZES_PX,
-  RADAR_RADIUS,
   RADAR_SIZE_DEFAULT,
 } from '../game/config';
-import type { RadarKind } from '../radar/kinds';
+import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
+import { Declutter } from '../radar/layers/declutter';
 import { hintLabel, type RadarScan } from '../radar/scan';
 import { css, drawArrow, drawHint, drawSymbol, fitCanvas } from './radarDraw';
 
@@ -13,6 +18,11 @@ import { css, drawArrow, drawHint, drawSymbol, fitCanvas } from './radarDraw';
 export interface ScreenSpot {
   x: number;
   y: number;
+}
+
+/** A drawn symbol: its spot and its radius in CSS pixels (Map 1a). */
+export interface CircleSpot extends ScreenSpot {
+  size: number;
 }
 
 export class RadarCircle {
@@ -24,6 +34,9 @@ export class RadarCircle {
   /** On touch: the most room below the bag button that leaves the buttons free (px). */
   private room = Infinity;
   private measureRoom: (() => number | null) | null = null;
+  private readonly declutter = new Declutter();
+  /** Where the "N" was drawn last, relative to the centre (the test API). */
+  northAt: ScreenSpot = { x: 0, y: 0 };
 
   constructor(parent: HTMLElement) {
     this.element = document.createElement('canvas');
@@ -32,7 +45,27 @@ export class RadarCircle {
     this.element.setAttribute('aria-hidden', 'true');
     this.ctx = this.element.getContext('2d');
     parent.appendChild(this.element);
+    // A tap opens the map (Map 1a); the finger still reaches the touch controls (the HUD is
+    // their look surface), so a drag that starts here turns the view as before.
+    this.element.addEventListener('pointerdown', (e) => {
+      if (!this.touch) return;
+      this.tap = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
+    });
+    window.addEventListener('pointerup', (e) => {
+      const tap = this.tap;
+      if (!tap || tap.id !== e.pointerId) return;
+      this.tap = null;
+      const moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+      if (e.timeStamp - tap.at <= MAP_TAP_MAX_MS && moved < MAP_TAP_SLOP_PX) this.onTap?.();
+    });
+    window.addEventListener('pointercancel', () => {
+      this.tap = null;
+    });
   }
+
+  /** What a tap on the touch circle does (opens the Map tab). */
+  onTap: (() => void) | null = null;
+  private tap: { id: number; x: number; y: number; at: number } | null = null;
 
   setTouch(touch: boolean): void {
     this.touch = touch;
@@ -94,18 +127,26 @@ export class RadarCircle {
   }
 
   /**
-   * Draws the scan heading-up for the view direction `yaw` (forward is up), only the veins
-   * of `kinds`. Returns where each entry of the scan was drawn (null: a kind not shown).
+   * Draws the scan heading-up for the view direction `yaw` (forward is up): the entries of
+   * `layers` (the scan is the circle's part already), the rim at `zoom` blocks, symbols at
+   * the "Map symbol size" whatever the circle's size, crowded ones decluttered. Returns per
+   * entry where it was drawn and its radius (null: left out or a layer not shown).
    */
-  draw(scan: RadarScan, yaw: number, kinds: readonly RadarKind[]): (ScreenSpot | null)[] {
+  draw(
+    scan: RadarScan,
+    yaw: number,
+    layers: readonly MapLayer[],
+    zoom: number,
+    symbolSize: number,
+  ): (CircleSpot | null)[] {
     const size = this.size;
     const scale = fitCanvas(this.element, size, size);
-    const spots: (ScreenSpot | null)[] = scan.entries.map(() => null);
+    const spots: (CircleSpot | null)[] = scan.entries.map(() => null);
     const ctx = this.ctx;
     if (!ctx) return spots;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, size, size);
-    // Symbols and labels grow with the circle (Small is B1's size).
+    // The rim's chrome (ahead mark, arrows) grows with the circle; symbols do not (Map 1a).
     const unit = size / (this.touch ? RADAR_CIRCLE_TOUCH_SIZES_PX[0] : RADAR_CIRCLE_SIZES_PX[0]);
     const grow = Math.sqrt(unit);
     const c = size / 2;
@@ -135,52 +176,75 @@ export class RadarCircle {
 
     // Heading-up: forward (-sin yaw, -cos yaw) points up, right (cos yaw, -sin yaw) right.
     // The distance is drawn on a cube-root scale, so the near veins, which matter most,
-    // spread out; the rim is RADAR_RADIUS.
+    // spread out; the rim is the zoom radius.
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     const toScreen = (dx: number, dz: number): ScreenSpot => {
       const h = Math.hypot(dx, dz);
-      const f = h === 0 ? 0 : (reach * Math.cbrt(Math.min(1, h / RADAR_RADIUS))) / h;
+      const f = h === 0 ? 0 : (reach * Math.cbrt(Math.min(1, h / zoom))) / h;
       return { x: (dx * cos - dz * sin) * f, y: (dx * sin + dz * cos) * f };
     };
-    const keys = new Set(kinds.map((kind) => kind.key));
+    // North (dz −1) lies at (sin yaw, −cos yaw) on screen: a small "N" just inside the rim.
+    const label = MAP_LABEL_PX[clampIndex(symbolSize)];
+    this.northAt = { x: sin * (rim - label * 0.8), y: -cos * (rim - label * 0.8) };
+    ctx.font = `700 ${label}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.strokeText('N', c + this.northAt.x, c + this.northAt.y);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillText('N', c + this.northAt.x, c + this.northAt.y);
+    ctx.textAlign = 'start';
+
+    const byKey = new Map(layers.map((l) => [l.key, l]));
     const fit = (x: number, width: number): number => Math.min(x, size - 4 - width);
-    const font = Math.round((this.touch ? 10 : 11) * grow);
-    const r = (this.touch ? 4 : 5) * grow;
-    const drawn: number[] = [];
+    const r = MAP_SYMBOL_PX[clampIndex(symbolSize)];
+    const dc = this.declutter;
+    dc.reset(scan.entries.length);
+    const index: number[] = [];
     for (let i = 0; i < scan.entries.length; i++) {
       const entry = scan.entries[i];
-      if (!keys.has(entry.kind)) continue;
-      spots[i] = toScreen(entry.dx, entry.dz);
-      drawn.push(i);
+      const layer = byKey.get(entry.kind);
+      if (!layer) continue;
+      const p = toScreen(entry.dx, entry.dz);
+      dc.add(p.x, p.y, r, layer.priority, entry.dist, MAP_LAYERS.indexOf(layer));
+      index.push(i);
     }
+    dc.run();
+    const drawn: number[] = [];
+    index.forEach((i, k) => {
+      if (dc.scale[k] === 0) return;
+      spots[i] = { x: dc.x[k], y: dc.y[k], size: dc.radius[k] };
+      drawn.push(i);
+    });
     // Symbols farthest first, so the nearest lies on top; labels nearest first, and a label
     // that would cover one already written is left out.
     drawn.sort((a, b) => scan.entries[a].dist - scan.entries[b].dist);
     for (const i of [...drawn].reverse()) {
-      const kind = kinds.find((kd) => kd.key === scan.entries[i].kind);
+      const layer = byKey.get(scan.entries[i].kind);
       const spot = spots[i];
-      if (kind && spot) {
-        drawSymbol(ctx, kind, c + spot.x, c + spot.y, r, scan.entries[i].guarded === true);
+      if (layer && spot) {
+        drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, scan.entries[i].guarded === true);
       }
     }
     const labels: { x: number; y: number; w: number }[] = [];
-    ctx.font = `700 ${font}px system-ui, sans-serif`;
+    ctx.font = `700 ${label}px system-ui, sans-serif`;
     for (const i of drawn) {
       const spot = spots[i];
       const text = hintLabel(scan.entries[i].hint);
       if (!spot || text === '') continue;
       const w = ctx.measureText(text).width;
-      const x = fit(c + spot.x + font * 0.6, w);
+      const x = fit(c + spot.x + label * 0.6, w);
       const y = c + spot.y;
-      if (labels.some((l) => x < l.x + l.w + 2 && l.x < x + w + 2 && Math.abs(l.y - y) < font))
+      if (labels.some((l) => x < l.x + l.w + 2 && l.x < x + w + 2 && Math.abs(l.y - y) < label))
         continue;
       labels.push({ x, y, w });
-      drawHint(ctx, text, c + spot.x, y, font, fit);
+      drawHint(ctx, text, c + spot.x, y, label, fit);
     }
     for (const beyond of scan.beyond) {
-      const kind = kinds.find((kd) => kd.key === beyond.kind);
-      if (!kind) continue;
+      const layer = byKey.get(beyond.kind);
+      if (!layer) continue;
       const spot = toScreen(beyond.dx, beyond.dz);
       const angle = Math.atan2(spot.x, -spot.y);
       const at = rim - 7 * grow;
@@ -190,8 +254,8 @@ export class RadarCircle {
         c - Math.cos(angle) * at,
         angle,
         6 * grow,
-        css(kind.colour),
-        css(kind.rim),
+        css(layer.symbol.colour),
+        css(layer.symbol.rim),
       );
     }
     drawArrow(ctx, c, c, 0, 6 * grow, '#ffffff', 'rgba(0, 0, 0, 0.7)');

@@ -70,6 +70,8 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   // Lab 1a: a scenario's starting record gets the XP of the chapters before its open one.
   'src/scenarios/book.ts': 1,
   'src/scenarios/resolve.ts': 1,
+  // Map 1a: the layer tests' context at a given XP (the `level` rule).
+  'src/testing/mapContext.ts': 1,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */

@@ -30,7 +30,7 @@ export interface DebugInfo {
   progress: string | null;
   /** "14 / 20 · breath 100 %" in Adventure with health on (Phase 9 part B), else null. */
   health: string | null;
-  /** Adventure with the radar: "4 coal · 2 iron · scan 0.6 ms · draw 0.1 ms" or "off"; else null. */
+  /** With the radar: "zoom 48 / 48 · 6 layers · 2 hidden · scan 0.6 ms · draw 0.1 ms" or "off"; else null. */
   radar: string | null;
   /** "3 chests · 1.2 kB" (· "1 dropped"); null while the world has no block states. */
   chests: string | null;

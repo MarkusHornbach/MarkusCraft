@@ -21,6 +21,7 @@ import {
   scenarioResult,
 } from './benchReport';
 import { BenchStats } from './benchStats';
+import { RadarTimes, type RadarTimesSummary } from './radarTimes';
 import {
   type GuestScript,
   type ScenarioPose,
@@ -130,7 +131,12 @@ export class BenchRunner {
   private windowDone = false;
   private cut = false;
   /** The scenario waiting for its catch-up time. */
-  private pending: { stats: ReturnType<BenchStats['summary']>; heap: number | null } | null = null;
+  private pending: {
+    stats: ReturnType<BenchStats['summary']>;
+    heap: number | null;
+    radar: RadarTimesSummary | null;
+  } | null = null;
+  private readonly radarTimes = new RadarTimes();
   /** Median frame time of the first scenario: the display's refresh interval. */
   private refreshMs = 0;
 
@@ -148,6 +154,20 @@ export class BenchRunner {
   get showsRadar(): boolean {
     const entry = this.entries[this.index] as (typeof this.entries)[number] | undefined;
     return this.running && entry?.scenario.radar === true;
+  }
+
+  /**
+   * The scenario being run is `radarWide` (Map 1a): circle at zoom 96, the map drawn off
+   * screen at zoom 192, every layer revealed.
+   */
+  get wideRadar(): boolean {
+    const entry = this.entries[this.index] as (typeof this.entries)[number] | undefined;
+    return this.running && entry?.scenario.radarWide === true;
+  }
+
+  /** A radar scan, or one step's draws, took this long (counted inside a window only). */
+  noteRadar(kind: 'scan' | 'draw', ms: number): void {
+    if (this.phase === 'window') this.radarTimes.record(kind, ms);
   }
 
   /** True while the run is going on. */
@@ -205,6 +225,7 @@ export class BenchRunner {
       this.phase = 'window';
       this.sinceMs = null;
       this.stats.reset();
+      this.radarTimes.reset();
     }
     if (this.stepIndex === entry.steps) this.windowDone = true;
   }
@@ -292,7 +313,11 @@ export class BenchRunner {
     if (!this.windowDone) return;
     this.host.setInput(NO_INPUT);
     if (this.index === 0) this.refreshMs = this.stats.median();
-    this.pending = { stats: this.stats.summary(), heap: this.host.heapMb() };
+    this.pending = {
+      stats: this.stats.summary(),
+      heap: this.host.heapMb(),
+      radar: entry.scenario.radar ? this.radarTimes.summary() : null,
+    };
     if (entry.scenario.id === 'fly') {
       this.sinceMs = nowMs;
       this.phase = 'catchUp';
@@ -324,6 +349,7 @@ export class BenchRunner {
           catchUpMs,
           heap: pending.heap,
           cut: this.cut,
+          radar: pending.radar,
         }),
       );
     }

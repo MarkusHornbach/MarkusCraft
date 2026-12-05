@@ -1,13 +1,19 @@
 // The radar scan: the nearest veins per ore kind around the feet, corrected by the loaded
 // blocks, and the nearest places per place kind (Phase 8 part B2b).
-import { CHUNK_SIZE, RADAR_COARSE_DIST, RADAR_EXACT_DIST, RADAR_LEVEL_DY } from '../game/config';
+import {
+  CHUNK_SIZE,
+  PLACE_REGION,
+  RADAR_COARSE_DIST,
+  RADAR_EXACT_DIST,
+  RADAR_LEVEL_DY,
+} from '../game/config';
 import { Block } from '../world/blocks';
 import { isEmptyState } from '../world/blockState';
 import { blockIndex, chunkKey } from '../world/chunk';
 import type { World } from '../world/World';
 import { ORE_CELL, VEIN_REACH } from '../world/generation/ores';
-import type { RadarKind } from './kinds';
-import type { PlaceIndex } from './places';
+import type { MapLayer } from './layers/catalogue';
+import type { PlaceIndex, RadarPlace } from './places';
 import { VeinIndex } from './veins';
 
 /** The depth hint of a vein, relative to the player's feet (plan section 3). */
@@ -60,7 +66,7 @@ export interface ScanInput {
   y: number;
   z: number;
   probe: BlockProbe;
-  kinds: readonly RadarKind[];
+  kinds: readonly MapLayer[];
   perKind: number;
   radius: number;
   farRadius: number;
@@ -71,6 +77,8 @@ export interface ScanInput {
   places?: PlaceIndex | null;
   /** Places per place kind (default `perKind`) and their far radius (default `farRadius`). */
   placesPerKind?: number;
+  /** Horizontal reach of the place kinds (Map 1a: up to the zoom; default `radius`). */
+  placeRadius?: number;
   placeFarRadius?: number;
   /** Hides emptied or broken loot chests (the Chest kind). */
   chests?: ChestProbe;
@@ -201,33 +209,66 @@ class TopList {
 /**
  * Walks the veins of `block` whose origin column lies within `reach` blocks (horizontally,
  * by columns) of the feet and offers each vein's nearest counting cell to `accept`.
+ * Columns go in square rings outward from the feet's column, and a column whose veins
+ * cannot come nearer than `limit()` (a d² that only shrinks) is skipped: once the list is
+ * full, the far columns cost nothing. The skip is exact (a strict lower bound), so the
+ * result equals a walk over every column (Map 1a AC3.2: ores to 96).
  */
 function eachVein(
   input: ScanInput,
   block: number,
   reach: number,
+  limit: () => number,
   accept: (horizontal2: number) => void,
 ): void {
-  const { index } = input;
   const c0x = VeinIndex.cellOf(input.x - reach - VEIN_REACH);
   const c1x = VeinIndex.cellOf(input.x + reach + VEIN_REACH);
   const c0z = VeinIndex.cellOf(input.z - reach - VEIN_REACH);
   const c1z = VeinIndex.cellOf(input.z + reach + VEIN_REACH);
-  for (let cz = c0z; cz <= c1z; cz++) {
-    // Columns whose nearest point lies beyond the reach hold no vein that can count.
-    const nz = Math.max(0, cz * ORE_CELL - input.z, input.z - (cz + 1) * ORE_CELL + 1);
-    for (let cx = c0x; cx <= c1x; cx++) {
-      const nx = Math.max(0, cx * ORE_CELL - input.x, input.x - (cx + 1) * ORE_CELL + 1);
-      const gap = reach + VEIN_REACH;
-      if (nx * nx + nz * nz > gap * gap) continue;
-      const column = index.column(cx, cz);
-      for (let v = 0; v < column.count; v++) {
-        if (column.blocks[v] !== block) continue;
-        if (!nearestCell(column.cells, column.starts[v], column.starts[v + 1], block, input))
-          continue;
-        accept(bestDx * bestDx + bestDz * bestDz);
+  const pcx = VeinIndex.cellOf(input.x);
+  const pcz = VeinIndex.cellOf(input.z);
+  const rings = Math.max(pcx - c0x, c1x - pcx, pcz - c0z, c1z - pcz);
+  const gap = reach + VEIN_REACH;
+  for (let k = 0; k <= rings; k++) {
+    // Every column of ring k lies at least this far from the feet on one axis, and a vein's
+    // cells at most VEIN_REACH nearer than its column.
+    const ringGap = Math.max(0, (k - 1) * ORE_CELL + 1 - VEIN_REACH);
+    if (ringGap * ringGap > limit()) return;
+    const z0 = Math.max(pcz - k, c0z);
+    const z1 = Math.min(pcz + k, c1z);
+    for (let cz = z0; cz <= z1; cz++) {
+      const edge = cz === pcz - k || cz === pcz + k;
+      const step = edge ? 1 : 2 * k;
+      for (let cx = pcx - k; cx <= pcx + k; cx += step) {
+        if (cx < c0x || cx > c1x) continue;
+        visitColumn(input, block, cx, cz, gap, limit, accept);
       }
     }
+  }
+}
+
+/** One cell column of `eachVein`: its veins of `block`, unless none can count. */
+function visitColumn(
+  input: ScanInput,
+  block: number,
+  cx: number,
+  cz: number,
+  gap: number,
+  limit: () => number,
+  accept: (horizontal2: number) => void,
+): void {
+  // The nearest point of the column, by columns; beyond the reach no vein can count.
+  const nz = Math.max(0, cz * ORE_CELL - input.z, input.z - (cz + 1) * ORE_CELL + 1);
+  const nx = Math.max(0, cx * ORE_CELL - input.x, input.x - (cx + 1) * ORE_CELL + 1);
+  if (nx * nx + nz * nz > gap * gap) return;
+  const bx = Math.max(0, nx - VEIN_REACH);
+  const bz = Math.max(0, nz - VEIN_REACH);
+  if (bx * bx + bz * bz > limit()) return;
+  const column = input.index.column(cx, cz);
+  for (let v = 0; v < column.count; v++) {
+    if (column.blocks[v] !== block) continue;
+    if (!nearestCell(column.cells, column.starts[v], column.starts[v + 1], block, input)) continue;
+    accept(bestDx * bestDx + bestDz * bestDz);
   }
 }
 
@@ -238,12 +279,13 @@ export function scanRadar(input: ScanInput): RadarScan {
   const r2 = input.radius * input.radius;
   const far2 = input.farRadius * input.farRadius;
   for (const kind of input.kinds) {
-    if (kind.category === 'place') {
+    if (kind.source === 'places') {
       scanPlaces(input, kind, entries, beyond);
       continue;
     }
     const top = new TopList(input.perKind);
-    eachVein(input, kind.block, input.radius, (h2) => {
+    const topLimit = (): number => (top.size === top.capacity ? top.d2[top.size - 1] : Infinity);
+    eachVein(input, kind.block, input.radius, topLimit, (h2) => {
       if (h2 <= r2) top.offer(bestD2, bestDx, bestDy, bestDz);
     });
     for (let i = 0; i < top.size; i++) {
@@ -259,7 +301,8 @@ export function scanRadar(input: ScanInput): RadarScan {
     }
     if (top.size > 0) continue;
     const nearest = new TopList(1);
-    eachVein(input, kind.block, input.farRadius, () => {
+    const nearestLimit = (): number => (nearest.size > 0 ? nearest.d2[0] : far2);
+    eachVein(input, kind.block, input.farRadius, nearestLimit, () => {
       if (bestD2 <= far2) nearest.offer(bestD2, bestDx, bestDy, bestDz);
     });
     if (nearest.size > 0) {
@@ -282,29 +325,47 @@ export function scanRadar(input: ScanInput): RadarScan {
  */
 function scanPlaces(
   input: ScanInput,
-  kind: RadarKind,
+  kind: MapLayer,
   entries: RadarEntry[],
   beyond: RadarBeyond[],
 ): void {
   const places = input.places;
   if (!places?.hasPlaces) return;
-  const r2 = input.radius * input.radius;
-  const farRadius = input.placeFarRadius ?? input.farRadius;
+  const radius = input.placeRadius ?? input.radius;
+  const r2 = radius * radius;
+  const farRadius = Math.max(input.placeFarRadius ?? input.farRadius, radius);
   const far2 = farRadius * farRadius;
   const top = new TopList(input.placesPerKind ?? input.perKind);
   const nearest = new TopList(1);
-  places.near(input.x, input.z, farRadius, (place) => {
+  // A region whose nearest column lies farther (horizontally) than this cannot change the
+  // result: past a full list's last entry; past the radius once any place is in range (then
+  // `beyond` is not used); else past the nearest one so far, or the far radius.
+  const limit = (): number => {
+    if (top.size === top.capacity) return top.d2[top.size - 1];
+    if (top.size > 0) return r2;
+    return nearest.size > 0 ? nearest.d2[0] : far2;
+  };
+  eachRegion(input, farRadius, limit, (place) => {
     if (place.kind !== kind.key) return;
-    if (place.kind === 'chest' && input.chests && !input.chests(place.x, place.y, place.z)) {
-      return;
-    }
     const dx = place.x - input.x;
     const dy = place.y - input.y;
     const dz = place.z - input.z;
     const d2 = dx * dx + dy * dy + dz * dz;
-    const flag = place.guarded ? 1 : 0;
-    if (dx * dx + dz * dz <= r2) top.offer(d2, dx, dy, dz, flag);
-    else if (d2 <= far2) nearest.offer(d2, dx, dy, dz, flag);
+    const inRange = dx * dx + dz * dz <= r2;
+    const list = inRange ? top : nearest;
+    if (!inRange && d2 > far2) return;
+    // Only a place that would enter its list asks the chest probe (a world lookup).
+    const last = list.size - 1;
+    if (
+      list.size === list.capacity &&
+      !nearer(d2, dy, dx, dz, list.d2[last], list.dy[last], list.dx[last], list.dz[last])
+    ) {
+      return;
+    }
+    if (place.kind === 'chest' && input.chests && !input.chests(place.x, place.y, place.z)) {
+      return;
+    }
+    list.offer(d2, dx, dy, dz, place.guarded ? 1 : 0);
   });
   for (let i = 0; i < top.size; i++) {
     const dist = Math.sqrt(top.d2[i]);
@@ -328,6 +389,45 @@ function scanPlaces(
     };
     if (nearest.flag[0] === 1) far.guarded = true;
     beyond.push(far);
+  }
+}
+
+/**
+ * The places of every `PLACE_REGION` square within `reach` columns (a square) of the feet,
+ * in square rings outward; a region whose nearest column lies farther than `limit()` (a
+ * horizontal d², which only shrinks) is skipped, the rest once a whole ring is. Exact like
+ * `eachVein`: a skipped place could not have entered the result.
+ */
+function eachRegion(
+  input: ScanInput,
+  reach: number,
+  limit: () => number,
+  visit: (place: RadarPlace) => void,
+): void {
+  const places = input.places;
+  if (!places) return;
+  const r0x = Math.floor((input.x - reach) / PLACE_REGION);
+  const r1x = Math.floor((input.x + reach) / PLACE_REGION);
+  const r0z = Math.floor((input.z - reach) / PLACE_REGION);
+  const r1z = Math.floor((input.z + reach) / PLACE_REGION);
+  const prx = Math.floor(input.x / PLACE_REGION);
+  const prz = Math.floor(input.z / PLACE_REGION);
+  const rings = Math.max(prx - r0x, r1x - prx, prz - r0z, r1z - prz);
+  for (let k = 0; k <= rings; k++) {
+    const ringGap = Math.max(0, (k - 1) * PLACE_REGION + 1);
+    if (ringGap * ringGap > limit()) return;
+    const z0 = Math.max(prz - k, r0z);
+    const z1 = Math.min(prz + k, r1z);
+    for (let rz = z0; rz <= z1; rz++) {
+      const step = rz === prz - k || rz === prz + k ? 1 : 2 * k;
+      for (let rx = prx - k; rx <= prx + k; rx += step) {
+        if (rx < r0x || rx > r1x) continue;
+        const nz = Math.max(0, rz * PLACE_REGION - input.z, input.z - (rz + 1) * PLACE_REGION + 1);
+        const nx = Math.max(0, rx * PLACE_REGION - input.x, input.x - (rx + 1) * PLACE_REGION + 1);
+        if (nx * nx + nz * nz > limit()) continue;
+        for (const place of places.region(rx, rz)) visit(place);
+      }
+    }
   }
 }
 

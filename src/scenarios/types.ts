@@ -8,7 +8,7 @@ import type { WorldOptions } from '../world/generation/worldOptions';
  * frozen, so an anchor never moves). The anchor cell is a feet cell.
  */
 export type Anchor =
-  'spawn' | 'lootChest' | 'caveMouth' | 'ravine' | 'shaftChamber' | 'guardedChamber';
+  'spawn' | 'lootChest' | 'caveMouth' | 'ravine' | 'shaftChamber' | 'guardedChamber' | 'mapView';
 
 export const ANCHORS: readonly Anchor[] = [
   'spawn',
@@ -17,6 +17,7 @@ export const ANCHORS: readonly Anchor[] = [
   'ravine',
   'shaftChamber',
   'guardedChamber',
+  'mapView',
 ];
 
 /** A cell relative to another one, in blocks. */

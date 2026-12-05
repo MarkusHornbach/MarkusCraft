@@ -96,3 +96,16 @@ test('Phase 8B1 AC3.2: a look drag that starts on the circle turns the view', as
   await whenIdle(page);
   expect((await getState(page)).player.yaw).not.toBeCloseTo(before, 2);
 });
+
+test('Map 1a AC2.2: a tap on the circle opens the map (a drag only turns, above)', async ({
+  page,
+}) => {
+  await openTouchGame(page, { mode: 'gathering' });
+  await step(page, 20);
+  await whenIdle(page);
+  const at = await centerOf(page, circle);
+  // Down and up at once (`Fingers` waits for frames between them, longer than a tap here).
+  await page.touchscreen.tap(at.x, at.y);
+  await expect.poll(async () => (await getState(page)).ui.tab).toBe('map');
+  expect((await getState(page)).ui.screen).toBe('inventory');
+});

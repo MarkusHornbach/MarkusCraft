@@ -1,14 +1,33 @@
-// The "Map" tab of the inventory screen (Phase 8 part B1): north-up, the loaded terrain as a
-// background, rings, the radar's veins and a legend. Nothing in it takes the focus.
-import { CHUNK_SIZE, RADAR_FAR_RADIUS, RADAR_PLACE_FAR_RADIUS, RADAR_RADIUS } from '../game/config';
-import { RADAR_KINDS, type RadarKind } from '../radar/kinds';
+// The "Map" tab of the inventory screen (Phase 8 part B1; Map 1a: zoom, layer toggles, the
+// overlap rule): north-up, the loaded terrain over a "not loaded" hatch, distance rings with
+// labels, the radar's symbols, and a legend whose rows switch layers on and off.
+import {
+  CHUNK_SIZE,
+  MAP_LABEL_PX,
+  MAP_ORE_RANGE,
+  MAP_SYMBOL_GROWTH,
+  MAP_SYMBOL_PX,
+  MAP_ZOOM_RADII,
+  RADAR_PLACE_FAR_RADIUS,
+} from '../game/config';
+import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
+import { Declutter } from '../radar/layers/declutter';
+import type { LayerState } from '../radar/layers/states';
 import { legendText, mapColour, shadeColour, surfaceShade, topBlockOf } from '../radar/map';
 import { hintLabel, type RadarScan } from '../radar/scan';
 import type { Chunk } from '../world/chunk';
 import { chunkKey } from '../world/chunk';
 import type { World } from '../world/World';
-import { element } from './activate';
-import { css, drawArrow, drawHint, drawSymbol, fitCanvas } from './radarDraw';
+import { button, element } from './activate';
+import {
+  css,
+  drawArrow,
+  drawHint,
+  drawLegendSymbol,
+  drawSymbol,
+  fitCanvas,
+  hatchCanvas,
+} from './radarDraw';
 
 /** One chunk of the background: 16 × 16 pixels, and the chunk it was made from. */
 interface Tile {
@@ -16,7 +35,35 @@ interface Tile {
   chunk: Chunk;
 }
 
-const RINGS = [16, 32, 48];
+/** What the map shows in one draw (Map 1a). */
+export interface MapView {
+  /** The view's part of the scan (`viewScan`): the drawn layers' entries and arrows. */
+  shown: RadarScan;
+  /** Every layer's state, in catalogue order (the legend). */
+  states: readonly LayerState[];
+  /** The zoom level (an index into `MAP_ZOOM_RADII`). */
+  zoom: number;
+  /** "Map symbol size": 0 Small, 1 Medium, 2 Large. */
+  symbolSize: number;
+}
+
+/** A drawn symbol in map pixels (the test API). */
+export interface MapSymbol {
+  layer: string;
+  x: number;
+  y: number;
+  r: number;
+}
+
+interface LegendRow {
+  layer: MapLayer;
+  row: HTMLButtonElement;
+  symbol: HTMLCanvasElement;
+  text: HTMLElement;
+  /** What the symbol was drawn as last: on, off (struck). */
+  struck: boolean | null;
+}
+
 /** The legend keeps at least this width beside the square map (CSS pixels). */
 const LEGEND_MIN_PX = 200;
 /** On a phone the header and the legend share a column beside the map at least this wide. */
@@ -31,15 +78,31 @@ export class MapTab {
   private readonly body: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly legend: HTMLElement;
-  private readonly legendRows: HTMLElement[] = [];
-  private readonly legendTextNodes: HTMLElement[] = [];
+  private readonly zoomOut: HTMLButtonElement;
+  private readonly zoomIn: HTMLButtonElement;
+  private readonly zoomText: HTMLElement;
+  private readonly rows: LegendRow[] = [];
   private readonly tiles = new Map<string, Tile>();
+  private readonly declutter = new Declutter();
+  private hatch: { canvas: HTMLCanvasElement; size: number; scale: number } | null = null;
   private world: World | null = null;
-  /** The texts of the legend and the veins drawn last (the test API). */
+  /** The zoom level shown on the buttons; set by `setZoom` and each draw. */
+  private zoomIndex = 0;
+  /** The texts of the legend, the entries and the symbols drawn last (the test API). */
   legendTexts: string[] = [];
   entries: RadarScan['entries'] = [];
+  symbols: MapSymbol[] = [];
+  /** The ring labels drawn last ("32", "64", "96"). */
+  ringLabels: string[] = [];
   draws = 0;
   isLocked = true;
+  /** "−" / "+" and the wheel: −1 zooms in (a smaller radius), +1 out. */
+  onZoom: ((delta: number) => void) | null = null;
+  /** A legend row was pressed: switch the layer. */
+  onToggle: ((key: string) => void) | null = null;
+
+  /** A size of its own (the performance test's map, drawn off screen); null: the layout's. */
+  fixedSize: number | null = null;
 
   constructor(parent: HTMLElement) {
     this.element = element('div', 'map-tab');
@@ -53,27 +116,45 @@ export class MapTab {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'map-canvas';
     this.canvas.setAttribute('aria-hidden', 'true');
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        if (e.deltaY !== 0) this.onZoom?.(e.deltaY > 0 ? 1 : -1);
+      },
+      { passive: false },
+    );
     this.legend = element('div', 'map-legend');
-    for (const kind of RADAR_KINDS) {
-      const row = element('div', 'map-legend-row');
-      row.dataset.kind = kind.key;
+    const zoomRow = element('div', 'map-zoom');
+    this.zoomOut = button('map-zoom-button', '−');
+    this.zoomOut.setAttribute('aria-label', 'Zoom out');
+    this.zoomOut.dataset.zoom = 'out';
+    this.zoomIn = button('map-zoom-button', '+');
+    this.zoomIn.setAttribute('aria-label', 'Zoom in');
+    this.zoomIn.dataset.zoom = 'in';
+    this.zoomText = element('span', 'map-zoom-text', '');
+    this.zoomOut.addEventListener('click', () => this.onZoom?.(1));
+    this.zoomIn.addEventListener('click', () => this.onZoom?.(-1));
+    zoomRow.append(this.zoomOut, this.zoomText, this.zoomIn);
+    const list = element('div', 'map-legend-rows');
+    for (const layer of MAP_LAYERS) {
+      const row = button('map-legend-row', '');
+      row.dataset.layer = layer.key;
+      row.dataset.kind = layer.key;
+      row.setAttribute('aria-pressed', 'true');
       const symbol = document.createElement('canvas');
       symbol.className = 'map-legend-symbol';
-      const scale = fitCanvas(symbol, 16, 16);
-      const ctx = symbol.getContext('2d');
-      if (ctx) {
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
-        drawSymbol(ctx, kind, 8, 8, 5);
-      }
-      const text = element('span', 'map-legend-text', kind.label);
+      const text = element('span', 'map-legend-text', layer.label);
       row.append(symbol, text);
-      this.legend.appendChild(row);
-      this.legendRows.push(row);
-      this.legendTextNodes.push(text);
+      row.addEventListener('click', () => this.onToggle?.(layer.key));
+      list.appendChild(row);
+      this.rows.push({ layer, row, symbol, text, struck: null });
     }
+    this.legend.append(zoomRow, list);
     this.body.append(this.canvas, this.legend);
     this.element.append(this.locked, this.body);
     parent.appendChild(this.element);
+    this.setZoom(0);
     this.setLocked(true, '');
   }
 
@@ -83,6 +164,15 @@ export class MapTab {
     this.locked.hidden = !locked;
     this.body.hidden = locked;
     if (this.lockText.textContent !== text) this.lockText.textContent = text;
+  }
+
+  /** The zoom buttons and the radius text ("96 blocks"). */
+  setZoom(index: number): void {
+    this.zoomIndex = index;
+    const text = `${MAP_ZOOM_RADII[index]} blocks`;
+    if (this.zoomText.textContent !== text) this.zoomText.textContent = text;
+    this.zoomOut.disabled = index >= MAP_ZOOM_RADII.length - 1;
+    this.zoomIn.disabled = index <= 0;
   }
 
   /** The world whose loaded chunks make the background. */
@@ -105,85 +195,125 @@ export class MapTab {
   }
 
   /**
-   * Draws the scan of `kinds` north-up. The canvas is the largest square the tab holds
-   * beside the legend; symbols and labels grow with it.
+   * Draws north-up at the view's zoom. The canvas is the largest square the tab holds
+   * beside the legend; symbols and labels grow with it up to `MAP_SYMBOL_GROWTH`.
    */
   draw(
     scan: RadarScan,
     yaw: number,
     feet: { x: number; y: number; z: number },
-    kinds: readonly RadarKind[],
+    view: MapView,
   ): void {
     this.draws++;
-    this.entries = scan.entries;
-    this.updateLegend(scan, kinds);
+    const shown = view.shown;
+    this.entries = shown.entries;
+    if (view.zoom !== this.zoomIndex) this.setZoom(view.zoom);
+    this.updateLegend(scan, view);
+    const radius = MAP_ZOOM_RADII[view.zoom];
     const size = this.squareSize();
     const px = `${size}px`;
     if (this.canvas.style.width !== px) {
       this.canvas.style.width = px;
       this.canvas.style.height = px;
     }
-    const unit = Math.max(1, Math.min(2.2, size / BASE_PX));
+    const unit = Math.max(1, Math.min(MAP_SYMBOL_GROWTH, size / BASE_PX));
     const scale = fitCanvas(this.canvas, size, size);
     const ctx = this.canvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.fillStyle = '#10141c';
-    ctx.fillRect(0, 0, size, size);
+    if (!this.hatch || this.hatch.size !== size || this.hatch.scale !== scale) {
+      this.hatch = { canvas: hatchCanvas(size, scale), size, scale };
+    }
+    ctx.drawImage(this.hatch.canvas, 0, 0, size, size);
     const c = size / 2;
-    const k = c / RADAR_RADIUS;
+    const k = c / radius;
     // World x, z → canvas: north (−Z) up, the feet cell's centre in the middle.
     const sx = (x: number) => c + (x - feet.x - 0.5) * k;
     const sz = (z: number) => c + (z - feet.z - 0.5) * k;
-    this.drawBackground(ctx, feet, sx, sz, k);
+    this.drawBackground(ctx, feet, sx, sz, k, radius);
 
+    // Rings at thirds of the radius, each labelled with its distance at the top.
+    const labelPx = MAP_LABEL_PX[view.symbolSize] * unit;
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    for (const ring of RINGS) {
+    this.ringLabels = [];
+    for (let i = 1; i <= 3; i++) {
+      const ring = (radius * i) / 3;
       ctx.beginPath();
       ctx.arc(c, c, ring * k, 0, Math.PI * 2);
       ctx.stroke();
     }
-    const order = scan.entries
-      .map((_, i) => i)
-      .sort((a, b) => scan.entries[a].dist - scan.entries[b].dist);
-    const spot = (i: number) => ({
-      x: c + scan.entries[i].dx * k,
-      y: c + scan.entries[i].dz * k,
-    });
-    for (const i of [...order].reverse()) {
-      const kind = RADAR_KINDS.find((kd) => kd.key === scan.entries[i].kind);
-      const p = spot(i);
-      if (kind) drawSymbol(ctx, kind, p.x, p.y, 5 * unit, scan.entries[i].guarded === true);
+    ctx.font = `600 ${Math.round(labelPx)}px system-ui, sans-serif`;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    for (let i = 1; i <= 3; i++) {
+      const ring = (radius * i) / 3;
+      const text = String(Math.round(ring));
+      this.ringLabels.push(text);
+      const y = Math.max(2, c - ring * k + 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.strokeText(text, c + 5, y);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.fillText(text, c + 5, y);
     }
-    const font = Math.round(12 * unit);
+
+    const byKey = new Map(MAP_LAYERS.map((l) => [l.key, l]));
+    const r = MAP_SYMBOL_PX[view.symbolSize] * unit;
+    const dc = this.declutter;
+    dc.reset(shown.entries.length);
+    for (const e of shown.entries) {
+      const layer = byKey.get(e.kind);
+      dc.add(
+        c + e.dx * k,
+        c + e.dz * k,
+        r,
+        layer?.priority ?? 9,
+        e.dist,
+        MAP_LAYERS.indexOf(layer ?? MAP_LAYERS[0]),
+      );
+    }
+    dc.run();
+    const drawn: number[] = [];
+    for (let i = 0; i < shown.entries.length; i++) if (dc.scale[i] > 0) drawn.push(i);
+    drawn.sort((a, b) => shown.entries[a].dist - shown.entries[b].dist);
+    this.symbols = [];
+    for (const i of [...drawn].reverse()) {
+      const layer = byKey.get(shown.entries[i].kind);
+      if (!layer) continue;
+      drawSymbol(ctx, layer, dc.x[i], dc.y[i], dc.radius[i], shown.entries[i].guarded === true);
+    }
+    for (const i of drawn) {
+      this.symbols.push({ layer: shown.entries[i].kind, x: dc.x[i], y: dc.y[i], r: dc.radius[i] });
+    }
+    const font = Math.round(labelPx);
     const fit = (x: number, w: number) => Math.min(x, size - 4 - w);
     ctx.font = `700 ${font}px system-ui, sans-serif`;
     const labels: { x: number; y: number; w: number }[] = [];
-    for (const i of order) {
-      const text = hintLabel(scan.entries[i].hint);
+    for (const i of drawn) {
+      const text = hintLabel(shown.entries[i].hint);
       if (text === '') continue;
-      const p = spot(i);
       const w = ctx.measureText(text).width;
-      const x = fit(p.x + font * 0.6, w);
-      if (labels.some((l) => x < l.x + l.w + 2 && l.x < x + w + 2 && Math.abs(l.y - p.y) < font))
+      const x = fit(dc.x[i] + font * 0.6, w);
+      const y = dc.y[i];
+      if (labels.some((l) => x < l.x + l.w + 2 && l.x < x + w + 2 && Math.abs(l.y - y) < font))
         continue;
-      labels.push({ x, y: p.y, w });
-      drawHint(ctx, text, p.x, p.y, font, fit);
+      labels.push({ x, y, w });
+      drawHint(ctx, text, dc.x[i], y, font, fit);
     }
-    for (const beyond of scan.beyond) {
-      const kind = RADAR_KINDS.find((kd) => kd.key === beyond.kind);
-      if (!kind) continue;
+    for (const beyond of shown.beyond) {
+      const layer = byKey.get(beyond.kind);
+      if (!layer) continue;
       const angle = Math.atan2(beyond.dx, -beyond.dz);
-      const at = RADAR_RADIUS * k - 8 * unit;
+      const at = c - 8 * unit;
       drawArrow(
         ctx,
         c + Math.sin(angle) * at,
         c - Math.cos(angle) * at,
         angle,
         7 * unit,
-        css(kind.colour),
-        css(kind.rim),
+        css(layer.symbol.colour),
+        css(layer.symbol.rim),
       );
     }
     // The player: an arrow turned by the yaw (forward is (−sin yaw, −cos yaw)).
@@ -192,7 +322,7 @@ export class MapTab {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';
-    ctx.fillText('N', c, 3);
+    ctx.fillText('N', c - 10 * unit, 3);
     ctx.textAlign = 'start';
   }
 
@@ -201,6 +331,7 @@ export class MapTab {
    * tab lays its parts into the panel's grid) the panel's height beside the side column.
    */
   private squareSize(): number {
+    if (this.fixedSize !== null) return this.fixedSize;
     const panel = this.element.parentElement;
     let height = this.body.clientHeight;
     let width = this.body.clientWidth - LEGEND_MIN_PX - gapOf(this.body);
@@ -217,37 +348,59 @@ export class MapTab {
     return Math.max(1, Math.floor(Math.min(height, width)));
   }
 
-  /** One row per kind shown (the place rows only in worlds with places). */
-  private updateLegend(scan: RadarScan, kinds: readonly RadarKind[]): void {
+  /**
+   * One row per layer that is not hidden: a toggle button ("Coal · 7 blocks · 2 below"),
+   * dimmed with a struck symbol while off; a forced layer's row is no toggle and reads
+   * "… · always shown". The texts come from the whole scan, not only what is drawn.
+   */
+  private updateLegend(scan: RadarScan, view: MapView): void {
     const texts: string[] = [];
-    RADAR_KINDS.forEach((kind, i) => {
-      const shown = kinds.includes(kind);
-      const row = this.legendRows[i];
-      if (row.hidden === shown) row.hidden = !shown;
+    this.rows.forEach((r, i) => {
+      const state = view.states[i];
+      const shown = state !== undefined && state.state !== 'hidden';
+      if (r.row.hidden === shown) r.row.hidden = !shown;
       if (!shown) return;
-      const nearest = scan.entries.find((e) => e.kind === kind.key) ?? null;
-      const beyond = scan.beyond.find((b) => b.kind === kind.key) ?? null;
-      const far = kind.category === 'place' ? RADAR_PLACE_FAR_RADIUS : RADAR_FAR_RADIUS;
-      const text = legendText(kind, nearest, beyond, far);
-      const node = this.legendTextNodes[i];
-      if (node.textContent !== text) node.textContent = text;
+      const forced = state.state === 'forced';
+      const on = forced || state.on;
+      const nearest = scan.entries.find((e) => e.kind === r.layer.key) ?? null;
+      const beyond = scan.beyond.find((b) => b.kind === r.layer.key) ?? null;
+      const far =
+        r.layer.source === 'places'
+          ? Math.max(RADAR_PLACE_FAR_RADIUS, MAP_ZOOM_RADII[view.zoom])
+          : MAP_ORE_RANGE;
+      let text = legendText(r.layer, nearest, beyond, far);
+      if (forced) text += ' · always shown';
+      if (r.text.textContent !== text) r.text.textContent = text;
+      const pressed = String(on);
+      if (r.row.getAttribute('aria-pressed') !== pressed)
+        r.row.setAttribute('aria-pressed', pressed);
+      r.row.classList.toggle('off', !on);
+      r.row.classList.toggle('forced', forced);
+      // A forced row is no toggle: it never takes the focus and a press does nothing.
+      r.row.disabled = forced;
+      r.row.toggleAttribute('data-pad-skip', forced);
+      if (r.struck !== !on) {
+        r.struck = !on;
+        drawLegendSymbol(r.symbol, r.layer, !on);
+      }
       texts.push(text);
     });
     this.legendTexts = texts;
   }
 
-  /** The loaded chunks' tiles; unloaded chunks stay dark. */
+  /** The loaded chunks' tiles over the hatch; unloaded chunks keep the hatch. */
   private drawBackground(
     ctx: CanvasRenderingContext2D,
     feet: { x: number; z: number },
     sx: (x: number) => number,
     sz: (z: number) => number,
     k: number,
+    radius: number,
   ): void {
     const world = this.world;
     if (!world) return;
     ctx.imageSmoothingEnabled = false;
-    const reach = RADAR_RADIUS + CHUNK_SIZE;
+    const reach = radius + CHUNK_SIZE;
     const c0x = Math.floor((feet.x - reach) / CHUNK_SIZE);
     const c1x = Math.floor((feet.x + reach) / CHUNK_SIZE);
     const c0z = Math.floor((feet.z - reach) / CHUNK_SIZE);

@@ -2,9 +2,15 @@
 import type { PlayerRecord } from '../actions/playerRecord';
 import { DEV_CAMP_NEAR } from './config';
 import { itemLabel } from '../items/items';
+import type { MapDev } from '../radar/layers/states';
 import {
   type BlockReader,
   DEV_CAMPS,
+  DEV_MAP_FOCUS,
+  DEV_MAP_RINGS,
+  cycleDevLayer,
+  devLayerMode,
+  devLayerModeLabel,
   DEV_JUMPS,
   type JumpPose,
   NO_LAND_AHEAD,
@@ -50,6 +56,9 @@ export interface LabToolsHost {
   camps(radius: number): readonly { species: number; x: number; z: number }[];
   /** Health changed past the action layer: the hearts. */
   healthChanged(): void;
+  /** The map overrides (Map 1a; in memory, reset with each world load). */
+  mapDev(): MapDev;
+  setMapDev(dev: MapDev): void;
   /** "Close" (the button; F4, Esc and B are `Game`'s). */
   close(): void;
 }
@@ -74,6 +83,27 @@ export class LabTools {
       onCamp: (index) => this.camp(index),
       onTime: (time) => this.host.setTime(time),
       onJump: (index) => this.jump(index),
+      onRevealAll: (on) => {
+        this.changeMap({ ...this.host.mapDev(), revealAll: on });
+        this.say(on ? 'Map: every layer revealed' : 'Map: layers by their rules');
+      },
+      onLayer: (key) => {
+        const dev = cycleDevLayer(this.host.mapDev(), key);
+        this.changeMap(dev);
+        this.say(`Map layer ${key}: ${devLayerModeLabel(devLayerMode(dev, key))}`);
+      },
+      onRing: (index) => {
+        const entry = DEV_MAP_RINGS[index];
+        if (!entry) return;
+        this.changeMap({ ...this.host.mapDev(), ring: entry.ring });
+        this.say(`Ring: ${entry.label}`);
+      },
+      onFocus: (index) => {
+        const entry = DEV_MAP_FOCUS[index];
+        if (!entry) return;
+        this.changeMap({ ...this.host.mapDev(), focus: entry.focus });
+        this.say(`Focus: ${entry.label}`);
+      },
       onClose: () => this.host.close(),
     });
     return this.panel;
@@ -95,9 +125,17 @@ export class LabTools {
     return this.panel?.messageText ?? '';
   }
 
+  /** Sets the map overrides (lab worlds only) and shows them. */
+  changeMap(dev: MapDev): void {
+    if (!this.host.lab()) return;
+    this.host.setMapDev(dev);
+    this.panel?.setMapDev(this.host.mapDev());
+  }
+
   show(): void {
     const panel = this.ensurePanel();
     panel.setInvulnerable(this.invulnerable);
+    panel.setMapDev(this.host.mapDev());
     this.refreshJumps();
     panel.setVisible(true);
   }

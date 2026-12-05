@@ -1,6 +1,18 @@
-// The dev tools panel of lab worlds (Lab 1b): give, heal, invulnerable, camps, time, jumps.
+// The dev tools panel of lab worlds (Lab 1b): give, heal, invulnerable, camps, time, jumps,
+// and the map's overrides (Map 1a).
 import { ITEMS, itemLabel } from '../items/items';
-import { DEV_CAMPS, DEV_JUMPS, DEV_TIMES, NONE_NEARBY } from '../scenarios/devTools';
+import { MAP_LAYERS } from '../radar/layers/catalogue';
+import type { MapDev } from '../radar/layers/states';
+import {
+  DEV_CAMPS,
+  DEV_JUMPS,
+  DEV_MAP_FOCUS,
+  DEV_MAP_RINGS,
+  DEV_TIMES,
+  NONE_NEARBY,
+  devLayerMode,
+  devLayerModeLabel,
+} from '../scenarios/devTools';
 import { button, element } from './activate';
 import { createItemIcon } from './itemIcon';
 
@@ -13,6 +25,14 @@ export interface DevPanelOptions {
   onTime: (time: number) => void;
   /** A jump button: its index in `DEV_JUMPS`. */
   onJump: (index: number) => void;
+  /** "Map": reveal all switched. */
+  onRevealAll: (on: boolean) => void;
+  /** "Map": a layer's button (cycles Auto, Force, Hide). */
+  onLayer: (key: string) => void;
+  /** "Map": a ring button by its index in `DEV_MAP_RINGS`. */
+  onRing: (index: number) => void;
+  /** "Map": a focus button by its index in `DEV_MAP_FOCUS`. */
+  onFocus: (index: number) => void;
   onClose: () => void;
 }
 
@@ -22,6 +42,11 @@ export class DevPanel {
   private readonly invulnerable: HTMLButtonElement;
   private readonly jumps: { button: HTMLButtonElement; line: HTMLElement }[] = [];
   private invulnerableOn = false;
+  private readonly revealAll: HTMLButtonElement;
+  private readonly layerButtons: HTMLButtonElement[] = [];
+  private readonly ringButtons: HTMLButtonElement[] = [];
+  private readonly focusButtons: HTMLButtonElement[] = [];
+  private mapDev: MapDev | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -97,6 +122,35 @@ export class DevPanel {
       this.jumps.push({ button: b, line });
     });
 
+    const map = this.section(panel, 'Map', 'dev-map');
+    this.revealAll = button('dev-button dev-map-reveal', 'Reveal all: off');
+    this.revealAll.setAttribute('role', 'switch');
+    this.revealAll.addEventListener('click', () => options.onRevealAll(!this.mapDev?.revealAll));
+    map.appendChild(this.revealAll);
+    for (const layer of MAP_LAYERS) {
+      const b = button('dev-button dev-map-layer', '');
+      b.dataset.layer = layer.key;
+      b.addEventListener('click', () => options.onLayer(layer.key));
+      map.appendChild(b);
+      this.layerButtons.push(b);
+    }
+    const rings = this.section(panel, 'Ring', 'dev-map-rings');
+    DEV_MAP_RINGS.forEach((r, i) => {
+      const b = button('dev-button dev-map-ring', r.label);
+      b.setAttribute('aria-label', `Ring: ${r.label}`);
+      b.addEventListener('click', () => options.onRing(i));
+      rings.appendChild(b);
+      this.ringButtons.push(b);
+    });
+    const focus = this.section(panel, 'Focus', 'dev-map-focus');
+    DEV_MAP_FOCUS.forEach((f, i) => {
+      const b = button('dev-button dev-map-focus-button', f.label);
+      b.setAttribute('aria-label', `Focus: ${f.label}`);
+      b.addEventListener('click', () => options.onFocus(i));
+      focus.appendChild(b);
+      this.focusButtons.push(b);
+    });
+
     // Under the progress notice, which lies above the screens over the game.
     parent.insertBefore(this.element, before);
   }
@@ -128,6 +182,30 @@ export class DevPanel {
     this.invulnerable.setAttribute('aria-checked', String(on));
     this.invulnerable.classList.toggle('on', on);
     this.invulnerable.textContent = on ? 'Invulnerable: on' : 'Invulnerable: off';
+  }
+
+  /** Shows the map overrides (the buttons' texts and which one is chosen). */
+  setMapDev(dev: MapDev): void {
+    this.mapDev = dev;
+    this.revealAll.setAttribute('aria-checked', String(dev.revealAll));
+    this.revealAll.classList.toggle('on', dev.revealAll);
+    this.revealAll.textContent = dev.revealAll ? 'Reveal all: on' : 'Reveal all: off';
+    MAP_LAYERS.forEach((layer, i) => {
+      const mode = devLayerMode(dev, layer.key);
+      const b = this.layerButtons[i];
+      b.textContent = `${layer.label}: ${devLayerModeLabel(mode)}`;
+      b.classList.toggle('on', mode !== 'auto');
+    });
+    DEV_MAP_RINGS.forEach((r, i) => {
+      const chosen = r.ring === dev.ring;
+      this.ringButtons[i].setAttribute('aria-pressed', String(chosen));
+      this.ringButtons[i].classList.toggle('on', chosen);
+    });
+    DEV_MAP_FOCUS.forEach((f, i) => {
+      const chosen = f.focus === dev.focus;
+      this.focusButtons[i].setAttribute('aria-pressed', String(chosen));
+      this.focusButtons[i].classList.toggle('on', chosen);
+    });
   }
 
   /** Which jumps this world has now; one entry per `DEV_JUMPS` button. */

@@ -82,13 +82,20 @@ export function sameScan(a: RadarScan | null, b: RadarScan | null): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** The F3 row: "4 coal · 2 iron · scan 0.6 ms · draw 0.1 ms". */
+/** The F3 row (Map 1a): "zoom 48 / 96 · 6 layers · 3 hidden · scan 0.4 ms · draw 0.2 ms". */
 export function radarDebugText(
-  scan: RadarScan | null,
-  kinds: readonly string[],
+  circleZoom: number,
+  mapZoom: number,
+  layers: number,
+  hidden: number,
   scanMs: number,
   drawMs: number,
 ): string {
-  const counts = kinds.map((k) => `${scan?.entries.filter((e) => e.kind === k).length ?? 0} ${k}`);
-  return [...counts, `scan ${scanMs.toFixed(1)} ms`, `draw ${drawMs.toFixed(1)} ms`].join(' · ');
+  return [
+    `zoom ${circleZoom} / ${mapZoom}`,
+    `${layers} layers`,
+    `${hidden} hidden`,
+    `scan ${scanMs.toFixed(1)} ms`,
+    `draw ${drawMs.toFixed(1)} ms`,
+  ].join(' · ');
 }

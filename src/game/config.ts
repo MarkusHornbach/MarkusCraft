@@ -252,7 +252,7 @@ export const SAVE_DATABASE = 'markuscraft';
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
-export const BENCH_SUITE_VERSION = 8;
+export const BENCH_SUITE_VERSION = 9;
 /** Version of the result record and of the issue text built from it. */
 export const BENCH_FORMAT_VERSION = 1;
 export const BENCH_SEED = 1337;
@@ -306,6 +306,14 @@ export const BENCH_WORK_SHARE_GREEN = 0.001;
 export const BENCH_WORK_SHARE_YELLOW = 0.01;
 /** The device "slowed down" if the last `stand` has frames this much longer than the first. */
 export const BENCH_THROTTLE_FACTOR = 1.2;
+/**
+ * Radar light (Map 1a): scan p95 and draw p95 (circle and map together) at most these;
+ * yellow above, red above twice.
+ */
+export const BENCH_RADAR_SCAN_MS = 4;
+export const BENCH_RADAR_DRAW_MS = 6;
+/** The side of `radarWide`'s off-screen map in CSS px (a phone's map tab is about this). */
+export const BENCH_RADAR_MAP_PX = 320;
 /** The Web Workers line is decided at this render distance (the touch default). */
 export const BENCH_WORKERS_RENDER_DISTANCE = 5;
 /** Longest issue link, after encoding. */
@@ -499,7 +507,7 @@ export const RADAR_SIZE_MAX = 2;
 // Places on the radar (Phase 8 part B2b): mine shafts and cave entrances.
 /** Nearest places per place kind on the circle and on the Map tab. */
 export const RADAR_CIRCLE_PLACES = 2;
-export const RADAR_MAP_PLACES = 4;
+export const RADAR_MAP_PLACES = 6;
 /** A place kind with none in range points to its nearest place up to this far. */
 export const RADAR_PLACE_FAR_RADIUS = 192;
 /** `PlaceIndex` caches places per square region of this edge, at most this many regions. */
@@ -816,3 +824,27 @@ export const DEV_CAMP_NEAR = 256;
 export const DEV_CAMP_APPROACH = 4;
 /** "Jump" to a place: a standing cell is searched this far up and down from it (blocks). */
 export const DEV_SETTLE_RANGE = 8;
+
+// --- Map (Map 1a): `src/radar/layers/CLAUDE.md`, `docs/architecture.md` "Radar on screen".
+
+/** The Map tab's radius per zoom level (blocks); the default is the first (B1's view). */
+export const MAP_ZOOM_RADII: readonly number[] = [48, 96, 192];
+/** The circle's rim per zoom level (blocks); the default is the middle (B1's 48). */
+export const CIRCLE_ZOOM_RADII: readonly number[] = [32, 48, 96];
+export const MAP_ZOOM_DEFAULT = 0;
+export const CIRCLE_ZOOM_DEFAULT = 1;
+/** Ores reach at most this far at every zoom (the vein index covers about 150 blocks). */
+export const MAP_ORE_RANGE = 96;
+/** "Map symbol size" (Small, Medium, Large): symbol radius and label font in CSS px. */
+export const MAP_SYMBOL_PX: readonly number[] = [4, 5, 6];
+export const MAP_LABEL_PX: readonly number[] = [9, 10, 12];
+export const MAP_SYMBOL_SIZE_DEFAULT = 1;
+/** On the Map tab symbols grow with the canvas at most this much over the base square. */
+export const MAP_SYMBOL_GROWTH = 1.3;
+/** Two symbols may overlap by this share of the smaller radius before one gives way. */
+export const MAP_OVERLAP_SHARE = 0.25;
+/** A symbol that gives way is first drawn this much smaller. */
+export const MAP_SHRINK = 0.6;
+/** A tap on the touch circle: released within this long, moved less than this. */
+export const MAP_TAP_MAX_MS = 300;
+export const MAP_TAP_SLOP_PX = 10;

@@ -54,8 +54,9 @@ describe('radar pacing', () => {
     };
     expect(sameScan(a, JSON.parse(JSON.stringify(a)))).toBe(true);
     expect(sameScan(a, null)).toBe(false);
-    expect(radarDebugText(a, ['coal', 'iron'], 0.61, 0.08)).toBe(
-      '1 coal · 0 iron · scan 0.6 ms · draw 0.1 ms',
+    // Map 1a AC5.1.
+    expect(radarDebugText(48, 96, 6, 3, 0.41, 0.18)).toBe(
+      'zoom 48 / 96 · 6 layers · 3 hidden · scan 0.4 ms · draw 0.2 ms',
     );
   });
 });

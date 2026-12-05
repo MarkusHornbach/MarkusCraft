@@ -18,6 +18,8 @@ import { GUARD_ANCHOR_ABOVE, lookAt } from './resolve';
 import { type GuardSite, stairCellAt } from '../guards/chamber';
 import { nearestGuardCamp } from '../guards/guardCamps';
 import type { Anchor } from './types';
+import { MAP_LAYERS } from '../radar/layers/catalogue';
+import type { MapDev } from '../radar/layers/states';
 
 /** Reads blocks of a world (the open world, or generated terrain where it has no chunk). */
 export interface BlockReader {
@@ -278,4 +280,42 @@ export function nearestHostileCamp(
     }
   }
   return best;
+}
+
+/** "Map" (Map 1a): the ring buttons (null: automatic). */
+export const DEV_MAP_RINGS: readonly { label: string; ring: number | null }[] = [
+  { label: 'Auto', ring: null },
+  { label: '0', ring: 0 },
+  { label: '1', ring: 1 },
+  { label: '2', ring: 2 },
+  { label: '3', ring: 3 },
+];
+
+/** "Map": the focus buttons: automatic, none, then every layer a focus can narrow to. */
+export const DEV_MAP_FOCUS: readonly { label: string; focus: string | null }[] = [
+  { label: 'Auto', focus: null },
+  { label: 'None', focus: 'none' },
+  ...MAP_LAYERS.filter((l) => l.focus !== undefined).map((l) => ({ label: l.label, focus: l.key })),
+];
+
+/** A layer's override as the panel shows it. */
+export type DevLayerMode = 'auto' | 'force' | 'hide';
+
+export function devLayerMode(dev: MapDev, key: string): DevLayerMode {
+  return dev.layers[key] ?? 'auto';
+}
+
+/** The layer button's next step: Auto → Force → Hide → Auto. */
+export function cycleDevLayer(dev: MapDev, key: string): MapDev {
+  const now = devLayerMode(dev, key);
+  const layers: Record<string, 'force' | 'hide'> = { ...dev.layers };
+  if (now === 'auto') layers[key] = 'force';
+  else if (now === 'force') layers[key] = 'hide';
+  else delete layers[key];
+  return { ...dev, layers };
+}
+
+/** The label of a layer mode ("Force"). */
+export function devLayerModeLabel(mode: DevLayerMode): string {
+  return mode === 'auto' ? 'Auto' : mode === 'force' ? 'Force' : 'Hide';
 }

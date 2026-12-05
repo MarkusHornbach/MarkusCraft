@@ -143,6 +143,14 @@ export interface GameState {
     beyond: { kind: string; dx: number; dz: number; dist: number }[];
     scans: number;
     draws: number;
+    /** The zoom radii of the circle and the Map tab (Map 1a). */
+    zoom: { circle: number; map: number };
+    /** Each layer's state and toggle, in catalogue order (Map 1a). */
+    layers: { key: string; state: 'hidden' | 'revealed' | 'forced'; on: boolean }[];
+    /** Where the circle's "N" was drawn, relative to its centre (Map 1a). */
+    north: { x: number; y: number };
+    /** The circle's edge in CSS pixels. */
+    size: number;
   } | null;
   /** The Map tab while it is open (Phase 8 part B1); left out otherwise. */
   map?: {
@@ -150,6 +158,12 @@ export interface GameState {
     entries: RadarStateEntry[];
     legend: string[];
     draws: number;
+    /** The drawn symbols in map pixels with their radius (Map 1a). */
+    symbols: { layer: string; x: number; y: number; r: number }[];
+    /** The zoom radius, the ring labels and the stored layer toggles (Map 1a). */
+    zoom: number;
+    rings: string[];
+    toggles: Record<string, boolean>;
   };
   /** The furnace recipe whose progress bar runs (0..1), or null. */
   smelting: { recipe: number; progress: number } | null;
@@ -163,7 +177,18 @@ export interface GameState {
    * The dev tools panel of a lab world (Lab 1b): open, "Invulnerable" and the panel's line
    * ("Inventory full", "No land ahead"); null outside lab worlds.
    */
-  devTools: { open: boolean; invulnerable: boolean; message: string } | null;
+  devTools: {
+    open: boolean;
+    invulnerable: boolean;
+    message: string;
+    /** Map 1a: the dev tools' map overrides. */
+    map: {
+      revealAll: boolean;
+      layers: Readonly<Record<string, 'force' | 'hide'>>;
+      ring: number | null;
+      focus: string | null;
+    };
+  } | null;
   bench: {
     phase: BenchPhase;
     suite: 'full' | 'quick';
@@ -274,6 +299,12 @@ export interface GameState {
     radar: boolean;
     /** "Radar circle size": 0 Small, 1 Medium, 2 Large. */
     radarSize: number;
+    /** Map 1a: zoom levels, "Map symbol size", the stored layer toggles. */
+    mapZoom: number;
+    circleZoom: number;
+    mapSymbolSize: number;
+    /** The stored layer toggles: only differences from the defaults (Map 1a). */
+    mapLayers: Record<string, boolean>;
   };
   /**
    * The controller: pads the browser reports, whether one is the active source, how often
@@ -399,6 +430,14 @@ export interface TestApi {
   hurt(cause: string, blocks?: number): unknown;
   /** Switches "Collide with leaves" (Phase 7 part A) without storing it (test tool). */
   setCollideLeaves(on: boolean): void;
+  /** Sets the Map tab's zoom level (0–2) and stores it, like "−" / "+" (Map 1a). */
+  setMapZoom(index: number): void;
+  /** Sets the circle's zoom level (0–2) and stores it, like `Z` (Map 1a). */
+  setCircleZoom(index: number): void;
+  /** Sets "Map symbol size" (0–2) and stores it, like its slider (Map 1a). */
+  setMapSymbolSize(index: number): void;
+  /** Switches a map layer on or off and stores it, like its legend row (Map 1a). */
+  setLayer(key: string, on: boolean): void;
   /** Empties the inventory directly (test tool). */
   clearInventory(): void;
   /** The result record on the performance test's result screen, or null. */
@@ -503,6 +542,8 @@ export interface RadarStateEntry {
   dist: number;
   hint: 'none' | { coarse: 'up' | 'level' | 'down' } | { exact: number };
   screen?: { x: number; y: number } | null;
+  /** The circle's drawn symbol radius in CSS pixels (Map 1a). */
+  size?: number;
   /** A chest in a guarded chamber (Phase 9 part E1). */
   guarded?: true;
 }

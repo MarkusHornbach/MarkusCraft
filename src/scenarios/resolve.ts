@@ -26,6 +26,12 @@ const ZERO: Offset = { x: 0, y: 0, z: 0 };
 /** The `guardedChamber` anchor's step: this far above the chamber's floor (out of reach). */
 export const GUARD_ANCHOR_ABOVE = 6;
 
+/**
+ * Map 1a: the `mapView` anchor's offset from the spawn, found by `scripts/mapAnchor.ts` for
+ * seed 1337, generator 4 (every map layer of plan 6.14 in reach). Its y is the ground's.
+ */
+export const MAP_VIEW_OFFSET = { x: 12, z: -147 } as const;
+
 export function scenarioGen(scenario: Scenario): WorldGen {
   return { version: scenario.gen, options: scenarioOptions(scenario) };
 }
@@ -44,6 +50,7 @@ export function anchorCell(anchor: Anchor, terrain: TerrainSource, gen: WorldGen
     return { x: s.x, y: s.y, z: s.z };
   }
   if (gen.version < 3) return null;
+  if (anchor === 'mapView') return gen.version < 4 ? null : mapViewCell(terrain);
   if (anchor === 'lootChest') {
     if (gen.version < 4) return null;
     return lootSites(terrain as TerrainV4).spawn?.stand ?? null;
@@ -53,6 +60,14 @@ export function anchorCell(anchor: Anchor, terrain: TerrainSource, gen: WorldGen
   if (anchor === 'caveMouth') return sites.entrance?.mouth ?? null;
   if (anchor === 'ravine') return sites.ravine?.floor ?? null;
   return sites.shaft?.chamber ?? null;
+}
+
+/** The `mapView` anchor: the spawn plus `MAP_VIEW_OFFSET`, on the ground (generator 4). */
+function mapViewCell(terrain: TerrainSource): SiteCell {
+  const s = findSpawn(terrain);
+  const x = Math.floor(s.x) + MAP_VIEW_OFFSET.x;
+  const z = Math.floor(s.z) + MAP_VIEW_OFFSET.z;
+  return { x, y: terrain.heightAt(x, z) + 1, z };
 }
 
 /**

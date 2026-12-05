@@ -1,6 +1,12 @@
 // Player settings: defaults, validation and persistence in localStorage.
 import {
   BRIGHTNESS_DEFAULT,
+  CIRCLE_ZOOM_DEFAULT,
+  CIRCLE_ZOOM_RADII,
+  MAP_SYMBOL_PX,
+  MAP_SYMBOL_SIZE_DEFAULT,
+  MAP_ZOOM_DEFAULT,
+  MAP_ZOOM_RADII,
   FOV_DEFAULT,
   FOV_MAX,
   FOV_MIN,
@@ -47,12 +53,23 @@ export interface Settings {
   radarSize: number;
   /** "Developer tools" (Lab 1a): the world menu offers the test lab. */
   devTools: boolean;
+  /** The Map tab's zoom level (Map 1a): an index into `MAP_ZOOM_RADII`. */
+  mapZoom: number;
+  /** "Radar circle zoom" (Map 1a): an index into `CIRCLE_ZOOM_RADII`. */
+  circleZoom: number;
+  /** "Map symbol size" (Map 1a): 0 Small, 1 Medium, 2 Large; the circle and the map. */
+  mapSymbolSize: number;
+  /**
+   * The map's layer toggles (Map 1a): only the keys that differ from the layer's default.
+   * Unknown keys are kept (a newer build's layers) and ignored.
+   */
+  mapLayers: Record<string, boolean>;
 }
 
 /** The settings that are numbers (each has a slider). */
 export type NumberSetting = Exclude<
   keyof Settings,
-  'padInvertY' | 'collideLeaves' | 'radar' | 'devTools'
+  'padInvertY' | 'collideLeaves' | 'radar' | 'devTools' | 'mapZoom' | 'mapLayers'
 >;
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -67,7 +84,26 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   radar: true,
   radarSize: RADAR_SIZE_DEFAULT,
   devTools: false,
+  mapZoom: MAP_ZOOM_DEFAULT,
+  circleZoom: CIRCLE_ZOOM_DEFAULT,
+  mapSymbolSize: MAP_SYMBOL_SIZE_DEFAULT,
+  mapLayers: {},
 };
+
+/** A zoom or size index: a whole number in 0..`count`-1, else the fallback. */
+function indexIn(value: unknown, count: number, fallback: number): number {
+  return Math.round(numberInRange(value, 0, count - 1, fallback));
+}
+
+/** The layer toggles: an object of booleans; anything else is dropped. */
+function layerToggles(value: unknown): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return out;
+  for (const [key, on] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof on === 'boolean') out[key] = on;
+  }
+  return out;
+}
 
 /** The part of the Storage interface that is used; lets tests pass a fake. */
 export interface SettingsStorage {
@@ -125,6 +161,14 @@ export function validateSettings(raw: unknown): Settings {
     ),
     // Only a stored `true` turns it on.
     devTools: source.devTools === true,
+    mapZoom: indexIn(source.mapZoom, MAP_ZOOM_RADII.length, DEFAULT_SETTINGS.mapZoom),
+    circleZoom: indexIn(source.circleZoom, CIRCLE_ZOOM_RADII.length, DEFAULT_SETTINGS.circleZoom),
+    mapSymbolSize: indexIn(
+      source.mapSymbolSize,
+      MAP_SYMBOL_PX.length,
+      DEFAULT_SETTINGS.mapSymbolSize,
+    ),
+    mapLayers: layerToggles(source.mapLayers),
   };
 }
 
@@ -162,6 +206,10 @@ export function saveSettings(storage: SettingsStorage | null, settings: Settings
       radar,
       radarSize,
       devTools,
+      mapZoom,
+      circleZoom,
+      mapSymbolSize,
+      mapLayers,
       ...rest
     } = validateSettings(settings);
     // The settings added after Phase 1 are only written once they were changed, so the
@@ -177,6 +225,10 @@ export function saveSettings(storage: SettingsStorage | null, settings: Settings
     if (devTools !== DEFAULT_SETTINGS.devTools) stored.devTools = devTools;
     if (radar !== DEFAULT_SETTINGS.radar) stored.radar = radar;
     if (radarSize !== DEFAULT_SETTINGS.radarSize) stored.radarSize = radarSize;
+    if (mapZoom !== DEFAULT_SETTINGS.mapZoom) stored.mapZoom = mapZoom;
+    if (circleZoom !== DEFAULT_SETTINGS.circleZoom) stored.circleZoom = circleZoom;
+    if (mapSymbolSize !== DEFAULT_SETTINGS.mapSymbolSize) stored.mapSymbolSize = mapSymbolSize;
+    if (Object.keys(mapLayers).length > 0) stored.mapLayers = mapLayers;
     storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(stored));
   } catch {
     // Storage can be full or blocked (private mode); the game works without it.

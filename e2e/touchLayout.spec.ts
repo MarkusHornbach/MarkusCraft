@@ -303,10 +303,11 @@ test('the touch menu has fullscreen, debug overlay and touch sensitivity (AC3.4)
     'Fly',
     'Bag',
     'Menu',
+    'Tap it to open the map',
   ]) {
     await expect(list).toContainText(text);
   }
-  await expect(list.locator('dt')).toHaveCount(9);
+  await expect(list.locator('dt')).toHaveCount(10);
   await expect(list).not.toContainText('W A S D');
   await expect(list).not.toContainText('F3');
 
