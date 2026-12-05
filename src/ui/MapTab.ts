@@ -20,6 +20,7 @@ import {
   type LabelBox,
 } from '../radar/layers/borders';
 import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue';
+import { zoneRadiusAt } from '../radar/layers/zones';
 import { Declutter } from '../radar/layers/declutter';
 import type { LayerState } from '../radar/layers/states';
 import { legendText, mapColour, shadeColour, surfaceShade, topBlockOf } from '../radar/map';
@@ -87,6 +88,9 @@ interface LegendRow {
 const LEGEND_MIN_PX = 200;
 /** On a phone the header and the legend share a column beside the map at least this wide. */
 const SIDE_MIN_PX = 250;
+/** A danger zone: at most 0.25 alpha so the symbols under it stay readable (plan 13). */
+export const ZONE_FILL = 'rgba(224, 52, 36, 0.22)';
+export const ZONE_RIM = 'rgba(224, 52, 36, 0.6)';
 /** The map's edge at which symbols and labels have their base size (B1's map). */
 const BASE_PX = 284;
 
@@ -117,6 +121,8 @@ export class MapTab {
   scaleBoxes: LabelBox[] = [];
   /** The layers of the rim arrows drawn last (Map 1b). */
   arrows: string[] = [];
+  /** The danger zones drawn last: centre and radius in map pixels (Map 1b, AC9.2). */
+  zones: { x: number; y: number; r: number }[] = [];
   borders: MapBorder[] = [];
   draws = 0;
   isLocked = true;
@@ -285,6 +291,7 @@ export class MapTab {
     }
 
     this.drawBorders(ctx, view, c, k, unit, labelPx, size);
+    this.drawZones(ctx, view, c, k);
 
     const byKey = new Map(MAP_LAYERS.map((l) => [l.key, l]));
     const r = MAP_SYMBOL_PX[view.symbolSize] * unit;
@@ -417,6 +424,31 @@ export class MapTab {
       ctx.fillText(text, box.x + box.w / 2, box.y + box.h / 2 + 0.5);
     });
     ctx.textAlign = 'start';
+  }
+
+  /**
+   * The hostile camps' danger zones (Map 1b, plan 6.12): a translucent red disc of the
+   * tier's aggro radius plus the leash around each drawn camp, below every symbol.
+   */
+  private drawZones(ctx: CanvasRenderingContext2D, view: MapView, c: number, k: number): void {
+    this.zones = [];
+    const spawn = view.overlays.spawn;
+    for (const e of view.shown.entries) {
+      if (e.kind !== 'camp') continue;
+      const zone = {
+        x: c + e.dx * k,
+        y: c + e.dz * k,
+        r: zoneRadiusAt(e.dx, e.dz, spawn.dx, spawn.dz) * k,
+      };
+      this.zones.push(zone);
+      ctx.beginPath();
+      ctx.arc(zone.x, zone.y, zone.r, 0, Math.PI * 2);
+      ctx.fillStyle = ZONE_FILL;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = ZONE_RIM;
+      ctx.stroke();
+    }
   }
 
   /**

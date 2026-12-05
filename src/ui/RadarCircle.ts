@@ -14,9 +14,11 @@ import {
 } from '../game/config';
 import type { MapOverlays } from '../game/Radar';
 import { warningAlpha } from '../radar/layers/borders';
+import { zoneRadiusAt } from '../radar/layers/zones';
 import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue';
 import { Declutter } from '../radar/layers/declutter';
 import { hintLabel, type RadarScan } from '../radar/scan';
+import { ZONE_FILL, ZONE_RIM } from './MapTab';
 import { css, drawArrow, drawHint, drawSymbol, fitCanvas } from './radarDraw';
 
 /** Where a vein was drawn, relative to the circle's centre in CSS pixels (y down). */
@@ -204,6 +206,7 @@ export class RadarCircle {
     ctx.textAlign = 'start';
 
     this.drawBorders(ctx, overlays, c, reach, zoom, sin, cos);
+    this.drawZones(ctx, scan, overlays, c, toScreen);
 
     const byKey = new Map(layers.map((l) => [l.key, l]));
     const fit = (x: number, width: number): number => Math.min(x, size - 4 - width);
@@ -269,6 +272,44 @@ export class RadarCircle {
     if (overlays.self) drawArrow(ctx, c, c, 0, 6 * grow, '#ffffff', 'rgba(0, 0, 0, 0.7)');
     this.drawWarning(ctx, overlays, c, rim, sin, cos);
     return spots;
+  }
+
+  /** The danger zones drawn last: centre and mean radius relative to the centre (AC9.2). */
+  zones: { x: number; y: number; r: number }[] = [];
+
+  /**
+   * The hostile camps' danger zones (Map 1b): each zone's rim as 24 points through the
+   * cube-root scale (clamped to the rim), filled translucent red below the symbols.
+   */
+  private drawZones(
+    ctx: CanvasRenderingContext2D,
+    scan: RadarScan,
+    overlays: MapOverlays,
+    c: number,
+    toScreen: (dx: number, dz: number) => ScreenSpot,
+  ): void {
+    this.zones = [];
+    for (const e of scan.entries) {
+      if (e.kind !== 'camp') continue;
+      const radius = zoneRadiusAt(e.dx, e.dz, overlays.spawn.dx, overlays.spawn.dz);
+      const centre = toScreen(e.dx, e.dz);
+      let sum = 0;
+      ctx.beginPath();
+      for (let i = 0; i < ZONE_POINTS; i++) {
+        const a = (i / ZONE_POINTS) * Math.PI * 2;
+        const p = toScreen(e.dx + Math.sin(a) * radius, e.dz - Math.cos(a) * radius);
+        sum += Math.hypot(p.x - centre.x, p.y - centre.y);
+        if (i === 0) ctx.moveTo(c + p.x, c + p.y);
+        else ctx.lineTo(c + p.x, c + p.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = ZONE_FILL;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = ZONE_RIM;
+      ctx.stroke();
+      this.zones.push({ x: centre.x, y: centre.y, r: sum / ZONE_POINTS });
+    }
   }
 
   /** Where the warning edge was drawn last: its centre angle on screen (radians, 0 up), or null. */
@@ -355,6 +396,9 @@ export class RadarCircle {
     ctx.lineCap = 'butt';
   }
 }
+
+/** Points of a danger zone's rim on the circle (plan 6.12). */
+const ZONE_POINTS = 24;
 
 function clampIndex(index: number): number {
   return Math.max(0, Math.min(RADAR_CIRCLE_SIZES_PX.length - 1, Math.round(index)));

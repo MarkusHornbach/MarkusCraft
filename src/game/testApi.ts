@@ -157,6 +157,8 @@ export interface GameState {
      */
     warning: number | null;
     borders: number[];
+    /** Map 1b (AC9.2): the danger zones drawn, relative to the circle's centre (CSS px). */
+    zones: { x: number; y: number; r: number }[];
   } | null;
   /** The Map tab while it is open (Phase 8 part B1); left out otherwise. */
   map?: {
@@ -177,6 +179,8 @@ export interface GameState {
     scaleBoxes: { x: number; y: number; w: number; h: number }[];
     /** The layers of the rim arrows drawn (Map 1b). */
     arrows: string[];
+    /** The danger zones drawn, in map pixels (Map 1b, AC9.2). */
+    zones: { x: number; y: number; r: number }[];
     borders: {
       k: number;
       label: string;

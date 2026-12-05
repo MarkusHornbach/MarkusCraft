@@ -4099,6 +4099,7 @@ export class Game {
       size: this.radar.circle.size,
       warning: this.radar.circle.warningAt,
       borders: this.radar.circleOverlay.borders.map((b) => b.k),
+      zones: this.radar.circle.zones,
     };
   }
 
@@ -4118,6 +4119,7 @@ export class Game {
       toggles: { ...this.settings.mapLayers },
       scaleBoxes: map.isLocked ? [] : map.scaleBoxes,
       arrows: map.isLocked ? [] : map.arrows,
+      zones: map.isLocked ? [] : map.zones,
       borders: map.isLocked ? [] : map.borders,
     };
   }

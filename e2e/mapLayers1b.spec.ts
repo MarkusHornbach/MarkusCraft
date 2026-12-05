@@ -70,6 +70,35 @@ async function countColour(page: Page, rgb: [number, number, number], tol = 40):
   );
 }
 
+/** The mean colour of a 5 × 5 patch of a canvas around (x, y) in CSS pixels. */
+async function patch(page: Page, selector: string, x: number, y: number): Promise<number[]> {
+  return page.locator(selector).evaluate(
+    (node, [px, py]) => {
+      const source = node as HTMLCanvasElement;
+      const scale = source.width / source.getBoundingClientRect().width;
+      const canvas = document.createElement('canvas');
+      canvas.width = source.width;
+      canvas.height = source.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return [0, 0, 0];
+      ctx.drawImage(source, 0, 0);
+      const data = ctx.getImageData(
+        Math.round(px * scale) - 2,
+        Math.round(py * scale) - 2,
+        5,
+        5,
+      ).data;
+      const sum = [0, 0, 0];
+      for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += data[i + c];
+      return sum.map((v) => v / 25);
+    },
+    [x, y] as const,
+  );
+}
+
+/** How much redder than blue a colour is. */
+const redness = (rgb: number[]): number => rgb[0] - rgb[2];
+
 test.describe('Map 1b: ring borders and the spawn', () => {
   test('AC8.1 AC8.2 AC8.3: the ring-1 border, its label, the scale and the spawn at zoom 192', async ({
     page,
@@ -179,5 +208,56 @@ test.describe('Map 1b: animal camps', () => {
     expect(map.legend.some((t) => /^Bramblebuck camp · \d+ blocks$/.test(t))).toBe(true);
     // Task 27 (a Snarlstump hunt) is tracked: no animal focus on the circle.
     expect((await radarOf(page)).focus).toBeNull();
+  });
+});
+
+test.describe('Map 1b: danger zones', () => {
+  test('AC9.2: hostile camps are red zones of the tier radius on the map and the circle', async ({
+    page,
+  }) => {
+    await openLab(page);
+    await openMap(page, 2);
+    const map = await mapOf(page);
+    const camp = map.entries.find((e) => e.kind === 'camp');
+    expect(camp).toBeDefined();
+    if (!camp) return;
+    // 192 blocks to the map's half edge: the zone's radius in pixels is (10 + 8) of them.
+    const width = await page
+      .locator('.map-canvas')
+      .evaluate((n) => n.getBoundingClientRect().width);
+    const k = width / 2 / 192;
+    const zone = map.zones.find(
+      (z) =>
+        Math.abs(z.x - (width / 2 + camp.dx * k)) < 1 &&
+        Math.abs(z.y - (width / 2 + camp.dz * k)) < 1,
+    );
+    expect(zone).toBeDefined();
+    if (!zone) return;
+    expect(zone.r / k).toBeCloseTo(18, 5);
+    // Inside the zone (off the claw) the ground is redder than just outside it.
+    const inside = await patch(page, '.map-canvas', zone.x + zone.r * 0.65, zone.y);
+    const outside = await patch(page, '.map-canvas', zone.x + zone.r * 1.5, zone.y);
+    expect(redness(inside)).toBeGreaterThan(redness(outside) + 15);
+
+    // The circle: stand 30 blocks from the camp, toward the start.
+    const state = await getState(page);
+    const cx = Math.floor(state.player.x) + camp.dx;
+    const cz = Math.floor(state.player.z) + camp.dz;
+    const d = Math.hypot(camp.dx, camp.dz);
+    const x = Math.floor(cx - (camp.dx / d) * 30);
+    const z = Math.floor(cz - (camp.dz / d) * 30);
+    await page.keyboard.press('KeyM');
+    await setPlayer(page, { x: x + 0.5, y: (await surfaceY(page, x, z)) + 1, z: z + 0.5 });
+    await redraw(page);
+    const radar = await radarOf(page);
+    expect(radar.zones.length).toBeGreaterThan(0);
+    const ring = radar.zones[0];
+    expect(ring.r).toBeGreaterThan(4);
+    const size = radar.size;
+    const r = Math.max(4, ring.r * 0.6);
+    const ins = await patch(page, '.radar-circle', size / 2 + ring.x, size / 2 + ring.y - r);
+    // Opposite the camp, as far from the centre: outside every zone.
+    const outs = await patch(page, '.radar-circle', size / 2 - ring.x, size / 2 - ring.y);
+    expect(redness(ins)).toBeGreaterThan(redness(outs) + 15);
   });
 });
