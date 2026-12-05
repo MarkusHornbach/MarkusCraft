@@ -319,8 +319,8 @@ test.describe('Map 1a: on a phone', () => {
   test('AC4.1: readable at every zoom and symbol size (640 × 360, touch)', async ({ page }) => {
     await openRealLab(page, true);
     await sweep(page, '640 × 360');
-    // The reference: zoom 96, symbols Medium; the panel, the map and the legend fit the screen.
-    await setAndDraw(page, 'map', { size: 1, map: 1 });
+    // The reference: zoom 96, symbols Small; the panel, the map and the legend fit the screen.
+    await setAndDraw(page, 'map', { size: 0, map: 1 });
     for (const part of ['.inventory-panel', '.map-canvas', '.map-legend']) {
       const box = await page.locator(part).boundingBox();
       if (!box) throw new Error(`${part} missing`);

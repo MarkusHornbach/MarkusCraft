@@ -372,7 +372,7 @@ test.describe('touch mode', () => {
   });
 });
 
-test('Map 1a AC2.2 AC2.4: Select opens and closes the map, the D-pad zooms it; up zooms the circle', async ({
+test('Map 1a AC2.2 AC2.4 AC2.5: Select opens and closes the map, the D-pad zooms it; up zooms the circle', async ({
   page,
 }) => {
   const pad = await padGame(page, { mode: 'gathering' });
@@ -391,6 +391,23 @@ test('Map 1a AC2.2 AC2.4: Select opens and closes the map, the D-pad zooms it; u
   await pad.tap(BUTTON.UP);
   await step(page, 8);
   expect((await getState(page)).map?.zoom).toBe(48);
+  await expect(page.locator('.pad-hints')).toContainText('Zoom');
+  // AC2.5: the left stick reaches the legend rows (the D-pad zooms); A switches a layer.
+  for (let i = 0; i < 8 && !((await getState(page)).ui.focus ?? '').startsWith('Iron'); i++) {
+    await pad.stickFor('left', 0, 1, 2);
+  }
+  expect((await getState(page)).ui.focus ?? '').toMatch(/^Iron · /);
+  await expect(page.locator('.pad-hints')).toContainText('Show / hide');
+  await pad.tap(BUTTON.A);
+  await step(page, 8);
+  expect((await getState(page)).map?.toggles).toEqual({ iron: false });
+  await expect(page.locator('.map-legend-row[data-layer="iron"]')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await pad.tap(BUTTON.A);
+  await step(page, 8);
+  expect((await getState(page)).map?.toggles).toEqual({});
   await pad.tap(BUTTON.SELECT);
   s = await getState(page);
   expect(s.ui.screen).toBe('play');
