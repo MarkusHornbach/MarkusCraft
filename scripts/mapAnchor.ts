@@ -1,10 +1,12 @@
 // Dev tool: finds the `mapView` anchor of the lab scenario `map` (Map 1a, plan 6.14): a dry
 // surface cell 130–165 blocks from the spawn of seed 1337, generator 4 (Balanced, Few) with
 // coal and iron within 48, a shaft, a cave and a chest within 96 and a hostile camp, the
-// ring-1 border and the spawn within 192 (horizontal distances). Prints the cell that misses
+// ring-1 border and the spawn within 192, and (Map 1b) a camp of both animal species within
+// 192 (horizontal distances). Prints the cell that misses
 // the fewest (ties: nearest to the middle of the band, then x, then z) as an offset.
 // Run: npx vite-node scripts/mapAnchor.ts
 import { SAFE_RADIUS } from '../src/game/config';
+import { campPlanner } from '../src/creatures/camps';
 import { MAP_LAYERS } from '../src/radar/layers/catalogue';
 import { PlaceIndex } from '../src/radar/places';
 import { scanRadar } from '../src/radar/scan';
@@ -26,6 +28,8 @@ const WANT: Record<string, number> = {
   cave: 96,
   chest: 96,
   camp: 192,
+  animal1: 192,
+  animal2: 192,
 };
 
 const terrain = getTerrain(SEED, GEN);
@@ -70,6 +74,8 @@ for (let dz = -FAR; dz <= FAR; dz += STEP) {
       placesPerKind: 8,
       placeRadius: 192,
       placeFarRadius: 192,
+      camps: campPlanner(SEED, GEN),
+      campsPerKind: 8,
     });
     const misses = Object.keys(WANT).filter((k) => !(nearestOf(scan, k) <= WANT[k]));
     if (Math.abs(dist - SAFE_RADIUS) > 192) misses.push('ring-1 border');

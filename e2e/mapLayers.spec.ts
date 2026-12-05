@@ -217,10 +217,23 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
     await page.evaluate(() => window.__mc.setMapZoom(2));
     await redraw(page);
     const rows = page.locator('.map-legend-row:visible');
-    // Generator 4, chapter 7: all six layers have a row.
+    // Generator 4, chapter 7 open, task 27 tracked: Map 1a's six layers and Map 1b's rows
+    // (no Players row outside a room; the player's own arrow has none).
     expect(
       await rows.evaluateAll((list) => list.map((r) => (r as HTMLElement).dataset.layer)),
-    ).toEqual(['coal', 'iron', 'shaft', 'cave', 'chest', 'camp']);
+    ).toEqual([
+      'coal',
+      'iron',
+      'shaft',
+      'cave',
+      'chest',
+      'camp',
+      'animal1',
+      'animal2',
+      'spawn',
+      'borders',
+      'target',
+    ]);
     let map = await mapOf(page);
     expect(map.symbols.some((s) => s.layer === 'camp')).toBe(true);
     const camp = page.locator('.map-legend-row[data-layer="camp"]');
