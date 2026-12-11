@@ -192,6 +192,8 @@ skipped. What each job does: `docs/architecture.md`, "CI jobs".
 
 - **Triggers and time budget** (a pull request run within 25 minutes, a shard within 15,
   else rebalance): `docs/architecture.md`, "CI jobs".
+- **Waiting for CI:** never end a turn without a live background poller (at most 55 minutes,
+  never `pkill -f`): `docs/architecture.md`, "Waiting for CI in a cloud session".
 - **The local rule:** after each plan step run `npm run check` and `npm run build`, plus
   the browser specs the step touches or could affect (`npx playwright test <files>`, with
   `MC_CONTAINER_GPU_STALL=1` in a cloud session); name them in the commit message body or

@@ -105,6 +105,24 @@ gives a shard job its list; a new spec file needs nothing (it runs in the last s
 project until the next rebalancing places it). The artifact `e2e-timings` holds one JSON
 per shard, `game-N.json` / `mp-N.json`, the merged `merged.json` and `summary.md`.
 
+## Waiting for CI in a cloud session
+
+An implementation session runs without the owner: it never ends a turn while it waits on
+CI without a live background poller that will wake it (owner, 2026-12-11).
+
+- **Start the poller before ending the turn** and check that it runs (`pgrep -af`). Use
+  `run_in_background` with a loop over `gh api` that exits when no run is pending, then
+  prints the count. A foreground loop dies at the 10-minute tool limit.
+- **At most 55 minutes per poller** (`timeout` 3 300 000 ms, 150 × 20 s). The prompt
+  cache lasts an hour; when a poller ends with runs still pending, read the result and
+  start the next one.
+- **Never kill what you will need** (`pkill -f` on a pattern can hit the poller). Stop a
+  poller only by its own pid, and start its replacement first.
+- **A notification is no result.** Read the runs after it (conclusion, `run_attempt`,
+  `flaky.json` of the `e2e-timings` artifact); exit 144 means a killed poller.
+- **Carry on without being asked** until the pull request is merged or closed: fix, push,
+  redispatch, then wait with a new poller.
+
 ## Files of directories without a nested `CLAUDE.md`
 
 - `src/main.ts`: entry point: reads URL params, checks WebGL2, starts the game.
