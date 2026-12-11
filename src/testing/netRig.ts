@@ -84,6 +84,8 @@ export interface RigOptions {
   hostVitals?: Vitals;
   /** Chunks the host has loaded around the origin: −r…r (2 if left out). */
   hostChunks?: number;
+  /** False: a stepped clock as in test mode, no heartbeat or join timeouts (Test 1c). */
+  timeouts?: boolean;
 }
 
 /** The fake wall clock of a rig: milliseconds since 1970 at its start, plus the fake time. */
@@ -92,6 +94,7 @@ export const RIG_EPOCH_MS = 1_800_000_000_000;
 export class Rig {
   readonly net: MemoryNetwork;
   readonly world: World;
+  private readonly timeouts: boolean | undefined;
   readonly host: HostSession;
   readonly hostSignaling: MemorySignaling;
   hostPose: NetPose;
@@ -112,6 +115,7 @@ export class Rig {
   private idCounter = 0;
 
   constructor(options: RigOptions = {}) {
+    this.timeouts = options.timeouts;
     const seed = options.seed ?? 1337;
     const mode = options.mode ?? 'creative';
     this.net = new MemoryNetwork({
@@ -144,6 +148,7 @@ export class Rig {
       time: options.time ?? 0.25,
       frozen: options.frozen ?? false,
       clock: () => this.net.nowMs,
+      timeouts: options.timeouts,
       wallClock: () => RIG_EPOCH_MS + this.net.nowMs,
       guests: options.guests,
       progress: options.progress,
@@ -225,6 +230,7 @@ export class Rig {
           i === 0 ? ++this.idCounter : (key.charCodeAt(i) ?? 0),
         ),
       clock: () => this.net.nowMs,
+      timeouts: this.timeouts,
       view: options.view,
       checksum: (seed, gen) => options.checksum ?? terrainChecksum(seed, gen),
       listener: {

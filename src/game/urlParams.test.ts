@@ -11,6 +11,7 @@ describe('parseParams', () => {
       time: 0.1,
       freeze: false,
       test: false,
+      roomClock: 'wall',
       touch: false,
       timeFromUrl: false,
       save: false,
@@ -41,6 +42,7 @@ describe('parseParams', () => {
       time: 0.75,
       freeze: true,
       test: true,
+      roomClock: 'step',
       touch: true,
       timeFromUrl: true,
       save: true,
@@ -131,6 +133,7 @@ describe('parseParams', () => {
     expect(parseParams('?freeze=0&test=yes&touch=true', random)).toMatchObject({
       freeze: false,
       test: false,
+      roomClock: 'wall',
       touch: false,
     });
   });
