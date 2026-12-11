@@ -75,5 +75,12 @@
     "class": "D",
     "evidence": "red on main run #472 (\"invalid\"), cause open",
     "issue": 70
+  },
+  {
+    "test": "e2e/worldMenu.spec.ts › a world that is open in another tab cannot be opened a second time (Phase 3 AC4.6)",
+    "since": "2026-12-11",
+    "class": "D",
+    "evidence": "passed only on its retry in stability run #514 (Test 1a); cause open",
+    "issue": 70
   }
 ]
