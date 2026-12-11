@@ -15,6 +15,7 @@ import {
   openTestPlayer,
   test,
   untilNet,
+  ticking,
 } from './multiplayer';
 import { TOUCH_DEVICE, centerOf } from './touch';
 import { TERRAIN_CHECKSUMS_1337_V2 } from '../src/testing/terrainChecksum';
@@ -245,7 +246,9 @@ test('Phase 6 AC5.5: the time of day follows the host', async ({ players }) => {
   const noon = meanLuminance(await capture(guest.page));
   await host.page.evaluate(() => window.__mc.setTime(0.75));
   await expect
-    .poll(async () => Math.abs((await state(guest.page)).time - 0.75), { timeout: 2000 })
+    .poll(() => ticking(guest.page, async () => Math.abs((await state(guest.page)).time - 0.75)), {
+      timeout: 15_000,
+    })
     .toBeLessThan(0.005);
   await guest.page.evaluate(() => window.__mc.whenIdle());
   const night = meanLuminance(await capture(guest.page));
@@ -439,7 +442,8 @@ test('Phase 6 AC5.12: a guest whose terrain differs refuses the world', async ({
 test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's F3 row says (host)", async ({
   players,
 }) => {
-  const query = { animals: 'on', gen: '4' };
+  // Wall clock: see `mpAnimals.spec.ts`.
+  const query = { animals: 'on', gen: '4', roomclock: 'wall' };
   const host = await openTestPlayer(players, { query });
   const guest = await openTestPlayer(players, { query });
   const count = (page: Page): Promise<number> =>
@@ -453,7 +457,9 @@ test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's 
   await joinRoom(guest.page, code);
   // The room ticks the host's sim on its clock; the guest gets the spawn camp from the host.
   await expect.poll(() => count(host.page)).toBe(before);
-  await expect.poll(() => count(guest.page), { timeout: 15_000 }).toBe(before);
+  await expect
+    .poll(() => ticking(guest.page, () => count(guest.page)), { timeout: 15_000 })
+    .toBe(before);
   await host.page.keyboard.press('F3');
   await expect(host.page.locator('[data-debug="creatures"]')).toHaveText(
     /^\d+ \/ 32 · camps \d+ awake$/,

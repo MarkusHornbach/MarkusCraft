@@ -99,7 +99,7 @@ export function surfaceY(page: Page, x: number, z: number): Promise<number> {
  * check or screenshot after a state change waits on it: the change reaches the screen with
  * the next frame, however slow software rendering is (Test 1c).
  */
-export async function untilFrames(page: Page, n = 2): Promise<void> {
+export async function untilFrames(page: Page, n = 2, timeout = 60_000): Promise<void> {
   const from = await page.evaluate(() => {
     if (window.__mc === undefined) return null;
     const state = window.__mc.getState();
@@ -113,7 +113,7 @@ export async function untilFrames(page: Page, n = 2): Promise<void> {
       return state.framesSuspended || state.frames >= start + count;
     },
     [from, n] as const,
-    { timeout: 60_000 },
+    { timeout },
   );
 }
 

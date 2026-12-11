@@ -4,7 +4,9 @@ import { expect, hostRoom, joinRoom, openTestPlayer, test } from './multiplayer'
 
 test.setTimeout(180_000);
 
-const query = { animals: 'on', gen: '4' };
+// Creatures reach a guest as a stream on the room clock (a guest hides them after 2 s
+// without news): the creature specs keep the wall clock (Test 1c report, "Decisions and deviations").
+const query = { animals: 'on', gen: '4', roomclock: 'wall' };
 
 function creatures(page: Page) {
   return page.evaluate(() => window.__mc.creatures());

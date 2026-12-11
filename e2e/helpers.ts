@@ -24,7 +24,8 @@ export interface Rgb {
 
 export async function capture(page: Page): Promise<Image> {
   // A state change reaches the screen with a later frame: wait for two (Test 1c, 6.8).
-  await untilFrames(page, 2);
+  // (A menu draws no frames: the wait is soft there.)
+  await untilFrames(page, 2, 5_000).catch(() => {});
   const png = PNG.sync.read(await page.screenshot());
   return { width: png.width, height: png.height, data: png.data };
 }

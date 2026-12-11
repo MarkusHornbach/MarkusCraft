@@ -11,6 +11,7 @@ import {
   openTestPlayer,
   test,
   untilNet,
+  untilTicking,
 } from './multiplayer';
 
 test.setTimeout(240_000);
@@ -67,10 +68,12 @@ test('Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link
     await expect(debugValue(page, 'link')).toHaveText('direct (host → host)', {
       timeout: 15_000,
     });
-    await expect(debugValue(page, 'traffic')).toHaveText(
-      /^in [1-9]\d* msg\/s \d+\.\d kB\/s, out [1-9]\d* msg\/s \d+\.\d kB\/s$/,
-      { timeout: 15_000 },
+    // Messages flow as the room clock moves (`roomclock=step`): tick it while waiting.
+    const traffic = /^in [1-9]\d* msg\/s \d+\.\d kB\/s, out [1-9]\d* msg\/s \d+\.\d kB\/s$/;
+    await untilTicking(page, async () =>
+      traffic.test(await debugValue(page, 'traffic').innerText()),
     );
+    await expect(debugValue(page, 'traffic')).toHaveText(traffic, { timeout: 15_000 });
   }
   await expect(debugValue(host.page, 'room')).toHaveText(`host, online, code ${code}, 2 players`);
   await expect(debugValue(guest.page, 'room')).toHaveText(`guest, online, code ${code}, 2 players`);

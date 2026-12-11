@@ -5,7 +5,8 @@ import { expect, hostRoom, joinRoom, netOf, openTestPlayer, test } from './multi
 
 test.setTimeout(240_000);
 
-const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on' };
+// Wall clock: see `mpAnimals.spec.ts`.
+const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on', roomclock: 'wall' };
 const CRAGKEEPER = 4;
 const SALVE_MOSS = 276;
 const STONE = 3;

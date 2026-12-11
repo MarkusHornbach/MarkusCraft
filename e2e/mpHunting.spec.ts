@@ -5,7 +5,8 @@ import { expect, hostRoom, joinRoom, netOf, openTestPlayer, test, untilNet } fro
 
 test.setTimeout(240_000);
 
-const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on' };
+// Wall clock: see `mpAnimals.spec.ts`.
+const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on', roomclock: 'wall' };
 const RAW_MEAT = 268;
 const TUFT = 271;
 const ANTLER_SPEAR = 272;

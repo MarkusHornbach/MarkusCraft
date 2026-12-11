@@ -197,12 +197,19 @@ export function netOf(page: Page) {
  * simulating (`net.tick`): what a wait for pings, the time of day or interpolated poses needs
  * under `roomclock=step`, where time passes only on request. A wall-clock room ignores it.
  */
-export async function tickRoom(page: Page, steps = 3): Promise<void> {
+export async function tickRoom(page: Page, steps = 6): Promise<void> {
   const pages = groups.get(page)?.pages() ?? [page];
-  await Promise.all(
-    pages.map((p) => p.evaluate((n) => window.__mc?.net?.tick(n), steps).catch(() => {})),
-  );
+  // In slices, as `stepRoom`: a guest whose clock leaps ahead of the messages in flight sees
+  // a starved host (creatures vanish after 2 s without news).
+  for (let done = 0; done < steps; done += TICK_SLICE) {
+    const slice = Math.min(TICK_SLICE, steps - done);
+    await Promise.all(
+      pages.map((p) => p.evaluate((n) => window.__mc?.net?.tick(n), slice).catch(() => {})),
+    );
+  }
 }
+
+const TICK_SLICE = 6;
 
 /**
  * Waits until `check` holds. While it does not, the room's step clock moves on a little
@@ -223,6 +230,18 @@ export async function untilTicking(
       { timeout, intervals: [100] },
     )
     .toBe(true);
+}
+
+/**
+ * Reads a value for an `expect.poll` and moves the room's step clock on a little after each
+ * read: `expect.poll(() => ticking(page, read)).toBe(…)`.
+ */
+export async function ticking<T>(page: Page, read: () => Promise<T>): Promise<T> {
+  const value = await read();
+  // `expect.poll` slows down to one poll a second: a tick of a second of room time keeps the
+  // room as fast as the wall clock was, which creature spawns and interpolation delays need.
+  await tickRoom(page, 60);
+  return value;
 }
 
 /** Waits until `check` holds for the page's `getState().net` (ticking the room, as above). */
