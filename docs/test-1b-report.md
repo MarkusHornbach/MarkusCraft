@@ -154,3 +154,11 @@ NIGHTLYPROOF
 
 - Nothing in 1b touches room code; 1c starts as planned with `mpMenus` AC7.4, `mpFigure`
   AC12.5 and AC12.4.
+- **Evaluate a general refactoring, not test-by-test fixes (owner, 2026-12-11).** The
+  quarantine holds 18 entries and the stability runs of 1b met two more unstable tests, each
+  quarantined here and each costing a restart of the 10-run count: `mpGathering` AC9.7
+  (passed only on its retry, run #560) and `night` AC8.6 (timed out at 60 s on a slow
+  runner, passed on the retry, run #579). The owner wants 1c to judge, as its first step,
+  whether the browser specs need a broader refactoring than the room clock (6.6) and the
+  render waits (6.8) already give, and to record the result in the 1c report. 1c leaves
+  both entries only with the fix or a reason (AC3.3, AC3.4, AC3.6).
