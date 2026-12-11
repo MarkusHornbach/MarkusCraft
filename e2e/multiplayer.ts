@@ -168,7 +168,9 @@ export async function joinRoom(
   options: { name?: string; checksum?: number; build?: string } = {},
 ): Promise<void> {
   await page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
-  await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 60_000 });
+  // The guest's room clock moves on while it waits: under the step clock a sync that waits
+  // for room time would otherwise stall on a slow runner.
+  await untilTicking(page, () => page.evaluate(() => window.__mc.isReady()), 60_000);
 }
 
 /** Joins and returns the error text instead of throwing. */
