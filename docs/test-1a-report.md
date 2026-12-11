@@ -6,7 +6,7 @@ Plan: `docs/test-1-plan.md` (section 10, "Test 1a"); rules: `docs/test-tiers.md`
 
 - `scripts/ci/flakeHistory.mjs` (+ tests): failures per test and class, runs green only
   after a re-run, from the Actions API (`--fetch`) or recorded JSON.
-- `tests/quarantine.json` (12 entries), read by `playwright.config.ts` (`grepInvert`) and
+- `tests/quarantine.json` (16 entries at the end), read by `playwright.config.ts` (`grepInvert`) and
   `vite.config.ts` (`exclude`) through `scripts/ci/quarantine.mjs`; `quarantine.test.ts`.
 - `@nightly` on six tests (`mpHarden` AC14.3 and AC14.4, `padSoak` ×2, `soak.spec.ts` ×2).
   The gate lists 463 browser tests (480 with quarantine and nightly: 480 − 11 − 6 = 463 at
@@ -78,7 +78,7 @@ Plan: `docs/test-1-plan.md` (section 10, "Test 1a"); rules: `docs/test-tiers.md`
   Test 1c uses. The quarantine is over its limits (12 entries); 1a's entries are exempt
   until 1c is merged.
 - The nightly's quarantine tier is red by design while flaky tests are in it.
-- Gate count and timings: 463 browser tests per run.
+- Gate count: 458 browser tests per run at the end (463 before the stability quarantines).
 
 ## Suggestions for Test 1b and 1c
 
@@ -88,8 +88,16 @@ Plan: `docs/test-1-plan.md` (section 10, "Test 1a"); rules: `docs/test-tiers.md`
 
 ## Stability criterion (AC1.9)
 
-- First series (10 dispatched runs on `1feb4ba`, #506–#515): all green, but run #514 had
-  one retried pass (`worldMenu` AC4.6), so the criterion failed and the test was
-  quarantined; the count started again.
-- Second series on the quarantined code: see the pull request description for the run
-  numbers and the result.
+Dispatched `ci.yml` runs on the branch, every run attempt 1, counted from the merged report:
+
+1. Runs #506–#515 (`1feb4ba`): all green, but #514 had one retried pass (`worldMenu`
+   AC4.6). Quarantined; count restarted.
+2. Runs #517–#526 (`26cfc8f`): all green, but four retried passes (#518 `chestTouch` AC5.3
+   at 640 × 360, #523 `night` AC8.3, #524 `mpCaves` AC4.3, #525 `radarPlaces` circle
+   size). Quarantined; count restarted.
+3. **Runs #529–#538 (`e59b44d`): 10 of 10 green, 458 tests each, 0 flaky, 0 failed.** The
+   criterion is met on this code. Later commits change only documentation.
+
+Lesson for 1c: five more tests turned out flaky within 20 runs; they are in the
+quarantine with their run numbers (16 entries, exempt until 1c). The retry hides these
+failures from the gate, so the flaky list is what shows them.
