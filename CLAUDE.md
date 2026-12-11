@@ -73,15 +73,9 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
   logic), `docs/`, `.github/workflows/`
 
-Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`). Wall-clock
-limits go through `expectFasterThan` (`src/testing/timing.ts`): enforced by `npm test`,
-skipped under coverage, which distorts timings; CI runs both. `npm test` runs three passes:
-all ordinary files side by side; then `*.solo.test.ts` one after the other, alone
-(comparisons of two times with a tight limit, e.g. generation at most 20 % slower than
-Phase 1, meshing with light, which a busy machine shifts); last `*.slow.test.ts` (heavy
-tests without a tight limit, mostly comparisons with the light reference). Put a new test
-into the kind of file it belongs to; in a solo file warm both sides up and take the best of
-many rounds, the two sides in turn.
+Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`); the passes
+(ordinary, `*.solo.test.ts`, `*.slow.test.ts`), the time limits and what may enter the gate:
+`docs/test-tiers.md`.
 
 ## Architecture invariants
 
@@ -168,6 +162,7 @@ deviations" of the reports whose status row names it:
 - `src/ui/CLAUDE.md`: inventory, recipe list, "Your player"
 - `src/game/CLAUDE.md`: screens, multiplayer configuration, identity
 - `e2e/CLAUDE.md`: writing browser specs
+- `docs/test-tiers.md`: test tiers (gate, nightly), the gate rule, quarantine, retries, passes
 - `docs/architecture.md`: data flow, rules spanning areas, CI jobs, files of `src/util/`,
   `src/testing/`, `scripts/`, `scripts/ci/`
 - `docs/testing.md`: test API, URL parameters, references, bench by hand
@@ -216,16 +211,22 @@ writing specs: `e2e/CLAUDE.md`. Always:
 - After changing anything visual, open the produced screenshots with the Read tool and
   judge them by eye.
 
+## Session start: the nightly
+
+Read the issue "Nightly status" (label `nightly`) first. Red: classify each failure; a real
+regression gets its own small fix PR before the task, a flaky test goes to quarantine,
+candidates too (`docs/test-tiers.md`, "Session rule"). Issue older than 2 days after the last
+`main` commit: the nightly is off; re-enable it as that file says. The report names what you found.
+
 ## Tests on real devices
 
 **The testing principle** (owner, 2026-11-29): the owner tests on a real device only when
 a concrete decision depends on it and progress is blocked, and such a test is startable at
-once (from Lab 1a on a lab scenario, `?lab=<id>`; else a test world, teleport, URL
-parameter), never by playing through the adventure. Where a feel value is open, choose a
-conservative value as a constant in `src/game/config.ts` and record it in the report. Performance is secured by bench scenarios and hard caps, not
-by manual runs. The open list is `docs/device-tests.md` (with `docs/device-tests-2.md`);
-read both at a session's start. Passed, obsolete and "not required" tests are in
-`docs/device-tests-done.md`. Ids, origins and moving tests: the header of
+once (a lab scenario `?lab=<id>`, a test world, teleport, URL parameter), never by playing
+through the adventure. An open feel value gets a conservative constant in
+`src/game/config.ts`, recorded in the report; performance is secured by bench scenarios and
+hard caps. The open list: `docs/device-tests.md` and `docs/device-tests-2.md` (read both at
+a session's start); done ones in `docs/device-tests-done.md`; ids and origins: the header of
 `docs/device-tests.md`.
 
 ## Docs hygiene
@@ -324,6 +325,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | Map 1b    | `docs/map-1-plan.md`           | `docs/map-1b-report.md`          | ring borders, camps, players, task targets   |
 | Fix MP    | –                              | `docs/fix-mp-list-report.md`     | player list order, heavy pages in mp specs   |
 | Fix Key 1 | –                              | `docs/fix-key-1-report.md`       | letter shortcuts by label (QWERTZ Z)         |
+| Test 1a   | `docs/test-1-plan.md`          | `docs/test-1a-report.md`         | tiers, quarantine, retries, nightly          |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
