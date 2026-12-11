@@ -67,9 +67,9 @@ minutes (rebalancing: below).
   other pushes no.
 - `checks` (always): npm ci, actionlint (pinned, SHA-256 checked), lint, docs
   budget, type check, unit tests with coverage.
-- `unit-timed` ("unit tests with time limits", always, beside `checks`): `npm test`, the
-  plain run in which `expectFasterThan` is enforced (Phase 9B1: both passes in one job
-  ran out of its 15 minutes on a slow runner).
+- `unit-timed` ("area brakes", always, beside `checks`): `npm run test:brakes`, the plain run
+  of the ten `*.brake.test.ts` files (coverage skips wall-clock limits; Test 1b). The job id
+  stays: `CI result` lists it.
 - `build` (`full`): `npm run build`, uploads `dist/` (artifact `dist`).
 - `e2e-game` (`full`, after `build`): four shards, `--project=game` with the specs of
   `e2e/shards.json`, blob report each.
@@ -88,7 +88,7 @@ own concurrency group, for the ten-run stability criterion); the browser jobs ru
 tests (passed only on the retry) into the job summary and `flaky.json` in the `e2e-timings`
 artifact (`scripts/ci/flaky.mjs`), and fails on an unused reference screenshot
 (`scripts/ci/references.mjs`). **`nightly.yml`** (schedule 03:37 UTC and dispatch): `plan`
-(skips when `main` is the SHA recorded in the issue), `build`, `e2e-nightly`, `quarantine`
+(skips when `main` is the SHA recorded in the issue), `build`, `perf` (`npm run test:perf` × 3, the median), `e2e-nightly`, `quarantine`
 (× repeat), `flake-hunt`, `status` (writes the issue "Nightly status",
 `scripts/ci/nightly.mjs`).
 
@@ -98,7 +98,7 @@ then `npm run format`) or adds a shard in its own part, and records it in its re
 Timing data: the `report` job's summary and its artifact `e2e-timings`.
 
 Time limits per job: `changes` 5, `checks` 20 (coverage alone takes up to 12.2 minutes on
-a slow runner), `unit-timed` 15, `build` 10, each shard 30, `report` 10,
+a slow runner), `unit-timed` 10, `build` 10, each shard 30, `report` 10,
 `CI result` 5 minutes. **Spec lists per shard:** `e2e/shards.json` is made by `--assign` from the `e2e-timings`
 JSON, longest spec first onto the shard with the least time; `timings.mjs --files <project> <n>`
 gives a shard job its list; a new spec file needs nothing (it runs in the last shard of its
@@ -131,7 +131,7 @@ per shard, `game-N.json` / `mp-N.json`, the merged `merged.json` and `summary.md
   shard job), `docsBudget.mjs` (sizes of the `CLAUDE.md` files and the device test list,
   the link check), `flakeHistory.mjs` (failures per test and class from the Actions history),
   `quarantine.mjs` (the quarantine list and its filters), `flaky.mjs`, `references.mjs`,
-  `nightly.mjs` (Test 1a: `docs/test-tiers.md`); unit tests `*.test.ts` next to them. Before changing them or `ci.yml`
+  `nightly.mjs`, `perf.mjs` (Tests 1a, 1b: `docs/test-tiers.md`); unit tests `*.test.ts` next to them. Before changing them or `ci.yml`
   read the "Decisions and deviations" of `docs/ci-1-report.md`.
 - `.github/workflows/`: `ci.yml`, `nightly.yml`, `deploy.yml`.
 - `docs/`: phase plans and reports, `ci-1-plan.md` and `ci-1-report.md` (CI round 1),

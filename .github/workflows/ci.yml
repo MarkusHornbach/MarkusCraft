@@ -68,12 +68,13 @@ jobs:
       - name: Unit tests with coverage
         run: npm run test:coverage
 
-  # Coverage instrumentation distorts timings, so the time limits are checked by a plain run
-  # of their own, side by side with `checks` (each pass alone fits its 15 minutes).
+  # Coverage instrumentation distorts timings, so the area brakes (`*.brake.test.ts`, the only
+  # wall-clock limits left in `npm test`) run plain, side by side with `checks`. The tight
+  # millisecond comparisons are `npm run test:perf`, run by the nightly.
   unit-timed:
-    name: unit tests with time limits
+    name: area brakes
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -81,8 +82,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Unit tests with time limits
-        run: npm test
+      - name: Emergency brakes of the areas
+        run: npm run test:brakes
 
   build:
     needs: changes

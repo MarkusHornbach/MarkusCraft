@@ -8,13 +8,13 @@ leaves the gate for the nightly run, which reports into one GitHub issue.
 
 | Tier        | Runs                                                       | Holds                                                                                                                                |
 | ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gate**    | every commit locally (unit part), every PR and `main` push | unit tests, coverage, build, browser specs except `@nightly` and quarantined ones                                                    |
-| **Nightly** | `.github/workflows/nightly.yml`, on `main`                 | `@nightly` browser tests, the quarantined tests × 10, a flake hunt over flaky and changed specs (the perf trend joins it in Test 1b) |
+| **Gate**    | every commit locally (unit part), every PR and `main` push | unit tests (counters, area brakes), coverage, build, browser specs except `@nightly` and quarantined ones                          |
+| **Nightly** | `.github/workflows/nightly.yml`, on `main`                 | `npm run test:perf` (median of three, trend), `@nightly` browser tests, the quarantined tests × 10, a flake hunt over flaky and changed specs |
 
 **What may enter the gate:**
 
-1. No assertion on elapsed wall-clock time except one emergency brake per area (Test 1b
-   introduces them; until then `expectFasterThan` stays as it is).
+1. No assertion on elapsed wall-clock time except one emergency brake per area (`*.brake.test.ts`,
+   below). A millisecond comparison is a `*.perf.test.ts` test; the gate asserts counters.
 2. Waits only on game state and counters (`isReady`, `whenIdle`, frame and draw counts,
    `untilNet`). A Playwright or `expect.poll` timeout is a safety net, never what the test
    checks; no timeout below 10 s on a wait for another page or a rendered result.
@@ -33,16 +33,32 @@ quarantined tests back.
 Tagged now: `mpHarden` AC14.3 (soak) and AC14.4 (50 000 edits), `padSoak` (2),
 `soak.spec.ts` (2).
 
-## Unit test passes
+## Unit test passes, counters, brakes and the perf tier
 
-Wall-clock limits go through `expectFasterThan` (`src/testing/timing.ts`): enforced by
-`npm test`, skipped under coverage, which distorts timings; CI runs both. `npm test` runs
-three passes: all ordinary files side by side; then `*.solo.test.ts` one after the other,
-alone (comparisons of two times with a tight limit, e.g. generation at most 20 % slower than
-Phase 1, meshing with light, which a busy machine shifts); last `*.slow.test.ts` (heavy
-tests without a tight limit, mostly comparisons with the light reference). Put a new test
-into the kind of file it belongs to; in a solo file warm both sides up and take the best of
-many rounds, the two sides in turn.
+`npm test` runs three passes: all ordinary files side by side; then `*.solo.test.ts` one
+after the other, alone; last `*.slow.test.ts` (heavy tests without a time limit). Put a new
+test into the kind of file it belongs to. `*.perf.test.ts` files are not in any pass
+(`vite.config.ts` excludes them unless `MC_PERF=1`).
+
+- **Counters** (`src/world/generation/stats.ts`, `lightStats.ts`, `meshStats`, `scanStats`,
+  `CreatureSim.creatureTicks`, `CampPlanner.stats`): pure modules count their work in plain
+  integers, once per column, queue run or chunk, never per inner-loop cell. Tests pin exact
+  values for seed 1337 (`counters.test.ts` next to the code) or assert the ratio of the
+  original AC between two counted runs. A deliberate change to a generator, the light code
+  or the mesher updates the pins in the same commit, with the reason. Counting costs below
+  2 % per area (`docs/test-1b-report.md`).
+- **Brakes** (`*.brake.test.ts`, one per area: generation, meshing, light, radar, creatures,
+  actions, net, input, figure, health): the only wall-clock limits of `npm test`, at three
+  times the slowest baseline (a ratio of two same-run measurements where one exists), best
+  of several rounds. `expectBrake` (`src/testing/timing.ts`); skipped under coverage, so the
+  `unit-timed` job of `ci.yml` runs `npm run test:brakes` plain. A brake that fails in the
+  gate means a real slowdown; never loosen it to get green.
+- **`npm run test:perf`** (`scripts/ci/perf.mjs`): every `*.perf.test.ts` file alone, the
+  former millisecond tests unchanged (`expectFasterThan(value, limit, name)` prints a
+  `PERF {json}` line), writes `perf-results.json` (`{ test, value, limit, unit }`), exits
+  non-zero on a broken limit or a repeated name. The nightly's `perf` job runs it three
+  times and keeps the median. Run it locally only when a plan touches a hot path.
+- **Guard:** `src/util/timingRules.test.ts` fails if either call appears outside those files.
 
 ## Quarantine
 
@@ -83,7 +99,7 @@ twice within 7 days is a **quarantine candidate**.
 `<file> › <title>` per line), `repeat` (default 10) and `simulate_schedule` (acts like the
 schedule: skips when `main`'s SHA is the one in the issue). The first job reads the SHA in
 the issue body (`<!-- nightly-sha: … -->`) and skips everything when it equals `main`'s head.
-Jobs: `e2e-nightly` (the `@nightly` tests), `quarantine` (the list × `repeat`),
+Jobs: `perf` (`npm run test:perf` × 3, median per test), `e2e-nightly` (the `@nightly` tests), `quarantine` (the list × `repeat`),
 `flake-hunt` (tests reported flaky since the last nightly, spec files changed on `main`
 since then, and the dispatch list, each × `repeat`), `status` (writes the issue).
 
@@ -91,7 +107,7 @@ since then, and the dispatch list, each × `repeat`), `status` (writes the issue
 and SHA of the last run; green or red per tier (the gate on `main`: the latest `ci.yml`
 run; e2e-nightly; quarantine; flake hunt); failing tests; flaky tests since the last
 nightly (those of the last 7 days) with counts and quarantine candidates; the quarantine table with each test's pass
-rate. The body is edited, never commented, so nothing notifies. The scripts are
+rate; the perf trend (the last 14 medians per test in a JSON block, the change against the earlier median, flagged above +20 %). The body is edited, never commented, so nothing notifies. The scripts are
 `scripts/ci/nightly*.mjs` with unit tests on recorded JSON.
 
 ## Session rule

@@ -74,8 +74,8 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
   logic), `docs/`, `.github/workflows/`
 
 Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`); the passes
-(ordinary, `*.solo.test.ts`, `*.slow.test.ts`), the time limits and what may enter the gate:
-`docs/test-tiers.md`.
+(ordinary, `*.solo.test.ts`, `*.slow.test.ts`; `*.perf.test.ts` only in `test:perf`), counters,
+brakes and what may enter the gate: `docs/test-tiers.md`.
 
 ## Architecture invariants
 
@@ -175,7 +175,7 @@ deviations" of the reports whose status row names it:
 - `npm run typecheck` (`tsc --noEmit`), `npm run lint` (ESLint + Prettier check),
   `npm run format` (apply Prettier), `npm run docs:budget` (`scripts/ci/docsBudget.mjs`)
 - `npm test` (unit tests: ordinary, then solo, then slow files), `npm run test:coverage`
-  (with coverage, 85 % line threshold, used by CI)
+  (85 % line threshold, CI), `npm run test:perf` (millisecond tests, nightly), `test:brakes`
 - `npm run test:e2e` (build, then Playwright against the preview server),
   `npm run test:e2e:update` (same, regenerating reference screenshots)
 - `npm run check`: `typecheck` + `lint` + `docs:budget` + `test` (gate for every commit);
@@ -326,6 +326,7 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | Fix MP    | –                              | `docs/fix-mp-list-report.md`     | player list order, heavy pages in mp specs   |
 | Fix Key 1 | –                              | `docs/fix-key-1-report.md`       | letter shortcuts by label (QWERTZ Z)         |
 | Test 1a   | `docs/test-1-plan.md`          | `docs/test-1a-report.md`         | tiers, quarantine, retries, nightly          |
+| Test 1b   | `docs/test-1-plan.md`          | `docs/test-1b-report.md`         | counters, brakes, `test:perf`, perf trend    |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
