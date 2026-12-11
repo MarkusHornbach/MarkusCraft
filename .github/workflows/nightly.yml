@@ -173,7 +173,7 @@ jobs:
         run: |
           files=$(node scripts/ci/quarantine.mjs --unit-files)
           [ -z "$files" ] && exit 0
-          for i in $(seq 1 "$REPEAT"); do
+          for _ in $(seq 1 "$REPEAT"); do
             # shellcheck disable=SC2086
             npx vitest run $files
           done

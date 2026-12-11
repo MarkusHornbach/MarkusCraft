@@ -193,7 +193,7 @@ export function issueBody(data) {
  * @returns {TierResult}
  */
 export function tierResult(name, report) {
-  if (report === null) return { name, result: 'no result', failing: [] };
+  if (report === null) return { name, result: 'nothing to run or no result', failing: [] };
   const tests = collectTests(report).filter((test) => test.status !== 'skipped');
   const failing = [
     ...new Set(

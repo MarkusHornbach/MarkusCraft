@@ -145,6 +145,6 @@ describe('results', () => {
       failing: ['e2e/x.spec.ts › shaky'],
     });
     expect(tierResult('hunt', { suites: [] }).result).toBe('nothing ran');
-    expect(tierResult('hunt', null).result).toBe('no result');
+    expect(tierResult('hunt', null).result).toBe('nothing to run or no result');
   });
 });
