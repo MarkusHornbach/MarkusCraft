@@ -18,8 +18,10 @@ leaves the gate for the nightly run, which reports into one GitHub issue.
 2. Waits only on game state and counters (`isReady`, `whenIdle`, frame and draw counts,
    `untilNet`). A Playwright or `expect.poll` timeout is a safety net, never what the test
    checks; no timeout below 10 s on a wait for another page or a rendered result.
-3. No dependence on real time passing in a room: room specs use the step clock (Test 1c)
-   unless they are listed as wall-clock specs in the plan, section 6.6.
+3. No dependence on real time passing in a room: room specs use the step clock (Test 1c,
+   the default of a test page; `stepRoom`, `untilNet` and `ticking` move room time) unless
+   `roomclock: 'wall'` is in their query with a reason: the specs of the plan, section 6.6,
+   and the creature specs (`docs/test-1c-report.md`).
 4. A new or changed browser spec passes `npx playwright test <file> --repeat-each 3`
    locally before its commit (named in the commit body).
 
@@ -84,8 +86,7 @@ a unit test as `src/… .test.ts › <title>` (a unit entry skips the whole file
   locally with load: run `node -e "for(;;);" &` three times, then
   `npx playwright test <file> -g "<title>" --repeat-each 10`, then stop the three loops.
 - **Limits.** More than 5 entries, or one older than 30 days: the next session's first
-  task is a small fix PR for the oldest entry. The initial entries of Test 1a are exempt
-  until Test 1c is merged; 1c empties them or records why one stays.
+  task is a small fix PR for the oldest entry. Test 1c emptied the list.
 
 ## Retries
 
