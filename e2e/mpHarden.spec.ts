@@ -157,8 +157,9 @@ test(
   'Phase 6 AC14.3: soak: four players, 50 actions each, one leaves and rejoins; one world, little heap',
   { tag: '@nightly' },
   async ({ players }) => {
-    const host = await openTestPlayer(players, { query: { name: 'Ada' } });
-    const { code, guests: all } = await guests(players, host, 3);
+    // A soak on real time (the rate limit and the heartbeat run on the room clock): wall clock.
+    const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
+    const { code, guests: all } = await guests(players, host, 3, { roomclock: 'wall' });
     const everyone = [host, ...all];
     const heapBefore = await heapMb(host.page);
     const base = await host.page.evaluate(() => window.__mc.getState().player);
@@ -276,7 +277,7 @@ test(
   'Phase 6 AC14.4: a guest joins a host with 50 000 edits and has its world within 20 s',
   { tag: '@nightly' },
   async ({ players }) => {
-    const host = await openTestPlayer(players, { query: { name: 'Ada' } });
+    const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
     // 50 000 edits in chunks far away from everyone (no light, no meshes to update).
     await host.page.evaluate((stone) => {
       for (let i = 0; i < 50_000; i++) {
@@ -288,7 +289,7 @@ test(
     }, STONE);
     const code = await hostRoom(host.page);
     const hash = (await netOf(host.page)).worldHash;
-    const guest = await openTestPlayer(players, { query: { name: 'Bo' } });
+    const guest = await openTestPlayer(players, { query: { name: 'Bo', roomclock: 'wall' } });
     const start = Date.now();
     await joinRoom(guest.page, code);
     await untilNet(guest.page, (net) => net.worldHash === hash, 20_000);
