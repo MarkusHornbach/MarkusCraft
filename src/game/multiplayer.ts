@@ -465,6 +465,8 @@ export class Multiplayer {
   noteTeleport(): void {
     this.host?.noteHostTeleport();
     this.teleported = true;
+    // A step clock sends nothing at the 20 Hz rate until a step comes: the new place goes now.
+    if (this.clock.isStep) this.sendPoseNow();
   }
 
   /**

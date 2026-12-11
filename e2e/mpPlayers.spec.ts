@@ -13,6 +13,7 @@ import {
   openTestPlayer,
   test,
   untilNet,
+  untilTicking,
 } from './multiplayer';
 
 test.setTimeout(180_000);
@@ -92,10 +93,14 @@ async function stage(players: Players): Promise<Stage> {
 
 /** Waits until the guest draws the host's figure at this place. */
 async function untilFigureAt(page: Page, x: number, z: number): Promise<void> {
+  // The height too: the host's place before it was put on the platform has the same x and z.
   await untilNet(page, (n) => {
     const host = n.players.find((p) => p.host);
     return (
-      host !== undefined && Math.abs(host.renderX - x) < 0.01 && Math.abs(host.renderZ - z) < 0.01
+      host !== undefined &&
+      Math.abs(host.renderX - x) < 0.01 &&
+      Math.abs(host.renderY - (PLATFORM_Y + 1)) < 0.01 &&
+      Math.abs(host.renderZ - z) < 0.01
     );
   });
   await page.evaluate(() => window.__mc.whenIdle());
@@ -233,9 +238,10 @@ test('Phase 6 AC6.7, AC6.9, AC12.9: the figure at noon and at midnight, with and
   const noon = await capture(guest.page);
   await expect(guest.page).toHaveScreenshot('remote-player.png');
   await host.page.evaluate(() => window.__mc.setTime(0.75));
-  await expect
-    .poll(async () => Math.abs((await state(guest.page)).time - 0.75))
-    .toBeLessThan(0.001);
+  await untilTicking(
+    guest.page,
+    async () => Math.abs((await state(guest.page)).time - 0.75) < 0.001,
+  );
   await guest.page.evaluate(() => window.__mc.whenIdle());
   const night = await capture(guest.page);
   await expect(guest.page).toHaveScreenshot('remote-player-night.png');

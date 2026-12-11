@@ -8,6 +8,7 @@ import {
   netOf,
   openTestPlayer,
   stepRoom,
+  untilTicking,
   test,
   untilNet,
 } from './multiplayer';
@@ -179,7 +180,7 @@ async function have(page: Page, item: number): Promise<number> {
 /** Submits an action on the guest and waits until its effect shows in `check`. */
 async function guestDoes(guest: Page, action: unknown, check: () => Promise<boolean>) {
   await guest.evaluate((a) => window.__mc.submit(a as never), action);
-  await expect.poll(check).toBe(true);
+  await untilTicking(guest, check, 30_000);
 }
 
 /** Selects the bar slot holding `item` on the guest (through the host). */

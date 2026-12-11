@@ -205,25 +205,33 @@ export async function tickRoom(page: Page, steps = 3): Promise<void> {
 }
 
 /**
- * Waits until `check` holds for the page's `getState().net`. While it does not, the room's
- * step clock moves on a little between polls (`tickRoom`), so the wait never depends on
- * wall time passing in the room.
+ * Waits until `check` holds. While it does not, the room's step clock moves on a little
+ * between polls (`tickRoom`), so the wait never depends on wall time passing in the room.
  */
-export async function untilNet(
+export async function untilTicking(
   page: Page,
-  check: (net: Awaited<ReturnType<typeof netOf>>) => boolean,
+  check: () => Promise<boolean>,
   timeout = 15_000,
 ): Promise<void> {
   await expect
     .poll(
       async () => {
-        if (check(await netOf(page))) return true;
+        if (await check()) return true;
         await tickRoom(page);
         return false;
       },
       { timeout, intervals: [100] },
     )
     .toBe(true);
+}
+
+/** Waits until `check` holds for the page's `getState().net` (ticking the room, as above). */
+export function untilNet(
+  page: Page,
+  check: (net: Awaited<ReturnType<typeof netOf>>) => boolean,
+  timeout = 15_000,
+): Promise<void> {
+  return untilTicking(page, async () => check(await netOf(page)), timeout);
 }
 
 /** Steps per slice of `stepRoom`: small enough that the pages never drift far apart. */

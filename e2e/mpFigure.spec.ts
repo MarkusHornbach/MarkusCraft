@@ -106,7 +106,12 @@ async function platform(host: Page): Promise<{ hx: number; hz: number }> {
 async function untilDrawnAt(page: Page, id: number, x: number, z: number): Promise<void> {
   await untilNet(page, (n) => {
     const p = n.players.find((q) => q.id === id);
-    return p !== undefined && Math.abs(p.renderX - x) < 0.01 && Math.abs(p.renderZ - z) < 0.01;
+    return (
+      p !== undefined &&
+      Math.abs(p.renderX - x) < 0.01 &&
+      Math.abs(p.renderY - (PLATFORM_Y + 1)) < 0.01 &&
+      Math.abs(p.renderZ - z) < 0.01
+    );
   });
   await page.evaluate(() => window.__mc.whenIdle());
 }
@@ -210,6 +215,11 @@ test('Phase 6 AC12.5: a walking guest swings its legs, and they come to rest', a
     pitch: 0,
   });
   await untilDrawnAt(host.page, id, hx - 2.5, hz - 2.5);
+  // The move onto the platform may have swung the limbs; they come to rest (room time).
+  await untilNet(host.page, (n) => {
+    const anim = n.players.find((p) => p.id === id)?.anim;
+    return anim !== null && anim !== undefined && LIMBS.every((limb) => anim[limb] === 0);
+  });
   for (const sample of await sampleFigure(host.page, [host.page, guest.page], id, 18, 3)) {
     for (const limb of LIMBS) expect(sample.anim?.[limb]).toBe(0);
   }
