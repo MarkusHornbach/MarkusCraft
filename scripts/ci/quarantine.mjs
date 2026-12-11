@@ -51,6 +51,17 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * The pattern for one test: the file name, then every segment of the title in order. A
+ * describe group is stored joined by ` › `, but Playwright matches a title path joined by
+ * spaces, so the segments are matched apart.
+ * @param {string} file spec file name below `e2e/`
+ * @param {string} title
+ */
+export function titlePattern(file, title) {
+  return [file, ...title.split(' › ')].map(escapeRegExp).join('.*');
+}
+
 /** Whether the quarantine is switched off for this run (the nightly's quarantine job). */
 export function quarantineOff(env = process.env) {
   return env.MC_QUARANTINE === 'run';
@@ -67,7 +78,7 @@ export function playwrightPattern(entries) {
   for (const entry of entries) {
     const split = typeof entry.test === 'string' ? splitTest(entry.test) : null;
     if (!split || !split.file.startsWith('e2e/')) continue;
-    parts.push(`${escapeRegExp(split.file.slice('e2e/'.length))}.*${escapeRegExp(split.title)}`);
+    parts.push(titlePattern(split.file.slice('e2e/'.length), split.title));
   }
   return parts.length > 0 ? new RegExp(parts.join('|')) : undefined;
 }

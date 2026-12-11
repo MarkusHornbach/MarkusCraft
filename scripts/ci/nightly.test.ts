@@ -12,6 +12,7 @@ import {
   tally,
   tierResult,
 } from './nightly.mjs';
+import { titlePattern } from './quarantine.mjs';
 
 type Report = Parameters<typeof passRates>[0];
 
@@ -90,6 +91,15 @@ describe('huntPlan', () => {
   });
 });
 
+describe('titlePattern', () => {
+  it('matches a title path joined by spaces as well as one joined by the separator', () => {
+    const re = new RegExp(titlePattern('x.spec.ts', 'group › the test (a.b)'));
+    expect(re.test('x.spec.ts group the test (a.b)')).toBe(true);
+    expect(re.test('x.spec.ts › group › the test (a.b)')).toBe(true);
+    expect(re.test('x.spec.ts group the test (axb)')).toBe(false);
+  });
+});
+
 describe('isSpecFile', () => {
   it('lets only plain spec paths reach a command line', () => {
     expect(isSpecFile('e2e/mpMenus.spec.ts')).toBe(true);
@@ -146,5 +156,9 @@ describe('results', () => {
     });
     expect(tierResult('hunt', { suites: [] }).result).toBe('nothing ran');
     expect(tierResult('hunt', null).result).toBe('nothing to run or no result');
+    // A job that failed without leaving a report, or died after the others reported, is red.
+    expect(tierResult('q', null, 'failure').result).toBe('red (job failure, no report)');
+    expect(tierResult('q', { suites: [] }, 'cancelled').result).toContain('red');
+    expect(tierResult('q', REPORT, 'success').result).toBe('red (1 failing)');
   });
 });

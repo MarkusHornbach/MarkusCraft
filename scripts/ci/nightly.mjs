@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { titlePattern } from './quarantine.mjs';
 import { collectTests } from './timings.mjs';
 
 export const ISSUE_TITLE = 'Nightly status';
@@ -77,11 +78,6 @@ export function isSpecFile(file) {
   return /^e2e\/[\w.-]+\.spec\.ts$/.test(file);
 }
 
-/** @param {string} text */
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 /**
  * What the flake hunt runs: whole spec files (changed on `main` since the last nightly) and
  * single tests (flaky since then, plus the dispatch list), each `file › title`.
@@ -99,7 +95,7 @@ export function huntPlan({ changedSpecs, flaky, listed }) {
     const file = test.slice(0, at);
     if (!isSpecFile(file)) continue;
     files.add(file);
-    patterns.push(`${escapeRegExp(file.slice(4))}.*${escapeRegExp(test.slice(at + 3))}`);
+    patterns.push(titlePattern(file.slice(4), test.slice(at + 3)));
   }
   return {
     changed: [...new Set(changed)].sort(),
@@ -192,8 +188,16 @@ export function issueBody(data) {
  * @param {Parameters<typeof collectTests>[0] | null} report
  * @returns {TierResult}
  */
-export function tierResult(name, report) {
-  if (report === null) return { name, result: 'nothing to run or no result', failing: [] };
+export function tierResult(name, report, job = 'success') {
+  // A job that failed or was cancelled without a report is red, never "nothing to run".
+  if (report === null) {
+    const lost = job === 'failure' || job === 'cancelled';
+    return {
+      name,
+      result: lost ? `red (job ${job}, no report)` : 'nothing to run or no result',
+      failing: [],
+    };
+  }
   const tests = collectTests(report).filter((test) => test.status !== 'skipped');
   const failing = [
     ...new Set(
@@ -208,7 +212,13 @@ export function tierResult(name, report) {
       : failing.length === 0
         ? `green (${tests.length} runs)`
         : `red (${failing.length} failing)`;
-  return { name, result, failing };
+  // A shard that died after the others reported leaves the merged report incomplete.
+  const lost = job === 'failure' || job === 'cancelled';
+  return {
+    name,
+    result: lost && failing.length === 0 ? `red (job ${job}; ${result})` : result,
+    failing,
+  };
 }
 
 /**
@@ -246,9 +256,20 @@ function collectFlaky(repo, since) {
   /** @type {{ test: string, run: string, date: string }[]} */
   const rows = [];
   const from = since ? Date.parse(since) : Date.now() - CANDIDATE_DAYS * 86_400_000;
-  const runs =
-    JSON.parse(gh([`repos/${repo}/actions/workflows/ci.yml/runs?per_page=100&status=completed`]))
-      .workflow_runs ?? [];
+  const oldest = Math.min(from, Date.now() - CANDIDATE_DAYS * 86_400_000);
+  /** @type {{ id: number, run_number: number, created_at: string }[]} */
+  const runs = [];
+  for (let page = 1; page <= 30; page++) {
+    const batch =
+      JSON.parse(
+        gh([
+          `repos/${repo}/actions/workflows/ci.yml/runs?per_page=100&status=completed&page=${page}`,
+        ]),
+      ).workflow_runs ?? [];
+    runs.push(...batch);
+    // Newest first: stop once a page reaches back past the window.
+    if (batch.length < 100 || Date.parse(batch[batch.length - 1].created_at) < oldest) break;
+  }
   mkdirSync('nightly-tmp', { recursive: true });
   for (const run of runs) {
     if (Date.parse(run.created_at) < Math.min(from, Date.now() - CANDIDATE_DAYS * 86_400_000))
@@ -285,6 +306,7 @@ function plan() {
   const run = decideRun({ event, simulate, lastSha, mainSha });
   const repeat = Number(process.env.INPUT_REPEAT) > 0 ? Number(process.env.INPUT_REPEAT) : 10;
   setOutput('run', String(run));
+  setOutput('sha', mainSha);
   setOutput('repeat', String(repeat));
   if (!run) return;
   const lastDate = parseDate(issue?.body ?? '');
@@ -321,6 +343,15 @@ function plan() {
   writeFileSync('hunt-grep.txt', hunt.grep);
 }
 
+/** @param {string | undefined} text @returns {Record<string, any>} */
+function readJsonString(text) {
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return {};
+  }
+}
+
 /** @param {string} path @returns {any} */
 function readJsonOrNull(path) {
   try {
@@ -353,6 +384,12 @@ function status() {
   const now = new Date().toISOString();
   const planned = readJsonOrNull('results/result-plan/nightly-plan.json') ?? { flaky: [] };
   const quarantineList = readJsonOrNull('tests/quarantine.json') ?? [];
+  // The conclusions of the jobs before `status` (`toJSON(needs)` of the workflow).
+  /** @type {Record<string, string>} */
+  const jobs = {};
+  for (const [name, job] of Object.entries(readJsonString(process.env.NEEDS))) {
+    jobs[name] = job?.result ?? 'unknown';
+  }
   const quarantineReport = mergedReports('results', 'result-quarantine-');
   const rates = quarantineReport ? passRates(quarantineReport) : [];
   const gateRuns =
@@ -364,9 +401,10 @@ function status() {
     tierResult(
       'e2e-nightly (`@nightly` tests)',
       readJsonOrNull('results/result-e2e-nightly/e2e-nightly.json'),
+      jobs['e2e-nightly'],
     ),
-    tierResult('Quarantine × repeat', quarantineReport),
-    tierResult('Flake hunt', mergedReports('results', 'result-flake-hunt')),
+    tierResult('Quarantine × repeat', quarantineReport, jobs.quarantine),
+    tierResult('Flake hunt', mergedReports('results', 'result-flake-hunt'), jobs['flake-hunt']),
   ];
   const data = {
     date: now,
@@ -374,7 +412,13 @@ function status() {
     runUrl: `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`,
     gate,
     tiers,
-    flaky: tally(planned.flaky),
+    // Only the last seven days count for the issue; the older rows served the hunt plan.
+    flaky: tally(
+      planned.flaky.filter(
+        (/** @type {{ date: string }} */ row) =>
+          Date.parse(row.date) >= Date.parse(now) - CANDIDATE_DAYS * 86_400_000,
+      ),
+    ),
     quarantine: quarantineList.map((/** @type {{ test: string, since: string }} */ entry) => {
       const found = rates.find((row) => row.test === entry.test);
       return {

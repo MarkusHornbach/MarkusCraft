@@ -72,6 +72,17 @@ Plan: `docs/test-1-plan.md` (section 10, "Test 1a"); rules: `docs/test-tiers.md`
   reports); its tier shows "nothing to run or no result".
 - Local `actionlint` lacks shellcheck; CI's found an unused loop variable (fixed).
 
+## Review findings fixed after the pull request opened
+
+Copilot's review of the nightly (8 findings, all accepted): the unit-quarantine step runs
+after browser failures and completes every repeat; the flake hunt runs with
+`MC_QUARANTINE=run MC_NIGHTLY=1` (it must be able to repeat quarantined tests); the listed
+hunt runs after a failed changed-spec hunt; `plan` resolves the SHA once and every job and
+the issue use it; the flaky-run collection pages through the history; `status` takes the
+jobs' conclusions (`needs`) so a lost shard is red; the issue's flaky tally is limited to
+seven days; titles are matched segment by segment (a describe group is joined by spaces in
+Playwright's grep). Unit entries still have no per-test pass rate (their job result counts).
+
 ## Known issues
 
 - Three of the quarantined tests failed in nightly #3 (×10 on runners); that is the data

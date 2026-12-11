@@ -46,6 +46,7 @@ jobs:
       issues: read
     outputs:
       run: ${{ steps.plan.outputs.run }}
+      sha: ${{ steps.plan.outputs.sha }}
       repeat: ${{ steps.plan.outputs.repeat }}
       hunt_changed: ${{ steps.plan.outputs.hunt_changed }}
       hunt_files: ${{ steps.plan.outputs.hunt_files }}
@@ -83,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -104,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -139,7 +140,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -164,14 +165,16 @@ jobs:
           REPEAT: ${{ needs.plan.outputs.repeat }}
           PLAYWRIGHT_JSON_OUTPUT_FILE: quarantine.json
       - name: Quarantined unit tests x repeat
-        if: matrix.shard == 1
+        if: ${{ !cancelled() && matrix.shard == 1 }}
         run: |
           files=$(node scripts/ci/quarantine.mjs --unit-files)
           [ -z "$files" ] && exit 0
+          failed=0
           for _ in $(seq 1 "$REPEAT"); do
             # shellcheck disable=SC2086
-            npx vitest run $files
+            npx vitest run $files || failed=1
           done
+          exit "$failed"
         env:
           MC_QUARANTINE: run
           REPEAT: ${{ needs.plan.outputs.repeat }}
@@ -190,7 +193,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -211,15 +214,19 @@ jobs:
           # shellcheck disable=SC2086
           npx playwright test $HUNT_CHANGED --repeat-each "$REPEAT" --reporter=list,json
         env:
+          MC_NIGHTLY: '1'
+          MC_QUARANTINE: run
           HUNT_CHANGED: ${{ needs.plan.outputs.hunt_changed }}
           REPEAT: ${{ needs.plan.outputs.repeat }}
           PLAYWRIGHT_JSON_OUTPUT_FILE: flake-hunt-changed.json
       - name: Tests reported flaky or listed at the dispatch
-        if: needs.plan.outputs.hunt_grep == 'true'
+        if: ${{ !cancelled() && needs.plan.outputs.hunt_grep == 'true' }}
         run: |
           # shellcheck disable=SC2086
           npx playwright test $HUNT_FILES --grep "$(cat plan/hunt-grep.txt)" --repeat-each "$REPEAT" --reporter=list,json
         env:
+          MC_NIGHTLY: '1'
+          MC_QUARANTINE: run
           HUNT_FILES: ${{ needs.plan.outputs.hunt_files }}
           REPEAT: ${{ needs.plan.outputs.repeat }}
           PLAYWRIGHT_JSON_OUTPUT_FILE: flake-hunt-listed.json
@@ -243,7 +250,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -252,7 +259,9 @@ jobs:
           pattern: result-*
           path: results
       - name: Write the issue "Nightly status"
-        run: NIGHTLY_SHA=$(git rev-parse HEAD) node scripts/ci/nightly.mjs status
+        run: node scripts/ci/nightly.mjs status
         env:
+          NEEDS: ${{ toJSON(needs) }}
+          NIGHTLY_SHA: ${{ needs.plan.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
