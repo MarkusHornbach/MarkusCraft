@@ -59,7 +59,7 @@ describe('light speed (Phase 4 AC1.7)', () => {
     console.log(
       `light ${(light / 16).toFixed(3)} ms/chunk, meshing ${(mesh / 16).toFixed(3)} ms/chunk`,
     );
-    expectFasterThan(light, mesh * 0.4);
+    expectFasterThan(light, mesh * 0.4, 'light.vs-mesh');
   });
 
   it('a chunk full of caves takes at most four times a terrain chunk', () => {
@@ -72,6 +72,6 @@ describe('light speed (Phase 4 AC1.7)', () => {
       () => lightChunk(around(1, 1)),
     );
     console.log(`cave chunk ${cave.toFixed(3)} ms, terrain chunk ${plain.toFixed(3)} ms`);
-    expectFasterThan(cave, plain * 4);
+    expectFasterThan(cave, plain * 4, 'light.caves');
   });
 });

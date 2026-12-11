@@ -29,6 +29,6 @@ describe('generator 2 speed', () => {
       one = Math.min(one, run(v1));
       two = Math.min(two, run(v2));
     }
-    expectFasterThan(two, one * 1.15);
+    expectFasterThan(two, one * 1.15, 'gen.v2-vs-v1');
   });
 });

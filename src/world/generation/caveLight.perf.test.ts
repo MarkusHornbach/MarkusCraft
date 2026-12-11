@@ -51,7 +51,7 @@ function compare(label: string, work: (world: World, cx: number, cz: number) => 
   console.log(
     `${label} per chunk: generator 2 ${per(two)} ms, generator 3 ${per(three)} ms (${(three / two).toFixed(2)} ×)`,
   );
-  expectFasterThan(three, two * 1.5);
+  expectFasterThan(three, two * 1.5, `cavelight.${label}`);
 }
 
 describe('cave cost: light and meshing', () => {

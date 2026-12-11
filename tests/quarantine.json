@@ -110,5 +110,19 @@
     "class": "D",
     "evidence": "passed only on its retry in stability run #525 (Test 1a); cause open",
     "issue": 70
+  },
+  {
+    "test": "e2e/mpGathering.spec.ts › Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelts with the 2 s bar",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "passed only on its retry in stability run #560 of Test 1b",
+    "issue": 70
+  },
+  {
+    "test": "e2e/night.spec.ts › Phase 4 AC8.6: matches the torch-night reference (three torches on open ground at midnight)",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "timed out at 60 s, passed on its retry in stability run #579 of Test 1b",
+    "issue": 70
   }
 ]

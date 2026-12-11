@@ -61,6 +61,6 @@ describe('light in the mesh: speed (Phase 4 step 3)', () => {
     console.log(
       `meshing: ${plain.toFixed(3)} ms/chunk without light, ${lit.toFixed(3)} ms/chunk with light`,
     );
-    expectFasterThan(lit, plain * LIMIT);
+    expectFasterThan(lit, plain * LIMIT, 'mesh.lit-vs-plain');
   });
 });

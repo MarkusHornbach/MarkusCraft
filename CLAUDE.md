@@ -74,8 +74,8 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
   logic), `docs/`, `.github/workflows/`
 
 Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`); the passes
-(ordinary, `*.solo.test.ts`, `*.slow.test.ts`), the time limits and what may enter the gate:
-`docs/test-tiers.md`.
+(ordinary, `*.solo.test.ts`, `*.slow.test.ts`; `*.perf.test.ts` only in `test:perf`), counters,
+brakes and what may enter the gate: `docs/test-tiers.md`.
 
 ## Architecture invariants
 
@@ -175,7 +175,7 @@ deviations" of the reports whose status row names it:
 - `npm run typecheck` (`tsc --noEmit`), `npm run lint` (ESLint + Prettier check),
   `npm run format` (apply Prettier), `npm run docs:budget` (`scripts/ci/docsBudget.mjs`)
 - `npm test` (unit tests: ordinary, then solo, then slow files), `npm run test:coverage`
-  (with coverage, 85 % line threshold, used by CI)
+  (85 % line threshold, CI), `npm run test:perf` (millisecond tests, nightly), `test:brakes`
 - `npm run test:e2e` (build, then Playwright against the preview server),
   `npm run test:e2e:update` (same, regenerating reference screenshots)
 - `npm run check`: `typecheck` + `lint` + `docs:budget` + `test` (gate for every commit);
@@ -192,6 +192,8 @@ skipped. What each job does: `docs/architecture.md`, "CI jobs".
 
 - **Triggers and time budget** (a pull request run within 25 minutes, a shard within 15,
   else rebalance): `docs/architecture.md`, "CI jobs".
+- **Waiting for CI:** never end a turn without a live background poller (at most 55 minutes,
+  never `pkill -f`): `docs/architecture.md`, "Waiting for CI in a cloud session".
 - **The local rule:** after each plan step run `npm run check` and `npm run build`, plus
   the browser specs the step touches or could affect (`npx playwright test <files>`, with
   `MC_CONTAINER_GPU_STALL=1` in a cloud session); name them in the commit message body or
@@ -326,12 +328,13 @@ Rows of Parts 1 to Docs 1 (Phases 1–6, CI 1, the two fixes): `docs/architectur
 | Fix MP    | –                              | `docs/fix-mp-list-report.md`     | player list order, heavy pages in mp specs   |
 | Fix Key 1 | –                              | `docs/fix-key-1-report.md`       | letter shortcuts by label (QWERTZ Z)         |
 | Test 1a   | `docs/test-1-plan.md`          | `docs/test-1a-report.md`         | tiers, quarantine, retries, nightly          |
+| Test 1b   | `docs/test-1-plan.md`          | `docs/test-1b-report.md`         | counters, brakes, `test:perf`, perf trend    |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
   single-player, part 2 rooms) is built (9A–9E), and so is Lab 1. Map 1 (radar and map:
   `docs/map-1-plan.md`) is built (1a zoom and layer catalogue, 1b new layers). Test 1 (test
-  stability: `docs/test-1-plan.md`, parts 1a–1c in order) is planned; Kit 1 waits for it. At a session's start
+  stability: `docs/test-1-plan.md`, parts 1a–1c in order) has 1a and 1b built; Kit 1 waits for 1c. At a session's start
   look for issues labelled `perf-run` (latest all green, #37). Numbers from software WebGL (cloud, CI)
   are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,

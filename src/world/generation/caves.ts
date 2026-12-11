@@ -25,6 +25,7 @@ import {
 } from '../../game/config';
 import { hash2, hash32, mulberry32, type Rng } from '../../util/rng';
 import { ColumnCache } from './columnCache';
+import type { CaveStats } from './stats';
 import { BEACH_ABOVE, DIRT_DEPTH, MIN_SURFACE } from './terrainRules';
 import { CONTINENT_SLOPE, LAND_MIN_HEIGHT } from './terrainV2';
 
@@ -254,6 +255,8 @@ interface SpanList {
  */
 export class CaveCarver {
   readonly seed: number;
+  /** Work counters: regions and masks computed (cache misses), spans rasterised. */
+  readonly stats: CaveStats = { regions: 0, masks: 0, spans: 0 };
   private readonly source: HeightSource;
   /** Heights of recently asked columns: the rules ask each one many times. */
   private readonly heightCache = new ColumnCache(16384);
@@ -377,10 +380,12 @@ export class CaveCarver {
     const x0 = cx * CHUNK_SIZE;
     const z0 = cz * CHUNK_SIZE;
     const shapes = this.shapesIn(x0, z0, x0 + CHUNK_SIZE - 1, z0 + CHUNK_SIZE - 1);
+    this.stats.masks++;
     if (shapes.length === 0) return null;
     let mask: Uint32Array | null = null;
     for (const shape of shapes) {
       const spans = shape.spans;
+      this.stats.spans += shape.count;
       for (let s = 0; s < shape.count; s++) {
         const o = s * 4;
         const lx = spans[o] - x0;
@@ -598,6 +603,7 @@ export class CaveCarver {
 
   /** The tunnels of region (rx, rz) that keep the water, soil and ravine rules. */
   private computeTunnels(rx: number, rz: number): CaveShape[] {
+    this.stats.regions++;
     const hash = this.regionHash(rx, rz);
     const count = hash % (CAVE_TUNNELS_MAX + 1);
     const candidates = this.candidatesOf(rx, rz);

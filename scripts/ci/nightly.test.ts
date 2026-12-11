@@ -8,6 +8,9 @@ import {
   issueBody,
   newRows,
   parseDate,
+  parsePerfTrend,
+  perfTrend,
+  PERF_KEEP,
   parseRuns,
   parseSha,
   passRates,
@@ -195,5 +198,62 @@ describe('results', () => {
     expect(tierResult('q', { suites: [] }, 'cancelled').result).toContain('red');
     expect(tierResult('q', null, 'skipped').result).toBe('red (job skipped, no report)');
     expect(tierResult('q', REPORT, 'success').result).toBe('red (1 failing)');
+  });
+});
+
+describe('perf trend', () => {
+  const night = (value: number) => [{ test: 'gen.v1', value, limit: 15, unit: 'ms' }];
+  const data = {
+    date: '2026-12-12T01:00:00.000Z',
+    sha: SHA,
+    runUrl: 'https://example.invalid/run',
+    gate: 'success (#1)',
+    tiers: [],
+    flaky: [],
+    quarantine: [],
+  };
+
+  it('starts a series and has no change for a new test', () => {
+    const { series, rows } = perfTrend({}, night(0.4));
+    expect(series['gen.v1']).toEqual({ unit: 'ms', values: [0.4] });
+    expect(rows[0]).toMatchObject({ base: null, change: null, flagged: false });
+  });
+
+  it('compares with the median of the earlier nights and flags above +20 %', () => {
+    const previous = { 'gen.v1': { unit: 'ms', values: [0.4, 0.5, 0.4, 0.4, 0.45] } };
+    const calm = perfTrend(previous, night(0.47));
+    expect(calm.rows[0].flagged).toBe(false);
+    expect(calm.rows[0].base).toBe(0.4);
+    const slow = perfTrend(previous, night(0.5));
+    expect(slow.rows[0].change).toBeCloseTo(0.25);
+    expect(slow.rows[0].flagged).toBe(true);
+  });
+
+  it('keeps the last 14 values and drops tests that no longer report', () => {
+    const values = Array.from({ length: 20 }, (_, i) => i + 1);
+    const { series } = perfTrend(
+      { 'gen.v1': { unit: 'ms', values }, gone: { unit: 'ms', values: [1] } },
+      night(21),
+    );
+    expect(series['gen.v1'].values).toHaveLength(PERF_KEEP);
+    expect(series['gen.v1'].values.at(-1)).toBe(21);
+    expect(series.gone).toBeUndefined();
+  });
+
+  it('round-trips through the issue body and shows the flag', () => {
+    const first = perfTrend({}, night(0.4));
+    const body1 = issueBody({ ...data, perf: { result: 'green (1 tests, 0 flagged)', ...first } });
+    expect(body1).toContain('| Perf (`npm run test:perf`) | green (1 tests, 0 flagged) |');
+    expect(parsePerfTrend(body1)).toEqual({ 'gen.v1': { unit: 'ms', values: [0.4] } });
+    const second = perfTrend(parsePerfTrend(body1), night(0.6));
+    const body2 = issueBody({ ...data, perf: { result: 'green', ...second } });
+    expect(body2).toContain('+50 % ⚠');
+    expect(parsePerfTrend(body2)['gen.v1'].values).toEqual([0.4, 0.6]);
+  });
+
+  it('reads an empty or broken trend as empty', () => {
+    expect(parsePerfTrend(undefined)).toEqual({});
+    expect(parsePerfTrend('### Perf trend\n\n```json\nnot json\n```')).toEqual({});
+    expect(issueBody(data)).toContain('No result tonight.');
   });
 });

@@ -17,6 +17,7 @@ import { Block } from '../blocks';
 import type { ChestState } from '../blockState';
 import { chunkKey } from '../chunk';
 import { ColumnCache } from './columnCache';
+import { type GenStats, newGenStats } from './stats';
 import { CLAY_COLUMN, markClayColumns, placeOres } from './ores';
 import {
   BEACH_ABOVE,
@@ -62,6 +63,8 @@ export const NO_FEATURES: TerrainFeatures = { rock: false, ores: false, clay: fa
 /** Terrain for one world seed. Holds only seed-derived noise tables, no world state. */
 export class Terrain {
   readonly seed: number;
+  /** Work counters (`src/world/generation/stats.ts`). */
+  readonly stats: GenStats = newGenStats();
   private readonly continent: Noise2D;
   private readonly detail: Noise2D;
   private readonly rock: Noise2D;
@@ -83,6 +86,7 @@ export class Terrain {
 
   /** Y of the topmost ground block (not counting water or trees) in column (x, z). */
   heightAt(x: number, z: number): number {
+    this.stats.heightColumns++;
     // Low-frequency "continent" value decides between basins, plains and hill country.
     const c = fbm2D(this.continent, x * CONTINENT_SCALE, z * CONTINENT_SCALE, 3);
     const d = fbm2D(this.detail, x * DETAIL_SCALE, z * DETAIL_SCALE, 5);
@@ -265,6 +269,7 @@ export class Terrain {
   }
 
   generateChunk(cx: number, cz: number, features: TerrainFeatures = ALL_FEATURES): Uint8Array {
+    this.stats.chunks++;
     const blocks = new Uint8Array(CHUNK_VOLUME);
     const x0 = cx * CHUNK_SIZE;
     const z0 = cz * CHUNK_SIZE;

@@ -18,9 +18,9 @@ shown** (layers, reveal rules, toggles, focus, zoom radii, the overlap rule):
   `src/ui/RadarCircle.ts`, `src/ui/MapTab.ts`, `src/ui/radarDraw.ts` (symbols, hints,
   arrows drawn by code)
 - Tests: `agreement.slow.test.ts` (AC1.1), `scan.test.ts`, `map.test.ts`,
-  `schedule.test.ts`, `scanCost.solo.test.ts` (AC1.7, B2b AC5.4, B3b AC5.3); B2b:
+  `schedule.test.ts`, `scanCost.perf.test.ts` (AC1.7, B2b AC5.4, B3b AC5.3); B2b:
   `places.test.ts`, `placesAgreement.slow.test.ts` (AC5.1, B3b AC5.3), `scanPlaces.test.ts`
-  (AC5.2, B3b AC5.1); `scanCost.solo.test.ts` also Map 1a's widest zoom (AC3.2)
+  (AC5.2, B3b AC5.1); `scanCost.perf.test.ts` also Map 1a's widest zoom (AC3.2)
 
 ## Data source and the world correction
 

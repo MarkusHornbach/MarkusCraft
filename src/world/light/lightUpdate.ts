@@ -1,6 +1,7 @@
 // Update of stored light after one block changed: remove what no longer holds, then let
 // light flow in again. Works on the stored light of the 3 × 3 chunks around the edit.
 import { CHUNK_SIZE, LIGHT_MAX, WORLD_HEIGHT } from '../../game/config';
+import { lightStats } from './lightStats';
 import {
   BLOCK_LIGHT,
   type ChunkLookup,
@@ -171,6 +172,7 @@ function updateChannel(X: number, y: number, Z: number): void {
     addTo(cx, cy, cz - 1, from, false);
     addTo(cx, cy, cz + 1, from, false);
   }
+  lightStats.editQueued += removalCount + addCount;
 }
 
 /** Whether replacing one block by another can change any light. */
@@ -225,6 +227,8 @@ export function updateLight(
   shift = 0;
   updateChannel(X, y, Z);
 
+  lightStats.edits++;
+  lightStats.editCells += touchedCount;
   let mask = 0;
   for (let i = 0; i < touchedCount; i++) {
     const cell = touchedCells[i];

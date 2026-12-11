@@ -99,7 +99,7 @@ rule. `Game` finds the spawn with the world's generator.
 
 Faces per chunk (the GPU cost; nothing hides caves): median ≤ 1.5 ×, no preset above 2 ×
 (`caveCost.slow.test.ts`); generation ≤ 1.35 × over 15 × 15 chunks
-(`terrainV3Speed.solo.test.ts`); light and meshing ≤ 1.5 × (`caveLight.solo.test.ts`);
-radar scan (`src/radar/scanCost.solo.test.ts`). If a budget fails, lower the density
+(`terrainV3Speed.perf.test.ts`); light and meshing ≤ 1.5 × (`caveLight.perf.test.ts`);
+radar scan (`src/radar/scanCost.perf.test.ts`). If a budget fails, lower the density
 (in a new version). `npx vite-node scripts/terrainStats.ts` prints version 2's measures.
 Numbers: `docs/phase-7a-report.md`, `docs/phase-8b2a-report.md`.

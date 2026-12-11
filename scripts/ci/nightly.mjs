@@ -147,11 +147,76 @@ export function passRates(report) {
   return [...map].map(([test, entry]) => ({ test, ...entry }));
 }
 
+/** How many nightly medians the trend keeps per test, and the change that is flagged. */
+export const PERF_KEEP = 14;
+export const PERF_FLAG = 0.2;
+
+/**
+ * @typedef {{ unit: string, values: number[] }} PerfSeries
+ * @typedef {{ test: string, value: number, limit: number, unit: string }} PerfMedian
+ * @typedef {{ test: string, value: number, limit: number, unit: string, base: number | null,
+ *   change: number | null, flagged: boolean }} PerfRow
+ */
+
+/**
+ * The trend block of an issue body: the JSON in the fenced block after "Perf trend".
+ * @param {string | undefined} body
+ * @returns {Record<string, PerfSeries>}
+ */
+export function parsePerfTrend(body) {
+  const at = (body ?? '').indexOf('### Perf trend');
+  if (at < 0) return {};
+  const match = /```json\n([\s\S]*?)\n```/.exec((body ?? '').slice(at));
+  if (!match) return {};
+  try {
+    const data = JSON.parse(match[1]);
+    return data && typeof data.perf === 'object' && !Array.isArray(data.perf) ? data.perf : {};
+  } catch {
+    return {};
+  }
+}
+
+/** @param {number[]} values */
+function medianOf(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[sorted.length >> 1];
+}
+
+/**
+ * Adds tonight's medians to the series (the last `PERF_KEEP` stay) and compares each with
+ * the median of the nights before it; above +20 % a row is flagged. Tests that no longer
+ * report drop out of the trend.
+ * @param {Record<string, PerfSeries>} previous
+ * @param {PerfMedian[]} tonight
+ * @returns {{ series: Record<string, PerfSeries>, rows: PerfRow[] }}
+ */
+export function perfTrend(previous, tonight) {
+  /** @type {Record<string, PerfSeries>} */
+  const series = {};
+  /** @type {PerfRow[]} */
+  const rows = [];
+  for (const r of tonight) {
+    const before = previous[r.test]?.values ?? [];
+    const base = before.length > 0 ? medianOf(before) : null;
+    // A base of zero cannot be compared: the first rows of a new test have none.
+    const change = base !== null && base > 0 ? r.value / base - 1 : null;
+    rows.push({ ...r, base, change, flagged: change !== null && change > PERF_FLAG });
+    series[r.test] = { unit: r.unit, values: [...before, r.value].slice(-PERF_KEEP) };
+  }
+  return { series, rows };
+}
+
+/** @param {number} n */
+function fixed(n) {
+  return n === 0 ? '0' : n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n.toPrecision(3);
+}
+
 /**
  * @typedef {{ name: string, result: string, failing: string[] }} TierResult
  * @typedef {{ date: string, sha: string, collectedRuns?: string[], runUrl: string, gate: string, tiers: TierResult[],
  *   flaky: { test: string, count: number, runs: string[] }[],
- *   quarantine: { test: string, since: string, passed: number, runs: number }[] }} NightlyData
+ *   quarantine: { test: string, since: string, passed: number, runs: number }[],
+ *   perf?: { result: string, rows: PerfRow[], series: Record<string, PerfSeries> } }} NightlyData
  */
 
 /** @param {number} passed @param {number} runs */
@@ -178,7 +243,7 @@ export function issueBody(data) {
     '| --- | --- |',
     `| Gate (latest \`ci.yml\` run on \`main\`) | ${data.gate} |`,
     ...data.tiers.map((tier) => `| ${tier.name} | ${tier.result} |`),
-    '| Perf (`npm run test:perf`) | not yet: Test 1b |',
+    `| Perf (\`npm run test:perf\`) | ${data.perf?.result ?? 'no result'} |`,
     '',
     '### Failing tests',
     '',
@@ -193,8 +258,28 @@ export function issueBody(data) {
       `- ${row.test}: ${row.count}× (runs ${row.runs.map((run) => `#${run}`).join(', ')})${mark}`,
     );
   }
-  lines.push('', '### Perf trend', '', 'Not yet: Test 1b adds `test:perf` and its medians.');
-  lines.push('', '```json', '{ "perf": [] }', '```');
+  lines.push('', '### Perf trend', '');
+  const perf = data.perf;
+  if (!perf || perf.rows.length === 0) {
+    lines.push('No result tonight.');
+  } else {
+    lines.push(
+      'Median of three runs; the change is against the median of the last nights (flagged above +20 %).',
+      '',
+      '| Test | Median | Limit | Change |',
+      '| --- | ---: | ---: | ---: |',
+    );
+    for (const row of perf.rows) {
+      const change =
+        row.change === null
+          ? 'new'
+          : `${row.change >= 0 ? '+' : ''}${(row.change * 100).toFixed(0)} %`;
+      lines.push(
+        `| ${row.test} | ${fixed(row.value)} ${row.unit} | ${fixed(row.limit)} | ${change}${row.flagged ? ' ⚠' : ''} |`,
+      );
+    }
+  }
+  lines.push('', '```json', JSON.stringify({ perf: perf?.series ?? {} }), '```');
   lines.push('', '### Quarantine', '');
   if (data.quarantine.length === 0) {
     lines.push('Empty.');
@@ -441,7 +526,23 @@ function status() {
     tierResult('Quarantine × repeat', quarantineReport, jobs.quarantine),
     tierResult('Flake hunt', mergedReports('results', 'result-flake-hunt'), jobs['flake-hunt']),
   ];
+  const perfMedians = readJsonOrNull('results/result-perf/perf-median.json');
+  const perfRun = jobs.perf;
+  const trend = Array.isArray(perfMedians)
+    ? perfTrend(parsePerfTrend(findIssue(repo)?.body), perfMedians)
+    : { series: parsePerfTrend(findIssue(repo)?.body), rows: [] };
+  const broken = Array.isArray(perfMedians)
+    ? perfMedians.filter((r) => !(r.value < r.limit)).length
+    : 0;
+  const perfResult = !Array.isArray(perfMedians)
+    ? perfRun === 'failure' || perfRun === 'cancelled' || perfRun === 'skipped'
+      ? `red (job ${perfRun}, no result)`
+      : 'nothing to run or no result'
+    : broken > 0 || perfRun === 'failure'
+      ? `red (${broken} limits broken)`
+      : `green (${perfMedians.length} tests, ${trend.rows.filter((r) => r.flagged).length} flagged)`;
   const data = {
+    perf: { result: perfResult, ...trend },
     date: now,
     sha: process.env.GITHUB_SHA ?? '',
     runUrl: `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`,

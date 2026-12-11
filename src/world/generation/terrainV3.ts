@@ -54,13 +54,17 @@ export class TerrainV3 extends TerrainV2 {
   }
 
   override generateChunk(cx: number, cz: number): Uint8Array {
+    this.stats.chunks++;
     const blocks = new Uint8Array(CHUNK_VOLUME);
     const x0 = cx * CHUNK_SIZE;
     const z0 = cz * CHUNK_SIZE;
     const maxHeight = this.fillBase(blocks, cx, cz);
     placeOres(this.seed, blocks, x0, z0, maxHeight);
     const mask = this.caves.mask(cx, cz);
-    if (mask) carve(blocks, mask);
+    if (mask) {
+      this.stats.carvedChunks++;
+      carve(blocks, mask);
+    }
     this.placeShafts(blocks, x0, z0);
     const r = TREE_MARGIN;
     this.nearShafts = this.shafts.shaftsIn(
@@ -127,6 +131,7 @@ export class TerrainV3 extends TerrainV2 {
       const xb = Math.min(x0 + last, s.x + SHAFT_HALF);
       const za = Math.max(z0, s.z - SHAFT_HALF);
       const zb = Math.min(z0 + last, s.z + SHAFT_HALF);
+      this.stats.shaftColumns += (xb - xa + 1) * (zb - za + 1);
       for (let z = za; z <= zb; z++) {
         for (let x = xa; x <= xb; x++) {
           const column = x - x0 + (z - z0) * CHUNK_SIZE;

@@ -1,47 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { HOTBAR_SLOTS, INVENTORY_SLOTS, WORLD_HEIGHT } from '../game/config';
-import { expectFasterThan } from '../testing/timing';
-import { mulberry32, randInt } from '../util/rng';
+import { randomAction, scene } from '../testing/actionScene';
+import { mulberry32 } from '../util/rng';
 import { Block, HOTBAR_BLOCKS } from '../world/blocks';
 import type { Action } from './actions';
-import { EMPTY_PROGRESS } from '../progress/progress';
-import { type ActionContext, type ActionResult, applyAction } from './apply';
+import { type ActionResult, applyAction } from './apply';
 import { type PlayerRecord, createPlayerRecord } from './playerRecord';
 import { LocalSession, type SessionListener } from './Session';
-
-/** A small world as a map of cells; everything else is air, bedrock below y 0. */
-class Cells {
-  readonly cells = new Map<string, number>();
-  sets = 0;
-  getBlock(x: number, y: number, z: number): number {
-    if (y < 0) return Block.BEDROCK;
-    return this.cells.get(`${x},${y},${z}`) ?? Block.AIR;
-  }
-  setBlock(x: number, y: number, z: number, id: number): boolean {
-    this.sets++;
-    this.cells.set(`${x},${y},${z}`, id);
-    return true;
-  }
-}
-
-/** A stone floor at y 9; the player stands on it at the origin (feet at y 10). */
-function scene(): { world: Cells; ctx: ActionContext } {
-  const world = new Cells();
-  for (let z = -8; z <= 8; z++) for (let x = -8; x <= 8; x++) world.setBlock(x, 9, z, Block.STONE);
-  world.sets = 0;
-  const pose = { x: 0.5, y: 10, z: 0.5 };
-  return {
-    world,
-    ctx: {
-      world,
-      mode: 'creative',
-      pose,
-      record: createPlayerRecord('creative'),
-      players: [pose],
-      progress: EMPTY_PROGRESS,
-    },
-  };
-}
 
 function reasonOf(result: ActionResult): string {
   return result.ok ? 'ok' : result.reason;
@@ -199,19 +164,6 @@ describe('applyAction (Phase 3 AC2.3)', () => {
   });
 });
 
-function randomAction(rng: () => number): Action {
-  const coord = (): number => randInt(rng, 16) - 8;
-  const y = (): number => randInt(rng, 8) + 6;
-  switch (randInt(rng, 3)) {
-    case 0:
-      return { kind: 'selectSlot', slot: randInt(rng, HOTBAR_SLOTS) };
-    case 1:
-      return { kind: 'break', x: coord(), y: y(), z: coord() };
-    default:
-      return { kind: 'place', x: coord(), y: y(), z: coord(), slot: randInt(rng, HOTBAR_SLOTS) };
-  }
-}
-
 describe('applyAction purity and speed', () => {
   it('never changes its inputs over 1 000 seeded random actions (Phase 3 AC2.4)', () => {
     const { world, ctx } = scene();
@@ -234,24 +186,6 @@ describe('applyAction purity and speed', () => {
     expect(outcomes.has('ok')).toBe(true);
     expect(outcomes.has('occupied')).toBe(true);
     expect(outcomes.has('unbreakable')).toBe(true);
-  });
-
-  it('validates and applies an action in under 0.2 ms on average (Phase 3 AC2.8)', () => {
-    const { world, ctx } = scene();
-    const session = new LocalSession(
-      { world, mode: 'creative', pose: () => ctx.pose, nowMs: () => 0 },
-      ctx.record,
-      { onBlocks: () => {}, onPlayer: () => {}, onResult: () => {} },
-    );
-    const rng = mulberry32(11);
-    const actions = Array.from({ length: 10_000 }, () => randomAction(rng));
-    let best = Infinity;
-    for (let round = 0; round < 3; round++) {
-      const start = performance.now();
-      for (const action of actions) session.submit(action);
-      best = Math.min(best, (performance.now() - start) / actions.length);
-    }
-    expectFasterThan(best, 0.2);
   });
 });
 

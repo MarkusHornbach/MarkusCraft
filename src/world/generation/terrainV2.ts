@@ -16,6 +16,7 @@ import { deriveSeed, hash2, hash2Float } from '../../util/rng';
 import { Block } from '../blocks';
 import { chunkKey } from '../chunk';
 import { ColumnCache } from './columnCache';
+import { type GenStats, newGenStats } from './stats';
 import { CLAY_COLUMN, markClayColumns, placeOres } from './ores';
 import {
   BEACH_ABOVE,
@@ -103,6 +104,8 @@ const STONE_TOP_CACHE = 4096;
 /** Terrain of one seed and one set of world options. Holds no world state. */
 export class TerrainV2 {
   readonly seed: number;
+  /** Work counters (`src/world/generation/stats.ts`). */
+  readonly stats: GenStats = newGenStats();
   readonly options: WorldOptions;
   /** The spawn search looks for wood near the start point (any level but `none`). */
   readonly wantsWood: boolean;
@@ -182,6 +185,7 @@ export class TerrainV2 {
 
   /** Y of the topmost ground block (not counting water or trees) in column (x, z). */
   heightAt(x: number, z: number): number {
+    this.stats.heightColumns++;
     const c = fbm2D(this.continent, x * CONTINENT_SCALE, z * CONTINENT_SCALE, 3);
     const d = fbm2D(this.detail, x * DETAIL_SCALE, z * DETAIL_SCALE, 5);
     const curve = this.curve;
@@ -366,6 +370,7 @@ export class TerrainV2 {
   }
 
   generateChunk(cx: number, cz: number): Uint8Array {
+    this.stats.chunks++;
     const blocks = new Uint8Array(CHUNK_VOLUME);
     const x0 = cx * CHUNK_SIZE;
     const z0 = cz * CHUNK_SIZE;

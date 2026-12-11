@@ -29,7 +29,12 @@ export default defineConfig({
     testTimeout: withCoverage ? 240_000 : 60_000,
     include: ['src/**/*.test.ts', 'scripts/ci/**/*.test.ts'],
     // Quarantined unit tests (tests/quarantine.json) are skipped by file; MC_QUARANTINE=run runs them.
-    exclude: [...configDefaults.exclude, ...vitestExcludes(readQuarantine())],
+    // `*.perf.test.ts` are the millisecond comparisons of `npm run test:perf` (MC_PERF=1).
+    exclude: [
+      ...configDefaults.exclude,
+      ...(process.env.MC_PERF === '1' ? [] : ['src/**/*.perf.test.ts']),
+      ...vitestExcludes(readQuarantine()),
+    ],
     coverage: {
       provider: 'v8',
       include: [

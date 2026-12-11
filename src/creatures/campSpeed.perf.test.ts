@@ -47,7 +47,7 @@ describe('camp lookup speed (Phase 9A1 AC2.4)', () => {
         `  warm ${warm.toFixed(4)} ms`,
     );
     expect(cold).toBeGreaterThanOrEqual(0);
-    expectFasterThan(cold, 2);
-    expectFasterThan(warm, 0.2);
+    expectFasterThan(cold, 2, 'camps.cold');
+    expectFasterThan(warm, 0.2, 'camps.warm');
   });
 });

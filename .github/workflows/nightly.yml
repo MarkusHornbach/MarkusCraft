@@ -98,6 +98,38 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  perf:
+    # The millisecond comparisons of `npm run test:perf`: three runs, the median per test.
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Three runs of the perf tier
+        run: |
+          failed=0
+          for i in 1 2 3; do
+            npm run test:perf || failed=1
+            cp perf-results.json "perf-$i.json"
+          done
+          node scripts/ci/perf.mjs median perf-1.json perf-2.json perf-3.json > perf-median.json
+          exit "$failed"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-perf
+          path: |
+            perf-median.json
+            perf-*.json
+          retention-days: 3
+
   e2e-nightly:
     needs: [plan, build]
     runs-on: ubuntu-latest
@@ -239,7 +271,7 @@ jobs:
           if-no-files-found: ignore
 
   status:
-    needs: [plan, e2e-nightly, quarantine, flake-hunt]
+    needs: [plan, perf, e2e-nightly, quarantine, flake-hunt]
     if: always() && needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
