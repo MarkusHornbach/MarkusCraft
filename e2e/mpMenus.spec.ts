@@ -78,8 +78,9 @@ test('Phase 6 AC7.1: the world menu has "Join a world"; the name survives a relo
 test('Phase 6 AC7.2: the room list shows a room within 6 s; "Join" joins; other builds are not listed', async ({
   players,
 }) => {
-  const host = await openTestPlayer(players, { query: { name: 'Ada' } });
-  const other = await openTestPlayer(players, { query: { name: 'Zed' } });
+  // The room list's 6 s are real time: this spec keeps the wall clock (Test 1c, 6.6).
+  const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
+  const other = await openTestPlayer(players, { query: { name: 'Zed', roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   const otherCode = await hostRoom(other.page, { build: 'zzz9999' });
   const guest = await menuPlayer(players, 'Bo');
@@ -213,7 +214,8 @@ test('Phase 6 AC7.7: "Close to others" sends every guest back with the notice', 
 test('Phase 6 AC7.8: an abruptly closed host: reconnecting, then the lost notice', async ({
   players,
 }) => {
-  const host = await openTestPlayer(players);
+  // The heartbeat is the subject: this spec keeps the wall clock (Test 1c, 6.6).
+  const host = await openTestPlayer(players, { query: { roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   const guest = await menuPlayer(players, 'Bo');
   await joinRoom(guest.page, code);
@@ -231,8 +233,9 @@ test('Phase 6 AC7.8: an abruptly closed host: reconnecting, then the lost notice
 test('Phase 6 AC7.9: a guest whose connection dropped is back with the edits and its bar', async ({
   players,
 }) => {
-  const host = await openTestPlayer(players);
-  const guest = await openTestPlayer(players);
+  // Reconnecting runs on real time: this spec keeps the wall clock (Test 1c, 6.6).
+  const host = await openTestPlayer(players, { query: { roomclock: 'wall' } });
+  const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
   await guest.page.evaluate(() => window.__mc.submit({ kind: 'setBarSlot', slot: 0, item: 19 }));

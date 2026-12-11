@@ -7,7 +7,7 @@ import {
   joinRoom,
   netOf,
   openTestPlayer,
-  stepPaced,
+  stepRoom,
   test,
   untilNet,
 } from './multiplayer';
@@ -203,7 +203,7 @@ test("Phase 6 AC9.6: a guest breaks a log with real input; the item is the guest
   await guest.page.mouse.move(480, 270);
   await guest.page.mouse.down();
   // A log by hand takes 2 s: halfway there the progress shows as in single-player.
-  await stepPaced(guest.page, 60);
+  await stepRoom([host.page, guest.page], 60);
   const halfway = (await state(guest.page)).breaking;
   expect(halfway).toMatchObject({ x: log.x, y: log.y, z: log.z });
   expect(halfway?.progress).toBeGreaterThan(0.3);
@@ -212,7 +212,7 @@ test("Phase 6 AC9.6: a guest breaks a log with real input; the item is the guest
     await guest.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [log.x, log.y, log.z]),
   ).toBe(LOG);
   // The rest of the time, plus the round trip.
-  await stepPaced(guest.page, 90);
+  await stepRoom([host.page, guest.page], 90);
   await guest.page.mouse.up();
   await expect.poll(() => have(guest.page, LOG)).toBe(1);
   expect(await have(host.page, LOG)).toBe(0);
@@ -333,7 +333,7 @@ test('Phase 6 AC9.8: a guest places a torch on stone and breaks the stone; the t
   await g.mouse.move(480, 270);
   await g.mouse.down();
   // Stone with a stone pickaxe: 0.75 s, plus the round trip.
-  await stepPaced(g, 75);
+  await stepRoom([host.page, g], 75);
   await g.mouse.up();
   for (const page of [host.page, g]) {
     await expect

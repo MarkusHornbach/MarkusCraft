@@ -1,6 +1,7 @@
 // Pixel helpers for rule-based visual checks: decode screenshots in Node and measure them.
 import type { Page } from '@playwright/test';
 import { PNG } from 'pngjs';
+import { untilFrames } from './game';
 
 export interface Image {
   width: number;
@@ -22,6 +23,8 @@ export interface Rgb {
 }
 
 export async function capture(page: Page): Promise<Image> {
+  // A state change reaches the screen with a later frame: wait for two (Test 1c, 6.8).
+  await untilFrames(page, 2);
   const png = PNG.sync.read(await page.screenshot());
   return { width: png.width, height: png.height, data: png.data };
 }

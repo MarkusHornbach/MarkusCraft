@@ -255,7 +255,8 @@ test('Phase 6 AC5.5: the time of day follows the host', async ({ players }) => {
 test('Phase 6 AC5.6: unknown codes and an unreachable server fail with their message', async ({
   players,
 }) => {
-  const guest = await openTestPlayer(players);
+  // The unreachable server is real time: this spec keeps the wall clock (Test 1c, 6.6).
+  const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
   const started = Date.now();
   expect(await joinError(guest.page, 'ZZZZZZ')).toBe('Room not found');
   expect(Date.now() - started).toBeLessThan(15_000);

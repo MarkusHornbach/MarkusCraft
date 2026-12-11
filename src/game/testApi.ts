@@ -309,6 +309,10 @@ export interface GameState {
     /** Meshed chunks that wait for a new mesh because an edit changed their light. */
     relight: number;
   };
+  /** Frames drawn since the page loaded (one counter; `untilFrames` waits on it). */
+  frames: number;
+  /** `suspendFrames(true)` is on: no frame is drawn until it is off again. */
+  framesSuspended: boolean;
   /** Performance over the last ten seconds; a long frame takes more than 33 ms. */
   perf: { chunkWorkAvgMs: number; chunkWorkMaxMs: number; longFrames: number; frames: number };
   settings: {

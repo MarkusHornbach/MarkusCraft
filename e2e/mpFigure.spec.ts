@@ -10,7 +10,7 @@ import {
   joinRoom,
   netOf,
   openTestPlayer,
-  stepPaced,
+  stepRoom,
   test,
   testQuery,
   untilNet,
@@ -46,21 +46,25 @@ async function setPose(
   }, pose);
 }
 
-/** The figure of player `id` as the page drew it, every frame for `ms` milliseconds. */
-function sampleFigure(page: Page, id: number, ms: number): Promise<Sample[]> {
-  return page.evaluate(
-    async ([who, span]) => {
-      const out: Sample[] = [];
-      const start = performance.now();
-      while (performance.now() - start < span) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        const p = window.__mc.getState().net.players.find((q) => q.id === who);
-        out.push({ t: performance.now() - start, anim: p?.anim ?? null, busy: p?.busy ?? false });
-      }
-      return out;
-    },
-    [id, ms] as const,
-  );
+/**
+ * The figure of player `id` as `watcher` drew it, after every `stride` steps of the room
+ * (`stepRoom`) for `steps` steps; `t` is room time in milliseconds. The animation runs on
+ * the room clock, so the samples do not depend on how fast the page renders.
+ */
+async function sampleFigure(
+  watcher: Page,
+  pages: readonly Page[],
+  id: number,
+  steps: number,
+  stride = 1,
+): Promise<Sample[]> {
+  const out: Sample[] = [];
+  for (let done = 0; done < steps; done += stride) {
+    await stepRoom(pages, stride);
+    const p = (await netOf(watcher)).players.find((q) => q.id === id);
+    out.push({ t: ((done + stride) * 1000) / 60, anim: p?.anim ?? null, busy: p?.busy ?? false });
+  }
+  return out;
 }
 
 async function selfId(page: Page): Promise<number> {
@@ -206,43 +210,35 @@ test('Phase 6 AC12.5: a walking guest swings its legs, and they come to rest', a
     pitch: 0,
   });
   await untilDrawnAt(host.page, id, hx - 2.5, hz - 2.5);
-  for (const sample of await sampleFigure(host.page, id, 300)) {
+  for (const sample of await sampleFigure(host.page, [host.page, guest.page], id, 18, 3)) {
     for (const limb of LIMBS) expect(sample.anim?.[limb]).toBe(0);
   }
   await guest.page.keyboard.down('KeyW');
-  const walk = stepPaced(guest.page, 60);
+  // The walk runs on the room clock: stepped in lockstep, nothing depends on wall time.
+  await stepRoom([host.page, guest.page], 24);
   // During the walk: the legs swing in opposite directions, and the picture moves.
   await expect
     .poll(
       async () => {
+        await stepRoom([host.page, guest.page], 3);
         const p = (await netOf(host.page)).players.find((q) => q.id === id);
         const a = p?.anim;
         return a ? a.leftLeg * a.rightLeg < 0 && Math.abs(a.leftLeg) > 0.2 : false;
       },
-      { timeout: 10_000, intervals: [20] },
+      { timeout: 30_000, intervals: [20] },
     )
     .toBe(true);
   const first = await capture(host.page);
-  await host.page.waitForTimeout(100);
+  await stepRoom([host.page, guest.page], 6);
   const second = await capture(host.page);
   // The guest's legs, wherever it is on its way across the view.
   expect(diffShare(first, second, region(3, -2.8, 2.8, 0.05, 0.65))).toBeGreaterThan(0.01);
-  await walk;
   await guest.page.keyboard.up('KeyW');
-  await guest.page.evaluate(() => window.__mc.step(1));
-  const stopped = Date.now();
-  // Within 0.5 s after the stop (plus the interpolation delay of 0.1 s) the limbs rest.
-  await expect
-    .poll(
-      async () => {
-        const p = (await netOf(host.page)).players.find((q) => q.id === id);
-        return LIMBS.every((limb) => Math.abs(p?.anim?.[limb] ?? 1) < 0.01);
-      },
-      { timeout: 5_000, intervals: [20] },
-    )
-    .toBe(true);
-  // A software-rendered page draws a few frames per second: the last of them may be late.
-  expect(Date.now() - stopped).toBeLessThan(600 + 500);
+  // Within 0.5 s of room time after the stop (plus the interpolation delay of 0.1 s) the
+  // limbs rest: counted in steps, not in wall time.
+  await stepRoom([host.page, guest.page], Math.ceil(0.6 * 60) + 1);
+  const rest = (await netOf(host.page)).players.find((q) => q.id === id);
+  for (const limb of LIMBS) expect(Math.abs(rest?.anim?.[limb] ?? 1)).toBeLessThan(0.01);
 });
 
 test('Phase 6 AC12.6: head and body follow the host turning and looking down', async ({
@@ -289,10 +285,9 @@ test('Phase 6 AC12.7: busy breaking swings the arm; one placed block one swing',
   });
   await guest.page.mouse.move(480, 270);
   await guest.page.mouse.down();
-  const holding = stepPaced(guest.page, 150);
+  await stepRoom([host.page, guest.page], 3);
   await untilNet(host.page, (n) => n.players.find((p) => p.id === id)?.busy === true);
-  const samples = await sampleFigure(host.page, id, 1300);
-  await holding;
+  const samples = await sampleFigure(host.page, [host.page, guest.page], id, 78, 2);
   await guest.page.mouse.up();
   await guest.page.evaluate(() => window.__mc.step(1));
   // The right arm changes sign at least twice within one second.
@@ -321,12 +316,16 @@ test('Phase 6 AC12.7: in Creative one placed block gives one swing on the other 
   await joinRoom(guest.page, await hostRoom(host.page));
   const { hx, hz } = await platform(host.page);
   await untilNet(guest.page, (n) => n.players.find((p) => p.host)?.anim?.rightArm === 0);
-  const sampling = sampleFigure(guest.page, 1, 1500);
+  const cell = [hx + 2, PLATFORM_Y + 1, hz - 2] as const;
   await host.page.evaluate(
     ([x, y, z]) => window.__mc.submit({ kind: 'place', x, y, z, slot: 2 }),
-    [hx + 2, PLATFORM_Y + 1, hz - 2],
+    cell,
   );
-  const samples = await sampling;
+  // The swing's message follows the block's; sampling starts once the block has arrived.
+  await expect
+    .poll(() => guest.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), cell))
+    .not.toBe(0);
+  const samples = await sampleFigure(guest.page, [host.page, guest.page], 1, 90, 2);
   let swings = 0;
   let moving = false;
   let first = -1;
@@ -339,8 +338,8 @@ test('Phase 6 AC12.7: in Creative one placed block gives one swing on the other 
     moving = now;
   }
   expect(swings).toBe(1);
-  // One swing lasts 300 ms; a slow frame may stretch what the samples see.
-  expect(last - first).toBeLessThan(300 + 250);
+  // One swing lasts 300 ms of room time; the samples are 33 ms apart.
+  expect(last - first).toBeLessThan(300 + 60);
   expect(samples.at(-1)?.anim?.rightArm).toBe(0);
 });
 

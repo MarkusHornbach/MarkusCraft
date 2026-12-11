@@ -2,7 +2,16 @@
 // death, regeneration on the host's clock, the overlay, the respawn and the room notice.
 import type { Page } from '@playwright/test';
 import { PLATFORM_Y } from './game';
-import { expect, hostRoom, joinRoom, netOf, openTestPlayer, test, untilNet } from './multiplayer';
+import {
+  expect,
+  hostRoom,
+  joinRoom,
+  netOf,
+  openTestPlayer,
+  stepRoom,
+  test,
+  untilNet,
+} from './multiplayer';
 
 test.setTimeout(180_000);
 
@@ -74,8 +83,12 @@ test('Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies 
   await fall(guest.page, at, 10);
   await expect.poll(async () => (await state(guest.page)).health).toBe(14);
   await expect.poll(() => hearts(guest.page)).toBe('14');
-  // The host regenerates it on its own clock (wall-clock time): 5 + 2 s for the first point.
-  await expect.poll(async () => (await state(guest.page)).health, { timeout: 20_000 }).toBe(15);
+  // The host regenerates it on its own room clock, which moves with steps: 5 + 2 s for the
+  // first point. Just before that it is still 14.
+  await stepRoom([host.page, guest.page], 6 * STEPS_PER_S);
+  expect((await state(guest.page)).health).toBe(14);
+  await stepRoom([host.page, guest.page], 2 * STEPS_PER_S);
+  await expect.poll(async () => (await state(guest.page)).health).toBe(15);
 
   // A fall of 30 kills: the overlay on the guest, the notice on the host.
   await fall(guest.page, at, 30);
@@ -90,7 +103,7 @@ test('Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies 
   expect((await netOf(guest.page)).notices).not.toContain('Anna fell too far');
 
   // After the overlay the guest stands at the spawn with full health; the host sees it there.
-  await guest.page.evaluate((n) => window.__mc.step(n), 2 * STEPS_PER_S + 1);
+  await stepRoom([host.page, guest.page], 2 * STEPS_PER_S + 1);
   const back = await state(guest.page);
   expect(back.dead).toBe(false);
   expect(back.health).toBe(20);
@@ -122,7 +135,7 @@ test("Phase 9B2 AC9.3 AC9.8: the host's own death shows its overlay and the gues
   expect(dead.dead).toBe(true);
   await expect(host.page.locator('.death-overlay')).toHaveText('You fell too far');
   await untilNet(guest.page, (n) => n.notices.includes(`${hostName} fell too far`));
-  await host.page.evaluate((n) => window.__mc.step(n), 2 * STEPS_PER_S + 1);
+  await stepRoom([host.page, guest.page], 2 * STEPS_PER_S + 1);
   expect((await state(host.page)).dead).toBe(false);
   expect((await state(host.page)).health).toBe(20);
 });

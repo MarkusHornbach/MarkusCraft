@@ -73,6 +73,15 @@ paused), the time of day comes from the room (`Multiplayer.timeOfDay`: the host'
 clock, the guest's last pong), and a 250 ms timer keeps the session answering in a hidden
 tab. The host needs no timer of its own. Both modes can be opened to others. Notices
 ("Anna joined") use wall-clock time (`NET_NOTICE_MS`, at most `NET_NOTICES_MAX`).
+**The room clock (Test 1c):** `Multiplayer.now()` is the clock of both sessions, of the frames
+that drive them and of the figures' interpolation (`roomClock.ts`, pure). Outside test mode
+it is `performance.now()` with the 250 ms timer, as always. In test mode `?roomclock=step`
+(the default; `wall` keeps the real clock) makes it a clock that only `__mc.step(n)` moves
+(`Multiplayer.advance` per step, `settle` after the batch runs the room's frame): sim,
+creatures, regeneration, time of day, break timing and figure animation follow steps, there
+is no timer, and the sessions get `timeouts: false` (no heartbeat, join or stranger
+timeout; a closed transport is still seen). Each page has its own clock, so specs step all
+pages with `stepRoom` (`e2e/multiplayer.ts`). Notices and the traffic meter stay on wall time.
 The pause menu's player list is in admission order (by player id, on host and guest alike);
 a guest dropped by the heartbeat comes back with a new id, at the end of the list.
 

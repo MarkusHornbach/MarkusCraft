@@ -59,6 +59,13 @@ unrelated to your work goes to `tests/quarantine.json`. Never pass `--grep-inver
 command line (it replaces the config's list). `MC_NIGHTLY=1` / `MC_QUARANTINE=run` run
 the tagged / quarantined tests.
 
+## Render waits
+
+A pixel check or screenshot follows a wait for frames after the state change: `capture`
+waits for two (`untilFrames`, `getState().frames`); a reference of anything that redraws or
+animates is taken with `holdStill(page)` (two frames, then `suspendFrames(true)`; end it
+with `suspendFrames(false)`), so `toHaveScreenshot` has a still page to settle on.
+
 ## Touch tests
 
 Touch tests run in contexts with `hasTouch` and `isMobile` (`test.use(TOUCH_DEVICE)` from
@@ -109,8 +116,9 @@ starts a PeerJS server of its own on another port (`ownServer` in `e2e/netTest.s
 and closes its pages before stopping it. A test whose page reaches a closed port or a
 server without discovery allows exactly the message Chromium itself logs for it
 (`allowConsole`). Tests whose pictures show a figure or a head icon fix the look with
-`look=`. A guest in Gathering whose breaks are timed steps with `stepPaced(page, n)` (no
-faster than real time). The `net` test API: `docs/testing.md`, "Multiplayer".
+`look=`. Room time is stepped: `stepRoom(pages, n)` steps every page in lockstep
+(`?roomclock=step` is the default; `roomclock: 'wall'` in the query only for a spec whose
+subject is real time, `docs/test-1-plan.md` 6.6). The `net` test API: `docs/testing.md`, "Multiplayer".
 
 Before changing the touch tests read the "Decisions and deviations" of
 `docs/phase-2a-report.md`; for the multiplayer tests `docs/phase-6a-report.md` and

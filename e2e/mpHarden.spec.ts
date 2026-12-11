@@ -85,11 +85,14 @@ test('Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link
 test('Phase 6 AC14.2: a host without frames serves its guests: edits, poses and time', async ({
   players,
 }) => {
-  // The clock runs on the host (no freeze).
-  const host = await openTestPlayer(players, { query: { name: 'Ada', freeze: '0' } });
+  // The clock runs on the host (no freeze), and on real time: this spec keeps the wall clock
+  // (Test 1c, 6.6).
+  const host = await openTestPlayer(players, {
+    query: { name: 'Ada', freeze: '0', roomclock: 'wall' },
+  });
   const {
     guests: [a, b],
-  } = await guests(players, host, 2, { freeze: '0' });
+  } = await guests(players, host, 2, { freeze: '0', roomclock: 'wall' });
   const hostState = await host.page.evaluate(() => window.__mc.getState().player);
   const cell = {
     x: Math.floor(hostState.x) + 2,

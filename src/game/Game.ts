@@ -461,6 +461,8 @@ export class Game {
   private readonly mp: Multiplayer;
   /** Test tool: the frame loop does nothing (a hidden tab). */
   private framesSuspended = false;
+  /** Frames drawn since the page loaded, also by `step` (the test API's `frames`). */
+  private framesDrawn = 0;
   /** "Join a world" on the world menu and "Playing together" in the pause menu. */
   private joinSection: JoinSection | null = null;
   private playerSection: PlayerSection | null = null;
@@ -3900,6 +3902,7 @@ export class Game {
     this.updateFigures();
     this.creatures.draw(alpha, this.nowMs(), { x, z });
     this.renderer.render();
+    this.framesDrawn++;
     if (this.touchHud && this.touch) {
       this.touchHud.setStick(this.touch.tracker.stick);
       this.touchHud.setFlying(p.mode === 'fly');
@@ -4257,6 +4260,8 @@ export class Game {
         relight: this.chunkManager.relight,
       },
       perf: this.perf.summary(performance.now()),
+      frames: this.framesDrawn,
+      framesSuspended: this.framesSuspended,
       settings: {
         brightness: this.settings.brightness,
         padSensitivity: this.settings.padSensitivity,

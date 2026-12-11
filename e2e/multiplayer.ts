@@ -193,22 +193,18 @@ export async function untilNet(
   await expect.poll(async () => check(await netOf(page)), { timeout, intervals: [100] }).toBe(true);
 }
 
+/** Steps per slice of `stepRoom`: small enough that the pages never drift far apart. */
+export const ROOM_STEP_SLICE = 15;
+
 /**
- * Advances a test-mode page by `steps` simulation steps no faster than real time (60 per
- * second). A room's host measures a guest's break on its own clock (Phase 6 part C), so a
- * guest that steps faster than time passes sends its `break` too early.
+ * Steps every page of a room by `steps` simulation steps in lockstep: slices of
+ * `ROOM_STEP_SLICE`, all pages at once, and a wait for each page between slices. Each
+ * page's room clock moves with its own steps (`?roomclock=step`), so a guest's timed break
+ * and the host's view of it agree without a wall-clock pace.
  */
-export async function stepPaced(page: Page, steps: number): Promise<void> {
-  await page.evaluate(async (n) => {
-    const start = performance.now();
-    let done = 0;
-    while (done < n) {
-      await new Promise((resolve) => setTimeout(resolve, 16));
-      const due = Math.min(n, Math.floor(((performance.now() - start) * 60) / 1000));
-      if (due > done) {
-        window.__mc.step(due - done);
-        done = due;
-      }
-    }
-  }, steps);
+export async function stepRoom(pages: readonly Page[], steps: number): Promise<void> {
+  for (let done = 0; done < steps; done += ROOM_STEP_SLICE) {
+    const slice = Math.min(ROOM_STEP_SLICE, steps - done);
+    await Promise.all(pages.map((page) => page.evaluate((n) => window.__mc.step(n), slice)));
+  }
 }

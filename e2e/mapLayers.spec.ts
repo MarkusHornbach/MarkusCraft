@@ -2,7 +2,7 @@
 // and the readability sweep (AC4.1) in the lab scenario `map`.
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { getState, step, storeSmallSettings, whenIdle } from './game';
+import { getState, holdStill, step, storeSmallSettings, whenIdle } from './game';
 import { radarOf } from './radar';
 import { TOUCH_DEVICE, withoutFullscreen } from './touch';
 
@@ -341,14 +341,17 @@ test('AC7.1: references of the zoomed circle and the wide map', async ({ page })
   await page.evaluate(() => window.__mc.setCircleZoom(2));
   await redraw(page);
   await hideWorld(page);
+  await holdStill(page);
   await expect(page.locator('.radar-circle')).toHaveScreenshot('radar-circle-zoom.png', {
     maxDiffPixelRatio: 0.05,
   });
+  await page.evaluate(() => window.__mc.suspendFrames(false));
   await page.keyboard.press('KeyM');
   await expect.poll(async () => (await getState(page)).ui.tab).toBe('map');
   await page.evaluate(() => window.__mc.setMapZoom(2));
   await redraw(page);
   await hideWorld(page);
+  await holdStill(page);
   await expect(page).toHaveScreenshot('map-tab-wide.png', {
     clip: await clipOf(page, '.map-tab'),
     maxDiffPixelRatio: 0.05,
@@ -372,6 +375,7 @@ test('AC7.1: reference of the legend with a layer off', async ({ page }) => {
     window.__mc.setLayer('coal', false);
   });
   await redraw(page);
+  await holdStill(page);
   // The whole tab, not the legend's box: that box is as wide as its text, so in CI's font
   // (DejaVu Sans) it had another size than the reference and the comparison never settled.
   await expect(page).toHaveScreenshot('map-legend-toggles.png', {

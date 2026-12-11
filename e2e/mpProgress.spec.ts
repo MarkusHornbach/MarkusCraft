@@ -7,7 +7,7 @@ import {
   joinRoom,
   netOf,
   openTestPlayer,
-  stepPaced,
+  stepRoom,
   test,
   untilNet,
 } from './multiplayer';
@@ -101,12 +101,12 @@ test('Phase 8 AC8.4: a guest mines the last log of "Mine 32 logs"; both see the 
   await setPose(guest.page, { x: px + 0.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: 0 });
 
   // Real input on the guest: close the inventory, hold the button for the 2 s of a log by
-  // hand (paced: the host measures on its own clock), open the Tasks tab again.
+  // hand (stepped with the host: it measures on its own room clock), open the Tasks tab again.
   await guest.page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(guest.page)).ui.screen).toBe('play');
   await guest.page.mouse.move(480, 270);
   await guest.page.mouse.down();
-  await stepPaced(guest.page, 150);
+  await stepRoom([host.page, guest.page], 150);
   await guest.page.mouse.up();
   await expect.poll(async () => (await state(host.page)).progress?.done).toContain(LOG_TASK);
 

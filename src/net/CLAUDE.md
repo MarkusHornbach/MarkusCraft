@@ -40,8 +40,8 @@ are a chunk of their own, loaded the first time a room is opened, joined or list
 
 ## Gathering together (Phase 6 part C)
 
-While a room is open the action clock of every player, the host's own too, is the host's
-`performance.now()`; records' `breaking` from before the room is cleared. The screens
+While a room is open the action clock of every player, the host's own too, is the room clock
+(`src/game/CLAUDE.md`); records' `breaking` from before the room is cleared. The screens
 measure break progress on their own simulation clock: `BreakClock` (in `ClientSession`
 and `HostLocalSession`) replaces a record's `breaking.startMs` with the screen's time of
 the `startBreak`.

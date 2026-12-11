@@ -24,6 +24,8 @@ light against the slow reference after each of 2 000 random edits. The three pas
 
 ## URL parameters
 
+- `?roomclock=step|wall` (with `test=1`): the room's clock, `step` by default (see
+  "Multiplayer"); `getState().frames` counts drawn frames (`untilFrames` in `e2e/game.ts`).
 - `?seed=<int>` fixes the world, `?time=<0..1>` sets the time of day, `?freeze=1` stops
   the clock, `?test=1` runs without menus and pointer lock and with fixed settings,
   `?touch=1` forces touch mode (shows the touch controls without a touch on the play
@@ -314,9 +316,12 @@ should). `BUTTON` has the standard indices.
 leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, null if not
   drawn) and `tagDraws`. Tests whose pictures show a figure or a head icon fix the look
   with `look=`: one from the random player key would change the reference.
-- A guest in Gathering whose breaks are timed steps with `stepPaced(page, n)`
-  (`e2e/multiplayer.ts`, no faster than real time): the host measures breaks on its own
-  clock. A crash without goodbye: `Page.crash` through a CDP session.
+- Room time is stepped (Test 1c): `?roomclock=step` is the default of a test page, so a
+  guest's timed breaks, regeneration, the time of day and the heartbeat follow
+  `step(n)` only; `stepRoom(pages, n)` (`e2e/multiplayer.ts`) steps all pages of a room
+  in lockstep. `?roomclock=wall` keeps the real clock for the specs whose subject is real
+  time (reconnecting, the room list, a host without frames, an unreachable server). A
+  crash without goodbye: `Page.crash` through a CDP session.
 
 ## Performance test
 
