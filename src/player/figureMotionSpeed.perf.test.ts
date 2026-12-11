@@ -1,6 +1,6 @@
 // Cost of the figure motion per step. A solo file: it runs with nothing next to it,
 // because a wall-clock limit on a busy machine (70 test files side by side) says nothing.
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 import { expectFasterThan } from '../testing/timing';
 import { FigureMotion, type MotionInput, createAngles } from './figureMotion';
 
@@ -23,7 +23,7 @@ function rig() {
 }
 
 describe('figure motion: cost', () => {
-  it('Phase 6 AC11.6: 30 000 steps take less than 20 ms; a step writes into its object', () => {
+  it('Phase 6 AC11.6: 30 000 steps take less than 20 ms', () => {
     const rigs = [rig(), rig(), rig()];
     const run = (): number => {
       const start = performance.now();
@@ -42,9 +42,6 @@ describe('figure motion: cost', () => {
     run();
     let best = Infinity;
     for (let i = 0; i < 5; i++) best = Math.min(best, run());
-    expectFasterThan(best, 20);
-    const out = rigs[0].out;
-    rigs[0].motion.step(rigs[0].input, out);
-    expect(rigs[0].out).toBe(out);
+    expectFasterThan(best, 20, 'figure.motion');
   });
 });

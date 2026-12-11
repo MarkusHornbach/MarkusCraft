@@ -61,8 +61,8 @@ describe('creature sim speed (Phase 9A1 AC4.6)', () => {
     console.log(
       `sim step: 32 creatures median ${median.toFixed(4)} ms, asleep ${asleep.toFixed(5)} ms`,
     );
-    expectFasterThan(median, 0.15);
-    expectFasterThan(asleep, 0.01);
+    expectFasterThan(median, 0.15, 'sim.median');
+    expectFasterThan(asleep, 0.01, 'sim.asleep');
   });
 });
 
@@ -103,7 +103,7 @@ describe('creature sim speed with enemies (Phase 9D1 AC9.1)', () => {
     times.sort((a, b) => a - b);
     const median = times[times.length >> 1];
     console.log(`sim step: 16 Snarlstumps + 16 animals median ${median.toFixed(4)} ms`);
-    expectFasterThan(median, 0.2);
+    expectFasterThan(median, 0.2, 'sim.hostile');
   });
 });
 
@@ -151,6 +151,6 @@ describe('creature sim speed with guards (Phase 9E1 AC9.1)', () => {
     console.log(
       `sim step: 4 Cragkeepers + 12 Snarlstumps + 16 animals median ${median.toFixed(4)} ms`,
     );
-    expectFasterThan(median, 0.25);
+    expectFasterThan(median, 0.25, 'sim.guard');
   });
 });

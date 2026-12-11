@@ -1,6 +1,7 @@
 // Light of one chunk from scratch, from the blocks of its 3 × 3 chunks. Pure and fast.
 import { CHUNK_SIZE, CHUNK_VOLUME, LIGHT_MAX, WORLD_HEIGHT } from '../../game/config';
 import { fnv1a } from '../../util/rng';
+import { lightStats } from './lightStats';
 import { BLOCK_LIGHT, type ChunkLookup, LIGHT_OPEN_SKY, type LightTables } from './lightRules';
 
 // Light travels at most 15 cells and a chunk is 16 wide: the 3 × 3 chunks are all a
@@ -64,6 +65,7 @@ function flood(sky: boolean): void {
 
 /** Writes the levels the flood left for the centre chunk into `result` and clears them. */
 function collect(result: Uint8Array, shift: number): void {
+  lightStats.chunkQueued += tail;
   for (let i = 0; i < tail; i++) {
     const cell = queue[i];
     const level = work[cell];
@@ -84,6 +86,7 @@ function collect(result: Uint8Array, shift: number): void {
  */
 export function lightChunk(blocksAt: ChunkLookup, tables: LightTables = BLOCK_LIGHT): Uint8Array {
   opacity = tables.opacity;
+  lightStats.chunks++;
   const emission = tables.emission;
   for (let gz = 0; gz < 3; gz++) {
     for (let gx = 0; gx < 3; gx++) grid[gx + gz * 3] = blocksAt(gx - 1, gz - 1) ?? AIR_CHUNK;

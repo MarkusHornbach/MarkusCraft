@@ -35,6 +35,6 @@ describe('cost (Phase 9B1 AC5.1)', () => {
     for (let round = 0; round < 15; round++) best = Math.min(best, run());
     // Every landing of a jump is a drop of half a block; none of them hurts.
     expect(sink).toBeGreaterThan(0);
-    expectFasterThan(best, 0.002);
+    expectFasterThan(best, 0.002, 'health.step');
   });
 });

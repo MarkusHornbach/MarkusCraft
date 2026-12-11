@@ -43,6 +43,17 @@ export interface MeshBuffers {
   indices: Uint32Array;
 }
 
+/**
+ * Work counters of `meshChunk` (docs/test-tiers.md, "Counters"): chunks meshed and the layers
+ * they scanned (16 × 16 cells each). Faces emitted are `indices.length / 6` of the result.
+ */
+export const meshStats = { chunks: 0, layers: 0 };
+
+export function resetMeshStats(): void {
+  meshStats.chunks = 0;
+  meshStats.layers = 0;
+}
+
 export interface ChunkMeshData {
   opaque: MeshBuffers;
   cutout: MeshBuffers;
@@ -368,6 +379,8 @@ export function meshChunk(
   const lit = light !== undefined;
   if (light) fillPadded(paddedLight, light(0, 0) ?? OPEN_SKY, light, 0, LIGHT_OPEN_SKY);
   const maxY = topLayer(center);
+  meshStats.chunks++;
+  meshStats.layers += maxY + 1;
   for (const builder of builders) builder.reset();
 
   for (let y = 0; y <= maxY; y++) {

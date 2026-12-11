@@ -178,7 +178,7 @@ describe('lightChunk', () => {
   });
 
   it('Phase 4 AC1.7: a chunk full of caves is lit like the reference', () => {
-    // Its time against a terrain chunk is compared in `lightSpeed.solo.test.ts`.
+    // Its time against a terrain chunk is compared in `lightSpeed.perf.test.ts`.
     const caves = caveGroup(SEED, 1, 1);
     expect(caves.carvedShare).toBeGreaterThan(0.25);
     expect(caves.carvedShare).toBeLessThan(0.42);

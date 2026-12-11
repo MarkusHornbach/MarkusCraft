@@ -163,6 +163,9 @@ export class CreatureSim {
   private guardsOff = false;
   /** Ticks stepped since the sim was made. */
   ticks = 0;
+  /** Work counters (docs/test-tiers.md, "Counters"): creature ticks run, camp lookups done. */
+  creatureTicks = 0;
+  campLookups = 0;
   /** Simulation time of the last step (ms). */
   nowMs = 0;
   private readonly entries: CampEntry[] = [];
@@ -518,6 +521,7 @@ export class CreatureSim {
   }
 
   private wakeCamps(players: readonly PlayerPoint[], world: CreatureWorld): void {
+    this.campLookups++;
     const waking = this.waking;
     waking.length = 0;
     for (const e of this.entries) {
@@ -653,6 +657,7 @@ export class CreatureSim {
     players: readonly PlayerPoint[],
     world: CreatureWorld,
   ): boolean {
+    this.creatureTicks++;
     c.px = c.x;
     c.py = c.y;
     c.pz = c.z;

@@ -73,8 +73,8 @@ describe('radar scan cost', () => {
     console.log(
       `radar scan: warm best ${Math.min(...warm).toFixed(2)} ms, median ${median(warm).toFixed(2)} ms; cold best ${Math.min(...cold).toFixed(2)} ms, median ${median(cold).toFixed(2)} ms`,
     );
-    expectFasterThan(Math.min(...warm), WARM_LIMIT_MS);
-    expectFasterThan(Math.min(...cold), COLD_LIMIT_MS);
+    expectFasterThan(Math.min(...warm), WARM_LIMIT_MS, 'radar.warm');
+    expectFasterThan(Math.min(...cold), COLD_LIMIT_MS, 'radar.cold');
   });
 });
 
@@ -169,8 +169,8 @@ describe('radar scan cost on generator 3', () => {
     console.log(
       `radar scan generator 2 → 3: warm ${two.warm.toFixed(2)} → ${three.warm.toFixed(2)} ms, cold ${two.cold.toFixed(2)} → ${three.cold.toFixed(2)} ms`,
     );
-    expectFasterThan(three.cold, two.cold * 1.5);
-    expectFasterThan(three.warm, two.warm * 1.3);
+    expectFasterThan(three.cold, two.cold * 1.5, 'radar.g3.cold');
+    expectFasterThan(three.warm, two.warm * 1.3, 'radar.g3.warm');
   });
 });
 
@@ -190,8 +190,8 @@ describe('radar scan cost with places', () => {
     console.log(
       `radar scan generator 3, ores → with places: warm ${ores.warm.toFixed(2)} → ${all.warm.toFixed(2)} ms, cold ${ores.cold.toFixed(2)} → ${all.cold.toFixed(2)} ms`,
     );
-    expectFasterThan(all.cold, ores.cold * 1.2);
-    expectFasterThan(all.warm, ores.warm * 1.2);
+    expectFasterThan(all.cold, ores.cold * 1.2, 'radar.ores.cold');
+    expectFasterThan(all.warm, ores.warm * 1.2, 'radar.ores.warm');
   });
 });
 
@@ -213,8 +213,8 @@ describe('radar scan cost with chests', () => {
     console.log(
       `radar scan generator 4, places → with chests: warm ${without.warm.toFixed(2)} → ${withChests.warm.toFixed(2)} ms, cold ${without.cold.toFixed(2)} → ${withChests.cold.toFixed(2)} ms`,
     );
-    expectFasterThan(withChests.cold, without.cold * 1.2);
-    expectFasterThan(withChests.warm, without.warm * 1.2);
+    expectFasterThan(withChests.cold, without.cold * 1.2, 'radar.chests.cold');
+    expectFasterThan(withChests.warm, without.warm * 1.2, 'radar.chests.warm');
   });
 });
 
@@ -236,7 +236,7 @@ describe('radar scan cost at the widest zoom', () => {
     console.log(
       `radar scan generator 4, today → widest zoom: warm ${today.warm.toFixed(2)} → ${wide.warm.toFixed(2)} ms, cold ${today.cold.toFixed(2)} → ${wide.cold.toFixed(2)} ms`,
     );
-    expectFasterThan(wide.warm, today.warm * 3);
-    expectFasterThan(wide.cold, 60);
+    expectFasterThan(wide.warm, today.warm * 3, 'radar.wide.warm');
+    expectFasterThan(wide.cold, 60, 'radar.wide.cold');
   });
 });

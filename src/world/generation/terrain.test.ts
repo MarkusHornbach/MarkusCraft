@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { CHUNK_SIZE, SEA_LEVEL, WORLD_HEIGHT } from '../../game/config';
-import { expectFasterThan } from '../../testing/timing';
 import { Block } from '../blocks';
 import { blockIndex } from '../chunk';
 import { findSpawn } from './spawn';
@@ -150,17 +149,6 @@ describe('generateChunk', () => {
     }
     expect(min).toBeLessThan(40);
     expect(max).toBeGreaterThan(80);
-  });
-
-  it('generates a chunk in under 15 ms on average (AC4.6)', () => {
-    generateChunk(5, 0, 0, CLASSIC_GEN); // warm-up
-    let average = Infinity;
-    for (let round = 0; round < 3; round++) {
-      const start = performance.now();
-      for (let i = 0; i < 50; i++) generateChunk(5, i - 25, (i * 7) % 13, CLASSIC_GEN);
-      average = Math.min(average, (performance.now() - start) / 50);
-    }
-    expectFasterThan(average, 15);
   });
 });
 

@@ -12,7 +12,7 @@ DOM, `Math.random` or `Date.now`; in the coverage scope. The plan is
   `peakWindow.ts` (the host's fall cap, 9B2),
   `vitals.ts` (`Vitals`, `FRESH_VITALS`), `fallTracker.ts` (`FallTracker`, `feetInWater`,
   `headInWater`), `breath.ts` (`BreathTracker`)
-- Tests: `health.test.ts`, `trackers.test.ts` (scripted physics), `healthSpeed.solo.test.ts`;
+- Tests: `health.test.ts`, `trackers.test.ts` (scripted physics), `healthSpeed.perf.test.ts`;
   the action in `src/actions/hurt.test.ts`, the save in `src/save/healthSave.test.ts`
 
 ## The model

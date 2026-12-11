@@ -100,7 +100,7 @@ Lab scenario `snarlstumps` (a tier-1 and a tier-2 camp of 2, the player between 
 Dev tools: "Snarlstump camp", "Strong snarlstump camp"; the jump "Snarlstump camp" reads
 the planner (`nearestHostileCamp`, natural camps within `DEV_CAMP_NEAR`). Bench scenario
 `enemies` (suite 7): 16 Snarlstumps, 16 animals, the player a target without damage
-(`__mc.benchHostile()`, `benchCreatureDraws()`); `simSpeed.solo.test.ts` ≤ 0.2 ms a tick.
+(`__mc.benchHostile()`, `benchCreatureDraws()`); `simSpeed.perf.test.ts` ≤ 0.2 ms a tick.
 
 ## Rooms (Phase 9 part D2)
 

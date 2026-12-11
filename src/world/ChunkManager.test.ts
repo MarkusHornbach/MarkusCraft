@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { expectFasterThan } from '../testing/timing';
 import { Block } from './blocks';
 import { ChunkManager } from './ChunkManager';
 import { World } from './World';
@@ -238,15 +237,12 @@ describe('ChunkManager (AC7.3)', () => {
   });
 });
 
-describe('ChunkManager performance (AC12.2)', () => {
-  it('generates and meshes the 81 chunks of render distance 4 in under 3 s', () => {
+describe('ChunkManager load (AC12.2)', () => {
+  it('generates and meshes the 81 chunks of render distance 4 (the time is in test:perf)', () => {
     const { manager } = setup(4);
     manager.setCenter(0, 0);
-    const start = performance.now();
     while (manager.pending > 0) manager.update(() => performance.now(), 1000);
-    const elapsed = performance.now() - start;
     expect(manager.loaded).toBe(81);
-    expectFasterThan(elapsed, 3000);
   });
 });
 

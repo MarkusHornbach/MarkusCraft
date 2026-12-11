@@ -261,3 +261,12 @@ describe('figure motion: swing', () => {
 });
 
 // The cost of a step (AC11.6) is measured in `figureMotionSpeed.solo.test.ts`.
+
+describe('figure motion: allocation', () => {
+  it('Phase 6 AC11.6: a step writes into the object it is given', () => {
+    const rig = new Rig();
+    const out = rig.out;
+    rig.motion.step(rig.input, out);
+    expect(rig.out).toBe(out);
+  });
+});

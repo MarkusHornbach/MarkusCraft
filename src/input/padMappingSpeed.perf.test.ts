@@ -27,6 +27,6 @@ describe('cost (Phase 5 AC1.6)', () => {
     for (let round = 0; round < 5; round++) run();
     let best = Infinity;
     for (let round = 0; round < 15; round++) best = Math.min(best, run());
-    expectFasterThan(best, 20);
+    expectFasterThan(best, 20, 'input.pad');
   });
 });

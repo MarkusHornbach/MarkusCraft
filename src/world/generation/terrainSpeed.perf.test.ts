@@ -30,8 +30,8 @@ describe('generation speed', () => {
       plain = Math.min(plain, run(NO_FEATURES));
       full = Math.min(full, run(ALL_FEATURES));
     }
-    expectFasterThan(full, plain * 1.2);
+    expectFasterThan(full, plain * 1.2, 'gen.v1.vs-phase1');
     // The absolute limit of Phase 1 (AC4.6) still holds with a wide margin.
-    expectFasterThan(full, 15);
+    expectFasterThan(full, 15, 'gen.v1.absolute');
   });
 });

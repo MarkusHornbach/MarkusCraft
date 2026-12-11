@@ -47,7 +47,7 @@ describe('generator 3 speed', () => {
     console.log(
       `generation per chunk: generator 2 ${(sum(two) / 4).toFixed(3)} ms, generator 3 ${(sum(three) / 4).toFixed(3)} ms (${(sum(three) / sum(two)).toFixed(2)} ×)`,
     );
-    expectFasterThan(sum(three), sum(two) * 1.35);
+    expectFasterThan(sum(three), sum(two) * 1.35, 'gen.g3-vs-g2');
   });
 
   it('Phase 8B3b AC1.5 a chunk of generator 4 takes at most 1.35 × generator 2', () => {
@@ -66,7 +66,7 @@ describe('generator 3 speed', () => {
     console.log(
       `generation per chunk: generator 2 ${(sum(two) / 4).toFixed(3)} ms, generator 4 ${(sum(four) / 4).toFixed(3)} ms (${(sum(four) / sum(two)).toFixed(2)} ×)`,
     );
-    expectFasterThan(sum(four), sum(two) * 1.35);
+    expectFasterThan(sum(four), sum(two) * 1.35, 'gen.g4-vs-g2');
   });
 
   it('Phase 8B2a AC2.2 the first chunk of a world (spawn and spawn shaft) is measured and limited', () => {
@@ -84,7 +84,7 @@ describe('generator 3 speed', () => {
     console.log(
       `first chunk of a world: median ${median.toFixed(1)} ms, worst ${first[first.length - 1].toFixed(1)} ms`,
     );
-    expectFasterThan(median, FIRST_CHUNK_LIMIT_MS);
+    expectFasterThan(median, FIRST_CHUNK_LIMIT_MS, 'gen.first-chunk');
   });
 });
 

@@ -279,6 +279,8 @@ function visitColumn(
   const bz = Math.max(0, nz - VEIN_REACH);
   if (bx * bx + bz * bz > limit()) return;
   const column = input.index.column(cx, cz);
+  scanStats.columns++;
+  scanStats.veins += column.count;
   for (let v = 0; v < column.count; v++) {
     if (column.blocks[v] !== block) continue;
     if (!nearestCell(column.cells, column.starts[v], column.starts[v + 1], block, input)) continue;
@@ -286,8 +288,21 @@ function visitColumn(
   }
 }
 
+/**
+ * Work counters of the scan (docs/test-tiers.md, "Counters"): scans, ore cell columns
+ * looked at and the veins in them. Once per scan and per column, never per cell.
+ */
+export const scanStats = { scans: 0, columns: 0, veins: 0 };
+
+export function resetScanStats(): void {
+  scanStats.scans = 0;
+  scanStats.columns = 0;
+  scanStats.veins = 0;
+}
+
 /** The radar's scan: per kind the `perKind` nearest veins in range, and `beyond` for the rest. */
 export function scanRadar(input: ScanInput): RadarScan {
+  scanStats.scans++;
   const entries: RadarEntry[] = [];
   const beyond: RadarBeyond[] = [];
   const r2 = input.radius * input.radius;

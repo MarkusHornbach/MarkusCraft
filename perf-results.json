@@ -1,0 +1,236 @@
+[
+  {
+    "test": "actions.apply",
+    "value": 0.00083,
+    "limit": 0.2,
+    "unit": "ms"
+  },
+  {
+    "test": "camps.cold",
+    "value": 0.00763,
+    "limit": 2,
+    "unit": "ms"
+  },
+  {
+    "test": "camps.warm",
+    "value": 0.00145,
+    "limit": 0.2,
+    "unit": "ms"
+  },
+  {
+    "test": "sim.median",
+    "value": 0.10717,
+    "limit": 0.15,
+    "unit": "ms"
+  },
+  {
+    "test": "sim.asleep",
+    "value": 0.0008,
+    "limit": 0.01,
+    "unit": "ms"
+  },
+  {
+    "test": "sim.hostile",
+    "value": 0.12828,
+    "limit": 0.2,
+    "unit": "ms"
+  },
+  {
+    "test": "sim.guard",
+    "value": 0.1572,
+    "limit": 0.25,
+    "unit": "ms"
+  },
+  {
+    "test": "health.step",
+    "value": 0.00005,
+    "limit": 0.002,
+    "unit": "ms"
+  },
+  {
+    "test": "input.pad",
+    "value": 8.29852,
+    "limit": 20,
+    "unit": "ms"
+  },
+  {
+    "test": "net.action",
+    "value": 0.01069,
+    "limit": 0.2,
+    "unit": "ms"
+  },
+  {
+    "test": "net.relay",
+    "value": 0.02405,
+    "limit": 1,
+    "unit": "ms"
+  },
+  {
+    "test": "figure.motion",
+    "value": 11.87028,
+    "limit": 20,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.warm",
+    "value": 0.24586,
+    "limit": 10,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.cold",
+    "value": 3.76844,
+    "limit": 80,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.g3.cold",
+    "value": 4.11846,
+    "limit": 5.812946999999895,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.g3.warm",
+    "value": 0.2369,
+    "limit": 0.31629558999999974,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.ores.cold",
+    "value": 3.98141,
+    "limit": 4.785254400000121,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.ores.warm",
+    "value": 0.22846,
+    "limit": 0.2768065200000455,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.chests.cold",
+    "value": 4.19491,
+    "limit": 4.772433600000295,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.chests.warm",
+    "value": 0.24202,
+    "limit": 0.2801522399999885,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.wide.warm",
+    "value": 0.25534,
+    "limit": 0.6857832000003328,
+    "unit": "ms"
+  },
+  {
+    "test": "radar.wide.cold",
+    "value": 5.48087,
+    "limit": 60,
+    "unit": "ms"
+  },
+  {
+    "test": "chunks.load81",
+    "value": 952.99768,
+    "limit": 3000,
+    "unit": "ms"
+  },
+  {
+    "test": "cavelight.light",
+    "value": 68.5142,
+    "limit": 94.20400950000021,
+    "unit": "ms"
+  },
+  {
+    "test": "cavelight.meshing",
+    "value": 352.63054,
+    "limit": 504.4625700000006,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.v1.average",
+    "value": 0.33025,
+    "limit": 15,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.v1.vs-phase1",
+    "value": 0.35394,
+    "limit": 0.3711725632653112,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.v1.absolute",
+    "value": 0.35394,
+    "limit": 15,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.v2.spawn-slowest",
+    "value": 14.23547,
+    "limit": 200,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.v2-vs-v1",
+    "value": 0.35754,
+    "limit": 0.4089586346938863,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.g3-vs-g2",
+    "value": 1.91523,
+    "limit": 1.9917355919999828,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.g4-vs-g2",
+    "value": 1.92701,
+    "limit": 1.9915521780000347,
+    "unit": "ms"
+  },
+  {
+    "test": "gen.first-chunk",
+    "value": 13.51516,
+    "limit": 400,
+    "unit": "ms"
+  },
+  {
+    "test": "light.vs-mesh",
+    "value": 24.51666,
+    "limit": 38.110686399999985,
+    "unit": "ms"
+  },
+  {
+    "test": "light.caves",
+    "value": 3.21543,
+    "limit": 6.247932000000219,
+    "unit": "ms"
+  },
+  {
+    "test": "light.edit",
+    "value": 0.02814,
+    "limit": 0.5,
+    "unit": "ms"
+  },
+  {
+    "test": "light.hall",
+    "value": 0.36794,
+    "limit": 5,
+    "unit": "ms"
+  },
+  {
+    "test": "mesh.average",
+    "value": 6.04111,
+    "limit": 20,
+    "unit": "ms"
+  },
+  {
+    "test": "mesh.lit-vs-plain",
+    "value": 7.05041,
+    "limit": 8.122244968750024,
+    "unit": "ms"
+  }
+]

@@ -11,11 +11,11 @@ import {
   worldOf,
 } from '../../testing/lightEdits';
 import { GLOW_ROCK, LAMP, TEST_LIGHT, artificialGroup } from '../../testing/lightScenes';
-import { expectFasterThan } from '../../testing/timing';
 import { mulberry32, randInt } from '../../util/rng';
 import { Block } from '../blocks';
 import { World } from '../World';
 import { blockOf } from './lightRules';
+import { lightStats, resetLightStats } from './lightStats';
 import { changesLight, lightDifference, updateLight } from './lightUpdate';
 
 describe('light after edits', () => {
@@ -214,7 +214,7 @@ describe('updateLight', () => {
     expect(lightDifference(a, b)).toBe((1 << 4) | (1 << 3) | (1 << 1) | (1 << 0));
   });
 
-  it('Phase 4 AC2.6: one edit takes at most 0.5 ms on average', () => {
+  it('Phase 4 AC2.6: edits relight a bounded number of cells', () => {
     const world = worldOf(artificialGroup(78, COUNT));
     const rng = mulberry32(5);
     const edits: [number, number, number, number][] = [];
@@ -226,32 +226,35 @@ describe('updateLight', () => {
         PLACED[randInt(rng, PLACED.length)],
       ]);
     }
-    const start = performance.now();
+    resetLightStats();
     for (const [x, y, z, id] of edits) world.setBlock(x, y, z, id);
-    const average = (performance.now() - start) / edits.length;
-    console.log(`light update: ${average.toFixed(4)} ms per edit on average`);
     expectCorrect(world);
-    expectFasterThan(average, 0.5);
+    // Seed 5, 2 000 edits: 1 307 change light, 190 500 queue entries, 73 859 cells touched.
+    expect(lightStats.edits).toBe(1307);
+    expect(lightStats.editQueued).toBe(190500);
+    expect(lightStats.editCells).toBe(73859);
   });
 
-  it('Phase 4 AC2.6: opening the roof of a dark hall of 31 × 31 × 4 takes at most 5 ms', () => {
+  it('Phase 4 AC2.6: opening the roof of a dark hall of 31 × 31 × 4 relights a bounded number of cells', () => {
     const group = flatGroup();
     group.fill(24, 11, 24, 56, 15, 56, Block.STONE);
     group.fill(25, 11, 25, 55, 14, 55, Block.AIR);
     const world = worldOf(group);
     expect(sky(world, 40, 11, 40)).toBe(0);
-    let best = Infinity;
     for (let round = 0; round < 10; round++) {
-      const start = performance.now();
+      resetLightStats();
       world.setBlock(40, 15, 40, Block.AIR);
-      best = Math.min(best, performance.now() - start);
+      if (round === 0) {
+        // The hall: 1 688 queue entries and 1 685 cells touched, the cost of the whole opening.
+        expect(lightStats.edits).toBe(1);
+        expect(lightStats.editQueued).toBe(1688);
+        expect(lightStats.editCells).toBe(1685);
+      }
       expect(sky(world, 40, 11, 40)).toBe(15);
       expect(sky(world, 30, 11, 40)).toBe(5);
       if (round === 0) expectCorrect(world);
       world.setBlock(40, 15, 40, Block.STONE);
       expect(sky(world, 30, 11, 40)).toBe(0);
     }
-    console.log(`light update: ${best.toFixed(3)} ms to open the roof of the hall`);
-    expectFasterThan(best, 5);
   });
 });

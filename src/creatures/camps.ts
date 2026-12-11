@@ -73,6 +73,8 @@ export class CampPlanner {
   private readonly cellSeed: number;
   private spawnCampCache: Camp | null | undefined;
   private readonly cells = new Map<number, Camp | null>();
+  /** Work counters (docs/test-tiers.md, "Counters"): windows asked, grid cells worked out. */
+  readonly stats = { windows: 0, cellsComputed: 0 };
   private readonly scratch: Species[] = [];
   /** The hostile camps (Phase 9 part D): their own grid, spaced from the animal camps. */
   readonly hostile: HostileGrid;
@@ -133,6 +135,7 @@ export class CampPlanner {
     const key = (cellX + 0x8000) * 0x10000 + (cellZ + 0x8000);
     let camp = this.cells.get(key);
     if (camp === undefined) {
+      this.stats.cellsComputed++;
       camp = this.computeCellCamp(cellX, cellZ);
       if (this.cells.size >= CAMP_CACHE_CELLS) {
         for (const oldest of this.cells.keys()) {
@@ -194,6 +197,7 @@ export class CampPlanner {
    */
   campsIn(minX: number, minZ: number, maxX: number, maxZ: number, out: Camp[]): void {
     if (!this.natural) return;
+    this.stats.windows++;
     this.animalCampsIn(minX, minZ, maxX, maxZ, out);
     this.hostile.campsIn(minX, minZ, maxX, maxZ, out);
     this.guards.campsIn(minX, minZ, maxX, maxZ, out);
