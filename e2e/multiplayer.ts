@@ -33,6 +33,9 @@ export interface Player {
   page: Page;
 }
 
+/** The pages of one test's players, found from any of them (`untilNet` ticks them all). */
+const groups = new WeakMap<Page, Players>();
+
 export class Players {
   private readonly all: { player: Player; problems: string[] }[] = [];
 
@@ -56,7 +59,12 @@ export class Players {
     page.on('pageerror', (err) => problems.push(`[pageerror] ${err.message}`));
     const player = { context, page };
     this.all.push({ player, problems });
+    groups.set(page, this);
     return player;
+  }
+
+  pages(): Page[] {
+    return this.all.map((p) => p.player.page);
   }
 
   problems(): string[] {
@@ -184,13 +192,38 @@ export function netOf(page: Page) {
   return page.evaluate(() => window.__mc.getState().net);
 }
 
-/** Waits until `check` holds for the page's `getState().net`. */
+/**
+ * Moves the room clock of every page of `page`'s test on by `steps` simulation steps, without
+ * simulating (`net.tick`): what a wait for pings, the time of day or interpolated poses needs
+ * under `roomclock=step`, where time passes only on request. A wall-clock room ignores it.
+ */
+export async function tickRoom(page: Page, steps = 3): Promise<void> {
+  const pages = groups.get(page)?.pages() ?? [page];
+  await Promise.all(
+    pages.map((p) => p.evaluate((n) => window.__mc?.net?.tick(n), steps).catch(() => {})),
+  );
+}
+
+/**
+ * Waits until `check` holds for the page's `getState().net`. While it does not, the room's
+ * step clock moves on a little between polls (`tickRoom`), so the wait never depends on
+ * wall time passing in the room.
+ */
 export async function untilNet(
   page: Page,
   check: (net: Awaited<ReturnType<typeof netOf>>) => boolean,
   timeout = 15_000,
 ): Promise<void> {
-  await expect.poll(async () => check(await netOf(page)), { timeout, intervals: [100] }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        if (check(await netOf(page))) return true;
+        await tickRoom(page);
+        return false;
+      },
+      { timeout, intervals: [100] },
+    )
+    .toBe(true);
 }
 
 /** Steps per slice of `stepRoom`: small enough that the pages never drift far apart. */

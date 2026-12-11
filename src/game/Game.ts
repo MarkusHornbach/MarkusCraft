@@ -4480,6 +4480,10 @@ export class Game {
         },
         sendRaw: (message) => this.mp.sendRaw(message),
         dropConnection: () => this.mp.dropConnection(),
+        tick: (steps) => {
+          this.mp.advance(steps * SIM_DT * 1000);
+          this.mp.settle();
+        },
       },
       suspendFrames: (on) => {
         this.framesSuspended = on;

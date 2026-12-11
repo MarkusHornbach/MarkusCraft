@@ -495,6 +495,12 @@ export interface TestApi {
     sendRaw(message: unknown): void;
     /** Kills the guest's transport without a goodbye. */
     dropConnection(): void;
+    /**
+     * Moves the room's step clock on by `steps` simulation steps without simulating (pings,
+     * the time of day and pose interpolation advance; nothing else moves). No effect on a
+     * wall clock.
+     */
+    tick(steps: number): void;
   };
   /** The frame loop skips all work while on (a hidden tab). */
   suspendFrames(on: boolean): void;
