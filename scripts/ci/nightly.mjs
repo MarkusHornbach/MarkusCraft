@@ -1,0 +1,431 @@
+// The nightly's logic (docs/test-tiers.md): `plan` decides whether the run is needed and what
+// the flake hunt covers; `status` writes the issue "Nightly status" from the jobs' results.
+// The pure functions are tested on recorded JSON; only the `gh` calls need a network.
+// @ts-check
+import { execFileSync } from 'node:child_process';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { collectTests } from './timings.mjs';
+
+export const ISSUE_TITLE = 'Nightly status';
+export const ISSUE_LABEL = 'nightly';
+
+/** A test flaky this many times within `CANDIDATE_DAYS` becomes a quarantine candidate. */
+export const CANDIDATE_COUNT = 2;
+export const CANDIDATE_DAYS = 7;
+
+/**
+ * The SHA of the last nightly, recorded in the issue body as `<!-- nightly-sha: … -->`.
+ * @param {string | null | undefined} body
+ */
+export function parseSha(body) {
+  const match = /<!-- nightly-sha: ([0-9a-f]{7,40}) -->/.exec(body ?? '');
+  return match ? match[1] : null;
+}
+
+/**
+ * The ISO time of the last nightly, `<!-- nightly-date: … -->`.
+ * @param {string | null | undefined} body
+ */
+export function parseDate(body) {
+  const match = /<!-- nightly-date: (\S+) -->/.exec(body ?? '');
+  return match ? match[1] : null;
+}
+
+/**
+ * Whether the run goes on. The schedule (or a dispatch that simulates it) skips when `main`
+ * has not moved since the last nightly; any other dispatch always runs.
+ * @param {{ event: string, simulate: boolean, lastSha: string | null, mainSha: string }} run
+ */
+export function decideRun({ event, simulate, lastSha, mainSha }) {
+  const scheduled = event === 'schedule' || simulate;
+  return !(scheduled && lastSha !== null && lastSha === mainSha);
+}
+
+/**
+ * Tests flaky at least `CANDIDATE_COUNT` times within `CANDIDATE_DAYS` before `now`.
+ * @param {readonly { test: string, run: string, date: string }[]} flaky one row per flaky pass
+ * @param {string} now ISO time
+ * @returns {{ test: string, count: number, runs: string[] }[]}
+ */
+export function flakyCandidates(flaky, now) {
+  const from = Date.parse(now) - CANDIDATE_DAYS * 86_400_000;
+  /** @type {Map<string, string[]>} */
+  const byTest = new Map();
+  for (const row of flaky) {
+    if (Date.parse(row.date) < from) continue;
+    byTest.set(row.test, [...(byTest.get(row.test) ?? []), row.run]);
+  }
+  return [...byTest]
+    .filter(([, runs]) => runs.length >= CANDIDATE_COUNT)
+    .map(([test, runs]) => ({ test, count: runs.length, runs }))
+    .sort((a, b) => b.count - a.count || a.test.localeCompare(b.test));
+}
+
+/**
+ * A spec file path as it may reach a shell command line.
+ * @param {string} file
+ */
+export function isSpecFile(file) {
+  return /^e2e\/[\w.-]+\.spec\.ts$/.test(file);
+}
+
+/** @param {string} text */
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * What the flake hunt runs: whole spec files (changed on `main` since the last nightly) and
+ * single tests (flaky since then, plus the dispatch list), each `file › title`.
+ * @param {{ changedSpecs: readonly string[], flaky: readonly string[], listed: readonly string[] }} input
+ * @returns {{ changed: string[], files: string[], grep: string }} `files` and `grep` belong
+ *   together: the spec files of the single tests, and one pattern for their titles
+ */
+export function huntPlan({ changedSpecs, flaky, listed }) {
+  const tests = [...new Set([...flaky, ...listed])].filter((test) => test.includes(' › '));
+  const changed = changedSpecs.filter(isSpecFile);
+  const files = new Set();
+  const patterns = [];
+  for (const test of tests) {
+    const at = test.indexOf(' › ');
+    const file = test.slice(0, at);
+    if (!isSpecFile(file)) continue;
+    files.add(file);
+    patterns.push(`${escapeRegExp(file.slice(4))}.*${escapeRegExp(test.slice(at + 3))}`);
+  }
+  return {
+    changed: [...new Set(changed)].sort(),
+    files: [...files].sort(),
+    grep: patterns.join('|'),
+  };
+}
+
+/**
+ * Pass rates per test (`file › title`) of a Playwright JSON report run with --repeat-each.
+ * @param {Parameters<typeof collectTests>[0]} report
+ * @returns {{ test: string, passed: number, runs: number }[]}
+ */
+export function passRates(report) {
+  /** @type {Map<string, { passed: number, runs: number }>} */
+  const map = new Map();
+  for (const test of collectTests(report)) {
+    if (test.status === 'skipped') continue;
+    const key = `e2e/${test.file.replace(/^e2e\//, '')} › ${test.title}`;
+    const entry = map.get(key) ?? { passed: 0, runs: 0 };
+    entry.runs += 1;
+    if (test.status === 'expected') entry.passed += 1;
+    map.set(key, entry);
+  }
+  return [...map].map(([test, entry]) => ({ test, ...entry }));
+}
+
+/**
+ * @typedef {{ name: string, result: string, failing: string[] }} TierResult
+ * @typedef {{ date: string, sha: string, runUrl: string, gate: string, tiers: TierResult[],
+ *   flaky: { test: string, count: number, runs: string[] }[],
+ *   quarantine: { test: string, since: string, passed: number, runs: number }[] }} NightlyData
+ */
+
+/** @param {number} passed @param {number} runs */
+function rate(passed, runs) {
+  return runs === 0 ? 'not run' : `${passed}/${runs}`;
+}
+
+/**
+ * The issue body: SHA and date markers first, then one section per part of the status.
+ * @param {NightlyData} data
+ * @returns {string}
+ */
+export function issueBody(data) {
+  const lines = [
+    `<!-- nightly-sha: ${data.sha} -->`,
+    `<!-- nightly-date: ${data.date} -->`,
+    '',
+    `Last run: ${data.date.slice(0, 16).replace('T', ' ')} UTC, \`${data.sha.slice(0, 7)}\`, [run](${data.runUrl}).`,
+    '',
+    '### Status per tier',
+    '',
+    '| Tier | Result |',
+    '| --- | --- |',
+    `| Gate (latest \`ci.yml\` run on \`main\`) | ${data.gate} |`,
+    ...data.tiers.map((tier) => `| ${tier.name} | ${tier.result} |`),
+    '| Perf (`npm run test:perf`) | not yet: Test 1b |',
+    '',
+    '### Failing tests',
+    '',
+  ];
+  const failing = data.tiers.flatMap((tier) => tier.failing.map((test) => `${tier.name}: ${test}`));
+  lines.push(...(failing.length > 0 ? failing.map((f) => `- ${f}`) : ['None.']));
+  lines.push('', '### Flaky in the last 7 days', '');
+  if (data.flaky.length === 0) lines.push('None.');
+  for (const row of data.flaky) {
+    const mark = row.count >= CANDIDATE_COUNT ? ' **quarantine candidate**' : '';
+    lines.push(
+      `- ${row.test}: ${row.count}× (runs ${row.runs.map((run) => `#${run}`).join(', ')})${mark}`,
+    );
+  }
+  lines.push('', '### Perf trend', '', 'Not yet: Test 1b adds `test:perf` and its medians.');
+  lines.push('', '```json', '{ "perf": [] }', '```');
+  lines.push('', '### Quarantine', '');
+  if (data.quarantine.length === 0) {
+    lines.push('Empty.');
+  } else {
+    lines.push('| Test | Since | Passed |', '| --- | --- | ---: |');
+    for (const row of data.quarantine) {
+      lines.push(`| ${row.test} | ${row.since} | ${rate(row.passed, row.runs)} |`);
+    }
+  }
+  return lines.join('\n') + '\n';
+}
+
+/**
+ * One tier's result from a Playwright JSON report (null: the job produced none).
+ * @param {string} name
+ * @param {Parameters<typeof collectTests>[0] | null} report
+ * @returns {TierResult}
+ */
+export function tierResult(name, report) {
+  if (report === null) return { name, result: 'no result', failing: [] };
+  const tests = collectTests(report).filter((test) => test.status !== 'skipped');
+  const failing = [
+    ...new Set(
+      tests
+        .filter((test) => test.status === 'unexpected' || test.status === 'flaky')
+        .map((test) => `e2e/${test.file.replace(/^e2e\//, '')} › ${test.title}`),
+    ),
+  ];
+  const result =
+    tests.length === 0
+      ? 'nothing ran'
+      : failing.length === 0
+        ? `green (${tests.length} runs)`
+        : `red (${failing.length} failing)`;
+  return { name, result, failing };
+}
+
+/**
+ * @param {string[]} args
+ * @returns {string}
+ */
+function gh(args) {
+  return execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
+}
+
+/** @param {string} repo @returns {{ number: number, body: string } | null} */
+function findIssue(repo) {
+  const issues = JSON.parse(
+    gh([`repos/${repo}/issues?labels=${ISSUE_LABEL}&state=all&per_page=10`]),
+  );
+  const issue = issues.find(
+    (/** @type {{ title: string, pull_request?: unknown }} */ item) =>
+      item.title === ISSUE_TITLE && !item.pull_request,
+  );
+  return issue ? { number: issue.number, body: issue.body ?? '' } : null;
+}
+
+/** @param {string} name @param {string} value */
+function setOutput(name, value) {
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
+  console.log(`${name}=${value}`);
+}
+
+/**
+ * The flaky.json files of the `ci.yml` runs since `since`, one row per flaky pass.
+ * @param {string} repo
+ * @param {string | null} since ISO time
+ */
+function collectFlaky(repo, since) {
+  /** @type {{ test: string, run: string, date: string }[]} */
+  const rows = [];
+  const from = since ? Date.parse(since) : Date.now() - CANDIDATE_DAYS * 86_400_000;
+  const runs =
+    JSON.parse(gh([`repos/${repo}/actions/workflows/ci.yml/runs?per_page=100&status=completed`]))
+      .workflow_runs ?? [];
+  mkdirSync('nightly-tmp', { recursive: true });
+  for (const run of runs) {
+    if (Date.parse(run.created_at) < Math.min(from, Date.now() - CANDIDATE_DAYS * 86_400_000))
+      continue;
+    try {
+      const arts =
+        JSON.parse(gh([`repos/${repo}/actions/runs/${run.id}/artifacts?name=e2e-timings`]))
+          .artifacts ?? [];
+      if (arts.length === 0) continue;
+      const zip = `nightly-tmp/${run.id}.zip`;
+      execFileSync('sh', [
+        '-c',
+        `gh api repos/${repo}/actions/artifacts/${arts[0].id}/zip > ${zip}`,
+      ]);
+      const json = execFileSync('unzip', ['-p', zip, 'flaky.json'], { encoding: 'utf8' });
+      for (const row of JSON.parse(json))
+        rows.push({ test: row.test, run: String(run.run_number), date: run.created_at });
+    } catch {
+      // An expired artifact or a run without flaky.json counts as no flaky test.
+    }
+  }
+  return rows;
+}
+
+function plan() {
+  const repo = process.env.GH_REPO ?? '';
+  const event = process.env.GITHUB_EVENT_NAME ?? '';
+  const simulate = process.env.INPUT_SIMULATE === 'true';
+  const issue = findIssue(repo);
+  const lastSha = parseSha(issue?.body ?? '');
+  // The checked-out commit: main's head on the schedule, the branch's on a dispatch, so a
+  // dispatch that simulates the schedule can skip on a branch too.
+  const mainSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const run = decideRun({ event, simulate, lastSha, mainSha });
+  const repeat = Number(process.env.INPUT_REPEAT) > 0 ? Number(process.env.INPUT_REPEAT) : 10;
+  setOutput('run', String(run));
+  setOutput('repeat', String(repeat));
+  if (!run) return;
+  const lastDate = parseDate(issue?.body ?? '');
+  const flakyRows = collectFlaky(repo, lastDate);
+  /** @type {string[]} */
+  let changed = [];
+  if (lastSha) {
+    try {
+      changed = execFileSync('git', ['diff', '--name-only', lastSha, 'HEAD', '--', 'e2e/'], {
+        encoding: 'utf8',
+      })
+        .split('\n')
+        .filter((file) => file.endsWith('.spec.ts'));
+    } catch {
+      // The last nightly's commit is gone (a force-push): no changed specs.
+    }
+  }
+  const listed = (process.env.INPUT_HUNT ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const sinceLast = flakyRows.filter(
+    (row) => !lastDate || Date.parse(row.date) > Date.parse(lastDate),
+  );
+  const hunt = huntPlan({ changedSpecs: changed, flaky: sinceLast.map((row) => row.test), listed });
+  setOutput('hunt_changed', hunt.changed.join(' '));
+  setOutput('hunt_files', hunt.files.join(' '));
+  setOutput('hunt_grep', hunt.grep ? 'true' : 'false');
+  writeFileSync(
+    'nightly-plan.json',
+    JSON.stringify({ flaky: flakyRows, hunt, grep: hunt.grep }, null, 1),
+  );
+  // The pattern goes through a file: titles hold quotes and spaces.
+  writeFileSync('hunt-grep.txt', hunt.grep);
+}
+
+/** @param {string} path @returns {any} */
+function readJsonOrNull(path) {
+  try {
+    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The Playwright JSON reports of every artifact folder `<root>/<prefix>*` as one (a job may
+ * write several, and the quarantine job runs in shards); null when there are none.
+ * @param {string} root
+ * @param {string} prefix
+ */
+function mergedReports(root, prefix) {
+  if (!existsSync(root)) return null;
+  const suites = readdirSync(root)
+    .filter((dir) => dir.startsWith(prefix))
+    .flatMap((dir) =>
+      readdirSync(`${root}/${dir}`)
+        .filter((name) => name.endsWith('.json'))
+        .flatMap((name) => readJsonOrNull(`${root}/${dir}/${name}`)?.suites ?? []),
+    );
+  return suites.length > 0 ? { suites } : null;
+}
+
+function status() {
+  const repo = process.env.GH_REPO ?? '';
+  const now = new Date().toISOString();
+  const planned = readJsonOrNull('results/result-plan/nightly-plan.json') ?? { flaky: [] };
+  const quarantineList = readJsonOrNull('tests/quarantine.json') ?? [];
+  const quarantineReport = mergedReports('results', 'result-quarantine-');
+  const rates = quarantineReport ? passRates(quarantineReport) : [];
+  const gateRuns =
+    JSON.parse(
+      gh([`repos/${repo}/actions/workflows/ci.yml/runs?branch=main&per_page=5&status=completed`]),
+    ).workflow_runs ?? [];
+  const gate = gateRuns[0] ? `${gateRuns[0].conclusion} (#${gateRuns[0].run_number})` : 'no run';
+  const tiers = [
+    tierResult(
+      'e2e-nightly (`@nightly` tests)',
+      readJsonOrNull('results/result-e2e-nightly/e2e-nightly.json'),
+    ),
+    tierResult('Quarantine × repeat', quarantineReport),
+    tierResult('Flake hunt', mergedReports('results', 'result-flake-hunt')),
+  ];
+  const data = {
+    date: now,
+    sha: process.env.GITHUB_SHA ?? '',
+    runUrl: `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+    gate,
+    tiers,
+    flaky: tally(planned.flaky),
+    quarantine: quarantineList.map((/** @type {{ test: string, since: string }} */ entry) => {
+      const found = rates.find((row) => row.test === entry.test);
+      return {
+        test: entry.test,
+        since: entry.since,
+        passed: found?.passed ?? 0,
+        runs: found?.runs ?? 0,
+      };
+    }),
+  };
+  const body = issueBody({ ...data, sha: process.env.NIGHTLY_SHA || data.sha });
+  writeFileSync('nightly-body.md', body);
+  const issue = findIssue(repo);
+  if (issue) {
+    gh(['-X', 'PATCH', `repos/${repo}/issues/${issue.number}`, '-F', 'body=@nightly-body.md']);
+  } else {
+    gh([
+      '-X',
+      'POST',
+      `repos/${repo}/issues`,
+      '-f',
+      `title=${ISSUE_TITLE}`,
+      '-F',
+      'body=@nightly-body.md',
+      '-f',
+      `labels[]=${ISSUE_LABEL}`,
+    ]);
+  }
+}
+
+/**
+ * Every flaky test of the window with its count and runs, most often first.
+ * @param {readonly { test: string, run: string }[]} rows
+ */
+export function tally(rows) {
+  /** @type {Map<string, string[]>} */
+  const map = new Map();
+  for (const row of rows) map.set(row.test, [...(map.get(row.test) ?? []), row.run]);
+  return [...map]
+    .map(([test, runs]) => ({ test, count: runs.length, runs }))
+    .sort((a, b) => b.count - a.count || a.test.localeCompare(b.test));
+}
+
+function main() {
+  const command = process.argv[2];
+  if (command === 'plan') plan();
+  else if (command === 'status') status();
+  else {
+    console.error('usage: node scripts/ci/nightly.mjs plan | status');
+    process.exit(2);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

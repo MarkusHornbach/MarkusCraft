@@ -1,0 +1,150 @@
+// Tests of the nightly's logic on recorded data (Test 1a, AC1.6; plan section 9).
+import { describe, expect, it } from 'vitest';
+import {
+  decideRun,
+  flakyCandidates,
+  huntPlan,
+  isSpecFile,
+  issueBody,
+  parseDate,
+  parseSha,
+  passRates,
+  tally,
+  tierResult,
+} from './nightly.mjs';
+
+type Report = Parameters<typeof passRates>[0];
+
+const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
+
+describe('decideRun', () => {
+  it('skips a scheduled run when main has not moved', () => {
+    const base = { simulate: false, lastSha: SHA, mainSha: SHA };
+    expect(decideRun({ ...base, event: 'schedule' })).toBe(false);
+    expect(decideRun({ ...base, event: 'workflow_dispatch', simulate: true })).toBe(false);
+  });
+
+  it('runs on a new SHA, without a recorded SHA, and on a plain dispatch', () => {
+    expect(
+      decideRun({ event: 'schedule', simulate: false, lastSha: 'abc1234', mainSha: SHA }),
+    ).toBe(true);
+    expect(decideRun({ event: 'schedule', simulate: false, lastSha: null, mainSha: SHA })).toBe(
+      true,
+    );
+    expect(
+      decideRun({ event: 'workflow_dispatch', simulate: false, lastSha: SHA, mainSha: SHA }),
+    ).toBe(true);
+  });
+});
+
+describe('issue markers', () => {
+  it('reads the SHA and the date back from the body it wrote', () => {
+    const body = issueBody({
+      date: '2026-12-12T03:30:00.000Z',
+      sha: SHA,
+      runUrl: 'https://example.invalid/run',
+      gate: 'success (#500)',
+      tiers: [{ name: 'e2e-nightly', result: 'green (6 runs)', failing: [] }],
+      flaky: [{ test: 'e2e/a.spec.ts › one', count: 2, runs: ['10', '11'] }],
+      quarantine: [{ test: 'e2e/b.spec.ts › two', since: '2026-12-11', passed: 9, runs: 10 }],
+    });
+    expect(parseSha(body)).toBe(SHA);
+    expect(parseDate(body)).toBe('2026-12-12T03:30:00.000Z');
+    expect(body).toContain('**quarantine candidate**');
+    expect(body).toContain('| e2e/b.spec.ts › two | 2026-12-11 | 9/10 |');
+    expect(body).toContain('### Failing tests');
+    expect(parseSha('no marker')).toBeNull();
+  });
+});
+
+describe('flaky tests', () => {
+  const rows = [
+    { test: 'a', run: '1', date: '2026-12-10T00:00:00Z' },
+    { test: 'a', run: '2', date: '2026-12-11T00:00:00Z' },
+    { test: 'b', run: '3', date: '2026-12-11T00:00:00Z' },
+    { test: 'c', run: '4', date: '2026-11-01T00:00:00Z' },
+    { test: 'c', run: '5', date: '2026-11-02T00:00:00Z' },
+  ];
+
+  it('a test flaky twice within 7 days is a candidate', () => {
+    expect(flakyCandidates(rows, '2026-12-12T00:00:00Z')).toEqual([
+      { test: 'a', count: 2, runs: ['1', '2'] },
+    ]);
+  });
+
+  it('tallies by test', () => {
+    expect(tally(rows).map((row) => `${row.test}${row.count}`)).toEqual(['a2', 'c2', 'b1']);
+  });
+});
+
+describe('huntPlan', () => {
+  it('runs changed specs whole and listed tests by file and title', () => {
+    const plan = huntPlan({
+      changedSpecs: ['e2e/a.spec.ts', 'e2e/helpers.ts', 'e2e/screenshots/x.png'],
+      flaky: ['e2e/mpMenus.spec.ts › Phase 6 AC7.4 (x)'],
+      listed: ['e2e/mpMenus.spec.ts › Phase 6 AC7.4 (x)', 'src/x.test.ts › unit'],
+    });
+    expect(plan.changed).toEqual(['e2e/a.spec.ts']);
+    expect(plan.files).toEqual(['e2e/mpMenus.spec.ts']);
+    expect(new RegExp(plan.grep).test('mpMenus.spec.ts › Phase 6 AC7.4 (x)')).toBe(true);
+  });
+});
+
+describe('isSpecFile', () => {
+  it('lets only plain spec paths reach a command line', () => {
+    expect(isSpecFile('e2e/mpMenus.spec.ts')).toBe(true);
+    expect(isSpecFile('e2e/x.spec.ts; rm -rf /')).toBe(false);
+    expect(isSpecFile('e2e/../x.spec.ts')).toBe(false);
+    expect(isSpecFile('src/x.spec.ts')).toBe(false);
+  });
+});
+
+const REPORT: Report = {
+  suites: [
+    {
+      file: 'x.spec.ts',
+      specs: [
+        {
+          title: 'steady',
+          file: 'x.spec.ts',
+          tests: [
+            { projectName: 'game', status: 'expected', results: [] },
+            { projectName: 'game', status: 'expected', results: [] },
+          ],
+        },
+        {
+          title: 'shaky',
+          file: 'x.spec.ts',
+          tests: [
+            { projectName: 'game', status: 'expected', results: [] },
+            { projectName: 'game', status: 'unexpected', results: [] },
+          ],
+        },
+        {
+          title: 'off',
+          file: 'x.spec.ts',
+          tests: [{ projectName: 'game', status: 'skipped', results: [] }],
+        },
+      ],
+    },
+  ],
+};
+
+describe('results', () => {
+  it('counts the pass rate per test over its repeats', () => {
+    expect(passRates(REPORT)).toEqual([
+      { test: 'e2e/x.spec.ts › steady', passed: 2, runs: 2 },
+      { test: 'e2e/x.spec.ts › shaky', passed: 1, runs: 2 },
+    ]);
+  });
+
+  it('names a tier red with its failing tests, green without, and handles a missing report', () => {
+    expect(tierResult('hunt', REPORT)).toEqual({
+      name: 'hunt',
+      result: 'red (1 failing)',
+      failing: ['e2e/x.spec.ts › shaky'],
+    });
+    expect(tierResult('hunt', { suites: [] }).result).toBe('nothing ran');
+    expect(tierResult('hunt', null).result).toBe('no result');
+  });
+});

@@ -1,0 +1,258 @@
+name: Nightly
+
+# The tier of tests that stay out of the pull request gate: the `@nightly` browser tests, the
+# quarantined tests x repeat, and a flake hunt. It writes one issue, "Nightly status"; the
+# body is edited, never commented. Rules and the issue's layout: docs/test-tiers.md.
+on:
+  schedule:
+    # 03:37 UTC, outside the 14-17 UTC window of the working day.
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or SHA to test (default: the selected ref)'
+        required: false
+        default: ''
+      hunt:
+        description: 'Extra tests for the flake hunt, one "e2e/<spec> › <title>" per line'
+        required: false
+        default: ''
+      repeat:
+        description: 'Repeats of each test in the quarantine and flake-hunt jobs'
+        required: false
+        default: '10'
+      simulate_schedule:
+        description: 'Act like the schedule: skip when main has not moved since the last nightly'
+        type: boolean
+        default: false
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  MC_RETRIES: '0'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      repeat: ${{ steps.plan.outputs.repeat }}
+      hunt_changed: ${{ steps.plan.outputs.hunt_changed }}
+      hunt_files: ${{ steps.plan.outputs.hunt_files }}
+      hunt_grep: ${{ steps.plan.outputs.hunt_grep }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        run: node scripts/ci/nightly.mjs plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INPUT_SIMULATE: ${{ inputs.simulate_schedule }}
+          INPUT_HUNT: ${{ inputs.hunt }}
+          INPUT_REPEAT: ${{ inputs.repeat }}
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.run == 'true'
+        with:
+          name: result-plan
+          path: |
+            nightly-plan.json
+            hunt-grep.txt
+          retention-days: 3
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  e2e-nightly:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: The @nightly browser tests
+        run: npx playwright test --grep @nightly --reporter=list,json
+        env:
+          MC_NIGHTLY: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-nightly.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-e2e-nightly
+          path: e2e-nightly.json
+          retention-days: 3
+
+  quarantine:
+    name: quarantine (${{ matrix.shard }}/3)
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Quarantined browser tests x repeat
+        run: |
+          pattern=$(node scripts/ci/quarantine.mjs --grep)
+          if [ -z "$pattern" ]; then
+            echo "No quarantined browser test."
+            exit 0
+          fi
+          npx playwright test --grep "$pattern" --repeat-each "$REPEAT" --shard "${{ matrix.shard }}/3" --reporter=list,json
+        env:
+          MC_NIGHTLY: '1'
+          MC_QUARANTINE: run
+          REPEAT: ${{ needs.plan.outputs.repeat }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: quarantine.json
+      - name: Quarantined unit tests x repeat
+        if: matrix.shard == 1
+        run: |
+          files=$(node scripts/ci/quarantine.mjs --unit-files)
+          [ -z "$files" ] && exit 0
+          for i in $(seq 1 "$REPEAT"); do
+            # shellcheck disable=SC2086
+            npx vitest run $files
+          done
+        env:
+          MC_QUARANTINE: run
+          REPEAT: ${{ needs.plan.outputs.repeat }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-quarantine-${{ matrix.shard }}
+          path: quarantine.json
+          retention-days: 3
+          if-no-files-found: ignore
+
+  flake-hunt:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: result-plan
+          path: plan
+      - name: Spec files changed on main since the last nightly
+        if: needs.plan.outputs.hunt_changed != ''
+        run: |
+          # shellcheck disable=SC2086
+          npx playwright test $HUNT_CHANGED --repeat-each "$REPEAT" --reporter=list,json
+        env:
+          HUNT_CHANGED: ${{ needs.plan.outputs.hunt_changed }}
+          REPEAT: ${{ needs.plan.outputs.repeat }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: flake-hunt-changed.json
+      - name: Tests reported flaky or listed at the dispatch
+        if: needs.plan.outputs.hunt_grep == 'true'
+        run: |
+          # shellcheck disable=SC2086
+          npx playwright test $HUNT_FILES --grep "$(cat plan/hunt-grep.txt)" --repeat-each "$REPEAT" --reporter=list,json
+        env:
+          HUNT_FILES: ${{ needs.plan.outputs.hunt_files }}
+          REPEAT: ${{ needs.plan.outputs.repeat }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: flake-hunt-listed.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-flake-hunt
+          path: flake-hunt-*.json
+          retention-days: 3
+          if-no-files-found: ignore
+
+  status:
+    needs: [plan, e2e-nightly, quarantine, flake-hunt]
+    if: always() && needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: result-*
+          path: results
+      - name: Write the issue "Nightly status"
+        run: NIGHTLY_SHA=$(git rev-parse HEAD) node scripts/ci/nightly.mjs status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
