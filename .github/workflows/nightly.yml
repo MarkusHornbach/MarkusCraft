@@ -4,11 +4,6 @@ name: Nightly
 # quarantined tests x repeat, and a flake hunt. It writes one issue, "Nightly status"; the
 # body is edited, never commented. Rules and the issue's layout: docs/test-tiers.md.
 on:
-  # TEMPORARY (Test 1a): lets GitHub register this workflow before it is on main; removed
-  # before the final run. Without it the dispatch API answers 404 for a new workflow file.
-  push:
-    branches: [claude/zen-goodall-37bpps]
-    paths: ['.github/workflows/nightly.yml']
   schedule:
     # 03:37 UTC, outside the 14-17 UTC window of the working day.
     - cron: '37 3 * * *'
