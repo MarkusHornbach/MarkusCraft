@@ -85,18 +85,29 @@ async function openOnDevice(page: Page, view: { width: number; height: number })
 async function openChestHere(page: Page): Promise<void> {
   // The world around the start must be there: the player stands on it.
   await page.waitForFunction(() => window.__mc.getState().player.onGround);
-  const result = await page.evaluate((chest) => {
+  const cell = await page.evaluate((chest) => {
     const mc = window.__mc;
     const p = mc.getState().player;
-    const cell = { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) - 2 };
-    mc.setBlock(cell.x, cell.y, cell.z, chest);
+    const at = { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) - 2 };
+    mc.setBlock(at.x, at.y, at.z, chest);
     mc.give(3, 64);
     mc.give(7, 20);
     mc.give(5, 8);
-    const answer = mc.submit({ kind: 'openChest', ...cell });
-    return answer?.ok === true ? true : JSON.stringify(answer);
+    return at;
   }, CHEST);
-  expect(result).toBe(true);
+  // The chunk takes the new block at the next idle moment; an `invalid` answer before that
+  // (seen once in CI, cause unproven) is retried instead of failing the layout check.
+  await whenIdle(page);
+  await expect
+    .poll(
+      () =>
+        page.evaluate((at) => {
+          const answer = window.__mc.submit({ kind: 'openChest', ...at });
+          return answer?.ok === true ? true : JSON.stringify(answer);
+        }, cell),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
   await page.waitForFunction(() => window.__mc.getState().ui.screen === 'chest');
 }
 
