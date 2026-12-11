@@ -13,9 +13,9 @@ green. Numbers from software WebGL are never evidence.
 ## What was built
 
 - **`*.perf.test.ts` and `npm run test:perf`** (`scripts/ci/perf.mjs`, tests in
-  `scripts/ci/perf.test.ts`): 41 results from the former millisecond tests, each run alone
+  `scripts/ci/perf.test.ts`): 39 results from the former millisecond tests, each run alone
   (`MC_PERF=1`, otherwise `vite.config.ts` excludes the files). `expectFasterThan(value,
-  limit, name)` prints a `PERF {json}` line; the runner writes `perf-results.json`
+limit, name)` prints a `PERF {json}` line; the runner writes `perf-results.json`
   (`{ test, value, limit, unit }`), exits non-zero on a broken limit, a failed file or a
   repeated name, and `perf.mjs median` takes the median of several runs. The limits and test
   bodies are unchanged (they were moved with `git mv`, or cut verbatim out of mixed files:
@@ -50,7 +50,74 @@ green. Numbers from software WebGL are never evidence.
 
 ## Acceptance criteria
 
-BASELINES_AND_AC
+### Baseline values (step 1)
+
+Local idle values of the first complete `test:perf` run in this container (software only,
+4 cores); the old tests logged few of them, so the CI column holds what run #497's
+`unit-timed` log printed.
+
+| Result                                          |     Local (ms unless noted) |                 Limit |                            CI log |
+| ----------------------------------------------- | --------------------------: | --------------------: | --------------------------------: |
+| `gen.v1.average` (chunk)                        |                   0.33–0.48 |                    15 |                                 – |
+| `gen.v1.vs-phase1` (49 chunks)                  |                       0.354 |                 0.371 |                                 – |
+| `gen.v2-vs-v1`                                  |                       0.358 |                 0.409 |                                 – |
+| `gen.g3-vs-g2`, `gen.g4-vs-g2` (sum of 4 seeds) |                  1.92, 1.93 |                  1.99 | 0.416 vs 0.330 per chunk (1.26 ×) |
+| `gen.first-chunk`                               |                        13.5 |                   400 |                               7.8 |
+| `gen.v2.spawn-slowest`                          |                        14.2 |                   200 |                                 – |
+| `cavelight.light`, `cavelight.meshing`          |                 68.5, 352.6 |           94.2, 504.5 |                                 – |
+| `light.vs-mesh` (16 chunks)                     |                        24.5 |                  38.1 |    1.282 / 5.272 per chunk (0.24) |
+| `light.caves`                                   |                         3.2 |                   6.2 |                    2.805 vs 1.342 |
+| `light.edit`, `light.hall`                      |                 0.028, 0.37 |                0.5, 5 |                       0.024, 0.56 |
+| `mesh.average`, `mesh.lit-vs-plain`             |                   6.0, 7.05 |               20, 8.1 |    4.99 / 5.94 per chunk (1.19 ×) |
+| `chunks.load81`                                 |                         953 |                  3000 |                                 – |
+| `radar.warm`, `radar.cold`                      |                   0.25, 3.8 |                10, 80 |                        0.17, 2.85 |
+| `radar.wide.warm`, `.cold`                      |                   0.26, 5.5 |              0.69, 60 |                        0.20, 4.25 |
+| `camps.cold`, `camps.warm`                      |              0.0076, 0.0015 |                2, 0.2 |                     0.007, 0.0010 |
+| `sim.median`, `.hostile`, `.guard`, `.asleep`   | 0.107, 0.128, 0.157, 0.0008 | 0.15, 0.2, 0.25, 0.01 |       0.073, 0.100, 0.116, 0.0003 |
+| `actions.apply`                                 |                      0.0008 |                   0.2 |                                 – |
+| `net.action`, `net.relay`                       |               0.0107, 0.024 |                0.2, 1 |                    0.0075, 0.0436 |
+| `input.pad`, `figure.motion`                    |              8.3, 11.9–18.2 |                20, 20 |                 21.5 (Phase 5), – |
+| `health.step`                                   |                     0.00005 |                 0.002 |                                 – |
+
+### Criteria
+
+- **AC2.1** Every row of section 7's unit table has its counter test (see "What was
+  built") and the area's brake; `timingRules.test.ts` proves no `expectFasterThan` or
+  `expectBrake` outside `*.perf.test.ts` and `*.brake.test.ts`, one brake file per area, and
+  no other unit test measuring elapsed time. The counter values are pinned for seed 1337
+  (generators: 58 507 / 58 237 / 62 234 height columns for version 1 / 2 / 3 and 4 over 15 × 15
+  chunks, 97 carved chunks, 49 shaft columns; light: 127 215 queue entries for 16 terrain
+  chunks, an edit run 1 307 edits / 190 500 queue entries / 73 859 cells; mesher: 1 247
+  layers, 33 662 faces; radar: 76 columns, 314 veins, 60 built columns on a cold scan).
+- **AC2.2** `npm run test:perf` runs all 19 files (39 results) with unchanged limits in 2 minutes
+  and wrote `perf-results.json`, exit 0. The nightly's `perf` job runs it three times and
+  `perfTrend` puts the medians into the issue (dispatched run: see "Nightly proof").
+- **AC2.3** Counting cost, alternating A/B against `80b94c5` (twelve pairs, one process per
+  run, best of each; `ab.ts` in the session's scratchpad): generation 2 +1.7 %, generation 3
+  +1.1 %, light +3.1 %, meshing −0.6 %, radar warm −3.7 %, radar cold 0.0 %, creature sim
+  +3.0 %. The same code differs by up to ±4 % between runs here (the medians of the same
+  pairs read −4 % to +14 %), so the measurement cannot resolve 2 %; the counters add one
+  field increment per column, per chunk, per queue run or per creature tick (about 1 ns
+  against 3 µs to 14 ms of work), which puts them below 0.1 %. The two best-of figures above
+  2 % (light, sim) have the opposite sign in their medians.
+- **AC2.4** `npm test` three times in a row with three busy cores (`while :; do :; done` ×3):
+  0 failures (274, 265, 287 s); and the brakes (`npm run test:brakes`) 30 times: 30 of 30.
+  The first set-up (brakes in the ordinary pass) failed 2 runs of 20 and 5 of 30 under load
+  (the generation ratio, the version 1 chunk, light, input), which led to the three-attempt
+  rule, alternating sides and the solo pass (plan step 1b.4's fallback). One run of the slow
+  pass failed once under load in that first set-up, while lint and a build ran beside it; its
+  test was not named in the lost output and did not fail in the three later runs. Time: the
+  idle `npm test` takes 196 s now against 292 s on `80b94c5` (the perf files left it).
+  The full 20 runs were not repeated because the only timing-dependent tests are the ten
+  brakes, which ran 30 times; nothing else in `npm test` asserts time (the guard test).
+- **AC2.5** `unit-timed` is reduced to `npm run test:brakes` (about a minute). `checks`
+  stays as it is: coverage alone needs 6.5–12 minutes, so it cannot absorb the plain pass
+  within 8.
+- **AC2.6** The stability criterion: STABILITY
+
+### Nightly proof
+
+NIGHTLYPROOF
 
 ## Decisions and deviations
 

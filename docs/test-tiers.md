@@ -6,9 +6,9 @@ leaves the gate for the nightly run, which reports into one GitHub issue.
 
 ## Tiers
 
-| Tier        | Runs                                                       | Holds                                                                                                                                |
-| ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gate**    | every commit locally (unit part), every PR and `main` push | unit tests (counters, area brakes), coverage, build, browser specs except `@nightly` and quarantined ones                          |
+| Tier        | Runs                                                       | Holds                                                                                                                                         |
+| ----------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gate**    | every commit locally (unit part), every PR and `main` push | unit tests (counters, area brakes), coverage, build, browser specs except `@nightly` and quarantined ones                                     |
 | **Nightly** | `.github/workflows/nightly.yml`, on `main`                 | `npm run test:perf` (median of three, trend), `@nightly` browser tests, the quarantined tests × 10, a flake hunt over flaky and changed specs |
 
 **What may enter the gate:**
@@ -35,8 +35,8 @@ Tagged now: `mpHarden` AC14.3 (soak) and AC14.4 (50 000 edits), `padSoak` (2),
 
 ## Unit test passes, counters, brakes and the perf tier
 
-`npm test` runs three passes: all ordinary files side by side; then `*.solo.test.ts` one
-after the other, alone; last `*.slow.test.ts` (heavy tests without a time limit). Put a new
+`npm test` runs three passes: all ordinary files side by side; then `*.solo.test.ts` and
+`*.brake.test.ts` one after the other, alone; last `*.slow.test.ts` (heavy tests without a time limit). Put a new
 test into the kind of file it belongs to. `*.perf.test.ts` files are not in any pass
 (`vite.config.ts` excludes them unless `MC_PERF=1`).
 
@@ -49,10 +49,13 @@ test into the kind of file it belongs to. `*.perf.test.ts` files are not in any 
   2 % per area (`docs/test-1b-report.md`).
 - **Brakes** (`*.brake.test.ts`, one per area: generation, meshing, light, radar, creatures,
   actions, net, input, figure, health): the only wall-clock limits of `npm test`, at three
-  times the slowest baseline (a ratio of two same-run measurements where one exists), best
-  of several rounds. `expectBrake` (`src/testing/timing.ts`); skipped under coverage, so the
-  `unit-timed` job of `ci.yml` runs `npm run test:brakes` plain. A brake that fails in the
-  gate means a real slowdown; never loosen it to get green.
+  times the slowest baseline (a ratio of two same-run measurements, the sides in turn, where
+  one exists), best of several rounds, measured up to three times: a brake fails only when
+  all attempts miss (`expectBrake`, `bestOfBoth`, `src/testing/timing.ts`). They run alone,
+  in the solo pass of `npm test` and in `npm run test:brakes`; beside other files a busy
+  machine failed two in twenty runs. Skipped under coverage, so the `unit-timed` job of
+  `ci.yml` runs `npm run test:brakes` plain. A brake that fails in the gate means a real
+  slowdown; never loosen it to get green.
 - **`npm run test:perf`** (`scripts/ci/perf.mjs`): every `*.perf.test.ts` file alone, the
   former millisecond tests unchanged (`expectFasterThan(value, limit, name)` prints a
   `PERF {json}` line), writes `perf-results.json` (`{ test, value, limit, unit }`), exits
