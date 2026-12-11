@@ -1,5 +1,6 @@
 // Playwright configuration: Chromium with software WebGL against the production build.
 import { defineConfig } from '@playwright/test';
+import { gateGrepInvert, readQuarantine } from './scripts/ci/quarantine.mjs';
 
 /** Spec files whose tests open two or more game pages (Phase 6 part B on). */
 const MULTIPLAYER = /\/mp[A-Z]\w*\.spec\.ts$/;
@@ -9,7 +10,13 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
-  retries: 0,
+  // One retry in CI, counted: a test that passes on it is reported as flaky (docs/test-tiers.md).
+  // The nightly counts pass rates and sets MC_RETRIES=0.
+  retries: process.env.MC_RETRIES ? Number(process.env.MC_RETRIES) : process.env.CI ? 1 : 0,
+  // The gate skips the quarantined tests (tests/quarantine.json; MC_QUARANTINE=run runs them)
+  // and the nightly tier (@nightly; MC_NIGHTLY=1 runs them). A command line `--grep-invert`
+  // would replace both, so the gate never passes one.
+  grepInvert: gateGrepInvert(readQuarantine()),
   // In CI every shard writes a blob report; the `report` job merges them into HTML and JSON.
   reporter: process.env.CI ? [['list'], ['blob']] : [['list']],
   snapshotPathTemplate: '{testDir}/screenshots/{arg}{ext}',

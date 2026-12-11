@@ -49,6 +49,16 @@ references and the performance test are in `docs/testing.md`.
   is compared as gamma-encoded values (`meanLuminance`) or as linear light
   (`linearBrightness`); say which. Light scenes are built by `e2e/lightScenes.ts`.
 
+## The gate rule (`docs/test-tiers.md`)
+
+A spec in the PR gate asserts no elapsed wall-clock time, waits only on game state and
+counters (a timeout below 10 s on a wait for another page or a rendered result is wrong),
+and passes `--repeat-each 3` locally when new or changed (say so in the commit body). A
+load or endurance test gets `{ tag: '@nightly' }` and leaves the gate; an unstable test
+unrelated to your work goes to `tests/quarantine.json`. Never pass `--grep-invert` on the
+command line (it replaces the config's list). `MC_NIGHTLY=1` / `MC_QUARANTINE=run` run
+the tagged / quarantined tests.
+
 ## Touch tests
 
 Touch tests run in contexts with `hasTouch` and `isMobile` (`test.use(TOUCH_DEVICE)` from

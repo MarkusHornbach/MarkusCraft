@@ -81,6 +81,17 @@ minutes (rebalancing: below).
 - `CI result` (always): the one required check: green only if every job that had to run
   passed and the others were skipped.
 
+Test 1a (`docs/test-tiers.md`): `ci.yml` also has `workflow_dispatch` (each dispatch is its
+own concurrency group, for the ten-run stability criterion); the browser jobs run with
+`retries: 1` (`CI` set; `MC_RETRIES` overrides), skip the quarantined tests
+(`tests/quarantine.json`) and the `@nightly` ones; `report` also writes the list of flaky
+tests (passed only on the retry) into the job summary and `flaky.json` in the `e2e-timings`
+artifact (`scripts/ci/flaky.mjs`), and fails on an unused reference screenshot
+(`scripts/ci/references.mjs`). **`nightly.yml`** (schedule 03:37 UTC and dispatch): `plan`
+(skips when `main` is the SHA recorded in the issue), `build`, `e2e-nightly`, `quarantine`
+(× repeat), `flake-hunt`, `status` (writes the issue "Nightly status",
+`scripts/ci/nightly.mjs`).
+
 **Rebalancing:** a session that sees a green run above 25 minutes, or a shard above 15,
 rebalances (`node scripts/ci/timings.mjs --assign <shard>=<json>... > e2e/shards.json`,
 then `npm run format`) or adds a shard in its own part, and records it in its report.
@@ -118,9 +129,11 @@ per shard, `game-N.json` / `mp-N.json`, the merged `merged.json` and `summary.md
   full suite), `ciResult.mjs` (the verdict of `CI result`), `timings.mjs` (blob reports'
   JSON → timing summary; `--assign`: spec lists per shard; `--files`: the specs of one
   shard job), `docsBudget.mjs` (sizes of the `CLAUDE.md` files and the device test list,
-  the link check); unit tests `*.test.ts` next to them. Before changing them or `ci.yml`
+  the link check), `flakeHistory.mjs` (failures per test and class from the Actions history),
+  `quarantine.mjs` (the quarantine list and its filters), `flaky.mjs`, `references.mjs`,
+  `nightly.mjs` (Test 1a: `docs/test-tiers.md`); unit tests `*.test.ts` next to them. Before changing them or `ci.yml`
   read the "Decisions and deviations" of `docs/ci-1-report.md`.
-- `.github/workflows/`: `ci.yml`, `deploy.yml`.
+- `.github/workflows/`: `ci.yml`, `nightly.yml`, `deploy.yml`.
 - `docs/`: phase plans and reports, `ci-1-plan.md` and `ci-1-report.md` (CI round 1),
   `docs-1-plan.md` and `docs-1-report.md` (Docs round 1), `device-tests.md` (the open
   tests on real devices, filled out by the owner) and `device-tests-done.md`,
