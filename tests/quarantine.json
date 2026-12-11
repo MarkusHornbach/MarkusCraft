@@ -82,5 +82,33 @@
     "class": "D",
     "evidence": "passed only on its retry in stability run #514 (Test 1a); cause open",
     "issue": 70
+  },
+  {
+    "test": "e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 640 × 360 without scrolling; slots of 38 px",
+    "since": "2026-12-11",
+    "class": "D",
+    "evidence": "passed only on its retry in stability run #518 (Test 1a); cause open",
+    "issue": 70
+  },
+  {
+    "test": "e2e/night.spec.ts › Phase 4 AC8.3: at midnight the horizon and a tree against the sky stay visible",
+    "since": "2026-12-11",
+    "class": "C",
+    "evidence": "passed only on its retry in stability run #523 (Test 1a); cause open",
+    "issue": 70
+  },
+  {
+    "test": "e2e/mpCaves.spec.ts › Phase 8B2a AC4.3: a guest joins a generator 3 world and sees the same tunnel",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "passed only on its retry in stability run #524 (Test 1a); cause open",
+    "issue": 70
+  },
+  {
+    "test": "e2e/radarPlaces.spec.ts › Phase 8B2b: \"Radar circle size\": Medium by default, Small and Large on the PC, survives a reload",
+    "since": "2026-12-11",
+    "class": "D",
+    "evidence": "passed only on its retry in stability run #525 (Test 1a); cause open",
+    "issue": 70
   }
 ]
