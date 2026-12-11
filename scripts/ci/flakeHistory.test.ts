@@ -17,6 +17,14 @@ const LOG = [
 ].join('\n');
 
 describe('failedTests', () => {
+  it('keeps a number in parentheses that belongs to the title', () => {
+    const line =
+      '  ✘  3 [game] › e2e/a.spec.ts:1:1 › AC4.1: readable at every zoom (1280 × 720) (4.4s)';
+    expect(failedTests(line)).toEqual([
+      'e2e/a.spec.ts › AC4.1: readable at every zoom (1280 × 720)',
+    ]);
+  });
+
   it('names each failed test once, browser and unit', () => {
     expect(failedTests(LOG)).toEqual([
       'e2e/mpPlayers.spec.ts › Phase 6 AC6.2, AC6.3: figure',

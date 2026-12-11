@@ -6,7 +6,9 @@ import {
   huntPlan,
   isSpecFile,
   issueBody,
+  newRows,
   parseDate,
+  parseRuns,
   parseSha,
   passRates,
   tally,
@@ -100,6 +102,38 @@ describe('titlePattern', () => {
   });
 });
 
+describe('collected runs', () => {
+  it('hunts the flaky rows of runs the last nightly had not collected', () => {
+    const body = issueBody({
+      date: '2026-12-12T03:30:00.000Z',
+      sha: SHA,
+      runUrl: 'u',
+      gate: 'success',
+      tiers: [],
+      flaky: [],
+      quarantine: [],
+      collectedRuns: ['11', '12'],
+    });
+    const seen = parseRuns(body);
+    expect([...seen]).toEqual(['11', '12']);
+    // A run that completed after the last collection is new whatever its start time.
+    const rows = [{ runId: '12' }, { runId: '9' }, { runId: '13' }];
+    expect(newRows(rows, seen)).toEqual([{ runId: '9' }, { runId: '13' }]);
+    expect(parseRuns('none').size).toBe(0);
+  });
+
+  it('leaves out specs the checkout lacks', () => {
+    const plan = huntPlan({
+      changedSpecs: ['e2e/gone.spec.ts', 'e2e/here.spec.ts'],
+      flaky: ['e2e/other.spec.ts › t'],
+      listed: [],
+      exists: (file) => file === 'e2e/here.spec.ts',
+    });
+    expect(plan.changed).toEqual(['e2e/here.spec.ts']);
+    expect(plan.files).toEqual([]);
+  });
+});
+
 describe('isSpecFile', () => {
   it('lets only plain spec paths reach a command line', () => {
     expect(isSpecFile('e2e/mpMenus.spec.ts')).toBe(true);
@@ -159,6 +193,7 @@ describe('results', () => {
     // A job that failed without leaving a report, or died after the others reported, is red.
     expect(tierResult('q', null, 'failure').result).toBe('red (job failure, no report)');
     expect(tierResult('q', { suites: [] }, 'cancelled').result).toContain('red');
+    expect(tierResult('q', null, 'skipped').result).toBe('red (job skipped, no report)');
     expect(tierResult('q', REPORT, 'success').result).toBe('red (1 failing)');
   });
 });

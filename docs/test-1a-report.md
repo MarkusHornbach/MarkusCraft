@@ -81,7 +81,12 @@ hunt runs after a failed changed-spec hunt; `plan` resolves the SHA once and eve
 the issue use it; the flaky-run collection pages through the history; `status` takes the
 jobs' conclusions (`needs`) so a lost shard is red; the issue's flaky tally is limited to
 seven days; titles are matched segment by segment (a describe group is joined by spaces in
-Playwright's grep). Unit entries still have no per-test pass rate (their job result counts).
+Playwright's grep). A second Copilot review (5 findings, all accepted): a nightly whose build failed shows its
+test tiers red (skipped jobs count as lost) and records no SHA, so the next schedule does
+not skip the untested commit; failed-test titles keep a number in parentheses (the last
+duration delimiter ends the title); deleted specs and specs the checkout lacks are left out
+of the hunt; the hunt collects by run id (`<!-- nightly-runs: … -->` in the issue), so a run
+that completed after the last collection is still hunted. Unit entries still have no per-test pass rate (their job result counts).
 
 ## Known issues
 

@@ -41,6 +41,29 @@ export function parseDate(body) {
 }
 
 /**
+ * The ids of the CI runs whose flaky lists an earlier nightly already collected,
+ * `<!-- nightly-runs: 1,2,3 -->` in the issue body.
+ * @param {string | null | undefined} body
+ * @returns {Set<string>}
+ */
+export function parseRuns(body) {
+  const match = /<!-- nightly-runs: ([\d,]*) -->/.exec(body ?? '');
+  return new Set(match ? match[1].split(',').filter(Boolean) : []);
+}
+
+/**
+ * The flaky rows of runs no earlier nightly collected: a run that completed after the last
+ * collection is still new, whatever its start time.
+ * @template {{ runId: string }} T
+ * @param {readonly T[]} rows
+ * @param {ReadonlySet<string>} seen
+ * @returns {T[]}
+ */
+export function newRows(rows, seen) {
+  return rows.filter((row) => !seen.has(row.runId));
+}
+
+/**
  * Whether the run goes on. The schedule (or a dispatch that simulates it) skips when `main`
  * has not moved since the last nightly; any other dispatch always runs.
  * @param {{ event: string, simulate: boolean, lastSha: string | null, mainSha: string }} run
@@ -81,19 +104,20 @@ export function isSpecFile(file) {
 /**
  * What the flake hunt runs: whole spec files (changed on `main` since the last nightly) and
  * single tests (flaky since then, plus the dispatch list), each `file › title`.
- * @param {{ changedSpecs: readonly string[], flaky: readonly string[], listed: readonly string[] }} input
+ * @param {{ changedSpecs: readonly string[], flaky: readonly string[], listed: readonly string[],
+ *   exists?: (file: string) => boolean }} input `exists` drops specs this checkout lacks
  * @returns {{ changed: string[], files: string[], grep: string }} `files` and `grep` belong
  *   together: the spec files of the single tests, and one pattern for their titles
  */
-export function huntPlan({ changedSpecs, flaky, listed }) {
+export function huntPlan({ changedSpecs, flaky, listed, exists = () => true }) {
   const tests = [...new Set([...flaky, ...listed])].filter((test) => test.includes(' › '));
-  const changed = changedSpecs.filter(isSpecFile);
+  const changed = changedSpecs.filter((file) => isSpecFile(file) && exists(file));
   const files = new Set();
   const patterns = [];
   for (const test of tests) {
     const at = test.indexOf(' › ');
     const file = test.slice(0, at);
-    if (!isSpecFile(file)) continue;
+    if (!isSpecFile(file) || !exists(file)) continue;
     files.add(file);
     patterns.push(titlePattern(file.slice(4), test.slice(at + 3)));
   }
@@ -125,7 +149,7 @@ export function passRates(report) {
 
 /**
  * @typedef {{ name: string, result: string, failing: string[] }} TierResult
- * @typedef {{ date: string, sha: string, runUrl: string, gate: string, tiers: TierResult[],
+ * @typedef {{ date: string, sha: string, collectedRuns?: string[], runUrl: string, gate: string, tiers: TierResult[],
  *   flaky: { test: string, count: number, runs: string[] }[],
  *   quarantine: { test: string, since: string, passed: number, runs: number }[] }} NightlyData
  */
@@ -144,6 +168,7 @@ export function issueBody(data) {
   const lines = [
     `<!-- nightly-sha: ${data.sha} -->`,
     `<!-- nightly-date: ${data.date} -->`,
+    `<!-- nightly-runs: ${(data.collectedRuns ?? []).join(',')} -->`,
     '',
     `Last run: ${data.date.slice(0, 16).replace('T', ' ')} UTC, \`${data.sha.slice(0, 7)}\`, [run](${data.runUrl}).`,
     '',
@@ -189,9 +214,9 @@ export function issueBody(data) {
  * @returns {TierResult}
  */
 export function tierResult(name, report, job = 'success') {
-  // A job that failed or was cancelled without a report is red, never "nothing to run".
+  // A job that failed, was cancelled or was skipped (its upstream failed) without a report is red, never "nothing to run".
   if (report === null) {
-    const lost = job === 'failure' || job === 'cancelled';
+    const lost = job === 'failure' || job === 'cancelled' || job === 'skipped';
     return {
       name,
       result: lost ? `red (job ${job}, no report)` : 'nothing to run or no result',
@@ -213,7 +238,7 @@ export function tierResult(name, report, job = 'success') {
         ? `green (${tests.length} runs)`
         : `red (${failing.length} failing)`;
   // A shard that died after the others reported leaves the merged report incomplete.
-  const lost = job === 'failure' || job === 'cancelled';
+  const lost = job === 'failure' || job === 'cancelled' || job === 'skipped';
   return {
     name,
     result: lost && failing.length === 0 ? `red (job ${job}; ${result})` : result,
@@ -248,15 +273,16 @@ function setOutput(name, value) {
 }
 
 /**
- * The flaky.json files of the `ci.yml` runs since `since`, one row per flaky pass.
+ * The flaky.json files of the `ci.yml` runs of the last `CANDIDATE_DAYS` days, one row per
+ * flaky pass, and the ids of every completed run seen (the next nightly skips those for its
+ * hunt, whatever time they completed at).
  * @param {string} repo
- * @param {string | null} since ISO time
+ * @returns {{ rows: { test: string, run: string, runId: string, date: string }[], runIds: string[] }}
  */
-function collectFlaky(repo, since) {
-  /** @type {{ test: string, run: string, date: string }[]} */
+function collectFlaky(repo) {
+  /** @type {{ test: string, run: string, runId: string, date: string }[]} */
   const rows = [];
-  const from = since ? Date.parse(since) : Date.now() - CANDIDATE_DAYS * 86_400_000;
-  const oldest = Math.min(from, Date.now() - CANDIDATE_DAYS * 86_400_000);
+  const oldest = Date.now() - CANDIDATE_DAYS * 86_400_000;
   /** @type {{ id: number, run_number: number, created_at: string }[]} */
   const runs = [];
   for (let page = 1; page <= 30; page++) {
@@ -271,9 +297,8 @@ function collectFlaky(repo, since) {
     if (batch.length < 100 || Date.parse(batch[batch.length - 1].created_at) < oldest) break;
   }
   mkdirSync('nightly-tmp', { recursive: true });
-  for (const run of runs) {
-    if (Date.parse(run.created_at) < Math.min(from, Date.now() - CANDIDATE_DAYS * 86_400_000))
-      continue;
+  const inWindow = runs.filter((run) => Date.parse(run.created_at) >= oldest);
+  for (const run of inWindow) {
     try {
       const arts =
         JSON.parse(gh([`repos/${repo}/actions/runs/${run.id}/artifacts?name=e2e-timings`]))
@@ -285,13 +310,19 @@ function collectFlaky(repo, since) {
         `gh api repos/${repo}/actions/artifacts/${arts[0].id}/zip > ${zip}`,
       ]);
       const json = execFileSync('unzip', ['-p', zip, 'flaky.json'], { encoding: 'utf8' });
-      for (const row of JSON.parse(json))
-        rows.push({ test: row.test, run: String(run.run_number), date: run.created_at });
+      for (const row of JSON.parse(json)) {
+        rows.push({
+          test: row.test,
+          run: String(run.run_number),
+          runId: String(run.id),
+          date: run.created_at,
+        });
+      }
     } catch {
       // An expired artifact or a run without flaky.json counts as no flaky test.
     }
   }
-  return rows;
+  return { rows, runIds: inWindow.map((run) => String(run.id)) };
 }
 
 function plan() {
@@ -309,8 +340,8 @@ function plan() {
   setOutput('sha', mainSha);
   setOutput('repeat', String(repeat));
   if (!run) return;
-  const lastDate = parseDate(issue?.body ?? '');
-  const flakyRows = collectFlaky(repo, lastDate);
+  const collected = collectFlaky(repo);
+  const flakyRows = collected.rows;
   /** @type {string[]} */
   let changed = [];
   if (lastSha) {
@@ -319,7 +350,8 @@ function plan() {
         encoding: 'utf8',
       })
         .split('\n')
-        .filter((file) => file.endsWith('.spec.ts'));
+        // A deleted spec is in the diff but not in the checkout.
+        .filter((file) => file.endsWith('.spec.ts') && existsSync(file));
     } catch {
       // The last nightly's commit is gone (a force-push): no changed specs.
     }
@@ -328,16 +360,19 @@ function plan() {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  const sinceLast = flakyRows.filter(
-    (row) => !lastDate || Date.parse(row.date) > Date.parse(lastDate),
-  );
-  const hunt = huntPlan({ changedSpecs: changed, flaky: sinceLast.map((row) => row.test), listed });
+  const fresh = newRows(flakyRows, parseRuns(issue?.body));
+  const hunt = huntPlan({
+    changedSpecs: changed,
+    flaky: fresh.map((row) => row.test),
+    listed,
+    exists: existsSync,
+  });
   setOutput('hunt_changed', hunt.changed.join(' '));
   setOutput('hunt_files', hunt.files.join(' '));
   setOutput('hunt_grep', hunt.grep ? 'true' : 'false');
   writeFileSync(
     'nightly-plan.json',
-    JSON.stringify({ flaky: flakyRows, hunt, grep: hunt.grep }, null, 1),
+    JSON.stringify({ flaky: flakyRows, runIds: collected.runIds, hunt, grep: hunt.grep }, null, 1),
   );
   // The pattern goes through a file: titles hold quotes and spaces.
   writeFileSync('hunt-grep.txt', hunt.grep);
@@ -429,7 +464,13 @@ function status() {
       };
     }),
   };
-  const body = issueBody({ ...data, sha: process.env.NIGHTLY_SHA || data.sha });
+  // A nightly whose build failed tested nothing: no SHA is recorded, so the next
+  // scheduled run does not skip that commit.
+  const incomplete = Object.values(jobs).some(
+    (result) => result === 'skipped' || result === 'cancelled',
+  );
+  const sha = incomplete ? 'incomplete' : process.env.NIGHTLY_SHA || data.sha;
+  const body = issueBody({ ...data, sha, collectedRuns: planned.runIds ?? [] });
   writeFileSync('nightly-body.md', body);
   const issue = findIssue(repo);
   if (issue) {
