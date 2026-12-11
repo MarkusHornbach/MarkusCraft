@@ -113,11 +113,23 @@ Local idle values of the first complete `test:perf` run in this container (softw
 - **AC2.5** `unit-timed` is reduced to `npm run test:brakes` (about a minute). `checks`
   stays as it is: coverage alone needs 6.5–12 minutes, so it cannot absorb the plain pass
   within 8.
-- **AC2.6** The stability criterion: STABILITY
+- **AC2.6** The stability criterion: Ten full `ci.yml` dispatch runs (#583, #584, #586–#592, #594) on one code state
+  (`b0db1d4`; #594 ran on `9e23043`, which differs only in this report) all succeeded on
+  attempt 1 and none lists a flaky test in its `flaky.json`. The count started three times:
+  runs #549–#558 ran on a commit whose health brake failed under coverage (fixed in
+  `d172bef`, the `checks` job turned red); #560–#569 had one retried pass (`mpGathering`
+  AC9.7, run #560), quarantined in `2814412`; #571–#580 had one more (`night` AC8.6, a 60 s
+  timeout, run #579), quarantined in `b0db1d4`. Run #585 of the last batch failed outside
+  the tests: `playwright install --with-deps` in shard 2/4 got `403 Forbidden` from the
+  Microsoft apt repository. It was not counted as test instability; #594 replaced it.
 
 ### Nightly proof
 
-NIGHTLYPROOF
+Dispatched on the branch (run 48798894501): `plan`, `build`, `perf`, `flake-hunt`,
+`e2e-nightly` and `status` succeeded; the `quarantine` shard 1/3 is red by design (the
+quarantined tests are flaky on runners). `status` wrote issue #70: "Perf | green (39 tests, 0
+flagged)", a 39-row perf trend table (every row "new") and the JSON trend block; the issue
+got no comment, so nothing notified.
 
 ## Decisions and deviations
 
@@ -145,6 +157,10 @@ NIGHTLYPROOF
 
 ## Known issues
 
+- Two tests were quarantined during the stability runs (the count restarted each time):
+  `mpGathering` AC9.7 and `night` AC8.6; 1c has both (see its suggestions).
+- `npx playwright install --with-deps chromium` fails when the Microsoft apt source answers
+  403 (run #585). 1c may add a retry to the install step in `ci.yml`.
 - The A/B cost measurement of counting is noisy in this container (±4 % between runs of the
   same code); see AC2.3 for how the 2 % bound was argued.
 - The first nightly after the merge fills the perf trend; its first night shows every row as
