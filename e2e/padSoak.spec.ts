@@ -92,53 +92,61 @@ async function expectCleanEnd(page: Page): Promise<void> {
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 }
 
-test('Phase 5 AC4.1: 2 000 random controller frames in play and in the menus', async ({ page }) => {
-  await installFakePads(page);
-  await openMenu(page);
-  await createWorld(page);
-  // Mostly the buttons of play and of the menus; Start and B less often.
-  const report = await soak(
-    page,
-    SEED,
-    [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 7, 10, 12, 13, 14, 15, 1, 9],
-  );
-  // The run went through play and through menus, and connected more than once.
-  expect(report.screens).toContain('play');
-  expect(report.screens.some((screen) => screen !== 'play')).toBe(true);
-  expect(report.connects).toBeGreaterThan(1);
-  expect(report.presses).toBeGreaterThan(500);
-  await expectCleanEnd(page);
-});
+// @nightly: a load or endurance test whose subject needs the wall clock (docs/test-tiers.md).
+test(
+  'Phase 5 AC4.1: 2 000 random controller frames in play and in the menus',
+  { tag: '@nightly' },
+  async ({ page }) => {
+    await installFakePads(page);
+    await openMenu(page);
+    await createWorld(page);
+    // Mostly the buttons of play and of the menus; Start and B less often.
+    const report = await soak(
+      page,
+      SEED,
+      [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 7, 10, 12, 13, 14, 15, 1, 9],
+    );
+    // The run went through play and through menus, and connected more than once.
+    expect(report.screens).toContain('play');
+    expect(report.screens.some((screen) => screen !== 'play')).toBe(true);
+    expect(report.connects).toBeGreaterThan(1);
+    expect(report.presses).toBeGreaterThan(500);
+    await expectCleanEnd(page);
+  },
+);
 
-test('Phase 5 AC4.1 (Part B): 2 000 random controller frames over the inventory and the recipe list', async ({
-  page,
-}) => {
-  await installFakePads(page);
-  await openMenu(page);
-  await createWorld(page, { mode: 'gathering' });
-  // Something to move, merge, throw away and craft; every recipe unlocked (Phase 8).
-  await page.evaluate(() => {
-    window.__mc.setProgress({ xp: 480 });
-    window.__mc.give(5, 20);
-    window.__mc.give(7, 30);
-    window.__mc.give(2, 40);
-    window.__mc.give(257, 6);
-  });
-  // Y opens the inventory, LB/RB change the tab, A picks, puts and crafts (often held), the
-  // D-pad moves; Start and B less often, so most of the run stays on the inventory.
-  const report = await soak(
-    page,
-    SEED + 1,
-    // RB three times (Fix Adventure 1): with two, real-time frame pacing let some runs
-    // never get past "Crafting" to "Tasks".
-    [0, 0, 0, 0, 0, 1, 3, 3, 3, 4, 5, 5, 5, 12, 13, 13, 14, 15, 15, 12, 13, 9],
-  );
-  expect(report.screens).toContain('inventory');
-  // Phase 8: the third tab, Tasks, is reached by RB as well; Phase 8B1: the fourth, Map,
-  // may be reached too (it needs one more RB in a row than Tasks).
-  expect(report.tabs).toEqual(expect.arrayContaining(['crafting', 'items', 'tasks']));
-  for (const tab of report.tabs) expect(['crafting', 'items', 'map', 'tasks']).toContain(tab);
-  expect(report.connects).toBeGreaterThan(1);
-  expect(report.presses).toBeGreaterThan(500);
-  await expectCleanEnd(page);
-});
+// @nightly: a load or endurance test whose subject needs the wall clock (docs/test-tiers.md).
+test(
+  'Phase 5 AC4.1 (Part B): 2 000 random controller frames over the inventory and the recipe list',
+  { tag: '@nightly' },
+  async ({ page }) => {
+    await installFakePads(page);
+    await openMenu(page);
+    await createWorld(page, { mode: 'gathering' });
+    // Something to move, merge, throw away and craft; every recipe unlocked (Phase 8).
+    await page.evaluate(() => {
+      window.__mc.setProgress({ xp: 480 });
+      window.__mc.give(5, 20);
+      window.__mc.give(7, 30);
+      window.__mc.give(2, 40);
+      window.__mc.give(257, 6);
+    });
+    // Y opens the inventory, LB/RB change the tab, A picks, puts and crafts (often held), the
+    // D-pad moves; Start and B less often, so most of the run stays on the inventory.
+    const report = await soak(
+      page,
+      SEED + 1,
+      // RB three times (Fix Adventure 1): with two, real-time frame pacing let some runs
+      // never get past "Crafting" to "Tasks".
+      [0, 0, 0, 0, 0, 1, 3, 3, 3, 4, 5, 5, 5, 12, 13, 13, 14, 15, 15, 12, 13, 9],
+    );
+    expect(report.screens).toContain('inventory');
+    // Phase 8: the third tab, Tasks, is reached by RB as well; Phase 8B1: the fourth, Map,
+    // may be reached too (it needs one more RB in a row than Tasks).
+    expect(report.tabs).toEqual(expect.arrayContaining(['crafting', 'items', 'tasks']));
+    for (const tab of report.tabs) expect(['crafting', 'items', 'map', 'tasks']).toContain(tab);
+    expect(report.connects).toBeGreaterThan(1);
+    expect(report.presses).toBeGreaterThan(500);
+    await expectCleanEnd(page);
+  },
+);

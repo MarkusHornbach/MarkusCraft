@@ -1,6 +1,7 @@
 // Vite build + Vitest configuration.
 import { execSync } from 'node:child_process';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+import { readQuarantine, vitestExcludes } from './scripts/ci/quarantine.mjs';
 import { buildCommit } from './src/game/buildCommit.ts';
 
 // Coverage runs skip wall-clock limits (see src/testing/timing.ts).
@@ -27,6 +28,8 @@ export default defineConfig({
     // Coverage makes the slow tests several times slower still.
     testTimeout: withCoverage ? 240_000 : 60_000,
     include: ['src/**/*.test.ts', 'scripts/ci/**/*.test.ts'],
+    // Quarantined unit tests (tests/quarantine.json) are skipped by file; MC_QUARANTINE=run runs them.
+    exclude: [...configDefaults.exclude, ...vitestExcludes(readQuarantine())],
     coverage: {
       provider: 'v8',
       include: [

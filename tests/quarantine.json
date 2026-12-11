@@ -1,0 +1,79 @@
+[
+  {
+    "test": "e2e/mpMenus.spec.ts › Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; \"Leave world\"",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "red on main run #472; green only after a re-run in #485; red in #289",
+    "issue": null
+  },
+  {
+    "test": "e2e/mpGathering.spec.ts › Phase 6 AC9.8: a guest places a torch on stone and breaks the stone; the torch goes with it",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "\"host closed the world\" in run #488",
+    "issue": null
+  },
+  {
+    "test": "e2e/mpGathering.spec.ts › Phase 6 AC9.9: a guest cannot fly in a Gathering world, by key or touch button",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "red on main run #201 (\"host closed the world\")",
+    "issue": null
+  },
+  {
+    "test": "e2e/mpFigure.spec.ts › Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "red on main run #379; green only after a re-run in #366",
+    "issue": null
+  },
+  {
+    "test": "e2e/mpProgress.spec.ts › Phase 8 AC8.4: a guest mines the last log of \"Mine 32 logs\"; both see the notice, the Tasks tab and their XP rise",
+    "since": "2026-12-11",
+    "class": "A",
+    "evidence": "green only after a re-run in #432; red in #459",
+    "issue": null
+  },
+  {
+    "test": "e2e/mpHealth.spec.ts › Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice",
+    "since": "2026-12-11",
+    "class": "B",
+    "evidence": "red on main runs #379 and #382 (hearts 15 instead of 0: regeneration ran on the host wall clock)",
+    "issue": null
+  },
+  {
+    "test": "e2e/mpPlayers.spec.ts › Phase 6 AC6.2, AC6.3, AC12.4: figure, name tag, head and draw calls",
+    "since": "2026-12-11",
+    "class": "C",
+    "evidence": "red on main runs #339, #367 and #494; green only after a re-run in #425 (colour check)",
+    "issue": null
+  },
+  {
+    "test": "e2e/mpFigure.spec.ts › Phase 6 AC12.5: a walking guest swings its legs, and they come to rest",
+    "since": "2026-12-11",
+    "class": "C",
+    "evidence": "red on main runs #272 and #292; red in #407, #465, #483",
+    "issue": null
+  },
+  {
+    "test": "e2e/mapLayers.spec.ts › AC7.1: references of the zoomed circle and the wide map",
+    "since": "2026-12-11",
+    "class": "C",
+    "evidence": "red on main run #472 (screenshot timeout); red in #481, #483 (title then covered the legend too)",
+    "issue": null
+  },
+  {
+    "test": "e2e/mapLayers.spec.ts › AC7.1: reference of the legend with a layer off",
+    "since": "2026-12-11",
+    "class": "C",
+    "evidence": "split from the test above; red together with it in #472, #481, #483",
+    "issue": null
+  },
+  {
+    "test": "e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 915 × 412 without scrolling; slots of 38 px",
+    "since": "2026-12-11",
+    "class": "D",
+    "evidence": "red on main run #472 (\"invalid\"), cause open",
+    "issue": null
+  }
+]

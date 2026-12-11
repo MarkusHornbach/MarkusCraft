@@ -146,142 +146,149 @@ test('Phase 6 AC14.2: a host without frames serves its guests: edits, poses and 
   expect((await netOf(host.page)).players.length).toBe(3);
 });
 
-test('Phase 6 AC14.3: soak: four players, 50 actions each, one leaves and rejoins; one world, little heap', async ({
-  players,
-}) => {
-  const host = await openTestPlayer(players, { query: { name: 'Ada' } });
-  const { code, guests: all } = await guests(players, host, 3);
-  const everyone = [host, ...all];
-  const heapBefore = await heapMb(host.page);
-  const base = await host.page.evaluate(() => window.__mc.getState().player);
-  const bx = Math.floor(base.x);
-  const bz = Math.floor(base.z);
-  const y = 100;
+// @nightly: a load or endurance test whose subject needs the wall clock (docs/test-tiers.md).
+test(
+  'Phase 6 AC14.3: soak: four players, 50 actions each, one leaves and rejoins; one world, little heap',
+  { tag: '@nightly' },
+  async ({ players }) => {
+    const host = await openTestPlayer(players, { query: { name: 'Ada' } });
+    const { code, guests: all } = await guests(players, host, 3);
+    const everyone = [host, ...all];
+    const heapBefore = await heapMb(host.page);
+    const base = await host.page.evaluate(() => window.__mc.getState().player);
+    const bx = Math.floor(base.x);
+    const bz = Math.floor(base.z);
+    const y = 100;
 
-  /** Player `i` flies at its own column and places and breaks blocks above itself. */
-  const play = (page: Page, i: number, from: number, to: number) =>
-    page.evaluate(
-      async ([i, from, to, bx, bz, y]) => {
-        const results: (boolean | string)[] = [];
-        for (let n = from; n < to; n++) {
-          // Moves a little between actions: the others see it walk.
-          const x = bx + i * 6 - 9 + (n % 4) * 0.25;
-          window.__mc.setPlayer({ x, y: y - 3, z: bz + 0.5, mode: 'fly', yaw: n * 0.1 });
-          const cell = { x: bx + i * 6 - 9 + (Math.floor(n / 2) % 3) - 1, y, z: bz };
-          const before = window.__mc.getState().net.lastResult?.seq ?? 0;
-          const answer = window.__mc.submit(
-            n % 2 === 0 ? { kind: 'place', ...cell, slot: 0 } : { kind: 'break', ...cell },
-          );
-          if (answer) {
-            // Answered at once: the host's own action, or a guest that is not online (a
-            // reconnect) refusing it on its own screen.
-            const block = window.__mc.getBlock(cell.x, cell.y, cell.z);
-            const net = window.__mc.getState().net;
-            results.push(
-              answer.ok ||
-                `${n}: ${net.role} ${i} ${answer.reason} at ${cell.x} (block ${block}, ${net.status})`,
+    /** Player `i` flies at its own column and places and breaks blocks above itself. */
+    const play = (page: Page, i: number, from: number, to: number) =>
+      page.evaluate(
+        async ([i, from, to, bx, bz, y]) => {
+          const results: (boolean | string)[] = [];
+          for (let n = from; n < to; n++) {
+            // Moves a little between actions: the others see it walk.
+            const x = bx + i * 6 - 9 + (n % 4) * 0.25;
+            window.__mc.setPlayer({ x, y: y - 3, z: bz + 0.5, mode: 'fly', yaw: n * 0.1 });
+            const cell = { x: bx + i * 6 - 9 + (Math.floor(n / 2) % 3) - 1, y, z: bz };
+            const before = window.__mc.getState().net.lastResult?.seq ?? 0;
+            const answer = window.__mc.submit(
+              n % 2 === 0 ? { kind: 'place', ...cell, slot: 0 } : { kind: 'break', ...cell },
             );
-          } else {
-            // A guest's answer comes from the host.
-            const t0 = performance.now();
-            while ((window.__mc.getState().net.lastResult?.seq ?? 0) <= before) {
-              if (performance.now() - t0 > 10_000) break;
-              // `getState` is not cheap: four software-rendered pages asking it every few
-              // milliseconds starve their own timers (pings) on a busy runner.
-              await new Promise((resolve) => setTimeout(resolve, 50));
+            if (answer) {
+              // Answered at once: the host's own action, or a guest that is not online (a
+              // reconnect) refusing it on its own screen.
+              const block = window.__mc.getBlock(cell.x, cell.y, cell.z);
+              const net = window.__mc.getState().net;
+              results.push(
+                answer.ok ||
+                  `${n}: ${net.role} ${i} ${answer.reason} at ${cell.x} (block ${block}, ${net.status})`,
+              );
+            } else {
+              // A guest's answer comes from the host.
+              const t0 = performance.now();
+              while ((window.__mc.getState().net.lastResult?.seq ?? 0) <= before) {
+                if (performance.now() - t0 > 10_000) break;
+                // `getState` is not cheap: four software-rendered pages asking it every few
+                // milliseconds starve their own timers (pings) on a busy runner.
+                await new Promise((resolve) => setTimeout(resolve, 50));
+              }
+              const last = window.__mc.getState().net.lastResult;
+              const block = window.__mc.getBlock(cell.x, cell.y, cell.z);
+              results.push(
+                last?.ok === true ||
+                  `${n}: guest ${i} ${last?.reason ?? 'no answer'} at ${cell.x} (block ${block}, ` +
+                    `seq ${last?.seq ?? 0} after ${before}, ${window.__mc.getState().net.status})`,
+              );
             }
-            const last = window.__mc.getState().net.lastResult;
-            const block = window.__mc.getBlock(cell.x, cell.y, cell.z);
-            results.push(
-              last?.ok === true ||
-                `${n}: guest ${i} ${last?.reason ?? 'no answer'} at ${cell.x} (block ${block}, ` +
-                  `seq ${last?.seq ?? 0} after ${before}, ${window.__mc.getState().net.status})`,
-            );
+            await new Promise((resolve) => setTimeout(resolve, 20));
           }
-          await new Promise((resolve) => setTimeout(resolve, 20));
-        }
-        return results;
-      },
-      [i, from, to, bx, bz, y] as const,
-    );
+          return results;
+        },
+        [i, from, to, bx, bz, y] as const,
+      );
 
-  /**
-   * Everyone jumps to its column, and the test waits until the host knows all four poses:
-   * the host checks the reach of an action against the last pose it got, and a slow
-   * runner can deliver an action before the pose of a long jump.
-   */
-  const toColumns = async (): Promise<void> => {
-    await Promise.all(
-      everyone.map((p, i) =>
-        p.page.evaluate(([x, yy, z]) => window.__mc.setPlayer({ x, y: yy, z, mode: 'fly' }), [
-          bx + i * 6 - 9,
-          y - 3,
-          bz + 0.5,
-        ] as const),
-      ),
-    );
-    await untilNet(
-      host.page,
-      (net) => net.players.length === 4 && net.players.every((p) => Math.abs(p.y - (y - 3)) < 0.01),
-      30_000,
-    );
-  };
+    /**
+     * Everyone jumps to its column, and the test waits until the host knows all four poses:
+     * the host checks the reach of an action against the last pose it got, and a slow
+     * runner can deliver an action before the pose of a long jump.
+     */
+    const toColumns = async (): Promise<void> => {
+      await Promise.all(
+        everyone.map((p, i) =>
+          p.page.evaluate(([x, yy, z]) => window.__mc.setPlayer({ x, y: yy, z, mode: 'fly' }), [
+            bx + i * 6 - 9,
+            y - 3,
+            bz + 0.5,
+          ] as const),
+        ),
+      );
+      await untilNet(
+        host.page,
+        (net) =>
+          net.players.length === 4 && net.players.every((p) => Math.abs(p.y - (y - 3)) < 0.01),
+        30_000,
+      );
+    };
 
-  // First half: everyone at once.
-  await toColumns();
-  const first = await Promise.all(everyone.map((p, i) => play(p.page, i, 0, 25)));
-  expect(first.flat().filter((ok) => ok !== true)).toEqual([]);
-  // The last guest leaves and comes back.
-  const leaver = all[2];
-  await leaver.page.evaluate(() => window.__mc.net.leave());
-  await untilNet(host.page, (net) => net.players.length === 3);
-  await joinRoom(leaver.page, code);
-  await untilNet(host.page, (net) => net.players.length === 4);
-  // Second half.
-  await toColumns();
-  const second = await Promise.all(everyone.map((p, i) => play(p.page, i, 25, 50)));
-  expect(second.flat().filter((ok) => ok !== true)).toEqual([]);
+    // First half: everyone at once.
+    await toColumns();
+    const first = await Promise.all(everyone.map((p, i) => play(p.page, i, 0, 25)));
+    expect(first.flat().filter((ok) => ok !== true)).toEqual([]);
+    // The last guest leaves and comes back.
+    const leaver = all[2];
+    await leaver.page.evaluate(() => window.__mc.net.leave());
+    await untilNet(host.page, (net) => net.players.length === 3);
+    await joinRoom(leaver.page, code);
+    await untilNet(host.page, (net) => net.players.length === 4);
+    // Second half.
+    await toColumns();
+    const second = await Promise.all(everyone.map((p, i) => play(p.page, i, 25, 50)));
+    expect(second.flat().filter((ok) => ok !== true)).toEqual([]);
 
-  // One world everywhere: every block broken again, all hashes equal.
-  const hash = (await netOf(host.page)).worldHash;
-  for (const p of all) await untilNet(p.page, (net) => net.worldHash === hash, 30_000);
-  for (const p of everyone) {
-    const blocks = await p.page.evaluate(
-      ([bx, bz, y]) => {
-        const out: number[] = [];
-        for (let x = bx - 12; x <= bx + 12; x++) out.push(window.__mc.getBlock(x, y, bz));
-        return out;
-      },
-      [bx, bz, y] as const,
-    );
-    expect(blocks.every((b) => b === AIR)).toBe(true);
-  }
-  const heapAfter = await heapMb(host.page);
-  console.log(`AC14.3: host heap ${heapBefore.toFixed(1)} MB → ${heapAfter.toFixed(1)} MB`);
-  expect(heapAfter - heapBefore).toBeLessThan(50);
-});
-
-test('Phase 6 AC14.4: a guest joins a host with 50 000 edits and has its world within 20 s', async ({
-  players,
-}) => {
-  const host = await openTestPlayer(players, { query: { name: 'Ada' } });
-  // 50 000 edits in chunks far away from everyone (no light, no meshes to update).
-  await host.page.evaluate((stone) => {
-    for (let i = 0; i < 50_000; i++) {
-      const x = 3000 + (i % 64);
-      const z = 3000 + (Math.floor(i / 64) % 64);
-      const y = 140 + Math.floor(i / 4096);
-      window.__mc.setBlock(x, y, z, stone);
+    // One world everywhere: every block broken again, all hashes equal.
+    const hash = (await netOf(host.page)).worldHash;
+    for (const p of all) await untilNet(p.page, (net) => net.worldHash === hash, 30_000);
+    for (const p of everyone) {
+      const blocks = await p.page.evaluate(
+        ([bx, bz, y]) => {
+          const out: number[] = [];
+          for (let x = bx - 12; x <= bx + 12; x++) out.push(window.__mc.getBlock(x, y, bz));
+          return out;
+        },
+        [bx, bz, y] as const,
+      );
+      expect(blocks.every((b) => b === AIR)).toBe(true);
     }
-  }, STONE);
-  const code = await hostRoom(host.page);
-  const hash = (await netOf(host.page)).worldHash;
-  const guest = await openTestPlayer(players, { query: { name: 'Bo' } });
-  const start = Date.now();
-  await joinRoom(guest.page, code);
-  await untilNet(guest.page, (net) => net.worldHash === hash, 20_000);
-  const ms = Date.now() - start;
-  console.log(`AC14.4: joined with 50 000 edits in ${ms} ms`);
-  expect(ms).toBeLessThan(20_000);
-  expect((await netOf(guest.page)).status).toBe('online');
-});
+    const heapAfter = await heapMb(host.page);
+    console.log(`AC14.3: host heap ${heapBefore.toFixed(1)} MB → ${heapAfter.toFixed(1)} MB`);
+    expect(heapAfter - heapBefore).toBeLessThan(50);
+  },
+);
+
+// @nightly: a load or endurance test whose subject needs the wall clock (docs/test-tiers.md).
+test(
+  'Phase 6 AC14.4: a guest joins a host with 50 000 edits and has its world within 20 s',
+  { tag: '@nightly' },
+  async ({ players }) => {
+    const host = await openTestPlayer(players, { query: { name: 'Ada' } });
+    // 50 000 edits in chunks far away from everyone (no light, no meshes to update).
+    await host.page.evaluate((stone) => {
+      for (let i = 0; i < 50_000; i++) {
+        const x = 3000 + (i % 64);
+        const z = 3000 + (Math.floor(i / 64) % 64);
+        const y = 140 + Math.floor(i / 4096);
+        window.__mc.setBlock(x, y, z, stone);
+      }
+    }, STONE);
+    const code = await hostRoom(host.page);
+    const hash = (await netOf(host.page)).worldHash;
+    const guest = await openTestPlayer(players, { query: { name: 'Bo' } });
+    const start = Date.now();
+    await joinRoom(guest.page, code);
+    await untilNet(guest.page, (net) => net.worldHash === hash, 20_000);
+    const ms = Date.now() - start;
+    console.log(`AC14.4: joined with 50 000 edits in ${ms} ms`);
+    expect(ms).toBeLessThan(20_000);
+    expect((await netOf(guest.page)).status).toBe('online');
+  },
+);
