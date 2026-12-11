@@ -27,14 +27,42 @@ export function expectFasterThan(ms: number, limitMs: number, test: string, unit
   expect(ms).toBeLessThan(limitMs);
 }
 
+/** How often a brake measures again before it fails (a busy machine shifts a whole run). */
+export const BRAKE_ATTEMPTS = 3;
+
 /**
- * The emergency brake of an area in `npm test`: fails only when the measured value is far
- * beyond its baseline (3 ×, or a ratio of two same-run measurements), so a busy machine
- * does not trip it but a real slowdown does. Skipped under coverage.
+ * The emergency brake of an area in `npm test`: `measure` is taken up to `BRAKE_ATTEMPTS`
+ * times and the test fails only when every attempt is at or above `limit` (three times the
+ * baseline, or a ratio of two same-run measurements). A busy moment passes on the next
+ * attempt; a real slowdown fails all of them. Skipped under coverage.
  */
-export function expectBrake(value: number, limit: number, test: string, unit = 'ms'): void {
+export function expectBrake(test: string, limit: number, measure: () => number, unit = 'ms'): void {
   if (!TIMING_ENFORCED) return;
-  expect(value, `brake ${test} (${unit})`).toBeLessThan(limit);
+  const seen: number[] = [];
+  for (let attempt = 0; attempt < BRAKE_ATTEMPTS; attempt++) {
+    const value = measure();
+    seen.push(value);
+    if (value < limit) return;
+  }
+  expect(Math.min(...seen), `brake ${test} (${unit}), attempts ${seen.join(', ')}`).toBeLessThan(
+    limit,
+  );
+}
+
+/**
+ * The best of `rounds` rounds of each of two sides, the sides in turn so that a busy moment
+ * hits both, after one warm-up of each.
+ */
+export function bestOfBoth(rounds: number, a: () => number, b: () => number): [number, number] {
+  a();
+  b();
+  let bestA = Infinity;
+  let bestB = Infinity;
+  for (let i = 0; i < rounds; i++) {
+    bestA = Math.min(bestA, a());
+    bestB = Math.min(bestB, b());
+  }
+  return [bestA, bestB];
 }
 
 /** The best (smallest) of `rounds` runs of `run`, after one warm-up run. */

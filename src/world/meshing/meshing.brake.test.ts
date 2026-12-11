@@ -1,7 +1,7 @@
 // Emergency brake of meshing (Test 1b, plan 6.2): meshing with light costs less than 3 × the
 // baseline ratio (about 1.2) of meshing without, and a chunk less than 3 × its baseline (11 ms).
 import { describe, it } from 'vitest';
-import { bestOf, expectBrake, timeOf } from '../../testing/timing';
+import { bestOf, bestOfBoth, expectBrake, timeOf } from '../../testing/timing';
 import { World } from '../World';
 import { meshChunk } from './mesher';
 
@@ -32,9 +32,19 @@ describe('brake: meshing', () => {
     }) / 9;
 
   it('meshing with light stays within 3 × the baseline ratio', () => {
-    const plain = bestOf(8, () => round(false));
-    const lit = bestOf(8, () => round(true));
-    expectBrake(lit / plain, 3 * 1.2, 'mesh.ratio.lit-plain', '×');
-    expectBrake(plain, 33, 'mesh.chunk');
+    expectBrake(
+      'mesh.ratio.lit-plain',
+      3 * 1.2,
+      () => {
+        const [p, lit] = bestOfBoth(
+          8,
+          () => round(false),
+          () => round(true),
+        );
+        return lit / p;
+      },
+      '×',
+    );
+    expectBrake('mesh.chunk', 33, () => bestOf(8, () => round(false)));
   });
 });

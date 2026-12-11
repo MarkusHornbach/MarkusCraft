@@ -37,8 +37,10 @@ describe('brake: net', () => {
       return ms / count;
     };
     run(500);
-    let best = Infinity;
-    for (let round = 0; round < 5; round++) best = Math.min(best, run(2000));
-    expectBrake(best, 0.035, 'net.action');
+    expectBrake('net.action', 0.035, () => {
+      let best = Infinity;
+      for (let round = 0; round < 5; round++) best = Math.min(best, run(2000));
+      return best;
+    });
   });
 });

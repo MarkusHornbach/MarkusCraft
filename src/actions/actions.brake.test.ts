@@ -16,13 +16,14 @@ describe('brake: actions', () => {
     );
     const rng = mulberry32(11);
     const actions = Array.from({ length: 5000 }, () => randomAction(rng));
-    const best = bestOf(
-      8,
-      () =>
-        timeOf(() => {
-          for (const action of actions) session.submit(action);
-        }) / actions.length,
+    expectBrake('actions.apply', 0.003, () =>
+      bestOf(
+        8,
+        () =>
+          timeOf(() => {
+            for (const action of actions) session.submit(action);
+          }) / actions.length,
+      ),
     );
-    expectBrake(best, 0.003, 'actions.apply');
   });
 });

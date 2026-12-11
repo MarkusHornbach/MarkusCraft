@@ -1,7 +1,7 @@
 // Emergency brake of light (Test 1b, plan 6.2): lighting a terrain chunk costs less than 3 × the
 // baseline share (0.24) of meshing it.
 import { describe, it } from 'vitest';
-import { bestOf, expectBrake, timeOf } from '../../testing/timing';
+import { bestOfBoth, expectBrake, timeOf } from '../../testing/timing';
 import { generateChunk } from '../generation/terrain';
 import { CLASSIC_GEN } from '../generation/worldOptions';
 import { meshChunk } from '../meshing/mesher';
@@ -25,14 +25,18 @@ describe('brake: light', () => {
       timeOf(() => {
         for (let cz = 0; cz < 3; cz++) for (let cx = 0; cx < 3; cx++) run(cx, cz);
       });
-    const light = bestOf(
-      8,
-      each((cx, cz) => lightChunk((dx, dz) => get(cx + dx, cz + dz))),
+    expectBrake(
+      'light.ratio.light-mesh',
+      3 * 0.24,
+      () => {
+        const [light, mesh] = bestOfBoth(
+          8,
+          each((cx, cz) => lightChunk((dx, dz) => get(cx + dx, cz + dz))),
+          each((cx, cz) => meshChunk(get(cx, cz), (dx, dz) => get(cx + dx, cz + dz))),
+        );
+        return light / mesh;
+      },
+      '×',
     );
-    const mesh = bestOf(
-      8,
-      each((cx, cz) => meshChunk(get(cx, cz), (dx, dz) => get(cx + dx, cz + dz))),
-    );
-    expectBrake(light / mesh, 3 * 0.24, 'light.ratio.light-mesh', '×');
   });
 });

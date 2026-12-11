@@ -25,20 +25,21 @@ function rig() {
 describe('brake: figure motion', () => {
   it('30 000 steps stay within 3 × their baseline', () => {
     const rigs = [rig(), rig(), rig()];
-    const best = bestOf(5, () =>
-      timeOf(() => {
-        for (let f = 0; f < 10_000; f++) {
-          for (let r = 0; r < 3; r++) {
-            const one = rigs[r];
-            one.input.x += 0.07;
-            one.input.yaw += 0.01;
-            one.input.busy = (f & 64) !== 0;
-            one.input.nowMs += FRAME_MS;
-            one.motion.step(one.input, one.out);
+    expectBrake('figure.motion', 55, () =>
+      bestOf(5, () =>
+        timeOf(() => {
+          for (let f = 0; f < 10_000; f++) {
+            for (let r = 0; r < 3; r++) {
+              const one = rigs[r];
+              one.input.x += 0.07;
+              one.input.yaw += 0.01;
+              one.input.busy = (f & 64) !== 0;
+              one.input.nowMs += FRAME_MS;
+              one.motion.step(one.input, one.out);
+            }
           }
-        }
-      }),
+        }),
+      ),
     );
-    expectBrake(best, 55, 'figure.motion');
   });
 });

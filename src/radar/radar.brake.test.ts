@@ -36,9 +36,7 @@ describe('brake: radar scan', () => {
         }),
       );
     const warmIndex = new VeinIndex(1337, GEN);
-    const warm = bestOf(15, () => scan(warmIndex));
-    const cold = bestOf(15, () => scan(new VeinIndex(1337, GEN)));
-    expectBrake(warm, 1.2, 'radar.warm');
-    expectBrake(cold, 16.5, 'radar.cold');
+    expectBrake('radar.warm', 1.2, () => bestOf(15, () => scan(warmIndex)));
+    expectBrake('radar.cold', 16.5, () => bestOf(15, () => scan(new VeinIndex(1337, GEN))));
   });
 });

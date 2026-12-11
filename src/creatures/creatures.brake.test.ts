@@ -23,13 +23,14 @@ describe('brake: creature sim', () => {
       sim.step(t, [player], view);
     };
     for (let i = 0; i < 400; i++) tick();
-    const best = bestOf(
-      30,
-      () =>
-        timeOf(() => {
-          for (let i = 0; i < 20; i++) tick();
-        }) / 20,
+    expectBrake('creatures.tick', 0.33, () =>
+      bestOf(
+        30,
+        () =>
+          timeOf(() => {
+            for (let i = 0; i < 20; i++) tick();
+          }) / 20,
+      ),
     );
-    expectBrake(best, 0.33, 'creatures.tick');
   });
 });
