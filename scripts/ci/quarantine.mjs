@@ -131,6 +131,7 @@ export function unitFiles(entries) {
  */
 export function shapeProblems(data) {
   if (!Array.isArray(data)) return ['the list is not an array'];
+  /** @type {string[]} */
   const problems = [];
   data.forEach((entry, i) => {
     const where = `entry ${i + 1}`;

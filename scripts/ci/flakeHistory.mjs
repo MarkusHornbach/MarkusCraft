@@ -42,6 +42,8 @@ export function classify(key) {
 // a retry carries `(retry #1)` after the time. The numbered detail block repeats the title.
 const PLAYWRIGHT_FAIL =
   /✘\s+\d+\s+\[[^\]]+\]\s+›\s+(e2e\/\S+?\.spec\.ts):\d+:\d+\s+›\s+(.+?)\s+\(\d/;
+// Colour codes of a log line, built from the code point so the pattern holds no control character.
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 // Vitest: ` FAIL  src/radar/scanCost.solo.test.ts > suite > test`.
 const VITEST_FAIL = /\bFAIL\s+(\S+\.test\.ts)\s+>\s+(.+?)\s*$/;
 
@@ -58,7 +60,7 @@ export function failedTests(log) {
       found.add(`${play[1]} › ${play[2].replace(/\s+\(retry #\d+\)$/, '')}`);
       continue;
     }
-    const unit = VITEST_FAIL.exec(line.replace(/\x1b\[[0-9;]*m/g, ''));
+    const unit = VITEST_FAIL.exec(line.replace(ANSI, ''));
     if (unit) found.add(`${unit[1]} › ${unit[2].replace(/\s+>\s+/g, ' › ')}`);
   }
   return [...found];
