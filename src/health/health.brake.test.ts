@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayerRecord } from '../actions/playerRecord';
 import { SIM_DT } from '../game/config';
-import { bestOf, expectBrake, timeOf } from '../testing/timing';
+import { bestOf, expectBrake, TIMING_ENFORCED, timeOf } from '../testing/timing';
 import { BreathTracker } from './breath';
 import { FallTracker } from './fallTracker';
 import { regenerate } from './health';
@@ -32,6 +32,7 @@ describe('brake: health', () => {
         );
       }),
     );
-    expect(sink).toBeGreaterThan(0);
+    // The measurement is skipped under coverage, so the sink stays 0 there.
+    if (TIMING_ENFORCED) expect(sink).toBeGreaterThan(0);
   });
 });
