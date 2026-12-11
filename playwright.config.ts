@@ -11,7 +11,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
   // One retry in CI, counted: a test that passes on it is reported as flaky (docs/test-tiers.md).
-  retries: process.env.CI ? 1 : 0,
+  // The nightly counts pass rates and sets MC_RETRIES=0.
+  retries: process.env.MC_RETRIES ? Number(process.env.MC_RETRIES) : process.env.CI ? 1 : 0,
   // The gate skips the quarantined tests (tests/quarantine.json; MC_QUARANTINE=run runs them)
   // and the nightly tier (@nightly; MC_NIGHTLY=1 runs them). A command line `--grep-invert`
   // would replace both, so the gate never passes one.

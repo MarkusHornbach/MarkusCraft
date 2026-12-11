@@ -5,11 +5,14 @@ name: CI
 # `CI result` is the one required check. Layout and time budget: CLAUDE.md, section "CI".
 on:
   push:
+  # The stability criterion of docs/test-1-plan.md: ten dispatched runs on a branch.
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  # A dispatched run is its own group, so ten dispatches of one branch do not cancel each other.
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   # Runs on main are never cancelled by a later merge.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
@@ -209,6 +212,12 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE=e2e-timings/merged.json \
             npx playwright merge-reports --reporter=html,json merged
           node scripts/ci/timings.mjs "${args[@]}" > e2e-timings/summary.md
+      # Tests that passed only on their retry (the config retries once in CI): the job summary
+      # and flaky.json, which the nightly collects (docs/test-tiers.md).
+      - name: Flaky tests
+        run: node scripts/ci/flaky.mjs e2e-timings/merged.json e2e-timings/flaky.json >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
       - name: Timing summary
         run: |
           node -e "const s = require('./e2e-timings/merged.json').stats;
@@ -228,6 +237,9 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+      # A reference screenshot that no spec names, or whose specs ran nothing, is an error.
+      - name: Unused references
+        run: node scripts/ci/references.mjs e2e-timings/merged.json
 
   ci-result:
     name: CI result
