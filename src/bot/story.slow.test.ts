@@ -3,7 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { layoutOf } from '../story/baseLayout';
 import { compare } from '../story/templates/capture';
-import { KIT_ZONES } from '../story/testStories';
+import { storyCampsHolding } from '../story/camps';
+import { marksShown, protectedBoxes } from '../story/mapItems';
+import { KIT_ALL, KIT_SIGNS, KIT_ZONES } from '../story/testStories';
+import { mapContext } from '../testing/mapContext';
 import { StoryBot, runStoryBot } from './story';
 
 describe('Kit 1a AC1.14: the story bot', () => {
@@ -38,5 +41,68 @@ describe('Kit 1b AC2.12: the story bot in a protected yard', () => {
     expect(compare(runner.bot, yard).count).toBe(0);
     // It mined: the stone came from outside the protected zone.
     expect(runner.bot.broken).toBeGreaterThan(0);
+  });
+});
+
+describe('Kit 1c: the story bot reads signs', () => {
+  it('completes kit-signs: sign A, then sign B, no refusal, light 0', () => {
+    const run = runStoryBot('kit-signs');
+    expect(run.error).toBeNull();
+    expect(run.completed).toBe(true);
+    expect(run.done).toEqual([1000, 1001]);
+    expect(run.flags).toEqual(['a.read', 'b.read']);
+    expect(run.solved.read).toBe(2);
+    expect(run.lightErrors).toBe(0);
+    expect(KIT_SIGNS.signs?.length).toBe(2);
+  });
+});
+
+describe('Kit 1c AC3.6: the integration test, every tool in kit-all', () => {
+  it('Kit 1c AC3.6 the bot finishes kit-all: area, trigger chain, protection, camp, sign, mark', () => {
+    const runner = new StoryBot(KIT_ALL);
+    const bot = runner.bot;
+    const layout = layoutOf(KIT_ALL);
+    const flagsNow = () => mapContext({ flags: bot.session.flags });
+    // At the start: the yard is protected, its camp is there, the gate's mark is hidden.
+    expect(protectedBoxes(layout.areas, flagsNow()).length).toBe(1);
+    expect(storyCampsHolding(KIT_ALL.camps ?? [], layout, flagsNow()).length).toBe(1);
+    expect(marksShown(KIT_ALL.marks ?? [], layout, flagsNow())).toEqual([]);
+    const gate = layout.markers.get('yard.gate')?.from ?? [0, 0, 0];
+    expect(bot.session.protectedAt(gate[0], gate[1], gate[2])).toBe(true);
+
+    runner.play();
+    expect(bot.session.progress.done).toEqual([1000, 1001, 1002, 1003]);
+    // Every tool was used: an area (inArea), a sign read, the chain of two triggers.
+    expect(runner.solved.inArea).toBeGreaterThanOrEqual(2);
+    expect(runner.solved.read).toBe(1);
+    expect([...bot.session.flags].sort()).toEqual([
+      'clue.found',
+      'gate.open',
+      'meadow.entered',
+      'once.open-gate',
+      'sign.read',
+      'yard.entered',
+    ]);
+    // The protected area unprotected with the gate, the camp's condition ended, the mark
+    // shows at the gate.
+    expect(protectedBoxes(layout.areas, flagsNow())).toEqual([]);
+    expect(bot.session.protectedAt(gate[0], gate[1], gate[2])).toBe(false);
+    expect(storyCampsHolding(KIT_ALL.camps ?? [], layout, flagsNow())).toEqual([]);
+    expect(marksShown(KIT_ALL.marks ?? [], layout, flagsNow())).toEqual([
+      { x: gate[0], y: gate[1], z: gate[2] },
+    ]);
+    // Nothing of the yard was changed, no action was refused (the bot fails on one), and
+    // the light invariant holds.
+    expect(compare(bot, layout.placed[0]).count).toBe(0);
+    expect(compare(bot, layout.placed[1]).count).toBe(0);
+    expect(bot.world.verifyLight()).toBe(0);
+  });
+
+  it('Kit 1c AC3.6 runStoryBot reports kit-all complete with the final flag', () => {
+    const run = runStoryBot('kit-all');
+    expect(run.error).toBeNull();
+    expect(run.completed).toBe(true);
+    expect(run.flags).toContain('yard.entered');
+    expect(run.lightErrors).toBe(0);
   });
 });

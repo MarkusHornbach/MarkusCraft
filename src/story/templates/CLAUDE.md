@@ -1,7 +1,8 @@
-# src/story/templates/ — templates, layouts, stamping, protection (Kit 1b)
+# src/story/templates/ — templates, layouts, protection, signs (Kit 1b, 1c)
 
 Pure core like `src/story/` (rules there). Plan: `docs/kit-1-plan.md` (6.9–6.11);
-decisions: `docs/kit-1b-report.md`. How to write one: `docs/story-kit.md`.
+decisions: `docs/kit-1b-report.md`, `docs/kit-1c-report.md`. How to write one:
+`docs/story-kit.md`.
 
 ## Files
 
@@ -61,3 +62,28 @@ their creatures and respawn timers; `Game` calls it on load and after every flag
 Marks (`marksShown`) and the boxes protected now (`protectedBoxes`) feed the map layers
 `marks` and `zones` (`src/radar/layers/CLAUDE.md`). Dev tools "Zone outlines":
 `src/render/ZoneOutlines.ts`. The bot: `src/story/CLAUDE.md`, "The bot".
+
+## Signs (Kit 1c)
+
+Blocks 26 Inscribed stone and 27 Sign board (`isSign`): unbreakable cubes that are items
+(palette, dev tools), tiles 30–31. A story's `signs: [{ id, at, title?, texts: [{ if?,
+lines }], sets? }]` (`../signs.ts`): `SignIndex` finds a sign by its cell (`at` a cell or a
+marker's lowest cell), `signText` gives the first variant whose `if` holds, else "Nothing
+is written here.". Limits: `STORY_SIGNS_MAX` 64, `SIGN_TITLE_MAX` 32, `SIGN_LINES_MAX` 8
+lines of `SIGN_LINE_CHARS` 48, `SIGN_TEXT_MAX` 280 a variant. `checkStory`: a sign block in
+the cell after stamping (`overlayBlockAt`), ids, one sign a cell, the limits, its
+conditions like a trigger's; a warning when the last variant has a condition. A sign's
+`sets` count as settable flags.
+
+**Reading:** `read { x, y, z }` (both modes; `reach`, `invalid` for no sign block) changes
+nothing in `applyAction`; after an accepted read `LocalSession` reports `onSign(cell,
+view)` with the text chosen **before** the read's own flags, then sets `sets` like a
+trigger (`onFlags`, the book's flag event, then the triggers). `pipeline.test.ts`:
+`signText` and `readSign` only in `Session.ts`. **The panel** (`src/ui/SignPanel.ts`):
+the place input on a sign submits `read` (crosshair hint "Right click: Read", "Place:
+Read", LT "Read"); `onSign` opens it over the running game (title or the block's name,
+the lines, "Close" with the controller's focus). It closes by Esc, E, B, Y, Start (then
+pauses), the browser's Back, "Close", a click or tap outside the panel, out of reach, a
+pause, a death or a new session; it frees the mouse, hides the HUD and covers the touch
+controls. 640 × 360 shows eight lines of 48 characters without scrolling. Test API:
+`ui.screen` `'sign'`, `ui.sign` (cell, title, lines).

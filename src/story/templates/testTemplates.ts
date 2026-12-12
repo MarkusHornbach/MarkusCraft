@@ -97,5 +97,23 @@ export const TEST_ARCH: Template = {
   markers: { light: { at: [1, 1, 0] } },
 };
 
+/**
+ * Kit 1c: a row of three signs on a brick plinth: an inscribed stone (`a`), a sign board
+ * without a story entry (`blank`) and a sign board (`b`). 5 × 2 × 1.
+ */
+export const TEST_SIGNS: Template = {
+  id: 'test-signs',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    A: Block.INSCRIBED_STONE,
+    B: Block.SIGN_BOARD,
+    '.': 'air',
+  },
+  layers: [['#####'], ['A.B.B']],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: { a: { at: [0, 1, 0] }, blank: { at: [2, 1, 0] }, b: { at: [4, 1, 0] } },
+};
+
 /** Every test template (the round trip runs over all of them). */
-export const TEST_TEMPLATES: readonly Template[] = [TEST_YARD, TEST_ELL, TEST_ARCH];
+export const TEST_TEMPLATES: readonly Template[] = [TEST_YARD, TEST_ELL, TEST_ARCH, TEST_SIGNS];

@@ -46,6 +46,7 @@ import {
   BLOCK_REPLACEABLE,
   BLOCK_SOLID,
   Block,
+  isSign,
   isSupport,
 } from '../world/blocks';
 import {
@@ -531,6 +532,13 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
     }
     case 'closeChest':
       return { ok: true, blocks: [], player: null, notices: [] };
+    case 'read': {
+      // Kit 1c: the cell's rules, then the block must be a sign; both modes.
+      const problem = checkCell(ctx, action.x, action.y, action.z);
+      if (problem) return reject(problem);
+      if (!isSign(ctx.world.getBlock(action.x, action.y, action.z))) return reject('invalid');
+      return { ok: true, blocks: [], player: null, notices: [] };
+    }
     case 'hurt': {
       if (ctx.mode !== 'gathering') return reject('mode');
       const amount =

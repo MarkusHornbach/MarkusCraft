@@ -27,7 +27,7 @@ reused), `name` (≤ 24), `line` ("what to try", ≤ 70), `seed`, `gen` (2–4) 
 relative to the stand cell), `time` (0 sunrise, 0.25 noon, default noon). Every lab world
 is Adventure. **`story`** (Kit 1a): a generator 5 world of that story (its seed, base and
 start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` or `{ marker }`):
-`flags`, 1b `zones`, `templates`, `story-camps`; dev tools "Story" (`src/story/CLAUDE.md`).
+`flags`, 1b `zones`, `templates`, `story-camps`, 1c `signs`, `kit-all`; dev tools "Story" (`src/story/CLAUDE.md`).
 
 **Anchors** (computed by the world code, frozen like the generators):
 `spawn` (the spawn's feet cell), `lootChest` (`lootSites().spawn.stand`, generator 4),

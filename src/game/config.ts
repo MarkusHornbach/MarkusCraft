@@ -904,3 +904,10 @@ export const STORY_MARKS_MAX = 32;
  * plan's number, let a sprint jump from a platform at wall height + 2 land on the walls).
  */
 export const STORY_MARGIN = 5;
+/** Kit 1c (plan 6.14): a sign text's lines at most, characters per line and per variant. */
+export const SIGN_LINES_MAX = 8;
+export const SIGN_LINE_CHARS = 48;
+export const SIGN_TEXT_MAX = 280;
+/** Kit 1c: signs a story may name, and a sign's title at most. */
+export const STORY_SIGNS_MAX = 64;
+export const SIGN_TITLE_MAX = 32;

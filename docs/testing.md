@@ -154,6 +154,10 @@ kinds, 8 each), legend (texts), draws }`; `ui.tab` may be `map`; `settings.radar
   `getState().net.worldHash` covers block states. The F3 row "Chests" ("3 chests · 1.2 kB",
   "· 1 dropped") shows while the world has block states. `e2e/chest.spec.ts` (single
   player, `save=1`), `e2e/mpChest.spec.ts` (a room, a late guest).
+- Kit 1c (signs): an accepted `read` of a story sign opens the sign panel, also one
+  submitted through `submit`; `ui.screen` is then `sign` and `ui.sign` is `{ x, y, z, title,
+lines }` (left out while closed). Specs: `e2e/signs.spec.ts` (mouse, touch, controller,
+  640 × 360, reference `sign-panel.png`), `e2e/kitAll.spec.ts` (scenario `kit-all`).
 - Phase 8 part B3a2 (the chest screen): an accepted `openChest` opens the screen, also one
   submitted through `submit`; `ui.screen` is then `chest` and `ui.chest` is `{ x, y, z,
 viewers }` (the names of the "Also open" line; left out while closed, like `focus`).

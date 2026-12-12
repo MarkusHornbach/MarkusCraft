@@ -157,6 +157,28 @@ export function overlayWrites(layout: StoryLayout, x: number, y: number, z: numb
   return false;
 }
 
+/**
+ * The block a placed template writes into cell (x, y, z) (Kit 1c: a sign's cell must hold a
+ * sign block), or null where no template cell other than `keep` lies.
+ */
+export function overlayBlockAt(
+  layout: StoryLayout,
+  x: number,
+  y: number,
+  z: number,
+): number | null {
+  for (const p of layout.placed) {
+    const b = p.box;
+    if (x < b.from[0] || x > b.to[0] || z < b.from[2] || z > b.to[2]) continue;
+    if (y < b.from[1] || y > b.to[1]) continue;
+    const t = p.template;
+    toLocal(x - p.origin[0], z - p.origin[2], t.sx, t.sz, p.orientation, local);
+    const id = t.cells[((y - b.from[1]) * t.sz + local[1]) * t.sx + local[0]];
+    if (id !== KEEP) return id;
+  }
+  return null;
+}
+
 /** Whether cell (x, y, z) lies in a placement's box (radar places there are left out). */
 export function inPlacement(layout: StoryLayout, x: number, y: number, z: number): boolean {
   for (const p of layout.placed) {

@@ -127,8 +127,9 @@ describe('tools (Phase 3 AC11.1)', () => {
         checked++;
       }
     }
-    // 20 breakable blocks × (hand + 44 items + an unknown id); Kit 1b's wardstones are items.
-    expect(checked).toBe(20 * 46);
+    // 20 breakable blocks × (hand + 46 items + an unknown id); Kit 1b's wardstones and
+    // Kit 1c's signs are items.
+    expect(checked).toBe(20 * 48);
     expect(breakTimeMs(Block.STONE, Item.STONE_PICKAXE)).toBe(750);
     expect(breakTimeMs(Block.IRON_BLOCK, Item.IRON_PICKAXE)).toBe(625);
     expect(breakTimeMs(Block.LOG, Item.WOODEN_AXE)).toBe(1000);

@@ -65,6 +65,7 @@ export interface GameState {
       | 'play'
       | 'inventory'
       | 'chest'
+      | 'sign'
       | 'bench'
       | 'nettest'
       | 'lab'
@@ -74,6 +75,8 @@ export interface GameState {
      * line shows. Left out while the screen is closed, like `focus`.
      */
     chest?: { x: number; y: number; z: number; viewers: string[] };
+    /** Kit 1c: the open sign panel's cell, title and lines; left out while it is closed. */
+    sign?: { x: number; y: number; z: number; title: string; lines: string[] };
     /** The open page of the inventory screen, or null while it is closed. */
     tab: 'items' | 'crafting' | 'tasks' | 'map' | null;
     /**

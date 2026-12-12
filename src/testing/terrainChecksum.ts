@@ -87,4 +87,8 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   // Kit 1b: with templates stamped (the yard; the gallery and the hillside yard).
   'kit-zones': 1369804869,
   'kit-templates': 1942926956,
+  // Kit 1c: the row of signs.
+  'kit-signs': 252919567,
+  // Kit 1c: the combined story (the yard and the sign post).
+  'kit-all': 178089123,
 };

@@ -1,10 +1,11 @@
-# The story kit: how to write a story (Kit 1a, 1b)
+# The story kit: how to write a story (Kit 1)
 
 The tools of `src/story/` (rules: `src/story/CLAUDE.md`; plan: `docs/kit-1-plan.md`).
 Kit 1a gives conditions, flags, areas, triggers, a story's own book and story worlds; Kit
-1b templates, protected areas, story camps and map marks; signs follow in Kit 1c, adding a
-section here. Kit 1 holds
-no story content: the stories in `src/story/testStories.ts` are neutral test data.
+1b templates, protected areas, story camps and map marks; Kit 1c signs. Kit 1 holds no
+story content: the stories in `src/story/testStories.ts` are neutral test data. **The
+worked example is `KIT_ALL`** there (scenario `kit-all`): every tool in one story whose
+book the bot finishes.
 
 ## A story in one entry
 
@@ -23,7 +24,8 @@ A story is one plain object in `STORIES` (`src/story/story.ts`). Start from
   ground well into the air catches a player who jumps. Kit 1b: a box may name a template
   marker (`{ marker: 'yard.inner' }`, below), and `protect: <condition>` protects the area
   while the condition holds.
-- **Kit 1b:** `placements` (templates laid over the base), `camps`, `marks` (below); `start.at`
+- **Kit 1b:** `placements` (templates laid over the base), `camps`, `marks`; **Kit 1c:**
+  `signs` (all below); `start.at`
   may be a marker's name (`'hill.inner'`: its lowest cell is the feet cell).
 - **Triggers:** `{ id, when, set?, clear?, once? }` (below).
 - **The book:** `{ chapters, tasks }` with ids from 1000, in the shape of
@@ -72,7 +74,9 @@ chapter or item, a trigger that changes nothing or sets and clears the same flag
 clear cycle between triggers, a book that fails the progress check (prefixed "book:"), a
 task id below 1000, boxes outside the world; Kit 1b: a bad template or placement,
 overlapping placements, an unknown marker, a closed marker without the margin, a bad camp
-or mark. A flag set but never read is a warning; the
+or mark; Kit 1c: a sign without a sign block in its cell after stamping, two signs in one
+cell, a title, line or text over its limit, a bad flag name in `sets`. A flag set but never
+read is a warning, and so is a sign whose last text has a condition (it may show nothing); the
 test pins the warnings of every entry as empty.
 
 ## Versions
@@ -118,6 +122,67 @@ false` leaves only these. `marks: [{ id, at, symbol: 'flag', reveal }]`: a banne
 and the circle while `reveal` holds. The map's "Protected areas" layer outlines the boxes
 protected now.
 
+## Signs (Kit 1c)
+
+Blocks 26 Inscribed stone and 27 Sign board are the signs: unbreakable, so put them into
+a template (`palette: { A: Block.INSCRIBED_STONE }`) and name the cell with a marker. A
+story then gives the text:
+
+```ts
+signs: [
+  {
+    id: 'old-sign',
+    at: 'post.a',
+    title: 'The old sign',
+    texts: [
+      { if: { flag: 'meadow.entered' }, lines: ['The gate will open now.'] },
+      { lines: ['Visit the meadow first.'] }, // the fallback: no condition
+    ],
+    sets: ['sign.read'],
+  },
+];
+```
+
+`at` is a cell or a marker (its lowest cell). The first text whose `if` holds is shown;
+without one that holds the panel says "Nothing is written here." (end with a text without
+condition). At most 8 lines of 48 characters and 280 characters a text; a title of at most
+32 (without one the panel shows the block's name); 64 signs a story. The text is chosen
+with the flags **before** the reading, then `sets` are set like a trigger's (they count as
+settable for `checkStory` and the book). The player reads with the place input (right
+click, "Place", LT) from within reach; the panel closes with Esc, E, B, "Close" or a click
+beside it. Start from `KIT_SIGNS` (scenario `signs`).
+
+## The worked example: `KIT_ALL`
+
+`KIT_ALL` in `src/story/testStories.ts` uses every tool; read it next to this list.
+
+- **Base:** seed 1337, generator 2 with the flat, few-camps options (`FLAT_FEW`), `naturalCamps: false`, noon.
+- **Placements:** `yard` (`TEST_YARD`, a walled yard with a gate, rotated 270, on the
+  surface) and `post` (`TEST_SIGNS`, a row of sign blocks, on the surface). Their markers
+  become `yard.gate`, `yard.inner`, `yard.walls`, `post.a`.
+- **Areas:** `meadow` (plain boxes south of the start), `yard-inner` (the marker
+  `yard.inner`), `yard-zone` (`{ marker: 'yard.walls', margin: 5, top: true }`, the margin
+  rule) with `protect: { not: { flag: 'gate.open' } }`: the yard stays protected until the
+  gate opens.
+- **Triggers:** `enter-meadow` (`inArea` → `meadow.entered`), `clue` (`all` of
+  `meadow.entered` and `sign.read` → `clue.found`), `open-gate` (`clue.found` →
+  `gate.open`, `once`), `enter-yard` (`gate.open` and `inArea yard-inner` →
+  `yard.entered`).
+- **Sign:** `old-sign` at `post.a`, two texts (meadow visited or not), sets `sign.read`.
+- **Camp:** `yard-camp`, two creatures at `yard.inner` while the gate is shut. **Mark:**
+  `gate` at `yard.gate`, revealed by `clue.found`.
+- **Book:** one chapter, flag tasks 1000–1003 for `meadow.entered`, `sign.read`,
+  `gate.open`, `yard.entered`; `recipes: 'all'`.
+
+**Adding a story, step by step:** (1) templates into `testTemplates.ts` (or a story's own
+file) and `TEST_TEMPLATES`; (2) the entry into `STORIES`; (3) `npx vitest run
+src/story/check.test.ts` until it passes with no warning; (4) pin its terrain with
+`TERRAIN_CHECKSUMS_KIT` (`src/testing/terrainChecksum.ts`) and its version in
+`story.test.ts`; (5) a lab scenario (`src/scenarios/registry.ts`: `story: '<id>'`, an anchor
+`spawn` or `{ marker }`, `stand`, `look`; see `kit-all`, `signs`); (6) the bot proof: a test
+in `src/bot/story.slow.test.ts` that `runStoryBot('<id>')` finishes the book with
+`verifyLight()` 0 (`kit-all` also checks protection, camp and mark before and after).
+
 ## Trying a story
 
 - With Developer tools on: "New story world" in the world menu lists every story.
@@ -129,5 +194,5 @@ protected now.
   it last fired, and "Zone outlines" draws every area (protected red).
 - `runStoryBot('<id>')` (`src/bot/story.ts`) plays the book. A flag task must be solvable:
   the bot fulfils `flag`, `taskDone`, `all`, `any`, `not { flag }`, `hasItem`, `time` and
-  `inArea`; any other leaf on the way to a flag task's flag fails the run naming the rule.
+  `inArea`, and reads a sign that sets a flag no solvable trigger sets; any other leaf on the way to a flag task's flag fails the run naming the rule.
   It never edits a protected cell: it walks out of a zone before it digs.

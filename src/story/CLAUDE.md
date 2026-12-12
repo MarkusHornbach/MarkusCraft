@@ -1,9 +1,9 @@
 # src/story/ — the story kit: conditions, flags, areas, triggers, stories (Kit 1)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
-`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md`, `docs/kit-1b-report.md`. How to
-write a story: `docs/story-kit.md`. Templates, layouts, protection, story camps and marks
-(1b): `src/story/templates/CLAUDE.md`.
+`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md`, `docs/kit-1b-report.md`,
+`docs/kit-1c-report.md`. How to write a story: `docs/story-kit.md`. Templates, layouts,
+protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.md`.
 
 ## Files
 
@@ -13,9 +13,9 @@ write a story: `docs/story-kit.md`. Templates, layouts, protection, story camps 
   `triggers.ts` (`Trigger`, `StoryState`, `loadedState`, `stepStory`, `applyFlags`)
 - `story.ts` (`Story`, `STORIES`, `storyById`, `storyTables`, `tablesOf`,
   `settableFlags`, `adventureLevelUnlocks`), `testStories.ts` (`kit-flags`,
-  `kit-versions`, `kit-zones`, `kit-templates`), `check.ts` (`checkStory`), `devView.ts`
-  (the dev tools' "Story" rows); 1b: `templates/`, `layout.ts`, `baseLayout.ts`,
-  `overlay.ts`, `camps.ts`, `mapItems.ts`
+  `kit-versions`, `kit-zones`, `kit-templates`, `kit-signs`, `kit-all`), `check.ts`
+  (`checkStory`), `devView.ts` (the dev tools' "Story" rows); 1b: `templates/`,
+  `layout.ts`, `baseLayout.ts`, `overlay.ts`, `camps.ts`, `mapItems.ts`; 1c: `signs.ts`
 - Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the session's story
   step in `src/actions/Session.ts`, `e2e/story.spec.ts`.
 
@@ -72,7 +72,7 @@ finishes may fire more triggers (`taskDone`), bounded by the same 8 rounds. The 
 A `Story` is plain data: `id` (kebab-case, ≤ 24, never reused), `name` (≤ 32), `version`,
 `resetBelow?`, `seed`, `base` (`{ version: 2 | 3 | 4, options }`), `naturalCamps`, `time`,
 `start` (`{ at, yaw }`: spawn and respawn; `at` a cell or marker), `areas`, `triggers`,
-`placements?`, `camps?`, `marks?` (1b), `book` (`chapters`,
+`placements?`, `camps?`, `marks?` (1b), `signs?` (1c), `book` (`chapters`,
 `tasks`, ids ≥ `STORY_TASK_MIN` 1000) and `recipes` (`'all'`, or `'adventureLevels'`: the
 adventure's task unlocks moved to the level its check guarantees after that chapter).
 `STORIES` holds only the neutral test stories. Story worlds are Adventure worlds.
@@ -105,8 +105,7 @@ test world (memory, or `save=1`) a story world; `getState().story`, `.flags`.
 
 ## Dev tools and the lab
 
-A scenario may name `story` (seed, `gen`, `options`, `book` absent; anchors `spawn` or a
-marker): `flags`, `zones`, `templates`, `story-camps`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
+Story scenarios: `src/scenarios/CLAUDE.md`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
 switch per flag the story names (the flag door), one line per trigger ("enter-a: holds ·
 fired at step 120"), refreshed every step while open; in memory only.
 
@@ -117,7 +116,9 @@ of day; the story step follows every move and wait) plays the book in table orde
 adventure task types use the bot's skills, `flag` tasks the solver: the first trigger
 setting the flag whose condition it can fulfil (`flag` recursively, depth ≤ 8, no flag
 twice; `taskDone`; `all`; `any` (first solvable); `not { flag }` while unset; `hasItem` →
-`obtain`; `time` → wait; `inArea` → on foot (`walkOn`), else the nearest standing cell, digging). Anything else
+`obtain`; `time` → wait; `inArea` → on foot (`walkOn`), else the nearest standing cell, digging;
+1c: a flag no solvable trigger sets → a sign that sets it, read from within reach on foot). Anything else
 fails naming the rule (`unsolvable: "x" (id: {...})`). 1b: never an edit in a protected
 cell; it walks out of a zone before digging and skips targets whose straight way crosses
-one. `story.slow.test.ts`: `kit-flags` and `kit-zones` complete, light 0.
+one. `story.slow.test.ts`: every test story with a book completes, light 0; `kit-all` is the
+integration test (AC3.6).

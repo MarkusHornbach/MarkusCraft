@@ -2,7 +2,7 @@
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import type { Story } from './story';
-import { TEST_ARCH, TEST_ELL, TEST_YARD } from './templates/testTemplates';
+import { TEST_ARCH, TEST_ELL, TEST_SIGNS, TEST_YARD } from './templates/testTemplates';
 import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
 
@@ -261,5 +261,190 @@ export const KIT_TEMPLATES: Story = {
   recipes: 'all',
 };
 
+/**
+ * Kit 1c's sign story (scenario `signs`, AC3.4): three signs in a row east of the start.
+ * Sign B's text changes once sign A was read; the middle board has no entry ("Nothing is
+ * written here."). The book: read A, then B.
+ */
+export const KIT_SIGNS: Story = {
+  id: 'kit-signs',
+  name: 'Test story: signs',
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: [0, 54, 0], yaw: -Math.PI / 2 },
+  placements: [{ id: 'signs', template: TEST_SIGNS, at: [3, 0, -2], rotation: 0, onSurface: true }],
+  areas: [],
+  triggers: [],
+  signs: [
+    {
+      id: 'sign-a',
+      at: 'signs.a',
+      title: 'Test sign A',
+      texts: [{ lines: ['Test text: this is sign A.', 'Reading it sets a flag.'] }],
+      sets: ['a.read'],
+    },
+    {
+      id: 'sign-b',
+      at: 'signs.b',
+      title: 'Test sign B',
+      texts: [
+        { if: { flag: 'a.read' }, lines: ['Test text: sign A was read.'] },
+        { lines: ['Test text: read sign A first.'] },
+      ],
+      sets: ['b.read'],
+    },
+  ],
+  book: {
+    chapters: [{ id: 1000, title: 'Test chapter: signs' }],
+    tasks: [
+      {
+        id: 1000,
+        chapter: 1000,
+        label: 'Test task: read sign A',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'a.read',
+      },
+      {
+        id: 1001,
+        chapter: 1000,
+        label: 'Test task: read sign B',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'b.read',
+      },
+    ],
+  },
+  recipes: 'all',
+};
+
+/**
+ * Kit 1c's combined story (scenario `kit-all`, AC3.5, AC3.6): every tool of the kit in one
+ * book. Enter the meadow (an area), read the old sign (its text depends on the meadow, it
+ * sets a flag), and a trigger chain opens the gate: the yard's protection ends with it, the
+ * camp in the yard leaves and the gate's map mark shows; then walk into the yard.
+ */
+export const KIT_ALL: Story = {
+  id: 'kit-all',
+  name: 'Test story: all tools',
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: [0, 54, 0], yaw: -Math.PI / 2 },
+  placements: [
+    { id: 'yard', template: TEST_YARD, at: [8, 0, -4], rotation: 270, onSurface: true },
+    { id: 'post', template: TEST_SIGNS, at: [-6, 0, -6], rotation: 0, onSurface: true },
+  ],
+  areas: [
+    { id: 'meadow', boxes: [{ from: [-3, 50, 6], to: [3, 70, 10] }] },
+    { id: 'yard-inner', boxes: [{ marker: 'yard.inner' }] },
+    // The closed yard (the margin rule), protected until the gate opens.
+    {
+      id: 'yard-zone',
+      boxes: [{ marker: 'yard.walls', margin: 5, top: true }],
+      protect: { not: { flag: 'gate.open' } },
+    },
+  ],
+  triggers: [
+    { id: 'enter-meadow', when: { inArea: 'meadow' }, set: ['meadow.entered'] },
+    // The chain: the clue needs both flags, the gate opens on the clue.
+    {
+      id: 'clue',
+      when: { all: [{ flag: 'meadow.entered' }, { flag: 'sign.read' }] },
+      set: ['clue.found'],
+    },
+    { id: 'open-gate', when: { flag: 'clue.found' }, set: ['gate.open'], once: true },
+    {
+      id: 'enter-yard',
+      when: { all: [{ flag: 'gate.open' }, { inArea: 'yard-inner' }] },
+      set: ['yard.entered'],
+    },
+  ],
+  signs: [
+    {
+      id: 'old-sign',
+      at: 'post.a',
+      title: 'Test sign: the old sign',
+      texts: [
+        { if: { flag: 'meadow.entered' }, lines: ['Test text: the gate will open now.'] },
+        { lines: ['Test text: visit the meadow first.'] },
+      ],
+      sets: ['sign.read'],
+    },
+  ],
+  camps: [
+    {
+      id: 'yard-camp',
+      species: SpeciesId.TUFTHOP,
+      count: 2,
+      at: 'yard.inner',
+      while: { not: { flag: 'gate.open' } },
+    },
+  ],
+  marks: [{ id: 'gate', at: 'yard.gate', symbol: 'flag', reveal: { flag: 'clue.found' } }],
+  book: {
+    chapters: [{ id: 1000, title: 'Test chapter: all tools' }],
+    tasks: [
+      {
+        id: 1000,
+        chapter: 1000,
+        label: 'Test task: enter the meadow',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'meadow.entered',
+      },
+      {
+        id: 1001,
+        chapter: 1000,
+        label: 'Test task: read the old sign',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'sign.read',
+      },
+      {
+        id: 1002,
+        chapter: 1000,
+        label: 'Test task: open the gate',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'gate.open',
+      },
+      {
+        id: 1003,
+        chapter: 1000,
+        label: 'Test task: enter the yard',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'yard.entered',
+      },
+    ],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
-export const TEST_STORIES: readonly Story[] = [KIT_FLAGS, KIT_VERSIONS, KIT_ZONES, KIT_TEMPLATES];
+export const TEST_STORIES: readonly Story[] = [
+  KIT_FLAGS,
+  KIT_VERSIONS,
+  KIT_ZONES,
+  KIT_TEMPLATES,
+  KIT_SIGNS,
+  KIT_ALL,
+];

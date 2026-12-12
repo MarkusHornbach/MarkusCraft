@@ -40,6 +40,8 @@ export const Tile = {
   WARDSTONE: 27,
   WARDSTONE_BRICKS: 28,
   GLOWING_WARDSTONE: 29,
+  INSCRIBED_STONE: 30,
+  SIGN_BOARD: 31,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -76,6 +78,8 @@ export const Block = {
   WARDSTONE: 23,
   WARDSTONE_BRICKS: 24,
   GLOWING_WARDSTONE: 25,
+  INSCRIBED_STONE: 26,
+  SIGN_BOARD: 27,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -318,7 +322,16 @@ export const BLOCKS: readonly BlockDef[] = [
     Tile.GLOWING_WARDSTONE,
     WARDSTONE_LIGHT,
   ),
+  // Kit 1c: signs, read with the use input; unbreakable, since a story finds a sign's text
+  // by its cell (`src/story/signs.ts`).
+  wardstone(Block.INSCRIBED_STONE, 'inscribed_stone', 'Inscribed stone', Tile.INSCRIBED_STONE, 0),
+  wardstone(Block.SIGN_BOARD, 'sign_board', 'Sign board', Tile.SIGN_BOARD, 0),
 ];
+
+/** Kit 1c: whether a block is a sign (the `read` action's block). */
+export function isSign(id: number): boolean {
+  return id === Block.INSCRIBED_STONE || id === Block.SIGN_BOARD;
+}
 
 export const RENDER_NONE = 0;
 export const RENDER_OPAQUE = 1;
