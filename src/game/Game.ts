@@ -59,6 +59,7 @@ import { glyphSheet } from '../ui/padGlyphs';
 import { figureSheet } from '../ui/figureIcons';
 import { type ChestHintInput, Hud } from '../ui/Hud';
 import { ChestScreen } from '../ui/ChestScreen';
+import { SignPanel } from '../ui/SignPanel';
 import { InventoryScreen } from '../ui/InventoryScreen';
 import { type InputMode, PauseScreen, SAVE_FAILED_TEXT } from '../ui/PauseScreen';
 import {
@@ -81,7 +82,7 @@ import { RoomPanel } from '../ui/RoomPanel';
 import { PlayerSection } from '../ui/PlayerSection';
 import { lookById, lookForKey } from '../player/looks';
 import { CRACK_STAGES } from '../render/textures/cracks';
-import { Block, getBlockDef } from '../world/blocks';
+import { Block, getBlockDef, isSign } from '../world/blocks';
 import {
   type StateChange,
   type WorldStates,
@@ -171,7 +172,7 @@ import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex, type CellBox } from '../story/areas';
-import { SignIndex } from '../story/signs';
+import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
@@ -442,6 +443,9 @@ export class Game {
   private chestPending: { x: number; y: number; z: number } | null = null;
   /** The room's last `viewers` news: it reaches a guest before the answer to its `openChest`. */
   private chestViewers: ChestViewers | null = null;
+  /** The sign panel (Kit 1c), and the sign it shows while it is open. */
+  private readonly signPanel: SignPanel;
+  private signOpen: { x: number; y: number; z: number } | null = null;
   /** True while a world is being opened, created or deleted from the menu. */
   private menuBusy = false;
   /** Releases the tab lock of the open world. */
@@ -716,6 +720,7 @@ export class Game {
       onClose: () => this.closeChest(),
       nowMs: () => this.nowMs(),
     });
+    this.signPanel = new SignPanel(this.root, { onClose: () => this.closeSign() });
     // Above the inventory and chest screens (it comes later in the document), below the menus.
     this.progressNotice = new ProgressNotice(this.root);
     this.labTools = new LabTools(
@@ -763,6 +768,9 @@ export class Game {
         else this.openDevTools();
       } else if (this.labTools.open) {
         if (e.code === 'Escape') this.closeDevTools();
+      } else if (this.signOpen) {
+        // Kit 1c: Esc (and E, as on the chest screen) closes the sign panel.
+        if (e.code === 'Escape' || e.code === 'KeyE') this.closeSign();
       } else if (e.code === 'KeyE') {
         if (this.chestOpen) this.closeChest();
         else if (this.inventoryOpen) this.closeInventory();
@@ -1108,6 +1116,7 @@ export class Game {
     this.hideInventory();
     this.hideDevTools();
     this.hideChest();
+    this.hideSign();
     this.chestScreen.setGameMode(meta.mode);
     this.inventoryScreen.setGameMode(meta.mode);
     this.inventoryScreen.setSlots(meta.player.slots, meta.player.selectedSlot);
@@ -1680,6 +1689,7 @@ export class Game {
   private useSession(session: Session | null, record: PlayerRecord, vitals?: Vitals): void {
     // The chest screen belongs to the session before (a room opened, joined or left).
     this.hideChest(false);
+    this.hideSign();
     this.session = session ?? this.createSession(record, vitals);
     // Another session is no hit.
     this.lastHealth = this.session.record.health;
@@ -1754,6 +1764,7 @@ export class Game {
     if (document.pointerLockElement) document.exitPointerLock();
     this.hideInventory();
     this.hideChest();
+    this.hideSign();
     this.hideDevTools();
     this.paused = true;
     this.closeWorld();
@@ -2258,6 +2269,7 @@ export class Game {
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
         onDeath: (cause) => this.startDeath(cause),
         onFlags: (flags, _changes, fired) => this.onFlagsChanged(flags, fired),
+        onSign: (cell, view) => this.openSignPanel(cell, view),
       },
       this.progress,
       vitals,
@@ -2654,7 +2666,9 @@ export class Game {
 
   /** The inventory or the chest screen lies over the running game. */
   private get overlayOpen(): boolean {
-    return this.inventoryOpen || this.chestOpen !== null || this.labTools.open;
+    return (
+      this.inventoryOpen || this.chestOpen !== null || this.signOpen !== null || this.labTools.open
+    );
   }
 
   /**
@@ -2727,6 +2741,74 @@ export class Game {
   /** B (and the browser's Back) on the chest screen: a picked slot goes down, else it closes. */
   private chestBack(): void {
     if (!this.chestScreen.cancelPick()) this.closeChest();
+  }
+
+  // --- sign panel (Kit 1c) --------------------------------------------------------------
+
+  /**
+   * The session accepted a `read`: the panel opens over the running game with the sign's
+   * text (the block's name and "Nothing is written here." without an entry). Not if a
+   * screen or menu has opened meanwhile.
+   */
+  private openSignPanel(cell: { x: number; y: number; z: number }, view: SignView | null): void {
+    if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
+    const name = getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label;
+    this.signPanel.show(view?.title ?? name, view ? view.lines : [SIGN_NOTHING]);
+    this.signOpen = { x: cell.x, y: cell.y, z: cell.z };
+    this.touch?.tracker.reset();
+    this.input.reset();
+    this.signPanel.setVisible(true);
+    this.hud.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+    if (this.pauseScreen && this.mode === 'mouse' && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  /** Closes the sign panel and goes on playing (the mouse as after the chest screen). */
+  private closeSign(): void {
+    if (!this.signOpen) return;
+    this.hideSign();
+    if (!this.pauseScreen || this.mode !== 'mouse' || this.padActive) return;
+    this.requestPointerLock();
+    window.setTimeout(() => this.pauseWithoutPointerLock(), POINTER_LOCK_WAIT_MS);
+  }
+
+  private hideSign(): void {
+    if (!this.signOpen) return;
+    this.signOpen = null;
+    if (!this.paused) this.hud.setVisible(true);
+    this.signPanel.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+  }
+
+  /** Each step: the panel closes when the eye is out of reach of the sign. */
+  private checkSignOpen(): void {
+    const c = this.signOpen;
+    if (!c) return;
+    const p = this.player;
+    const dx = c.x + 0.5 - p.x;
+    const dy = c.y + 0.5 - (p.y + PLAYER_EYE_HEIGHT);
+    const dz = c.z + 0.5 - p.z;
+    const limit = REACH + REACH_TOLERANCE;
+    if (dx * dx + dy * dy + dz * dz > limit * limit) this.closeSign();
+  }
+
+  /** The controller on the sign panel: B and Y close, Start closes and pauses, A "Close". */
+  private onSignPadFrame(frame: PadFrame, elapsedMs: number): void {
+    const pressed = frame.pressed;
+    if (pressed.includes(PadButton.START)) {
+      this.closeSign();
+      if (this.pauseScreen) this.setPaused(true);
+      return;
+    }
+    if (pressed.includes(PadButton.B) || pressed.includes(PadButton.Y)) {
+      this.closeSign();
+      return;
+    }
+    this.focus.handle(frame, elapsedMs);
   }
 
   /** The controller on the chest screen: Y closes, Start closes and pauses, B, X quick moves. */
@@ -2951,9 +3033,10 @@ export class Game {
       this.touchHud?.setVisible(!paused);
     }
     if (paused) {
-      // A menu over the game closes the inventory, the chest and the dev tools.
+      // A menu over the game closes the inventory, the chest, a sign and the dev tools.
       this.hideInventory();
       this.hideChest();
+      this.hideSign();
       this.hideDevTools();
       this.touch?.tracker.reset();
       this.input.reset();
@@ -3165,6 +3248,7 @@ export class Game {
     if (!this.death) this.repeatHeldAction();
     this.continueCrafting();
     this.checkChestOpen();
+    this.checkSignOpen();
     if (this.progressShown || this.progressQueue.length > 0) this.advanceProgressNotice();
     // Pose and time of day are part of the world's record.
     this.markMetaDirty();
@@ -3460,7 +3544,11 @@ export class Game {
     this.hud.setBreakProgress(view ? view.progress : null);
     this.hud.setEatProgress(this.eatTimer.progress);
     this.hud.setOnCreature(this.creatureTarget !== null);
-    this.hud.setChestHint(this.chestHintInput(view !== null));
+    const aimed = this.target?.id;
+    this.hud.setChestHint(
+      this.chestHintInput(view !== null),
+      aimed !== undefined && isSign(aimed) ? 'Read' : 'Open',
+    );
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
     const padNotice = this.padNotice && now <= this.padNotice.untilMs ? this.padNotice : null;
@@ -3597,6 +3685,7 @@ export class Game {
     if (this.death || !this.healthActive()) return;
     this.flashHurt();
     if (this.chestOpen) this.closeChest();
+    this.hideSign();
     if (this.inventoryOpen) this.hideInventory();
     this.hideDevTools();
     this.stopCrafting();
@@ -3647,7 +3736,9 @@ export class Game {
    */
   private chestHintInput(breaking: boolean): ChestHintInput | null {
     const t = this.target;
-    if (!t || t.id !== Block.CHEST || breaking || this.input.isHeld('break')) return null;
+    if (!t || (t.id !== Block.CHEST && !isSign(t.id)) || breaking || this.input.isHeld('break')) {
+      return null;
+    }
     if (this.padActive) return 'pad';
     return this.mode === 'touch' ? 'touch' : 'mouse';
   }
@@ -3755,6 +3846,11 @@ export class Game {
       if (this.chestPending || this.overlayOpen) return;
       this.chestPending = { x: t.x, y: t.y, z: t.z };
       this.session.submit({ kind: 'openChest', x: t.x, y: t.y, z: t.z });
+      return;
+    }
+    // Kit 1c: the place input on a sign reads it; the panel opens on the session's answer.
+    if (isSign(this.world.getBlock(t.x, t.y, t.z))) {
+      if (!this.overlayOpen) this.session.submit({ kind: 'read', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.
@@ -3880,6 +3976,10 @@ export class Game {
       this.onChestPadFrame(frame, elapsedMs);
       return;
     }
+    if (this.signOpen) {
+      this.onSignPadFrame(frame, elapsedMs);
+      return;
+    }
     if (this.inventoryOpen) {
       this.onInventoryPadFrame(frame, elapsedMs);
       return;
@@ -3970,6 +4070,7 @@ export class Game {
     if (this.bench) return null;
     // The inventory and the chest also in test mode, which has no menus.
     if (this.chestOpen) return this.chestScreen.element;
+    if (this.signOpen) return this.signPanel.element;
     if (this.inventoryOpen) return this.inventoryScreen.element;
     if (this.labTools.open) return this.labTools.element;
     if (!this.pauseScreen) return null;
@@ -3993,6 +4094,7 @@ export class Game {
   private onBrowserBack(): void {
     if (this.bench) this.interruptBench('cancel');
     else if (this.chestOpen) this.chestBack();
+    else if (this.signOpen) this.closeSign();
     else if (this.inventoryOpen) this.inventoryBack();
     else if (this.labTools.open) this.closeDevTools();
     else if (this.screen === 'play') {
@@ -4459,17 +4561,20 @@ export class Game {
       ui: {
         screen: this.chestOpen
           ? 'chest'
-          : this.inventoryOpen
-            ? 'inventory'
-            : this.labTools.open
-              ? 'devtools'
-              : this.pauseScreen
-                ? this.screen
-                : 'play',
+          : this.signOpen
+            ? 'sign'
+            : this.inventoryOpen
+              ? 'inventory'
+              : this.labTools.open
+                ? 'devtools'
+                : this.pauseScreen
+                  ? this.screen
+                  : 'play',
         tab: this.inventoryOpen ? this.inventoryScreen.currentTab : null,
         ...(this.chestOpen
           ? { chest: { ...this.chestOpen, viewers: this.chestScreen.viewerNames } }
           : {}),
+        ...(this.signOpen ? { sign: { ...this.signOpen, ...this.signPanel.text } } : {}),
         ...(this.focus.description !== null ? { focus: this.focus.description } : {}),
         ...this.previewState(),
       },

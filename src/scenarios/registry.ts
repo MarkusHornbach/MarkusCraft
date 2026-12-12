@@ -196,6 +196,18 @@ export const SCENARIOS: readonly Scenario[] = [
     anchor: 'spawn',
     look: { x: -12, y: 0, z: 10 },
   },
+  {
+    id: 'signs',
+    name: 'Signs',
+    line: 'Read sign B, then sign A, then sign B again',
+    // Kit 1c: `kit-signs`' row of three signs; 3 south of the middle board, facing it, so
+    // that every sign is within reach.
+    story: 'kit-signs',
+    anchor: { marker: 'signs.blank' },
+    stand: { x: 0, y: 0, z: 3 },
+    onSurface: true,
+    look: { x: 0, y: 0, z: 0 },
+  },
 ];
 
 /** The scenario with this id, or null. */
