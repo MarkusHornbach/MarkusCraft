@@ -262,6 +262,9 @@ test('Phase 6 AC7.9: a guest whose connection dropped is back with the edits and
 });
 
 test.describe('five players', () => {
+  // Five software-rendered pages: 75 to 184 s on CI's runners in Test 1c2's gate series
+  // (117 s on main before it); the budget is a safety net, never a limit.
+  test.setTimeout(300_000);
   test('Phase 6 AC7.10: a fifth player sees "Room is full"; Phase 8 AC8.5: Adventure worlds open rooms', async ({
     players,
   }) => {

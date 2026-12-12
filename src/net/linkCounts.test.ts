@@ -72,9 +72,24 @@ describe('LinkCounter', () => {
     atGuest.send('x');
     expect(() => net.advance(30)).toThrow('bad message');
     expect(hostCounts.list('host')[0]?.received).toBe(1);
+    expect(guestCounts.list('guest')[0]?.sent).toBe(1);
     atGuest.close();
     atGuest.send('y');
-    expect(guestCounts.list('guest')[0]?.sent).toBe(1);
+    // A closed connection's messages leave the comparison; the new one is dropped.
+    expect(guestCounts.list('guest')[0]).toMatchObject({ sent: 0, open: 0 });
+  });
+
+  it('a connection that broke leaves the counts on both ends, its lost message too', async () => {
+    const { net, hostCounts, guestCounts, atGuest, atHost } = await pair();
+    atHost.onMessage = () => {};
+    atGuest.onMessage = () => {};
+    atGuest.send('lost');
+    atHost.send('ok');
+    // The channel breaks before the guest's message arrives: it is never handled.
+    atGuest.close();
+    net.advance(100);
+    expect(hostCounts.list('host')[0]).toMatchObject({ sent: 0, received: 0, open: 0 });
+    expect(guestCounts.list('guest')[0]).toMatchObject({ sent: 0, received: 0, open: 0 });
   });
 });
 

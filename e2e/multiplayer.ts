@@ -183,7 +183,8 @@ export async function joinRoom(
     console.log(`joinRoom: the join's connection closed (${code}); joining once more`);
     await join();
   }
-  await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 60_000 });
+  // A safety net: on CI's slowest runners a guest's world took over 60 s (Test 1c2).
+  await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 120_000 });
   const host = hosts.get(codeKey(code));
   if (!host || !(await onStepClock(host)) || !(await onStepClock(page))) return;
   const members: Page[] = [];

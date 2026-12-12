@@ -5,9 +5,9 @@ import type { Connection, Network, Signaling, StatsEntry } from './transport';
 /** The counts of one remote peer, as the test API reports them. */
 export interface LinkCount {
   peer: string;
-  /** Messages handed to a connection to `peer` while it was open. */
+  /** Messages handed to an open connection to `peer` (over the connections still open). */
   sent: number;
-  /** Messages from `peer` whose handler has returned. */
+  /** Messages from `peer` whose handler has returned (over the connections still open). */
   received: number;
   /** Connections to `peer` wrapped so far (a diagnosis: one per join or rejoin). */
   connections: number;
@@ -15,16 +15,23 @@ export interface LinkCount {
   open: number;
 }
 
-interface Count {
+/** The counts of one connection. */
+interface Leg {
   sent: number;
   received: number;
+}
+
+interface Count {
   connections: number;
-  open: number;
+  /** The connections not yet closed: only their messages are compared. */
+  live: Set<Leg>;
 }
 
 /**
- * Counts per own peer id and remote peer id, over every connection between them (a rejoin
- * under the same ids keeps adding; a guest that joins again under a new id starts afresh).
+ * Counts per own peer id and remote peer id. `sent` and `received` add up the connections
+ * still open: what was sent on a connection that broke (a dropped data channel, then a
+ * reconnect) never arrives, and both ends leave it out once each has seen the close. A
+ * guest that joins again under a new id starts afresh.
  */
 export class LinkCounter {
   /** Own id → remote id → counts. */
@@ -33,22 +40,25 @@ export class LinkCounter {
   /** The counts of every peer seen so far by the own id `self` (null: no id), sorted by id. */
   list(self: string | null = null): LinkCount[] {
     return [...(this.counts.get(self ?? '') ?? [])]
-      .map(([peer, c]) => ({
-        peer,
-        sent: c.sent,
-        received: c.received,
-        connections: c.connections,
-        open: c.open,
-      }))
+      .map(([peer, c]) => {
+        let sent = 0;
+        let received = 0;
+        for (const leg of c.live) {
+          sent += leg.sent;
+          received += leg.received;
+        }
+        return { peer, sent, received, connections: c.connections, open: c.live.size };
+      })
       .sort((a, b) => (a.peer < b.peer ? -1 : a.peer > b.peer ? 1 : 0));
   }
 
   /** A connection of the own id `self` whose messages count from now on. */
   wrap(inner: Connection, self: string | null = null): Connection {
     const entry = this.entry(self ?? '', inner.remoteId);
+    const leg: Leg = { sent: 0, received: 0 };
     entry.connections++;
-    entry.open++;
-    return new CountingConnection(inner, entry);
+    entry.live.add(leg);
+    return new CountingConnection(inner, leg, () => entry.live.delete(leg));
   }
 
   private entry(self: string, peer: string): Count {
@@ -59,7 +69,7 @@ export class LinkCounter {
     }
     let entry = mine.get(peer);
     if (!entry) {
-      entry = { sent: 0, received: 0, connections: 0, open: 0 };
+      entry = { connections: 0, live: new Set() };
       mine.set(peer, entry);
     }
     return entry;
@@ -73,7 +83,8 @@ class CountingConnection implements Connection {
 
   constructor(
     private readonly inner: Connection,
-    private readonly count: { sent: number; received: number; open: number },
+    private readonly count: Leg,
+    private readonly ended: () => void,
   ) {
     inner.onMessage = (text) => {
       try {
@@ -93,7 +104,7 @@ class CountingConnection implements Connection {
   private markClosed(): void {
     if (this.closed) return;
     this.closed = true;
-    this.count.open--;
+    this.ended();
   }
 
   get remoteId(): string {
