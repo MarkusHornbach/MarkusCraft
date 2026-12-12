@@ -21,8 +21,18 @@ export function drawSymbol(
 ): void {
   const kind = layer.symbol;
   ctx.beginPath();
-  if (kind.shape === 'flag') {
-    drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim));
+  if (kind.shape === 'flag' || kind.shape === 'pennant') {
+    drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim), kind.shape === 'pennant');
+    return;
+  }
+  if (kind.shape === 'zone') {
+    // The legend's sample of a protected area: a translucent square with a bold outline.
+    ctx.rect(x - r, y - r * 0.8, r * 2, r * 1.6);
+    ctx.fillStyle = zoneFill(kind.colour);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = css(kind.colour);
+    ctx.stroke();
     return;
   }
   if (kind.shape === 'target') {
@@ -273,6 +283,7 @@ export function drawFlag(
   size: number,
   fill: string,
   rim: string,
+  banner = false,
 ): void {
   // A thin shape: drawn larger than a disc of the same radius to weigh the same.
   const r = size * 1.35;
@@ -298,7 +309,14 @@ export function drawFlag(
   ctx.lineCap = 'butt';
   ctx.beginPath();
   ctx.moveTo(px, top);
-  ctx.lineTo(px + r * 1.6, top + r * 0.5);
+  if (banner) {
+    // Kit 1b's story mark: a swallow-tailed banner, unlike the spawn's triangle.
+    ctx.lineTo(px + r * 1.6, top);
+    ctx.lineTo(px + r * 1.1, top + r * 0.5);
+    ctx.lineTo(px + r * 1.6, top + r);
+  } else {
+    ctx.lineTo(px + r * 1.6, top + r * 0.5);
+  }
   ctx.lineTo(px, top + r);
   ctx.closePath();
   ctx.fillStyle = fill;
@@ -306,6 +324,11 @@ export function drawFlag(
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = rim;
   ctx.stroke();
+}
+
+/** A protected area's translucent fill (Kit 1b). */
+export function zoneFill(colour: number): string {
+  return `rgba(${(colour >> 16) & 255}, ${(colour >> 8) & 255}, ${colour & 255}, 0.28)`;
 }
 
 /**

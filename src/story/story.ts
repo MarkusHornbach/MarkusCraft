@@ -1,6 +1,7 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
 import type { StoryCamp } from './camps';
+import type { StoryMark } from './mapItems';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -59,6 +60,8 @@ export interface Story {
   readonly placements?: readonly StoryPlacement[];
   /** Kit 1b: creature camps that exist while their condition holds (`camps.ts`). */
   readonly camps?: readonly StoryCamp[];
+  /** Kit 1b: marks on the map while their `reveal` holds (`mapItems.ts`). */
+  readonly marks?: readonly StoryMark[];
   readonly book: StoryBook;
   /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
   readonly recipes: 'all' | 'adventureLevels';

@@ -167,6 +167,11 @@ export const KIT_ZONES: Story = {
     },
     { id: 'pasture', species: SpeciesId.BRAMBLEBUCK, count: 2, at: [-14, 54, -14] },
   ],
+  // The gate's mark is always on the map; the far mark appears once the yard was entered.
+  marks: [
+    { id: 'gate', at: 'yard.gate', symbol: 'flag', reveal: { always: true } },
+    { id: 'far', at: [-60, 54, 40], symbol: 'flag', reveal: { flag: 'yard.entered' } },
+  ],
   book: {
     chapters: [{ id: 1000, title: 'Test chapter: zones' }],
     tasks: [

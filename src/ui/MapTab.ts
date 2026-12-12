@@ -31,6 +31,7 @@ import type { World } from '../world/World';
 import { button, element } from './activate';
 import {
   css,
+  zoneFill,
   drawArrow,
   drawHint,
   drawLegendSymbol,
@@ -126,6 +127,8 @@ export class MapTab {
   arrows: string[] = [];
   /** The danger zones drawn last: centre and radius in map pixels (Map 1b, AC9.2). */
   zones: { x: number; y: number; r: number }[] = [];
+  /** Kit 1b: the protected footprints drawn, in map pixels. */
+  protectedRects: { x: number; y: number; w: number; h: number }[] = [];
   borders: MapBorder[] = [];
   draws = 0;
   isLocked = true;
@@ -293,6 +296,7 @@ export class MapTab {
       ctx.fillText(text, c + 5, y);
     }
 
+    this.drawProtected(ctx, view, c, k, unit);
     this.drawBorders(ctx, view, c, k, unit, labelPx, size);
     this.drawZones(ctx, view, c, k);
 
@@ -391,6 +395,40 @@ export class MapTab {
     ctx.textAlign = 'center';
     ctx.fillText('N', c - 10 * unit, 3);
     ctx.textAlign = 'start';
+  }
+
+  /**
+   * Kit 1b: the footprints of the areas protected now, translucent red with a bold outline,
+   * below the borders and every symbol (a cell covers k pixels from its west and north edge).
+   */
+  private drawProtected(
+    ctx: CanvasRenderingContext2D,
+    view: MapView,
+    c: number,
+    k: number,
+    unit: number,
+  ): void {
+    this.protectedRects = [];
+    const zones = view.overlays.zones;
+    if (zones.length === 0) return;
+    const symbol = layerByKey('zones')?.symbol;
+    if (!symbol) return;
+    ctx.save();
+    for (const z of zones) {
+      const rect = {
+        x: c + z.x0 * k,
+        y: c + z.z0 * k,
+        w: (z.x1 - z.x0 + 1) * k,
+        h: (z.z1 - z.z0 + 1) * k,
+      };
+      this.protectedRects.push(rect);
+      ctx.fillStyle = zoneFill(symbol.colour);
+      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+      ctx.lineWidth = 2 * unit;
+      ctx.strokeStyle = css(symbol.colour);
+      ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    }
+    ctx.restore();
   }
 
   /**
@@ -525,7 +563,9 @@ export class MapTab {
       let text =
         r.layer.source === 'rings'
           ? bordersText(view.overlays)
-          : legendText(r.layer, nearest, beyond, far);
+          : r.layer.source === 'zones'
+            ? zonesText(r.layer.label, view.overlays)
+            : legendText(r.layer, nearest, beyond, far);
       if (forced) text += ' · always shown';
       if (r.text.textContent !== text) r.text.textContent = text;
       const pressed = String(on);
@@ -602,6 +642,13 @@ function tileOf(chunk: Chunk): HTMLCanvasElement {
   }
   ctx.putImageData(image, 0, 0);
   return canvas;
+}
+
+/** Kit 1b, the protected areas' row: "Protected areas · 2 boxes" (the label alone while off). */
+function zonesText(label: string, overlays: MapOverlays): string {
+  const n = overlays.zones.length;
+  if (n === 0) return label;
+  return `${label} · ${n === 1 ? '1 box' : `${n} boxes`}`;
 }
 
 /** The borders row: "Ring borders · Ring 2 · 29 blocks" (the next border outward). */

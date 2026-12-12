@@ -896,6 +896,8 @@ export const TEMPLATE_MARKERS_MAX = 32;
 export const STORY_PLACEMENTS_MAX = 64;
 /** Story camps a story may name (Kit 1b). */
 export const STORY_CAMPS_MAX = 16;
+/** Map marks a story may name (Kit 1b). */
+export const STORY_MARKS_MAX = 32;
 /**
  * Kit 1b (plan 6.10): how far beyond a closed wall region a story's protection must reach
  * horizontally; `src/story/margin.test.ts` proves it with the real player physics (4, the

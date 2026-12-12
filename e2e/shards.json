@@ -11,6 +11,7 @@
       "smoke.spec.ts",
       "soak.spec.ts",
       "story.spec.ts",
+      "storyMap.spec.ts",
       "worldMenu.spec.ts"
     ],
     [

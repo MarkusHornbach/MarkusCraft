@@ -3,6 +3,7 @@ import {
   FLAG_NAME_MAX,
   STORY_AREAS_MAX,
   STORY_CAMPS_MAX,
+  STORY_MARKS_MAX,
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
   STORY_TASK_MIN,
@@ -18,6 +19,7 @@ import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions'
 import { type CellBox, inBox } from './areas';
 import { layoutOf } from './baseLayout';
 import { campColumn } from './camps';
+import { markCell } from './mapItems';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import type { StoryLayout } from './layout';
 import { TEMPLATE_NAME } from './templates/template';
@@ -278,8 +280,25 @@ export function checkStory(story: Story): StoryCheck {
     if (area.protect) checkRule(`area "${area.id}" protect`, area.protect);
   }
   checkCamps(story, layout);
+  checkMarks(story, layout);
   checkTriggerRules(story.triggers, errors);
   return finish();
+
+  // Kit 1b: map marks.
+  function checkMarks(s: Story, l: StoryLayout): void {
+    const marks = s.marks ?? [];
+    if (marks.length > STORY_MARKS_MAX) errors.push(`more than ${STORY_MARKS_MAX} marks`);
+    const ids = new Set<string>();
+    for (const mark of marks) {
+      const where = `mark "${mark.id}"`;
+      if (!isFlagName(mark.id)) errors.push(`bad mark id "${mark.id}"`);
+      if (ids.has(mark.id)) errors.push(`${where} is listed twice`);
+      ids.add(mark.id);
+      if (mark.symbol !== 'flag') errors.push(`${where}: unknown symbol`);
+      if (!markCell(mark, l)) errors.push(`${where}: unknown marker "${String(mark.at)}"`);
+      checkRule(where, mark.reveal);
+    }
+  }
 
   // Kit 1b: story camps (looked at on load and when flags change, so no time or area rules).
   function checkCamps(s: Story, l: StoryLayout): void {

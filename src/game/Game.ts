@@ -1,4 +1,5 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
+import { type MarkCell, marksShown, protectedBoxes } from '../story/mapItems';
 import { storyCampsHolding } from '../story/camps';
 import { type Action, HURT_BLOCKS_MAX } from '../actions/actions';
 import { type ActionResult, type BlockChange, heldItem } from '../actions/apply';
@@ -169,7 +170,7 @@ import {
 import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
-import { AreaIndex } from '../story/areas';
+import { AreaIndex, type CellBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { NO_AREAS, NO_FLAGS } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
@@ -3231,7 +3232,20 @@ export class Game {
       mapZoom: wide ? MAP_ZOOM_RADII.length - 1 : this.settings.mapZoom,
       symbolSize: this.settings.mapSymbolSize,
       players: this.radarPlayers(),
+      ...this.storyMapItems(),
     });
+  }
+
+  /** Kit 1b: the story's marks shown now and the boxes protected now, for the map. */
+  private storyMapItems(): { marks: MarkCell[]; zones: CellBox[] } {
+    const story = this.story;
+    if (!story) return { marks: [], zones: [] };
+    const ctx = this.mapContext();
+    const layout = layoutOf(story);
+    return {
+      marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
+      zones: protectedBoxes(layout.areas, ctx),
+    };
   }
 
   /**
@@ -4372,6 +4386,7 @@ export class Game {
       scaleBoxes: map.isLocked ? [] : map.scaleBoxes,
       arrows: map.isLocked ? [] : map.arrows,
       zones: map.isLocked ? [] : map.zones,
+      protected: map.isLocked ? [] : map.protectedRects,
       borders: map.isLocked ? [] : map.borders,
     };
   }
