@@ -5,6 +5,7 @@ import {
   DEG,
   createWorld,
   getState,
+  holdStill,
   openGame,
   openMenu,
   pauseWithMouse,
@@ -177,6 +178,7 @@ test('Phase 4 AC8.6: matches the torch-night reference (three torches on open gr
     });
   }
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
+  await holdStill(page);
   await expect(page).toHaveScreenshot('torch-night.png');
 });
 
@@ -201,5 +203,6 @@ test('Phase 4 AC8.6: matches the torch-tunnel reference (one torch in the middle
   // The end of the tunnel, ten blocks away, still gets some of it.
   expect((await light(TUNNEL_LENGTH))?.block).toBe(4);
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
+  await holdStill(page);
   await expect(page).toHaveScreenshot('torch-tunnel.png');
 });

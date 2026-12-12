@@ -111,6 +111,8 @@ export interface ClientOptions {
   code: string;
   randomBytes: (count: number) => ArrayLike<number>;
   clock: () => number;
+  /** False under a stepped clock (test mode): no heartbeat or join timeout. Default true. */
+  timeouts?: boolean;
   /**
    * The clock the guest's screen measures break progress on (its simulation time);
    * `clock` if not given. Records carry its times instead of the host's (`BreakClock`).
@@ -367,11 +369,12 @@ export class ClientSession implements Session {
   /** Pings, the heartbeat, the join timeout and reconnecting; called by frames and a timer. */
   update(nowMs: number = this.o.clock()): void {
     if (this.status === 'connecting' || this.status === 'syncing') {
-      if (nowMs - this.joinStartMs > JOIN_TIMEOUT_MS) this.failAttempt(new JoinError('timeout'));
+      if (this.o.timeouts !== false && nowMs - this.joinStartMs > JOIN_TIMEOUT_MS)
+        this.failAttempt(new JoinError('timeout'));
       return;
     }
     if (this.status === 'online') {
-      if (nowMs - this.lastHeardMs > HEARTBEAT_TIMEOUT_MS) {
+      if (this.o.timeouts !== false && nowMs - this.lastHeardMs > HEARTBEAT_TIMEOUT_MS) {
         this.lose();
         return;
       }

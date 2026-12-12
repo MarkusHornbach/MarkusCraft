@@ -333,7 +333,8 @@ test('a world that is open in another tab cannot be opened a second time (Phase 
     await second.waitForFunction(() => window.__mc.getState().world !== null, null, {
       timeout: 5000,
     });
-  }).toPass();
+    // The browser releases the lock when it likes (it is no game state): a safety net, not a limit.
+  }).toPass({ timeout: 60_000 });
   expect((await second.evaluate(() => window.__mc.getState())).world?.name).toBe('Shared');
 });
 

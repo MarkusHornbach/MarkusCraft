@@ -24,6 +24,9 @@ light against the slow reference after each of 2 000 random edits. The three pas
 
 ## URL parameters
 
+- `?roomclock=step|wall` (with `test=1`; Test 1c1: `wall` unless a spec asks): the room's
+  clock (see "Multiplayer"). `getState().frames` counts drawn frames and
+  `framesSuspended` says `suspendFrames` is on (`untilFrames`, `holdStill` in `e2e/game.ts`).
 - `?seed=<int>` fixes the world, `?time=<0..1>` sets the time of day, `?freeze=1` stops
   the clock, `?test=1` runs without menus and pointer lock and with fixed settings,
   `?touch=1` forces touch mode (shows the touch controls without a touch on the play
@@ -317,6 +320,13 @@ leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, nul
 - A guest in Gathering whose breaks are timed steps with `stepPaced(page, n)`
   (`e2e/multiplayer.ts`, no faster than real time): the host measures breaks on its own
   clock. A crash without goodbye: `Page.crash` through a CDP session.
+- Test 1c: under `?roomclock=step` room time is a count of steps: timed breaks, regeneration,
+  the time of day, pings and interpolation follow `step(n)` and `net.tick(n)` (time without
+  simulating) only, and no heartbeat or join timeout runs. `net.links()` gives
+  `[{ peer, sent, received }]` (messages sent to and handled from each peer, test mode only),
+  `net.selfId()` the page's peer id, `net.roomTime()` the room clock in ms, `net.flush()` runs
+  the room's frame work at the current room time. The spec helpers (`alignRoom`,
+  `settleRoom`, `stepRoom`, `tickRoom`): `e2e/CLAUDE.md`, "One room time".
 
 ## Performance test
 

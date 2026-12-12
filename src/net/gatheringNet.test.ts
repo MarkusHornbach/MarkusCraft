@@ -350,6 +350,51 @@ describe('stations far from the host (Phase 6 AC9.4)', () => {
   });
 });
 
+describe("a guest's stations and smelting (Phase 6 AC9.7, the logic of its room spec)", () => {
+  it('Phase 6 AC9.7: a guest places a workbench, crafts and places a furnace, and smelts glass', async () => {
+    const { rig, g } = await gatheringRoom();
+    const door = rig.host.guestRecordDoor(g.client.selfId ?? -1);
+    if (!door) throw new Error('no guest');
+    // Level 5 (the furnace and glass need levels 3 and 5), as the spec's `setProgress`.
+    door.replaceRecord({ ...door.record, xp: 480 });
+    setSlots(rig, g, (slots) => {
+      slots[0] = { item: Block.WORKBENCH, count: 1 };
+      slots[1] = { item: Block.STONE, count: 8 };
+      slots[2] = { item: Block.SAND, count: 2 };
+      slots[3] = { item: Item.COAL, count: 1 };
+    });
+    const p = poseOf(rig, g);
+    const ground = { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) };
+    const bench = { x: ground.x + 2, y: ground.y, z: ground.z };
+    const furnace = { x: ground.x + 2, y: ground.y, z: ground.z + 2 };
+    for (const c of [bench, furnace]) {
+      hostSet(rig, { ...c, y: c.y - 1 }, Block.STONE);
+      hostSet(rig, c, Block.AIR);
+      hostSet(rig, { ...c, y: c.y + 1 }, Block.AIR);
+    }
+    await rig.run(300);
+    const answer = async (action: Parameters<RigGuest['client']['submit']>[0]) => {
+      const before = g.answers.length;
+      g.client.submit(action);
+      await until(rig, () => g.answers.length > before);
+      return g.answers.at(-1)?.result;
+    };
+    expect((await answer({ kind: 'place', ...bench, slot: 0 }))?.ok).toBe(true);
+    expect(rig.world.getBlock(bench.x, bench.y, bench.z)).toBe(Block.WORKBENCH);
+    expect((await answer({ kind: 'craft', recipe: 10 }))?.ok).toBe(true);
+    await until(rig, () => g.client.record.slots.some((s) => s?.item === Block.FURNACE));
+    const slot = g.client.record.slots.findIndex((s) => s?.item === Block.FURNACE);
+    expect((await answer({ kind: 'place', ...furnace, slot }))?.ok).toBe(true);
+    expect(rig.world.getBlock(furnace.x, furnace.y, furnace.z)).toBe(Block.FURNACE);
+    // The 2 s bar is the guest's own screen; the room's part is the craft at the furnace.
+    expect((await answer({ kind: 'craft', recipe: 17 }))?.ok).toBe(true);
+    await until(rig, () =>
+      g.client.record.slots.some((s) => s?.item === Block.GLASS && s.count === 2),
+    );
+    expect(g.client.record.slots.some((s) => s?.item === Block.SAND)).toBe(false);
+  });
+});
+
 describe('the rate limit (Phase 6 AC9.5)', () => {
   it(`the ${ACTION_RATE_LIMIT + 1}st action within one second is refused \`rate\`; the next second accepts`, async () => {
     const { rig, g } = await gatheringRoom({ minDelayMs: 30, maxDelayMs: 30 });

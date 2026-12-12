@@ -92,10 +92,14 @@ async function stage(players: Players): Promise<Stage> {
 
 /** Waits until the guest draws the host's figure at this place. */
 async function untilFigureAt(page: Page, x: number, z: number): Promise<void> {
+  // The height too: the host's place before it was put on the platform has the same x and z.
   await untilNet(page, (n) => {
     const host = n.players.find((p) => p.host);
     return (
-      host !== undefined && Math.abs(host.renderX - x) < 0.01 && Math.abs(host.renderZ - z) < 0.01
+      host !== undefined &&
+      Math.abs(host.renderX - x) < 0.01 &&
+      Math.abs(host.renderY - (PLATFORM_Y + 1)) < 0.01 &&
+      Math.abs(host.renderZ - z) < 0.01
     );
   });
   await page.evaluate(() => window.__mc.whenIdle());

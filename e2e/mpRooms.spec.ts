@@ -13,6 +13,9 @@ import {
   netOf,
   netQuery,
   openTestPlayer,
+  alignRoom,
+  settleRoom,
+  stepRoom,
   test,
   untilNet,
 } from './multiplayer';
@@ -401,16 +404,16 @@ test("Phase 6 AC5.11: the host's pause menu does not pause a shared world", asyn
     y: Math.floor(player.y) + 2,
     z: Math.floor(player.z) + 1,
   };
-  const started = Date.now();
+  // Test 1c: the host is a real-loop page (the pause of its own loop is the subject), so the
+  // room keeps the wall clock; the waits are safety nets, never limits (docs/test-tiers.md).
   await guest.page.evaluate((c) => window.__mc.submit({ kind: 'place', ...c, slot: 3 }), cell);
   await expect
     .poll(() => guest.page.evaluate((c) => window.__mc.getBlock(c.x, c.y, c.z), cell), {
-      timeout: 2000,
+      timeout: 30_000,
     })
     .not.toBe(AIR);
-  expect(Date.now() - started).toBeLessThan(2000);
   await expect
-    .poll(async () => (await state(host.page)).time, { timeout: 5000 })
+    .poll(async () => (await state(host.page)).time, { timeout: 30_000 })
     .toBeGreaterThan(t0);
   expect((await state(host.page)).paused).toBe(true);
   // Single-player: after closing the room the menu pauses the world again.
@@ -469,11 +472,14 @@ test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's 
 test("Phase 9C1 AC7.3: a guest's eat heals through the host (its hunting check moved to mpHunting.spec.ts in 9C2)", async ({
   players,
 }) => {
-  const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on' };
+  // Test 1c pilot: one room time (`roomclock=step`) and the delivery barrier.
+  const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on', roomclock: 'step' };
   const host = await openTestPlayer(players, { query });
   const guest = await openTestPlayer(players, { query });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
+  const room = [host.page, guest.page];
+  await alignRoom(room);
   const guestId = (await netOf(guest.page)).selfId;
   if (guestId === null) throw new Error('the guest has no id');
 
@@ -481,17 +487,18 @@ test("Phase 9C1 AC7.3: a guest's eat heals through the host (its hunting check m
   await platform(host.page, [guest.page]);
   const { player } = await state(guest.page);
   await setPose(guest.page, { x: player.x, y: PLATFORM_Y + 11, z: player.z });
-  await guest.page.evaluate(() => {
-    for (let i = 0; i < 300; i++) {
-      window.__mc.step(1);
-      if (window.__mc.getState().player.onGround) return;
-    }
-  });
-  await expect.poll(async () => (await state(guest.page)).health).toBe(14);
+  // Slices of room time until the guest stands: its high pose reaches the host first.
+  for (let i = 0; i < 60 && !(await state(guest.page)).player.onGround; i++) {
+    await stepRoom(room, 6);
+  }
+  expect((await state(guest.page)).player.onGround).toBe(true);
+  expect((await state(guest.page)).health).toBe(14);
   await host.page.evaluate(([p]) => window.__mc.give(268, 1, p), [guestId]);
-  await expect.poll(async () => (await state(guest.page)).inventory.slots[0]?.item).toBe(268);
+  await settleRoom(room);
+  expect((await state(guest.page)).inventory.slots[0]?.item).toBe(268);
   await guest.page.evaluate(() => window.__mc.eat());
-  await expect.poll(async () => (await state(guest.page)).inventory.slots[0]).toBeNull();
-  // Two points back (regeneration on the host's clock may add one more meanwhile).
-  expect((await state(guest.page)).health).toBeGreaterThanOrEqual(16);
+  await settleRoom(room);
+  expect((await state(guest.page)).inventory.slots[0]).toBeNull();
+  // Two points back; no room time passed, so no regeneration came in between.
+  expect((await state(guest.page)).health).toBe(16);
 });

@@ -17,7 +17,8 @@ browser side (PeerJS, `Multiplayer`, build variables) is in `src/game/CLAUDE.md`
   (`FarReader`: blocks of chunks the host has not loaded)
 - `breakTiming.ts` (`breakDueMs`: the grace for early breaks; `BreakClock`: break starts on
   the screen's clock), `traffic.ts` (`TrafficMeter`, `countedNetwork`: messages and bytes
-  of a room's connections)
+  of a room's connections), `linkCounts.ts` (`LinkCounter`, `countingNetwork`: messages
+  sent and handled per peer in test mode, the specs' delivery barrier, Test 1c)
 
 ## Rooms (Phase 6 part B)
 
@@ -40,8 +41,8 @@ are a chunk of their own, loaded the first time a room is opened, joined or list
 
 ## Gathering together (Phase 6 part C)
 
-While a room is open the action clock of every player, the host's own too, is the host's
-`performance.now()`; records' `breaking` from before the room is cleared. The screens
+While a room is open the action clock of every player, the host's own too, is the room clock
+(`src/game/CLAUDE.md`; outside test mode the host's `performance.now()`); records' `breaking` from before the room is cleared. The screens
 measure break progress on their own simulation clock: `BreakClock` (in `ClientSession`
 and `HostLocalSession`) replaces a record's `breaking.startMs` with the screen's time of
 the `startBreak`.
@@ -76,23 +77,8 @@ like the save; the guest checks the checksum with that generator and opens its w
 it, so a guest never sees another world than the host's. A mismatch is the join error
 `terrain`. Builds that differ never meet (`hello` checks `build`).
 
-## Shared progress (Phase 8 part A2)
-
-In an Adventure room the task book belongs to the host: `HostSession` holds it (from
-`HostOptions.progress` when the room opens), runs `eventsOf` and `stepProgress` for every
-accepted action of every player and for every pose (a guest's from `pose`, its own from
-`HostLocalSession.notePose`), with everyone in the room `present`. Progress ids are
-`local` for the screen's own player and the member id for guests, so `noticeTexts` works
-unchanged; finished tasks carry `by`, the actor's name. XP, finds and crafts live in the
-records and so in the guest entries. `welcome` carries `progress`; the host message
-`progress { progress, done: [{ task, by }] }` goes to every guest when the book changes,
-before the changed records (at most one per action; a pose that completes nothing sends
-nothing). `ClientSession` reports it through `onProgress` (`outcomesOfBook`) and derives
-its own level-ups and first finds from its records (`outcomesOfRecord`). Each player's
-`craft` is locked by its own level. With four players placing twice a second, every place
-changing the book, the host sends about 16.5 kB/s (AC8.6, limit 20). Polish 2: records
-carry `track`; a guest's `track` is an action like any other (it counts towards `rate`),
-kept in its guest entry.
+Shared progress in rooms (Phase 8 part A2, Polish 2): `docs/architecture.md`, "Shared progress
+in rooms".
 
 ## Chests in rooms (Phase 8 part B3a)
 
@@ -118,6 +104,10 @@ Hunting in rooms (Phase 9 part C2: the host's look back, `hurt` rows): `src/hunt
 Enemies in rooms (Phase 9 part D2: strikes, the grace, early wind-up): `src/enemies/CLAUDE.md`.
 
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
+
+**Test mode (Test 1c):** `timeouts: false` (`HostOptions`, `ClientOptions`, the rig) turns
+off the heartbeat, join and stranger timeouts under a step clock; a closed transport is still
+seen (`stepClock.test.ts`). The link counts never change the protocol.
 
 Guarded shafts in rooms (Phase 9 part E2: delta rows, the dash's grace, early lunge rows):
 `src/guards/CLAUDE.md`, "Rooms".

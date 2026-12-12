@@ -25,13 +25,14 @@ leaves the gate for the nightly run, which reports into one GitHub issue.
 
 **Marking.** A browser test of the nightly tier carries the tag: `test('…', { tag:
 '@nightly' }, …)`, with a comment that gives the reason (a load or endurance test whose
-subject needs the wall clock). `playwright.config.ts` leaves `@nightly` out of the gate
+subject needs the wall clock, or the fallback exit of `docs/test-1c-plan.md`, 6.6, naming the
+`netRig` test that keeps its room logic in the gate). `playwright.config.ts` leaves `@nightly` out of the gate
 (`MC_NIGHTLY=1` keeps them in; the nightly sets it and passes `--grep @nightly`). Never pass
 `--grep-invert` on the command line: it would replace the config's list and put the
 quarantined tests back.
 
 Tagged now: `mpHarden` AC14.3 (soak) and AC14.4 (50 000 edits), `padSoak` (2),
-`soak.spec.ts` (2).
+`soak.spec.ts` (2); fallback exit (Test 1c1): `mpHealth` AC9.8/AC9.9, `mpGathering` AC9.7.
 
 ## Unit test passes, counters, brakes and the perf tier
 
@@ -82,10 +83,26 @@ a unit test as `src/… .test.ts › <title>` (a unit entry skips the whole file
 - **Leaving.** A small fix PR removes the entry once the test passed 10 of 10: in the
   nightly flake hunt (dispatch `nightly.yml` on the fix branch with the test in `hunt`) or
   locally with load: run `node -e "for(;;);" &` three times, then
-  `npx playwright test <file> -g "<title>" --repeat-each 10`, then stop the three loops.
+  `npx playwright test <file> -g "<title>" --repeat-each 10`, then stop the three loops; or
+  a `repeat.yml` run with the test × 10 or more (below).
 - **Limits.** More than 5 entries, or one older than 30 days: the next session's first
   task is a small fix PR for the oldest entry. The initial entries of Test 1a are exempt
   until Test 1c is merged; 1c empties them or records why one stays.
+
+## Repeat measurements
+
+`.github/workflows/repeat.yml` (`workflow_dispatch` only, Test 1c) runs listed browser tests
+× `repeat` (default 20) without retries over `shards` (default 16, at most 20) parallel
+jobs, quarantine off, and writes runs and failures per test into the job summary and the
+artifact `repeat-results.json`. `tests` takes one line each: a preset, `e2e/<spec> › <title>`
+or `e2e/<spec>`. Presets (`scripts/ci/repeatList.mjs`): `room` (every gate test of
+`e2e/mp*.spec.ts`), `former-quarantine` (the 18 Test 1a entries, `tests/repeat-sets.json`).
+Pass `ref` as a SHA to pin the commit. Each run is its own concurrency group, so it never
+cancels or waits for the nightly or `ci.yml`. Sizing: shards ≈ tests × repeat × 30 s / 40 min.
+
+```bash
+gh api -X POST repos/{owner}/{repo}/actions/workflows/repeat.yml/dispatches -f ref=<branch> -f 'inputs[tests]=room' -f 'inputs[repeat]=20' -f 'inputs[shards]=16'
+```
 
 ## Retries
 

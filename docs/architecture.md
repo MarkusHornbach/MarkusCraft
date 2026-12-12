@@ -192,6 +192,26 @@ all from the host: four moving players and 32 animals 3.51 and 15.50 kB/s (9A2 f
 (16 animals) 5.69 and 16.71 (9D2 7.55 / 18.58; limits 6.0 and 20); 16 animals, 12
 Snarlstumps and 4 Cragkeepers fighting 5.78 and 16.99 (limits 8 and 20).
 
+## Shared progress in rooms
+
+Phase 8 part A2 (moved from `src/net/CLAUDE.md` in Test 1c1).
+
+In an Adventure room the task book belongs to the host: `HostSession` holds it (from
+`HostOptions.progress` when the room opens), runs `eventsOf` and `stepProgress` for every
+accepted action of every player and for every pose (a guest's from `pose`, its own from
+`HostLocalSession.notePose`), with everyone in the room `present`. Progress ids are
+`local` for the screen's own player and the member id for guests, so `noticeTexts` works
+unchanged; finished tasks carry `by`, the actor's name. XP, finds and crafts live in the
+records and so in the guest entries. `welcome` carries `progress`; the host message
+`progress { progress, done: [{ task, by }] }` goes to every guest when the book changes,
+before the changed records (at most one per action; a pose that completes nothing sends
+nothing). `ClientSession` reports it through `onProgress` (`outcomesOfBook`) and derives
+its own level-ups and first finds from its records (`outcomesOfRecord`). Each player's
+`craft` is locked by its own level. With four players placing twice a second, every place
+changing the book, the host sends about 16.5 kB/s (AC8.6, limit 20). Polish 2: records
+carry `track`; a guest's `track` is an action like any other (it counts towards `rate`),
+kept in its guest entry.
+
 ## Radar on screen
 
 Moved from `src/radar/CLAUDE.md` (Phase 8 parts B1, B2b, B3b); zoom, symbols and legend

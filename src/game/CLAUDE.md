@@ -73,6 +73,15 @@ paused), the time of day comes from the room (`Multiplayer.timeOfDay`: the host'
 clock, the guest's last pong), and a 250 ms timer keeps the session answering in a hidden
 tab. The host needs no timer of its own. Both modes can be opened to others. Notices
 ("Anna joined") use wall-clock time (`NET_NOTICE_MS`, at most `NET_NOTICES_MAX`).
+**The room clock (Test 1c, `roomClock.ts`, pure):** `Multiplayer.now()` drives both
+sessions, the frames that run them and the figures' interpolation. Outside test mode it is
+`performance.now()` with the 250 ms timer. In test mode `?roomclock=step` (1c1: only where a
+spec asks; `wall` is the default) makes it a count of whole steps that only `__mc.step(n)` and
+`__mc.net.tick(n)` move (`Multiplayer.advance` per step, `settle` after the batch runs the
+room's frame): no timer, `timeouts: false`. In test mode `Multiplayer` also counts each
+connection's messages per peer (`src/net/linkCounts.ts`; `__mc.net.links`, `selfId`,
+`roomTime`, `flush`); outside it connections are not wrapped. Notices and the traffic meter
+stay on wall time. The specs' side: `e2e/CLAUDE.md`, "One room time".
 The pause menu's player list is in admission order (by player id, on host and guest alike);
 a guest dropped by the heartbeat comes back with a new id, at the end of the list.
 

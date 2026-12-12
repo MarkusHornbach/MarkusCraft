@@ -1,0 +1,22 @@
+{
+  "former-quarantine": [
+    "e2e/mpMenus.spec.ts › Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; \"Leave world\"",
+    "e2e/mpGathering.spec.ts › Phase 6 AC9.8: a guest places a torch on stone and breaks the stone; the torch goes with it",
+    "e2e/mpGathering.spec.ts › Phase 6 AC9.9: a guest cannot fly in a Gathering world, by key or touch button",
+    "e2e/mpFigure.spec.ts › Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt",
+    "e2e/mpProgress.spec.ts › Phase 8 AC8.4: a guest mines the last log of \"Mine 32 logs\"; both see the notice, the Tasks tab and their XP rise",
+    "e2e/mpHealth.spec.ts › Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice",
+    "e2e/mpPlayers.spec.ts › Phase 6 AC6.2, AC6.3, AC12.4: figure, name tag, head and draw calls",
+    "e2e/mpFigure.spec.ts › Phase 6 AC12.5: a walking guest swings its legs, and they come to rest",
+    "e2e/mapLayers.spec.ts › AC7.1: references of the zoomed circle and the wide map",
+    "e2e/mapLayers.spec.ts › AC7.1: reference of the legend with a layer off",
+    "e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 915 × 412 without scrolling; slots of 38 px",
+    "e2e/worldMenu.spec.ts › a world that is open in another tab cannot be opened a second time (Phase 3 AC4.6)",
+    "e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 640 × 360 without scrolling; slots of 38 px",
+    "e2e/night.spec.ts › Phase 4 AC8.3: at midnight the horizon and a tree against the sky stay visible",
+    "e2e/mpCaves.spec.ts › Phase 8B2a AC4.3: a guest joins a generator 3 world and sees the same tunnel",
+    "e2e/radarPlaces.spec.ts › Phase 8B2b: \"Radar circle size\": Medium by default, Small and Large on the PC, survives a reload",
+    "e2e/mpGathering.spec.ts › Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelts with the 2 s bar",
+    "e2e/night.spec.ts › Phase 4 AC8.6: matches the torch-night reference (three torches on open ground at midnight)"
+  ]
+}
