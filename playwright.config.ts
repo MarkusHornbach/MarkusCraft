@@ -7,7 +7,9 @@ const MULTIPLAYER = /\/mp[A-Z]\w*\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 60_000,
+  // Two game loads and pictures need more than a minute on a slow CI runner; no test asserts a
+  // time (docs/test-tiers.md), so the budget only decides how long a hung test is waited for.
+  timeout: 120_000,
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
   // One retry in CI, counted: a test that passes on it is reported as flaky (docs/test-tiers.md).

@@ -127,7 +127,8 @@ test('Phase 8B2b: "Radar circle size": Medium by default, Small and Large on the
   await page.waitForFunction(() => window.__mc.getState().radar?.shown === true);
   const width = page.viewportSize()?.width ?? 0;
   const edge = async () => (await page.locator(circle).boundingBox())?.width;
-  expect(await edge()).toBe(168);
+  // The circle takes its size when its first frame is drawn: a poll, not a single read.
+  await expect.poll(edge).toBe(168);
   for (const [value, name, px] of [
     ['0', 'Small', 112],
     ['2', 'Large', 224],
@@ -141,9 +142,10 @@ test('Phase 8B2b: "Radar circle size": Medium by default, Small and Large on the
     await expect(page.locator('#setting-radar-size + .setting-value')).toHaveText(name);
     await page.locator('.pause-screen .play-button:visible').click();
     await untilPlaying(page);
-    await expect.poll(edge).toBe(px);
-    const box = await page.locator(circle).boundingBox();
-    expect(box).toEqual({ x: width - 12 - px, y: 12, width: px, height: px });
+    // Size and place settle together with a frame: poll the whole box.
+    await expect
+      .poll(() => page.locator(circle).boundingBox())
+      .toEqual({ x: width - 12 - px, y: 12, width: px, height: px });
     // The canvas is drawn at its new size.
     expect(
       await page.locator(circle).evaluate((c) => (c as HTMLCanvasElement).width),

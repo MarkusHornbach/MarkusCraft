@@ -23,6 +23,7 @@ import type { WorldStates } from '../world/blockState';
 import type { World } from '../world/World';
 import type { CreatureSim } from '../creatures/CreatureSim';
 import { terrainChecksum } from '../world/generation/terrain';
+import { RoomClock, type RoomClockMode } from './roomClock';
 import { type PlayerIdentity, loadIdentity, saveIdentity } from './playerIdentity';
 import { isLookChoice, resolveLook } from '../player/looks';
 import { roomDeathText } from '../health/health';
@@ -174,14 +175,32 @@ export class Multiplayer {
   private meter: TrafficMeter | null = null;
   private links: string[] = [];
   private lastStatsMs = -Infinity;
+  /** The room's clock: the wall clock, or in test mode one that moves with `step`. */
+  private readonly clock: RoomClock;
 
-  constructor(game: MultiplayerGame) {
+  constructor(game: MultiplayerGame, mode: RoomClockMode = 'wall') {
     this.game = game;
+    this.clock = new RoomClock(mode, () => performance.now());
     this.identity = loadIdentity();
     document.addEventListener('visibilitychange', () => {
       // The browser drops a wake lock when the page is hidden: ask again when it is back.
       if (document.visibilityState === 'visible' && this.wakeWanted) this.requestWake();
     });
+  }
+
+  /** Milliseconds on the room's clock (frames, sessions, interpolated poses). */
+  now(): number {
+    return this.clock.now();
+  }
+
+  /** A simulation step went by (test mode): a step clock moves; the wall clock ignores it. */
+  advance(ms: number): void {
+    this.clock.advance(ms);
+  }
+
+  /** After a batch of steps: the room works up to the step clock (frames do it otherwise). */
+  settle(): void {
+    if (this.clock.isStep) this.frame(this.clock.now());
   }
 
   get active(): boolean {
@@ -297,14 +316,15 @@ export class Multiplayer {
       hostKey: this.identity.key,
       hostRecord: this.game.record(),
       // The room's clock is the wall clock; the vitals' times move onto it.
-      hostVitals: shiftVitals(this.game.vitals(), performance.now() - this.game.actionClock()),
+      hostVitals: shiftVitals(this.game.vitals(), this.now() - this.game.actionClock()),
       hostPose: () => this.game.pose(),
       hostLook: this.look,
       hostFlags: () => ({ fly: this.game.flying(), busy: this.game.busy() }),
       hostTarget: () => this.game.creatureTarget(),
       time: this.game.time(),
       frozen: this.game.frozen(),
-      clock: () => performance.now(),
+      clock: () => this.now(),
+      timeouts: !this.clock.isStep,
       localClock: () => this.game.actionClock(),
       wallClock: () => Date.now(),
       guests: this.game.guests(),
@@ -361,7 +381,8 @@ export class Multiplayer {
       look: this.look,
       code,
       randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
-      clock: () => performance.now(),
+      clock: () => this.now(),
+      timeouts: !this.clock.isStep,
       actionClock: () => this.game.actionClock(),
       view: this.game.renderDistance(),
       checksum: (seed, gen) => options.checksum ?? terrainChecksum(seed, gen),
@@ -420,7 +441,7 @@ export class Multiplayer {
       const signaling = this.signaling;
       window.setTimeout(() => signaling?.close(), CLOSE_DELAY_MS);
       // The vitals go back to the single-player session, on its clock again.
-      const vitals = shiftVitals(host.hostVitals, this.game.actionClock() - performance.now());
+      const vitals = shiftVitals(host.hostVitals, this.game.actionClock() - this.now());
       this.game.useSession(null, host.hostRecord, vitals);
     } else if (this.role === 'guest' && this.client) {
       const client = this.client;
@@ -444,6 +465,8 @@ export class Multiplayer {
   noteTeleport(): void {
     this.host?.noteHostTeleport();
     this.teleported = true;
+    // A step clock sends nothing at the 20 Hz rate until a step comes: the new place goes now.
+    if (this.clock.isStep) this.sendPoseNow();
   }
 
   /**
@@ -454,14 +477,7 @@ export class Multiplayer {
     const client = this.client;
     if (!client) return;
     const pose = this.game.pose();
-    client.setPose(
-      pose,
-      performance.now(),
-      this.teleported,
-      this.game.flying(),
-      this.game.busy(),
-      true,
-    );
+    client.setPose(pose, this.now(), this.teleported, this.game.flying(), this.game.busy(), true);
     this.teleported = false;
   }
 
@@ -478,7 +494,7 @@ export class Multiplayer {
 
   /** The work of a frame: the session, and the guest's pose. */
   frame(nowMs: number): void {
-    this.pollStats(nowMs);
+    this.pollStats(performance.now());
     this.host?.update(nowMs);
     // Guests play without the host's steps (a test, a paused host): their records and poses
     // are part of the world's record.
@@ -698,7 +714,10 @@ export class Multiplayer {
 
   private start(): void {
     window.clearInterval(this.timer);
-    this.timer = window.setInterval(() => this.frame(performance.now()), TIMER_MS);
+    // A step clock only moves with `advance`; a timer would add nothing.
+    if (!this.clock.isStep) {
+      this.timer = window.setInterval(() => this.frame(this.now()), TIMER_MS);
+    }
     this.wakeWanted = true;
     this.requestWake();
     this.game.roleChanged();

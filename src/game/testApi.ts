@@ -309,6 +309,10 @@ export interface GameState {
     /** Meshed chunks that wait for a new mesh because an edit changed their light. */
     relight: number;
   };
+  /** Frames drawn since the page loaded (one counter; `untilFrames` waits on it). */
+  frames: number;
+  /** `suspendFrames(true)` is on: no frame is drawn until it is off again. */
+  framesSuspended: boolean;
   /** Performance over the last ten seconds; a long frame takes more than 33 ms. */
   perf: { chunkWorkAvgMs: number; chunkWorkMaxMs: number; longFrames: number; frames: number };
   settings: {
@@ -491,6 +495,12 @@ export interface TestApi {
     sendRaw(message: unknown): void;
     /** Kills the guest's transport without a goodbye. */
     dropConnection(): void;
+    /**
+     * Moves the room's step clock on by `steps` simulation steps without simulating (pings,
+     * the time of day and pose interpolation advance; nothing else moves). No effect on a
+     * wall clock.
+     */
+    tick(steps: number): void;
   };
   /** The frame loop skips all work while on (a hidden tab). */
   suspendFrames(on: boolean): void;
