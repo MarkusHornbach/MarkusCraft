@@ -268,6 +268,8 @@ type GameSession = Session & {
   notePose?: (y: number) => void;
   /** Single-player story worlds (Kit 1a): the story step of a simulation step. */
   noteStory?: (pose: StoryPose) => void;
+  /** Single-player story worlds (Kit 1b): whether a cell is protected now. */
+  protectedAt?: (x: number, y: number, z: number) => boolean;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
@@ -297,6 +299,9 @@ const CHEST_HINTS: PadHint[] = [
 ];
 const TEXT_NEEDS_PICKAXE = 'Needs a pickaxe';
 const TEXT_NEEDS_SUPPORT = 'Needs a block underneath';
+/** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
+const TEXT_PROTECTED = 'This place is protected';
+const TEXT_PROTECTED_AREA = 'Protected area';
 const TEXT_NEEDS_STONE_PICKAXE = 'Needs a stone pickaxe';
 const TEXT_PAD_CONNECTED = 'Controller connected';
 const TEXT_PAD_DISCONNECTED = 'Controller disconnected';
@@ -532,6 +537,10 @@ export class Game {
   private notEmptyUntilMs = -1;
   /** Until when "Needs a block underneath" shows, after a refused torch. */
   private supportUntilMs = -1;
+  /** Kit 1b: "This place is protected" until then. */
+  private protectedUntilMs = -1;
+  /** Kit 1b: whether the feet stood in a protected area at the last step (notice per entry). */
+  private inProtected = false;
   /** The item in the furnace: its recipe and the action time the progress bar started. */
   private smelt: { recipe: number; startMs: number } | null = null;
   /** A "Craft" button that is held down: its recipe, and how often it has repeated. */
@@ -1061,6 +1070,8 @@ export class Game {
     this.fullUntilMs = -1;
     this.notEmptyUntilMs = -1;
     this.supportUntilMs = -1;
+    this.protectedUntilMs = -1;
+    this.inProtected = false;
     this.lockedUntilMs = -1;
     this.notHurtUntilMs = -1;
     this.lastAttackMs = -Infinity;
@@ -2243,7 +2254,23 @@ export class Game {
       gen: this.world.gen.version,
       spawn: { x: this.spawn.x, z: this.spawn.z },
       time: this.time,
+      zones: this.storyAreas,
     };
+  }
+
+  /**
+   * Kit 1b: the notice line says "Protected area" once per entry into a protected area (the
+   * feet cell, while its protection holds).
+   */
+  private noteProtectedArea(): void {
+    const session = this.session as GameSession;
+    const p = this.player;
+    const inside =
+      session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
+    if (inside && !this.inProtected) {
+      this.padNotice = { text: TEXT_PROTECTED_AREA, untilMs: this.nowMs() + NOTICE_MS };
+    }
+    this.inProtected = inside;
   }
 
   /** The story's flags changed (Kit 1a): keep them, save them. */
@@ -2726,6 +2753,13 @@ export class Game {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
       this.fullText = TEXT_INVENTORY_FULL;
     }
+    if (
+      (action.kind === 'place' || action.kind === 'startBreak' || action.kind === 'break') &&
+      !result.ok &&
+      result.reason === 'protected'
+    ) {
+      this.protectedUntilMs = this.nowMs() + NOTICE_MS;
+    }
     if (action.kind === 'place' && !result.ok && result.reason === 'support') {
       this.supportUntilMs = this.nowMs() + NOTICE_MS;
     }
@@ -3078,6 +3112,7 @@ export class Game {
     (this.session as GameSession).notePose?.(this.player.y);
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
     (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
+    this.noteProtectedArea();
     this.labTools.refreshStory();
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
@@ -3380,13 +3415,15 @@ export class Game {
         ? this.fullText
         : now <= this.notEmptyUntilMs
           ? TEXT_CHEST_NOT_EMPTY
-          : now <= this.supportUntilMs
-            ? TEXT_NEEDS_SUPPORT
-            : now <= this.lockedUntilMs
-              ? this.lockedText
-              : now <= this.notHurtUntilMs
-                ? TEXT_NOT_HURT
-                : this.toolHint(),
+          : now <= this.protectedUntilMs
+            ? TEXT_PROTECTED
+            : now <= this.supportUntilMs
+              ? TEXT_NEEDS_SUPPORT
+              : now <= this.lockedUntilMs
+                ? this.lockedText
+                : now <= this.notHurtUntilMs
+                  ? TEXT_NOT_HURT
+                  : this.toolHint(),
     );
     // Over the HUD and the open inventory; not over the pause menu or the world menu.
     const playing =

@@ -190,8 +190,17 @@ export function checkStory(story: Story): StoryCheck {
     if ((t.set ?? []).length === 0 && (t.clear ?? []).length === 0 && !t.once) {
       errors.push(`trigger "${t.id}" changes no flag`);
     }
-    eachCondition(t.when, (r) => {
-      const where = `trigger "${t.id}"`;
+    checkRule(`trigger "${t.id}"`, t.when);
+  }
+  // Kit 1b: protection conditions read flags and name areas, tasks and items like triggers.
+  for (const area of story.areas) {
+    if (area.protect) checkRule(`area "${area.id}" protect`, area.protect);
+  }
+  checkTriggerRules(story.triggers, errors);
+  return finish();
+
+  function checkRule(where: string, rule: Condition): void {
+    eachCondition(rule, (r) => {
       if ('flag' in r) {
         read.add(r.flag);
         if (!settable.has(r.flag)) errors.push(`${where}: unknown flag "${r.flag}" (never set)`);
@@ -212,12 +221,13 @@ export function checkStory(story: Story): StoryCheck {
       }
     });
   }
-  checkTriggerRules(story.triggers, errors);
 
-  const named = new Set(story.book.tasks.flatMap((t) => (t.flag ? [t.flag] : [])));
-  for (const f of settable) {
-    if (f.startsWith('once.')) continue;
-    if (!read.has(f) && !named.has(f)) warnings.push(`flag "${f}" is set but never read`);
+  function finish(): StoryCheck {
+    const named = new Set(story.book.tasks.flatMap((t) => (t.flag ? [t.flag] : [])));
+    for (const f of settable) {
+      if (f.startsWith('once.')) continue;
+      if (!read.has(f) && !named.has(f)) warnings.push(`flag "${f}" is set but never read`);
+    }
+    return { ok: errors.length === 0, errors, warnings };
   }
-  return { ok: errors.length === 0, errors, warnings };
 }

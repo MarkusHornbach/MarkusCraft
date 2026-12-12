@@ -37,6 +37,33 @@ describe('checkStory', () => {
     expect(errorsOf(story).join('\n')).toContain('unknown flag "nobody.sets"');
   });
 
+  it('Kit 1b: a protect condition is checked like a trigger condition', () => {
+    const story = variant({
+      areas: [
+        ...KIT_FLAGS.areas,
+        {
+          id: 'yard',
+          boxes: [{ from: [0, 0, 0], to: [3, 63, 3] }],
+          protect: { all: [{ flag: 'nobody.sets' }, { inArea: 'nowhere' }] },
+        },
+      ],
+    });
+    const text = errorsOf(story).join('\n');
+    expect(text).toContain('area "yard" protect: unknown flag "nobody.sets"');
+    expect(text).toContain('area "yard" protect: unknown area "nowhere"');
+    const fine = variant({
+      areas: [
+        ...KIT_FLAGS.areas,
+        {
+          id: 'yard',
+          boxes: [{ from: [0, 0, 0], to: [3, 63, 3] }],
+          protect: { not: { flag: 'b.done' } },
+        },
+      ],
+    });
+    expect(errorsOf(fine)).toEqual([]);
+  });
+
   it('Kit 1a AC1.2 refuses a flag task whose flag is never set', () => {
     const tasks = KIT_FLAGS.book.tasks.map((t) => (t.id === 1003 ? { ...t, flag: 'never' } : t));
     const story = variant({ book: { ...KIT_FLAGS.book, tasks } });

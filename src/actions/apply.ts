@@ -67,7 +67,8 @@ import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from '
  * `locked` for a recipe the player has not unlocked yet (Phase 8); `notEmpty` for a chest
  * that Creative may not break while it holds items (Phase 8 part B3a); `gone` for a hit
  * on a creature that is not there or is dying (no text), `healthy` for eating at full
- * health (Phase 9 part C).
+ * health (Phase 9 part C); `protected` for an edit in a protected area of a story world
+ * (Kit 1b).
  */
 export type RejectReason =
   | 'reach'
@@ -84,6 +85,7 @@ export type RejectReason =
   | 'notEmpty'
   | 'gone'
   | 'healthy'
+  | 'protected'
   | 'invalid';
 
 export interface BlockChange {
@@ -131,6 +133,12 @@ export interface ActionContext {
    * adventure's (`PROGRESS_TABLES`).
    */
   tables?: ProgressTables;
+  /**
+   * Whether a cell lies in a protected area now (Kit 1b, plan 6.10): `break`, `startBreak`
+   * and `place` there answer `protected`. Only the sessions build it (`pipeline.test.ts`);
+   * without it nothing is protected.
+   */
+  protectedAt?: (x: number, y: number, z: number) => boolean;
 }
 
 /**
@@ -197,6 +205,18 @@ function checkCell(ctx: ActionContext, x: number, y: number, z: number): RejectR
   const limit = REACH + REACH_TOLERANCE;
   if (dx * dx + dy * dy + dz * dz > limit * limit) return 'reach';
   return null;
+}
+
+/**
+ * Whether breaking cell (x, y, z) touches a protected cell (Kit 1b): the cell itself, or the
+ * cell above when the support rule would carry its block away.
+ */
+function breakProtected(ctx: ActionContext, x: number, y: number, z: number): boolean {
+  const at = ctx.protectedAt;
+  if (!at) return false;
+  if (at(x, y, z)) return true;
+  if (y + 1 >= WORLD_HEIGHT) return false;
+  return BLOCK_NEEDS_SUPPORT[ctx.world.getBlock(x, y + 1, z)] === 1 && at(x, y + 1, z);
 }
 
 /** The chest in a cell: the cell's rules, then the block; or why there is none. */
@@ -287,6 +307,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const { x, y, z } = action;
       const problem = checkCell(ctx, x, y, z);
       if (problem) return reject(problem);
+      if (breakProtected(ctx, x, y, z)) return reject('protected');
       const block = ctx.world.getBlock(x, y, z);
       if (breakTimeMs(block) === null) return reject('unbreakable');
       // Nothing may get lost: a block whose item has no room is not broken at all. A block
@@ -302,6 +323,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const { x, y, z } = action;
       const problem = checkCell(ctx, x, y, z);
       if (problem) return reject(problem);
+      if (breakProtected(ctx, x, y, z)) return reject('protected');
       // A hole next to water fills with water (Phase 1 rule).
       const replacement = breakResult(ctx.world, x, y, z);
       if (replacement === null) return reject('unbreakable');
@@ -357,6 +379,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const { x, y, z } = action;
       const problem = checkCell(ctx, x, y, z);
       if (problem) return reject(problem);
+      if (ctx.protectedAt?.(x, y, z)) return reject('protected');
       const stack = ctx.record.slots[action.slot];
       if (!stack || stack.count < 1) return reject('missing');
       const block = getItemDef(stack.item)?.block ?? null;
