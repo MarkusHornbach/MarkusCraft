@@ -73,7 +73,9 @@ Adventure world it runs `eventsOf` and `stepProgress` (`src/progress/CLAUDE.md`)
 `notePose(y)` (once per simulation step from `Game`) runs the pose step; records changed by
 XP go through `onPlayer`, the book through the new `onProgress(progress, outcomes)`. In a
 room the host's session does the same for every player (`src/net/CLAUDE.md`, "Shared
-progress").
+progress"). Story worlds (Kit 1a): `ActionContext.tables` is the story's book (locks
+follow it); `LocalSession` runs the story's triggers after accepted actions and in
+`noteStory`, reports `onFlags` and has the lab's flag door: `src/story/CLAUDE.md`.
 
 ## The tracked task (Polish 2)
 

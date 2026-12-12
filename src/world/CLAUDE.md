@@ -90,7 +90,7 @@ gives the chunk manager only what is left of `CHUNK_BUDGET_MS` (Phase 4 part E).
 
 ## Generator version
 
-Generators 1–4 (caves, mine shafts, loot chests), their checksums, spawn, `oreHost` and the cave
+Generators 1–5 (caves, mine shafts, loot chests, story worlds), their checksums, spawn, `oreHost` and the cave
 budgets: `src/world/generation/CLAUDE.md`.
 
 Hot paths here (meshing, generation) avoid per-block allocations; use typed arrays. Before

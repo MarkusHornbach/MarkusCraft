@@ -57,7 +57,9 @@ the record and the task from the world's book (in a room everyone has it); the o
 Radar"); `featureLockText` ("Task: Climb to height 64"); `checkTables` checks one unlock
 per feature and names a feature whose task is never done. **Extension points** for later parts: a new event
 kind is one union member in `events.ts`; a new task type one member of `TaskType` and one
-`case` in `advance` (`progress.ts`), one in `check.ts` and one skill in the bot.
+`case` in `advance` (`progress.ts`), one in `check.ts` and one skill in the bot. Task
+type `flag` (Kit 1a): a story's flag task, event `{ kind: 'flag', flags }`, possible where
+`tables.settableFlags` names its flag; story tables (`partialUnlocks`): `src/story/CLAUDE.md`.
 
 ## Book versions and later task additions (Phase 8 part B3a)
 
