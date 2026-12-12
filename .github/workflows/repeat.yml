@@ -4,12 +4,6 @@ name: Repeat
 # over parallel shards; the summary counts runs and failures per test (docs/test-tiers.md,
 # "Repeat measurements"; docs/test-1c-plan.md, 6.5). Dispatched by hand only.
 on:
-  # TEMPORARY (Test 1c1): lets GitHub register this workflow before it is on main; removed
-  # before the PR. Without it the dispatch API answers 404 for a new workflow file. The
-  # push run does nothing (every job needs a dispatch).
-  push:
-    branches: [claude/nice-mccarthy-5hgbcn]
-    paths: ['.github/workflows/repeat.yml']
   workflow_dispatch:
     inputs:
       ref:
@@ -42,7 +36,6 @@ env:
 
 jobs:
   plan:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
