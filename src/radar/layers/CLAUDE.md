@@ -36,7 +36,11 @@ generator 3), chest and camp (as the places, generator 4). Map 1b: `animal<id>` 
 non-hostile species ("Tufthop camp", priority 2, limits 2 / 8, radar and chapter 6, focus
 `huntSpecies`), `players` (priority 1, limits 3 / 3, `inRoom`), `spawn` (map only, radar),
 `borders` (an overlay, no symbols, radar), `target` (priority 0, limits 1 / 1, revealed and
-forced by `hasTarget`), `self` (forced always, no legend row).
+forced by `hasTarget`), `self` (forced always, no legend row). Kit 1b, revealed by
+`storyWorld`: `zones` ("Protected areas", map only, an overlay: the boxes protected now as
+translucent red rectangles, legend "· 2 boxes") and `marks` ("Story marks", a violet
+swallow-tailed banner, limits 2 / 8, rim arrows); both come from the shell (`RadarStep.marks`,
+`.zones`; `src/story/templates/CLAUDE.md`).
 `checkLayers` (unit-tested on `MAP_LAYERS`) refuses unknown or duplicate keys, a layer
 without a view and rules naming an unknown feature, task, chapter or item.
 
