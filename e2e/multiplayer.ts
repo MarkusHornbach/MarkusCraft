@@ -184,12 +184,18 @@ export function netOf(page: Page) {
   return page.evaluate(() => window.__mc.getState().net);
 }
 
-/** Waits until `check` holds for the page's `getState().net`. */
+/**
+ * Waits until `check` holds for the page's `getState().net`. On a page of a room made one by
+ * `alignRoom` it first runs the delivery barrier (`settleRoom`) and then only observes: the
+ * poll is a safety net for frame work such as meshing, and room time does not move.
+ */
 export async function untilNet(
   page: Page,
   check: (net: Awaited<ReturnType<typeof netOf>>) => boolean,
   timeout = 15_000,
 ): Promise<void> {
+  const room = roomOf(page);
+  if (room) await settleRoom(room);
   await expect.poll(async () => check(await netOf(page)), { timeout, intervals: [100] }).toBe(true);
 }
 
@@ -211,4 +217,126 @@ export async function stepPaced(page: Page, steps: number): Promise<void> {
       }
     }
   }, steps);
+}
+
+// --- One room time and the delivery barrier (Test 1c, docs/test-1c-plan.md 6.1, 6.2) ---------
+
+/** The pages of a room after `alignRoom`: `untilNet` on one of them settles all of them. */
+const rooms = new WeakMap<Page, readonly Page[]>();
+
+/** Steps per slice of `stepRoom` and `tickRoom` (100 ms: below the 400 ms break grace). */
+export const ROOM_STEP_SLICE = 6;
+
+/** The barrier's safety net; it fails with the counts that never became equal. */
+const SETTLE_TIMEOUT_MS = 60_000;
+
+interface LinkRead {
+  self: string | null;
+  links: { peer: string; sent: number; received: number }[];
+}
+
+/** One read of every page: flush its queued messages, then its counts. */
+async function readLinks(pages: readonly Page[]): Promise<LinkRead[]> {
+  return Promise.all(
+    pages.map((page) =>
+      page.evaluate(() => {
+        window.__mc.net.flush();
+        return { self: window.__mc.net.selfId(), links: window.__mc.net.links() };
+      }),
+    ),
+  );
+}
+
+/** The pairs whose counts differ, as text; empty when every sent message was handled. */
+export function unequalLinks(reads: readonly LinkRead[]): string[] {
+  const byId = new Map(reads.filter((r) => r.self !== null).map((r) => [r.self, r]));
+  const out: string[] = [];
+  for (const a of reads) {
+    if (a.self === null) continue;
+    for (const link of a.links) {
+      const b = byId.get(link.peer);
+      // A peer of no page in this room (a room list query) is not waited for.
+      if (!b) continue;
+      const back = b.links.find((l) => l.peer === a.self);
+      const received = back?.received ?? 0;
+      if (link.sent !== received) {
+        out.push(`${a.self} sent ${link.sent} to ${link.peer}, which handled ${received}`);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The delivery barrier: flushes every page and reads its link counts until every message
+ * any page sent to another has been handled there and two reads in a row agree; then
+ * `whenIdle` on every page. Room time does not move.
+ */
+export async function settleRoom(pages: readonly Page[]): Promise<void> {
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+  let last = '';
+  for (;;) {
+    const reads = await readLinks(pages);
+    const text = JSON.stringify(reads);
+    if (unequalLinks(reads).length === 0 && text === last) break;
+    last = text;
+    if (Date.now() > deadline) {
+      throw new Error(
+        `settleRoom: counts never became equal within ${SETTLE_TIMEOUT_MS} ms:\n` +
+          (unequalLinks(reads).join('\n') || 'equal, but still changing') +
+          `\n${text}`,
+      );
+    }
+  }
+  await Promise.all(pages.map((page) => page.evaluate(() => window.__mc.whenIdle())));
+}
+
+/** `getState().net` room time of a page (ms on the room clock). */
+function roomTimeOf(page: Page): Promise<number> {
+  return page.evaluate(() => window.__mc.net.roomTime());
+}
+
+/**
+ * After every join: moves each guest's step clock forward to the host's (whole steps),
+ * checks that all pages show the same room time, and makes them one room for `untilNet`.
+ * `pages[0]` is the host.
+ */
+export async function alignRoom(pages: readonly Page[]): Promise<void> {
+  await settleRoom(pages);
+  const host = await roomTimeOf(pages[0]);
+  for (const page of pages.slice(1)) {
+    const behind = Math.round(((host - (await roomTimeOf(page))) * 60) / 1000);
+    expect(behind, 'a guest whose room clock is ahead of the host').toBeGreaterThanOrEqual(0);
+    if (behind > 0) await page.evaluate((n) => window.__mc.net.tick(n), behind);
+  }
+  const times = await Promise.all(pages.map(roomTimeOf));
+  expect(times, 'one room time on every page').toEqual(times.map(() => host));
+  for (const page of pages) rooms.set(page, pages);
+  await settleRoom(pages);
+}
+
+/** The room `page` belongs to after `alignRoom`, or null. */
+export function roomOf(page: Page): readonly Page[] | null {
+  return rooms.get(page) ?? null;
+}
+
+/**
+ * Steps every page of a room by `steps` simulation steps: slices of `ROOM_STEP_SLICE`, every
+ * page by the same slice, then the barrier. Room time moves the same on every page.
+ */
+export async function stepRoom(pages: readonly Page[], steps: number): Promise<void> {
+  for (let done = 0; done < steps; done += ROOM_STEP_SLICE) {
+    const slice = Math.min(ROOM_STEP_SLICE, steps - done);
+    await Promise.all(pages.map((page) => page.evaluate((n) => window.__mc.step(n), slice)));
+    await settleRoom(pages);
+  }
+}
+
+/** As `stepRoom`, but room time passes without simulating (`net.tick`). */
+export async function tickRoom(pages: readonly Page[], steps: number): Promise<void> {
+  for (let done = 0; done < steps; done += ROOM_STEP_SLICE) {
+    const slice = Math.min(ROOM_STEP_SLICE, steps - done);
+    await Promise.all(pages.map((page) => page.evaluate((n) => window.__mc.net.tick(n), slice)));
+    await settleRoom(pages);
+  }
 }

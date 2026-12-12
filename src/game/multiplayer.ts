@@ -24,6 +24,7 @@ import type { World } from '../world/World';
 import type { CreatureSim } from '../creatures/CreatureSim';
 import { terrainChecksum } from '../world/generation/terrain';
 import { RoomClock, type RoomClockMode } from './roomClock';
+import { type LinkCount, type LinkCounter, linkCounterFor, linkedNetwork } from '../net/linkCounts';
 import { type PlayerIdentity, loadIdentity, saveIdentity } from './playerIdentity';
 import { isLookChoice, resolveLook } from '../player/looks';
 import { roomDeathText } from '../health/health';
@@ -178,9 +179,18 @@ export class Multiplayer {
   /** The room's clock: the wall clock, or in test mode one that moves with `step`. */
   private readonly clock: RoomClock;
 
-  constructor(game: MultiplayerGame, mode: RoomClockMode = 'wall') {
+  /**
+   * Test mode only: messages sent to and handled from each peer (the specs' delivery
+   * barrier, Test 1c). Null outside test mode: connections are not wrapped.
+   */
+  private readonly linkCounter: LinkCounter | null;
+  /** The page's own peer id in the room (test mode), from the counted network. */
+  private selfPeer: (() => string | null) | null = null;
+
+  constructor(game: MultiplayerGame, mode: RoomClockMode = 'wall', test = false) {
     this.game = game;
     this.clock = new RoomClock(mode, () => performance.now());
+    this.linkCounter = linkCounterFor(test);
     this.identity = loadIdentity();
     document.addEventListener('visibilitychange', () => {
       // The browser drops a wake lock when the page is hidden: ask again when it is back.
@@ -193,14 +203,31 @@ export class Multiplayer {
     return this.clock.now();
   }
 
-  /** A simulation step went by (test mode): a step clock moves; the wall clock ignores it. */
-  advance(ms: number): void {
-    this.clock.advance(ms);
+  /** Simulation steps went by (test mode): a step clock moves; the wall clock ignores it. */
+  advance(steps: number): void {
+    this.clock.advance(steps);
   }
 
   /** After a batch of steps: the room works up to the step clock (frames do it otherwise). */
   settle(): void {
     if (this.clock.isStep) this.frame(this.clock.now());
+  }
+
+  /** The link counts of every peer this page has talked to (test mode; empty otherwise). */
+  linkCounts(): LinkCount[] {
+    return this.linkCounter?.list() ?? [];
+  }
+
+  /** This page's peer id in its room, or null (outside test mode, or no room). */
+  selfPeerId(): string | null {
+    return this.selfPeer?.() ?? null;
+  }
+
+  /** In test mode the room's connections are counted; otherwise the network as it is. */
+  private linked(network: Network): Network {
+    const linked = linkedNetwork(network, this.linkCounter);
+    this.selfPeer = linked.selfId;
+    return linked.network;
   }
 
   get active(): boolean {
@@ -280,7 +307,7 @@ export class Multiplayer {
     if (!this.game.available) throw new Error(JOIN_TEXT.unavailable);
     const sessions = await loadSessions();
     const meter = new sessions.TrafficMeter(() => performance.now());
-    const network = sessions.countedNetwork(await this.game.loadNetwork(), meter);
+    const network = this.linked(sessions.countedNetwork(await this.game.loadNetwork(), meter));
     const build = options.build ?? this.game.build;
     const signaling = network.signaling();
     let code: string | null = null;
@@ -365,7 +392,7 @@ export class Multiplayer {
     try {
       sessions = await loadSessions();
       meter = new sessions.TrafficMeter(() => performance.now());
-      network = sessions.countedNetwork(await this.game.loadNetwork(), meter);
+      network = this.linked(sessions.countedNetwork(await this.game.loadNetwork(), meter));
     } catch (error) {
       this.lastError = JOIN_TEXT.unreachable;
       throw new Error(this.lastError, { cause: error });
@@ -465,8 +492,6 @@ export class Multiplayer {
   noteTeleport(): void {
     this.host?.noteHostTeleport();
     this.teleported = true;
-    // A step clock sends nothing at the 20 Hz rate until a step comes: the new place goes now.
-    if (this.clock.isStep) this.sendPoseNow();
   }
 
   /**

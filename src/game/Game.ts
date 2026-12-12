@@ -1512,6 +1512,7 @@ export class Game {
         available: this.netConfig.signal !== null,
       },
       this.params.roomClock,
+      this.params.test,
     );
   }
 
@@ -4343,7 +4344,7 @@ export class Game {
     for (let i = 0; i < n; i++) {
       this.simulate();
       // The room's step clock moves with the simulation (`?roomclock=step`).
-      this.mp.advance(SIM_DT * 1000);
+      this.mp.advance(1);
     }
     this.mp.settle();
     this.updateChunkCenter();
@@ -4480,8 +4481,12 @@ export class Game {
         },
         sendRaw: (message) => this.mp.sendRaw(message),
         dropConnection: () => this.mp.dropConnection(),
+        links: () => this.mp.linkCounts(),
+        selfId: () => this.mp.selfPeerId(),
+        roomTime: () => this.mp.now(),
+        flush: () => this.mp.frame(this.mp.now()),
         tick: (steps) => {
-          this.mp.advance(steps * SIM_DT * 1000);
+          this.mp.advance(steps);
           this.mp.settle();
         },
       },
