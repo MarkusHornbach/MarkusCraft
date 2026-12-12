@@ -5,7 +5,8 @@ criteria, steps and risks); everything else of that plan (tiers, quarantine, ret
 nightly) stays in force. Planned with the owner on 2026-12-12 after a first attempt that did
 not converge. Two parts, each one session, one branch from `main`, one pull request:
 **1c1** (mechanism and measurement) and **1c2** (migration and proof). Reports:
-`docs/test-1c1-report.md`, `docs/test-1c2-report.md`. Kit 1 waits for 1c2.
+`docs/test-1c1-report.md`, `docs/test-1c2-report.md`. Kit 1 may run beside Test 1c under the
+rules of `docs/kit-1-plan.md` (owner, 2026-12-12).
 
 ## 1. Goal
 

@@ -25,7 +25,9 @@ reused), `name` (≤ 24), `line` ("what to try", ≤ 70), `seed`, `gen` (2–4) 
 `{ from, to, block }`, in order, later over earlier), `book` (`{ openChapter }`),
 `inventory` (bar first), `health` (1–20), `camps` (`{ species, at, count }`, `at`
 relative to the stand cell), `time` (0 sunrise, 0.25 noon, default noon). Every lab world
-is Adventure.
+is Adventure. **`story`** (Kit 1a): a generator 5 world of that story (its seed, base and
+start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` only): scenario
+`flags`; its dev tools add "Story" (`src/story/CLAUDE.md`).
 
 **Anchors** (computed by the world code, frozen like the generators):
 `spawn` (the spawn's feet cell), `lootChest` (`lootSites().spawn.stand`, generator 4),
@@ -107,14 +109,10 @@ button. A line under the title answers each tool.
   `DEV_CAMP_AHEAD` (8) ahead; else "No land ahead".
 - **Time:** Sunrise 0, Noon 0.25, Sunset 0.5, Midnight 0.75.
 - **Map** (Map 1a): `src/radar/layers/CLAUDE.md`.
-- **Jump** (a teleport, never a fall): "Back to start" (the resolved pose), the four
-  places (the anchor's cell, settled to the nearest standing cell within
-  `DEV_SETTLE_RANGE` down, then up; the view's direction kept), the nearest camp of each
-  species within `DEV_CAMP_NEAR` (256): land `DEV_CAMP_APPROACH` (4) from its centre on the
-  player's side (else a compass side), facing it; the Snarlstump's: natural camps from the
-  planner (`src/enemies/CLAUDE.md`). A target the world lacks from here is
-  disabled with "None nearby"; checked on opening and after each tool. Blocks are read
-  from the world, or generated terrain where a chunk is not loaded.
+- **Story** (Kit 1a, story lab worlds): flag switches, trigger lines (`src/story/CLAUDE.md`).
+- **Jump** (a teleport, never a fall): "Back to start", the four places, the nearest
+  camp of each species; the rules: `docs/testing.md`, "Dev tools: the jumps".
 
 "Give" and "Heal" pass the action layer through the record door (`replaceRecord`) in
-`src/game/lab.ts`, listed in `pipeline.test.ts`; nothing else of the panel does.
+`src/game/lab.ts`, listed in `pipeline.test.ts`; "Story" sets flags through the flag door
+(`labSetFlag`, the same file); nothing else of the panel changes the game's state.

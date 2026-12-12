@@ -69,6 +69,10 @@ light against the slow reference after each of 2 000 random edits. The three pas
   '<id>'."); with `test=1` it replaces the test world, step-driven (`seed`, `gen`,
   `terrain`, `trees`, `mode`, `time`, `progress` ignored; `freeze` applies; `health` and
   `animals` default to `on`; an unknown id throws). Rules: `src/scenarios/CLAUDE.md`.
+- `story=<id>` (Kit 1a): with `test=1` the test world (in memory, or with `save=1` the
+  stored one named by `world=`, created as) a new Adventure world of this story (`seed`,
+  `gen`, `terrain`, `trees`, `mode`, `time`, `progress` ignored; an unknown id throws);
+  without `test=1` nothing. Rules: `src/story/CLAUDE.md`.
 - Without `test=1` the page starts in the world menu and `?seed=` only pre-fills the "New
   world" form.
 
@@ -220,6 +224,12 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   the pause menu, restart, the scenarios' promises; reference `lab-screen`),
   `e2e/labTouch.spec.ts` (640 × 360, a tapped card, the controller; `lab-screen-touch`).
   The specs import `resolveScenario` to compare with what the page shows.
+- Kit 1a (story worlds): `getState().story` is `{ id, name, version }` (the story version the
+  world records) in a story world, else null; `getState().flags` the world's flags, sorted
+  (empty elsewhere). Specs: `e2e/story.spec.ts` ("New story world", the list line, flags
+  kept by the store, versions and Restart, no room panel, the flag tasks on screen, the lab
+  scenario `flags`, the dev tools' "Story" section: `.dev-flag[data-flag]` switches and
+  `.dev-story-trigger[data-trigger]` lines).
 - Lab 1b (the dev tools panel): `devTools(open)` opens or closes it in a lab world
   (elsewhere nothing); `getState().devTools` is `{ open, invulnerable, message }` in a lab
   world (`message`: the panel's line, "Inventory full", "No land ahead", "Jumped: Ravine"),
@@ -278,6 +288,18 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   and `zones` (`{ x, y, r }`). A redraw after a move or zoom steps past a whole scan pause
   (`RADAR_SCAN_STEPS`). Specs: `e2e/mapLayers1b.spec.ts` (reference `map-tab-rings`, the
   map canvas at zoom 192), `e2e/mpRadar.spec.ts` (players).
+
+## Dev tools: the jumps
+
+The dev tools' "Jump" buttons (Lab 1b; moved from `src/scenarios/CLAUDE.md`), each a
+teleport, never a fall: "Back to start" (the resolved pose), the four
+places (the anchor's cell, settled to the nearest standing cell within
+`DEV_SETTLE_RANGE` down, then up; the view's direction kept), the nearest camp of each
+species within `DEV_CAMP_NEAR` (256): land `DEV_CAMP_APPROACH` (4) from its centre on the
+player's side (else a compass side), facing it; the Snarlstump's: natural camps from the
+planner (`src/enemies/CLAUDE.md`). A target the world lacks from here is
+disabled with "None nearby"; checked on opening and after each tool. Blocks are read
+from the world, or generated terrain where a chunk is not loaded.
 
 ## Controller
 

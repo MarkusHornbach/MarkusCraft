@@ -15,6 +15,8 @@ import { FEATURES, PROGRESS_TABLES, type ProgressTables } from '../../progress/t
 import { Block } from '../../world/blocks';
 import { ORE_KINDS, type OreKind } from '../../world/generation/ores';
 import { eachRule, type ElementFilter, type MapRule } from './rules';
+import { isFlagName } from '../../story/flags';
+import { isTimeRange } from '../../story/conditions';
 
 /** Symbols differ by shape, so colour is never the only difference. */
 export type LayerShape =
@@ -369,6 +371,13 @@ export function checkLayers(
           errors.push(`layer "${layer.key}": unknown chapter ${r.chapterReached}`);
         if ('hasItem' in r && !getItemDef(r.hasItem))
           errors.push(`layer "${layer.key}": unknown item ${r.hasItem}`);
+        // Kit 1a: the story kinds (a flag name, a time range within the day).
+        if ('flag' in r && !isFlagName(r.flag))
+          errors.push(`layer "${layer.key}": bad flag name "${r.flag}"`);
+        if ('time' in r && !isTimeRange(r.time))
+          errors.push(`layer "${layer.key}": bad time range ${JSON.stringify(r.time)}`);
+        if ('inArea' in r && !isFlagName(r.inArea))
+          errors.push(`layer "${layer.key}": bad area id "${r.inArea}"`);
       });
     check(layer.reveal);
     if (layer.forced) check(layer.forced);

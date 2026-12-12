@@ -73,6 +73,11 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
       case 'hunt':
         if (!speciesById(task.target)) errors.push(`${name}: unknown species ${task.target}`);
         break;
+      case 'flag':
+        if (typeof task.flag !== 'string' || task.flag.length === 0 || task.count !== 1) {
+          errors.push(`${name}: bad flag task`);
+        }
+        break;
     }
     // Map 1b: a map target must be a kind the map can find.
     if (task.mapTarget !== undefined && !MAP_TARGET_KINDS.includes(task.mapTarget.kind)) {
@@ -275,6 +280,9 @@ function checkReachability(
       case 'hunt':
         // A species that lives somewhere; the hand is enough.
         return huntable.includes(task.target);
+      case 'flag':
+        // Kit 1a: possible when the story's check says something sets the flag.
+        return task.flag !== undefined && (tables.settableFlags ?? []).includes(task.flag);
     }
   };
 
@@ -367,6 +375,7 @@ function checkReachability(
       recipes: recipes.filter(unlocked).map((r) => r.id),
     });
   }
+  if (tables.partialUnlocks) return { errors, chapters };
   featureErrors(errors);
   for (const recipe of recipes) {
     if (!unlocked(recipe)) {

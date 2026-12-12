@@ -13,7 +13,9 @@ const GENS: WorldGen[] = TERRAIN_SHAPES.flatMap((terrain) =>
   TREE_DENSITIES.map((trees): WorldGen => ({ version: 3, options: { terrain, trees } })),
 );
 const label = (seed: number, gen: WorldGen): string =>
-  gen.version === 1 ? `${seed}` : `${seed} ${gen.options.terrain}/${gen.options.trees}`;
+  gen.version === 1 || gen.version === 5
+    ? `${seed}`
+    : `${seed} ${gen.options.terrain}/${gen.options.trees}`;
 
 describe('caves are walked without digging', () => {
   it('Phase 8B2a AC3.1 AC3.2 AC3.3 entrances, ravines and the spawn shaft', () => {

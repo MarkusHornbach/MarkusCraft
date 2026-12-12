@@ -22,6 +22,8 @@ export function sampleMeta(overrides: Partial<WorldMeta> = {}): WorldMeta {
     guests: [],
     progress: EMPTY_PROGRESS,
     book: BOOK_VERSION,
+    story: null,
+    flags: [],
     ...overrides,
   };
 }

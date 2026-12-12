@@ -75,6 +75,12 @@ export interface GameParams {
    * text as given (at most 64 characters): an id outside `[a-z0-9-]{1,24}` is unknown.
    */
   lab: string | null;
+  /**
+   * `story=<id>` (Kit 1a): with `test=1` the test world (in memory, or the stored one with
+   * `save=1`) is a new Adventure world of this story; null without the parameter. The text
+   * as given (at most 64 characters): an unknown id makes the page fail.
+   */
+  story: string | null;
 }
 
 /** Parses the query string. `randomSeed` supplies the seed when the URL has none. */
@@ -94,6 +100,7 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
   const test = query.get('test') === '1';
   const labText = query.get('lab');
   const lab = labText === null ? null : labText.trim().slice(0, 64);
+  const storyText = query.get('story');
   // A scenario in test mode is about health and creatures: both default to on there.
   const offByDefault = test && lab === null;
   const benchText = query.get('bench');
@@ -127,6 +134,7 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
     radar: query.get('radar') === '1',
     health: healthParam(query.get('health'), offByDefault),
     lab,
+    story: storyText === null ? null : storyText.trim().slice(0, 64),
   };
 }
 

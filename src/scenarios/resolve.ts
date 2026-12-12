@@ -15,6 +15,7 @@ import {
   type WorldOptions,
 } from '../world/generation/worldOptions';
 import { ScenarioBlocks } from './blocks';
+import { storyById, type Story } from '../story/story';
 import { scenarioBook } from './book';
 import type { Anchor, BlockPlacement, Offset, ResolvedScenario, Scenario } from './types';
 
@@ -33,11 +34,26 @@ export const GUARD_ANCHOR_ABOVE = 6;
 export const MAP_VIEW_OFFSET = { x: 12, z: -147 } as const;
 
 export function scenarioGen(scenario: Scenario): WorldGen {
-  return { version: scenario.gen, options: scenarioOptions(scenario) };
+  const story = scenarioStory(scenario);
+  if (story) return { version: 5, story: story.id, base: story.base };
+  return { version: scenario.gen ?? 4, options: scenarioOptions(scenario) };
+}
+
+/** The world's seed: the story's for a story scenario (Kit 1a). */
+export function scenarioSeed(scenario: Scenario): number {
+  return (scenarioStory(scenario)?.seed ?? scenario.seed ?? 0) >>> 0;
+}
+
+/** The story of a story scenario (Kit 1a), or null; an unknown story throws. */
+export function scenarioStory(scenario: Scenario): Story | null {
+  if (scenario.story === undefined) return null;
+  const story = storyById(scenario.story);
+  if (!story) throw new Error(`Scenario ${scenario.id}: no story ${scenario.story}`);
+  return story;
 }
 
 function scenarioOptions(scenario: Scenario): WorldOptions {
-  return scenario.options ?? DEFAULT_WORLD_OPTIONS;
+  return scenarioStory(scenario)?.base.options ?? scenario.options ?? DEFAULT_WORLD_OPTIONS;
 }
 
 /**
@@ -49,7 +65,8 @@ export function anchorCell(anchor: Anchor, terrain: TerrainSource, gen: WorldGen
     const s = findSpawn(terrain);
     return { x: s.x, y: s.y, z: s.z };
   }
-  if (gen.version < 3) return null;
+  // A story world (Kit 1a) knows only the spawn, its start; story markers come with 1b.
+  if (gen.version < 3 || gen.version === 5) return null;
   if (anchor === 'mapView') return gen.version < 4 ? null : mapViewCell(terrain);
   if (anchor === 'lootChest') {
     if (gen.version < 4) return null;
@@ -128,10 +145,12 @@ function slotsOf(inventory: Scenario['inventory']): (ItemStack | null)[] {
  */
 export function resolveScenario(scenario: Scenario): ResolvedScenario {
   const gen = scenarioGen(scenario);
-  const terrain = getTerrain(scenario.seed, gen);
+  const seed = scenarioSeed(scenario);
+  const story = scenarioStory(scenario);
+  const terrain = getTerrain(seed, gen);
   const anchor = anchorCell(scenario.anchor, terrain, gen);
   if (!anchor) throw new Error(`Scenario ${scenario.id}: no ${scenario.anchor} in this world`);
-  const blocks = new ScenarioBlocks(scenario.seed, gen);
+  const blocks = new ScenarioBlocks(seed, gen);
   for (const p of scenario.blocks ?? []) place(blocks, anchor, p);
 
   const s = scenario.stand ?? ZERO;
@@ -152,10 +171,11 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
   const book = scenario.book ? scenarioBook(scenario.book.openChapter) : null;
   const fresh = createPlayerRecord('gathering');
   return {
-    seed: scenario.seed >>> 0,
-    gen: scenario.gen,
+    seed,
+    gen: story ? 5 : (scenario.gen ?? 4),
     options: scenarioOptions(scenario),
-    time: scenario.time ?? SCENARIO_NOON,
+    story: story?.id ?? null,
+    time: scenario.time ?? story?.time ?? SCENARIO_NOON,
     pose: { x: eye.x, y: stand.y, z: eye.z, yaw: view.yaw, pitch: view.pitch },
     stand,
     record: {

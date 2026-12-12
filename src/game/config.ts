@@ -231,9 +231,10 @@ export const TOUCH_PIXEL_RATIO_MAX = 1.5;
  * Version 3 adds the world options, version 4 (Phase 8) the task book and the progress
  * fields of player records, version 5 (Polish 2) the tracked task of player records,
  * version 6 (Phase 8 part B3a) block states in chunk records and the book version,
- * version 7 (Phase 9 part B) the health of player records.
+ * version 7 (Phase 9 part B) the health of player records, version 8 (Kit 1a) the world's
+ * story and flags.
  */
-export const SAVE_FORMAT_VERSION = 7;
+export const SAVE_FORMAT_VERSION = 8;
 /**
  * Version of the task book (`progress.book` in the save, format 6). A world with a higher
  * book is "newer"; a lower one is upgraded on loading (`upgradeBook`). 1 = the 20 tasks
@@ -869,3 +870,17 @@ export const MAP_TARGET_PULSE_PHASES = 8;
 /** Animal camps per view (circle, map). */
 export const RADAR_CIRCLE_CAMPS = 2;
 export const RADAR_MAP_CAMPS = 8;
+
+// --- Kit 1a (story kit: flags, areas, triggers): `src/story/CLAUDE.md`.
+
+/** A world holds at most this many flags (save format 8). */
+export const FLAGS_MAX = 512;
+/** A flag name (or an area or trigger id) has at most this many characters. */
+export const FLAG_NAME_MAX = 40;
+/** `stepStory` evaluates a story's triggers at most this many passes per step (chains). */
+export const STORY_TRIGGER_PASSES = 8;
+/** A story holds at most this many areas and triggers. */
+export const STORY_AREAS_MAX = 64;
+export const STORY_TRIGGERS_MAX = 256;
+/** A story's own task ids start here (its book's id range). */
+export const STORY_TASK_MIN = 1000;

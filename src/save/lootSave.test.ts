@@ -70,10 +70,10 @@ describe('generator 4 worlds in the store (Phase 8B3b AC4.1)', () => {
     expect(third.droppedStates).toBe(0);
   });
 
-  it('a meta with generator 5 is newer; generator 4 round-trips', () => {
+  it('a meta with generator 6 is newer (5: Kit 1a story worlds); generator 4 round-trips', () => {
     const record = encodeMeta(sampleMeta({ generatorVersion: 4, options: OPTIONS }));
     const decoded = decodeMeta(record);
     expect(decoded.ok && decoded.value.generatorVersion).toBe(4);
-    expect(decodeMeta({ ...record, generatorVersion: 5 })).toEqual({ ok: false, error: 'newer' });
+    expect(decodeMeta({ ...record, generatorVersion: 6 })).toEqual({ ok: false, error: 'newer' });
   });
 });

@@ -6,7 +6,8 @@ Pure core like `src/radar/`. Plan: `docs/map-1-plan.md` (built); decisions:
 
 ## Files
 
-- `rules.ts` (`MapRule`, `MapContext`, `evalRule`, `passesFilter`, `eachRule`),
+- `rules.ts` (`MapRule`, `MapContext`: aliases of `src/story/conditions.ts` since Kit 1a;
+  `evalRule`, `passesFilter`, `eachRule`),
   `catalogue.ts` (`MapLayer`, `MAP_LAYERS`, `ORE_LAYERS`, `PLACE_LAYERS`, `layerByKey`,
   `rangeOf`, `checkLayers`), `states.ts` (`layerStates`, `MapDev`, `NO_DEV`, `focusOf`,
   `effectiveFocus`, `viewLayers`, `shownLayers`, `newlyRevealed`, `progressMapLine`),
@@ -41,11 +42,13 @@ without a view and rules naming an unknown feature, task, chapter or item.
 
 ## Rules, states, focus
 
-A `MapRule` is JSON-safe: `all`, `any`, `not`, `always`, `feature`, `taskDone`,
-`chapterReached`, `tracked`, `playerRing`, `generator`, `mode`, `level`, `hasItem`,
-`inRoom`, `hasTarget` (1b). `MapContext` carries the book, tables, record, tracked task, mode, generator,
-feet, ring (`ringOf` of the distance to the spawn), spawn, room, inventory, the tracked
-task's `target` (1b) and an unused `flags` (room for world flags; no rule reads it). Creative has no book: `layerStates`
+A `MapRule` is the story kit's `Condition` (Kit 1a: `src/story/CLAUDE.md`), JSON-safe:
+`all`, `any`, `not`, `always`, `feature`, `taskDone`, `chapterReached`, `tracked`,
+`playerRing`, `generator`, `mode`, `level`, `hasItem`, `inRoom`, `hasTarget` (1b), and
+`flag`, `time`, `inArea`, `storyWorld`. `MapContext` carries the book, tables, record,
+tracked task, mode, generator, feet, ring (`ringOf` of the distance to the spawn), spawn,
+room, inventory, the tracked task's `target` (1b), the world's flags, the time of day and
+the story's areas (empty outside story worlds). Creative has no book: `layerStates`
 evaluates with `complete`, so feature, task, chapter and level rules hold there; this is
 the one place that rule lives.
 
@@ -101,7 +104,7 @@ spawn within 192.
 - A new layer: one row in `MAP_LAYERS` (a new key, never reused) with its reveal rule and
   symbol; a new source of entries is a `source` value and a branch in `scanRadar` (a
   scanned one, in `SCANNED_SOURCES`) or in `Radar.withExtras` (one from the context).
-- A new rule kind: one union member in `MapRule`, one case in `evalRule`, its check in
-  `checkLayers` and a true and a false case in `rules.test.ts`.
+- A new rule kind: one union member in `Condition`, one case in `evalCondition`, its check
+  in `checkLayers` (and `checkStory`) and a true and a false case in `conditions.test.ts`.
 - A new task target: one `MapTargetKind` (`src/progress/tables.ts`, checked by
   `checkTables`) and its branch in `taskTarget`.

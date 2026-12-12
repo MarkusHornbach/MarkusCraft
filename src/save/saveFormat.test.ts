@@ -172,11 +172,11 @@ describe('save format', () => {
       error: 'newer',
     });
     // A newer format is reported even if the rest no longer makes sense to this version.
-    expect(decodeMeta({ id: 'w1', formatVersion: 8, shape: 'unknown' })).toEqual({
+    expect(decodeMeta({ id: 'w1', formatVersion: 9, shape: 'unknown' })).toEqual({
       ok: false,
       error: 'newer',
     });
-    expect(decodeMeta({ ...good, generatorVersion: 5 })).toEqual({ ok: false, error: 'newer' });
+    expect(decodeMeta({ ...good, generatorVersion: 6 })).toEqual({ ok: false, error: 'newer' });
   });
 
   it('validates chunk records (Phase 3 AC3.2)', () => {
@@ -311,6 +311,9 @@ function migrated(text: string): string {
     },
     guests: [],
     progress: { done: [], counts: [], book: BOOK_VERSION },
+    // Format 8 (Kit 1a): no story, no flags.
+    story: null,
+    flags: [],
   });
 }
 
@@ -595,7 +598,7 @@ describe('format 3: the world options (Phase 7 part A)', () => {
 
 describe('generator 3 (Phase 8 part B2a)', () => {
   it('Phase 8B2a AC1.6: a generator 3 record round-trips; without options it is damaged', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(7);
+    expect(SAVE_FORMAT_VERSION).toBe(8);
     const meta = sampleMeta({ generatorVersion: 3, options: { terrain: 'hilly', trees: 'few' } });
     const record = JSON.parse(JSON.stringify(encodeMeta(meta))) as Record<string, unknown>;
     expect(record.generatorVersion).toBe(3);
@@ -611,6 +614,6 @@ describe('generator 3 (Phase 8 part B2a)', () => {
     });
     // An older format never had generator 3; a later generator is "newer".
     expect(decodeMeta({ ...record, formatVersion: 2 })).toEqual({ ok: false, error: 'damaged' });
-    expect(decodeMeta({ ...record, generatorVersion: 5 })).toEqual({ ok: false, error: 'newer' });
+    expect(decodeMeta({ ...record, generatorVersion: 6 })).toEqual({ ok: false, error: 'newer' });
   });
 });

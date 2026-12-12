@@ -266,13 +266,15 @@ test('a world stored by Phase 3 opens as it was, with light, and is written back
     string,
     unknown
   >;
-  // Saved again, the record is migrated to the current format (7; Phase 6 part C added
+  // Saved again, the record is migrated to the current format (8; Phase 6 part C added
   // the empty list of guests, Phase 8 the task book, B3a its version; a generator 1 world
-  // has no options; 9B1 health).
+  // has no options; 9B1 health; Kit 1a story and flags).
   expect(Object.keys(meta).sort()).toEqual(
-    [...Object.keys(PART_C_META), 'guests', 'progress'].sort(),
+    [...Object.keys(PART_C_META), 'guests', 'progress', 'story', 'flags'].sort(),
   );
-  expect(meta.formatVersion).toBe(7);
+  expect(meta.formatVersion).toBe(8);
+  expect(meta.story).toBeNull();
+  expect(meta.flags).toEqual([]);
   expect(meta.progress).toEqual({ done: [], counts: [], book: 2 });
   expect(meta.guests).toEqual([]);
   expect(meta.generatorVersion).toBe(1);

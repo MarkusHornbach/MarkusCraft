@@ -32,7 +32,8 @@ screen of its own next to menu, game and pause (`src/bench/CLAUDE.md`). The inve
 over the running game (`src/ui/CLAUDE.md`). Play buttons request the pointer lock (mouse)
 or fullscreen (touch) synchronously inside the click. The test lab (Lab 1a) is a screen
 next to the world menu; its lab worlds are never stored and have their own pause menu
-(`src/scenarios/CLAUDE.md`). `Game.loadWorld` and the stores: `src/save/CLAUDE.md`.
+(`src/scenarios/CLAUDE.md`). Story worlds (Kit 1a: "New story world", versions, no room
+panel): `src/story/CLAUDE.md`. `Game.loadWorld` and the stores: `src/save/CLAUDE.md`.
 
 ## The "New world" form and the world list (Phase 7 part A)
 

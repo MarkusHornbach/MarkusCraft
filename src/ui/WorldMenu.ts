@@ -1,7 +1,8 @@
 // World menu: the start screen. Lists the saved worlds, creates and deletes them.
 import type { GameMode } from '../actions/playerRecord';
 import { WORLD_NAME_MAX } from '../game/config';
-import { type WorldListEntry, metaGen, nextWorldName } from '../save/saveFormat';
+import { type WorldListEntry, type WorldMeta, metaGen, nextWorldName } from '../save/saveFormat';
+import { STORIES, storyById } from '../story/story';
 import {
   DEFAULT_WORLD_OPTIONS,
   TERRAIN_LABELS,
@@ -33,10 +34,27 @@ export interface WorldMenuOptions {
   onBench: () => void;
   /** Open the test lab (Lab 1a; the button exists only while "Developer tools" is on). */
   onLab: () => void;
+  /** Create a world of this story and play it (Kit 1a, with "Developer tools" on). */
+  onCreateStory: (storyId: string, via: InputMode | null) => void;
+  /** Replace the stored story world with this id by a fresh one and play it (Kit 1a). */
+  onRestart: (id: string, via: InputMode | null) => void;
 }
 
 /** The parts of the menu: the list of worlds, the "New world" form, the confirmation. */
-export type View = 'list' | 'form' | 'confirm';
+export type View = 'list' | 'form' | 'confirm' | 'stories' | 'restart';
+
+/** A story world's line: "Story · Test story: flags" (Kit 1a). */
+export const STORY_UPDATED_TEXT = 'Story updated – restart needed';
+
+/**
+ * Whether a stored story world was made with a version of its story below the story's
+ * `resetBelow` (Kit 1a): it cannot be opened, only restarted.
+ */
+export function needsRestart(meta: WorldMeta): boolean {
+  if (!meta.story) return false;
+  const story = storyById(meta.story.id);
+  return story?.resetBelow !== undefined && meta.story.version < story.resetBelow;
+}
 
 // The id `gathering` is shown as "Adventure" (Phase 8).
 const MODE_LABELS: Record<GameMode, string> = { creative: 'Creative', gathering: 'Adventure' };
@@ -60,6 +78,11 @@ export class WorldMenu {
   private readonly listView: HTMLElement;
   private readonly formView: HTMLElement;
   private readonly confirmView: HTMLElement;
+  private readonly storiesView: HTMLElement;
+  private readonly restartView: HTMLElement;
+  private readonly restartText: HTMLElement;
+  /** "New story world" (Kit 1a): next to "Test lab", only while "Developer tools" is on. */
+  private readonly storyButton: HTMLButtonElement;
   private readonly playButton: HTMLButtonElement;
   private readonly deleteButton: HTMLButtonElement;
   private readonly backButton: HTMLButtonElement;
@@ -113,7 +136,10 @@ export class WorldMenu {
     this.playButton.dataset.padDefault = '';
     onActivate(this.playButton, (via) => {
       const entry = this.selected();
-      if (entry?.status === 'ok' && !this.busy) options.onPlay(entry.id, via);
+      if (entry?.status !== 'ok' || this.busy) return;
+      // A story world below its story's `resetBelow` asks before it is restarted.
+      if (needsRestart(entry.meta)) this.setView('restart');
+      else options.onPlay(entry.id, via);
     });
     this.listView.appendChild(this.playButton);
     const row = element('div', 'world-buttons');
@@ -129,8 +155,36 @@ export class WorldMenu {
     this.labButton.addEventListener('click', () => {
       if (!this.busy) options.onLab();
     });
+    this.storyButton = button('menu-button world-story-button', 'New story world');
+    this.storyButton.addEventListener('click', () => {
+      if (!this.busy) this.setView('stories');
+    });
     this.listView.appendChild(row);
     panel.appendChild(this.listView);
+
+    // --- new story world (Kit 1a) ---
+    this.storiesView = element('div', 'world-view world-stories');
+    this.storiesView.appendChild(element('h2', 'pause-heading', 'New story world'));
+    const storyList = element('div', 'world-buttons world-story-list');
+    STORIES.forEach((story, i) => {
+      const choice = button('menu-button world-story-choice', story.name);
+      choice.dataset.story = story.id;
+      if (i === 0) choice.dataset.padDefault = '';
+      onActivate(choice, (via) => {
+        if (!this.busy) options.onCreateStory(story.id, via);
+      });
+      storyList.appendChild(choice);
+    });
+    this.storiesView.appendChild(storyList);
+    const storiesRow = element('div', 'world-buttons');
+    const storiesBack = button('menu-button world-stories-back', 'Back');
+    storiesBack.dataset.padBack = '';
+    storiesBack.addEventListener('click', () =>
+      this.setView(this.entries.length ? 'list' : 'form'),
+    );
+    storiesRow.appendChild(storiesBack);
+    this.storiesView.appendChild(storiesRow);
+    panel.appendChild(this.storiesView);
 
     // --- new world ---
     this.formView = element('form', 'world-view world-form');
@@ -223,6 +277,32 @@ export class WorldMenu {
     confirmRow.append(confirmDelete, keep);
     this.confirmView.appendChild(confirmRow);
     panel.appendChild(this.confirmView);
+
+    // --- restart a story world? (Kit 1a) ---
+    this.restartView = element('div', 'world-view world-restart');
+    this.restartText = element('div', 'world-restart-name');
+    this.restartView.appendChild(this.restartText);
+    this.restartView.appendChild(
+      element(
+        'div',
+        'world-restart-question',
+        'The story was updated. Restart this world from the beginning?',
+      ),
+    );
+    const restartRow = element('div', 'world-buttons');
+    const restart = button('menu-button danger world-restart-confirm', 'Restart');
+    onActivate(restart, (via) => {
+      const entry = this.selected();
+      this.setView('list');
+      if (entry && !this.busy) options.onRestart(entry.id, via);
+    });
+    const keepWorld = button('menu-button world-restart-keep', 'Keep');
+    keepWorld.dataset.padDefault = '';
+    keepWorld.dataset.padBack = '';
+    keepWorld.addEventListener('click', () => this.setView('list'));
+    restartRow.append(restart, keepWorld);
+    this.restartView.appendChild(restartRow);
+    panel.appendChild(this.restartView);
 
     this.message = element('div', 'world-message');
     this.message.setAttribute('role', 'status');
@@ -355,7 +435,16 @@ export class WorldMenu {
       row.appendChild(
         element('span', 'world-row-name', ok ? entry.meta.name : (entry.name ?? 'Unnamed world')),
       );
-      if (ok) {
+      if (ok && entry.meta.story) {
+        // A story world (Kit 1a): "Story · Test story: flags".
+        const name = storyById(entry.meta.story.id)?.name ?? entry.meta.story.id;
+        row.appendChild(element('span', 'world-row-mode', `Story · ${name}`));
+        if (needsRestart(entry.meta)) {
+          row.appendChild(element('span', 'world-row-problem', STORY_UPDATED_TEXT));
+        } else {
+          row.appendChild(element('span', 'world-row-date', playedDate(entry.meta.playedMs)));
+        }
+      } else if (ok) {
         // "Gathering · Balanced · Few trees", or "Creative · Classic" for generator 1.
         const what = `${MODE_LABELS[entry.meta.mode]} · ${describeWorldGen(metaGen(entry.meta))}`;
         row.appendChild(element('span', 'world-row-mode', what));
@@ -386,7 +475,9 @@ export class WorldMenu {
     if (entry) {
       this.confirmText.textContent =
         entry.status === 'ok' ? entry.meta.name : (entry.name ?? 'Unnamed world');
+      this.restartText.textContent = this.confirmText.textContent;
     }
+    this.updatePlayLabel();
   }
 
   /** Opens the "New world" form with the next free default name and the given seed text. */
@@ -408,6 +499,10 @@ export class WorldMenu {
 
   /** Goes back to the list from the form or the confirmation; false if there is none. */
   backToList(): boolean {
+    if (this.view === 'stories' && this.entries.length === 0) {
+      this.setView('form');
+      return true;
+    }
     if (this.view === 'list' || this.entries.length === 0) return false;
     this.setView('list');
     return true;
@@ -421,6 +516,8 @@ export class WorldMenu {
     this.listView.hidden = view !== 'list';
     this.formView.hidden = view !== 'form';
     this.confirmView.hidden = view !== 'confirm';
+    this.storiesView.hidden = view !== 'stories';
+    this.restartView.hidden = view !== 'restart';
   }
 
   setMode(mode: InputMode): void {
@@ -436,7 +533,10 @@ export class WorldMenu {
 
   private updatePlayLabel(): void {
     const verb = this.padActive ? 'Press A' : this.mode === 'touch' ? 'Tap' : 'Click';
-    this.playButton.textContent = `${verb} to play`;
+    const entry = this.selected();
+    // A story world that must restart offers "Restart" instead (Kit 1a).
+    const restart = entry?.status === 'ok' && needsRestart(entry.meta);
+    this.playButton.textContent = restart ? 'Restart' : `${verb} to play`;
   }
 
   /** "Developer tools": the list view's "Test lab" button is in the document only while on. */
@@ -446,8 +546,13 @@ export class WorldMenu {
   }
 
   private placeLabButton(): void {
-    if (!this.devTools) this.labButton.remove();
-    else (this.entries.length === 0 ? this.formRow : this.listRow).appendChild(this.labButton);
+    if (!this.devTools) {
+      this.labButton.remove();
+      this.storyButton.remove();
+      return;
+    }
+    const row = this.entries.length === 0 ? this.formRow : this.listRow;
+    row.append(this.storyButton, this.labButton);
   }
 
   /** Adds a section (joining a world) under the views, above the message line. */

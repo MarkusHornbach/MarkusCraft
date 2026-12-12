@@ -1,0 +1,153 @@
+// Edge-fired story triggers (Kit 1a): a condition turning true sets and clears flags. Pure.
+import { STORY_TRIGGER_PASSES } from '../game/config';
+import { type Condition, type ConditionContext, evalCondition } from './conditions';
+import { onceFlag } from './flags';
+
+/** A trigger (plan 6.5): fires when `when` turns from false to true. */
+export interface Trigger {
+  readonly id: string;
+  readonly when: Condition;
+  readonly set?: readonly string[];
+  readonly clear?: readonly string[];
+  /** Fires at most once per world: the implicit flag `once.<id>` remembers it. */
+  readonly once?: true;
+}
+
+/**
+ * The story state of a world: its flags and each trigger's value at its last evaluation
+ * (`last[i]` for trigger `i`; in memory only, all false after a load). Immutable.
+ */
+export interface StoryState {
+  readonly flags: ReadonlySet<string>;
+  readonly last: readonly boolean[];
+}
+
+/** One flag that a step set (`set: true`) or cleared, against the flags before it. */
+export interface FlagChange {
+  readonly flag: string;
+  readonly set: boolean;
+}
+
+export interface StoryStep {
+  readonly state: StoryState;
+  /** The flags that differ from before the step, sorted by name. */
+  readonly changes: readonly FlagChange[];
+  /** The ids of the triggers that fired, in firing order. */
+  readonly fired: readonly string[];
+  /** True if the chain still changed flags after `STORY_TRIGGER_PASSES` passes. */
+  readonly overflow: boolean;
+}
+
+const NO_CHANGES: readonly FlagChange[] = Object.freeze([]);
+const NO_FIRED: readonly string[] = Object.freeze([]);
+
+/** The state after a world load: the saved flags, every trigger's previous value false. */
+export function loadedState(flags: Iterable<string>, triggers: readonly Trigger[]): StoryState {
+  return { flags: new Set(flags), last: new Array<boolean>(triggers.length).fill(false) };
+}
+
+/** A trigger's condition with its `once` rule: the implicit flag must be unset. */
+function holds(trigger: Trigger, ctx: ConditionContext): boolean {
+  if (trigger.once && ctx.flags.has(onceFlag(trigger.id))) return false;
+  return evalCondition(trigger.when, ctx);
+}
+
+/** The flags after firing a trigger: `clear`, then `set` (and its `once` flag). */
+function fire(trigger: Trigger, flags: Set<string>): void {
+  for (const f of trigger.clear ?? []) flags.delete(f);
+  for (const f of trigger.set ?? []) flags.add(f);
+  if (trigger.once) flags.add(onceFlag(trigger.id));
+}
+
+/** Whether firing a trigger would change the flags. */
+function changes(trigger: Trigger, flags: ReadonlySet<string>): boolean {
+  if (trigger.once && !flags.has(onceFlag(trigger.id))) return true;
+  if ((trigger.clear ?? []).some((f) => flags.has(f))) return true;
+  return (trigger.set ?? []).some((f) => !flags.has(f));
+}
+
+/** The changes from `before` to `after`, sorted by flag name. */
+export function flagChanges(
+  before: ReadonlySet<string>,
+  after: ReadonlySet<string>,
+): readonly FlagChange[] {
+  const out: FlagChange[] = [];
+  for (const f of after) if (!before.has(f)) out.push({ flag: f, set: true });
+  for (const f of before) if (!after.has(f)) out.push({ flag: f, set: false });
+  if (out.length === 0) return NO_CHANGES;
+  return out.sort((a, b) => (a.flag < b.flag ? -1 : a.flag > b.flag ? 1 : 0));
+}
+
+/**
+ * One story step (plan 6.5): evaluates the triggers in table order and fires each whose
+ * condition is true now and was false at its previous evaluation; a trigger sees the flags
+ * of the triggers fired before it. A changed flag set evaluates again, at most
+ * `STORY_TRIGGER_PASSES` passes. `ctx.flags` is ignored: the state's flags count. Never
+ * mutates its inputs; returns `state` itself when nothing changed.
+ */
+export function stepStory(
+  triggers: readonly Trigger[],
+  state: StoryState,
+  ctx: ConditionContext,
+): StoryStep {
+  let flags: Set<string> | null = null;
+  let last: boolean[] | null = null;
+  let fired: string[] | null = null;
+  let current: ConditionContext = ctx.flags === state.flags ? ctx : { ...ctx, flags: state.flags };
+  let overflow = false;
+  for (let pass = 0; ; pass++) {
+    let changed = false;
+    for (let i = 0; i < triggers.length; i++) {
+      const trigger = triggers[i];
+      const now = holds(trigger, current);
+      const before = (last ?? state.last)[i] ?? false;
+      if (now !== before) {
+        if (!last) last = state.last.slice(0, triggers.length);
+        while (last.length < triggers.length) last.push(false);
+        last[i] = now;
+      }
+      if (!now || before) continue;
+      (fired ??= []).push(trigger.id);
+      if (changes(trigger, flags ?? state.flags)) {
+        if (!flags) flags = new Set(state.flags);
+        fire(trigger, flags);
+        changed = true;
+        current = { ...ctx, flags };
+        // A fired trigger's own value is taken after its effect (a `once` turns false).
+        if (last) last[i] = holds(trigger, current);
+      }
+    }
+    if (!changed) break;
+    if (pass + 1 >= STORY_TRIGGER_PASSES) {
+      overflow = true;
+      break;
+    }
+  }
+  if (!flags && !last) {
+    return { state, changes: NO_CHANGES, fired: NO_FIRED, overflow: false };
+  }
+  const nextFlags: ReadonlySet<string> = flags ?? state.flags;
+  return {
+    state: { flags: nextFlags, last: last ?? state.last },
+    changes: flags ? flagChanges(state.flags, flags) : NO_CHANGES,
+    fired: fired ?? NO_FIRED,
+    overflow,
+  };
+}
+
+/**
+ * Sets and clears flags directly (a sign read in 1c, the lab's flag door): `clear`, then
+ * `set`. The triggers' previous values stay; the next `stepStory` sees the new flags.
+ */
+export function applyFlags(
+  state: StoryState,
+  set: readonly string[],
+  clear: readonly string[] = [],
+): StoryStep {
+  const flags = new Set(state.flags);
+  for (const f of clear) flags.delete(f);
+  for (const f of set) flags.add(f);
+  const changes = flagChanges(state.flags, flags);
+  if (changes.length === 0) return { state, changes, fired: NO_FIRED, overflow: false };
+  return { state: { flags, last: state.last }, changes, fired: NO_FIRED, overflow: false };
+}

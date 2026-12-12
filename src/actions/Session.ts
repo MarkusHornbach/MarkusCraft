@@ -14,6 +14,18 @@ import { type Damage, type DamageCause, applyDamage, regenerate } from '../healt
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import type { CreatureSim } from '../creatures/CreatureSim';
 import { simReader } from '../hunting/simReader';
+import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
+import { STORY_TRIGGER_PASSES } from '../game/config';
+import { ringOf } from '../creatures/species';
+import type { AreaLookup, ConditionContext } from '../story/conditions';
+import {
+  type FlagChange,
+  type StoryState,
+  type Trigger,
+  applyFlags,
+  loadedState,
+  stepStory,
+} from '../story/triggers';
 
 /** The players who have one chest open (a room). */
 export interface ChestViewers {
@@ -50,7 +62,39 @@ export interface SessionListener {
    * B2: damage the session applied itself, 9D's creature hits); the record is full again.
    */
   onDeath?(cause: DamageCause): void;
+  /**
+   * The world's flags changed (Kit 1a, story worlds): the whole set, what changed and the
+   * triggers that fired (none when the lab's flag door set them).
+   */
+  onFlags?(
+    flags: ReadonlySet<string>,
+    changes: readonly FlagChange[],
+    fired: readonly string[],
+  ): void;
 }
+
+/**
+ * What a local session needs to run a story (Kit 1a): its triggers and areas, its book's
+ * tables, the world's saved flags and generator, the spawn (for `playerRing`) and the
+ * start time of day. Without it a session has no flags and its story step does nothing.
+ */
+export interface SessionStory {
+  readonly triggers: readonly Trigger[];
+  readonly areas: AreaLookup;
+  readonly tables: ProgressTables;
+  readonly flags: readonly string[];
+  readonly gen: number;
+  readonly spawn: { readonly x: number; readonly z: number };
+  readonly time: number;
+}
+
+/** What the story step of a simulation step sees (`noteStory`). */
+export interface StoryPose {
+  readonly feet: { readonly x: number; readonly y: number; readonly z: number };
+  readonly time: number;
+}
+
+const NO_STORY_FLAGS: ReadonlySet<string> = new Set<string>();
 
 /**
  * The game and the user interface hand every action to a session and change the screen
@@ -96,6 +140,11 @@ export class LocalSession implements Session {
   private book: WorldProgress;
   /** The player's vitals (Phase 9 part B): never saved, fresh with every session. */
   private health: Vitals = FRESH_VITALS;
+  /** The story's flags and triggers (Kit 1a); null outside story worlds. */
+  private story: StoryState | null = null;
+  /** The time of day of the last story step (actions are judged at it). */
+  private storyTime = 0;
+  private readonly tables: ProgressTables;
 
   constructor(
     private readonly host: LocalHost,
@@ -103,10 +152,93 @@ export class LocalSession implements Session {
     private readonly listener: SessionListener,
     progress: WorldProgress = EMPTY_PROGRESS,
     vitals: Vitals = FRESH_VITALS,
+    private readonly storyConfig: SessionStory | null = null,
   ) {
     this.current = record;
     this.book = progress;
     this.health = vitals;
+    this.tables = storyConfig?.tables ?? PROGRESS_TABLES;
+    if (storyConfig) {
+      // After a load every trigger's previous value is false (plan 6.5).
+      this.story = loadedState(storyConfig.flags, storyConfig.triggers);
+      this.storyTime = storyConfig.time;
+    }
+  }
+
+  /** The world's flags (Kit 1a): empty outside story worlds. */
+  get flags(): ReadonlySet<string> {
+    return this.story?.flags ?? NO_STORY_FLAGS;
+  }
+
+  /**
+   * The story step (Kit 1a, plan 6.5): once per simulation step from `Game`, next to
+   * `notePose`, with the player's feet and the time of day; runs the triggers.
+   */
+  noteStory(pose: StoryPose): void {
+    if (!this.story) return;
+    this.storyTime = pose.time;
+    this.settleStory(pose.feet);
+  }
+
+  /**
+   * The lab's flag door (Kit 1a): sets and clears flags past the triggers, then lets the
+   * triggers and the book follow. Only `src/game/lab.ts` calls it (`pipeline.test.ts`).
+   */
+  changeFlags(set: readonly string[], clear: readonly string[]): void {
+    if (!this.story) return;
+    const step = applyFlags(this.story, set, clear);
+    if (step.changes.length === 0) return;
+    this.story = step.state;
+    this.listener.onFlags?.(step.state.flags, step.changes, []);
+    this.stepFlags();
+    this.settleStory(this.host.pose());
+  }
+
+  /** The condition context of the story's triggers: the player's state and the story's. */
+  private storyContext(feet: { x: number; y: number; z: number }, flags: ReadonlySet<string>) {
+    const cfg = this.storyConfig;
+    const spawn = cfg?.spawn ?? { x: 0, z: 0 };
+    const ctx: ConditionContext = {
+      progress: this.host.mode === 'gathering' ? this.book : null,
+      tables: this.tables,
+      record: this.current,
+      tracked: null,
+      mode: this.host.mode,
+      gen: cfg?.gen ?? 0,
+      feet,
+      playerRing: ringOf(Math.hypot(feet.x - spawn.x, feet.z - spawn.z)),
+      spawn,
+      inRoom: false,
+      inventory: this.current.slots,
+      flags,
+      time: this.storyTime,
+      areas: cfg?.areas ?? { has: () => false, contains: () => false },
+    };
+    return ctx;
+  }
+
+  /**
+   * Runs the triggers until the flags settle: each change is a flag event for the book, and
+   * a task the book finishes may fire more triggers (`taskDone`). Bounded like a chain.
+   */
+  private settleStory(feet: { x: number; y: number; z: number }): void {
+    const cfg = this.storyConfig;
+    if (!cfg) return;
+    for (let round = 0; round < STORY_TRIGGER_PASSES; round++) {
+      const state = this.story;
+      if (!state) return;
+      const step = stepStory(cfg.triggers, state, this.storyContext(feet, state.flags));
+      this.story = step.state;
+      if (step.changes.length === 0) return;
+      this.listener.onFlags?.(step.state.flags, step.changes, step.fired);
+      this.stepFlags();
+    }
+  }
+
+  /** The book's flag event with the current flags (story worlds in Adventure). */
+  private stepFlags(): void {
+    if (!this.story || this.host.mode !== 'gathering') return;
+    this.step({ kind: 'flag', flags: this.story.flags });
   }
 
   get record(): PlayerRecord {
@@ -184,7 +316,7 @@ export class LocalSession implements Session {
   /** Runs one event through the progress step and reports what changed. */
   private step(event: ProgressEvent): void {
     const actor = { id: LOCAL_PLAYER_ID, record: this.current };
-    const result = stepProgress(this.book, actor, event, [actor]);
+    const result = stepProgress(this.book, actor, event, [actor], this.tables);
     if (result.progress === this.book && result.records.length === 0) return;
     for (const { id, record } of result.records) {
       if (id !== LOCAL_PLAYER_ID) continue;
@@ -193,6 +325,8 @@ export class LocalSession implements Session {
     }
     this.book = result.progress;
     this.listener.onProgress?.(result.progress, result.outcomes);
+    // Kit 1a: a chapter that opens counts the flags set before it (plan 6.7).
+    if (this.story && result.outcomes.some((o) => o.kind === 'chapterDone')) this.stepFlags();
   }
 
   /**
@@ -229,6 +363,7 @@ export class LocalSession implements Session {
       states: this.stateReader(),
       vitals: this.health,
       creatures: sim ? simReader(sim) : undefined,
+      tables: this.tables,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.
@@ -257,6 +392,8 @@ export class LocalSession implements Session {
       }
     }
     for (const event of events) this.step(event);
+    // Kit 1a: the triggers look at the world after every accepted action.
+    if (result.ok && this.story) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);
   }
 }

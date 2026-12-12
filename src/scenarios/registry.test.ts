@@ -14,6 +14,8 @@ import { PROGRESS_TABLES } from '../progress/tables';
 import { BLOCKS, Block } from '../world/blocks';
 import { getTerrain } from '../world/generation/terrain';
 import { isKnownGeneratorVersion, type WorldGen } from '../world/generation/worldOptions';
+import { storyById } from '../story/story';
+import { KIT_FLAGS } from '../story/testStories';
 import { scenarioBook } from './book';
 import { SCENARIOS, SCENARIO_ID_PATTERN, labScenario, scenarioById } from './registry';
 import {
@@ -22,6 +24,7 @@ import {
   resolveScenario,
   scenarioBlocks,
   scenarioGen,
+  scenarioSeed,
 } from './resolve';
 import { campPlanner } from '../creatures/camps';
 import { stairCellAt } from '../guards/chamber';
@@ -59,7 +62,7 @@ describe('Lab 1a AC2.1: the registry', () => {
 
   it('names only things that exist, within their limits', () => {
     for (const s of SCENARIOS) {
-      expect(isKnownGeneratorVersion(s.gen), s.id).toBe(true);
+      expect(isKnownGeneratorVersion(scenarioGen(s).version), s.id).toBe(true);
       for (const p of s.blocks ?? []) expect(BLOCKS[p.block], `${s.id} block`).toBeDefined();
       for (const stack of s.inventory ?? []) {
         expect(isItem(stack.item), `${s.id} item ${stack.item}`).toBe(true);
@@ -82,10 +85,35 @@ describe('Lab 1a AC2.1: the registry', () => {
     }
   });
 
+  it('Kit 1a: a story scenario names a story and no seed, generator, options or book', () => {
+    for (const s of SCENARIOS) {
+      if (s.story === undefined) {
+        expect(s.seed, s.id).toBeTypeOf('number');
+        expect(s.gen, s.id).toBeTypeOf('number');
+        continue;
+      }
+      expect(storyById(s.story), s.id).toBeDefined();
+      expect(s.seed, s.id).toBeUndefined();
+      expect(s.gen, s.id).toBeUndefined();
+      expect(s.options, s.id).toBeUndefined();
+      expect(s.book, s.id).toBeUndefined();
+      expect(scenarioGen(s).version).toBe(5);
+    }
+    const flags = scenarioById('flags') as Scenario;
+    const r = resolveScenario(flags);
+    expect(r.story).toBe('kit-flags');
+    expect(r.seed).toBe(KIT_FLAGS.seed);
+    expect(r.stand).toEqual({ x: 0, y: 54, z: 0 });
+    // The start faces area A.
+    expect(r.pose.yaw).toBeCloseTo(-Math.PI / 2, 1);
+    const bad: Scenario = { ...flags, story: 'no-such-story' };
+    expect(() => resolveScenario(bad)).toThrow(/no-such-story/);
+  });
+
   it('uses anchors its generator has', () => {
     for (const s of SCENARIOS) {
       const gen = scenarioGen(s);
-      expect(anchorCell(s.anchor, getTerrain(s.seed, gen), gen), s.id).not.toBeNull();
+      expect(anchorCell(s.anchor, getTerrain(scenarioSeed(s), gen), gen), s.id).not.toBeNull();
     }
   });
 
@@ -134,7 +162,7 @@ describe('Lab 1a AC2.3: camps and blocks stay near', () => {
         expect(blocks.isSolid(c.x, top, c.z)).toBe(true);
       }
       const gen = scenarioGen(s);
-      const anchor = anchorCell(s.anchor, getTerrain(s.seed, gen), gen);
+      const anchor = anchorCell(s.anchor, getTerrain(scenarioSeed(s), gen), gen);
       expect(anchor).not.toBeNull();
       for (const o of corners(s)) {
         expect(Math.max(Math.abs(o.x), Math.abs(o.y), Math.abs(o.z))).toBeLessThanOrEqual(FAR);
@@ -220,9 +248,9 @@ describe('the cragkeeper scenario (Phase 9E1 AC8.1)', () => {
   it('Phase 9E1 AC8.1 starts on the stair 6 above the nearest guarded chamber, facing down', () => {
     const s = scenarioById('cragkeeper') as Scenario;
     const gen = scenarioGen(s);
-    const terrain = getTerrain(s.seed, gen);
+    const terrain = getTerrain(scenarioSeed(s), gen);
     const spawn = findSpawn(terrain);
-    const guards = campPlanner(s.seed, gen).guards;
+    const guards = campPlanner(scenarioSeed(s), gen).guards;
     const camp = nearestGuardCamp(guards, spawn.x, spawn.z, GUARD_TRIP_RADIUS);
     expect(camp?.tier).toBe(1);
     const shaft = camp ? guards.shaftOf(camp) : null;
@@ -234,7 +262,7 @@ describe('the cragkeeper scenario (Phase 9E1 AC8.1)', () => {
     expect(r.pose.pitch).toBeLessThan(0);
     expect(openChapter(r.progress)?.id).toBe(8);
     const gen3: WorldGen = { version: 3, options: { terrain: 'balanced', trees: 'few' } };
-    expect(anchorCell('guardedChamber', getTerrain(s.seed, gen3), gen3)).toBeNull();
+    expect(anchorCell('guardedChamber', getTerrain(scenarioSeed(s), gen3), gen3)).toBeNull();
   });
 });
 
@@ -242,7 +270,7 @@ describe('Map 1a AC6.2: the map scenario', () => {
   it('stands 130–165 from the spawn with every layer of plan 6.14 in reach, task 27 tracked', () => {
     const s = scenarioById('map') as Scenario;
     const gen = scenarioGen(s);
-    const terrain = getTerrain(s.seed, gen);
+    const terrain = getTerrain(scenarioSeed(s), gen);
     const spawn = findSpawn(terrain);
     const r = resolveScenario(s);
     const fromSpawn = Math.hypot(r.stand.x - Math.floor(spawn.x), r.stand.z - Math.floor(spawn.z));
@@ -250,18 +278,18 @@ describe('Map 1a AC6.2: the map scenario', () => {
     expect(fromSpawn).toBeLessThanOrEqual(165);
     expect(openChapter(r.progress)?.id).toBe(7);
     const scan = scanRadar({
-      index: new VeinIndex(s.seed, gen),
+      index: new VeinIndex(scenarioSeed(s), gen),
       ...r.stand,
       probe: () => null,
       kinds: MAP_LAYERS,
       perKind: 1,
       radius: 48,
       farRadius: 48,
-      places: new PlaceIndex(s.seed, gen),
+      places: new PlaceIndex(scenarioSeed(s), gen),
       placesPerKind: 8,
       placeRadius: 192,
       placeFarRadius: 192,
-      camps: campPlanner(s.seed, gen),
+      camps: campPlanner(scenarioSeed(s), gen),
       campsPerKind: 8,
     });
     const reach: Record<string, number> = {
@@ -280,6 +308,6 @@ describe('Map 1a AC6.2: the map scenario', () => {
       expect(near.length, key).toBeGreaterThan(0);
     }
     const gen3: WorldGen = { version: 3, options: { terrain: 'balanced', trees: 'few' } };
-    expect(anchorCell('mapView', getTerrain(s.seed, gen3), gen3)).toBeNull();
+    expect(anchorCell('mapView', getTerrain(scenarioSeed(s), gen3), gen3)).toBeNull();
   });
 });

@@ -13,8 +13,16 @@ write what), `worldLock.ts` (one tab per world).
 ## Saving
 
 A world is one `WorldMeta` record plus one record per edited chunk (`save/saveFormat.ts`,
-`SAVE_FORMAT_VERSION`, now 7). Decoding validates every field and never throws; a change
+`SAVE_FORMAT_VERSION`, now 8). Decoding validates every field and never throws; a change
 to the format needs a new format version and a migration.
+
+Version 8 (Kit 1a) adds `story` (`{ id, version, base }` or `null`) and `flags` (sorted,
+distinct flag names, at most `FLAGS_MAX`; `src/story/CLAUDE.md`). A format 8 record without
+valid `flags` is damaged; generator 5 needs a `story` and a `story` needs generator 5 (and
+no `options`; the base lives in the story record); an unknown story id or a story version
+above the build's is "newer". Formats 1–7 load with `story: null, flags: []` and are
+written back as 8; an older format with generator 5 is damaged. A story world's `book` is
+1 and never upgraded. An older build lists a format 8 world as "Saved by a newer version".
 
 Version 7 (Phase 9 part B1) adds `health` to every player record (the world's player,
 each guest entry and network records): an integer 1–`HEALTH_MAX` (20). A format 7 record

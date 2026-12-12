@@ -81,7 +81,8 @@ export class PlaceIndex {
       const guarded = p.kind === 'chest' && planner?.guards.campAt(p.x, p.z) != null;
       out.push({ kind: p.kind, x: p.x, y: p.y, z: p.z, guarded });
     }
-    if (planner) {
+    // Kit 1a: a story world without natural camps lists none.
+    if (planner?.natural) {
       const camps: Camp[] = [];
       planner.hostile.campsIn(x0, z0, x1, z1, camps);
       for (const c of camps) {
