@@ -125,7 +125,7 @@ export const KIT_VERSIONS: Story = {
 
 /**
  * Kit 1b's zone story (scenario `zones`, AC2.12): the walled test yard east of the start,
- * its gate facing west, protected with the margin rule's 4 cells up to the world top. The
+ * its gate facing west, protected with the margin rule's 5 cells up to the world top. The
  * book: enter the yard through the gate, then get stone (which must be mined outside the
  * protected zone).
  */
@@ -143,7 +143,7 @@ export const KIT_ZONES: Story = {
     { id: 'yard-inner', boxes: [{ marker: 'yard.inner' }] },
     {
       id: 'yard-zone',
-      boxes: [{ marker: 'yard.walls', margin: 4, top: true }],
+      boxes: [{ marker: 'yard.walls', margin: 5, top: true }],
       protect: { always: true },
     },
   ],
@@ -221,7 +221,7 @@ export const KIT_TEMPLATES: Story = {
       boxes: [
         'hill',
         ...ORIENTATIONS.map((o) => `test-yard-${o.rotation}${o.mirror ? 'm' : ''}`),
-      ].map((id) => ({ marker: `${id}.walls`, margin: 4, top: true as const })),
+      ].map((id) => ({ marker: `${id}.walls`, margin: 5, top: true as const })),
       protect: { always: true },
     },
   ],

@@ -896,6 +896,7 @@ export const TEMPLATE_MARKERS_MAX = 32;
 export const STORY_PLACEMENTS_MAX = 64;
 /**
  * Kit 1b (plan 6.10): how far beyond a closed wall region a story's protection must reach
- * horizontally; `src/story/margin.test.ts` proves it with the real player physics.
+ * horizontally; `src/story/margin.test.ts` proves it with the real player physics (4, the
+ * plan's number, let a sprint jump from a platform at wall height + 2 land on the walls).
  */
-export const STORY_MARGIN = 4;
+export const STORY_MARGIN = 5;
