@@ -5,7 +5,7 @@ import { addItems } from '../items/inventory';
 import type { WorldMeta } from '../save/saveFormat';
 import { ScenarioBlocks } from '../scenarios/blocks';
 import { type BlockReader, giveCount } from '../scenarios/devTools';
-import { resolveScenario } from '../scenarios/resolve';
+import { resolveScenario, scenarioStory } from '../scenarios/resolve';
 import type { ResolvedScenario, Scenario } from '../scenarios/types';
 import type { World } from '../world/World';
 import { toChunkCoord } from '../world/chunk';
@@ -31,6 +31,7 @@ export function labWorld(scenario: Scenario): {
   edits: Map<string, Map<number, number>>;
 } {
   const resolved = resolveScenario(scenario);
+  const story = scenarioStory(scenario);
   const meta: WorldMeta = {
     // Never stored: the id only has to differ from stored worlds' (they start with digits).
     id: `lab-${scenario.id}`,
@@ -38,7 +39,8 @@ export function labWorld(scenario: Scenario): {
     seed: resolved.seed,
     mode: 'gathering',
     generatorVersion: resolved.gen,
-    options: resolved.options,
+    // A story scenario's world keeps its base in its story record (Kit 1a).
+    options: story ? null : resolved.options,
     formatVersion: SAVE_FORMAT_VERSION,
     createdMs: 0,
     playedMs: 0,
@@ -48,7 +50,9 @@ export function labWorld(scenario: Scenario): {
     player: resolved.record,
     guests: [],
     progress: resolved.progress,
-    book: BOOK_VERSION,
+    book: story ? 1 : BOOK_VERSION,
+    story: story ? { id: story.id, version: story.version, base: story.base } : null,
+    flags: [],
   };
   // The resolved edits stay as they were: the world gets its own copy.
   const edits = new Map([...resolved.edits].map(([k, v]) => [k, new Map(v)]));
@@ -75,6 +79,19 @@ export function labGive(door: LabRecordDoor, item: number): boolean {
 /** "Heal" of the dev tools: full health, past the action layer (lab worlds only). */
 export function labHeal(door: LabRecordDoor): void {
   if (door.replaceRecord) door.replaceRecord({ ...door.record, health: HEALTH_MAX });
+}
+
+/** The flag door of the dev tools (Kit 1a): a story lab world's `LocalSession`. */
+export interface LabFlagDoor {
+  changeFlags?: (set: readonly string[], clear: readonly string[]) => void;
+}
+
+/**
+ * A flag row of the dev tools' "Story" section: sets or clears the flag past the triggers
+ * (allowed for lab worlds only; `pipeline.test.ts` names this file the only caller).
+ */
+export function labSetFlag(door: LabFlagDoor, flag: string, on: boolean): void {
+  door.changeFlags?.(on ? [flag] : [], on ? [] : [flag]);
 }
 
 /**

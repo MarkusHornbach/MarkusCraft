@@ -170,6 +170,7 @@ import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/s
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex } from '../story/areas';
 import { NO_AREAS, NO_FLAGS } from '../story/conditions';
+import { type StoryDevView, storyDevView } from '../story/devView';
 import { sortedFlags } from '../story/flags';
 import { type Story, storyById, tablesOf } from '../story/story';
 import { TargetCache } from '../radar/layers/targets';
@@ -389,6 +390,8 @@ export class Game {
   private storyAreas: AreaIndex | null = null;
   /** The world's flags as the session last reported them (Kit 1a). */
   private flags: ReadonlySet<string> = NO_FLAGS;
+  /** The simulation step each trigger last fired at (Kit 1a, dev tools; in memory only). */
+  private storyFired = new Map<string, number>();
   /** The open world's progress tables: its story's book, else the adventure's. */
   private tables: ProgressTables = PROGRESS_TABLES;
   /** The dev tools panel of lab worlds (Lab 1b); lies over the running game. */
@@ -720,6 +723,7 @@ export class Game {
         setMapDev: (dev) => {
           this.mapDev = dev;
         },
+        story: () => this.storyDevState(),
         close: () => this.closeDevTools(),
       },
     );
@@ -1024,6 +1028,7 @@ export class Game {
     this.story = meta.story ? (storyById(meta.story.id) ?? null) : null;
     this.storyAreas = this.story ? new AreaIndex(this.story.areas) : null;
     this.flags = new Set(meta.flags ?? []);
+    this.storyFired = new Map();
     this.tables = tablesOf(meta);
     const updated =
       this.story !== null &&
@@ -2212,7 +2217,7 @@ export class Game {
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
         onDeath: (cause) => this.startDeath(cause),
-        onFlags: (flags) => this.onFlagsChanged(flags),
+        onFlags: (flags, _changes, fired) => this.onFlagsChanged(flags, fired),
       },
       this.progress,
       vitals,
@@ -2236,9 +2241,16 @@ export class Game {
   }
 
   /** The story's flags changed (Kit 1a): keep them, save them. */
-  private onFlagsChanged(flags: ReadonlySet<string>): void {
+  private onFlagsChanged(flags: ReadonlySet<string>, fired: readonly string[]): void {
     this.flags = flags;
+    for (const id of fired) this.storyFired.set(id, this.simSteps);
     this.markMetaDirty();
+  }
+
+  /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
+  private storyDevState(): StoryDevView | null {
+    if (!this.lab || !this.story) return null;
+    return storyDevView(this.story, this.flags, this.mapContext(), this.storyFired);
   }
 
   /** The task book changed or a step had outcomes: keep it, save it, show it. */
@@ -3060,6 +3072,7 @@ export class Game {
     (this.session as GameSession).notePose?.(this.player.y);
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
     (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
+    this.labTools.refreshStory();
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
     this.stepHealth();

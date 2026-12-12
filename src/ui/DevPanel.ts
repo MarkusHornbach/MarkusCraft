@@ -1,5 +1,5 @@
 // The dev tools panel of lab worlds (Lab 1b): give, heal, invulnerable, camps, time, jumps,
-// and the map's overrides (Map 1a).
+// the map's overrides (Map 1a) and a story's flags and triggers (Kit 1a).
 import { ITEMS, itemLabel } from '../items/items';
 import { MAP_LAYERS } from '../radar/layers/catalogue';
 import type { MapDev } from '../radar/layers/states';
@@ -13,6 +13,7 @@ import {
   devLayerMode,
   devLayerModeLabel,
 } from '../scenarios/devTools';
+import type { StoryDevView } from '../story/devView';
 import { button, element } from './activate';
 import { createItemIcon } from './itemIcon';
 
@@ -33,6 +34,8 @@ export interface DevPanelOptions {
   onRing: (index: number) => void;
   /** "Map": a focus button by its index in `DEV_MAP_FOCUS`. */
   onFocus: (index: number) => void;
+  /** "Story" (Kit 1a): a flag row's button sets or clears the flag. */
+  onFlag: (flag: string, on: boolean) => void;
   onClose: () => void;
 }
 
@@ -47,6 +50,12 @@ export class DevPanel {
   private readonly ringButtons: HTMLButtonElement[] = [];
   private readonly focusButtons: HTMLButtonElement[] = [];
   private mapDev: MapDev | null = null;
+  /** "Story" (Kit 1a): shown only in lab worlds of a story. */
+  private readonly storySection: HTMLElement;
+  private readonly flagRow: HTMLElement;
+  private readonly triggerList: HTMLElement;
+  private flagNames = '';
+  private readonly onFlag: (flag: string, on: boolean) => void;
 
   constructor(
     parent: HTMLElement,
@@ -151,6 +160,13 @@ export class DevPanel {
       this.focusButtons.push(b);
     });
 
+    this.onFlag = options.onFlag;
+    this.flagRow = this.section(panel, 'Story', 'dev-story');
+    this.storySection = this.flagRow.parentElement ?? this.flagRow;
+    this.triggerList = element('div', 'dev-story-triggers');
+    this.storySection.appendChild(this.triggerList);
+    this.storySection.hidden = true;
+
     // Under the progress notice, which lies above the screens over the game.
     parent.insertBefore(this.element, before);
   }
@@ -205,6 +221,49 @@ export class DevPanel {
       const chosen = f.focus === dev.focus;
       this.focusButtons[i].setAttribute('aria-pressed', String(chosen));
       this.focusButtons[i].classList.toggle('on', chosen);
+    });
+  }
+
+  /**
+   * The "Story" section (Kit 1a): one button per flag ("a.entered: set"), one line per
+   * trigger; null hides it. Rows are rebuilt only when the story's flags change names.
+   */
+  setStory(view: StoryDevView | null): void {
+    this.storySection.hidden = view === null;
+    if (!view) return;
+    const names = view.flags.map((f) => f.name).join(' ');
+    if (names !== this.flagNames) {
+      this.flagNames = names;
+      this.flagRow.replaceChildren(
+        ...view.flags.map((f) => {
+          const b = button('dev-button dev-flag', '');
+          b.dataset.flag = f.name;
+          b.setAttribute('role', 'switch');
+          b.addEventListener('click', () =>
+            this.onFlag(f.name, b.getAttribute('aria-checked') !== 'true'),
+          );
+          return b;
+        }),
+      );
+      this.triggerList.replaceChildren(
+        ...view.triggers.map((t) => {
+          const line = element('div', 'dev-story-trigger');
+          line.dataset.trigger = t.id;
+          return line;
+        }),
+      );
+    }
+    view.flags.forEach((f, i) => {
+      const b = this.flagRow.children[i] as HTMLButtonElement;
+      const text = `${f.name}: ${f.set ? 'set' : 'clear'}`;
+      if (b.textContent !== text) b.textContent = text;
+      b.setAttribute('aria-checked', String(f.set));
+      b.classList.toggle('on', f.set);
+    });
+    view.triggers.forEach((t, i) => {
+      const line = this.triggerList.children[i] as HTMLElement;
+      if (line.textContent !== t.text) line.textContent = t.text;
+      line.classList.toggle('on', t.now);
     });
   }
 

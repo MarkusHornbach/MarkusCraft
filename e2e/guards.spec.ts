@@ -6,7 +6,7 @@ import { campPlanner } from '../src/creatures/camps';
 import type { GuardSite } from '../src/guards/chamber';
 import { nearestGuardCamp } from '../src/guards/guardCamps';
 import { scenarioById } from '../src/scenarios/registry';
-import { resolveScenario } from '../src/scenarios/resolve';
+import { resolveScenario, scenarioGen } from '../src/scenarios/resolve';
 import type { Scenario } from '../src/scenarios/types';
 import { expect, test } from './fixtures';
 import {
@@ -78,9 +78,10 @@ async function stateOf(page: Page, id: number): Promise<string> {
 
 /** The chamber of the lab scenario `cragkeeper`: the guard camp below its start. */
 function labSite(): GuardSite {
-  const r = resolveScenario(scenarioById('cragkeeper') as Scenario);
+  const scenario = scenarioById('cragkeeper') as Scenario;
+  const r = resolveScenario(scenario);
   const camp = nearestGuardCamp(
-    campPlanner(r.seed, { version: r.gen, options: r.options }).guards,
+    campPlanner(r.seed, scenarioGen(scenario)).guards,
     r.pose.x,
     r.pose.z,
     16,

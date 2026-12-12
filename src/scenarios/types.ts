@@ -49,11 +49,17 @@ export interface Scenario {
   readonly name: string;
   /** "What to try", at most 70 characters. */
   readonly line: string;
-  readonly seed: number;
-  /** The generator version (only versions that exist). */
-  readonly gen: 2 | 3 | 4;
-  /** Terrain and trees; default Balanced, Few. */
+  /** Absent with `story` (the story's seed). */
+  readonly seed?: number;
+  /** The generator version (only versions that exist); absent with `story`. */
+  readonly gen?: 2 | 3 | 4;
+  /** Terrain and trees; default Balanced, Few; absent with `story`. */
   readonly options?: WorldOptions;
+  /**
+   * Kit 1a: the world is a generator 5 world of this story (its seed, base, start time and
+   * book); `seed`, `gen`, `options` and `book` are then absent.
+   */
+  readonly story?: string;
   readonly anchor: Anchor;
   /** The player's feet cell relative to the anchor (default 0, 0, 0). */
   readonly stand?: Offset;
@@ -86,8 +92,12 @@ export interface ResolvedCamp {
 /** The inputs of a world load, worked out from a scenario. */
 export interface ResolvedScenario {
   readonly seed: number;
-  readonly gen: 2 | 3 | 4;
+  /** 2–4, or 5 for a story scenario. */
+  readonly gen: 2 | 3 | 4 | 5;
+  /** A story scenario's: its base's options. */
   readonly options: WorldOptions;
+  /** The story of a story scenario (Kit 1a), else null. */
+  readonly story: string | null;
   readonly time: number;
   readonly pose: {
     readonly x: number;

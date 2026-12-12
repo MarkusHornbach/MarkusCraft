@@ -63,10 +63,14 @@ export interface SessionListener {
    */
   onDeath?(cause: DamageCause): void;
   /**
-   * The world's flags changed (Kit 1a, story worlds): the whole set and what changed, after
-   * a trigger fired or the lab's flag door set them.
+   * The world's flags changed (Kit 1a, story worlds): the whole set, what changed and the
+   * triggers that fired (none when the lab's flag door set them).
    */
-  onFlags?(flags: ReadonlySet<string>, changes: readonly FlagChange[]): void;
+  onFlags?(
+    flags: ReadonlySet<string>,
+    changes: readonly FlagChange[],
+    fired: readonly string[],
+  ): void;
 }
 
 /**
@@ -185,7 +189,7 @@ export class LocalSession implements Session {
     const step = applyFlags(this.story, set, clear);
     if (step.changes.length === 0) return;
     this.story = step.state;
-    this.listener.onFlags?.(step.state.flags, step.changes);
+    this.listener.onFlags?.(step.state.flags, step.changes, []);
     this.stepFlags();
     this.settleStory(this.host.pose());
   }
@@ -226,7 +230,7 @@ export class LocalSession implements Session {
       const step = stepStory(cfg.triggers, state, this.storyContext(feet, state.flags));
       this.story = step.state;
       if (step.changes.length === 0) return;
-      this.listener.onFlags?.(step.state.flags, step.changes);
+      this.listener.onFlags?.(step.state.flags, step.changes, step.fired);
       this.stepFlags();
     }
   }

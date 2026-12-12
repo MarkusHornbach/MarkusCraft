@@ -218,3 +218,68 @@ test('AC1.7, AC1.9: a flag task on the tracker and in the Tasks tab; flags kept 
   expect(s.flags).toEqual(['a.entered']);
   expect(s.progress?.done).toEqual([1000]);
 });
+
+/** Opens a lab scenario in test mode and waits until it is ready. */
+async function openLab(page: Page, id: string): Promise<void> {
+  await page.goto(`/?test=1&lab=${id}`);
+  await page.waitForFunction(() => window.__mc !== undefined && window.__mc.isReady(), null, {
+    timeout: 60_000,
+  });
+}
+
+test('AC1.13: the lab scenario flags: walking into the marked area sets the flag, the task is done', async ({
+  page,
+}) => {
+  await openLab(page, 'flags');
+  let s = await getState(page);
+  expect(s.lab).toEqual({ id: 'flags', name: 'Story flags' });
+  expect(s.story?.id).toBe('kit-flags');
+  expect(s.flags).toEqual([]);
+  expect(s.progress?.tracked?.text).toBe('Test task: enter area A  –');
+  // Walk east into area A (the start faces it); the ground rises one block on the way.
+  await page.keyboard.down('KeyW');
+  await page.keyboard.down('Space');
+  for (let i = 0; i < 40 && !(await getState(page)).flags.includes('a.entered'); i++) {
+    await step(page, 15);
+  }
+  await page.keyboard.up('Space');
+  await page.keyboard.up('KeyW');
+  s = await getState(page);
+  expect(s.flags).toContain('a.entered');
+  expect(s.progress?.done).toContain(1000);
+  expect(s.progress?.notice).toBe('Task done: Test task: enter area A · +10 XP');
+});
+
+test('AC1.12: the dev tools "Story" section sets and clears flags; trigger lines show their state', async ({
+  page,
+}) => {
+  await openLab(page, 'flags');
+  await page.evaluate(() => window.__mc.devTools(true));
+  const section = page.locator('.dev-story');
+  await expect(section).toBeVisible();
+  await expect(section.locator('.dev-flag')).toHaveText([
+    'a.entered: clear',
+    'b.done: clear',
+    'evening.seen: clear',
+    'has.log: clear',
+    'once.got-log: clear',
+  ]);
+  const enter = section.locator('.dev-story-trigger[data-trigger="enter-a"]');
+  await expect(enter).toHaveText('enter-a: does not hold · never fired');
+
+  // Set and clear by button: the flag door.
+  await section.locator('.dev-flag[data-flag="has.log"]').click();
+  await expect(section.locator('.dev-flag[data-flag="has.log"]')).toHaveText('has.log: set');
+  expect((await getState(page)).flags).toEqual(['has.log']);
+  // The book follows the door: task 1001 ("get a log") reads has.log.
+  expect((await getState(page)).progress?.done).toContain(1001);
+  await section.locator('.dev-flag[data-flag="has.log"]').click();
+  await expect(section.locator('.dev-flag[data-flag="has.log"]')).toHaveText('has.log: clear');
+  expect((await getState(page)).flags).toEqual([]);
+
+  // A trigger line follows the game while the panel is open.
+  await setPlayer(page, IN_AREA_A);
+  await step(page, 1);
+  await expect(enter).toHaveText(/^enter-a: holds · fired at step \d+$/);
+  await expect(section.locator('.dev-flag[data-flag="a.entered"]')).toHaveText('a.entered: set');
+});
