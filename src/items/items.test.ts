@@ -39,6 +39,11 @@ describe('item table (Phase 3 AC6.4)', () => {
       chest: 20,
       tuft_block: 21,
       heartwood_block: 22,
+      wardstone: 23,
+      wardstone_bricks: 24,
+      glowing_wardstone: 25,
+      inscribed_stone: 26,
+      sign_board: 27,
       coal: 256,
       stick: 257,
       iron_ingot: 258,
@@ -108,7 +113,18 @@ describe('item table (Phase 3 AC6.4)', () => {
     // Part B3a2: the chest joins the Creative palette; Phase 9C1: the tuft block after it;
     // Phase 9D1: the heartwood block after that.
     expect(PALETTE_ITEMS).toEqual(BLOCK_ITEMS);
-    expect(PALETTE_ITEMS.slice(-3)).toEqual([Block.CHEST, Block.TUFT_BLOCK, Block.HEARTWOOD_BLOCK]);
+    expect(PALETTE_ITEMS.slice(-8)).toEqual([
+      Block.CHEST,
+      Block.TUFT_BLOCK,
+      Block.HEARTWOOD_BLOCK,
+      // Kit 1b AC2.4: the wardstones, unbreakable but items.
+      Block.WARDSTONE,
+      Block.WARDSTONE_BRICKS,
+      Block.GLOWING_WARDSTONE,
+      // Kit 1c AC3.1: the signs.
+      Block.INSCRIBED_STONE,
+      Block.SIGN_BOARD,
+    ]);
     expect(isItem(Block.CHEST)).toBe(true);
     expect(isItem(Block.AIR)).toBe(false);
     expect(isItem(Block.WATER)).toBe(false);

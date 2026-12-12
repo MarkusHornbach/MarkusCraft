@@ -29,6 +29,11 @@ describe('light rules', () => {
       chest: [15, 0],
       tuft_block: [15, 0],
       heartwood_block: [15, 0],
+      wardstone: [15, 0],
+      wardstone_bricks: [15, 0],
+      glowing_wardstone: [15, 10],
+      inscribed_stone: [15, 0],
+      sign_board: [15, 0],
     });
   });
 

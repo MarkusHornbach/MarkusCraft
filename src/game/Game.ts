@@ -1,4 +1,6 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
+import { type MarkCell, marksShown, protectedBoxes } from '../story/mapItems';
+import { storyCampsHolding } from '../story/camps';
 import { type Action, HURT_BLOCKS_MAX } from '../actions/actions';
 import { type ActionResult, type BlockChange, heldItem } from '../actions/apply';
 import { type GameMode, TRACK_HIDDEN, createPlayerRecord } from '../actions/playerRecord';
@@ -57,6 +59,7 @@ import { glyphSheet } from '../ui/padGlyphs';
 import { figureSheet } from '../ui/figureIcons';
 import { type ChestHintInput, Hud } from '../ui/Hud';
 import { ChestScreen } from '../ui/ChestScreen';
+import { SignPanel } from '../ui/SignPanel';
 import { InventoryScreen } from '../ui/InventoryScreen';
 import { type InputMode, PauseScreen, SAVE_FAILED_TEXT } from '../ui/PauseScreen';
 import {
@@ -79,7 +82,7 @@ import { RoomPanel } from '../ui/RoomPanel';
 import { PlayerSection } from '../ui/PlayerSection';
 import { lookById, lookForKey } from '../player/looks';
 import { CRACK_STAGES } from '../render/textures/cracks';
-import { Block, getBlockDef } from '../world/blocks';
+import { Block, getBlockDef, isSign } from '../world/blocks';
 import {
   type StateChange,
   type WorldStates,
@@ -168,8 +171,10 @@ import {
 import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
-import { AreaIndex } from '../story/areas';
-import { NO_AREAS, NO_FLAGS } from '../story/conditions';
+import { AreaIndex, type CellBox } from '../story/areas';
+import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
+import { layoutOf } from '../story/baseLayout';
+import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { sortedFlags } from '../story/flags';
 import { type Story, storyById, tablesOf } from '../story/story';
@@ -268,6 +273,8 @@ type GameSession = Session & {
   notePose?: (y: number) => void;
   /** Single-player story worlds (Kit 1a): the story step of a simulation step. */
   noteStory?: (pose: StoryPose) => void;
+  /** Single-player story worlds (Kit 1b): whether a cell is protected now. */
+  protectedAt?: (x: number, y: number, z: number) => boolean;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
@@ -297,6 +304,9 @@ const CHEST_HINTS: PadHint[] = [
 ];
 const TEXT_NEEDS_PICKAXE = 'Needs a pickaxe';
 const TEXT_NEEDS_SUPPORT = 'Needs a block underneath';
+/** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
+const TEXT_PROTECTED = 'This place is protected';
+const TEXT_PROTECTED_AREA = 'Protected area';
 const TEXT_NEEDS_STONE_PICKAXE = 'Needs a stone pickaxe';
 const TEXT_PAD_CONNECTED = 'Controller connected';
 const TEXT_PAD_DISCONNECTED = 'Controller disconnected';
@@ -388,6 +398,8 @@ export class Game {
   /** The open world's story (Kit 1a): null outside story worlds. */
   private story: Story | null = null;
   private storyAreas: AreaIndex | null = null;
+  /** Kit 1b: the dev tools' "Zone outlines" (lab worlds of a story; off after each load). */
+  private zoneOutlinesOn = false;
   /** The world's flags as the session last reported them (Kit 1a). */
   private flags: ReadonlySet<string> = NO_FLAGS;
   /** The simulation step each trigger last fired at (Kit 1a, dev tools; in memory only). */
@@ -431,6 +443,9 @@ export class Game {
   private chestPending: { x: number; y: number; z: number } | null = null;
   /** The room's last `viewers` news: it reaches a guest before the answer to its `openChest`. */
   private chestViewers: ChestViewers | null = null;
+  /** The sign panel (Kit 1c), and the sign it shows while it is open. */
+  private readonly signPanel: SignPanel;
+  private signOpen: { x: number; y: number; z: number } | null = null;
   /** True while a world is being opened, created or deleted from the menu. */
   private menuBusy = false;
   /** A world or room failed to open: a mouse capture the click asked for comes too late. */
@@ -534,6 +549,10 @@ export class Game {
   private notEmptyUntilMs = -1;
   /** Until when "Needs a block underneath" shows, after a refused torch. */
   private supportUntilMs = -1;
+  /** Kit 1b: "This place is protected" until then. */
+  private protectedUntilMs = -1;
+  /** Kit 1b: whether the feet stood in a protected area at the last step (notice per entry). */
+  private inProtected = false;
   /** The item in the furnace: its recipe and the action time the progress bar started. */
   private smelt: { recipe: number; startMs: number } | null = null;
   /** A "Craft" button that is held down: its recipe, and how often it has repeated. */
@@ -703,6 +722,7 @@ export class Game {
       onClose: () => this.closeChest(),
       nowMs: () => this.nowMs(),
     });
+    this.signPanel = new SignPanel(this.root, { onClose: () => this.closeSign() });
     // Above the inventory and chest screens (it comes later in the document), below the menus.
     this.progressNotice = new ProgressNotice(this.root);
     this.labTools = new LabTools(
@@ -728,6 +748,11 @@ export class Game {
           this.mapDev = dev;
         },
         story: () => this.storyDevState(),
+        zoneOutlines: () => this.zoneOutlinesOn,
+        setZoneOutlines: (on) => {
+          this.zoneOutlinesOn = on;
+          this.refreshZoneOutlines();
+        },
         close: () => this.closeDevTools(),
       },
     );
@@ -745,6 +770,9 @@ export class Game {
         else this.openDevTools();
       } else if (this.labTools.open) {
         if (e.code === 'Escape') this.closeDevTools();
+      } else if (this.signOpen) {
+        // Kit 1c: Esc (and E, as on the chest screen) closes the sign panel.
+        if (e.code === 'Escape' || e.code === 'KeyE') this.closeSign();
       } else if (e.code === 'KeyE') {
         if (this.chestOpen) this.closeChest();
         else if (this.inventoryOpen) this.closeInventory();
@@ -1030,7 +1058,9 @@ export class Game {
     const gen = metaGen(meta);
     // Kit 1a: a story world runs its story; a world of an older story version is told so.
     this.story = meta.story ? (storyById(meta.story.id) ?? null) : null;
-    this.storyAreas = this.story ? new AreaIndex(this.story.areas) : null;
+    this.storyAreas = this.story ? new AreaIndex(layoutOf(this.story).areas) : null;
+    this.zoneOutlinesOn = false;
+    this.renderer.zoneOutlines.set([]);
     this.flags = new Set(meta.flags ?? []);
     this.storyFired = new Map();
     this.tables = tablesOf(meta);
@@ -1063,6 +1093,8 @@ export class Game {
     this.fullUntilMs = -1;
     this.notEmptyUntilMs = -1;
     this.supportUntilMs = -1;
+    this.protectedUntilMs = -1;
+    this.inProtected = false;
     this.lockedUntilMs = -1;
     this.notHurtUntilMs = -1;
     this.lastAttackMs = -Infinity;
@@ -1086,6 +1118,7 @@ export class Game {
     this.hideInventory();
     this.hideDevTools();
     this.hideChest();
+    this.hideSign();
     this.chestScreen.setGameMode(meta.mode);
     this.inventoryScreen.setGameMode(meta.mode);
     this.inventoryScreen.setSlots(meta.player.slots, meta.player.selectedSlot);
@@ -1116,6 +1149,16 @@ export class Game {
           ? { role: 'guest', buffer: client.creatures, clock }
           : { role: 'off' };
     this.creatures.sync(this.meta ? this.world : null, room);
+    this.syncStoryCamps();
+  }
+
+  /** Kit 1b: the story's camps follow their conditions (on load and when flags change). */
+  private syncStoryCamps(): void {
+    const story = this.story;
+    if (!story?.camps || !this.meta) return;
+    this.creatures.setStoryCamps(
+      storyCampsHolding(story.camps, layoutOf(story), this.mapContext()),
+    );
   }
 
   /** The open world's record with the current pose, time and player record. */
@@ -1650,6 +1693,7 @@ export class Game {
   private useSession(session: Session | null, record: PlayerRecord, vitals?: Vitals): void {
     // The chest screen belongs to the session before (a room opened, joined or left).
     this.hideChest(false);
+    this.hideSign();
     this.session = session ?? this.createSession(record, vitals);
     // Another session is no hit.
     this.lastHealth = this.session.record.health;
@@ -1724,6 +1768,7 @@ export class Game {
     if (document.pointerLockElement) document.exitPointerLock();
     this.hideInventory();
     this.hideChest();
+    this.hideSign();
     this.hideDevTools();
     this.paused = true;
     this.closeWorld();
@@ -2228,6 +2273,7 @@ export class Game {
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
         onDeath: (cause) => this.startDeath(cause),
         onFlags: (flags, _changes, fired) => this.onFlagsChanged(flags, fired),
+        onSign: (cell, view) => this.openSignPanel(cell, view),
       },
       this.progress,
       vitals,
@@ -2247,7 +2293,24 @@ export class Game {
       gen: this.world.gen.version,
       spawn: { x: this.spawn.x, z: this.spawn.z },
       time: this.time,
+      zones: this.storyAreas,
+      signs: new SignIndex(story.signs ?? [], layoutOf(story)),
     };
+  }
+
+  /**
+   * Kit 1b: the notice line says "Protected area" once per entry into a protected area (the
+   * feet cell, while its protection holds).
+   */
+  private noteProtectedArea(): void {
+    const session = this.session as GameSession;
+    const p = this.player;
+    const inside =
+      session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
+    if (inside && !this.inProtected) {
+      this.padNotice = { text: TEXT_PROTECTED_AREA, untilMs: this.nowMs() + NOTICE_MS };
+    }
+    this.inProtected = inside;
   }
 
   /** The story's flags changed (Kit 1a): keep them, save them. */
@@ -2255,6 +2318,26 @@ export class Game {
     this.flags = flags;
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     this.markMetaDirty();
+    this.syncStoryCamps();
+  }
+
+  /**
+   * Kit 1b: the story's area boxes as lines while "Zone outlines" is on in a story lab
+   * world (protected red, others white); called on the switch and every simulation step.
+   */
+  private refreshZoneOutlines(): void {
+    const story = this.story;
+    if (!this.zoneOutlinesOn || !this.lab || !story) {
+      this.renderer.zoneOutlines.set([]);
+      return;
+    }
+    const ctx = this.mapContext();
+    this.renderer.zoneOutlines.set(
+      layoutOf(story).areas.flatMap((area) => {
+        const shut = area.protect !== undefined && evalCondition(area.protect, ctx);
+        return area.boxes.map((box) => ({ box, protected: shut }));
+      }),
+    );
   }
 
   /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
@@ -2587,7 +2670,9 @@ export class Game {
 
   /** The inventory or the chest screen lies over the running game. */
   private get overlayOpen(): boolean {
-    return this.inventoryOpen || this.chestOpen !== null || this.labTools.open;
+    return (
+      this.inventoryOpen || this.chestOpen !== null || this.signOpen !== null || this.labTools.open
+    );
   }
 
   /**
@@ -2662,6 +2747,74 @@ export class Game {
     if (!this.chestScreen.cancelPick()) this.closeChest();
   }
 
+  // --- sign panel (Kit 1c) --------------------------------------------------------------
+
+  /**
+   * The session accepted a `read`: the panel opens over the running game with the sign's
+   * text (the block's name and "Nothing is written here." without an entry). Not if a
+   * screen or menu has opened meanwhile.
+   */
+  private openSignPanel(cell: { x: number; y: number; z: number }, view: SignView | null): void {
+    if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
+    const name = getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label;
+    this.signPanel.show(view?.title ?? name, view ? view.lines : [SIGN_NOTHING]);
+    this.signOpen = { x: cell.x, y: cell.y, z: cell.z };
+    this.touch?.tracker.reset();
+    this.input.reset();
+    this.signPanel.setVisible(true);
+    this.hud.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+    if (this.pauseScreen && this.mode === 'mouse' && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  /** Closes the sign panel and goes on playing (the mouse as after the chest screen). */
+  private closeSign(): void {
+    if (!this.signOpen) return;
+    this.hideSign();
+    if (!this.pauseScreen || this.mode !== 'mouse' || this.padActive) return;
+    this.requestPointerLock();
+    window.setTimeout(() => this.pauseWithoutPointerLock(), POINTER_LOCK_WAIT_MS);
+  }
+
+  private hideSign(): void {
+    if (!this.signOpen) return;
+    this.signOpen = null;
+    if (!this.paused) this.hud.setVisible(true);
+    this.signPanel.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+  }
+
+  /** Each step: the panel closes when the eye is out of reach of the sign. */
+  private checkSignOpen(): void {
+    const c = this.signOpen;
+    if (!c) return;
+    const p = this.player;
+    const dx = c.x + 0.5 - p.x;
+    const dy = c.y + 0.5 - (p.y + PLAYER_EYE_HEIGHT);
+    const dz = c.z + 0.5 - p.z;
+    const limit = REACH + REACH_TOLERANCE;
+    if (dx * dx + dy * dy + dz * dz > limit * limit) this.closeSign();
+  }
+
+  /** The controller on the sign panel: B and Y close, Start closes and pauses, A "Close". */
+  private onSignPadFrame(frame: PadFrame, elapsedMs: number): void {
+    const pressed = frame.pressed;
+    if (pressed.includes(PadButton.START)) {
+      this.closeSign();
+      if (this.pauseScreen) this.setPaused(true);
+      return;
+    }
+    if (pressed.includes(PadButton.B) || pressed.includes(PadButton.Y)) {
+      this.closeSign();
+      return;
+    }
+    this.focus.handle(frame, elapsedMs);
+  }
+
   /** The controller on the chest screen: Y closes, Start closes and pauses, B, X quick moves. */
   private onChestPadFrame(frame: PadFrame, elapsedMs: number): void {
     const pressed = frame.pressed;
@@ -2729,6 +2882,13 @@ export class Game {
     if (action.kind === 'hit' && result.ok && result.lost) {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
       this.fullText = TEXT_INVENTORY_FULL;
+    }
+    if (
+      (action.kind === 'place' || action.kind === 'startBreak' || action.kind === 'break') &&
+      !result.ok &&
+      result.reason === 'protected'
+    ) {
+      this.protectedUntilMs = this.nowMs() + NOTICE_MS;
     }
     if (action.kind === 'place' && !result.ok && result.reason === 'support') {
       this.supportUntilMs = this.nowMs() + NOTICE_MS;
@@ -2890,9 +3050,10 @@ export class Game {
       this.touchHud?.setVisible(!paused);
     }
     if (paused) {
-      // A menu over the game closes the inventory, the chest and the dev tools.
+      // A menu over the game closes the inventory, the chest, a sign and the dev tools.
       this.hideInventory();
       this.hideChest();
+      this.hideSign();
       this.hideDevTools();
       this.touch?.tracker.reset();
       this.input.reset();
@@ -3095,13 +3256,16 @@ export class Game {
     (this.session as GameSession).notePose?.(this.player.y);
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
     (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
+    this.noteProtectedArea();
     this.labTools.refreshStory();
+    if (this.zoneOutlinesOn) this.refreshZoneOutlines();
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
     this.stepHealth();
     if (!this.death) this.repeatHeldAction();
     this.continueCrafting();
     this.checkChestOpen();
+    this.checkSignOpen();
     if (this.progressShown || this.progressQueue.length > 0) this.advanceProgressNotice();
     // Pose and time of day are part of the world's record.
     this.markMetaDirty();
@@ -3200,7 +3364,20 @@ export class Game {
       mapZoom: wide ? MAP_ZOOM_RADII.length - 1 : this.settings.mapZoom,
       symbolSize: this.settings.mapSymbolSize,
       players: this.radarPlayers(),
+      ...this.storyMapItems(),
     });
+  }
+
+  /** Kit 1b: the story's marks shown now and the boxes protected now, for the map. */
+  private storyMapItems(): { marks: MarkCell[]; zones: CellBox[] } {
+    const story = this.story;
+    if (!story) return { marks: [], zones: [] };
+    const ctx = this.mapContext();
+    const layout = layoutOf(story);
+    return {
+      marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
+      zones: protectedBoxes(layout.areas, ctx),
+    };
   }
 
   /**
@@ -3384,7 +3561,11 @@ export class Game {
     this.hud.setBreakProgress(view ? view.progress : null);
     this.hud.setEatProgress(this.eatTimer.progress);
     this.hud.setOnCreature(this.creatureTarget !== null);
-    this.hud.setChestHint(this.chestHintInput(view !== null));
+    const aimed = this.target?.id;
+    this.hud.setChestHint(
+      this.chestHintInput(view !== null),
+      aimed !== undefined && isSign(aimed) ? 'Read' : 'Open',
+    );
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
     const padNotice = this.padNotice && now <= this.padNotice.untilMs ? this.padNotice : null;
@@ -3397,13 +3578,15 @@ export class Game {
         ? this.fullText
         : now <= this.notEmptyUntilMs
           ? TEXT_CHEST_NOT_EMPTY
-          : now <= this.supportUntilMs
-            ? TEXT_NEEDS_SUPPORT
-            : now <= this.lockedUntilMs
-              ? this.lockedText
-              : now <= this.notHurtUntilMs
-                ? TEXT_NOT_HURT
-                : this.toolHint(),
+          : now <= this.protectedUntilMs
+            ? TEXT_PROTECTED
+            : now <= this.supportUntilMs
+              ? TEXT_NEEDS_SUPPORT
+              : now <= this.lockedUntilMs
+                ? this.lockedText
+                : now <= this.notHurtUntilMs
+                  ? TEXT_NOT_HURT
+                  : this.toolHint(),
     );
     // Over the HUD and the open inventory; not over the pause menu or the world menu.
     const playing =
@@ -3519,6 +3702,7 @@ export class Game {
     if (this.death || !this.healthActive()) return;
     this.flashHurt();
     if (this.chestOpen) this.closeChest();
+    this.hideSign();
     if (this.inventoryOpen) this.hideInventory();
     this.hideDevTools();
     this.stopCrafting();
@@ -3569,7 +3753,9 @@ export class Game {
    */
   private chestHintInput(breaking: boolean): ChestHintInput | null {
     const t = this.target;
-    if (!t || t.id !== Block.CHEST || breaking || this.input.isHeld('break')) return null;
+    if (!t || (t.id !== Block.CHEST && !isSign(t.id)) || breaking || this.input.isHeld('break')) {
+      return null;
+    }
     if (this.padActive) return 'pad';
     return this.mode === 'touch' ? 'touch' : 'mouse';
   }
@@ -3677,6 +3863,11 @@ export class Game {
       if (this.chestPending || this.overlayOpen) return;
       this.chestPending = { x: t.x, y: t.y, z: t.z };
       this.session.submit({ kind: 'openChest', x: t.x, y: t.y, z: t.z });
+      return;
+    }
+    // Kit 1c: the place input on a sign reads it; the panel opens on the session's answer.
+    if (isSign(this.world.getBlock(t.x, t.y, t.z))) {
+      if (!this.overlayOpen) this.session.submit({ kind: 'read', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.
@@ -3802,6 +3993,10 @@ export class Game {
       this.onChestPadFrame(frame, elapsedMs);
       return;
     }
+    if (this.signOpen) {
+      this.onSignPadFrame(frame, elapsedMs);
+      return;
+    }
     if (this.inventoryOpen) {
       this.onInventoryPadFrame(frame, elapsedMs);
       return;
@@ -3892,6 +4087,7 @@ export class Game {
     if (this.bench) return null;
     // The inventory and the chest also in test mode, which has no menus.
     if (this.chestOpen) return this.chestScreen.element;
+    if (this.signOpen) return this.signPanel.element;
     if (this.inventoryOpen) return this.inventoryScreen.element;
     if (this.labTools.open) return this.labTools.element;
     if (!this.pauseScreen) return null;
@@ -3915,6 +4111,7 @@ export class Game {
   private onBrowserBack(): void {
     if (this.bench) this.interruptBench('cancel');
     else if (this.chestOpen) this.chestBack();
+    else if (this.signOpen) this.closeSign();
     else if (this.inventoryOpen) this.inventoryBack();
     else if (this.labTools.open) this.closeDevTools();
     else if (this.screen === 'play') {
@@ -4339,6 +4536,7 @@ export class Game {
       scaleBoxes: map.isLocked ? [] : map.scaleBoxes,
       arrows: map.isLocked ? [] : map.arrows,
       zones: map.isLocked ? [] : map.zones,
+      protected: map.isLocked ? [] : map.protectedRects,
       borders: map.isLocked ? [] : map.borders,
     };
   }
@@ -4380,17 +4578,20 @@ export class Game {
       ui: {
         screen: this.chestOpen
           ? 'chest'
-          : this.inventoryOpen
-            ? 'inventory'
-            : this.labTools.open
-              ? 'devtools'
-              : this.pauseScreen
-                ? this.screen
-                : 'play',
+          : this.signOpen
+            ? 'sign'
+            : this.inventoryOpen
+              ? 'inventory'
+              : this.labTools.open
+                ? 'devtools'
+                : this.pauseScreen
+                  ? this.screen
+                  : 'play',
         tab: this.inventoryOpen ? this.inventoryScreen.currentTab : null,
         ...(this.chestOpen
           ? { chest: { ...this.chestOpen, viewers: this.chestScreen.viewerNames } }
           : {}),
+        ...(this.signOpen ? { sign: { ...this.signOpen, ...this.signPanel.text } } : {}),
         ...(this.focus.description !== null ? { focus: this.focus.description } : {}),
         ...this.previewState(),
       },
@@ -4422,6 +4623,7 @@ export class Game {
             invulnerable: this.labTools.invulnerable,
             message: this.labTools.message,
             map: this.mapDev,
+            zoneOutlines: this.renderer.zoneOutlines.count,
           }
         : null,
       bench: this.benchState(),

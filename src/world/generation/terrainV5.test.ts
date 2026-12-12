@@ -1,6 +1,7 @@
 // Kit 1a AC1.6: generator 5 with the empty overlay is its base; the start is the spawn; no camps.
 import { describe, expect, it } from 'vitest';
 import { campsIn, type Camp } from '../../creatures/camps';
+import { layoutOf } from '../../story/baseLayout';
 import { STORIES } from '../../story/story';
 import { KIT_FLAGS } from '../../story/testStories';
 import { TERRAIN_CHECKSUMS_KIT } from '../../testing/terrainChecksum';
@@ -18,7 +19,7 @@ const gen5 = (story = KIT_FLAGS): WorldGen => ({ version: 5, story: story.id, ba
 
 describe('generator 5', () => {
   it('Kit 1a AC1.6 the empty overlay gives exactly the base blocks near the start', () => {
-    const [sx, , sz] = KIT_FLAGS.start.at;
+    const [sx, , sz] = layoutOf(KIT_FLAGS).start;
     const cx0 = Math.floor(sx / 16);
     const cz0 = Math.floor(sz / 16);
     for (let dz = -2; dz <= 2; dz++) {
@@ -33,12 +34,12 @@ describe('generator 5', () => {
   it('Kit 1a AC1.6 the start cell is the spawn', () => {
     for (const story of STORIES) {
       const spawn = findSpawn(getTerrain(story.seed, gen5(story)));
-      expect([spawn.x, spawn.y, spawn.z]).toEqual([...story.start.at]);
+      expect([spawn.x, spawn.y, spawn.z]).toEqual([...layoutOf(story).start]);
     }
   });
 
   it('Kit 1a AC1.6 without natural camps no camp exists within 256 of the start', () => {
-    const [x, , z] = KIT_FLAGS.start.at;
+    const [x, , z] = layoutOf(KIT_FLAGS).start;
     const spawn = findSpawn(getTerrain(KIT_FLAGS.seed, gen5()));
     const out: Camp[] = [];
     campsIn(KIT_FLAGS.seed, gen5(), spawn, x - 256, z - 256, x + 256, z + 256, out);
@@ -52,7 +53,7 @@ describe('generator 5', () => {
 
   it('Kit 1a TERRAIN_CHECKSUMS_KIT pins the test stories', () => {
     for (const story of STORIES) {
-      const [x, , z] = story.start.at;
+      const [x, , z] = layoutOf(story).start;
       const sum = terrainChecksumAt(
         story.seed,
         gen5(story),

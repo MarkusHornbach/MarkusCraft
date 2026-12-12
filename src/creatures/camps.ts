@@ -32,6 +32,11 @@ const CAMP_CACHE_CELLS = 4096;
  */
 const CELL_OFFSET = 1 << 20;
 const CELL_SPAN = 2 ** 21;
+/**
+ * Story camps (Kit 1b) are this plus their index in the story's `camps`: above every grid
+ * camp (below 2⁴²), below the test camps.
+ */
+export const STORY_CAMP_BASE = 2 ** 45;
 /** Test camps (test API, bench) count from here, above every grid camp. */
 export const TEST_CAMP_BASE = 2 ** 46;
 /** Slots of a camp: a creature id is `campId * CAMP_SLOTS + slot`. */

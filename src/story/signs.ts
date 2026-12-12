@@ -1,0 +1,73 @@
+// Signs of a story (Kit 1c, plan 6.14): texts by cell, the first variant whose condition holds.
+import type { Condition } from './conditions';
+import type { StartAt, StoryLayout } from './layout';
+
+/** One text of a sign: shown when `if` holds (absent: always). */
+export interface SignVariant {
+  readonly if?: Condition;
+  readonly lines: readonly string[];
+}
+
+/**
+ * A story's sign: the sign block at `at` (a cell, or a marker whose lowest cell it is) shows
+ * the first variant whose condition holds; reading it sets `sets`.
+ */
+export interface StorySign {
+  readonly id: string;
+  readonly at: StartAt;
+  readonly title?: string;
+  readonly texts: readonly SignVariant[];
+  readonly sets?: readonly string[];
+}
+
+/** What the sign panel shows: a title (null: the block's name) and the lines. */
+export interface SignView {
+  readonly id: string;
+  readonly title: string | null;
+  readonly lines: readonly string[];
+}
+
+/** The text of a sign block without a story entry. */
+export const SIGN_NOTHING = 'Nothing is written here.';
+
+/** A sign's cell, or null for an unknown marker (`checkStory` refuses it). */
+export function signCell(
+  sign: StorySign,
+  layout: StoryLayout,
+): readonly [number, number, number] | null {
+  if (typeof sign.at !== 'string') return sign.at;
+  const m = layout.markers.get(sign.at);
+  return m ? m.from : null;
+}
+
+/** The signs of a story by cell (`x,y,z`); a later sign on the same cell is ignored. */
+export class SignIndex {
+  private readonly byCell = new Map<string, StorySign>();
+
+  constructor(signs: readonly StorySign[], layout: StoryLayout) {
+    for (const sign of signs) {
+      const cell = signCell(sign, layout);
+      if (!cell) continue;
+      const key = `${cell[0]},${cell[1]},${cell[2]}`;
+      if (!this.byCell.has(key)) this.byCell.set(key, sign);
+    }
+  }
+
+  /** The sign whose cell is (x, y, z), or null. */
+  signAt(x: number, y: number, z: number): StorySign | null {
+    return this.byCell.get(`${x},${y},${z}`) ?? null;
+  }
+}
+
+/**
+ * The sign's text now: the first variant whose condition holds, evaluated by `holds`; a
+ * sign none of whose variants holds shows `SIGN_NOTHING`.
+ */
+export function signText(sign: StorySign, holds: (rule: Condition) => boolean): SignView {
+  const variant = sign.texts.find((t) => t.if === undefined || holds(t.if));
+  return {
+    id: sign.id,
+    title: sign.title ?? null,
+    lines: variant ? variant.lines : [SIGN_NOTHING],
+  };
+}

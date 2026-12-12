@@ -155,6 +155,7 @@ deviations" of the reports whose status row names it:
 - `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`, dev tools
 - `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories, generator 5, story bot
+- `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -321,16 +322,18 @@ Rows of Parts 1 to 8B3b (Phases 1–8, CI 1, Docs 1, the fixes): `docs/architect
 | Test 1a   | `docs/test-1-plan.md`   | `docs/test-1a-report.md`     | tiers, quarantine, retries, nightly          |
 | Test 1b   | `docs/test-1-plan.md`   | `docs/test-1b-report.md`     | counters, brakes, `test:perf`, perf trend    |
 | Test 1c1  | `docs/test-1c-plan.md`  | `docs/test-1c1-report.md`    | room clock, link counts, barrier, `repeat`   |
-| Test 1c2  | `docs/test-1c-plan.md`  | `docs/test-1c2-report.md`    | step clock default, room specs, guard        |
 | Kit 1a    | `docs/kit-1-plan.md`    | `docs/kit-1a-report.md`      | story kit, flags, save format 8, generator 5 |
 | Fix Dup   | –                       | `docs/fix-mp-dup-report.md`  | one wrapper per incoming data channel        |
+| Kit 1b    | `docs/kit-1-plan.md`    | `docs/kit-1b-report.md`      | templates, protection, wardstones, map zones |
+| Kit 1c    | `docs/kit-1-plan.md`    | `docs/kit-1c-report.md`      | signs, `read`, sign panel, `kit-all`, bot    |
+| Test 1c2  | `docs/test-1c-plan.md`  | `docs/test-1c2-report.md`    | step clock default, room specs, guard        |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
   single-player, part 2 rooms) is built (9A–9E), and so is Lab 1. Map 1 (radar and map:
   `docs/map-1-plan.md`) is built (1a zoom and layer catalogue, 1b new layers). Test 1 (test
   stability: `docs/test-1-plan.md`) is built (1a, 1b, 1c1, 1c2). Kit 1 (story kit:
-  `docs/kit-1-plan.md`) has 1a built, 1b and 1c planned. At a session's start look for issues
-  labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
+  `docs/kit-1-plan.md`, how to write a story: `docs/story-kit.md`) is built (1a, 1b, 1c).
+  At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

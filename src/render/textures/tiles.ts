@@ -880,6 +880,170 @@ function paintHeartwoodBlock(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/** Kit 1b: the wardstone family's pale, slightly warm stone. */
+const WARD_DARK: Rgb = [176, 172, 160];
+const WARD_LIGHT: Rgb = [222, 218, 204];
+/** The carved band's groove and the glowing wardstone's light in it. */
+const WARD_GROOVE: Rgb = [112, 108, 100];
+const WARD_GLOW: Rgb = [170, 236, 226];
+
+/** Pale wardstone ground: soft blotches, fine grain. */
+function wardGround(rng: Rng, px: Uint8ClampedArray): void {
+  const tint = blotches(rng, 6);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const g = (rng() - 0.5) * 12;
+      const c = mix(WARD_DARK, WARD_LIGHT, tint[y * S + x] * 0.8 + 0.1);
+      setPixel(px, x, y, [c[0] + g, c[1] + g, c[2] + g]);
+    }
+  }
+}
+
+/**
+ * The carved band (an original design): a horizontal strip between rows `top` and
+ * `top + 7` with a row of diamonds cut into it; `fill` colours the cuts (groove or glow).
+ */
+function carveBand(px: Uint8ClampedArray, top: number, fill: Rgb): void {
+  for (let x = 0; x < S; x++) {
+    shadePixel(px, x, top, -34);
+    shadePixel(px, x, top + 1, 16);
+    shadePixel(px, x, top + 7, 18);
+    shadePixel(px, x, top + 6, -30);
+  }
+  // Diamonds every 8 columns, 5 cells tall, centred in the band.
+  for (let centre = 4; centre < S; centre += 8) {
+    for (let dy = -2; dy <= 2; dy++) {
+      const half = 2 - Math.abs(dy);
+      for (let dx = -half; dx <= half; dx++) setPixel(px, centre + dx, top + 4 + dy, fill);
+    }
+  }
+}
+
+/** Wardstone: pale stone with one carved band across the middle. */
+function paintWardstone(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  wardGround(rng, px);
+  carveBand(px, 12, WARD_GROOVE);
+  speckle(px, rng, 18, 10);
+  return px;
+}
+
+/** Wardstone bricks: two courses of long pale blocks, a carved band along the upper one. */
+function paintWardstoneBricks(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  wardGround(rng, px);
+  for (let x = 0; x < S; x++) {
+    setPixel(px, x, 15, WARD_GROOVE);
+    setPixel(px, x, 31, WARD_GROOVE);
+    shadePixel(px, x, 0, 14);
+    shadePixel(px, x, 16, 14);
+  }
+  for (let y = 0; y < S; y++) {
+    const joint = y < 16 ? 0 : 16;
+    setPixel(px, joint, y, WARD_GROOVE);
+    shadePixel(px, joint + 1, y, 12);
+  }
+  carveBand(px, 4, WARD_GROOVE);
+  speckle(px, rng, 14, 10);
+  return px;
+}
+
+/** Glowing wardstone: the wardstone with light in its carved diamonds and seams. */
+function paintGlowingWardstone(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  wardGround(rng, px);
+  carveBand(px, 12, WARD_GLOW);
+  // A faint glow seeping into the stone around the band.
+  for (let y = 9; y < 23; y++) {
+    const t = 1 - Math.abs(y - 15.5) / 7;
+    for (let x = 0; x < S; x++) {
+      const at = (y * S + x) * 4;
+      const was: Rgb = [px[at], px[at + 1], px[at + 2]];
+      if (y >= 13 && y <= 17) continue;
+      setPixel(px, x, y, mix(was, WARD_GLOW, t * 0.25));
+    }
+  }
+  speckle(px, rng, 12, 8);
+  return px;
+}
+
+/** Kit 1c: the engraved marks of a sign, rows of short strokes like script (no letters). */
+function scriptRows(
+  px: Uint8ClampedArray,
+  rng: Rng,
+  x0: number,
+  x1: number,
+  rows: readonly number[],
+  shade: number,
+): void {
+  for (const y of rows) {
+    let x = x0;
+    // Each row ends at its own length, like lines of text.
+    const end = x1 - Math.floor(rng() * 6);
+    while (x < end) {
+      const word = 2 + Math.floor(rng() * 4);
+      for (let i = 0; i < word && x + i < end; i++) {
+        shadePixel(px, x + i, y, shade);
+        if (rng() < 0.35) shadePixel(px, x + i, y - 1, shade * 0.6);
+      }
+      x += word + 1 + Math.floor(rng() * 2);
+    }
+  }
+}
+
+/** Inscribed stone: a smooth grey slab with a sunken, framed panel of carved script. */
+function paintInscribedStone(rng: Rng): Uint8ClampedArray {
+  const px = baseCoat(rng, [118, 120, 122], [160, 162, 162], 10);
+  // The panel: a groove around it, a lighter face inside.
+  for (let i = 4; i < S - 4; i++) {
+    shadePixel(px, i, 4, -40);
+    shadePixel(px, 4, i, -40);
+    shadePixel(px, i, S - 5, 26);
+    shadePixel(px, S - 5, i, 26);
+  }
+  for (let y = 5; y < S - 5; y++) for (let x = 5; x < S - 5; x++) shadePixel(px, x, y, 14);
+  scriptRows(px, rng, 8, S - 8, [10, 15, 20, 25], -78);
+  speckle(px, rng, 16, 10);
+  return px;
+}
+
+/** Sign board: a dark wooden frame around three pale boards with painted script. */
+function paintSignBoard(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  const frameDark: Rgb = [70, 46, 28];
+  const frameLight: Rgb = [104, 70, 42];
+  const boardDark: Rgb = [196, 162, 112];
+  const boardLight: Rgb = [226, 196, 146];
+  const grain = blotches(rng, 8);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const frame = x < 3 || y < 3 || x >= S - 3 || y >= S - 3;
+      const t = grain[wrap(y * 3) * S + wrap(Math.floor(x / 4))];
+      const g = (rng() - 0.5) * 8;
+      const c = frame ? mix(frameDark, frameLight, t) : mix(boardDark, boardLight, t);
+      setPixel(px, x, y, [c[0] + g, c[1] + g, c[2] + g]);
+    }
+  }
+  // Seams between the three boards, and the frame's inner shadow.
+  for (let x = 3; x < S - 3; x++) {
+    shadePixel(px, x, 3, -30);
+    shadePixel(px, x, 11, -36);
+    shadePixel(px, x, 20, -36);
+  }
+  for (let y = 3; y < S - 3; y++) shadePixel(px, 3, y, -24);
+  // Nail heads in the frame's corners.
+  for (const [x, y] of [
+    [1, 1],
+    [S - 2, 1],
+    [1, S - 2],
+    [S - 2, S - 2],
+  ]) {
+    setPixel(px, x, y, [40, 36, 34]);
+  }
+  scriptRows(px, rng, 6, S - 6, [7, 15, 24], -90);
+  return px;
+}
+
 export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   const painters: TilePainter[] = [];
   painters[Tile.GRASS_TOP] = paintGrassTop;
@@ -909,6 +1073,11 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.CHEST_SIDE] = paintChestSide;
   painters[Tile.TUFT_BLOCK] = paintTuftBlock;
   painters[Tile.HEARTWOOD_BLOCK] = paintHeartwoodBlock;
+  painters[Tile.WARDSTONE] = paintWardstone;
+  painters[Tile.WARDSTONE_BRICKS] = paintWardstoneBricks;
+  painters[Tile.GLOWING_WARDSTONE] = paintGlowingWardstone;
+  painters[Tile.INSCRIBED_STONE] = paintInscribedStone;
+  painters[Tile.SIGN_BOARD] = paintSignBoard;
   return painters;
 })();
 

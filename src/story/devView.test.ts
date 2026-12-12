@@ -1,6 +1,7 @@
 // The dev tools' "Story" rows (Kit 1a, AC1.12 unit part).
 import { describe, expect, it } from 'vitest';
 import { mapContext } from '../testing/mapContext';
+import { layoutOf } from './baseLayout';
 import { AreaIndex } from './areas';
 import { storyDevView, storyFlagNames } from './devView';
 import { KIT_FLAGS } from './testStories';
@@ -17,7 +18,7 @@ describe('Kit 1a the Story section of the dev tools', () => {
   });
 
   it('shows set flags and whether each trigger holds now and when it fired', () => {
-    const areas = new AreaIndex(KIT_FLAGS.areas);
+    const areas = new AreaIndex(layoutOf(KIT_FLAGS).areas);
     const ctx = { ...mapContext({ flags: new Set(['a.entered']) }), areas };
     const inA = { ...ctx, feet: { x: 7.5, y: 54, z: 0.5 } };
     const view = storyDevView(KIT_FLAGS, ctx.flags, inA, new Map([['enter-a', 12]]));

@@ -154,6 +154,10 @@ kinds, 8 each), legend (texts), draws }`; `ui.tab` may be `map`; `settings.radar
   `getState().net.worldHash` covers block states. The F3 row "Chests" ("3 chests · 1.2 kB",
   "· 1 dropped") shows while the world has block states. `e2e/chest.spec.ts` (single
   player, `save=1`), `e2e/mpChest.spec.ts` (a room, a late guest).
+- Kit 1c (signs): an accepted `read` of a story sign opens the sign panel, also one
+  submitted through `submit`; `ui.screen` is then `sign` and `ui.sign` is `{ x, y, z, title,
+lines }` (left out while closed). Specs: `e2e/signs.spec.ts` (mouse, touch, controller,
+  640 × 360, reference `sign-panel.png`), `e2e/kitAll.spec.ts` (scenario `kit-all`).
 - Phase 8 part B3a2 (the chest screen): an accepted `openChest` opens the screen, also one
   submitted through `submit`; `ui.screen` is then `chest` and `ui.chest` is `{ x, y, z,
 viewers }` (the names of the "Also open" line; left out while closed, like `focus`).
@@ -288,6 +292,14 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   and `zones` (`{ x, y, r }`). A redraw after a move or zoom steps past a whole scan pause
   (`RADAR_SCAN_STEPS`). Specs: `e2e/mapLayers1b.spec.ts` (reference `map-tab-rings`, the
   map canvas at zoom 192), `e2e/mpRadar.spec.ts` (players).
+- Kit 1b (story zones): entry kind `marks`; `getState().map` adds `protected` (the protected
+  footprints drawn, `{ x, y, w, h }` in map pixels); `devTools.zoneOutlines` is the number of
+  boxes "Zone outlines" draws (0 while off). Story camps carry ids from 2⁴⁵ in `camps()`;
+  the sim drops a camp whose condition stopped at its next camp lookup, so step about 30
+  before reading. The "Protected area" line is the HUD's notice (`.pickup-notice`), "This
+  place is protected" its message (`.hud-message`). Specs: `e2e/zones.spec.ts` (references
+  `zone-outlines`, `wardstones-day`, `wardstones-night`), `e2e/storyMap.spec.ts` (reference
+  `map-story-layers`).
 
 ## Dev tools: the jumps
 

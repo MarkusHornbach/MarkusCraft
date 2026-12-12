@@ -1,5 +1,8 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
+import type { StoryCamp } from './camps';
+import type { StoryMark } from './mapItems';
+import type { StorySign } from './signs';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -11,7 +14,7 @@ import {
 } from '../progress/tables';
 import { RECIPES } from '../items/recipes';
 import type { WorldOptions } from '../world/generation/worldOptions';
-import type { Area } from './areas';
+import type { StartAt, StoryArea, StoryPlacement } from './layout';
 import type { Trigger } from './triggers';
 import { TEST_STORIES } from './testStories';
 
@@ -21,9 +24,12 @@ export interface StoryBase {
   readonly options: WorldOptions;
 }
 
-/** Where a story world's player starts and respawns: a feet cell and a yaw (radians). */
+/**
+ * Where a story world's player starts and respawns: a feet cell (or, Kit 1b, a template
+ * marker whose lowest cell is the feet cell) and a yaw (radians).
+ */
 export interface StoryStart {
-  readonly at: readonly [number, number, number];
+  readonly at: StartAt;
   readonly yaw: number;
 }
 
@@ -48,8 +54,17 @@ export interface Story {
   /** The start time of day (0 sunrise, 0.25 noon). */
   readonly time: number;
   readonly start: StoryStart;
-  readonly areas: readonly Area[];
+  /** Areas; from Kit 1b a box may name a template marker (`src/story/layout.ts`). */
+  readonly areas: readonly StoryArea[];
   readonly triggers: readonly Trigger[];
+  /** Kit 1b: templates laid over the base terrain by generator 5. */
+  readonly placements?: readonly StoryPlacement[];
+  /** Kit 1b: creature camps that exist while their condition holds (`camps.ts`). */
+  readonly camps?: readonly StoryCamp[];
+  /** Kit 1b: marks on the map while their `reveal` holds (`mapItems.ts`). */
+  readonly marks?: readonly StoryMark[];
+  /** Kit 1c: sign texts by cell, and the flags reading a sign sets (`signs.ts`). */
+  readonly signs?: readonly StorySign[];
   readonly book: StoryBook;
   /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
   readonly recipes: 'all' | 'adventureLevels';
@@ -89,13 +104,14 @@ export function adventureLevelUnlocks(): {
   };
 }
 
-/** The flags a story can set: its triggers' `set`, `once` flags (signs come with 1c). */
+/** The flags a story can set: its triggers' `set`, `once` flags and its signs' `sets`. */
 export function settableFlags(story: Story): string[] {
   const out = new Set<string>();
   for (const t of story.triggers) {
     for (const f of t.set ?? []) out.add(f);
     if (t.once) out.add(`once.${t.id}`);
   }
+  for (const sign of story.signs ?? []) for (const f of sign.sets ?? []) out.add(f);
   return [...out].sort();
 }
 

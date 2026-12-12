@@ -171,6 +171,8 @@ export class CreatureSim {
   private readonly entries: CampEntry[] = [];
   private readonly byId = new Map<number, CampEntry>();
   private readonly testCamps: CampEntry[] = [];
+  /** Kit 1b: the story camps placed now (`setStoryCamps`), in the order given. */
+  private readonly storyCamps: CampEntry[] = [];
   /** Respawn due times (sim ms) per creature id; session only. */
   private readonly due = new Map<number, number>();
   /** Respawns per creature id, for its random numbers. */
@@ -401,6 +403,52 @@ export class CreatureSim {
     this.lookupWanted = true;
   }
 
+  /**
+   * Kit 1b: the story camps that hold now (ids from `STORY_CAMP_BASE`, `src/story/camps.ts`).
+   * A camp not in the list sleeps and goes with its creatures and their respawn timers, so a
+   * camp that comes back is full; one already placed stays as it is.
+   */
+  setStoryCamps(
+    camps: readonly {
+      id: number;
+      species: number;
+      x: number;
+      z: number;
+      count: number;
+      tier: number;
+    }[],
+  ): void {
+    const wanted = new Set(camps.map((c) => c.id));
+    for (let i = this.storyCamps.length - 1; i >= 0; i--) {
+      const e = this.storyCamps[i];
+      if (wanted.has(e.camp.id)) continue;
+      this.sleep(e);
+      for (let slot = 0; slot < CAMP_SLOTS; slot++) {
+        this.due.delete(creatureIdOf(e.camp.id, slot));
+        this.lives.delete(creatureIdOf(e.camp.id, slot));
+      }
+      this.storyCamps.splice(i, 1);
+      this.lookupWanted = true;
+    }
+    for (const camp of camps) {
+      if (this.storyCamps.some((e) => e.camp.id === camp.id)) continue;
+      const s = speciesById(camp.species, this.planner.table);
+      if (!s) continue;
+      const { spawn } = this.planner;
+      const placed: Camp = {
+        id: camp.id,
+        x: Math.floor(camp.x),
+        z: Math.floor(camp.z),
+        species: s.id,
+        ring: ringOf(planar(camp.x - spawn.x, camp.z - spawn.z)),
+        count: Math.max(1, Math.min(CAMP_SLOTS, Math.floor(camp.count))),
+        tier: camp.tier === 2 ? 2 : 1,
+      };
+      this.storyCamps.push(this.entryOf(placed, s, true));
+      this.lookupWanted = true;
+    }
+  }
+
   private entryOf(camp: Camp, species: Species, test: boolean): CampEntry {
     // A guard camp's creatures stand on its chamber's floor, never on the surface (9E).
     const groundY = camp.guard
@@ -444,6 +492,7 @@ export class CreatureSim {
       }
     }
     for (const e of this.testCamps) keep.add(e.camp.id);
+    for (const e of this.storyCamps) keep.add(e.camp.id);
     // Entries that left the radius sleep and go; the order of the list stays fixed.
     for (const [id, e] of this.byId) {
       if (keep.has(id)) continue;
@@ -451,6 +500,7 @@ export class CreatureSim {
       this.byId.delete(id);
     }
     for (const e of this.testCamps) this.byId.set(e.camp.id, e);
+    for (const e of this.storyCamps) this.byId.set(e.camp.id, e);
     this.entries.length = 0;
     for (const e of this.byId.values()) this.entries.push(e);
     this.entries.sort((a, b) => a.camp.id - b.camp.id);

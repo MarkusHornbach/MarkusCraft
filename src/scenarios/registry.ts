@@ -164,6 +164,60 @@ export const SCENARIOS: readonly Scenario[] = [
       { at: { x: 9, y: 2, z: 2 }, block: Block.TORCH },
     ],
   },
+  {
+    id: 'zones',
+    name: 'Protected yard',
+    line: 'Walk in through the gate, then try to break a wall',
+    // Kit 1b: `kit-zones`' walled yard, protected with the margin; outside its west gate.
+    story: 'kit-zones',
+    anchor: { marker: 'yard.gate' },
+    stand: { x: -3, y: 0, z: 0 },
+    onSurface: true,
+    look: { x: 0, y: 0, z: 0 },
+  },
+  {
+    id: 'templates',
+    name: 'Story templates',
+    line: 'Every test template in all 8 orientations, side by side',
+    // Kit 1b: `kit-templates`; west of the hillside yard, facing the gallery's rows.
+    story: 'kit-templates',
+    anchor: { marker: 'hill.gate' },
+    stand: { x: -14, y: 0, z: 2 },
+    onSurface: true,
+    look: { x: -30, y: -4, z: 24 },
+  },
+  {
+    id: 'story-camps',
+    name: 'Story camps',
+    line: 'Enter the yard and watch the Tufthops leave',
+    // Kit 1b: `kit-zones`' meadow camp (12 west, 10 south of the start) leaves once
+    // `yard.entered` is set; the pasture camp stays.
+    story: 'kit-zones',
+    anchor: 'spawn',
+    look: { x: -12, y: 0, z: 10 },
+  },
+  {
+    id: 'signs',
+    name: 'Signs',
+    line: 'Read sign B, then sign A, then sign B again',
+    // Kit 1c: `kit-signs`' row of three signs; 3 south of the middle board, facing it, so
+    // that every sign is within reach.
+    story: 'kit-signs',
+    anchor: { marker: 'signs.blank' },
+    stand: { x: 0, y: 0, z: 3 },
+    onSurface: true,
+    look: { x: 0, y: 0, z: 0 },
+  },
+  {
+    id: 'kit-all',
+    name: 'All story tools',
+    line: 'Meadow, the old sign, the gate opens, into the yard',
+    // Kit 1c: the combined test story at its start, facing the yard (the sign post lies
+    // northwest, the meadow south).
+    story: 'kit-all',
+    anchor: 'spawn',
+    look: { x: 12, y: 2, z: 0 },
+  },
 ];
 
 /** The scenario with this id, or null. */

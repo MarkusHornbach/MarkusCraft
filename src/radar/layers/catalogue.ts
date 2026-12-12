@@ -35,7 +35,10 @@ export type LayerShape =
   | 'flag'
   | 'border'
   // Map 1b: a task's target, a flag in the tracker's colour with a pulsing ring.
-  | 'target';
+  | 'target'
+  // Kit 1b: a story mark (a pennant: a triangle on a pole), a protected area's footprint.
+  | 'pennant'
+  | 'zone';
 
 export type LayerCategory = 'resource' | 'place' | 'creature' | 'player' | 'marker' | 'overlay';
 
@@ -46,7 +49,17 @@ export type LayerCategory = 'resource' | 'place' | 'creature' | 'player' | 'mark
  * come from the map context in the shell.
  */
 export type LayerSource =
-  'veins' | 'places' | 'camps' | 'self' | 'players' | 'spawn' | 'rings' | 'target';
+  | 'veins'
+  | 'places'
+  | 'camps'
+  | 'self'
+  | 'players'
+  | 'spawn'
+  | 'rings'
+  | 'target'
+  // Kit 1b: a story world's marks and protected areas, from the shell.
+  | 'marks'
+  | 'zones';
 
 /** The sources `scanRadar` looks up (the rest come from the map context). */
 export const SCANNED_SOURCES: readonly LayerSource[] = ['veins', 'places', 'camps'];
@@ -288,6 +301,37 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     views: BOTH,
   },
   {
+    // Kit 1b: the footprints of the protected areas whose protection holds, outlined
+    // translucent regions on the map (not the circle).
+    key: 'zones',
+    category: 'overlay',
+    source: 'zones',
+    block: -1,
+    label: 'Protected areas',
+    symbol: { shape: 'zone', colour: 0xe0402a, rim: 0x2a0806 },
+    priority: 9,
+    limits: { circle: 0, map: 0 },
+    range: 'zoom',
+    default: true,
+    reveal: { storyWorld: true },
+    views: ['map'],
+  },
+  {
+    // Kit 1b: the story's marks whose reveal holds, a violet pennant on a pole.
+    key: 'marks',
+    category: 'marker',
+    source: 'marks',
+    block: -1,
+    label: 'Story marks',
+    symbol: { shape: 'pennant', colour: 0xb070f0, rim: 0x1c0830 },
+    priority: 2,
+    limits: { circle: RADAR_CIRCLE_CAMPS, map: RADAR_MAP_CAMPS },
+    range: 'zoom',
+    default: true,
+    reveal: { storyWorld: true },
+    views: BOTH,
+  },
+  {
     // Map 1b: the player's own arrow, always drawn on top; no legend row.
     key: 'self',
     category: 'player',
@@ -322,6 +366,8 @@ export const LAYER_KEYS: readonly string[] = [
   'spawn',
   'borders',
   'target',
+  'zones',
+  'marks',
   'self',
 ];
 

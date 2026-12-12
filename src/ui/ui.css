@@ -2796,6 +2796,88 @@ button.task-row:hover {
   }
 }
 
+/* ---- Sign panel (Kit 1c) ---- */
+
+/* Over the running game like the chest screen; a click on the backdrop closes it. */
+.sign-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  background: rgba(14, 20, 32, 0.45);
+  color: #2e2418;
+}
+
+.sign-screen.hidden {
+  display: none;
+}
+
+/* A pale board with a dark wooden rim, wide enough for 48 characters a line. */
+.sign-panel {
+  margin: auto;
+  width: min(560px, calc(100% - 24px));
+  padding: 14px 20px 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 5px solid #5e3e24;
+  border-radius: 10px;
+  background: #ead6ae;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.sign-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #3a2814;
+}
+
+.sign-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sign-line {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.sign-close {
+  align-self: flex-end;
+}
+
+/* Phones: title, eight lines and "Close" fit 360 px without scrolling (AC3.3). */
+@media (max-height: 480px) {
+  .sign-panel {
+    padding: 8px 16px 6px;
+    gap: 4px;
+  }
+
+  .sign-title {
+    font-size: 16px;
+  }
+
+  .sign-line {
+    font-size: 14px;
+    line-height: 19px;
+  }
+
+  .sign-close {
+    min-height: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .touch-mode .sign-close {
+    min-height: 36px;
+  }
+}
+
 /* ---- Chest screen (Phase 8 part B3a2) ---- */
 
 /* Like the inventory: lies over the running game; the chest, the inventory and the bar. */

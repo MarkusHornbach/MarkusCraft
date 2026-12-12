@@ -322,7 +322,8 @@ describe('single pipeline for flags (Kit 1a AC1.8)', () => {
   it('Kit 1a AC1.8 flags change only through stepStory in the session and the flag door', () => {
     // `stepStory` and `applyFlags` build changed flag sets: only the session calls them.
     const story = countCalls(/\b(stepStory|applyFlags)\s*\(/g, (f) => f.startsWith('src/story/'));
-    expect(story).toEqual({ 'src/actions/Session.ts': 2 });
+    // Kit 1c: the third is a sign read's `sets`.
+    expect(story).toEqual({ 'src/actions/Session.ts': 3 });
     // The session's flag door is opened only by the lab's dev tools.
     const door = countCalls(/\.changeFlags\s*\(/g, () => false);
     for (const file of Object.keys(door)) expect(['src/game/lab.ts']).toContain(file);
@@ -330,5 +331,29 @@ describe('single pipeline for flags (Kit 1a AC1.8)', () => {
     // format and the session.
     const loads = countCalls(/\bloadedState\s*\(/g, (f) => f.startsWith('src/story/'));
     expect(loads).toEqual({ 'src/actions/Session.ts': 1 });
+  });
+});
+
+describe('single pipeline for signs (Kit 1c)', () => {
+  it('Kit 1c: the text and flags of a sign come only from the local session', () => {
+    // `signText` chooses a sign's variant; the session alone, after an accepted `read`.
+    const texts = countCalls(/\bsignText\s*\(/g, (f) => f.startsWith('src/story/'));
+    expect(texts).toEqual({ 'src/actions/Session.ts': 1 });
+    // `read` is submitted as an action, never applied by hand: `readSign` (its definition
+    // and its one call) lives in the session alone.
+    const reads = countCalls(/\breadSign\s*\(/g, () => false);
+    expect(reads).toEqual({ 'src/actions/Session.ts': 2 });
+  });
+});
+
+describe('single pipeline for protection (Kit 1b)', () => {
+  it('Kit 1b: an action context gets protectedAt only from the local session', () => {
+    // `protectedAt:` builds the context's protection; `applyAction` only reads it.
+    const built = countCalls(/\bprotectedAt\s*:/g, () => false);
+    expect(built).toEqual({ 'src/actions/Session.ts': 1 });
+    // The protection's evaluation over areas lives in the story code and is asked for by
+    // the session alone (the bot and the HUD ask the session).
+    const asked = countCalls(/\bzones\.protectedAt\s*\(/g, () => false);
+    expect(asked).toEqual({ 'src/actions/Session.ts': 2 });
   });
 });

@@ -2,15 +2,29 @@
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
 import type { ProgressTables, Task } from '../progress/tables';
+import { type Area, inBox } from '../story/areas';
+import { layoutOf } from '../story/baseLayout';
 import { type Condition, inTimeRange } from '../story/conditions';
 import { onceFlag } from '../story/flags';
 import { type Story, storyById, storyTables } from '../story/story';
 import type { Trigger } from '../story/triggers';
+import { type StorySign, signCell } from '../story/signs';
+import { PLAYER_EYE_HEIGHT, REACH } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { Bot, type Cell } from './Bot';
 
 /** The sub-goals the solver fulfils (plan 6.17); the run counts each kind it solved. */
-export type SubGoal = 'flag' | 'taskDone' | 'hasItem' | 'time' | 'inArea' | 'any' | 'all' | 'not';
+export type SubGoal =
+  | 'flag'
+  | 'taskDone'
+  | 'hasItem'
+  | 'time'
+  | 'inArea'
+  | 'any'
+  | 'all'
+  | 'not'
+  // Kit 1c: a sign read for the flags it sets.
+  | 'read';
 
 export interface StoryBotRun {
   readonly story: string;
@@ -52,11 +66,16 @@ export class StoryBot {
     any: 0,
     all: 0,
     not: 0,
+    read: 0,
   };
+
+  /** The story's areas with markers resolved (Kit 1b). */
+  readonly areas: readonly Area[];
 
   constructor(readonly story: Story) {
     this.bot = new Bot(story.seed, { version: 5, story: story.id, base: story.base }, { story });
     this.tables = storyTables(story);
+    this.areas = layoutOf(story).areas;
   }
 
   private get flags(): ReadonlySet<string> {
@@ -96,13 +115,28 @@ export class StoryBot {
     );
   }
 
-  /** Sets a flag by fulfilling the condition of the first trigger that can set it. */
+  /** Kit 1c: the signs whose reading sets a flag. */
+  private signsSetting(flag: string): StorySign[] {
+    return (this.story.signs ?? []).filter((s) => (s.sets ?? []).includes(flag));
+  }
+
+  /**
+   * Sets a flag by fulfilling the condition of the first trigger that can set it; else
+   * (Kit 1c) by reading the first sign that sets it.
+   */
   private solveFlag(flag: string, stack: readonly string[]): void {
     if (this.flags.has(flag)) return;
     if (stack.includes(flag) || stack.length >= STORY_TRIGGER_PASSES) {
       throw new UnsolvableRule(`flag "${flag}" depends on itself`);
     }
     const next = [...stack, flag];
+    const sign = this.signsSetting(flag)[0];
+    if (sign && !this.settersOf(flag).some((t) => this.solvable(t.when, next))) {
+      this.walkAndRead(sign);
+      if (!this.flags.has(flag)) this.bot.fail(`sign "${sign.id}" read but "${flag}" is not set`);
+      this.solved.flag++;
+      return;
+    }
     const trigger = this.settersOf(flag).find((t) => this.solvable(t.when, next));
     if (!trigger) {
       const rules = this.settersOf(flag).map((t) => `${t.id}: ${describe(t.when)}`);
@@ -120,6 +154,7 @@ export class StoryBot {
     if ('flag' in rule) {
       if (this.flags.has(rule.flag)) return true;
       if (stack.includes(rule.flag) || stack.length >= STORY_TRIGGER_PASSES) return false;
+      if (this.signsSetting(rule.flag).length > 0) return true;
       return this.settersOf(rule.flag).some((t) => this.solvable(t.when, [...stack, rule.flag]));
     }
     if ('taskDone' in rule) return this.tables.tasks.some((t) => t.id === rule.taskDone);
@@ -127,7 +162,7 @@ export class StoryBot {
     if ('any' in rule) return rule.any.some((r) => this.solvable(r, stack));
     if ('not' in rule) return 'flag' in rule.not && !this.flags.has(rule.not.flag);
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
-    if ('inArea' in rule) return this.story.areas.some((a) => a.id === rule.inArea);
+    if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
     return false;
   }
 
@@ -164,6 +199,27 @@ export class StoryBot {
     }
   }
 
+  /**
+   * Kit 1c: walks (on foot) to a standing cell whose eye has the sign within reach, then
+   * reads it; the session sets the sign's flags.
+   */
+  private walkAndRead(sign: StorySign): void {
+    const cell = signCell(sign, layoutOf(this.story));
+    if (!cell) throw new UnsolvableRule(`sign "${sign.id}": unknown marker`);
+    const [sx, sy, sz] = cell;
+    // A little inside the reach, so the eye's place within the cell never matters.
+    const near = REACH - 1;
+    const within = (x: number, y: number, z: number): boolean =>
+      Math.hypot(x + 0.5 - (sx + 0.5), y + PLAYER_EYE_HEIGHT - (sy + 0.5), z + 0.5 - (sz + 0.5)) <=
+      near;
+    const [x, y, z] = this.bot.cell;
+    if (!within(x, y, z) && !this.bot.walkOn(within)) {
+      throw new UnsolvableRule(`sign "${sign.id}": no way on foot within reach`);
+    }
+    this.bot.submit({ kind: 'read', x: sx, y: sy, z: sz });
+    this.solved.read++;
+  }
+
   /** Waits (bot time moves the time of day) until it lies in [from, to). */
   private waitFor(from: number, to: number): void {
     for (let i = 0; i < WAIT_STEPS_MAX; i++) {
@@ -173,10 +229,16 @@ export class StoryBot {
     this.bot.fail(`the time ${from}–${to} does not come`);
   }
 
-  /** Walks to the nearest standing cell of an area (digging on the way, as the bot does). */
+  /**
+   * Into an area: on foot first (Kit 1b: a walled yard is entered through its gate), else to
+   * its nearest standing cell, digging on the way as the bot does (never a protected cell).
+   */
   private walkInto(id: string): void {
-    const area = this.story.areas.find((a) => a.id === id);
+    const area = this.areas.find((a) => a.id === id);
     if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
+    const inArea = (x: number, y: number, z: number): boolean =>
+      area.boxes.some((b) => inBox(b, x, y, z));
+    if (this.bot.walkOn(inArea)) return;
     const [px, py, pz] = this.bot.cell;
     let best: Cell | null = null;
     let bestD = Infinity;

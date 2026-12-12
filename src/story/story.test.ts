@@ -16,6 +16,10 @@ describe('stories', () => {
     expect(STORIES.map((s) => [s.id, s.version, s.resetBelow ?? null])).toEqual([
       ['kit-flags', 1, null],
       ['kit-versions', 3, 2],
+      ['kit-zones', 1, null],
+      ['kit-templates', 1, null],
+      ['kit-signs', 1, null],
+      ['kit-all', 1, null],
     ]);
   });
 

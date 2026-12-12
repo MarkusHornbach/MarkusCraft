@@ -31,8 +31,8 @@ within 3 (Chebyshev), heights within 2 over 5 × 5; `meadow` no trunk within 4;
 `forestEdge` a trunk 3–8 away and none within 2. The **spawn camp** (id 0): the first
 meadow on rings 12–64 (step 4) from the spawn at a hashed angle, always Tufthop; grid camps
 within 24 of it are left out. Ids: grid `1 + (cx + 2²⁰) · 2²¹ + (cz + 2²⁰)` (below 2⁴²),
-test camps from 2⁴⁶; creature id `campId · 8 + slot`. A planner with `natural = false`
-has only the sim's test camps (unit tests, the bench). `CAMP_CHECKSUMS_1337`
+story camps from 2⁴⁵ (`setStoryCamps`, Kit 1b), test camps from 2⁴⁶; creature id
+`campId · 8 + slot`. A `natural = false` planner has only the sim's own camps. `CAMP_CHECKSUMS_1337`
 (`camps.test.ts`) pin the camps within 256 of seed 1337's spawn on generators 1–4 (3 and 4
 equal 2); they include `ring`, so `SAFE_RADIUS` moves them: a deliberate change re-pins
 them and says why in its report.

@@ -20,7 +20,8 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, n
 `solid` means "collides with the player" (physics, `isSolidAt`); `targetable` means "the
 crosshair can hit it" (raycast, break, place against); `shape` is `cube` or `torch`;
 `needsSupport` marks blocks that stand on the block below. `isPlaceable` = targetable and
-breakable; `isSupport` = solid and a cube. The torch (block 19) is the one block that is
+breakable, or `item` (Kit 1b: the wardstones 23–25, unbreakable in both modes but placeable
+items for stories; the glowing one emits `WARDSTONE_LIGHT` 10); `isSupport` = solid and a cube. The torch (block 19) is the one block that is
 targetable but not solid, not a cube, and needs support.
 
 **The support rule:** placing a block with `needsSupport` needs a solid cube directly

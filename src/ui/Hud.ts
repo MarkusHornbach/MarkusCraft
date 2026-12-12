@@ -17,6 +17,18 @@ export const CHEST_HINT_TEXT: Readonly<Record<ChestHintInput, string>> = {
   pad: 'Open',
 };
 
+/**
+ * Kit 1c: what the use input does to the aimed block, by the input in use: open (a chest)
+ * or read (a sign).
+ */
+export type UseVerb = 'Open' | 'Read';
+
+/** The crosshair hint's text for an input and a verb ("Right click: Read"). */
+export function useHintText(input: ChestHintInput, verb: UseVerb): string {
+  if (verb === 'Open') return CHEST_HINT_TEXT[input];
+  return input === 'mouse' ? `Right click: ${verb}` : input === 'touch' ? `Place: ${verb}` : verb;
+}
+
 /** How long the selected block's name stays visible after a change. */
 const LABEL_VISIBLE_MS = 1600;
 
@@ -37,6 +49,7 @@ export class Hud {
   private readonly chestHintText: HTMLElement;
   private chestHintGlyph: HTMLCanvasElement | null = null;
   private chestHintShown: ChestHintInput | null = null;
+  private chestHintVerb: UseVerb = 'Open';
   /** Multiplayer notices ("Anna joined"), stacked at the top left. */
   private readonly netNotices: HTMLElement;
   /** The top-left column: the task tracker, then the multiplayer notices below it. */
@@ -244,13 +257,14 @@ export class Hud {
   }
 
   /** The chest hint under the crosshair for an input; null hides it. */
-  setChestHint(input: ChestHintInput | null): void {
-    if (input === this.chestHintShown) return;
+  setChestHint(input: ChestHintInput | null, verb: UseVerb = 'Open'): void {
+    if (input === this.chestHintShown && verb === this.chestHintVerb) return;
     this.chestHintShown = input;
+    this.chestHintVerb = verb;
     this.chestHint.classList.toggle('visible', input !== null);
     if (input === null) return;
     this.chestHint.dataset.input = input;
-    this.chestHintText.textContent = CHEST_HINT_TEXT[input];
+    this.chestHintText.textContent = useHintText(input, verb);
     if (input === 'pad') {
       this.chestHintGlyph ??= drawGlyph('LT', 16);
       this.chestHint.insertBefore(this.chestHintGlyph, this.chestHintText);

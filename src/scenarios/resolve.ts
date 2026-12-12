@@ -17,7 +17,15 @@ import {
 import { ScenarioBlocks } from './blocks';
 import { storyById, type Story } from '../story/story';
 import { scenarioBook } from './book';
-import type { Anchor, BlockPlacement, Offset, ResolvedScenario, Scenario } from './types';
+import {
+  type Anchor,
+  anchorName,
+  type BlockPlacement,
+  type Offset,
+  type ResolvedScenario,
+  type Scenario,
+} from './types';
+import { TerrainV5 } from '../world/generation/terrainV5';
 
 /** Noon: the default time of a scenario. */
 export const SCENARIO_NOON = 0.25;
@@ -65,7 +73,12 @@ export function anchorCell(anchor: Anchor, terrain: TerrainSource, gen: WorldGen
     const s = findSpawn(terrain);
     return { x: s.x, y: s.y, z: s.z };
   }
-  // A story world (Kit 1a) knows only the spawn, its start; story markers come with 1b.
+  // Kit 1b: a story world knows its start and its markers, none of the generators' places.
+  if (typeof anchor !== 'string') {
+    if (!(terrain instanceof TerrainV5)) return null;
+    const m = terrain.layout.markers.get(anchor.marker);
+    return m ? { x: m.from[0], y: m.from[1], z: m.from[2] } : null;
+  }
   if (gen.version < 3 || gen.version === 5) return null;
   if (anchor === 'mapView') return gen.version < 4 ? null : mapViewCell(terrain);
   if (anchor === 'lootChest') {
@@ -149,7 +162,9 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
   const story = scenarioStory(scenario);
   const terrain = getTerrain(seed, gen);
   const anchor = anchorCell(scenario.anchor, terrain, gen);
-  if (!anchor) throw new Error(`Scenario ${scenario.id}: no ${scenario.anchor} in this world`);
+  if (!anchor) {
+    throw new Error(`Scenario ${scenario.id}: no ${anchorName(scenario.anchor)} in this world`);
+  }
   const blocks = new ScenarioBlocks(seed, gen);
   for (const p of scenario.blocks ?? []) place(blocks, anchor, p);
 
