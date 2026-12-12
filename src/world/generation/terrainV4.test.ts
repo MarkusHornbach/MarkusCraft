@@ -58,7 +58,7 @@ describe('generator 4', () => {
 
   it('Phase 8B3b AC1.1 version 4 is known, labelled and dispatched to TerrainV4', () => {
     expect(isKnownGeneratorVersion(4)).toBe(true);
-    expect(isKnownGeneratorVersion(5)).toBe(false);
+    expect(isKnownGeneratorVersion(6)).toBe(false);
     expect(worldGenOf(4, BALANCED)).toEqual({ version: 4, options: BALANCED });
     expect(worldGenOf(4, null)).toBeNull();
     const gen = { version: 4, options: BALANCED } as const;

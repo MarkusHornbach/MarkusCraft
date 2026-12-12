@@ -41,13 +41,24 @@ describe('version 1 worlds (Phase 6 AC8.1)', () => {
       expect(decoded.ok).toBe(true);
       if (!decoded.ok) return;
       const { meta } = decoded.value;
-      expect(SAVE_FORMAT_VERSION).toBe(7);
-      expect(meta.formatVersion).toBe(7);
+      expect(SAVE_FORMAT_VERSION).toBe(8);
+      expect(meta.formatVersion).toBe(8);
       expect(meta.options).toBeNull();
       expect(meta.guests).toEqual([]);
       // Format 4 (Phase 8): a fresh book and level 1.
       expect(meta.progress).toEqual({ done: [], counts: [] });
-      const { formatVersion: _a, guests: _b, progress: _p, player, ...rest } = encodeMeta(meta);
+      const {
+        formatVersion: _a,
+        guests: _b,
+        progress: _p,
+        player,
+        story,
+        flags,
+        ...rest
+      } = encodeMeta(meta);
+      // Format 8 (Kit 1a): an older world has no story and no flags.
+      expect(story).toBeNull();
+      expect(flags).toEqual([]);
       const { formatVersion: _c, player: oldPlayer, ...old } = stored;
       expect(rest).toEqual(old);
       expect(player).toEqual({

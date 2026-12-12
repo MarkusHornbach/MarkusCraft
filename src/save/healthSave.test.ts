@@ -44,8 +44,8 @@ describe('format 7 (Phase 9B1 AC7.1)', () => {
   it('Phase 9B1 AC7.1: round trip of health, the guests too', () => {
     const meta = hurt();
     const record = encodeMeta(meta);
-    expect(SAVE_FORMAT_VERSION).toBe(7);
-    expect(record.formatVersion).toBe(7);
+    expect(SAVE_FORMAT_VERSION).toBe(8);
+    expect(record.formatVersion).toBe(8);
     expect((record.player as { health: number }).health).toBe(13);
     expect(decodeMeta(throughJson(record))).toEqual({ ok: true, value: meta });
   });
@@ -58,7 +58,7 @@ describe('format 7 (Phase 9B1 AC7.1)', () => {
       expect(decoded.value.player.health).toBe(HEALTH_MAX);
       expect(decoded.value.guests.map((g) => g.record.health)).toEqual([HEALTH_MAX]);
       const written = encodeMeta(decoded.value);
-      expect(written.formatVersion).toBe(7);
+      expect(written.formatVersion).toBe(8);
       expect((written.player as { health: number }).health).toBe(HEALTH_MAX);
     }
   });
@@ -100,7 +100,7 @@ describe('format 7 (Phase 9B1 AC7.1)', () => {
     expect(decoded.ok && decoded.value.guests).toEqual([]);
   });
 
-  it('Phase 9B1 AC7.1: a format 8 record is newer', () => {
-    expect(decodeMeta({ ...good, formatVersion: 8 })).toEqual({ ok: false, error: 'newer' });
+  it('Phase 9B1 AC7.1: a format 9 record is newer (format 8: Kit 1a)', () => {
+    expect(decodeMeta({ ...good, formatVersion: 9 })).toEqual({ ok: false, error: 'newer' });
   });
 });

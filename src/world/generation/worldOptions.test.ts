@@ -65,7 +65,9 @@ describe('world options', () => {
     expect(isKnownGeneratorVersion(2)).toBe(true);
     expect(isKnownGeneratorVersion(3)).toBe(true);
     expect(isKnownGeneratorVersion(4)).toBe(true);
-    expect(isKnownGeneratorVersion(5)).toBe(false);
+    // Kit 1a: generator 5 (story worlds) is known; it pairs with a story, never with options.
+    expect(isKnownGeneratorVersion(5)).toBe(true);
+    expect(isKnownGeneratorVersion(6)).toBe(false);
     const options = { terrain: 'flat', trees: 'many' } as const;
     expect(worldGenOf(1, null)).toEqual(CLASSIC_GEN);
     expect(worldGenOf(1, options)).toBeNull();

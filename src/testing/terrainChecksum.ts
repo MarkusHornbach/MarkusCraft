@@ -74,3 +74,14 @@ export const TERRAIN_CHECKSUMS_1337_V4: Readonly<Record<string, number>> = {
  * or their draw is a new generator version.
  */
 export const LOOT_CHECKSUM_1337_V4 = 3564137858;
+
+/**
+ * `terrainChecksumAt(story.seed, generator 5, start chunk)` of the frozen test stories (Kit
+ * 1a), keyed by story id: the 3 × 3 chunks around the story's start chunk. Changed only with
+ * those stories (a new story id or version). Kit 1a's overlay is empty, so each equals its
+ * base's checksum at the same chunks.
+ */
+export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
+  'kit-flags': 2447464811,
+  'kit-versions': 2447464811,
+};

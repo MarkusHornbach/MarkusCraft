@@ -231,9 +231,10 @@ export const TOUCH_PIXEL_RATIO_MAX = 1.5;
  * Version 3 adds the world options, version 4 (Phase 8) the task book and the progress
  * fields of player records, version 5 (Polish 2) the tracked task of player records,
  * version 6 (Phase 8 part B3a) block states in chunk records and the book version,
- * version 7 (Phase 9 part B) the health of player records.
+ * version 7 (Phase 9 part B) the health of player records, version 8 (Kit 1a) the world's
+ * story and flags.
  */
-export const SAVE_FORMAT_VERSION = 7;
+export const SAVE_FORMAT_VERSION = 8;
 /**
  * Version of the task book (`progress.book` in the save, format 6). A world with a higher
  * book is "newer"; a lower one is upgraded on loading (`upgradeBook`). 1 = the 20 tasks
