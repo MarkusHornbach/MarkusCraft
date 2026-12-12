@@ -249,32 +249,44 @@ nothing".
 
 ## Status of earlier parts
 
-Moved from the root `CLAUDE.md` (Phase 9 part A planning). Before changing an area, read
-the "Decisions and deviations" of the reports whose row names it.
+Moved from the root `CLAUDE.md` (Phase 9 part A planning; rows 7A–8B3b in Kit 1
+planning). Before changing an area, read the "Decisions and deviations" of the reports
+whose row names it.
 
-| Part     | Plan                    | Report                         | Before changing                           |
-| -------- | ----------------------- | ------------------------------ | ----------------------------------------- |
-| 1        | `docs/phase-1-plan.md`  | `docs/phase-1-report.md`       | world, meshing, physics, the test API     |
-| 2A       | `docs/phase-2-plan.md`  | `docs/phase-2a-report.md`      | input, the menu, the touch tests          |
-| 3A       | `docs/phase-3-plan.md`  | `docs/phase-3a-report.md`      | generation, actions, saves, menus, start  |
-| 3B       | `docs/phase-3-plan.md`  | `docs/phase-3b-report.md`      | items, inventory, break rules             |
-| 3C       | `docs/phase-3-plan.md`  | `docs/phase-3c-report.md`      | recipes, tools, break rules, recipe list  |
-| 4A       | `docs/phase-4-plan.md`  | `docs/phase-4a-report.md`      | light, chunks, mesher, shader, references |
-| 4P       | `docs/phase-4p-plan.md` | `docs/phase-4p-report.md`      | performance test, `Input`, screens        |
-| 4E       | `docs/phase-4e-plan.md` | `docs/phase-4e-report.md`      | remeshing after edits, chunk budget       |
-| 4B       | `docs/phase-4-plan.md`  | `docs/phase-4b-report.md`      | torch, block flags, night, Brightness     |
-| 5A       | `docs/phase-5-plan.md`  | `docs/phase-5a-report.md`      | `Input`, controller, focus, menus, back   |
-| Polish 1 | `docs/polish-1-plan.md` | `docs/polish-1-report.md`      | the recipe list, the hold                 |
-| 5B       | `docs/phase-5-plan.md`  | `docs/phase-5b-report.md`      | inventory screen, recipe list, focus      |
-| 6A       | `docs/phase-6-plan.md`  | `docs/phase-6a-report.md`      | network layer, network test, mp specs     |
-| 6B       | `docs/phase-6-plan.md`  | `docs/phase-6b-report.md`      | sessions, protocol, room menus, mp specs  |
-| 6C       | `docs/phase-6-plan.md`  | `docs/phase-6c-report.md`      | save format, timed breaking in rooms      |
-| 6D       | `docs/phase-6-plan.md`  | `docs/phase-6d-report.md`      | figure, looks, identity, "Your player"    |
-| 6E       | `docs/phase-6-plan.md`  | `docs/phase-6e-report.md`      | overlay, relayed poses, `players`         |
-| CI 1     | `docs/ci-1-plan.md`     | `docs/ci-1-report.md`          | `ci.yml`, `scripts/ci/`                   |
-| Fix pad  | –                       | `docs/fix-pad-flaky-report.md` | pad test timing, back pairing             |
-| Fix CI   | –                       | `docs/fix-ci-flaky-report.md`  | back guard window, net test waits         |
-| Docs 1   | `docs/docs-1-plan.md`   | `docs/docs-1-report.md`        | `CLAUDE.md` layout, docs budget           |
+| Part      | Plan                           | Report                           | Before changing                            |
+| --------- | ------------------------------ | -------------------------------- | ------------------------------------------ |
+| 1         | `docs/phase-1-plan.md`         | `docs/phase-1-report.md`         | world, meshing, physics, the test API      |
+| 2A        | `docs/phase-2-plan.md`         | `docs/phase-2a-report.md`        | input, the menu, the touch tests           |
+| 3A        | `docs/phase-3-plan.md`         | `docs/phase-3a-report.md`        | generation, actions, saves, menus, start   |
+| 3B        | `docs/phase-3-plan.md`         | `docs/phase-3b-report.md`        | items, inventory, break rules              |
+| 3C        | `docs/phase-3-plan.md`         | `docs/phase-3c-report.md`        | recipes, tools, break rules, recipe list   |
+| 4A        | `docs/phase-4-plan.md`         | `docs/phase-4a-report.md`        | light, chunks, mesher, shader, references  |
+| 4P        | `docs/phase-4p-plan.md`        | `docs/phase-4p-report.md`        | performance test, `Input`, screens         |
+| 4E        | `docs/phase-4e-plan.md`        | `docs/phase-4e-report.md`        | remeshing after edits, chunk budget        |
+| 4B        | `docs/phase-4-plan.md`         | `docs/phase-4b-report.md`        | torch, block flags, night, Brightness      |
+| 5A        | `docs/phase-5-plan.md`         | `docs/phase-5a-report.md`        | `Input`, controller, focus, menus, back    |
+| Polish 1  | `docs/polish-1-plan.md`        | `docs/polish-1-report.md`        | the recipe list, the hold                  |
+| 5B        | `docs/phase-5-plan.md`         | `docs/phase-5b-report.md`        | inventory screen, recipe list, focus       |
+| 6A        | `docs/phase-6-plan.md`         | `docs/phase-6a-report.md`        | network layer, network test, mp specs      |
+| 6B        | `docs/phase-6-plan.md`         | `docs/phase-6b-report.md`        | sessions, protocol, room menus, mp specs   |
+| 6C        | `docs/phase-6-plan.md`         | `docs/phase-6c-report.md`        | save format, timed breaking in rooms       |
+| 6D        | `docs/phase-6-plan.md`         | `docs/phase-6d-report.md`        | figure, looks, identity, "Your player"     |
+| 6E        | `docs/phase-6-plan.md`         | `docs/phase-6e-report.md`        | overlay, relayed poses, `players`          |
+| CI 1      | `docs/ci-1-plan.md`            | `docs/ci-1-report.md`            | `ci.yml`, `scripts/ci/`                    |
+| Fix pad   | –                              | `docs/fix-pad-flaky-report.md`   | pad test timing, back pairing              |
+| Fix CI    | –                              | `docs/fix-ci-flaky-report.md`    | back guard window, net test waits          |
+| Docs 1    | `docs/docs-1-plan.md`          | `docs/docs-1-report.md`          | `CLAUDE.md` layout, docs budget            |
+| 7A        | `docs/phase-7a-plan.md`        | `docs/phase-7a-report.md`        | generator 2, save format 3, leaves         |
+| 8A1       | `docs/phase-8a-plan.md`        | `docs/phase-8a1-report.md`       | progress, save format 4, Tasks tab, bot    |
+| 8A2       | `docs/phase-8a-plan.md`        | `docs/phase-8a2-report.md`       | shared progress, protocol, mp specs        |
+| Polish 2  | `docs/polish-2-plan.md`        | `docs/polish-2-report.md`        | tracker, `track`, save format 5, Tasks tab |
+| Fix Adv 1 | `docs/fix-adventure-1-plan.md` | `docs/fix-adventure-1-report.md` | torch unlock, dark rule, smelting row      |
+| 8B1       | `docs/phase-8b1-plan.md`       | `docs/phase-8b1-report.md`       | radar, ores, feature unlocks, Map tab      |
+| 8B2a      | `docs/phase-8b2-plan.md`       | `docs/phase-8b2a-report.md`      | generator 3, caves, walk check, `caves`    |
+| 8B2b      | `docs/phase-8b2-plan.md`       | `docs/phase-8b2b-report.md`      | radar places, map and circle size          |
+| 8B3a1     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a1-report.md`     | block state, chest, save format 6, rooms   |
+| 8B3a2     | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`     |
+| 8B3b      | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot   |
 
 ## Reading older docs
 
