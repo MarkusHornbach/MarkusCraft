@@ -1,0 +1,101 @@
+// Neutral test templates of the story kit (Kit 1b): asymmetric shapes for the round trip, a walled yard.
+import { Block } from '../../world/blocks';
+import type { Template } from './template';
+
+/**
+ * A walled yard of wardstone bricks with glowing corners, a gate in the north wall and a
+ * marked inner floor; the walls are a closed region (plan 6.10). 9 × 4 × 9.
+ */
+export const TEST_YARD: Template = {
+  id: 'test-yard',
+  palette: {
+    '#': Block.WARDSTONE_BRICKS,
+    o: Block.GLOWING_WARDSTONE,
+    w: Block.WARDSTONE,
+    '.': 'air',
+    _: Block.STONE,
+  },
+  layers: [
+    // Floor.
+    [
+      'wwwwwwwww',
+      'w_______w',
+      'w_______w',
+      'w_______w',
+      'w_______w',
+      'w_______w',
+      'w_______w',
+      'w_______w',
+      'wwwwwwwww',
+    ],
+    // Two wall layers with a gate (two cells high) in the north wall.
+    [
+      'o###.###o',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      'o#######o',
+    ],
+    [
+      '####.####',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#########',
+    ],
+    [
+      'o#######o',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      '#.......#',
+      'o#######o',
+    ],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    gate: { at: [4, 1, 0] },
+    inner: { from: [1, 1, 1], to: [7, 2, 7] },
+    walls: { from: [0, 0, 0], to: [8, 3, 8], closed: true },
+    corner: { at: [0, 1, 0] },
+  },
+};
+
+/** An L-shaped, asymmetric block of stone with a tower: every orientation looks different. */
+export const TEST_ELL: Template = {
+  id: 'test-ell',
+  palette: { s: Block.STONE, b: Block.BRICKS, g: Block.GLASS, ' ': 'keep', '.': 'air' },
+  layers: [
+    ['sss.', 's   ', 'sbg '],
+    ['b.. ', 'g   ', '    '],
+    ['b   ', '    ', '    '],
+  ],
+  markers: { tip: { at: [0, 2, 0] }, foot: { from: [1, 0, 0], to: [2, 0, 0] } },
+};
+
+/** A small arch of planks with a torch: `keep` around it, a template without foundation. */
+export const TEST_ARCH: Template = {
+  id: 'test-arch',
+  palette: { p: Block.PLANKS, t: Block.TORCH, l: Block.LOG, '.': 'air' },
+  layers: [
+    ['l.l', 'l.l'],
+    ['ltl', 'l.l'],
+    ['ppp', 'ppl'],
+  ],
+  markers: { light: { at: [1, 1, 0] } },
+};
+
+/** Every test template (the round trip runs over all of them). */
+export const TEST_TEMPLATES: readonly Template[] = [TEST_YARD, TEST_ELL, TEST_ARCH];

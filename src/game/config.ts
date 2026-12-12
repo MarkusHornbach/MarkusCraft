@@ -886,3 +886,16 @@ export const STORY_AREAS_MAX = 64;
 export const STORY_TRIGGERS_MAX = 256;
 /** A story's own task ids start here (its book's id range). */
 export const STORY_TASK_MIN = 1000;
+/** Kit 1b: a template's largest box (x × y × z cells), palette and marker count. */
+export const TEMPLATE_MAX_X = 64;
+export const TEMPLATE_MAX_Y = 48;
+export const TEMPLATE_MAX_Z = 64;
+export const TEMPLATE_PALETTE_MAX = 32;
+export const TEMPLATE_MARKERS_MAX = 32;
+/** Kit 1b: a story's placements at most. */
+export const STORY_PLACEMENTS_MAX = 64;
+/**
+ * Kit 1b (plan 6.10): how far beyond a closed wall region a story's protection must reach
+ * horizontally; `src/story/margin.test.ts` proves it with the real player physics.
+ */
+export const STORY_MARGIN = 4;
