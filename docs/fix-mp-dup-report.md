@@ -56,13 +56,13 @@ pass.
 - **Guard by channel, not by a flag per handler**, so a repeated `connection` event for the
   same channel is covered too; why PeerJS repeats `open` was not found (not reproduced
   locally, 1c1 also not in 40 local joins).
-- **A fix report, not a 1c2 report:** the plan's 1c2 section still describes the migration
-  only; revising it is a planning step for the owner (below).
+- **A fix report, not a 1c2 report:** the migration stays 1c2's; its plan was revised with
+  the owner in the same pull request (`docs/test-1c-plan.md`, decisions 7–10).
 
 ## Known issues
 
-- `docs/test-1c-plan.md` does not yet describe the revised 1c2 (fix first, then the
-  migration); the 8 room entries of the quarantine wait for that migration.
+- The 8 room entries of the quarantine wait for 1c2's migration; the revised 1c2 is planned
+  in `docs/test-1c-plan.md` (revision after 1c1: decisions 7–10, the connection guard).
 
 ## Suggestions for 1c2
 
