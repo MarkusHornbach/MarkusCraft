@@ -38,7 +38,7 @@ was one of the 18 entries). The nightly is running.
 | 3.3 | Class A and B tests run on the step clock and left the quarantine.                                                                                                                                                                                   |
 | 3.4 | `untilFrames`, `holdStill`, the rule in `e2e/CLAUDE.md`; causes of class C below.                                                                                                                                                                    |
 | 3.5 | Flake hunt dispatched on the branch (see "Proof").                                                                                                                                                                                                   |
-| 3.6 | The quarantine is empty (`tests/quarantine.json` is `[]`).                                                                                                                                                                                           |
+| 3.6 | The quarantine holds one entry (`gamepadMenus` AC3.7, class D; see "Proof").                                                                                                                                                                         |
 | 3.7 | Stability runs (see "Proof").                                                                                                                                                                                                                        |
 
 ## Causes and fixes by test
@@ -91,7 +91,92 @@ suggestions. The stability runs below decide if this holds.
 
 ## Proof
 
-See the final section of this file, filled in after the dispatched runs.
+**Status: unfinished, the part is NOT done (no pull request is open).** Handed over mid-way on
+2026-12-12; the branch `claude/optimistic-curie-39fng5` is pushed and clean. What is left is
+only evidence (stability runs, flake hunt), the "Decisions and deviations" entries for the later fixes, and the pull request.
+
+### Stability runs (AC3.7: 10 consecutive full gate runs, no failure, no retried pass)
+
+Dispatched with `workflow_dispatch` of `ci.yml` on the branch (10 at once; the runs are
+independent). A run counts only if it is green and no e2e job log contains `retry #`. Each
+series found more flakes, each fixed in the spec (the cause is in the commit message):
+
+| Series | Result                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | 3 of 10 green. `mpRoomClock` AC3.1 (pong in flight), `mpProgress` AC8.4, `mpMenus` AC7.10 (5 pages), `inventory` AC6.8 and `sky` AC10.5 (60 s budget)   |
+| 2      | 8 of 10 green; `mpProgress` AC8.4 again (a break found early restarts only in steps)                                                                    |
+| 3      | 10 green, 1 retried pass: `night` AC8.3 (60 s budget; the default budget is now 120 s)                                                                  |
+| 4      | 10 green, 4 retried passes: `mpRoomClock` AC3.1, `mpMenus` AC7.4, `mpRooms` AC5.11, `gamepadMenus` AC3.7 (quarantined, below)                           |
+| 5      | 10 green, 2 retried passes: `mpHealth` AC9.8, `mpRooms` AC5.11 (`untilPeerAt`: the host has the guest's pose first)                                     |
+| 6      | 10 green, 2 retried passes: `mpHealth` AC9.8, `mpGathering` AC9.7 (rate window of a frozen clock; `tickRoom` after each guest action)                   |
+| 7      | **9 of 10 green** on the latest commit: `mpFigure` AC12.4/AC12.8 failed (`untilNet` 60 s timeout, retry too); 2 retried passes: `mpRooms` AC7.3 (twice) |
+
+Series 7 (runs 48944953754 to 48944995532) is the latest; **the criterion is not met.** Not yet
+investigated: the `mpFigure` AC12.4/AC12.8 failure, the `mpRooms` AC7.3 retries (a guest's eat
+heals through the host).
+
+### Flake hunt (AC3.5)
+
+18 former quarantine entries (`tests/quarantine.json` before this part), dispatched as
+`nightly.yml` inputs `hunt` (one `e2e/<spec> › <title>` per line) and `repeat`. **All 18 in one
+job exceed its 75 minutes**: the workflow allows one nightly at a time (a second dispatch is
+cancelled), so hunt in batches of 3 tests, `repeat` 20 (batch of slow specs: 8). Done:
+
+- Batch 05 (old commit): the job ran 120 repeats in total (listed and changed specs), 119 passed; the failure was `mpProgress` AC8.4, fixed since.
+- Batch 01 and 02: `mpFigure` AC12.5 failed 1 of 20 and 5 of 20 (the limbs read mid-settle after
+  the stop); fixed by polling in steps until they rest. The other tests of these batches passed
+  all repeats.
+- Batch 00 (the first dispatch) did not report its numbers in this session.
+- Batch 03 (`mapLayers` AC7.1 legend, `chestTouch` AC5.3 915 × 412, `worldMenu` AC4.6) was
+  cancelled at the 75 minute limit at 20 repeats: run it again with `repeat` 8.
+- Batch 04 (`chestTouch` AC5.3 640 × 360, `night` AC8.3, `mpCaves` AC4.3), run 48943852012,
+  **failed; which test is not yet read.**
+
+The 18 former quarantine entries (the hunt's tests; `git show fca9541~1:tests/quarantine.json` has the dates and evidence):
+
+- `e2e/mpMenus.spec.ts › Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave world"`
+- `e2e/mpGathering.spec.ts › Phase 6 AC9.8: a guest places a torch on stone and breaks the stone; the torch goes with it`
+- `e2e/mpGathering.spec.ts › Phase 6 AC9.9: a guest cannot fly in a Gathering world, by key or touch button`
+- `e2e/mpFigure.spec.ts › Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt`
+- `e2e/mpProgress.spec.ts › Phase 8 AC8.4: a guest mines the last log of "Mine 32 logs"; both see the notice, the Tasks tab and their XP rise`
+- `e2e/mpHealth.spec.ts › Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice`
+- `e2e/mpPlayers.spec.ts › Phase 6 AC6.2, AC6.3, AC12.4: figure, name tag, head and draw calls`
+- `e2e/mpFigure.spec.ts › Phase 6 AC12.5: a walking guest swings its legs, and they come to rest`
+- `e2e/mapLayers.spec.ts › AC7.1: references of the zoomed circle and the wide map`
+- `e2e/mapLayers.spec.ts › AC7.1: reference of the legend with a layer off`
+- `e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 915 × 412 without scrolling; slots of 38 px`
+- `e2e/worldMenu.spec.ts › a world that is open in another tab cannot be opened a second time (Phase 3 AC4.6)`
+- `e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 640 × 360 without scrolling; slots of 38 px`
+- `e2e/night.spec.ts › Phase 4 AC8.3: at midnight the horizon and a tree against the sky stay visible`
+- `e2e/mpCaves.spec.ts › Phase 8B2a AC4.3: a guest joins a generator 3 world and sees the same tunnel`
+- `e2e/radarPlaces.spec.ts › Phase 8B2b: "Radar circle size": Medium by default, Small and Large on the PC, survives a reload`
+- `e2e/mpGathering.spec.ts › Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelts with the 2 s bar`
+- `e2e/night.spec.ts › Phase 4 AC8.6: matches the torch-night reference (three torches on open ground at midnight)`
+
+A test that fails the hunt goes back to `tests/quarantine.json` (at most 5 entries, none older
+than 30 days) with its date and reason (`docs/test-tiers.md`, "Quarantine").
+
+### Other proof
+
+- `e2e-nightly` (soaks): green in the dispatched nightly runs after `mpHarden` AC14.3 and AC14.4
+  got the wall clock (they test the rate limit, which runs on the room clock).
+- Quarantine: one entry, `gamepadMenus` AC3.7 (class D, 2026-12-12): the back guard's popstate
+  never unpaused after a slow frame (180 s), a browser-timing test Test 1c did not touch.
+- `npm run check` and `npm run build` passed at every commit; the changed specs pass locally with
+  `--repeat-each 3` and `--retries 0`.
+
+### To continue in a new session
+
+1. Read the failing logs of series 7 (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`),
+   fix or quarantine `mpFigure` AC12.4/AC12.8 and `mpRooms` AC7.3, and read the batch 04 failure.
+2. Re-run hunt batch 03 (`repeat` 8) and batch 04; quarantine what still fails.
+3. Dispatch series 8: 10 times `ci.yml` on the branch; scan every e2e log for `retry #`.
+   Repeat until one series has 10 green runs and no retried pass.
+4. Fill this section with the final numbers, set the quarantine row 3.6 to what the list holds,
+   and add the new fixes of this section to "Causes and fixes".
+5. `npm run check`, `npm run build`, then open the one pull request into `main` and watch it.
+6. Do not run busy loops for load tests without killing them by pid afterwards (they once made
+   a whole local run invalid).
 
 ## Known issues
 
