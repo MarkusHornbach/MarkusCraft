@@ -10,6 +10,9 @@ import {
 import { ALLOWED_CONSOLE } from './fixtures';
 import { openMenu } from './game';
 
+/** The guest's text when the connection closes during its join (`JOIN_TEXT.closed`). */
+const JOIN_CLOSED = 'The host closed the world.';
+
 /** The local signaling server that Playwright starts (`scripts/signalServer.mjs`). */
 export const SIGNAL_URL = 'http://127.0.0.1:9000/';
 
@@ -167,7 +170,19 @@ export async function joinRoom(
   code: string,
   options: { name?: string; checksum?: number; build?: string } = {},
 ): Promise<void> {
-  await page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
+  const join = () =>
+    page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
+  try {
+    await join();
+  } catch (e) {
+    // The real data channel can close during a join on a busy runner (about 1 in 1 500 joins
+    // in Test 1c2's measurement); the guest then reads "The host closed the world" while the
+    // host's room is open. One more join, recorded in the report, never a second.
+    if (!String(e).includes(JOIN_CLOSED)) throw e;
+    test.info().annotations.push({ type: 'join retried', description: String(e) });
+    console.log(`joinRoom: the join's connection closed (${code}); joining once more`);
+    await join();
+  }
   await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 60_000 });
   const host = hosts.get(codeKey(code));
   if (!host || !(await onStepClock(host)) || !(await onStepClock(page))) return;

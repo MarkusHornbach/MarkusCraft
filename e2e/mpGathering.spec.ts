@@ -165,6 +165,7 @@ async function hostSet(
   id: number,
 ) {
   await host.evaluate(([x, y, z, b]) => window.__mc.setBlock(x, y, z, b), [c.x, c.y, c.z, id]);
+  await settleRoom(roomWith(guest));
   await expect
     .poll(() => guest.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [c.x, c.y, c.z]))
     .toBe(id);
@@ -175,6 +176,7 @@ async function hostSet(
 async function giveGuest(host: Page, guest: Page, id: number, item: number, count: number) {
   const before = await have(guest, item);
   await host.evaluate(([p, i, c]) => window.__mc.give(i, c, p), [id, item, count]);
+  await settleRoom(roomWith(guest));
   await expect.poll(() => have(guest, item)).toBe(before + count);
 }
 
@@ -183,9 +185,13 @@ async function have(page: Page, item: number): Promise<number> {
   return inventory.slots.reduce((sum, s) => sum + (s?.item === item ? s.count : 0), 0);
 }
 
-/** Submits an action on the guest and waits until its effect shows in `check`. */
+/**
+ * Submits an action on the guest and waits until its effect shows in `check`: the barrier
+ * first, so the host's every answer (`blocks`, then `record`) has been handled.
+ */
 async function guestDoes(guest: Page, action: unknown, check: () => Promise<boolean>) {
   await guest.evaluate((a) => window.__mc.submit(a as never), action);
+  await settleRoom(roomWith(guest));
   await expect.poll(check).toBe(true);
 }
 
