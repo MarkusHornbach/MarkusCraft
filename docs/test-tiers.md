@@ -32,7 +32,7 @@ subject needs the wall clock, or the fallback exit of `docs/test-1c-plan.md`, 6.
 quarantined tests back.
 
 Tagged now: `mpHarden` AC14.3 (soak) and AC14.4 (50 000 edits), `padSoak` (2),
-`soak.spec.ts` (2); fallback exit (Test 1c1): `mpHealth` AC9.8/AC9.9, `mpGathering` AC9.7.
+`soak.spec.ts` (2).
 
 ## Unit test passes, counters, brakes and the perf tier
 
