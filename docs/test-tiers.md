@@ -86,8 +86,8 @@ a unit test as `src/… .test.ts › <title>` (a unit entry skips the whole file
   `npx playwright test <file> -g "<title>" --repeat-each 10`, then stop the three loops; or
   a `repeat.yml` run with the test × 10 or more (below).
 - **Limits.** More than 5 entries, or one older than 30 days: the next session's first
-  task is a small fix PR for the oldest entry. The initial entries of Test 1a are exempt
-  until Test 1c is merged; 1c empties them or records why one stays.
+  task is a small fix PR for the oldest entry. Test 1c2 emptied the 18 initial entries of
+  Test 1a (`docs/test-1c2-report.md`).
 
 ## Repeat measurements
 
