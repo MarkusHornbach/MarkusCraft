@@ -110,6 +110,18 @@ describe('Lab 1a AC2.1: the registry', () => {
     expect(() => resolveScenario(bad)).toThrow(/no-such-story/);
   });
 
+  it('Kit 1b: a story scenario may anchor at a story marker; an unknown one throws', () => {
+    const zones = SCENARIOS.find((s) => s.id === 'zones');
+    if (!zones) throw new Error('no zones scenario');
+    const gen = scenarioGen(zones);
+    const at = anchorCell({ marker: 'yard.gate' }, getTerrain(scenarioSeed(zones), gen), gen);
+    expect(at).toEqual({ x: 8, y: 56, z: 0 });
+    const gen4 = { version: 4, options: { terrain: 'balanced', trees: 'few' } } as const;
+    expect(anchorCell({ marker: 'yard.gate' }, getTerrain(1337, gen4), gen4)).toBeNull();
+    const bad: Scenario = { ...zones, anchor: { marker: 'yard.nowhere' } };
+    expect(() => resolveScenario(bad)).toThrow(/marker yard.nowhere/);
+  });
+
   it('uses anchors its generator has', () => {
     for (const s of SCENARIOS) {
       const gen = scenarioGen(s);

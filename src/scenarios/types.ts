@@ -7,10 +7,21 @@ import type { WorldOptions } from '../world/generation/worldOptions';
  * Where a scenario's set-up is built: a place the world code computes (generators are
  * frozen, so an anchor never moves). The anchor cell is a feet cell.
  */
-export type Anchor =
+export type NamedAnchor =
   'spawn' | 'lootChest' | 'caveMouth' | 'ravine' | 'shaftChamber' | 'guardedChamber' | 'mapView';
 
-export const ANCHORS: readonly Anchor[] = [
+/**
+ * A named place, or (Kit 1b, story scenarios only) a story marker `'<placement>.<marker>'`
+ * whose lowest cell is the anchor.
+ */
+export type Anchor = NamedAnchor | { readonly marker: string };
+
+/** An anchor's name for messages: the place, or the marker's full name. */
+export function anchorName(anchor: Anchor): string {
+  return typeof anchor === 'string' ? anchor : `marker ${anchor.marker}`;
+}
+
+export const ANCHORS: readonly NamedAnchor[] = [
   'spawn',
   'lootChest',
   'caveMouth',

@@ -220,6 +220,8 @@ export interface GameState {
       ring: number | null;
       focus: string | null;
     };
+    /** Kit 1b: the boxes "Zone outlines" draws now (0 while off). */
+    zoneOutlines: number;
   } | null;
   bench: {
     phase: BenchPhase;

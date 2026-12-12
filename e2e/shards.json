@@ -12,7 +12,8 @@
       "soak.spec.ts",
       "story.spec.ts",
       "storyMap.spec.ts",
-      "worldMenu.spec.ts"
+      "worldMenu.spec.ts",
+      "zones.spec.ts"
     ],
     [
       "breaking.spec.ts",

@@ -36,6 +36,8 @@ export interface DevPanelOptions {
   onFocus: (index: number) => void;
   /** "Story" (Kit 1a): a flag row's button sets or clears the flag. */
   onFlag: (flag: string, on: boolean) => void;
+  /** "Story" (Kit 1b): the "Zone outlines" switch. */
+  onZoneOutlines: (on: boolean) => void;
   onClose: () => void;
 }
 
@@ -54,6 +56,8 @@ export class DevPanel {
   private readonly storySection: HTMLElement;
   private readonly flagRow: HTMLElement;
   private readonly triggerList: HTMLElement;
+  private readonly zoneOutlines: HTMLButtonElement;
+  private zoneOutlinesOn = false;
   private flagNames = '';
   private readonly onFlag: (flag: string, on: boolean) => void;
 
@@ -164,7 +168,13 @@ export class DevPanel {
     this.flagRow = this.section(panel, 'Story', 'dev-story');
     this.storySection = this.flagRow.parentElement ?? this.flagRow;
     this.triggerList = element('div', 'dev-story-triggers');
-    this.storySection.appendChild(this.triggerList);
+    this.zoneOutlines = button('dev-button dev-zone-outlines', '');
+    this.zoneOutlines.setAttribute('role', 'switch');
+    this.zoneOutlines.addEventListener('click', () => options.onZoneOutlines(!this.zoneOutlinesOn));
+    this.setZoneOutlines(false);
+    const outlines = element('div', 'dev-story-outlines');
+    outlines.appendChild(this.zoneOutlines);
+    this.storySection.append(outlines, this.triggerList);
     this.storySection.hidden = true;
 
     // Under the progress notice, which lies above the screens over the game.
@@ -198,6 +208,14 @@ export class DevPanel {
     this.invulnerable.setAttribute('aria-checked', String(on));
     this.invulnerable.classList.toggle('on', on);
     this.invulnerable.textContent = on ? 'Invulnerable: on' : 'Invulnerable: off';
+  }
+
+  /** The "Zone outlines" switch (Kit 1b). */
+  setZoneOutlines(on: boolean): void {
+    this.zoneOutlinesOn = on;
+    this.zoneOutlines.setAttribute('aria-checked', String(on));
+    this.zoneOutlines.classList.toggle('on', on);
+    this.zoneOutlines.textContent = on ? 'Zone outlines: on' : 'Zone outlines: off';
   }
 
   /** Shows the map overrides (the buttons' texts and which one is chosen). */

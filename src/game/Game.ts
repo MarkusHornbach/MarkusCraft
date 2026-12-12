@@ -172,7 +172,7 @@ import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/s
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex, type CellBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
-import { NO_AREAS, NO_FLAGS } from '../story/conditions';
+import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { sortedFlags } from '../story/flags';
 import { type Story, storyById, tablesOf } from '../story/story';
@@ -396,6 +396,8 @@ export class Game {
   /** The open world's story (Kit 1a): null outside story worlds. */
   private story: Story | null = null;
   private storyAreas: AreaIndex | null = null;
+  /** Kit 1b: the dev tools' "Zone outlines" (lab worlds of a story; off after each load). */
+  private zoneOutlinesOn = false;
   /** The world's flags as the session last reported them (Kit 1a). */
   private flags: ReadonlySet<string> = NO_FLAGS;
   /** The simulation step each trigger last fired at (Kit 1a, dev tools; in memory only). */
@@ -738,6 +740,11 @@ export class Game {
           this.mapDev = dev;
         },
         story: () => this.storyDevState(),
+        zoneOutlines: () => this.zoneOutlinesOn,
+        setZoneOutlines: (on) => {
+          this.zoneOutlinesOn = on;
+          this.refreshZoneOutlines();
+        },
         close: () => this.closeDevTools(),
       },
     );
@@ -1041,6 +1048,8 @@ export class Game {
     // Kit 1a: a story world runs its story; a world of an older story version is told so.
     this.story = meta.story ? (storyById(meta.story.id) ?? null) : null;
     this.storyAreas = this.story ? new AreaIndex(layoutOf(this.story).areas) : null;
+    this.zoneOutlinesOn = false;
+    this.renderer.zoneOutlines.set([]);
     this.flags = new Set(meta.flags ?? []);
     this.storyFired = new Map();
     this.tables = tablesOf(meta);
@@ -2294,6 +2303,25 @@ export class Game {
     this.syncStoryCamps();
   }
 
+  /**
+   * Kit 1b: the story's area boxes as lines while "Zone outlines" is on in a story lab
+   * world (protected red, others white); called on the switch and every simulation step.
+   */
+  private refreshZoneOutlines(): void {
+    const story = this.story;
+    if (!this.zoneOutlinesOn || !this.lab || !story) {
+      this.renderer.zoneOutlines.set([]);
+      return;
+    }
+    const ctx = this.mapContext();
+    this.renderer.zoneOutlines.set(
+      layoutOf(story).areas.flatMap((area) => {
+        const shut = area.protect !== undefined && evalCondition(area.protect, ctx);
+        return area.boxes.map((box) => ({ box, protected: shut }));
+      }),
+    );
+  }
+
   /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
   private storyDevState(): StoryDevView | null {
     if (!this.lab || !this.story) return null;
@@ -3128,6 +3156,7 @@ export class Game {
     (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
     this.noteProtectedArea();
     this.labTools.refreshStory();
+    if (this.zoneOutlinesOn) this.refreshZoneOutlines();
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
     this.stepHealth();
@@ -4470,6 +4499,7 @@ export class Game {
             invulnerable: this.labTools.invulnerable,
             message: this.labTools.message,
             map: this.mapDev,
+            zoneOutlines: this.renderer.zoneOutlines.count,
           }
         : null,
       bench: this.benchState(),
