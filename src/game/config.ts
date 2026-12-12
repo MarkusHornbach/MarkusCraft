@@ -93,6 +93,8 @@ export const LEAVES_OPACITY = 1;
 export const WATER_OPACITY = 1;
 /** Block light of a torch in its own cell; it reaches 13 cells further. */
 export const TORCH_LIGHT = 14;
+/** Kit 1b: the glowing wardstone's block light, so a boundary shows at night. */
+export const WARDSTONE_LIGHT = 10;
 /**
  * The box a torch is aimed at with (and its target outline), in blocks: wider than the
  * drawn stick so a finger can hit it, and as high as the flame. It stands on the cell's
@@ -884,3 +886,21 @@ export const STORY_AREAS_MAX = 64;
 export const STORY_TRIGGERS_MAX = 256;
 /** A story's own task ids start here (its book's id range). */
 export const STORY_TASK_MIN = 1000;
+/** Kit 1b: a template's largest box (x × y × z cells), palette and marker count. */
+export const TEMPLATE_MAX_X = 64;
+export const TEMPLATE_MAX_Y = 48;
+export const TEMPLATE_MAX_Z = 64;
+export const TEMPLATE_PALETTE_MAX = 32;
+export const TEMPLATE_MARKERS_MAX = 32;
+/** Kit 1b: a story's placements at most. */
+export const STORY_PLACEMENTS_MAX = 64;
+/** Story camps a story may name (Kit 1b). */
+export const STORY_CAMPS_MAX = 16;
+/** Map marks a story may name (Kit 1b). */
+export const STORY_MARKS_MAX = 32;
+/**
+ * Kit 1b (plan 6.10): how far beyond a closed wall region a story's protection must reach
+ * horizontally; `src/story/margin.test.ts` proves it with the real player physics (4, the
+ * plan's number, let a sprint jump from a platform at wall height + 2 land on the walls).
+ */
+export const STORY_MARGIN = 5;

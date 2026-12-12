@@ -2,6 +2,8 @@
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
 import type { ProgressTables, Task } from '../progress/tables';
+import { type Area, inBox } from '../story/areas';
+import { layoutOf } from '../story/baseLayout';
 import { type Condition, inTimeRange } from '../story/conditions';
 import { onceFlag } from '../story/flags';
 import { type Story, storyById, storyTables } from '../story/story';
@@ -54,9 +56,13 @@ export class StoryBot {
     not: 0,
   };
 
+  /** The story's areas with markers resolved (Kit 1b). */
+  readonly areas: readonly Area[];
+
   constructor(readonly story: Story) {
     this.bot = new Bot(story.seed, { version: 5, story: story.id, base: story.base }, { story });
     this.tables = storyTables(story);
+    this.areas = layoutOf(story).areas;
   }
 
   private get flags(): ReadonlySet<string> {
@@ -127,7 +133,7 @@ export class StoryBot {
     if ('any' in rule) return rule.any.some((r) => this.solvable(r, stack));
     if ('not' in rule) return 'flag' in rule.not && !this.flags.has(rule.not.flag);
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
-    if ('inArea' in rule) return this.story.areas.some((a) => a.id === rule.inArea);
+    if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
     return false;
   }
 
@@ -173,10 +179,16 @@ export class StoryBot {
     this.bot.fail(`the time ${from}–${to} does not come`);
   }
 
-  /** Walks to the nearest standing cell of an area (digging on the way, as the bot does). */
+  /**
+   * Into an area: on foot first (Kit 1b: a walled yard is entered through its gate), else to
+   * its nearest standing cell, digging on the way as the bot does (never a protected cell).
+   */
   private walkInto(id: string): void {
-    const area = this.story.areas.find((a) => a.id === id);
+    const area = this.areas.find((a) => a.id === id);
     if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
+    const inArea = (x: number, y: number, z: number): boolean =>
+      area.boxes.some((b) => inBox(b, x, y, z));
+    if (this.bot.walkOn(inArea)) return;
     const [px, py, pz] = this.bot.cell;
     let best: Cell | null = null;
     let bestD = Infinity;

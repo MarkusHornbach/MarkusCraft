@@ -181,6 +181,8 @@ export interface GameState {
     arrows: string[];
     /** The danger zones drawn, in map pixels (Map 1b, AC9.2). */
     zones: { x: number; y: number; r: number }[];
+    /** Kit 1b: the protected footprints drawn, in map pixels. */
+    protected: { x: number; y: number; w: number; h: number }[];
     borders: {
       k: number;
       label: string;
@@ -218,6 +220,8 @@ export interface GameState {
       ring: number | null;
       focus: string | null;
     };
+    /** Kit 1b: the boxes "Zone outlines" draws now (0 while off). */
+    zoneOutlines: number;
   } | null;
   bench: {
     phase: BenchPhase;

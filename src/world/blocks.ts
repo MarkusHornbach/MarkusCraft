@@ -4,6 +4,7 @@ import {
   LEAVES_OPACITY,
   LIGHT_MAX,
   TORCH_LIGHT,
+  WARDSTONE_LIGHT,
   WATER_OPACITY,
 } from '../game/config';
 
@@ -36,6 +37,9 @@ export const Tile = {
   CHEST_SIDE: 24,
   TUFT_BLOCK: 25,
   HEARTWOOD_BLOCK: 26,
+  WARDSTONE: 27,
+  WARDSTONE_BRICKS: 28,
+  GLOWING_WARDSTONE: 29,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -69,6 +73,9 @@ export const Block = {
   CHEST: 20,
   TUFT_BLOCK: 21,
   HEARTWOOD_BLOCK: 22,
+  WARDSTONE: 23,
+  WARDSTONE_BRICKS: 24,
+  GLOWING_WARDSTONE: 25,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -112,6 +119,27 @@ export interface BlockDef {
   opacity: number;
   /** Block light the block gives off: 0–15. */
   emission: number;
+  /**
+   * An unbreakable block that is an item all the same (Kit 1b: the wardstones), placed from
+   * the Creative palette and the dev tools; absent means "an item if it is breakable".
+   */
+  item?: boolean;
+}
+
+/** An unbreakable cube that is still an item (Kit 1b: wardstones; 1c: signs). */
+function wardstone(
+  id: number,
+  name: string,
+  label: string,
+  tile: TileId,
+  emission: number,
+): BlockDef {
+  return {
+    ...solidBlock(id, name, label, uniform(tile), null),
+    breakable: false,
+    item: true,
+    emission,
+  };
 }
 
 function uniform(tile: TileId): BlockTiles {
@@ -273,6 +301,23 @@ export const BLOCKS: readonly BlockDef[] = [
     uniform(Tile.HEARTWOOD_BLOCK),
     null,
   ),
+  // Kit 1b: boundary stones of story worlds, unbreakable like bedrock yet items (placeable
+  // from the Creative palette and the dev tools; no recipe).
+  wardstone(Block.WARDSTONE, 'wardstone', 'Wardstone', Tile.WARDSTONE, 0),
+  wardstone(
+    Block.WARDSTONE_BRICKS,
+    'wardstone_bricks',
+    'Wardstone bricks',
+    Tile.WARDSTONE_BRICKS,
+    0,
+  ),
+  wardstone(
+    Block.GLOWING_WARDSTONE,
+    'glowing_wardstone',
+    'Glowing wardstone',
+    Tile.GLOWING_WARDSTONE,
+    WARDSTONE_LIGHT,
+  ),
 ];
 
 export const RENDER_NONE = 0;
@@ -344,10 +389,13 @@ export function isSolid(id: number): boolean {
   return BLOCK_SOLID[id] === 1;
 }
 
-/** Blocks a player can hold and place: every targetable block that can also be broken again. */
+/**
+ * Blocks a player can hold and place: every targetable block that can also be broken again,
+ * and the unbreakable blocks marked `item` (Kit 1b: the wardstones).
+ */
 export function isPlaceable(id: number): boolean {
   const def = BLOCKS[id];
-  return def !== undefined && def.targetable && def.breakable;
+  return def !== undefined && def.targetable && (def.breakable || def.item === true);
 }
 
 /** Whether a block can carry a block that needs support: a solid full cube. */

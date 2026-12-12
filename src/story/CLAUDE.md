@@ -1,8 +1,9 @@
 # src/story/ — the story kit: conditions, flags, areas, triggers, stories (Kit 1)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
-`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md`. How to write a story:
-`docs/story-kit.md`.
+`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md`, `docs/kit-1b-report.md`. How to
+write a story: `docs/story-kit.md`. Templates, layouts, protection, story camps and marks
+(1b): `src/story/templates/CLAUDE.md`.
 
 ## Files
 
@@ -12,8 +13,9 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
   `triggers.ts` (`Trigger`, `StoryState`, `loadedState`, `stepStory`, `applyFlags`)
 - `story.ts` (`Story`, `STORIES`, `storyById`, `storyTables`, `tablesOf`,
   `settableFlags`, `adventureLevelUnlocks`), `testStories.ts` (`kit-flags`,
-  `kit-versions`), `check.ts` (`checkStory`), `overlay.ts` (generator 5's overlay; empty
-  in 1a), `devView.ts` (the dev tools' "Story" rows)
+  `kit-versions`, `kit-zones`, `kit-templates`), `check.ts` (`checkStory`), `devView.ts`
+  (the dev tools' "Story" rows); 1b: `templates/`, `layout.ts`, `baseLayout.ts`,
+  `overlay.ts`, `camps.ts`, `mapItems.ts`
 - Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the session's story
   step in `src/actions/Session.ts`, `e2e/story.spec.ts`.
 
@@ -38,7 +40,8 @@ most `FLAGS_MAX` (512), stored sorted and distinct in `WorldMeta.flags` (save fo
 
 An area is an id and inclusive cell boxes; `AreaIndex` lists the boxes per 16 × 16
 column, so `contains(id, x, y, z)` looks at one column. At most `STORY_AREAS_MAX` (64).
-Protection comes with Kit 1b.
+1b: boxes may name markers, `protect` (the `protected` refusal); `layoutOf(story).areas`
+are the resolved areas every user takes.
 
 ## Triggers (`stepStory`)
 
@@ -68,7 +71,8 @@ finishes may fire more triggers (`taskDone`), bounded by the same 8 rounds. The 
 
 A `Story` is plain data: `id` (kebab-case, ≤ 24, never reused), `name` (≤ 32), `version`,
 `resetBelow?`, `seed`, `base` (`{ version: 2 | 3 | 4, options }`), `naturalCamps`, `time`,
-`start` (`{ at, yaw }`: spawn and respawn), `areas`, `triggers`, `book` (`chapters`,
+`start` (`{ at, yaw }`: spawn and respawn; `at` a cell or marker), `areas`, `triggers`,
+`placements?`, `camps?`, `marks?` (1b), `book` (`chapters`,
 `tasks`, ids ≥ `STORY_TASK_MIN` 1000) and `recipes` (`'all'`, or `'adventureLevels'`: the
 adventure's task unlocks moved to the level its check guarantees after that chapter).
 `STORIES` holds only the neutral test stories. Story worlds are Adventure worlds.
@@ -88,8 +92,7 @@ flags set and never read.
 ## Story worlds
 
 Generator 5 (`TerrainV5`, `{ version: 5, story, base }`): the base generator's (2–4,
-frozen) chunk, then the overlay (empty in 1a, templates in 1b); spawn = the story's
-start; natural camps (and the radar's hostile camps) only with `naturalCamps`;
+frozen) chunk, then the stamped templates; spawn = the story's start; natural camps (and the radar's hostile camps) only with `naturalCamps`;
 `caveSites` and `lootSites` give null. `TERRAIN_CHECKSUMS_KIT`
 (`src/testing/terrainChecksum.ts`) pins the test stories, changed only with them. The meta records `story: { id, version, base }`; the world list says
 "Story · <name>". **Versions:** a world of an older version opens with the notice "This
@@ -102,8 +105,8 @@ test world (memory, or `save=1`) a story world; `getState().story`, `.flags`.
 
 ## Dev tools and the lab
 
-A scenario may name `story` (seed, `gen`, `options`, `book` absent; anchors: `spawn`
-only in 1a): scenario `flags`. The dev tools' "Story" section (story lab worlds): one
+A scenario may name `story` (seed, `gen`, `options`, `book` absent; anchors `spawn` or a
+marker): `flags`, `zones`, `templates`, `story-camps`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
 switch per flag the story names (the flag door), one line per trigger ("enter-a: holds ·
 fired at step 120"), refreshed every step while open; in memory only.
 
@@ -114,6 +117,7 @@ of day; the story step follows every move and wait) plays the book in table orde
 adventure task types use the bot's skills, `flag` tasks the solver: the first trigger
 setting the flag whose condition it can fulfil (`flag` recursively, depth ≤ 8, no flag
 twice; `taskDone`; `all`; `any` (first solvable); `not { flag }` while unset; `hasItem` →
-`obtain`; `time` → wait; `inArea` → the nearest standing cell, digging). Anything else
-fails naming the rule (`unsolvable: "x" (id: {...})`). `story.slow.test.ts`: `kit-flags`
-completes, every kind solved, light 0.
+`obtain`; `time` → wait; `inArea` → on foot (`walkOn`), else the nearest standing cell, digging). Anything else
+fails naming the rule (`unsolvable: "x" (id: {...})`). 1b: never an edit in a protected
+cell; it walks out of a zone before digging and skips targets whose straight way crosses
+one. `story.slow.test.ts`: `kit-flags` and `kit-zones` complete, light 0.

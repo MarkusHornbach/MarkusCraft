@@ -1,6 +1,8 @@
 // The radar in the shell (Phase 8 part B1; Map 1a: layers, zoom): scans the world as the pacers
 // allow and draws the circle and the Map tab from one scan. The rules: `src/radar/CLAUDE.md`,
 // the layers: `src/radar/layers/CLAUDE.md`.
+import type { CellBox } from '../story/areas';
+import type { MarkCell } from '../story/mapItems';
 import type { BlockChange } from '../actions/apply';
 import { campPlanner } from '../creatures/camps';
 import {
@@ -68,6 +70,9 @@ export interface RadarStep {
   focus: string | null;
   /** Map 1b: the other members of a room at their drawn poses (empty alone). */
   players: readonly RadarPlayer[];
+  /** Kit 1b: the story's marks shown now and the boxes protected now (empty elsewhere). */
+  marks: readonly MarkCell[];
+  zones: readonly CellBox[];
   /** Zoom levels (indices) and "Map symbol size". */
   circleZoom: number;
   mapZoom: number;
@@ -110,6 +115,16 @@ export interface MapOverlays {
   self: boolean;
   /** Map 1b: the task target's pulse, 0 … 1 (its ring grows and fades). */
   pulse: number;
+  /** Kit 1b: protected footprints (inclusive cells) relative to the feet cell (the map). */
+  zones: readonly ZoneRect[];
+}
+
+/** A protected box's footprint relative to the feet cell, inclusive cells. */
+export interface ZoneRect {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
 }
 
 export const NO_OVERLAYS: MapOverlays = {
@@ -118,6 +133,7 @@ export const NO_OVERLAYS: MapOverlays = {
   warning: null,
   self: true,
   pulse: 0,
+  zones: [],
 };
 
 export interface RadarCircleEntry extends RadarEntry {
@@ -324,6 +340,16 @@ export class Radar {
         });
       }
     }
+    if (this.isShown('marks')) {
+      // Nearest first, like the scan's entries (the view's limit takes the first).
+      const marks: RadarEntry[] = s.marks.map((m) => {
+        const dx = m.x - this.feet.x;
+        const dy = m.y - this.feet.y;
+        const dz = m.z - this.feet.z;
+        return { kind: 'marks', dx, dy, dz, dist: Math.hypot(dx, dy, dz), hint: 'none' };
+      });
+      extras.push(...marks.sort((a, b) => a.dist - b.dist));
+    }
     const target = s.context.target;
     this.pulse = 0;
     if (target && this.isShown('target')) {
@@ -348,6 +374,7 @@ export class Radar {
     const key =
       extras.map((e) => `${e.kind}:${e.dx}:${e.dz}:${e.yaw ?? ''}:${e.colour ?? ''}`).join(';') +
       (warn ? `|${Math.round(warn.dist)}:${Math.round(warn.angle * 20)}` : '') +
+      `|${s.zones.map((b) => `${b.from[0]},${b.from[2]},${b.to[0]},${b.to[2]}`).join(';')}` +
       `|${this.pulse}`;
     if (this.fullScan && scan === this.lastScanned && key === this.extrasKey) return this.fullScan;
     if (key !== this.extrasKey) {
@@ -379,6 +406,14 @@ export class Radar {
       warning: circle && borders ? borderWarning({ x: s.x, z: s.z }, s.context.spawn, ring) : null,
       self: layers.some((l) => l.key === 'self'),
       pulse: this.pulse / MAP_TARGET_PULSE_PHASES,
+      zones: layers.some((l) => l.key === 'zones')
+        ? s.zones.map((b) => ({
+            x0: Math.min(b.from[0], b.to[0]) - this.feet.x,
+            z0: Math.min(b.from[2], b.to[2]) - this.feet.z,
+            x1: Math.max(b.from[0], b.to[0]) - this.feet.x,
+            z1: Math.max(b.from[2], b.to[2]) - this.feet.z,
+          }))
+        : [],
     };
   }
 

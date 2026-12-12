@@ -92,6 +92,8 @@ test('AC1.9, AC1.11: "New story world", a flag kept by the store, the list line,
   await expect(page.locator('.world-story-choice')).toHaveText([
     'Test story: flags',
     'Test story: versions',
+    'Test story: zones',
+    'Test story: templates',
   ]);
   await page.locator('.world-story-choice[data-story="kit-flags"]').click();
   await untilPlaying(page);

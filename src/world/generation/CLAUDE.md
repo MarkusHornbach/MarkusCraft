@@ -87,7 +87,7 @@ the 4 the first pickaxes need (`loot.test.ts`). `LOOT_CHECKSUM_1337_V4` pins the
 and the draw: a change to either is a new generator.
 
 **Version 5** (`TerrainV5`, Kit 1a): story worlds, the frozen base's chunk plus the
-story's overlay; spawn, camps, checksums: `src/story/CLAUDE.md`, "Story worlds".
+story's stamped templates (`src/story/templates/CLAUDE.md`); the rest: `src/story/CLAUDE.md`.
 
 **For the radar**: `veinCells` is the radar's copy of the vein walk; `oreHost` says where
 generation leaves stone before the ores (version 3 adds: not carved, not a shaft cell);

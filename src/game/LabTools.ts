@@ -64,6 +64,9 @@ export interface LabToolsHost {
   setMapDev(dev: MapDev): void;
   /** The "Story" section's rows (Kit 1a), or null outside story lab worlds. */
   story(): StoryDevView | null;
+  /** Kit 1b: the "Zone outlines" switch (in memory, off after each world load). */
+  zoneOutlines(): boolean;
+  setZoneOutlines(on: boolean): void;
   /** "Close" (the button; F4, Esc and B are `Game`'s). */
   close(): void;
 }
@@ -115,6 +118,12 @@ export class LabTools {
         this.say(`Flag ${flag}: ${on ? 'set' : 'cleared'}`);
         this.refreshStory();
       },
+      onZoneOutlines: (on) => {
+        if (!this.host.lab()) return;
+        this.host.setZoneOutlines(on);
+        this.panel?.setZoneOutlines(this.host.zoneOutlines());
+        this.say(`Zone outlines: ${on ? 'on' : 'off'}`);
+      },
       onClose: () => this.host.close(),
     });
     return this.panel;
@@ -149,6 +158,7 @@ export class LabTools {
     panel.setMapDev(this.host.mapDev());
     this.refreshJumps();
     panel.setStory(this.host.story());
+    panel.setZoneOutlines(this.host.zoneOutlines());
     panel.setVisible(true);
   }
 

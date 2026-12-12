@@ -17,7 +17,8 @@ import { simReader } from '../hunting/simReader';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { ringOf } from '../creatures/species';
-import type { AreaLookup, ConditionContext } from '../story/conditions';
+import type { ProtectionLookup } from '../story/areas';
+import { type AreaLookup, type ConditionContext, evalCondition } from '../story/conditions';
 import {
   type FlagChange,
   type StoryState,
@@ -86,6 +87,8 @@ export interface SessionStory {
   readonly gen: number;
   readonly spawn: { readonly x: number; readonly z: number };
   readonly time: number;
+  /** The story's protected areas (Kit 1b); absent: nothing is protected. */
+  readonly zones?: ProtectionLookup;
 }
 
 /** What the story step of a simulation step sees (`noteStory`). */
@@ -192,6 +195,33 @@ export class LocalSession implements Session {
     this.listener.onFlags?.(step.state.flags, step.changes, []);
     this.stepFlags();
     this.settleStory(this.host.pose());
+  }
+
+  /** Whether the story has any protected area (Kit 1b; cheap: the index knows). */
+  get anyProtection(): boolean {
+    return this.storyConfig?.zones?.anyProtect ?? false;
+  }
+
+  /**
+   * Whether a cell is protected now (Kit 1b, plan 6.10): in an area whose `protect` holds
+   * for the local player and the current flags. False outside story worlds.
+   */
+  protectedAt(x: number, y: number, z: number): boolean {
+    const zones = this.storyConfig?.zones;
+    if (!zones || !zones.anyProtect || !this.story) return false;
+    const ctx = this.storyContext(this.host.pose(), this.story.flags);
+    return zones.protectedAt(x, y, z, (rule) => evalCondition(rule, ctx));
+  }
+
+  /** The `protectedAt` of an action's context: one condition context for the whole action. */
+  private protectionOf(
+    pose: PlayerPose,
+  ): ((x: number, y: number, z: number) => boolean) | undefined {
+    const zones = this.storyConfig?.zones;
+    if (!zones || !zones.anyProtect || !this.story) return undefined;
+    const ctx = this.storyContext(pose, this.story.flags);
+    const holds = (rule: Parameters<typeof evalCondition>[0]): boolean => evalCondition(rule, ctx);
+    return (x, y, z) => zones.protectedAt(x, y, z, holds);
   }
 
   /** The condition context of the story's triggers: the player's state and the story's. */
@@ -364,6 +394,7 @@ export class LocalSession implements Session {
       vitals: this.health,
       creatures: sim ? simReader(sim) : undefined,
       tables: this.tables,
+      protectedAt: this.protectionOf(pose),
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.

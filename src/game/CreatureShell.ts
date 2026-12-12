@@ -1,6 +1,7 @@
 // Creatures in the shell (Phase 9 part A): the sim of the open world, ticked in the
 // fixed-step loop alone and by the room while hosting; a guest draws the host's creatures.
 // Interpolated poses for the renderer, the F3 row and the test API.
+import type { PlacedStoryCamp } from '../story/camps';
 import {
   CREATURE_ROW_HURT,
   CreatureState,
@@ -578,6 +579,11 @@ export class CreatureShell {
   spawnGuardCamp(site: GuardSite, tier = 1): number | null {
     const home = guardHome({ x: site.shaftX, z: site.shaftZ });
     return this.sim?.spawnCamp(SpeciesId.CRAGKEEPER, home.x, home.z, 1, tier, site)?.id ?? null;
+  }
+
+  /** Kit 1b: the story camps that hold now; the sim keeps those that stay. */
+  setStoryCamps(camps: readonly PlacedStoryCamp[]): void {
+    this.sim?.setStoryCamps(camps);
   }
 
   /** Drops the test camps and their creatures (the bench, after its scenario). */

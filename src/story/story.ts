@@ -1,5 +1,7 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
+import type { StoryCamp } from './camps';
+import type { StoryMark } from './mapItems';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -11,7 +13,7 @@ import {
 } from '../progress/tables';
 import { RECIPES } from '../items/recipes';
 import type { WorldOptions } from '../world/generation/worldOptions';
-import type { Area } from './areas';
+import type { StartAt, StoryArea, StoryPlacement } from './layout';
 import type { Trigger } from './triggers';
 import { TEST_STORIES } from './testStories';
 
@@ -21,9 +23,12 @@ export interface StoryBase {
   readonly options: WorldOptions;
 }
 
-/** Where a story world's player starts and respawns: a feet cell and a yaw (radians). */
+/**
+ * Where a story world's player starts and respawns: a feet cell (or, Kit 1b, a template
+ * marker whose lowest cell is the feet cell) and a yaw (radians).
+ */
 export interface StoryStart {
-  readonly at: readonly [number, number, number];
+  readonly at: StartAt;
   readonly yaw: number;
 }
 
@@ -48,8 +53,15 @@ export interface Story {
   /** The start time of day (0 sunrise, 0.25 noon). */
   readonly time: number;
   readonly start: StoryStart;
-  readonly areas: readonly Area[];
+  /** Areas; from Kit 1b a box may name a template marker (`src/story/layout.ts`). */
+  readonly areas: readonly StoryArea[];
   readonly triggers: readonly Trigger[];
+  /** Kit 1b: templates laid over the base terrain by generator 5. */
+  readonly placements?: readonly StoryPlacement[];
+  /** Kit 1b: creature camps that exist while their condition holds (`camps.ts`). */
+  readonly camps?: readonly StoryCamp[];
+  /** Kit 1b: marks on the map while their `reveal` holds (`mapItems.ts`). */
+  readonly marks?: readonly StoryMark[];
   readonly book: StoryBook;
   /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
   readonly recipes: 'all' | 'adventureLevels';

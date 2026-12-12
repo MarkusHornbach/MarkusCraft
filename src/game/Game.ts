@@ -1,4 +1,6 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
+import { type MarkCell, marksShown, protectedBoxes } from '../story/mapItems';
+import { storyCampsHolding } from '../story/camps';
 import { type Action, HURT_BLOCKS_MAX } from '../actions/actions';
 import { type ActionResult, type BlockChange, heldItem } from '../actions/apply';
 import { type GameMode, TRACK_HIDDEN, createPlayerRecord } from '../actions/playerRecord';
@@ -168,8 +170,9 @@ import {
 import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
-import { AreaIndex } from '../story/areas';
-import { NO_AREAS, NO_FLAGS } from '../story/conditions';
+import { AreaIndex, type CellBox } from '../story/areas';
+import { layoutOf } from '../story/baseLayout';
+import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { sortedFlags } from '../story/flags';
 import { type Story, storyById, tablesOf } from '../story/story';
@@ -268,6 +271,8 @@ type GameSession = Session & {
   notePose?: (y: number) => void;
   /** Single-player story worlds (Kit 1a): the story step of a simulation step. */
   noteStory?: (pose: StoryPose) => void;
+  /** Single-player story worlds (Kit 1b): whether a cell is protected now. */
+  protectedAt?: (x: number, y: number, z: number) => boolean;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
@@ -297,6 +302,9 @@ const CHEST_HINTS: PadHint[] = [
 ];
 const TEXT_NEEDS_PICKAXE = 'Needs a pickaxe';
 const TEXT_NEEDS_SUPPORT = 'Needs a block underneath';
+/** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
+const TEXT_PROTECTED = 'This place is protected';
+const TEXT_PROTECTED_AREA = 'Protected area';
 const TEXT_NEEDS_STONE_PICKAXE = 'Needs a stone pickaxe';
 const TEXT_PAD_CONNECTED = 'Controller connected';
 const TEXT_PAD_DISCONNECTED = 'Controller disconnected';
@@ -388,6 +396,8 @@ export class Game {
   /** The open world's story (Kit 1a): null outside story worlds. */
   private story: Story | null = null;
   private storyAreas: AreaIndex | null = null;
+  /** Kit 1b: the dev tools' "Zone outlines" (lab worlds of a story; off after each load). */
+  private zoneOutlinesOn = false;
   /** The world's flags as the session last reported them (Kit 1a). */
   private flags: ReadonlySet<string> = NO_FLAGS;
   /** The simulation step each trigger last fired at (Kit 1a, dev tools; in memory only). */
@@ -532,6 +542,10 @@ export class Game {
   private notEmptyUntilMs = -1;
   /** Until when "Needs a block underneath" shows, after a refused torch. */
   private supportUntilMs = -1;
+  /** Kit 1b: "This place is protected" until then. */
+  private protectedUntilMs = -1;
+  /** Kit 1b: whether the feet stood in a protected area at the last step (notice per entry). */
+  private inProtected = false;
   /** The item in the furnace: its recipe and the action time the progress bar started. */
   private smelt: { recipe: number; startMs: number } | null = null;
   /** A "Craft" button that is held down: its recipe, and how often it has repeated. */
@@ -726,6 +740,11 @@ export class Game {
           this.mapDev = dev;
         },
         story: () => this.storyDevState(),
+        zoneOutlines: () => this.zoneOutlinesOn,
+        setZoneOutlines: (on) => {
+          this.zoneOutlinesOn = on;
+          this.refreshZoneOutlines();
+        },
         close: () => this.closeDevTools(),
       },
     );
@@ -1028,7 +1047,9 @@ export class Game {
     const gen = metaGen(meta);
     // Kit 1a: a story world runs its story; a world of an older story version is told so.
     this.story = meta.story ? (storyById(meta.story.id) ?? null) : null;
-    this.storyAreas = this.story ? new AreaIndex(this.story.areas) : null;
+    this.storyAreas = this.story ? new AreaIndex(layoutOf(this.story).areas) : null;
+    this.zoneOutlinesOn = false;
+    this.renderer.zoneOutlines.set([]);
     this.flags = new Set(meta.flags ?? []);
     this.storyFired = new Map();
     this.tables = tablesOf(meta);
@@ -1061,6 +1082,8 @@ export class Game {
     this.fullUntilMs = -1;
     this.notEmptyUntilMs = -1;
     this.supportUntilMs = -1;
+    this.protectedUntilMs = -1;
+    this.inProtected = false;
     this.lockedUntilMs = -1;
     this.notHurtUntilMs = -1;
     this.lastAttackMs = -Infinity;
@@ -1112,6 +1135,16 @@ export class Game {
           ? { role: 'guest', buffer: client.creatures, clock }
           : { role: 'off' };
     this.creatures.sync(this.meta ? this.world : null, room);
+    this.syncStoryCamps();
+  }
+
+  /** Kit 1b: the story's camps follow their conditions (on load and when flags change). */
+  private syncStoryCamps(): void {
+    const story = this.story;
+    if (!story?.camps || !this.meta) return;
+    this.creatures.setStoryCamps(
+      storyCampsHolding(story.camps, layoutOf(story), this.mapContext()),
+    );
   }
 
   /** The open world's record with the current pose, time and player record. */
@@ -2243,7 +2276,23 @@ export class Game {
       gen: this.world.gen.version,
       spawn: { x: this.spawn.x, z: this.spawn.z },
       time: this.time,
+      zones: this.storyAreas,
     };
+  }
+
+  /**
+   * Kit 1b: the notice line says "Protected area" once per entry into a protected area (the
+   * feet cell, while its protection holds).
+   */
+  private noteProtectedArea(): void {
+    const session = this.session as GameSession;
+    const p = this.player;
+    const inside =
+      session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
+    if (inside && !this.inProtected) {
+      this.padNotice = { text: TEXT_PROTECTED_AREA, untilMs: this.nowMs() + NOTICE_MS };
+    }
+    this.inProtected = inside;
   }
 
   /** The story's flags changed (Kit 1a): keep them, save them. */
@@ -2251,6 +2300,26 @@ export class Game {
     this.flags = flags;
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     this.markMetaDirty();
+    this.syncStoryCamps();
+  }
+
+  /**
+   * Kit 1b: the story's area boxes as lines while "Zone outlines" is on in a story lab
+   * world (protected red, others white); called on the switch and every simulation step.
+   */
+  private refreshZoneOutlines(): void {
+    const story = this.story;
+    if (!this.zoneOutlinesOn || !this.lab || !story) {
+      this.renderer.zoneOutlines.set([]);
+      return;
+    }
+    const ctx = this.mapContext();
+    this.renderer.zoneOutlines.set(
+      layoutOf(story).areas.flatMap((area) => {
+        const shut = area.protect !== undefined && evalCondition(area.protect, ctx);
+        return area.boxes.map((box) => ({ box, protected: shut }));
+      }),
+    );
   }
 
   /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
@@ -2726,6 +2795,13 @@ export class Game {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
       this.fullText = TEXT_INVENTORY_FULL;
     }
+    if (
+      (action.kind === 'place' || action.kind === 'startBreak' || action.kind === 'break') &&
+      !result.ok &&
+      result.reason === 'protected'
+    ) {
+      this.protectedUntilMs = this.nowMs() + NOTICE_MS;
+    }
     if (action.kind === 'place' && !result.ok && result.reason === 'support') {
       this.supportUntilMs = this.nowMs() + NOTICE_MS;
     }
@@ -3078,7 +3154,9 @@ export class Game {
     (this.session as GameSession).notePose?.(this.player.y);
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
     (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
+    this.noteProtectedArea();
     this.labTools.refreshStory();
+    if (this.zoneOutlinesOn) this.refreshZoneOutlines();
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
     this.stepHealth();
@@ -3183,7 +3261,20 @@ export class Game {
       mapZoom: wide ? MAP_ZOOM_RADII.length - 1 : this.settings.mapZoom,
       symbolSize: this.settings.mapSymbolSize,
       players: this.radarPlayers(),
+      ...this.storyMapItems(),
     });
+  }
+
+  /** Kit 1b: the story's marks shown now and the boxes protected now, for the map. */
+  private storyMapItems(): { marks: MarkCell[]; zones: CellBox[] } {
+    const story = this.story;
+    if (!story) return { marks: [], zones: [] };
+    const ctx = this.mapContext();
+    const layout = layoutOf(story);
+    return {
+      marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
+      zones: protectedBoxes(layout.areas, ctx),
+    };
   }
 
   /**
@@ -3380,13 +3471,15 @@ export class Game {
         ? this.fullText
         : now <= this.notEmptyUntilMs
           ? TEXT_CHEST_NOT_EMPTY
-          : now <= this.supportUntilMs
-            ? TEXT_NEEDS_SUPPORT
-            : now <= this.lockedUntilMs
-              ? this.lockedText
-              : now <= this.notHurtUntilMs
-                ? TEXT_NOT_HURT
-                : this.toolHint(),
+          : now <= this.protectedUntilMs
+            ? TEXT_PROTECTED
+            : now <= this.supportUntilMs
+              ? TEXT_NEEDS_SUPPORT
+              : now <= this.lockedUntilMs
+                ? this.lockedText
+                : now <= this.notHurtUntilMs
+                  ? TEXT_NOT_HURT
+                  : this.toolHint(),
     );
     // Over the HUD and the open inventory; not over the pause menu or the world menu.
     const playing =
@@ -4322,6 +4415,7 @@ export class Game {
       scaleBoxes: map.isLocked ? [] : map.scaleBoxes,
       arrows: map.isLocked ? [] : map.arrows,
       zones: map.isLocked ? [] : map.zones,
+      protected: map.isLocked ? [] : map.protectedRects,
       borders: map.isLocked ? [] : map.borders,
     };
   }
@@ -4405,6 +4499,7 @@ export class Game {
             invulnerable: this.labTools.invulnerable,
             message: this.labTools.message,
             map: this.mapDev,
+            zoneOutlines: this.renderer.zoneOutlines.count,
           }
         : null,
       bench: this.benchState(),

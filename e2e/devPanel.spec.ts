@@ -84,6 +84,7 @@ test.describe('Lab 1b: opening the panel', () => {
       invulnerable: false,
       message: '',
       map: { revealAll: false, layers: {}, ring: null, focus: null },
+      zoneOutlines: 0,
     });
     await page.keyboard.press('F4');
     let s = await getState(page);
@@ -459,7 +460,8 @@ test.describe('Lab 1b: touch and controller', () => {
       }
       await expect(page).toHaveScreenshot('dev-panel-touch.png', { maxDiffPixelRatio: 0.05 });
       // Every button can be scrolled to and tapped: each answers in the panel's line.
-      const buttons = page.locator('.dev-panel button:not(.dev-close)');
+      // Kit 1b: not the hidden "Story" section's switch (no story here).
+      const buttons = page.locator('.dev-panel button:not(.dev-close):not(.dev-zone-outlines)');
       const n = await buttons.count();
       expect(n).toBeGreaterThan(40);
       for (let i = 0; i < n; i++) {
@@ -505,23 +507,25 @@ test.describe('Lab 1b: touch and controller', () => {
     expect((await getState(page)).ui.focus).toBe('Give Grass');
     // Every enabled button, in document order, reached by the D-pad as a player would.
     const targets = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLButtonElement>('.dev-panel button:not(:disabled)')].map(
-        (b) => {
+      // Kit 1b: the hidden "Story" section's switch is no target outside story worlds.
+      [...document.querySelectorAll<HTMLButtonElement>('.dev-panel button:not(:disabled)')]
+        .filter((b) => b.closest('[hidden]') === null)
+        .map((b) => {
           const label =
             b.getAttribute('aria-label') ?? (b.textContent ?? '').replace(/\s+/g, ' ').trim();
           const section = b.closest('.dev-section')?.classList[1];
           const index = [...(b.parentElement?.children ?? [])].indexOf(b) + 1;
           const selector = section ? `.${section} .dev-row > :nth-child(${index})` : '.dev-close';
           return { label, selector };
-        },
-      ),
+        }),
     );
     // Phase 9D1 added five: "Give" heartwood and its block, two camps, one jump. Phase 9E1
     // four: "Give" the two swords and salve moss, the Cragkeeper camp ("Guarded chamber"
     // is disabled here: none within 256). Map 1a sixteen: "Reveal all", one per layer, five
     // rings, four focus buttons. Map 1b nine: one per new layer (animal1, animal2, players,
-    // spawn, borders, target, self), two focus buttons (the animal camps).
-    expect(targets.length).toBe(86);
+    // spawn, borders, target, self), two focus buttons (the animal camps). Kit 1b five:
+    // "Give" the three wardstones, one per new layer (zones, marks).
+    expect(targets.length).toBe(91);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);

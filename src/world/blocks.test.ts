@@ -24,7 +24,7 @@ import {
 
 describe('block registry (AC3.3)', () => {
   it('has complete properties for every id, in id order', () => {
-    expect(BLOCKS.length).toBe(23);
+    expect(BLOCKS.length).toBe(26);
     BLOCKS.forEach((def, index) => {
       expect(def.id).toBe(index);
       expect(def.name).toMatch(/^[a-z_]+$/);
@@ -83,6 +83,9 @@ describe('block registry (AC3.3)', () => {
       'chest',
       'tuft_block',
       'heartwood_block',
+      'wardstone',
+      'wardstone_bricks',
+      'glowing_wardstone',
     ]);
     expect(HOTBAR_BLOCKS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(isSolid(Block.AIR)).toBe(false);
@@ -125,6 +128,9 @@ describe('block registry (AC3.3)', () => {
       CHEST: 20,
       TUFT_BLOCK: 21,
       HEARTWOOD_BLOCK: 22,
+      WARDSTONE: 23,
+      WARDSTONE_BRICKS: 24,
+      GLOWING_WARDSTONE: 25,
     });
     expect(BLOCKS.map((b) => [b.id, b.name])).toEqual(
       Object.entries(Block).map(([key, id]) => [id, key.toLowerCase()]),
@@ -196,6 +202,32 @@ describe('block registry (AC3.3)', () => {
     expect(heart.tiles).toEqual({ top: 26, side: 26, bottom: 26 });
   });
 
+  it('Kit 1b AC2.4: adds the wardstones as blocks 23–25: unbreakable cubes that are items, the glowing one lights 10', () => {
+    const ids = [Block.WARDSTONE, Block.WARDSTONE_BRICKS, Block.GLOWING_WARDSTONE];
+    expect(ids).toEqual([23, 24, 25]);
+    expect([Tile.WARDSTONE, Tile.WARDSTONE_BRICKS, Tile.GLOWING_WARDSTONE]).toEqual([27, 28, 29]);
+    expect(ids.map((id) => getBlockDef(id).label)).toEqual([
+      'Wardstone',
+      'Wardstone bricks',
+      'Glowing wardstone',
+    ]);
+    for (const id of ids) {
+      const def = getBlockDef(id);
+      expect([def.solid, def.breakable, def.shape, def.needsSupport]).toEqual([
+        true,
+        false,
+        'cube',
+        false,
+      ]);
+      expect(isPlaceable(id)).toBe(true);
+      expect(BLOCK_RENDER[id]).toBe(RENDER_OPAQUE);
+    }
+    expect(getBlockDef(Block.WARDSTONE).emission).toBe(0);
+    expect(getBlockDef(Block.GLOWING_WARDSTONE).emission).toBe(10);
+    // Bedrock stays no item.
+    expect(isPlaceable(Block.BEDROCK)).toBe(false);
+  });
+
   it('treats unknown ids like air', () => {
     expect(getBlockDef(200).name).toBe('air');
     expect(isSolid(200)).toBe(false);
@@ -232,6 +264,9 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
       chest: cube(true, true),
       tuft_block: cube(true, true),
       heartwood_block: cube(true, true),
+      wardstone: cube(true, true),
+      wardstone_bricks: cube(true, true),
+      glowing_wardstone: cube(true, true),
     });
     for (const def of BLOCKS) {
       expect(BLOCK_TARGETABLE[def.id]).toBe(def.targetable ? 1 : 0);
@@ -256,7 +291,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
   it('makes the torch placeable and leaves every other block as it was', () => {
     const placeable = BLOCKS.filter((b) => isPlaceable(b.id)).map((b) => b.id);
     expect(placeable).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     ]);
   });
 
@@ -267,6 +302,6 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
     expect(supports).not.toContain('air');
     expect(supports).toContain('glass');
     expect(supports).toContain('leaves');
-    expect(supports.length).toBe(20);
+    expect(supports.length).toBe(23);
   });
 });
