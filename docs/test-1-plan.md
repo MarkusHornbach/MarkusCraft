@@ -3,7 +3,7 @@
 A round of work on the tests, not a game phase. Planned with the owner on 2026-12-06; built
 in three parts (Test 1a, 1b, 1c), each in its own implementation session with one branch
 and one pull request (CLAUDE.md, rule 5). Reports: `docs/test-1a-report.md`,
-`docs/test-1b-report.md`, `docs/test-1c-report.md`. Kit 1 waits until all three are merged.
+`docs/test-1b-report.md`; Test 1c is replanned in `docs/test-1c-plan.md` (1c1, 1c2). Kit 1 waits until all three are merged.
 
 ## 1. Goal
 
@@ -61,18 +61,19 @@ script that produced it becomes `scripts/ci/flakeHistory.mjs` (step 1a.1).
 
 ## 4. Changes to the original scope
 
-| Change                                                                                                                                                    | Reason                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnosis largely done in planning** (section 2); 1a only reproduces it as a script and adds the local repeat runs.                                     | The CI history was available; the classification is the basis of the decisions below.                                                                                                                   |
-| **Counters also replace the limits in the local `npm run check`**, not only in CI.                                                                        | The solo files hurt sessions locally; CI saw one timing failure.                                                                                                                                        |
-| **No move of room specs to the in-memory transport.** Instead the room clock also covers heartbeat and join timeouts; all room specs stay in the browser. | Two browser pages cannot share memory; moving specs out of the browser would drop shell coverage. Class A (heartbeat under starvation) is the largest group and is fixed by the clock alone.            |
-| **New: class C (render timing)** gets a rule, helpers and fixes of the known offenders.                                                                   | Second largest group; the original scope had no item for it.                                                                                                                                            |
-| **New: retries 1, counted, with a promotion rule** (flaky twice in 7 days → quarantine).                                                                  | Decided with the owner; keeps `main` green without hiding flakiness.                                                                                                                                    |
-| **New: the nightly's flake hunt also runs every spec file changed on `main` since the last nightly × 10.**                                                | Screens new and changed tests automatically before they become a feature PR's problem.                                                                                                                  |
-| **New: `repoHygiene`'s pinned screenshot count** replaced by a structural check.                                                                          | Not flaky, but 6 red runs of pure bookkeeping.                                                                                                                                                          |
-| **Quarantine limits** (more than 5 entries or one older than 30 days → a fix PR first); 1a's initial entries are exempt until 1c is merged.               | A quarantine without an exit grows forever; 1a must be able to quarantine all known offenders at once.                                                                                                  |
-| **Three parts instead of two.**                                                                                                                           | 1a improves the gate at once; the room clock touches game and net code and is kept apart from the unit counters.                                                                                        |
-| **60-day rule noticed by the session-start rule** (a stale nightly issue) rather than by any keep-alive.                                                  | GitHub counts repository activity, not workflow runs: an active repo keeps the schedule; after a quiet spell it stays off even when work resumes, which the next session notices from the issue's date. |
+| Change                                                                                                                                                                                            | Reason                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnosis largely done in planning** (section 2); 1a only reproduces it as a script and adds the local repeat runs.                                                                             | The CI history was available; the classification is the basis of the decisions below.                                                                                                                   |
+| **Counters also replace the limits in the local `npm run check`**, not only in CI.                                                                                                                | The solo files hurt sessions locally; CI saw one timing failure.                                                                                                                                        |
+| **No move of room specs to the in-memory transport.** Instead the room clock also covers heartbeat and join timeouts; all room specs stay in the browser.                                         | Two browser pages cannot share memory; moving specs out of the browser would drop shell coverage. Class A (heartbeat under starvation) is the largest group and is fixed by the clock alone.            |
+| **New: class C (render timing)** gets a rule, helpers and fixes of the known offenders.                                                                                                           | Second largest group; the original scope had no item for it.                                                                                                                                            |
+| **New: retries 1, counted, with a promotion rule** (flaky twice in 7 days → quarantine).                                                                                                          | Decided with the owner; keeps `main` green without hiding flakiness.                                                                                                                                    |
+| **New: the nightly's flake hunt also runs every spec file changed on `main` since the last nightly × 10.**                                                                                        | Screens new and changed tests automatically before they become a feature PR's problem.                                                                                                                  |
+| **New: `repoHygiene`'s pinned screenshot count** replaced by a structural check.                                                                                                                  | Not flaky, but 6 red runs of pure bookkeeping.                                                                                                                                                          |
+| **Quarantine limits** (more than 5 entries or one older than 30 days → a fix PR first); 1a's initial entries are exempt until 1c is merged.                                                       | A quarantine without an exit grows forever; 1a must be able to quarantine all known offenders at once.                                                                                                  |
+| **Three parts instead of two.**                                                                                                                                                                   | 1a improves the gate at once; the room clock touches game and net code and is kept apart from the unit counters.                                                                                        |
+| **60-day rule noticed by the session-start rule** (a stale nightly issue) rather than by any keep-alive.                                                                                          | GitHub counts repository activity, not workflow runs: an active repo keeps the schedule; after a quiet spell it stays off even when work resumes, which the next session notices from the issue's date. |
+| **Test 1c replanned** (2026-12-12) in `docs/test-1c-plan.md`: one room time with a delivery barrier, a repeat workflow, a two-part criterion, a CI budget with stop rules, two parts 1c1 and 1c2. | The first attempt did not converge in 8 hours; its evidence and the agreed changes are in that file, section 4.                                                                                         |
 
 ## 5. Out of scope (do not build)
 
@@ -189,24 +190,8 @@ millisecond tests live in `*.perf.test.ts` files, which `npm test` excludes and
 
 ### 6.6 Room clock in test mode (1c)
 
-- `?roomclock=step|wall` (with `test=1`; default `step`). With `step`, the `Multiplayer`
-  room no longer runs `setInterval`; its `frame(now)` gets a room clock that advances by
-  the step length on every `__mc.step(n)`. Host sim, creatures, regeneration, time of
-  day and break timing follow it. Heartbeat and join timeouts are not checked under the
-  step clock; a closed connection is still seen through the transport's close event.
-- `stepRoom(pages, n)` (`e2e/multiplayer.ts`) steps all pages of a room in lockstep (in
-  slices of `ROOM_STEP_SLICE` steps, waiting for each page between slices), so a guest's
-  timed break and the host's view of it agree. `stepPaced` is retired where the step
-  clock replaces it.
-- Outside test mode nothing changes: the wall-clock path is the one that runs today, and
-  the specs below keep testing it.
-- **Wall-clock specs that stay in the gate** (`roomclock=wall`, their subject is real
-  time or the real connection): `mpMenus` AC7.2 (room list), AC7.8 (abrupt host,
-  reconnecting), AC7.9 (dropped connection), `mpHarden` AC14.2 (host without frames),
-  `mpRooms` AC5.6 (unreachable server), `netTest` AC2.1. If one of them fails in the 1c
-  criterion runs, it goes to `@nightly` with the reason in the 1c report.
-- **To the nightly** (`@nightly`): `mpHarden` AC14.3 (soak), AC14.4 (50 000 edits within
-  20 s), `padSoak` both tests, `soak.spec.ts` both tests.
+Replaced by `docs/test-1c-plan.md` (2026-12-12): one room time, a delivery barrier,
+the wall-clock specs and the soaks (sections 6.1–6.3 there).
 
 ### 6.7 Session rule (root `CLAUDE.md`, 1a)
 
@@ -220,15 +205,7 @@ refused, say so in the report. The report names the nightly state it found.
 
 ### 6.8 Render waits (1c)
 
-- Test API: `getState().frames` (frames rendered since load, one counter) if the existing
-  `perf.frames` (last ten seconds) does not serve; helper `untilFrames(page, n)` waits for
-  n frames after the call; figures and map draws already have counters (`net.figures`,
-  `drawn`, `map.draws`, `radar.draws`).
-- Rule (`e2e/CLAUDE.md`): a pixel check or screenshot follows a wait for frames or draws
-  after the state change; a screenshot of anything animated is taken with the animation
-  stopped (`suspendFrames` and one rendered frame, or a frozen clock).
-- 1c finds the cause of each class C test by measurement (local repeat runs with a slow
-  frame fixture, as in `docs/fix-pad-flaky-report.md`) before changing it.
+Replaced by `docs/test-1c-plan.md`, section 6.4 (2026-12-12).
 
 ## 7. Tests that move or change (no silent loss of coverage)
 
@@ -309,18 +286,8 @@ chance have a probability of about 2 %.
 
 ### Test 1c
 
-- AC3.1 `roomclock=step|wall`; under `step` the host's sim, regeneration, time of day,
-  break timing advance only with `step(n)` (unit tests of the clock plumbing; a spec that
-  holds a room unstepped for 15 s and sees no drop, no regeneration, no time change).
-- AC3.2 Behaviour outside test mode unchanged: the wall-clock specs of 6.6 pass; a unit
-  test shows `Multiplayer` without test mode uses the timer as before.
-- AC3.3 Class A and B tests of section 2 use the step clock and leave quarantine.
-- AC3.4 `untilFrames` and the rule in `e2e/CLAUDE.md`; each class C test has its measured
-  cause and fix in the report and leaves quarantine.
-- AC3.5 Flake hunt dispatched on the branch: every test of section 2 × 20, 0 failures.
-- AC3.6 The quarantine list holds none of 1a's entries, or each remaining one has a
-  reason in the report and a date within the 30-day limit.
-- AC3.7 The stability criterion.
+Replaced by `docs/test-1c-plan.md` (parts 1c1 and 1c2, sections 7 and 8 there): a
+measurement and a proof criterion instead of AC3.1–AC3.7, with a CI budget and stop rules.
 
 ## 9. Test strategy
 
@@ -364,13 +331,7 @@ chance have a probability of about 2 %.
 
 ### Test 1c – room clock and render waits
 
-1. Measure: each class A–C test under the local slow-frame and busy-CPU conditions;
-   cause per test.
-2. Room clock (`roomclock`, `Multiplayer` plumbing, `stepRoom`), unit tests.
-3. Move room specs to the step clock; `roomclock=wall` on the specs of 6.6.
-4. `untilFrames`, the `e2e/CLAUDE.md` rule; fix the class C tests.
-5. Class D tests: fix if the cause is found, else they stay quarantined with evidence.
-6. Flake hunt × 20 on the branch; empty 1a's quarantine; stability runs; report, PR.
+Replaced by `docs/test-1c-plan.md`, section 10.
 
 ## 11. Documentation
 
@@ -388,10 +349,7 @@ chance have a probability of about 2 %.
 - **Counters that cost speed:** if a counter costs more than 2 % in an area, count at a
   coarser level (per chunk) or derive the count from existing state; if neither works,
   that area keeps only its brake and the 1b report says so.
-- **Lockstep stepping is slower than today's specs:** `stepRoom` slices trade a few round
-  trips for determinism; if a shard exceeds 15 minutes, rebalance (CLAUDE.md, "CI").
-- **A guest's own timers under the step clock** (pings, interpolation) behave unlike a
-  device: the wall-clock specs of 6.6 keep that path tested.
+- Risks of Test 1c: `docs/test-1c-plan.md`, section 12.
 - **The nightly's token rights:** if `issues: write` from `GITHUB_TOKEN` is refused, the
   report says so and the owner grants it; nothing else changes.
 - **Ten clean runs are expensive** (about 3 hours of CI per part): they run unattended by
