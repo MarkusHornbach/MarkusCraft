@@ -10,6 +10,7 @@
       "radarMap.spec.ts",
       "smoke.spec.ts",
       "soak.spec.ts",
+      "story.spec.ts",
       "worldMenu.spec.ts"
     ],
     [

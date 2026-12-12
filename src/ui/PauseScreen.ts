@@ -151,6 +151,8 @@ export class PauseScreen {
   private playerSection: HTMLElement | null = null;
   /** "Playing together" (Phase 6), in the pause menu of a world only. */
   private roomPanel: HTMLElement | null = null;
+  /** A story world (Kit 1a): no room panel and no seed link, like a lab world. */
+  private story = false;
   /** A guest's world: "Leave world" instead of "Save and back to worlds". */
   private guest = false;
   /** A lab world's name (Lab 1a), or null: no room, seed or link; "Back to test lab". */
@@ -471,7 +473,7 @@ export class PauseScreen {
       this.rightColumn.appendChild(this.worldSection);
       // Last: on a phone these are reached by scrolling, the rest stays where it was.
       if (this.playerSection) this.rightColumn.appendChild(this.playerSection);
-      if (this.roomPanel && this.lab === null) this.rightColumn.appendChild(this.roomPanel);
+      if (this.roomPanel && this.roomsShown()) this.rightColumn.appendChild(this.roomPanel);
       else this.roomPanel?.remove();
       if (this.lab !== null) {
         this.buttonRow.insertBefore(this.restartButton, this.backButton);
@@ -514,7 +516,7 @@ export class PauseScreen {
   /** The "Playing together" section; shown in the pause menu of a world. */
   setRoomPanel(panel: HTMLElement): void {
     this.roomPanel = panel;
-    if (this.kind === 'pause' && this.lab === null) this.rightColumn.appendChild(panel);
+    if (this.kind === 'pause' && this.roomsShown()) this.rightColumn.appendChild(panel);
   }
 
   /**
@@ -526,15 +528,30 @@ export class PauseScreen {
     this.lab = name;
     this.title.textContent = name ?? 'MarkusCraft';
     this.title.classList.toggle('lab-title', name !== null);
-    this.worldSection.hidden = this.guest || name !== null;
+    this.worldSection.hidden = this.guest || name !== null || this.story;
     this.setKind(this.kind);
+  }
+
+  /**
+   * A story world (Kit 1a): it cannot be opened to others, so the room panel leaves; the
+   * seed link, which would make a plain world, leaves too.
+   */
+  setStory(story: boolean): void {
+    this.story = story;
+    this.worldSection.hidden = this.guest || this.lab !== null || story;
+    this.setKind(this.kind);
+  }
+
+  /** Whether the pause menu offers "Playing together": not in lab and story worlds. */
+  private roomsShown(): boolean {
+    return this.lab === null && !this.story;
   }
 
   /** A guest's world is left, not saved; its seed link would open another world. */
   setGuest(guest: boolean): void {
     this.guest = guest;
     this.backButton.textContent = this.backLabel();
-    this.worldSection.hidden = guest || this.lab !== null;
+    this.worldSection.hidden = guest || this.lab !== null || this.story;
   }
 
   /** The world the pause menu is about: its seed and the link that recreates it. */

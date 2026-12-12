@@ -197,6 +197,13 @@ export interface GameState {
   /** The lab world's scenario (Lab 1a), or null in any other world and without one. */
   lab: { id: string; name: string } | null;
   /**
+   * The open world's story (Kit 1a): id, name and the story version the world records;
+   * null outside story worlds.
+   */
+  story: { id: string; name: string; version: number } | null;
+  /** The world's flags (Kit 1a), sorted; empty outside story worlds. */
+  flags: string[];
+  /**
    * The dev tools panel of a lab world (Lab 1b): open, "Invulnerable" and the panel's line
    * ("Inventory full", "No land ahead"); null outside lab worlds.
    */

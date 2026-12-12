@@ -27,6 +27,7 @@ describe('parseParams', () => {
       radar: false,
       health: true,
       lab: null,
+      story: null,
     });
   });
   it('reads all parameters', () => {
@@ -57,6 +58,7 @@ describe('parseParams', () => {
       radar: true,
       health: false,
       lab: null,
+      story: null,
     });
   });
   it('radar=1 alone shows the circle in a Creative test world', () => {
@@ -200,5 +202,15 @@ describe('Lab 1a: the lab parameter', () => {
     expect(off.health).toBe(false);
     expect(off.animals).toBe(0);
     expect(parseParams('?test=1', random).health).toBe(false);
+  });
+});
+
+describe('Kit 1a: the story parameter', () => {
+  const random = () => 123456;
+  it('reads the story id and leaves it out without the parameter', () => {
+    expect(parseParams('', random).story).toBeNull();
+    expect(parseParams('?test=1&story=kit-flags', random).story).toBe('kit-flags');
+    expect(parseParams('?story=%20kit-flags%20', random).story).toBe('kit-flags');
+    expect(parseParams(`?story=${'x'.repeat(100)}`, random).story).toHaveLength(64);
   });
 });

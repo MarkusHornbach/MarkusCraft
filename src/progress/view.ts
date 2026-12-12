@@ -107,7 +107,9 @@ export function bookView(
     tasks: chapter
       ? tasksOf(chapter.id, tables).map((task) => {
           const done = progress.done.includes(task.id);
-          const reach = task.type === 'reachBelow' || task.type === 'reachAbove';
+          // A reach task and a story's flag task (Kit 1a) are done or not: no count.
+          const reach =
+            task.type === 'reachBelow' || task.type === 'reachAbove' || task.type === 'flag';
           const status = done
             ? '✓'
             : (unavailableText(task, gen) ??

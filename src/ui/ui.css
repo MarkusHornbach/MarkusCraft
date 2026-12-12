@@ -1084,7 +1084,8 @@ canvas {
   color: #a9c4e6;
 }
 
-.world-confirm-name {
+.world-confirm-name,
+.world-restart-name {
   font-size: 18px;
   font-weight: 700;
 }
