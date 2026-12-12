@@ -46,16 +46,16 @@ on the old branch; no new entry was needed. `perf-run`: latest #37, all green.
 
 ## Acceptance criteria
 
-| AC  | Result                                                                                                                                                                                         |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1 | Run #4 (both presets' code paths, 19 tests): job summary and `repeat-results.json`; it ran beside `ci.yml` runs 48972482856 and 48972447679, all three finished, none cancelled. 7 unit tests. |
-| 1.2 | Baseline run #5 below, per test.                                                                                                                                                               |
-| 1.3 | Room clock with default `wall`; `roomClock.test.ts`, `stepClock.test.ts`; `mpRoomClock` AC3.1 passes (MEASUREMENT).                                                                            |
-| 1.4 | `linkCounts.test.ts`: unequal while in flight, equal once handled, not wrapped without test mode; `settleRoom` names the counts.                                                               |
-| 1.5 | MEASUREMENT                                                                                                                                                                                    |
-| 1.6 | MEASUREMENT                                                                                                                                                                                    |
-| 1.7 | `npm run check`, `npm run build`, affected specs locally (commit bodies); `CI result`: PR.                                                                                                     |
-| 1.8 | This report; exit statement below.                                                                                                                                                             |
+| AC  | Result                                                                                                                                                                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.1 | Run #4 (both presets' code paths, 19 tests): job summary and `repeat-results.json`; it ran beside `ci.yml` runs 48972482856 and 48972447679, all three finished, none cancelled. 7 unit tests.                                                               |
+| 1.2 | Baseline run #5 below, per test.                                                                                                                                                                                                                             |
+| 1.3 | Room clock with default `wall`; `roomClock.test.ts`, `stepClock.test.ts`; `mpRoomClock` AC3.1 (and the barrier self-check) 50/50 in run #6, 0 failures. Met.                                                                                                 |
+| 1.4 | `linkCounts.test.ts`: unequal while in flight, equal once handled, not wrapped without test mode; `settleRoom` names the counts.                                                                                                                             |
+| 1.5 | **Not met.** `mpRooms` AC5.11 50/50 (#6), `mpRooms` AC7.3 50/50 (#8, after 1/50 in #6); `mpHealth` AC9.8/AC9.9 1/50 (#6) and 1/50 (#8), `mpGathering` AC9.7 1/50 (#6) and 2/50 (#8). Those two took the fallback exit (rule 5): `@nightly`, rig tests named. |
+| 1.6 | Met: the eight class C/D tests × 50 in run #7, 400 runs, 0 failures. They and `mpHealth` AC9.8, `mpGathering` AC9.7 left the quarantine (10 entries; 8 room entries stay).                                                                                   |
+| 1.7 | `npm run check`, `npm run build`, affected specs locally (commit bodies); `CI result`: PR.                                                                                                                                                                   |
+| 1.8 | This report; exit statement below.                                                                                                                                                                                                                           |
 
 ## Baseline measurement (AC1.2)
 
@@ -77,20 +77,44 @@ after a wait on another page, a timer racing the reads, and join order.
 
 ## Targeted measurements
 
-MEASUREMENT
+- **#7** (class C/D × 50, 10 shards): 400 runs, 0 failures. The `holdStill`, frame waits,
+  box polls, settles and safety nets hold.
+- **#6** (pilots and `mpRoomClock` × 50, 12 shards): 300 runs; `mpRoomClock` (2) and
+  `mpRooms` AC5.11 clean. `mpGathering` AC9.7, `mpHealth` AC9.8/AC9.9 and `mpRooms` AC7.3
+  failed once each, all the same way: `settleRoom` in `alignRoom` right after the join timed
+  out with steady counts, the host having sent 4 / the guest handled 4, but the guest having
+  sent 3 and the host handled 6.
+- **#8** (those three × 50, with the number of wrapped connections per peer): 150 runs, 3
+  failures (`mpGathering` 2, `mpHealth` 1), all identical:
+  `{"self":"…-r-…","links":[{"sent":4,"received":6,"connections":2}]}` on the host,
+  `{"sent":3,"received":4,"connections":1}` on the guest.
+
+**Cause (diagnosed, not fixed).** In about 2 % of joins the host wraps one guest's data
+channel twice: `peerTransport.ts` calls `onConnection(this.track(dc))` from the incoming
+connection's `open` event, and that event fired twice for one `DataConnection` (the guest
+opened one connection). Both wrappers listen to the same channel's `data`, so the host's
+session handles **every message of that guest twice**. The barrier saw this correctly; it is
+not a test artefact but a latent room bug (a guest's actions applied twice). A local loop
+of 40 joins (one busy machine) did not reproduce it. The obvious fix, a one-shot guard on
+that `open` handler (and a test that a repeated `open` gives one connection), was not made:
+the targeted budget was spent, and rule 5 says stop fixing.
 
 ## Budget
 
-| Run | Kind                                                            | Commit    | Result              |
-| --- | --------------------------------------------------------------- | --------- | ------------------- |
-| #2  | (dispatch with a missing spec: refused by `plan`, no tests ran) | `97805d4` | input error         |
-| #3  | (same, my mistake: the spec did not exist at that commit)       | `97805d4` | input error         |
-| #4  | targeted 1/4: workflow proof, 19 tests × 1, 3 shards            | `97805d4` | 0 failures          |
-| #5  | full 1/1: baseline                                              | `97805d4` | 24 failures (above) |
-| #6  | targeted 2/4: pilots × 50                                       | `075b888` | MEASUREMENT         |
-| #7  | targeted 3/4: class C/D × 50                                    | `075b888` | MEASUREMENT         |
+| Run | Kind                                                             | Commit    | Result              |
+| --- | ---------------------------------------------------------------- | --------- | ------------------- |
+| #2  | (dispatch with a missing spec: refused by `plan`, no tests ran)  | `97805d4` | input error         |
+| #3  | (same, my mistake: the spec did not exist at that commit)        | `97805d4` | input error         |
+| #4  | targeted 1/4: workflow proof, 19 tests × 1, 3 shards             | `97805d4` | 0 failures          |
+| #5  | full 1/1: baseline                                               | `97805d4` | 24 failures (above) |
+| #6  | targeted 2/4: pilots × 50                                        | `075b888` | 3 failures / 300    |
+| #7  | targeted 3/4: class C/D × 50                                     | `075b888` | 0 failures / 400    |
+| #8  | targeted 4/4: the three failing pilots × 50, `connections` added | `eb94bf3` | 3 failures / 150    |
 
-Time box: first implementation commit 12:08 UTC, checkpoint 14:38, limit 16:08.
+Time box: first implementation commit 12:08 UTC, checkpoint 14:38, limit 16:08. After #8
+(13:53) the targeted budget was used up: rule 5, fixing stopped.
+
+Run ids: #4 48972481070, #5 48973420871, #6 48978130779, #7 48978136239, #8 48980925355.
 
 ## Causes and fixes by test (from the first attempt, kept)
 
@@ -130,15 +154,39 @@ Time box: first implementation commit 12:08 UTC, checkpoint 14:38, limit 16:08.
 - **Shared progress** moved from `src/net/CLAUDE.md` to `docs/architecture.md` to make room
   for the room-clock lines (plan section 11).
 
+- **Fallback exit applied by rule 5** (budget used up after #8, before the 14:38
+  checkpoint): `mpHealth` AC9.8/AC9.9 and `mpGathering` AC9.7 are `@nightly` with a comment
+  naming their rig tests. A rig test was added for each pilot's logic that lacked one: a
+  guest's eat healing through the host (`healthNet.test.ts`) and a guest placing a workbench
+  and furnace and crafting glass at it (`gatheringNet.test.ts`). `docs/test-tiers.md` now
+  allows this reason for `@nightly`.
+- **The transport fix is not in this part** (rule 5, rule 6): diagnosed and described, left
+  for the owner's decision.
+- **`connections` in the link counts** (commit `eb94bf3`): a diagnostic field added for run #8;
+  kept, as it tells a doubled wrapper from doubled delivery at once.
+
 ## Exit statement for 1c2
 
-EXIT
+**Barrier insufficient** (AC1.5 not met), in the plan's sense: two pilots still fail ×50.
+But the barrier itself did what it should: every failure is the same doubled host
+connection, named by the counters (above), not a race of the specs. Failing pilots:
+`mpHealth` AC9.8/AC9.9 and `mpGathering` AC9.7 (now `@nightly`, rig tests
+`src/net/healthNet.test.ts` and `src/net/gatheringNet.test.ts`); `mpRooms` AC7.3 failed in
+#6 for the same reason and passed 50/50 in #8 (its rig test was added in
+`healthNet.test.ts` all the same). Logs: the job logs of runs #6 and #8.
+
+The owner decides: (b) the fallback for all room specs, or a revised 1c2 that starts with
+the transport fix (one wrapper per data channel), re-measures the three pilots × 50 and
+then migrates as planned. The session's recommendation is the revised 1c2: the fix is
+small and the double handling is a real bug in rooms.
 
 ## Known issues
 
 - `mpChest` AC3.7 and `mpMenus` AC7.4/AC7.6 failed once each in the baseline (M1); they are
   1c2's (migration onto the barrier).
 - The nightly still runs the quarantine as listed; 8 room entries stay for 1c2.
+- **A host can handle a guest's messages twice** (about 2 % of joins in CI, the incoming
+  connection's `open` firing twice in `src/game/peerTransport.ts`); see the exit statement.
 
 ## Suggestions for 1c2
 

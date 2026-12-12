@@ -35,13 +35,6 @@
     "issue": 70
   },
   {
-    "test": "e2e/mpHealth.spec.ts › Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice",
-    "since": "2026-12-11",
-    "class": "B",
-    "evidence": "red on main runs #379 and #382 (hearts 15 instead of 0: regeneration ran on the host wall clock)",
-    "issue": 70
-  },
-  {
     "test": "e2e/mpPlayers.spec.ts › Phase 6 AC6.2, AC6.3, AC12.4: figure, name tag, head and draw calls",
     "since": "2026-12-11",
     "class": "C",
@@ -56,73 +49,10 @@
     "issue": 70
   },
   {
-    "test": "e2e/mapLayers.spec.ts › AC7.1: references of the zoomed circle and the wide map",
-    "since": "2026-12-11",
-    "class": "C",
-    "evidence": "red on main run #472 (screenshot timeout); red in #481, #483 (title then covered the legend too)",
-    "issue": 70
-  },
-  {
-    "test": "e2e/mapLayers.spec.ts › AC7.1: reference of the legend with a layer off",
-    "since": "2026-12-11",
-    "class": "C",
-    "evidence": "split from the test above; red together with it in #472, #481, #483",
-    "issue": 70
-  },
-  {
-    "test": "e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 915 × 412 without scrolling; slots of 38 px",
-    "since": "2026-12-11",
-    "class": "D",
-    "evidence": "red on main run #472 (\"invalid\"), cause open",
-    "issue": 70
-  },
-  {
-    "test": "e2e/worldMenu.spec.ts › a world that is open in another tab cannot be opened a second time (Phase 3 AC4.6)",
-    "since": "2026-12-11",
-    "class": "D",
-    "evidence": "passed only on its retry in stability run #514 (Test 1a); cause open",
-    "issue": 70
-  },
-  {
-    "test": "e2e/chestTouch.spec.ts › Phase 8B3a AC5.3: the chest screen fits 640 × 360 without scrolling; slots of 38 px",
-    "since": "2026-12-11",
-    "class": "D",
-    "evidence": "passed only on its retry in stability run #518 (Test 1a); cause open",
-    "issue": 70
-  },
-  {
-    "test": "e2e/night.spec.ts › Phase 4 AC8.3: at midnight the horizon and a tree against the sky stay visible",
-    "since": "2026-12-11",
-    "class": "C",
-    "evidence": "passed only on its retry in stability run #523 (Test 1a); cause open",
-    "issue": 70
-  },
-  {
     "test": "e2e/mpCaves.spec.ts › Phase 8B2a AC4.3: a guest joins a generator 3 world and sees the same tunnel",
     "since": "2026-12-11",
     "class": "A",
     "evidence": "passed only on its retry in stability run #524 (Test 1a); cause open",
-    "issue": 70
-  },
-  {
-    "test": "e2e/radarPlaces.spec.ts › Phase 8B2b: \"Radar circle size\": Medium by default, Small and Large on the PC, survives a reload",
-    "since": "2026-12-11",
-    "class": "D",
-    "evidence": "passed only on its retry in stability run #525 (Test 1a); cause open",
-    "issue": 70
-  },
-  {
-    "test": "e2e/mpGathering.spec.ts › Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelts with the 2 s bar",
-    "since": "2026-12-11",
-    "class": "A",
-    "evidence": "passed only on its retry in stability run #560 of Test 1b",
-    "issue": 70
-  },
-  {
-    "test": "e2e/night.spec.ts › Phase 4 AC8.6: matches the torch-night reference (three torches on open ground at midnight)",
-    "since": "2026-12-11",
-    "class": "A",
-    "evidence": "timed out at 60 s, passed on its retry in stability run #579 of Test 1b",
     "issue": 70
   }
 ]

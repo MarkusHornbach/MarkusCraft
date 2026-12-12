@@ -25,13 +25,14 @@ leaves the gate for the nightly run, which reports into one GitHub issue.
 
 **Marking.** A browser test of the nightly tier carries the tag: `test('…', { tag:
 '@nightly' }, …)`, with a comment that gives the reason (a load or endurance test whose
-subject needs the wall clock). `playwright.config.ts` leaves `@nightly` out of the gate
+subject needs the wall clock, or the fallback exit of `docs/test-1c-plan.md`, 6.6, naming the
+`netRig` test that keeps its room logic in the gate). `playwright.config.ts` leaves `@nightly` out of the gate
 (`MC_NIGHTLY=1` keeps them in; the nightly sets it and passes `--grep @nightly`). Never pass
 `--grep-invert` on the command line: it would replace the config's list and put the
 quarantined tests back.
 
 Tagged now: `mpHarden` AC14.3 (soak) and AC14.4 (50 000 edits), `padSoak` (2),
-`soak.spec.ts` (2).
+`soak.spec.ts` (2); fallback exit (Test 1c1): `mpHealth` AC9.8/AC9.9, `mpGathering` AC9.7.
 
 ## Unit test passes, counters, brakes and the perf tier
 
