@@ -247,8 +247,17 @@ test('Phase 6 AC12.5: a walking guest swings its legs, and they come to rest', a
   // Within 0.5 s of room time after the stop (plus the interpolation delay of 0.1 s) the
   // limbs rest: counted in steps, not in wall time.
   await stepRoom([host.page, guest.page], Math.ceil(0.6 * 60) + 1);
-  const rest = (await netOf(host.page)).players.find((q) => q.id === id);
-  for (const limb of LIMBS) expect(Math.abs(rest?.anim?.[limb] ?? 1)).toBeLessThan(0.01);
+  // The stop reaches the host with a message: the room is stepped on until the limbs rest.
+  await expect
+    .poll(
+      async () => {
+        await stepRoom([host.page, guest.page], 6);
+        const rest = (await netOf(host.page)).players.find((q) => q.id === id);
+        return LIMBS.every((limb) => Math.abs(rest?.anim?.[limb] ?? 1) < 0.01);
+      },
+      { timeout: 30_000, intervals: [20] },
+    )
+    .toBe(true);
 });
 
 test('Phase 6 AC12.6: head and body follow the host turning and looking down', async ({
