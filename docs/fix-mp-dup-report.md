@@ -34,13 +34,25 @@ message of that guest twice: a guest's actions could be applied twice.
 
 ## Measurement
 
-Repeat run #9 (the three pilots × 50, 10 shards, commit `54bb5d7`): running.
+`.github/workflows/repeat.yml`, no retries, quarantine off:
+
+| Run | Tests × repeat                                    | Commit    | Result           |
+| --- | ------------------------------------------------- | --------- | ---------------- |
+| #8  | (1c1, before the fix) the three pilots × 50       | `eb94bf3` | 3 failures / 150 |
+| #9  | `mpHealth` AC9.8/AC9.9, `mpGathering` AC9.7, × 50 | `54bb5d7` | 0 failures / 150 |
+|     | and `mpRooms` AC7.3 × 50, 10 shards, 11.5 min     |           |                  |
+
+Run id #9: 48987380799. Each test 50/50. At the old rate (about 2 % of joins), 150 clean
+runs had a chance of 0.98^150 ≈ 5 %, so the fix is very likely what closed it; the nightly's
+flake history will show the rest. Locally (cloud container, `MC_CONTAINER_GPU_STALL=1`):
+`netTest`, `mpHealth`, `mpGathering`, `mpRooms` 28/28. `npm run check` and `npm run build`
+pass.
 
 ## Decisions and deviations
 
 - **The two pilots were untagged before the measurement**, in their own commit: `repeat.yml`
   runs without `MC_NIGHTLY=1`, so a `@nightly` test would have run 0 times. The measured
-  commit is the one this pull request proposes.
+  commit has the code and specs this pull request proposes (only docs follow it).
 - **Guard by channel, not by a flag per handler**, so a repeated `connection` event for the
   same channel is covered too; why PeerJS repeats `open` was not found (not reproduced
   locally, 1c1 also not in 40 local joins).
