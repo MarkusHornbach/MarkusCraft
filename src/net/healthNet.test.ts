@@ -7,11 +7,13 @@ import {
   DROWN_DAMAGE,
   DROWN_INTERVAL_MS,
   HEALTH_MAX,
+  RAW_MEAT_HEAL,
   REGEN_DELAY_MS,
   REGEN_INTERVAL_MS,
   RESPAWN_PROTECTION_MS,
 } from '../game/config';
 import { FRESH_VITALS } from '../health/vitals';
+import { Item } from '../items/items';
 import { roomDeathText } from '../health/health';
 import { decodeHostMessage, encodeMessage } from './protocol';
 import { Rig, type RigGuest } from '../testing/netRig';
@@ -411,4 +413,23 @@ describe('the traffic of health (Phase 9B2 AC9.7)', () => {
     console.log(`AC9.7: health adds ${(extra / 1024).toFixed(3)} kB/s`);
     expect(extra).toBeLessThanOrEqual(1024);
   }, 60_000);
+});
+
+describe("a guest's eat in a room (Phase 9C1 AC7.3, the logic of its room spec)", () => {
+  it("Phase 9C1 AC7.3: a guest's eat heals through the host and reaches the guest", async () => {
+    const { rig, gs } = await room(['Anna']);
+    const [g] = gs;
+    const id = g.client.selfId;
+    const door = id === null ? null : rig.host.guestRecordDoor(id);
+    if (!door) throw new Error('no member');
+    const slots = door.record.slots.slice();
+    slots[0] = { item: Item.RAW_MEAT, count: 1 };
+    door.replaceRecord({ ...door.record, slots, health: HEALTH_MAX - 6 });
+    await until(rig, () => g.client.record.slots[0]?.item === Item.RAW_MEAT);
+    const answer = await submit(rig, g, { kind: 'eat', slot: 0, item: Item.RAW_MEAT });
+    expect(answer.result.ok).toBe(true);
+    expect(memberHealth(rig, g)).toBe(HEALTH_MAX - 6 + RAW_MEAT_HEAL);
+    await until(rig, () => g.client.record.health === HEALTH_MAX - 6 + RAW_MEAT_HEAL);
+    expect(g.client.record.slots[0]).toBeNull();
+  });
 });

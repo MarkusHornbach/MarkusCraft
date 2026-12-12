@@ -486,6 +486,8 @@ export class Game {
   private readonly mp: Multiplayer;
   /** Test tool: the frame loop does nothing (a hidden tab). */
   private framesSuspended = false;
+  /** Frames drawn since the page loaded, also by `step` (the test API's `frames`). */
+  private framesDrawn = 0;
   /** "Join a world" on the world menu and "Playing together" in the pause menu. */
   private joinSection: JoinSection | null = null;
   private playerSection: PlayerSection | null = null;
@@ -1548,7 +1550,7 @@ export class Game {
     const sim = this.simRoom;
     const roster = sim?.roster ?? this.mp.host?.roster ?? this.mp.client?.roster ?? null;
     // The simulated guests live on the simulation's clock.
-    const now = sim ? sim.nowMs : performance.now();
+    const now = sim ? sim.nowMs : this.mp.now();
     this.renderer.remotePlayers.update(
       roster
         ? roster.list().map((p) => ({
@@ -1585,55 +1587,59 @@ export class Game {
   /** Where another player is drawn now, or null if it is not drawn. */
   private drawnPose(id: number): { x: number; y: number; z: number; yaw: number } | null {
     const roster = this.mp.host?.roster ?? this.mp.client?.roster;
-    return roster?.get(id)?.poses.sample(performance.now()) ?? null;
+    return roster?.get(id)?.poses.sample(this.mp.now()) ?? null;
   }
 
   /** The multiplayer controller and what it may do with the game. */
   private createMultiplayer(): Multiplayer {
-    return new Multiplayer({
-      world: () => this.world,
-      worldName: () => this.meta?.name ?? null,
-      mode: () => this.gameMode,
-      record: () => this.session.record,
-      pose: () => {
-        const p = this.player;
-        return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch };
+    return new Multiplayer(
+      {
+        world: () => this.world,
+        worldName: () => this.meta?.name ?? null,
+        mode: () => this.gameMode,
+        record: () => this.session.record,
+        pose: () => {
+          const p = this.player;
+          return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch };
+        },
+        flying: () => this.player.mode === 'fly',
+        busy: () => this.holdingBreak(),
+        creatureTarget: () => this.healthShown() && !this.death,
+        actionClock: () => this.nowMs(),
+        guests: () => this.meta?.guests ?? [],
+        keepGuests: (guests) => {
+          if (!this.meta) return;
+          this.meta = { ...this.meta, guests };
+          this.markMetaDirty();
+        },
+        guestsChanged: () => this.markMetaDirty(),
+        progress: () => this.progress,
+        creatureSim: () => this.creatures.current,
+        renderDistance: () => this.settings.renderDistance,
+        time: () => this.time,
+        frozen: () => this.params.freeze,
+        listener: {
+          onBlocks: (changes) => this.onBlocksChanged(changes),
+          onStates: (changes) => this.onStatesChanged(changes),
+          onViewers: (viewers) => this.onViewers(viewers),
+          onPlayer: (record) => this.onPlayerChanged(record),
+          onResult: (action, result) => this.onActionResult(action, result),
+          onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
+          onDeath: (cause) => this.startDeath(cause),
+        },
+        openGuestWorld: (welcome, edits, states, rejoin) =>
+          this.openGuestWorld(welcome, edits, states, rejoin),
+        useSession: (session, record, vitals) => this.useSession(session, record, vitals),
+        vitals: () => (this.session instanceof LocalSession ? this.session.vitals : FRESH_VITALS),
+        guestEnded: (text) => this.leaveGuestWorld(text),
+        roleChanged: () => this.onNetRoleChanged(),
+        loadNetwork: () => this.loadNetwork(this.netConfig.iceServers),
+        build: __BUILD_COMMIT__,
+        available: this.netConfig.signal !== null,
       },
-      flying: () => this.player.mode === 'fly',
-      busy: () => this.holdingBreak(),
-      creatureTarget: () => this.healthShown() && !this.death,
-      actionClock: () => this.nowMs(),
-      guests: () => this.meta?.guests ?? [],
-      keepGuests: (guests) => {
-        if (!this.meta) return;
-        this.meta = { ...this.meta, guests };
-        this.markMetaDirty();
-      },
-      guestsChanged: () => this.markMetaDirty(),
-      progress: () => this.progress,
-      creatureSim: () => this.creatures.current,
-      renderDistance: () => this.settings.renderDistance,
-      time: () => this.time,
-      frozen: () => this.params.freeze,
-      listener: {
-        onBlocks: (changes) => this.onBlocksChanged(changes),
-        onStates: (changes) => this.onStatesChanged(changes),
-        onViewers: (viewers) => this.onViewers(viewers),
-        onPlayer: (record) => this.onPlayerChanged(record),
-        onResult: (action, result) => this.onActionResult(action, result),
-        onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
-        onDeath: (cause) => this.startDeath(cause),
-      },
-      openGuestWorld: (welcome, edits, states, rejoin) =>
-        this.openGuestWorld(welcome, edits, states, rejoin),
-      useSession: (session, record, vitals) => this.useSession(session, record, vitals),
-      vitals: () => (this.session instanceof LocalSession ? this.session.vitals : FRESH_VITALS),
-      guestEnded: (text) => this.leaveGuestWorld(text),
-      roleChanged: () => this.onNetRoleChanged(),
-      loadNetwork: () => this.loadNetwork(this.netConfig.iceServers),
-      build: __BUILD_COMMIT__,
-      available: this.netConfig.signal !== null,
-    });
+      this.params.roomClock,
+      this.params.test,
+    );
   }
 
   /** The session `Game` hands its actions to; null: a local one with this record. */
@@ -2994,7 +3000,7 @@ export class Game {
     this.gamepad.poll(elapsed * 1000);
 
     // The room's sessions: messages that wait, poses, the time of day.
-    this.mp.frame(performance.now());
+    this.mp.frame(this.mp.now());
 
     // In test mode the simulation only advances through `__mc.step()`. A shared world goes
     // on behind the pause menu (the player gets no input there).
@@ -3008,7 +3014,7 @@ export class Game {
       }
       if (steps === MAX_STEPS_PER_FRAME) this.accumulator = 0;
     }
-    const roomTime = this.mp.timeOfDay(performance.now());
+    const roomTime = this.mp.timeOfDay(this.mp.now());
     if (roomTime !== null) this.time = roomTime;
 
     if (!this.paused && !this.overlayOpen && !this.bench && !this.death) {
@@ -3188,7 +3194,7 @@ export class Game {
     const sim = this.simRoom;
     const roster = sim?.roster ?? this.mp.host?.roster ?? this.mp.client?.roster ?? null;
     if (!roster) return [];
-    const now = sim ? sim.nowMs : performance.now();
+    const now = sim ? sim.nowMs : this.mp.now();
     const out: RadarPlayer[] = [];
     for (const p of roster.list()) {
       const pose = p.poses.sample(now);
@@ -4060,6 +4066,7 @@ export class Game {
     this.updateFigures();
     this.creatures.draw(alpha, this.nowMs(), { x, z });
     this.renderer.render();
+    this.framesDrawn++;
     if (this.touchHud && this.touch) {
       this.touchHud.setStick(this.touch.tracker.stick);
       this.touchHud.setFlying(p.mode === 'fly');
@@ -4424,6 +4431,8 @@ export class Game {
         relight: this.chunkManager.relight,
       },
       perf: this.perf.summary(performance.now()),
+      frames: this.framesDrawn,
+      framesSuspended: this.framesSuspended,
       settings: {
         brightness: this.settings.brightness,
         padSensitivity: this.settings.padSensitivity,
@@ -4502,7 +4511,12 @@ export class Game {
   }
 
   private testStep(n: number): void {
-    for (let i = 0; i < n; i++) this.simulate();
+    for (let i = 0; i < n; i++) {
+      this.simulate();
+      // The room's step clock moves with the simulation (`?roomclock=step`).
+      this.mp.advance(1);
+    }
+    this.mp.settle();
     this.updateChunkCenter();
     this.draw(1);
   }
@@ -4637,6 +4651,14 @@ export class Game {
         },
         sendRaw: (message) => this.mp.sendRaw(message),
         dropConnection: () => this.mp.dropConnection(),
+        links: () => this.mp.linkCounts(),
+        selfId: () => this.mp.selfPeerId(),
+        roomTime: () => this.mp.now(),
+        flush: () => this.mp.frame(this.mp.now()),
+        tick: (steps) => {
+          this.mp.advance(steps);
+          this.mp.settle();
+        },
       },
       suspendFrames: (on) => {
         this.framesSuspended = on;

@@ -96,6 +96,39 @@ export function surfaceY(page: Page, x: number, z: number): Promise<number> {
   return page.evaluate(([bx, bz]) => window.__mc.surfaceY(bx, bz), [x, z]);
 }
 
+/**
+ * Waits until `n` more frames were drawn after this call (`getState().frames`). A pixel
+ * check or screenshot after a state change waits on it: the change reaches the screen with
+ * the next frame, however slow software rendering is (Test 1c).
+ */
+export async function untilFrames(page: Page, n = 2, timeout = 60_000): Promise<void> {
+  const from = await page.evaluate(() => {
+    if (window.__mc === undefined) return null;
+    const state = window.__mc.getState();
+    // No frame comes while they are suspended (the references): the picture stands still.
+    return state.framesSuspended ? null : state.frames;
+  });
+  if (from === null) return;
+  await page.waitForFunction(
+    ([start, count]) => {
+      const state = window.__mc.getState();
+      return state.framesSuspended || state.frames >= start + count;
+    },
+    [from, n] as const,
+    { timeout },
+  );
+}
+
+/**
+ * Stops the page for a screenshot: two more frames, then `suspendFrames(true)`, so nothing
+ * animated or redrawn can differ between the captures that `toHaveScreenshot` compares
+ * (on a slow page it otherwise never settles within its timeout). `suspendFrames(false)` ends it.
+ */
+export async function holdStill(page: Page): Promise<void> {
+  await untilFrames(page, 2);
+  await page.evaluate(() => window.__mc.suspendFrames(true));
+}
+
 /** Advances the simulation by exactly `n` fixed steps and renders. */
 export async function step(page: Page, n: number): Promise<void> {
   await page.evaluate((count) => window.__mc.step(count), n);

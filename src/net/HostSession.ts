@@ -109,6 +109,11 @@ export interface HostOptions {
    */
   clock: () => number;
   /**
+   * False under a stepped clock (test mode): the heartbeat and stranger timeouts are not
+   * checked, since a clock that stands still says nothing about a silent guest. Default true.
+   */
+  timeouts?: boolean;
+  /**
    * The clock the host's own screen measures break progress on (its simulation time);
    * `clock` if not given. Records the host's player sees carry its times (`BreakClock`).
    */
@@ -475,6 +480,10 @@ export class HostSession {
     };
   }
 
+  private get timeoutsOn(): boolean {
+    return this.o.timeouts !== false;
+  }
+
   /**
    * Work of a frame or a timer: relays changed poses, hands queued messages to the
    * channels, drops silent guests. Late or missing calls only delay these.
@@ -488,14 +497,14 @@ export class HostSession {
       if (member.conn) this.flush(member);
     }
     for (const member of [...this.members.values()]) {
-      if (member.conn && nowMs - member.lastHeardMs > HEARTBEAT_TIMEOUT_MS) {
+      if (this.timeoutsOn && member.conn && nowMs - member.lastHeardMs > HEARTBEAT_TIMEOUT_MS) {
         member.conn.close();
         this.remove(member, 'lost');
       }
     }
     // Room-list queries and refused guests close themselves; anything left is closed here.
     for (const [conn, stranger] of [...this.strangers]) {
-      if (nowMs - stranger.sinceMs > JOIN_TIMEOUT_MS) {
+      if (this.timeoutsOn && nowMs - stranger.sinceMs > JOIN_TIMEOUT_MS) {
         this.strangers.delete(conn);
         conn.close();
       }

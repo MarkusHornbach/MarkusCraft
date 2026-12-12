@@ -10,6 +10,7 @@ import {
   isTerrainShape,
   isTreeDensity,
 } from '../world/generation/worldOptions';
+import { roomClockParam, type RoomClockMode } from './roomClock';
 import { ANIMALS_MAX, CREATURE_CAP, START_TIME_OF_DAY } from './config';
 
 export interface GameParams {
@@ -19,6 +20,8 @@ export interface GameParams {
   time: number;
   freeze: boolean;
   test: boolean;
+  /** The room's clock (`roomclock`): `step` in test mode unless asked for `wall`. */
+  roomClock: RoomClockMode;
   /** Forces touch mode: the touch controls are shown from the start. */
   touch: boolean;
   /** True if the URL names a time of day (it then applies to a newly created world). */
@@ -114,6 +117,7 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
     time,
     freeze: query.get('freeze') === '1',
     test,
+    roomClock: roomClockParam(query.get('roomclock'), test),
     touch: query.get('touch') === '1',
     timeFromUrl: Number.isFinite(parsedTime),
     save: query.get('save') === '1',

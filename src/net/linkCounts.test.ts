@@ -1,0 +1,83 @@
+// The delivery barrier's counters on the memory transport (Test 1c1, AC1.4).
+import { describe, expect, it } from 'vitest';
+import { LinkCounter, countingNetwork, linkCounterFor, linkedNetwork } from './linkCounts';
+import { MemoryNetwork } from './memoryTransport';
+import type { Connection, Network } from './transport';
+
+function memory(net: MemoryNetwork): Network {
+  return { signaling: () => net.signaling(), directory: net.directory() };
+}
+
+async function pair() {
+  const net = new MemoryNetwork({ minDelayMs: 20, maxDelayMs: 20 });
+  const hostCounts = new LinkCounter();
+  const guestCounts = new LinkCounter();
+  const hostNet = countingNetwork(memory(net), hostCounts);
+  const guestNet = countingNetwork(memory(net), guestCounts);
+  const host = hostNet.signaling();
+  const guest = guestNet.signaling();
+  const opened = Promise.all([host.open('host'), guest.open('guest')]);
+  net.advance(100);
+  await opened;
+  let atHost: Connection | null = null;
+  host.onConnection = (c) => (atHost = c);
+  const connecting = guest.connect('host');
+  net.advance(100);
+  const atGuest = await connecting;
+  net.advance(100);
+  if (atHost === null) throw new Error('the host saw no connection');
+  return { net, hostCounts, guestCounts, hostNet, guestNet, atGuest, atHost: atHost as Connection };
+}
+
+describe('LinkCounter', () => {
+  it('counts unequal while a message is in flight and equal once it was handled', async () => {
+    const { net, hostCounts, guestCounts, atGuest, atHost, hostNet, guestNet } = await pair();
+    expect(hostNet.selfId).toBe('host');
+    expect(guestNet.selfId).toBe('guest');
+    const seen: string[] = [];
+    atHost.onMessage = (text) => {
+      // While the handler runs the message is not counted yet.
+      expect(hostCounts.list()[0]?.received).toBe(seen.length);
+      seen.push(text);
+    };
+    atGuest.send('a');
+    atGuest.send('b');
+    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 0, connections: 1 }]);
+    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 0, connections: 1 }]);
+    net.advance(30);
+    expect(seen).toEqual(['a', 'b']);
+    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 2, connections: 1 }]);
+
+    atHost.send('c');
+    atGuest.onMessage = () => {};
+    expect(hostCounts.list()[0]?.sent).toBe(1);
+    expect(guestCounts.list()[0]?.received).toBe(0);
+    net.advance(30);
+    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 1, connections: 1 }]);
+  });
+
+  it('counts a message whose handler throws, and none sent on a closed connection', async () => {
+    const { net, hostCounts, guestCounts, atGuest, atHost } = await pair();
+    atHost.onMessage = () => {
+      throw new Error('bad message');
+    };
+    atGuest.send('x');
+    expect(() => net.advance(30)).toThrow('bad message');
+    expect(hostCounts.list()[0]?.received).toBe(1);
+    atGuest.close();
+    atGuest.send('y');
+    expect(guestCounts.list()[0]?.sent).toBe(1);
+  });
+});
+
+describe('outside test mode', () => {
+  it('there is no counter and the network is not wrapped', () => {
+    const net = memory(new MemoryNetwork());
+    expect(linkCounterFor(false)).toBeNull();
+    const plain = linkedNetwork(net, linkCounterFor(false));
+    expect(plain.network).toBe(net);
+    expect(plain.selfId()).toBeNull();
+    const counted = linkedNetwork(net, linkCounterFor(true));
+    expect(counted.network).not.toBe(net);
+  });
+});

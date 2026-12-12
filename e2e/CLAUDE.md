@@ -12,7 +12,7 @@ references and the performance test are in `docs/testing.md`.
   `recipeRows.ts` (recipe rows that never move), `chests.ts` (a chest ahead, the chest
   screen's slots), `screenshots/`
 - `multiplayer.ts` (several players in their own contexts, `netQuery`, `openNetTest`,
-  `openTestPlayer`, `hostRoom`, `joinRoom`, `untilNet`), `mp*.spec.ts` (tests with several
+  `openTestPlayer`, `hostRoom`, `joinRoom`, `untilNet`, the room-time helpers), `mp*.spec.ts` (tests with several
   game pages; project `multiplayer`; `mpHarden.spec.ts`: overlay, host without frames,
   soak, large world; `mpFigure.spec.ts`: the figure of others), `playerSection.spec.ts`
   ("Your player"), `leaves.spec.ts` ("Collide with leaves"), `shards.json` (spec lists per
@@ -111,6 +111,14 @@ server without discovery allows exactly the message Chromium itself logs for it
 (`allowConsole`). Tests whose pictures show a figure or a head icon fix the look with
 `look=`. A guest in Gathering whose breaks are timed steps with `stepPaced(page, n)` (no
 faster than real time). The `net` test API: `docs/testing.md`, "Multiplayer".
+
+## One room time (Test 1c)
+
+A room spec on `roomclock=step` calls `alignRoom(pages)` (host first) after each join; then
+only `stepRoom` / `tickRoom` move room time, on every page, in slices of 6 steps, each ended
+by the barrier `settleRoom` (every sent message handled, by the link counts). `untilNet`
+there settles, then only observes: time never moves inside a wait. A pixel check follows a
+wait for frames (`untilFrames`, `holdStill`). Details: `docs/test-1c-plan.md`, 6.1–6.4.
 
 Before changing the touch tests read the "Decisions and deviations" of
 `docs/phase-2a-report.md`; for the multiplayer tests `docs/phase-6a-report.md` and

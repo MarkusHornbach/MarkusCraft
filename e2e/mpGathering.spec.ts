@@ -2,13 +2,17 @@
 import type { Page } from '@playwright/test';
 import {
   type Player,
+  alignRoom,
   expect,
   hostRoom,
   joinRoom,
   netOf,
   openTestPlayer,
+  settleRoom,
   stepPaced,
+  stepRoom,
   test,
+  tickRoom,
   untilNet,
 } from './multiplayer';
 
@@ -228,77 +232,120 @@ test("Phase 6 AC9.6: a guest breaks a log with real input; the item is the guest
   expect(await guest.page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 });
 
-test('Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelts with the 2 s bar', async ({
-  players,
-}) => {
-  const { host, guest, guestId } = await gatheringRoom(players);
-  const { px, pz } = await platform(host.page, guest.page);
-  const g = guest.page;
-  // Phase 8: a new guest starts at level 1; the furnace and glass need levels 3 and 5.
-  await host.page.evaluate(([p]) => window.__mc.setProgress({ xp: 480 }, p), [guestId]);
-  await expect.poll(async () => (await state(g)).progress?.xp).toBe(480);
-  await giveGuest(host.page, g, guestId, LOG, 3);
-  // Planks (recipe 1) and a workbench (recipe 3) without a station.
-  await guestDoes(g, { kind: 'craft', recipe: 1 }, async () => (await have(g, PLANKS)) === 4);
-  await guestDoes(g, { kind: 'craft', recipe: 1 }, async () => (await have(g, PLANKS)) === 8);
-  await guestDoes(g, { kind: 'craft', recipe: 1 }, async () => (await have(g, PLANKS)) === 12);
-  await guestDoes(g, { kind: 'craft', recipe: 3 }, async () => (await have(g, WORKBENCH)) === 1);
-  const benchCell = { x: px - 1, y: PLATFORM_Y + 1, z: pz - 2 };
-  const benchSlot = await guestSelect(g, WORKBENCH);
-  await guestDoes(g, { kind: 'place', ...benchCell, slot: benchSlot }, async () => {
-    return (
-      (await host.page.evaluate(
-        ([x, y, z]) => window.__mc.getBlock(x, y, z),
-        [benchCell.x, benchCell.y, benchCell.z],
-      )) === WORKBENCH
+/**
+ * Test 1c pilot helpers: a Gathering room on one room time (`roomclock=step`), where every
+ * wait is the delivery barrier and room time moves only by `stepRoom` and `tickRoom`.
+ */
+async function stepGatheringRoom(
+  players: Parameters<typeof openTestPlayer>[0],
+): Promise<{ host: Page; guest: Page; room: Page[]; guestId: number }> {
+  const host = await openTestPlayer(players, { query: { mode: 'gathering', roomclock: 'step' } });
+  const guest = await openTestPlayer(players, { query: { roomclock: 'step' } });
+  await joinRoom(guest.page, await hostRoom(host.page));
+  const room = [host.page, guest.page];
+  await alignRoom(room);
+  const net = await netOf(guest.page);
+  expect((await state(guest.page)).mode).toBe('gathering');
+  if (net.selfId === null) throw new Error('no id');
+  return { host: host.page, guest: guest.page, room, guestId: net.selfId };
+}
+
+/** Does `action` on the guest; once the room has settled, `check` must hold. */
+async function guestDoesInRoom(
+  room: readonly Page[],
+  guest: Page,
+  action: unknown,
+  check: () => Promise<boolean>,
+): Promise<void> {
+  await guest.evaluate((a) => window.__mc.submit(a as never), action);
+  await settleRoom(room);
+  await expect.poll(check).toBe(true);
+}
+
+// @nightly (Test 1c1 fallback exit, plan 6.6): flaky in targeted run 48980925355 (a doubled
+// connection on the host, docs/test-1c1-report.md); its room logic is covered in the gate by
+// src/net/gatheringNet.test.ts AC9.4 and AC9.7.
+test(
+  'Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelts with the 2 s bar',
+  { tag: '@nightly' },
+  async ({ players }) => {
+    const { host, guest: g, room, guestId } = await stepGatheringRoom(players);
+    const { px, pz } = await platform(host, g);
+    // The poses set on the platform go out with the next slice of room time (a place's reach).
+    await tickRoom(room, 6);
+    const giveInRoom = async (item: number, count: number) => {
+      const before = await have(g, item);
+      await host.evaluate(([p, i, c]) => window.__mc.give(i, c, p), [guestId, item, count]);
+      await settleRoom(room);
+      expect(await have(g, item)).toBe(before + count);
+    };
+    const selectInRoom = async (item: number) => {
+      const slot = (await state(g)).inventory.slots.findIndex((s) => s?.item === item);
+      expect(slot).toBeGreaterThanOrEqual(0);
+      expect(slot).toBeLessThan(9);
+      await guestDoesInRoom(room, g, { kind: 'selectSlot', slot }, async () => {
+        return (await state(g)).selectedSlot === slot + 1;
+      });
+      return slot;
+    };
+    const hostBlock = (c: { x: number; y: number; z: number }) =>
+      host.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [c.x, c.y, c.z]);
+    // Phase 8: a new guest starts at level 1; the furnace and glass need levels 3 and 5.
+    await host.evaluate(([p]) => window.__mc.setProgress({ xp: 480 }, p), [guestId]);
+    await settleRoom(room);
+    expect((await state(g)).progress?.xp).toBe(480);
+    await giveInRoom(LOG, 3);
+    // Planks (recipe 1) and a workbench (recipe 3) without a station.
+    const does = (action: unknown, check: () => Promise<boolean>) =>
+      guestDoesInRoom(room, g, action, check);
+    await does({ kind: 'craft', recipe: 1 }, async () => (await have(g, PLANKS)) === 4);
+    await does({ kind: 'craft', recipe: 1 }, async () => (await have(g, PLANKS)) === 8);
+    await does({ kind: 'craft', recipe: 1 }, async () => (await have(g, PLANKS)) === 12);
+    await does({ kind: 'craft', recipe: 3 }, async () => (await have(g, WORKBENCH)) === 1);
+    const benchCell = { x: px - 1, y: PLATFORM_Y + 1, z: pz - 2 };
+    const benchSlot = await selectInRoom(WORKBENCH);
+    await does(
+      { kind: 'place', ...benchCell, slot: benchSlot },
+      async () => (await hostBlock(benchCell)) === WORKBENCH,
     );
-  });
-  // Sticks (recipe 2) and, at the workbench, a wooden pickaxe (recipe 4).
-  await guestDoes(g, { kind: 'craft', recipe: 2 }, async () => (await have(g, 257)) === 4);
-  await guestDoes(
-    g,
-    { kind: 'craft', recipe: 4 },
-    async () => (await have(g, WOODEN_PICKAXE)) === 1,
-  );
-  // A furnace (recipe 10) from eight stone at the workbench, placed next to it.
-  await giveGuest(host.page, g, guestId, STONE, 8);
-  await guestDoes(g, { kind: 'craft', recipe: 10 }, async () => (await have(g, FURNACE)) === 1);
-  const furnaceCell = { x: px + 1, y: PLATFORM_Y + 1, z: pz - 2 };
-  const furnaceSlot = await guestSelect(g, FURNACE);
-  await guestDoes(g, { kind: 'place', ...furnaceCell, slot: furnaceSlot }, async () => {
-    return (
-      (await host.page.evaluate(
-        ([x, y, z]) => window.__mc.getBlock(x, y, z),
-        [furnaceCell.x, furnaceCell.y, furnaceCell.z],
-      )) === FURNACE
+    // Sticks (recipe 2) and, at the workbench, a wooden pickaxe (recipe 4).
+    await does({ kind: 'craft', recipe: 2 }, async () => (await have(g, 257)) === 4);
+    await does({ kind: 'craft', recipe: 4 }, async () => (await have(g, WOODEN_PICKAXE)) === 1);
+    // A furnace (recipe 10) from eight stone at the workbench, placed next to it.
+    await giveInRoom(STONE, 8);
+    await does({ kind: 'craft', recipe: 10 }, async () => (await have(g, FURNACE)) === 1);
+    const furnaceCell = { x: px + 1, y: PLATFORM_Y + 1, z: pz - 2 };
+    const furnaceSlot = await selectInRoom(FURNACE);
+    await does(
+      { kind: 'place', ...furnaceCell, slot: furnaceSlot },
+      async () => (await hostBlock(furnaceCell)) === FURNACE,
     );
-  });
-  // Glass (recipe 17) in the furnace: the 2 s bar of the guest's own screen, then the item.
-  await giveGuest(host.page, g, guestId, SAND, 2);
-  await giveGuest(host.page, g, guestId, COAL, 1);
-  await g.keyboard.press('KeyE');
-  await g.locator('.inventory-tab[data-tab="crafting"]').click();
-  const glassRow = g.locator('.recipe-row[data-recipe="glass"]');
-  await glassRow.scrollIntoViewIfNeeded();
-  await glassRow.locator('.recipe-craft').click();
-  await g.evaluate(() => window.__mc.step(1));
-  await expect(glassRow.locator('.recipe-progress')).toBeVisible();
-  await g.evaluate(() => window.__mc.step(59));
-  expect((await state(g)).smelting?.progress).toBeCloseTo(0.5, 5);
-  expect(await have(g, GLASS)).toBe(0);
-  await g.evaluate(() => window.__mc.step(60));
-  await expect.poll(() => have(g, GLASS)).toBe(2);
-  expect(await have(g, SAND)).toBe(0);
-  // Both stations are in the host's world, and the host's items are untouched.
-  const hostBlocks = await host.page.evaluate(
-    ([a, b]) => [window.__mc.getBlock(a.x, a.y, a.z), window.__mc.getBlock(b.x, b.y, b.z)],
-    [benchCell, furnaceCell] as const,
-  );
-  expect(hostBlocks).toEqual([WORKBENCH, FURNACE]);
-  expect((await state(host.page)).inventory.slots.every((s) => s === null)).toBe(true);
-  const [h, n] = [await netOf(host.page), await netOf(g)];
-  expect(n.worldHash).toBe(h.worldHash);
-});
+    // Glass (recipe 17) in the furnace: the 2 s bar of the guest's own screen, then the item.
+    await giveInRoom(SAND, 2);
+    await giveInRoom(COAL, 1);
+    await g.keyboard.press('KeyE');
+    await g.locator('.inventory-tab[data-tab="crafting"]').click();
+    const glassRow = g.locator('.recipe-row[data-recipe="glass"]');
+    await glassRow.scrollIntoViewIfNeeded();
+    await glassRow.locator('.recipe-craft').click();
+    await stepRoom(room, 1);
+    await expect(glassRow.locator('.recipe-progress')).toBeVisible();
+    await stepRoom(room, 59);
+    expect((await state(g)).smelting?.progress).toBeCloseTo(0.5, 5);
+    expect(await have(g, GLASS)).toBe(0);
+    await stepRoom(room, 60);
+    expect(await have(g, GLASS)).toBe(2);
+    expect(await have(g, SAND)).toBe(0);
+    // Both stations are in the host's world, and the host's items are untouched.
+    expect([await hostBlock(benchCell), await hostBlock(furnaceCell)]).toEqual([
+      WORKBENCH,
+      FURNACE,
+    ]);
+    expect((await state(host)).inventory.slots.every((s) => s === null)).toBe(true);
+    const [h, n] = [await netOf(host), await netOf(g)];
+    expect(n.worldHash).toBe(h.worldHash);
+  },
+);
 
 test('Phase 6 AC9.8: a guest places a torch on stone and breaks the stone; the torch goes with it', async ({
   players,

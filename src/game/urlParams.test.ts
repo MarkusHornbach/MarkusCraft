@@ -11,6 +11,7 @@ describe('parseParams', () => {
       time: 0.1,
       freeze: false,
       test: false,
+      roomClock: 'wall',
       touch: false,
       timeFromUrl: false,
       save: false,
@@ -33,7 +34,7 @@ describe('parseParams', () => {
   it('reads all parameters', () => {
     expect(
       parseParams(
-        '?seed=42&time=0.75&freeze=1&test=1&touch=1&save=1&world=%20Second%20&join=ab-cd%20ef&name=Ann&look=3&previewgl=0&radar=1',
+        '?seed=42&time=0.75&freeze=1&test=1&touch=1&save=1&world=%20Second%20&join=ab-cd%20ef&name=Ann&look=3&previewgl=0&radar=1&roomclock=step',
         random,
       ),
     ).toEqual({
@@ -42,6 +43,7 @@ describe('parseParams', () => {
       time: 0.75,
       freeze: true,
       test: true,
+      roomClock: 'step',
       touch: true,
       timeFromUrl: true,
       save: true,
@@ -133,6 +135,7 @@ describe('parseParams', () => {
     expect(parseParams('?freeze=0&test=yes&touch=true', random)).toMatchObject({
       freeze: false,
       test: false,
+      roomClock: 'wall',
       touch: false,
     });
   });
