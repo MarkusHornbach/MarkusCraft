@@ -165,7 +165,11 @@ describe('single pipeline for progress (Phase 8 plan 5.5)', () => {
   it("a record's xp, found and crafted are built only by progress, actions and the test tool", () => {
     const found = countCalls(
       RECORD_PROGRESS_FIELD,
-      (file) => file.startsWith('src/progress/') || file.startsWith('src/actions/'),
+      // Kit 1a: a story's book is task table data like `src/progress/tables.ts`.
+      (file) =>
+        file.startsWith('src/progress/') ||
+        file.startsWith('src/actions/') ||
+        file.startsWith('src/story/'),
     );
     expect(found).toEqual(RECORD_PROGRESS_ALLOWED);
   });

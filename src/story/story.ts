@@ -1,0 +1,121 @@
+// Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
+import { checkTables } from '../progress/check';
+import {
+  type Chapter,
+  type FeatureUnlock,
+  FEATURES,
+  PROGRESS_TABLES,
+  type ProgressTables,
+  type RecipeUnlock,
+  type Task,
+} from '../progress/tables';
+import { RECIPES } from '../items/recipes';
+import type { WorldOptions } from '../world/generation/worldOptions';
+import type { Area } from './areas';
+import type { Trigger } from './triggers';
+import { TEST_STORIES } from './testStories';
+
+/** The frozen base generator a story's terrain comes from (plan 6.6, decision 2). */
+export interface StoryBase {
+  readonly version: 2 | 3 | 4;
+  readonly options: WorldOptions;
+}
+
+/** Where a story world's player starts and respawns: a feet cell and a yaw (radians). */
+export interface StoryStart {
+  readonly at: readonly [number, number, number];
+  readonly yaw: number;
+}
+
+/** A story's own task book: `ProgressTables` shape, task ids ≥ `STORY_TASK_MIN`. */
+export interface StoryBook {
+  readonly chapters: readonly Chapter[];
+  readonly tasks: readonly Task[];
+}
+
+/**
+ * A story (plan 6.6): data only. `id` is stable and never reused; `version` rises with every
+ * content change; worlds made below `resetBelow` must restart.
+ */
+export interface Story {
+  readonly id: string;
+  readonly name: string;
+  readonly version: number;
+  readonly resetBelow?: number;
+  readonly seed: number;
+  readonly base: StoryBase;
+  readonly naturalCamps: boolean;
+  /** The start time of day (0 sunrise, 0.25 noon). */
+  readonly time: number;
+  readonly start: StoryStart;
+  readonly areas: readonly Area[];
+  readonly triggers: readonly Trigger[];
+  readonly book: StoryBook;
+  /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
+  readonly recipes: 'all' | 'adventureLevels';
+}
+
+/** The stories of this build, in menu order (Kit 1: neutral test stories only). */
+export const STORIES: readonly Story[] = TEST_STORIES;
+
+export function storyById(id: string): Story | undefined {
+  return STORIES.find((s) => s.id === id);
+}
+
+/**
+ * The adventure's unlocks moved to levels (plan 6.6, `'adventureLevels'`): a level unlock
+ * stays; a task unlock opens at the level the adventure's static check guarantees at the end
+ * of that task's chapter. Pure, pinned by `story.test.ts`.
+ */
+export function adventureLevelUnlocks(): {
+  recipes: readonly RecipeUnlock[];
+  features: readonly FeatureUnlock[];
+} {
+  const check = checkTables(PROGRESS_TABLES);
+  const levelAfterTask = (task: number): number => {
+    const chapter = PROGRESS_TABLES.tasks.find((t) => t.id === task)?.chapter;
+    const level = check.chapters.find((c) => c.chapter === chapter)?.level;
+    return level ?? PROGRESS_TABLES.levels.length;
+  };
+  return {
+    recipes: PROGRESS_TABLES.recipeUnlocks.map(({ recipe, unlock }) => ({
+      recipe,
+      unlock: 'level' in unlock ? unlock : { level: levelAfterTask(unlock.task) },
+    })),
+    features: PROGRESS_TABLES.featureUnlocks.map(({ feature, unlock }) => ({
+      feature,
+      unlock: 'level' in unlock ? unlock : { level: levelAfterTask(unlock.task) },
+    })),
+  };
+}
+
+/** The flags a story can set: its triggers' `set`, `once` flags (signs come with 1c). */
+export function settableFlags(story: Story): string[] {
+  const out = new Set<string>();
+  for (const t of story.triggers) {
+    for (const f of t.set ?? []) out.add(f);
+    if (t.once) out.add(`once.${t.id}`);
+  }
+  return [...out].sort();
+}
+
+const tableCache = new WeakMap<Story, ProgressTables>();
+
+/** A story's progress tables (plan 6.7): its book, the adventure's levels and XP sources. */
+export function storyTables(story: Story): ProgressTables {
+  const cached = tableCache.get(story);
+  if (cached) return cached;
+  const derived = story.recipes === 'adventureLevels' ? adventureLevelUnlocks() : null;
+  const tables: ProgressTables = {
+    ...PROGRESS_TABLES,
+    chapters: story.book.chapters,
+    tasks: story.book.tasks,
+    recipeUnlocks: derived?.recipes ?? RECIPES.map((r) => ({ recipe: r.id, unlock: { level: 1 } })),
+    featureUnlocks:
+      derived?.features ?? FEATURES.map((feature) => ({ feature, unlock: { level: 1 } })),
+    settableFlags: settableFlags(story),
+    partialUnlocks: true,
+  };
+  tableCache.set(story, tables);
+  return tables;
+}
