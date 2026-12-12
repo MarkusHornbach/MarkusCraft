@@ -22,6 +22,9 @@ export const MAP_COLOURS: ReadonlyMap<number, number> = new Map([
   [Block.WARDSTONE, 0xd6d2c4],
   [Block.WARDSTONE_BRICKS, 0xd6d2c4],
   [Block.GLOWING_WARDSTONE, 0xc8ece4],
+  // Kit 1c: the signs.
+  [Block.INSCRIBED_STONE, 0x8c8e90],
+  [Block.SIGN_BOARD, 0xc8a070],
 ]);
 export const MAP_UNKNOWN = 0x9a9a9a;
 

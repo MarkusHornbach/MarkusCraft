@@ -53,6 +53,7 @@ import { type BotHunting, eatIfLow, emptyHunting, huntFor, huntOne, speciesDropp
 import { type BotEnemies, chapterEntry, emptyEnemies, fightEntry, fightOne } from './fight';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
+import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { AreaIndex } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
@@ -384,6 +385,7 @@ export class Bot {
             gen: gen.version,
             spawn: { x: spawn.x, z: spawn.z },
             time: options.story.time,
+            signs: new SignIndex(options.story.signs ?? [], layoutOf(options.story)),
           }
         : null,
     );

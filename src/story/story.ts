@@ -2,6 +2,7 @@
 import { checkTables } from '../progress/check';
 import type { StoryCamp } from './camps';
 import type { StoryMark } from './mapItems';
+import type { StorySign } from './signs';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -62,6 +63,8 @@ export interface Story {
   readonly camps?: readonly StoryCamp[];
   /** Kit 1b: marks on the map while their `reveal` holds (`mapItems.ts`). */
   readonly marks?: readonly StoryMark[];
+  /** Kit 1c: sign texts by cell, and the flags reading a sign sets (`signs.ts`). */
+  readonly signs?: readonly StorySign[];
   readonly book: StoryBook;
   /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
   readonly recipes: 'all' | 'adventureLevels';
@@ -101,13 +104,14 @@ export function adventureLevelUnlocks(): {
   };
 }
 
-/** The flags a story can set: its triggers' `set`, `once` flags (signs come with 1c). */
+/** The flags a story can set: its triggers' `set`, `once` flags and its signs' `sets`. */
 export function settableFlags(story: Story): string[] {
   const out = new Set<string>();
   for (const t of story.triggers) {
     for (const f of t.set ?? []) out.add(f);
     if (t.once) out.add(`once.${t.id}`);
   }
+  for (const sign of story.signs ?? []) for (const f of sign.sets ?? []) out.add(f);
   return [...out].sort();
 }
 

@@ -967,6 +967,83 @@ function paintGlowingWardstone(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/** Kit 1c: the engraved marks of a sign, rows of short strokes like script (no letters). */
+function scriptRows(
+  px: Uint8ClampedArray,
+  rng: Rng,
+  x0: number,
+  x1: number,
+  rows: readonly number[],
+  shade: number,
+): void {
+  for (const y of rows) {
+    let x = x0;
+    // Each row ends at its own length, like lines of text.
+    const end = x1 - Math.floor(rng() * 6);
+    while (x < end) {
+      const word = 2 + Math.floor(rng() * 4);
+      for (let i = 0; i < word && x + i < end; i++) {
+        shadePixel(px, x + i, y, shade);
+        if (rng() < 0.35) shadePixel(px, x + i, y - 1, shade * 0.6);
+      }
+      x += word + 1 + Math.floor(rng() * 2);
+    }
+  }
+}
+
+/** Inscribed stone: a smooth grey slab with a sunken, framed panel of carved script. */
+function paintInscribedStone(rng: Rng): Uint8ClampedArray {
+  const px = baseCoat(rng, [118, 120, 122], [160, 162, 162], 10);
+  // The panel: a groove around it, a lighter face inside.
+  for (let i = 4; i < S - 4; i++) {
+    shadePixel(px, i, 4, -40);
+    shadePixel(px, 4, i, -40);
+    shadePixel(px, i, S - 5, 26);
+    shadePixel(px, S - 5, i, 26);
+  }
+  for (let y = 5; y < S - 5; y++) for (let x = 5; x < S - 5; x++) shadePixel(px, x, y, 14);
+  scriptRows(px, rng, 8, S - 8, [10, 15, 20, 25], -78);
+  speckle(px, rng, 16, 10);
+  return px;
+}
+
+/** Sign board: a dark wooden frame around three pale boards with painted script. */
+function paintSignBoard(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  const frameDark: Rgb = [70, 46, 28];
+  const frameLight: Rgb = [104, 70, 42];
+  const boardDark: Rgb = [196, 162, 112];
+  const boardLight: Rgb = [226, 196, 146];
+  const grain = blotches(rng, 8);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const frame = x < 3 || y < 3 || x >= S - 3 || y >= S - 3;
+      const t = grain[wrap(y * 3) * S + wrap(Math.floor(x / 4))];
+      const g = (rng() - 0.5) * 8;
+      const c = frame ? mix(frameDark, frameLight, t) : mix(boardDark, boardLight, t);
+      setPixel(px, x, y, [c[0] + g, c[1] + g, c[2] + g]);
+    }
+  }
+  // Seams between the three boards, and the frame's inner shadow.
+  for (let x = 3; x < S - 3; x++) {
+    shadePixel(px, x, 3, -30);
+    shadePixel(px, x, 11, -36);
+    shadePixel(px, x, 20, -36);
+  }
+  for (let y = 3; y < S - 3; y++) shadePixel(px, 3, y, -24);
+  // Nail heads in the frame's corners.
+  for (const [x, y] of [
+    [1, 1],
+    [S - 2, 1],
+    [1, S - 2],
+    [S - 2, S - 2],
+  ]) {
+    setPixel(px, x, y, [40, 36, 34]);
+  }
+  scriptRows(px, rng, 6, S - 6, [7, 15, 24], -90);
+  return px;
+}
+
 export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   const painters: TilePainter[] = [];
   painters[Tile.GRASS_TOP] = paintGrassTop;
@@ -999,6 +1076,8 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.WARDSTONE] = paintWardstone;
   painters[Tile.WARDSTONE_BRICKS] = paintWardstoneBricks;
   painters[Tile.GLOWING_WARDSTONE] = paintGlowingWardstone;
+  painters[Tile.INSCRIBED_STONE] = paintInscribedStone;
+  painters[Tile.SIGN_BOARD] = paintSignBoard;
   return painters;
 })();
 

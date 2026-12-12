@@ -143,6 +143,17 @@ export interface EatAction {
   item: number;
 }
 
+/**
+ * Reads the sign in a cell (Kit 1c): changes no block; in a story world the session sets
+ * the sign's flags and reports its text (`onSign`).
+ */
+export interface ReadAction {
+  kind: 'read';
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** The longest drop a `hurt` may report: from the top of the world to the void. */
 export const HURT_BLOCKS_MAX = WORLD_HEIGHT - VOID_Y;
 
@@ -164,7 +175,8 @@ export type Action =
   | CloseChestAction
   | HurtAction
   | HitAction
-  | EatAction;
+  | EatAction
+  | ReadAction;
 export type ActionKind = Action['kind'];
 
 export type DecodeResult = { ok: true; action: Action } | { ok: false; error: string };
@@ -232,6 +244,7 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   closeChest: {},
   hit: { creature: isCreatureId },
   eat: { slot: isSlot, item: isItemId },
+  read: { x: isCoord, y: isCoord, z: isCoord },
 };
 
 function fail(error: string): DecodeResult {

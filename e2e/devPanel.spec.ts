@@ -524,8 +524,9 @@ test.describe('Lab 1b: touch and controller', () => {
     // is disabled here: none within 256). Map 1a sixteen: "Reveal all", one per layer, five
     // rings, four focus buttons. Map 1b nine: one per new layer (animal1, animal2, players,
     // spawn, borders, target, self), two focus buttons (the animal camps). Kit 1b five:
-    // "Give" the three wardstones, one per new layer (zones, marks).
-    expect(targets.length).toBe(91);
+    // "Give" the three wardstones, one per new layer (zones, marks). Kit 1c two: "Give" the
+    // two signs.
+    expect(targets.length).toBe(93);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);

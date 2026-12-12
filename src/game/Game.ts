@@ -171,6 +171,7 @@ import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex, type CellBox } from '../story/areas';
+import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
@@ -2277,6 +2278,7 @@ export class Game {
       spawn: { x: this.spawn.x, z: this.spawn.z },
       time: this.time,
       zones: this.storyAreas,
+      signs: new SignIndex(story.signs ?? [], layoutOf(story)),
     };
   }
 

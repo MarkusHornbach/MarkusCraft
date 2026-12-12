@@ -6,6 +6,11 @@ import {
   STORY_MARKS_MAX,
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
+  SIGN_LINE_CHARS,
+  SIGN_LINES_MAX,
+  SIGN_TEXT_MAX,
+  SIGN_TITLE_MAX,
+  STORY_SIGNS_MAX,
   STORY_TASK_MIN,
   STORY_TRIGGERS_MAX,
   WORLD_HEIGHT,
@@ -21,7 +26,9 @@ import { layoutOf } from './baseLayout';
 import { campColumn } from './camps';
 import { markCell } from './mapItems';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
-import type { StoryLayout } from './layout';
+import { type StoryLayout, overlayBlockAt } from './layout';
+import { signCell } from './signs';
+import { isSign } from '../world/blocks';
 import { TEMPLATE_NAME } from './templates/template';
 import { isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story } from './story';
@@ -281,6 +288,7 @@ export function checkStory(story: Story): StoryCheck {
   }
   checkCamps(story, layout);
   checkMarks(story, layout);
+  checkSigns(story, layout);
   checkTriggerRules(story.triggers, errors);
   return finish();
 
@@ -297,6 +305,56 @@ export function checkStory(story: Story): StoryCheck {
       if (mark.symbol !== 'flag') errors.push(`${where}: unknown symbol`);
       if (!markCell(mark, l)) errors.push(`${where}: unknown marker "${String(mark.at)}"`);
       checkRule(where, mark.reveal);
+    }
+  }
+
+  // Kit 1c: signs (plan 6.14): a sign block in the cell after stamping, text limits.
+  function checkSigns(s: Story, l: StoryLayout): void {
+    const signs = s.signs ?? [];
+    if (signs.length > STORY_SIGNS_MAX) errors.push(`more than ${STORY_SIGNS_MAX} signs`);
+    const ids = new Set<string>();
+    const cells = new Set<string>();
+    for (const sign of signs) {
+      const where = `sign "${sign.id}"`;
+      if (!isFlagName(sign.id)) errors.push(`bad sign id "${sign.id}"`);
+      if (ids.has(sign.id)) errors.push(`${where} is listed twice`);
+      ids.add(sign.id);
+      const cell = signCell(sign, l);
+      if (!cell) {
+        errors.push(`${where}: unknown marker "${String(sign.at)}"`);
+      } else {
+        const key = cell.join(',');
+        if (cells.has(key)) errors.push(`${where}: another sign has the same cell`);
+        cells.add(key);
+        const block = overlayBlockAt(l, cell[0], cell[1], cell[2]);
+        if (block === null || !isSign(block)) {
+          errors.push(`${where}: no sign block at ${key} after stamping`);
+        }
+      }
+      if (
+        sign.title !== undefined &&
+        (sign.title.length === 0 || sign.title.length > SIGN_TITLE_MAX)
+      ) {
+        errors.push(`${where}: bad title`);
+      }
+      if (sign.texts.length === 0) errors.push(`${where} has no text`);
+      sign.texts.forEach((text, i) => {
+        if (text.lines.length === 0 || text.lines.length > SIGN_LINES_MAX) {
+          errors.push(`${where} text ${i}: 1–${SIGN_LINES_MAX} lines`);
+        }
+        if (text.lines.some((line) => line.length > SIGN_LINE_CHARS)) {
+          errors.push(`${where} text ${i}: a line longer than ${SIGN_LINE_CHARS}`);
+        }
+        if (text.lines.reduce((n, line) => n + line.length, 0) > SIGN_TEXT_MAX) {
+          errors.push(`${where} text ${i}: more than ${SIGN_TEXT_MAX} characters`);
+        }
+        if (text.if) checkRule(`${where} text ${i}`, text.if);
+      });
+      const last = sign.texts[sign.texts.length - 1];
+      if (last && last.if !== undefined) warnings.push(`${where}: the last text has a condition`);
+      for (const f of sign.sets ?? []) {
+        if (!isFlagName(f)) errors.push(`${where}: bad flag name "${f}"`);
+      }
     }
   }
 

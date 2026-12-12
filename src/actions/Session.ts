@@ -18,6 +18,7 @@ import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { ringOf } from '../creatures/species';
 import type { ProtectionLookup } from '../story/areas';
+import { type SignIndex, type SignView, signText } from '../story/signs';
 import { type AreaLookup, type ConditionContext, evalCondition } from '../story/conditions';
 import {
   type FlagChange,
@@ -72,6 +73,11 @@ export interface SessionListener {
     changes: readonly FlagChange[],
     fired: readonly string[],
   ): void;
+  /**
+   * An accepted `read` (Kit 1c): the sign's text, chosen with the flags before the read set
+   * its own; null for a sign without a story entry. Called before `onResult`.
+   */
+  onSign?(cell: { x: number; y: number; z: number }, view: SignView | null): void;
 }
 
 /**
@@ -89,6 +95,8 @@ export interface SessionStory {
   readonly time: number;
   /** The story's protected areas (Kit 1b); absent: nothing is protected. */
   readonly zones?: ProtectionLookup;
+  /** The story's signs by cell (Kit 1c); absent: every sign reads "Nothing is written here." */
+  readonly signs?: SignIndex;
 }
 
 /** What the story step of a simulation step sees (`noteStory`). */
@@ -265,6 +273,29 @@ export class LocalSession implements Session {
     }
   }
 
+  /**
+   * An accepted `read` (Kit 1c, plan 6.14): the text with the flags as they were, then the
+   * sign's `sets` as a trigger would set them (a flag event for the book).
+   */
+  private readSign(cell: { x: number; y: number; z: number }): void {
+    const sign = this.storyConfig?.signs?.signAt(cell.x, cell.y, cell.z) ?? null;
+    const where = { x: cell.x, y: cell.y, z: cell.z };
+    if (!sign || !this.story) {
+      this.listener.onSign?.(where, null);
+      return;
+    }
+    const ctx = this.storyContext(this.host.pose(), this.story.flags);
+    this.listener.onSign?.(
+      where,
+      signText(sign, (rule) => evalCondition(rule, ctx)),
+    );
+    const step = applyFlags(this.story, sign.sets ?? [], []);
+    if (step.changes.length === 0) return;
+    this.story = step.state;
+    this.listener.onFlags?.(step.state.flags, step.changes, []);
+    this.stepFlags();
+  }
+
   /** The book's flag event with the current flags (story worlds in Adventure). */
   private stepFlags(): void {
     if (!this.story || this.host.mode !== 'gathering') return;
@@ -423,6 +454,7 @@ export class LocalSession implements Session {
       }
     }
     for (const event of events) this.step(event);
+    if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
     // Kit 1a: the triggers look at the world after every accepted action.
     if (result.ok && this.story) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);
