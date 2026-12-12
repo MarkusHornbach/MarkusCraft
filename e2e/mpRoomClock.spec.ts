@@ -53,6 +53,8 @@ test('Test 1c AC3.1: a room held unstepped for 15 s sees no drop, no regeneratio
   });
   await expect.poll(async () => (await state(guest.page)).health).toBe(14);
 
+  // The guest's own steps above sent a ping: let its pong land before the room is held still.
+  await waitWall(host.page, 3_000);
   const before = {
     time: [(await state(host.page)).time, (await state(guest.page)).time],
     health: (await state(guest.page)).health,
