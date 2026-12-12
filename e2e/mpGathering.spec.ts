@@ -2,14 +2,13 @@
 import type { Page } from '@playwright/test';
 import {
   type Player,
-  alignRoom,
   expect,
   hostRoom,
   joinRoom,
   netOf,
   openTestPlayer,
+  roomWith,
   settleRoom,
-  stepPaced,
   stepRoom,
   test,
   tickRoom,
@@ -81,6 +80,8 @@ test('Phase 6 AC8.4: a returning guest finds its bar and its place, also after t
   const start = (await state(guest.page)).player;
   const away = { x: start.x + 7.25, y: start.y + 4, z: start.z - 5.5 };
   await setPose(guest.page, { ...away, yaw: 1, pitch: -0.2, mode: 'fly' });
+  // Test 1c2: the pose goes out with a slice of room time.
+  await tickRoom(roomWith(guest.page), 6);
   await hostSees(host.page, away);
 
   await rejoin(guest, code);
@@ -151,6 +152,8 @@ async function platform(host: Page, guest: Page): Promise<{ px: number; pz: numb
     .toBe(STONE);
   await setPose(host, { x: px + 2.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: 0 });
   await setPose(guest, { x: px + 0.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: 0 });
+  // The poses go out with a slice of room time (the host checks a place's reach with them).
+  await tickRoom(roomWith(guest), 6);
   return { px, pz };
 }
 
@@ -207,7 +210,8 @@ test("Phase 6 AC9.6: a guest breaks a log with real input; the item is the guest
   await guest.page.mouse.move(480, 270);
   await guest.page.mouse.down();
   // A log by hand takes 2 s: halfway there the progress shows as in single-player.
-  await stepPaced(guest.page, 60);
+  const room = roomWith(guest.page);
+  await stepRoom(room, 60);
   const halfway = (await state(guest.page)).breaking;
   expect(halfway).toMatchObject({ x: log.x, y: log.y, z: log.z });
   expect(halfway?.progress).toBeGreaterThan(0.3);
@@ -216,7 +220,7 @@ test("Phase 6 AC9.6: a guest breaks a log with real input; the item is the guest
     await guest.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [log.x, log.y, log.z]),
   ).toBe(LOG);
   // The rest of the time, plus the round trip.
-  await stepPaced(guest.page, 90);
+  await stepRoom(room, 90);
   await guest.page.mouse.up();
   await expect.poll(() => have(guest.page, LOG)).toBe(1);
   expect(await have(host.page, LOG)).toBe(0);
@@ -239,11 +243,10 @@ test("Phase 6 AC9.6: a guest breaks a log with real input; the item is the guest
 async function stepGatheringRoom(
   players: Parameters<typeof openTestPlayer>[0],
 ): Promise<{ host: Page; guest: Page; room: Page[]; guestId: number }> {
-  const host = await openTestPlayer(players, { query: { mode: 'gathering', roomclock: 'step' } });
-  const guest = await openTestPlayer(players, { query: { roomclock: 'step' } });
+  const host = await openTestPlayer(players, { query: { mode: 'gathering' } });
+  const guest = await openTestPlayer(players);
   await joinRoom(guest.page, await hostRoom(host.page));
-  const room = [host.page, guest.page];
-  await alignRoom(room);
+  const room = [...roomWith(guest.page)];
   const net = await netOf(guest.page);
   expect((await state(guest.page)).mode).toBe('gathering');
   if (net.selfId === null) throw new Error('no id');
@@ -267,8 +270,6 @@ test('Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelt
 }) => {
   const { host, guest: g, room, guestId } = await stepGatheringRoom(players);
   const { px, pz } = await platform(host, g);
-  // The poses set on the platform go out with the next slice of room time (a place's reach).
-  await tickRoom(room, 6);
   const giveInRoom = async (item: number, count: number) => {
     const before = await have(g, item);
     await host.evaluate(([p, i, c]) => window.__mc.give(i, c, p), [guestId, item, count]);
@@ -372,7 +373,7 @@ test('Phase 6 AC9.8: a guest places a torch on stone and breaks the stone; the t
   await g.mouse.move(480, 270);
   await g.mouse.down();
   // Stone with a stone pickaxe: 0.75 s, plus the round trip.
-  await stepPaced(g, 75);
+  await stepRoom(roomWith(g), 75);
   await g.mouse.up();
   for (const page of [host.page, g]) {
     await expect
@@ -402,7 +403,7 @@ test('Phase 6 AC9.9: a guest cannot fly in a Gathering world, by key or touch bu
   await joinRoom(keys.page, code);
   await joinRoom(touch.page, code);
   await keys.page.keyboard.press('KeyF');
-  await keys.page.evaluate(() => window.__mc.step(5));
+  await stepRoom(roomWith(keys.page), 5);
   expect((await state(keys.page)).player.mode).toBe('walk');
   // The touch guest has no fly button in the host's Gathering world.
   expect((await state(touch.page)).mode).toBe('gathering');

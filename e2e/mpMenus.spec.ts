@@ -55,7 +55,8 @@ function playerList(page: Page): Promise<string[]> {
   return page.locator('.room-panel .room-player').allTextContents();
 }
 
-async function untilList(page: Page, expected: string[], timeout = 2000): Promise<void> {
+/** The list on another page: 30 s is a safety net, never a limit (docs/test-tiers.md). */
+async function untilList(page: Page, expected: string[], timeout = 30_000): Promise<void> {
   await expect.poll(() => playerList(page), { timeout }).toEqual(expected);
 }
 
@@ -78,8 +79,9 @@ test('Phase 6 AC7.1: the world menu has "Join a world"; the name survives a relo
 test('Phase 6 AC7.2: the room list shows a room within 6 s; "Join" joins; other builds are not listed', async ({
   players,
 }) => {
-  const host = await openTestPlayer(players, { query: { name: 'Ada' } });
-  const other = await openTestPlayer(players, { query: { name: 'Zed' } });
+  // The wall clock (Test 1c, 6.3): the room list and a real-loop guest are the subject.
+  const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
+  const other = await openTestPlayer(players, { query: { name: 'Zed', roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   const otherCode = await hostRoom(other.page, { build: 'zzz9999' });
   const guest = await menuPlayer(players, 'Bo');
@@ -137,7 +139,9 @@ test('Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave wor
   const host = await pausedHost(players, 'Ada');
   // Cy's world is generated before the room opens: on a busy CI machine that load once kept
   // Bo silent past the heartbeat, the host dropped Bo, and Bo came back after Cy with a new id.
-  const cy = await openTestPlayer(players, { query: { name: 'Cy' } });
+  // The host is a real-loop page (its pause menu is the subject): the room keeps the wall
+  // clock, and Cy with it; the waits are safety nets (Test 1c2, as AC5.11 in 1c1).
+  const cy = await openTestPlayer(players, { query: { name: 'Cy', roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   await untilList(host.page, ['Ada (host) (you)']);
   const bo = await menuPlayer(players, 'Bo');
@@ -154,18 +158,19 @@ test('Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave wor
   // AC7.6: Bo leaves with "Leave world".
   await bo.page.locator('.back-button').click();
   await untilList(host.page, ['Ada (host) (you)', 'Cy']);
-  await untilNet(cy.page, (n) => n.players.length === 2 && n.figures === 1, 2000);
+  await untilNet(cy.page, (n) => n.players.length === 2 && n.figures === 1, 30_000);
   await bo.page.locator('.world-menu:not(.hidden)').waitFor();
   expect((await netOf(bo.page)).role).toBe('off');
   expect((await state(bo.page)).ui.screen).toBe('worlds');
 });
 
 test('Phase 6 AC7.5: notices come and go; a fifth pushes out the oldest', async ({ players }) => {
-  const host = await openTestPlayer(players, { query: { name: 'Ada' } });
+  // The wall clock (Test 1c2): notices live 5 s of wall time, and the five must come within it.
+  const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   const guests: Player[] = [];
   for (const name of ['Bo', 'Cy', 'Di']) {
-    const g = await openTestPlayer(players, { query: { name } });
+    const g = await openTestPlayer(players, { query: { name, roomclock: 'wall' } });
     await joinRoom(g.page, code);
     guests.push(g);
   }
@@ -213,7 +218,8 @@ test('Phase 6 AC7.7: "Close to others" sends every guest back with the notice', 
 test('Phase 6 AC7.8: an abruptly closed host: reconnecting, then the lost notice', async ({
   players,
 }) => {
-  const host = await openTestPlayer(players);
+  // The wall clock (Test 1c, 6.3): the lost connection and its timeouts are the subject.
+  const host = await openTestPlayer(players, { query: { roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   const guest = await menuPlayer(players, 'Bo');
   await joinRoom(guest.page, code);
@@ -231,8 +237,9 @@ test('Phase 6 AC7.8: an abruptly closed host: reconnecting, then the lost notice
 test('Phase 6 AC7.9: a guest whose connection dropped is back with the edits and its bar', async ({
   players,
 }) => {
-  const host = await openTestPlayer(players);
-  const guest = await openTestPlayer(players);
+  // The wall clock (Test 1c, 6.3): the reconnect over the real connection is the subject.
+  const host = await openTestPlayer(players, { query: { roomclock: 'wall' } });
+  const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
   await guest.page.evaluate(() => window.__mc.submit({ kind: 'setBarSlot', slot: 0, item: 19 }));

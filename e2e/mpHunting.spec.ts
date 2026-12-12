@@ -1,7 +1,18 @@
 // Phase 9 part C2: hunting in a room. The host decides every hit (with a look back at what
 // the guest drew); the guest sees the tint and the fall and gets the drops of its kill.
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, netOf, openTestPlayer, test, untilNet } from './multiplayer';
+import {
+  expect,
+  hostRoom,
+  joinRoom,
+  netOf,
+  openTestPlayer,
+  roomWith,
+  settleRoom,
+  stepRoomUntil,
+  test,
+  tickRoom,
+} from './multiplayer';
 
 test.setTimeout(240_000);
 
@@ -44,6 +55,11 @@ async function watchFx(page: Page, id: number): Promise<void> {
   }, id);
 }
 
+/** True once the spawn camp's creatures reach the guest. */
+function campOnGuest(page: Page): () => Promise<boolean> {
+  return async () => (await creatures(page)).some((c) => c.camp === 0);
+}
+
 function fx(page: Page): Promise<{ hurt: boolean; fall: number }> {
   return page.evaluate(() => (window as unknown as { fx: { hurt: boolean; fall: number } }).fx);
 }
@@ -51,9 +67,14 @@ function fx(page: Page): Promise<{ hurt: boolean; fall: number }> {
 /**
  * The guest stands two blocks from the creature as it draws it, aims and presses the break
  * input once; returns the host's answer. A creature that fled out of the guest's reach
- * meanwhile is tried again (the host's rewind covers 600 ms; frames here can be slower).
+ * meanwhile is tried again (the host's rewind covers 600 ms). Test 1c2: the pose goes out
+ * with a slice of room time before the aim; the answer is read over a settled room.
  */
-async function guestHit(page: Page, id: number): Promise<{ ok: boolean; reason: string | null }> {
+async function guestHit(
+  room: readonly Page[],
+  page: Page,
+  id: number,
+): Promise<{ ok: boolean; reason: string | null }> {
   let last: { ok: boolean; reason: string | null } = { ok: false, reason: 'none' };
   for (let attempt = 0; attempt < 12; attempt++) {
     const c = (await creatures(page)).find((k) => k.id === id);
@@ -68,11 +89,12 @@ async function guestHit(page: Page, id: number): Promise<{ ok: boolean; reason: 
       await page.evaluate(
         async (p) => {
           window.__mc.setPlayer({ ...p, mode: 'walk' });
-          // A frame sends the pose to the host before the hit goes out.
           await window.__mc.whenIdle();
         },
         { x: c.x + dx, y: c.y, z: c.z + dz },
       );
+      // A slice of room time sends the pose to the host before the hit goes out.
+      await tickRoom(room, 6);
       await page.evaluate((cid) => window.__mc.aimAt(cid), id);
       const target = await page.evaluate(() => window.__mc.target());
       aimed = target.kind === 'creature' && target.id === id;
@@ -82,13 +104,9 @@ async function guestHit(page: Page, id: number): Promise<{ ok: boolean; reason: 
     const before = (await netOf(page)).lastResult?.seq ?? -1;
     // On a guest the answer comes from the host later: `hit` itself returns null.
     await page.evaluate(() => window.__mc.hit());
-    try {
-      await untilNet(page, (n) => (n.lastResult?.seq ?? -1) !== before, 5_000);
-    } catch {
-      continue;
-    }
+    await settleRoom(room);
     const result = (await netOf(page)).lastResult;
-    if (!result) continue;
+    if (!result || result.seq === before) continue;
     last = { ok: result.ok, reason: result.reason };
     if (result.ok) return last;
   }
@@ -104,43 +122,39 @@ test("Phase 9C2 AC9.4, AC9.2: a guest's hits in a room: the host decides, the gu
   await joinRoom(guest.page, code);
   const guestId = (await netOf(guest.page)).selfId;
   if (guestId === null) throw new Error('the guest has no id');
+  // Test 1c2: the hunt runs on the room time, slice by slice with the barrier.
+  const room = roomWith(guest.page);
   await guest.page.evaluate(() => window.__mc.clearInventory());
 
   // The spawn camp's Tufthops reach the guest.
-  await expect
-    .poll(async () => (await creatures(guest.page)).filter((c) => c.camp === 0).length, {
-      timeout: 20_000,
-    })
-    .toBeGreaterThan(0);
+  await stepRoomUntil(room, campOnGuest(guest.page), 20 * 60, 'the camp on the guest');
   const prey = (await creatures(guest.page)).find((c) => c.camp === 0);
   if (!prey) throw new Error('no creature at the spawn camp');
   await watchFx(guest.page, prey.id);
 
   // A hand hit: the host lowers its health; the guest draws it red.
-  const first = await guestHit(guest.page, prey.id);
+  const first = await guestHit(room, guest.page, prey.id);
   expect(first).toEqual({ ok: true, reason: null });
-  await expect
-    .poll(async () => (await creatures(host.page)).find((c) => c.id === prey.id)?.health)
-    .toBe(3);
-  await expect.poll(async () => (await fx(guest.page)).hurt, { timeout: 5_000 }).toBe(true);
+  expect((await creatures(host.page)).find((c) => c.id === prey.id)?.health).toBe(3);
+  await stepRoomUntil(room, async () => (await fx(guest.page)).hurt, 60, 'the tint');
   expect((await fx(guest.page)).fall).toBe(0);
 
   // With a spear from the host, the next hit kills: the guest draws the fall, then the
   // creature goes; the drops are the guest's.
   await host.page.evaluate(([item, p]) => window.__mc.give(item, 1, p), [ANTLER_SPEAR, guestId]);
-  await expect
-    .poll(async () =>
-      guest.page.evaluate(() => window.__mc.getState().inventory.slots[0]?.item ?? null),
-    )
-    .toBe(ANTLER_SPEAR);
-  const kill = await guestHit(guest.page, prey.id);
+  await settleRoom(room);
+  expect(
+    await guest.page.evaluate(() => window.__mc.getState().inventory.slots[0]?.item ?? null),
+  ).toBe(ANTLER_SPEAR);
+  const kill = await guestHit(room, guest.page, prey.id);
   expect(kill).toEqual({ ok: true, reason: null });
-  await expect.poll(async () => (await fx(guest.page)).fall, { timeout: 5_000 }).toBeGreaterThan(0);
-  await expect
-    .poll(async () => (await creatures(guest.page)).some((c) => c.id === prey.id), {
-      timeout: 10_000,
-    })
-    .toBe(false);
+  await stepRoomUntil(room, async () => (await fx(guest.page)).fall > 0, 60, 'the fall');
+  await stepRoomUntil(
+    room,
+    async () => !(await creatures(guest.page)).some((c) => c.id === prey.id),
+    10 * 60,
+    'the creature gone on the guest',
+  );
   const slots = await guest.page.evaluate(() => window.__mc.getState().inventory.slots);
   const count = (item: number) => slots.reduce((n, s) => n + (s?.item === item ? s.count : 0), 0);
   expect(count(RAW_MEAT)).toBe(1);
@@ -157,11 +171,8 @@ test("Phase 9C2 AC9.4: the host's own hit in a room tints the creature on the gu
   const guest = await openTestPlayer(players, { query });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
-  await expect
-    .poll(async () => (await creatures(guest.page)).filter((c) => c.camp === 0).length, {
-      timeout: 20_000,
-    })
-    .toBeGreaterThan(0);
+  const room = roomWith(guest.page);
+  await stepRoomUntil(room, campOnGuest(guest.page), 20 * 60, 'the camp on the guest');
   const prey = (await creatures(host.page)).find((c) => c.camp === 0);
   if (!prey) throw new Error('no creature at the spawn camp');
   await watchFx(guest.page, prey.id);
@@ -182,8 +193,6 @@ test("Phase 9C2 AC9.4: the host's own hit in a room tints the creature on the gu
     done = result?.ok === true;
   }
   expect(done).toBe(true);
-  await expect.poll(async () => (await fx(guest.page)).hurt, { timeout: 5_000 }).toBe(true);
-  await expect
-    .poll(async () => (await creatures(host.page)).find((c) => c.id === prey.id)?.health)
-    .toBe(3);
+  await stepRoomUntil(room, async () => (await fx(guest.page)).hurt, 60, 'the tint');
+  expect((await creatures(host.page)).find((c) => c.id === prey.id)?.health).toBe(3);
 });

@@ -2,7 +2,15 @@
 // of the untouched spawn chest, host and guests read the same rest, a late guest too; once the
 // host empties it, the guest's radar no longer shows it.
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, openTestPlayer, test, untilNet } from './multiplayer';
+import {
+  expect,
+  hostRoom,
+  joinRoom,
+  openTestPlayer,
+  stepPage,
+  test,
+  untilNet,
+} from './multiplayer';
 
 test.setTimeout(180_000);
 
@@ -23,21 +31,18 @@ function hashOf(page: Page): Promise<number> {
 /** Stands in the chamber next to the chest and waits until it is drawn. */
 async function standAt(page: Page, c: Cell): Promise<void> {
   await page.evaluate(
-    async ([x, y, z]) => {
-      window.__mc.setPlayer({ x, y, z, yaw: 0, pitch: 0 });
-      window.__mc.step(2);
-      await window.__mc.whenIdle();
-    },
+    ([x, y, z]) => window.__mc.setPlayer({ x, y, z, yaw: 0, pitch: 0 }),
     [c.x + 0.5, c.y, c.z + 0.5],
   );
+  // Test 1c2: in a room every page steps alike (the pose goes out with the steps).
+  await stepPage(page, 2);
 }
 
 /** The radar circle's chest entries that point at a cell, after enough steps for a scan. */
 async function chestsShown(page: Page, stand: Cell, chest: Cell): Promise<number> {
+  await stepPage(page, 20);
   return page.evaluate(
-    async ([s, c]) => {
-      window.__mc.step(20);
-      await window.__mc.whenIdle();
+    ([s, c]) => {
       const radar = window.__mc.getState().radar;
       return (radar?.entries ?? []).filter(
         (e) => e.kind === 'chest' && s.x + e.dx === c.x && s.y + e.dy === c.y && s.z + e.dz === c.z,

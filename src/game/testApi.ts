@@ -572,6 +572,11 @@ export interface TestApi {
    * answer of the `eat` it sent, or null.
    */
   eat(): ActionResult | null;
+  /**
+   * Holds or releases the eat input without stepping (Test 1c2): a room spec holds it while
+   * `stepRoom` moves every page through `EAT_MS`, so the room keeps one time.
+   */
+  holdEat(on: boolean): void;
   /** Advance exactly `n` fixed simulation steps and render once. */
   step(n: number): void;
 }

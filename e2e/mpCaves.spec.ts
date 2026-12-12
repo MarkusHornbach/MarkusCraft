@@ -1,6 +1,6 @@
 // Phase 8 part B2a AC4.3: a room of a generator 3 world; the guest has the same caves.
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, openTestPlayer, test } from './multiplayer';
+import { expect, hostRoom, joinRoom, openTestPlayer, stepPage, test } from './multiplayer';
 import { TERRAIN_CHECKSUMS_1337_V3 } from '../src/testing/terrainChecksum';
 
 function state(page: Page) {
@@ -64,10 +64,8 @@ test('Phase 8B2b AC6.4: at the host’s cell the guest’s radar shows the host�
     await window.__mc.whenIdle();
   }, pose);
   const radar = async (page: Page) => {
-    await page.evaluate(async () => {
-      window.__mc.step(20);
-      await window.__mc.whenIdle();
-    });
+    // Test 1c2: in a room every page steps alike.
+    await stepPage(page, 20);
     const r = (await state(page)).radar;
     if (!r) throw new Error('no radar');
     return r;

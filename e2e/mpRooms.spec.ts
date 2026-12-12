@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { DEG, PLATFORM_Y, clickCenter, createWorld, openMenu } from './game';
 import { capture, centerRegion, diffShare, meanLuminance } from './helpers';
 import {
+  eatInRoom,
   type Player,
   type Players,
   expect,
@@ -13,9 +14,13 @@ import {
   netOf,
   netQuery,
   openTestPlayer,
-  alignRoom,
   settleRoom,
+  roomOf,
+  roomWith,
   stepRoom,
+  stepRoomUntil,
+  tickRoom,
+  tickRoomUntil,
   test,
   untilNet,
 } from './multiplayer';
@@ -71,6 +76,9 @@ async function platform(host: Page, guests: Page[]): Promise<{ px: number; pz: n
   );
   const pose = { x: px + 0.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: -50 * DEG };
   for (const page of [host, ...guests]) await setPose(page, pose);
+  // Test 1c2: the poses go out with a slice of room time (the host checks reach with them).
+  const room = roomOf(host);
+  if (room) await tickRoom(room, 6);
   // The guests' copies of the platform arrive with the host's `blocks`.
   for (const page of guests) {
     await expect
@@ -176,12 +184,8 @@ test('Phase 6 AC5.3: real clicks break and place on both players', async ({ play
     ),
   ).toBe(AIR);
   await expect
-    .poll(
-      () =>
-        guest.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [px, PLATFORM_Y, pz - 1]),
-      {
-        timeout: 2000,
-      },
+    .poll(() =>
+      guest.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [px, PLATFORM_Y, pz - 1]),
     )
     .toBe(AIR);
   await guest.page.evaluate(() => window.__mc.whenIdle());
@@ -191,12 +195,8 @@ test('Phase 6 AC5.3: real clicks break and place on both players', async ({ play
   const hostBefore = await capture(host.page);
   await clickCenter(guest.page, 'right');
   await expect
-    .poll(
-      () =>
-        host.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [px, PLATFORM_Y, pz - 1]),
-      {
-        timeout: 2000,
-      },
+    .poll(() =>
+      host.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [px, PLATFORM_Y, pz - 1]),
     )
     .not.toBe(AIR);
   await expect
@@ -231,9 +231,7 @@ test.describe('three players', () => {
     };
     await a.page.evaluate((c) => window.__mc.submit({ kind: 'place', ...c, slot: 1 }), cell);
     await expect
-      .poll(() => b.page.evaluate((c) => window.__mc.getBlock(c.x, c.y, c.z), cell), {
-        timeout: 2000,
-      })
+      .poll(() => b.page.evaluate((c) => window.__mc.getBlock(c.x, c.y, c.z), cell))
       .not.toBe(AIR);
     const hashes = await Promise.all(
       [host, a, b].map(async (p) => (await netOf(p.page)).worldHash),
@@ -247,9 +245,13 @@ test('Phase 6 AC5.5: the time of day follows the host', async ({ players }) => {
   await setPose(guest.page, { pitch: 0.3 });
   const noon = meanLuminance(await capture(guest.page));
   await host.page.evaluate(() => window.__mc.setTime(0.75));
-  await expect
-    .poll(async () => Math.abs((await state(guest.page)).time - 0.75), { timeout: 2000 })
-    .toBeLessThan(0.005);
+  // Test 1c2: the guest takes the time from the host's pongs, which come with room time.
+  await tickRoomUntil(
+    roomWith(guest.page),
+    async () => Math.abs((await state(guest.page)).time - 0.75) < 0.005,
+    10 * 60,
+    "the host's time on the guest",
+  );
   await guest.page.evaluate(() => window.__mc.whenIdle());
   const night = meanLuminance(await capture(guest.page));
   expect(night).toBeLessThanOrEqual(noon / 2);
@@ -373,12 +375,8 @@ test('Phase 6 AC5.10: a touch guest breaks a block with its button', async ({ pl
   const button = await centerOf(guest.page, '.touch-break');
   await guest.page.touchscreen.tap(button.x, button.y);
   await expect
-    .poll(
-      () =>
-        host.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [px, PLATFORM_Y, pz - 1]),
-      {
-        timeout: 2000,
-      },
+    .poll(() =>
+      host.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [px, PLATFORM_Y, pz - 1]),
     )
     .toBe(AIR);
   await expect
@@ -393,7 +391,7 @@ test("Phase 6 AC5.11: the host's pause menu does not pause a shared world", asyn
   await openMenu(host.page, netQuery({ seed: '1337', time: '0.3' }));
   await createWorld(host.page);
   const code = await hostRoom(host.page);
-  const guest = await openTestPlayer(players);
+  const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
   await joinRoom(guest.page, code);
   await host.page.evaluate(() => document.exitPointerLock());
   await host.page.waitForFunction(() => window.__mc.getState().paused);
@@ -445,17 +443,21 @@ test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's 
   const host = await openTestPlayer(players, { query });
   const guest = await openTestPlayer(players, { query });
   const count = (page: Page): Promise<number> =>
-    page.evaluate(() => {
-      window.__mc.step(3);
-      return window.__mc.creatures().length;
-    });
+    page.evaluate(() => window.__mc.creatures().length);
+  await host.page.evaluate(() => window.__mc.step(3));
   const before = await count(host.page);
   expect(before).toBeGreaterThan(0);
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
-  // The room ticks the host's sim on its clock; the guest gets the spawn camp from the host.
-  await expect.poll(() => count(host.page)).toBe(before);
-  await expect.poll(() => count(guest.page), { timeout: 15_000 }).toBe(before);
+  // The room ticks the host's sim on the room time; the guest gets the spawn camp from the
+  // host (Test 1c2: slices of room time, the barrier after each).
+  const room = roomWith(guest.page);
+  await stepRoomUntil(
+    room,
+    async () => (await count(host.page)) === before && (await count(guest.page)) === before,
+    10 * 60,
+    'the camp on both screens',
+  );
   await host.page.keyboard.press('F3');
   await expect(host.page.locator('[data-debug="creatures"]')).toHaveText(
     /^\d+ \/ 32 · camps \d+ awake$/,
@@ -465,6 +467,7 @@ test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's 
   await host.page.evaluate(() => window.__mc.net.leave());
   await untilNet(host.page, (n) => n.role === 'off');
   // Closing the room keeps the host's creatures (its sim goes on alone).
+  await host.page.evaluate(() => window.__mc.step(3));
   expect(await count(host.page)).toBe(before);
   await expect(host.page.locator('[data-debug="creatures"]')).toBeVisible();
 });
@@ -472,14 +475,13 @@ test("Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's 
 test("Phase 9C1 AC7.3: a guest's eat heals through the host (its hunting check moved to mpHunting.spec.ts in 9C2)", async ({
   players,
 }) => {
-  // Test 1c pilot: one room time (`roomclock=step`) and the delivery barrier.
-  const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on', roomclock: 'step' };
+  // One room time (the step clock) and the delivery barrier.
+  const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on' };
   const host = await openTestPlayer(players, { query });
   const guest = await openTestPlayer(players, { query });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
-  const room = [host.page, guest.page];
-  await alignRoom(room);
+  const room = roomWith(guest.page);
   const guestId = (await netOf(guest.page)).selfId;
   if (guestId === null) throw new Error('the guest has no id');
 
@@ -496,9 +498,9 @@ test("Phase 9C1 AC7.3: a guest's eat heals through the host (its hunting check m
   await host.page.evaluate(([p]) => window.__mc.give(268, 1, p), [guestId]);
   await settleRoom(room);
   expect((await state(guest.page)).inventory.slots[0]?.item).toBe(268);
-  await guest.page.evaluate(() => window.__mc.eat());
+  await eatInRoom(guest.page);
   await settleRoom(room);
   expect((await state(guest.page)).inventory.slots[0]).toBeNull();
-  // Two points back; no room time passed, so no regeneration came in between.
+  // Two points back; the 1.2 s of eating are too short for regeneration (5 s after a hurt).
   expect((await state(guest.page)).health).toBe(16);
 });

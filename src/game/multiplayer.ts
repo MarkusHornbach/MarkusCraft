@@ -220,7 +220,7 @@ export class Multiplayer {
 
   /** The link counts of every peer this page has talked to (test mode; empty otherwise). */
   linkCounts(): LinkCount[] {
-    return this.linkCounter?.list() ?? [];
+    return this.linkCounter?.list(this.selfPeerId()) ?? [];
   }
 
   /** This page's peer id in its room, or null (outside test mode, or no room). */

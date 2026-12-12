@@ -12,6 +12,10 @@ import {
   netOf,
   openTestPlayer,
   test,
+  roomWith,
+  stepRoom,
+  tickRoom,
+  tickRoomUntil,
   untilNet,
 } from './multiplayer';
 
@@ -86,23 +90,46 @@ async function stage(players: Players): Promise<Stage> {
     yaw: Math.PI,
     pitch: 0,
   });
+  // Test 1c2: the poses go out and are drawn after the interpolation delay of room time.
   await untilFigureAt(guest.page, hx + 0.5, hz + 0.5);
   return { host, guest, hx, hz };
 }
 
-/** Waits until the guest draws the host's figure at this place. */
+/** Room time until the guest draws the host's figure at this place (Test 1c2). */
 async function untilFigureAt(page: Page, x: number, z: number): Promise<void> {
   // The height too: the host's place before it was put on the platform has the same x and z.
-  await untilNet(page, (n) => {
-    const host = n.players.find((p) => p.host);
-    return (
-      host !== undefined &&
-      Math.abs(host.renderX - x) < 0.01 &&
-      Math.abs(host.renderY - (PLATFORM_Y + 1)) < 0.01 &&
-      Math.abs(host.renderZ - z) < 0.01
-    );
-  });
+  await tickRoomUntil(
+    roomWith(page),
+    async () => {
+      const host = (await netOf(page)).players.find((p) => p.host);
+      return (
+        host !== undefined &&
+        Math.abs(host.renderX - x) < 0.01 &&
+        Math.abs(host.renderY - (PLATFORM_Y + 1)) < 0.01 &&
+        Math.abs(host.renderZ - z) < 0.01
+      );
+    },
+    120,
+    "the host's figure drawn there",
+  );
   await page.evaluate(() => window.__mc.whenIdle());
+}
+
+/** Room time until `check` holds for what the guest draws of the host. */
+async function untilHostDrawn(
+  guest: Page,
+  check: (host: Awaited<ReturnType<typeof netOf>>['players'][number]) => boolean,
+): Promise<void> {
+  await tickRoomUntil(
+    roomWith(guest),
+    async () => {
+      const host = (await netOf(guest)).players.find((p) => p.host);
+      return host !== undefined && check(host);
+    },
+    120,
+    "the host's figure drawn so",
+  );
+  await guest.evaluate(() => window.__mc.whenIdle());
 }
 
 /** The screen region of a box `distance` blocks ahead, from `low` to `high` above the feet. */
@@ -147,22 +174,18 @@ test('Phase 6 AC6.1: the guest sees where the host walked', async ({ players }) 
   await joinRoom(guest.page, code);
   await host.page.evaluate(() => window.__mc.setPlayer({ yaw: 0.7, pitch: -0.2 }));
   await host.page.keyboard.down('KeyW');
-  await host.page.evaluate(() => window.__mc.step(60));
+  await stepRoom(roomWith(guest.page), 60);
   await host.page.keyboard.up('KeyW');
   const own = (await state(host.page)).player;
-  await untilNet(
-    guest.page,
-    (n) => {
-      const h = n.players.find((p) => p.host);
-      if (!h) return false;
-      return (
-        Math.hypot(h.x - own.x, h.y - own.y, h.z - own.z) < 0.05 &&
-        Math.abs(h.yaw - own.yaw) < 0.01 &&
-        Math.abs(h.pitch - own.pitch) < 0.01
-      );
-    },
-    2000,
-  );
+  await untilNet(guest.page, (n) => {
+    const h = n.players.find((p) => p.host);
+    if (!h) return false;
+    return (
+      Math.hypot(h.x - own.x, h.y - own.y, h.z - own.z) < 0.05 &&
+      Math.abs(h.yaw - own.yaw) < 0.01 &&
+      Math.abs(h.pitch - own.pitch) < 0.01
+    );
+  });
 });
 
 test('Phase 6 AC6.2, AC6.3, AC12.4: figure, name tag, head and draw calls', async ({ players }) => {
@@ -173,18 +196,13 @@ test('Phase 6 AC6.2, AC6.3, AC12.4: figure, name tag, head and draw calls', asyn
   const withFigure = (await state(guest.page)).render.drawCalls;
   // AC6.3: the host turns round; the head shows its other side.
   await setPose(host.page, { yaw: Math.PI });
-  await untilNet(
-    guest.page,
-    // The drawn pose, which follows the received one by the interpolation delay.
-    (n) => Math.abs(Math.abs(n.players.find((p) => p.host)?.renderYaw ?? 0) - Math.PI) < 0.01,
-  );
-  await guest.page.evaluate(() => window.__mc.whenIdle());
+  // The drawn pose, which follows the received one by the interpolation delay.
+  await untilHostDrawn(guest.page, (h) => Math.abs(Math.abs(h.renderYaw) - Math.PI) < 0.01);
   const turned = await capture(guest.page);
   expect(diffShare(seen, turned, HEAD)).toBeGreaterThan(0.3);
   // AC6.2: the host goes far away; figure and tag are gone.
   await setPose(host.page, { x: hx + 300.5, z: hz + 0.5 });
-  await untilNet(guest.page, (n) => (n.players.find((p) => p.host)?.renderX ?? 0) > hx + 200);
-  await guest.page.evaluate(() => window.__mc.whenIdle());
+  await untilHostDrawn(guest.page, (h) => h.renderX > hx + 200);
   const empty = await capture(guest.page);
   expect(hostColourDominates(empty, BODY)).toBe(false);
   expect(whiteShare(empty, TAG)).toBeLessThan(0.005);
@@ -208,6 +226,8 @@ test('Phase 6 AC6.5: no solid block in another player, a torch is fine', async (
   const cell = { x: hx, y: PLATFORM_Y + 1, z: hz };
   // The guest stands next to the host's cell, within reach.
   await setPose(guest.page, { x: hx + 0.5, z: hz - 1.5 });
+  // The pose goes out with a slice of room time (the host checks the reach with it).
+  await tickRoom(roomWith(guest.page), 6);
   await guest.page.evaluate((c) => window.__mc.submit({ kind: 'place', ...c, slot: 2 }), cell);
   await untilNet(guest.page, (n) => n.lastResult?.reason === 'occupied');
   expect(await host.page.evaluate((c) => window.__mc.getBlock(c.x, c.y, c.z), cell)).toBe(0);
@@ -237,9 +257,13 @@ test('Phase 6 AC6.7, AC6.9, AC12.9: the figure at noon and at midnight, with and
   const noon = await capture(guest.page);
   await expect(guest.page).toHaveScreenshot('remote-player.png');
   await host.page.evaluate(() => window.__mc.setTime(0.75));
-  await expect
-    .poll(async () => Math.abs((await state(guest.page)).time - 0.75))
-    .toBeLessThan(0.001);
+  // Test 1c2: the guest takes the time from the host's pongs, which come with room time.
+  await tickRoomUntil(
+    roomWith(guest.page),
+    async () => Math.abs((await state(guest.page)).time - 0.75) < 0.001,
+    10 * 60,
+    "the host's time on the guest",
+  );
   await guest.page.evaluate(() => window.__mc.whenIdle());
   const night = await capture(guest.page);
   await expect(guest.page).toHaveScreenshot('remote-player-night.png');

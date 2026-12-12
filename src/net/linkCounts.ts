@@ -22,13 +22,17 @@ interface Count {
   open: number;
 }
 
-/** Counts per remote peer id, over every connection to it (a rejoin keeps adding). */
+/**
+ * Counts per own peer id and remote peer id, over every connection between them (a rejoin
+ * under the same ids keeps adding; a guest that joins again under a new id starts afresh).
+ */
 export class LinkCounter {
-  private readonly counts = new Map<string, Count>();
+  /** Own id → remote id → counts. */
+  private readonly counts = new Map<string, Map<string, Count>>();
 
-  /** The counts of every peer seen so far, sorted by id. */
-  list(): LinkCount[] {
-    return [...this.counts]
+  /** The counts of every peer seen so far by the own id `self` (null: no id), sorted by id. */
+  list(self: string | null = null): LinkCount[] {
+    return [...(this.counts.get(self ?? '') ?? [])]
       .map(([peer, c]) => ({
         peer,
         sent: c.sent,
@@ -39,19 +43,24 @@ export class LinkCounter {
       .sort((a, b) => (a.peer < b.peer ? -1 : a.peer > b.peer ? 1 : 0));
   }
 
-  /** A connection whose messages count from now on. */
-  wrap(inner: Connection): Connection {
-    const entry = this.entry(inner.remoteId);
+  /** A connection of the own id `self` whose messages count from now on. */
+  wrap(inner: Connection, self: string | null = null): Connection {
+    const entry = this.entry(self ?? '', inner.remoteId);
     entry.connections++;
     entry.open++;
     return new CountingConnection(inner, entry);
   }
 
-  private entry(peer: string): Count {
-    let entry = this.counts.get(peer);
+  private entry(self: string, peer: string): Count {
+    let mine = this.counts.get(self);
+    if (!mine) {
+      mine = new Map();
+      this.counts.set(self, mine);
+    }
+    let entry = mine.get(peer);
     if (!entry) {
       entry = { sent: 0, received: 0, connections: 0, open: 0 };
-      this.counts.set(peer, entry);
+      mine.set(peer, entry);
     }
     return entry;
   }
@@ -126,12 +135,12 @@ function countingSignaling(inner: Signaling, counter: LinkCounter): Signaling {
       return inner.state;
     },
     open: (id) => inner.open(id),
-    connect: async (remoteId) => counter.wrap(await inner.connect(remoteId)),
+    connect: async (remoteId) => counter.wrap(await inner.connect(remoteId), inner.id),
     onConnection: null,
     onStateChange: null,
     close: () => inner.close(),
   };
-  inner.onConnection = (connection) => outer.onConnection?.(counter.wrap(connection));
+  inner.onConnection = (connection) => outer.onConnection?.(counter.wrap(connection, inner.id));
   inner.onStateChange = (state) => outer.onStateChange?.(state);
   return outer;
 }

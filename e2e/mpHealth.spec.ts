@@ -3,12 +3,12 @@
 import type { Page } from '@playwright/test';
 import { PLATFORM_Y } from './game';
 import {
-  alignRoom,
   expect,
   hostRoom,
   joinRoom,
   netOf,
   openTestPlayer,
+  roomWith,
   settleRoom,
   stepRoom,
   test,
@@ -31,17 +31,6 @@ async function setPose(page: Page, pose: { x: number; y: number; z: number }): P
   }, pose);
 }
 
-/** Steps one at a time until the player stands (at most 300 steps); false if it never did. */
-function stepUntilGround(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    for (let i = 0; i < 300; i++) {
-      window.__mc.step(1);
-      if (window.__mc.getState().player.onGround) return true;
-    }
-    return false;
-  });
-}
-
 /** A stone floor high in the sky (the host sets it, the guest gets it); its centre cell. */
 async function platform(host: Page, guest: Page): Promise<{ px: number; pz: number }> {
   const { player } = await state(host);
@@ -59,12 +48,6 @@ async function platform(host: Page, guest: Page): Promise<{ px: number; pz: numb
     .poll(() => guest.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [px, PLATFORM_Y, pz]))
     .toBe(STONE);
   return { px, pz };
-}
-
-/** A fall from `height` above the platform; returns once the player stands again. */
-async function fall(page: Page, at: { px: number; pz: number }, height: number): Promise<void> {
-  await setPose(page, { x: at.px + 0.5, y: PLATFORM_Y + 1 + height, z: at.pz + 0.5 });
-  expect(await stepUntilGround(page)).toBe(true);
 }
 
 async function hearts(page: Page): Promise<string | null> {
@@ -92,14 +75,13 @@ async function fallInRoom(
 test('Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice', async ({
   players,
 }) => {
-  // Test 1c pilot: one room time (`roomclock=step`) and the delivery barrier.
-  const query = { mode: 'gathering', health: 'on', roomclock: 'step' };
+  // One room time (the step clock) and the delivery barrier.
+  const query = { mode: 'gathering', health: 'on' };
   const host = await openTestPlayer(players, { query });
   const guest = await openTestPlayer(players, { query });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code, { name: 'Anna' });
-  const room = [host.page, guest.page];
-  await alignRoom(room);
+  const room = roomWith(guest.page);
   const at = await platform(host.page, guest.page);
 
   // A fall of 10: the guest reports it, the host takes 6 points (AC9.9: rooms hurt).
@@ -145,16 +127,18 @@ test("Phase 9B2 AC9.3 AC9.8: the host's own death shows its overlay and the gues
   const guest = await openTestPlayer(players, { query });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code, { name: 'Anna' });
+  const room = roomWith(guest.page);
   const at = await platform(host.page, guest.page);
   const hostName = (await netOf(host.page)).players.find((p) => p.self)?.name;
   if (!hostName) throw new Error('no host name');
 
-  await fall(host.page, at, 30);
+  // Test 1c2: the host falls on the room time, every page stepped alike.
+  await fallInRoom(room, host.page, at, 30);
   const dead = await state(host.page);
   expect(dead.dead).toBe(true);
   await expect(host.page.locator('.death-overlay')).toHaveText('You fell too far');
   await untilNet(guest.page, (n) => n.notices.includes(`${hostName} fell too far`));
-  await host.page.evaluate((n) => window.__mc.step(n), 2 * STEPS_PER_S + 1);
+  await stepRoom(room, 2 * STEPS_PER_S + 1);
   expect((await state(host.page)).dead).toBe(false);
   expect((await state(host.page)).health).toBe(20);
 });

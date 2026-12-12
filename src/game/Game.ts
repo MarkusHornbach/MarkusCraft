@@ -4693,6 +4693,9 @@ export class Game {
         }
         return this.lastResult;
       },
+      holdEat: (on) => {
+        this.testEatHeld = on;
+      },
     };
   }
 }

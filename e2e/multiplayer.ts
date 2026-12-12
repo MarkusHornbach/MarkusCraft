@@ -152,7 +152,8 @@ export async function hostRoom(
 ): Promise<string> {
   const code = await page.evaluate((o) => window.__mc.net.host(o), options);
   hosts.set(codeKey(code), page);
-  rooms.set(page, [page]);
+  // Only a step-clock room is settled by the barrier: on the wall clock pings never stop.
+  if (await onStepClock(page)) rooms.set(page, [page]);
   return code;
 }
 
@@ -213,26 +214,6 @@ export async function untilNet(
   const room = roomOf(page);
   if (room) await settleRoom(room);
   await expect.poll(async () => check(await netOf(page)), { timeout, intervals: [100] }).toBe(true);
-}
-
-/**
- * Advances a test-mode page by `steps` simulation steps no faster than real time (60 per
- * second). A room's host measures a guest's break on its own clock (Phase 6 part C), so a
- * guest that steps faster than time passes sends its `break` too early.
- */
-export async function stepPaced(page: Page, steps: number): Promise<void> {
-  await page.evaluate(async (n) => {
-    const start = performance.now();
-    let done = 0;
-    while (done < n) {
-      await new Promise((resolve) => setTimeout(resolve, 16));
-      const due = Math.min(n, Math.floor(((performance.now() - start) * 60) / 1000));
-      if (due > done) {
-        window.__mc.step(due - done);
-        done = due;
-      }
-    }
-  }, steps);
 }
 
 // --- One room time and the delivery barrier (Test 1c, docs/test-1c-plan.md 6.1, 6.2) ---------
@@ -461,9 +442,64 @@ export async function stepRoomUntil(
   maxSteps: number,
   what = 'the condition',
 ): Promise<void> {
+  await roomUntil(pages, check, maxSteps, what, stepRoom);
+}
+
+/**
+ * As `stepRoomUntil`, but room time passes without simulating (`tickRoom`): for a pose set
+ * by the test that must reach the others and be drawn (after the interpolation delay).
+ */
+export async function tickRoomUntil(
+  pages: readonly Page[],
+  check: () => Promise<boolean>,
+  maxSteps: number,
+  what = 'the condition',
+): Promise<void> {
+  await roomUntil(pages, check, maxSteps, what, tickRoom);
+}
+
+async function roomUntil(
+  pages: readonly Page[],
+  check: () => Promise<boolean>,
+  maxSteps: number,
+  what: string,
+  move: (pages: readonly Page[], steps: number) => Promise<void>,
+): Promise<void> {
+  await settleRoom(await inRoom(pages));
   for (let done = 0; ; done += ROOM_STEP_SLICE) {
     if (await check()) return;
     if (done >= maxSteps) throw new Error(`${what} did not hold within ${maxSteps} room steps`);
-    await stepRoom(pages, ROOM_STEP_SLICE);
+    await move(pages, ROOM_STEP_SLICE);
   }
+}
+
+/**
+ * Steps `page` by `steps`: its whole room (`stepRoom`) when it is in one, else the page
+ * alone; then the page is idle. For helpers shared by room and single-page code.
+ */
+export async function stepPage(page: Page, steps: number): Promise<void> {
+  const room = roomOf(page);
+  if (room && (await inRoom(room)).includes(page)) {
+    await stepRoom(room, steps);
+  } else {
+    await page.evaluate((n) => window.__mc.step(n), steps);
+  }
+  await page.evaluate(() => window.__mc.whenIdle());
+}
+
+/** Steps of the eat input (`EAT_MS` 1 200 ms plus one), as `__mc.eat()` steps alone. */
+const EAT_STEPS = 73;
+
+/**
+ * `__mc.eat()` for a page of a room: the eat input is held while every page steps through
+ * the eat time (`eat()` would step that page alone); the host's answer is settled.
+ */
+export async function eatInRoom(page: Page): Promise<void> {
+  await page.evaluate(() => window.__mc.holdEat(true));
+  try {
+    await stepRoom(roomWith(page), EAT_STEPS);
+  } finally {
+    await page.evaluate(() => window.__mc.holdEat(false));
+  }
+  await settleRoom(roomWith(page));
 }
