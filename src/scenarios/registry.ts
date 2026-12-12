@@ -148,6 +148,22 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.IRON_SWORD, count: 1 },
     ],
   },
+  {
+    id: 'flags',
+    name: 'Story flags',
+    line: 'Walk into the marked area and watch the task',
+    // Kit 1a: a world of the test story `kit-flags`; area A (x 6–9, z −2–2) lies 6 east of
+    // the start, its corners marked with torches on the ground (heights from `ScenarioBlocks`).
+    story: 'kit-flags',
+    anchor: 'spawn',
+    look: { x: 7, y: 0, z: 0 },
+    blocks: [
+      { at: { x: 6, y: 1, z: -2 }, block: Block.TORCH },
+      { at: { x: 9, y: 1, z: -2 }, block: Block.TORCH },
+      { at: { x: 6, y: 1, z: 2 }, block: Block.TORCH },
+      { at: { x: 9, y: 2, z: 2 }, block: Block.TORCH },
+    ],
+  },
 ];
 
 /** The scenario with this id, or null. */

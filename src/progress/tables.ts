@@ -7,7 +7,16 @@ import { Item } from '../items/items';
 import { Block } from '../world/blocks';
 
 /** What a task counts (plan 5.1). A new type is one union member and one `case` in the step. */
-export type TaskType = 'mine' | 'craft' | 'place' | 'reachBelow' | 'reachAbove' | 'store' | 'hunt';
+export type TaskType =
+  | 'mine'
+  | 'craft'
+  | 'place'
+  | 'reachBelow'
+  | 'reachAbove'
+  | 'store'
+  | 'hunt'
+  // Kit 1a: done when the world flag `Task.flag` is set (stories' own books only).
+  | 'flag';
 export const TASK_TYPES: readonly TaskType[] = [
   'mine',
   'craft',
@@ -16,6 +25,7 @@ export const TASK_TYPES: readonly TaskType[] = [
   'reachAbove',
   'store',
   'hunt',
+  'flag',
 ];
 
 export interface Chapter {
@@ -41,6 +51,8 @@ export interface Task {
   readonly xp: number;
   /** Where the map points while the task is tracked (Map 1b; table data, never saved). */
   readonly mapTarget?: MapTarget;
+  /** Kit 1a: the flag a `flag` task waits for (its `target` is 0, its count 1). */
+  readonly flag?: string;
 }
 
 /** The kinds of task target the map can find (Map 1b, `src/radar/layers/targets.ts`). */
@@ -139,6 +151,16 @@ export interface ProgressTables {
   readonly huntDrops?: ReadonlyMap<number, readonly ItemStack[]>;
   /** Species that live somewhere (have a habitat): only they can be hunted. */
   readonly habitatSpecies?: readonly number[];
+  /**
+   * Kit 1a (a story's book): the flags the story can set, so `checkTables` counts a `flag`
+   * task naming one as possible.
+   */
+  readonly settableFlags?: readonly string[];
+  /**
+   * Kit 1a (a story's book): recipes and features may stay locked at the end of the book;
+   * `checkTables` then does not name them (a short chapter never reaches the top level).
+   */
+  readonly partialUnlocks?: true;
 }
 
 export const CHAPTERS: readonly Chapter[] = [

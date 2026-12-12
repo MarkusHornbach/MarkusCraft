@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { scenarioById } from '../src/scenarios/registry';
 import { resolveScenario } from '../src/scenarios/resolve';
+import { storyById } from '../src/story/story';
 import type { ResolvedScenario, Scenario } from '../src/scenarios/types';
 import { expect, test } from './fixtures';
 import { getBlock, getState, pauseWithMouse, step, submit, untilPlaying, whenIdle } from './game';
@@ -60,7 +61,9 @@ async function expectScenario(page: Page, id: string): Promise<void> {
   expect(s.world?.name).toBe(`Test lab: ${scenario.name}`);
   expect(s.inventory.slots).toEqual(r.record.slots);
   expect(s.health).toBe(r.record.health);
-  const chapter = scenario.book?.openChapter ?? 1;
+  // A story scenario (Kit 1a) opens its story's first chapter.
+  const story = scenario.story === undefined ? undefined : storyById(scenario.story);
+  const chapter = story ? story.book.chapters[0].id : (scenario.book?.openChapter ?? 1);
   expect(s.progress?.chapter).toBe(chapter);
   for (const key of ['x', 'y', 'z', 'yaw', 'pitch'] as const) {
     expect(Math.abs(s.player[key] - r.pose[key]), key).toBeLessThan(0.01);

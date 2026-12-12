@@ -1,0 +1,134 @@
+// Kit 1a AC1.2: checkStory passes every story and refuses each broken case on its own.
+import { describe, expect, it } from 'vitest';
+import { Item } from '../items/items';
+import { checkStory } from './check';
+import { STORIES, type Story } from './story';
+import { KIT_FLAGS } from './testStories';
+
+/** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
+function variant(patch: Partial<Story>): Story {
+  return { ...KIT_FLAGS, ...patch };
+}
+
+function errorsOf(story: Story): string[] {
+  return checkStory(story).errors;
+}
+
+describe('checkStory', () => {
+  it('Kit 1a AC1.2 passes every entry of STORIES without warnings', () => {
+    expect(STORIES.length).toBeGreaterThanOrEqual(2);
+    const ids = new Set<string>();
+    for (const story of STORIES) {
+      expect(ids.has(story.id), story.id).toBe(false);
+      ids.add(story.id);
+      const check = checkStory(story);
+      expect(check.errors, story.id).toEqual([]);
+      expect(check.warnings, story.id).toEqual([]);
+    }
+  });
+
+  it('Kit 1a AC1.2 refuses an unknown flag read', () => {
+    const story = variant({
+      triggers: [
+        ...KIT_FLAGS.triggers,
+        { id: 'x', when: { flag: 'nobody.sets' }, set: ['b.done'] },
+      ],
+    });
+    expect(errorsOf(story).join('\n')).toContain('unknown flag "nobody.sets"');
+  });
+
+  it('Kit 1a AC1.2 refuses a flag task whose flag is never set', () => {
+    const tasks = KIT_FLAGS.book.tasks.map((t) => (t.id === 1003 ? { ...t, flag: 'never' } : t));
+    const story = variant({ book: { ...KIT_FLAGS.book, tasks } });
+    expect(errorsOf(story).join('\n')).toContain('flag "never" is never set');
+  });
+
+  it('Kit 1a AC1.2 refuses an unknown area, task and item', () => {
+    const story = variant({
+      triggers: [
+        ...KIT_FLAGS.triggers,
+        { id: 'x', when: { inArea: 'nowhere' }, set: ['b.done'] },
+        { id: 'y', when: { taskDone: 9999 }, set: ['b.done'] },
+        { id: 'z', when: { hasItem: 60000 }, set: ['b.done'] },
+      ],
+    });
+    const text = errorsOf(story).join('\n');
+    expect(text).toContain('unknown area "nowhere"');
+    expect(text).toContain('unknown task 9999');
+    expect(text).toContain('unknown item 60000');
+  });
+
+  it('Kit 1a AC1.2 refuses a self-cancelling trigger', () => {
+    const story = variant({
+      triggers: [
+        ...KIT_FLAGS.triggers,
+        { id: 'x', when: { not: { flag: 'b.done' } }, set: ['b.done'] },
+      ],
+    });
+    expect(errorsOf(story).join('\n')).toContain('cancels its own condition');
+    const clearing = variant({
+      triggers: [...KIT_FLAGS.triggers, { id: 'x', when: { flag: 'b.done' }, clear: ['b.done'] }],
+    });
+    expect(errorsOf(clearing).join('\n')).toContain('cancels its own condition');
+  });
+
+  it('Kit 1a AC1.2 refuses a set/clear cycle', () => {
+    const story = variant({
+      triggers: [
+        ...KIT_FLAGS.triggers,
+        { id: 'on', when: { not: { flag: 'b.done' } }, set: ['x.on'] },
+        { id: 'off', when: { flag: 'x.on' }, clear: ['x.on'], set: ['b.done'] },
+        { id: 'reset', when: { flag: 'b.done' }, clear: ['b.done', 'x.on'] },
+      ],
+    });
+    expect(errorsOf(story).join('\n')).toContain('set/clear cycle');
+  });
+
+  it('Kit 1a AC1.2 refuses a book that fails checkTables', () => {
+    const tasks = [
+      ...KIT_FLAGS.book.tasks,
+      {
+        id: 1004,
+        chapter: 77,
+        label: 'Test task: lost',
+        type: 'craft' as const,
+        target: Item.COAL,
+        count: 1,
+        xp: 1,
+      },
+    ];
+    const story = variant({ book: { ...KIT_FLAGS.book, tasks } });
+    expect(errorsOf(story).join('\n')).toContain('book: task 1004');
+  });
+
+  it('Kit 1a AC1.2 refuses a task id below 1000', () => {
+    const tasks = KIT_FLAGS.book.tasks.map((t) => (t.id === 1000 ? { ...t, id: 999 } : t));
+    const story = variant({ book: { ...KIT_FLAGS.book, tasks } });
+    expect(errorsOf(story).join('\n')).toContain('task 999 is below 1000');
+  });
+
+  it('Kit 1a ids, limits and the warning list', () => {
+    const text = errorsOf(
+      variant({
+        id: 'Bad Id',
+        version: 0,
+        resetBelow: 5,
+        time: 1,
+        start: { at: [0, 200, 0], yaw: 0 },
+      }),
+    ).join('\n');
+    for (const part of [
+      'bad story id',
+      'bad story version',
+      'bad resetBelow',
+      'bad time',
+      'bad start cell',
+    ]) {
+      expect(text).toContain(part);
+    }
+    const unread = variant({
+      triggers: [...KIT_FLAGS.triggers, { id: 'x', when: { inArea: 'area-a' }, set: ['lonely'] }],
+    });
+    expect(checkStory(unread).warnings).toEqual(['flag "lonely" is set but never read']);
+  });
+});

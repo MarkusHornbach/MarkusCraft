@@ -1,4 +1,4 @@
-# src/world/generation/ — terrain generators (versions 1–4)
+# src/world/generation/ — terrain generators (versions 1–5)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plans:
 `docs/phase-7a-plan.md` (version 2), `docs/phase-8b2-plan.md` (version 3),
@@ -10,7 +10,7 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plans:
 `TerrainSource`, dispatch, checksum), `terrainV2.ts` (shapes, forests), `terrainV3.ts`
 (caves, `caveSites`), `terrainV4.ts` (loot chests, `lootSites`), `caves.ts` (tunnels, chambers, ravines, carve mask), `shafts.ts`
 (mine shafts), `terrainRules.ts`, `ores.ts` (veins, clay), `trees.ts`, `spawn.ts`,
-`columnCache.ts`. Test helpers: `src/testing/caveMeasure.ts`, `src/testing/caveViews.ts`.
+`columnCache.ts`, `terrainV5.ts` (story worlds). Test helpers: `src/testing/caveMeasure.ts`, `src/testing/caveViews.ts`.
 
 ## Generator version
 
@@ -85,6 +85,9 @@ with y): the spawn shaft's `starter` table (3–4 stacks), the other shafts' `ri
 (`src/world/CLAUDE.md`). Never tools or natural blocks, and the starter sticks stay below
 the 4 the first pickaxes need (`loot.test.ts`). `LOOT_CHECKSUM_1337_V4` pins the tables
 and the draw: a change to either is a new generator.
+
+**Version 5** (`TerrainV5`, Kit 1a): story worlds, the frozen base's chunk plus the
+story's overlay; spawn, camps, checksums: `src/story/CLAUDE.md`, "Story worlds".
 
 **For the radar**: `veinCells` is the radar's copy of the vein walk; `oreHost` says where
 generation leaves stone before the ores (version 3 adds: not carved, not a shaft cell);

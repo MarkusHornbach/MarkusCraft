@@ -26,6 +26,8 @@ import {
 } from '../game/config';
 import type { MoveMode } from '../player/player';
 import { upgradeBook } from '../progress/book';
+import { decodeFlags } from '../story/flags';
+import { storyById } from '../story/story';
 import { EMPTY_PROGRESS, type TaskCount, type WorldProgress } from '../progress/progress';
 import {
   type BlockState,
@@ -36,6 +38,7 @@ import {
 } from '../world/blockState';
 import { chunkKey } from '../world/chunk';
 import {
+  type BaseGen,
   type WorldGen,
   type WorldOptions,
   decodeWorldOptions,
@@ -87,12 +90,33 @@ export interface WorldMeta {
   guests: GuestEntry[];
   /** The task book (format 4); empty in Creative and for older formats. */
   progress: WorldProgress;
-  /** The version of the task book (format 6, `progress.book`); `BOOK_VERSION` once decoded. */
+  /**
+   * The version of the task book (format 6, `progress.book`); `BOOK_VERSION` once decoded.
+   * Always 1 for story worlds (their book is the story's, never upgraded).
+   */
   book: number;
+  /**
+   * The story of a story world (format 8, generator 5); null for every other world. Decoded
+   * metas always carry it; a meta built in code may leave it out (no story).
+   */
+  story?: StoryRef | null;
+  /**
+   * The world's flags (format 8): sorted, distinct; empty outside story and lab worlds.
+   * Decoded metas always carry them; a meta built in code may leave them out (none).
+   */
+  flags?: string[];
+}
+
+/** What a story world stores of its story (format 8, plan 6.9): id, version, base. */
+export interface StoryRef {
+  id: string;
+  version: number;
+  base: BaseGen;
 }
 
 /** The generator of a decoded world. Decoding guarantees that version and options fit. */
 export function metaGen(meta: WorldMeta): WorldGen {
+  if (meta.story) return { version: 5, story: meta.story.id, base: meta.story.base };
   const gen = worldGenOf(meta.generatorVersion, meta.options);
   if (!gen) throw new Error(`World ${meta.id} has an unknown generator`);
   return gen;
@@ -318,7 +342,40 @@ export function encodeMeta(meta: WorldMeta): Record<string, unknown> {
     player: encodePlayer(meta.player),
     guests: limitGuests(meta.guests).map(encodeGuest),
     progress: { ...encodeProgress(meta.progress), book: meta.book },
+    story: meta.story
+      ? {
+          id: meta.story.id,
+          version: meta.story.version,
+          base: {
+            version: meta.story.base.version,
+            options: {
+              terrain: meta.story.base.options.terrain,
+              trees: meta.story.base.options.trees,
+            },
+          },
+        }
+      : null,
+    flags: [...(meta.flags ?? [])],
   };
+}
+
+/**
+ * Reads a stored story (format 8); `newer` for a story this build does not know or a
+ * version above its own (an older build of the story), `damaged` for anything malformed.
+ */
+function decodeStory(value: unknown): StoryRef | DecodeError {
+  if (!isObject(value)) return 'damaged';
+  const { id, version, base } = value;
+  if (typeof id !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length > 24) {
+    return 'damaged';
+  }
+  if (!isInt(version, 1, 0xffff)) return 'damaged';
+  if (!isObject(base) || !isInt(base.version, 2, 4)) return 'damaged';
+  const options = decodeWorldOptions(base.options);
+  if (!options.ok) return options.error;
+  const story = storyById(id);
+  if (!story || version > story.version) return 'newer';
+  return { id, version, base: { version: base.version as 2 | 3 | 4, options: options.options } };
 }
 
 function encodeGuest(guest: GuestEntry): Record<string, unknown> {
@@ -371,8 +428,23 @@ export function decodeMeta(value: unknown): Decoded<WorldMeta> {
     // Formats 1 and 2 knew generator 1 only and stored no options. From format 3 the
     // options are there for generator 2 and absent for generator 1.
     let options: WorldOptions | null = null;
+    // Format 8 (Kit 1a): generator 5 has a story and no options, every other none.
+    let story: StoryRef | null = null;
+    if (value.formatVersion >= 8) {
+      if (value.generatorVersion === 5) {
+        const decoded = decodeStory(value.story);
+        if (typeof decoded === 'string') return { ok: false, error: decoded };
+        story = decoded;
+      } else if (value.story !== null) {
+        return damaged;
+      }
+    } else if (value.generatorVersion === 5) {
+      return damaged;
+    }
     if (value.formatVersion < 3) {
       if (value.generatorVersion !== 1 || 'options' in value) return damaged;
+    } else if (value.generatorVersion === 5) {
+      if ('options' in value) return damaged;
     } else if (value.generatorVersion === 1) {
       if ('options' in value) return damaged;
     } else {
@@ -380,7 +452,13 @@ export function decodeMeta(value: unknown): Decoded<WorldMeta> {
       if (!decoded.ok) return { ok: false, error: decoded.error };
       options = decoded.options;
     }
-    if (worldGenOf(value.generatorVersion, options) === null) return damaged;
+    if (!story && worldGenOf(value.generatorVersion, options) === null) return damaged;
+    let flags: string[] = [];
+    if (value.formatVersion >= 8) {
+      const decoded = decodeFlags(value.flags);
+      if (!decoded) return damaged;
+      flags = decoded;
+    }
     if (typeof value.name !== 'string') return damaged;
     // A stored name is already normal; anything else was not written by the game.
     if (value.name.length === 0 || normalizeName(value.name, '') !== value.name) return damaged;
@@ -411,8 +489,9 @@ export function decodeMeta(value: unknown): Decoded<WorldMeta> {
       if (stored > BOOK_VERSION) return { ok: false, error: 'newer' };
       book = stored;
     }
-    // An older book is brought up to this build's (a task added to a finished chapter).
-    const upgraded = upgradeBook(progress, book);
+    // An older book is brought up to this build's (a task added to a finished chapter); a
+    // story world's book is its story's and is never upgraded (plan 6.7).
+    const upgraded = story ? { progress, book: 1 } : upgradeBook(progress, book);
     // Version 1 knew no guests. A guest entry that does not check out is dropped: it
     // never makes the world itself damaged.
     let guests: GuestEntry[] = [];
@@ -445,6 +524,8 @@ export function decodeMeta(value: unknown): Decoded<WorldMeta> {
         guests,
         progress: upgraded.progress,
         book: upgraded.book,
+        story,
+        flags,
       },
     };
   } catch {

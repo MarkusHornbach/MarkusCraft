@@ -26,10 +26,11 @@ import {
 import { anchorCell } from '../scenarios/resolve';
 import { speciesById } from '../creatures/species';
 import type { GuardSite } from '../guards/chamber';
+import type { StoryDevView } from '../story/devView';
 import { DevPanel } from '../ui/DevPanel';
 import { getTerrain } from '../world/generation/terrain';
 import type { World } from '../world/World';
-import { type LabWorld, labGive, labHeal, labReader } from './lab';
+import { type LabWorld, labGive, labHeal, labReader, labSetFlag } from './lab';
 
 const TEXT_INVENTORY_FULL = 'Inventory full';
 
@@ -39,6 +40,8 @@ export interface LabSession {
   replaceRecord?: (record: PlayerRecord) => void;
   readonly invulnerable?: boolean;
   setInvulnerable?: (on: boolean) => void;
+  /** The flag door (Kit 1a, story worlds). */
+  changeFlags?: (set: readonly string[], clear: readonly string[]) => void;
 }
 
 /** What the tools need of `Game`. */
@@ -59,6 +62,8 @@ export interface LabToolsHost {
   /** The map overrides (Map 1a; in memory, reset with each world load). */
   mapDev(): MapDev;
   setMapDev(dev: MapDev): void;
+  /** The "Story" section's rows (Kit 1a), or null outside story lab worlds. */
+  story(): StoryDevView | null;
   /** "Close" (the button; F4, Esc and B are `Game`'s). */
   close(): void;
 }
@@ -104,6 +109,12 @@ export class LabTools {
         this.changeMap({ ...this.host.mapDev(), focus: entry.focus });
         this.say(`Focus: ${entry.label}`);
       },
+      onFlag: (flag, on) => {
+        if (!this.host.lab()) return;
+        labSetFlag(this.host.session(), flag, on);
+        this.say(`Flag ${flag}: ${on ? 'set' : 'cleared'}`);
+        this.refreshStory();
+      },
       onClose: () => this.host.close(),
     });
     return this.panel;
@@ -137,7 +148,13 @@ export class LabTools {
     panel.setInvulnerable(this.invulnerable);
     panel.setMapDev(this.host.mapDev());
     this.refreshJumps();
+    panel.setStory(this.host.story());
     panel.setVisible(true);
+  }
+
+  /** The "Story" section follows the game while the panel is open (each step). */
+  refreshStory(): void {
+    if (this.panel?.visible) this.panel.setStory(this.host.story());
   }
 
   hide(): void {

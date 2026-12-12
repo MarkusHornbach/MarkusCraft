@@ -1,6 +1,6 @@
 # src/bot/ — the goal bot (Phase 8 part A)
 
-Pure core like `src/progress/`. The seed of the bot and balancing tool later parts extend.
+Pure core like `src/progress/`.
 
 ## Files
 
@@ -15,6 +15,7 @@ Pure core like `src/progress/`. The seed of the bot and balancing tool later par
   `--quick` (seed 1337 balanced only), `--gen 2|3` (for comparisons), `--loot` (below).
 - `botLoot.slow.test.ts` (the loot run on generator 4, Phase 8 part B3b)
 - `guardFight.ts` (task 30, Phase 9 part E1: `src/guards/CLAUDE.md`)
+- `story.ts` (`runStoryBot`, the flag solver; Kit 1a: `src/story/CLAUDE.md`, "The bot")
 
 ## Loot (Phase 8 part B3b)
 

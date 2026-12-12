@@ -91,7 +91,7 @@ describe('generator 2 shapes', () => {
 
 const COMBINATIONS = TERRAIN_SHAPES.flatMap((t) => TREE_DENSITIES.map((trees) => gen(t, trees)));
 const nameOf = (g: WorldGen): string =>
-  g.version === 1 ? 'v1' : `${g.options.terrain}/${g.options.trees}`;
+  g.version === 1 || g.version === 5 ? `v${g.version}` : `${g.options.terrain}/${g.options.trees}`;
 
 describe('generator 2 determinism', () => {
   it('Phase 7 AC4.1: has the recorded checksum of seed 1337 for every combination', () => {

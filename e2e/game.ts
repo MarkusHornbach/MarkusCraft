@@ -29,6 +29,8 @@ export interface OpenOptions {
   radar?: boolean;
   /** Health (`health=`, Phase 9 part B1): off on test pages unless asked for. */
   health?: 'on' | 'off';
+  /** `story=` (Kit 1a): the test world is a new world of this story. */
+  story?: string;
 }
 
 export function gameUrl(options: OpenOptions = {}): string {
@@ -48,6 +50,7 @@ export function gameUrl(options: OpenOptions = {}): string {
   if (options.animals !== undefined) query.set('animals', String(options.animals));
   if (options.radar) query.set('radar', '1');
   if (options.health !== undefined) query.set('health', options.health);
+  if (options.story !== undefined) query.set('story', options.story);
   return `/?${query.toString()}`;
 }
 

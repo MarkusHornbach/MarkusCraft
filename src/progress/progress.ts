@@ -230,6 +230,9 @@ function advance(task: Task, event: ProgressEvent): number {
       return event.kind === 'store' && event.item === task.target ? event.count : 0;
     case 'hunt':
       return event.kind === 'hunt' && event.species === task.target ? 1 : 0;
+    case 'flag':
+      // Kit 1a: a flag event carries the world's flags; the open chapter's step looks at them.
+      return event.kind === 'flag' && task.flag !== undefined && event.flags.has(task.flag) ? 1 : 0;
   }
 }
 

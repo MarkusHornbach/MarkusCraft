@@ -14,7 +14,9 @@ export type ProgressEvent =
   | { kind: 'place'; block: number }
   | { kind: 'store'; item: number; count: number }
   | { kind: 'hunt'; species: number }
-  | { kind: 'pose'; y: number };
+  | { kind: 'pose'; y: number }
+  // Kit 1a: the world's flags changed, or a chapter opened (story worlds); carries them all.
+  | { kind: 'flag'; flags: ReadonlySet<string> };
 
 const NONE: readonly ProgressEvent[] = Object.freeze([]);
 

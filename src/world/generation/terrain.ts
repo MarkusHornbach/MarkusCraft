@@ -34,6 +34,7 @@ import {
 import { TerrainV2 } from './terrainV2';
 import { TerrainV3 } from './terrainV3';
 import { TerrainV4 } from './terrainV4';
+import { TerrainV5 } from './terrainV5';
 import type { SpawnPoint } from './spawn';
 import { CLASSIC_GEN, type WorldGen, isKnownGeneratorVersion, worldGenKey } from './worldOptions';
 
@@ -455,17 +456,26 @@ export function getTerrain(seed: number, gen: WorldGen = CLASSIC_GEN): TerrainSo
         break;
       }
     }
-    terrain =
-      gen.version === 1
-        ? new Terrain(seed)
-        : gen.version === 2
-          ? new TerrainV2(seed, gen.options)
-          : gen.version === 3
-            ? new TerrainV3(seed, gen.options)
-            : new TerrainV4(seed, gen.options);
+    terrain = makeTerrain(seed, gen);
     terrains.set(key, terrain);
   }
   return terrain;
+}
+
+/** A new terrain of a seed and generator (generator 5 wraps a fresh one of its base). */
+function makeTerrain(seed: number, gen: WorldGen): TerrainSource {
+  switch (gen.version) {
+    case 1:
+      return new Terrain(seed);
+    case 2:
+      return new TerrainV2(seed, gen.options);
+    case 3:
+      return new TerrainV3(seed, gen.options);
+    case 4:
+      return new TerrainV4(seed, gen.options);
+    case 5:
+      return new TerrainV5(makeTerrain(seed, gen.base), gen.story);
+  }
 }
 
 /**

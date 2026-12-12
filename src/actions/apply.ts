@@ -40,7 +40,7 @@ import {
 import { getItemDef } from '../items/items';
 import { getRecipe, stationsNear, takeIngredients } from '../items/recipes';
 import { type WorldProgress, openChapter, recipeUnlocked } from '../progress/progress';
-import { getTask } from '../progress/tables';
+import { getTask, type ProgressTables } from '../progress/tables';
 import {
   BLOCK_NEEDS_SUPPORT,
   BLOCK_REPLACEABLE,
@@ -126,6 +126,11 @@ export interface ActionContext {
    * `gone` (a host page without animals, tests that never meet a creature).
    */
   creatures?: CreatureReader;
+  /**
+   * The world's progress tables (Kit 1a): a story world's own book; without them the
+   * adventure's (`PROGRESS_TABLES`).
+   */
+  tables?: ProgressTables;
 }
 
 /**
@@ -409,7 +414,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       if (ctx.mode !== 'gathering') return reject('mode');
       const recipe = getRecipe(action.recipe);
       if (!recipe) return reject('invalid');
-      if (!recipeUnlocked(recipe.id, ctx.record, ctx.progress)) return reject('locked');
+      if (!recipeUnlocked(recipe.id, ctx.record, ctx.progress, ctx.tables)) return reject('locked');
       if (recipe.station && !stationsNear(ctx.world, ctx.pose)[recipe.station]) {
         return reject('station');
       }
@@ -423,7 +428,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
     case 'track': {
       // Creative has no task book.
       if (ctx.mode !== 'gathering') return reject('mode');
-      if (action.task !== TRACK_HIDDEN && !trackable(action.task, ctx.progress)) {
+      if (action.task !== TRACK_HIDDEN && !trackable(action.task, ctx.progress, ctx.tables)) {
         return reject('invalid');
       }
       // Only the choice changes; a break in progress goes on.
@@ -605,9 +610,9 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
 }
 
 /** Whether a task can be chosen for the tracker: a task of the open chapter, not done. */
-function trackable(id: number, progress: WorldProgress): boolean {
-  const task = getTask(id);
-  const chapter = openChapter(progress);
+function trackable(id: number, progress: WorldProgress, tables?: ProgressTables): boolean {
+  const task = tables ? tables.tasks.find((t) => t.id === id) : getTask(id);
+  const chapter = openChapter(progress, tables);
   return (
     task !== undefined &&
     chapter !== null &&

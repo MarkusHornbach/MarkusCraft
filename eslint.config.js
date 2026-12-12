@@ -45,6 +45,7 @@ export default tseslint.config(
       'src/enemies/**',
       'src/guards/**',
       'src/scenarios/**',
+      'src/story/**',
       'src/save/**',
       'src/bench/**',
       'src/net/**',

@@ -3,6 +3,7 @@ import { createPlayerRecord, type GameMode } from '../actions/playerRecord';
 import type { WorldProgress } from '../progress/progress';
 import { PROGRESS_TABLES, TASKS, type Task } from '../progress/tables';
 import type { MapContext } from '../radar/layers/rules';
+import { NO_AREAS, NO_FLAGS } from '../story/conditions';
 
 /** The tasks before `id` in book order (and, with `through`, that one too) as done. */
 export function doneBefore(id: number, through = false): number[] {
@@ -43,6 +44,9 @@ export function mapContext(patch: {
     spawn: { x: 0, z: 0 },
     inRoom: patch.inRoom ?? false,
     inventory,
+    flags: patch.flags ?? NO_FLAGS,
+    time: 0.25,
+    areas: NO_AREAS,
   };
-  return patch.flags ? { ...ctx, flags: patch.flags } : ctx;
+  return ctx;
 }

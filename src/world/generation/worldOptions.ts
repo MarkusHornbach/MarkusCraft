@@ -19,7 +19,14 @@ export interface WorldOptions {
  * The generator of a world: version 1 has no options, versions 2, 3 (caves, Phase 8 part
  * B2a) and 4 (loot chests, Phase 8 part B3b) take them.
  */
-export type WorldGen = { version: 1 } | { version: 2 | 3 | 4; options: WorldOptions };
+export type WorldGen =
+  | { version: 1 }
+  | { version: 2 | 3 | 4; options: WorldOptions }
+  // Kit 1a: a story world, the story's frozen base plus its overlay (`src/story/overlay.ts`).
+  | { version: 5; story: string; base: BaseGen };
+
+/** A frozen generator a story may build on (Kit 1a): 2, 3 or 4 with options. */
+export type BaseGen = { version: 2 | 3 | 4; options: WorldOptions };
 
 export const DEFAULT_WORLD_OPTIONS: WorldOptions = { terrain: 'balanced', trees: 'few' };
 export const CLASSIC_GEN: WorldGen = { version: 1 };
@@ -83,7 +90,7 @@ export function decodeWorldOptions(value: unknown): OptionsCheck {
 
 /** Generator versions this build can generate. */
 export function isKnownGeneratorVersion(version: number): boolean {
-  return version === 1 || version === 2 || version === 3 || version === 4;
+  return version >= 1 && version <= 5;
 }
 
 /**
@@ -100,17 +107,29 @@ export function worldGenOf(version: number, options: WorldOptions | null): World
 
 /** The options of a generator, null for version 1. */
 export function optionsOf(gen: WorldGen): WorldOptions | null {
+  if (gen.version === 5) return gen.base.options;
   return gen.version === 1 ? null : gen.options;
+}
+
+/** The generator whose terrain a world has: a story world's base, otherwise itself. */
+export function terrainGenOf(gen: WorldGen): Exclude<WorldGen, { version: 5 }> {
+  return gen.version === 5 ? gen.base : gen;
 }
 
 export function sameWorldGen(a: WorldGen, b: WorldGen): boolean {
   if (a.version !== b.version) return false;
   if (a.version === 1 || b.version === 1) return true;
+  if (a.version === 5 || b.version === 5) {
+    return (
+      a.version === 5 && b.version === 5 && a.story === b.story && sameWorldGen(a.base, b.base)
+    );
+  }
   return a.options.terrain === b.options.terrain && a.options.trees === b.options.trees;
 }
 
 /** A stable key of a generator, for caches. */
 export function worldGenKey(gen: WorldGen): string {
+  if (gen.version === 5) return `5:${gen.story}:${worldGenKey(gen.base)}`;
   return gen.version === 1 ? '1' : `${gen.version}:${gen.options.terrain}:${gen.options.trees}`;
 }
 
@@ -120,6 +139,8 @@ export function worldGenKey(gen: WorldGen): string {
  */
 export function describeWorldGen(gen: WorldGen): string {
   if (gen.version === 1) return CLASSIC_LABEL;
+  // A story world's line names its story (the world menu); this is its base's text.
+  if (gen.version === 5) return describeWorldGen(gen.base);
   const text = `${TERRAIN_LABELS[gen.options.terrain]} · ${TREE_LABELS[gen.options.trees]}`;
   if (gen.version === 3) return `${text} · ${CAVES_LABEL}`;
   if (gen.version === 4) return `${text} · ${CAVES_LABEL} · ${LOOT_LABEL}`;
@@ -129,5 +150,6 @@ export function describeWorldGen(gen: WorldGen): string {
 /** The F3 overlay's row: "Generator 2 · balanced · few", or "Generator 1". */
 export function debugWorldGen(gen: WorldGen): string {
   if (gen.version === 1) return 'Generator 1';
+  if (gen.version === 5) return `Generator 5 · ${gen.story} · on ${debugWorldGen(gen.base)}`;
   return `Generator ${gen.version} · ${gen.options.terrain} · ${gen.options.trees}`;
 }

@@ -7,6 +7,7 @@ import { deriveSeed, hash2, mulberry32 } from '../util/rng';
 import { type SpawnPoint, findSpawn } from '../world/generation/spawn';
 import { type TerrainSource, getTerrain } from '../world/generation/terrain';
 import { type WorldGen, worldGenKey } from '../world/generation/worldOptions';
+import { TerrainV5 } from '../world/generation/terrainV5';
 import { groupCount, habitatFits } from './habitat';
 import { SPECIES, type Species, SpeciesId, ringOf, speciesById } from './species';
 
@@ -241,7 +242,9 @@ export function campPlanner(seed: number, gen: WorldGen): CampPlanner {
       }
     }
     const terrain = getTerrain(seed, gen);
-    planner = new CampPlanner(terrain, findSpawn(terrain));
+    // Kit 1a: a story world has natural camps only if its story says so.
+    const natural = terrain instanceof TerrainV5 ? terrain.story.naturalCamps : true;
+    planner = new CampPlanner(terrain, findSpawn(terrain), SPECIES, natural);
     planners.set(key, planner);
   }
   return planner;
@@ -263,7 +266,13 @@ export function campsIn(
 ): void {
   const planner = campPlanner(seed, gen);
   if (planner.spawn.x !== spawn.x || planner.spawn.z !== spawn.z) {
-    new CampPlanner(planner.terrain, spawn).campsIn(minX, minZ, maxX, maxZ, out);
+    new CampPlanner(planner.terrain, spawn, SPECIES, planner.natural).campsIn(
+      minX,
+      minZ,
+      maxX,
+      maxZ,
+      out,
+    );
     return;
   }
   planner.campsIn(minX, minZ, maxX, maxZ, out);

@@ -3,7 +3,14 @@ import { type Action, HURT_BLOCKS_MAX } from '../actions/actions';
 import { type ActionResult, type BlockChange, heldItem } from '../actions/apply';
 import { type GameMode, TRACK_HIDDEN, createPlayerRecord } from '../actions/playerRecord';
 import { type PlayerRecord } from '../actions/playerRecord';
-import { type ChestViewers, LOCAL_PLAYER_ID, LocalSession, type Session } from '../actions/Session';
+import {
+  type ChestViewers,
+  LOCAL_PLAYER_ID,
+  LocalSession,
+  type Session,
+  type SessionStory,
+  type StoryPose,
+} from '../actions/Session';
 import { type BenchResult, issueText, parseIssueBody } from '../bench/benchReport';
 import { type BenchHost, BenchRunner } from '../bench/BenchRunner';
 import { SAMPLE_RESULT } from '../bench/sampleResult';
@@ -161,6 +168,11 @@ import {
 import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
+import { AreaIndex } from '../story/areas';
+import { NO_AREAS, NO_FLAGS } from '../story/conditions';
+import { type StoryDevView, storyDevView } from '../story/devView';
+import { sortedFlags } from '../story/flags';
+import { type Story, storyById, tablesOf } from '../story/story';
 import { TargetCache } from '../radar/layers/targets';
 import { campPlanner } from '../creatures/camps';
 import { ringOf } from '../creatures/species';
@@ -170,7 +182,7 @@ import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureS
 import { EatTimer } from '../hunting/eatTimer';
 import { isFood } from '../hunting/food';
 import { creatureSheet } from '../ui/creatureSheet';
-import { PROGRESS_TABLES, type Task, unlockOf } from '../progress/tables';
+import { PROGRESS_TABLES, type ProgressTables, type Task, unlockOf } from '../progress/tables';
 import {
   bookView,
   featureLockText,
@@ -254,6 +266,8 @@ type GameSession = Session & {
   /** Single-player only: the task book (Phase 8). */
   replaceProgress?: (progress: WorldProgress) => void;
   notePose?: (y: number) => void;
+  /** Single-player story worlds (Kit 1a): the story step of a simulation step. */
+  noteStory?: (pose: StoryPose) => void;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
@@ -268,6 +282,8 @@ const TEXT_OTHER_TAB = 'This world is open in another tab.';
 const TEXT_NOT_OPENED = 'This world could not be opened.';
 const TEXT_NOT_CREATED = 'The world could not be created. Free up storage space.';
 const TEXT_NO_STORAGE = 'Worlds cannot be saved in this browser window.';
+/** A story world saved with an older version of its story (Kit 1a). */
+const TEXT_STORY_UPDATED = 'This story was updated';
 const TEXT_INVENTORY_FULL = 'Inventory full';
 const TEXT_CHEST_FULL = "No room for the chest's items";
 const TEXT_CHEST_NOT_EMPTY = 'Empty the chest first';
@@ -369,6 +385,15 @@ export class Game {
   private readonly labScreen: LabScreen | null = null;
   /** The open world is a lab world (Lab 1a): never stored, its own pause menu. */
   private lab: LabWorld | null = null;
+  /** The open world's story (Kit 1a): null outside story worlds. */
+  private story: Story | null = null;
+  private storyAreas: AreaIndex | null = null;
+  /** The world's flags as the session last reported them (Kit 1a). */
+  private flags: ReadonlySet<string> = NO_FLAGS;
+  /** The simulation step each trigger last fired at (Kit 1a, dev tools; in memory only). */
+  private storyFired = new Map<string, number>();
+  /** The open world's progress tables: its story's book, else the adventure's. */
+  private tables: ProgressTables = PROGRESS_TABLES;
   /** The dev tools panel of lab worlds (Lab 1b); lies over the running game. */
   private readonly labTools: LabTools;
   private screen: Screen = 'play';
@@ -700,6 +725,7 @@ export class Game {
         setMapDev: (dev) => {
           this.mapDev = dev;
         },
+        story: () => this.storyDevState(),
         close: () => this.closeDevTools(),
       },
     );
@@ -770,6 +796,9 @@ export class Game {
         onSettings: () => this.showScreen('settings'),
         onBench: () => this.openBench(),
         onLab: () => this.openLab(),
+        onCreateStory: (storyId, via) =>
+          void this.startWorld(() => this.createStoryWorld(storyId), via),
+        onRestart: (id, via) => void this.startWorld(() => this.restartStoryWorld(id), via),
       });
       this.worldMenu.setDevTools(this.settings.devTools);
       this.labScreen = new LabScreen(this.root, SCENARIOS, {
@@ -843,18 +872,21 @@ export class Game {
       // The stored world arrives asynchronously; until then no world is open.
       void this.openStoredTestWorld();
     } else {
-      // A new world in memory. It is never stored.
+      // A new world in memory. It is never stored. `story=` makes it a story world (Kit 1a).
+      const story = this.testStory();
       this.loadWorld(
-        this.withTestProgress(
-          this.newWorldMeta(
-            params.world,
-            params.seed,
-            params.time,
-            params.mode,
-            this.testWorldGen(),
-          ),
-          params.progress,
-        ),
+        story
+          ? this.newStoryMeta(params.world, story)
+          : this.withTestProgress(
+              this.newWorldMeta(
+                params.world,
+                params.seed,
+                params.time,
+                params.mode,
+                this.testWorldGen(),
+              ),
+              params.progress,
+            ),
         new Map(),
       );
     }
@@ -942,7 +974,40 @@ export class Game {
       guests: [],
       progress: EMPTY_PROGRESS,
       book: BOOK_VERSION,
+      story: null,
+      flags: [],
     };
+  }
+
+  /**
+   * The record of a new world of a story (Kit 1a): an Adventure world of generator 5 with
+   * the story's seed, base and start time, at its start cell, no flags, its own book.
+   */
+  private newStoryMeta(name: string, story: Story): WorldMeta {
+    const base = story.base;
+    const meta = this.newWorldMeta(name, story.seed, story.time, 'gathering', {
+      version: 5,
+      story: story.id,
+      base,
+    });
+    return {
+      ...meta,
+      // A story world keeps its base in its story record, not in `options`.
+      options: null,
+      story: { id: story.id, version: story.version, base },
+      flags: [],
+      book: 1,
+      pose: { ...meta.pose, yaw: story.start.yaw },
+    };
+  }
+
+  /** `story=<id>` with `test=1` (Kit 1a): the story of the test worlds, or null. */
+  private testStory(): Story | null {
+    const id = this.params.story;
+    if (id === null) return null;
+    const story = storyById(id);
+    if (!story) throw new Error(`No story named '${id}'`);
+    return story;
   }
 
   /**
@@ -961,6 +1026,20 @@ export class Game {
     this.lab = lab;
     this.renderer.clearChunkMeshes();
     const gen = metaGen(meta);
+    // Kit 1a: a story world runs its story; a world of an older story version is told so.
+    this.story = meta.story ? (storyById(meta.story.id) ?? null) : null;
+    this.storyAreas = this.story ? new AreaIndex(this.story.areas) : null;
+    this.flags = new Set(meta.flags ?? []);
+    this.storyFired = new Map();
+    this.tables = tablesOf(meta);
+    const updated =
+      this.story !== null &&
+      meta.story !== null &&
+      meta.story !== undefined &&
+      meta.story.version < this.story.version;
+    if (updated && meta.story && this.story) {
+      meta = { ...meta, story: { ...meta.story, version: this.story.version } };
+    }
     this.world = new World(meta.seed, gen, edits, states);
     this.movement = this.movementOf(this.world);
     this.chunkManager = this.createChunkManager(this.settings.renderDistance);
@@ -998,6 +1077,7 @@ export class Game {
     this.mapDev = NO_DEV;
     this.session = this.createSession(meta.player);
     this.lastHealth = meta.player.health;
+    if (updated) this.progressQueue.push(TEXT_STORY_UPDATED);
     this.autosave = this.createAutosave();
     this.hud.setSlots(meta.player.slots);
     this.hud.setSelected(this.selectedSlot, false);
@@ -1010,6 +1090,7 @@ export class Game {
     this.pauseScreen?.setWorld(meta.seed);
     this.pauseScreen?.setGameMode(meta.mode);
     this.pauseScreen?.setLab(lab ? meta.name : null);
+    this.pauseScreen?.setStory(meta.story !== null && meta.story !== undefined);
     this.touchHud?.setFlyAvailable(meta.mode === 'creative');
     this.refreshTracker();
     this.syncCreatures();
@@ -1047,6 +1128,7 @@ export class Game {
       // While the world is open to others, its guests as they are now.
       guests: this.mp.host?.guestEntries() ?? meta.guests,
       progress: this.progress,
+      flags: sortedFlags(this.flags),
     };
   }
 
@@ -1101,10 +1183,13 @@ export class Game {
     const entries = await this.store.list();
     const entry = entries.find((e) => e.status === 'ok' && e.meta.name === wanted);
     if (!entry) {
-      const meta = this.withTestProgress(
-        this.newWorldMeta(wanted, seed, this.params.time, mode, this.testWorldGen()),
-        progress,
-      );
+      const story = this.testStory();
+      const meta = story
+        ? this.newStoryMeta(wanted, story)
+        : this.withTestProgress(
+            this.newWorldMeta(wanted, seed, this.params.time, mode, this.testWorldGen()),
+            progress,
+          );
       await this.store.create(meta);
       this.loadWorld(meta, new Map());
     } else {
@@ -1197,6 +1282,47 @@ export class Game {
       version: GENERATOR_VERSION,
       options,
     });
+    try {
+      await this.store.create(meta);
+    } catch {
+      throw new MenuProblem(TEXT_NOT_CREATED);
+    }
+    this.requestPersistence();
+    this.releaseWorldLock = await acquireWorldLock(meta.id);
+    return { meta, edits: new Map(), states: new Map() };
+  }
+
+  /** Creates and stores a new world of a story (Kit 1a, "New story world"). */
+  private async createStoryWorld(storyId: string): Promise<LoadedWorld> {
+    const story = storyById(storyId);
+    if (!story) throw new MenuProblem(TEXT_NOT_CREATED);
+    return this.storeNewWorld(this.newStoryMeta(story.name, story));
+  }
+
+  /**
+   * "Restart" of a story world below its story's `resetBelow` (Kit 1a): the stored world
+   * is replaced by a fresh world of the same story and name.
+   */
+  private async restartStoryWorld(id: string): Promise<LoadedWorld> {
+    const release = await acquireWorldLock(id);
+    if (!release) throw new MenuProblem(TEXT_OTHER_TAB);
+    let name: string;
+    let story: Story | undefined;
+    try {
+      const loaded = await this.store.load(id).catch(() => null);
+      if (!loaded?.ok || !loaded.value.meta.story) throw new MenuProblem(TEXT_NOT_OPENED);
+      name = loaded.value.meta.name;
+      story = storyById(loaded.value.meta.story.id);
+      if (!story) throw new MenuProblem(TEXT_NOT_OPENED);
+      await this.store.delete(id);
+    } finally {
+      release();
+    }
+    return this.storeNewWorld(this.newStoryMeta(name, story));
+  }
+
+  /** Stores a new world and takes its tab lock, ready for playing. */
+  private async storeNewWorld(meta: WorldMeta): Promise<LoadedWorld> {
     try {
       await this.store.create(meta);
     } catch {
@@ -1634,7 +1760,7 @@ export class Game {
 
   /** "Open to others" in the pause menu. */
   private async openRoomFromMenu(): Promise<void> {
-    if (this.mp.role !== 'off' || !this.meta) return;
+    if (this.mp.role !== 'off' || !this.meta || this.story) return;
     this.roomMessage = 'Opening…';
     this.updateRoomPanel();
     try {
@@ -2097,10 +2223,40 @@ export class Game {
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
         onDeath: (cause) => this.startDeath(cause),
+        onFlags: (flags, _changes, fired) => this.onFlagsChanged(flags, fired),
       },
       this.progress,
       vitals,
+      this.sessionStory(),
     );
+  }
+
+  /** What the local session needs to run the open world's story (Kit 1a), or null. */
+  private sessionStory(): SessionStory | null {
+    const story = this.story;
+    if (!story || !this.storyAreas) return null;
+    return {
+      triggers: story.triggers,
+      areas: this.storyAreas,
+      tables: this.tables,
+      flags: sortedFlags(this.flags),
+      gen: this.world.gen.version,
+      spawn: { x: this.spawn.x, z: this.spawn.z },
+      time: this.time,
+    };
+  }
+
+  /** The story's flags changed (Kit 1a): keep them, save them. */
+  private onFlagsChanged(flags: ReadonlySet<string>, fired: readonly string[]): void {
+    this.flags = flags;
+    for (const id of fired) this.storyFired.set(id, this.simSteps);
+    this.markMetaDirty();
+  }
+
+  /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
+  private storyDevState(): StoryDevView | null {
+    if (!this.lab || !this.story) return null;
+    return storyDevView(this.story, this.flags, this.mapContext(), this.storyFired);
   }
 
   /** The task book changed or a step had outcomes: keep it, save it, show it. */
@@ -2120,7 +2276,7 @@ export class Game {
 
   /** Shows what changed in the task book: notices, the Tasks tab, unlocked rows. */
   private showProgress(outcomes: readonly ProgressOutcome[], mapLine: string | null = null): void {
-    this.progressQueue.push(...noticeTexts(outcomes, LOCAL_PLAYER_ID));
+    this.progressQueue.push(...noticeTexts(outcomes, LOCAL_PLAYER_ID, this.tables));
     // Map 1a: one more line of the same notice when the step revealed a map layer.
     if (mapLine !== null) this.progressQueue.push(mapLine);
     this.advanceProgressNotice();
@@ -2132,7 +2288,7 @@ export class Game {
   /** The task the tracker shows now (Adventure), or null. */
   private trackedNow(): Task | null {
     if (this.gameMode !== 'gathering') return null;
-    return trackedTask(this.session.record, this.progress);
+    return trackedTask(this.session.record, this.progress, this.tables);
   }
 
   /** The HUD's task tracker; it hides with the HUD by itself. */
@@ -2163,7 +2319,7 @@ export class Game {
   private refreshBook(): void {
     if (!this.inventoryOpen || this.gameMode !== 'gathering') return;
     this.inventoryScreen.setBook(
-      bookView(this.progress, this.session.record, undefined, this.world.gen.version),
+      bookView(this.progress, this.session.record, this.tables, this.world.gen.version),
       this.trackedNow()?.id ?? null,
     );
   }
@@ -2241,7 +2397,7 @@ export class Game {
     const locks = new Map<number, string>();
     if (this.gameMode !== 'gathering') return locks;
     for (const recipe of RECIPES) {
-      if (this.recipeLocked(recipe.id)) locks.set(recipe.id, unlockText(recipe.id));
+      if (this.recipeLocked(recipe.id)) locks.set(recipe.id, unlockText(recipe.id, this.tables));
     }
     return locks;
   }
@@ -2575,7 +2731,7 @@ export class Game {
     }
     if (action.kind === 'craft' && !result.ok && result.reason === 'locked') {
       this.lockedUntilMs = this.nowMs() + NOTICE_MS;
-      this.lockedText = lockedText(action.recipe);
+      this.lockedText = lockedText(action.recipe, this.tables);
     }
     // A recipe that cannot be made any more ends the hold on its button.
     if (action.kind === 'craft' && !result.ok && this.craftHold) {
@@ -2920,6 +3076,9 @@ export class Game {
     this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
+    // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
+    (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
+    this.labTools.refreshStory();
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
     this.stepHealth();
@@ -2940,7 +3099,8 @@ export class Game {
    */
   private radarUnlocked(): boolean {
     return (
-      this.gameMode === 'creative' || featureUnlocked('radar', this.session.record, this.progress)
+      this.gameMode === 'creative' ||
+      featureUnlocked('radar', this.session.record, this.progress, this.tables)
     );
   }
 
@@ -2975,7 +3135,7 @@ export class Game {
     const map = this.inventoryScreen.map;
     const open = this.inventoryOpen && this.inventoryScreen.currentTab === 'map';
     const unlocked = this.radarUnlocked();
-    if (open) map.setLocked(!unlocked, featureLockText('radar'));
+    if (open) map.setLocked(!unlocked, featureLockText('radar', this.tables));
     const surface = open && unlocked ? map : null;
     if (surface) map.setWorld(this.world);
     if (surface === this.mapSurface) return;
@@ -3059,7 +3219,7 @@ export class Game {
     const tracked = this.trackedNow();
     return {
       progress: gathering ? this.progress : null,
-      tables: PROGRESS_TABLES,
+      tables: this.tables,
       record,
       tracked,
       // Map 1b: the tracked task's target, found again only past a 16-block square.
@@ -3071,6 +3231,9 @@ export class Game {
       spawn: { x: this.spawn.x, z: this.spawn.z },
       inRoom: this.mp.active,
       inventory: record.slots,
+      flags: this.flags,
+      time: this.time,
+      areas: this.storyAreas ?? NO_AREAS,
     };
   }
 
@@ -3942,7 +4105,9 @@ export class Game {
       seed: this.world.seed,
       generator: debugWorldGen(this.world.gen),
       progress:
-        this.gameMode === 'gathering' ? progressRow(this.progress, this.session.record) : null,
+        this.gameMode === 'gathering'
+          ? progressRow(this.progress, this.session.record, this.tables)
+          : null,
       health: this.healthShown()
         ? healthRow(this.session.record.health, HEALTH_MAX, this.breath.fraction)
         : null,
@@ -4086,23 +4251,23 @@ export class Game {
   /** Whether the player has not unlocked a recipe yet (Adventure only). */
   private recipeLocked(recipe: number): boolean {
     if (this.gameMode !== 'gathering') return false;
-    return !recipeUnlocked(recipe, this.session.record, this.progress);
+    return !recipeUnlocked(recipe, this.session.record, this.progress, this.tables);
   }
 
   /** `getState().progress`: the book and the player's level; null in Creative. */
   private progressState(): GameState['progress'] {
     if (this.gameMode !== 'gathering') return null;
     const xp = this.session.record.xp;
-    const chapter = openChapter(this.progress);
+    const chapter = openChapter(this.progress, this.tables);
     const tracked = this.trackedNow();
     return {
-      level: levelOf(xp),
+      level: levelOf(xp, this.tables),
       xp,
-      nextLevelXp: nextLevelXp(xp),
+      nextLevelXp: nextLevelXp(xp, this.tables),
       chapter: chapter?.id ?? null,
       done: [...this.progress.done],
       tasks: chapter
-        ? tasksOf(chapter.id).map((task) => ({
+        ? tasksOf(chapter.id, this.tables).map((task) => ({
             id: task.id,
             count: countOf(this.progress, task),
             goal: task.count,
@@ -4229,6 +4394,11 @@ export class Game {
       ...(this.mapState() ? { map: this.mapState() } : {}),
       smelting: this.smeltView(),
       lab: this.lab ? { id: this.lab.scenario.id, name: this.lab.scenario.name } : null,
+      story:
+        this.story && this.meta?.story
+          ? { id: this.story.id, name: this.story.name, version: this.meta.story.version }
+          : null,
+      flags: sortedFlags(this.flags),
       devTools: this.lab
         ? {
             open: this.labTools.open,

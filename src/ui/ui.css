@@ -1084,7 +1084,8 @@ canvas {
   color: #a9c4e6;
 }
 
-.world-confirm-name {
+.world-confirm-name,
+.world-restart-name {
   font-size: 18px;
   font-weight: 700;
 }
@@ -3382,4 +3383,22 @@ button.task-row:hover {
 
 .touch-mode .dev-button {
   min-height: 40px;
+}
+
+/* Kit 1a: the dev tools' "Story" section, one line per trigger. */
+.dev-section[hidden] {
+  display: none;
+}
+
+.dev-story-triggers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 4px;
+  font-size: 13px;
+  color: #b8c4d8;
+}
+
+.dev-story-trigger.on {
+  color: #a8e690;
 }
