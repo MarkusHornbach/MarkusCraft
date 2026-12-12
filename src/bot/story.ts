@@ -1,0 +1,238 @@
+// The story bot (Kit 1a): plays a story world's book, solving flag tasks through triggers.
+import { STORY_TRIGGER_PASSES } from '../game/config';
+import { openChapter } from '../progress/progress';
+import type { ProgressTables, Task } from '../progress/tables';
+import { type Condition, inTimeRange } from '../story/conditions';
+import { onceFlag } from '../story/flags';
+import { type Story, storyById, storyTables } from '../story/story';
+import type { Trigger } from '../story/triggers';
+import { BLOCK_SOLID, Block } from '../world/blocks';
+import { Bot, type Cell } from './Bot';
+
+/** The sub-goals the solver fulfils (plan 6.17); the run counts each kind it solved. */
+export type SubGoal = 'flag' | 'taskDone' | 'hasItem' | 'time' | 'inArea' | 'any' | 'all' | 'not';
+
+export interface StoryBotRun {
+  readonly story: string;
+  readonly completed: boolean;
+  readonly error: string | null;
+  /** The book's finished tasks in the order they were done. */
+  readonly done: readonly number[];
+  /** The world's flags at the end, sorted. */
+  readonly flags: readonly string[];
+  /** How often each kind of sub-goal was fulfilled. */
+  readonly solved: Readonly<Record<SubGoal, number>>;
+  readonly totalMs: number;
+  readonly actions: number;
+  readonly lightErrors: number;
+}
+
+/** Waiting for a time of day goes in steps of this much bot time. */
+const WAIT_STEP_MS = 1000;
+/** At most this many wait steps (more than a day of `DAY_LENGTH_SECONDS`). */
+const WAIT_STEPS_MAX = 2000;
+
+/** A rule the solver cannot fulfil: the run fails naming it. */
+export class UnsolvableRule extends Error {}
+
+function describe(rule: Condition): string {
+  return JSON.stringify(rule);
+}
+
+/** Plays a story's book with the real story engine (plan 6.17). */
+export class StoryBot {
+  readonly bot: Bot;
+  readonly tables: ProgressTables;
+  readonly solved: Record<SubGoal, number> = {
+    flag: 0,
+    taskDone: 0,
+    hasItem: 0,
+    time: 0,
+    inArea: 0,
+    any: 0,
+    all: 0,
+    not: 0,
+  };
+
+  constructor(readonly story: Story) {
+    this.bot = new Bot(story.seed, { version: 5, story: story.id, base: story.base }, { story });
+    this.tables = storyTables(story);
+  }
+
+  private get flags(): ReadonlySet<string> {
+    return this.bot.session.flags;
+  }
+
+  private done(task: number): boolean {
+    return this.bot.session.progress.done.includes(task);
+  }
+
+  /** The open chapter's tasks in table order until the book is complete. */
+  play(): void {
+    for (let guard = 0; guard < 1000; guard++) {
+      const chapter = openChapter(this.bot.session.progress, this.tables);
+      if (!chapter) return;
+      const task = this.tables.tasks.find((t) => t.chapter === chapter.id && !this.done(t.id));
+      if (!task) return;
+      this.playTask(task, []);
+    }
+    this.bot.fail('the book does not finish');
+  }
+
+  private playTask(task: Task, stack: readonly string[]): void {
+    if (this.done(task.id)) return;
+    if (task.type === 'flag') {
+      this.solveFlag(task.flag ?? '', stack);
+      if (!this.done(task.id)) this.bot.fail(`task "${task.label}" is not done by its flag`);
+    } else {
+      this.bot.runTask(task);
+    }
+  }
+
+  /** The triggers that set a flag: by `set`, or by `once` for its implicit flag. */
+  private settersOf(flag: string): Trigger[] {
+    return this.story.triggers.filter(
+      (t) => (t.set ?? []).includes(flag) || (t.once === true && onceFlag(t.id) === flag),
+    );
+  }
+
+  /** Sets a flag by fulfilling the condition of the first trigger that can set it. */
+  private solveFlag(flag: string, stack: readonly string[]): void {
+    if (this.flags.has(flag)) return;
+    if (stack.includes(flag) || stack.length >= STORY_TRIGGER_PASSES) {
+      throw new UnsolvableRule(`flag "${flag}" depends on itself`);
+    }
+    const next = [...stack, flag];
+    const trigger = this.settersOf(flag).find((t) => this.solvable(t.when, next));
+    if (!trigger) {
+      const rules = this.settersOf(flag).map((t) => `${t.id}: ${describe(t.when)}`);
+      throw new UnsolvableRule(`unsolvable: "${flag}" (${rules.join('; ') || 'no trigger'})`);
+    }
+    this.fulfil(trigger.when, next);
+    if (!this.flags.has(flag)) {
+      this.bot.fail(`trigger "${trigger.id}" held but "${flag}" is not set`);
+    }
+    this.solved.flag++;
+  }
+
+  /** Whether the solver can make a condition hold (without trying). */
+  private solvable(rule: Condition, stack: readonly string[]): boolean {
+    if ('flag' in rule) {
+      if (this.flags.has(rule.flag)) return true;
+      if (stack.includes(rule.flag) || stack.length >= STORY_TRIGGER_PASSES) return false;
+      return this.settersOf(rule.flag).some((t) => this.solvable(t.when, [...stack, rule.flag]));
+    }
+    if ('taskDone' in rule) return this.tables.tasks.some((t) => t.id === rule.taskDone);
+    if ('all' in rule) return rule.all.every((r) => this.solvable(r, stack));
+    if ('any' in rule) return rule.any.some((r) => this.solvable(r, stack));
+    if ('not' in rule) return 'flag' in rule.not && !this.flags.has(rule.not.flag);
+    if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
+    if ('inArea' in rule) return this.story.areas.some((a) => a.id === rule.inArea);
+    return false;
+  }
+
+  /** Makes a condition hold now (plan 6.17); anything else fails the run naming the rule. */
+  private fulfil(rule: Condition, stack: readonly string[]): void {
+    if ('flag' in rule) {
+      this.solveFlag(rule.flag, stack);
+    } else if ('taskDone' in rule) {
+      const task = this.tables.tasks.find((t) => t.id === rule.taskDone);
+      if (!task) throw new UnsolvableRule(`unsolvable rule ${describe(rule)}`);
+      this.playTask(task, stack);
+      this.solved.taskDone++;
+    } else if ('all' in rule) {
+      for (const r of rule.all) this.fulfil(r, stack);
+      this.solved.all++;
+    } else if ('any' in rule) {
+      const first = rule.any.find((r) => this.solvable(r, stack));
+      if (!first) throw new UnsolvableRule(`unsolvable rule ${describe(rule)}`);
+      this.fulfil(first, stack);
+      this.solved.any++;
+    } else if ('not' in rule && 'flag' in rule.not && !this.flags.has(rule.not.flag)) {
+      this.solved.not++;
+    } else if ('hasItem' in rule) {
+      if (this.bot.count(rule.hasItem) === 0) this.bot.obtain(rule.hasItem, 1);
+      this.solved.hasItem++;
+    } else if ('time' in rule) {
+      this.waitFor(rule.time[0], rule.time[1]);
+      this.solved.time++;
+    } else if ('inArea' in rule) {
+      this.walkInto(rule.inArea);
+      this.solved.inArea++;
+    } else if (!('always' in rule)) {
+      throw new UnsolvableRule(`unsolvable rule ${describe(rule)}`);
+    }
+  }
+
+  /** Waits (bot time moves the time of day) until it lies in [from, to). */
+  private waitFor(from: number, to: number): void {
+    for (let i = 0; i < WAIT_STEPS_MAX; i++) {
+      if (inTimeRange(this.bot.timeOfDay, from, to)) return;
+      this.bot.pass(WAIT_STEP_MS);
+    }
+    this.bot.fail(`the time ${from}–${to} does not come`);
+  }
+
+  /** Walks to the nearest standing cell of an area (digging on the way, as the bot does). */
+  private walkInto(id: string): void {
+    const area = this.story.areas.find((a) => a.id === id);
+    if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
+    const [px, py, pz] = this.bot.cell;
+    let best: Cell | null = null;
+    let bestD = Infinity;
+    for (const box of area.boxes) {
+      const [x0, y0, z0] = box.from;
+      const [x1, y1, z1] = box.to;
+      for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
+        for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
+          for (let y = Math.max(1, Math.min(y0, y1)); y <= Math.max(y0, y1); y++) {
+            if (!this.standable([x, y, z])) continue;
+            const d = Math.hypot(x - px, y - py, z - pz);
+            if (d < bestD) {
+              bestD = d;
+              best = [x, y, z];
+            }
+          }
+        }
+      }
+    }
+    if (!best) throw new UnsolvableRule(`no standing cell in area "${id}"`);
+    this.bot.goTo(best);
+  }
+
+  private standable([x, y, z]: Cell): boolean {
+    const free = (c: Cell): boolean => !this.bot.solid(c) && this.bot.block(c) !== Block.WATER;
+    const below = this.bot.block([x, y - 1, z]);
+    return free([x, y, z]) && free([x, y + 1, z]) && BLOCK_SOLID[below] === 1;
+  }
+}
+
+/** Plays the book of a story world (plan 6.17); the run's error names what failed. */
+export function runStory(story: Story): StoryBotRun {
+  const runner = new StoryBot(story);
+  const bot = runner.bot;
+  let error: string | null = null;
+  try {
+    runner.play();
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  return {
+    story: story.id,
+    completed: error === null && openChapter(bot.session.progress, runner.tables) === null,
+    error,
+    done: [...bot.session.progress.done],
+    flags: [...bot.session.flags].sort(),
+    solved: { ...runner.solved },
+    totalMs: bot.clockMs,
+    actions: bot.actions,
+    lightErrors: bot.world.verifyLight(),
+  };
+}
+
+/** `runStoryBot('kit-flags')`: plays the test story with this id. */
+export function runStoryBot(storyId: string): StoryBotRun {
+  const story = storyById(storyId);
+  if (!story) throw new Error(`No story named '${storyId}'`);
+  return runStory(story);
+}

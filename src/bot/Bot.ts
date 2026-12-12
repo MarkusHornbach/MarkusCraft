@@ -5,6 +5,7 @@ import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession, SOLO_PLAYER } from '../actions/Session';
 import {
+  DAY_LENGTH_SECONDS,
   EAT_MS,
   HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
@@ -50,6 +51,9 @@ import { type BotHunting, eatIfLow, emptyHunting, huntFor, huntOne, speciesDropp
 import { type BotEnemies, chapterEntry, emptyEnemies, fightEntry, fightOne } from './fight';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
+import { AreaIndex } from '../story/areas';
+import { type Story, storyTables } from '../story/story';
+import { wrapTime } from '../world/dayNight';
 import { fightGuard, inGuardedShaft } from './guardFight';
 
 export type Cell = readonly [number, number, number];
@@ -171,6 +175,11 @@ export interface BotOptions {
    * trips' tunnels change later walks, which is no effect of the items).
    */
   take?: boolean;
+  /**
+   * Kit 1a: the world is this story's (generator 5): the session runs its triggers with its
+   * book, and bot time moves the time of day (`src/bot/story.ts`).
+   */
+  story?: Story;
 }
 
 /** A nearest place: in range (`dy` known) or beyond it (`dy` null), relative to the feet. */
@@ -358,13 +367,39 @@ export class Bot {
         },
         onProgress: (_progress, outcomes) => this.onOutcomes(outcomes),
       },
+      undefined,
+      undefined,
+      options.story
+        ? {
+            triggers: options.story.triggers,
+            areas: new AreaIndex(options.story.areas),
+            tables: storyTables(options.story),
+            flags: [],
+            gen: gen.version,
+            spawn: { x: spawn.x, z: spawn.z },
+            time: options.story.time,
+          }
+        : null,
     );
+  }
+
+  /** The time of day (Kit 1a, story worlds): the story's start time moved by bot time. */
+  get timeOfDay(): number {
+    const start = this.options.story?.time ?? 0;
+    return wrapTime(start + this.clockMs / 1000 / DAY_LENGTH_SECONDS);
+  }
+
+  /** The story step after a move or a wait (Kit 1a; nothing outside story worlds). */
+  private noteStory(): void {
+    this.session.noteStory({ feet: this.pose, time: this.timeOfDay });
   }
 
   private onOutcomes(outcomes: readonly ProgressOutcome[]): void {
     for (const outcome of outcomes) {
       if (outcome.kind === 'taskDone') {
-        const task = TASKS.find((t) => t.id === outcome.task);
+        const task = (this.options.story ? storyTables(this.options.story).tasks : TASKS).find(
+          (t) => t.id === outcome.task,
+        );
         this.tasks.push({
           id: outcome.task,
           label: task?.label ?? '',
@@ -573,6 +608,7 @@ export class Bot {
   pass(ms: number): void {
     this.clockMs += ms;
     this.noteHealth();
+    this.noteStory();
   }
 
   /**
@@ -641,6 +677,7 @@ export class Bot {
       this.noteFall(fromY);
     }
     this.noteHealth();
+    this.noteStory();
   }
 
   private fall(): void {
