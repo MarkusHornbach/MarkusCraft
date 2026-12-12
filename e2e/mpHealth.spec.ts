@@ -11,6 +11,7 @@ import {
   stepRoom,
   test,
   untilNet,
+  tickRoom,
   untilPeerAt,
 } from './multiplayer';
 
@@ -70,6 +71,8 @@ async function fall(
   await setPose(page, { x: at.px + 0.5, y: PLATFORM_Y + 1 + height, z: at.pz + 0.5 });
   // The host knows where the fall starts before the guest reports its landing.
   await untilPeerAt(observer, PLATFORM_Y + 1 + height);
+  // Room time moves on before the landing: the actions of the join are no longer "this second".
+  await tickRoom(observer, 60);
   expect(await stepUntilGround(page)).toBe(true);
 }
 

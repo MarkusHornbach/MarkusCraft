@@ -8,6 +8,8 @@ import {
   netOf,
   openTestPlayer,
   stepRoom,
+  tickRoom,
+  untilPeerAt,
   untilTicking,
   test,
   untilNet,
@@ -148,6 +150,8 @@ async function platform(host: Page, guest: Page): Promise<{ px: number; pz: numb
     .toBe(STONE);
   await setPose(host, { x: px + 2.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: 0 });
   await setPose(guest, { x: px + 0.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: 0 });
+  // The host has the guest's pose that its crafts and places are judged against.
+  await untilPeerAt(host, PLATFORM_Y + 1);
   return { px, pz };
 }
 
@@ -181,6 +185,9 @@ async function have(page: Page, item: number): Promise<number> {
 async function guestDoes(guest: Page, action: unknown, check: () => Promise<boolean>) {
   await guest.evaluate((a) => window.__mc.submit(a as never), action);
   await untilTicking(guest, check, 30_000);
+  // The host counts a guest's actions per second of room time (`rate`, 30): on a clock that
+  // stands still a run of quick actions would all fall into one second.
+  await tickRoom(guest, 12);
 }
 
 /** Selects the bar slot holding `item` on the guest (through the host). */
