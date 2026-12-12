@@ -26,6 +26,7 @@
       "mapLayers1b.spec.ts",
       "night.spec.ts",
       "progressTouch.spec.ts",
+      "signs.spec.ts",
       "touch.spec.ts",
       "touchLayout.spec.ts"
     ],
@@ -36,6 +37,7 @@
       "crafting.spec.ts",
       "gathering.spec.ts",
       "inventory.spec.ts",
+      "kitAll.spec.ts",
       "radarPlaces.spec.ts",
       "radarTouch.spec.ts",
       "sky.spec.ts",

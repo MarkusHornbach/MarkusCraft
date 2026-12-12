@@ -19,6 +19,7 @@ describe('stories', () => {
       ['kit-zones', 1, null],
       ['kit-templates', 1, null],
       ['kit-signs', 1, null],
+      ['kit-all', 1, null],
     ]);
   });
 

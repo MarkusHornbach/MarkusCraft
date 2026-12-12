@@ -208,6 +208,16 @@ export const SCENARIOS: readonly Scenario[] = [
     onSurface: true,
     look: { x: 0, y: 0, z: 0 },
   },
+  {
+    id: 'kit-all',
+    name: 'All story tools',
+    line: 'Meadow, the old sign, the gate opens, into the yard',
+    // Kit 1c: the combined test story at its start, facing the yard (the sign post lies
+    // northwest, the meadow south).
+    story: 'kit-all',
+    anchor: 'spawn',
+    look: { x: 12, y: 2, z: 0 },
+  },
 ];
 
 /** The scenario with this id, or null. */
