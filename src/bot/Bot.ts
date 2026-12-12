@@ -14,6 +14,7 @@ import {
   RADAR_RADIUS,
   REACH,
   WORLD_HEIGHT,
+  FALL_FREE_BLOCKS,
 } from '../game/config';
 import { BreathTracker } from '../health/breath';
 import { fallDamage } from '../health/health';
@@ -41,6 +42,7 @@ import { shaftChestCell } from '../world/generation/shafts';
 import { findSpawn } from '../world/generation/spawn';
 import { TerrainV4 } from '../world/generation/terrainV4';
 import { type Place, getTerrain } from '../world/generation/terrain';
+import { type Cell as WalkCell, walkTo } from './walk';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { blockOf, skyOf } from '../world/light/lightRules';
 import { World } from '../world/World';
@@ -771,6 +773,8 @@ export class Bot {
 
   /** Breaks a block that lies open and is within reach, with the best tool owned. */
   breakBlock(cell: Cell): void {
+    // Kit 1b: never an edit the session would refuse (AC2.12).
+    if (this.protectedCell(cell)) this.fail(`block at ${cell.join(',')} is protected`);
     this.noteSpawnDistance(cell[0], cell[2]);
     const block = this.block(cell);
     if (!this.open(cell)) this.fail(`block at ${cell.join(',')} does not lie open`);
@@ -944,6 +948,7 @@ export class Bot {
 
   /** Places an item into a cell. */
   private placeAt(cell: Cell, item: number): void {
+    if (this.protectedCell(cell)) this.fail(`cell ${cell.join(',')} is protected`);
     this.hold(item);
     const [x, y, z] = cell;
     this.submit({ kind: 'place', x, y, z, slot: this.session.record.selectedSlot });
@@ -1083,6 +1088,9 @@ export class Bot {
    */
   goTo(target: Cell, done: () => boolean = () => false): void {
     const [tx, ty, tz] = target;
+    // Kit 1b: out of a protected zone on foot first (through its gate); the straight way
+    // below digs, and never in a protected cell (`breakBlock` fails then).
+    if (!done()) this.leaveProtected(target);
     for (let guard = 0; guard < STEP_GUARD; guard++) {
       if (done()) return;
       const [x, y, z] = this.cell;
@@ -1124,10 +1132,77 @@ export class Bot {
     this.fail(`no way to ${target.join(',')}`);
   }
 
+  // --- protected areas (Kit 1b) ---------------------------------------------------------
+
+  /** Whether the story protects a cell now (false outside story worlds). */
+  protectedCell([x, y, z]: Cell): boolean {
+    return this.session.protectedAt(x, y, z);
+  }
+
+  /** Whether standing in a cell touches protection (the feet, the head or the floor). */
+  private inProtected([x, y, z]: Cell): boolean {
+    return (
+      this.protectedCell([x, y, z]) ||
+      this.protectedCell([x, y + 1, z]) ||
+      this.protectedCell([x, y - 1, z])
+    );
+  }
+
+  /**
+   * Walks (`walkTo`, no block broken) along a way to the nearest standing cell `goal`
+   * accepts, never dropping more than `FALL_FREE_BLOCKS`; false if none within the search.
+   */
+  walkOn(goal: (x: number, y: number, z: number) => boolean, maxCells = 40_000): boolean {
+    const [x, y, z] = this.cell;
+    const path: WalkCell[] = [];
+    const world = { block: (bx: number, by: number, bz: number) => this.block([bx, by, bz]) };
+    const found = walkTo(world, { x, y, z }, goal, { path, maxCells, maxDrop: FALL_FREE_BLOCKS });
+    if (found === null) return false;
+    this.walkPath(path);
+    return true;
+  }
+
+  /**
+   * Before digging towards `target`: if the bot stands in protection, or the straight way
+   * crosses it, it walks to the nearest standing cell outside every protected box.
+   */
+  private leaveProtected(target: Cell | null): void {
+    if (!this.session.anyProtection) return;
+    const crosses = (c: Cell) => target !== null && this.crossesProtection(c, target);
+    if (!this.inProtected(this.cell) && !crosses(this.cell)) return;
+    const away = (x: number, y: number, z: number) =>
+      !this.inProtected([x, y, z]) && !crosses([x, y, z]);
+    if (!this.walkOn(away)) this.fail(`no way out of the protected area`);
+  }
+
+  /**
+   * Whether `goTo`'s straight way from `from` to `to` (the longer axis first, one column at
+   * a time) passes a protected cell between the lower height minus one and the higher plus
+   * two. The target cell itself is not counted.
+   */
+  crossesProtection(from: Cell, to: Cell): boolean {
+    if (!this.session.anyProtection) return false;
+    let [x, , z] = from;
+    const [tx, ty, tz] = to;
+    const lo = Math.min(from[1], ty) - 1;
+    const hi = Math.max(from[1], ty) + 2;
+    for (let guard = 0; guard < 4096 && (x !== tx || z !== tz); guard++) {
+      if (Math.abs(tx - x) >= Math.abs(tz - z)) x += Math.sign(tx - x);
+      else z += Math.sign(tz - z);
+      for (let y = lo; y <= hi; y++) {
+        if (x === tx && y === ty && z === tz) continue;
+        if (this.protectedCell([x, y, z])) return true;
+      }
+    }
+    return false;
+  }
+
   // --- skills ----------------------------------------------------------------------------
 
   /** The nearest natural block that yields `item` with the tools owned now. */
   private findSource(item: number): Cell | null {
+    // Kit 1b: the search starts outside any protected zone.
+    this.leaveProtected(null);
     const [px, py, pz] = this.cell;
     const tools = [null, ...TOOL_ITEMS.filter((t) => this.count(t) > 0)];
     const yields = new Set(
@@ -1148,8 +1223,14 @@ export class Bot {
             if (!yields.has(block)) continue;
             // Digging down and climbing up cost more than walking.
             const cost = Math.hypot(dx, dz) + Math.abs(y - py) * (y < py ? 1.5 : 2);
-            // Never under water: a hole there floods.
-            if (cost < bestCost && this.block([x, y + 1, z]) !== Block.WATER) {
+            // Never under water: a hole there floods. Kit 1b: never a protected block, nor
+            // one whose straight way crosses protection.
+            if (
+              cost < bestCost &&
+              this.block([x, y + 1, z]) !== Block.WATER &&
+              !this.protectedCell([x, y, z]) &&
+              !this.crossesProtection(this.cell, [x, y, z])
+            ) {
               best = [x, y, z];
               bestCost = cost;
             }

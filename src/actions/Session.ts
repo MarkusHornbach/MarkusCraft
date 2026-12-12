@@ -197,6 +197,11 @@ export class LocalSession implements Session {
     this.settleStory(this.host.pose());
   }
 
+  /** Whether the story has any protected area (Kit 1b; cheap: the index knows). */
+  get anyProtection(): boolean {
+    return this.storyConfig?.zones?.anyProtect ?? false;
+  }
+
   /**
    * Whether a cell is protected now (Kit 1b, plan 6.10): in an area whose `protect` holds
    * for the local player and the current flags. False outside story worlds.

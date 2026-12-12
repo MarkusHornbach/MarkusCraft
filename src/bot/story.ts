@@ -2,7 +2,7 @@
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
 import type { ProgressTables, Task } from '../progress/tables';
-import type { Area } from '../story/areas';
+import { type Area, inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type Condition, inTimeRange } from '../story/conditions';
 import { onceFlag } from '../story/flags';
@@ -179,10 +179,16 @@ export class StoryBot {
     this.bot.fail(`the time ${from}–${to} does not come`);
   }
 
-  /** Walks to the nearest standing cell of an area (digging on the way, as the bot does). */
+  /**
+   * Into an area: on foot first (Kit 1b: a walled yard is entered through its gate), else to
+   * its nearest standing cell, digging on the way as the bot does (never a protected cell).
+   */
   private walkInto(id: string): void {
     const area = this.areas.find((a) => a.id === id);
     if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
+    const inArea = (x: number, y: number, z: number): boolean =>
+      area.boxes.some((b) => inBox(b, x, y, z));
+    if (this.bot.walkOn(inArea)) return;
     const [px, py, pz] = this.bot.cell;
     let best: Cell | null = null;
     let bestD = Infinity;
