@@ -150,14 +150,15 @@ export function trackedTask(
 }
 
 /**
- * The count part of the tracker's line: "12 / 32", or "–" for a reach task; in a world
+ * The count part of the tracker's line: "12 / 32", or "–" for a reach or flag task; in a world
  * that cannot give the task, why not.
  */
 export function trackerCount(task: Task, progress: WorldProgress, gen = 4): string {
   const unavailable = unavailableText(task, gen);
   if (unavailable !== null) return unavailable;
-  const reach = task.type === 'reachBelow' || task.type === 'reachAbove';
-  return reach ? '–' : `${countOf(progress, task)} / ${task.count}`;
+  // A reach task and a story's flag task (Kit 1a) are done or not: no count.
+  const single = task.type === 'reachBelow' || task.type === 'reachAbove' || task.type === 'flag';
+  return single ? '–' : `${countOf(progress, task)} / ${task.count}`;
 }
 
 /** The tracker's line: "Mine 32 logs  12 / 32", "Reach depth 30  –". */

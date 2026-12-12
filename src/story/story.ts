@@ -119,3 +119,14 @@ export function storyTables(story: Story): ProgressTables {
   tableCache.set(story, tables);
   return tables;
 }
+
+/**
+ * The progress tables of a world (plan 6.7): its story's book for a story world, the
+ * adventure's (`PROGRESS_TABLES`) otherwise, also for a story this build does not know.
+ */
+export function tablesOf(meta: {
+  readonly story?: { readonly id: string } | null;
+}): ProgressTables {
+  const story = meta.story ? storyById(meta.story.id) : undefined;
+  return story ? storyTables(story) : PROGRESS_TABLES;
+}
