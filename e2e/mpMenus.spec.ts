@@ -263,11 +263,16 @@ test.describe('five players', () => {
   }) => {
     const host = await openTestPlayer(players);
     const code = await hostRoom(host.page);
+    const room = [host];
     for (let i = 0; i < 3; i++) {
       const g = await openTestPlayer(players);
       await joinRoom(g.page, code);
+      room.push(g);
     }
     await untilNet(host.page, (n) => n.players.length === 4);
+    // Four software-rendered pages leave a CI runner too little for the fifth page's world:
+    // the room's pages stop drawing (the host still answers joins from its message handlers).
+    for (const p of room) await p.page.evaluate(() => window.__mc.suspendFrames(true));
     const fifth = await menuPlayer(players, 'Eve');
     expect(await joinError(fifth.page, code)).toBe('Room is full');
     await fifth.page.locator('#room-code').fill(code);

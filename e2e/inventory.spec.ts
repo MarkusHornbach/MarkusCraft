@@ -215,6 +215,8 @@ function countBlocks(
 }
 
 test('Phase 3 AC6.8: the inventory and the Creative bar survive a reload', async ({ page }) => {
+  // A slow runner needs more than the default minute for a reload and three pictures.
+  test.setTimeout(120_000);
   await openGame(page, { save: true, world: 'Bag', mode: 'gathering' });
   await give(page, DIRT, 150);
   await give(page, COAL, 7);

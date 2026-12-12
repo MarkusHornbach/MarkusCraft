@@ -132,6 +132,8 @@ test('the player swims in the lake (AC8.7 in the real world)', async ({ page }) 
 });
 
 test('matches the shore, sunset and night reference screenshots (AC10.5)', async ({ page }) => {
+  // A slow runner needs more than the default minute for a reload and three pictures.
+  test.setTimeout(120_000);
   await openGame(page, { time: 0.25 });
   await setPlayer(page, {
     x: -6.5,

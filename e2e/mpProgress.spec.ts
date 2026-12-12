@@ -108,11 +108,13 @@ test('Phase 8 AC8.4: a guest mines the last log of "Mine 32 logs"; both see the 
   await guest.page.mouse.move(480, 270);
   await guest.page.mouse.down();
   await stepRoom([host.page, guest.page], 150);
-  await guest.page.mouse.up();
   // The last break may reach the host after the final step: the room's clock moves on while we wait.
   await expect
     .poll(() => ticking(host.page, async () => (await state(host.page)).progress?.done))
     .toContain(LOG_TASK);
+  // Released only now: a break that reached the host a little early is started over while the
+  // button is held (`early`), and the room's clock keeps moving through `ticking`.
+  await guest.page.mouse.up();
 
   const line = `Task done: Mine 32 logs (Anna) · +${LOG_XP} XP`;
   for (const page of [host.page, guest.page]) {
