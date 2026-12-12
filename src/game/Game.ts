@@ -169,6 +169,7 @@ import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex } from '../story/areas';
+import { layoutOf } from '../story/baseLayout';
 import { NO_AREAS, NO_FLAGS } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { sortedFlags } from '../story/flags';
@@ -1037,7 +1038,7 @@ export class Game {
     const gen = metaGen(meta);
     // Kit 1a: a story world runs its story; a world of an older story version is told so.
     this.story = meta.story ? (storyById(meta.story.id) ?? null) : null;
-    this.storyAreas = this.story ? new AreaIndex(this.story.areas) : null;
+    this.storyAreas = this.story ? new AreaIndex(layoutOf(this.story).areas) : null;
     this.flags = new Set(meta.flags ?? []);
     this.storyFired = new Map();
     this.tables = tablesOf(meta);

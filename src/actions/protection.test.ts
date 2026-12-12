@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Item } from '../items/items';
 import { EMPTY_PROGRESS } from '../progress/progress';
+import { layoutOf } from '../story/baseLayout';
 import { AreaIndex } from '../story/areas';
 import { storyTables } from '../story/story';
 import { KIT_FLAGS } from '../story/testStories';
@@ -123,7 +124,7 @@ describe('protection in the session (Kit 1b AC2.1)', () => {
     const world = makeWorld();
     const results: string[] = [];
     const areas = new AreaIndex([
-      ...KIT_FLAGS.areas,
+      ...layoutOf(KIT_FLAGS).areas,
       {
         id: 'yard',
         boxes: [{ from: [2, 0, -1], to: [4, 63, 1] }],

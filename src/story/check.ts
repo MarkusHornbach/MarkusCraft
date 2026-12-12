@@ -2,6 +2,8 @@
 import {
   FLAG_NAME_MAX,
   STORY_AREAS_MAX,
+  STORY_MARGIN,
+  STORY_PLACEMENTS_MAX,
   STORY_TASK_MIN,
   STORY_TRIGGERS_MAX,
   WORLD_HEIGHT,
@@ -10,7 +12,11 @@ import { getItemDef } from '../items/items';
 import { checkTables } from '../progress/check';
 import { FEATURES } from '../progress/tables';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
+import { type CellBox, inBox } from './areas';
+import { layoutOf } from './baseLayout';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
+import type { StoryLayout } from './layout';
+import { TEMPLATE_NAME } from './templates/template';
 import { isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story } from './story';
 import type { Trigger } from './triggers';
@@ -106,6 +112,73 @@ function checkTriggerRules(triggers: readonly Trigger[], errors: string[]): void
 }
 
 /**
+ * Kit 1b (plan 6.6, 6.11): ids, count, every placed box inside the world's height, no two
+ * placements overlapping.
+ */
+function checkPlacements(story: Story, layout: StoryLayout, errors: string[]): void {
+  const placements = story.placements ?? [];
+  if (placements.length > STORY_PLACEMENTS_MAX) {
+    errors.push(`more than ${STORY_PLACEMENTS_MAX} placements`);
+  }
+  const ids = new Set<string>();
+  for (const p of placements) {
+    if (!TEMPLATE_NAME.test(p.id)) errors.push(`bad placement id "${p.id}"`);
+    if (ids.has(p.id)) errors.push(`placement "${p.id}" is listed twice`);
+    ids.add(p.id);
+  }
+  layout.placed.forEach((p, i) => {
+    if (p.box.from[1] < 0 || p.box.to[1] >= WORLD_HEIGHT) {
+      errors.push(`placement "${p.id}" lies outside the world`);
+    }
+    for (const q of layout.placed.slice(i + 1)) {
+      if (boxesOverlap(p.box, q.box)) {
+        errors.push(`placements "${p.id}" and "${q.id}" overlap`);
+      }
+    }
+  });
+  checkMargins(layout, errors);
+}
+
+function boxesOverlap(a: CellBox, b: CellBox): boolean {
+  return [0, 1, 2].every((k) => a.from[k] <= b.to[k] && b.from[k] <= a.to[k]);
+}
+
+/**
+ * The margin rule (plan 6.10): the boxes of areas with `protect` must cover every closed
+ * marker grown by `STORY_MARGIN` cells horizontally, from its bottom up to the world top.
+ * The physics behind the number: `src/story/margin.test.ts`.
+ */
+function checkMargins(layout: StoryLayout, errors: string[]): void {
+  const boxes = layout.areas.filter((a) => a.protect !== undefined).flatMap((a) => a.boxes);
+  for (const [name, m] of layout.markers) {
+    if (!m.closed) continue;
+    const need: CellBox = {
+      from: [m.from[0] - STORY_MARGIN, m.from[1], m.from[2] - STORY_MARGIN],
+      to: [m.to[0] + STORY_MARGIN, WORLD_HEIGHT - 1, m.to[2] + STORY_MARGIN],
+    };
+    if (!covered(need, boxes)) {
+      errors.push(
+        `closed region "${name}": protection does not reach ${STORY_MARGIN} cells around it up to the world top`,
+      );
+    }
+  }
+}
+
+/** Whether every cell of `need` lies in one of `boxes`. */
+function covered(need: CellBox, boxes: readonly CellBox[]): boolean {
+  const near = boxes.filter((b) => boxesOverlap(b, need));
+  if (near.length === 0) return false;
+  for (let y = need.from[1]; y <= need.to[1]; y++) {
+    for (let z = need.from[2]; z <= need.to[2]; z++) {
+      for (let x = need.from[0]; x <= need.to[0]; x++) {
+        if (!near.some((b) => inBox(b, x, y, z))) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
  * The static check of a story (plan 6.6): unit-tested on every entry of `STORIES`. Kit 1b
  * and 1c add placements, the margin rule and signs.
  */
@@ -137,7 +210,11 @@ export function checkStory(story: Story): StoryCheck {
     errors.push('bad base generator');
   }
   if (!Number.isFinite(story.time) || story.time < 0 || story.time >= 1) errors.push('bad time');
-  const [sx, sy, sz] = story.start.at;
+  // Kit 1b: placements, markers and resolved boxes (the layout over the base terrain).
+  const layout = layoutOf(story);
+  for (const e of layout.errors) errors.push(e);
+  checkPlacements(story, layout, errors);
+  const [sx, sy, sz] = layout.start;
   if (![sx, sy, sz].every(Number.isInteger) || sy < 1 || sy >= WORLD_HEIGHT - 1) {
     errors.push('bad start cell');
   }
@@ -146,7 +223,7 @@ export function checkStory(story: Story): StoryCheck {
   // Areas.
   if (story.areas.length > STORY_AREAS_MAX) errors.push(`more than ${STORY_AREAS_MAX} areas`);
   const areaIds = new Set<string>();
-  for (const area of story.areas) {
+  for (const area of layout.areas) {
     if (!isFlagName(area.id)) errors.push(`bad area id "${area.id}"`);
     if (areaIds.has(area.id)) errors.push(`area "${area.id}" is listed twice`);
     areaIds.add(area.id);

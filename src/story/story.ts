@@ -11,7 +11,7 @@ import {
 } from '../progress/tables';
 import { RECIPES } from '../items/recipes';
 import type { WorldOptions } from '../world/generation/worldOptions';
-import type { Area } from './areas';
+import type { StartAt, StoryArea, StoryPlacement } from './layout';
 import type { Trigger } from './triggers';
 import { TEST_STORIES } from './testStories';
 
@@ -21,9 +21,12 @@ export interface StoryBase {
   readonly options: WorldOptions;
 }
 
-/** Where a story world's player starts and respawns: a feet cell and a yaw (radians). */
+/**
+ * Where a story world's player starts and respawns: a feet cell (or, Kit 1b, a template
+ * marker whose lowest cell is the feet cell) and a yaw (radians).
+ */
 export interface StoryStart {
-  readonly at: readonly [number, number, number];
+  readonly at: StartAt;
   readonly yaw: number;
 }
 
@@ -48,8 +51,11 @@ export interface Story {
   /** The start time of day (0 sunrise, 0.25 noon). */
   readonly time: number;
   readonly start: StoryStart;
-  readonly areas: readonly Area[];
+  /** Areas; from Kit 1b a box may name a template marker (`src/story/layout.ts`). */
+  readonly areas: readonly StoryArea[];
   readonly triggers: readonly Trigger[];
+  /** Kit 1b: templates laid over the base terrain by generator 5. */
+  readonly placements?: readonly StoryPlacement[];
   readonly book: StoryBook;
   /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
   readonly recipes: 'all' | 'adventureLevels';

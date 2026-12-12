@@ -51,6 +51,7 @@ import { type BotHunting, eatIfLow, emptyHunting, huntFor, huntOne, speciesDropp
 import { type BotEnemies, chapterEntry, emptyEnemies, fightEntry, fightOne } from './fight';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
+import { layoutOf } from '../story/baseLayout';
 import { AreaIndex } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
 import { wrapTime } from '../world/dayNight';
@@ -349,6 +350,8 @@ export class Bot {
       getState: world.getState.bind(world),
       setState: world.setState.bind(world),
     };
+    // Kit 1b: the story's areas with markers resolved; they are its zones too.
+    const storyIndex = options.story ? new AreaIndex(layoutOf(options.story).areas) : null;
     this.session = new LocalSession(
       {
         world: reader,
@@ -372,7 +375,8 @@ export class Bot {
       options.story
         ? {
             triggers: options.story.triggers,
-            areas: new AreaIndex(options.story.areas),
+            areas: storyIndex ?? new AreaIndex([]),
+            zones: storyIndex ?? undefined,
             tables: storyTables(options.story),
             flags: [],
             gen: gen.version,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createPlayerRecord } from './playerRecord';
 import { LocalSession, type SessionListener } from './Session';
 import type { ProgressOutcome } from '../progress/progress';
+import { layoutOf } from '../story/baseLayout';
 import { AreaIndex } from '../story/areas';
 import { storyTables } from '../story/story';
 import { KIT_FLAGS } from '../story/testStories';
@@ -36,7 +37,7 @@ function rig(flags: string[] = []) {
     undefined,
     {
       triggers: KIT_FLAGS.triggers,
-      areas: new AreaIndex(KIT_FLAGS.areas),
+      areas: new AreaIndex(layoutOf(KIT_FLAGS).areas),
       tables: storyTables(KIT_FLAGS),
       flags,
       gen: 5,
