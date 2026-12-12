@@ -1,0 +1,179 @@
+name: Repeat
+
+# Per-test measurement of browser tests: each listed test × repeat, without retries, spread
+# over parallel shards; the summary counts runs and failures per test (docs/test-tiers.md,
+# "Repeat measurements"; docs/test-1c-plan.md, 6.5). Dispatched by hand only.
+on:
+  # TEMPORARY (Test 1c1): lets GitHub register this workflow before it is on main; removed
+  # before the PR. Without it the dispatch API answers 404 for a new workflow file. The
+  # push run does nothing (every job needs a dispatch).
+  push:
+    branches: [claude/nice-mccarthy-5hgbcn]
+    paths: ['.github/workflows/repeat.yml']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or SHA to test (default: the selected ref)'
+        required: false
+        default: ''
+      tests:
+        description: 'One per line: a preset (room, former-quarantine), "e2e/<spec> › <title>" or "e2e/<spec>"'
+        required: true
+        default: 'room'
+      repeat:
+        description: 'Runs of each test'
+        required: false
+        default: '20'
+      shards:
+        description: 'Parallel shards (1 to 20)'
+        required: false
+        default: '16'
+
+# Every run is its own group: never cancelled, never queued behind the nightly or ci.yml.
+concurrency:
+  group: repeat-${{ github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  MC_RETRIES: '0'
+
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      files: ${{ steps.plan.outputs.files }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      repeat: ${{ steps.plan.outputs.repeat }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        run: node scripts/ci/repeatList.mjs
+        env:
+          INPUT_TESTS: ${{ inputs.tests }}
+          INPUT_REPEAT: ${{ inputs.repeat }}
+          INPUT_SHARDS: ${{ inputs.shards }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: repeat-plan
+          path: repeat-grep.txt
+          retention-days: 3
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  repeat:
+    name: repeat (${{ matrix.shard }})
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: repeat-plan
+          path: plan
+      # Playwright's webServer starts the preview and the local signaling server.
+      - name: Tests × repeat
+        run: |
+          # shellcheck disable=SC2086
+          npx playwright test $FILES --grep "$(cat plan/repeat-grep.txt)" \
+            --repeat-each "$REPEAT" --retries 0 --shard "${{ matrix.shard }}/$SHARDS" \
+            --reporter=list,json
+        env:
+          MC_QUARANTINE: run
+          FILES: ${{ needs.plan.outputs.files }}
+          REPEAT: ${{ needs.plan.outputs.repeat }}
+          SHARDS: ${{ strategy.job-total }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: repeat.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: repeat-${{ matrix.shard }}
+          path: repeat.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  summary:
+    needs: [plan, repeat]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: repeat-[0-9]*
+          path: results
+      - name: The jobs' links
+        run: gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" > jobs.json || echo '{}' > jobs.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+      - name: Runs and failures per test
+        run: node scripts/ci/repeatSummary.mjs
+        env:
+          SHARD_MATRIX: ${{ needs.plan.outputs.matrix }}
+          REF: ${{ needs.plan.outputs.sha }}
+          REPEAT: ${{ needs.plan.outputs.repeat }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: repeat-results
+          path: repeat-results.json
+          retention-days: 30
