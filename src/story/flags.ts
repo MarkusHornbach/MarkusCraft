@@ -1,0 +1,41 @@
+// World flags (Kit 1a): names, limits and the immutable sorted flag list of a world.
+import { FLAG_NAME_MAX, FLAGS_MAX } from '../game/config';
+
+/** A flag name: lower-case words of letters and digits joined by `.` or `-`. */
+const FLAG_NAME = /^[a-z0-9]+([.-][a-z0-9]+)*$/;
+
+/** Whether a value is a valid flag name (also used for area and trigger ids). */
+export function isFlagName(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= FLAG_NAME_MAX && FLAG_NAME.test(value);
+}
+
+/** The implicit flag of a `once` trigger (plan 6.5). */
+export function onceFlag(triggerId: string): string {
+  return `once.${triggerId}`;
+}
+
+/**
+ * A world's flags as stored (`WorldMeta.flags`): sorted, distinct, valid names, at most
+ * `FLAGS_MAX`. Null if the list does not check out.
+ */
+export function decodeFlags(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > FLAGS_MAX) return null;
+  for (let i = 0; i < value.length; i++) {
+    const name: unknown = value[i];
+    if (!isFlagName(name)) return null;
+    if (i > 0 && !((value[i - 1] as string) < name)) return null;
+  }
+  return [...(value as string[])];
+}
+
+/** A flag set as a sorted list (the stored form). */
+export function sortedFlags(flags: Iterable<string>): string[] {
+  return [...new Set(flags)].sort();
+}
+
+/** Whether two flag sets hold the same names. */
+export function sameFlags(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const f of a) if (!b.has(f)) return false;
+  return true;
+}

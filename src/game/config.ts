@@ -869,3 +869,17 @@ export const MAP_TARGET_PULSE_PHASES = 8;
 /** Animal camps per view (circle, map). */
 export const RADAR_CIRCLE_CAMPS = 2;
 export const RADAR_MAP_CAMPS = 8;
+
+// --- Kit 1a (story kit: flags, areas, triggers): `src/story/CLAUDE.md`.
+
+/** A world holds at most this many flags (save format 8). */
+export const FLAGS_MAX = 512;
+/** A flag name (or an area or trigger id) has at most this many characters. */
+export const FLAG_NAME_MAX = 40;
+/** `stepStory` evaluates a story's triggers at most this many passes per step (chains). */
+export const STORY_TRIGGER_PASSES = 8;
+/** A story holds at most this many areas and triggers. */
+export const STORY_AREAS_MAX = 64;
+export const STORY_TRIGGERS_MAX = 256;
+/** A story's own task ids start here (its book's id range). */
+export const STORY_TASK_MIN = 1000;

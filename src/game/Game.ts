@@ -161,6 +161,7 @@ import {
 import { layerByKey } from '../radar/layers/catalogue';
 import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
+import { NO_AREAS, NO_FLAGS } from '../story/conditions';
 import { TargetCache } from '../radar/layers/targets';
 import { campPlanner } from '../creatures/camps';
 import { ringOf } from '../creatures/species';
@@ -3065,6 +3066,9 @@ export class Game {
       spawn: { x: this.spawn.x, z: this.spawn.z },
       inRoom: this.mp.active,
       inventory: record.slots,
+      flags: NO_FLAGS,
+      time: this.time,
+      areas: NO_AREAS,
     };
   }
 

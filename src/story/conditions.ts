@@ -1,0 +1,163 @@
+// The shared condition language (Kit 1a): map reveal rules, story triggers and later sign texts.
+import type { ItemStack, GameMode, PlayerRecord } from '../actions/playerRecord';
+import { featureUnlocked, levelOf, openChapter, type WorldProgress } from '../progress/progress';
+import type { Feature, ProgressTables, Task, TaskType } from '../progress/tables';
+
+/**
+ * A condition (plan 6.2): a JSON-safe union, no closures. The union stays open: a new kind
+ * is one member, one case in `evalCondition`, its check in `checkStory` and `checkLayers`
+ * and a true and a false case in `conditions.test.ts`.
+ */
+export type Condition =
+  | { readonly all: readonly Condition[] }
+  | { readonly any: readonly Condition[] }
+  | { readonly not: Condition }
+  | { readonly always: true }
+  | { readonly feature: Feature }
+  | { readonly taskDone: number }
+  | { readonly chapterReached: number }
+  | { readonly tracked: { readonly type: TaskType; readonly target?: number } }
+  | { readonly playerRing: number }
+  | { readonly generator: number }
+  | { readonly mode: GameMode }
+  | { readonly level: number }
+  | { readonly hasItem: number }
+  | { readonly inRoom: true }
+  // Map 1b: the tracked task has a map target and one was found (`target`).
+  | { readonly hasTarget: true }
+  // Kit 1a: a world flag is set.
+  | { readonly flag: string }
+  // Kit 1a: the time of day lies in [from, to); from > to wraps over 0.
+  | { readonly time: readonly [number, number] }
+  // Kit 1a: the player's feet cell lies in the named area.
+  | { readonly inArea: string }
+  // Kit 1a: the world is a story world (generator 5).
+  | { readonly storyWorld: true };
+
+/** The world's areas as a condition sees them (`src/story/areas.ts` builds one per story). */
+export interface AreaLookup {
+  has(id: string): boolean;
+  /** Whether cell (x, y, z) lies in area `id`; false for an unknown id. */
+  contains(id: string, x: number, y: number, z: number): boolean;
+}
+
+/** No areas: every world that is not a story world. */
+export const NO_AREAS: AreaLookup = Object.freeze({
+  has: () => false,
+  contains: () => false,
+});
+
+/** The empty flag set of worlds without flags. */
+export const NO_FLAGS: ReadonlySet<string> = new Set<string>();
+
+/** The generator version of story worlds (`{ storyWorld: true }`). */
+export const STORY_GENERATOR = 5;
+
+/** Everything a condition may look at (plan 6.2). */
+export interface ConditionContext {
+  /** The world's book; null in Creative (no book). */
+  readonly progress: WorldProgress | null;
+  readonly tables: ProgressTables;
+  readonly record: PlayerRecord | null;
+  readonly tracked: Task | null;
+  readonly mode: GameMode;
+  /** The world's generator version. */
+  readonly gen: number;
+  readonly feet: { readonly x: number; readonly y: number; readonly z: number };
+  readonly playerRing: number;
+  readonly spawn: { readonly x: number; readonly z: number };
+  readonly inRoom: boolean;
+  readonly inventory: readonly (ItemStack | null)[];
+  /** Map 1b: the tracked task's map target, null or absent if it has none or none was found. */
+  readonly target?: { readonly x: number; readonly y: number; readonly z: number } | null;
+  /** The world's flags (Kit 1a); empty outside story and lab worlds. */
+  readonly flags: ReadonlySet<string>;
+  /** The time of day, 0..1 (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight). */
+  readonly time: number;
+  /** The world's areas; `NO_AREAS` outside story worlds. */
+  readonly areas: AreaLookup;
+}
+
+/** Whether a `time` condition's range is valid: two times of day in [0, 1). */
+export function isTimeRange(range: readonly unknown[]): boolean {
+  return (
+    range.length === 2 &&
+    range.every((t) => typeof t === 'number' && Number.isFinite(t) && t >= 0 && t < 1)
+  );
+}
+
+/** Whether `time` lies in `[from, to)`, wrapping over 0 when `from > to`. */
+export function inTimeRange(time: number, from: number, to: number): boolean {
+  return from <= to ? time >= from && time < to : time >= from || time < to;
+}
+
+/**
+ * Whether a condition holds. With `complete` (Creative, from `layerStates`) the book rules
+ * (feature, task, chapter, level) hold: a world without a book counts as having it all.
+ * `complete` never applies to `flag`, `time` or `inArea`.
+ */
+export function evalCondition(rule: Condition, ctx: ConditionContext, complete = false): boolean {
+  if ('all' in rule) return rule.all.every((r) => evalCondition(r, ctx, complete));
+  if ('any' in rule) return rule.any.some((r) => evalCondition(r, ctx, complete));
+  if ('not' in rule) return !evalCondition(rule.not, ctx, complete);
+  if ('always' in rule) return true;
+  if ('feature' in rule) {
+    if (complete) return true;
+    if (!ctx.record || !ctx.progress) return false;
+    return featureUnlocked(rule.feature, ctx.record, ctx.progress, ctx.tables);
+  }
+  if ('taskDone' in rule) return complete || (ctx.progress?.done.includes(rule.taskDone) ?? false);
+  if ('chapterReached' in rule) {
+    if (complete) return ctx.tables.chapters.some((c) => c.id === rule.chapterReached);
+    return chapterReached(rule.chapterReached, ctx);
+  }
+  if ('tracked' in rule) {
+    const t = ctx.tracked;
+    if (!t || t.type !== rule.tracked.type) return false;
+    return rule.tracked.target === undefined || t.target === rule.tracked.target;
+  }
+  if ('playerRing' in rule) return ctx.playerRing >= rule.playerRing;
+  if ('generator' in rule) return ctx.gen >= rule.generator;
+  if ('mode' in rule) return ctx.mode === rule.mode;
+  if ('level' in rule) {
+    if (complete) return true;
+    return ctx.record !== null && levelOf(ctx.record.xp, ctx.tables) >= rule.level;
+  }
+  if ('hasItem' in rule) return ctx.inventory.some((s) => s !== null && s.item === rule.hasItem);
+  if ('hasTarget' in rule) return ctx.target !== undefined && ctx.target !== null;
+  if ('flag' in rule) return ctx.flags.has(rule.flag);
+  if ('time' in rule) return inTimeRange(ctx.time, rule.time[0], rule.time[1]);
+  if ('inArea' in rule) {
+    const f = ctx.feet;
+    return ctx.areas.contains(rule.inArea, Math.floor(f.x), Math.floor(f.y), Math.floor(f.z));
+  }
+  if ('storyWorld' in rule) return ctx.gen === STORY_GENERATOR;
+  return ctx.inRoom;
+}
+
+/** The open chapter is at least `id` in book order, or the book is complete. */
+function chapterReached(id: number, ctx: ConditionContext): boolean {
+  if (!ctx.progress) return false;
+  const open = openChapter(ctx.progress, ctx.tables);
+  if (!open) return true;
+  const order = ctx.tables.chapters.map((c) => c.id);
+  const at = order.indexOf(id);
+  return at >= 0 && order.indexOf(open.id) >= at;
+}
+
+/** Every condition nested in a condition, itself first (for the static checks). */
+export function eachCondition(rule: Condition, visit: (r: Condition) => void): void {
+  visit(rule);
+  if ('all' in rule) for (const r of rule.all) eachCondition(r, visit);
+  else if ('any' in rule) for (const r of rule.any) eachCondition(r, visit);
+  else if ('not' in rule) eachCondition(rule.not, visit);
+}
+
+/** The flags a condition reads, in visiting order (may repeat). */
+export function flagsRead(rule: Condition): string[] {
+  const out: string[] = [];
+  eachCondition(rule, (r) => {
+    if ('flag' in r) out.push(r.flag);
+  });
+  return out;
+}
