@@ -317,3 +317,18 @@ describe('single pipeline (Phase 3 AC2.6)', () => {
     ]);
   });
 });
+
+describe('single pipeline for flags (Kit 1a AC1.8)', () => {
+  it('Kit 1a AC1.8 flags change only through stepStory in the session and the flag door', () => {
+    // `stepStory` and `applyFlags` build changed flag sets: only the session calls them.
+    const story = countCalls(/\b(stepStory|applyFlags)\s*\(/g, (f) => f.startsWith('src/story/'));
+    expect(story).toEqual({ 'src/actions/Session.ts': 2 });
+    // The session's flag door is opened only by the lab's dev tools.
+    const door = countCalls(/\.changeFlags\s*\(/g, () => false);
+    for (const file of Object.keys(door)) expect(['src/game/lab.ts']).toContain(file);
+    // Flag sets are not built by hand from stored lists outside the story code, the save
+    // format and the session.
+    const loads = countCalls(/\bloadedState\s*\(/g, (f) => f.startsWith('src/story/'));
+    expect(loads).toEqual({ 'src/actions/Session.ts': 1 });
+  });
+});
