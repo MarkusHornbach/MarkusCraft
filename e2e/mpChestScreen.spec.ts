@@ -2,7 +2,17 @@
 // player shows on the other's screen at once, and a chest broken by the other player
 // closes the screen (AC5.6, AC5.5).
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, openTestPlayer, test, untilNet } from './multiplayer';
+import {
+  expect,
+  hostRoom,
+  joinRoom,
+  openTestPlayer,
+  roomWith,
+  stepPage,
+  test,
+  tickRoom,
+  untilNet,
+} from './multiplayer';
 
 test.setTimeout(180_000);
 
@@ -56,6 +66,8 @@ test('Phase 8B3a AC5.6 AC5.5: "Also open" on both screens, live moves, a broken 
       ),
     )
     .toBe(CHEST);
+  // Test 1c2: the guest's pose goes out with a slice of room time.
+  await tickRoom(roomWith(guest.page), 6);
   await untilNet(host.page, (net) =>
     net.players.some((p) => !p.self && Math.abs(p.x - (chest.x + 2.5)) < 0.01),
   );
@@ -103,7 +115,7 @@ test('Phase 8B3a AC5.6 AC5.5: "Also open" on both screens, live moves, a broken 
   await guest.page.evaluate((cell) => window.__mc.submit({ kind: 'break', ...cell }), chest);
   await expect
     .poll(async () => {
-      await host.page.evaluate(() => window.__mc.step(1));
+      await stepPage(host.page, 1);
       return host.page.evaluate(() => window.__mc.getState().ui.screen);
     })
     .toBe('play');

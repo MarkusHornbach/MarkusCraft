@@ -109,16 +109,18 @@ starts a PeerJS server of its own on another port (`ownServer` in `e2e/netTest.s
 and closes its pages before stopping it. A test whose page reaches a closed port or a
 server without discovery allows exactly the message Chromium itself logs for it
 (`allowConsole`). Tests whose pictures show a figure or a head icon fix the look with
-`look=`. A guest in Gathering whose breaks are timed steps with `stepPaced(page, n)` (no
-faster than real time). The `net` test API: `docs/testing.md`, "Multiplayer".
+`look=`. The `net` test API: `docs/testing.md`, "Multiplayer".
 
 ## One room time (Test 1c)
 
-A room spec on `roomclock=step` calls `alignRoom(pages)` (host first) after each join; then
-only `stepRoom` / `tickRoom` move room time, on every page, in slices of 6 steps, each ended
-by the barrier `settleRoom` (every sent message handled, by the link counts). `untilNet`
-there settles, then only observes: time never moves inside a wait. A pixel check follows a
-wait for frames (`untilFrames`, `holdStill`). Details: `docs/test-1c-plan.md`, 6.1–6.4.
+Test mode's room clock is `step` (`roomclock=wall` only where real time or the real
+connection is the subject, `docs/test-1c-plan.md` 6.3). `joinRoom` aligns a test-mode guest
+with its host's room; then only `stepRoom` / `tickRoom` / `stepRoomUntil` (or `stepPage` in
+shared helpers) move room time, every page alike, in slices of 6 steps, each ended by the
+barrier `settleRoom` (all sent messages handled; it fails at once on a doubled connection
+or a page stepped alone). `untilNet` settles, then only observes. A set pose reaches the
+others with a slice (`tickRoom(room, 6)`), a figure is drawn there 12 steps later. A pixel
+check follows `untilFrames` or `holdStill`.
 
 Before changing the touch tests read the "Decisions and deviations" of
 `docs/phase-2a-report.md`; for the multiplayer tests `docs/phase-6a-report.md` and

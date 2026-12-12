@@ -7,8 +7,11 @@ import {
   joinRoom,
   netOf,
   openTestPlayer,
-  stepPaced,
+  roomWith,
+  settleRoom,
+  stepRoom,
   test,
+  tickRoom,
   untilNet,
 } from './multiplayer';
 
@@ -56,6 +59,8 @@ test('Phase 8 AC8.4: a guest mines the last log of "Mine 32 logs"; both see the 
   );
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
+  // Test 1c2: one room time; the host measures the guest's break on it.
+  const room = roomWith(guest.page);
   const name = (await netOf(guest.page)).players.find((p) => p.self)?.name;
   expect(name).toBe('Anna');
   // The guest's own page knows the room's book from the welcome: no `progress=all` for it.
@@ -89,26 +94,28 @@ test('Phase 8 AC8.4: a guest mines the last log of "Mine 32 logs"; both see the 
     },
     [px, PLATFORM_Y, pz, STONE, LOG],
   );
-  await expect
-    .poll(() =>
-      guest.page.evaluate(
-        ([x, y, z]) => window.__mc.getBlock(x, y, z),
-        [px, PLATFORM_Y + 2, pz - 1],
-      ),
-    )
-    .toBe(LOG);
+  await settleRoom(room);
+  expect(
+    await guest.page.evaluate(
+      ([x, y, z]) => window.__mc.getBlock(x, y, z),
+      [px, PLATFORM_Y + 2, pz - 1],
+    ),
+  ).toBe(LOG);
   await setPose(host.page, { x: px + 2.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: 0 });
   await setPose(guest.page, { x: px + 0.5, y: PLATFORM_Y + 1, z: pz + 0.5, yaw: 0, pitch: 0 });
+  // The poses go out with a slice of room time (the host checks the guest's reach with it).
+  await tickRoom(room, 6);
 
   // Real input on the guest: close the inventory, hold the button for the 2 s of a log by
-  // hand (paced: the host measures on its own clock), open the Tasks tab again.
+  // hand on the room time (the host measures on it), open the Tasks tab again.
   await guest.page.keyboard.press('KeyE');
   await expect.poll(async () => (await state(guest.page)).ui.screen).toBe('play');
   await guest.page.mouse.move(480, 270);
   await guest.page.mouse.down();
-  await stepPaced(guest.page, 150);
+  await stepRoom(room, 150);
   await guest.page.mouse.up();
-  await expect.poll(async () => (await state(host.page)).progress?.done).toContain(LOG_TASK);
+  await settleRoom(room);
+  expect((await state(host.page)).progress?.done).toContain(LOG_TASK);
 
   const line = `Task done: Mine 32 logs (Anna) · +${LOG_XP} XP`;
   for (const page of [host.page, guest.page]) {
@@ -141,6 +148,7 @@ test("Polish 2 AC3.6: in a room the guest's tracker follows the shared book and 
   const guest = await openTestPlayer(players, { query: { name: 'Anna' } });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code);
+  const room = roomWith(guest.page);
 
   // Each player's own choice: the guest tracks "Make 64 planks", the host stays automatic.
   await guest.page.evaluate(() => window.__mc.submit({ kind: 'track', task: 2 }));
@@ -168,12 +176,22 @@ test("Polish 2 AC3.6: in a room the guest's tracker follows the shared book and 
   // of wall-clock time; the test-mode HUD shows them after the next step.)
   await guest.page.evaluate(() => window.__mc.net.leave());
   await untilNet(host.page, (n) => n.notices.some((t) => t.includes('left')));
-  await host.page.evaluate(() => window.__mc.step(1));
+  await stepRoom(room, 1);
   const notice = host.page.locator('.net-notice', { hasText: 'left' });
   await expect(notice).toBeVisible();
-  const trackerBox = await host.page.locator('.task-tracker').boundingBox();
-  const noticeBox = await notice.boundingBox();
-  expect(trackerBox && noticeBox).toBeTruthy();
+  // Both boxes in one read: the notice lasts 5 s of wall-clock time.
+  const boxes = await host.page.evaluate(() => {
+    const box = (el: Element | null | undefined) => {
+      const r = el?.getBoundingClientRect();
+      return r ? { x: r.x, y: r.y, height: r.height } : null;
+    };
+    const left = [...document.querySelectorAll('.net-notice')].find((n) =>
+      n.textContent?.includes('left'),
+    );
+    return { tracker: box(document.querySelector('.task-tracker')), notice: box(left) };
+  });
+  const { tracker: trackerBox, notice: noticeBox } = boxes;
+  expect(trackerBox && noticeBox, JSON.stringify(boxes)).toBeTruthy();
   if (trackerBox && noticeBox) {
     expect(noticeBox.y).toBeGreaterThanOrEqual(trackerBox.y + trackerBox.height);
     expect(noticeBox.x).toBe(trackerBox.x);

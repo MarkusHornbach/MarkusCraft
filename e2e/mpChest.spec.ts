@@ -1,7 +1,17 @@
 // Phase 8 part B3a1: one chest in a room through the test API: host and guest move items,
 // each sees the other's moves, a third player who joins late reads the same contents.
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, openTestPlayer, test, untilNet } from './multiplayer';
+import {
+  expect,
+  hostRoom,
+  joinRoom,
+  openTestPlayer,
+  roomWith,
+  settleRoom,
+  test,
+  tickRoom,
+  untilNet,
+} from './multiplayer';
 
 test.setTimeout(180_000);
 
@@ -58,6 +68,8 @@ test('Phase 8B3a AC3.7: two players move items in one chest; a late guest reads 
     )
     .toBe(CHEST);
   // Both wait until the host knows where the guest stands.
+  // Test 1c2: the guest's pose goes out with a slice of room time.
+  await tickRoom(roomWith(guest.page), 6);
   await untilNet(host.page, (net) =>
     net.players.some((p) => !p.self && Math.abs(p.x - (chest.x + 2.5)) < 0.01),
   );
@@ -93,6 +105,8 @@ test('Phase 8B3a AC3.7: two players move items in one chest; a late guest reads 
   const takeBack = { kind: 'quickMove', ...chest, slot: 0, fromChest: true, item: STONE };
   await guest.page.evaluate((a) => window.__mc.submit(a), takeBack);
   await expect.poll(async () => (await getChest(host.page, chest))?.[0]).toBeNull();
+  // The guest's own record of the move comes in the same round: read over a settled room.
+  await settleRoom(roomWith(guest.page));
   expect((await guest.page.evaluate(() => window.__mc.getState())).inventory.slots[2]).toEqual({
     item: STONE,
     count: 2,

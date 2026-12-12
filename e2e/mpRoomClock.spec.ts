@@ -12,6 +12,7 @@ import {
   settleRoom,
   stepRoom,
   test,
+  badConnections,
   unequalLinks,
 } from './multiplayer';
 
@@ -120,4 +121,24 @@ test('Test 1c: the barrier sees a message in flight and waits until it was handl
   // The guest has handled everything the host had sent when the barrier began.
   const sentThen = hostAfter.links.find((l) => l.peer === g.self)?.sent ?? Infinity;
   expect(g.links.find((l) => l.peer === h.self)?.received).toBeGreaterThanOrEqual(sentThen);
+});
+
+test('Test 1c2 AC2.8: the connection guard refuses a link with two open connections', () => {
+  const link = (open: number, connections = open) => ({
+    peer: 'g',
+    sent: 4,
+    received: 6,
+    connections,
+    open,
+  });
+  // One open connection, a closed one (a guest that left) and a rejoin are accepted.
+  expect(badConnections([{ self: 'h', links: [link(1)] }])).toEqual([]);
+  expect(badConnections([{ self: 'h', links: [link(0, 1)] }])).toEqual([]);
+  expect(badConnections([{ self: 'h', links: [link(1, 2)] }])).toEqual([]);
+  // Two open wrappers of one channel: named with page, peer and counts.
+  const bad = badConnections([{ self: 'h', links: [link(2)] }]);
+  expect(bad).toHaveLength(1);
+  expect(bad[0]).toContain('page h');
+  expect(bad[0]).toContain('2 open connection(s) to g');
+  expect(bad[0]).toContain('sent 4, received 6');
 });

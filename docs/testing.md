@@ -24,7 +24,7 @@ light against the slow reference after each of 2 000 random edits. The three pas
 
 ## URL parameters
 
-- `?roomclock=step|wall` (with `test=1`; Test 1c1: `wall` unless a spec asks): the room's
+- `?roomclock=step|wall` (with `test=1`; `step` by default since Test 1c2): the room's
   clock (see "Multiplayer"). `getState().frames` counts drawn frames and
   `framesSuspended` says `suspendFrames` is on (`untilFrames`, `holdStill` in `e2e/game.ts`).
 - `?seed=<int>` fixes the world, `?time=<0..1>` sets the time of day, `?freeze=1` stops
@@ -351,16 +351,22 @@ should). `BUTTON` has the standard indices.
 leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, null if not
   drawn) and `tagDraws`. Tests whose pictures show a figure or a head icon fix the look
   with `look=`: one from the random player key would change the reference.
-- A guest in Gathering whose breaks are timed steps with `stepPaced(page, n)`
-  (`e2e/multiplayer.ts`, no faster than real time): the host measures breaks on its own
-  clock. A crash without goodbye: `Page.crash` through a CDP session.
-- Test 1c: under `?roomclock=step` room time is a count of steps: timed breaks, regeneration,
+- A crash without goodbye: `Page.crash` through a CDP session.
+- Test 1c: under `?roomclock=step` (test mode's default since 1c2; `roomclock=wall` asks for
+  the wall clock) room time is a count of steps: timed breaks, regeneration,
   the time of day, pings and interpolation follow `step(n)` and `net.tick(n)` (time without
   simulating) only, and no heartbeat or join timeout runs. `net.links()` gives
-  `[{ peer, sent, received }]` (messages sent to and handled from each peer, test mode only),
-  `net.selfId()` the page's peer id, `net.roomTime()` the room clock in ms, `net.flush()` runs
+  `[{ peer, sent, received, connections, open }]` (messages sent to and handled from each
+  peer under the page's own peer id, wrapped and open connections; test mode only),
+  `net.selfId()` the page's peer id, `net.roomTime()` the room clock in ms, `net.clock()`
+  `step` or `wall`, `net.flush()` runs
   the room's frame work at the current room time. The spec helpers (`alignRoom`,
-  `settleRoom`, `stepRoom`, `tickRoom`): `e2e/CLAUDE.md`, "One room time".
+  `settleRoom`, `stepRoom`, `tickRoom`, `stepRoomUntil`, `stepPage`, `roomWith`):
+  `e2e/CLAUDE.md`, "One room time". The creatures of a room are drawn on the room clock too.
+  `joinRoom` joins once more when the real data channel closes during a join ("The host
+  closed the world" with the room open, about 1 in 1 500 joins on CI) and records the
+  annotation `join retried`; `holdEat(on)` holds the eat button like `eat()` but steps
+  nothing, so `eatInRoom` can step the whole room through the 73 steps.
 
 ## Performance test
 

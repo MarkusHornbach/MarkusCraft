@@ -448,6 +448,8 @@ export class Game {
   private signOpen: { x: number; y: number; z: number } | null = null;
   /** True while a world is being opened, created or deleted from the menu. */
   private menuBusy = false;
+  /** A world or room failed to open: a mouse capture the click asked for comes too late. */
+  private lockUnwanted = false;
   /** Releases the tab lock of the open world. */
   private releaseWorldLock: ReleaseLock | null = null;
   private persistRequested = false;
@@ -1136,7 +1138,9 @@ export class Game {
    * ticks them, a guest draws the host's (Phase 9 part A2).
    */
   private syncCreatures(): void {
-    const clock = (): number => performance.now();
+    // The room's clock (outside test mode `performance.now()`): on a step clock the host's
+    // ticks and the guest's 2 s timeout run on the one room time (Test 1c2).
+    const clock = (): number => this.mp.now();
     const client = this.mp.client;
     const room: CreatureRoom =
       this.mp.role === 'host'
@@ -1418,7 +1422,7 @@ export class Game {
         this.showScreen('pause');
       }
     } catch (error) {
-      if (document.pointerLockElement) document.exitPointerLock();
+      this.dropUnwantedLock();
       await this.refreshWorldList();
       this.worldMenu?.setMessage(error instanceof MenuProblem ? error.message : TEXT_NOT_OPENED);
     } finally {
@@ -1868,7 +1872,7 @@ export class Game {
         this.showScreen('pause');
       }
     } catch {
-      if (document.pointerLockElement) document.exitPointerLock();
+      this.dropUnwantedLock();
       this.joinSection?.setStatus(this.mp.lastError ?? '');
     } finally {
       this.setMenuBusy(false);
@@ -3000,6 +3004,7 @@ export class Game {
   }
 
   private requestPointerLock(): void {
+    this.lockUnwanted = false;
     try {
       // Older browsers return nothing, newer ones a promise that rejects on failure.
       const result = this.renderer.canvas.requestPointerLock() as Promise<void> | undefined;
@@ -3012,10 +3017,22 @@ export class Game {
   private onPointerLockChange(): void {
     if (this.mode === 'touch' || this.benchPhase || this.padActive) return;
     // While a world is still being opened, `startWorld` looks at the lock when it is there.
-    if (!this.meta) return;
+    if (!this.meta) {
+      if (this.lockUnwanted && document.pointerLockElement) document.exitPointerLock();
+      return;
+    }
     // The inventory and the chest set the mouse free without pausing.
     if (this.overlayOpen) return;
     this.setPaused(!this.input.pointerLocked);
+  }
+
+  /**
+   * The world did not open: releases the mouse, also when the browser grants the capture the
+   * click asked for only after the refusal (a world open in another tab answers quickly).
+   */
+  private dropUnwantedLock(): void {
+    this.lockUnwanted = true;
+    if (document.pointerLockElement) document.exitPointerLock();
   }
 
   private onPointerLockError(): void {
@@ -4856,6 +4873,7 @@ export class Game {
         links: () => this.mp.linkCounts(),
         selfId: () => this.mp.selfPeerId(),
         roomTime: () => this.mp.now(),
+        clock: () => this.mp.clockMode,
         flush: () => this.mp.frame(this.mp.now()),
         tick: (steps) => {
           this.mp.advance(steps);
@@ -4891,6 +4909,9 @@ export class Game {
           this.testEatHeld = false;
         }
         return this.lastResult;
+      },
+      holdEat: (on) => {
+        this.testEatHeld = on;
       },
     };
   }

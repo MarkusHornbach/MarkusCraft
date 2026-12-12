@@ -1,7 +1,17 @@
 // Phase 9 part D2: enemies in a room. The host's sim chases and strikes every member; a
 // guest sees the wind-up as it arrives, its hearts fall, and the host sees its death.
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, netOf, openTestPlayer, test, untilNet } from './multiplayer';
+import {
+  expect,
+  hostRoom,
+  joinRoom,
+  netOf,
+  openTestPlayer,
+  roomWith,
+  stepRoomUntil,
+  test,
+  untilNet,
+} from './multiplayer';
 
 test.setTimeout(240_000);
 
@@ -47,6 +57,8 @@ test('Phase 9D2 AC12.7: a guest sees the wind-up, is struck, dies; the host sees
   const guest = await openTestPlayer(players, { query });
   const code = await hostRoom(host.page);
   await joinRoom(guest.page, code, { name: 'Anna' });
+  // Test 1c2: the fight runs on the room time, slice by slice with the barrier.
+  const room = roomWith(guest.page);
   await watchWindup(guest.page);
 
   // A tier-1 Snarlstump camp three blocks beyond the guest, on the far side from the host.
@@ -61,26 +73,25 @@ test('Phase 9D2 AC12.7: a guest sees the wind-up, is struck, dies; the host sees
     [SNARLSTUMP, camp.x, camp.z],
   );
   // The guest gets it with its tier.
-  await expect
-    .poll(async () => (await creatures(guest.page)).filter((c) => c.species === SNARLSTUMP), {
-      timeout: 20_000,
-    })
-    .toHaveLength(1);
-  expect((await creatures(guest.page)).find((c) => c.species === SNARLSTUMP)?.tier).toBe(1);
+  const stumps = async () => (await creatures(guest.page)).filter((c) => c.species === SNARLSTUMP);
+  await stepRoomUntil(room, async () => (await stumps()).length === 1, 20 * 60, 'the camp');
+  expect((await stumps())[0]?.tier).toBe(1);
 
   // It winds up on the guest's screen, then the slam takes 2 points.
-  await expect
-    .poll(() => guest.page.evaluate(() => (window as unknown as { windup: number }).windup), {
-      timeout: 30_000,
-    })
-    .toBeGreaterThan(0.5);
-  await expect.poll(() => hearts(guest.page), { timeout: 30_000 }).toBe('18');
+  const windup = () => guest.page.evaluate(() => (window as unknown as { windup: number }).windup);
+  await stepRoomUntil(room, async () => (await windup()) > 0.5, 30 * 60, 'the wind-up');
+  await stepRoomUntil(room, async () => (await hearts(guest.page)) === '18', 30 * 60, 'a slam');
 
   // Standing still, ten slams kill: the overlay on the guest, the notice on the host.
   const overlay = guest.page.locator('.death-overlay');
-  await expect(overlay).toHaveClass(/visible/, { timeout: 90_000 });
+  await stepRoomUntil(
+    room,
+    async () => (await overlay.getAttribute('class'))?.includes('visible') === true,
+    90 * 60,
+    'the death overlay',
+  );
   await expect(overlay).toHaveText('You lost a fight');
-  await untilNet(host.page, (n) => n.notices.includes('Anna lost a fight'), 10_000);
+  await untilNet(host.page, (n) => n.notices.includes('Anna lost a fight'));
   expect((await netOf(guest.page)).notices).not.toContain('Anna lost a fight');
   // The fight on the dead guest ended at once on the host.
   const stump = (await creatures(host.page)).find((c) => c.species === SNARLSTUMP);

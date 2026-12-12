@@ -10,6 +10,9 @@ import {
 import { ALLOWED_CONSOLE } from './fixtures';
 import { openMenu } from './game';
 
+/** The guest's text when the connection closes during its join (`JOIN_TEXT.closed`). */
+const JOIN_CLOSED = 'The host closed the world.';
+
 /** The local signaling server that Playwright starts (`scripts/signalServer.mjs`). */
 export const SIGNAL_URL = 'http://127.0.0.1:9000/';
 
@@ -146,21 +149,51 @@ export async function openTestPlayer(
 }
 
 /** Opens the page's world to others; returns the room code. */
-export function hostRoom(
+export async function hostRoom(
   page: Page,
   options: { code?: string; build?: string } = {},
 ): Promise<string> {
-  return page.evaluate((o) => window.__mc.net.host(o), options);
+  const code = await page.evaluate((o) => window.__mc.net.host(o), options);
+  hosts.set(codeKey(code), page);
+  // Only a step-clock room is settled by the barrier: on the wall clock pings never stop.
+  if (await onStepClock(page)) rooms.set(page, [page]);
+  return code;
 }
 
-/** Joins a room and waits until the guest's world is ready. */
+/**
+ * Joins a room and waits until the guest's world is ready. A test-mode guest of a test-mode
+ * host (both on the step clock, the default) is then aligned with the room (`alignRoom`):
+ * one room time, and every later wait on any of its pages is the delivery barrier.
+ */
 export async function joinRoom(
   page: Page,
   code: string,
   options: { name?: string; checksum?: number; build?: string } = {},
 ): Promise<void> {
-  await page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
-  await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 60_000 });
+  const join = () =>
+    page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
+  try {
+    await join();
+  } catch (e) {
+    // The real data channel can close during a join on a busy runner (about 1 in 1 500 joins
+    // in Test 1c2's measurement); the guest then reads "The host closed the world" while the
+    // host's room is open. One more join, recorded in the report, never a second.
+    if (!String(e).includes(JOIN_CLOSED)) throw e;
+    test.info().annotations.push({ type: 'join retried', description: String(e) });
+    console.log(`joinRoom: the join's connection closed (${code}); joining once more`);
+    await join();
+  }
+  // A safety net: on CI's slowest runners a guest's world took over 60 s (Test 1c2).
+  await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 120_000 });
+  const host = hosts.get(codeKey(code));
+  if (!host || !(await onStepClock(host)) || !(await onStepClock(page))) return;
+  const members: Page[] = [];
+  for (const member of rooms.get(host) ?? [host]) {
+    if (member !== page && (member === host || (await netOf(member)).role === 'guest')) {
+      members.push(member);
+    }
+  }
+  await alignRoom([...members, page]);
 }
 
 /** Joins and returns the error text instead of throwing. */
@@ -199,30 +232,22 @@ export async function untilNet(
   await expect.poll(async () => check(await netOf(page)), { timeout, intervals: [100] }).toBe(true);
 }
 
-/**
- * Advances a test-mode page by `steps` simulation steps no faster than real time (60 per
- * second). A room's host measures a guest's break on its own clock (Phase 6 part C), so a
- * guest that steps faster than time passes sends its `break` too early.
- */
-export async function stepPaced(page: Page, steps: number): Promise<void> {
-  await page.evaluate(async (n) => {
-    const start = performance.now();
-    let done = 0;
-    while (done < n) {
-      await new Promise((resolve) => setTimeout(resolve, 16));
-      const due = Math.min(n, Math.floor(((performance.now() - start) * 60) / 1000));
-      if (due > done) {
-        window.__mc.step(due - done);
-        done = due;
-      }
-    }
-  }, steps);
-}
-
 // --- One room time and the delivery barrier (Test 1c, docs/test-1c-plan.md 6.1, 6.2) ---------
 
 /** The pages of a room after `alignRoom`: `untilNet` on one of them settles all of them. */
 const rooms = new WeakMap<Page, readonly Page[]>();
+
+/** The host page of each room code a spec opened (`hostRoom`). */
+const hosts = new Map<string, Page>();
+
+function codeKey(code: string): string {
+  return code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/** True if the page's room clock is the step clock (test mode's default; never outside it). */
+function onStepClock(page: Page): Promise<boolean> {
+  return page.evaluate(() => window.__mc.net.clock() === 'step');
+}
 
 /** Steps per slice of `stepRoom` and `tickRoom` (100 ms: below the 400 ms break grace). */
 export const ROOM_STEP_SLICE = 6;
@@ -230,9 +255,20 @@ export const ROOM_STEP_SLICE = 6;
 /** The barrier's safety net; it fails with the counts that never became equal. */
 const SETTLE_TIMEOUT_MS = 60_000;
 
-interface LinkRead {
+export interface LinkRead {
   self: string | null;
-  links: { peer: string; sent: number; received: number; connections?: number }[];
+  links: {
+    peer: string;
+    sent: number;
+    received: number;
+    connections?: number;
+    open?: number;
+  }[];
+  /** The page's role; a page that left (`off`) is no longer part of the room. */
+  role?: 'off' | 'host' | 'guest';
+  /** The page's room time and clock (the room-time guard). */
+  time?: number;
+  clock?: 'step' | 'wall';
 }
 
 /** One read of every page: flush its queued messages, then its counts. */
@@ -240,8 +276,15 @@ async function readLinks(pages: readonly Page[]): Promise<LinkRead[]> {
   return Promise.all(
     pages.map((page) =>
       page.evaluate(() => {
-        window.__mc.net.flush();
-        return { self: window.__mc.net.selfId(), links: window.__mc.net.links() };
+        const net = window.__mc.net;
+        net.flush();
+        return {
+          self: net.selfId(),
+          links: net.links(),
+          role: window.__mc.getState().net.role,
+          time: net.roomTime(),
+          clock: net.clock(),
+        };
       }),
     ),
   );
@@ -271,15 +314,58 @@ export function unequalLinks(reads: readonly LinkRead[]): string[] {
 }
 
 /**
+ * The connection guard (Test 1c2, AC2.8): no link may run over more than one open wrapped
+ * connection. A doubled wrapper handles every message twice (`docs/fix-mp-dup-report.md`);
+ * it is named at once instead of after the barrier's safety net. A closed link (0 open, a
+ * guest that left) and a rejoin (a second connection after the first closed) are fine.
+ * Empty when all is well.
+ */
+export function badConnections(reads: readonly LinkRead[]): string[] {
+  const out: string[] = [];
+  for (const read of reads) {
+    for (const link of read.links) {
+      if (link.open !== undefined && link.open > 1) {
+        out.push(
+          `page ${read.self ?? '?'}: ${link.open} open connection(s) to ${link.peer} ` +
+            `(${link.connections ?? '?'} wrapped, sent ${link.sent}, received ${link.received})`,
+        );
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The room-time guard (Test 1c2): every page of a room on the step clock shows the same room
+ * time. A spec that stepped one page alone (`__mc.step` instead of `stepRoom`) is named here.
+ */
+export function unequalTimes(reads: readonly LinkRead[]): string | null {
+  const stepped = reads.filter((r) => r.clock === 'step' && r.time !== undefined);
+  if (stepped.length < 2 || stepped.every((r) => r.time === stepped[0].time)) return null;
+  return `room times differ: ${stepped.map((r) => `${r.self ?? '?'} ${r.time ?? '?'}`).join(', ')}`;
+}
+
+/**
  * The delivery barrier: flushes every page and reads its link counts until every message
  * any page sent to another has been handled there and two reads in a row agree; then
- * `whenIdle` on every page. Room time does not move.
+ * `whenIdle` on every page. Room time does not move. Pages that left the room are skipped;
+ * a doubled connection or (unless `checkTime` is false, before `alignRoom` has aligned)
+ * unequal room times fail at once.
  */
-export async function settleRoom(pages: readonly Page[]): Promise<void> {
+export async function settleRoom(pages: readonly Page[], checkTime = true): Promise<void> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS;
   let last = '';
+  let live = pages;
   for (;;) {
-    const reads = await readLinks(pages);
+    const all = await readLinks(live);
+    const reads = all.filter((r) => r.role !== 'off');
+    live = live.filter((_, i) => all[i].role !== 'off');
+    const doubled = badConnections(reads);
+    if (doubled.length > 0) {
+      throw new Error(`settleRoom: a link without exactly one connection:\n${doubled.join('\n')}`);
+    }
+    const times = checkTime ? unequalTimes(reads) : null;
+    if (times) throw new Error(`settleRoom: ${times} (step every page of a room: stepRoom)`);
     const text = JSON.stringify(reads);
     if (unequalLinks(reads).length === 0 && text === last) break;
     last = text;
@@ -291,7 +377,7 @@ export async function settleRoom(pages: readonly Page[]): Promise<void> {
       );
     }
   }
-  await Promise.all(pages.map((page) => page.evaluate(() => window.__mc.whenIdle())));
+  await Promise.all(live.map((page) => page.evaluate(() => window.__mc.whenIdle())));
 }
 
 /** `getState().net` room time of a page (ms on the room clock). */
@@ -300,20 +386,21 @@ function roomTimeOf(page: Page): Promise<number> {
 }
 
 /**
- * After every join: moves each guest's step clock forward to the host's (whole steps),
- * checks that all pages show the same room time, and makes them one room for `untilNet`.
- * `pages[0]` is the host.
+ * After every join (`joinRoom` calls it for test-mode rooms): moves every page's step clock
+ * forward to the latest of them (whole steps; normally the guest's to the host's), checks
+ * that all pages show the same room time, and makes them one room for `untilNet`,
+ * `stepRoom` and the barrier. `pages[0]` is the host.
  */
 export async function alignRoom(pages: readonly Page[]): Promise<void> {
-  await settleRoom(pages);
-  const host = await roomTimeOf(pages[0]);
-  for (const page of pages.slice(1)) {
-    const behind = Math.round(((host - (await roomTimeOf(page))) * 60) / 1000);
-    expect(behind, 'a guest whose room clock is ahead of the host').toBeGreaterThanOrEqual(0);
+  await settleRoom(pages, false);
+  const before = await Promise.all(pages.map(roomTimeOf));
+  const latest = Math.max(...before);
+  for (const [i, page] of pages.entries()) {
+    const behind = Math.round(((latest - before[i]) * 60) / 1000);
     if (behind > 0) await page.evaluate((n) => window.__mc.net.tick(n), behind);
   }
   const times = await Promise.all(pages.map(roomTimeOf));
-  expect(times, 'one room time on every page').toEqual(times.map(() => host));
+  expect(times, 'one room time on every page').toEqual(times.map(() => times[0]));
   for (const page of pages) rooms.set(page, pages);
   await settleRoom(pages);
 }
@@ -323,23 +410,112 @@ export function roomOf(page: Page): readonly Page[] | null {
   return rooms.get(page) ?? null;
 }
 
+/** The room of `page`, which must have one (a spec error otherwise). */
+export function roomWith(page: Page): readonly Page[] {
+  const room = rooms.get(page);
+  if (!room) throw new Error('the page is in no aligned room (joinRoom on the step clock)');
+  return room;
+}
+
 /**
  * Steps every page of a room by `steps` simulation steps: slices of `ROOM_STEP_SLICE`, every
- * page by the same slice, then the barrier. Room time moves the same on every page.
+ * page by the same slice, then the barrier. Room time moves the same on every page. Pages
+ * that left the room are not stepped.
  */
 export async function stepRoom(pages: readonly Page[], steps: number): Promise<void> {
+  const live = await inRoom(pages);
   for (let done = 0; done < steps; done += ROOM_STEP_SLICE) {
     const slice = Math.min(ROOM_STEP_SLICE, steps - done);
-    await Promise.all(pages.map((page) => page.evaluate((n) => window.__mc.step(n), slice)));
-    await settleRoom(pages);
+    await Promise.all(live.map((page) => page.evaluate((n) => window.__mc.step(n), slice)));
+    await settleRoom(live);
   }
 }
 
 /** As `stepRoom`, but room time passes without simulating (`net.tick`). */
 export async function tickRoom(pages: readonly Page[], steps: number): Promise<void> {
+  const live = await inRoom(pages);
   for (let done = 0; done < steps; done += ROOM_STEP_SLICE) {
     const slice = Math.min(ROOM_STEP_SLICE, steps - done);
-    await Promise.all(pages.map((page) => page.evaluate((n) => window.__mc.net.tick(n), slice)));
-    await settleRoom(pages);
+    await Promise.all(live.map((page) => page.evaluate((n) => window.__mc.net.tick(n), slice)));
+    await settleRoom(live);
   }
+}
+
+/** The pages still in the room (a guest that left is `off`). */
+async function inRoom(pages: readonly Page[]): Promise<Page[]> {
+  const roles = await Promise.all(pages.map(async (page) => (await netOf(page)).role));
+  return pages.filter((_, i) => roles[i] !== 'off');
+}
+
+/**
+ * Steps the room slice by slice (`stepRoom`) until `check` holds after a barrier; fails after
+ * `maxSteps`. For outcomes that need room time of a length the spec does not fix (creatures
+ * wandering, a fall); the outcome is read only over a settled room.
+ */
+export async function stepRoomUntil(
+  pages: readonly Page[],
+  check: () => Promise<boolean>,
+  maxSteps: number,
+  what = 'the condition',
+): Promise<void> {
+  await roomUntil(pages, check, maxSteps, what, stepRoom);
+}
+
+/**
+ * As `stepRoomUntil`, but room time passes without simulating (`tickRoom`): for a pose set
+ * by the test that must reach the others and be drawn (after the interpolation delay).
+ */
+export async function tickRoomUntil(
+  pages: readonly Page[],
+  check: () => Promise<boolean>,
+  maxSteps: number,
+  what = 'the condition',
+): Promise<void> {
+  await roomUntil(pages, check, maxSteps, what, tickRoom);
+}
+
+async function roomUntil(
+  pages: readonly Page[],
+  check: () => Promise<boolean>,
+  maxSteps: number,
+  what: string,
+  move: (pages: readonly Page[], steps: number) => Promise<void>,
+): Promise<void> {
+  await settleRoom(await inRoom(pages));
+  for (let done = 0; ; done += ROOM_STEP_SLICE) {
+    if (await check()) return;
+    if (done >= maxSteps) throw new Error(`${what} did not hold within ${maxSteps} room steps`);
+    await move(pages, ROOM_STEP_SLICE);
+  }
+}
+
+/**
+ * Steps `page` by `steps`: its whole room (`stepRoom`) when it is in one, else the page
+ * alone; then the page is idle. For helpers shared by room and single-page code.
+ */
+export async function stepPage(page: Page, steps: number): Promise<void> {
+  const room = roomOf(page);
+  if (room && (await inRoom(room)).includes(page)) {
+    await stepRoom(room, steps);
+  } else {
+    await page.evaluate((n) => window.__mc.step(n), steps);
+  }
+  await page.evaluate(() => window.__mc.whenIdle());
+}
+
+/** Steps of the eat input (`EAT_MS` 1 200 ms plus one), as `__mc.eat()` steps alone. */
+const EAT_STEPS = 73;
+
+/**
+ * `__mc.eat()` for a page of a room: the eat input is held while every page steps through
+ * the eat time (`eat()` would step that page alone); the host's answer is settled.
+ */
+export async function eatInRoom(page: Page): Promise<void> {
+  await page.evaluate(() => window.__mc.holdEat(true));
+  try {
+    await stepRoom(roomWith(page), EAT_STEPS);
+  } finally {
+    await page.evaluate(() => window.__mc.holdEat(false));
+  }
+  await settleRoom(roomWith(page));
 }

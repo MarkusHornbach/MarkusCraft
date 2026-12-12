@@ -1,7 +1,7 @@
 // The radar in an Adventure room (Phase 8 part B1, AC5.1): the guest has it from the room's
 // book, works it out from its own world and sees the host's edits.
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, openTestPlayer, test } from './multiplayer';
+import { expect, hostRoom, joinRoom, openTestPlayer, stepPage, test } from './multiplayer';
 
 test.setTimeout(180_000);
 
@@ -14,11 +14,9 @@ async function radar(page: Page) {
   return state.radar;
 }
 
+/** Steps the page (in a room: every page of it, Test 1c2) and waits until it is idle. */
 async function stepIdle(page: Page, n: number): Promise<void> {
-  await page.evaluate(async (count) => {
-    window.__mc.step(count);
-    await window.__mc.whenIdle();
-  }, n);
+  await stepPage(page, n);
 }
 
 test('Phase 8B1 AC5.1: the guest has the radar; at the same cell it shows the host’s nearest coal; the host’s mining changes it', async ({

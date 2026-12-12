@@ -317,7 +317,8 @@ test('a world that is open in another tab cannot be opened a second time (Phase 
   await expect(second.locator('.world-message')).toHaveText('This world is open in another tab.');
   await expect(second.locator('.world-menu')).toBeVisible();
   expect((await second.evaluate(() => window.__mc.getState())).world).toBeNull();
-  expect(await second.evaluate(() => document.pointerLockElement)).toBeNull();
+  // The capture the click asked for may come after the refusal; the game drops it then.
+  await expect.poll(() => second.evaluate(() => document.pointerLockElement === null)).toBe(true);
   // It cannot be deleted from there either.
   await second.locator('.world-delete-button').click();
   await second.locator('.world-confirm-delete').click();

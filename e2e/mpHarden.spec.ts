@@ -51,7 +51,8 @@ async function guests(
 test('Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link and traffic on host and guest', async ({
   players,
 }) => {
-  const host = await openTestPlayer(players, { query: { name: 'Ada' } });
+  // The wall clock (Test 1c2): the overlay shows the real link, its pings and its traffic.
+  const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
   // Single-player: no network lines.
   await host.page.keyboard.press('F3');
   await expect(host.page.locator('.debug-overlay')).toBeVisible();
@@ -59,7 +60,7 @@ test('Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link
   const {
     code,
     guests: [guest],
-  } = await guests(players, host, 1);
+  } = await guests(players, host, 1, { roomclock: 'wall' });
   await guest.page.keyboard.press('F3');
   for (const page of [host.page, guest.page]) {
     await expect(debugValue(page, 'room')).toBeVisible();
@@ -85,11 +86,13 @@ test('Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link
 test('Phase 6 AC14.2: a host without frames serves its guests: edits, poses and time', async ({
   players,
 }) => {
-  // The clock runs on the host (no freeze).
-  const host = await openTestPlayer(players, { query: { name: 'Ada', freeze: '0' } });
+  // The clock runs on the host (no freeze); the wall clock (Test 1c, 6.3): a host without
+  // frames serving its guests in real time is the subject.
+  const wall = { freeze: '0', roomclock: 'wall' };
+  const host = await openTestPlayer(players, { query: { name: 'Ada', ...wall } });
   const {
     guests: [a, b],
-  } = await guests(players, host, 2, { freeze: '0' });
+  } = await guests(players, host, 2, wall);
   const hostState = await host.page.evaluate(() => window.__mc.getState().player);
   const cell = {
     x: Math.floor(hostState.x) + 2,
@@ -151,8 +154,8 @@ test(
   'Phase 6 AC14.3: soak: four players, 50 actions each, one leaves and rejoins; one world, little heap',
   { tag: '@nightly' },
   async ({ players }) => {
-    const host = await openTestPlayer(players, { query: { name: 'Ada' } });
-    const { code, guests: all } = await guests(players, host, 3);
+    const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
+    const { code, guests: all } = await guests(players, host, 3, { roomclock: 'wall' });
     const everyone = [host, ...all];
     const heapBefore = await heapMb(host.page);
     const base = await host.page.evaluate(() => window.__mc.getState().player);
@@ -270,7 +273,7 @@ test(
   'Phase 6 AC14.4: a guest joins a host with 50 000 edits and has its world within 20 s',
   { tag: '@nightly' },
   async ({ players }) => {
-    const host = await openTestPlayer(players, { query: { name: 'Ada' } });
+    const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
     // 50 000 edits in chunks far away from everyone (no light, no meshes to update).
     await host.page.evaluate((stone) => {
       for (let i = 0; i < 50_000; i++) {
@@ -282,7 +285,7 @@ test(
     }, STONE);
     const code = await hostRoom(host.page);
     const hash = (await netOf(host.page)).worldHash;
-    const guest = await openTestPlayer(players, { query: { name: 'Bo' } });
+    const guest = await openTestPlayer(players, { query: { name: 'Bo', roomclock: 'wall' } });
     const start = Date.now();
     await joinRoom(guest.page, code);
     await untilNet(guest.page, (net) => net.worldHash === hash, 20_000);

@@ -1,7 +1,19 @@
 // Phase 9 part E2: guarded shafts in a room. A Cragkeeper of the host's sim lunges at a
 // guest: the guest sees the telegraph and the dash, its hearts fall, and salve moss heals it.
 import type { Page } from '@playwright/test';
-import { expect, hostRoom, joinRoom, netOf, openTestPlayer, test } from './multiplayer';
+import {
+  eatInRoom,
+  expect,
+  hostRoom,
+  joinRoom,
+  netOf,
+  openTestPlayer,
+  roomWith,
+  settleRoom,
+  stepRoomUntil,
+  test,
+  tickRoom,
+} from './multiplayer';
 
 test.setTimeout(240_000);
 
@@ -69,6 +81,8 @@ test('Phase 9E2 AC12.7: a guest sees the telegraph and the dash, is struck, and 
   await joinRoom(guest.page, code, { name: 'Anna' });
   const guestId = (await netOf(guest.page)).selfId;
   if (guestId === null) throw new Error('the guest has no id');
+  // Test 1c2: the guard runs on the room time, slice by slice with the barrier.
+  const room = roomWith(guest.page);
   await watchLunge(guest.page);
 
   // A flat open pit next to the guest (the host's blocks reach the guest), a guard test
@@ -89,30 +103,45 @@ test('Phase 9E2 AC12.7: a guest sees the telegraph and the dash, is struck, and 
     [cx, cz, floor, STONE, AIR],
   );
   await setPose(host.page, { x: cx - 20.5, y: floor + 8, z: cz + 0.5 });
-  await expect
-    .poll(() =>
-      guest.page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [cx + 8, floor - 1, cz]),
-    )
-    .toBe(STONE);
+  await settleRoom(room);
+  expect(
+    await guest.page.evaluate(
+      ([x, y, z]) => window.__mc.getBlock(x, y, z),
+      [cx + 8, floor - 1, cz],
+    ),
+  ).toBe(STONE);
   // The guest first stands out of the guard's reach (9 north), until it draws the guard:
   // a creature new to a guest shows only 300 ms late.
   const spot = { x: cx - 2 + 0.5 + 4.8, y: floor, z: cz + 2.5, yaw: Math.PI / 2 };
   await setPose(guest.page, { ...spot, z: spot.z - 8 });
+  // The host's pose and the guest's go out before the guard comes.
+  await tickRoom(room, 6);
   await host.page.evaluate(([x, y, z]) => window.__mc.spawnGuardCamp(x, y, z, 1), [cx, floor, cz]);
-  await expect
-    .poll(
-      async () =>
-        (await creatures(guest.page)).filter((c) => c.species === CRAGKEEPER && c.drawn !== null),
-      { timeout: 20_000 },
-    )
-    .toHaveLength(1);
+  await stepRoomUntil(
+    room,
+    async () =>
+      (await creatures(guest.page)).filter((c) => c.species === CRAGKEEPER && c.drawn !== null)
+        .length === 1,
+    20 * 60,
+    'the guard drawn on the guest',
+  );
   // Then it stands still with a gap of 4 east of the guard's home (cx − 2, cz + 2).
   await setPose(guest.page, spot);
 
   // It telegraphs and dashes on the guest's screen; the dash takes 5 points.
-  await expect.poll(() => seen(guest.page, 'telegraph'), { timeout: 30_000 }).toBeGreaterThan(0.5);
-  await expect.poll(() => seen(guest.page, 'dash'), { timeout: 30_000 }).toBe(1);
-  await expect.poll(() => hearts(guest.page), { timeout: 30_000 }).not.toBe('20');
+  await stepRoomUntil(
+    room,
+    async () => (await seen(guest.page, 'telegraph')) > 0.5,
+    30 * 60,
+    'the telegraph',
+  );
+  await stepRoomUntil(
+    room,
+    async () => (await seen(guest.page, 'dash')) === 1,
+    30 * 60,
+    'the dash',
+  );
+  await stepRoomUntil(room, async () => (await hearts(guest.page)) !== '20', 30 * 60, 'the strike');
   const struck = Number(await hearts(guest.page));
   expect(struck).toBeLessThanOrEqual(15);
 
@@ -123,7 +152,7 @@ test('Phase 9E2 AC12.7: a guest sees the telegraph and the dash, is struck, and 
   await expect
     .poll(() => guest.page.evaluate(() => window.__mc.getState().inventory.slots[0]?.item))
     .toBe(SALVE_MOSS);
-  await guest.page.evaluate(() => window.__mc.eat());
+  await eatInRoom(guest.page);
   await expect
     .poll(() => guest.page.evaluate(() => window.__mc.getState().inventory.slots[0]))
     .toBeNull();

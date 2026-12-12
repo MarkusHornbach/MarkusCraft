@@ -146,10 +146,10 @@ test('Phase 8B2b: "Radar circle size": Medium by default, Small and Large on the
     await expect
       .poll(() => page.locator(circle).boundingBox())
       .toEqual({ x: width - 12 - px, y: 12, width: px, height: px });
-    // The canvas is drawn at its new size.
-    expect(
-      await page.locator(circle).evaluate((c) => (c as HTMLCanvasElement).width),
-    ).toBeGreaterThanOrEqual(px);
+    // The canvas is drawn at its new size, with a later frame than the box (Test 1c2: a poll).
+    await expect
+      .poll(() => page.locator(circle).evaluate((c) => (c as HTMLCanvasElement).width))
+      .toBeGreaterThanOrEqual(px);
   }
   await pauseWithMouse(page);
   await backToWorlds(page);

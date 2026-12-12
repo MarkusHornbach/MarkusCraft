@@ -18,7 +18,8 @@ browser side (PeerJS, `Multiplayer`, build variables) is in `src/game/CLAUDE.md`
 - `breakTiming.ts` (`breakDueMs`: the grace for early breaks; `BreakClock`: break starts on
   the screen's clock), `traffic.ts` (`TrafficMeter`, `countedNetwork`: messages and bytes
   of a room's connections), `linkCounts.ts` (`LinkCounter`, `countingNetwork`: messages
-  sent and handled per peer in test mode, the specs' delivery barrier, Test 1c)
+  sent and handled per own and remote peer id in test mode, with wrapped and open
+  connections: the specs' delivery barrier and its connection guard, Test 1c)
 
 ## Rooms (Phase 6 part B)
 

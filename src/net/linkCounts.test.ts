@@ -37,23 +37,31 @@ describe('LinkCounter', () => {
     const seen: string[] = [];
     atHost.onMessage = (text) => {
       // While the handler runs the message is not counted yet.
-      expect(hostCounts.list()[0]?.received).toBe(seen.length);
+      expect(hostCounts.list('host')[0]?.received).toBe(seen.length);
       seen.push(text);
     };
     atGuest.send('a');
     atGuest.send('b');
-    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 0, connections: 1 }]);
-    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 0, connections: 1 }]);
+    expect(guestCounts.list('guest')).toEqual([
+      { peer: 'host', sent: 2, received: 0, connections: 1, open: 1 },
+    ]);
+    expect(hostCounts.list('host')).toEqual([
+      { peer: 'guest', sent: 0, received: 0, connections: 1, open: 1 },
+    ]);
     net.advance(30);
     expect(seen).toEqual(['a', 'b']);
-    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 2, connections: 1 }]);
+    expect(hostCounts.list('host')).toEqual([
+      { peer: 'guest', sent: 0, received: 2, connections: 1, open: 1 },
+    ]);
 
     atHost.send('c');
     atGuest.onMessage = () => {};
-    expect(hostCounts.list()[0]?.sent).toBe(1);
-    expect(guestCounts.list()[0]?.received).toBe(0);
+    expect(hostCounts.list('host')[0]?.sent).toBe(1);
+    expect(guestCounts.list('guest')[0]?.received).toBe(0);
     net.advance(30);
-    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 1, connections: 1 }]);
+    expect(guestCounts.list('guest')).toEqual([
+      { peer: 'host', sent: 2, received: 1, connections: 1, open: 1 },
+    ]);
   });
 
   it('counts a message whose handler throws, and none sent on a closed connection', async () => {
@@ -63,10 +71,56 @@ describe('LinkCounter', () => {
     };
     atGuest.send('x');
     expect(() => net.advance(30)).toThrow('bad message');
-    expect(hostCounts.list()[0]?.received).toBe(1);
+    expect(hostCounts.list('host')[0]?.received).toBe(1);
+    expect(guestCounts.list('guest')[0]?.sent).toBe(1);
     atGuest.close();
     atGuest.send('y');
-    expect(guestCounts.list()[0]?.sent).toBe(1);
+    // A closed connection's messages leave the comparison; the new one is dropped.
+    expect(guestCounts.list('guest')[0]).toMatchObject({ sent: 0, open: 0 });
+  });
+
+  it('a connection that broke leaves the counts on both ends, its lost message too', async () => {
+    const { net, hostCounts, guestCounts, atGuest, atHost } = await pair();
+    atHost.onMessage = () => {};
+    atGuest.onMessage = () => {};
+    atGuest.send('lost');
+    atHost.send('ok');
+    // The channel breaks before the guest's message arrives: it is never handled.
+    atGuest.close();
+    net.advance(100);
+    expect(hostCounts.list('host')[0]).toMatchObject({ sent: 0, received: 0, open: 0 });
+    expect(guestCounts.list('guest')[0]).toMatchObject({ sent: 0, received: 0, open: 0 });
+  });
+});
+
+describe('open connections', () => {
+  it('a closed connection leaves the open count; a rejoin adds a connection, not an open one', async () => {
+    const { net, hostCounts, guestCounts, atGuest } = await pair();
+    atGuest.close();
+    net.advance(100);
+    expect(guestCounts.list('guest')[0]).toMatchObject({ connections: 1, open: 0 });
+    expect(hostCounts.list('host')[0]).toMatchObject({ connections: 1, open: 0 });
+    // Closed twice (here, then by the other side) still counts once.
+    atGuest.close();
+    expect(guestCounts.list('guest')[0]?.open).toBe(0);
+    const counter = new LinkCounter();
+    const a = counter.wrap(atGuest);
+    counter.wrap(atGuest);
+    expect(counter.list()[0]).toMatchObject({ connections: 2, open: 2 });
+    a.close();
+    expect(counter.list()[0]).toMatchObject({ connections: 2, open: 1 });
+  });
+});
+
+describe('own ids', () => {
+  it('a guest that comes back under a new id starts its counts afresh', () => {
+    const counter = new LinkCounter();
+    const fake = { remoteId: 'host', open: true } as unknown as Connection;
+    counter.wrap(fake, 'g1');
+    counter.wrap(fake, 'g2');
+    expect(counter.list('g1')).toMatchObject([{ peer: 'host', connections: 1 }]);
+    expect(counter.list('g2')).toMatchObject([{ peer: 'host', connections: 1 }]);
+    expect(counter.list(null)).toEqual([]);
   });
 });
 
