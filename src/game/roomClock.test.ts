@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SIM_DT } from './config';
 import { RoomClock, roomClockParam } from './roomClock';
+import { linkCounterFor } from '../net/linkCounts';
 
 describe('RoomClock', () => {
   it('a step clock moves only when advanced, by whole steps', () => {
@@ -38,11 +39,27 @@ describe('RoomClock', () => {
 });
 
 describe('roomClockParam', () => {
-  it('is step only when asked in test mode (1c1 keeps wall as the default)', () => {
-    expect(roomClockParam(null, true)).toBe('wall');
+  it('is step by default in test mode, wall when asked and always outside test mode', () => {
+    expect(roomClockParam(null, true)).toBe('step');
     expect(roomClockParam('step', true)).toBe('step');
     expect(roomClockParam('wall', true)).toBe('wall');
     expect(roomClockParam('step', false)).toBe('wall');
     expect(roomClockParam(null, false)).toBe('wall');
+  });
+});
+
+describe('outside test mode (Test 1c2 AC2.3)', () => {
+  it('the room keeps its timer and timeouts on the wall clock, and its connections unwrapped', () => {
+    for (const text of [null, 'step', 'wall']) {
+      const clock = new RoomClock(roomClockParam(text, false), () => 0);
+      expect(clock.isStep).toBe(false);
+      expect(clock.wantsTimer).toBe(true);
+      expect(clock.timeouts).toBe(true);
+    }
+    // `Multiplayer` wraps its connections only with a counter, and outside test mode there is none.
+    expect(linkCounterFor(false)).toBeNull();
+    const step = new RoomClock(roomClockParam(null, true), () => 0);
+    expect(step.wantsTimer).toBe(false);
+    expect(step.timeouts).toBe(false);
   });
 });

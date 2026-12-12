@@ -203,6 +203,11 @@ export class Multiplayer {
     return this.clock.now();
   }
 
+  /** `step` or `wall`: how the room's clock moves (the specs' room-time guard, Test 1c2). */
+  get clockMode(): RoomClockMode {
+    return this.clock.mode;
+  }
+
   /** Simulation steps went by (test mode): a step clock moves; the wall clock ignores it. */
   advance(steps: number): void {
     this.clock.advance(steps);
@@ -351,7 +356,7 @@ export class Multiplayer {
       time: this.game.time(),
       frozen: this.game.frozen(),
       clock: () => this.now(),
-      timeouts: !this.clock.isStep,
+      timeouts: this.clock.timeouts,
       localClock: () => this.game.actionClock(),
       wallClock: () => Date.now(),
       guests: this.game.guests(),
@@ -409,7 +414,7 @@ export class Multiplayer {
       code,
       randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
       clock: () => this.now(),
-      timeouts: !this.clock.isStep,
+      timeouts: this.clock.timeouts,
       actionClock: () => this.game.actionClock(),
       view: this.game.renderDistance(),
       checksum: (seed, gen) => options.checksum ?? terrainChecksum(seed, gen),
@@ -740,7 +745,7 @@ export class Multiplayer {
   private start(): void {
     window.clearInterval(this.timer);
     // A step clock only moves with `advance`; a timer would add nothing.
-    if (!this.clock.isStep) {
+    if (this.clock.wantsTimer) {
       this.timer = window.setInterval(() => this.frame(this.now()), TIMER_MS);
     }
     this.wakeWanted = true;

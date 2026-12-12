@@ -512,11 +512,13 @@ export interface TestApi {
      * Messages this page sent to and handled from each peer of its room, by peer id (test
      * mode counts every room connection; `settleRoom` compares both ends, Test 1c).
      */
-    links(): { peer: string; sent: number; received: number; connections: number }[];
+    links(): { peer: string; sent: number; received: number; connections: number; open: number }[];
     /** This page's peer id in its room (the `peer` the others count it under), or null. */
     selfId(): string | null;
     /** Milliseconds on the room clock (a step clock: steps × 1000 / 60). */
     roomTime(): number;
+    /** How the room clock moves: `step` (test mode's default) or `wall` (`?roomclock=wall`). */
+    clock(): 'step' | 'wall';
     /** Runs the room's frame work at the current room time (queued messages go out); no time moves. */
     flush(): void;
   };

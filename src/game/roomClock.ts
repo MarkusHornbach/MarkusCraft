@@ -20,6 +20,16 @@ export class RoomClock {
     return this.mode === 'step';
   }
 
+  /** True if a room on this clock needs the 250 ms timer (the wall clock; a step clock waits for steps). */
+  get wantsTimer(): boolean {
+    return !this.isStep;
+  }
+
+  /** True if sessions on this clock run their heartbeat, join and stranger timeouts. */
+  get timeouts(): boolean {
+    return !this.isStep;
+  }
+
   /** Milliseconds on the room's clock. */
   now(): number {
     return this.isStep ? this.steps * STEP_MS : this.wall();
@@ -37,9 +47,10 @@ export class RoomClock {
 }
 
 /**
- * `?roomclock=step|wall`: only in test mode. Test 1c1 keeps `wall` as the default, so only
- * the specs that ask for `step` change (1c2 makes `step` the default).
+ * `?roomclock=step|wall`: `step` by default in test mode (Test 1c2), where only `wall` asks
+ * for real time (specs whose subject is real time or the real connection); always `wall`
+ * outside test mode.
  */
 export function roomClockParam(text: string | null, test: boolean): RoomClockMode {
-  return test && text === 'step' ? 'step' : 'wall';
+  return test && text !== 'wall' ? 'step' : 'wall';
 }

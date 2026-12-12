@@ -42,18 +42,26 @@ describe('LinkCounter', () => {
     };
     atGuest.send('a');
     atGuest.send('b');
-    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 0, connections: 1 }]);
-    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 0, connections: 1 }]);
+    expect(guestCounts.list()).toEqual([
+      { peer: 'host', sent: 2, received: 0, connections: 1, open: 1 },
+    ]);
+    expect(hostCounts.list()).toEqual([
+      { peer: 'guest', sent: 0, received: 0, connections: 1, open: 1 },
+    ]);
     net.advance(30);
     expect(seen).toEqual(['a', 'b']);
-    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 2, connections: 1 }]);
+    expect(hostCounts.list()).toEqual([
+      { peer: 'guest', sent: 0, received: 2, connections: 1, open: 1 },
+    ]);
 
     atHost.send('c');
     atGuest.onMessage = () => {};
     expect(hostCounts.list()[0]?.sent).toBe(1);
     expect(guestCounts.list()[0]?.received).toBe(0);
     net.advance(30);
-    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 1, connections: 1 }]);
+    expect(guestCounts.list()).toEqual([
+      { peer: 'host', sent: 2, received: 1, connections: 1, open: 1 },
+    ]);
   });
 
   it('counts a message whose handler throws, and none sent on a closed connection', async () => {
@@ -67,6 +75,25 @@ describe('LinkCounter', () => {
     atGuest.close();
     atGuest.send('y');
     expect(guestCounts.list()[0]?.sent).toBe(1);
+  });
+});
+
+describe('open connections', () => {
+  it('a closed connection leaves the open count; a rejoin adds a connection, not an open one', async () => {
+    const { net, hostCounts, guestCounts, atGuest } = await pair();
+    atGuest.close();
+    net.advance(100);
+    expect(guestCounts.list()[0]).toMatchObject({ connections: 1, open: 0 });
+    expect(hostCounts.list()[0]).toMatchObject({ connections: 1, open: 0 });
+    // Closed twice (here, then by the other side) still counts once.
+    atGuest.close();
+    expect(guestCounts.list()[0]?.open).toBe(0);
+    const counter = new LinkCounter();
+    const a = counter.wrap(atGuest);
+    counter.wrap(atGuest);
+    expect(counter.list()[0]).toMatchObject({ connections: 2, open: 2 });
+    a.close();
+    expect(counter.list()[0]).toMatchObject({ connections: 2, open: 1 });
   });
 });
 

@@ -11,12 +11,15 @@ export interface LinkCount {
   received: number;
   /** Connections to `peer` wrapped so far (a diagnosis: one per join or rejoin). */
   connections: number;
+  /** Wrapped connections to `peer` not yet closed: more than 1 is a doubled wrapper. */
+  open: number;
 }
 
 interface Count {
   sent: number;
   received: number;
   connections: number;
+  open: number;
 }
 
 /** Counts per remote peer id, over every connection to it (a rejoin keeps adding). */
@@ -31,6 +34,7 @@ export class LinkCounter {
         sent: c.sent,
         received: c.received,
         connections: c.connections,
+        open: c.open,
       }))
       .sort((a, b) => (a.peer < b.peer ? -1 : a.peer > b.peer ? 1 : 0));
   }
@@ -39,13 +43,14 @@ export class LinkCounter {
   wrap(inner: Connection): Connection {
     const entry = this.entry(inner.remoteId);
     entry.connections++;
+    entry.open++;
     return new CountingConnection(inner, entry);
   }
 
   private entry(peer: string): Count {
     let entry = this.counts.get(peer);
     if (!entry) {
-      entry = { sent: 0, received: 0, connections: 0 };
+      entry = { sent: 0, received: 0, connections: 0, open: 0 };
       this.counts.set(peer, entry);
     }
     return entry;
@@ -55,10 +60,11 @@ export class LinkCounter {
 class CountingConnection implements Connection {
   onMessage: ((text: string) => void) | null = null;
   onClose: (() => void) | null = null;
+  private closed = false;
 
   constructor(
     private readonly inner: Connection,
-    private readonly count: { sent: number; received: number },
+    private readonly count: { sent: number; received: number; open: number },
   ) {
     inner.onMessage = (text) => {
       try {
@@ -68,7 +74,17 @@ class CountingConnection implements Connection {
         count.received++;
       }
     };
-    inner.onClose = () => this.onClose?.();
+    inner.onClose = () => {
+      this.markClosed();
+      this.onClose?.();
+    };
+  }
+
+  /** Once per connection, however it ended (closed here, or by the other side). */
+  private markClosed(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.count.open--;
   }
 
   get remoteId(): string {
@@ -87,6 +103,7 @@ class CountingConnection implements Connection {
   }
 
   close(): void {
+    this.markClosed();
     this.inner.close();
   }
 

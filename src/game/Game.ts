@@ -1103,7 +1103,9 @@ export class Game {
    * ticks them, a guest draws the host's (Phase 9 part A2).
    */
   private syncCreatures(): void {
-    const clock = (): number => performance.now();
+    // The room's clock (outside test mode `performance.now()`): on a step clock the host's
+    // ticks and the guest's 2 s timeout run on the one room time (Test 1c2).
+    const clock = (): number => this.mp.now();
     const client = this.mp.client;
     const room: CreatureRoom =
       this.mp.role === 'host'
@@ -4654,6 +4656,7 @@ export class Game {
         links: () => this.mp.linkCounts(),
         selfId: () => this.mp.selfPeerId(),
         roomTime: () => this.mp.now(),
+        clock: () => this.mp.clockMode,
         flush: () => this.mp.frame(this.mp.now()),
         tick: (steps) => {
           this.mp.advance(steps);
