@@ -214,6 +214,14 @@ export async function tickRoom(page: Page, steps = 6): Promise<void> {
 const TICK_SLICE = 6;
 
 /**
+ * Waits until `host` draws another player at this height (feet): the host has the pose that
+ * the guest's next action is judged against (a fall's start, the reach of a place).
+ */
+export async function untilPeerAt(host: Page, y: number): Promise<void> {
+  await untilNet(host, (n) => n.players.some((p) => !p.self && Math.abs(p.renderY - y) < 0.6));
+}
+
+/**
  * Waits until `check` holds. While it does not, the room's step clock moves on a little
  * between polls (`tickRoom`), so the wait never depends on wall time passing in the room.
  */

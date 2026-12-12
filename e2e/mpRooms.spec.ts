@@ -15,6 +15,7 @@ import {
   openTestPlayer,
   test,
   untilNet,
+  untilPeerAt,
   ticking,
 } from './multiplayer';
 import { TOUCH_DEVICE, centerOf } from './touch';
@@ -400,6 +401,8 @@ test("Phase 6 AC5.11: the host's pause menu does not pause a shared world", asyn
   await host.page.waitForFunction(() => window.__mc.getState().paused);
   const t0 = (await state(host.page)).time;
   const { player } = await state(guest.page);
+  // The host has the guest's pose that the place is judged against.
+  await untilPeerAt(host.page, player.y);
   const cell = {
     x: Math.floor(player.x),
     y: Math.floor(player.y) + 2,

@@ -11,6 +11,7 @@ import {
   stepRoom,
   test,
   untilNet,
+  untilPeerAt,
 } from './multiplayer';
 
 test.setTimeout(180_000);
@@ -60,8 +61,15 @@ async function platform(host: Page, guest: Page): Promise<{ px: number; pz: numb
 }
 
 /** A fall from `height` above the platform; returns once the player stands again. */
-async function fall(page: Page, at: { px: number; pz: number }, height: number): Promise<void> {
+async function fall(
+  page: Page,
+  at: { px: number; pz: number },
+  height: number,
+  observer: Page,
+): Promise<void> {
   await setPose(page, { x: at.px + 0.5, y: PLATFORM_Y + 1 + height, z: at.pz + 0.5 });
+  // The host knows where the fall starts before the guest reports its landing.
+  await untilPeerAt(observer, PLATFORM_Y + 1 + height);
   expect(await stepUntilGround(page)).toBe(true);
 }
 
@@ -80,7 +88,7 @@ test('Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies 
   const at = await platform(host.page, guest.page);
 
   // A fall of 10: the guest reports it, the host takes 6 points (AC9.9: rooms hurt).
-  await fall(guest.page, at, 10);
+  await fall(guest.page, at, 10, host.page);
   await expect.poll(async () => (await state(guest.page)).health).toBe(14);
   await expect.poll(() => hearts(guest.page)).toBe('14');
   // The host regenerates it on its own room clock, which moves with steps: 5 + 2 s for the
@@ -91,7 +99,7 @@ test('Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies 
   await expect.poll(async () => (await state(guest.page)).health).toBe(15);
 
   // A fall of 30 kills: the overlay on the guest, the notice on the host.
-  await fall(guest.page, at, 30);
+  await fall(guest.page, at, 30, host.page);
   await expect.poll(async () => (await state(guest.page)).dead).toBe(true);
   const overlay = guest.page.locator('.death-overlay');
   await expect(overlay).toHaveClass(/visible/);
@@ -130,7 +138,7 @@ test("Phase 9B2 AC9.3 AC9.8: the host's own death shows its overlay and the gues
   const hostName = (await netOf(host.page)).players.find((p) => p.self)?.name;
   if (!hostName) throw new Error('no host name');
 
-  await fall(host.page, at, 30);
+  await fall(host.page, at, 30, guest.page);
   const dead = await state(host.page);
   expect(dead.dead).toBe(true);
   await expect(host.page.locator('.death-overlay')).toHaveText('You fell too far');

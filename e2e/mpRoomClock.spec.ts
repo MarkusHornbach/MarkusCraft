@@ -2,7 +2,16 @@
 // time stands still between steps: no heartbeat drop, no regeneration, no time of day.
 import type { Page } from '@playwright/test';
 import { PLATFORM_Y } from './game';
-import { expect, hostRoom, joinRoom, netOf, openTestPlayer, stepRoom, test } from './multiplayer';
+import {
+  expect,
+  hostRoom,
+  joinRoom,
+  netOf,
+  openTestPlayer,
+  stepRoom,
+  test,
+  untilPeerAt,
+} from './multiplayer';
 
 test.setTimeout(180_000);
 
@@ -48,6 +57,7 @@ test('Test 1c AC3.1: a room held unstepped for 15 s sees no drop, no regeneratio
     },
     { x: px + 0.5, y: PLATFORM_Y + 11, z: pz + 0.5 },
   );
+  await untilPeerAt(host.page, PLATFORM_Y + 11);
   await guest.page.evaluate(() => {
     // `onGround` of the standing body is stale until the teleport has been stepped once.
     window.__mc.step(3);
