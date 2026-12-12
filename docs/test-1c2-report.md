@@ -51,7 +51,7 @@ green.
 | AC2.3 | Met: the wall-clock specs pass (measurements below, `netTest` locally); unit tests in `roomClock.test.ts`.                                  |
 | AC2.4 | Met: `tests/quarantine.json` is `[]`.                                                                                                       |
 | AC2.5 | Met: run #13 on `d29c0a6`, 75 tests × 20 = 1 500 runs, 0 failures.                                                                          |
-| AC2.6 | Series 1 not met (above); series 2 running when the PR opened: see below.                                                                   |
+| AC2.6 | Met by series 2 (#774–#783 on `4887616`): 10 green runs, 0 retried passes. Series 1 was not (below).                                        |
 | AC2.7 | `npm run check`, `npm run build` and every `mp*.spec.ts` and `netTest.spec.ts` locally; `CI result` on the PR.                              |
 | AC2.8 | Met: the guard (above); no measurement shows it firing.                                                                                     |
 
@@ -100,8 +100,8 @@ shard, none failing).
 | #12          | (dispatch with a mistyped `ref`: refused by `plan`, no tests) | –         | input error                        |
 | #13          | full 3/4: the final measurement (AC2.5)                       | `d29c0a6` | 0 failures / 1 500                 |
 | CI #763–#772 | gate series 1/2 (10 dispatched `ci.yml` runs)                 | `d29c0a6` | 1 red run (#770), 2 retried passes |
-| #14          | targeted 1/6: AC8.4, radar size, AC7.14, `mpRoomClock` × 50   | `4887616` | running at the PR                  |
-| CI #774–#783 | gate series 2/2                                               | `4887616` | running at the PR                  |
+| #14          | targeted 1/6: AC8.4, radar size, AC7.14, `mpRoomClock` × 50   | `4887616` | 0 failures / 300                   |
+| CI #774–#783 | gate series 2/2                                               | `4887616` | 10 green, 0 retried passes         |
 
 Until the first gate series no targeted measurement was needed (each fix was small and the
 next full measurement carried it). #14 ran beside the second series instead of before it
@@ -133,8 +133,10 @@ Nine runs green, #770 red; 481 or 482 tests a run.
 
 ## Gate series 2 (CI #774–#783, `4887616`)
 
-Running when the pull request was opened (time box); its result is added here in a later
-commit that changes only this report.
+Ten runs green, 482 tests each, no retried pass (`flaky.json` empty in every run), no
+retried join; targeted #14 beside it: 6 tests × 50 = 300 runs, 0 failures. Afterwards the
+branch took in `main` (Kit 1b, Kit 1c: no room spec, helper or quarantine change; one
+`radarPlaces` line merged cleanly); the pull request's own CI run covers that merge.
 
 ## Decisions and deviations
 
