@@ -9,28 +9,43 @@ export interface LinkCount {
   sent: number;
   /** Messages from `peer` whose handler has returned. */
   received: number;
+  /** Connections to `peer` wrapped so far (a diagnosis: one per join or rejoin). */
+  connections: number;
+}
+
+interface Count {
+  sent: number;
+  received: number;
+  connections: number;
 }
 
 /** Counts per remote peer id, over every connection to it (a rejoin keeps adding). */
 export class LinkCounter {
-  private readonly counts = new Map<string, { sent: number; received: number }>();
+  private readonly counts = new Map<string, Count>();
 
   /** The counts of every peer seen so far, sorted by id. */
   list(): LinkCount[] {
     return [...this.counts]
-      .map(([peer, c]) => ({ peer, sent: c.sent, received: c.received }))
+      .map(([peer, c]) => ({
+        peer,
+        sent: c.sent,
+        received: c.received,
+        connections: c.connections,
+      }))
       .sort((a, b) => (a.peer < b.peer ? -1 : a.peer > b.peer ? 1 : 0));
   }
 
   /** A connection whose messages count from now on. */
   wrap(inner: Connection): Connection {
-    return new CountingConnection(inner, this.entry(inner.remoteId));
+    const entry = this.entry(inner.remoteId);
+    entry.connections++;
+    return new CountingConnection(inner, entry);
   }
 
-  private entry(peer: string): { sent: number; received: number } {
+  private entry(peer: string): Count {
     let entry = this.counts.get(peer);
     if (!entry) {
-      entry = { sent: 0, received: 0 };
+      entry = { sent: 0, received: 0, connections: 0 };
       this.counts.set(peer, entry);
     }
     return entry;

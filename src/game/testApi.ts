@@ -505,7 +505,7 @@ export interface TestApi {
      * Messages this page sent to and handled from each peer of its room, by peer id (test
      * mode counts every room connection; `settleRoom` compares both ends, Test 1c).
      */
-    links(): { peer: string; sent: number; received: number }[];
+    links(): { peer: string; sent: number; received: number; connections: number }[];
     /** This page's peer id in its room (the `peer` the others count it under), or null. */
     selfId(): string | null;
     /** Milliseconds on the room clock (a step clock: steps × 1000 / 60). */

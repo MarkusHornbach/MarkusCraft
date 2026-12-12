@@ -42,18 +42,18 @@ describe('LinkCounter', () => {
     };
     atGuest.send('a');
     atGuest.send('b');
-    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 0 }]);
-    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 0 }]);
+    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 0, connections: 1 }]);
+    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 0, connections: 1 }]);
     net.advance(30);
     expect(seen).toEqual(['a', 'b']);
-    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 2 }]);
+    expect(hostCounts.list()).toEqual([{ peer: 'guest', sent: 0, received: 2, connections: 1 }]);
 
     atHost.send('c');
     atGuest.onMessage = () => {};
     expect(hostCounts.list()[0]?.sent).toBe(1);
     expect(guestCounts.list()[0]?.received).toBe(0);
     net.advance(30);
-    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 1 }]);
+    expect(guestCounts.list()).toEqual([{ peer: 'host', sent: 2, received: 1, connections: 1 }]);
   });
 
   it('counts a message whose handler throws, and none sent on a closed connection', async () => {

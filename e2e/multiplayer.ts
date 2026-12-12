@@ -232,7 +232,7 @@ const SETTLE_TIMEOUT_MS = 60_000;
 
 interface LinkRead {
   self: string | null;
-  links: { peer: string; sent: number; received: number }[];
+  links: { peer: string; sent: number; received: number; connections?: number }[];
 }
 
 /** One read of every page: flush its queued messages, then its counts. */
@@ -260,7 +260,10 @@ export function unequalLinks(reads: readonly LinkRead[]): string[] {
       const back = b.links.find((l) => l.peer === a.self);
       const received = back?.received ?? 0;
       if (link.sent !== received) {
-        out.push(`${a.self} sent ${link.sent} to ${link.peer}, which handled ${received}`);
+        out.push(
+          `${a.self} sent ${link.sent} to ${link.peer} over ${link.connections ?? '?'} ` +
+            `connection(s), which handled ${received} over ${back?.connections ?? 0}`,
+        );
       }
     }
   }
