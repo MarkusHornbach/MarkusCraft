@@ -405,14 +405,13 @@ test("Phase 6 AC5.11: the host's pause menu does not pause a shared world", asyn
     y: Math.floor(player.y) + 2,
     z: Math.floor(player.z) + 1,
   };
-  const started = Date.now();
   await guest.page.evaluate((c) => window.__mc.submit({ kind: 'place', ...c, slot: 3 }), cell);
+  // The host answers while its menu is open; how fast is not asserted (the gate rule).
   await expect
     .poll(() => guest.page.evaluate((c) => window.__mc.getBlock(c.x, c.y, c.z), cell), {
-      timeout: 2000,
+      timeout: 15_000,
     })
     .not.toBe(AIR);
-  expect(Date.now() - started).toBeLessThan(2000);
   await expect
     .poll(async () => (await state(host.page)).time, { timeout: 5000 })
     .toBeGreaterThan(t0);

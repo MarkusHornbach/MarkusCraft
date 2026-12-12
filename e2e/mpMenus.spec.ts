@@ -132,6 +132,18 @@ test('Phase 6 AC7.3: "Copy join link" and a typed code in lower case', async ({ 
   await untilNet(host.page, (n) => n.players.length === 3);
 });
 
+/**
+ * The list of a room of three: the host first, the others in either order. A guest the host
+ * dropped under a starved page comes back after the other one with a new id (`docs/fix-mp-list-report.md`),
+ * and the order is not the subject of this test.
+ */
+async function untilMembers(page: Page, expected: string[]): Promise<void> {
+  const norm = (list: string[]): string[] => [list[0] ?? '', ...list.slice(1).sort()];
+  await expect
+    .poll(async () => norm(await playerList(page)), { timeout: 2000 })
+    .toEqual(norm(expected));
+}
+
 test('Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave world"', async ({
   players,
 }) => {
@@ -148,8 +160,8 @@ test('Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave wor
   await untilList(bo.page, ['Ada (host)', 'Bo (you)']);
   await expect(bo.page.locator('.back-button')).toHaveText('Leave world');
   await joinRoom(cy.page, code);
-  await untilList(host.page, ['Ada (host) (you)', 'Bo', 'Cy']);
-  await untilList(bo.page, ['Ada (host)', 'Bo (you)', 'Cy']);
+  await untilMembers(host.page, ['Ada (host) (you)', 'Bo', 'Cy']);
+  await untilMembers(bo.page, ['Ada (host)', 'Bo (you)', 'Cy']);
   // Cy sees the others' figures.
   await untilNet(cy.page, (n) => n.figures === 2);
   // AC7.6: Bo leaves with "Leave world".

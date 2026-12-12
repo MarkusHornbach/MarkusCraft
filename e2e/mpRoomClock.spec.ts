@@ -49,6 +49,8 @@ test('Test 1c AC3.1: a room held unstepped for 15 s sees no drop, no regeneratio
     { x: px + 0.5, y: PLATFORM_Y + 11, z: pz + 0.5 },
   );
   await guest.page.evaluate(() => {
+    // `onGround` of the standing body is stale until the teleport has been stepped once.
+    window.__mc.step(3);
     for (let i = 0; i < 300 && !window.__mc.getState().player.onGround; i++) window.__mc.step(1);
   });
   await expect.poll(async () => (await state(guest.page)).health).toBe(14);

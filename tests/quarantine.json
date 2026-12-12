@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "test": "e2e/gamepadMenus.spec.ts \u203a the back guard \u203a Phase 5 AC3.7: B, a slow frame, and a Back that an ordinary frame delays act once",
+    "since": "2026-12-12",
+    "class": "D",
+    "evidence": "Test 1c gate-stability run 48926048129: the popstate after the slow frame never unpaused (180 s), passed on retry; not touched by Test 1c",
+    "issue": null
+  }
+]
