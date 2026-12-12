@@ -89,58 +89,53 @@ async function fallInRoom(
   throw new Error('the player never stood again');
 }
 
-// @nightly (Test 1c1 fallback exit, plan 6.6): flaky in targeted run 48980925355 (a doubled
-// connection on the host, docs/test-1c1-report.md); its room logic is covered in the gate by
-// src/net/healthNet.test.ts AC9.1–AC9.3.
-test(
-  'Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice',
-  { tag: '@nightly' },
-  async ({ players }) => {
-    // Test 1c pilot: one room time (`roomclock=step`) and the delivery barrier.
-    const query = { mode: 'gathering', health: 'on', roomclock: 'step' };
-    const host = await openTestPlayer(players, { query });
-    const guest = await openTestPlayer(players, { query });
-    const code = await hostRoom(host.page);
-    await joinRoom(guest.page, code, { name: 'Anna' });
-    const room = [host.page, guest.page];
-    await alignRoom(room);
-    const at = await platform(host.page, guest.page);
+test('Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice', async ({
+  players,
+}) => {
+  // Test 1c pilot: one room time (`roomclock=step`) and the delivery barrier.
+  const query = { mode: 'gathering', health: 'on', roomclock: 'step' };
+  const host = await openTestPlayer(players, { query });
+  const guest = await openTestPlayer(players, { query });
+  const code = await hostRoom(host.page);
+  await joinRoom(guest.page, code, { name: 'Anna' });
+  const room = [host.page, guest.page];
+  await alignRoom(room);
+  const at = await platform(host.page, guest.page);
 
-    // A fall of 10: the guest reports it, the host takes 6 points (AC9.9: rooms hurt).
-    await fallInRoom(room, guest.page, at, 10);
-    expect((await state(guest.page)).health).toBe(14);
-    await expect.poll(() => hearts(guest.page)).toBe('14');
-    // The host regenerates it on the room clock: 5 + 2 s for the first point.
-    await stepRoom(room, 7 * STEPS_PER_S);
-    expect((await state(guest.page)).health).toBe(15);
+  // A fall of 10: the guest reports it, the host takes 6 points (AC9.9: rooms hurt).
+  await fallInRoom(room, guest.page, at, 10);
+  expect((await state(guest.page)).health).toBe(14);
+  await expect.poll(() => hearts(guest.page)).toBe('14');
+  // The host regenerates it on the room clock: 5 + 2 s for the first point.
+  await stepRoom(room, 7 * STEPS_PER_S);
+  expect((await state(guest.page)).health).toBe(15);
 
-    // A fall of 30 kills: the overlay on the guest, the notice on the host.
-    await fallInRoom(room, guest.page, at, 30);
-    expect((await state(guest.page)).dead).toBe(true);
-    const overlay = guest.page.locator('.death-overlay');
-    await expect(overlay).toHaveClass(/visible/);
-    await expect(overlay).toHaveText('You fell too far');
-    // The overlay comes with the host's answer, the hearts with the next frame.
-    await expect.poll(() => hearts(guest.page)).toBe('0');
-    await untilNet(host.page, (n) => n.notices.includes('Anna fell too far'));
-    // The dying guest shows its overlay, not a notice of itself.
-    expect((await netOf(guest.page)).notices).not.toContain('Anna fell too far');
+  // A fall of 30 kills: the overlay on the guest, the notice on the host.
+  await fallInRoom(room, guest.page, at, 30);
+  expect((await state(guest.page)).dead).toBe(true);
+  const overlay = guest.page.locator('.death-overlay');
+  await expect(overlay).toHaveClass(/visible/);
+  await expect(overlay).toHaveText('You fell too far');
+  // The overlay comes with the host's answer, the hearts with the next frame.
+  await expect.poll(() => hearts(guest.page)).toBe('0');
+  await untilNet(host.page, (n) => n.notices.includes('Anna fell too far'));
+  // The dying guest shows its overlay, not a notice of itself.
+  expect((await netOf(guest.page)).notices).not.toContain('Anna fell too far');
 
-    // After the overlay the guest stands at the spawn with full health; the host sees it there.
-    await stepRoom(room, 2 * STEPS_PER_S + 1);
-    const back = await state(guest.page);
-    expect(back.dead).toBe(false);
-    expect(back.health).toBe(20);
-    await expect(overlay).not.toHaveClass(/visible/);
-    const spawn = back.player;
-    expect(Math.abs(spawn.y - (PLATFORM_Y + 1))).toBeGreaterThan(1);
-    await settleRoom(room);
-    const seen = (await netOf(host.page)).players.find((p) => p.name === 'Anna');
-    expect(
-      seen ? Math.hypot(seen.x - spawn.x, seen.y - spawn.y, seen.z - spawn.z) : Infinity,
-    ).toBeLessThan(0.01);
-  },
-);
+  // After the overlay the guest stands at the spawn with full health; the host sees it there.
+  await stepRoom(room, 2 * STEPS_PER_S + 1);
+  const back = await state(guest.page);
+  expect(back.dead).toBe(false);
+  expect(back.health).toBe(20);
+  await expect(overlay).not.toHaveClass(/visible/);
+  const spawn = back.player;
+  expect(Math.abs(spawn.y - (PLATFORM_Y + 1))).toBeGreaterThan(1);
+  await settleRoom(room);
+  const seen = (await netOf(host.page)).players.find((p) => p.name === 'Anna');
+  expect(
+    seen ? Math.hypot(seen.x - spawn.x, seen.y - spawn.y, seen.z - spawn.z) : Infinity,
+  ).toBeLessThan(0.01);
+});
 
 test("Phase 9B2 AC9.3 AC9.8: the host's own death shows its overlay and the guest's notice", async ({
   players,

@@ -87,6 +87,8 @@ class PeerSignaling implements Signaling {
   private peer: Peer | null = null;
   private reconnectTimer = 0;
   private readonly connections = new Set<PeerConnection>();
+  /** Incoming channels already handed to `onConnection`: each one is wrapped once. */
+  private readonly accepted = new WeakSet<DataConnection>();
   /** Connections being made, by remote id: a `peer-unavailable` error ends them. */
   private readonly pending = new Map<string, (reason: SignalError) => void>();
 
@@ -159,6 +161,10 @@ class PeerSignaling implements Signaling {
             dc.close();
             return;
           }
+          // In about 2 % of joins in CI `open` fired twice for one channel (Test 1c1): a
+          // second wrapper would hand every message of that guest to the session twice.
+          if (this.accepted.has(dc)) return;
+          this.accepted.add(dc);
           this.onConnection?.(this.track(dc));
         });
       });

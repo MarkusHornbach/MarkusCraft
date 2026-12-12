@@ -323,6 +323,7 @@ Rows of Parts 1 to 8B3b (Phases 1–8, CI 1, Docs 1, the fixes): `docs/architect
 | Test 1b   | `docs/test-1-plan.md`   | `docs/test-1b-report.md`     | counters, brakes, `test:perf`, perf trend    |
 | Test 1c1  | `docs/test-1c-plan.md`  | `docs/test-1c1-report.md`    | room clock, link counts, barrier, `repeat`   |
 | Kit 1a    | `docs/kit-1-plan.md`    | `docs/kit-1a-report.md`      | story kit, flags, save format 8, generator 5 |
+| Fix Dup   | –                       | `docs/fix-mp-dup-report.md`  | one wrapper per incoming data channel        |
 | Kit 1b    | `docs/kit-1-plan.md`    | `docs/kit-1b-report.md`      | templates, protection, wardstones, map zones |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest

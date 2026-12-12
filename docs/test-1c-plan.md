@@ -8,6 +8,11 @@ not converge. Two parts, each one session, one branch from `main`, one pull requ
 `docs/test-1c1-report.md`, `docs/test-1c2-report.md`. Kit 1 may run beside Test 1c under the
 rules of `docs/kit-1-plan.md` (owner, 2026-12-12).
 
+**Revised after 1c1** (owner, 2026-12-12): 1c1 ended "barrier insufficient" because of a
+transport bug, not the barrier (`docs/test-1c1-report.md`, "Exit statement"). The owner chose
+the revised 1c2: the bug was fixed first by Fix Dup (`docs/fix-mp-dup-report.md`), and 1c2
+migrates as planned, with a guard in the barrier (decisions 7–10, 6.2, AC2.8).
+
 ## 1. Goal
 
 Room specs in the gate are deterministic by construction, not by per-spec patches: room
@@ -66,6 +71,18 @@ made deterministic in the browser.
 5. **Two parts**, 1c1 and 1c2.
 6. **This file** holds the 1c plan; `docs/test-1-plan.md` points here.
 
+Revision after 1c1 (owner, 2026-12-12):
+
+7. **Revised 1c2** instead of the fallback for all room specs. Its first step, the transport
+   fix (one wrapper per incoming data channel), was done separately as Fix Dup: the three
+   pilots that failed in 1c1 passed × 50 with 0 failures (repeat run 48987380799) and
+   `mpHealth` AC9.8/AC9.9 and `mpGathering` AC9.7 are back in the gate. 1c2 starts on
+   `main` after Fix Dup has merged.
+8. **1c2 stays one part** with the budget and time box of section 7 (not split).
+9. **The barrier asserts one connection per link** (6.2, AC2.8).
+10. **The quarantine deadline** (rule 6, 2027-01-10) applies unchanged: an entry still there
+    then takes the fallback as the next session's first task.
+
 ## 4. Changes to the original scope
 
 | Change                                                                                                                                                                                                                                                                                                                                         | Reason                                                                                                                                     |
@@ -78,6 +95,8 @@ made deterministic in the browser.
 | **CI budget, time box and stop rules** (section 7); the PR opens even when the budget runs out, with the criterion marked "not met".                                                                                                                                                                                                           | The first attempt had no limit and looped for 8 hours.                                                                                     |
 | **Split into 1c1 and 1c2**; 1c1 has no 10-run series.                                                                                                                                                                                                                                                                                          | 1c1 proves the mechanism on four pilots before 60 specs move; its result decides whether 1c2 starts as planned.                            |
 | **`roomclock` default:** `wall` in 1c1 (step only where a spec asks), `step` in test mode from 1c2.                                                                                                                                                                                                                                            | 1c1 must not disturb the specs it does not migrate.                                                                                        |
+| **Transport fix before 1c2** (Fix Dup, owner, 2026-12-12): a host wrapped one guest's data channel twice in about 2 % of joins.                                                                                                                                                                                                                | Found by the barrier in 1c1; a real room bug (a guest's actions applied twice), and the only cause of the pilots' failures.                |
+| **Connection guard in the barrier** (6.2, AC2.8), added after 1c1.                                                                                                                                                                                                                                                                             | A doubled wrapper showed only as a 60 s timeout with odd counts; a named failure at once is cheaper to diagnose.                           |
 
 ## 5. Out of scope (do not build)
 
@@ -114,6 +133,11 @@ Outside test mode the game's behaviour does not change.
   every page's `links()` } until for every pair A, B `A.sent[B] = B.received[A]` and two
   consecutive reads are identical; then `whenIdle()` on every page. The safety timeout
   (60 s) fails with the unequal counters in the message.
+- **Connection guard** (revision): every read of `links()` in `settleRoom` and `alignRoom`
+  checks `connections` on every link; a value other than 1 fails at once (not after the
+  safety timeout) with the page's id, the peer and the counts. The check is a pure helper
+  beside `unequalLinks` in `e2e/multiplayer.ts`, tested on built reads in
+  `mpRoomClock.spec.ts`.
 - **`stepRoom(pages, n)`:** slices of `ROOM_STEP_SLICE` (6 steps = 100 ms, below the
   400 ms break grace and the 1 s rate window); each slice steps every page, then
   `settleRoom`. **`tickRoom(pages, n)`:** the same with `net.tick` (time without
@@ -275,6 +299,16 @@ not counted.
 - AC2.7 `npm run check`, `npm run build`, affected specs locally; `CI result` green; report
   `docs/test-1c2-report.md` with the budget table, the per-test measurements and, if a stop
   rule fired, the criterion marked "not met" with the tests named.
+- AC2.8 (revision) The connection guard of 6.2: a link with `connections` other than 1 fails
+  `settleRoom` and `alignRoom` at once, naming page, peer and counts; the helper's test
+  shows a read with 2 connections refused and one with 1 accepted. No measurement of 1c2
+  shows the guard firing (if it fires, the cause is analysed under rule 3 like any failure).
+
+Starting state of 1c2 (after Fix Dup): `mpHealth` AC9.8/AC9.9, `mpGathering` AC9.7, `mpRooms`
+AC7.3 and `mpRoomClock` are on the barrier and in the gate; `mpRooms` AC5.11 stays on the
+wall clock with 30 s safety nets (1c1, "Decisions and deviations"); the 8 room entries of the
+quarantine are 1c2's (AC2.4); `mpChest` AC3.7 and `mpMenus` AC7.4/AC7.6, red once each in
+1c1's baseline, move with their files.
 
 ### 8.3 Why this criterion
 
@@ -311,6 +345,8 @@ not a defect.
 
 ### Test 1c2
 
+0. Read the nightly (session rule) and check that Fix Dup is merged; the connection guard
+   and its test. (AC2.8)
 1. Default `step`; migrate the room specs file by file (`mpGathering`, `mpProgress`,
    `mpFigure`, `mpPlayers`, `mpMenus`, `mpCaves`, `mpRooms`, the rest); remove the old waits.
    (AC2.1)
@@ -345,6 +381,10 @@ not a defect.
 - **Message coalescing per slice** (two 50 ms poses in one 100 ms slice arrive together):
   harmless for the asserted outcomes; a spec that samples motion mid-slice steps by single
   slices.
+- **Another transport-level duplicate** (a doubled `connection` event, a reconnect that
+  wraps again): the connection guard names it at once; the cause is fixed in
+  `src/game/peerTransport.ts` with a unit test on the faked `peerjs`
+  (`peerTransport.test.ts`), within rule 3's 45 minutes, else the fallback.
 - **The 30-day quarantine limit** (rule 6) if 1c2 slips: the oldest entry's fallback
   becomes the next session's first task, as `docs/test-tiers.md` says.
 
