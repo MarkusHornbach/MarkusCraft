@@ -1,4 +1,5 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
+import { storyCampsHolding } from '../story/camps';
 import { type Action, HURT_BLOCKS_MAX } from '../actions/actions';
 import { type ActionResult, type BlockChange, heldItem } from '../actions/apply';
 import { type GameMode, TRACK_HIDDEN, createPlayerRecord } from '../actions/playerRecord';
@@ -1124,6 +1125,16 @@ export class Game {
           ? { role: 'guest', buffer: client.creatures, clock }
           : { role: 'off' };
     this.creatures.sync(this.meta ? this.world : null, room);
+    this.syncStoryCamps();
+  }
+
+  /** Kit 1b: the story's camps follow their conditions (on load and when flags change). */
+  private syncStoryCamps(): void {
+    const story = this.story;
+    if (!story?.camps || !this.meta) return;
+    this.creatures.setStoryCamps(
+      storyCampsHolding(story.camps, layoutOf(story), this.mapContext()),
+    );
   }
 
   /** The open world's record with the current pose, time and player record. */
@@ -2279,6 +2290,7 @@ export class Game {
     this.flags = flags;
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     this.markMetaDirty();
+    this.syncStoryCamps();
   }
 
   /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */

@@ -1,4 +1,5 @@
 // Neutral test stories of the story kit (Kit 1): data only, no story content. Frozen once pinned.
+import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import type { Story } from './story';
 import { TEST_ARCH, TEST_ELL, TEST_YARD } from './templates/testTemplates';
@@ -154,6 +155,17 @@ export const KIT_ZONES: Story = {
       when: { all: [{ taskDone: 1000 }, { hasItem: Block.STONE }] },
       set: ['has.stone'],
     },
+  ],
+  // The meadow camp leaves when the yard is entered (scenario `story-camps`, AC2.8).
+  camps: [
+    {
+      id: 'meadow',
+      species: SpeciesId.TUFTHOP,
+      count: 3,
+      at: [-12, 54, 10],
+      while: { not: { flag: 'yard.entered' } },
+    },
+    { id: 'pasture', species: SpeciesId.BRAMBLEBUCK, count: 2, at: [-14, 54, -14] },
   ],
   book: {
     chapters: [{ id: 1000, title: 'Test chapter: zones' }],

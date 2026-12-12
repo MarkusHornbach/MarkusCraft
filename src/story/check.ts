@@ -2,18 +2,22 @@
 import {
   FLAG_NAME_MAX,
   STORY_AREAS_MAX,
+  STORY_CAMPS_MAX,
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
   STORY_TASK_MIN,
   STORY_TRIGGERS_MAX,
   WORLD_HEIGHT,
 } from '../game/config';
+import { CAMP_SLOTS } from '../creatures/camps';
+import { speciesById } from '../creatures/species';
 import { getItemDef } from '../items/items';
 import { checkTables } from '../progress/check';
 import { FEATURES } from '../progress/tables';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
 import { type CellBox, inBox } from './areas';
 import { layoutOf } from './baseLayout';
+import { campColumn } from './camps';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import type { StoryLayout } from './layout';
 import { TEMPLATE_NAME } from './templates/template';
@@ -273,8 +277,32 @@ export function checkStory(story: Story): StoryCheck {
   for (const area of story.areas) {
     if (area.protect) checkRule(`area "${area.id}" protect`, area.protect);
   }
+  checkCamps(story, layout);
   checkTriggerRules(story.triggers, errors);
   return finish();
+
+  // Kit 1b: story camps (looked at on load and when flags change, so no time or area rules).
+  function checkCamps(s: Story, l: StoryLayout): void {
+    const camps = s.camps ?? [];
+    if (camps.length > STORY_CAMPS_MAX) errors.push(`more than ${STORY_CAMPS_MAX} camps`);
+    const ids = new Set<string>();
+    for (const camp of camps) {
+      const where = `camp "${camp.id}"`;
+      if (!isFlagName(camp.id)) errors.push(`bad camp id "${camp.id}"`);
+      if (ids.has(camp.id)) errors.push(`${where} is listed twice`);
+      ids.add(camp.id);
+      if (!speciesById(camp.species)) errors.push(`${where}: unknown species ${camp.species}`);
+      if (!Number.isInteger(camp.count) || camp.count < 1 || camp.count > CAMP_SLOTS) {
+        errors.push(`${where}: count must be 1–${CAMP_SLOTS}`);
+      }
+      if (!campColumn(camp, l)) errors.push(`${where}: unknown marker "${String(camp.at)}"`);
+      if (!camp.while) continue;
+      checkRule(where, camp.while);
+      eachCondition(camp.while, (r) => {
+        if ('time' in r || 'inArea' in r) errors.push(`${where}: time and inArea are not watched`);
+      });
+    }
+  }
 
   function checkRule(where: string, rule: Condition): void {
     eachCondition(rule, (r) => {

@@ -1,5 +1,6 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
+import type { StoryCamp } from './camps';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -56,6 +57,8 @@ export interface Story {
   readonly triggers: readonly Trigger[];
   /** Kit 1b: templates laid over the base terrain by generator 5. */
   readonly placements?: readonly StoryPlacement[];
+  /** Kit 1b: creature camps that exist while their condition holds (`camps.ts`). */
+  readonly camps?: readonly StoryCamp[];
   readonly book: StoryBook;
   /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
   readonly recipes: 'all' | 'adventureLevels';
