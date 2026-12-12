@@ -22,7 +22,8 @@ every area: rules that span several are in `docs/architecture.md`.
   (player key, name and look in local storage, stored only once multiplayer is used, a
   name typed or a look chosen; `parseIdentity` is pure), `buildCommit.ts` (pure: the build
   id; used by `vite.config.ts`), `peerTransport.ts` (Signaling, Connection, RoomDirectory
-  with peerjs; own chunk, dynamic import)
+  with peerjs; own chunk, dynamic import; each incoming data channel is wrapped once, however
+  often its `open` fires: `peerTransport.test.ts` fakes `peerjs`)
 
 ## Screens
 
