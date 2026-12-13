@@ -29,3 +29,13 @@ fails naming the rule (`unsolvable: "x" (id: {...})`). 1b: never an edit in a pr
 cell; it walks out of a zone before digging and skips targets whose straight way crosses
 one. `story.slow.test.ts`: every test story with a book completes, light 0; `kit-all` is the
 integration test (AC3.6).
+
+**Story 1a.** `hasItem` and `blockAt` take an item from a story chest first (`takeFromChest`:
+walk, `openChest`, a `quickMove` per stack, `closeChest`), else `obtain`. `blockAt`
+(`putBlock`): the marker, protection and a solid neighbour face are checked first, then the
+item, a walk within reach, a break of what is in the cell, `placeAt`. `solved.blockAt` and
+`solved.chest` count them; `StoryBotRun.said` lists the notices. The bot's creature sim
+holds the story camps (`syncStoryCamps` at start and on every flag change); `hostileCampsNear`
+and the hunt's camp search list them, natural hostile camps only with `naturalCamps`;
+`avoidHostile` is off in story worlds; `holdWeapon` prefers a sword. `play()` starts with
+`pass(0)`, so triggers that hold at the start fire before the first task.

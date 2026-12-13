@@ -10,7 +10,8 @@ decisions: `docs/kit-1b-report.md`, `docs/kit-1c-report.md`. How to write one:
   `templateOf`, `cellIndex`), `orient.ts` (`ORIENTATIONS`: 4 rotations × mirror,
   `orientedSize`, `toPlaced`, `toLocal`), `stamp.ts` (`PlacedTemplate`, `placeTemplate`,
   `worldCell`, `worldMarker`, `touchesChunk`, `stampChunk`), `capture.ts` (`capture`,
-  `compare`), `testTemplates.ts` (`TEST_YARD`, `TEST_ELL`, `TEST_ARCH`)
+  `compare`), `testTemplates.ts` (`TEST_YARD`, `TEST_ELL`, `TEST_ARCH`,
+  `TEST_SOCKET`: a chest and a socket on a pedestal, Story 1a)
 - Elsewhere in `src/story/`: `layout.ts` (`StoryPlacement`, `AreaBox`, `StoryArea`,
   `StartAt`, `buildLayout`, `storyLayout`, `overlayWrites`, `inPlacement`), `baseLayout.ts`
   (`layoutOf(story)`), `overlay.ts` (`applyOverlay`), `camps.ts`, `mapItems.ts`
