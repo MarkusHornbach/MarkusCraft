@@ -73,7 +73,7 @@ finishes may fire more triggers (`taskDone`), bounded by the same 8 rounds. The 
 
 ## Stories
 
-A `Story` is plain data: `id` (kebab-case, ≤ 24, never reused), `name` (≤ 32), `version`,
+A `Story` is plain data: `id` (kebab-case, ≤ 24, never reused), `name` (≤ 24, the world's name), `version`,
 `resetBelow?`, `seed`, `base` (`{ version: 2 | 3 | 4, options }`), `naturalCamps`, `time`,
 `start` (`{ at, yaw }`: spawn and respawn; `at` a cell or marker), `areas`, `triggers`,
 `placements?`, `camps?`, `marks?` (1b), `signs?` (1c), `chests?` (Story 1a: contents

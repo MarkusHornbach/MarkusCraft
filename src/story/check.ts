@@ -18,6 +18,7 @@ import {
   STORY_TASK_MIN,
   STORY_TRIGGERS_MAX,
   WORLD_HEIGHT,
+  WORLD_NAME_MAX,
 } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
 import { speciesById } from '../creatures/species';
@@ -49,7 +50,8 @@ export interface StoryCheck {
 
 const STORY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const STORY_ID_MAX = 24;
-const STORY_NAME_MAX = 32;
+/** Story 1b: a story world is named after its story, so a name fits a world's name. */
+const STORY_NAME_MAX = WORLD_NAME_MAX;
 /** Story 1a: a notice is one line of printable characters (no control characters). */
 // eslint-disable-next-line no-control-regex
 const SAY_TEXT = /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/;

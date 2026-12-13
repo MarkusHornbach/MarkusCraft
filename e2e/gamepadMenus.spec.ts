@@ -220,8 +220,11 @@ test('Phase 5 AC3.3: default focus, D-pad and stick moves and B on the world men
   expect(await focusOf(page)).toBe('Press A to play');
   await expect(page.locator('.world-list-view')).toBeVisible();
   await pad.tap(BUTTON.DOWN);
-  expect(await focusOf(page)).toMatch(/^(New world|Delete|Settings|Performance test)$/);
-  await focusTo(page, pad, 'New world', [BUTTON.LEFT, BUTTON.LEFT, BUTTON.LEFT]);
+  expect(await focusOf(page)).toMatch(/^(New world|Story|Delete|Settings|Performance test)$/);
+  await focusTo(page, pad, 'New world', [BUTTON.LEFT, BUTTON.LEFT, BUTTON.LEFT, BUTTON.LEFT]);
+  // Story 1b: the public "Story" button lies between "New world" and "Delete".
+  await pad.tap(BUTTON.RIGHT);
+  expect(await focusOf(page)).toBe('Story');
   await pad.tap(BUTTON.RIGHT);
   expect(await focusOf(page)).toBe('Delete');
   // The left stick moves as the D-pad does.
@@ -233,7 +236,14 @@ test('Phase 5 AC3.3: default focus, D-pad and stick moves and B on the world men
   expect(await focusOf(page)).toBe('Press A to play');
 
   // The confirmation: "Keep" first, B keeps.
-  await focusTo(page, pad, 'Delete', [BUTTON.DOWN, BUTTON.LEFT, BUTTON.LEFT, BUTTON.RIGHT]);
+  await focusTo(page, pad, 'Delete', [
+    BUTTON.DOWN,
+    BUTTON.LEFT,
+    BUTTON.LEFT,
+    BUTTON.LEFT,
+    BUTTON.RIGHT,
+    BUTTON.RIGHT,
+  ]);
   await pad.tap(BUTTON.A);
   await expect(page.locator('.world-confirm')).toBeVisible();
   expect(await focusOf(page)).toBe('Keep');
@@ -246,7 +256,7 @@ test('Phase 5 AC3.3: default focus, D-pad and stick moves and B on the world men
   expect(await focusOf(page)).toBe('Press A to play');
 
   // The form: "Create and play" first, B back to the list; text fields are never focused.
-  await focusTo(page, pad, 'New world', [BUTTON.DOWN, BUTTON.LEFT, BUTTON.LEFT]);
+  await focusTo(page, pad, 'New world', [BUTTON.DOWN, BUTTON.LEFT, BUTTON.LEFT, BUTTON.LEFT]);
   await pad.tap(BUTTON.A);
   await expect(page.locator('.world-form')).toBeVisible();
   expect(await focusOf(page)).toBe('Create and play');

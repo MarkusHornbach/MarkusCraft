@@ -19,7 +19,7 @@ const KEEPER = "Keeper's stone";
 /** The first chapter of the story mode (plan `docs/story-1-plan.md`). */
 export const STORY_1: Story = {
   id: 'story-1',
-  name: 'The Beacon of Hollin Vale',
+  name: 'Beacon of Hollin Vale',
   blurb: 'A short tale for one player, about half an hour to an hour.',
   listed: true,
   version: 1,

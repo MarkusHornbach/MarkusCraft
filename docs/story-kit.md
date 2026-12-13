@@ -13,7 +13,7 @@ A story is one plain object in `STORIES` (`src/story/story.ts`). Start from
 `KIT_FLAGS` in `src/story/testStories.ts`:
 
 - **Identity:** `id` (kebab-case, at most 24, never reused: saves name it), `name` (at most
-  32, shown in the world list as "Story · <name>"), `version` (an integer, raised with every
+  24, the story world's name, shown in the world list as "Story · <name>"), `version` (an integer, raised with every
   change players should see).
 - **The world:** `seed`, `base` (the frozen generator under the story, 2–4 with its
   options), `naturalCamps` (false keeps the generator's camps away), `time` (the start time

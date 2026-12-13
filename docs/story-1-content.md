@@ -25,7 +25,7 @@ Mood: calm, a little melancholy, warm at the end. No jump scares, no time pressu
 | Field          | Value                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | `id`           | `story-1`                                                                                      |
-| `name`         | `The Beacon of Hollin Vale` (25)                                                               |
+| `name`         | `Beacon of Hollin Vale` (21; Story 1b: a world's name holds at most 24)                        |
 | `blurb`        | `A short tale for one player, about half an hour to an hour.` (59)                             |
 | `listed`       | `true`                                                                                         |
 | `version`      | 1                                                                                              |
