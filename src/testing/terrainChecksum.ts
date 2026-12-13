@@ -91,4 +91,6 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-signs': 252919567,
   // Kit 1c: the combined story (the yard and the sign post).
   'kit-all': 178089123,
+  // Story 1a: the extras' altar (chest and socket).
+  'kit-extras': 811171517,
 };

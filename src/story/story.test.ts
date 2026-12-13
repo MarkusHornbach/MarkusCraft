@@ -20,6 +20,7 @@ describe('stories', () => {
       ['kit-templates', 1, null],
       ['kit-signs', 1, null],
       ['kit-all', 1, null],
+      ['kit-extras', 1, null],
     ]);
   });
 

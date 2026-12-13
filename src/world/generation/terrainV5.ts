@@ -3,6 +3,7 @@ import { storyById, type Story } from '../../story/story';
 import { applyOverlay } from '../../story/overlay';
 import { type StoryLayout, inPlacement, overlayWrites, storyLayout } from '../../story/layout';
 import type { ChestState } from '../blockState';
+import { StoryChestIndex } from '../../story/chests';
 import type { SpawnPoint } from './spawn';
 import type { Place, TerrainSource } from './terrain';
 
@@ -24,6 +25,8 @@ export class TerrainV5 implements TerrainSource {
     out: Place[],
   ) => void;
   readonly lootAt?: (x: number, y: number, z: number) => ChestState | null;
+  /** Story 1a: the story's chests by cell. */
+  readonly chests: StoryChestIndex;
 
   /** `story` defaults to the table's story of `storyId` (tests pass a variant). */
   constructor(base: TerrainSource, storyId: string, story = storyById(storyId)) {
@@ -49,7 +52,15 @@ export class TerrainV5 implements TerrainSource {
       };
     }
     const loot = base.lootAt?.bind(base);
-    if (loot) this.lootAt = loot;
+    // Story 1a: a story chest's contents first (derived, never generated into the save),
+    // then the base's loot.
+    const chests = new StoryChestIndex(story.chests ?? [], layout);
+    this.chests = chests;
+    if (chests.size > 0) {
+      this.lootAt = (x, y, z) => chests.contentsAt(x, y, z) ?? loot?.(x, y, z) ?? null;
+    } else if (loot) {
+      this.lootAt = loot;
+    }
   }
 
   heightAt(x: number, z: number): number {

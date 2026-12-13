@@ -57,6 +57,7 @@ import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
 import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
+import { storyCampsHolding } from '../story/camps';
 import { AreaIndex } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
 import { wrapTime } from '../world/dayNight';
@@ -386,6 +387,7 @@ export class Bot {
         // Story 1a: the trigger notices in order (the bot does not read the screen).
         onFlags: (_flags, _changes, _fired, said) => {
           for (const text of said) this.said.push(text);
+          this.syncStoryCamps();
         },
       },
       undefined,
@@ -557,8 +559,21 @@ export class Bot {
     const view = creatureWorldOf(this.world);
     this.creatures = sim;
     this.creatureView = view;
+    this.syncStoryCamps();
     sim.step(this.clockMs, [this.pose], view);
     return sim;
+  }
+
+  /**
+   * Story 1a: the story's camps whose `while` holds, placed in the sim as `Game` does (on
+   * start and after every flag change, through the same `storyCampsHolding`).
+   */
+  private syncStoryCamps(): void {
+    const story = this.options.story;
+    if (!story?.camps || !this.creatures) return;
+    this.creatures.setStoryCamps(
+      storyCampsHolding(story.camps, layoutOf(story), this.session.conditionContext()),
+    );
   }
 
   /**
@@ -625,6 +640,9 @@ export class Bot {
 
   /** While hunting animals (chapter 6) the bot keeps out of hostile zones (Phase 9 part D). */
   get avoidHostile(): boolean {
+    // Story 1a: a story book's tasks are not the adventure's chapters; its hostile camps are
+    // the story's own, which its hunt tasks go to.
+    if (this.options.story) return false;
     return (TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0) <= HUNT_CHAPTER;
   }
 

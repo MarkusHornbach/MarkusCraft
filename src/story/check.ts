@@ -3,6 +3,8 @@ import {
   FLAG_NAME_MAX,
   STORY_AREAS_MAX,
   STORY_CAMPS_MAX,
+  STORY_CHESTS_MAX,
+  CHEST_SLOTS,
   STORY_MARKS_MAX,
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
@@ -18,7 +20,8 @@ import {
 } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
 import { speciesById } from '../creatures/species';
-import { getItemDef } from '../items/items';
+import { getItemDef, stackSizeOf } from '../items/items';
+import { storyChestCell } from './chests';
 import { checkTables } from '../progress/check';
 import { FEATURES } from '../progress/tables';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
@@ -29,7 +32,7 @@ import { markCell } from './mapItems';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { signCell } from './signs';
-import { isPlaceable, isSign } from '../world/blocks';
+import { Block, isPlaceable, isSign } from '../world/blocks';
 import { TEMPLATE_NAME } from './templates/template';
 import { isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story } from './story';
@@ -273,6 +276,15 @@ export function checkStory(story: Story): StoryCheck {
       errors.push(`task ${task.id}: flag "${task.flag}" is never set`);
     }
   }
+  // Story 1a: a hunt task needs a camp of its species where the generator has none.
+  if (!story.naturalCamps) {
+    for (const task of story.book.tasks) {
+      if (task.type !== 'hunt') continue;
+      if (!(story.camps ?? []).some((c) => c.species === task.target)) {
+        errors.push(`task ${task.id}: no story camp of species ${task.target} to hunt`);
+      }
+    }
+  }
   const book = checkTables(tables);
   for (const e of book.errors) errors.push(`book: ${e}`);
 
@@ -306,6 +318,7 @@ export function checkStory(story: Story): StoryCheck {
   checkCamps(story, layout);
   checkMarks(story, layout);
   checkSigns(story, layout);
+  checkChests(story, layout);
   checkTriggerRules(story.triggers, errors);
   return finish();
 
@@ -383,6 +396,41 @@ export function checkStory(story: Story): StoryCheck {
       if (last && last.if !== undefined) warnings.push(`${where}: the last text has a condition`);
       for (const f of sign.sets ?? []) {
         if (!isFlagName(f)) errors.push(`${where}: bad flag name "${f}"`);
+      }
+    }
+  }
+
+  // Story 1a: story chests: a chest block in the cell after stamping, items that fit.
+  function checkChests(s: Story, l: StoryLayout): void {
+    const chests = s.chests ?? [];
+    if (chests.length > STORY_CHESTS_MAX) errors.push(`more than ${STORY_CHESTS_MAX} chests`);
+    const ids = new Set<string>();
+    const cells = new Set<string>();
+    for (const chest of chests) {
+      const where = `chest "${chest.id}"`;
+      if (!isFlagName(chest.id)) errors.push(`bad chest id "${chest.id}"`);
+      if (ids.has(chest.id)) errors.push(`${where} is listed twice`);
+      ids.add(chest.id);
+      const cell = storyChestCell(chest, l);
+      if (!cell) {
+        errors.push(`${where}: unknown marker "${String(chest.at)}"`);
+      } else {
+        const key = cell.join(',');
+        if (cells.has(key)) errors.push(`${where}: another chest has the same cell`);
+        cells.add(key);
+        if (overlayBlockAt(l, cell[0], cell[1], cell[2]) !== Block.CHEST) {
+          errors.push(`${where}: no chest block at ${key} after stamping`);
+        }
+      }
+      if (chest.items.length === 0 || chest.items.length > CHEST_SLOTS) {
+        errors.push(`${where}: 1–${CHEST_SLOTS} stacks`);
+      }
+      for (const { item, count } of chest.items) {
+        if (!getItemDef(item)) {
+          errors.push(`${where}: unknown item ${item}`);
+        } else if (!Number.isInteger(count) || count < 1 || count > stackSizeOf(item)) {
+          errors.push(`${where}: ${count} of item ${item} is not one stack`);
+        }
       }
     }
   }

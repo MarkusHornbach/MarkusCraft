@@ -1,8 +1,9 @@
 // Neutral test stories of the story kit (Kit 1): data only, no story content. Frozen once pinned.
 import { SpeciesId } from '../creatures/species';
+import { Item } from '../items/items';
 import { Block } from '../world/blocks';
 import type { Story } from './story';
-import { TEST_ARCH, TEST_ELL, TEST_SIGNS, TEST_YARD } from './templates/testTemplates';
+import { TEST_ARCH, TEST_ELL, TEST_SIGNS, TEST_SOCKET, TEST_YARD } from './templates/testTemplates';
 import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
 
@@ -440,6 +441,93 @@ export const KIT_ALL: Story = {
 };
 
 /** Every test story, in menu order. */
+/** Story 1a: the den's centre column, chosen with `scripts/kitExtrasSite.ts`. */
+const KIT_EXTRAS_DEN_AT: readonly [number, number, number] = [30, 54, -16];
+
+/**
+ * Story 1a's tool story (scenarios `socket`, `story-chest`, `story-fight`; AC1.7): a story
+ * chest holding a sword, food and the socket's block; a socket cell with a `blockAt`
+ * trigger that speaks (`say`); a tier-1 hostile story camp that appears when the socket is
+ * filled, behind a `hunt` task. The book: take the sword, fill the socket, defeat one.
+ */
+export const KIT_EXTRAS: Story = {
+  id: 'kit-extras',
+  name: 'Test story: extras',
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: [0, 54, 0], yaw: -Math.PI / 2 },
+  placements: [{ id: 'altar', template: TEST_SOCKET, at: [4, 0, 4], rotation: 0, onSurface: true }],
+  areas: [],
+  chests: [
+    {
+      id: 'supply',
+      at: 'altar.chest',
+      items: [
+        { item: Block.GLOWING_WARDSTONE, count: 1 },
+        { item: Item.STONE_SWORD, count: 1 },
+        { item: Item.COOKED_MEAT, count: 4 },
+      ],
+    },
+  ],
+  triggers: [
+    {
+      id: 'fill-socket',
+      when: { blockAt: 'altar.socket', block: Block.GLOWING_WARDSTONE },
+      set: ['socket.lit'],
+      once: true,
+      say: 'Test notice: the socket is filled.',
+    },
+    {
+      id: 'armed',
+      when: { hasItem: Item.STONE_SWORD },
+      set: ['sword.taken'],
+      once: true,
+    },
+    {
+      id: 'den-cleared',
+      when: { taskDone: 1002 },
+      set: ['den.cleared'],
+      say: 'Test notice: the camp is cleared.',
+    },
+  ],
+  camps: [
+    {
+      id: 'den',
+      species: SpeciesId.SNARLSTUMP,
+      count: 2,
+      at: KIT_EXTRAS_DEN_AT,
+      tier: 1,
+      while: { all: [{ flag: 'socket.lit' }, { not: { flag: 'den.cleared' } }] },
+    },
+  ],
+  book: {
+    chapters: [{ id: 1000, title: 'Test chapter: extras' }],
+    tasks: [
+      flagTask(1000, 'Test task: take the sword', 'sword.taken'),
+      flagTask(1001, 'Test task: fill the socket', 'socket.lit'),
+      {
+        id: 1002,
+        chapter: 1000,
+        label: 'Test task: defeat a Snarlstump',
+        type: 'hunt',
+        target: SpeciesId.SNARLSTUMP,
+        count: 1,
+        xp: 10,
+      },
+      flagTask(1003, 'Test task: see the camp cleared', 'den.cleared'),
+    ],
+  },
+  recipes: 'all',
+};
+
+/** A `flag` task of chapter 1000 worth 10 XP. */
+function flagTask(id: number, label: string, flag: string): Story['book']['tasks'][number] {
+  return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
+}
+
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
   KIT_VERSIONS,
@@ -447,4 +535,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_TEMPLATES,
   KIT_SIGNS,
   KIT_ALL,
+  KIT_EXTRAS,
 ];

@@ -47,9 +47,12 @@ export class PlaceIndex {
     return this.terrain.placesIn !== undefined;
   }
 
-  /** True where the generator puts loot chests (version 4): the radar shows the Chest kind. */
+  /**
+   * True where the generator puts loot chests (version 4): the radar shows the Chest kind.
+   * Story 1a: a story world over generator 2 has `lootAt` for its story chests, but no places.
+   */
   get hasChests(): boolean {
-    return this.terrain.lootAt !== undefined;
+    return this.terrain.lootAt !== undefined && this.hasPlaces;
   }
 
   /**

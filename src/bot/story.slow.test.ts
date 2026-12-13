@@ -1,4 +1,4 @@
-// Kit 1a AC1.14 and Kit 1b AC2.12: the story bot plays the test stories' books with the real
+// Kit 1a AC1.14, Kit 1b AC2.12 and Story 1a AC1.7: the story bot plays the test stories' books with the real
 // story engine.
 import { describe, expect, it } from 'vitest';
 import { layoutOf } from '../story/baseLayout';
@@ -104,5 +104,37 @@ describe('Kit 1c AC3.6: the integration test, every tool in kit-all', () => {
     expect(run.completed).toBe(true);
     expect(run.flags).toContain('yard.entered');
     expect(run.lightErrors).toBe(0);
+  });
+});
+
+describe('Story 1a AC1.7: the story bot with the new tools', () => {
+  it('completes kit-extras: chest, socket, notices and the fight, no refusal, light 0', () => {
+    const run = runStoryBot('kit-extras');
+    expect(run.error).toBeNull();
+    expect(run.completed).toBe(true);
+    expect(run.done).toEqual([1000, 1001, 1002, 1003]);
+    expect(run.flags).toEqual([
+      'den.cleared',
+      'once.armed',
+      'once.fill-socket',
+      'socket.lit',
+      'sword.taken',
+    ]);
+    expect(run.solved.blockAt).toBeGreaterThanOrEqual(1);
+    expect(run.solved.chest).toBeGreaterThanOrEqual(1);
+    expect(run.said).toEqual([
+      'Test notice: the socket is filled.',
+      'Test notice: the camp is cleared.',
+    ]);
+    expect(run.lightErrors).toBe(0);
+  });
+
+  it('every earlier test story with a book still completes', () => {
+    for (const id of ['kit-flags', 'kit-zones', 'kit-templates', 'kit-signs', 'kit-all']) {
+      const run = runStoryBot(id);
+      expect(run.error, id).toBeNull();
+      expect(run.completed, id).toBe(true);
+      expect(run.lightErrors, id).toBe(0);
+    }
   });
 });

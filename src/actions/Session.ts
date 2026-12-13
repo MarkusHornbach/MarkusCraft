@@ -254,6 +254,14 @@ export class LocalSession implements Session {
     return (x, y, z) => zones.protectedAt(x, y, z, holds);
   }
 
+  /**
+   * Story 1a: the condition context of the story now (the host's pose, the current flags),
+   * read-only, for the bot's story camps.
+   */
+  conditionContext(): ConditionContext {
+    return this.storyContext(this.host.pose(), this.flags);
+  }
+
   /** The condition context of the story's triggers: the player's state and the story's. */
   private storyContext(feet: { x: number; y: number; z: number }, flags: ReadonlySet<string>) {
     const cfg = this.storyConfig;

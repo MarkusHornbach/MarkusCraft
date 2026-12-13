@@ -1,9 +1,12 @@
 // Kit 1a AC1.14: a rule the story bot cannot fulfil fails the run naming it.
 import { describe, expect, it } from 'vitest';
 import type { Story } from '../story/story';
-import { KIT_FLAGS } from '../story/testStories';
+import { KIT_EXTRAS, KIT_FLAGS } from '../story/testStories';
+import { checkStory } from '../story/check';
+import { SpeciesId } from '../creatures/species';
+import { hostileCampsNear } from './fight';
 import { Block } from '../world/blocks';
-import { runStory, runStoryBot } from './story';
+import { StoryBot, runStory, runStoryBot } from './story';
 
 describe('Kit 1a AC1.14: unsolvable rules', () => {
   it('fails naming the rule', () => {
@@ -49,5 +52,27 @@ describe('Story 1a: the blockAt skill', () => {
     const run = runStory(socket(Block.PLANKS, [6, 90, 2]));
     expect(run.completed).toBe(false);
     expect(run.error).toContain('no face to place against');
+  });
+});
+
+describe('Story 1a AC1.5: story camps in the bot', () => {
+  it('the sim holds the camp while its condition holds, and not after', () => {
+    const runner = new StoryBot(KIT_EXTRAS);
+    const sim = runner.bot.startCreatures();
+    expect(sim.placedStoryCamps()).toEqual([]);
+    runner.bot.session.changeFlags(['socket.lit'], []);
+    expect(sim.placedStoryCamps().map((c) => c.species)).toEqual([SpeciesId.SNARLSTUMP]);
+    const [camp] = sim.placedStoryCamps();
+    // The fight's camp search lists it; no natural hostile camp is listed (natural camps off).
+    expect(hostileCampsNear(runner.bot, -64, -64, 64, 64)).toEqual([camp]);
+    runner.bot.session.changeFlags(['den.cleared'], []);
+    expect(sim.placedStoryCamps()).toEqual([]);
+  });
+
+  it('checkStory refuses a hunt task without a story camp of its species', () => {
+    const story: Story = { ...KIT_EXTRAS, camps: [] };
+    expect(checkStory(story).errors.join('\n')).toContain(
+      `task 1002: no story camp of species ${SpeciesId.SNARLSTUMP} to hunt`,
+    );
   });
 });

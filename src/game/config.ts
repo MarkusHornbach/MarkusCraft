@@ -946,5 +946,7 @@ export const SIGN_TEXT_MAX = 280;
 /** Kit 1c: signs a story may name, and a sign's title at most. */
 export const STORY_SIGNS_MAX = 64;
 export const SIGN_TITLE_MAX = 32;
+/** Story 1a: chests a story may name (each at most `CHEST_SLOTS` stacks). */
+export const STORY_CHESTS_MAX = 16;
 /** Story 1a: a trigger's notice (`say`) is at most this many characters, one line. */
 export const STORY_SAY_MAX = 80;

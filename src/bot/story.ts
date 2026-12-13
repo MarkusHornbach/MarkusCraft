@@ -1,11 +1,12 @@
 // The story bot (Kit 1a): plays a story world's book, solving flag tasks through triggers.
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
-import type { ProgressTables, Task } from '../progress/tables';
+import { BOT_TIME, type ProgressTables, type Task } from '../progress/tables';
 import { type Area, inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type CellRef, type Condition, inTimeRange } from '../story/conditions';
 import { refCell } from '../story/layout';
+import { storyChestCell } from '../story/chests';
 import { onceFlag } from '../story/flags';
 import { type Story, storyById, storyTables } from '../story/story';
 import type { Trigger } from '../story/triggers';
@@ -96,6 +97,9 @@ export class StoryBot {
 
   /** The open chapter's tasks in table order until the book is complete. */
   play(): void {
+    // Story 1a: one story step at the start, as the game steps every frame (a start inside
+    // an area sets its flag before anything moves).
+    this.bot.pass(0);
     for (let guard = 0; guard < 1000; guard++) {
       const chapter = openChapter(this.bot.session.progress, this.tables);
       if (!chapter) return;
@@ -232,10 +236,41 @@ export class StoryBot {
     this.solved.read++;
   }
 
-  /** One of an item: (Story 1a) from a story chest first (step 4), else `obtain`. */
+  /** One of an item (Story 1a): from a story chest that holds it first, else `obtain`. */
   private getItem(item: number): void {
     if (this.bot.count(item) > 0) return;
+    if (this.takeFromChest(item)) return;
     this.bot.obtain(item, 1);
+  }
+
+  /**
+   * Story 1a: walks on foot within reach of a story chest that still holds the item (story
+   * order), opens it, takes the item's stacks and closes it; false if none is reachable.
+   */
+  private takeFromChest(item: number): boolean {
+    const layout = layoutOf(this.story);
+    for (const chest of this.story.chests ?? []) {
+      const cell = storyChestCell(chest, layout);
+      if (!cell || this.bot.block(cell) !== Block.CHEST) continue;
+      const [x, y, z] = cell;
+      const slots = this.bot.world.getState(x, y, z)?.slots ?? [];
+      if (!slots.some((s) => s?.item === item)) continue;
+      const within = this.nearCell(cell);
+      const [bx, by, bz] = this.bot.cell;
+      if (!within(bx, by, bz) && !this.bot.walkOn(within)) continue;
+      // One `actionRepeatMs` per chest action, as the bot's own chests.
+      this.bot.submit({ kind: 'openChest', x, y, z });
+      this.bot.clockMs += BOT_TIME.actionRepeatMs;
+      slots.forEach((s, slot) => {
+        if (s?.item !== item) return;
+        this.bot.submit({ kind: 'quickMove', x, y, z, slot, fromChest: true, item });
+        this.bot.clockMs += BOT_TIME.actionRepeatMs;
+      });
+      this.bot.submit({ kind: 'closeChest' });
+      this.solved.chest++;
+      return this.bot.count(item) > 0;
+    }
+    return false;
   }
 
   /** A standing cell's eye has `cell` within reach and the body is not in it. */
