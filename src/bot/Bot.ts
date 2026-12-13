@@ -630,12 +630,17 @@ export class Bot {
 
   /**
    * Walks a way `walkTo` found (Phase 9 part C), one cell at a time, from the cell after the
-   * one it stands in; steps down fall as usual.
+   * one it stands in; steps down fall as usual. `speed`: blocks per second of a step, the walk
+   * with the path factor by default; a chase sprints (Balance 1a).
    */
-  walkPath(path: readonly { x: number; y: number; z: number }[], steps = Infinity): void {
+  walkPath(
+    path: readonly { x: number; y: number; z: number }[],
+    steps = Infinity,
+    speed: number = BOT_TIME.walkSpeed / BOT_TIME.pathFactor,
+  ): void {
     for (let i = 1; i < path.length && i <= steps; i++) {
       const c = path[i];
-      this.moveTo([c.x, c.y, c.z]);
+      this.moveTo([c.x, c.y, c.z], false, speed);
     }
   }
 
@@ -677,13 +682,15 @@ export class Bot {
   }
 
   /** Walks into a cell: feet and head must be free. Falls to the floor afterwards. */
-  private moveTo(cell: Cell, climbing = false): void {
+  private moveTo(
+    cell: Cell,
+    climbing = false,
+    speed: number = BOT_TIME.walkSpeed / BOT_TIME.pathFactor,
+  ): void {
     const [x, y, z] = cell;
     if (this.solid(cell) || this.solid([x, y + 1, z])) this.fail(`cell ${x},${y},${z} is not free`);
     const distance = Math.hypot(x + 0.5 - this.pose.x, y - this.pose.y, z + 0.5 - this.pose.z);
-    this.clockMs += climbing
-      ? (1000 / BOT_TIME.pillarSpeed) * distance
-      : (1000 * distance * BOT_TIME.pathFactor) / BOT_TIME.walkSpeed;
+    this.clockMs += climbing ? (1000 / BOT_TIME.pillarSpeed) * distance : (1000 * distance) / speed;
     const fromY = this.pose.y;
     this.pose = { x: x + 0.5, y, z: z + 0.5 };
     this.noteSpawnDistance(x, z);

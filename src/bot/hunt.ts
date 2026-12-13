@@ -7,6 +7,7 @@ import {
   FALL_FREE_BLOCKS,
   HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
+  SPRINT_SPEED,
   WORLD_HEIGHT,
 } from '../game/config';
 import { CreatureState } from '../creatures/brain';
@@ -121,6 +122,24 @@ export function surfaceCell(bot: Bot, x: number, z: number): Cell {
   return [x, 1, z];
 }
 
+/** Water columns in a row a straight walk may cross (a stream, never a lake). */
+const STRAIGHT_WATER_MAX = 6;
+
+/** Whether the straight line from the bot to the camp crosses no lake (`STRAIGHT_WATER_MAX`). */
+function dryLine(bot: Bot, camp: Camp): boolean {
+  const [x0, , z0] = bot.cell;
+  const n = Math.ceil(Math.hypot(camp.x - x0, camp.z - z0));
+  let run = 0;
+  for (let i = 0; i <= n; i++) {
+    const x = Math.floor(x0 + ((camp.x - x0) * i) / Math.max(1, n));
+    const z = Math.floor(z0 + ((camp.z - z0) * i) / Math.max(1, n));
+    const [, y] = surfaceCell(bot, x, z);
+    run = bot.block([x, y - 1, z]) === Block.WATER ? run + 1 : 0;
+    if (run > STRAIGHT_WATER_MAX) return false;
+  }
+  return true;
+}
+
 /** The nearest live creature of the species within `CHASE_RADIUS`, not in `skip`. */
 function nearestCreature(bot: Bot, species: number, skip: ReadonlySet<number>): Creature | null {
   const sim = bot.startCreatures();
@@ -205,10 +224,17 @@ export function huntOne(bot: Bot, species: number): void {
       if (bot.emptyCamps.size === 0) {
         bot.fail(`no ${name} camp within ${HUNT_CAMP_RADIUS} (no habitat)`);
       }
-      wait(bot, Math.max(1000, Math.min(...bot.emptyCamps.values()) - bot.clockMs));
+      const due = Math.min(...bot.emptyCamps.values());
+      if (!Number.isFinite(due)) bot.fail(`no ${name} camp within ${HUNT_CAMP_RADIUS} over land`);
+      wait(bot, Math.max(1000, due - bot.clockMs));
       continue;
     }
-    walkToCamp(bot, camp);
+    // Never a straight walk across water (Balance 1a: longer chases took the bot to a camp
+    // over a lake, where it drowned). Such a camp is never tried again (`Infinity`).
+    if (!walkToCamp(bot, camp, !dryLine(bot, camp))) {
+      bot.emptyCamps.set(camp.id, Infinity);
+      continue;
+    }
     if (chase(bot, species, name)) return;
     bot.emptyCamps.set(camp.id, bot.clockMs + (kind?.respawnMs ?? 0));
   }
@@ -225,15 +251,22 @@ export function walkToCamp(bot: Bot, camp: Camp, landOnly = false): boolean {
     Math.hypot(camp.x + 0.5 - bot.pose.x, camp.z + 0.5 - bot.pose.z) <= CAMP_NEAR;
   if (!near()) {
     // Never through the sea, which a straight dig would flood.
-    const [bx, , bz] = bot.cell;
-    bot.goTo(surfaceCell(bot, bx, bz));
-    const way = landWay(
-      bot,
-      (x, _y, z) => Math.hypot(camp.x - x, camp.z - z) <= CAMP_NEAR,
-      camp,
-      32,
-      600_000,
-    );
+    const search = (): WalkCell[] | null =>
+      landWay(
+        bot,
+        (x, _y, z) => Math.hypot(camp.x - x, camp.z - z) <= CAMP_NEAR,
+        camp,
+        32,
+        600_000,
+      );
+    // From where it stands first (Balance 1a: the column's top may be a tree's leaves, where
+    // no walk starts), else from the surface.
+    let way = bot.solid([bot.cell[0], bot.cell[1] - 1, bot.cell[2]]) ? search() : null;
+    if (!way) {
+      const [bx, , bz] = bot.cell;
+      bot.goTo(surfaceCell(bot, bx, bz));
+      way = search();
+    }
     if (way) bot.walkPath(way);
     else if (landOnly) return false;
     else bot.goTo(surfaceCell(bot, camp.x, camp.z), near);
@@ -308,7 +341,10 @@ function chase(bot: Bot, species: number, name: string): boolean {
         wait(bot, 250);
         continue;
       }
-      bot.walkPath(way, 1);
+      // A player sprints after a fleeing animal (Balance 1a: with melee reach 2.5 the walk
+      // never caught a Bramblebuck); one 4-neighbour cell at a time, the zig-zag is the detour
+      // the path factor stands for elsewhere.
+      bot.walkPath(way, 1, SPRINT_SPEED);
       bot.loadAround(c.x, c.z);
     }
   }

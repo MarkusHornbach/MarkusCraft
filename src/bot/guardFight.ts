@@ -1,34 +1,25 @@
 // The goal bot's guard fight (Phase 9 part E1): the nearest guarded chamber, down its stair,
-// slams stepped back from and lunges side-stepped after a human reaction time, salve moss
-// eaten when low, out of reach on the stair to heal, and back up when the guard is beaten.
-import {
-  FALL_FREE_BLOCKS,
-  GUARD_TRIP_RADIUS,
-  HEALTH_MAX,
-  PLAYER_EYE_HEIGHT,
-  SNARL_STRIKE_REACH,
-} from '../game/config';
+// the fight through the fight policy (Balance 1a: dodges, side-steps, salve moss when low),
+// out of reach on the stair to heal, and back up when the guard is beaten.
+import { FALL_FREE_BLOCKS, GUARD_TRIP_RADIUS, HEALTH_MAX, PLAYER_EYE_HEIGHT } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
 import { type Camp, campPlanner } from '../creatures/camps';
-import { boxGap } from '../enemies/hostile';
 import { distanceToBox } from '../hunting/attack';
 import { Item } from '../items/items';
 import { SHAFT_HALF, type Shaft, shaftTopCell } from '../world/generation/shafts';
 import type { Bot } from './Bot';
-import { BOT_REACTION_MS, BOT_RETREAT_BELOW, fightEntry } from './fight';
+import { freshMemory } from '../combat/policy';
+import { fightEntry } from './fight';
 import { landWay, wait } from './hunt';
+import { type SeenStates, botDecide, botFoes, stepFrom } from './policyFight';
 import { type Cell as WalkCell, isStanding, walkTo } from './walk';
 
 /** Bot time after which the bot gives up a guard fight and climbs out. */
 export const GUARD_GIVE_UP_MS = 120_000;
 /** Give-ups in a row that fail the run. */
 export const GUARD_GIVE_UPS_MAX = 3;
-/** The bot eats below this health in a guard fight (salve moss first). */
-const GUARD_EAT_BELOW = 14;
 /** How far the side-step takes the bot from the lunge's line (centre to line). */
 const SIDE_STEP_CLEAR = 2.2;
-/** The bot keeps this far from a wind-up (gap between the boxes). */
-const DODGE_GAP = SNARL_STRIKE_REACH + 0.5;
 /** The step where the bot waits out of reach: this far above the chamber's floor. */
 const SAFE_STEP = 6;
 
@@ -142,21 +133,6 @@ function sideStep(bot: Bot, c: Creature): void {
   }
 }
 
-/** One cell away from a winding-up guard (the standing neighbour farthest from it). */
-function stepBack(bot: Bot, c: Creature): void {
-  const [x, y, z] = bot.cell;
-  const world = walkWorld(bot);
-  let best: WalkCell | null = null;
-  let bestD = Math.hypot(bot.pose.x - c.x, bot.pose.z - c.z);
-  for (const [dx, dz] of SIDES) {
-    if (!isStanding(world, x + dx, y, z + dz)) continue;
-    const d = Math.hypot(x + dx + 0.5 - c.x, z + dz + 0.5 - c.z);
-    if (d > bestD) [best, bestD] = [{ x: x + dx, y, z: z + dz }, d];
-  }
-  if (best) bot.walkPath([{ x, y, z }, best]);
-  else wait(bot, 100);
-}
-
 /** The guard of the camp, alive, or null. */
 function guardOf(bot: Bot, camp: Camp): Creature | null {
   const sim = bot.startCreatures();
@@ -218,6 +194,12 @@ function fightInChamber(bot: Bot, camp: Camp, shaft: Shaft): 'won' | 'gaveUp' | 
   while (bot.session.record.health < HEALTH_MAX && eatOnce(bot)) stats.eats++;
   stats.fights++;
   const startMs = bot.clockMs;
+  const seen: SeenStates = new Map();
+  const memory = freshMemory();
+  const done = (result: 'won' | 'gaveUp'): 'won' | 'gaveUp' => {
+    stats.fightMs += bot.clockMs - startMs;
+    return result;
+  };
   for (let guard = 0; ; guard++) {
     if (guard > 40_000) bot.fail('the guard fight does not end');
     stats.lowest = Math.min(stats.lowest, bot.session.record.health);
@@ -227,7 +209,7 @@ function fightInChamber(bot: Bot, camp: Camp, shaft: Shaft): 'won' | 'gaveUp' | 
       if (bot.cell[1] === floor && guard > 0) {
         stats.kills++;
         bot.giveUpsInARow = 0;
-        return 'won';
+        return done('won');
       }
       if (!walkShaftTo(bot, shaft, floor)) return 'noWay';
       wait(bot, 250);
@@ -239,74 +221,63 @@ function fightInChamber(bot: Bot, camp: Camp, shaft: Shaft): 'won' | 'gaveUp' | 
       if (++bot.giveUpsInARow >= GUARD_GIVE_UPS_MAX) {
         bot.fail(`gave up on ${GUARD_GIVE_UPS_MAX} Cragkeepers in a row`);
       }
-      return 'gaveUp';
-    }
-    const health = bot.session.record.health;
-    if (health < GUARD_EAT_BELOW && eatOnce(bot)) {
-      stats.eats++;
-      continue;
-    }
-    if (health < BOT_RETREAT_BELOW) {
-      // No food: up the stair out of its reach; it gives up and heals, so does the bot.
-      stats.retreats++;
-      walkShaftTo(bot, shaft, floor + SAFE_STEP);
-      for (let w = 0; bot.session.record.health < HEALTH_MAX; w++) {
-        if (w > 600) bot.fail('no regeneration on the stair');
-        bot.pass(1000);
-      }
-      walkShaftTo(bot, shaft, floor + 3);
-      continue;
+      return done('gaveUp');
     }
     if (bot.cell[1] !== floor && !walkShaftTo(bot, shaft, floor)) return 'noWay';
-    const gap = boxGap(c, bot.pose.x, bot.pose.z);
-    // The lunge's telegraph: a side-step after a reaction time.
-    if (
-      c.state === CreatureState.TELEGRAPH &&
-      bot.clockMs - c.telegraphStartMs >= BOT_REACTION_MS
-    ) {
-      sideStep(bot, c);
-      wait(bot, 100);
-      continue;
-    }
-    // The slam's wind-up: a step back after a reaction time.
-    if (
-      c.state === CreatureState.WINDUP &&
-      bot.clockMs - c.windupStartMs >= BOT_REACTION_MS &&
-      gap <= DODGE_GAP
-    ) {
-      stepBack(bot, c);
-      continue;
-    }
-    const eye = { x: bot.pose.x, y: bot.pose.y + PLAYER_EYE_HEIGHT, z: bot.pose.z };
-    const box = { x: c.x, y: c.y, z: c.z, width: c.width, height: c.height };
     holdBest(bot);
-    if (distanceToBox(eye.x, eye.y, eye.z, box) <= bot.melee().reach) {
-      if (bot.clockMs < bot.hitReadyMs) {
-        wait(bot, Math.min(100, bot.hitReadyMs - bot.clockMs));
-        continue;
+    const foes = botFoes(bot, (f) => f.id === c.id, seen);
+    const food = bot.count(Item.SALVE_MOSS) > 0 || bot.count(Item.COOKED_MEAT) > 0;
+    const move = botDecide(bot, foes, food, memory);
+    switch (move.kind) {
+      case 'hit':
+        holdBest(bot);
+        bot.submit({ kind: 'hit', creature: move.id });
+        break;
+      case 'wait':
+        wait(bot, bot.clockMs < bot.hitReadyMs ? Math.min(100, bot.hitReadyMs - bot.clockMs) : 100);
+        break;
+      case 'eat':
+        if (eatOnce(bot)) stats.eats++;
+        else wait(bot, 100);
+        break;
+      case 'retreat':
+        // No food: up the stair out of its reach; it gives up and heals, so does the bot.
+        stats.retreats++;
+        walkShaftTo(bot, shaft, floor + SAFE_STEP);
+        for (let w = 0; bot.session.record.health < HEALTH_MAX; w++) {
+          if (w > 600) bot.fail('no regeneration on the stair');
+          bot.pass(1000);
+        }
+        walkShaftTo(bot, shaft, floor + 3);
+        break;
+      case 'sideStep':
+        // The lunge's line from the drawn facing, on the floor.
+        sideStep(bot, c);
+        wait(bot, 100);
+        break;
+      case 'moveAway':
+        stepFrom(bot, move.x, move.z, floor);
+        break;
+      case 'moveTo': {
+        if (c.state !== CreatureState.IDLE && c.state !== CreatureState.WANDER) {
+          // It comes to the bot (chase, lunge, daze, return).
+          wait(bot, 100);
+          break;
+        }
+        // Not noticed yet: one step towards it on the floor.
+        const box = { x: c.x, y: c.y, z: c.z, width: c.width, height: c.height };
+        const way = shaftWay(
+          bot,
+          shaft,
+          (x, y, z) =>
+            y === floor &&
+            distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= bot.melee().reach - 0.5,
+        );
+        if (!way || way.length < 2) wait(bot, 250);
+        else bot.walkPath(way, 1);
+        break;
       }
-      holdBest(bot);
-      bot.submit({ kind: 'hit', creature: c.id });
-      continue;
     }
-    if (c.state !== CreatureState.IDLE && c.state !== CreatureState.WANDER) {
-      // It comes to the bot (chase, lunge, daze, return).
-      wait(bot, 100);
-      continue;
-    }
-    // Not noticed yet: one step towards it on the floor.
-    const way = shaftWay(
-      bot,
-      shaft,
-      (x, y, z) =>
-        y === floor &&
-        distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= bot.melee().reach - 0.5,
-    );
-    if (!way || way.length < 2) {
-      wait(bot, 250);
-      continue;
-    }
-    bot.walkPath(way, 1);
   }
 }
 

@@ -181,8 +181,8 @@ export function formatFights(runs: readonly BotRun[]): string {
   const lines = [
     '## Fights',
     '',
-    '| Task | Fights | Give-ups (max) | Slams taken | Slams dodged | Lunges taken | Lunges dodged | Lowest health (min) | Eats | Retreats |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Task | Fights | Give-ups (max) | Slams taken | Slams dodged | Lunges taken | Lunges dodged | Lowest health (min) | Eats | Retreats | Camp pulls | Bot s per fight |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
   for (const task of tasks) {
     const entries = runs
@@ -194,7 +194,8 @@ export function formatFights(runs: readonly BotRun[]): string {
       `| ${task} | ${med((e) => e.fights)} | ${Math.max(0, ...entries.map((e) => e.giveUps))} | ` +
         `${med((e) => e.slamsTaken)} | ${med((e) => e.slamsDodged)} | ` +
         `${med((e) => e.lungesTaken)} | ${med((e) => e.lungesDodged)} | ` +
-        `${Math.min(...entries.map((e) => e.lowest))} | ${med((e) => e.eats)} | ${med((e) => e.retreats)} |`,
+        `${Math.min(...entries.map((e) => e.lowest))} | ${med((e) => e.eats)} | ${med((e) => e.retreats)} | ` +
+        `${med((e) => e.campPulls)} | ${median(entries.map((e) => e.fightMs / 1000 / Math.max(1, e.fights))).toFixed(1)} |`,
     );
   }
   const chapters = [...new Set(runs.flatMap((r) => r.enemies.chapters.map((c) => c.chapter)))].sort(
