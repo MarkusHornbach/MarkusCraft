@@ -16,6 +16,7 @@ import { compare } from './templates/capture';
 import type { Story } from './story';
 import { STORIES } from './story';
 import { KIT_TEMPLATES, KIT_ZONES } from './testStories';
+import { STORY_1 } from './story1/story1';
 import { TEST_YARD } from './templates/testTemplates';
 
 const gen5 = (story: Story): WorldGen => ({ version: 5, story: story.id, base: story.base });
@@ -97,6 +98,20 @@ describe('generator 5 stamping (Kit 1b AC2.6)', () => {
     for (let cz = -2; cz <= 2; cz++) for (let cx = -2; cx <= 3; cx++) world.generate(cx, cz);
     for (let cz = -1; cz <= 1; cz++) for (let cx = -1; cx <= 2; cx++) world.light(cx, cz);
     expect(world.getBlock(8, 56, -4)).toBe(Block.GLOWING_WARDSTONE);
+    expect(world.verifyLight()).toBe(0);
+  });
+
+  it('Story 1b AC2.3: the light invariant holds over every chunk of story-1', () => {
+    const story = STORY_1;
+    const boxes = layoutOf(story).placed.map((p) => p.box);
+    const cx0 = Math.floor(Math.min(...boxes.map((b) => b.from[0])) / 16);
+    const cx1 = Math.floor(Math.max(...boxes.map((b) => b.to[0])) / 16);
+    const cz0 = Math.floor(Math.min(...boxes.map((b) => b.from[2])) / 16);
+    const cz1 = Math.floor(Math.max(...boxes.map((b) => b.to[2])) / 16);
+    const world = new World(story.seed, gen5(story));
+    for (let cz = cz0 - 1; cz <= cz1 + 1; cz++)
+      for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) world.generate(cx, cz);
+    for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) world.light(cx, cz);
     expect(world.verifyLight()).toBe(0);
   });
 

@@ -12,7 +12,7 @@ import { type Story, storyById, storyTables } from '../story/story';
 import type { Trigger } from '../story/triggers';
 import { type StorySign, signCell } from '../story/signs';
 import { PLAYER_EYE_HEIGHT, REACH } from '../game/config';
-import { BLOCK_SOLID, Block } from '../world/blocks';
+import { BLOCK_SOLID, Block, getBlockDef } from '../world/blocks';
 import { Bot, type Cell } from './Bot';
 
 /** The sub-goals the solver fulfils (plan 6.17); the run counts each kind it solved. */
@@ -46,7 +46,21 @@ export interface StoryBotRun {
   readonly lightErrors: number;
   /** Story 1a: the trigger notices the player would have seen, in order. */
   readonly said: readonly string[];
+  /** Story 1b: the lowest health over the run and the cause of a death (null: none). */
+  readonly lowestHealth: number;
+  readonly died: string | null;
+  /** Story 1b: bot time per task (since the previous task was done), in book order. */
+  readonly taskMs: readonly { readonly task: number; readonly ms: number }[];
 }
+
+/** Story 1b: an area is entered through at most this many dug cells in a line. */
+const ENTRY_DIG = 2;
+const ENTRY_DIRS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
 
 /** Waiting for a time of day goes in steps of this much bot time. */
 const WAIT_STEP_MS = 1000;
@@ -64,6 +78,9 @@ function describe(rule: Condition): string {
 export class StoryBot {
   readonly bot: Bot;
   readonly tables: ProgressTables;
+  /** Story 1b: bot time per finished task (`noteDone`). */
+  readonly taskMs: { task: number; ms: number }[] = [];
+  private lastDoneMs = 0;
   readonly solved: Record<SubGoal, number> = {
     flag: 0,
     taskDone: 0,
@@ -106,8 +123,18 @@ export class StoryBot {
       const task = this.tables.tasks.find((t) => t.chapter === chapter.id && !this.done(t.id));
       if (!task) return;
       this.playTask(task, []);
+      this.noteDone();
     }
     this.bot.fail('the book does not finish');
+  }
+
+  /** Story 1b: the time since the last noted task, for each task done since. */
+  private noteDone(): void {
+    for (const id of this.bot.session.progress.done) {
+      if (this.taskMs.some((t) => t.task === id)) continue;
+      this.taskMs.push({ task: id, ms: this.bot.clockMs - this.lastDoneMs });
+      this.lastDoneMs = this.bot.clockMs;
+    }
   }
 
   private playTask(task: Task, stack: readonly string[]): void {
@@ -336,6 +363,17 @@ export class StoryBot {
     const inArea = (x: number, y: number, z: number): boolean =>
       area.boxes.some((b) => inBox(b, x, y, z));
     if (this.bot.walkOn(inArea)) return;
+    // Story 1b: on foot to a cell from which a short straight dig through breakable,
+    // unprotected blocks leads in (a sealed doorway), so the dig never meets a wall.
+    const entry = this.entryOf(area);
+    if (entry && this.bot.walkOn(entry.from)) {
+      const [ex, ey, ez] = this.bot.cell;
+      const into = entry.into(ex, ey, ez);
+      if (into) {
+        this.bot.goTo(into);
+        return;
+      }
+    }
     const [px, py, pz] = this.bot.cell;
     let best: Cell | null = null;
     let bestD = Infinity;
@@ -357,6 +395,38 @@ export class StoryBot {
     }
     if (!best) throw new UnsolvableRule(`no standing cell in area "${id}"`);
     this.bot.goTo(best);
+  }
+
+  /**
+   * Story 1b: the standing cells outside an area from which a straight line of at most
+   * `ENTRY_DIG` cells (feet and head breakable or free, none protected) ends on a standing
+   * cell of the area, and that cell for a given start.
+   */
+  private entryOf(area: Area): {
+    from: (x: number, y: number, z: number) => boolean;
+    into: (x: number, y: number, z: number) => Cell | null;
+  } | null {
+    const inArea = (c: Cell): boolean => area.boxes.some((b) => inBox(b, c[0], c[1], c[2]));
+    const passable = (c: Cell): boolean => {
+      const id = this.bot.block(c);
+      if (id === Block.WATER || this.bot.protectedCell(c)) return false;
+      return id === Block.AIR || getBlockDef(id).breakable;
+    };
+    const into = (x: number, y: number, z: number): Cell | null => {
+      if (inArea([x, y, z])) return null;
+      for (const [dx, dz] of ENTRY_DIRS) {
+        for (let n = 1; n <= ENTRY_DIG + 1; n++) {
+          const c: Cell = [x + dx * n, y, z + dz * n];
+          if (inArea(c)) {
+            if (this.standable(c)) return c;
+            break;
+          }
+          if (!passable(c) || !passable([c[0], y + 1, c[2]])) break;
+        }
+      }
+      return null;
+    };
+    return { from: (x, y, z) => into(x, y, z) !== null, into };
   }
 
   private standable([x, y, z]: Cell): boolean {
@@ -387,6 +457,9 @@ export function runStory(story: Story): StoryBotRun {
     actions: bot.actions,
     lightErrors: bot.world.verifyLight(),
     said: [...bot.said],
+    lowestHealth: bot.health.lowest,
+    died: bot.health.died,
+    taskMs: [...runner.taskMs],
   };
 }
 

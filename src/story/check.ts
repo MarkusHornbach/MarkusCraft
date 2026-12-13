@@ -9,6 +9,7 @@ import {
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
   STORY_SAY_MAX,
+  STORY_BLURB_MAX,
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
   SIGN_TEXT_MAX,
@@ -17,6 +18,7 @@ import {
   STORY_TASK_MIN,
   STORY_TRIGGERS_MAX,
   WORLD_HEIGHT,
+  WORLD_NAME_MAX,
 } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
 import { speciesById } from '../creatures/species';
@@ -48,7 +50,8 @@ export interface StoryCheck {
 
 const STORY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const STORY_ID_MAX = 24;
-const STORY_NAME_MAX = 32;
+/** Story 1b: a story world is named after its story, so a name fits a world's name. */
+const STORY_NAME_MAX = WORLD_NAME_MAX;
 /** Story 1a: a notice is one line of printable characters (no control characters). */
 // eslint-disable-next-line no-control-regex
 const SAY_TEXT = /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/;
@@ -215,6 +218,13 @@ export function checkStory(story: Story): StoryCheck {
     errors.push(`bad story id "${story.id}"`);
   }
   if (story.name.length === 0 || story.name.length > STORY_NAME_MAX) errors.push('bad story name');
+  const blurb = story.blurb;
+  if (
+    blurb !== undefined &&
+    (blurb.length > STORY_BLURB_MAX || !SAY_TEXT.test(blurb) || blurb.trim().length === 0)
+  )
+    errors.push(`story blurb must be 1–${STORY_BLURB_MAX} printable characters`);
+  if (story.listed && story.blurb === undefined) errors.push('a listed story needs a blurb');
   if (!Number.isInteger(story.version) || story.version < 1) errors.push('bad story version');
   if (
     story.resetBelow !== undefined &&

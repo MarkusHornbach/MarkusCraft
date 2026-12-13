@@ -8,6 +8,7 @@ import { ORIENTATIONS, toLocal, toPlaced } from './orient';
 import { placeTemplate, stampChunk, worldMarker } from './stamp';
 import { KEEP, type MarkerBox, type Template, parseTemplate, templateOf } from './template';
 import { TEST_ARCH, TEST_ELL, TEST_TEMPLATES, TEST_YARD } from './testTemplates';
+import { STORY1_TEMPLATES } from '../story1/templates';
 
 /** A world of chunks of generated block data: stone below y 10, air above. */
 class FakeWorld implements CellReader {
@@ -47,7 +48,7 @@ function errorsOf(t: Template): string[] {
 
 describe('template format (Kit 1b AC2.5)', () => {
   it('Kit 1b AC2.5: every test template parses; sizes, codes and markers', () => {
-    for (const t of TEST_TEMPLATES) expect(errorsOf(t), t.id).toEqual([]);
+    for (const t of [...TEST_TEMPLATES, ...STORY1_TEMPLATES]) expect(errorsOf(t), t.id).toEqual([]);
     const yard = templateOf(TEST_YARD);
     expect([yard.sx, yard.sy, yard.sz]).toEqual([9, 4, 9]);
     expect(yard.cells[0]).toBe(Block.WARDSTONE);
@@ -121,8 +122,8 @@ describe('the round trip (Kit 1b AC2.5)', () => {
     }
   }
 
-  it('Kit 1b AC2.5: every test template in 8 orientations: stamp, capture, compare, 0 mismatches', () => {
-    for (const source of TEST_TEMPLATES) {
+  it('Kit 1b AC2.5, Story 1b AC2.3: every template in 8 orientations: stamp, capture, compare, 0 mismatches', () => {
+    for (const source of [...TEST_TEMPLATES, ...STORY1_TEMPLATES]) {
       const t = templateOf(source);
       ORIENTATIONS.forEach((o, i) => {
         const world = new FakeWorld();

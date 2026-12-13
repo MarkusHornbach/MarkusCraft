@@ -2,7 +2,7 @@
 import type { GameMode } from '../actions/playerRecord';
 import { WORLD_NAME_MAX } from '../game/config';
 import { type WorldListEntry, type WorldMeta, metaGen, nextWorldName } from '../save/saveFormat';
-import { STORIES, storyById } from '../story/story';
+import { STORIES, listedStories, storyById } from '../story/story';
 import {
   DEFAULT_WORLD_OPTIONS,
   TERRAIN_LABELS,
@@ -41,7 +41,7 @@ export interface WorldMenuOptions {
 }
 
 /** The parts of the menu: the list of worlds, the "New world" form, the confirmation. */
-export type View = 'list' | 'form' | 'confirm' | 'stories' | 'restart';
+export type View = 'list' | 'form' | 'confirm' | 'stories' | 'restart' | 'story';
 
 /** A story world's line: "Story · Test story: flags" (Kit 1a). */
 export const STORY_UPDATED_TEXT = 'Story updated – restart needed';
@@ -79,6 +79,10 @@ export class WorldMenu {
   private readonly formView: HTMLElement;
   private readonly confirmView: HTMLElement;
   private readonly storiesView: HTMLElement;
+  /** Story 1b: the public "Story" view, one card per listed story. */
+  private readonly storyView: HTMLElement;
+  /** Story 1b: "Story" beside "New world" (or in the form's row while no world is stored). */
+  private readonly publicStoryButton: HTMLButtonElement | null;
   private readonly restartView: HTMLElement;
   private readonly restartText: HTMLElement;
   /** "New story world" (Kit 1a): next to "Test lab", only while "Developer tools" is on. */
@@ -161,6 +165,40 @@ export class WorldMenu {
     });
     this.listView.appendChild(row);
     panel.appendChild(this.listView);
+
+    // --- the public "Story" view (Story 1b): listed stories only ---
+    const listed = listedStories();
+    this.publicStoryButton = listed.length
+      ? button('menu-button world-tales-button', 'Story')
+      : null;
+    this.publicStoryButton?.addEventListener('click', () => {
+      if (!this.busy) this.setView('story');
+    });
+    this.storyView = element('div', 'world-view world-tales');
+    this.storyView.appendChild(element('h2', 'pause-heading', 'Story'));
+    const cards = element('div', 'world-tale-list');
+    listed.forEach((story, i) => {
+      const card = element('div', 'world-tale');
+      card.dataset.story = story.id;
+      card.appendChild(element('div', 'world-tale-name', story.name));
+      card.appendChild(element('div', 'world-tale-blurb', story.blurb ?? ''));
+      const start = button('play-button world-tale-start', 'Start');
+      start.dataset.story = story.id;
+      if (i === 0) start.dataset.padDefault = '';
+      onActivate(start, (via) => {
+        if (!this.busy) options.onCreateStory(story.id, via);
+      });
+      card.appendChild(start);
+      cards.appendChild(card);
+    });
+    this.storyView.appendChild(cards);
+    const talesRow = element('div', 'world-buttons');
+    const talesBack = button('menu-button world-tales-back', 'Back');
+    talesBack.dataset.padBack = '';
+    talesBack.addEventListener('click', () => this.setView(this.entries.length ? 'list' : 'form'));
+    talesRow.appendChild(talesBack);
+    this.storyView.appendChild(talesRow);
+    panel.appendChild(this.storyView);
 
     // --- new story world (Kit 1a) ---
     this.storiesView = element('div', 'world-view world-stories');
@@ -499,7 +537,7 @@ export class WorldMenu {
 
   /** Goes back to the list from the form or the confirmation; false if there is none. */
   backToList(): boolean {
-    if (this.view === 'stories' && this.entries.length === 0) {
+    if ((this.view === 'stories' || this.view === 'story') && this.entries.length === 0) {
       this.setView('form');
       return true;
     }
@@ -517,6 +555,7 @@ export class WorldMenu {
     this.formView.hidden = view !== 'form';
     this.confirmView.hidden = view !== 'confirm';
     this.storiesView.hidden = view !== 'stories';
+    this.storyView.hidden = view !== 'story';
     this.restartView.hidden = view !== 'restart';
   }
 
@@ -546,6 +585,12 @@ export class WorldMenu {
   }
 
   private placeLabButton(): void {
+    // Story 1b: the public "Story" button follows the row of "New world" (or the form's).
+    if (this.publicStoryButton) {
+      const home = this.entries.length === 0 ? this.formRow : this.listRow;
+      const before = this.entries.length === 0 ? null : this.deleteButton;
+      home.insertBefore(this.publicStoryButton, before);
+    }
     if (!this.devTools) {
       this.labButton.remove();
       this.storyButton.remove();

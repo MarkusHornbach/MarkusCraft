@@ -13,7 +13,7 @@ A story is one plain object in `STORIES` (`src/story/story.ts`). Start from
 `KIT_FLAGS` in `src/story/testStories.ts`:
 
 - **Identity:** `id` (kebab-case, at most 24, never reused: saves name it), `name` (at most
-  32, shown in the world list as "Story · <name>"), `version` (an integer, raised with every
+  24, the story world's name, shown in the world list as "Story · <name>"), `version` (an integer, raised with every
   change players should see).
 - **The world:** `seed`, `base` (the frozen generator under the story, 2–4 with its
   options), `naturalCamps` (false keeps the generator's camps away), `time` (the start time
@@ -199,6 +199,16 @@ when the creatures are there; a trigger `taskDone` of the hunt task can then cle
 A story scenario may name `flags: ['sword.taken', 'socket.lit']`: they are set when the
 scenario loads (after its camps), so it starts in the middle of the story. Every flag must
 be settable in the story (`registry.test.ts`). See `story-fight`.
+
+## Publishing a story (Story 1b)
+
+A story shows in the world menu's public **Story** view when it says `listed: true`; it then
+needs a `blurb` (1 to `STORY_BLURB_MAX` (80) printable characters, no spoilers: it is the
+card's only line). The card's "Start" creates a world of the story under its `name` (at most
+24 characters, the world name's limit). Keep task labels within the adventure's longest (the
+tracker shares the top line with the notice). Prove the story with a bot test like
+`src/bot/story1.slow.test.ts` (every place reachable, the bot plays the book through), lab
+scenarios at its points, and a browser playthrough like `e2e/story1.spec.ts`.
 
 ## The worked example: `KIT_EXTRAS` (Story 1a)
 

@@ -25,7 +25,7 @@ Mood: calm, a little melancholy, warm at the end. No jump scares, no time pressu
 | Field          | Value                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | `id`           | `story-1`                                                                                      |
-| `name`         | `The Beacon of Hollin Vale` (25)                                                               |
+| `name`         | `Beacon of Hollin Vale` (21; Story 1b: a world's name holds at most 24)                        |
 | `blurb`        | `A short tale for one player, about half an hour to an hour.` (59)                             |
 | `listed`       | `true`                                                                                         |
 | `version`      | 1                                                                                              |
@@ -240,15 +240,15 @@ Chapters: 1000 `Hollin Vale` (tasks 1000–1003), 1001 `Greyhorn Hill` (tasks 10
 XP 10 per flag task, 20 for the fight (the adventure's values for its levels; the chapter
 does not need levels, recipes are `'all'`).
 
-| Task | Chapter | Label                                    | Type   | Target / flag    | Count |
-| ---- | ------- | ---------------------------------------- | ------ | ---------------- | ----- |
-| 1000 | 1000    | `Read the waystation board`              | `flag` | `board.read`     | 1     |
-| 1001 | 1000    | `Read Maren's three stones`              | `flag` | `stones.read`    | 1     |
-| 1002 | 1000    | `Enter Maren's barrow`                   | `flag` | `barrow.entered` | 1     |
-| 1003 | 1000    | `Take the keeper's blade`                | `flag` | `blade.taken`    | 1     |
-| 1004 | 1001    | `Drive the thornbacks off Greyhorn Hill` | `hunt` | Snarlstump (3)   | 2     |
-| 1005 | 1001    | `Light the Greyhorn beacon`              | `flag` | `beacon.lit`     | 1     |
-| 1006 | 1001    | `Return to the waystation`               | `flag` | `tale.ended`     | 1     |
+| Task | Chapter | Label                                                                                                          | Type   | Target / flag    | Count |
+| ---- | ------- | -------------------------------------------------------------------------------------------------------------- | ------ | ---------------- | ----- |
+| 1000 | 1000    | `Read the waystation board`                                                                                    | `flag` | `board.read`     | 1     |
+| 1001 | 1000    | `Read Maren's three stones`                                                                                    | `flag` | `stones.read`    | 1     |
+| 1002 | 1000    | `Enter Maren's barrow`                                                                                         | `flag` | `barrow.entered` | 1     |
+| 1003 | 1000    | `Take the keeper's blade`                                                                                      | `flag` | `blade.taken`    | 1     |
+| 1004 | 1001    | `Drive off the thornbacks` (24; Story 1b: within the adventure's longest label, the tracker beside the notice) | `hunt` | Snarlstump (3)   | 2     |
+| 1005 | 1001    | `Light the Greyhorn beacon`                                                                                    | `flag` | `beacon.lit`     | 1     |
+| 1006 | 1001    | `Return to the waystation`                                                                                     | `flag` | `tale.ended`     | 1     |
 
 Expected final flags (the bot test asserts at least these): `barrow.entered`,
 `barrow.open`, `beacon.lit`, `blade.taken`, `board.read`, `hill.cleared`, `stone.ridge`,

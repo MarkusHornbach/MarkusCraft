@@ -21,6 +21,7 @@ describe('stories', () => {
       ['kit-signs', 1, null],
       ['kit-all', 1, null],
       ['kit-extras', 1, null],
+      ['story-1', 1, null],
     ]);
   });
 

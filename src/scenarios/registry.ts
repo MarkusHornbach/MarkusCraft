@@ -9,6 +9,26 @@ import { settableFlags, storyById } from '../story/story';
 const SEED = 1337;
 /** The arena's cleared air reaches this far above its floor (trees of "Few" included). */
 const ARENA_AIR = 12;
+/** Story 1b: the flags of `story-1`'s first chapter (its points C and D start after it). */
+const STORY1_CHAPTER_ONE = [
+  'board.read',
+  'stone.shore',
+  'stone.wood',
+  'stone.ridge',
+  'stones.read',
+  'barrow.open',
+  'barrow.entered',
+  'blade.taken',
+] as const;
+
+/** Story 1b: what the player holds after the first chapter of `story-1`. */
+const STORY1_GEAR = [
+  { item: Item.IRON_SWORD, count: 1 },
+  { item: Item.COOKED_MEAT, count: 6 },
+  { item: Item.SALVE_MOSS, count: 2 },
+  { item: Block.TORCH, count: 4 },
+];
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -291,6 +311,46 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.COOKED_MEAT, count: 4 },
     ],
     flags: ['sword.taken', 'socket.lit'],
+  },
+  // Story 1b: points of the first chapter (`story-1`); names and lines stay spoiler-free.
+  {
+    id: 'story1-a',
+    name: 'Story 1 · point A',
+    line: 'The first chapter from its start',
+    story: 'story-1',
+    anchor: 'spawn',
+    look: { x: 0, y: 1, z: -4 },
+  },
+  {
+    id: 'story1-b',
+    name: 'Story 1 · point B',
+    line: 'A later point of the first chapter',
+    story: 'story-1',
+    anchor: { marker: 'barrow.door' },
+    look: { x: 1, y: 1, z: 0 },
+    flags: ['board.read', 'stone.shore', 'stone.wood', 'stone.ridge'],
+  },
+  {
+    id: 'story1-c',
+    name: 'Story 1 · point C',
+    line: 'A later point of the first chapter',
+    story: 'story-1',
+    anchor: { marker: 'beacon.foot' },
+    stand: { x: -2, y: 0, z: -4 },
+    look: { x: 0, y: 0, z: 0 },
+    inventory: STORY1_GEAR,
+    flags: [...STORY1_CHAPTER_ONE],
+  },
+  {
+    id: 'story1-d',
+    name: 'Story 1 · point D',
+    line: 'A later point of the first chapter',
+    story: 'story-1',
+    anchor: { marker: 'beacon.cup' },
+    stand: { x: 0, y: 0, z: -1 },
+    look: { x: 0, y: -1, z: 0 },
+    inventory: [{ item: Block.TORCH, count: 4 }],
+    flags: [...STORY1_CHAPTER_ONE, 'hill.cleared'],
   },
 ];
 

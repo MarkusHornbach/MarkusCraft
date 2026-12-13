@@ -97,6 +97,8 @@ test('AC1.9, AC1.11: "New story world", a flag kept by the store, the list line,
     'Test story: signs',
     'Test story: all tools',
     'Test story: extras',
+    // Story 1b: the developer list shows every story, the listed chapter too.
+    'Beacon of Hollin Vale',
   ]);
   await page.locator('.world-story-choice[data-story="kit-flags"]').click();
   await untilPlaying(page);

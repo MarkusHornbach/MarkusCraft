@@ -1155,6 +1155,36 @@ canvas {
   color: #a9c4e6;
 }
 
+/* Story 1b: the public "Story" view, one card per listed story. */
+.world-tale-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.world-tale {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(10, 16, 26, 0.55);
+}
+
+.world-tale-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f3e6c2;
+}
+
+.world-tale-blurb {
+  font-size: 14px;
+  color: #a9c4e6;
+}
+
 /* Touch mode: everything that is tapped is finger-sized. */
 .touch-mode .menu-button,
 .touch-mode .world-row {
@@ -1187,6 +1217,11 @@ canvas {
 
   .touch-mode .pause-buttons {
     gap: 6px;
+  }
+
+  .touch-mode .world-tale {
+    padding: 6px 12px;
+    gap: 4px;
   }
 
   /* On a phone the form has no heading: the name field says what this is. */
