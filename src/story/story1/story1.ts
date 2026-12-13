@@ -262,7 +262,7 @@ export const STORY_1: Story = {
       {
         id: 1004,
         chapter: 1001,
-        label: 'Drive the thornbacks off Greyhorn Hill',
+        label: 'Drive off the thornbacks',
         type: 'hunt',
         target: SpeciesId.SNARLSTUMP,
         count: 2,

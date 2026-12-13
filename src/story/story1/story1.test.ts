@@ -15,7 +15,6 @@ import { listedStories, STORIES, storyById } from '../story';
 import { STORY_1 } from './story1';
 
 /** Labels at most (the adventure's longest is 25; the tracker cuts with an ellipsis). */
-const TASK_LABEL_MAX = 40;
 
 /** Every condition of the story (triggers, sign variants, camps, marks, protection). */
 function conditions(): Condition[] {
@@ -107,8 +106,8 @@ describe('the chapter story-1 (Story 1b)', () => {
   });
 
   it('Story 1b AC2.4: every text within the limits, English letters and punctuation only', () => {
-    // The tracker cuts a long label with an ellipsis; the Tasks tab wraps (looked at, AC2.8).
-    const longestLabel = TASK_LABEL_MAX;
+    // The tracker shares the top line with the notice: no label longer than the adventure's.
+    const longestLabel = Math.max(...PROGRESS_TABLES.tasks.map((t) => t.label.length));
     const longestTitle = Math.max(...PROGRESS_TABLES.chapters.map((c) => c.title.length));
     for (const s of STORY_1.signs ?? []) {
       expect((s.title ?? '').length, s.id).toBeLessThanOrEqual(SIGN_TITLE_MAX);
