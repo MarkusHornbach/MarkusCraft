@@ -11,6 +11,11 @@ export interface Trigger {
   readonly clear?: readonly string[];
   /** Fires at most once per world: the implicit flag `once.<id>` remembers it. */
   readonly once?: true;
+  /**
+   * Story 1a: a notice the shell shows when the trigger fires and changes a flag (one line,
+   * at most `STORY_SAY_MAX`). A reload changes no flag, so it never repeats a notice.
+   */
+  readonly say?: string;
 }
 
 /**
@@ -36,10 +41,13 @@ export interface StoryStep {
   readonly fired: readonly string[];
   /** True if the chain still changed flags after `STORY_TRIGGER_PASSES` passes. */
   readonly overflow: boolean;
+  /** Story 1a: the `say` texts of the triggers that fired and changed a flag, in order. */
+  readonly said: readonly string[];
 }
 
 const NO_CHANGES: readonly FlagChange[] = Object.freeze([]);
 const NO_FIRED: readonly string[] = Object.freeze([]);
+const NO_SAID: readonly string[] = Object.freeze([]);
 
 /** The state after a world load: the saved flags, every trigger's previous value false. */
 export function loadedState(flags: Iterable<string>, triggers: readonly Trigger[]): StoryState {
@@ -93,6 +101,7 @@ export function stepStory(
   let flags: Set<string> | null = null;
   let last: boolean[] | null = null;
   let fired: string[] | null = null;
+  let said: string[] | null = null;
   let current: ConditionContext = ctx.flags === state.flags ? ctx : { ...ctx, flags: state.flags };
   let overflow = false;
   for (let pass = 0; ; pass++) {
@@ -112,6 +121,7 @@ export function stepStory(
         if (!flags) flags = new Set(state.flags);
         fire(trigger, flags);
         changed = true;
+        if (trigger.say !== undefined) (said ??= []).push(trigger.say);
         current = { ...ctx, flags };
         // A fired trigger's own value is taken after its effect (a `once` turns false).
         if (last) last[i] = holds(trigger, current);
@@ -124,7 +134,7 @@ export function stepStory(
     }
   }
   if (!flags && !last) {
-    return { state, changes: NO_CHANGES, fired: NO_FIRED, overflow: false };
+    return { state, changes: NO_CHANGES, fired: NO_FIRED, overflow: false, said: NO_SAID };
   }
   const nextFlags: ReadonlySet<string> = flags ?? state.flags;
   return {
@@ -132,6 +142,7 @@ export function stepStory(
     changes: flags ? flagChanges(state.flags, flags) : NO_CHANGES,
     fired: fired ?? NO_FIRED,
     overflow,
+    said: said ?? NO_SAID,
   };
 }
 
@@ -148,6 +159,14 @@ export function applyFlags(
   for (const f of clear) flags.delete(f);
   for (const f of set) flags.add(f);
   const changes = flagChanges(state.flags, flags);
-  if (changes.length === 0) return { state, changes, fired: NO_FIRED, overflow: false };
-  return { state: { flags, last: state.last }, changes, fired: NO_FIRED, overflow: false };
+  if (changes.length === 0) {
+    return { state, changes, fired: NO_FIRED, overflow: false, said: NO_SAID };
+  }
+  return {
+    state: { flags, last: state.last },
+    changes,
+    fired: NO_FIRED,
+    overflow: false,
+    said: NO_SAID,
+  };
 }

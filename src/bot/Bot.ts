@@ -266,6 +266,8 @@ export class Bot {
   pose: { x: number; y: number; z: number };
   clockMs = 0;
   actions = 0;
+  /** Story 1a: the `say` texts of fired triggers, in order. */
+  readonly said: string[] = [];
   broken = 0;
   readonly tasks: TaskTime[] = [];
   readonly levelUps: { level: number; atMs: number }[] = [];
@@ -381,6 +383,10 @@ export class Bot {
           this.lastResult = result;
         },
         onProgress: (_progress, outcomes) => this.onOutcomes(outcomes),
+        // Story 1a: the trigger notices in order (the bot does not read the screen).
+        onFlags: (_flags, _changes, _fired, said) => {
+          for (const text of said) this.said.push(text);
+        },
       },
       undefined,
       undefined,

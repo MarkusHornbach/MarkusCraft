@@ -93,4 +93,19 @@ describe('stepStory', () => {
       { flag: 'z', set: false },
     ]);
   });
+
+  it('Story 1a AC1.2 reports say only when its trigger fires and changes a flag', () => {
+    const triggers: Trigger[] = [
+      { id: 't', when: { inRoom: true }, set: ['a'], say: 'Something moved.' },
+      { id: 'u', when: { inRoom: true }, set: ['a'], say: 'Never shown.' },
+    ];
+    let step = stepStory(triggers, loadedState([], triggers), { ...ctx, inRoom: true });
+    // u fires too but changes nothing: only t speaks.
+    expect(step.fired).toEqual(['t', 'u']);
+    expect(step.said).toEqual(['Something moved.']);
+    // A load with the flag set: both fire again, neither changes a flag, nothing is said.
+    step = stepStory(triggers, loadedState(['a'], triggers), { ...ctx, inRoom: true });
+    expect(step.fired).toEqual(['t', 'u']);
+    expect(step.said).toEqual([]);
+  });
 });

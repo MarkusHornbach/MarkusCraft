@@ -1,5 +1,6 @@
 // Kit 1a AC1.2: checkStory passes every story and refuses each broken case on its own.
 import { describe, expect, it } from 'vitest';
+import { STORY_SAY_MAX } from '../game/config';
 import { Item } from '../items/items';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
@@ -157,5 +158,17 @@ describe('checkStory', () => {
       triggers: [...KIT_FLAGS.triggers, { id: 'x', when: { inArea: 'area-a' }, set: ['lonely'] }],
     });
     expect(checkStory(unread).warnings).toEqual(['flag "lonely" is set but never read']);
+  });
+
+  it('Story 1a AC1.2 refuses a say over STORY_SAY_MAX, empty or with a line break', () => {
+    const say = (text: string) =>
+      variant({
+        triggers: KIT_FLAGS.triggers.map((t, i) => (i === 0 ? { ...t, say: text } : t)),
+      });
+    expect(errorsOf(say('A door opens somewhere.'))).toEqual([]);
+    expect(errorsOf(say('x'.repeat(STORY_SAY_MAX)))).toEqual([]);
+    for (const bad of ['x'.repeat(STORY_SAY_MAX + 1), '', '  ', 'two\nlines']) {
+      expect(errorsOf(say(bad)).join('\n'), JSON.stringify(bad)).toContain('say must be');
+    }
   });
 });

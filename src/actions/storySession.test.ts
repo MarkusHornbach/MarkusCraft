@@ -7,18 +7,25 @@ import { layoutOf } from '../story/baseLayout';
 import { AreaIndex } from '../story/areas';
 import { storyTables } from '../story/story';
 import { KIT_FLAGS } from '../story/testStories';
-import type { FlagChange } from '../story/triggers';
+import type { FlagChange, Trigger } from '../story/triggers';
 import { Block } from '../world/blocks';
 
-function rig(flags: string[] = []) {
+function rig(flags: string[] = [], triggers: readonly Trigger[] = KIT_FLAGS.triggers) {
   const blocks = new Map<string, number>();
   const pose = { x: 0.5, y: 54, z: 0.5 };
-  const seen: { flags: FlagChange[][]; outcomes: ProgressOutcome[] } = { flags: [], outcomes: [] };
+  const seen: { flags: FlagChange[][]; outcomes: ProgressOutcome[]; said: string[] } = {
+    flags: [],
+    outcomes: [],
+    said: [],
+  };
   const listener: SessionListener = {
     onBlocks: () => {},
     onPlayer: () => {},
     onResult: () => {},
-    onFlags: (_f, changes) => seen.flags.push([...changes]),
+    onFlags: (_f, changes, _fired, said) => {
+      seen.flags.push([...changes]);
+      seen.said.push(...said);
+    },
     onProgress: (_p, outcomes) => seen.outcomes.push(...outcomes),
   };
   const session = new LocalSession(
@@ -36,7 +43,7 @@ function rig(flags: string[] = []) {
     undefined,
     undefined,
     {
-      triggers: KIT_FLAGS.triggers,
+      triggers,
       areas: new AreaIndex(layoutOf(KIT_FLAGS).areas),
       tables: storyTables(KIT_FLAGS),
       flags,
@@ -112,5 +119,21 @@ describe('story in the session (Kit 1a)', () => {
     plain.changeFlags(['x'], []);
     expect(plain.flags.size).toBe(0);
     expect(session.flags.size).toBe(0);
+  });
+
+  it('Story 1a AC1.2 a say reaches onFlags once; a reloaded session says nothing', () => {
+    const triggers = KIT_FLAGS.triggers.map((t) =>
+      t.id === 'enter-a' ? { ...t, say: 'Area A greets you.' } : t,
+    );
+    const first = rig([], triggers);
+    first.pose.x = 7.5;
+    first.session.noteStory({ feet: first.pose, time: 0.25 });
+    first.session.noteStory({ feet: first.pose, time: 0.25 });
+    expect(first.seen.said).toEqual(['Area A greets you.']);
+    // The same world loaded with its saved flags, the player still in area A.
+    const again = rig([...first.session.flags], triggers);
+    again.pose.x = 7.5;
+    again.session.noteStory({ feet: again.pose, time: 0.25 });
+    expect(again.seen.said).toEqual([]);
   });
 });

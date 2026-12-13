@@ -39,6 +39,8 @@ export interface StoryBotRun {
   readonly totalMs: number;
   readonly actions: number;
   readonly lightErrors: number;
+  /** Story 1a: the trigger notices the player would have seen, in order. */
+  readonly said: readonly string[];
 }
 
 /** Waiting for a time of day goes in steps of this much bot time. */
@@ -289,6 +291,7 @@ export function runStory(story: Story): StoryBotRun {
     totalMs: bot.clockMs,
     actions: bot.actions,
     lightErrors: bot.world.verifyLight(),
+    said: [...bot.said],
   };
 }
 

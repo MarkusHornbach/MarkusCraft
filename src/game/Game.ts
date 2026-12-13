@@ -2287,7 +2287,7 @@ export class Game {
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
         onDeath: (cause) => this.startDeath(cause),
-        onFlags: (flags, _changes, fired) => this.onFlagsChanged(flags, fired),
+        onFlags: (flags, _changes, fired, said) => this.onFlagsChanged(flags, fired, said),
         onSign: (cell, view) => this.openSignPanel(cell, view),
       },
       this.progress,
@@ -2328,9 +2328,18 @@ export class Game {
     this.inProtected = inside;
   }
 
-  /** The story's flags changed (Kit 1a): keep them, save them. */
-  private onFlagsChanged(flags: ReadonlySet<string>, fired: readonly string[]): void {
+  /**
+   * The story's flags changed (Kit 1a): keep them, save them. Story 1a: a trigger's `say`
+   * goes to the notice line (the last of one step wins; they rarely come together).
+   */
+  private onFlagsChanged(
+    flags: ReadonlySet<string>,
+    fired: readonly string[],
+    said: readonly string[],
+  ): void {
     this.flags = flags;
+    const say = said[said.length - 1];
+    if (say !== undefined) this.padNotice = { text: say, untilMs: this.nowMs() + NOTICE_MS };
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     this.markMetaDirty();
     this.syncStoryCamps();

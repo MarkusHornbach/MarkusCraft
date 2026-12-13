@@ -6,6 +6,7 @@ import {
   STORY_MARKS_MAX,
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
+  STORY_SAY_MAX,
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
   SIGN_TEXT_MAX,
@@ -45,6 +46,15 @@ export interface StoryCheck {
 const STORY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const STORY_ID_MAX = 24;
 const STORY_NAME_MAX = 32;
+/** Story 1a: a notice is one line of printable characters (no control characters). */
+// eslint-disable-next-line no-control-regex
+const SAY_TEXT = /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/;
+
+/** Whether a trigger's `say` is a valid notice (Story 1a). */
+export function isSayText(text: string): boolean {
+  return text.length <= STORY_SAY_MAX && SAY_TEXT.test(text) && text.trim().length > 0;
+}
+
 /** A trigger id leaves room for the `once.` prefix within a flag name. */
 const TRIGGER_ID_MAX = FLAG_NAME_MAX - 'once.'.length;
 
@@ -279,6 +289,10 @@ export function checkStory(story: Story): StoryCheck {
     }
     if ((t.set ?? []).length === 0 && (t.clear ?? []).length === 0 && !t.once) {
       errors.push(`trigger "${t.id}" changes no flag`);
+    }
+    // Story 1a: one printable line (a trigger that only clears may speak too).
+    if (t.say !== undefined && !isSayText(t.say)) {
+      errors.push(`trigger "${t.id}": say must be 1–${STORY_SAY_MAX} printable characters`);
     }
     checkRule(`trigger "${t.id}"`, t.when);
   }
