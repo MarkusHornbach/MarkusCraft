@@ -107,8 +107,12 @@ export function checkHit(
 }
 
 /** Whether a hit at `nowMs` comes before the ready time minus the slack. */
-export function tooEarly(hitReadyMs: number, nowMs: number): boolean {
-  return nowMs < hitReadyMs - ATTACK_COOLDOWN_SLACK_MS;
+export function tooEarly(
+  hitReadyMs: number,
+  nowMs: number,
+  slackMs: number = ATTACK_COOLDOWN_SLACK_MS,
+): boolean {
+  return nowMs < hitReadyMs - slackMs;
 }
 
 /** What the action layer reads of a creature. */
@@ -131,4 +135,9 @@ export interface CreatureView {
 export interface CreatureReader {
   get(id: number): CreatureView | null;
   within?(id: number, eye: { x: number; y: number; z: number }, limit: number): boolean;
+  /**
+   * The slack of the cooldown for this reader's hits (Balance 1b: a room guest's,
+   * `ROOM_HIT_SLACK_MS`); absent: `ATTACK_COOLDOWN_SLACK_MS`.
+   */
+  earlySlackMs?: number;
 }

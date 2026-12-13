@@ -9,6 +9,7 @@ import {
   openTestPlayer,
   roomWith,
   settleRoom,
+  stepRoom,
   stepRoomUntil,
   test,
   tickRoom,
@@ -20,9 +21,12 @@ const query = { animals: 'on', gen: '4', mode: 'gathering', health: 'on' };
 const RAW_MEAT = 268;
 const TUFT = 271;
 const ANTLER_SPEAR = 272;
+const SNARLSTUMP = 3;
+const STONE_SWORD = 274;
 
 interface Row {
   id: number;
+  species: number;
   camp: number;
   x: number;
   y: number;
@@ -203,4 +207,66 @@ test("Phase 9C2 AC9.4: the host's own hit in a room tints the creature on the gu
   expect(done).toBe(true);
   await stepRoomUntil(room, async () => (await fx(guest.page)).hurt, 60, 'the tint');
   expect((await creatures(host.page)).find((c) => c.id === prey.id)?.health).toBe(3);
+});
+
+test("Balance 1b AC2.5: a guest's held attack lands at the sword's cooldown on the host, never refused early", async ({
+  players,
+}) => {
+  const host = await openTestPlayer(players, { query });
+  const guest = await openTestPlayer(players, { query });
+  const code = await hostRoom(host.page);
+  await joinRoom(guest.page, code);
+  const guestId = (await netOf(guest.page)).selfId;
+  if (guestId === null) throw new Error('the guest has no id');
+  const room = roomWith(guest.page);
+  await guest.page.evaluate(() => window.__mc.clearInventory());
+  await host.page.evaluate(([item, p]) => window.__mc.give(item, 1, p), [STONE_SWORD, guestId]);
+  await settleRoom(room);
+
+  // A strong Snarlstump (tier 2: 40 health) three blocks beyond the guest; it stands its
+  // ground once fighting (no knockback after the opening hit), so the aim holds.
+  const h = (await host.page.evaluate(() => window.__mc.getState())).player;
+  const g = (await guest.page.evaluate(() => window.__mc.getState())).player;
+  const d = Math.hypot(g.x - h.x, g.z - h.z) || 1;
+  await host.page.evaluate(
+    ([species, x, z]) => window.__mc.spawnCamp(species, x, z, 1, 2),
+    [SNARLSTUMP, g.x + ((g.x - h.x) / d) * 3, g.z + ((g.z - h.z) / d) * 3],
+  );
+  const stump = async () => (await creatures(guest.page)).find((c) => c.species === SNARLSTUMP);
+  await stepRoomUntil(
+    room,
+    async () => {
+      const c = await stump();
+      return c !== undefined && c.state !== 'idle' && c.state !== 'wander';
+    },
+    20 * 60,
+    'the Snarlstump in the fight',
+  );
+  const id = (await stump())?.id;
+  if (id === undefined) throw new Error('no Snarlstump');
+  const healthOnHost = async () =>
+    (await creatures(host.page)).find((c) => c.id === id)?.health ?? null;
+  const start = await healthOnHost();
+  expect(start).toBe(40);
+
+  // Hold the break input on it; every slice turns the view to its drawn centre again.
+  await guest.page.evaluate((cid) => window.__mc.aimAt(cid), id);
+  await guest.page.mouse.move(480, 270);
+  await guest.page.mouse.down();
+  const answers = new Map<number, string>();
+  // 36 slices of 6 steps = 3.6 s: the press, then a hit at each 650 ms ready time (six in
+  // all, 36 of its 40 health: it never dies here).
+  for (let slice = 0; slice < 36; slice++) {
+    await guest.page.evaluate((cid) => window.__mc.aimAt(cid), id);
+    await stepRoom(room, 6);
+    const r = (await netOf(guest.page)).lastResult;
+    if (r) answers.set(r.seq, r.ok ? 'ok' : (r.reason ?? 'none'));
+  }
+  await guest.page.mouse.up();
+  await settleRoom(room);
+  const reasons = [...answers.values()];
+  // At least five hits went out (one each 39 steps), and the host took every one.
+  expect(reasons.length).toBeGreaterThanOrEqual(5);
+  expect(reasons.filter((r) => r !== 'ok')).toEqual([]);
+  expect(await healthOnHost()).toBe(40 - 6 * reasons.length);
 });

@@ -44,7 +44,9 @@ export const BAND_ROWS: readonly BandRow[] = [
     label: 'tier-1 camp of 2–3 (stone sword), attentive',
     spec: camp(1, Item.STONE_SWORD, 'attentive'),
     lost: [30, 50],
-    deaths: [0, 0],
+    // Owner, 2026-12-13: at most 2 % (one duel in 100 is a camp of 3 against the slowest
+    // reaction; the plan's 0 % could not hold with a median of 30–50 %, Balance 1a report).
+    deaths: [0, 2],
     perFoeS: [2, 4],
   },
   {

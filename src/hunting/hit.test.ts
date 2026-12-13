@@ -9,6 +9,7 @@ import {
   HOTBAR_SLOTS,
   INVENTORY_SLOTS,
   PLAYER_EYE_HEIGHT,
+  ROOM_HIT_SLACK_MS,
   STACK_SIZE,
 } from '../game/config';
 import { decodeAction } from '../actions/actions';
@@ -33,6 +34,7 @@ import {
   distanceToBox,
   hitLimitOf,
   meleeOf,
+  tooEarly,
 } from './attack';
 
 function deepFreeze<T>(value: T): T {
@@ -172,6 +174,19 @@ describe('the attack (Phase 9C1 AC1.1)', () => {
       .map((i) => meleeOf(i))
       .map((m) => m.damage / m.cooldownMs);
     for (let i = 1; i < dps.length; i++) expect(dps[i]).toBeGreaterThan(dps[i - 1]);
+  });
+});
+
+describe('the cooldown slack (Balance 1b)', () => {
+  it("Balance 1b AC2.2: tooEarly uses the session's slack, or a reader's (a room guest's)", () => {
+    expect(tooEarly(1000, 1000 - ATTACK_COOLDOWN_SLACK_MS)).toBe(false);
+    expect(tooEarly(1000, 1000 - ATTACK_COOLDOWN_SLACK_MS - 1)).toBe(true);
+    expect(tooEarly(1000, 1000 - ROOM_HIT_SLACK_MS, ROOM_HIT_SLACK_MS)).toBe(false);
+    expect(tooEarly(1000, 1000 - ROOM_HIT_SLACK_MS - 1, ROOM_HIT_SLACK_MS)).toBe(true);
+    // Shorter than every item's cooldown: a guest never gains a whole hit.
+    for (const item of [null, Item.STONE_PICKAXE, Item.ANTLER_SPEAR, Item.IRON_SWORD]) {
+      expect(ROOM_HIT_SLACK_MS).toBeLessThan(meleeOf(item).cooldownMs);
+    }
   });
 });
 
