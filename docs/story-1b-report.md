@@ -80,12 +80,15 @@ issue: #37 (all green).
 - **The lab split:** at 4 more scenarios the lab spec's every-scenario test passed a
   shard's comfortable length; it now runs in two files, alternating entries.
 - **Shards rebalanced** after the first green run of this pull request: game shard 4 (it
-  took every new spec, being the last shard) ran 19 minutes, over the 15 of the budget.
-  `e2e/shards.json` is now `timings.mjs --assign` of that run (test minutes per game shard
-  22.2, 22.2, 20.1, 24.2, was 12.8, 22.0, 18.3, 35.7); the nightly-only soak specs, which
-  have no gate timings, stay in shard 1. The split lab test calls `test()` in its spec files
-  (helpers only in `e2e/labHelpers.ts`): tests declared in a helper were filed under the
-  helper's name, which no shard list can name.
+  took every new spec, being the last shard) ran 19 minutes, over the 15 of the budget. A
+  first `--assign` also moved the multiplayer specs; its run put 26 minutes into one
+  multiplayer shard, where a guest's world then missed its 120 s load (`mpMenus` AC7.14).
+  The multiplayer lists are back as before (7, 9, 13 minutes); the game lists are
+  `timings.mjs --assign` of the second run, whose timings name the split lab files
+  (test minutes per game shard 24.8, 24.6, 24.8, 24.8). The nightly-only soak specs, which
+  have no gate timings, stay in shard 1. The split lab test calls `test()` in its spec
+  files (helpers only in `e2e/labHelpers.ts`): tests declared in a helper were filed under
+  the helper's name, which no shard list can name.
 - **The yaw check of the lab spec** compares modulo a full turn (a look due north resolves
   to 0 or 2π).
 - **Browser playthrough with `health=on`:** test pages have no health by default, and a
