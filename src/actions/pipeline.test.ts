@@ -91,8 +91,9 @@ const RECORD_HEALTH_FIELD =
 const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   // The encoder writes the field of stored and sent records.
   'src/save/saveFormat.ts': 1,
-  // The test tool `setHealth`, `getState().health` (read) and the F3 row's text (no record).
-  'src/game/Game.ts': 3,
+  // The test tool `setHealth`, `getState().health` (read) and the F3 row's text (no record);
+  // Balance 1a: the fight readout's sample (read).
+  'src/game/Game.ts': 4,
   // The URL switch, the F3 row's label and the bot's report (no records).
   'src/game/urlParams.ts': 1,
   'src/ui/DebugOverlay.ts': 1,
@@ -106,9 +107,11 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/game/CreatureShell.ts': 2,
   // The action layer's view of a creature's health (no records).
   'src/hunting/simReader.ts': 1,
+  // Balance 1a: the fight readout's running fight (its own health, no record).
+  'src/combat/readout.ts': 1,
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
-  // 9D1's `snarlstumps` is the second entry with one.
-  'src/scenarios/registry.ts': 2,
+  // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third.
+  'src/scenarios/registry.ts': 3,
   'src/scenarios/resolve.ts': 1,
   // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
   'src/game/lab.ts': 1,

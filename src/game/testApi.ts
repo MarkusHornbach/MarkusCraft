@@ -2,6 +2,7 @@
 import type { CaveSites } from '../world/generation/terrainV3';
 import type { LootSites } from '../world/generation/terrainV4';
 import type { ActionResult } from '../actions/apply';
+import type { FightSummary } from '../combat/readout';
 import type { GameMode, ItemStack } from '../actions/playerRecord';
 import type { BenchResult } from '../bench/benchReport';
 import type { WorldOptions } from '../world/generation/worldOptions';
@@ -577,6 +578,8 @@ export interface TestApi {
    * may be sent (0 when ready) and whether a press is buffered.
    */
   attackCooldown(): { readyInMs: number; buffered: boolean };
+  /** The arena's fight readout (Balance 1a, lab worlds): the last finished fight, or null. */
+  lastFight(): FightSummary | null;
   /** What the crosshair is on: a block (its id) or a creature (its id), or nothing. */
   target(): { kind: 'block' | 'creature' | null; id?: number };
   /**

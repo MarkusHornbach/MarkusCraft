@@ -369,6 +369,8 @@ export class Game {
   private headUnder = false;
   /** The death overlay: the cause and the simulation time of the respawn. */
   private death: { cause: DamageCause; untilMs: number } | null = null;
+  /** Balance 1a: hits that landed in this lab world (the fight readout). */
+  private labHits = 0;
   /** A `hurt` for the void waits for its answer; the player is held where it is. */
   private voidPending = false;
   /** The health of the record last reported: a guest's screen flashes when it falls (9B2). */
@@ -750,6 +752,7 @@ export class Game {
           void this.creatures.spawnCamp(species, x, z, count, tier),
         spawnGuardCamp: (site, tier) => void this.creatures.spawnGuardCamp(site, tier),
         camps: (radius) => this.creatures.camps(this.player, radius),
+        clearCreatures: () => this.creatures.clearTestCamps(),
         healthChanged: () => this.updateHealthHud(),
         mapDev: () => this.mapDev,
         setMapDev: (dev) => {
@@ -1062,6 +1065,8 @@ export class Game {
     // A room belongs to its world: another world closes it.
     if (this.mp.role === 'host') this.mp.leave();
     this.lab = lab;
+    this.labTools.resetFights();
+    this.labHits = 0;
     this.renderer.clearChunkMeshes();
     const gen = metaGen(meta);
     // Kit 1a: a story world runs its story; a world of an older story version is told so.
@@ -2888,6 +2893,8 @@ export class Game {
     if (action.kind === 'eat' && !result.ok && result.reason === 'healthy') {
       this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
     }
+    // Balance 1a: the arena's readout counts the hits that landed.
+    if (action.kind === 'hit' && result.ok) this.labHits++;
     // A kill whose drops did not all fit (Phase 9 part C): the rest is lost.
     if (action.kind === 'hit' && result.ok && result.lost) {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
@@ -3262,6 +3269,16 @@ export class Game {
     // Creatures move after the player (every third step, Phase 9 part A1).
     // Hostile creatures go for the player while health is on and it is alive (Phase 9D).
     this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
+    if (this.lab) {
+      this.labTools.noteFight({
+        nowMs: this.simSteps * SIM_DT * 1000,
+        targeted: this.creatures.targetsPlayer(),
+        health: this.session.record.health,
+        dead: this.death !== null,
+        hits: this.labHits,
+        dodged: this.creatures.missedStrikes(),
+      });
+    }
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
@@ -4956,6 +4973,7 @@ export class Game {
         readyInMs: Math.max(0, this.hitReadyMs - this.nowMs()),
         buffered: this.bufferedPressMs !== null,
       }),
+      lastFight: () => this.labTools.lastFight(),
       target: () => {
         this.updateTarget();
         if (this.creatureTarget) return { kind: 'creature', id: this.creatureTarget.id };

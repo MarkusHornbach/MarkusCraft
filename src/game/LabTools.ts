@@ -17,13 +17,14 @@ import {
   campJump,
   campSite,
   giveCount,
-  guardTestSite,
+  guardSiteAt,
   guardedJump,
   nearestHostileCamp,
   placeJump,
   usualCampCount,
 } from '../scenarios/devTools';
 import { anchorCell } from '../scenarios/resolve';
+import { FightReadout, type FightSample, type FightSummary } from '../combat/readout';
 import { speciesById } from '../creatures/species';
 import type { GuardSite } from '../guards/chamber';
 import type { StoryDevView } from '../story/devView';
@@ -57,6 +58,8 @@ export interface LabToolsHost {
   /** A guard test camp whose chamber is the 7 × 7 × 3 box at the site (Phase 9 part E1). */
   spawnGuardCamp(site: GuardSite, tier: 1 | 2): void;
   camps(radius: number): readonly { species: number; x: number; z: number }[];
+  /** "Clear creatures" (Balance 1a): every test camp and its creatures go. */
+  clearCreatures(): void;
   /** Health changed past the action layer: the hearts. */
   healthChanged(): void;
   /** The map overrides (Map 1a; in memory, reset with each world load). */
@@ -73,6 +76,8 @@ export interface LabToolsHost {
 
 export class LabTools {
   private panel: DevPanel | null = null;
+  /** The arena's fight readout (Balance 1a), fed each step in lab worlds. */
+  private readonly fights = new FightReadout();
 
   constructor(
     private readonly parent: HTMLElement,
@@ -89,6 +94,12 @@ export class LabTools {
       onHeal: () => this.healFully(),
       onInvulnerable: (on) => this.setInvulnerable(on),
       onCamp: (index) => this.camp(index),
+      onClearCreatures: () => {
+        if (!this.host.lab()) return;
+        this.host.clearCreatures();
+        this.say('Creatures cleared');
+        this.refreshJumps();
+      },
       onTime: (time) => this.host.setTime(time),
       onJump: (index) => this.jump(index),
       onRevealAll: (on) => {
@@ -159,7 +170,26 @@ export class LabTools {
     this.refreshJumps();
     panel.setStory(this.host.story());
     panel.setZoneOutlines(this.host.zoneOutlines());
+    panel.setFight(this.fights.last());
     panel.setVisible(true);
+  }
+
+  /** The readout's step (Balance 1a): lab worlds only; the line follows while open. */
+  noteFight(sample: FightSample): void {
+    if (!this.host.lab()) return;
+    this.fights.update(sample);
+    if (this.panel?.visible) this.panel.setFight(this.fights.last());
+  }
+
+  /** The last finished fight (test API `lastFight()`). */
+  lastFight(): FightSummary | null {
+    return this.fights.last();
+  }
+
+  /** A world load forgets the last fight. */
+  resetFights(): void {
+    this.fights.reset();
+    this.panel?.setFight(null);
   }
 
   /** The "Story" section follows the game while the panel is open (each step). */
@@ -202,7 +232,7 @@ export class LabTools {
     if (!this.host.lab() || !entry) return;
     const p = this.host.player();
     if (entry.guard) {
-      this.host.spawnGuardCamp(guardTestSite(p), entry.tier);
+      this.host.spawnGuardCamp(guardSiteAt(labReader(this.host.world()), p), entry.tier);
       this.say(`${entry.label} placed`);
       this.refreshJumps();
       return;
@@ -212,7 +242,7 @@ export class LabTools {
       this.say(NO_LAND_AHEAD);
       return;
     }
-    const count = usualCampCount(entry.species);
+    const count = entry.count ?? usualCampCount(entry.species);
     this.host.spawnCamp(entry.species, site.x, site.z, count, entry.tier);
     this.say(`${entry.label} placed`);
     this.refreshJumps();

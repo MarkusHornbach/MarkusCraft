@@ -8,7 +8,7 @@ import {
   WORLD_HEIGHT,
 } from '../game/config';
 import { SpeciesId, speciesById } from '../creatures/species';
-import { getItemDef, isItem } from '../items/items';
+import { Item, getItemDef, isItem } from '../items/items';
 import { featureUnlocked, openChapter } from '../progress/progress';
 import { PROGRESS_TABLES } from '../progress/tables';
 import { BLOCKS, Block } from '../world/blocks';
@@ -36,7 +36,8 @@ import { PlaceIndex } from '../radar/places';
 import { scanRadar } from '../radar/scan';
 import { VeinIndex } from '../radar/veins';
 
-const FAR = 16;
+/** Placements stay this near the anchor (20 since Balance 1a: the arena's 40 × 40 floor). */
+const FAR = 20;
 
 function corners(s: Scenario) {
   return (s.blocks ?? []).flatMap((p) => ('at' in p ? [p.at] : [p.from, p.to]));
@@ -321,5 +322,44 @@ describe('Map 1a AC6.2: the map scenario', () => {
     }
     const gen3: WorldGen = { version: 3, options: { terrain: 'balanced', trees: 'few' } };
     expect(anchorCell('mapView', getTerrain(scenarioSeed(s), gen3), gen3)).toBeNull();
+  });
+});
+
+describe('Balance 1a AC1.10: the arena', () => {
+  it('a stone floor, cleared air, the bar and a chamber-like room with its column', () => {
+    const s = scenarioById('arena');
+    expect(s).not.toBeNull();
+    if (!s) return;
+    const r = resolveScenario(s);
+    const b = scenarioBlocks(s, r);
+    const { x, y, z } = r.stand;
+    for (const [dx, dz] of [
+      [-20, -20],
+      [19, 19],
+      [-20, 19],
+      [0, 0],
+    ]) {
+      expect(b.get(x + dx, y - 1, z + dz)).toBe(Block.STONE);
+      expect(b.get(x + dx, y, z + dz)).toBe(Block.AIR);
+    }
+    expect(r.record.slots.slice(0, 6).map((st) => st?.item)).toEqual([
+      Item.STONE_SWORD,
+      Item.IRON_SWORD,
+      Item.ANTLER_SPEAR,
+      Item.STONE_PICKAXE,
+      Item.COOKED_MEAT,
+      Item.SALVE_MOSS,
+    ]);
+    expect(r.record.health).toBe(20);
+    // The room: 7 × 7 × 3 inside, the log column in its middle, walls, a ceiling, a door.
+    for (let dy = 0; dy < 3; dy++) expect(b.get(x + 12, y + dy, z)).toBe(Block.LOG);
+    expect(b.get(x + 9, y, z - 3)).toBe(Block.AIR);
+    expect(b.get(x + 15, y + 2, z + 3)).toBe(Block.AIR);
+    expect(b.get(x + 16, y + 1, z)).toBe(Block.STONE);
+    expect(b.get(x + 12, y + 1, z + 4)).toBe(Block.STONE);
+    expect(b.get(x + 12, y + 3, z + 2)).toBe(Block.STONE);
+    expect(b.get(x + 8, y, z)).toBe(Block.AIR);
+    expect(b.get(x + 8, y + 1, z)).toBe(Block.AIR);
+    expect(b.get(x + 8, y, z + 1)).toBe(Block.STONE);
   });
 });

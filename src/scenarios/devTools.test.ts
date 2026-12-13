@@ -18,6 +18,7 @@ import { mapContext } from '../testing/mapContext';
 import { NO_DEV, effectiveFocus, layerStates } from '../radar/layers/states';
 import {
   DEV_CAMPS,
+  guardSiteAt,
   DEV_JUMPS,
   DEV_MAP_FOCUS,
   DEV_MAP_RINGS,
@@ -68,11 +69,25 @@ describe('dev tools tables (Lab 1b)', () => {
       'Bramblebuck camp',
       'Snarlstump camp',
       'Strong snarlstump camp',
+      'Single Snarlstump',
+      'Single strong Snarlstump',
       'Cragkeeper camp',
+      'Strong Cragkeeper camp',
     ]);
-    // Phase 9D1 AC7.2: the Snarlstump's buttons name their tier; 9E1: a tier-1 guard camp.
-    expect(DEV_CAMPS.map((c) => c.tier)).toEqual([1, 1, 1, 2, 1]);
-    expect(DEV_CAMPS.map((c) => c.guard === true)).toEqual([false, false, false, false, true]);
+    // Phase 9D1 AC7.2: the Snarlstump's buttons name their tier; 9E1: a tier-1 guard camp;
+    // Balance 1a AC1.10: single foes of both tiers and a tier-2 guard camp.
+    expect(DEV_CAMPS.map((c) => c.tier)).toEqual([1, 1, 1, 2, 1, 2, 1, 2]);
+    expect(DEV_CAMPS.map((c) => c.guard === true)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(DEV_CAMPS.map((c) => c.count ?? 0)).toEqual([0, 0, 0, 0, 1, 1, 0, 0]);
     expect(usualCampCount(SpeciesId.SNARLSTUMP)).toBe(3);
     expect(usualCampCount(SpeciesId.TUFTHOP)).toBe(4);
     expect(usualCampCount(SpeciesId.BRAMBLEBUCK)).toBe(3);
@@ -248,5 +263,19 @@ describe('Map 1a AC6.1: the Map section', () => {
     const states = layerStates(ctx, {}, cycleDevLayer(dev, 'iron'));
     expect(states.find((s) => s.key === 'coal')?.state).toBe('hidden');
     expect(states.find((s) => s.key === 'iron')?.state).toBe('forced');
+  });
+});
+
+describe('Balance 1a AC1.10: the guard site in the arena room', () => {
+  it('next to a log column two high the column is the centre, else the feet cell', () => {
+    const logs = new Set(['5,10,5', '5,11,5']);
+    const r = {
+      get: (x: number, y: number, z: number) => (logs.has(`${x},${y},${z}`) ? Block.LOG : 0),
+    };
+    expect(guardSiteAt(r, { x: 6.5, y: 10, z: 4.2 })).toEqual({ shaftX: 5, shaftZ: 5, floorY: 10 });
+    expect(guardSiteAt(r, { x: 7.5, y: 10, z: 5.5 })).toEqual({ shaftX: 7, shaftZ: 5, floorY: 10 });
+    // A single log is no column.
+    logs.delete('5,11,5');
+    expect(guardSiteAt(r, { x: 6.5, y: 10, z: 4.2 })).toEqual({ shaftX: 6, shaftZ: 4, floorY: 10 });
   });
 });

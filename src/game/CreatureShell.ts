@@ -570,6 +570,23 @@ export class CreatureShell {
       }));
   }
 
+  /** Balance 1a's readout: whether some creature targets the single player now. */
+  targetsPlayer(): boolean {
+    const sim = this.sim;
+    if (!sim) return false;
+    for (let i = 0; i < sim.count; i++) {
+      // Indices below `count` are the active creatures; a dying one fights no more.
+      const c = sim.creatures[i];
+      if (c && c.targetId === SOLO_PLAYER && c.state !== CreatureState.DYING) return true;
+    }
+    return false;
+  }
+
+  /** Balance 1a's readout: slams and dashes that missed so far (alone, all aimed at us). */
+  missedStrikes(): number {
+    return this.sim ? this.sim.stats.missed + this.sim.stats.lungeMisses : 0;
+  }
+
   spawnCamp(species: number, x: number, z: number, count: number, tier = 1): number | null {
     return this.sim?.spawnCamp(species, x, z, count, tier)?.id ?? null;
   }

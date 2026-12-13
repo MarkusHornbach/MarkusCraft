@@ -3414,6 +3414,15 @@ button.task-row:hover {
   display: none;
 }
 
+/* Balance 1a: the arena's fight readout under the camp buttons. */
+.dev-fight {
+  grid-column: 1 / -1;
+  padding: 2px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e6e6e6;
+}
+
 .dev-section {
   display: flex;
   flex-direction: column;
