@@ -9,6 +9,7 @@ import {
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
   STORY_SAY_MAX,
+  STORY_BLURB_MAX,
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
   SIGN_TEXT_MAX,
@@ -215,6 +216,13 @@ export function checkStory(story: Story): StoryCheck {
     errors.push(`bad story id "${story.id}"`);
   }
   if (story.name.length === 0 || story.name.length > STORY_NAME_MAX) errors.push('bad story name');
+  const blurb = story.blurb;
+  if (
+    blurb !== undefined &&
+    (blurb.length > STORY_BLURB_MAX || !SAY_TEXT.test(blurb) || blurb.trim().length === 0)
+  )
+    errors.push(`story blurb must be 1–${STORY_BLURB_MAX} printable characters`);
+  if (story.listed && story.blurb === undefined) errors.push('a listed story needs a blurb');
   if (!Number.isInteger(story.version) || story.version < 1) errors.push('bad story version');
   if (
     story.resetBelow !== undefined &&

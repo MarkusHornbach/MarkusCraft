@@ -18,6 +18,7 @@ import type { WorldOptions } from '../world/generation/worldOptions';
 import type { StartAt, StoryArea, StoryPlacement } from './layout';
 import type { Trigger } from './triggers';
 import { TEST_STORIES } from './testStories';
+import { STORY_1 } from './story1/story1';
 
 /** The frozen base generator a story's terrain comes from (plan 6.6, decision 2). */
 export interface StoryBase {
@@ -47,6 +48,10 @@ export interface StoryBook {
 export interface Story {
   readonly id: string;
   readonly name: string;
+  /** Story 1b: a spoiler-free line for the menu's Story view (≤ `STORY_BLURB_MAX`). */
+  readonly blurb?: string;
+  /** Story 1b: shown in the public "Story" view; test stories stay behind Developer tools. */
+  readonly listed?: boolean;
   readonly version: number;
   readonly resetBelow?: number;
   readonly seed: number;
@@ -73,8 +78,13 @@ export interface Story {
   readonly recipes: 'all' | 'adventureLevels';
 }
 
-/** The stories of this build, in menu order (Kit 1: neutral test stories only). */
-export const STORIES: readonly Story[] = TEST_STORIES;
+/** The stories of this build, in menu order: the test stories, then the chapters (Story 1b). */
+export const STORIES: readonly Story[] = [...TEST_STORIES, STORY_1];
+
+/** The stories of the public "Story" view (`listed`). */
+export function listedStories(): Story[] {
+  return STORIES.filter((s) => s.listed === true);
+}
 
 export function storyById(id: string): Story | undefined {
   return STORIES.find((s) => s.id === id);

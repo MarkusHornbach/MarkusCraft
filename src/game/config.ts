@@ -950,3 +950,5 @@ export const SIGN_TITLE_MAX = 32;
 export const STORY_CHESTS_MAX = 16;
 /** Story 1a: a trigger's notice (`say`) is at most this many characters, one line. */
 export const STORY_SAY_MAX = 80;
+/** Story 1b: a listed story's one-line description in the Story view at most. */
+export const STORY_BLURB_MAX = 80;
