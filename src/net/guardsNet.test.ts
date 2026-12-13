@@ -291,7 +291,7 @@ describe("the defender's grace for the lunge (Phase 9E2 AC12.5)", () => {
 });
 
 describe('the traffic with guards (Phase 9E2 AC12.6)', () => {
-  it('Phase 9E2 AC12.6: four players, 16 animals, 12 Snarlstumps and 4 Cragkeepers fighting for 30 s: creatures ≤ 8 kB/s, all ≤ 20 kB/s', async () => {
+  it('Phase 9E2 AC12.6: four players, 16 animals, 12 Snarlstumps and 4 Cragkeepers fighting for 30 s: creatures ≤ baseline + 5 % (Balance 1b), all ≤ 20 kB/s', async () => {
     const sim = testSim();
     const rig = new Rig({
       creatures: sim,
@@ -378,7 +378,8 @@ describe('the traffic with guards (Phase 9E2 AC12.6)', () => {
     expect(seconds).toBeGreaterThanOrEqual(30);
     expect(fighting / ticks).toBeGreaterThan(2);
     expect(lunges).toBeGreaterThan(4);
-    expect(mine).toBeLessThanOrEqual(8 * 1024);
+    // Balance 1b AC2.4: at most `main`'s baseline at the start of 1b (6.48 kB/s) + 5 %.
+    expect(mine).toBeLessThanOrEqual(6.48 * 1.05 * 1024);
     expect(all).toBeLessThanOrEqual(20 * 1024);
   }, 120_000);
 });

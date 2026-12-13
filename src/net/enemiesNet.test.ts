@@ -8,6 +8,7 @@ import { SpeciesId } from '../creatures/species';
 import { boxGap } from '../enemies/hostile';
 import { tierStats } from '../enemies/tiers';
 import {
+  CAMP_WINDUP_GAP_MS,
   GROUND_ACCEL,
   HEALTH_MAX,
   PLAYER_WIDTH,
@@ -15,6 +16,7 @@ import {
   SNARL_WINDUP_MS_1,
   WALK_SPEED,
 } from '../game/config';
+import { Item } from '../items/items';
 import { CreatureBuffer, type GuestCreature } from './creatureBuffer';
 import { CREATURE_NUMBERS, CREATURE_POS_UNIT, type NetPose } from './protocol';
 import { findSpawn } from '../world/generation/spawn';
@@ -363,7 +365,7 @@ function circling(base: NetPose, i: number, t: number): NetPose {
 }
 
 describe('the traffic with enemies (Phase 9D2 AC12.6, Phase 9E2 AC12.2)', () => {
-  it('Phase 9E2 AC12.2: four players, 16 animals and 16 Snarlstumps fighting for 30 s: delta rows, creatures ≤ 8.0 kB/s, all ≤ 20 kB/s', async () => {
+  it('Phase 9E2 AC12.2: four players, 16 animals and 16 Snarlstumps fighting for 30 s: delta rows, creatures ≤ baseline + 5 % (Balance 1b), all ≤ 20 kB/s', async () => {
     const sim = testSim();
     const rig = new Rig({
       creatures: sim,
@@ -441,9 +443,234 @@ describe('the traffic with enemies (Phase 9D2 AC12.6, Phase 9E2 AC12.2)', () => 
     // Most Snarlstumps fight most of the time, and slam.
     expect(fighting / ticks).toBeGreaterThan(8);
     expect(slams).toBeGreaterThan(30);
-    // Phase 9E2 AC12.2: with delta rows at most 6.0 (9D2 measured 7.55 with compact rows).
-    // Balance 1a: camp aggro puts more Snarlstumps into the fight (15 of 16, measured 6.45
-    // kB/s); the limit is the plan's 8.0 until Balance 1b measures its baseline.
+    // Balance 1b AC2.4: at most `main`'s baseline at the start of 1b (6.62 kB/s, camp aggro
+    // of 1a included) + 5 %; 9D2 measured 7.55 with compact rows, 9E2 5.69 before 1a.
+    expect(mine).toBeLessThanOrEqual(6.62 * 1.05 * 1024);
+    expect(all).toBeLessThanOrEqual(20 * 1024);
+  }, 120_000);
+});
+
+/** Puts `item` into the guest's first slot (selected) on the host. */
+async function giveHeld(rig: Rig, g: RigGuest, item: number): Promise<void> {
+  const door = rig.host.guestRecordDoor(g.client.selfId ?? -1);
+  if (!door) throw new Error('no guest');
+  const slots = [...door.record.slots];
+  slots[0] = { item, count: 1 };
+  door.replaceRecord({ ...door.record, slots, selectedSlot: 0 });
+  await rig.run(50);
+}
+
+/** Whether a creature is in a fight (chase, wind-up or rest). */
+function fighting(state: number): boolean {
+  return state >= CreatureState.CHASE && state <= CreatureState.RECOVER;
+}
+
+/**
+ * A host and one guest in Adventure, both far (out of sight) from a calm tier-1 Snarlstump
+ * camp of `count` 6 blocks east of the spawn; the guest holds the stone sword.
+ */
+async function calmCamp(count: number) {
+  const sim = testSim();
+  const rig = new Rig({
+    creatures: sim,
+    hostChunks: 4,
+    mode: 'gathering',
+    minDelayMs: 10,
+    maxDelayMs: 10,
+  });
+  const base = { ...rig.hostPose };
+  await rig.open();
+  const guest = rig.guest();
+  expect(await rig.join(guest, 1000)).toBeNull();
+  guest.client.setPose(ground(base.x + 30, base.z), rig.net.nowMs, true);
+  rig.hostPose = poseAt(base.x - 30, base.y, base.z);
+  await giveHeld(rig, guest, Item.STONE_SWORD);
+  await rig.run(300);
+  sim.spawnCamp(SpeciesId.SNARLSTUMP, base.x + 6, base.z, count, 1);
+  await until(rig, () => stumps(sim).length === count);
+  await rig.run(500);
+  const cs = stumps(sim);
+  expect(cs.every((c) => !fighting(c.state))).toBe(true);
+  return { rig, sim, guest, base, cs };
+}
+
+/** A standing pose `gap` west of the creature's box, looking at it. */
+function westOf(c: Creature, gap: number): NetPose {
+  return { x: c.x - c.width / 2 - gap, y: c.y, z: c.z, yaw: -Math.PI / 2, pitch: 0 };
+}
+
+describe('camp aggro in a room (Balance 1b AC2.3)', () => {
+  it("Balance 1b AC2.3: a guest's hit pulls the camp's mates onto that guest, on the host and the guest", async () => {
+    const { rig, sim, guest, cs } = await calmCamp(2);
+    const [a, b] = cs;
+    const pulls = sim.stats.campPulls;
+    // The pose and the hit arrive in the same host step: no tick sees the guest first.
+    const answers = guest.answers.length;
+    guest.client.setPose(westOf(a, 2.5), rig.net.nowMs, true);
+    guest.client.submit({ kind: 'hit', creature: a.id });
+    await until(rig, () => guest.answers.length > answers);
+    expect(guest.answers.at(-1)?.result).toMatchObject({ ok: true });
+    for (const c of [a, b]) {
+      expect(fighting(c.state)).toBe(true);
+      expect(c.targetId).toBe(guest.client.selfId);
+    }
+    expect(sim.stats.campPulls - pulls).toBe(1);
+    // The guest draws both in the fight (a chase arrives as an ordinary row).
+    await until(rig, () => {
+      const rows = guest.client.creatures.latest();
+      return [a, b].every((c) => {
+        const row = rows.find((r) => r.id === c.id);
+        return row !== undefined && fighting(row.state);
+      });
+    });
+  });
+
+  it("Balance 1b AC2.3: the host's own hit pulls the camp onto the host's player", async () => {
+    const { rig, sim, cs } = await calmCamp(3);
+    const pulls = sim.stats.campPulls;
+    const answers = rig.hostAnswers.length;
+    rig.hostPose = westOf(cs[0], 2);
+    rig.host.local.submit({ kind: 'hit', creature: cs[0].id });
+    await until(rig, () => rig.hostAnswers.length > answers);
+    expect(rig.hostAnswers.at(-1)?.result).toMatchObject({ ok: true });
+    for (const c of cs) {
+      expect(fighting(c.state)).toBe(true);
+      expect(c.targetId).toBe(1);
+    }
+    expect(sim.stats.campPulls - pulls).toBe(2);
+  });
+
+  it(`Balance 1b AC2.3: over a 60 s room soak a camp's wind-ups start at least ${CAMP_WINDUP_GAP_MS} ms apart`, async () => {
+    const { rig, sim, guest, cs } = await calmCamp(3);
+    const second = rig.guest();
+    expect(await rig.join(second, 1000)).toBeNull();
+    const centre = { x: cs[0].homeX, z: cs[0].homeZ };
+    const players = [guest, second];
+    const starts: number[] = [];
+    let last = -Infinity;
+    const pulls = sim.stats.campPulls;
+    for (let t = 0; t < 60_000; t += 10) {
+      // The two guests circle the camp at 2–3 blocks; their health is kept up on the host.
+      if (t % 100 === 0) {
+        players.forEach((g, i) => {
+          const angle = t / 4000 + i * Math.PI;
+          const r = 2 + i;
+          const pose = ground(centre.x + Math.cos(angle) * r, centre.z + Math.sin(angle) * r);
+          g.client.setPose(pose, rig.net.nowMs);
+          const door = rig.host.guestRecordDoor(g.client.selfId ?? -1);
+          if (door && door.record.health < HEALTH_MAX / 2)
+            door.replaceRecord({ ...door.record, health: HEALTH_MAX });
+        });
+      }
+      await rig.run(10);
+      const at = sim.campLastWindupMs(cs[0]);
+      if (at !== last) {
+        starts.push(at);
+        last = at;
+      }
+    }
+    expect(sim.stats.campPulls).toBeGreaterThan(pulls);
+    expect(starts.length).toBeGreaterThan(30);
+    for (let i = 1; i < starts.length; i++) {
+      expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(CAMP_WINDUP_GAP_MS);
+    }
+  }, 120_000);
+});
+
+describe('the traffic of a pulled camp (Balance 1b AC2.4)', () => {
+  it('Balance 1b AC2.4: four players, two tier-1 camps of 3 pulled by one hit each, 30 s: creatures ≤ 8.0 kB/s, all ≤ 20 kB/s', async () => {
+    const sim = testSim();
+    const rig = new Rig({
+      creatures: sim,
+      hostChunks: 4,
+      mode: 'gathering',
+      minDelayMs: 5,
+      maxDelayMs: 20,
+    });
+    const meter = new TrafficMeter(() => rig.net.nowMs);
+    const counted = countedNetwork(
+      { signaling: () => rig.net.signaling(), directory: rig.net.directory() },
+      meter,
+    );
+    let creatureBytes = 0;
+    const hostSignaling = counted.signaling();
+    hostSignaling.onConnection = (conn) => {
+      const send = conn.send.bind(conn);
+      conn.send = (text: string) => {
+        if (text.startsWith('{"t":"creatures"')) creatureBytes += text.length;
+        send(text);
+      };
+      rig.host.accept(conn);
+    };
+    // East of the spawn (the sea lies west): the players wait 16 west of the first camp.
+    const origin = { ...rig.hostPose };
+    const campA = { x: origin.x + 14, z: origin.z };
+    const campB = { x: origin.x + 28, z: origin.z };
+    const waiting = ground(origin.x - 2, origin.z);
+    rig.hostPose = waiting;
+    await rig.settle(hostSignaling.open('mc-test123-r-ABCDEF'));
+    for (let i = 0; i < 3; i++) expect(await rig.join(rig.guest(), 1000)).toBeNull();
+    rig.guests.forEach((g) => g.client.setPose(waiting, rig.net.nowMs, true));
+    await giveHeld(rig, rig.guests[0], Item.STONE_SWORD);
+    sim.spawnCamp(SpeciesId.SNARLSTUMP, campA.x, campA.z, 3, 1);
+    sim.spawnCamp(SpeciesId.SNARLSTUMP, campB.x, campB.z, 3, 1);
+    await until(rig, () => stumps(sim).length === 6);
+    await rig.run(2000);
+    expect(stumps(sim).every((c) => !fighting(c.state))).toBe(true);
+    const camps = [
+      stumps(sim).filter((c) => c.campId === stumps(sim)[0].campId),
+      stumps(sim).filter((c) => c.campId !== stumps(sim)[0].campId),
+    ];
+    const room = rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    const before = meter.outBytes;
+    const creaturesBefore = creatureBytes;
+    const pulls = sim.stats.campPulls;
+    const start = rig.net.nowMs;
+    // One hit each: the first guest on the first camp, the host on the second.
+    const guest = rig.guests[0];
+    const near = westOf(camps[0][0], 2.5);
+    guest.client.setPose(near, rig.net.nowMs, true);
+    guest.client.submit({ kind: 'hit', creature: camps[0][0].id });
+    rig.hostPose = westOf(camps[1][0], 2);
+    rig.host.local.submit({ kind: 'hit', creature: camps[1][0].id });
+    await rig.run(100);
+    expect(sim.stats.campPulls - pulls).toBe(4);
+    // Then the players stay in the fight: each circles its camp; health kept up on the host.
+    let fightingSum = 0;
+    let ticks = 0;
+    let lastTick = sim.ticks;
+    for (let step = 0; step < 1765; step++) {
+      const t = rig.net.nowMs;
+      const homes = [camps[1][0], camps[0][0], camps[0][0], camps[1][0]];
+      const at = (i: number) => ground(homes[i].homeX, homes[i].homeZ);
+      rig.hostPose = circling(at(0), 0, t);
+      rig.guests.forEach((g, i) => g.client.setPose(circling(at(i + 1), i + 1, t), t));
+      if (step % 10 === 0) {
+        for (const g of rig.guests) {
+          const door = rig.host.guestRecordDoor(g.client.selfId ?? -1);
+          if (door && door.record.health < HEALTH_MAX / 2)
+            door.replaceRecord({ ...door.record, health: HEALTH_MAX });
+        }
+        if (rig.hostRecord.health < HEALTH_MAX / 2)
+          rig.host.local.replaceRecord({ ...rig.hostRecord, health: HEALTH_MAX });
+      }
+      await rig.run(10);
+      await rig.run(7, true);
+      if (sim.ticks !== lastTick) {
+        lastTick = sim.ticks;
+        ticks++;
+        for (const c of stumps(sim)) if (fighting(c.state)) fightingSum++;
+      }
+    }
+    const seconds = (rig.net.nowMs - start) / 1000;
+    const all = (meter.outBytes - before) / seconds;
+    const mine = (creatureBytes - creaturesBefore) / seconds;
+    console.log(
+      `AC2.4 camp pulled: ${seconds.toFixed(0)} s, host sends ${(all / 1024).toFixed(2)} kB/s, creatures ${(mine / 1024).toFixed(2)} kB/s; ${(fightingSum / ticks).toFixed(1)} of 6 fighting, ${sim.stats.campPulls - pulls} pulls, ${room.strikeStats.dealt} dealt, ${room.strikeStats.dodged} dodged`,
+    );
+    expect(seconds).toBeGreaterThanOrEqual(30);
+    expect(fightingSum / ticks).toBeGreaterThan(4);
     expect(mine).toBeLessThanOrEqual(8.0 * 1024);
     expect(all).toBeLessThanOrEqual(20 * 1024);
   }, 120_000);
