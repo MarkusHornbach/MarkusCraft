@@ -270,7 +270,7 @@ nothing".
 ## Status of earlier parts
 
 Moved from the root `CLAUDE.md` (Phase 9 part A planning; rows 7A–8B3b in Kit 1
-planning; rows 9A1–9C2 in Balance 1a). Before changing an area, read the "Decisions and deviations" of the reports
+planning; rows 9A1–9C2 in Balance 1a; rows Lab 1a–9E2 in Story 1 planning). Before changing an area, read the "Decisions and deviations" of the reports
 whose row names it.
 
 | Part      | Plan                           | Report                           | Before changing                             |
@@ -314,6 +314,12 @@ whose row names it.
 | 9B2       | `docs/phase-9b-plan.md`        | `docs/phase-9b2-report.md`       | health in rooms, `died`, `damage`, mp specs |
 | 9C1       | `docs/phase-9c-plan.md`        | `docs/phase-9c1-report.md`       | hunting, `hit`, `eat`, chapter 6, bot hunt  |
 | 9C2       | `docs/phase-9c-plan.md`        | `docs/phase-9c2-report.md`       | hunting in rooms, rewind, `hurt` rows       |
+| Lab 1a    | `docs/lab-1-plan.md`           | `docs/lab-1a-report.md`          | test lab, scenarios, `lab=`, lab worlds     |
+| Lab 1b    | `docs/lab-1-plan.md`           | `docs/lab-1b-report.md`          | dev tools panel, invulnerable, record door  |
+| 9D1       | `docs/phase-9d-plan.md`        | `docs/phase-9d1-report.md`       | enemies, tiers, `strikes`, chapter 7, bench |
+| 9D2       | `docs/phase-9d-plan.md`        | `docs/phase-9d2-report.md`       | compact rows, room strikes, grace, mp specs |
+| 9E1       | `docs/phase-9e-plan.md`        | `docs/phase-9e1-report.md`       | guards, lunge, swords, chapter 8, bench     |
+| 9E2       | `docs/phase-9e-plan.md`        | `docs/phase-9e2-report.md`       | delta rows, guards in rooms, mp specs       |
 
 ## Reports per screen
 
