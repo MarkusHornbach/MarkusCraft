@@ -298,17 +298,11 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9C2 (Phases 1–9C, CI 1, Docs 1, the fixes): `docs/architecture.md`,
+Rows of Parts 1 to 9E2 and Lab 1 (Phases 1–9E, CI 1, Docs 1, the fixes): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
 | Part       | Plan                     | Report                       | Before changing                               |
 | ---------- | ------------------------ | ---------------------------- | --------------------------------------------- |
-| Lab 1a     | `docs/lab-1-plan.md`     | `docs/lab-1a-report.md`      | test lab, scenarios, `lab=`, lab worlds       |
-| Lab 1b     | `docs/lab-1-plan.md`     | `docs/lab-1b-report.md`      | dev tools panel, invulnerable, record door    |
-| 9D1        | `docs/phase-9d-plan.md`  | `docs/phase-9d1-report.md`   | enemies, tiers, `strikes`, chapter 7, bench   |
-| 9D2        | `docs/phase-9d-plan.md`  | `docs/phase-9d2-report.md`   | compact rows, room strikes, grace, mp specs   |
-| 9E1        | `docs/phase-9e-plan.md`  | `docs/phase-9e1-report.md`   | guards, lunge, swords, chapter 8, bench       |
-| 9E2        | `docs/phase-9e-plan.md`  | `docs/phase-9e2-report.md`   | delta rows, guards in rooms, mp specs         |
 | Map 1a     | `docs/map-1-plan.md`     | `docs/map-1a-report.md`      | radar, layers, zoom, settings, bench suite 9  |
 | Map 1b     | `docs/map-1-plan.md`     | `docs/map-1b-report.md`      | ring borders, camps, players, task targets    |
 | Fix MP     | –                        | `docs/fix-mp-list-report.md` | player list order, heavy pages in mp specs    |
@@ -332,6 +326,9 @@ Rows of Parts 1 to 9C2 (Phases 1–9C, CI 1, Docs 1, the fixes): `docs/architect
   `docs/kit-1-plan.md`, how to write a story: `docs/story-kit.md`) is built (1a, 1b, 1c).
   Balance 1 (combat balance: `docs/balance-1-plan.md`) is built (1a single-player, 1b
   rooms).
+  Story 1 (the first test chapter, `docs/story-1-plan.md`, spoiler-free; its content
+  `docs/story-1-content.md` is read only by the part that builds it) is planned: 1a kit
+  additions, 1b the chapter and the public "Story" entry.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
