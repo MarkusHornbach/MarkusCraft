@@ -40,7 +40,7 @@ mouse mode plays **without pointer lock** (losing the lock does not pause; Esc p
 menus show the focus frame. A mouse press on the canvas (capture listener on the root) or
 a finger on the game view hands control back and does nothing else; moving the mouse or
 touching in a menu only clears `padActive`. Keys never change it. Disconnecting the pad in
-use releases everything and pauses a played world (not in test mode).
+use releases everything and pauses a played world (not in test mode). Pad pick margin: `src/combat/CLAUDE.md`.
 
 ## The focus system
 

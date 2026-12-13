@@ -67,7 +67,7 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
   `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`,
-  `src/guards/`, `src/story/`
+  `src/guards/`, `src/story/`, `src/combat/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -80,7 +80,7 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/`, `scenarios/` and `story/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/`, `scenarios/`, `story/` and `combat/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
@@ -153,6 +153,7 @@ deviations" of the reports whose status row names it:
 - `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
 - `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam, strikes, chapter 7, fights
 - `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
+- `src/combat/CLAUDE.md`: melee per item, buffer and arc, camp aggro, fight policy, duels, arena
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`, dev tools
 - `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories, generator 5, story bot
 - `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
@@ -297,36 +298,30 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 8B3b (Phases 1–8, CI 1, Docs 1, the fixes): `docs/architecture.md`,
+Rows of Parts 1 to 9C2 (Phases 1–9C, CI 1, Docs 1, the fixes): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part      | Plan                    | Report                       | Before changing                              |
-| --------- | ----------------------- | ---------------------------- | -------------------------------------------- |
-| 9A1       | `docs/phase-9a-plan.md` | `docs/phase-9a1-report.md`   | creatures, camps, `animals=`, bench, bot     |
-| 9A2       | `docs/phase-9a-plan.md` | `docs/phase-9a2-report.md`   | creatures in rooms, protocol, mp specs       |
-| Fix UI 1  | –                       | `docs/fix-ui-1-report.md`    | browser menu, Creative radar, `radar=1`      |
-| 9B1       | `docs/phase-9b-plan.md` | `docs/phase-9b1-report.md`   | health, `hurt`, save format 7, bot, HUD      |
-| 9B2       | `docs/phase-9b-plan.md` | `docs/phase-9b2-report.md`   | health in rooms, `died`, `damage`, mp specs  |
-| 9C1       | `docs/phase-9c-plan.md` | `docs/phase-9c1-report.md`   | hunting, `hit`, `eat`, chapter 6, bot hunt   |
-| 9C2       | `docs/phase-9c-plan.md` | `docs/phase-9c2-report.md`   | hunting in rooms, rewind, `hurt` rows        |
-| Lab 1a    | `docs/lab-1-plan.md`    | `docs/lab-1a-report.md`      | test lab, scenarios, `lab=`, lab worlds      |
-| Lab 1b    | `docs/lab-1-plan.md`    | `docs/lab-1b-report.md`      | dev tools panel, invulnerable, record door   |
-| 9D1       | `docs/phase-9d-plan.md` | `docs/phase-9d1-report.md`   | enemies, tiers, `strikes`, chapter 7, bench  |
-| 9D2       | `docs/phase-9d-plan.md` | `docs/phase-9d2-report.md`   | compact rows, room strikes, grace, mp specs  |
-| 9E1       | `docs/phase-9e-plan.md` | `docs/phase-9e1-report.md`   | guards, lunge, swords, chapter 8, bench      |
-| 9E2       | `docs/phase-9e-plan.md` | `docs/phase-9e2-report.md`   | delta rows, guards in rooms, mp specs        |
-| Map 1a    | `docs/map-1-plan.md`    | `docs/map-1a-report.md`      | radar, layers, zoom, settings, bench suite 9 |
-| Map 1b    | `docs/map-1-plan.md`    | `docs/map-1b-report.md`      | ring borders, camps, players, task targets   |
-| Fix MP    | –                       | `docs/fix-mp-list-report.md` | player list order, heavy pages in mp specs   |
-| Fix Key 1 | –                       | `docs/fix-key-1-report.md`   | letter shortcuts by label (QWERTZ Z)         |
-| Test 1a   | `docs/test-1-plan.md`   | `docs/test-1a-report.md`     | tiers, quarantine, retries, nightly          |
-| Test 1b   | `docs/test-1-plan.md`   | `docs/test-1b-report.md`     | counters, brakes, `test:perf`, perf trend    |
-| Test 1c1  | `docs/test-1c-plan.md`  | `docs/test-1c1-report.md`    | room clock, link counts, barrier, `repeat`   |
-| Kit 1a    | `docs/kit-1-plan.md`    | `docs/kit-1a-report.md`      | story kit, flags, save format 8, generator 5 |
-| Fix Dup   | –                       | `docs/fix-mp-dup-report.md`  | one wrapper per incoming data channel        |
-| Kit 1b    | `docs/kit-1-plan.md`    | `docs/kit-1b-report.md`      | templates, protection, wardstones, map zones |
-| Kit 1c    | `docs/kit-1-plan.md`    | `docs/kit-1c-report.md`      | signs, `read`, sign panel, `kit-all`, bot    |
-| Test 1c2  | `docs/test-1c-plan.md`  | `docs/test-1c2-report.md`    | step clock default, room specs, guard        |
+| Part       | Plan                     | Report                       | Before changing                               |
+| ---------- | ------------------------ | ---------------------------- | --------------------------------------------- |
+| Lab 1a     | `docs/lab-1-plan.md`     | `docs/lab-1a-report.md`      | test lab, scenarios, `lab=`, lab worlds       |
+| Lab 1b     | `docs/lab-1-plan.md`     | `docs/lab-1b-report.md`      | dev tools panel, invulnerable, record door    |
+| 9D1        | `docs/phase-9d-plan.md`  | `docs/phase-9d1-report.md`   | enemies, tiers, `strikes`, chapter 7, bench   |
+| 9D2        | `docs/phase-9d-plan.md`  | `docs/phase-9d2-report.md`   | compact rows, room strikes, grace, mp specs   |
+| 9E1        | `docs/phase-9e-plan.md`  | `docs/phase-9e1-report.md`   | guards, lunge, swords, chapter 8, bench       |
+| 9E2        | `docs/phase-9e-plan.md`  | `docs/phase-9e2-report.md`   | delta rows, guards in rooms, mp specs         |
+| Map 1a     | `docs/map-1-plan.md`     | `docs/map-1a-report.md`      | radar, layers, zoom, settings, bench suite 9  |
+| Map 1b     | `docs/map-1-plan.md`     | `docs/map-1b-report.md`      | ring borders, camps, players, task targets    |
+| Fix MP     | –                        | `docs/fix-mp-list-report.md` | player list order, heavy pages in mp specs    |
+| Fix Key 1  | –                        | `docs/fix-key-1-report.md`   | letter shortcuts by label (QWERTZ Z)          |
+| Test 1a    | `docs/test-1-plan.md`    | `docs/test-1a-report.md`     | tiers, quarantine, retries, nightly           |
+| Test 1b    | `docs/test-1-plan.md`    | `docs/test-1b-report.md`     | counters, brakes, `test:perf`, perf trend     |
+| Test 1c1   | `docs/test-1c-plan.md`   | `docs/test-1c1-report.md`    | room clock, link counts, barrier, `repeat`    |
+| Kit 1a     | `docs/kit-1-plan.md`     | `docs/kit-1a-report.md`      | story kit, flags, save format 8, generator 5  |
+| Fix Dup    | –                        | `docs/fix-mp-dup-report.md`  | one wrapper per incoming data channel         |
+| Kit 1b     | `docs/kit-1-plan.md`     | `docs/kit-1b-report.md`      | templates, protection, wardstones, map zones  |
+| Kit 1c     | `docs/kit-1-plan.md`     | `docs/kit-1c-report.md`      | signs, `read`, sign panel, `kit-all`, bot     |
+| Test 1c2   | `docs/test-1c-plan.md`   | `docs/test-1c2-report.md`    | step clock default, room specs, guard         |
+| Balance 1a | `docs/balance-1-plan.md` | `docs/balance-1a-report.md`  | melee, fight policy, duels, bot fights, arena |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
@@ -334,7 +329,8 @@ Rows of Parts 1 to 8B3b (Phases 1–8, CI 1, Docs 1, the fixes): `docs/architect
   `docs/map-1-plan.md`) is built (1a zoom and layer catalogue, 1b new layers). Test 1 (test
   stability: `docs/test-1-plan.md`) is built (1a, 1b, 1c1, 1c2). Kit 1 (story kit:
   `docs/kit-1-plan.md`, how to write a story: `docs/story-kit.md`) is built (1a, 1b, 1c).
-  Balance 1 (combat balance: `docs/balance-1-plan.md`) is planned (1a single-player, 1b rooms).
+  Balance 1 (combat balance: `docs/balance-1-plan.md`): 1a (single-player) is built, 1b
+  (rooms) is planned.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

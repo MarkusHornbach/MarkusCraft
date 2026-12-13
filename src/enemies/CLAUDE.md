@@ -22,10 +22,10 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
 
 One species entry (species 3 Snarlstump) in two strengths: the camp's tier is
 `tierOf(ring)`, 1 in ring 1, 2 in ring 2 and beyond; test camps name theirs (default 1).
-`TIER_STATS` (Balance 1a): health 27 / 40, chase speed 3.4 / 3.8, aggro radius 10 / 12,
-wind-up 850 / 850 ms, damage 2 / 2, cooldown 700 / 700 ms, scale 1 / 1.2. Animals have tier 1 and
-nothing reads it. `HOSTILE_ZONE` = `SNARL_LEASH` + `CREATURE_LEASH_SLACK` + the largest
-aggro radius: no hostile creature can notice a player farther from every camp centre.
+`TIER_STATS`: the `SNARL_*` values of `src/game/config.ts` (Balance 1:
+`src/combat/CLAUDE.md`); animals have tier 1. `HOSTILE_ZONE` = `SNARL_LEASH` +
+`CREATURE_LEASH_SLACK` + the largest aggro radius: no hostile creature can notice a player
+farther from every camp centre.
 
 ## Hostile camps
 
@@ -51,9 +51,9 @@ health shown, not dead); Creative players never. **Aggro** at the think rate in 
 `wander` or `return` back within the wander leash: the nearest target within the aggro
 radius (horizontal), `|dy| ≤ HOSTILE_SIGHT_DY` and `canSee` eye to eye (solid blocks and
 leaves stop it), a tie to the lower id. A hit (`applyHit` with `by`) makes the hitter the
-target from any distance (`provoke`). **Chase** at the tier's speed; a gap between the
-boxes ≤ `SNARL_ENGAGE_GAP` after the cooldown starts the **wind-up**: planted (a hit
-gives no knockback), facing the target; at its end the **slam** adds a `Strike` if the gap
+target from any distance (`provoke`); a fight pulls in the camp's calm mates, wind-ups
+are staggered (Balance 1). **Chase** at the tier's speed; a gap between the boxes ≤
+`SNARL_ENGAGE_GAP` after the cooldown starts the **wind-up**: planted, facing the target; at its end the **slam** adds a `Strike` if the gap
 is ≤ `SNARL_STRIKE_REACH`, the feet differ by ≤ `SNARL_STRIKE_DY` and it is still a
 target (else a miss); then `recover` for the cooldown. **Give up** (to `return`, health
 full at once): beyond `HOSTILE_CHASE_LEASH` from the camp, the target beyond aggro radius
@@ -68,8 +68,7 @@ full at once): beyond `HOSTILE_CHASE_LEASH` from the camp, the target beyond agg
 strike on its player to the session: `CreatureShell.step` through `Game.creatureStrike`
 (`LocalSession.damage({ cause: 'creature', amount })`, the flash), the bot in `Bot.ts`;
 a strike that kills calls `sim.forget`. Cause `creature`: death text "You lost a fight";
-`hurt` refuses it (`invalid`); `pipeline.test.ts` pins the callers. Invulnerable takes
-nothing. Rooms: below.
+`hurt` refuses it (`invalid`); `pipeline.test.ts` pins the callers.
 
 ## Drops, block, chapter 7
 
@@ -90,9 +89,9 @@ rows `tier`, `target`; `strikes()` (`docs/testing.md`).
 Chapters 1–6 keep out of every hostile zone (`walkTo`'s `allowed`, zoned animal camps
 skipped); `fightFailures` wants `maxSpawnDistance ≤ SAFE_RADIUS − HOSTILE_ZONE` and 0
 aggro and damage before chapter 7. `fightOne`: the nearest camp within
-`FIGHT_CAMP_RADIUS` (320) reachable over land, hit at the cooldown, step back
-`BOT_REACTION_MS` (300) after a wind-up starts, eat below 14, retreat below 12, give up
-after 90 s (5 in a row fail). "Fights" in `scripts/progressRun.ts` (`formatFights`).
+`FIGHT_CAMP_RADIUS` (320) reachable over land, fought through the fight policy
+(`src/bot/policyFight.ts`) within the camp's leash less 6, give up after 90 s (5 in a row
+fail). "Fights" in `scripts/progressRun.ts` (`formatFights`).
 
 ## Lab, dev tools, bench
 

@@ -110,7 +110,5 @@ to 480 px high 38 px (icons 28, the hint line hidden): 640 × 360 needs no scrol
 slots of both screens show `itemLine` (`src/items/CLAUDE.md`) of the slot under the
 pointer, else the focus, else the last touched; up to 480 px high the line is 14 px.
 
-Before changing the inventory screen or the recipe list read the "Decisions and
-deviations" of `docs/phase-3b-report.md`, `docs/polish-1-report.md` and
-`docs/phase-5b-report.md`; for the menus `docs/phase-3a-report.md` and
-`docs/phase-6b-report.md`; for "Your player" `docs/phase-6d-report.md`.
+Reports to read before changing a screen: `docs/architecture.md`, "Reports per screen".
+The cooldown arc and the dev tools' fight readout (Balance 1): `src/combat/CLAUDE.md`.

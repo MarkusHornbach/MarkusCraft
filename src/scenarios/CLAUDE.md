@@ -106,7 +106,7 @@ button. A line under the title answers each tool.
   cause; breath still drains). Invulnerable, a fall below `VOID_Y` puts the player at the
   scenario's start pose instead of the spawn. A restart (new session) switches it off.
 - **Camp:** a test camp (Snarlstump: one per tier) of the species' usual count (`usualCampCount`) on the nearest land column within `DEV_CAMP_SEARCH` (4) of the spot
-  `DEV_CAMP_AHEAD` (8) ahead; else "No land ahead".
+  `DEV_CAMP_AHEAD` (8) ahead; else "No land ahead". Arena tools: `src/combat/CLAUDE.md`.
 - **Time:** Sunrise 0, Noon 0.25, Sunset 0.5, Midnight 0.75.
 - **Map** (Map 1a): `src/radar/layers/CLAUDE.md`.
 - **Story** (Kit 1a, story lab worlds): flag switches, trigger lines (`src/story/CLAUDE.md`).
