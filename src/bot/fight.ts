@@ -2,7 +2,8 @@
 // chapter 7 walking to a hostile camp, hitting a Snarlstump at the cooldown, stepping back
 // from its wind-up after a human reaction time, eating or retreating when low; what it measured.
 import {
-  BOT_MIN_HEALTH,
+  BOT_REACTION_MS,
+  BOT_RETREAT_BELOW,
   HEALTH_MAX,
   HOSTILE_CHASE_LEASH,
   PLAYER_EYE_HEIGHT,
@@ -21,14 +22,12 @@ import { isStanding } from './walk';
 
 /** How far the bot looks for a hostile camp to fight at (blocks from where it stands). */
 export const FIGHT_CAMP_RADIUS = 320;
-/** A player's reaction: the bot steps back this long after a wind-up started (bot time). */
-export const BOT_REACTION_MS = 300;
+/** A player's reaction (Balance 1: in `config.ts`, shared with the fight policy). */
+export { BOT_REACTION_MS, BOT_RETREAT_BELOW };
 /** Bot time after which the bot gives up a fight and tries another camp. */
 export const FIGHT_GIVE_UP_MS = 90_000;
 /** Give-ups in a row that fail the run. */
 export const FIGHT_GIVE_UPS_MAX = 5;
-/** Below this health with no food the bot retreats and waits for full health. */
-export const BOT_RETREAT_BELOW = BOT_MIN_HEALTH + 4;
 /** How far from the camp's centre the retreat goes: beyond the chase leash. */
 const RETREAT_DISTANCE = HOSTILE_CHASE_LEASH + 12;
 /** Creatures farther from the bot than this are not fought (another camp's). */

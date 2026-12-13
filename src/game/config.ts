@@ -633,6 +633,12 @@ export const DEATH_OVERLAY_MS = 2_000;
 export const HURT_FLASH_MS = 300;
 /** The bot's lowest health over a run (plan 6.8, decision 7). */
 export const BOT_MIN_HEALTH = 8;
+/** A player's reaction: the bot reacts to a wind-up or telegraph this long after it started (ms). */
+export const BOT_REACTION_MS = 300;
+/** Below this health with no food the bot retreats and waits for full health. */
+export const BOT_RETREAT_BELOW = BOT_MIN_HEALTH + 4;
+/** Balance 1: a duel of the simulator ends after this much simulation time (ms). */
+export const DUEL_TIMEOUT_MS = 120_000;
 /** A guest's reported fall is capped to its highest pose of this window (ms, 9B2 6.12). */
 export const NET_FALL_WINDOW_MS = 10_000;
 /** … minus its current pose, plus this many blocks (late poses, the eye of a jump). */
