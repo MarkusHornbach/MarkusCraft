@@ -25,13 +25,15 @@ async function stock(page: Page): Promise<void> {
   await give(page, COOKED_MEAT, 4);
 }
 
-test('Phase 9E1 AC4.2: the hotbar label names the iron sword with its damage', async ({ page }) => {
+test('Phase 9E1 AC4.2: the hotbar label names the iron sword with its damage and reach (Balance 1a)', async ({
+  page,
+}) => {
   await openGame(page, { mode: 'gathering' });
   await stock(page);
   await page.keyboard.press('Digit2');
   await step(page, 1);
-  expect(await hotbarLabel(page)).toBe('Iron sword · Damage 8');
-  await expect(page.locator('.hotbar-label')).toHaveText('Iron sword · Damage 8');
+  expect(await hotbarLabel(page)).toBe('Iron sword · Damage 8 · Reach 3');
+  await expect(page.locator('.hotbar-label')).toHaveText('Iron sword · Damage 8 · Reach 3');
   await page.keyboard.press('Digit1');
   await step(page, 1);
   expect(await hotbarLabel(page)).toBe('Dirt');
@@ -73,7 +75,7 @@ test('Phase 9E1 AC4.2: the controller focus shows the line', async ({ page }) =>
   await focusOn(page, pad, slot(2));
   expect(await infoLine(page)).toBe('Cooked meat · Heals 6');
   await focusOn(page, pad, slot(1));
-  expect(await infoLine(page)).toBe('Iron sword · Damage 8');
+  expect(await infoLine(page)).toBe('Iron sword · Damage 8 · Reach 3');
 });
 
 test('Phase 9E1 AC4.2: the chest screen has the line too', async ({ page }) => {
