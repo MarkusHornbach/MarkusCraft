@@ -1,10 +1,12 @@
 // The story bot (Kit 1a): plays a story world's book, solving flag tasks through triggers.
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
-import type { ProgressTables, Task } from '../progress/tables';
+import { BOT_TIME, type ProgressTables, type Task } from '../progress/tables';
 import { type Area, inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
-import { type Condition, inTimeRange } from '../story/conditions';
+import { type CellRef, type Condition, inTimeRange } from '../story/conditions';
+import { refCell } from '../story/layout';
+import { storyChestCell } from '../story/chests';
 import { onceFlag } from '../story/flags';
 import { type Story, storyById, storyTables } from '../story/story';
 import type { Trigger } from '../story/triggers';
@@ -24,7 +26,10 @@ export type SubGoal =
   | 'all'
   | 'not'
   // Kit 1c: a sign read for the flags it sets.
-  | 'read';
+  | 'read'
+  // Story 1a: a block placed into a cell; an item taken from a story chest.
+  | 'blockAt'
+  | 'chest';
 
 export interface StoryBotRun {
   readonly story: string;
@@ -39,6 +44,8 @@ export interface StoryBotRun {
   readonly totalMs: number;
   readonly actions: number;
   readonly lightErrors: number;
+  /** Story 1a: the trigger notices the player would have seen, in order. */
+  readonly said: readonly string[];
 }
 
 /** Waiting for a time of day goes in steps of this much bot time. */
@@ -67,6 +74,8 @@ export class StoryBot {
     all: 0,
     not: 0,
     read: 0,
+    blockAt: 0,
+    chest: 0,
   };
 
   /** The story's areas with markers resolved (Kit 1b). */
@@ -88,6 +97,9 @@ export class StoryBot {
 
   /** The open chapter's tasks in table order until the book is complete. */
   play(): void {
+    // Story 1a: one story step at the start, as the game steps every frame (a start inside
+    // an area sets its flag before anything moves).
+    this.bot.pass(0);
     for (let guard = 0; guard < 1000; guard++) {
       const chapter = openChapter(this.bot.session.progress, this.tables);
       if (!chapter) return;
@@ -163,6 +175,7 @@ export class StoryBot {
     if ('not' in rule) return 'flag' in rule.not && !this.flags.has(rule.not.flag);
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
+    if ('blockAt' in rule) return refCell(rule.blockAt, layoutOf(this.story)) !== null;
     return false;
   }
 
@@ -186,7 +199,7 @@ export class StoryBot {
     } else if ('not' in rule && 'flag' in rule.not && !this.flags.has(rule.not.flag)) {
       this.solved.not++;
     } else if ('hasItem' in rule) {
-      if (this.bot.count(rule.hasItem) === 0) this.bot.obtain(rule.hasItem, 1);
+      this.getItem(rule.hasItem);
       this.solved.hasItem++;
     } else if ('time' in rule) {
       this.waitFor(rule.time[0], rule.time[1]);
@@ -194,6 +207,9 @@ export class StoryBot {
     } else if ('inArea' in rule) {
       this.walkInto(rule.inArea);
       this.solved.inArea++;
+    } else if ('blockAt' in rule) {
+      this.putBlock(rule.blockAt, rule.block);
+      this.solved.blockAt++;
     } else if (!('always' in rule)) {
       throw new UnsolvableRule(`unsolvable rule ${describe(rule)}`);
     }
@@ -218,6 +234,87 @@ export class StoryBot {
     }
     this.bot.submit({ kind: 'read', x: sx, y: sy, z: sz });
     this.solved.read++;
+  }
+
+  /** One of an item (Story 1a): from a story chest that holds it first, else `obtain`. */
+  private getItem(item: number): void {
+    if (this.bot.count(item) > 0) return;
+    if (this.takeFromChest(item)) return;
+    this.bot.obtain(item, 1);
+  }
+
+  /**
+   * Story 1a: walks on foot within reach of a story chest that still holds the item (story
+   * order), opens it, takes the item's stacks and closes it; false if none is reachable.
+   */
+  private takeFromChest(item: number): boolean {
+    const layout = layoutOf(this.story);
+    for (const chest of this.story.chests ?? []) {
+      const cell = storyChestCell(chest, layout);
+      if (!cell || this.bot.block(cell) !== Block.CHEST) continue;
+      const [x, y, z] = cell;
+      const slots = this.bot.world.getState(x, y, z)?.slots ?? [];
+      if (!slots.some((s) => s?.item === item)) continue;
+      const within = this.nearCell(cell);
+      const [bx, by, bz] = this.bot.cell;
+      if (!within(bx, by, bz) && !this.bot.walkOn(within)) continue;
+      // One `actionRepeatMs` per chest action, as the bot's own chests.
+      this.bot.submit({ kind: 'openChest', x, y, z });
+      this.bot.clockMs += BOT_TIME.actionRepeatMs;
+      slots.forEach((s, slot) => {
+        if (s?.item !== item) return;
+        this.bot.submit({ kind: 'quickMove', x, y, z, slot, fromChest: true, item });
+        this.bot.clockMs += BOT_TIME.actionRepeatMs;
+      });
+      this.bot.submit({ kind: 'closeChest' });
+      this.solved.chest++;
+      return this.bot.count(item) > 0;
+    }
+    return false;
+  }
+
+  /** A standing cell's eye has `cell` within reach and the body is not in it. */
+  private nearCell([sx, sy, sz]: readonly [number, number, number]) {
+    const near = REACH - 1;
+    return (x: number, y: number, z: number): boolean =>
+      !(x === sx && z === sz && (y === sy || y + 1 === sy)) &&
+      Math.hypot(x + 0.5 - (sx + 0.5), y + PLAYER_EYE_HEIGHT - (sy + 0.5), z + 0.5 - (sz + 0.5)) <=
+        near;
+  }
+
+  /**
+   * Story 1a: makes `blockAt` hold: one of the block (`getItem`), on foot within reach,
+   * what stands in the cell broken, then the block placed against a solid neighbour face.
+   * A protected cell, no way on foot or no face to place against is unsolvable.
+   */
+  private putBlock(at: CellRef, block: number): void {
+    const cell = refCell(at, layoutOf(this.story));
+    const rule = describe({ blockAt: at, block });
+    if (!cell) throw new UnsolvableRule(`unsolvable rule ${rule}: unknown marker`);
+    if (this.bot.block(cell) === block) return;
+    if (this.bot.protectedCell(cell)) {
+      throw new UnsolvableRule(`unsolvable rule ${rule}: the cell is protected`);
+    }
+    const [cx, cy, cz] = cell;
+    const faces: Cell[] = [
+      [cx + 1, cy, cz],
+      [cx - 1, cy, cz],
+      [cx, cy + 1, cz],
+      [cx, cy - 1, cz],
+      [cx, cy, cz + 1],
+      [cx, cy, cz - 1],
+    ];
+    if (!faces.some((c) => this.bot.solid(c))) {
+      throw new UnsolvableRule(`unsolvable rule ${rule}: no face to place against`);
+    }
+    this.getItem(block);
+    const within = this.nearCell(cell);
+    const [x, y, z] = this.bot.cell;
+    if (!within(x, y, z) && !this.bot.walkOn(within)) {
+      throw new UnsolvableRule(`unsolvable rule ${rule}: no way on foot within reach`);
+    }
+    if (this.bot.block(cell) !== Block.AIR) this.bot.breakBlock([cx, cy, cz]);
+    this.bot.placeAt([cx, cy, cz], block);
   }
 
   /** Waits (bot time moves the time of day) until it lies in [from, to). */
@@ -289,6 +386,7 @@ export function runStory(story: Story): StoryBotRun {
     totalMs: bot.clockMs,
     actions: bot.actions,
     lightErrors: bot.world.verifyLight(),
+    said: [...bot.said],
   };
 }
 

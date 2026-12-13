@@ -57,6 +57,7 @@ import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
 import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
+import { storyCampsHolding } from '../story/camps';
 import { AreaIndex } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
 import { wrapTime } from '../world/dayNight';
@@ -266,6 +267,8 @@ export class Bot {
   pose: { x: number; y: number; z: number };
   clockMs = 0;
   actions = 0;
+  /** Story 1a: the `say` texts of fired triggers, in order. */
+  readonly said: string[] = [];
   broken = 0;
   readonly tasks: TaskTime[] = [];
   readonly levelUps: { level: number; atMs: number }[] = [];
@@ -381,6 +384,11 @@ export class Bot {
           this.lastResult = result;
         },
         onProgress: (_progress, outcomes) => this.onOutcomes(outcomes),
+        // Story 1a: the trigger notices in order (the bot does not read the screen).
+        onFlags: (_flags, _changes, _fired, said) => {
+          for (const text of said) this.said.push(text);
+          this.syncStoryCamps();
+        },
       },
       undefined,
       undefined,
@@ -395,6 +403,7 @@ export class Bot {
             spawn: { x: spawn.x, z: spawn.z },
             time: options.story.time,
             signs: new SignIndex(options.story.signs ?? [], layoutOf(options.story)),
+            layout: layoutOf(options.story),
           }
         : null,
     );
@@ -550,8 +559,21 @@ export class Bot {
     const view = creatureWorldOf(this.world);
     this.creatures = sim;
     this.creatureView = view;
+    this.syncStoryCamps();
     sim.step(this.clockMs, [this.pose], view);
     return sim;
+  }
+
+  /**
+   * Story 1a: the story's camps whose `while` holds, placed in the sim as `Game` does (on
+   * start and after every flag change, through the same `storyCampsHolding`).
+   */
+  private syncStoryCamps(): void {
+    const story = this.options.story;
+    if (!story?.camps || !this.creatures) return;
+    this.creatures.setStoryCamps(
+      storyCampsHolding(story.camps, layoutOf(story), this.session.conditionContext()),
+    );
   }
 
   /**
@@ -618,6 +640,9 @@ export class Bot {
 
   /** While hunting animals (chapter 6) the bot keeps out of hostile zones (Phase 9 part D). */
   get avoidHostile(): boolean {
+    // Story 1a: a story book's tasks are not the adventure's chapters; its hostile camps are
+    // the story's own, which its hunt tasks go to.
+    if (this.options.story) return false;
     return (TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0) <= HUNT_CHAPTER;
   }
 
@@ -964,8 +989,8 @@ export class Bot {
     if (this.solid(cell)) this.breakBlock(cell);
   }
 
-  /** Places an item into a cell. */
-  private placeAt(cell: Cell, item: number): void {
+  /** Places an item into a cell (Story 1a: also the story bot's `blockAt`). */
+  placeAt(cell: Cell, item: number): void {
     if (this.protectedCell(cell)) this.fail(`cell ${cell.join(',')} is protected`);
     this.hold(item);
     const [x, y, z] = cell;

@@ -115,5 +115,33 @@ export const TEST_SIGNS: Template = {
   markers: { a: { at: [0, 1, 0] }, blank: { at: [2, 1, 0] }, b: { at: [4, 1, 0] } },
 };
 
+/**
+ * Story 1a: a brick plinth with a chest at the west end (`chest`) and a pedestal at the east
+ * end whose top cell is the socket (`socket`, air: a block is placed there). 5 × 3 × 3.
+ */
+export const TEST_SOCKET: Template = {
+  id: 'test-socket',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    C: Block.CHEST,
+    P: Block.WARDSTONE_BRICKS,
+    '.': 'air',
+  },
+  layers: [
+    ['#####', '#####', '#####'],
+    ['.....', 'C...P', '.....'],
+    ['.....', '.....', '.....'],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: { chest: { at: [0, 1, 1] }, socket: { at: [4, 2, 1] } },
+};
+
 /** Every test template (the round trip runs over all of them). */
-export const TEST_TEMPLATES: readonly Template[] = [TEST_YARD, TEST_ELL, TEST_ARCH, TEST_SIGNS];
+export const TEST_TEMPLATES: readonly Template[] = [
+  TEST_YARD,
+  TEST_ELL,
+  TEST_ARCH,
+  TEST_SIGNS,
+  TEST_SOCKET,
+];

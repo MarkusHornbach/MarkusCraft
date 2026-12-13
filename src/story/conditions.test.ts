@@ -1,6 +1,8 @@
 // Kit 1a AC1.1: a true and a false case for every condition kind, the time wrap, inArea.
 import { describe, expect, it } from 'vitest';
 import { Item } from '../items/items';
+import { Block } from '../world/blocks';
+import { blockLookup } from './blockLookup';
 import { doneBefore, mapContext, task } from '../testing/mapContext';
 import {
   type AreaLookup,
@@ -10,6 +12,21 @@ import {
   flagsRead,
   inTimeRange,
 } from './conditions';
+
+/** Story 1a: one log at (1, 2, 3), the marker `post.a` on it, chunk x 2 not loaded. */
+const blocks = blockLookup(
+  {
+    getBlock: (x, y, z) => (x === 1 && y === 2 && z === 3 ? Block.LOG : Block.AIR),
+    hasChunk: (cx) => cx < 2,
+  },
+  {
+    placed: [],
+    markers: new Map([['post.a', { from: [1, 2, 3], to: [1, 2, 3], closed: false }]]),
+    areas: [],
+    start: [0, 0, 0],
+    errors: [],
+  },
+);
 
 const box: AreaLookup = {
   has: (id) => id === 'a',
@@ -56,6 +73,13 @@ describe('evalCondition', () => {
       [{ inArea: 'b' }, false, { ...fresh, areas: box, feet: { x: 1, y: 70, z: 0 } }],
       [{ storyWorld: true }, true, mapContext({ gen: 5 })],
       [{ storyWorld: true }, false, mapContext({ gen: 4 })],
+      // Story 1a: blockAt by cell and by marker; an unloaded chunk and the map never hold.
+      [{ blockAt: [1, 2, 3], block: Block.LOG }, true, { ...fresh, blocks }],
+      [{ blockAt: [1, 2, 3], block: Block.STONE }, false, { ...fresh, blocks }],
+      [{ blockAt: 'post.a', block: Block.LOG }, true, { ...fresh, blocks }],
+      [{ blockAt: 'post.b', block: Block.LOG }, false, { ...fresh, blocks }],
+      [{ blockAt: [40, 2, 3], block: Block.AIR }, false, { ...fresh, blocks }],
+      [{ blockAt: [1, 2, 3], block: Block.LOG }, false, fresh],
       [{ all: [{ always: true }, { inRoom: true }] }, false, fresh],
       [{ any: [{ inRoom: true }, { always: true }] }, true, fresh],
       [{ not: { inRoom: true } }, true, fresh],

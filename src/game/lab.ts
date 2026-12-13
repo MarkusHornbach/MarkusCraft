@@ -94,6 +94,11 @@ export function labSetFlag(door: LabFlagDoor, flag: string, on: boolean): void {
   door.changeFlags?.(on ? [flag] : [], on ? [] : [flag]);
 }
 
+/** Story 1a: a story scenario's `flags`, set through the same door when its world loads. */
+export function labSetFlags(door: LabFlagDoor, flags: readonly string[]): void {
+  if (flags.length > 0) door.changeFlags?.(flags, []);
+}
+
 /**
  * The blocks the dev tools look at: the open world where it has the chunk, the generated
  * terrain elsewhere (a jump to a place whose chunks are not loaded yet).

@@ -78,11 +78,14 @@ export function speciesDropping(item: number): number | null {
   return null;
 }
 
-/** The weapon in hand: the spear, else any tool, else whatever is held (the hand's damage). */
+/** The weapon in hand: a sword (Story 1a), the spear, else any tool, else the hand. */
 export function holdWeapon(bot: Bot): void {
-  if (bot.count(Item.ANTLER_SPEAR) > 0) {
-    bot.hold(Item.ANTLER_SPEAR);
-    return;
+  // Story 1a: a sword the bot was given (a story chest) first, in the guard fight's order.
+  for (const weapon of [Item.IRON_SWORD, Item.STONE_SWORD, Item.ANTLER_SPEAR]) {
+    if (bot.count(weapon) > 0) {
+      bot.hold(weapon);
+      return;
+    }
   }
   const tool = ITEMS.find((i) => i.tool !== null && bot.count(i.id) > 0);
   if (tool) bot.hold(tool.id);
@@ -100,6 +103,8 @@ function nearestCamp(bot: Bot, species: number, exclude: ReadonlyMap<number, num
   sim.planner.campsIn(x - r, z - r, x + r, z + r, camps);
   const own = sim.planner.spawnCamp();
   if (own) camps.push(own);
+  // Story 1a: the story's camps placed now.
+  camps.push(...sim.placedStoryCamps());
   let best: Camp | null = null;
   let bestD = Infinity;
   // Animal camps inside a hostile zone are skipped (Phase 9 part D).

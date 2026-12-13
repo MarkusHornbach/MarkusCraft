@@ -176,6 +176,7 @@ import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
+import { blockLookup } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
 import { type Story, storyById, tablesOf } from '../story/story';
 import { TargetCache } from '../radar/layers/targets';
@@ -217,7 +218,7 @@ import {
 } from './testApi';
 import type { GameParams } from './urlParams';
 import { type ReleaseLock, acquireWorldLock } from './worldLock';
-import { type LabWorld, labWorld } from './lab';
+import { type LabWorld, labSetFlags, labWorld } from './lab';
 import { LabTools } from './LabTools';
 
 /** If the browser has not captured the mouse this long after a request, the game pauses. */
@@ -282,6 +283,8 @@ type GameSession = Session & {
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
   readonly invulnerable?: boolean;
   setInvulnerable?: (on: boolean) => void;
+  /** Single-player story worlds: the lab's flag door (Kit 1a; Story 1a scenario flags). */
+  changeFlags?: (set: readonly string[], clear: readonly string[]) => void;
 };
 
 /** A problem the world menu tells the player about. */
@@ -1958,6 +1961,8 @@ export class Game {
     for (const c of lab.resolved.camps) {
       this.creatures.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
     }
+    // Story 1a: the scenario starts at its point of the story (the triggers then settle).
+    labSetFlags(this.session as GameSession, scenario.flags ?? []);
   }
 
   /**
@@ -2287,7 +2292,7 @@ export class Game {
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
         onDeath: (cause) => this.startDeath(cause),
-        onFlags: (flags, _changes, fired) => this.onFlagsChanged(flags, fired),
+        onFlags: (flags, _changes, fired, said) => this.onFlagsChanged(flags, fired, said),
         onSign: (cell, view) => this.openSignPanel(cell, view),
       },
       this.progress,
@@ -2310,6 +2315,7 @@ export class Game {
       time: this.time,
       zones: this.storyAreas,
       signs: new SignIndex(story.signs ?? [], layoutOf(story)),
+      layout: layoutOf(story),
     };
   }
 
@@ -2328,9 +2334,18 @@ export class Game {
     this.inProtected = inside;
   }
 
-  /** The story's flags changed (Kit 1a): keep them, save them. */
-  private onFlagsChanged(flags: ReadonlySet<string>, fired: readonly string[]): void {
+  /**
+   * The story's flags changed (Kit 1a): keep them, save them. Story 1a: a trigger's `say`
+   * goes to the notice line (the last of one step wins; they rarely come together).
+   */
+  private onFlagsChanged(
+    flags: ReadonlySet<string>,
+    fired: readonly string[],
+    said: readonly string[],
+  ): void {
     this.flags = flags;
+    const say = said[said.length - 1];
+    if (say !== undefined) this.padNotice = { text: say, untilMs: this.nowMs() + NOTICE_MS };
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     this.markMetaDirty();
     this.syncStoryCamps();
@@ -2358,7 +2373,9 @@ export class Game {
   /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
   private storyDevState(): StoryDevView | null {
     if (!this.lab || !this.story) return null;
-    return storyDevView(this.story, this.flags, this.mapContext(), this.storyFired);
+    // Story 1a: the trigger lines read blocks as the session does.
+    const ctx = { ...this.mapContext(), blocks: blockLookup(this.world, layoutOf(this.story)) };
+    return storyDevView(this.story, this.flags, ctx, this.storyFired);
   }
 
   /** The task book changed or a step had outcomes: keep it, save it, show it. */

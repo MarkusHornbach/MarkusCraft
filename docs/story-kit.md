@@ -27,7 +27,7 @@ A story is one plain object in `STORIES` (`src/story/story.ts`). Start from
 - **Kit 1b:** `placements` (templates laid over the base), `camps`, `marks`; **Kit 1c:**
   `signs` (all below); `start.at`
   may be a marker's name (`'hill.inner'`: its lowest cell is the feet cell).
-- **Triggers:** `{ id, when, set?, clear?, once? }` (below).
+- **Triggers:** `{ id, when, set?, clear?, once?, say? }` (below).
 - **The book:** `{ chapters, tasks }` with ids from 1000, in the shape of
   `src/progress/tables.ts`. Ids are append-only within a story (saves record them). Any task
   type works; the story's own is `{ type: 'flag', flag: 'a.entered', count: 1 }`.
@@ -45,11 +45,14 @@ One language for triggers and map rules. The leaves:
 | `{ time: [0.45, 0.6] }`                                                                     | the time of day is in `[from, to)`; `[0.9, 0.1]` wraps past midnight |
 | `{ hasItem: 6 }`                                                                            | an item with this id is in the bar or the inventory                  |
 | `{ taskDone: 1002 }`                                                                        | the book has this task done                                          |
+| `{ blockAt: 'altar.socket', block: 25 }`                                                    | the block in that cell (a marker's lowest cell) has this id          |
 | `{ chapterReached: 1001 }`, `{ level: 3 }`, `{ mode: 'gathering' }`, `{ storyWorld: true }` | as named                                                             |
 
 Combine with `{ all: [...] }`, `{ any: [...] }` and `{ not: ... }`. The map's leaves
 (`feature`, `tracked`, `playerRing`, `generator`, `inRoom`, `hasTarget`, `always`) exist
-too; `checkStory` refuses those a trigger cannot use.
+too; `checkStory` refuses those a trigger cannot use. `blockAt` (Story 1a) only in triggers
+and signs: never in a camp's `while`, a mark's `reveal`, an area's `protect` or a map rule;
+a chunk that is not loaded never holds it.
 
 ## Triggers fire on an edge
 
@@ -75,7 +78,10 @@ clear cycle between triggers, a book that fails the progress check (prefixed "bo
 task id below 1000, boxes outside the world; Kit 1b: a bad template or placement,
 overlapping placements, an unknown marker, a closed marker without the margin, a bad camp
 or mark; Kit 1c: a sign without a sign block in its cell after stamping, two signs in one
-cell, a title, line or text over its limit, a bad flag name in `sets`. A flag set but never
+cell, a title, line or text over its limit, a bad flag name in `sets`; Story 1a: a `say` that is blank, has control characters or is
+over `STORY_SAY_MAX` (80), a `blockAt` with an unknown marker or a block that is not
+placeable, a bad story chest (below), a `hunt` task without a story camp of its species
+while `naturalCamps` is false. A flag set but never
 read is a warning, and so is a sign whose last text has a condition (it may show nothing); the
 test pins the warnings of every entry as empty.
 
@@ -152,6 +158,58 @@ settable for `checkStory` and the book). The player reads with the place input (
 click, "Place", LT) from within reach; the panel closes with Esc, E, B, "Close" or a click
 beside it. Start from `KIT_SIGNS` (scenario `signs`).
 
+## Notices: `say` (Story 1a)
+
+A trigger's `say: 'The socket hums.'` (1–80 printable characters) is shown on the notice
+line (where "Protected area" appears) when the trigger fires **and** changes a flag. A
+trigger that fires on a set flag shows nothing, so with `once` or a fresh flag the text
+appears once per world, never again after a reload. Several in one step: the last wins.
+
+## Block checks: `blockAt` (Story 1a)
+
+`{ blockAt: 'altar.socket', block: Block.GLOWING_WARDSTONE }` holds while that cell holds
+that block: put a stone into a socket, break a seal. The cell is a `[x, y, z]` or a marker
+(its lowest cell). Use it in triggers (`when`) and sign texts (`if`). The bot fills it: it
+takes the block from a story chest or makes it, walks within reach, breaks what is in the
+cell and places the block against a solid neighbour (a protected cell or one without a
+solid face beside it fails the run).
+
+## Story chests (Story 1a)
+
+```ts
+chests: [{ id: 'supply', at: 'altar.chest', items: [{ item: Item.STONE_SWORD, count: 1 }] }];
+```
+
+A chest block must stand in the cell after stamping (put it into the template and name
+the cell with a marker). The items fill the slots in order (1–27 stacks, each within its
+item's stack size; at most `STORY_CHESTS_MAX` 16 chests, one per cell). The contents are
+derived from the story, never written into the save, until the player changes the chest:
+then the world's saved chest state takes over as for any chest. The bot takes an item from
+a story chest before it makes it.
+
+## Hunting story camps (Story 1a)
+
+A book's `hunt` task works in a story world: the bot fights the story's camps (`camps`, at
+any tier) with the sword it holds best (iron, stone, antler spear, else a tool). With
+`naturalCamps: false` a `hunt` task needs a story camp of its species. A camp's `while` decides
+when the creatures are there; a trigger `taskDone` of the hunt task can then clear it.
+
+## Lab scenarios at a point of the story (Story 1a)
+
+A story scenario may name `flags: ['sword.taken', 'socket.lit']`: they are set when the
+scenario loads (after its camps), so it starts in the middle of the story. Every flag must
+be settable in the story (`registry.test.ts`). See `story-fight`.
+
+## The worked example: `KIT_EXTRAS` (Story 1a)
+
+`KIT_EXTRAS` (`kit-extras`, "Test story: extras") uses the Story 1a tools: the placement
+`altar` (`TEST_SOCKET`, markers `chest` and `socket`); the chest `supply` at `altar.chest`
+(a glowing wardstone, a stone sword, cooked meat); triggers `fill-socket` (`blockAt
+altar.socket` → `socket.lit`, `once`, a `say`), `armed` (`hasItem` sword → `sword.taken`)
+and `den-cleared` (`taskDone 1002` → `den.cleared`, a `say`); the camp `den` (two tier 1
+hostiles while `socket.lit` and not `den.cleared`); a book of flag tasks around a `hunt`
+task (1002). Scenarios `socket`, `story-chest`, `story-fight`.
+
 ## The worked example: `KIT_ALL`
 
 `KIT_ALL` in `src/story/testStories.ts` uses every tool; read it next to this list.
@@ -193,6 +251,6 @@ in `src/bot/story.slow.test.ts` that `runStoryBot('<id>')` finishes the book wit
   the dev tools (F4) set and clear its flags, show every trigger's condition and the step
   it last fired, and "Zone outlines" draws every area (protected red).
 - `runStoryBot('<id>')` (`src/bot/story.ts`) plays the book. A flag task must be solvable:
-  the bot fulfils `flag`, `taskDone`, `all`, `any`, `not { flag }`, `hasItem`, `time` and
-  `inArea`, and reads a sign that sets a flag no solvable trigger sets; any other leaf on the way to a flag task's flag fails the run naming the rule.
+  the bot fulfils `flag`, `taskDone`, `all`, `any`, `not { flag }`, `hasItem` (a story chest
+  first), `time`, `inArea` and `blockAt`, plays `hunt` tasks against story camps, and reads a sign that sets a flag no solvable trigger sets; any other leaf on the way to a flag task's flag fails the run naming the rule.
   It never edits a protected cell: it walks out of a zone before it digs.

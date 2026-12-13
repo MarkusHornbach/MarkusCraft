@@ -3,9 +3,12 @@ import {
   FLAG_NAME_MAX,
   STORY_AREAS_MAX,
   STORY_CAMPS_MAX,
+  STORY_CHESTS_MAX,
+  CHEST_SLOTS,
   STORY_MARKS_MAX,
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
+  STORY_SAY_MAX,
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
   SIGN_TEXT_MAX,
@@ -17,7 +20,8 @@ import {
 } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
 import { speciesById } from '../creatures/species';
-import { getItemDef } from '../items/items';
+import { getItemDef, stackSizeOf } from '../items/items';
+import { storyChestCell } from './chests';
 import { checkTables } from '../progress/check';
 import { FEATURES } from '../progress/tables';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
@@ -26,9 +30,9 @@ import { layoutOf } from './baseLayout';
 import { campColumn } from './camps';
 import { markCell } from './mapItems';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
-import { type StoryLayout, overlayBlockAt } from './layout';
+import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { signCell } from './signs';
-import { isSign } from '../world/blocks';
+import { Block, isPlaceable, isSign } from '../world/blocks';
 import { TEMPLATE_NAME } from './templates/template';
 import { isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story } from './story';
@@ -45,6 +49,15 @@ export interface StoryCheck {
 const STORY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const STORY_ID_MAX = 24;
 const STORY_NAME_MAX = 32;
+/** Story 1a: a notice is one line of printable characters (no control characters). */
+// eslint-disable-next-line no-control-regex
+const SAY_TEXT = /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/;
+
+/** Whether a trigger's `say` is a valid notice (Story 1a). */
+export function isSayText(text: string): boolean {
+  return text.length <= STORY_SAY_MAX && SAY_TEXT.test(text) && text.trim().length > 0;
+}
+
 /** A trigger id leaves room for the `once.` prefix within a flag name. */
 const TRIGGER_ID_MAX = FLAG_NAME_MAX - 'once.'.length;
 
@@ -263,6 +276,15 @@ export function checkStory(story: Story): StoryCheck {
       errors.push(`task ${task.id}: flag "${task.flag}" is never set`);
     }
   }
+  // Story 1a: a hunt task needs a camp of its species where the generator has none.
+  if (!story.naturalCamps) {
+    for (const task of story.book.tasks) {
+      if (task.type !== 'hunt') continue;
+      if (!(story.camps ?? []).some((c) => c.species === task.target)) {
+        errors.push(`task ${task.id}: no story camp of species ${task.target} to hunt`);
+      }
+    }
+  }
   const book = checkTables(tables);
   for (const e of book.errors) errors.push(`book: ${e}`);
 
@@ -280,15 +302,23 @@ export function checkStory(story: Story): StoryCheck {
     if ((t.set ?? []).length === 0 && (t.clear ?? []).length === 0 && !t.once) {
       errors.push(`trigger "${t.id}" changes no flag`);
     }
+    // Story 1a: one printable line (a trigger that only clears may speak too).
+    if (t.say !== undefined && !isSayText(t.say)) {
+      errors.push(`trigger "${t.id}": say must be 1–${STORY_SAY_MAX} printable characters`);
+    }
     checkRule(`trigger "${t.id}"`, t.when);
   }
   // Kit 1b: protection conditions read flags and name areas, tasks and items like triggers.
   for (const area of story.areas) {
-    if (area.protect) checkRule(`area "${area.id}" protect`, area.protect);
+    if (area.protect) {
+      checkRule(`area "${area.id}" protect`, area.protect);
+      noBlockAt(`area "${area.id}" protect`, area.protect);
+    }
   }
   checkCamps(story, layout);
   checkMarks(story, layout);
   checkSigns(story, layout);
+  checkChests(story, layout);
   checkTriggerRules(story.triggers, errors);
   return finish();
 
@@ -305,7 +335,19 @@ export function checkStory(story: Story): StoryCheck {
       if (mark.symbol !== 'flag') errors.push(`${where}: unknown symbol`);
       if (!markCell(mark, l)) errors.push(`${where}: unknown marker "${String(mark.at)}"`);
       checkRule(where, mark.reveal);
+      noBlockAt(where, mark.reveal);
     }
+  }
+
+  /**
+   * Story 1a: `blockAt` only where the session evaluates with the world's blocks. Camps are
+   * looked at on flag changes only; marks and protected boxes are drawn by the map, which
+   * has no block reader. A trigger that sets a flag stands in.
+   */
+  function noBlockAt(where: string, rule: Condition): void {
+    eachCondition(rule, (r) => {
+      if ('blockAt' in r) errors.push(`${where}: blockAt only in triggers and signs`);
+    });
   }
 
   // Kit 1c: signs (plan 6.14): a sign block in the cell after stamping, text limits.
@@ -358,6 +400,41 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
+  // Story 1a: story chests: a chest block in the cell after stamping, items that fit.
+  function checkChests(s: Story, l: StoryLayout): void {
+    const chests = s.chests ?? [];
+    if (chests.length > STORY_CHESTS_MAX) errors.push(`more than ${STORY_CHESTS_MAX} chests`);
+    const ids = new Set<string>();
+    const cells = new Set<string>();
+    for (const chest of chests) {
+      const where = `chest "${chest.id}"`;
+      if (!isFlagName(chest.id)) errors.push(`bad chest id "${chest.id}"`);
+      if (ids.has(chest.id)) errors.push(`${where} is listed twice`);
+      ids.add(chest.id);
+      const cell = storyChestCell(chest, l);
+      if (!cell) {
+        errors.push(`${where}: unknown marker "${String(chest.at)}"`);
+      } else {
+        const key = cell.join(',');
+        if (cells.has(key)) errors.push(`${where}: another chest has the same cell`);
+        cells.add(key);
+        if (overlayBlockAt(l, cell[0], cell[1], cell[2]) !== Block.CHEST) {
+          errors.push(`${where}: no chest block at ${key} after stamping`);
+        }
+      }
+      if (chest.items.length === 0 || chest.items.length > CHEST_SLOTS) {
+        errors.push(`${where}: 1–${CHEST_SLOTS} stacks`);
+      }
+      for (const { item, count } of chest.items) {
+        if (!getItemDef(item)) {
+          errors.push(`${where}: unknown item ${item}`);
+        } else if (!Number.isInteger(count) || count < 1 || count > stackSizeOf(item)) {
+          errors.push(`${where}: ${count} of item ${item} is not one stack`);
+        }
+      }
+    }
+  }
+
   // Kit 1b: story camps (looked at on load and when flags change, so no time or area rules).
   function checkCamps(s: Story, l: StoryLayout): void {
     const camps = s.camps ?? [];
@@ -378,6 +455,7 @@ export function checkStory(story: Story): StoryCheck {
       eachCondition(camp.while, (r) => {
         if ('time' in r || 'inArea' in r) errors.push(`${where}: time and inArea are not watched`);
       });
+      noBlockAt(where, camp.while);
     }
   }
 
@@ -400,6 +478,15 @@ export function checkStory(story: Story): StoryCheck {
       if ('time' in r && !isTimeRange(r.time)) errors.push(`${where}: bad time range`);
       if ('tracked' in r || 'inRoom' in r || 'hasTarget' in r) {
         errors.push(`${where}: a map-only condition`);
+      }
+      // Story 1a: a known cell or marker and a placeable block.
+      if ('blockAt' in r) {
+        if (!refCell(r.blockAt, layout)) {
+          errors.push(`${where}: blockAt names an unknown marker "${String(r.blockAt)}"`);
+        }
+        if (!Number.isInteger(r.block) || !isPlaceable(r.block)) {
+          errors.push(`${where}: blockAt needs a placeable block, not ${r.block}`);
+        }
       }
     });
   }

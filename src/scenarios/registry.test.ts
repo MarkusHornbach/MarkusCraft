@@ -17,7 +17,13 @@ import { isKnownGeneratorVersion, type WorldGen } from '../world/generation/worl
 import { storyById } from '../story/story';
 import { KIT_FLAGS } from '../story/testStories';
 import { scenarioBook } from './book';
-import { SCENARIOS, SCENARIO_ID_PATTERN, labScenario, scenarioById } from './registry';
+import {
+  SCENARIOS,
+  SCENARIO_ID_PATTERN,
+  labScenario,
+  scenarioById,
+  scenarioFlagErrors,
+} from './registry';
 import {
   GUARD_ANCHOR_ABOVE,
   anchorCell,
@@ -109,6 +115,19 @@ describe('Lab 1a AC2.1: the registry', () => {
     expect(r.pose.yaw).toBeCloseTo(-Math.PI / 2, 1);
     const bad: Scenario = { ...flags, story: 'no-such-story' };
     expect(() => resolveScenario(bad)).toThrow(/no-such-story/);
+  });
+
+  it("Story 1a AC1.6: scenario flags are settable in the scenario's story", () => {
+    for (const s of SCENARIOS) expect(scenarioFlagErrors(s), s.id).toEqual([]);
+    const fight = scenarioById('story-fight') as Scenario;
+    expect(fight.flags).toEqual(['sword.taken', 'socket.lit']);
+    expect(scenarioFlagErrors({ ...fight, flags: ['nobody.sets'] })).toEqual([
+      'story-fight: flag "nobody.sets" cannot be set',
+    ]);
+    const plain = SCENARIOS.find((s) => s.story === undefined) as Scenario;
+    expect(scenarioFlagErrors({ ...plain, flags: ['a.entered'] })).toEqual([
+      `${plain.id}: flags need a story`,
+    ]);
   });
 
   it('Kit 1b: a story scenario may anchor at a story marker; an unknown one throws', () => {

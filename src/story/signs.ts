@@ -1,6 +1,6 @@
 // Signs of a story (Kit 1c, plan 6.14): texts by cell, the first variant whose condition holds.
 import type { Condition } from './conditions';
-import type { StartAt, StoryLayout } from './layout';
+import { type StartAt, type StoryLayout, refCell } from './layout';
 
 /** One text of a sign: shown when `if` holds (absent: always). */
 export interface SignVariant {
@@ -35,9 +35,7 @@ export function signCell(
   sign: StorySign,
   layout: StoryLayout,
 ): readonly [number, number, number] | null {
-  if (typeof sign.at !== 'string') return sign.at;
-  const m = layout.markers.get(sign.at);
-  return m ? m.from : null;
+  return refCell(sign.at, layout);
 }
 
 /** The signs of a story by cell (`x,y,z`); a later sign on the same cell is ignored. */

@@ -424,6 +424,8 @@ export function checkLayers(
           errors.push(`layer "${layer.key}": bad time range ${JSON.stringify(r.time)}`);
         if ('inArea' in r && !isFlagName(r.inArea))
           errors.push(`layer "${layer.key}": bad area id "${r.inArea}"`);
+        // Story 1a: the map has no block reader.
+        if ('blockAt' in r) errors.push(`layer "${layer.key}": blockAt is not for map rules`);
       });
     check(layer.reveal);
     if (layer.forced) check(layer.forced);

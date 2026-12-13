@@ -1,10 +1,14 @@
-// Kit 1a AC1.4: one story step with 64 triggers and 32 areas ≤ 0.05 ms (`npm run test:perf`).
+// Kit 1a AC1.4: one story step with 64 triggers and 32 areas ≤ 0.05 ms (`npm run test:perf`);
+// Story 1a AC1.3: 16 of the triggers read a block (`blockAt`) every step.
 import { describe, it } from 'vitest';
 import { mapContext } from '../testing/mapContext';
 import { expectFasterThan } from '../testing/timing';
 import { AreaIndex, type Area } from './areas';
 import type { Condition } from './conditions';
 import { loadedState, stepStory, type Trigger } from './triggers';
+import { blockLookup } from './blockLookup';
+import { World } from '../world/World';
+import { Block } from '../world/blocks';
 
 describe('story step speed', () => {
   it('Kit 1a AC1.4 64 triggers and 32 areas take at most 0.05 ms per step', () => {
@@ -14,13 +18,20 @@ describe('story step speed', () => {
     }));
     const index = new AreaIndex(areas);
     const triggers: Trigger[] = Array.from({ length: 64 }, (_, i) => {
+      const inArea: Condition = { inArea: `area-${i % 32}` };
+      // Every fourth trigger reads a block first, so the leaf is evaluated in every step.
+      const where: Condition =
+        i % 4 === 0 ? { any: [{ blockAt: [i * 5, 60, 3], block: Block.STONE }, inArea] } : inArea;
       const when: Condition = {
-        all: [{ inArea: `area-${i % 32}` }, { any: [{ flag: `f${i - 1}` }, { time: [0, 0.5] }] }],
+        all: [where, { any: [{ flag: `f${i - 1}` }, { time: [0, 0.5] }] }],
       };
       return { id: `t${i}`, when, set: [`f${i}`] };
     });
     let state = loadedState([], triggers);
-    const base = { ...mapContext({}), areas: index };
+    const world = new World(1337, { version: 2, options: { terrain: 'flat', trees: 'few' } });
+    for (let cx = 0; cx < 20; cx++) world.generate(cx, 0);
+    const blocks = blockLookup(world, null);
+    const base = { ...mapContext({}), areas: index, blocks };
     const steps = 20_000;
     let best = Infinity;
     for (let round = 0; round < 3; round++) {

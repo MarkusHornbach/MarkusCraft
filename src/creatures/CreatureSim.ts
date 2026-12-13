@@ -422,6 +422,11 @@ export class CreatureSim {
     return camp;
   }
 
+  /** Story 1a: the story camps placed now, in the order given (the bot's camp searches). */
+  placedStoryCamps(): Camp[] {
+    return this.storyCamps.map((e) => e.camp);
+  }
+
   /** Drops the test camps and their creatures. */
   clearTestCamps(): void {
     for (const e of this.testCamps) this.sleep(e);

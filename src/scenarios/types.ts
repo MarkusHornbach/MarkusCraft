@@ -89,6 +89,11 @@ export interface Scenario {
   readonly camps?: readonly ScenarioCamp[];
   /** Time of day 0..1 (0 sunrise, 0.25 noon, 0.5 sunset), default 0.25. */
   readonly time?: number;
+  /**
+   * Story 1a (story scenarios only): flags set through the lab's flag door when the world
+   * loads, so the scenario starts at that point of the story; each must be settable.
+   */
+  readonly flags?: readonly string[];
 }
 
 /** A camp in world columns. */

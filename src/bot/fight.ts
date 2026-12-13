@@ -121,7 +121,12 @@ export function hostileCampsNear(
   const sim = bot.startCreatures();
   const out: Camp[] = [];
   const r = HOSTILE_ZONE;
-  sim.planner.hostile.campsIn(minX - r, minZ - r, maxX + r, maxZ + r, out);
+  // Story 1a: a story world without natural camps has no hostile grid camps either.
+  if (sim.planner.natural) sim.planner.hostile.campsIn(minX - r, minZ - r, maxX + r, maxZ + r, out);
+  // Story 1a: the story's camps placed now count like natural ones.
+  for (const c of sim.placedStoryCamps()) {
+    if (c.x >= minX - r && c.x <= maxX + r && c.z >= minZ - r && c.z <= maxZ + r) out.push(c);
+  }
   return out.filter((c) => speciesById(c.species)?.hostile === true);
 }
 

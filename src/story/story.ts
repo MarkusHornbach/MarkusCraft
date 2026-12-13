@@ -3,6 +3,7 @@ import { checkTables } from '../progress/check';
 import type { StoryCamp } from './camps';
 import type { StoryMark } from './mapItems';
 import type { StorySign } from './signs';
+import type { StoryChest } from './chests';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -65,6 +66,8 @@ export interface Story {
   readonly marks?: readonly StoryMark[];
   /** Kit 1c: sign texts by cell, and the flags reading a sign sets (`signs.ts`). */
   readonly signs?: readonly StorySign[];
+  /** Story 1a: chests with fixed contents, derived like generated loot (`chests.ts`). */
+  readonly chests?: readonly StoryChest[];
   readonly book: StoryBook;
   /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
   readonly recipes: 'all' | 'adventureLevels';

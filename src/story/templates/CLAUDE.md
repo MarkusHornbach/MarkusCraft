@@ -10,7 +10,8 @@ decisions: `docs/kit-1b-report.md`, `docs/kit-1c-report.md`. How to write one:
   `templateOf`, `cellIndex`), `orient.ts` (`ORIENTATIONS`: 4 rotations × mirror,
   `orientedSize`, `toPlaced`, `toLocal`), `stamp.ts` (`PlacedTemplate`, `placeTemplate`,
   `worldCell`, `worldMarker`, `touchesChunk`, `stampChunk`), `capture.ts` (`capture`,
-  `compare`), `testTemplates.ts` (`TEST_YARD`, `TEST_ELL`, `TEST_ARCH`)
+  `compare`), `testTemplates.ts` (`TEST_YARD`, `TEST_ELL`, `TEST_ARCH`,
+  `TEST_SOCKET`: a chest and a socket on a pedestal, Story 1a)
 - Elsewhere in `src/story/`: `layout.ts` (`StoryPlacement`, `AreaBox`, `StoryArea`,
   `StartAt`, `buildLayout`, `storyLayout`, `overlayWrites`, `inPlacement`), `baseLayout.ts`
   (`layoutOf(story)`), `overlay.ts` (`applyOverlay`), `camps.ts`, `mapItems.ts`
@@ -61,7 +62,7 @@ Camps: `storyCampsHolding` gives the camps whose `while` holds, ids `STORY_CAMP_
 their creatures and respawn timers; `Game` calls it on load and after every flag change.
 Marks (`marksShown`) and the boxes protected now (`protectedBoxes`) feed the map layers
 `marks` and `zones` (`src/radar/layers/CLAUDE.md`). Dev tools "Zone outlines":
-`src/render/ZoneOutlines.ts`. The bot: `src/story/CLAUDE.md`, "The bot".
+`src/render/ZoneOutlines.ts`. The bot: `docs/story-internals.md`, "The bot".
 
 ## Signs (Kit 1c)
 
