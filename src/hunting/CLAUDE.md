@@ -83,7 +83,8 @@ read the sim now (`reader`), a guest's `rewindReader`, whose `within` accepts th
 the current position or any position of the last `HIT_REWIND_MS` (600; `PositionHistory`,
 13 entries per pool object, recorded after every tick, only of the creature's current life)
 within the hit limit + `HIT_REWIND_SLACK` (0.5). The cooldown runs on the host's clock with the
-member's vitals; `hit` counts towards `rate`. An accepted hit: the host calls `applyHit`
+member's vitals and the guest's wider slack `ROOM_HIT_SLACK_MS` (Balance 1b: the reader's
+`earlySlackMs`; two hits' delays differ); `hit` counts towards `rate`. An accepted hit: the host calls `applyHit`
 (the sessions are the only callers), the actor's record gets the drops (`record`), its
 result carries `lost`, the book counts `hunt` for the room; two kills of one creature in
 arrival order: the second is `gone`. Then each guest's changed creatures go out at once

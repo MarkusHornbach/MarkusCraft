@@ -1,7 +1,8 @@
 # src/combat/ — fight balance: melee, the fight policy, the duel simulator (Balance 1)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node, in the coverage
-scope. Plan: `docs/balance-1-plan.md`; decisions: `docs/balance-1a-report.md`. The feel
+scope. Plan: `docs/balance-1-plan.md`; decisions: `docs/balance-1a-report.md`,
+`docs/balance-1b-report.md` (rooms). The feel
 values live in `src/game/config.ts`: the melee values (`MELEE_HAND`, `MELEE_TOOL`,
 `SPEAR_MELEE`, `STONE_SWORD_MELEE`, `IRON_SWORD_MELEE`), "First enemies" (`SNARL_*`) and
 "Guarded shafts" (`CRAG_*`); their numbers are named nowhere else in the docs.
@@ -93,3 +94,16 @@ lost 9 of 20 health, 7 hits, 2 dodged" (", died"). A fight starts in the step a 
 first targets the player (the provoking hit counts) and ends when none does, or at a
 death; dodged = slams and dashes that missed. `Game` feeds it each step
 (`CreatureShell.targetsPlayer`, `missedStrikes`); test API `lastFight()`.
+
+## Rooms (Balance 1b)
+
+The host checks a guest's hit against the held item's reach + `MELEE_REACH_TOLERANCE` +
+`HIT_REWIND_SLACK` over the rewound positions, and the cooldown with `ROOM_HIT_SLACK_MS`
+(200) instead of `ATTACK_COOLDOWN_SLACK_MS`: with 50–200 ms delays a guest pressing at its
+own ready time is never refused `early` (150 is the least that held). The guest's buffer and
+arc run on its own screen clock, as alone. Camp aggro and the stagger run in the host's sim
+unchanged: a hit pulls the camp onto the hitter's member id. Traffic: the 9D2 and 9E2
+scenarios are pinned at the baseline of 1b + 5 % (6.62 and 6.48 kB/s of creature rows); two
+pulled camps of 3 with four players: 2.31 kB/s, 13.31 kB/s in all. Tests:
+`src/net/huntNet.test.ts`, `src/net/enemiesNet.test.ts`, `src/net/guardsNet.test.ts`,
+`e2e/mpEnemies.spec.ts`, `e2e/mpHunting.spec.ts`.

@@ -322,6 +322,7 @@ Rows of Parts 1 to 9C2 (Phases 1–9C, CI 1, Docs 1, the fixes): `docs/architect
 | Kit 1c     | `docs/kit-1-plan.md`     | `docs/kit-1c-report.md`      | signs, `read`, sign panel, `kit-all`, bot     |
 | Test 1c2   | `docs/test-1c-plan.md`   | `docs/test-1c2-report.md`    | step clock default, room specs, guard         |
 | Balance 1a | `docs/balance-1-plan.md` | `docs/balance-1a-report.md`  | melee, fight policy, duels, bot fights, arena |
+| Balance 1b | `docs/balance-1-plan.md` | `docs/balance-1b-report.md`  | room hit slack, camp aggro in rooms, traffic  |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
@@ -329,8 +330,8 @@ Rows of Parts 1 to 9C2 (Phases 1–9C, CI 1, Docs 1, the fixes): `docs/architect
   `docs/map-1-plan.md`) is built (1a zoom and layer catalogue, 1b new layers). Test 1 (test
   stability: `docs/test-1-plan.md`) is built (1a, 1b, 1c1, 1c2). Kit 1 (story kit:
   `docs/kit-1-plan.md`, how to write a story: `docs/story-kit.md`) is built (1a, 1b, 1c).
-  Balance 1 (combat balance: `docs/balance-1-plan.md`): 1a (single-player) is built, 1b
-  (rooms) is planned.
+  Balance 1 (combat balance: `docs/balance-1-plan.md`) is built (1a single-player, 1b
+  rooms).
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

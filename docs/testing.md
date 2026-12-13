@@ -230,6 +230,9 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   readout line `.dev-fight`. In a room `tickRoom` passes no simulated time, so a guest's
   screen cooldown runs only with `stepRoom`. Specs: `e2e/attackCooldown.spec.ts`
   (reference `attack-arc`), `e2e/arena.spec.ts`.
+  Balance 1b (rooms): `e2e/mpEnemies.spec.ts` (a sword hit on a camp of 2, a refused far
+  hit via `submit`), `e2e/mpHunting.spec.ts` (a guest's held attack, read per slice from
+  `net.lastResult`).
 
 - Lab 1a (the test lab): `getState().lab` is `{ id, name }` in a lab world, else null;
   `labScenarios()` gives `{ id, name, line }[]` in registry order; `ui.screen` may be
