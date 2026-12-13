@@ -334,6 +334,7 @@ Rows of Parts 1 to 8B3b (Phases 1–8, CI 1, Docs 1, the fixes): `docs/architect
   `docs/map-1-plan.md`) is built (1a zoom and layer catalogue, 1b new layers). Test 1 (test
   stability: `docs/test-1-plan.md`) is built (1a, 1b, 1c1, 1c2). Kit 1 (story kit:
   `docs/kit-1-plan.md`, how to write a story: `docs/story-kit.md`) is built (1a, 1b, 1c).
+  Balance 1 (combat balance: `docs/balance-1-plan.md`) is planned (1a single-player, 1b rooms).
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
