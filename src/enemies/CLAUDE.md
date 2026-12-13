@@ -22,8 +22,8 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
 
 One species entry (species 3 Snarlstump) in two strengths: the camp's tier is
 `tierOf(ring)`, 1 in ring 1, 2 in ring 2 and beyond; test camps name theirs (default 1).
-`TIER_STATS`: health 12 / 24, chase speed 3.4 / 3.8, aggro radius 10 / 12, wind-up 800 /
-650 ms, damage 2 / 3, cooldown 1600 / 1400 ms, scale 1 / 1.2. Animals have tier 1 and
+`TIER_STATS` (Balance 1a): health 27 / 40, chase speed 3.4 / 3.8, aggro radius 10 / 12,
+wind-up 850 / 850 ms, damage 2 / 2, cooldown 700 / 700 ms, scale 1 / 1.2. Animals have tier 1 and
 nothing reads it. `HOSTILE_ZONE` = `SNARL_LEASH` + `CREATURE_LEASH_SLACK` + the largest
 aggro radius: no hostile creature can notice a player farther from every camp centre.
 

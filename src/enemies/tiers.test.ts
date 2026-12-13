@@ -10,26 +10,26 @@ describe('tiers (Phase 9D1 AC1.1)', () => {
     expect(tierOf(0)).toBe(1);
   });
 
-  it('Phase 9D1 AC1.1: TIER_STATS equals plan 6.2', () => {
+  it('Phase 9D1 AC1.1: TIER_STATS equals plan 6.2 with the Balance 1a values', () => {
     expect(TIER_STATS).toEqual({
       1: {
-        health: 12,
+        health: 27,
         chaseSpeed: 3.4,
         aggroRadius: 10,
-        windupMs: 800,
+        windupMs: 850,
         damage: 2,
-        cooldownMs: 1600,
+        cooldownMs: 700,
         scale: 1,
         strikeDy: 1.5,
         lunge: null,
       },
       2: {
-        health: 24,
+        health: 40,
         chaseSpeed: 3.8,
         aggroRadius: 12,
-        windupMs: 650,
-        damage: 3,
-        cooldownMs: 1400,
+        windupMs: 850,
+        damage: 2,
+        cooldownMs: 700,
         scale: 1.2,
         strikeDy: 1.5,
         lunge: null,
@@ -39,9 +39,9 @@ describe('tiers (Phase 9D1 AC1.1)', () => {
   });
 
   it('reads anything but 2 as tier 1', () => {
-    expect(tierStats(2).health).toBe(24);
-    expect(tierStats(1).health).toBe(12);
-    expect(tierStats(7).health).toBe(12);
+    expect(tierStats(2).health).toBe(40);
+    expect(tierStats(1).health).toBe(27);
+    expect(tierStats(7).health).toBe(27);
     expect(toTier(2)).toBe(2);
     expect(toTier('2')).toBe(1);
     expect(toTier(undefined)).toBe(1);

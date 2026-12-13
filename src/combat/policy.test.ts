@@ -10,6 +10,7 @@ import {
   botStyle,
   decide,
   freshMemory,
+  KITE_RADIUS,
   gapTo,
 } from './policy';
 
@@ -83,6 +84,18 @@ describe('the fight policy (Balance 1a plan 6.7)', () => {
     expect(decide(view([far]), ATTENTIVE, m).kind).not.toBe('moveAway');
   });
 
+  it('attentive: a dodge steps away from every near foe, the wind-up counted twice', () => {
+    const m = freshMemory();
+    const seen = foe(1, CreatureState.WINDUP, { seenMs: 300 });
+    const mate = { ...foe(1, CreatureState.RECOVER), id: 8, x: 0.5, z: seen.x };
+    const move = decide(view([seen, mate]), ATTENTIVE, m);
+    expect(move).toEqual({
+      kind: 'moveAway',
+      x: (2 * seen.x + mate.x) / 3,
+      z: (2 * seen.z + mate.z) / 3,
+    });
+  });
+
   it('attentive: side-steps a telegraph across its facing, towards more free cells', () => {
     const m = freshMemory();
     // The foe east faces west (yaw −π/2): a side-step goes north or south.
@@ -98,12 +111,13 @@ describe('the fight policy (Balance 1a plan 6.7)', () => {
     expect(Math.sign(north.dz)).toBe(-Math.sign(south.dz));
   });
 
-  it('attentive: eats below its threshold unless a wind-up is near; retreats without food', () => {
+  it('attentive: eats below its threshold, backing off from a near wind-up first; retreats without food', () => {
     const m = freshMemory();
     expect(decide(view([foe(4)], { hp: 13 }), ATTENTIVE, m)).toEqual({ kind: 'eat', slot: 1 });
     expect(decide(view([foe(4)], { hp: 14 }), ATTENTIVE, m).kind).not.toBe('eat');
     const windup = foe(1, CreatureState.WINDUP, { seenMs: 0 });
-    expect(decide(view([windup], { hp: 13 }), ATTENTIVE, m).kind).not.toBe('eat');
+    // It backs off from the wind-up to make room to eat (Balance 1a).
+    expect(decide(view([windup], { hp: 13 }), ATTENTIVE, m).kind).toBe('moveAway');
     expect(decide(view([foe(4)], { hp: 11, foodSlot: -1 }), ATTENTIVE, m).kind).toBe('retreat');
     const noRetreat = { ...ATTENTIVE, retreats: false };
     expect(decide(view([foe(4)], { hp: 11, foodSlot: -1 }), noRetreat, m).kind).toBe('moveTo');
@@ -127,7 +141,18 @@ describe('the fight policy (Balance 1a plan 6.7)', () => {
     const m = freshMemory();
     expect(decide(view([foe(1)]), KITER, m)).toEqual({ kind: 'hit', id: 7 });
     expect(m.kiting).toBe(true);
-    expect(decide(view([foe(1)], { hitReadyMs: 2000 }), KITER, m).kind).toBe('moveAway');
+    // Straight away from the foe (it stands at +x) while near its anchor.
+    const away = decide(view([foe(1)], { hitReadyMs: 2000 }), KITER, m);
+    expect(away.kind).toBe('moveTo');
+    if (away.kind === 'moveTo') expect(away.x).toBeLessThan(0.5 - 3);
+    // Beyond KITE_RADIUS from the anchor the retreat bends along the circle round it.
+    const far = view([{ ...foe(1), x: 0.5 + KITE_RADIUS + 2, z: 0.5 }], {
+      x: 0.5 + KITE_RADIUS + 0.5,
+      hitReadyMs: 2000,
+    });
+    const bent = decide(far, KITER, m);
+    expect(bent.kind).toBe('moveTo');
+    if (bent.kind === 'moveTo') expect(Math.abs(bent.z - 0.5)).toBeGreaterThan(1);
     expect(decide(view([foe(STONE_SWORD_MELEE.reach + 1.1)]), KITER, m)).toEqual({
       kind: 'wait',
     });

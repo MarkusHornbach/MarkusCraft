@@ -133,6 +133,12 @@ export function duelStyle(kind: FightStyle['kind'], reactionMs: number, eats: bo
   };
 }
 
+/**
+ * A foe's new state is noticed this much later at most, drawn per state (seeded): with one
+ * reaction per duel every wind-up of a duel was dodged or none was (Balance 1a report).
+ */
+export const NOTICE_SPREAD_MS = 600;
+
 /** The seeded variation of duel `index` of a row (plan 6.8). */
 export function duelVariation(
   seed: number,
@@ -260,7 +266,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
       if (c.state === CreatureState.DYING) continue;
       let mark = seen.get(c.id);
       if (!mark || mark.state !== c.state) {
-        mark = { state: c.state, since: now };
+        mark = { state: c.state, since: now + v.rng() * NOTICE_SPREAD_MS };
         seen.set(c.id, mark);
       }
       const fighting = isFighting(c);

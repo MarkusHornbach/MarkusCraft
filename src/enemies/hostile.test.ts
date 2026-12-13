@@ -197,7 +197,7 @@ describe('wind-up and slam (Phase 9D1 AC2.2)', () => {
     until(s, p, CreatureState.WINDUP);
     const x = s.c.x;
     s.sim.applyHit(s.c.id, { damage: 5, killed: false, fromX: p[0].x, fromZ: p[0].z, by: 0 });
-    expect(s.c.health).toBe(7);
+    expect(s.c.health).toBe(tierStats(1).health - 5);
     expect(s.c.hurtUntilMs).toBeGreaterThan(s.sim.nowMs);
     let struck = 0;
     while (s.c.state === CreatureState.WINDUP) {
@@ -302,10 +302,10 @@ describe('Gentle (Phase 9D1 AC2.3)', () => {
     }
   });
 
-  it('Phase 9D1 AC2.3 (c): a player standing still survives 9 tier-1 or 6 tier-2 slams and dies at the 10th or 7th', () => {
+  it('Phase 9D1 AC2.3 (c): a player standing still survives 9 slams of either tier and dies at the 10th (Balance 1a: damage 2 / 2)', () => {
     for (const [tier, survives] of [
       [1, 9],
-      [2, 6],
+      [2, 9],
     ] as const) {
       const s = oneStump(tier);
       const p = [player(atGap(s.c, 0.3), 0.5)];
@@ -350,7 +350,7 @@ describe('leash and give-up (Phase 9D1 AC2.4)', () => {
       tick(s, p);
     }
     expect(s.c.state).toBe(CreatureState.RETURN);
-    expect(s.c.health).toBe(12);
+    expect(s.c.health).toBe(tierStats(1).health);
     expect(s.c.x - 0.5).toBeGreaterThan(HOSTILE_CHASE_LEASH);
     expect(s.c.x - 0.5).toBeLessThan(HOSTILE_CHASE_LEASH + 1);
   });
@@ -382,7 +382,7 @@ describe('leash and give-up (Phase 9D1 AC2.4)', () => {
     // 5 s after its last block of progress, which it made walking up to the wall.
     expect(stuck.sim.nowMs - start).toBeLessThan(8000);
     expect(stuck.c.x).toBeLessThan(3);
-    expect(stuck.c.health).toBe(12);
+    expect(stuck.c.health).toBe(tierStats(1).health);
   });
 
   it('Phase 9D1 AC2.4: in return it notices nobody until back within its wander leash, but a hit aggroes', () => {

@@ -44,18 +44,18 @@ column (`detourAround`: to the next corner of the band when it and its goal lie 
 ## The Cragkeeper
 
 Species 4, hostile, habitat `'chamber'` (only guard camps hold it), rings ≥ 1, group 1,
-leash `CRAG_LEASH`, respawn 10 minutes, never knocked back. Health 40 / 60 (tier 1 / 2).
+leash `CRAG_LEASH`, respawn 10 minutes, never knocked back. Health 170 / 200 (Balance 1a).
 9D's aggro, chase, slam and recover run with its stats (`fightStats(species, tier)`, a
-`TierStats` on `Creature.fight`): aggro radius 8 with sight, slam 4 / 5 after a planted
-900 / 800 ms wind-up, strike height `CRAG_STRIKE_DY` (2.5).
+`TierStats` on `Creature.fight`): aggro radius 8 with sight, slam 5 / 5 after a planted
+900 / 1000 ms wind-up, strike height `CRAG_STRIKE_DY` (2.5).
 
 **The lunge** (states `telegraph` 9, `lunge` 10, `dazed` 11): from `chase`, when the
-target's box gap is within [2.5, 5.5], `|dy|` ≤ 2.5, in sight and 5 s since the last
+target's box gap is within [2.5, 5.5], `|dy|` ≤ 2.5, in sight and 4 s since the last
 telegraph started. The telegraph (900 / 800 ms) is planted, facing the target; its aim (the
 target's feet then) and the dash's line and length (to the aim + 1.0, at most 6.5) are
 locked at its start. The dash runs at 14 b/s through `stepCreature` (walls, the column, the
-stair foot and the chest stop it). At its end it strikes (5 / 6) if the gap ≤ 1.0, `|dy|` ≤
-2.5 and it is still a target; then `dazed` (1500 / 1200 ms, still), then `chase`. A kill in
+stair foot and the chest stop it). At its end it strikes (7 / 8) if the gap ≤ 1.0, `|dy|` ≤
+2.5 and it is still a target; then `dazed` (900 / 700 ms, still), then `chase`. A kill in
 the telegraph means no dash. A side-step started 300 ms into the telegraph is never hit.
 
 **Give up** (to `return`, health full at once): 9D's reasons; time out of strike height

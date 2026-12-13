@@ -75,10 +75,68 @@ export type FightMove =
 export interface FightMemory {
   /** The kiter walks away after a hit until the nearest foe is this far (box gap). */
   kiting: boolean;
+  /** Where the kiter stood at its first hit: its retreats bend back towards it. */
+  anchorX: number;
+  anchorZ: number;
 }
 
 export function freshMemory(): FightMemory {
-  return { kiting: false };
+  return { kiting: false, anchorX: NaN, anchorZ: NaN };
+}
+
+/** Beyond this distance from its anchor the kiter's retreat bends back (blocks). */
+export const KITE_RADIUS = 12;
+/** The bent retreat keeps at least this cosine with the straight one. */
+const KITE_MIN_AWAY = 0.3;
+
+/**
+ * The kiter's retreat: straight away from the foe while within `KITE_RADIUS` of its anchor;
+ * farther out it turns along the circle around the anchor (on the side away from the foe),
+ * so the retreats circle the fight instead of drifting past the camp's leash (which would
+ * end the chase and heal the camp).
+ */
+function kiteAway(view: FightView, foe: FoeView, memory: FightMemory): FightMove {
+  // Away from every near foe, so two foes on either side do not pin it.
+  let fx = 0;
+  let fz = 0;
+  let near = 0;
+  for (const f of view.foes) {
+    if (f.state === CreatureState.DYING || gapTo(view, f) > view.melee.reach + 1) continue;
+    fx += f.x;
+    fz += f.z;
+    near++;
+  }
+  if (near === 0) {
+    fx = foe.x;
+    fz = foe.z;
+    near = 1;
+  }
+  let ax = view.x - fx / near;
+  let az = view.z - fz / near;
+  const a = Math.hypot(ax, az) || 1;
+  ax /= a;
+  az /= a;
+  const rx = view.x - memory.anchorX;
+  const rz = view.z - memory.anchorZ;
+  const r = Math.hypot(rx, rz);
+  if (r > KITE_RADIUS) {
+    // The tangent of the circle, turned to the foe's far side; the radial part pulls in.
+    let tx = -rz / r;
+    let tz = rx / r;
+    if (tx * ax + tz * az < 0) {
+      tx = -tx;
+      tz = -tz;
+    }
+    const inward = Math.min(1, (r - KITE_RADIUS) / KITE_RADIUS);
+    const cx = tx - (inward * rx) / r;
+    const cz = tz - (inward * rz) / r;
+    // Never bend so far that the retreat runs back into a pair of foes.
+    if (near < 2 || (cx * ax + cz * az) / (Math.hypot(cx, cz) || 1) > KITE_MIN_AWAY) {
+      ax = cx;
+      az = cz;
+    }
+  }
+  return { kind: 'moveTo', x: view.x + ax * 4, z: view.z + az * 4 };
 }
 
 /** The keep-away gap from a wind-up (box gap): the slam's reach plus half a block. */
@@ -131,6 +189,24 @@ function sideStep(view: FightView, f: FoeView): FightMove {
   return { kind: 'sideStep', dx: fz * sign, dz: -fx * sign };
 }
 
+/**
+ * The step away from a wind-up: away from the threat and from every other foe within the
+ * dodge gap plus one (the threat counts twice), so a dodge does not walk into a camp mate.
+ */
+function dodge(view: FightView, threat: FoeView): FightMove {
+  let sx = 2 * threat.x;
+  let sz = 2 * threat.z;
+  let n = 2;
+  for (const f of view.foes) {
+    if (f === threat || f.state === CreatureState.DYING) continue;
+    if (gapTo(view, f) > DODGE_GAP + 1) continue;
+    sx += f.x;
+    sz += f.z;
+    n++;
+  }
+  return { kind: 'moveAway', x: sx / n, z: sz / n };
+}
+
 /** Hits the target when in reach and ready, else closes in (or waits in reach). */
 function engage(view: FightView, target: FoeView): FightMove {
   if (inReach(view, target)) {
@@ -154,12 +230,16 @@ export function decide(view: FightView, style: FightStyle, memory: FightMemory):
   if (style.kind === 'kiter') {
     if (memory.kiting) {
       if (gapTo(view, anyFoe) < view.melee.reach + 1) {
-        return { kind: 'moveAway', x: anyFoe.x, z: anyFoe.z };
+        return kiteAway(view, anyFoe, memory);
       }
       memory.kiting = false;
     }
     if (inReach(view, anyFoe) && view.nowMs >= view.hitReadyMs) {
       memory.kiting = true;
+      if (Number.isNaN(memory.anchorX)) {
+        memory.anchorX = view.x;
+        memory.anchorZ = view.z;
+      }
       return { kind: 'hit', id: anyFoe.id };
     }
     // Calm foes are walked up to; fighting ones come to the kiter.
@@ -172,9 +252,12 @@ export function decide(view: FightView, style: FightStyle, memory: FightMemory):
     view,
     (f) => isWindup(f) && f.seenMs >= style.reactionMs && gapTo(view, f) <= DODGE_GAP,
   );
-  if (threat) return { kind: 'moveAway', x: threat.x, z: threat.z };
+  if (threat) return dodge(view, threat);
   const windupNear = nearest(view, (f) => isWindup(f) && gapTo(view, f) <= DODGE_GAP) !== null;
-  if (style.eats && view.foodSlot >= 0 && view.hp < style.eatBelow && !windupNear) {
+  if (style.eats && view.foodSlot >= 0 && view.hp < style.eatBelow) {
+    // Hungry for health with a wind-up near: back off from the camp to make room to eat.
+    const near = nearest(view, isWindup);
+    if (windupNear && near) return dodge(view, near);
     return { kind: 'eat', slot: view.foodSlot };
   }
   if (style.retreats && view.foodSlot < 0 && view.hp < style.retreatBelow) {

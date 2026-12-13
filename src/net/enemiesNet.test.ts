@@ -12,6 +12,7 @@ import {
   HEALTH_MAX,
   PLAYER_WIDTH,
   SNARL_STRIKE_REACH,
+  SNARL_WINDUP_MS_1,
   WALK_SPEED,
 } from '../game/config';
 import { CreatureBuffer, type GuestCreature } from './creatureBuffer';
@@ -309,7 +310,7 @@ class Walker {
 }
 
 describe("the defender's grace (Phase 9D2 AC12.5)", () => {
-  it('Phase 9D2 AC12.5: with 100 ms each way, a guest who walks away 300 ms after its screen shows the wind-up takes no damage', async () => {
+  it('Phase 9D2 AC12.5: with 100 ms each way, a guest who walks away 500 ms before the slam on its screen (9D2: 300 ms into an 800 ms wind-up) takes no damage', async () => {
     const d = await duel(100);
     const room = d.rig.host.creatures;
     if (!room) throw new Error('no creatures');
@@ -321,7 +322,7 @@ describe("the defender's grace (Phase 9D2 AC12.5)", () => {
     let walked = false;
     while (d.sim.stats.strikes + d.sim.stats.missed === slams || room.heldStrikes > 0) {
       const now = d.rig.net.nowMs;
-      if (now - seen >= 300) {
+      if (now - seen >= SNARL_WINDUP_MS_1 - 500) {
         walker.step(10);
         walked = true;
         d.guest.client.setPose(poseAt(walker.x, d.pose.y, d.pose.z), now);

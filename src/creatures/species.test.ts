@@ -144,7 +144,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
   it('is a valid table', () => {
     expect(checkSpeciesTable(SPECIES)).toEqual([]);
     // Phase 9C1 (plan 6.2): Tufthop 4, Bramblebuck 10; 9D1: the Snarlstump's tier 1, 12.
-    expect(SPECIES.map((s) => s.health)).toEqual([4, 10, 12, 40]);
+    expect(SPECIES.map((s) => s.health)).toEqual([4, 10, 27, 170]);
   });
 });
 
