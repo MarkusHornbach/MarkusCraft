@@ -12,10 +12,10 @@ const SNARLSTUMP = 3;
 const HEARTWOOD = 273;
 const HEARTWOOD_BLOCK = 22;
 const TASK_DEFEAT = 27;
-/** ATTACK_COOLDOWN_MS in steps. */
-const COOLDOWN_STEPS = 24;
-/** SNARL_WINDUP_MS_1 in steps. */
-const WINDUP_STEPS_1 = 48;
+/** The antler spear's cooldown (`SPEAR_MELEE`, 700 ms) in steps. */
+const SPEAR_STEPS = 42;
+/** SNARL_WINDUP_MS_1 (850 ms, Balance 1a) in steps. */
+const WINDUP_STEPS_1 = 51;
 
 interface Row {
   id: number;
@@ -191,7 +191,7 @@ test('Phase 9D1 AC6.2: slams kill the player ("You lost a fight"), the chase end
   expect(s.dead).toBe(false);
 });
 
-test('Phase 9D1 AC6.3: three spear hits kill a tier-1 Snarlstump (+1 Heartwood, task 27 counts); tier 2 gives 2', async ({
+test('Phase 9D1 AC6.3: six spear hits kill a tier-1 Snarlstump (+1 Heartwood, task 27 counts); tier 2 gives 2', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -207,10 +207,10 @@ test('Phase 9D1 AC6.3: three spear hits kill a tier-1 Snarlstump (+1 Heartwood, 
 
   for (const tier of [1, 2] as const) {
     const [snarl] = await campSnarls(page, r, tier);
-    expect(snarl.health).toBe(tier === 1 ? 12 : 24);
+    expect(snarl.health).toBe(tier === 1 ? 27 : 40);
     const woodBefore = await count(HEARTWOOD);
     let hits = 0;
-    for (let tries = 0; tries < 20; tries++) {
+    for (let tries = 0; tries < 40; tries++) {
       const c = await creature(page, snarl.id);
       if (!c || c.state === 'dying') break;
       if (!(await closeIn(page, snarl.id))) {
@@ -219,10 +219,10 @@ test('Phase 9D1 AC6.3: three spear hits kill a tier-1 Snarlstump (+1 Heartwood, 
       }
       expect(await page.evaluate(() => window.__mc.hit())).toMatchObject({ ok: true });
       hits++;
-      await step(page, COOLDOWN_STEPS);
+      await step(page, SPEAR_STEPS);
     }
-    // The spear takes 5: three hits for 12, five for 24.
-    expect(hits).toBe(tier === 1 ? 3 : 5);
+    // The spear takes 5: six hits for 27, eight for 40 (Balance 1a).
+    expect(hits).toBe(tier === 1 ? 6 : 8);
     await expect(page.locator('.pickup-notice')).toHaveText(`+${tier} Heartwood`);
     expect(await count(HEARTWOOD)).toBe(woodBefore + tier);
     expect(await task()).toBe(tier);
@@ -310,7 +310,7 @@ test('Phase 9D1 AC6.5: references snarl-tiers, snarl-windup and heartwood-items;
   expect(
     await stepUntil(page, 900, async () => (await creature(page, snarl.id))?.state === 'windup'),
   ).toBe(true);
-  await step(page, WINDUP_STEPS_1 / 2);
+  await step(page, Math.floor(WINDUP_STEPS_1 / 2));
   expect(await page.evaluate((id) => window.__mc.aimAt(id), snarl.id)).toBe(true);
   await setPlayer(page, { pitch: -0.1 });
   await step(page, 0);

@@ -77,6 +77,14 @@ async function guestHit(
 ): Promise<{ ok: boolean; reason: string | null }> {
   let last: { ok: boolean; reason: string | null } = { ok: false, reason: 'none' };
   for (let attempt = 0; attempt < 12; attempt++) {
+    // Balance 1a: the screen keeps its own cooldown and buffers an early press; `tickRoom`
+    // passes no simulated time, so step the room until the guest's weapon is ready.
+    await stepRoomUntil(
+      room,
+      async () => (await page.evaluate(() => window.__mc.attackCooldown())).readyInMs === 0,
+      120,
+      "the guest's cooldown",
+    );
     const c = (await creatures(page)).find((k) => k.id === id);
     if (!c) throw new Error(`creature ${id} is gone`);
     let aimed = false;

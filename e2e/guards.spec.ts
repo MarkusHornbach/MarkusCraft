@@ -30,12 +30,12 @@ const STONE = 3;
 const AIR = 0;
 const CHEST = 20;
 const TASK_CRAGKEEPER = 30;
-/** ATTACK_COOLDOWN_MS in steps. */
-const COOLDOWN_STEPS = 24;
+/** The iron sword's cooldown (`IRON_SWORD_MELEE`, 650 ms) in steps. */
+const COOLDOWN_STEPS = 39;
 /** CRAG_TELEGRAPH_MS_1 in steps. */
 const TELEGRAPH_STEPS_1 = 54;
-/** CRAG_HEALTH_1. */
-const HEALTH_1 = 40;
+/** CRAG_HEALTH_1 (Balance 1a). */
+const HEALTH_1 = 170;
 
 interface Row {
   id: number;
@@ -177,7 +177,7 @@ async function chamberChest(
   throw new Error('no chest in the chamber');
 }
 
-test('Phase 9E1 AC7.1: the Cragkeeper telegraphs, dashes and is dazed; a side-step takes nothing, standing still costs 5', async ({
+test('Phase 9E1 AC7.1: the Cragkeeper telegraphs, dashes and is dazed; a side-step takes nothing, standing still costs 7', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -220,7 +220,7 @@ test('Phase 9E1 AC7.1: the Cragkeeper telegraphs, dashes and is dazed; a side-st
     true,
   );
 
-  // A player standing still is struck by the dash: 5 points and the flash.
+  // A player standing still is struck by the dash: 7 points and the flash.
   const again = await openLab(page);
   await standAt(page, again.site, 3, 2);
   let flashed = false;
@@ -230,13 +230,13 @@ test('Phase 9E1 AC7.1: the Cragkeeper telegraphs, dashes and is dazed; a side-st
   }
   const log = await strikes(page);
   expect(log.length).toBe(1);
-  expect(log[0]).toMatchObject({ creature: again.guard.id, damage: 5 });
-  expect((await getState(page)).health).toBe(15);
+  expect(log[0]).toMatchObject({ creature: again.guard.id, damage: 7 });
+  expect((await getState(page)).health).toBe(13);
   expect(flashed).toBe(true);
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 });
 
-test('Phase 9E1 AC7.2: five iron-sword hits kill it (+1 Salve moss, task 30); salve moss heals 12', async ({
+test('Phase 9E1 AC7.2: 22 iron-sword hits kill it (+1 Salve moss, task 30); salve moss heals 12', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -249,7 +249,7 @@ test('Phase 9E1 AC7.2: five iron-sword hits kill it (+1 Salve moss, task 30); sa
   await selectItem(page, IRON_SWORD);
   const mossBefore = await count(page, SALVE_MOSS);
   let hits = 0;
-  for (let tries = 0; tries < 30; tries++) {
+  for (let tries = 0; tries < 60; tries++) {
     const c = await creature(page, guard.id);
     if (!c || c.state === 'dying') break;
     if (!(await closeIn(page, guard.id))) {
@@ -260,8 +260,8 @@ test('Phase 9E1 AC7.2: five iron-sword hits kill it (+1 Salve moss, task 30); sa
     hits++;
     await step(page, COOLDOWN_STEPS);
   }
-  // The iron sword takes 8: five hits for 40.
-  expect(hits).toBe(5);
+  // The iron sword takes 8: 22 hits for 170 (Balance 1a).
+  expect(hits).toBe(22);
   await expect(page.locator('.pickup-notice')).toHaveText('+1 Salve moss');
   expect(await count(page, SALVE_MOSS)).toBe(mossBefore + 1);
   expect(await task()).toBe(1);
