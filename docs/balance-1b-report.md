@@ -53,6 +53,9 @@ slack of 50 ms: 19; 150 ms: 0; 175 ms: 0; 200 ms: 0.
 
 ## Decisions and deviations
 
+- **B1's death band (owner, 2026-12-13):** at most 2 % instead of 0 %, as Balance 1a
+  proposed (it measured 1 %). `bands.ts` holds 0–2 %, `bands.slow.test.ts` pins no known
+  failure any more; the plan records the change (section 4, row 13).
 - **The slack grows, not a hold** (plan 6.11, "or the slack grows"; risk "guest's `early`
   refusals"): `ROOM_HIT_SLACK_MS` 200 for a guest's hits. 150 ms is the least that held at
   150 ms of jitter; 200 adds a margin for the 10 ms steps of the test and for real Wi-Fi. A
@@ -91,8 +94,6 @@ slack of 50 ms: 19; 150 ms: 0; 175 ms: 0; 200 ms: 0.
 
 ## Known issues
 
-- B1's death band from 1a (1 % against 0 %) still waits for the owner's decision
-  (`docs/balance-1a-report.md`).
 - A modified guest client could gain up to `ROOM_HIT_SLACK_MS` per hit (see decisions).
 - Hard rule 1: checked; this part adds tests, one constant and docs only.
 

@@ -130,6 +130,7 @@ already chasing), camp aggro, a duel simulator with bands and `?lab=arena`. Agre
 | 10  | Kiting band                                                                                                                                                                                                                                                                                                          | Makes "kiting is possible but not free" a tested promise instead of an accident of the numbers.                                                      |
 | 11  | Shared fight policy for bot and simulator                                                                                                                                                                                                                                                                            | The bot then proves in real worlds what the bands measure in the arena; one model to tune.                                                           |
 | 12  | Details approved with the plan (2026-12-13): item facts show reach; the cooldown follows the item of the last hit; a buffered press expires after 300 ms; the arena's chamber-like room; chapter 6 at most 1.0 min slower; root status rows 9A1–9C2 move; room traffic ≤ baseline + 5 % and a "camp pulled" scenario | Proposed by the planning session when the plan was shown; agreed by the owner as drafted.                                                            |
+| 13  | B1's deaths at most 2 % instead of 0 % (owner, 2026-12-13, after Balance 1a)                                                                                                                                                                                                                                         | Balance 1a measured 1 %: no tuning gave B1 a median of 30–50 % with 0 deaths (`docs/balance-1a-report.md`)                                           |
 
 ## 5. Out of scope (do not build)
 
@@ -286,7 +287,7 @@ simulator and the bot:
 
   | Row | Fight (weapon)                   | Style     | Health lost (median) | Deaths  |
   | --- | -------------------------------- | --------- | -------------------- | ------- |
-  | B1  | tier-1 camp of 2–3 (stone sword) | attentive | 30–50 %              | 0 %     |
+  | B1  | tier-1 camp of 2–3 (stone sword) | attentive | 30–50 %              | ≤ 2 %   |
   | B2  | tier-1 camp of 2–3 (stone sword) | careless  | 60–100 %             | 20–60 % |
   | B3  | tier-1 camp of 2–3 (spear)       | attentive | 40–65 %              | ≤ 5 %   |
   | B4  | tier-2 camp of 2–3 (iron sword)  | attentive | 35–60 %              | ≤ 5 %   |

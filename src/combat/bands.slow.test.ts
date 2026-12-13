@@ -24,11 +24,10 @@ function measured(id: string, spec: Parameters<typeof runRow>[0]): DuelReadout {
 }
 
 /**
- * The one criterion the tuning could not meet (Balance 1a report, "Bands that do not
- * hold"): B1's deaths are 1 % (one duel of 100: a camp of 3 against the slowest reaction),
- * not 0 %. Pinned exactly so a change is seen; the band itself is not widened.
+ * Criteria the tuning could not meet, pinned exactly so a change is seen (none since the
+ * owner set B1's deaths to at most 2 %, 2026-12-13).
  */
-const KNOWN: Record<string, string[]> = { B1: ['B1: deaths 1 %'] };
+const KNOWN: Record<string, string[]> = {};
 
 describe('the bands (Balance 1a AC1.6)', () => {
   for (const row of [...BAND_ROWS, ...FOOD_ROWS]) {

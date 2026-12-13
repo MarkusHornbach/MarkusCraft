@@ -74,8 +74,8 @@ timeout rates.
 **Bands** (plan 6.8, set A): B1–B7 (weapon × tier × style: health lost %, deaths %, time
 per foe), F1 (the food rows: no deaths), K1 (the kiter is slower than the attentive B1 and
 never dies), O1 (the weapons in damage order kill faster). `bands.slow.test.ts` holds every
-row; a row that cannot hold is listed in `KNOWN` with the report's reason (now B1's
-deaths). **`scripts/duelRun.ts`** prints the table:
+row; a row that cannot hold is listed in `KNOWN` with the report's reason (none: B1's
+deaths are 0–2 %, owner 2026-12-13). **`scripts/duelRun.ts`** prints the table:
 `npx vite-node scripts/duelRun.ts [--rows B1,K1] [--duels 100] [--seed 1337]`. A tuning
 change runs it first, then the slow test.
 
