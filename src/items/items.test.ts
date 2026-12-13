@@ -181,12 +181,12 @@ describe('item table (Phase 3 AC6.4)', () => {
       [269, 'Cooked meat', { heal: 6 }, null, null, null],
       [270, 'Antler', null, null, null, null],
       [271, 'Tuft', null, null, null, null],
-      [272, 'Antler spear', null, { damage: 5 }, null, null],
+      [272, 'Antler spear', null, { damage: 5, cooldownMs: 700, reach: 3.5 }, null, null],
       // Phase 9D1 AC4.1: the Snarlstump's drop, a material of stack 64.
       [273, 'Heartwood', null, null, null, null],
-      // Phase 9E1 AC4.1: the swords and the Cragkeeper's salve moss.
-      [274, 'Stone sword', null, { damage: 6 }, null, null],
-      [275, 'Iron sword', null, { damage: 8 }, null, null],
+      // Phase 9E1 AC4.1 (Balance 1: cooldown and reach): the swords and the Cragkeeper's salve moss.
+      [274, 'Stone sword', null, { damage: 6, cooldownMs: 650, reach: 3 }, null, null],
+      [275, 'Iron sword', null, { damage: 8, cooldownMs: 650, reach: 3 }, null, null],
       [276, 'Salve moss', { heal: 12 }, null, null, null],
     ]);
     expect(stackSizeOf(Item.SALVE_MOSS)).toBe(16);

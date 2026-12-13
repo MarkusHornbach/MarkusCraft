@@ -28,9 +28,9 @@ describe('shiftVitals (Phase 9B2 AC9.5)', () => {
     expect(shiftVitals(FRESH_VITALS, 500)).toEqual(FRESH_VITALS);
     expect(
       shiftVitals(
-        { lastDamageMs: 100, protectedUntilMs: 300, regenDueMs: 200, lastHitMs: -Infinity },
+        { lastDamageMs: 100, protectedUntilMs: 300, regenDueMs: 200, hitReadyMs: -Infinity },
         -100,
       ),
-    ).toEqual({ lastDamageMs: 0, protectedUntilMs: 200, regenDueMs: 100, lastHitMs: -Infinity });
+    ).toEqual({ lastDamageMs: 0, protectedUntilMs: 200, regenDueMs: 100, hitReadyMs: -Infinity });
   });
 });

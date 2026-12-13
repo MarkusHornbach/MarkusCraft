@@ -572,6 +572,11 @@ export interface TestApi {
    * what a press does. The answer of a `hit`, else null.
    */
   hit(): ActionResult | null;
+  /**
+   * The attack's cooldown on the screen (Balance 1): action time left until the next hit
+   * may be sent (0 when ready) and whether a press is buffered.
+   */
+  attackCooldown(): { readyInMs: number; buffered: boolean };
   /** What the crosshair is on: a block (its id) or a creature (its id), or nothing. */
   target(): { kind: 'block' | 'creature' | null; id?: number };
   /**

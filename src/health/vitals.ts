@@ -14,8 +14,11 @@ export interface Vitals {
    * whose first `regenerate` below full health starts one).
    */
   readonly regenDueMs: number | null;
-  /** Simulation time of the player's last accepted hit on a creature (Phase 9 part C). */
-  readonly lastHitMs: number;
+  /**
+   * When the player may hit a creature again (Balance 1): the last accepted hit's time plus
+   * the cooldown of the item that made it; `-Infinity` for none.
+   */
+  readonly hitReadyMs: number;
 }
 
 /** The vitals of a player that was just loaded or joined: no damage, no protection. */
@@ -23,7 +26,7 @@ export const FRESH_VITALS: Vitals = Object.freeze({
   lastDamageMs: -Infinity,
   protectedUntilMs: -Infinity,
   regenDueMs: null,
-  lastHitMs: -Infinity,
+  hitReadyMs: -Infinity,
 });
 
 /**
@@ -35,6 +38,6 @@ export function shiftVitals(vitals: Vitals, deltaMs: number): Vitals {
     lastDamageMs: vitals.lastDamageMs + deltaMs,
     protectedUntilMs: vitals.protectedUntilMs + deltaMs,
     regenDueMs: vitals.regenDueMs === null ? null : vitals.regenDueMs + deltaMs,
-    lastHitMs: vitals.lastHitMs + deltaMs,
+    hitReadyMs: vitals.hitReadyMs + deltaMs,
   };
 }

@@ -1,14 +1,14 @@
 // The action `hit` and the attack rules (Phase 9C1 AC1.1, AC1.2).
 import { describe, expect, it } from 'vitest';
 import {
-  ATTACK_COOLDOWN_MS,
   ATTACK_COOLDOWN_SLACK_MS,
+  MELEE_HAND,
+  MELEE_REACH_TOLERANCE,
+  MELEE_TOOL,
   HEALTH_MAX,
   HOTBAR_SLOTS,
   INVENTORY_SLOTS,
   PLAYER_EYE_HEIGHT,
-  REACH,
-  REACH_TOLERANCE,
   STACK_SIZE,
 } from '../game/config';
 import { decodeAction } from '../actions/actions';
@@ -31,6 +31,8 @@ import {
   checkHit,
   damageOf,
   distanceToBox,
+  hitLimitOf,
+  meleeOf,
 } from './attack';
 
 function deepFreeze<T>(value: T): T {
@@ -140,18 +142,36 @@ describe('the attack (Phase 9C1 AC1.1)', () => {
     expect(huntDropsOf(99, 2)).toEqual([]);
   });
 
-  it('checkHit refuses beyond reach and inside the cooldown minus the slack', () => {
+  it('checkHit refuses beyond the limit and before the ready time minus the slack', () => {
     const box = { x: 0.5, y: 0, z: 0.5, width: 0.6, height: 0.6 };
     const eye = { x: 0.5, y: 0.3, z: 0.5 };
     expect(distanceToBox(0.5, 0.3, 0.5, box)).toBe(0);
-    const limit = REACH + REACH_TOLERANCE;
-    expect(checkHit({ ...eye, z: 0.8 + limit - 0.01 }, box, null, 0)).toBeNull();
-    expect(checkHit({ ...eye, z: 0.8 + limit + 0.01 }, box, null, 0)).toBe('reach');
-    const gap = ATTACK_COOLDOWN_MS - ATTACK_COOLDOWN_SLACK_MS;
-    expect(checkHit(eye, box, 1000, 1000 + gap - 1)).toBe('early');
-    expect(checkHit(eye, box, 1000, 1000 + gap)).toBeNull();
+    const limit = 3.5;
+    expect(checkHit({ ...eye, z: 0.8 + limit - 0.01 }, box, limit, -Infinity, 0)).toBeNull();
+    expect(checkHit({ ...eye, z: 0.8 + limit + 0.01 }, box, limit, -Infinity, 0)).toBe('reach');
+    const ready = 1650;
+    expect(checkHit(eye, box, limit, ready, ready - ATTACK_COOLDOWN_SLACK_MS - 1)).toBe('early');
+    expect(checkHit(eye, box, limit, ready, ready - ATTACK_COOLDOWN_SLACK_MS)).toBeNull();
     // Reach is checked first.
-    expect(checkHit({ ...eye, z: 20 }, box, 1000, 1000)).toBe('reach');
+    expect(checkHit({ ...eye, z: 20 }, box, limit, ready, 0)).toBe('reach');
+  });
+
+  it('Balance 1 AC1.1: melee values per item, from the table and the two defaults', () => {
+    expect(meleeOf(null)).toEqual(MELEE_HAND);
+    expect(meleeOf(Block.STONE)).toEqual(MELEE_HAND);
+    expect(meleeOf(Item.COOKED_MEAT)).toEqual(MELEE_HAND);
+    expect(meleeOf(Item.STONE_PICKAXE)).toEqual(MELEE_TOOL);
+    expect(MELEE_HAND).toEqual({ damage: 1, cooldownMs: 400, reach: 2.5 });
+    expect(MELEE_TOOL).toEqual({ damage: 2, cooldownMs: 500, reach: 2.5 });
+    expect(meleeOf(Item.ANTLER_SPEAR)).toEqual({ damage: 5, cooldownMs: 700, reach: 3.5 });
+    expect(meleeOf(Item.STONE_SWORD)).toEqual({ damage: 6, cooldownMs: 650, reach: 3 });
+    expect(meleeOf(Item.IRON_SWORD)).toEqual({ damage: 8, cooldownMs: 650, reach: 3 });
+    expect(hitLimitOf(Item.ANTLER_SPEAR)).toBe(3.5 + MELEE_REACH_TOLERANCE);
+    // Damage per second rises from the hand over tools and the spear to the swords.
+    const dps = [null, Item.STONE_PICKAXE, Item.ANTLER_SPEAR, Item.STONE_SWORD, Item.IRON_SWORD]
+      .map((i) => meleeOf(i))
+      .map((m) => m.damage / m.cooldownMs);
+    for (let i = 1; i < dps.length; i++) expect(dps[i]).toBeGreaterThan(dps[i - 1]);
   });
 });
 
@@ -185,18 +205,50 @@ describe('the action hit (Phase 9C1 AC1.2)', () => {
     expect(
       reason(applyAction(context({ creatures: dying }), { kind: 'hit', creature: HOP }, 0)),
     ).toBe('gone');
-    const far = reader(views({ z: 0.5 + REACH + REACH_TOLERANCE + 0.5 }));
+    const far = reader(views({ z: 0.5 + 0.3 + MELEE_HAND.reach + MELEE_REACH_TOLERANCE + 0.5 }));
     expect(
       reason(applyAction(context({ creatures: far }), { kind: 'hit', creature: HOP }, 0)),
     ).toBe('reach');
-    const vitals = { ...FRESH_VITALS, lastHitMs: 1000 };
-    const gap = ATTACK_COOLDOWN_MS - ATTACK_COOLDOWN_SLACK_MS;
+    const vitals = { ...FRESH_VITALS, hitReadyMs: 1400 };
+    const gap = 1400 - ATTACK_COOLDOWN_SLACK_MS;
+    expect(reason(applyAction(context({ vitals }), { kind: 'hit', creature: HOP }, gap - 1))).toBe(
+      'early',
+    );
     expect(
-      reason(applyAction(context({ vitals }), { kind: 'hit', creature: HOP }, 1000 + gap - 1)),
-    ).toBe('early');
-    expect(
-      reason(applyAction(context({ vitals }), { kind: 'hit', creature: HOP }, 1000 + gap)),
+      reason(applyAction(context({ vitals }), { kind: 'hit', creature: HOP }, gap)),
     ).toBeNull();
+  });
+
+  it("Balance 1 AC1.1: reach is the held item's plus 0.5, for every item kind", () => {
+    // The Tufthop's box (width 0.6) with the eye level with it, straight ahead on z.
+    for (const held of [null, Item.STONE_PICKAXE, Item.ANTLER_SPEAR, Item.STONE_SWORD]) {
+      const limit = meleeOf(held).reach + MELEE_REACH_TOLERANCE;
+      const at = (gap: number) =>
+        reader(views({ z: 0.5 + 0.3 + gap, y: 10 + PLAYER_EYE_HEIGHT - 0.1 }));
+      const inside = context({ held, creatures: at(limit - 0.01) });
+      const outside = context({ held, creatures: at(limit + 0.01) });
+      expect(reason(applyAction(inside, { kind: 'hit', creature: HOP }, 0)), `${held}`).toBeNull();
+      expect(reason(applyAction(outside, { kind: 'hit', creature: HOP }, 0)), `${held}`).toBe(
+        'reach',
+      );
+    }
+  });
+
+  it('Balance 1 AC1.1: the ready time follows the item that made the last hit', () => {
+    const slow = applyAction(
+      context({ held: Item.ANTLER_SPEAR }),
+      { kind: 'hit', creature: HOP },
+      0,
+    );
+    if (!slow.ok) throw new Error('refused');
+    expect(slow.vitals?.hitReadyMs).toBe(700);
+    // Switching to the hand (cooldown 400) after the spear's hit gains nothing.
+    const vitals = slow.vitals ?? FRESH_VITALS;
+    const hand = (t: number) =>
+      reason(applyAction(context({ vitals }), { kind: 'hit', creature: HOP }, t));
+    expect(hand(400)).toBe('early');
+    expect(hand(700 - ATTACK_COOLDOWN_SLACK_MS - 1)).toBe('early');
+    expect(hand(700 - ATTACK_COOLDOWN_SLACK_MS)).toBeNull();
   });
 
   it('Adventure: the held item decides the damage; a hit clears the break and notes the time', () => {
@@ -205,7 +257,7 @@ describe('the action hit (Phase 9C1 AC1.2)', () => {
     expect(result.creature).toEqual({ id: HOP, damage: 1, killed: false, fromX: 0.5, fromZ: 0.5 });
     expect(result.player?.breaking).toBeNull();
     expect(result.player?.slots).toEqual(context().record.slots);
-    expect(result.vitals?.lastHitMs).toBe(500);
+    expect(result.vitals?.hitReadyMs).toBe(500 + MELEE_HAND.cooldownMs);
     expect(result.notices).toEqual([]);
     const pick = applyAction(
       context({ held: Item.STONE_PICKAXE }),
@@ -318,7 +370,7 @@ describe('hit in LocalSession (Phase 9C1 AC1.2)', () => {
       listener,
     );
     for (let i = 0; i < 4; i++) {
-      now += ATTACK_COOLDOWN_MS;
+      now += MELEE_HAND.cooldownMs;
       session.submit({ kind: 'hit', creature: c.id });
     }
     expect(results.map(reason)).toEqual([null, null, null, null]);

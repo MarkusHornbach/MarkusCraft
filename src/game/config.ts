@@ -645,16 +645,24 @@ export const NET_DROWN_SLACK_MS = 250;
 /** Health of a Tufthop and of a Bramblebuck (fields of the species table). */
 export const TUFTHOP_HEALTH = 4;
 export const BRAMBLEBUCK_HEALTH = 10;
-/** Damage of the hand and of every item that is no tool or weapon. */
-export const HIT_DAMAGE_HAND = 1;
-/** Damage of any pickaxe, axe or shovel, any tier. */
-export const HIT_DAMAGE_TOOL = 2;
-/** Damage of the antler spear (a field of the item table). */
-export const SPEAR_DAMAGE = 5;
-/** The screen sends at most one hit per interval (ms). */
-export const ATTACK_COOLDOWN_MS = 400;
-/** The session refuses hits closer together than the cooldown minus this (ms). */
+/** A melee attack's values (Balance 1): damage, cooldown after a hit (ms), reach (blocks). */
+export interface MeleeValues {
+  readonly damage: number;
+  readonly cooldownMs: number;
+  readonly reach: number;
+}
+/** The hand and every item that is no tool or weapon (Balance 1, plan 6.2). */
+export const MELEE_HAND: MeleeValues = Object.freeze({ damage: 1, cooldownMs: 400, reach: 2.5 });
+/** Any pickaxe, axe or shovel, any tier. */
+export const MELEE_TOOL: MeleeValues = Object.freeze({ damage: 2, cooldownMs: 500, reach: 2.5 });
+/** The antler spear (a field of the item table): longer, but slower and weaker than a sword. */
+export const SPEAR_MELEE: MeleeValues = Object.freeze({ damage: 5, cooldownMs: 700, reach: 3.5 });
+/** The session accepts a hit whose eye is this much beyond the item's reach (blocks). */
+export const MELEE_REACH_TOLERANCE = 0.5;
+/** The session refuses hits before the ready time minus this (ms). */
 export const ATTACK_COOLDOWN_SLACK_MS = 50;
+/** A press during the cooldown is kept this long at most, then dropped (ms). */
+export const ATTACK_BUFFER_MS = 300;
 /** Horizontal push away from the hitter (blocks per second). */
 export const CREATURE_KNOCKBACK = 4;
 /** Upward speed with the push, a small hop (blocks per second). */
@@ -665,8 +673,10 @@ export const CREATURE_HURT_FLASH_MS = 250;
 export const CREATURE_DEATH_MS = 600;
 /** A hit creature flees this long, whatever the distance (ms). */
 export const CREATURE_PANIC_MS = 4_000;
-/** Creature boxes are grown by this much on each side for the crosshair (blocks). */
+/** Creature boxes are grown by this much on each side for the crosshair (blocks), mouse. */
 export const CREATURE_PICK_MARGIN = 0.1;
+/** The same with touch or a controller (Balance 1): a moving target is harder to hold. */
+export const CREATURE_PICK_MARGIN_PAD = 0.3;
 /** Hold the place input this long to eat one piece (ms). */
 export const EAT_MS = 1_200;
 /** Health points a piece of raw and of cooked meat gives back. */
@@ -809,9 +819,17 @@ export const GUARD_CAP = 4;
 /** Health salve moss heals; it stacks to this many. */
 export const SALVE_MOSS_HEAL = 12;
 export const SALVE_MOSS_STACK = 16;
-/** Damage of a hit with the stone and the iron sword (the antler spear: 5). */
-export const STONE_SWORD_DAMAGE = 6;
-export const IRON_SWORD_DAMAGE = 8;
+/** The stone and the iron sword's melee values (Balance 1; the antler spear: `SPEAR_MELEE`). */
+export const STONE_SWORD_MELEE: MeleeValues = Object.freeze({
+  damage: 6,
+  cooldownMs: 650,
+  reach: 3,
+});
+export const IRON_SWORD_MELEE: MeleeValues = Object.freeze({
+  damage: 8,
+  cooldownMs: 650,
+  reach: 3,
+});
 /** The bot looks for a guarded chamber within this distance of the spawn (blocks). */
 export const GUARD_TRIP_RADIUS = 480;
 

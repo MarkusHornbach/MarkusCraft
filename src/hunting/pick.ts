@@ -1,5 +1,5 @@
 // The crosshair against creature boxes (Phase 9 part C): the nearest box along the view ray.
-import { CREATURE_PICK_MARGIN } from '../game/config';
+import { CREATURE_PICK_MARGIN, CREATURE_PICK_MARGIN_PAD } from '../game/config';
 
 /** Floats per box in the buffer `pickCreature` reads: feet x, y, z, width, height. */
 export const PICK_STRIDE = 5;
@@ -13,8 +13,9 @@ export interface PickResult {
 }
 
 /**
- * The nearest of `count` boxes (feet at the bottom centre, each grown by
- * `CREATURE_PICK_MARGIN`) that the ray from `eye` along the unit vector `dir` enters
+ * The nearest of `count` boxes (feet at the bottom centre, each grown by `margin`:
+ * `CREATURE_PICK_MARGIN` with the mouse, `CREATURE_PICK_MARGIN_PAD` with touch or a
+ * controller, Balance 1) that the ray from `eye` along the unit vector `dir` enters
  * within `maxDistance`; none behind the eye. An eye inside a box picks it at distance 0.
  * Allocates nothing.
  */
@@ -29,10 +30,11 @@ export function pickCreature(
   boxes: ArrayLike<number>,
   count: number,
   out: PickResult,
+  margin = CREATURE_PICK_MARGIN,
 ): PickResult {
   out.index = -1;
   out.distance = Infinity;
-  const m = CREATURE_PICK_MARGIN;
+  const m = margin;
   for (let i = 0; i < count; i++) {
     const o = i * PICK_STRIDE;
     const half = boxes[o + 3] / 2 + m;
@@ -117,4 +119,22 @@ function slab(
   }
   if (near > far || far < 0) return -1;
   return near < 0 ? 0 : near;
+}
+
+/** The pick margin of an input (Balance 1): wider with touch or a controller. */
+export function pickMarginOf(touchOrPad: boolean): number {
+  return touchOrPad ? CREATURE_PICK_MARGIN_PAD : CREATURE_PICK_MARGIN;
+}
+
+/**
+ * What a pick means for the held item's reach (Balance 1): the creature is the target
+ * within reach; beyond it, nearer than any block, it blocks the view (no target at all, so a
+ * press never breaks the block behind it); no creature leaves the block target.
+ */
+export function creatureAim(
+  pickDistance: number | null,
+  reach: number,
+): 'creature' | 'blocked' | 'none' {
+  if (pickDistance === null) return 'none';
+  return pickDistance <= reach ? 'creature' : 'blocked';
 }

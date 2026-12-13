@@ -426,6 +426,7 @@ export class CreatureShell {
     eye: { x: number; y: number; z: number },
     dir: readonly [number, number, number],
     maxDistance: number,
+    margin: number,
   ): CreaturePick | null {
     const guest = this.room.role === 'guest';
     const sim = this.sim;
@@ -469,6 +470,7 @@ export class CreatureShell {
       boxes,
       n,
       this.pickOut,
+      margin,
     );
     if (out.index < 0) return null;
     this.picked.id = this.pickIds[out.index];

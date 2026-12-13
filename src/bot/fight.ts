@@ -2,12 +2,10 @@
 // chapter 7 walking to a hostile camp, hitting a Snarlstump at the cooldown, stepping back
 // from its wind-up after a human reaction time, eating or retreating when low; what it measured.
 import {
-  ATTACK_COOLDOWN_MS,
   BOT_MIN_HEALTH,
   HEALTH_MAX,
   HOSTILE_CHASE_LEASH,
   PLAYER_EYE_HEIGHT,
-  REACH,
   SNARL_STRIKE_REACH,
 } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
@@ -256,14 +254,14 @@ function fightAt(bot: Bot, camp: Camp, species: number, name: string): 'won' | '
       }
       const eye = { x: bot.pose.x, y: bot.pose.y + PLAYER_EYE_HEIGHT, z: bot.pose.z };
       const box = { x: c.x, y: c.y, z: c.z, width: c.width, height: c.height };
-      if (distanceToBox(eye.x, eye.y, eye.z, box) <= REACH) {
-        if (bot.clockMs < bot.lastHitMs + ATTACK_COOLDOWN_MS) {
-          wait(bot, Math.min(100, bot.lastHitMs + ATTACK_COOLDOWN_MS - bot.clockMs));
+      holdWeapon(bot);
+      if (distanceToBox(eye.x, eye.y, eye.z, box) <= bot.melee().reach) {
+        if (bot.clockMs < bot.hitReadyMs) {
+          wait(bot, Math.min(100, bot.hitReadyMs - bot.clockMs));
           continue;
         }
         holdWeapon(bot);
         bot.submit({ kind: 'hit', creature: id });
-        bot.lastHitMs = bot.clockMs;
         continue;
       }
       if (c.state === CreatureState.CHASE || c.state === CreatureState.WINDUP) {
@@ -273,7 +271,8 @@ function fightAt(bot: Bot, camp: Camp, species: number, name: string): 'won' | '
       }
       const way = landWay(
         bot,
-        (x, y, z) => distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= REACH - 0.5,
+        (x, y, z) =>
+          distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= bot.melee().reach - 0.5,
         { x: Math.floor(c.x), z: Math.floor(c.z) },
         8,
         20_000,

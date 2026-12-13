@@ -2,13 +2,11 @@
 // nearest live creature cell by cell, hit it every cooldown while within reach, give up on
 // one after a minute of bot time; and what the run measured.
 import {
-  ATTACK_COOLDOWN_MS,
   BOT_MIN_HEALTH,
   EAT_MS,
   FALL_FREE_BLOCKS,
   HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
-  REACH,
   WORLD_HEIGHT,
 } from '../game/config';
 import { CreatureState } from '../creatures/brain';
@@ -278,14 +276,14 @@ function chase(bot: Bot, species: number, name: string): boolean {
       }
       const eye = { x: bot.pose.x, y: bot.pose.y + PLAYER_EYE_HEIGHT, z: bot.pose.z };
       const box = { x: c.x, y: c.y, z: c.z, ...c.species.box };
-      if (distanceToBox(eye.x, eye.y, eye.z, box) <= REACH) {
-        if (bot.clockMs < bot.lastHitMs + ATTACK_COOLDOWN_MS) {
-          wait(bot, bot.lastHitMs + ATTACK_COOLDOWN_MS - bot.clockMs);
+      holdWeapon(bot);
+      if (distanceToBox(eye.x, eye.y, eye.z, box) <= bot.melee().reach) {
+        if (bot.clockMs < bot.hitReadyMs) {
+          wait(bot, bot.hitReadyMs - bot.clockMs);
           continue;
         }
         holdWeapon(bot);
         bot.submit({ kind: 'hit', creature: id });
-        bot.lastHitMs = bot.clockMs;
         stats.hits++;
         bot.hunting.hits++;
         if (bot.creatures?.get(id)?.state === CreatureState.DYING) {
@@ -299,7 +297,8 @@ function chase(bot: Bot, species: number, name: string): boolean {
       // One cell on foot towards a cell within reach of it; the sim follows the bot's clock.
       const way = landWay(
         bot,
-        (x, y, z) => distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= REACH - 0.5,
+        (x, y, z) =>
+          distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= bot.melee().reach - 0.5,
         { x: Math.floor(c.x), z: Math.floor(c.z) },
         CHASE_MARGIN,
         CHASE_CELLS,

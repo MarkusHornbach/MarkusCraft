@@ -2,12 +2,10 @@
 // slams stepped back from and lunges side-stepped after a human reaction time, salve moss
 // eaten when low, out of reach on the stair to heal, and back up when the guard is beaten.
 import {
-  ATTACK_COOLDOWN_MS,
   FALL_FREE_BLOCKS,
   GUARD_TRIP_RADIUS,
   HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
-  REACH,
   SNARL_STRIKE_REACH,
 } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
@@ -281,14 +279,14 @@ function fightInChamber(bot: Bot, camp: Camp, shaft: Shaft): 'won' | 'gaveUp' | 
     }
     const eye = { x: bot.pose.x, y: bot.pose.y + PLAYER_EYE_HEIGHT, z: bot.pose.z };
     const box = { x: c.x, y: c.y, z: c.z, width: c.width, height: c.height };
-    if (distanceToBox(eye.x, eye.y, eye.z, box) <= REACH) {
-      if (bot.clockMs < bot.lastHitMs + ATTACK_COOLDOWN_MS) {
-        wait(bot, Math.min(100, bot.lastHitMs + ATTACK_COOLDOWN_MS - bot.clockMs));
+    holdBest(bot);
+    if (distanceToBox(eye.x, eye.y, eye.z, box) <= bot.melee().reach) {
+      if (bot.clockMs < bot.hitReadyMs) {
+        wait(bot, Math.min(100, bot.hitReadyMs - bot.clockMs));
         continue;
       }
       holdBest(bot);
       bot.submit({ kind: 'hit', creature: c.id });
-      bot.lastHitMs = bot.clockMs;
       continue;
     }
     if (c.state !== CreatureState.IDLE && c.state !== CreatureState.WANDER) {
@@ -301,7 +299,8 @@ function fightInChamber(bot: Bot, camp: Camp, shaft: Shaft): 'won' | 'gaveUp' | 
       bot,
       shaft,
       (x, y, z) =>
-        y === floor && distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= REACH - 0.5,
+        y === floor &&
+        distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= bot.melee().reach - 0.5,
     );
     if (!way || way.length < 2) {
       wait(bot, 250);

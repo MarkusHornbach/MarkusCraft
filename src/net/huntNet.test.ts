@@ -14,7 +14,7 @@ import {
   HIT_REWIND_MS,
   PLAYER_EYE_HEIGHT,
 } from '../game/config';
-import { distanceToBox, HIT_REACH } from '../hunting/attack';
+import { distanceToBox, hitLimitOf } from '../hunting/attack';
 import { Item } from '../items/items';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
@@ -72,7 +72,7 @@ async function runHolding(rig: Rig, c: Creature, x: number, z: number, ms: numbe
 
 /**
  * A room in Adventure with a camp of `count` creatures of `species` 12 blocks east of the
- * spawn and the guests 6 blocks west of the camp, looking at it.
+ * spawn and the guests 2.5 blocks west (Balance 1: the hand's reach) of the camp, looking at it.
  */
 async function huntingRoom(names: string[], species: number = SpeciesId.TUFTHOP, count = 1) {
   const sim = testSim();
@@ -100,7 +100,7 @@ async function huntingRoom(names: string[], species: number = SpeciesId.TUFTHOP,
   const at = { x: c.x, z: c.z };
   await runHolding(rig, c, at.x, at.z, 100);
   for (const g of gs) {
-    const pose = { x: at.x - 6, y: c.y, z: at.z, yaw: -Math.PI / 2, pitch: 0 };
+    const pose = { x: at.x - 2.5, y: c.y, z: at.z, yaw: -Math.PI / 2, pitch: 0 };
     g.client.setPose(pose, rig.net.nowMs, true, false, false, true);
   }
   await runHolding(rig, c, at.x, at.z, 200);
@@ -145,9 +145,9 @@ describe('hits in a room (Phase 9C2 AC9.2)', () => {
     // The creature steps 1.5 further away: now out of reach, 200 ms ago within it.
     const away = at.x + 1.5;
     await runHolding(rig, c, away, at.z, 200);
-    const eye = { x: at.x - 6, y: c.y + PLAYER_EYE_HEIGHT, z: at.z };
+    const eye = { x: at.x - 2.5, y: c.y + PLAYER_EYE_HEIGHT, z: at.z };
     const box = { x: away, y: c.y, z: at.z, width: c.width, height: c.height };
-    expect(distanceToBox(eye.x, eye.y, eye.z, box)).toBeGreaterThan(HIT_REACH + 0.5);
+    expect(distanceToBox(eye.x, eye.y, eye.z, box)).toBeGreaterThan(hitLimitOf(null) + 0.5);
     const result = await hitHolding(rig, g, { kind: 'hit', creature: c.id }, c, {
       x: away,
       z: at.z,
@@ -238,8 +238,8 @@ describe('hits in a room (Phase 9C2 AC9.2)', () => {
   it("Phase 9C2 AC9.2: the host's own hit uses the current position, as alone", async () => {
     const { rig, sim, c, at } = await huntingRoom([]);
     void sim;
-    // The host's player stands 6 west of the creature; it then steps 1.5 further away.
-    rig.hostPose = { ...rig.hostPose, x: at.x - 6, y: c.y, z: at.z };
+    // The host's player stands 2.5 west of the creature; it then steps 1.5 further away.
+    rig.hostPose = { ...rig.hostPose, x: at.x - 2.5, y: c.y, z: at.z };
     await runHolding(rig, c, at.x + 1.5, at.z, 200);
     const answers = rig.hostAnswers.length;
     rig.host.local.submit({ kind: 'hit', creature: c.id });
@@ -323,7 +323,8 @@ describe('guests see hurt and dying (Phase 9C2 AC9.4)', () => {
     const out: GuestCreature[] = [];
     const fallAt = (t: number) => b.client.creatures.sample(t, out).find((k) => k.id === id);
     expect(fallAt(start)?.hurt).toBe(true);
-    expect(fallAt(start + CREATURE_DEATH_MS / 2)?.fall).toBeCloseTo(0.5, 1);
+    // Halfway, within one host step of 50 ms (the guests stand nearer since Balance 1).
+    expect(Math.abs((fallAt(start + CREATURE_DEATH_MS / 2)?.fall ?? 0) - 0.5)).toBeLessThan(0.1);
     // The host removes it after its fall and says `gone` (within a send round); the guest,
     // 300 ms behind, ends the fall first and then drops it.
     await until(rig, () => rig.host.creatures?.sim.get(id) === null);
