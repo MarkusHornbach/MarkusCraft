@@ -12,7 +12,8 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
 - Tests: `registry.test.ts` (every entry: ids, limits, anchors, standing cells, camps, the
   book, determinism)
 - Elsewhere: `src/game/lab.ts` (the lab world's meta), `src/ui/LabScreen.ts`, `Game`
-  (`loadScenario`, `startScenario`, the pause menu), `e2e/lab.spec.ts`,
+  (`loadScenario`, `startScenario`, the pause menu), `e2e/lab.spec.ts` and
+  `e2e/labOpen.spec.ts` (each opens half the registry; helpers in `e2e/labHelpers.ts`),
   `e2e/labTouch.spec.ts`.
 
 ## A scenario
@@ -27,7 +28,8 @@ reused), `name` (≤ 24), `line` ("what to try", ≤ 70), `seed`, `gen` (2–4) 
 relative to the stand cell), `time` (0 sunrise, 0.25 noon, default noon). Every lab world
 is Adventure. **`story`** (Kit 1a): a generator 5 world of that story (its seed, base and
 start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` or `{ marker }`):
-`flags`, 1b `zones`, `templates`, `story-camps`, 1c `signs`, `kit-all`; Story 1a: `socket`, `story-chest`, `story-fight` (`kit-extras`); **`flags`**:
+`flags`, 1b `zones`, `templates`, `story-camps`, 1c `signs`, `kit-all`; Story 1a: `socket`, `story-chest`, `story-fight` (`kit-extras`); Story 1b: `story1-a` … `story1-d`
+(points of the first chapter, names and lines spoiler-free); **`flags`**:
 set through the flag door (`labSetFlags`) after the camps, so a scenario starts at a point of
 the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src/story/CLAUDE.md`).
 
@@ -61,10 +63,11 @@ device test names the scenario that starts it. The part's own specs may start fr
 **How to add a scenario:** one entry in `SCENARIOS` (a new id, never a reused one). No UI
 code: the lab screen and `labScenarios()` come from the registry. `registry.test.ts`
 checks it at once (limits, anchor, standing cell, camps on land within 32, blocks within
-16 of the anchor), `e2e/lab.spec.ts` opens it with and without `test=1`.
+16 of the anchor), `e2e/lab.spec.ts` or `e2e/labOpen.spec.ts` (alternate entries) opens it
+with and without `test=1`.
 Choose offsets with a `vite-node` script (`ScenarioBlocks`), never by hand. Add a
-behaviour spec of its own where the scenario promises something ("a 12-block drop costs 8"). At about 20
-scenarios split `e2e/lab.spec.ts` across shards.
+behaviour spec of its own where the scenario promises something ("a 12-block drop costs 8"). With about 40
+more scenarios, split the opening test once more (`everyScenarioOpens(part, parts)`).
 
 ## Dev tools (Lab 1b)
 

@@ -39,3 +39,12 @@ holds the story camps (`syncStoryCamps` at start and on every flag change); `hos
 and the hunt's camp search list them, natural hostile camps only with `naturalCamps`;
 `avoidHostile` is off in story worlds; `holdWeapon` prefers a sword. `play()` starts with
 `pass(0)`, so triggers that hold at the start fire before the first task.
+
+**Story 1b.** `inArea` → before the old fallback, an **entry**: when `walkOn` cannot reach
+the area, `entryOf` looks for a standing cell outside from which a straight line of at most
+`ENTRY_DIG` (2) cells (breakable or air, no water, none protected) leads to a standable cell
+of the area; the bot walks there and goes in, breaking only that line (a sealed doorway,
+never a wall behind it). `StoryBotRun` reports `lowestHealth`, `died` and `taskMs` (bot
+milliseconds per task). The first chapter (`src/story/story1/`) has its own proof in
+`src/bot/story1.slow.test.ts` (reachability of every place, the bot's playthrough within
+120–600 s of bot time, no death).

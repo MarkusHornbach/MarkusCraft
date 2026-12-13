@@ -16,7 +16,8 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   `kit-versions`, `kit-zones`, `kit-templates`, `kit-signs`, `kit-all`), `check.ts`
   (`checkStory`), `devView.ts` (the dev tools' "Story" rows); 1b: `templates/`,
   `layout.ts`, `baseLayout.ts`, `overlay.ts`, `camps.ts`, `mapItems.ts`; 1c: `signs.ts`; Story 1a: `chests.ts` (`StoryChestIndex`, `chestContents`),
-  `blockLookup.ts` (the `blockAt` reader over a world)
+  `blockLookup.ts` (the `blockAt` reader over a world); Story 1b: `story1/` (the first chapter;
+  its content is in `docs/story-1-content.md`, spoilers)
 - Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the session's story
   step in `src/actions/Session.ts`, `e2e/story.spec.ts`.
 
@@ -55,7 +56,7 @@ earlier ones in the same pass changed; a pass that changed flags runs again, at 
 `once.<id>` and never fires again in that world. The previous values live in memory only:
 after a load every value is false, so a condition that holds at load fires once
 (`loadedState`); `once` covers one-shot effects. `StoryStep.said` lists the `say` of each
-trigger that fired and changed a flag (Story 1a; `Game` shows the last on the notice line). `stepStory` never mutates its inputs and
+trigger that fired and changed a flag (Story 1a; `Game` shows the last on the notice line for `STORY_NOTICE_MS`). `stepStory` never mutates its inputs and
 returns the same state object when nothing changed. At most `STORY_TRIGGERS_MAX` (256).
 Cost: 64 triggers, 32 areas under 0.05 ms a step (`storyStep.perf.test.ts`).
 
@@ -80,7 +81,8 @@ A `Story` is plain data: `id` (kebab-case, ≤ 24, never reused), `name` (≤ 24
 derived by `TerrainV5.lootAt` before the base's loot, never saved until changed), `book` (`chapters`,
 `tasks`, ids ≥ `STORY_TASK_MIN` 1000) and `recipes` (`'all'`, or `'adventureLevels'`: the
 adventure's task unlocks moved to the level its check guarantees after that chapter).
-`STORIES` holds only the neutral test stories. Story worlds are Adventure worlds.
+`STORIES`: the neutral test stories and `story-1`. Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
+`listed` (needs a blurb): `listedStories()` fills the world menu's public "Story" view. Story worlds are Adventure worlds.
 
 **The book:** `tablesOf(meta)` gives the story's tables for a story world (cached per
 story; the adventure's levels and XP, `settableFlags`, `partialUnlocks`), else

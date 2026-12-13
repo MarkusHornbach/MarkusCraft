@@ -200,6 +200,16 @@ A story scenario may name `flags: ['sword.taken', 'socket.lit']`: they are set w
 scenario loads (after its camps), so it starts in the middle of the story. Every flag must
 be settable in the story (`registry.test.ts`). See `story-fight`.
 
+## Publishing a story (Story 1b)
+
+A story shows in the world menu's public **Story** view when it says `listed: true`; it then
+needs a `blurb` (1 to `STORY_BLURB_MAX` (80) printable characters, no spoilers: it is the
+card's only line). The card's "Start" creates a world of the story under its `name` (at most
+24 characters, the world name's limit). Keep task labels within the adventure's longest (the
+tracker shares the top line with the notice). Prove the story with a bot test like
+`src/bot/story1.slow.test.ts` (every place reachable, the bot plays the book through), lab
+scenarios at its points, and a browser playthrough like `e2e/story1.spec.ts`.
+
 ## The worked example: `KIT_EXTRAS` (Story 1a)
 
 `KIT_EXTRAS` (`kit-extras`, "Test story: extras") uses the Story 1a tools: the placement
