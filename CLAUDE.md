@@ -145,7 +145,8 @@ deviations" of the reports whose status row names it:
 - `src/actions/CLAUDE.md`: actions, refusal reasons, game modes
 - `src/items/CLAUDE.md`: items, tools, gating, recipes
 - `src/progress/CLAUDE.md`: task book, XP, levels, recipe unlocks, the progress step
-- `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`
+- `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`; loot, radar,
+  dark breaks: `docs/bot-details.md`
 - `src/radar/CLAUDE.md`: the radar, its scan and draw rules, the Map tab
 - `src/radar/layers/CLAUDE.md`: map layers, reveal rules, toggles, zoom, overlap, `mapView`
 - `src/creatures/CLAUDE.md`: species, camps, rings, creature physics and sim, the figure
@@ -154,8 +155,10 @@ deviations" of the reports whose status row names it:
 - `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam, strikes, chapter 7, fights
 - `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
 - `src/combat/CLAUDE.md`: melee per item, buffer and arc, camp aggro, fight policy, duels, arena
-- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, lab worlds, `lab=`, dev tools
-- `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories, generator 5, story bot
+- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors; lab worlds, `lab=`, dev tools:
+  `docs/lab-details.md`
+- `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; generator 5 and the story
+  bot: `docs/story-internals.md`
 - `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test

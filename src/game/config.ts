@@ -850,7 +850,7 @@ export const IRON_SWORD_MELEE: MeleeValues = Object.freeze({
 /** The bot looks for a guarded chamber within this distance of the spawn (blocks). */
 export const GUARD_TRIP_RADIUS = 480;
 
-// --- The lab's dev tools panel (Lab 1b): `src/scenarios/CLAUDE.md`, "Dev tools".
+// --- The lab's dev tools panel (Lab 1b): `docs/lab-details.md`, "Dev tools".
 
 /** "Camp": the camp's centre lies this far ahead of the view, horizontally (blocks). */
 export const DEV_CAMP_AHEAD = 8;

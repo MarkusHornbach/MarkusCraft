@@ -61,7 +61,7 @@ Camps: `storyCampsHolding` gives the camps whose `while` holds, ids `STORY_CAMP_
 their creatures and respawn timers; `Game` calls it on load and after every flag change.
 Marks (`marksShown`) and the boxes protected now (`protectedBoxes`) feed the map layers
 `marks` and `zones` (`src/radar/layers/CLAUDE.md`). Dev tools "Zone outlines":
-`src/render/ZoneOutlines.ts`. The bot: `src/story/CLAUDE.md`, "The bot".
+`src/render/ZoneOutlines.ts`. The bot: `docs/story-internals.md`, "The bot".
 
 ## Signs (Kit 1c)
 
