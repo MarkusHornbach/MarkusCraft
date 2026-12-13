@@ -695,6 +695,11 @@ export const COOKED_MEAT_HEAL = 6;
 export const HIT_REWIND_MS = 600;
 /** Extra reach for a hit against a past position (blocks). */
 export const HIT_REWIND_SLACK = 0.5;
+/**
+ * The host refuses a guest's hit before its ready time minus this (ms; Balance 1b, instead
+ * of `ATTACK_COOLDOWN_SLACK_MS`): the delay of two hits may differ by this much.
+ */
+export const ROOM_HIT_SLACK_MS = 200;
 
 // --- First enemies (Phase 9 part D1): `src/enemies/CLAUDE.md`. Feel values tuned by Balance 1a
 // (the duel bands, `docs/balance-1a-report.md`).

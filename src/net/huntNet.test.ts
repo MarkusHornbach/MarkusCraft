@@ -12,9 +12,12 @@ import {
   CREATURE_HURT_FLASH_MS,
   CREATURE_INTERP_DELAY_MS,
   HIT_REWIND_MS,
+  HIT_REWIND_SLACK,
+  MELEE_REACH_TOLERANCE,
   PLAYER_EYE_HEIGHT,
+  ROOM_HIT_SLACK_MS,
 } from '../game/config';
-import { distanceToBox, hitLimitOf } from '../hunting/attack';
+import { distanceToBox, hitLimitOf, meleeOf } from '../hunting/attack';
 import { Item } from '../items/items';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
@@ -74,15 +77,19 @@ async function runHolding(rig: Rig, c: Creature, x: number, z: number, ms: numbe
  * A room in Adventure with a camp of `count` creatures of `species` 12 blocks east of the
  * spawn and the guests 2.5 blocks west (Balance 1: the hand's reach) of the camp, looking at it.
  */
-async function huntingRoom(names: string[], species: number = SpeciesId.TUFTHOP, count = 1) {
+async function huntingRoom(
+  names: string[],
+  species: number = SpeciesId.TUFTHOP,
+  count = 1,
+  delays = { minDelayMs: 10, maxDelayMs: 10 },
+) {
   const sim = testSim();
   const rig = new Rig({
     mode: 'gathering',
     creatures: sim,
     progress: HUNTING_BOOK,
     hostChunks: 3,
-    minDelayMs: 10,
-    maxDelayMs: 10,
+    ...delays,
   });
   const base = rig.hostPose;
   const camp = { x: Math.floor(base.x) + 12, z: Math.floor(base.z) };
@@ -259,8 +266,9 @@ describe("a guest's cooldown and rate (Phase 9C2 AC9.6)", () => {
     expect(await hitHolding(rig, g, { kind: 'hit', creature: c.id }, c, at)).toMatchObject({
       ok: true,
     });
-    // 300 ms later (cooldown 400 − slack 50 = 350): early.
-    await runHolding(rig, c, at.x, at.z, 300 - 20);
+    // 150 ms later (cooldown 400 − a guest's slack `ROOM_HIT_SLACK_MS` 200, Balance 1b): early.
+    expect(400 - ROOM_HIT_SLACK_MS).toBe(200);
+    await runHolding(rig, c, at.x, at.z, 150 - 20);
     expect(await hitHolding(rig, g, { kind: 'hit', creature: c.id }, c, at)).toEqual({
       ok: false,
       reason: 'early',
@@ -438,4 +446,94 @@ describe('the traffic of hunting (Phase 9C2 AC9.5)', () => {
     for (const m of mine) expect(m).toBeLessThanOrEqual(8 * 1024);
     expect(all).toBeLessThanOrEqual(20 * 1024);
   }, 120_000);
+});
+
+/** The weapons of Balance 1 (null: the hand). */
+const MELEE_ITEMS: readonly (number | null)[] = [
+  null,
+  Item.STONE_PICKAXE,
+  Item.ANTLER_SPEAR,
+  Item.STONE_SWORD,
+  Item.IRON_SWORD,
+];
+
+/** Puts `item` into the guest's first slot (selected) on the host; null empties it. */
+async function holdItem(rig: Rig, g: RigGuest, item: number | null): Promise<void> {
+  const door = rig.host.guestRecordDoor(g.client.selfId ?? -1);
+  if (!door) throw new Error('no guest');
+  const slots = [...door.record.slots];
+  slots[0] = item === null ? null : { item, count: 1 };
+  door.replaceRecord({ ...door.record, slots, selectedSlot: 0 });
+  await rig.run(50);
+}
+
+/** The creature's x at which its box lies `gap` from the eye, east of it on the same z. */
+function xAtGap(c: Creature, eye: { x: number; y: number }, gap: number): number {
+  const dy = Math.max(0, eye.y - (c.y + c.height), c.y - eye.y);
+  return eye.x + Math.sqrt(gap * gap - dy * dy) + c.width / 2;
+}
+
+describe("the host's hit check per item (Balance 1b AC2.1)", () => {
+  it("Balance 1b AC2.1: the host refuses a guest's hit beyond the item's reach + tolerance + rewind slack and accepts it inside, for each weapon", async () => {
+    const { rig, gs, c, at } = await huntingRoom(['Anna'], SpeciesId.BRAMBLEBUCK);
+    const [g] = gs;
+    const eye = { x: at.x - 2.5, y: c.y + PLAYER_EYE_HEIGHT };
+    for (const item of MELEE_ITEMS) {
+      await holdItem(rig, g, item);
+      const limit = hitLimitOf(item) + HIT_REWIND_SLACK;
+      expect(limit).toBeCloseTo(meleeOf(item).reach + MELEE_REACH_TOLERANCE + HIT_REWIND_SLACK);
+      for (const [gap, ok] of [
+        [limit + 0.3, false],
+        [limit - 0.3, true],
+      ] as const) {
+        const spot = { x: xAtGap(c, eye, gap), z: at.z };
+        // Every kept position of the rewind window lies near the same gap (a tick may nudge
+        // the held creature by up to 0.25 before it is recorded: hence the margin of 0.3).
+        await runHolding(rig, c, spot.x, spot.z, HIT_REWIND_MS + 300);
+        c.health = 1000;
+        const result = await hitHolding(rig, g, { kind: 'hit', creature: c.id }, c, spot);
+        if (ok) expect(result, `item ${item} at ${gap.toFixed(2)}`).toMatchObject({ ok: true });
+        else
+          expect(result, `item ${item} at ${gap.toFixed(2)}`).toEqual({
+            ok: false,
+            reason: 'reach',
+          });
+      }
+    }
+  });
+});
+
+describe("a guest's hits at its ready time (Balance 1b AC2.2)", () => {
+  it('Balance 1b AC2.2: a guest attacking at its own ready time with delays of 50–200 ms each way is never refused early over 100 hits', async () => {
+    const { rig, gs, c, at } = await huntingRoom(['Anna'], SpeciesId.BRAMBLEBUCK, 1, {
+      minDelayMs: 50,
+      maxDelayMs: 200,
+    });
+    const [g] = gs;
+    const reasons: string[] = [];
+    for (const item of [null, Item.ANTLER_SPEAR, Item.IRON_SWORD]) {
+      await holdItem(rig, g, item);
+      await runHolding(rig, c, at.x, at.z, 1000);
+      const from = g.answers.length;
+      const cooldown = meleeOf(item).cooldownMs;
+      // The guest's screen: a hit when its own ready time has come (held input).
+      let readyMs = -Infinity;
+      let sent = 0;
+      const goal = item === null ? 34 : 33;
+      while (sent < goal) {
+        const now = rig.net.nowMs;
+        if (now >= readyMs) {
+          c.health = 1000;
+          g.client.submit({ kind: 'hit', creature: c.id });
+          readyMs = now + cooldown;
+          sent++;
+        }
+        await runHolding(rig, c, at.x, at.z, 10);
+      }
+      await until(rig, () => g.answers.length >= from + goal);
+      for (const a of g.answers.slice(from)) reasons.push(a.result.ok ? 'ok' : a.result.reason);
+    }
+    expect(reasons.length).toBe(100);
+    expect(reasons.filter((r) => r !== 'ok')).toEqual([]);
+  });
 });

@@ -600,7 +600,7 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
   const limit = hitLimitOf(held);
   if (within && !within(id, eye, limit)) return reject('reach');
   const problem = within
-    ? tooEarly(vitals.hitReadyMs, nowMs)
+    ? tooEarly(vitals.hitReadyMs, nowMs, ctx.creatures?.earlySlackMs)
       ? 'early'
       : null
     : checkHit(eye, box, limit, vitals.hitReadyMs, nowMs);

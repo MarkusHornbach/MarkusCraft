@@ -1,5 +1,5 @@
 // Recent creature positions on a room's host (Phase 9 part C2): a guest aims at what it draws, late.
-import { HIT_REWIND_MS, HIT_REWIND_SLACK } from '../game/config';
+import { HIT_REWIND_MS, HIT_REWIND_SLACK, ROOM_HIT_SLACK_MS } from '../game/config';
 import type { Creature } from '../creatures/brain';
 import { CREATURE_TICK_MS, type CreatureSim } from '../creatures/CreatureSim';
 import { type CreatureReader, distanceToBox } from './attack';
@@ -76,9 +76,16 @@ export class PositionHistory {
     return false;
   }
 
-  /** A reader for the action layer that checks a hit against these positions. */
+  /**
+   * A reader for the action layer that checks a guest's hit against these positions, with
+   * the guest's wider cooldown slack (Balance 1b: network jitter between two hits).
+   */
   reader(): CreatureReader {
     const base = simReader(this.sim);
-    return { get: (id) => base.get(id), within: (id, eye, limit) => this.within(id, eye, limit) };
+    return {
+      get: (id) => base.get(id),
+      within: (id, eye, limit) => this.within(id, eye, limit),
+      earlySlackMs: ROOM_HIT_SLACK_MS,
+    };
   }
 }

@@ -1,6 +1,6 @@
 // The host's look back in time for a guest's hit (Phase 9C2 AC9.1).
 import { describe, expect, it } from 'vitest';
-import { HIT_REWIND_MS, HIT_REWIND_SLACK } from '../game/config';
+import { HIT_REWIND_MS, HIT_REWIND_SLACK, ROOM_HIT_SLACK_MS } from '../game/config';
 import { flatSim } from '../testing/creatureWorlds';
 import { type Creature, CreatureState, type PlayerPoint } from '../creatures/brain';
 import { CREATURE_TICK_MS } from '../creatures/CreatureSim';
@@ -75,6 +75,8 @@ describe('PositionHistory (Phase 9C2 AC9.1)', () => {
     const reader = history.reader();
     expect(reader.get(c.id)?.species).toBe(SpeciesId.TUFTHOP);
     expect(reader.within?.(c.id, { x: edge + 0.01, y: G + 0.3, z: 0.5 }, HIT_REACH)).toBe(true);
+    // Balance 1b: a guest's hits get the room's cooldown slack.
+    expect(reader.earlySlackMs).toBe(ROOM_HIT_SLACK_MS);
   });
 
   it('Phase 9C2 AC9.1: positions of an earlier life do not count after a respawn', () => {
