@@ -1,23 +1,35 @@
 // The attack (Phase 9 part C): damage of the held item, what a hunted species drops, the hit rules.
 import {
-  ATTACK_COOLDOWN_MS,
   ATTACK_COOLDOWN_SLACK_MS,
-  HIT_DAMAGE_HAND,
-  HIT_DAMAGE_TOOL,
-  REACH,
-  REACH_TOLERANCE,
+  MELEE_HAND,
+  MELEE_REACH_TOLERANCE,
+  MELEE_TOOL,
+  type MeleeValues,
 } from '../game/config';
 import type { ItemStack } from '../actions/playerRecord';
 import { SpeciesId } from '../creatures/species';
 import { Item, getItemDef } from '../items/items';
 
+/**
+ * The melee values of the held item (Balance 1; null: the empty hand): a weapon's own,
+ * `MELEE_TOOL` for any tool, else `MELEE_HAND`.
+ */
+export function meleeOf(item: number | null): MeleeValues {
+  if (item === null) return MELEE_HAND;
+  const def = getItemDef(item);
+  if (def?.weapon) return def.weapon;
+  if (def?.tool) return MELEE_TOOL;
+  return MELEE_HAND;
+}
+
 /** The damage of a hit with the held item (null: the empty hand). */
 export function damageOf(item: number | null): number {
-  if (item === null) return HIT_DAMAGE_HAND;
-  const def = getItemDef(item);
-  if (def?.weapon) return def.weapon.damage;
-  if (def?.tool) return HIT_DAMAGE_TOOL;
-  return HIT_DAMAGE_HAND;
+  return meleeOf(item).damage;
+}
+
+/** The farthest an eye may be from a creature's box for a hit with the item to count. */
+export function hitLimitOf(item: number | null): number {
+  return meleeOf(item).reach + MELEE_REACH_TOLERANCE;
 }
 
 /**
@@ -78,26 +90,25 @@ export function distanceToBox(ex: number, ey: number, ez: number, box: CreatureB
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
-/** The farthest an eye may be from a creature's box for a hit to count. */
-export const HIT_REACH = REACH + REACH_TOLERANCE;
-
 /**
- * The session's rules for a hit at `nowMs` from an eye: within reach of the box, and not
- * closer to the last hit than the cooldown minus the slack (`lastHitMs` null: none yet).
+ * The session's rules for a hit at `nowMs` from an eye: within `limit` of the box (the
+ * item's reach plus the tolerance, `hitLimitOf`), and not before the ready time of the
+ * last hit minus the slack (`hitReadyMs`: `-Infinity` for none yet).
  */
 export function checkHit(
   eye: { x: number; y: number; z: number },
   box: CreatureBox,
-  lastHitMs: number | null,
+  limit: number,
+  hitReadyMs: number,
   nowMs: number,
 ): 'reach' | 'early' | null {
-  if (distanceToBox(eye.x, eye.y, eye.z, box) > HIT_REACH) return 'reach';
-  return tooEarly(lastHitMs, nowMs) ? 'early' : null;
+  if (distanceToBox(eye.x, eye.y, eye.z, box) > limit) return 'reach';
+  return tooEarly(hitReadyMs, nowMs) ? 'early' : null;
 }
 
-/** Whether a hit at `nowMs` comes before the cooldown minus the slack has passed. */
-export function tooEarly(lastHitMs: number | null, nowMs: number): boolean {
-  return lastHitMs !== null && nowMs - lastHitMs < ATTACK_COOLDOWN_MS - ATTACK_COOLDOWN_SLACK_MS;
+/** Whether a hit at `nowMs` comes before the ready time minus the slack. */
+export function tooEarly(hitReadyMs: number, nowMs: number): boolean {
+  return nowMs < hitReadyMs - ATTACK_COOLDOWN_SLACK_MS;
 }
 
 /** What the action layer reads of a creature. */

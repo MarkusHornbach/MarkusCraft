@@ -20,7 +20,9 @@ import {
   type HostileStats,
   forgetPlayer,
   initHostile,
+  isFighting,
   provoke,
+  pullMate,
   stepHostile,
   thinkHostile,
 } from '../enemies/hostile';
@@ -86,6 +88,8 @@ interface CampEntry {
   /** Distance to the nearest player when the sim last looked (for the wake order). */
   distance: number;
   test: boolean;
+  /** Balance 1: when the camp's last wind-up or telegraph started (`CAMP_WINDUP_GAP_MS`). */
+  lastWindupMs: number;
 }
 
 /** What `camps()` reports (F3, the test API). */
@@ -142,6 +146,7 @@ export class CreatureSim {
     strikes: 0,
     missed: 0,
     giveUps: 0,
+    campPulls: 0,
     lunges: 0,
     lungeStrikes: 0,
     lungeMisses: 0,
@@ -315,11 +320,13 @@ export class CreatureSim {
       return true;
     }
     if (c.species.hostile) {
-      // Phase 9 part D: a hit makes the hitter the target; during the wind-up
-      // the creature is planted (no push), otherwise it is pushed as an animal, never panics.
-      // A creature with a lunge (the Cragkeeper, 9E) is never pushed, in any state.
-      const planted = c.state === CreatureState.WINDUP || c.fight.lunge !== null;
+      // Phase 9 part D: a hit makes the hitter the target; it never panics. Balance 1: only
+      // the hit that starts the fight pushes (as an animal); a fighting creature stands. A
+      // creature with a lunge (the Cragkeeper, 9E) is never pushed, in any state.
+      const fighting = isFighting(c);
+      const planted = fighting || c.fight.lunge !== null;
       provoke(c, hit.by ?? 0, hit.fromX, hit.fromZ, this.nowMs, this.stats);
+      if (!fighting) this.pullCamp(c);
       if (planted) return true;
     }
     // Away from the hitter; straight on along +z when it stands on the creature's centre.
@@ -347,6 +354,25 @@ export class CreatureSim {
     c.dirX = dx;
     c.dirZ = dz;
     return true;
+  }
+
+  /** When the creature's camp last started a wind-up (Balance 1; `-Infinity` for none). */
+  campLastWindupMs(c: Creature): number {
+    return c.camp >= 0 ? (this.entries[c.camp]?.lastWindupMs ?? -Infinity) : -Infinity;
+  }
+
+  /**
+   * Balance 1: every other awake creature of `leader`'s camp that is calm, not dying and
+   * within its wander leash plus `CREATURE_LEASH_SLACK` of the camp's centre chases the
+   * same target (`pullMate`). No allocation.
+   */
+  private pullCamp(leader: Creature): void {
+    for (let i = 0; i < this.count; i++) {
+      const c = this.creatures[i];
+      if (c === leader || c.campId !== leader.campId || !c.species.hostile) continue;
+      if (planar(c.x - c.homeX, c.z - c.homeZ) > c.species.leash + CREATURE_LEASH_SLACK) continue;
+      pullMate(c, leader, this.nowMs, this.stats);
+    }
   }
 
   /** The camps the sim knows (near players, and test camps). */
@@ -454,7 +480,16 @@ export class CreatureSim {
     const groundY = camp.guard
       ? camp.guard.floorY
       : this.planner.terrain.heightAt(camp.x, camp.z) + 1;
-    return { camp, species, awake: false, groundY, active: 0, distance: 0, test };
+    return {
+      camp,
+      species,
+      awake: false,
+      groundY,
+      active: 0,
+      distance: 0,
+      test,
+      lastWindupMs: -Infinity,
+    };
   }
 
   private playersMoved(players: readonly PlayerPoint[]): boolean {
@@ -729,10 +764,13 @@ export class CreatureSim {
     const thinking = (this.ticks + c.slot) % THINK_TICKS === 0;
     if (c.species.hostile) {
       // Phase 9 part D: aggro at the think rate, the fight every tick.
-      if (thinking) {
+      if (thinking && !isFighting(c)) {
         thinkHostile(c, players, world, CREATURE_DT * THINK_TICKS, this.nowMs, this.stats);
+        // Balance 1: a fight started by sight pulls the camp's calm mates in.
+        if (isFighting(c)) this.pullCamp(c);
       }
-      stepHostile(c, players, this.nowMs, CREATURE_DT, this.strikes, this.stats, world);
+      const camp = c.camp >= 0 ? (this.entries[c.camp] ?? null) : null;
+      stepHostile(c, players, this.nowMs, CREATURE_DT, this.strikes, this.stats, world, camp);
     } else if (thinking) {
       think(c, players, world, CREATURE_DT * THINK_TICKS);
     }

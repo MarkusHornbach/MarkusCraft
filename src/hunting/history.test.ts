@@ -5,7 +5,10 @@ import { flatSim } from '../testing/creatureWorlds';
 import { type Creature, CreatureState, type PlayerPoint } from '../creatures/brain';
 import { CREATURE_TICK_MS } from '../creatures/CreatureSim';
 import { SpeciesId } from '../creatures/species';
-import { HIT_REACH } from './attack';
+import { hitLimitOf } from './attack';
+
+/** The limit of a hit with the hand (Balance 1). */
+const HIT_REACH = hitLimitOf(null);
 import { HIT_REWIND_TICKS, PositionHistory } from './history';
 
 const G = 40;

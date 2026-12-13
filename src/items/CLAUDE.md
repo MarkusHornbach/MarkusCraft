@@ -21,14 +21,14 @@ as the hand. Stone and coal ore yield their item only with a pickaxe, iron ore o
 stone or iron one; without it the block breaks at hand speed, yields nothing and is not
 refused by a full inventory. The HUD then shows "Needs a pickaxe" / "Needs a stone
 pickaxe". Tools have stack size 1 and cannot be placed. Food (`food { heal }`) and the
-weapons (`weapon { damage }`: the antler spear 5, the stone sword 6, the iron sword 8;
-swords break at hand speed): `src/hunting/CLAUDE.md`.
+weapons (`weapon { damage, cooldownMs, reach }`, the values in `src/game/config.ts`;
+swords break at hand speed): `src/hunting/CLAUDE.md`, `src/combat/CLAUDE.md`.
 
 ## Item facts (Phase 9 part E1)
 
 `itemFacts(item)` derives an item's short facts from the tables only, never from per-item
 text: a tool its speed ("4× faster"), a pickaxe what its gating opens ("Mines iron ore",
-from `gatedBlocks()`), then "Damage 2"; a weapon "Damage N"; a food "Heals N".
+from `gatedBlocks()`), then "Damage 2"; a weapon "Damage N", "Reach N"; a food "Heals N".
 `itemLine(item)` joins label and facts with " · " ("Cooked meat · Heals 6"; "Unknown
 item"). It is the hotbar label and the info line under the slots of the inventory and the
 chest screen (`src/ui/CLAUDE.md`); a new item with an attribute needs no screen change.

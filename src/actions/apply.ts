@@ -15,9 +15,9 @@ import { type DamageCause, applyDamage, fallDamage, heal } from '../health/healt
 import { speciesById } from '../creatures/species';
 import {
   type CreatureReader,
-  HIT_REACH,
   checkHit,
-  damageOf,
+  hitLimitOf,
+  meleeOf,
   huntDropsOf,
   tooEarly,
 } from '../hunting/attack';
@@ -594,15 +594,18 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
   const box = { ...target, width: species.box.width, height: species.box.height };
   // A room's host checks against recent positions too (9C2); else the current one decides.
   const within = ctx.creatures?.within;
-  const last = Number.isFinite(vitals.lastHitMs) ? vitals.lastHitMs : null;
-  if (within && !within(id, eye, HIT_REACH)) return reject('reach');
+  // Balance 1: reach and cooldown are the held item's.
+  const held = heldItem(ctx.record);
+  const melee = meleeOf(held);
+  const limit = hitLimitOf(held);
+  if (within && !within(id, eye, limit)) return reject('reach');
   const problem = within
-    ? tooEarly(last, nowMs)
+    ? tooEarly(vitals.hitReadyMs, nowMs)
       ? 'early'
       : null
-    : checkHit(eye, box, last, nowMs);
+    : checkHit(eye, box, limit, vitals.hitReadyMs, nowMs);
   if (problem) return reject(problem);
-  const after: Vitals = { ...vitals, lastHitMs: nowMs };
+  const after: Vitals = { ...vitals, hitReadyMs: nowMs + melee.cooldownMs };
   const from = { fromX: ctx.pose.x, fromZ: ctx.pose.z };
   if (ctx.mode === 'creative') {
     return {
@@ -614,7 +617,7 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
       creature: { id, damage: target.health, killed: true, ...from },
     };
   }
-  const damage = damageOf(heldItem(ctx.record));
+  const damage = melee.damage;
   const killed = damage >= target.health;
   let slots = ctx.record.slots;
   const notices: Notice[] = [];

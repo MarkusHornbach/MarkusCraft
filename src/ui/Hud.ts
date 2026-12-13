@@ -43,6 +43,9 @@ export class Hud {
   private readonly eatBar: HTMLElement;
   private readonly eatFill: HTMLElement;
   private readonly crosshair: HTMLElement;
+  /** The cooldown arc under the crosshair (Balance 1). */
+  private readonly attackArc: HTMLElement;
+  private attackArcStep = -1;
   private readonly notice: HTMLElement;
   private readonly message: HTMLElement;
   private readonly chestHint: HTMLElement;
@@ -82,6 +85,11 @@ export class Hud {
     this.crosshair = document.createElement('div');
     this.crosshair.className = 'crosshair';
     this.element.appendChild(this.crosshair);
+
+    // Balance 1: the attack's cooldown, a lower half-ring outside the creature ring.
+    this.attackArc = document.createElement('div');
+    this.attackArc.className = 'attack-arc';
+    this.element.appendChild(this.attackArc);
 
     // Progress of a timed break, right under the crosshair.
     this.breakBar = document.createElement('div');
@@ -218,6 +226,18 @@ export class Hud {
     if (progress === null) return;
     const percent = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
     if (this.eatFill.style.width !== percent) this.eatFill.style.width = percent;
+  }
+
+  /**
+   * The attack's cooldown arc (Balance 1): how far the cooldown after a hit has filled
+   * (0..1), or hidden with null. Written in 2 % steps, only on a change.
+   */
+  setAttackCooldown(fraction: number | null): void {
+    const step = fraction === null ? -1 : Math.round(Math.max(0, Math.min(1, fraction)) * 50);
+    if (step === this.attackArcStep) return;
+    this.attackArcStep = step;
+    this.attackArc.classList.toggle('visible', step >= 0);
+    if (step >= 0) this.attackArc.style.setProperty('--fill', `${step * 2}%`);
   }
 
   /** The crosshair's ring while a creature is under it (Phase 9 part C). */

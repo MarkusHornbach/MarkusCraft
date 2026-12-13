@@ -104,6 +104,51 @@ canvas {
   top: 4px;
 }
 
+/*
+ * Balance 1: the attack's cooldown, a thin lower half-ring outside the creature ring
+ * (radius 18-21 px against its 15), filling from the left over the bottom to the right.
+ */
+.attack-arc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  pointer-events: none;
+  display: none;
+  --fill: 0%;
+  /* The track: the lower half, from the right (90 deg) clockwise to the left. */
+  background: conic-gradient(from 90deg, rgba(0, 0, 0, 0.45) 0 50%, transparent 50%);
+  -webkit-mask: radial-gradient(
+    circle,
+    transparent 17.5px,
+    #000 18px,
+    #000 21px,
+    transparent 21.5px
+  );
+  mask: radial-gradient(circle, transparent 17.5px, #000 18px, #000 21px, transparent 21.5px);
+}
+
+.attack-arc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* The filled part, mirrored so that it grows from the left over the bottom. */
+  background: conic-gradient(
+    from 90deg,
+    rgba(255, 255, 255, 0.92) 0 calc(var(--fill) * 0.5),
+    transparent calc(var(--fill) * 0.5)
+  );
+  transform: scaleX(-1);
+}
+
+.attack-arc.visible {
+  display: block;
+}
+
 .hotbar {
   position: absolute;
   left: 50%;
@@ -3367,6 +3412,15 @@ button.task-row:hover {
 
 .dev-message[hidden] {
   display: none;
+}
+
+/* Balance 1a: the arena's fight readout under the camp buttons. */
+.dev-fight {
+  grid-column: 1 / -1;
+  padding: 2px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e6e6e6;
 }
 
 .dev-section {

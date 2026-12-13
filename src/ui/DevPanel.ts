@@ -5,6 +5,7 @@ import { MAP_LAYERS } from '../radar/layers/catalogue';
 import type { MapDev } from '../radar/layers/states';
 import {
   DEV_CAMPS,
+  DEV_CLEAR_CREATURES,
   DEV_JUMPS,
   DEV_MAP_FOCUS,
   DEV_MAP_RINGS,
@@ -14,6 +15,7 @@ import {
   devLayerModeLabel,
 } from '../scenarios/devTools';
 import type { StoryDevView } from '../story/devView';
+import { formatFight, type FightSummary } from '../combat/readout';
 import { button, element } from './activate';
 import { createItemIcon } from './itemIcon';
 
@@ -23,6 +25,8 @@ export interface DevPanelOptions {
   onInvulnerable: (on: boolean) => void;
   /** A camp button by its index in `DEV_CAMPS`. */
   onCamp: (index: number) => void;
+  /** "Clear creatures" (Balance 1a): every test camp goes. */
+  onClearCreatures: () => void;
   onTime: (time: number) => void;
   /** A jump button: its index in `DEV_JUMPS`. */
   onJump: (index: number) => void;
@@ -44,6 +48,8 @@ export interface DevPanelOptions {
 export class DevPanel {
   readonly element: HTMLElement;
   private readonly message: HTMLElement;
+  private readonly fightLine: HTMLElement;
+  private fightText = '';
   private readonly invulnerable: HTMLButtonElement;
   private readonly jumps: { button: HTMLButtonElement; line: HTMLElement }[] = [];
   private invulnerableOn = false;
@@ -113,9 +119,17 @@ export class DevPanel {
       const b = button('dev-button dev-camp', camp.label);
       b.dataset.species = String(camp.species);
       b.dataset.tier = String(camp.tier);
+      if (camp.count !== undefined) b.dataset.count = String(camp.count);
       b.addEventListener('click', () => options.onCamp(i));
       camps.appendChild(b);
     });
+    const clear = button('dev-button dev-clear-creatures', DEV_CLEAR_CREATURES);
+    clear.addEventListener('click', () => options.onClearCreatures());
+    camps.appendChild(clear);
+    // Balance 1a: the last fight against the creatures (the arena's readout).
+    this.fightLine = element('div', 'dev-fight', formatFight(null));
+    this.fightLine.setAttribute('role', 'status');
+    camps.appendChild(this.fightLine);
 
     const times = this.section(panel, 'Time', 'dev-times');
     for (const t of DEV_TIMES) {
@@ -201,6 +215,14 @@ export class DevPanel {
       this.element.scrollTop = 0;
       this.setMessage('');
     }
+  }
+
+  /** The fight readout's line (Balance 1a); written only when it changes. */
+  setFight(fight: FightSummary | null): void {
+    const text = formatFight(fight);
+    if (text === this.fightText) return;
+    this.fightText = text;
+    this.fightLine.textContent = text;
   }
 
   setInvulnerable(on: boolean): void {

@@ -12,6 +12,7 @@ import {
   HEALTH_MAX,
   PLAYER_WIDTH,
   SNARL_STRIKE_REACH,
+  SNARL_WINDUP_MS_1,
   WALK_SPEED,
 } from '../game/config';
 import { CreatureBuffer, type GuestCreature } from './creatureBuffer';
@@ -309,7 +310,7 @@ class Walker {
 }
 
 describe("the defender's grace (Phase 9D2 AC12.5)", () => {
-  it('Phase 9D2 AC12.5: with 100 ms each way, a guest who walks away 300 ms after its screen shows the wind-up takes no damage', async () => {
+  it('Phase 9D2 AC12.5: with 100 ms each way, a guest who walks away 500 ms before the slam on its screen (9D2: 300 ms into an 800 ms wind-up) takes no damage', async () => {
     const d = await duel(100);
     const room = d.rig.host.creatures;
     if (!room) throw new Error('no creatures');
@@ -321,7 +322,7 @@ describe("the defender's grace (Phase 9D2 AC12.5)", () => {
     let walked = false;
     while (d.sim.stats.strikes + d.sim.stats.missed === slams || room.heldStrikes > 0) {
       const now = d.rig.net.nowMs;
-      if (now - seen >= 300) {
+      if (now - seen >= SNARL_WINDUP_MS_1 - 500) {
         walker.step(10);
         walked = true;
         d.guest.client.setPose(poseAt(walker.x, d.pose.y, d.pose.z), now);
@@ -362,7 +363,7 @@ function circling(base: NetPose, i: number, t: number): NetPose {
 }
 
 describe('the traffic with enemies (Phase 9D2 AC12.6, Phase 9E2 AC12.2)', () => {
-  it('Phase 9E2 AC12.2: four players, 16 animals and 16 Snarlstumps fighting for 30 s: delta rows, creatures ≤ 6.0 kB/s, all ≤ 20 kB/s', async () => {
+  it('Phase 9E2 AC12.2: four players, 16 animals and 16 Snarlstumps fighting for 30 s: delta rows, creatures ≤ 8.0 kB/s, all ≤ 20 kB/s', async () => {
     const sim = testSim();
     const rig = new Rig({
       creatures: sim,
@@ -441,7 +442,9 @@ describe('the traffic with enemies (Phase 9D2 AC12.6, Phase 9E2 AC12.2)', () => 
     expect(fighting / ticks).toBeGreaterThan(8);
     expect(slams).toBeGreaterThan(30);
     // Phase 9E2 AC12.2: with delta rows at most 6.0 (9D2 measured 7.55 with compact rows).
-    expect(mine).toBeLessThanOrEqual(6.0 * 1024);
+    // Balance 1a: camp aggro puts more Snarlstumps into the fight (15 of 16, measured 6.45
+    // kB/s); the limit is the plan's 8.0 until Balance 1b measures its baseline.
+    expect(mine).toBeLessThanOrEqual(8.0 * 1024);
     expect(all).toBeLessThanOrEqual(20 * 1024);
   }, 120_000);
 });

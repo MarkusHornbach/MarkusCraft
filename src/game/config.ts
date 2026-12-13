@@ -633,6 +633,12 @@ export const DEATH_OVERLAY_MS = 2_000;
 export const HURT_FLASH_MS = 300;
 /** The bot's lowest health over a run (plan 6.8, decision 7). */
 export const BOT_MIN_HEALTH = 8;
+/** A player's reaction: the bot reacts to a wind-up or telegraph this long after it started (ms). */
+export const BOT_REACTION_MS = 300;
+/** Below this health with no food the bot retreats and waits for full health. */
+export const BOT_RETREAT_BELOW = BOT_MIN_HEALTH + 4;
+/** Balance 1: a duel of the simulator ends after this much simulation time (ms). */
+export const DUEL_TIMEOUT_MS = 120_000;
 /** A guest's reported fall is capped to its highest pose of this window (ms, 9B2 6.12). */
 export const NET_FALL_WINDOW_MS = 10_000;
 /** … minus its current pose, plus this many blocks (late poses, the eye of a jump). */
@@ -645,16 +651,24 @@ export const NET_DROWN_SLACK_MS = 250;
 /** Health of a Tufthop and of a Bramblebuck (fields of the species table). */
 export const TUFTHOP_HEALTH = 4;
 export const BRAMBLEBUCK_HEALTH = 10;
-/** Damage of the hand and of every item that is no tool or weapon. */
-export const HIT_DAMAGE_HAND = 1;
-/** Damage of any pickaxe, axe or shovel, any tier. */
-export const HIT_DAMAGE_TOOL = 2;
-/** Damage of the antler spear (a field of the item table). */
-export const SPEAR_DAMAGE = 5;
-/** The screen sends at most one hit per interval (ms). */
-export const ATTACK_COOLDOWN_MS = 400;
-/** The session refuses hits closer together than the cooldown minus this (ms). */
+/** A melee attack's values (Balance 1): damage, cooldown after a hit (ms), reach (blocks). */
+export interface MeleeValues {
+  readonly damage: number;
+  readonly cooldownMs: number;
+  readonly reach: number;
+}
+/** The hand and every item that is no tool or weapon (Balance 1, plan 6.2). */
+export const MELEE_HAND: MeleeValues = Object.freeze({ damage: 1, cooldownMs: 400, reach: 2.5 });
+/** Any pickaxe, axe or shovel, any tier. */
+export const MELEE_TOOL: MeleeValues = Object.freeze({ damage: 2, cooldownMs: 500, reach: 2.5 });
+/** The antler spear (a field of the item table): longer, but slower and weaker than a sword. */
+export const SPEAR_MELEE: MeleeValues = Object.freeze({ damage: 5, cooldownMs: 700, reach: 3.5 });
+/** The session accepts a hit whose eye is this much beyond the item's reach (blocks). */
+export const MELEE_REACH_TOLERANCE = 0.5;
+/** The session refuses hits before the ready time minus this (ms). */
 export const ATTACK_COOLDOWN_SLACK_MS = 50;
+/** A press during the cooldown is kept this long at most, then dropped (ms). */
+export const ATTACK_BUFFER_MS = 300;
 /** Horizontal push away from the hitter (blocks per second). */
 export const CREATURE_KNOCKBACK = 4;
 /** Upward speed with the push, a small hop (blocks per second). */
@@ -665,8 +679,10 @@ export const CREATURE_HURT_FLASH_MS = 250;
 export const CREATURE_DEATH_MS = 600;
 /** A hit creature flees this long, whatever the distance (ms). */
 export const CREATURE_PANIC_MS = 4_000;
-/** Creature boxes are grown by this much on each side for the crosshair (blocks). */
+/** Creature boxes are grown by this much on each side for the crosshair (blocks), mouse. */
 export const CREATURE_PICK_MARGIN = 0.1;
+/** The same with touch or a controller (Balance 1): a moving target is harder to hold. */
+export const CREATURE_PICK_MARGIN_PAD = 0.3;
 /** Hold the place input this long to eat one piece (ms). */
 export const EAT_MS = 1_200;
 /** Health points a piece of raw and of cooked meat gives back. */
@@ -680,11 +696,12 @@ export const HIT_REWIND_MS = 600;
 /** Extra reach for a hit against a past position (blocks). */
 export const HIT_REWIND_SLACK = 0.5;
 
-// --- First enemies (Phase 9 part D1): `src/enemies/CLAUDE.md`. Feel values "Gentle" (plan 6.2).
+// --- First enemies (Phase 9 part D1): `src/enemies/CLAUDE.md`. Feel values tuned by Balance 1a
+// (the duel bands, `docs/balance-1a-report.md`).
 
-/** Snarlstump health per tier (spear 5: 3 / 5 hits). */
-export const SNARL_HEALTH_1 = 12;
-export const SNARL_HEALTH_2 = 24;
+/** Snarlstump health per tier (stone sword 6: 5 hits; iron sword 8: 5 hits). */
+export const SNARL_HEALTH_1 = 27;
+export const SNARL_HEALTH_2 = 40;
 /** Chase speed per tier (blocks per second; the player walks at `WALK_SPEED` 4.3). */
 export const SNARL_CHASE_SPEED_1 = 3.4;
 export const SNARL_CHASE_SPEED_2 = 3.8;
@@ -692,18 +709,23 @@ export const SNARL_CHASE_SPEED_2 = 3.8;
 export const SNARL_AGGRO_RADIUS_1 = 10;
 export const SNARL_AGGRO_RADIUS_2 = 12;
 /** The wind-up before the slam: the creature stands still and rears back (ms). */
-export const SNARL_WINDUP_MS_1 = 800;
-export const SNARL_WINDUP_MS_2 = 650;
+export const SNARL_WINDUP_MS_1 = 850;
+export const SNARL_WINDUP_MS_2 = 850;
 /** Health points a slam takes from a player. */
 export const SNARL_DAMAGE_1 = 2;
-export const SNARL_DAMAGE_2 = 3;
+export const SNARL_DAMAGE_2 = 2;
 /** Rest after a slam before the next wind-up may start (ms). */
-export const SNARL_COOLDOWN_MS_1 = 1_600;
-export const SNARL_COOLDOWN_MS_2 = 1_400;
+export const SNARL_COOLDOWN_MS_1 = 700;
+export const SNARL_COOLDOWN_MS_2 = 700;
 /** Tier 2's box and drawing are this much larger. */
 export const SNARL_SCALE_2 = 1.2;
 /** A wind-up starts when the gap between the boxes is at most this (blocks). */
 export const SNARL_ENGAGE_GAP = 1.0;
+/**
+ * Balance 1: a camp starts at most one wind-up (or telegraph) per this interval (ms), so a
+ * pulled camp's slams stay readable one by one.
+ */
+export const CAMP_WINDUP_GAP_MS = 500;
 /** The slam hits when the gap between the boxes is at most this at its end (blocks). */
 export const SNARL_STRIKE_REACH = 1.8;
 /** … and the feet heights differ by at most this (blocks). */
@@ -746,11 +768,11 @@ export const SNARL_POSE_SLAM_MS = 150;
 /** After the slam the arms sink back to hanging over this long (ms). */
 export const SNARL_POSE_REST_MS = 400;
 
-// --- Guarded shafts (Phase 9 part E1): `src/guards/CLAUDE.md`. Feel values (plan 6.2).
+// --- Guarded shafts (Phase 9 part E1): `src/guards/CLAUDE.md`. Feel values tuned by Balance 1a.
 
-/** Cragkeeper health per tier (iron sword 8: 5 / 8 hits). */
-export const CRAG_HEALTH_1 = 40;
-export const CRAG_HEALTH_2 = 60;
+/** Cragkeeper health per tier (iron sword 8: 22 / 25 hits). */
+export const CRAG_HEALTH_1 = 170;
+export const CRAG_HEALTH_2 = 200;
 /** Chase speed per tier (blocks per second). */
 export const CRAG_CHASE_SPEED_1 = 3.0;
 export const CRAG_CHASE_SPEED_2 = 3.3;
@@ -758,24 +780,24 @@ export const CRAG_CHASE_SPEED_2 = 3.3;
 export const CRAG_AGGRO_RADIUS = 8;
 /** The slam's wind-up, planted (ms). */
 export const CRAG_WINDUP_MS_1 = 900;
-export const CRAG_WINDUP_MS_2 = 800;
+export const CRAG_WINDUP_MS_2 = 1000;
 /** Health points a slam takes. */
-export const CRAG_SLAM_DAMAGE_1 = 4;
+export const CRAG_SLAM_DAMAGE_1 = 5;
 export const CRAG_SLAM_DAMAGE_2 = 5;
 /** Rest after a slam (ms). */
-export const CRAG_COOLDOWN_MS_1 = 1_800;
-export const CRAG_COOLDOWN_MS_2 = 1_600;
+export const CRAG_COOLDOWN_MS_1 = 1_400;
+export const CRAG_COOLDOWN_MS_2 = 1_200;
 /** The lunge's telegraph: planted, the aim locked at its start (ms). */
 export const CRAG_TELEGRAPH_MS_1 = 900;
 export const CRAG_TELEGRAPH_MS_2 = 800;
 /** Health points a lunge that hits takes. */
-export const CRAG_LUNGE_DAMAGE_1 = 5;
-export const CRAG_LUNGE_DAMAGE_2 = 6;
+export const CRAG_LUNGE_DAMAGE_1 = 7;
+export const CRAG_LUNGE_DAMAGE_2 = 8;
 /** Standing still after every dash (ms). */
-export const CRAG_DAZED_MS_1 = 1_500;
-export const CRAG_DAZED_MS_2 = 1_200;
+export const CRAG_DAZED_MS_1 = 900;
+export const CRAG_DAZED_MS_2 = 700;
 /** From one telegraph's start to the next at the earliest (ms). */
-export const CRAG_LUNGE_COOLDOWN_MS = 5_000;
+export const CRAG_LUNGE_COOLDOWN_MS = 4_000;
 /** The gap band between the boxes in which a lunge may start (blocks). */
 export const CRAG_LUNGE_MIN_GAP = 2.5;
 export const CRAG_LUNGE_MAX_GAP = 5.5;
@@ -809,9 +831,17 @@ export const GUARD_CAP = 4;
 /** Health salve moss heals; it stacks to this many. */
 export const SALVE_MOSS_HEAL = 12;
 export const SALVE_MOSS_STACK = 16;
-/** Damage of a hit with the stone and the iron sword (the antler spear: 5). */
-export const STONE_SWORD_DAMAGE = 6;
-export const IRON_SWORD_DAMAGE = 8;
+/** The stone and the iron sword's melee values (Balance 1; the antler spear: `SPEAR_MELEE`). */
+export const STONE_SWORD_MELEE: MeleeValues = Object.freeze({
+  damage: 6,
+  cooldownMs: 650,
+  reach: 3,
+});
+export const IRON_SWORD_MELEE: MeleeValues = Object.freeze({
+  damage: 8,
+  cooldownMs: 650,
+  reach: 3,
+});
 /** The bot looks for a guarded chamber within this distance of the spawn (blocks). */
 export const GUARD_TRIP_RADIUS = 480;
 

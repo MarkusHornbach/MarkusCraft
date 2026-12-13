@@ -1,6 +1,7 @@
 // The hostile brain (Phase 9 part D): aggro, chase, wind-up, slam, recover and give-up; the
 // Cragkeeper's lunge (Phase 9 part E) through `src/guards/lunge.ts`.
 import {
+  CAMP_WINDUP_GAP_MS,
   GUARD_LOSE_DY,
   HOSTILE_CHASE_LEASH,
   HOSTILE_LOSE_SLACK,
@@ -43,6 +44,16 @@ export interface HostileStats extends LungeCounters {
   missed: number;
   /** Chases given up (leash, lost, stuck, no target). */
   giveUps: number;
+  /** The part of `aggro` started by a camp mate's fight (Balance 1, `pullMate`). */
+  campPulls: number;
+}
+
+/**
+ * What a camp shares in a fight (Balance 1): the time its last wind-up or telegraph
+ * started, so the next waits `CAMP_WINDUP_GAP_MS`.
+ */
+export interface CampFight {
+  lastWindupMs: number;
 }
 
 export function emptyHostileStats(): HostileStats {
@@ -52,6 +63,7 @@ export function emptyHostileStats(): HostileStats {
     strikes: 0,
     missed: 0,
     giveUps: 0,
+    campPulls: 0,
     lunges: 0,
     lungeStrikes: 0,
     lungeMisses: 0,
@@ -133,6 +145,31 @@ function startChase(c: Creature, p: PlayerPoint, id: number, nowMs: number, resu
   }
   c.headTarget = 0;
   c.loseDistance = c.fight.aggroRadius + HOSTILE_LOSE_SLACK;
+}
+
+/**
+ * Balance 1: a camp mate pulled into a fight its mate `leader` just started: an awake,
+ * calm creature of the same camp chases the same target (counted as aggro and a pull). The
+ * ordinary give-up rules hold from here on.
+ */
+export function pullMate(c: Creature, leader: Creature, nowMs: number, stats: HostileStats): void {
+  if (c.state === CreatureState.DYING || isFighting(c)) return;
+  stats.aggro++;
+  stats.campPulls++;
+  if (c.fight.lunge !== null) stats.guardAggro++;
+  c.state = CreatureState.CHASE;
+  c.targetId = leader.targetId;
+  c.targetX = leader.targetX;
+  c.targetZ = leader.targetZ;
+  c.bestDistance = planar(c.targetX - c.x, c.targetZ - c.z);
+  c.bestSinceMs = nowMs;
+  c.headTarget = 0;
+  c.loseDistance = Math.max(c.fight.aggroRadius, c.bestDistance) + HOSTILE_LOSE_SLACK;
+}
+
+/** Whether a camp lets one of its creatures start a wind-up or telegraph now (Balance 1). */
+function campReady(camp: CampFight | null, nowMs: number): boolean {
+  return camp === null || nowMs - camp.lastWindupMs >= CAMP_WINDUP_GAP_MS;
 }
 
 /**
@@ -235,7 +272,8 @@ function face(c: Creature, x: number, z: number, dt: number): void {
  * when the target is still within `SNARL_STRIKE_REACH` and the species' strike height. A
  * creature with a lunge (the Cragkeeper) starts one from the chase in its gap band; a guard
  * gives up at once when its target climbs `GUARD_LOSE_DY` above its floor, and time with
- * the target out of strike height counts as no progress.
+ * the target out of strike height counts as no progress. A creature of a `camp` waits for
+ * the camp's wind-up gap (Balance 1).
  */
 export function stepHostile(
   c: Creature,
@@ -245,6 +283,7 @@ export function stepHostile(
   strikes: StrikeList,
   stats: HostileStats,
   world: CreatureWorld | null = null,
+  camp: CampFight | null = null,
 ): void {
   if (!isFighting(c)) return;
   const p = targetOf(c, players);
@@ -289,7 +328,9 @@ export function stepHostile(
         c.targetX = c.x;
         c.targetZ = c.z;
         face(c, p.x, p.z, dt);
-        if (nowMs >= c.stateUntilMs && reachable) {
+        // Balance 1: one wind-up per camp per `CAMP_WINDUP_GAP_MS`; else it waits planted.
+        if (nowMs >= c.stateUntilMs && reachable && campReady(camp, nowMs)) {
+          if (camp !== null) camp.lastWindupMs = nowMs;
           c.state = CreatureState.WINDUP;
           c.windupStartMs = nowMs;
           c.stateUntilMs = nowMs + t.windupMs;
@@ -299,10 +340,12 @@ export function stepHostile(
       }
       if (
         lungeWanted(c, p, gap, nowMs) &&
+        campReady(camp, nowMs) &&
         (world === null ||
           canSee(world, c.x, c.y + c.height * CREATURE_EYE, c.z, p.x, p.y + PLAYER_EYE_HEIGHT, p.z))
       ) {
         startTelegraph(c, p, nowMs, stats);
+        if (camp !== null) camp.lastWindupMs = nowMs;
         // The telegraph is a chance to strike: the stuck clock starts again after it.
         c.bestDistance = distance;
         c.bestSinceMs = nowMs;

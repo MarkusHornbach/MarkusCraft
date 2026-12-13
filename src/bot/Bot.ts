@@ -5,6 +5,7 @@ import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession, SOLO_PLAYER } from '../actions/Session';
 import {
+  type MeleeValues,
   DAY_LENGTH_SECONDS,
   EAT_MS,
   HEALTH_MAX,
@@ -17,6 +18,7 @@ import {
   FALL_FREE_BLOCKS,
 } from '../game/config';
 import { BreathTracker } from '../health/breath';
+import { meleeOf } from '../hunting/attack';
 import { fallDamage } from '../health/health';
 import { breakTimeMs, dropOf, toolClassOf } from '../items/hardness';
 import { countItems, fits } from '../items/inventory';
@@ -301,8 +303,15 @@ export class Bot {
   private bookedGuardAggro = 0;
   private bookedLungeMisses = 0;
   private bookedLungeStrikes = 0;
-  /** Bot time of the last `hit` (the cooldown spans hunts). */
-  lastHitMs = -Infinity;
+  /** When the bot may hit again (Balance 1): the session's vitals, so the cooldown spans hunts. */
+  get hitReadyMs(): number {
+    return this.session.vitals.hitReadyMs;
+  }
+
+  /** The melee values of the held item (Balance 1). */
+  melee(): MeleeValues {
+    return meleeOf(this.session.record.slots[this.session.record.selectedSlot]?.item ?? null);
+  }
   /** Camps found without a live creature: camp id → bot time their respawn is due. */
   readonly emptyCamps = new Map<number, number>();
   /** Creatures given up on since the last kill. */
@@ -621,12 +630,17 @@ export class Bot {
 
   /**
    * Walks a way `walkTo` found (Phase 9 part C), one cell at a time, from the cell after the
-   * one it stands in; steps down fall as usual.
+   * one it stands in; steps down fall as usual. `speed`: blocks per second of a step, the walk
+   * with the path factor by default; a chase sprints (Balance 1a).
    */
-  walkPath(path: readonly { x: number; y: number; z: number }[], steps = Infinity): void {
+  walkPath(
+    path: readonly { x: number; y: number; z: number }[],
+    steps = Infinity,
+    speed: number = BOT_TIME.walkSpeed / BOT_TIME.pathFactor,
+  ): void {
     for (let i = 1; i < path.length && i <= steps; i++) {
       const c = path[i];
-      this.moveTo([c.x, c.y, c.z]);
+      this.moveTo([c.x, c.y, c.z], false, speed);
     }
   }
 
@@ -668,13 +682,15 @@ export class Bot {
   }
 
   /** Walks into a cell: feet and head must be free. Falls to the floor afterwards. */
-  private moveTo(cell: Cell, climbing = false): void {
+  private moveTo(
+    cell: Cell,
+    climbing = false,
+    speed: number = BOT_TIME.walkSpeed / BOT_TIME.pathFactor,
+  ): void {
     const [x, y, z] = cell;
     if (this.solid(cell) || this.solid([x, y + 1, z])) this.fail(`cell ${x},${y},${z} is not free`);
     const distance = Math.hypot(x + 0.5 - this.pose.x, y - this.pose.y, z + 0.5 - this.pose.z);
-    this.clockMs += climbing
-      ? (1000 / BOT_TIME.pillarSpeed) * distance
-      : (1000 * distance * BOT_TIME.pathFactor) / BOT_TIME.walkSpeed;
+    this.clockMs += climbing ? (1000 / BOT_TIME.pillarSpeed) * distance : (1000 * distance) / speed;
     const fromY = this.pose.y;
     this.pose = { x: x + 0.5, y, z: z + 0.5 };
     this.noteSpawnDistance(x, z);

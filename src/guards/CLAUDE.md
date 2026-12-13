@@ -44,18 +44,18 @@ column (`detourAround`: to the next corner of the band when it and its goal lie 
 ## The Cragkeeper
 
 Species 4, hostile, habitat `'chamber'` (only guard camps hold it), rings ≥ 1, group 1,
-leash `CRAG_LEASH`, respawn 10 minutes, never knocked back. Health 40 / 60 (tier 1 / 2).
-9D's aggro, chase, slam and recover run with its stats (`fightStats(species, tier)`, a
-`TierStats` on `Creature.fight`): aggro radius 8 with sight, slam 4 / 5 after a planted
-900 / 800 ms wind-up, strike height `CRAG_STRIKE_DY` (2.5).
+leash `CRAG_LEASH`, respawn 10 minutes, never knocked back; values: the `CRAG_*` of
+`src/game/config.ts` (Balance 1: `src/combat/CLAUDE.md`). 9D's aggro, chase, slam and
+recover run with its stats (`fightStats(species, tier)`, a `TierStats` on
+`Creature.fight`), strike height `CRAG_STRIKE_DY`.
 
 **The lunge** (states `telegraph` 9, `lunge` 10, `dazed` 11): from `chase`, when the
-target's box gap is within [2.5, 5.5], `|dy|` ≤ 2.5, in sight and 5 s since the last
-telegraph started. The telegraph (900 / 800 ms) is planted, facing the target; its aim (the
+target's box gap is within [2.5, 5.5], `|dy|` ≤ 2.5, in sight and `CRAG_LUNGE_COOLDOWN_MS`
+since the last telegraph started. The telegraph is planted, facing the target; its aim (the
 target's feet then) and the dash's line and length (to the aim + 1.0, at most 6.5) are
 locked at its start. The dash runs at 14 b/s through `stepCreature` (walls, the column, the
-stair foot and the chest stop it). At its end it strikes (5 / 6) if the gap ≤ 1.0, `|dy|` ≤
-2.5 and it is still a target; then `dazed` (1500 / 1200 ms, still), then `chase`. A kill in
+stair foot and the chest stop it). At its end it strikes if the gap ≤ 1.0, `|dy|` ≤
+2.5 and it is still a target; then `dazed` (still), then `chase`. A kill in
 the telegraph means no dash. A side-step started 300 ms into the telegraph is never hit.
 
 **Give up** (to `return`, health full at once): 9D's reasons; time out of strike height
@@ -86,18 +86,18 @@ chest"): `src/radar/CLAUDE.md`.
 Chapters 1–7 never aggro a guard nor stand in a guarded footprint below the collar
 (`BotRun.enemies`, the slow tests); loot trips skip guarded chests. Task 30: the nearest
 guard camp within `GUARD_TRIP_RADIUS` (480) reachable over land, down the stair to floor +
-3, eat to full, down; the best weapon (iron sword first); slams stepped back from and
-lunges side-stepped (away from the drawn facing, to the side with more free cells) after
-`BOT_REACTION_MS`; salve moss, else cooked meat, below 14; with none, out of reach on the
-step at floor + 6 until healed. 120 s of bot time gives up a fight; 3 give-ups in a row
-fail the run. `report.ts` shows lunges taken and dodged and the tiers defeated.
+3, eat to full, down; the best weapon (iron sword first); the fight policy
+(`src/bot/policyFight.ts`): salve moss, else cooked meat; with none, out of reach on the
+step at floor + 6 until healed. 120 s of bot time gives up a fight; 3 in a row fail the
+run. `report.ts` shows lunges taken and dodged and the tiers defeated.
 
 ## Lab, dev tools, bench, tests
 
 - Anchor `guardedChamber` (the stair step `GUARD_ANCHOR_ABOVE` (6) above the floor of the
   guard camp nearest the spawn), scenario `cragkeeper` (seed 1337, tier 1, chapter 8 open):
-  `src/scenarios/CLAUDE.md`. Dev tools: "Cragkeeper camp" (a tier-1 guard test camp whose
-  chamber is the 7 × 7 × 3 box at the player's feet cell, `guardTestSite`) and the jump
+  `src/scenarios/CLAUDE.md`. Dev tools: "Cragkeeper camp" and "Strong Cragkeeper camp" (a guard
+  test camp whose chamber is the 7 × 7 × 3 box at the player's feet cell or a log column
+  beside it, `guardSiteAt`) and the jump
   "Guarded chamber" (`guardedJump`, within `DEV_CAMP_NEAR`).
 - Bench scenario `guards`: `src/bench/CLAUDE.md`. Test API `spawnGuardCamp`,
   `benchGuards`, the rows' `aim` and `drawn` weights: `docs/testing.md`.

@@ -222,6 +222,15 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   `getState().net.lastResult`). Specs: `e2e/mpHunting.spec.ts` (a guest's hits, kill and
   drops; the host's hit seen on the guest; tint and fall watched every frame).
 
+- Balance 1a (melee, the arena): `attackCooldown()` → `{ readyInMs, buffered }` (the
+  screen's cooldown left in simulation ms, 0 when ready, and whether a press is buffered);
+  `hit()` on a weapon that is not ready buffers the press and returns null. `lastFight()`
+  → the arena readout's last finished fight `{ ms, lost, of, hits, dodged, died }` or null
+  (lab worlds; `src/combat/CLAUDE.md`). The arc is `.attack-arc` (`--fill` 0–100 %), the
+  readout line `.dev-fight`. In a room `tickRoom` passes no simulated time, so a guest's
+  screen cooldown runs only with `stepRoom`. Specs: `e2e/attackCooldown.spec.ts`
+  (reference `attack-arc`), `e2e/arena.spec.ts`.
+
 - Lab 1a (the test lab): `getState().lab` is `{ id, name }` in a lab world, else null;
   `labScenarios()` gives `{ id, name, line }[]` in registry order; `ui.screen` may be
   `lab`. Specs: `e2e/lab.spec.ts` (every scenario with and without `test=1`, never stored,

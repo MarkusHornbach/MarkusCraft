@@ -580,6 +580,19 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
     const nz = Math.floor(c.z + vz * dt * 2);
     if (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) vx = 0;
     if (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) vz = 0;
+    // Hostile species check the diagonal too: a fall off a ledge in a chase must not carry it
+    // round a corner into a pit (Balance 1a; animals keep their 9A paths, report).
+    if (
+      c.species.hostile &&
+      vx !== 0 &&
+      vz !== 0 &&
+      nx !== fx &&
+      nz !== fz &&
+      canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
+    ) {
+      if (Math.abs(vx) > Math.abs(vz)) vz = 0;
+      else vx = 0;
+    }
   }
   c.vx = vx;
   c.vz = vz;

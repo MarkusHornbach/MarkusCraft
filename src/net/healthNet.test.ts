@@ -309,7 +309,7 @@ describe('joining, leaving and closing (Phase 9B2 AC9.5)', () => {
       lastDamageMs: -5,
       protectedUntilMs: 50_000,
       regenDueMs: 100,
-      lastHitMs: -Infinity,
+      hitReadyMs: -Infinity,
     };
     const rig = new Rig({ mode: 'gathering', hostVitals: vitals });
     await rig.open();

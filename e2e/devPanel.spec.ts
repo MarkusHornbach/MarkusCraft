@@ -295,7 +295,10 @@ test.describe('Lab 1b: the tools', () => {
     await page.evaluate(() => window.__mc.setPlayer({ yaw: Math.PI }));
     for (const tier of [1, 2]) {
       const before = new Set((await page.evaluate(() => window.__mc.camps())).map((c) => c.id));
-      await page.locator(`.dev-camp[data-species="${SNARLSTUMP}"][data-tier="${tier}"]`).click();
+      // The camp of the tier, not Balance 1a's single foe (which carries `data-count`).
+      await page
+        .locator(`.dev-camp[data-species="${SNARLSTUMP}"][data-tier="${tier}"]:not([data-count])`)
+        .click();
       await step(page, 3);
       const added = (await page.evaluate(() => window.__mc.camps())).filter(
         (c) => !before.has(c.id),
@@ -309,7 +312,10 @@ test.describe('Lab 1b: the tools', () => {
       'Bramblebuck camp',
       'Snarlstump camp',
       'Strong snarlstump camp',
+      'Single Snarlstump',
+      'Single strong Snarlstump',
       'Cragkeeper camp',
+      'Strong Cragkeeper camp',
     ]);
   });
 
@@ -332,15 +338,19 @@ test.describe('Lab 1b: the tools', () => {
       Math.floor(start.z),
     ]);
     const before = new Set((await page.evaluate(() => window.__mc.camps())).map((c) => c.id));
-    await page.locator(`.dev-camp[data-species="${CRAGKEEPER}"]`).click();
+    await page.locator(`.dev-camp[data-species="${CRAGKEEPER}"][data-tier="1"]`).click();
     expect(await message(page)).toBe('Cragkeeper camp placed');
     await step(page, 3);
     const added = (await page.evaluate(() => window.__mc.camps())).filter((c) => !before.has(c.id));
     expect(added).toHaveLength(1);
     expect(added[0].species).toBe(CRAGKEEPER);
     expect(added[0].tier).toBe(1);
-    // Its home is the chamber's guard cell around the player's spot.
-    expect([added[0].x, added[0].z]).toEqual([Math.floor(landed.x) - 2, Math.floor(landed.z) + 2]);
+    // Its home is the chamber's guard cell; the chamber's centre is the shaft's log column
+    // beside the stair step (Balance 1a, `guardSiteAt`), within one of the player's cell.
+    const [cx, cz] = [added[0].x + 2, added[0].z - 2];
+    expect(Math.abs(cx - Math.floor(landed.x))).toBeLessThanOrEqual(1);
+    expect(Math.abs(cz - Math.floor(landed.z))).toBeLessThanOrEqual(1);
+    expect(await getBlock(page, cx, Math.floor(landed.y), cz)).toBe(Block.LOG);
   });
 
   test('Phase 9D1 AC7.2: the Snarlstump camp jump faces a natural hostile camp', async ({
@@ -525,8 +535,9 @@ test.describe('Lab 1b: touch and controller', () => {
     // rings, four focus buttons. Map 1b nine: one per new layer (animal1, animal2, players,
     // spawn, borders, target, self), two focus buttons (the animal camps). Kit 1b five:
     // "Give" the three wardstones, one per new layer (zones, marks). Kit 1c two: "Give" the
-    // two signs.
-    expect(targets.length).toBe(93);
+    // two signs. Balance 1a four: "Single Snarlstump", "Single strong Snarlstump", "Strong
+    // Cragkeeper camp", "Clear creatures".
+    expect(targets.length).toBe(97);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);

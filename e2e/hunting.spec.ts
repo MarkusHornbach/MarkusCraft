@@ -23,8 +23,10 @@ const COOKED_MEAT = 269;
 const ANTLER = 270;
 const TUFT = 271;
 const ANTLER_SPEAR = 272;
-/** ATTACK_COOLDOWN_MS in steps. */
+/** The hand's cooldown (`MELEE_HAND`, 400 ms) in steps. */
 const COOLDOWN_STEPS = 24;
+/** The antler spear's cooldown (`SPEAR_MELEE`, 700 ms) in steps. */
+const SPEAR_STEPS = 42;
 /** CREATURE_DEATH_MS in steps, and a tick more. */
 const DEATH_STEPS = 36 + 3;
 /** EAT_MS in steps. */
@@ -181,13 +183,13 @@ test('Phase 9C1 AC5.2: the spear kills a Bramblebuck in two hits; a block in the
     ok: true,
   });
   expect((await creature(page, buck.id))?.health).toBe(5);
-  // Too early: refused.
+  // Too early: the press is buffered, nothing is sent (Balance 1a); 700 ms later it is
+  // older than the buffer and dropped.
   await closeIn(page, buck.id);
-  expect(await page.evaluate(() => window.__mc.hit())).toMatchObject({
-    ok: false,
-    reason: 'early',
-  });
-  await step(page, COOLDOWN_STEPS);
+  expect(await page.evaluate(() => window.__mc.hit())).toBeNull();
+  expect((await page.evaluate(() => window.__mc.attackCooldown())).buffered).toBe(true);
+  await step(page, SPEAR_STEPS);
+  expect((await creature(page, buck.id))?.health).toBe(5);
   await closeIn(page, buck.id);
   expect(await page.evaluate(() => window.__mc.hit())).toMatchObject({ ok: true });
   expect((await creature(page, buck.id))?.state).toBe('dying');

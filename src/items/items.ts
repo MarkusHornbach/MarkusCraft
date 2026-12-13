@@ -1,13 +1,14 @@
 // Item table: everything a player can hold. A block is the item with the same id.
 import {
   COOKED_MEAT_HEAL,
-  IRON_SWORD_DAMAGE,
+  IRON_SWORD_MELEE,
+  type MeleeValues,
   RAW_MEAT_HEAL,
   SALVE_MOSS_HEAL,
   SALVE_MOSS_STACK,
-  SPEAR_DAMAGE,
+  SPEAR_MELEE,
   STACK_SIZE,
-  STONE_SWORD_DAMAGE,
+  STONE_SWORD_MELEE,
 } from '../game/config';
 import { BLOCKS, isPlaceable } from '../world/blocks';
 
@@ -60,9 +61,14 @@ export interface FoodDef {
   heal: number;
 }
 
-/** A weapon (Phase 9 part C) is no tool: breaking with it counts as the hand. */
+/**
+ * A weapon (Phase 9 part C) is no tool: breaking with it counts as the hand. Balance 1 adds
+ * its cooldown after a hit (ms) and its reach against creatures (blocks).
+ */
 export interface WeaponDef {
   damage: number;
+  cooldownMs: number;
+  reach: number;
 }
 
 export interface ItemDef {
@@ -126,7 +132,7 @@ function food(id: number, name: string, label: string, heal: number, stack = STA
 }
 
 /** Weapons do not stack and cannot be placed, like tools. */
-function weapon(id: number, name: string, label: string, damage: number): void {
+function weapon(id: number, name: string, label: string, melee: MeleeValues): void {
   TABLE.set(id, {
     id,
     name,
@@ -135,7 +141,7 @@ function weapon(id: number, name: string, label: string, damage: number): void {
     block: null,
     tool: null,
     food: null,
-    weapon: { damage },
+    weapon: { damage: melee.damage, cooldownMs: melee.cooldownMs, reach: melee.reach },
   });
 }
 
@@ -169,10 +175,10 @@ food(Item.RAW_MEAT, 'raw_meat', 'Raw meat', RAW_MEAT_HEAL);
 food(Item.COOKED_MEAT, 'cooked_meat', 'Cooked meat', COOKED_MEAT_HEAL);
 material(Item.ANTLER, 'antler', 'Antler');
 material(Item.TUFT, 'tuft', 'Tuft');
-weapon(Item.ANTLER_SPEAR, 'antler_spear', 'Antler spear', SPEAR_DAMAGE);
+weapon(Item.ANTLER_SPEAR, 'antler_spear', 'Antler spear', SPEAR_MELEE);
 material(Item.HEARTWOOD, 'heartwood', 'Heartwood');
-weapon(Item.STONE_SWORD, 'stone_sword', 'Stone sword', STONE_SWORD_DAMAGE);
-weapon(Item.IRON_SWORD, 'iron_sword', 'Iron sword', IRON_SWORD_DAMAGE);
+weapon(Item.STONE_SWORD, 'stone_sword', 'Stone sword', STONE_SWORD_MELEE);
+weapon(Item.IRON_SWORD, 'iron_sword', 'Iron sword', IRON_SWORD_MELEE);
 food(Item.SALVE_MOSS, 'salve_moss', 'Salve moss', SALVE_MOSS_HEAL, SALVE_MOSS_STACK);
 
 /** All items in id order: the blocks first, then the other items. */

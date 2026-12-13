@@ -72,12 +72,15 @@ export interface DevCamp {
   species: number;
   tier: 1 | 2;
   guard?: true;
+  /** Balance 1a's "Single …" buttons: the camp's count (else the species' usual one). */
+  count?: number;
 }
 
 /**
  * "Camp": one button per animal species, and per tier of a hostile one (Phase 9 part D:
  * "Snarlstump camp", "Strong snarlstump camp"); last the Cragkeeper's (Phase 9 part E1: a
  * tier-1 guard test camp whose chamber is the 7 × 7 × 3 box around the player's spot).
+ * Balance 1a adds a single foe per hostile tier and the strong Cragkeeper (the arena).
  */
 export const DEV_CAMPS: readonly DevCamp[] = [
   ...SPECIES.filter((s) => s.habitat !== 'chamber').flatMap((s): DevCamp[] =>
@@ -85,16 +88,19 @@ export const DEV_CAMPS: readonly DevCamp[] = [
       ? [
           { label: `${s.name} camp`, species: s.id, tier: 1 },
           { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 },
+          { label: `Single ${s.name}`, species: s.id, tier: 1, count: 1 },
+          { label: `Single strong ${s.name}`, species: s.id, tier: 2, count: 1 },
         ]
       : [{ label: `${s.name} camp`, species: s.id, tier: 1 }],
   ),
-  ...SPECIES.filter((s) => s.habitat === 'chamber').map((s): DevCamp => ({
-    label: `${s.name} camp`,
-    species: s.id,
-    tier: 1,
-    guard: true,
-  })),
+  ...SPECIES.filter((s) => s.habitat === 'chamber').flatMap((s): DevCamp[] => [
+    { label: `${s.name} camp`, species: s.id, tier: 1, guard: true },
+    { label: `Strong ${s.name} camp`, species: s.id, tier: 2, guard: true },
+  ]),
 ];
+
+/** "Clear creatures" (Balance 1a): every test camp and its creatures go. */
+export const DEV_CLEAR_CREATURES = 'Clear creatures';
 
 /**
  * The guard test site of "Cragkeeper camp": the chamber's centre and floor are the player's
@@ -102,6 +108,25 @@ export const DEV_CAMPS: readonly DevCamp[] = [
  */
 export function guardTestSite(p: { x: number; y: number; z: number }): GuardSite {
   return { shaftX: Math.floor(p.x), shaftZ: Math.floor(p.z), floorY: Math.floor(p.y) };
+}
+
+/**
+ * Balance 1a: the guard test site where the player stands. Next to a log column two blocks
+ * high (the arena's chamber-like room) the column is the chamber's centre, as in a real
+ * guarded shaft; elsewhere the player's feet cell is (`guardTestSite`).
+ */
+export function guardSiteAt(r: BlockReader, p: { x: number; y: number; z: number }): GuardSite {
+  const site = guardTestSite(p);
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const x = site.shaftX + dx;
+      const z = site.shaftZ + dz;
+      if (r.get(x, site.floorY, z) === Block.LOG && r.get(x, site.floorY + 1, z) === Block.LOG) {
+        return { shaftX: x, shaftZ: z, floorY: site.floorY };
+      }
+    }
+  }
+  return site;
 }
 
 /**

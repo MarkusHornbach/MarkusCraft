@@ -1,44 +1,40 @@
 // The goal bot's fights (Phase 9 part D): keeping out of hostile zones while hunting, and in
-// chapter 7 walking to a hostile camp, hitting a Snarlstump at the cooldown, stepping back
-// from its wind-up after a human reaction time, eating or retreating when low; what it measured.
+// chapter 7 walking to a hostile camp and fighting it through the fight policy (Balance 1a:
+// `src/combat/policy.ts`, `policyFight.ts`), retreating when low; what it measured.
 import {
-  ATTACK_COOLDOWN_MS,
-  BOT_MIN_HEALTH,
+  BOT_REACTION_MS,
+  BOT_RETREAT_BELOW,
   HEALTH_MAX,
   HOSTILE_CHASE_LEASH,
   PLAYER_EYE_HEIGHT,
-  REACH,
-  SNARL_STRIKE_REACH,
 } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
 import type { Camp } from '../creatures/camps';
 import { speciesById } from '../creatures/species';
-import { boxGap } from '../enemies/hostile';
 import { HOSTILE_ZONE } from '../enemies/tiers';
 import { distanceToBox } from '../hunting/attack';
 import { Item } from '../items/items';
 import type { Bot } from './Bot';
-import { eatIfLow, holdWeapon, landWay, surfaceCell, wait, walkToCamp } from './hunt';
-import { isStanding } from './walk';
+import { freshMemory } from '../combat/policy';
+import { holdWeapon, landWay, surfaceCell, wait, walkToCamp } from './hunt';
+import { type SeenStates, botDecide, botFoes, foeAt, stepAlong, stepFrom } from './policyFight';
 
 /** How far the bot looks for a hostile camp to fight at (blocks from where it stands). */
 export const FIGHT_CAMP_RADIUS = 320;
-/** A player's reaction: the bot steps back this long after a wind-up started (bot time). */
-export const BOT_REACTION_MS = 300;
+/** A player's reaction (Balance 1: in `config.ts`, shared with the fight policy). */
+export { BOT_REACTION_MS, BOT_RETREAT_BELOW };
 /** Bot time after which the bot gives up a fight and tries another camp. */
 export const FIGHT_GIVE_UP_MS = 90_000;
 /** Give-ups in a row that fail the run. */
 export const FIGHT_GIVE_UPS_MAX = 5;
-/** Below this health with no food the bot retreats and waits for full health. */
-export const BOT_RETREAT_BELOW = BOT_MIN_HEALTH + 4;
 /** How far from the camp's centre the retreat goes: beyond the chase leash. */
 const RETREAT_DISTANCE = HOSTILE_CHASE_LEASH + 12;
+/** The bot fights this far inside the chase leash of the camp's centre (blocks). */
+const FIGHT_LEASH_MARGIN = 6;
 /** Creatures farther from the bot than this are not fought (another camp's). */
 const FIGHT_RADIUS = 40;
 /** Waiting for a camp's creatures to appear: this many seconds of bot time at most. */
 const CAMP_WAIT_S = 30;
-/** The bot keeps this far from a wind-up (gap between the boxes). */
-const DODGE_GAP = SNARL_STRIKE_REACH + 0.5;
 
 /** Fights of one task (only tasks with a fight are listed). */
 export interface TaskFights {
@@ -56,6 +52,9 @@ export interface TaskFights {
   lowest: number;
   eats: number;
   retreats: number;
+  /** Balance 1a: creatures a camp mate's fight pulled in, and the bot time of the fights. */
+  campPulls: number;
+  fightMs: number;
 }
 
 /** Hostile creatures in one chapter (only chapters with any are listed). */
@@ -94,6 +93,8 @@ export function fightEntry(enemies: BotEnemies, task: number): TaskFights {
       lowest: HEALTH_MAX,
       eats: 0,
       retreats: 0,
+      campPulls: 0,
+      fightMs: 0,
     };
     enemies.tasks.push(entry);
   }
@@ -152,20 +153,6 @@ function nearestHostileCamp(
   return best;
 }
 
-/** The nearest live creature of the species within `FIGHT_RADIUS`, not in `skip`. */
-function nearestFoe(bot: Bot, species: number, skip: ReadonlySet<number>): Creature | null {
-  const sim = bot.startCreatures();
-  let best: Creature | null = null;
-  let bestD = Infinity;
-  for (let i = 0; i < sim.count; i++) {
-    const c = sim.creatures[i];
-    if (c.species.id !== species || c.state === CreatureState.DYING || skip.has(c.id)) continue;
-    const d = Math.hypot(c.x - bot.pose.x, c.z - bot.pose.z);
-    if (d <= FIGHT_RADIUS && d < bestD) [best, bestD] = [c, d];
-  }
-  return best;
-}
-
 /**
  * Defeats one creature of a hostile species: the nearest hostile camp not found empty
  * lately, then a fight. A fight not won within `FIGHT_GIVE_UP_MS` is left for another camp;
@@ -205,119 +192,122 @@ export function fightOne(bot: Bot, species: number): void {
   bot.fail(`no ${name} to fight`);
 }
 
-/** Fights the creatures of the species at a camp until one dies. */
+/**
+ * Fights a camp through the fight policy (Balance 1a, plan 6.9): every creature of the
+ * species within `FIGHT_RADIUS` is a foe, the nearest that is not winding up first; it ends
+ * won when at least one died and none fights the bot any more.
+ */
 function fightAt(bot: Bot, camp: Camp, species: number, name: string): 'won' | 'empty' | 'gaveUp' {
   const stats = fightEntry(bot.enemies, bot.task);
-  for (let waited = 0; ;) {
-    const foe = nearestFoe(bot, species, new Set());
-    if (!foe) {
-      if (waited++ >= CAMP_WAIT_S) return 'empty';
-      wait(bot, 1000);
+  const sim = bot.startCreatures();
+  const near = (c: Creature): boolean =>
+    c.species.id === species && Math.hypot(c.x - bot.pose.x, c.z - bot.pose.z) <= FIGHT_RADIUS;
+  for (let waited = 0; botFoes(bot, near, new Map()).length === 0;) {
+    if (waited++ >= CAMP_WAIT_S) return 'empty';
+    wait(bot, 1000);
+  }
+  stats.fights++;
+  const startMs = bot.clockMs;
+  const pulls = sim.stats.campPulls;
+  const seen: SeenStates = new Map();
+  const memory = freshMemory();
+  const alive = new Set<number>();
+  let kills = 0;
+  const cx = camp.x + 0.5;
+  const cz = camp.z + 0.5;
+  const inArea = (x: number, z: number): boolean =>
+    Math.hypot(x - cx, z - cz) <= HOSTILE_CHASE_LEASH - FIGHT_LEASH_MARGIN;
+  const end = (result: 'won' | 'gaveUp'): 'won' | 'gaveUp' => {
+    stats.fightMs += bot.clockMs - startMs;
+    stats.campPulls += sim.stats.campPulls - pulls;
+    return result;
+  };
+  for (let guard = 0; ; guard++) {
+    if (guard > 40_000) bot.fail(`the fight with the ${name}s does not end`);
+    stats.lowest = Math.min(stats.lowest, bot.session.record.health);
+    const foes = botFoes(bot, near, seen);
+    // A foe the bot saw alive that is gone or dying now was killed.
+    for (const id of alive) {
+      const c = sim.get(id);
+      if (!c || c.state === CreatureState.DYING) {
+        alive.delete(id);
+        kills++;
+        stats.kills++;
+        bot.giveUpsInARow = 0;
+      }
+    }
+    for (const f of foes) alive.add(f.id);
+    if (kills > 0 && !foes.some((f) => f.fighting)) return end('won');
+    if (foes.length === 0) return end(kills > 0 ? 'won' : 'gaveUp');
+    if (bot.clockMs - startMs > FIGHT_GIVE_UP_MS) {
+      stats.giveUps++;
+      if (++bot.giveUpsInARow >= FIGHT_GIVE_UPS_MAX) {
+        bot.fail(`gave up on ${FIGHT_GIVE_UPS_MAX} ${name}s in a row`);
+      }
+      return end('gaveUp');
+    }
+    holdWeapon(bot);
+    const move = botDecide(bot, foes, bot.count(Item.COOKED_MEAT) > 0, memory);
+    // The fight stays well inside the chase leash: beyond it the camp gives up and heals
+    // (Balance 1a: dodges drifted fights out until no foe ever died).
+    if (
+      move.kind !== 'hit' &&
+      move.kind !== 'eat' &&
+      move.kind !== 'retreat' &&
+      !inArea(bot.pose.x, bot.pose.z)
+    ) {
+      stepAlong(bot, cx - bot.pose.x, cz - bot.pose.z);
       continue;
     }
-    stats.fights++;
-    const id = foe.id;
-    const startMs = bot.clockMs;
-    for (let guard = 0; ; guard++) {
-      if (guard > 40_000) bot.fail(`the fight with ${name} ${id} does not end`);
-      stats.lowest = Math.min(stats.lowest, bot.session.record.health);
-      const ate = bot.hunting.eats;
-      eatIfLow(bot);
-      stats.eats += bot.hunting.eats - ate;
-      if (bot.session.record.health < BOT_RETREAT_BELOW && bot.count(Item.COOKED_MEAT) === 0) {
+    switch (move.kind) {
+      case 'hit':
+        holdWeapon(bot);
+        bot.submit({ kind: 'hit', creature: move.id });
+        break;
+      case 'wait':
+        wait(bot, bot.clockMs < bot.hitReadyMs ? Math.min(100, bot.hitReadyMs - bot.clockMs) : 100);
+        break;
+      case 'eat':
+        bot.eat(Item.COOKED_MEAT);
+        stats.eats++;
+        break;
+      case 'retreat':
         stats.retreats++;
         retreat(bot, camp);
         walkToCamp(bot, camp, true);
-        continue;
-      }
-      const c = bot.creatures?.get(id) ?? null;
-      if (!c || c.state === CreatureState.DYING) {
-        stats.kills++;
-        bot.giveUpsInARow = 0;
-        return 'won';
-      }
-      if (bot.clockMs - startMs > FIGHT_GIVE_UP_MS) {
-        stats.giveUps++;
-        if (++bot.giveUpsInARow >= FIGHT_GIVE_UPS_MAX) {
-          bot.fail(`gave up on ${FIGHT_GIVE_UPS_MAX} ${name}s in a row`);
+        break;
+      case 'moveAway':
+        stepFrom(bot, move.x, move.z, null, inArea);
+        break;
+      case 'sideStep':
+        stepAlong(bot, move.dx, move.dz);
+        break;
+      case 'moveTo': {
+        const f = foeAt(foes, move.x, move.z);
+        // A foe that fights comes to the bot; a calm one is walked up to.
+        if (!f || f.fighting) {
+          wait(bot, 100);
+          break;
         }
-        return 'gaveUp';
-      }
-      const gap = boxGap(c, bot.pose.x, bot.pose.z);
-      // Step back from a wind-up the bot has seen for a reaction time; it never reads how
-      // much of it is left.
-      if (
-        c.state === CreatureState.WINDUP &&
-        bot.clockMs - c.windupStartMs >= BOT_REACTION_MS &&
-        gap <= DODGE_GAP
-      ) {
-        stepAway(bot, c);
-        continue;
-      }
-      const eye = { x: bot.pose.x, y: bot.pose.y + PLAYER_EYE_HEIGHT, z: bot.pose.z };
-      const box = { x: c.x, y: c.y, z: c.z, width: c.width, height: c.height };
-      if (distanceToBox(eye.x, eye.y, eye.z, box) <= REACH) {
-        if (bot.clockMs < bot.lastHitMs + ATTACK_COOLDOWN_MS) {
-          wait(bot, Math.min(100, bot.lastHitMs + ATTACK_COOLDOWN_MS - bot.clockMs));
-          continue;
+        const box = { x: f.x, y: f.y, z: f.z, width: f.width, height: f.height };
+        const way = landWay(
+          bot,
+          (x, y, z) =>
+            distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= bot.melee().reach - 0.5,
+          { x: Math.floor(f.x), z: Math.floor(f.z) },
+          8,
+          20_000,
+        );
+        if (!way || way.length < 2) {
+          wait(bot, 250);
+          break;
         }
-        holdWeapon(bot);
-        bot.submit({ kind: 'hit', creature: id });
-        bot.lastHitMs = bot.clockMs;
-        continue;
+        bot.walkPath(way, 1);
+        bot.loadAround(f.x, f.z);
+        break;
       }
-      if (c.state === CreatureState.CHASE || c.state === CreatureState.WINDUP) {
-        // It comes to the bot.
-        wait(bot, 100);
-        continue;
-      }
-      const way = landWay(
-        bot,
-        (x, y, z) => distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= REACH - 0.5,
-        { x: Math.floor(c.x), z: Math.floor(c.z) },
-        8,
-        20_000,
-      );
-      if (!way || way.length < 2) {
-        wait(bot, 250);
-        continue;
-      }
-      bot.walkPath(way, 1);
-      bot.loadAround(c.x, c.z);
     }
   }
-}
-
-/** One cell straight away from the creature (the standing neighbour farthest from it). */
-function stepAway(bot: Bot, c: Creature): void {
-  const [x, y, z] = bot.cell;
-  const world = { block: (bx: number, by: number, bz: number) => bot.block([bx, by, bz]) };
-  let best: { x: number; y: number; z: number } | null = null;
-  let bestD = -Infinity;
-  for (const [dx, dz] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ] as const) {
-    for (const dy of [0, 1, -1]) {
-      const nx = x + dx;
-      const ny = y + dy;
-      const nz = z + dz;
-      if (!isStanding(world, nx, ny, nz)) continue;
-      // One up needs head room where the bot stands.
-      if (dy === 1 && bot.solid([x, y + 2, z])) continue;
-      const d = Math.hypot(nx + 0.5 - c.x, nz + 0.5 - c.z);
-      if (d > bestD) [best, bestD] = [{ x: nx, y: ny, z: nz }, d];
-      break;
-    }
-  }
-  if (!best || bestD <= Math.hypot(bot.pose.x - c.x, bot.pose.z - c.z)) {
-    // Nowhere further away: stand and take it.
-    wait(bot, 100);
-    return;
-  }
-  bot.walkPath([{ x, y, z }, best]);
 }
 
 /**

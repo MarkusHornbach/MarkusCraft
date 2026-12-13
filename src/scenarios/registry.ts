@@ -6,6 +6,10 @@ import type { Scenario } from './types';
 
 /** Seed 1337: the seed of the specs; its places are known. */
 const SEED = 1337;
+/** The arena's cleared air reaches this far above its floor (trees of "Few" included). */
+const ARENA_AIR = 12;
+/** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
+const ARENA_SEED = 99;
 
 export const SCENARIOS: readonly Scenario[] = [
   {
@@ -130,6 +134,37 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.SALVE_MOSS, count: 4 },
       { item: Item.COOKED_MEAT, count: 8 },
     ],
+  },
+  {
+    id: 'arena',
+    name: 'Arena',
+    line: 'Fight with each weapon, read the last fight in the dev tools',
+    seed: ARENA_SEED,
+    gen: 4,
+    options: { terrain: 'flat', trees: 'few' },
+    anchor: 'spawn',
+    look: { x: 12, y: 1, z: 0 },
+    blocks: [
+      // A 40 × 40 stone floor under the start, the air above it cleared (Balance 1a, 6.10).
+      { from: { x: -20, y: -1, z: -20 }, to: { x: 19, y: -1, z: 19 }, block: Block.STONE },
+      { from: { x: -20, y: 0, z: -20 }, to: { x: 19, y: ARENA_AIR, z: 19 }, block: Block.AIR },
+      // East: a walled 7 × 7 × 3 room with a log column in its middle (a guard chamber's
+      // shape) and a doorway facing the start: stand by the column, press "Cragkeeper camp".
+      { from: { x: 8, y: 0, z: -4 }, to: { x: 16, y: 3, z: 4 }, block: Block.STONE },
+      { from: { x: 9, y: 0, z: -3 }, to: { x: 15, y: 2, z: 3 }, block: Block.AIR },
+      { from: { x: 12, y: 0, z: 0 }, to: { x: 12, y: 2, z: 0 }, block: Block.LOG },
+      { from: { x: 8, y: 0, z: 0 }, to: { x: 8, y: 1, z: 0 }, block: Block.AIR },
+    ],
+    book: { openChapter: 8 },
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Item.ANTLER_SPEAR, count: 1 },
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.COOKED_MEAT, count: 8 },
+      { item: Item.SALVE_MOSS, count: 8 },
+    ],
+    health: 20,
   },
   {
     id: 'map',

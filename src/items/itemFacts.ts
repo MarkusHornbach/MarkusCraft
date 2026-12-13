@@ -1,5 +1,5 @@
 // Item attributes as short texts for the hotbar label and the info line (Phase 9 part E1).
-import { HIT_DAMAGE_TOOL } from '../game/config';
+import { MELEE_TOOL } from '../game/config';
 import { getBlockDef } from '../world/blocks';
 import { gatedBlocks } from './hardness';
 import { type ToolDef, getItemDef, itemLabel } from './items';
@@ -27,7 +27,7 @@ function minesText(tool: ToolDef): string | null {
 
 /**
  * The short facts of an item, from the item table only: a tool's speed, what it mines and
- * its damage; a weapon's damage; a food's healing. None for any other item.
+ * its damage; a weapon's damage and reach (Balance 1); a food's healing. None for any other item.
  */
 export function itemFacts(item: number): string[] {
   const def = getItemDef(item);
@@ -37,9 +37,9 @@ export function itemFacts(item: number): string[] {
     facts.push(`${2 ** def.tool.tier}× faster`);
     const mines = minesText(def.tool);
     if (mines) facts.push(mines);
-    facts.push(`Damage ${HIT_DAMAGE_TOOL}`);
+    facts.push(`Damage ${MELEE_TOOL.damage}`);
   }
-  if (def.weapon) facts.push(`Damage ${def.weapon.damage}`);
+  if (def.weapon) facts.push(`Damage ${def.weapon.damage}`, `Reach ${def.weapon.reach}`);
   if (def.food) facts.push(`Heals ${def.food.heal}`);
   return facts;
 }

@@ -225,7 +225,7 @@ describe('the damage entry of LocalSession (Phase 9B2 AC9.4)', () => {
       lastDamageMs: 0,
       protectedUntilMs: 10_000,
       regenDueMs: 7000,
-      lastHitMs: -Infinity,
+      hitReadyMs: -Infinity,
     };
     const s = new LocalSession(
       {

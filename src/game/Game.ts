@@ -116,7 +116,7 @@ import {
   BENCH_SEED,
   BENCH_START_DELAY_MS,
   BENCH_STORAGE_KEY,
-  ATTACK_COOLDOWN_MS,
+  ATTACK_BUFFER_MS,
   BENCH_TIME,
   CHUNK_BUDGET_MS,
   CRAFT_HOLD_DELAY_MS,
@@ -184,7 +184,9 @@ import { ringOf } from '../creatures/species';
 import { MapTab } from '../ui/MapTab';
 import { Radar, type RadarPlayer } from './Radar';
 import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureShell';
+import { meleeOf } from '../hunting/attack';
 import { EatTimer } from '../hunting/eatTimer';
+import { creatureAim, pickMarginOf } from '../hunting/pick';
 import { isFood } from '../hunting/food';
 import { creatureSheet } from '../ui/creatureSheet';
 import { PROGRESS_TABLES, type ProgressTables, type Task, unlockOf } from '../progress/tables';
@@ -367,6 +369,8 @@ export class Game {
   private headUnder = false;
   /** The death overlay: the cause and the simulation time of the respawn. */
   private death: { cause: DamageCause; untilMs: number } | null = null;
+  /** Balance 1a: hits that landed in this lab world (the fight readout). */
+  private labHits = 0;
   /** A `hurt` for the void waits for its answer; the player is held where it is. */
   private voidPending = false;
   /** The health of the record last reported: a guest's screen flashes when it falls (9B2). */
@@ -524,8 +528,14 @@ export class Game {
   private target: RayHit | null = null;
   /** The creature under the crosshair (Phase 9 part C); while set, `target` is null. */
   private creatureTarget: CreaturePick | null = null;
-  /** Action time of the last `hit` the held break input sent. */
-  private lastAttackMs = -Infinity;
+  /**
+   * Balance 1: the screen's own ready time of the next hit (the action time of the last
+   * `hit` sent plus the held item's cooldown) and that cooldown, for the arc.
+   */
+  private hitReadyMs = -Infinity;
+  private hitCooldownMs = 0;
+  /** A press during the cooldown (its action time), sent when the cooldown ends; or null. */
+  private bufferedPressMs: number | null = null;
   /** Holding the place input with food selected (Phase 9 part C). */
   private readonly eatTimer = new EatTimer();
   /** The test tool `eat` holds the place input. */
@@ -742,6 +752,7 @@ export class Game {
           void this.creatures.spawnCamp(species, x, z, count, tier),
         spawnGuardCamp: (site, tier) => void this.creatures.spawnGuardCamp(site, tier),
         camps: (radius) => this.creatures.camps(this.player, radius),
+        clearCreatures: () => this.creatures.clearTestCamps(),
         healthChanged: () => this.updateHealthHud(),
         mapDev: () => this.mapDev,
         setMapDev: (dev) => {
@@ -1054,6 +1065,8 @@ export class Game {
     // A room belongs to its world: another world closes it.
     if (this.mp.role === 'host') this.mp.leave();
     this.lab = lab;
+    this.labTools.resetFights();
+    this.labHits = 0;
     this.renderer.clearChunkMeshes();
     const gen = metaGen(meta);
     // Kit 1a: a story world runs its story; a world of an older story version is told so.
@@ -1097,7 +1110,9 @@ export class Game {
     this.inProtected = false;
     this.lockedUntilMs = -1;
     this.notHurtUntilMs = -1;
-    this.lastAttackMs = -Infinity;
+    this.hitReadyMs = -Infinity;
+    this.hitCooldownMs = 0;
+    this.bufferedPressMs = null;
     this.eatTimer.cancel();
     this.progressQueue = [];
     this.progressShown = null;
@@ -2878,6 +2893,8 @@ export class Game {
     if (action.kind === 'eat' && !result.ok && result.reason === 'healthy') {
       this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
     }
+    // Balance 1a: the arena's readout counts the hits that landed.
+    if (action.kind === 'hit' && result.ok) this.labHits++;
     // A kill whose drops did not all fit (Phase 9 part C): the rest is lost.
     if (action.kind === 'hit' && result.ok && result.lost) {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
@@ -3252,6 +3269,16 @@ export class Game {
     // Creatures move after the player (every third step, Phase 9 part A1).
     // Hostile creatures go for the player while health is on and it is alive (Phase 9D).
     this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
+    if (this.lab) {
+      this.labTools.noteFight({
+        nowMs: this.simSteps * SIM_DT * 1000,
+        targeted: this.creatures.targetsPlayer(),
+        health: this.session.record.health,
+        dead: this.death !== null,
+        hits: this.labHits,
+        dodged: this.creatures.missedStrikes(),
+      });
+    }
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
@@ -3477,6 +3504,7 @@ export class Game {
    */
   private repeatHeldAction(): void {
     this.stepEating();
+    this.stepAttackBuffer();
     if (this.input.isHeld('break') && this.attack(false)) {
       this.repeatTimer = 0;
       return;
@@ -3561,6 +3589,7 @@ export class Game {
     this.hud.setBreakProgress(view ? view.progress : null);
     this.hud.setEatProgress(this.eatTimer.progress);
     this.hud.setOnCreature(this.creatureTarget !== null);
+    this.hud.setAttackCooldown(this.attackCooldownFraction());
     const aimed = this.target?.id;
     this.hud.setChestHint(
       this.chestHintInput(view !== null),
@@ -3790,8 +3819,16 @@ export class Game {
       REACH,
     );
     const eye = { x: p.x, y: eyeY(p), z: p.z };
-    const creature = this.creatures.pick(eye, dir, block ? block.distance : REACH);
-    if (creature) {
+    // Balance 1: the held item's reach; a wider margin with touch or a controller.
+    const margin = pickMarginOf(this.mode === 'touch' || this.padActive);
+    const creature = this.creatures.pick(eye, dir, block ? block.distance : REACH, margin);
+    const reach = meleeOf(heldItem(this.session.record)).reach;
+    const aim = creatureAim(creature ? creature.distance : null, reach);
+    if (aim === 'blocked') {
+      // A creature beyond the item's reach hides the block behind it, but is no target.
+      this.creatureTarget = null;
+      this.target = null;
+    } else if (creature) {
       const kept = this.creatureTarget ?? { id: 0, distance: 0 };
       kept.id = creature.id;
       kept.distance = creature.distance;
@@ -3804,8 +3841,9 @@ export class Game {
   }
 
   /**
-   * The break input on a creature (Phase 9 part C): `hit` at the press, then every
-   * `ATTACK_COOLDOWN_MS` while held and still aimed at one. True while a creature is aimed
+   * The break input on a creature (Phase 9 part C, Balance 1): a press sends `hit` when the
+   * held item's cooldown is over, else it is kept as the one buffered press; a held input
+   * sends `hit` at each ready time while still aimed at one. True while a creature is aimed
    * at, so the block break leaves it alone.
    */
   private attack(press: boolean): boolean {
@@ -3814,12 +3852,48 @@ export class Game {
     if (!t) return false;
     this.breakActive = false;
     const now = this.nowMs();
-    // The tolerance keeps 24 steps of 1/60 s from falling just short of 400 ms.
-    if (!press && now - this.lastAttackMs < ATTACK_COOLDOWN_MS - 1e-6) return true;
-    this.lastAttackMs = now;
-    this.session.submit({ kind: 'hit', creature: t.id });
-    this.updateTarget();
+    // The tolerance keeps whole steps of 1/60 s from falling just short of the cooldown.
+    if (now < this.hitReadyMs - 1e-6) {
+      if (press) this.bufferedPressMs = now;
+      return true;
+    }
+    this.sendHit(t.id, now);
     return true;
+  }
+
+  /** Sends `hit` on a creature and starts the screen's cooldown with the held item's. */
+  private sendHit(id: number, now: number): void {
+    this.bufferedPressMs = null;
+    this.hitCooldownMs = meleeOf(heldItem(this.session.record)).cooldownMs;
+    this.hitReadyMs = now + this.hitCooldownMs;
+    this.session.submit({ kind: 'hit', creature: id });
+    this.updateTarget();
+  }
+
+  /**
+   * Each simulation step (Balance 1): a buffered press is sent at the ready time if a
+   * creature is aimed at then, dropped if it is older than `ATTACK_BUFFER_MS` or nothing
+   * is aimed at.
+   */
+  private stepAttackBuffer(): void {
+    const pressed = this.bufferedPressMs;
+    if (pressed === null) return;
+    const now = this.nowMs();
+    if (now - pressed > ATTACK_BUFFER_MS + 1e-6) {
+      this.bufferedPressMs = null;
+      return;
+    }
+    if (now < this.hitReadyMs - 1e-6) return;
+    this.bufferedPressMs = null;
+    this.updateTarget();
+    if (this.creatureTarget) this.sendHit(this.creatureTarget.id, now);
+  }
+
+  /** How far the cooldown after a hit has filled (0..1), or null while none runs. */
+  private attackCooldownFraction(): number | null {
+    const left = this.hitReadyMs - this.nowMs();
+    if (left <= 0 || this.hitCooldownMs <= 0 || this.gameMode !== 'gathering') return null;
+    return 1 - left / this.hitCooldownMs;
   }
 
   /**
@@ -4895,6 +4969,11 @@ export class Game {
         this.attack(true);
         return this.lastResult;
       },
+      attackCooldown: () => ({
+        readyInMs: Math.max(0, this.hitReadyMs - this.nowMs()),
+        buffered: this.bufferedPressMs !== null,
+      }),
+      lastFight: () => this.labTools.lastFight(),
       target: () => {
         this.updateTarget();
         if (this.creatureTarget) return { kind: 'creature', id: this.creatureTarget.id };
