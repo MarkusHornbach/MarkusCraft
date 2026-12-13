@@ -4,7 +4,7 @@ import { scenarioById } from '../src/scenarios/registry';
 import { resolveScenario } from '../src/scenarios/resolve';
 import { type Story, storyById } from '../src/story/story';
 import type { ResolvedScenario, Scenario } from '../src/scenarios/types';
-import { expect, test } from './fixtures';
+import { expect } from './fixtures';
 import { getState, step, untilPlaying } from './game';
 
 const SETTINGS_KEY = 'markuscraft.settings.v1';
@@ -99,49 +99,48 @@ export async function expectCamps(page: Page, id: string, stepped: boolean): Pro
   }
 }
 
-/**
- * Lab 1a AC3.1, AC3.2 for part `part` (1-based) of `parts`: every `parts`-th scenario of
- * the registry from the `part`-th on, so the parts share the scenarios across shards.
- */
-export function everyScenarioOpens(part: number, parts: number): void {
-  const mine = <T>(list: T[]): T[] => list.filter((_, i) => i % parts === part - 1);
-  test.describe(`Lab 1a: every scenario opens (part ${part} of ${parts})`, () => {
-    test('AC3.1: lab=<id> without test=1, for every registry entry', async ({ page }) => {
-      test.setTimeout(300_000);
-      await storeSettings(page);
-      await page.goto('/?lab=fall');
-      await page.waitForFunction(() => window.__mc !== undefined);
-      const scenarios = await page.evaluate(() => window.__mc.labScenarios());
-      expect(scenarios.length).toBeGreaterThanOrEqual(5);
-      for (const { id } of mine(scenarios)) {
-        await page.goto(`/?lab=${id}`);
-        await untilReady(page);
-        const s = await getState(page);
-        // No gesture yet: the pause menu offers the play button.
-        expect(s.ui.screen).toBe('pause');
-        expect(s.paused).toBe(true);
-        await expectScenario(page, id);
-        expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
-        // Played (the click is the gesture), the camps wake on the wall clock.
-        await page.locator('.pause-screen .play-button').click();
-        await untilPlaying(page);
-        await expectCamps(page, id, false);
-      }
-    });
+/** Every `parts`-th entry of the list from the `part`-th on (1-based): one part's share. */
+function share<T>(list: T[], part: number, parts: number): T[] {
+  return list.filter((_, i) => i % parts === part - 1);
+}
 
-    test('AC3.2: test=1&lab=<id> for every registry entry', async ({ page }) => {
-      test.setTimeout(300_000);
-      await page.goto('/?test=1&lab=fall');
-      await page.waitForFunction(() => window.__mc !== undefined);
-      const scenarios = await page.evaluate(() => window.__mc.labScenarios());
-      for (const { id } of mine(scenarios)) {
-        await page.goto(`/?test=1&lab=${id}`);
-        await untilReady(page);
-        await expectScenario(page, id);
-        // Step-driven: the camps wake once stepped.
-        await expectCamps(page, id, true);
-        expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
-      }
-    });
-  });
+/**
+ * Lab 1a AC3.1: this part's scenarios open with `lab=<id>` without `test=1`. The `test()`
+ * calls stay in the spec files, so the timings name the spec a test belongs to.
+ */
+export async function opensWithoutTest(page: Page, part: number, parts: number): Promise<void> {
+  await storeSettings(page);
+  await page.goto('/?lab=fall');
+  await page.waitForFunction(() => window.__mc !== undefined);
+  const scenarios = await page.evaluate(() => window.__mc.labScenarios());
+  expect(scenarios.length).toBeGreaterThanOrEqual(5);
+  for (const { id } of share(scenarios, part, parts)) {
+    await page.goto(`/?lab=${id}`);
+    await untilReady(page);
+    const s = await getState(page);
+    // No gesture yet: the pause menu offers the play button.
+    expect(s.ui.screen).toBe('pause');
+    expect(s.paused).toBe(true);
+    await expectScenario(page, id);
+    expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
+    // Played (the click is the gesture), the camps wake on the wall clock.
+    await page.locator('.pause-screen .play-button').click();
+    await untilPlaying(page);
+    await expectCamps(page, id, false);
+  }
+}
+
+/** Lab 1a AC3.2: this part's scenarios open with `test=1&lab=<id>`. */
+export async function opensInTest(page: Page, part: number, parts: number): Promise<void> {
+  await page.goto('/?test=1&lab=fall');
+  await page.waitForFunction(() => window.__mc !== undefined);
+  const scenarios = await page.evaluate(() => window.__mc.labScenarios());
+  for (const { id } of share(scenarios, part, parts)) {
+    await page.goto(`/?test=1&lab=${id}`);
+    await untilReady(page);
+    await expectScenario(page, id);
+    // Step-driven: the camps wake once stepped.
+    await expectCamps(page, id, true);
+    expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
+  }
 }

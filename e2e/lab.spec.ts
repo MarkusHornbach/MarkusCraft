@@ -3,7 +3,14 @@
 // second in `labOpen.spec.ts` (Story 1b, more than 20 scenarios).
 import { expect, test } from './fixtures';
 import { getBlock, getState, pauseWithMouse, step, submit, untilPlaying, whenIdle } from './game';
-import { everyScenarioOpens, openLabMenu, resolved, storeSettings, untilReady } from './labHelpers';
+import {
+  openLabMenu,
+  opensInTest,
+  opensWithoutTest,
+  resolved,
+  storeSettings,
+  untilReady,
+} from './labHelpers';
 
 const TUFTHOP = 1;
 const SNARLSTUMP = 3;
@@ -14,7 +21,17 @@ const COOLDOWN_STEPS = 24;
 /** DROWN_INTERVAL_MS in steps. */
 const DROWN_STEPS = 120;
 
-everyScenarioOpens(1, 2);
+test.describe('Lab 1a: every scenario opens (part 1 of 2)', () => {
+  test('AC3.1: lab=<id> without test=1, for every registry entry', async ({ page }) => {
+    test.setTimeout(300_000);
+    await opensWithoutTest(page, 1, 2);
+  });
+
+  test('AC3.2: test=1&lab=<id> for every registry entry', async ({ page }) => {
+    test.setTimeout(300_000);
+    await opensInTest(page, 1, 2);
+  });
+});
 
 test('AC3.7: an unknown lab id shows the world menu with a line and opens no world', async ({
   page,
