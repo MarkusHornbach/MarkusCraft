@@ -130,6 +130,7 @@ import {
   LOOK_RADIANS_PER_PIXEL,
   MAX_STEPS_PER_FRAME,
   NOTICE_MS,
+  STORY_NOTICE_MS,
   PROGRESS_NOTICE_MS,
   PIXEL_RATIO_MAX,
   PLAYER_EYE_HEIGHT,
@@ -2345,7 +2346,7 @@ export class Game {
   ): void {
     this.flags = flags;
     const say = said[said.length - 1];
-    if (say !== undefined) this.padNotice = { text: say, untilMs: this.nowMs() + NOTICE_MS };
+    if (say !== undefined) this.padNotice = { text: say, untilMs: this.nowMs() + STORY_NOTICE_MS };
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     this.markMetaDirty();
     this.syncStoryCamps();

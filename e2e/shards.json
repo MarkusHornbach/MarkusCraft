@@ -3,6 +3,7 @@
     [
       "gamepad.spec.ts",
       "gamepadInventory.spec.ts",
+      "labOpen.spec.ts",
       "loot.spec.ts",
       "mapLayers.spec.ts",
       "padSoak.spec.ts",
