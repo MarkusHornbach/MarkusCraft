@@ -714,6 +714,11 @@ export const SNARL_COOLDOWN_MS_2 = 1_400;
 export const SNARL_SCALE_2 = 1.2;
 /** A wind-up starts when the gap between the boxes is at most this (blocks). */
 export const SNARL_ENGAGE_GAP = 1.0;
+/**
+ * Balance 1: a camp starts at most one wind-up (or telegraph) per this interval (ms), so a
+ * pulled camp's slams stay readable one by one.
+ */
+export const CAMP_WINDUP_GAP_MS = 500;
 /** The slam hits when the gap between the boxes is at most this at its end (blocks). */
 export const SNARL_STRIKE_REACH = 1.8;
 /** … and the feet heights differ by at most this (blocks). */

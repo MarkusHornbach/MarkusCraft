@@ -88,18 +88,18 @@ describe('creature sim speed with enemies (Phase 9D1 AC9.1)', () => {
     for (let i = 0; i < 400; i++) tick();
     expect(sim.count).toBe(CREATURE_CAP);
     expect(sim.hostileActive).toBe(16);
-    let strikes = 0;
+    const slamsBefore = sim.stats.strikes + sim.stats.missed;
     const times: number[] = [];
     for (let round = 0; round < 50; round++) {
       const start = performance.now();
       for (let i = 0; i < 20; i++) {
         tick();
-        strikes += sim.strikes.count;
       }
       times.push((performance.now() - start) / 20);
     }
     expect(sim.hostileActive).toBe(16);
-    expect(strikes).toBeGreaterThan(0);
+    // They wind up and slam (Balance 1: a pulled camp mostly misses a walking target).
+    expect(sim.stats.strikes + sim.stats.missed).toBeGreaterThan(slamsBefore);
     times.sort((a, b) => a - b);
     const median = times[times.length >> 1];
     console.log(`sim step: 16 Snarlstumps + 16 animals median ${median.toFixed(4)} ms`);

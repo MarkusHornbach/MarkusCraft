@@ -362,7 +362,7 @@ function circling(base: NetPose, i: number, t: number): NetPose {
 }
 
 describe('the traffic with enemies (Phase 9D2 AC12.6, Phase 9E2 AC12.2)', () => {
-  it('Phase 9E2 AC12.2: four players, 16 animals and 16 Snarlstumps fighting for 30 s: delta rows, creatures ≤ 6.0 kB/s, all ≤ 20 kB/s', async () => {
+  it('Phase 9E2 AC12.2: four players, 16 animals and 16 Snarlstumps fighting for 30 s: delta rows, creatures ≤ 8.0 kB/s, all ≤ 20 kB/s', async () => {
     const sim = testSim();
     const rig = new Rig({
       creatures: sim,
@@ -441,7 +441,9 @@ describe('the traffic with enemies (Phase 9D2 AC12.6, Phase 9E2 AC12.2)', () => 
     expect(fighting / ticks).toBeGreaterThan(8);
     expect(slams).toBeGreaterThan(30);
     // Phase 9E2 AC12.2: with delta rows at most 6.0 (9D2 measured 7.55 with compact rows).
-    expect(mine).toBeLessThanOrEqual(6.0 * 1024);
+    // Balance 1a: camp aggro puts more Snarlstumps into the fight (15 of 16, measured 6.45
+    // kB/s); the limit is the plan's 8.0 until Balance 1b measures its baseline.
+    expect(mine).toBeLessThanOrEqual(8.0 * 1024);
     expect(all).toBeLessThanOrEqual(20 * 1024);
   }, 120_000);
 });

@@ -93,6 +93,9 @@ export function creatureChecksum(sim: CreatureSim): number {
     h = fnvInt(h, c.health);
     // Phase 9 part E (only creatures with a lunge, so older pins stay): the aim, the
     // dash and the lunge's timers.
+    // Balance 1: the camp's last wind-up (only once one happened, so older pins stay).
+    const windup = sim.campLastWindupMs(c);
+    if (Number.isFinite(windup)) h = fnvInt(h, Math.round(windup));
     if (c.fight.lunge) {
       h = fnvInt(h, Math.round(c.aimX * 1000));
       h = fnvInt(h, Math.round(c.aimZ * 1000));
