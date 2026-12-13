@@ -401,6 +401,7 @@ export class Bot {
             spawn: { x: spawn.x, z: spawn.z },
             time: options.story.time,
             signs: new SignIndex(options.story.signs ?? [], layoutOf(options.story)),
+            layout: layoutOf(options.story),
           }
         : null,
     );
@@ -970,8 +971,8 @@ export class Bot {
     if (this.solid(cell)) this.breakBlock(cell);
   }
 
-  /** Places an item into a cell. */
-  private placeAt(cell: Cell, item: number): void {
+  /** Places an item into a cell (Story 1a: also the story bot's `blockAt`). */
+  placeAt(cell: Cell, item: number): void {
     if (this.protectedCell(cell)) this.fail(`cell ${cell.join(',')} is protected`);
     this.hold(item);
     const [x, y, z] = cell;

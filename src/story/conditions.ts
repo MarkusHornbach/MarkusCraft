@@ -32,7 +32,20 @@ export type Condition =
   // Kit 1a: the player's feet cell lies in the named area.
   | { readonly inArea: string }
   // Kit 1a: the world is a story world (generator 5).
-  | { readonly storyWorld: true };
+  | { readonly storyWorld: true }
+  // Story 1a: the block in a cell (or a marker's lowest cell) has this id.
+  | { readonly blockAt: CellRef; readonly block: number };
+
+/** A cell `[x, y, z]`, or a template marker's name (its lowest cell). */
+export type CellRef = readonly [number, number, number] | string;
+
+/**
+ * Story 1a: the blocks a `blockAt` leaf reads. `blockAt` gives null for an unknown marker
+ * or a cell whose chunk is not loaded; the leaf then does not hold.
+ */
+export interface BlockLookup {
+  blockAt(at: CellRef): number | null;
+}
 
 /** The world's areas as a condition sees them (`src/story/areas.ts` builds one per story). */
 export interface AreaLookup {
@@ -76,6 +89,8 @@ export interface ConditionContext {
   readonly time: number;
   /** The world's areas; `NO_AREAS` outside story worlds. */
   readonly areas: AreaLookup;
+  /** Story 1a: the world's blocks; absent (the map) a `blockAt` leaf never holds. */
+  readonly blocks?: BlockLookup;
 }
 
 /** Whether a `time` condition's range is valid: two times of day in [0, 1). */
@@ -132,6 +147,10 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
     return ctx.areas.contains(rule.inArea, Math.floor(f.x), Math.floor(f.y), Math.floor(f.z));
   }
   if ('storyWorld' in rule) return ctx.gen === STORY_GENERATOR;
+  if ('blockAt' in rule) {
+    const block = ctx.blocks?.blockAt(rule.blockAt) ?? null;
+    return block !== null && block === rule.block;
+  }
   return ctx.inRoom;
 }
 

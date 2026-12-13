@@ -27,9 +27,9 @@ import { layoutOf } from './baseLayout';
 import { campColumn } from './camps';
 import { markCell } from './mapItems';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
-import { type StoryLayout, overlayBlockAt } from './layout';
+import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { signCell } from './signs';
-import { isSign } from '../world/blocks';
+import { isPlaceable, isSign } from '../world/blocks';
 import { TEMPLATE_NAME } from './templates/template';
 import { isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story } from './story';
@@ -298,7 +298,10 @@ export function checkStory(story: Story): StoryCheck {
   }
   // Kit 1b: protection conditions read flags and name areas, tasks and items like triggers.
   for (const area of story.areas) {
-    if (area.protect) checkRule(`area "${area.id}" protect`, area.protect);
+    if (area.protect) {
+      checkRule(`area "${area.id}" protect`, area.protect);
+      noBlockAt(`area "${area.id}" protect`, area.protect);
+    }
   }
   checkCamps(story, layout);
   checkMarks(story, layout);
@@ -319,7 +322,19 @@ export function checkStory(story: Story): StoryCheck {
       if (mark.symbol !== 'flag') errors.push(`${where}: unknown symbol`);
       if (!markCell(mark, l)) errors.push(`${where}: unknown marker "${String(mark.at)}"`);
       checkRule(where, mark.reveal);
+      noBlockAt(where, mark.reveal);
     }
+  }
+
+  /**
+   * Story 1a: `blockAt` only where the session evaluates with the world's blocks. Camps are
+   * looked at on flag changes only; marks and protected boxes are drawn by the map, which
+   * has no block reader. A trigger that sets a flag stands in.
+   */
+  function noBlockAt(where: string, rule: Condition): void {
+    eachCondition(rule, (r) => {
+      if ('blockAt' in r) errors.push(`${where}: blockAt only in triggers and signs`);
+    });
   }
 
   // Kit 1c: signs (plan 6.14): a sign block in the cell after stamping, text limits.
@@ -392,6 +407,7 @@ export function checkStory(story: Story): StoryCheck {
       eachCondition(camp.while, (r) => {
         if ('time' in r || 'inArea' in r) errors.push(`${where}: time and inArea are not watched`);
       });
+      noBlockAt(where, camp.while);
     }
   }
 
@@ -414,6 +430,15 @@ export function checkStory(story: Story): StoryCheck {
       if ('time' in r && !isTimeRange(r.time)) errors.push(`${where}: bad time range`);
       if ('tracked' in r || 'inRoom' in r || 'hasTarget' in r) {
         errors.push(`${where}: a map-only condition`);
+      }
+      // Story 1a: a known cell or marker and a placeable block.
+      if ('blockAt' in r) {
+        if (!refCell(r.blockAt, layout)) {
+          errors.push(`${where}: blockAt names an unknown marker "${String(r.blockAt)}"`);
+        }
+        if (!Number.isInteger(r.block) || !isPlaceable(r.block)) {
+          errors.push(`${where}: blockAt needs a placeable block, not ${r.block}`);
+        }
       }
     });
   }

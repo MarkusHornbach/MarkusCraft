@@ -39,6 +39,10 @@ describe('checkLayers', () => {
     ).toEqual(['layer "coal": unknown feature "telescope"']);
     expect(checkLayers(with_({ views: [] }))).toEqual(['layer "coal" has no view']);
     expect(checkLayers(with_({ reveal: { hasItem: Item.COAL } }))).toEqual([]);
+    // Story 1a: the map has no block reader.
+    expect(checkLayers(with_({ reveal: { blockAt: [0, 0, 0], block: 1 } }))).toEqual([
+      'layer "coal": blockAt is not for map rules',
+    ]);
   });
 
   it('gives layers, ore kinds and ranges', () => {

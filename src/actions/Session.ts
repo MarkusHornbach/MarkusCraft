@@ -18,8 +18,15 @@ import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { ringOf } from '../creatures/species';
 import type { ProtectionLookup } from '../story/areas';
+import type { StoryLayout } from '../story/layout';
+import { blockLookup } from '../story/blockLookup';
 import { type SignIndex, type SignView, signText } from '../story/signs';
-import { type AreaLookup, type ConditionContext, evalCondition } from '../story/conditions';
+import {
+  type AreaLookup,
+  type BlockLookup,
+  type ConditionContext,
+  evalCondition,
+} from '../story/conditions';
 import {
   type FlagChange,
   type StoryState,
@@ -99,6 +106,8 @@ export interface SessionStory {
   readonly zones?: ProtectionLookup;
   /** The story's signs by cell (Kit 1c); absent: every sign reads "Nothing is written here." */
   readonly signs?: SignIndex;
+  /** Story 1a: the story's layout, for markers named by `blockAt`; absent: cells only. */
+  readonly layout?: StoryLayout;
 }
 
 /** What the story step of a simulation step sees (`noteStory`). */
@@ -127,6 +136,8 @@ export interface LocalHost {
     setBlock(x: number, y: number, z: number, id: number): boolean;
     /** Block states (Phase 8 part B3a); worlds of tests without chests may leave them out. */
     getState?(x: number, y: number, z: number): BlockState | null;
+    /** Story 1a: whether a chunk is loaded (`blockAt` reads null there); absent: always. */
+    hasChunk?(cx: number, cz: number): boolean;
     setState?(x: number, y: number, z: number, state: BlockState | null): boolean;
   };
   mode: GameMode;
@@ -155,6 +166,8 @@ export class LocalSession implements Session {
   private health: Vitals = FRESH_VITALS;
   /** The story's flags and triggers (Kit 1a); null outside story worlds. */
   private story: StoryState | null = null;
+  /** Story 1a: the world's blocks as `blockAt` reads them (the host's world, markers resolved). */
+  private readonly blocks: BlockLookup;
   /** The time of day of the last story step (actions are judged at it). */
   private storyTime = 0;
   private readonly tables: ProgressTables;
@@ -171,6 +184,13 @@ export class LocalSession implements Session {
     this.book = progress;
     this.health = vitals;
     this.tables = storyConfig?.tables ?? PROGRESS_TABLES;
+    this.blocks = blockLookup(
+      {
+        getBlock: (x, y, z) => host.world.getBlock(x, y, z),
+        hasChunk: (cx, cz) => host.world.hasChunk?.(cx, cz) ?? true,
+      },
+      storyConfig?.layout ?? null,
+    );
     if (storyConfig) {
       // After a load every trigger's previous value is false (plan 6.5).
       this.story = loadedState(storyConfig.flags, storyConfig.triggers);
@@ -253,6 +273,7 @@ export class LocalSession implements Session {
       flags,
       time: this.storyTime,
       areas: cfg?.areas ?? { has: () => false, contains: () => false },
+      blocks: this.blocks,
     };
     return ctx;
   }

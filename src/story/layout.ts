@@ -35,6 +35,16 @@ export interface StoryArea extends Omit<Area, 'boxes'> {
 /** Where a story starts: a feet cell, or a marker whose lowest cell is the feet cell. */
 export type StartAt = Cell3 | string;
 
+/**
+ * A cell named by story data (Story 1a: `blockAt`, story chests): the cell itself, or a
+ * marker's lowest cell; null for an unknown marker.
+ */
+export function refCell(at: StartAt, layout: StoryLayout): Cell3 | null {
+  if (typeof at !== 'string') return at;
+  const m = layout.markers.get(at);
+  return m ? m.from : null;
+}
+
 /** A marker in world cells. */
 export type WorldMarker = CellBox & { readonly closed: boolean };
 

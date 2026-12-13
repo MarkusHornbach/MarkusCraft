@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { STORY_SAY_MAX } from '../game/config';
 import { Item } from '../items/items';
+import { SpeciesId } from '../creatures/species';
+import { Block } from '../world/blocks';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
 import { KIT_FLAGS } from './testStories';
@@ -170,5 +172,26 @@ describe('checkStory', () => {
     for (const bad of ['x'.repeat(STORY_SAY_MAX + 1), '', '  ', 'two\nlines']) {
       expect(errorsOf(say(bad)).join('\n'), JSON.stringify(bad)).toContain('say must be');
     }
+  });
+
+  it('Story 1a AC1.3 checks blockAt: marker, block id, and where it may stand', () => {
+    const trig = (when: Story['triggers'][number]['when']) =>
+      variant({ triggers: [...KIT_FLAGS.triggers, { id: 'x', when, set: ['b.done'] }] });
+    expect(errorsOf(trig({ blockAt: [1, 54, 0], block: Block.PLANKS }))).toEqual([]);
+    expect(errorsOf(trig({ blockAt: 'nowhere.a', block: Block.PLANKS })).join('\n')).toContain(
+      'unknown marker "nowhere.a"',
+    );
+    expect(errorsOf(trig({ blockAt: [1, 54, 0], block: Block.WATER })).join('\n')).toContain(
+      'placeable block',
+    );
+    const rule = { blockAt: [1, 54, 0], block: Block.PLANKS } as const;
+    const camp = variant({
+      camps: [{ id: 'c', species: SpeciesId.TUFTHOP, count: 1, at: [0, 54, 0], while: rule }],
+    });
+    expect(errorsOf(camp).join('\n')).toContain('camp "c": blockAt only in triggers and signs');
+    const mark = variant({ marks: [{ id: 'm', at: [0, 54, 0], symbol: 'flag', reveal: rule }] });
+    expect(errorsOf(mark).join('\n')).toContain('mark "m": blockAt only in triggers and signs');
+    const zone = variant({ areas: [{ ...KIT_FLAGS.areas[0], protect: rule }, KIT_FLAGS.areas[1]] });
+    expect(errorsOf(zone).join('\n')).toContain('blockAt only in triggers and signs');
   });
 });

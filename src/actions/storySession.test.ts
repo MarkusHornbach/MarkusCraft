@@ -136,4 +136,24 @@ describe('story in the session (Kit 1a)', () => {
     again.session.noteStory({ feet: again.pose, time: 0.25 });
     expect(again.seen.said).toEqual([]);
   });
+
+  it('Story 1a AC1.3 a blockAt trigger fires when the player places the block, not before', () => {
+    const triggers: Trigger[] = [
+      { id: 'socket', when: { blockAt: [1, 54, 0], block: Block.PLANKS }, set: ['a.entered'] },
+    ];
+    const { session, pose, seen } = rig([], triggers);
+    session.replaceRecord({
+      ...session.record,
+      slots: session.record.slots.map((s, i) =>
+        i === 0 ? { item: Block.PLANKS, count: 2 } : i === 1 ? { item: Block.LOG, count: 1 } : s,
+      ),
+    });
+    session.noteStory({ feet: pose, time: 0.25 });
+    // A block in another cell: nothing.
+    session.submit({ kind: 'place', x: 1, y: 55, z: 0, slot: 1 });
+    expect(seen.flags).toEqual([]);
+    session.submit({ kind: 'place', x: 1, y: 54, z: 0, slot: 0 });
+    expect(seen.flags).toEqual([[{ flag: 'a.entered', set: true }]]);
+    expect(session.progress.done).toEqual([1000]);
+  });
 });

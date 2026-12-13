@@ -176,6 +176,7 @@ import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
+import { blockLookup } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
 import { type Story, storyById, tablesOf } from '../story/story';
 import { TargetCache } from '../radar/layers/targets';
@@ -2310,6 +2311,7 @@ export class Game {
       time: this.time,
       zones: this.storyAreas,
       signs: new SignIndex(story.signs ?? [], layoutOf(story)),
+      layout: layoutOf(story),
     };
   }
 
@@ -2367,7 +2369,9 @@ export class Game {
   /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
   private storyDevState(): StoryDevView | null {
     if (!this.lab || !this.story) return null;
-    return storyDevView(this.story, this.flags, this.mapContext(), this.storyFired);
+    // Story 1a: the trigger lines read blocks as the session does.
+    const ctx = { ...this.mapContext(), blocks: blockLookup(this.world, layoutOf(this.story)) };
+    return storyDevView(this.story, this.flags, ctx, this.storyFired);
   }
 
   /** The task book changed or a step had outcomes: keep it, save it, show it. */
