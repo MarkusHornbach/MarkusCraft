@@ -218,7 +218,7 @@ import {
 } from './testApi';
 import type { GameParams } from './urlParams';
 import { type ReleaseLock, acquireWorldLock } from './worldLock';
-import { type LabWorld, labWorld } from './lab';
+import { type LabWorld, labSetFlags, labWorld } from './lab';
 import { LabTools } from './LabTools';
 
 /** If the browser has not captured the mouse this long after a request, the game pauses. */
@@ -283,6 +283,8 @@ type GameSession = Session & {
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
   readonly invulnerable?: boolean;
   setInvulnerable?: (on: boolean) => void;
+  /** Single-player story worlds: the lab's flag door (Kit 1a; Story 1a scenario flags). */
+  changeFlags?: (set: readonly string[], clear: readonly string[]) => void;
 };
 
 /** A problem the world menu tells the player about. */
@@ -1959,6 +1961,8 @@ export class Game {
     for (const c of lab.resolved.camps) {
       this.creatures.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
     }
+    // Story 1a: the scenario starts at its point of the story (the triggers then settle).
+    labSetFlags(this.session as GameSession, scenario.flags ?? []);
   }
 
   /**

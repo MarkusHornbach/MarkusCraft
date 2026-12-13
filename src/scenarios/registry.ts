@@ -3,6 +3,7 @@ import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import type { Scenario } from './types';
+import { settableFlags, storyById } from '../story/story';
 
 /** Seed 1337: the seed of the specs; its places are known. */
 const SEED = 1337;
@@ -253,7 +254,60 @@ export const SCENARIOS: readonly Scenario[] = [
     anchor: 'spawn',
     look: { x: 12, y: 2, z: 0 },
   },
+  {
+    id: 'socket',
+    name: 'Story socket',
+    line: 'Take the glowing stone from the chest, place it on the pedestal',
+    // Story 1a: `kit-extras`' altar; on its floor between the chest (4 west) and the socket.
+    story: 'kit-extras',
+    anchor: { marker: 'altar.socket' },
+    stand: { x: -2, y: -1, z: -1 },
+    look: { x: 0, y: 0, z: 0 },
+  },
+  {
+    id: 'story-chest',
+    name: 'Story chest',
+    line: 'Open the chest: a stone, a sword and meat, in that order',
+    // Story 1a: north-east of `kit-extras`' chest on the altar's floor (not straight north:
+    // a look due south has two yaws, ±π).
+    story: 'kit-extras',
+    anchor: { marker: 'altar.chest' },
+    stand: { x: 1, y: 0, z: -1 },
+    look: { x: 0, y: 0, z: 0 },
+  },
+  {
+    id: 'story-fight',
+    name: 'Story fight',
+    line: 'Two Snarlstumps of tier 1 ahead: defeat one',
+    // Story 1a: `kit-extras` after the socket was filled (scenario flags): the den is there.
+    // 12 west of its centre (30, −16), sword and meat in hand.
+    story: 'kit-extras',
+    anchor: 'spawn',
+    stand: { x: 18, y: 0, z: -16 },
+    onSurface: true,
+    look: { x: 30, y: 1, z: -16 },
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.COOKED_MEAT, count: 4 },
+    ],
+    flags: ['sword.taken', 'socket.lit'],
+  },
 ];
+
+/**
+ * Story 1a: the problems of a scenario's `flags`: only with a story, and each one a flag the
+ * story can set (`settableFlags`). Empty: valid.
+ */
+export function scenarioFlagErrors(scenario: Scenario): string[] {
+  const flags = scenario.flags ?? [];
+  if (flags.length === 0) return [];
+  const story = scenario.story ? storyById(scenario.story) : undefined;
+  if (!story) return [`${scenario.id}: flags need a story`];
+  const settable = new Set(settableFlags(story));
+  return flags
+    .filter((f) => !settable.has(f))
+    .map((f) => `${scenario.id}: flag "${f}" cannot be set`);
+}
 
 /** The scenario with this id, or null. */
 export function scenarioById(id: string): Scenario | null {
