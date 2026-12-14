@@ -68,6 +68,9 @@ and `?lab=arena`).
 - **AC2.5's chest screen:** the frame follows the HUD's visibility (`Hud.visible`), which the
   chest screen hides like the inventory; the spec checks the inventory, the pause screen,
   `health=off`, death and Creative, not a chest of its own.
+- **The number's place** is projected through the view as it is at the hit (the camera is
+  set from the player's pose first), not the last drawn frame's: a turn since then (a
+  controller or `aimAt`) put the head off screen and no number started (CI found it).
 - **The heal label** is the eaten item's heal capped at full, from the health before the eat,
   not the difference of two records: a regeneration point can land in the eat's steps.
 - **A guest's `creatures()` rows** carry the health as told (else the maximum) instead of

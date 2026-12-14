@@ -529,8 +529,6 @@ async function fightPicture(page: Page): Promise<void> {
   await page.evaluate((p) => window.__mc.setPlayer(p), { x: c.x, y: c.y, z: c.z + 2 });
   await step(page, 0);
   await aimAt(page, id);
-  // The camera takes the aim with a drawn frame: the number is placed through it.
-  await step(page, 0);
   expect(await page.evaluate(() => window.__mc.hit())).toMatchObject({ ok: true });
   await step(page, 1);
   await page.evaluate(() => window.__mc.setHealth(10));

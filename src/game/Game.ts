@@ -3045,6 +3045,10 @@ export class Game {
     const at = this.creatures.drawnAt(hit.id);
     if (!at) return;
     const place = this.projectedAt;
+    // Through the view as it is now: the last drawn frame may predate a turn (the view's
+    // yaw and pitch are drawn unsmoothed, so the next frame sets the same).
+    const p = this.player;
+    this.renderer.setCamera({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
     if (!this.renderer.projectToScreen(at.x, at.y + at.height, at.z, place)) return;
     const kind = hit.killed ? 'kill' : 'hit';
     const text = `-${hit.damage}`;
