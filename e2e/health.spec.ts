@@ -281,3 +281,76 @@ test('Phase 9B1 AC5.2: no DOM writes to the hearts or the breath bar at full hea
   // One step of 5 % is a style write and at most a class toggle: 2 records per step.
   expect(writes).toBeLessThanOrEqual(2 * 11 + 2);
 });
+
+const COOKED_MEAT = 269;
+
+function healthChange(page: Page): Promise<{ text: string; kind: string } | null> {
+  return page.evaluate(() => window.__mc.healthChange());
+}
+
+test('Polish 3 AC1.3: the number beside the hearts and the change label: losses red, food green, regeneration and respawn silent', async ({
+  page,
+}) => {
+  const arena = await openArena(page);
+  const count = page.locator('.health-count');
+  await expect(count).toHaveText('20 / 20');
+  expect(await healthChange(page)).toBeNull();
+  // A fall of 10 takes 6.
+  await setPlayer(page, { x: arena.land.x + 0.5, y: FLOOR + 11, z: arena.land.z + 0.5 });
+  expect(await stepUntilGround(page)).toBeGreaterThan(0);
+  expect(await healthChange(page)).toEqual({ text: '-6', kind: 'loss' });
+  await expect(count).toHaveText('14 / 20');
+  await expect(page.locator('.health-change.visible.loss')).toHaveText('-6');
+  // Hidden after 1 s of simulation time.
+  await step(page, STEPS_PER_S + 1);
+  expect(await healthChange(page)).toBeNull();
+  await expect(page.locator('.health-change.visible')).toHaveCount(0);
+  // A regeneration point (5 + 2 s after the hit) shows nothing.
+  await step(page, 6 * STEPS_PER_S);
+  expect((await getState(page)).health).toBe(15);
+  expect(await healthChange(page)).toBeNull();
+  // Cooked meat at 13 gives 6.
+  await page.evaluate(() => window.__mc.setHealth(13));
+  await step(page, STEPS_PER_S + 1);
+  await page.evaluate(([meat]) => window.__mc.give(meat, 2), [COOKED_MEAT]);
+  expect(await page.evaluate(() => window.__mc.eat())).toMatchObject({ ok: true });
+  await step(page, 1);
+  expect(await healthChange(page)).toEqual({ text: '+6', kind: 'heal' });
+  // A regeneration point may fall into the eat's 1.2 s; it stays silent.
+  await expect(count).toHaveText(`${(await getState(page)).health} / 20`);
+  // A death: "0 / 20" during the overlay, the health it took, a silent respawn.
+  await step(page, STEPS_PER_S + 1);
+  await page.evaluate(() => window.__mc.hurt('void'));
+  await step(page, 1);
+  expect((await getState(page)).dead).toBe(true);
+  await expect(count).toHaveText('0 / 20');
+  expect((await healthChange(page))?.kind).toBe('loss');
+  await step(page, 2 * STEPS_PER_S + 2);
+  expect((await getState(page)).dead).toBe(false);
+  await expect(count).toHaveText('20 / 20');
+  expect(await healthChange(page)).toBeNull();
+});
+
+test('Polish 3 AC1.4: one write of the number per change of health', async ({ page }) => {
+  const arena = await openArena(page);
+  await setPlayer(page, { x: arena.land.x + 0.5, y: FLOOR + 1, z: arena.land.z + 0.5 });
+  await step(page, 10);
+  await page.evaluate(() => {
+    const w = window as unknown as { __countWrites: number };
+    w.__countWrites = 0;
+    const node = document.querySelector('.health-count');
+    if (!node) throw new Error('no health count');
+    new MutationObserver((records) => {
+      w.__countWrites += records.length;
+    }).observe(node, { attributes: true, childList: true, subtree: true, characterData: true });
+  });
+  await step(page, 60);
+  expect(
+    await page.evaluate(() => (window as unknown as { __countWrites: number }).__countWrites),
+  ).toBe(0);
+  await page.evaluate(() => window.__mc.hurt('drown'));
+  await step(page, 60);
+  expect(
+    await page.evaluate(() => (window as unknown as { __countWrites: number }).__countWrites),
+  ).toBe(1);
+});

@@ -1,6 +1,6 @@
 // Voxel ray traversal (Amanatides–Woo): finds the first targetable block along a ray.
 import { TORCH_AIM_HEIGHT, TORCH_AIM_WIDTH } from '../game/config';
-import { BLOCK_SHAPE, BLOCK_TARGETABLE, SHAPE_CUBE } from './blocks';
+import { BLOCK_SHAPE, BLOCK_SOLID, BLOCK_TARGETABLE, SHAPE_CUBE } from './blocks';
 
 /** A box inside a cell, in block units relative to the cell's corner. */
 export interface CellBox {
@@ -151,4 +151,56 @@ export function hitBox(
   const face: [number, number, number] = [0, 0, 0];
   face[axis] = dir[axis] > 0 ? -1 : 1;
   return { face, distance: near };
+}
+
+/**
+ * The distance along the ray to the first solid cell it enters (Polish 3: the target
+ * frame's look stops there), or `maxDistance` if none is within it. Allocates nothing; the
+ * start cell does not count.
+ */
+export function solidDistance(
+  getBlock: (x: number, y: number, z: number) => number,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  maxDistance: number,
+): number {
+  const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (length === 0) return maxDistance;
+  dx /= length;
+  dy /= length;
+  dz /= length;
+  let x = Math.floor(ox);
+  let y = Math.floor(oy);
+  let z = Math.floor(oz);
+  const stepX = dx > 0 ? 1 : -1;
+  const stepY = dy > 0 ? 1 : -1;
+  const stepZ = dz > 0 ? 1 : -1;
+  const deltaX = dx !== 0 ? Math.abs(1 / dx) : Infinity;
+  const deltaY = dy !== 0 ? Math.abs(1 / dy) : Infinity;
+  const deltaZ = dz !== 0 ? Math.abs(1 / dz) : Infinity;
+  let tMaxX = dx !== 0 ? (dx > 0 ? x + 1 - ox : ox - x) * deltaX : Infinity;
+  let tMaxY = dy !== 0 ? (dy > 0 ? y + 1 - oy : oy - y) * deltaY : Infinity;
+  let tMaxZ = dz !== 0 ? (dz > 0 ? z + 1 - oz : oz - z) * deltaZ : Infinity;
+  for (;;) {
+    let t: number;
+    if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
+      t = tMaxX;
+      x += stepX;
+      tMaxX += deltaX;
+    } else if (tMaxY <= tMaxZ) {
+      t = tMaxY;
+      y += stepY;
+      tMaxY += deltaY;
+    } else {
+      t = tMaxZ;
+      z += stepZ;
+      tMaxZ += deltaZ;
+    }
+    if (t > maxDistance) return maxDistance;
+    if (BLOCK_SOLID[getBlock(x, y, z)] === 1) return t;
+  }
 }

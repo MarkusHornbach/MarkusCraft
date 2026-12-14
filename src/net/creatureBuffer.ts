@@ -21,6 +21,7 @@ import {
   byteToYaw,
   isAbsoluteRow,
   isEntryRow,
+  rowHealth,
   rowNumber,
 } from './protocol';
 
@@ -47,6 +48,8 @@ interface Track {
   dyingAtMs: number | null;
   /** The host said goodbye while it fell: drawn until the fall is over. */
   gone: boolean;
+  /** Polish 3: its health as last told (a row or this guest's own hit), null until then. */
+  health: number | null;
   /** The newest brain state that arrived (a `hurt` row leaves it), for the early pose. */
   brain: number;
   /**
@@ -194,7 +197,7 @@ export class CreatureBuffer {
         cy = this.lastY[n] + row[2];
         cz = this.lastZ[n] + row[3];
         yaw = row.length >= 5 ? (row[4] ?? 0) : this.lastYaw[n];
-        state = row.length === 6 ? (row[5] ?? 0) : this.lastState[n];
+        state = row.length >= 6 ? (row[5] ?? 0) : this.lastState[n];
       }
       this.lastX[n] = cx;
       this.lastY[n] = cy;
@@ -220,6 +223,7 @@ export class CreatureBuffer {
           hurtAtMs: -Infinity,
           dyingAtMs: null,
           gone: false,
+          health: null,
           brain: state,
           windupAtMs: -1,
           slamAtMs: -1,
@@ -234,6 +238,10 @@ export class CreatureBuffer {
       }
       track.state = state;
       track.heardMs = nowMs;
+      // Polish 3: health travels only when it changed (an entry row: when wounded); it is
+      // taken on receipt, not at drawing time, like this guest's own hit result.
+      const health = rowHealth(row);
+      if (health !== null) track.health = health;
       const samples = track.samples;
       const last = samples[samples.length - 1];
       const at = last ? Math.max(atMs, last.atMs) : atMs;
@@ -356,6 +364,17 @@ export class CreatureBuffer {
     }
     out.length = n;
     return out;
+  }
+
+  /** Polish 3: a creature's health as last told, or null (unknown: full, or not held). */
+  healthOf(id: number): number | null {
+    return this.tracks.get(id)?.health ?? null;
+  }
+
+  /** Polish 3: this guest's own accepted hit tells the creature's new health at once. */
+  noteHealth(id: number, health: number): void {
+    const track = this.tracks.get(id);
+    if (track) track.health = health;
   }
 
   /** The newest positions received (tests, the test API). */

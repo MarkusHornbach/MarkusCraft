@@ -24,6 +24,7 @@ import {
   type PlayerPoint,
 } from '../creatures/brain';
 import { boxGap } from '../enemies/hostile';
+import { maxHealthOf } from '../guards/stats';
 import type { Damage } from '../health/health';
 import type { CreatureReader } from '../hunting/attack';
 import { PositionHistory } from '../hunting/history';
@@ -42,6 +43,11 @@ import {
   type NetPose,
   yawToByte,
 } from './protocol';
+
+/** Polish 3: the bytes one health field adds to an encoded row (its comma and digits). */
+export function healthFieldBytes(health: number): number {
+  return 1 + String(health).length;
+}
 
 /** A player of the room as the creatures see it. */
 export interface CreatureMember {
@@ -223,6 +229,8 @@ interface Sent {
   hits: number;
   /** When its last entry or absolute row was sent (Phase 9 part E2: delta rows). */
   absMs: number;
+  /** Polish 3: the health this guest was last told (an entry without one: the maximum). */
+  health: number;
 }
 
 export class HostCreatures {
@@ -240,6 +248,8 @@ export class HostCreatures {
   lastTickMs: number | null = null;
   /** Creature messages sent (tests). */
   messagesSent = 0;
+  /** Polish 3: bytes the health fields added to rows, as encoded (the traffic tests). */
+  healthBytes = 0;
   private lastSendMs = -Infinity;
   private readonly players: PlayerPoint[] = [];
   /** Per guest: its interest set (creature id → what it was last sent) and numbers. */
@@ -501,6 +511,7 @@ export class HostCreatures {
       const z = Math.round(k.z * CREATURE_POS_UNIT);
       const yaw = yawToByte(k.yaw);
       const hits = this.hits.get(k.id) ?? 0;
+      const health = k.health;
       // A hit since the last send is told once (the tint); a kill as `dying` (the fall).
       const hurt = before !== undefined && hits > before.hits && k.state !== CreatureState.DYING;
       const state = hurt ? CREATURE_ROW_HURT : k.state;
@@ -509,8 +520,11 @@ export class HostCreatures {
         // An absolute row at least every `CREATURE_ABSOLUTE_MS`, also for a creature that
         // stands still: a guest that missed a delta is back in step (Phase 9 part E2).
         const absolute = nowMs - before.absMs >= CREATURE_ABSOLUTE_MS;
+        // Polish 3: a change of health (a hit by anyone, a give-up's heal) makes a row due.
+        const healthChanged = before.health !== health;
         if (
           !absolute &&
+          !healthChanged &&
           before.x === x &&
           before.y === y &&
           before.z === z &&
@@ -530,6 +544,8 @@ export class HostCreatures {
         before.yaw = yaw;
         before.state = state;
         before.hits = hits;
+        before.health = health;
+        if (healthChanged) this.healthBytes += healthFieldBytes(health);
         if (
           absolute ||
           Math.abs(dx) > CREATURE_DELTA_MAX ||
@@ -537,7 +553,10 @@ export class HostCreatures {
           Math.abs(dz) > CREATURE_DELTA_MAX
         ) {
           before.absMs = nowMs;
-          c.push([before.n + CREATURE_NUMBERS, x, y, z, yaw, state]);
+          if (healthChanged) c.push([before.n + CREATURE_NUMBERS, x, y, z, yaw, state, health]);
+          else c.push([before.n + CREATURE_NUMBERS, x, y, z, yaw, state]);
+        } else if (healthChanged) {
+          c.push([before.n, dx, dy, dz, yaw, state, health]);
         } else if (changed) {
           c.push([before.n, dx, dy, dz, yaw, state]);
         } else if (turned) {
@@ -553,8 +572,14 @@ export class HostCreatures {
       if (n < 0) continue;
       used[n] = 1;
       seen.add(k.id);
-      sent.set(k.id, { n, x, y, z, yaw, state, hits, absMs: nowMs });
-      c.push([n, k.id, k.species.id, k.tier, x, y, z, yaw, state]);
+      sent.set(k.id, { n, x, y, z, yaw, state, hits, absMs: nowMs, health });
+      // Polish 3: a wounded creature enters with its health; else the guest takes its maximum.
+      if (health < maxHealthOf(k.species.id, k.tier)) {
+        this.healthBytes += healthFieldBytes(health);
+        c.push([n, k.id, k.species.id, k.tier, x, y, z, yaw, state, health]);
+      } else {
+        c.push([n, k.id, k.species.id, k.tier, x, y, z, yaw, state]);
+      }
     }
     const gone: number[] = [];
     if (only) {

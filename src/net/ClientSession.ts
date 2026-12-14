@@ -1,7 +1,7 @@
 // A guest of a room: joins, receives the world, sends its actions and pose, applies what
 // the host reports, keeps the time of day in step, reconnects after a lost connection.
 import type { Action } from '../actions/actions';
-import type { ActionResult, BlockChange } from '../actions/apply';
+import type { ActionResult, BlockChange, CreatureHitResult } from '../actions/apply';
 import type { PlayerRecord } from '../actions/playerRecord';
 import { LOCAL_PLAYER_ID, type Session, type SessionListener } from '../actions/Session';
 import {
@@ -432,6 +432,17 @@ export class ClientSession implements Session {
 
   // --- incoming --------------------------------------------------------------------------
 
+  /**
+   * Polish 3: this guest's own accepted hit as the host told it: the buffer holds the new
+   * health at once (rows follow in send order), the screen gets the hit as alone (its own
+   * last pose as where it came from).
+   */
+  private ownHit([id, damage, health]: [number, number, number]): CreatureHitResult {
+    this.creatures.noteHealth(id, health);
+    const from = this.lastPose;
+    return { id, damage, killed: health === 0, health, fromX: from?.x ?? 0, fromZ: from?.z ?? 0 };
+  }
+
   private receive(conn: Connection, text: string): void {
     if (conn !== this.conn) return;
     const now = this.o.clock();
@@ -459,6 +470,7 @@ export class ClientSession implements Session {
               notices: m.notices,
               ...(m.death ? { death: m.death } : {}),
               ...(m.lost ? { lost: true as const } : {}),
+              ...(m.hit ? { creature: this.ownHit(m.hit) } : {}),
             }
           : { ok: false, reason: m.reason };
         this.o.listener.onResult(action, result);

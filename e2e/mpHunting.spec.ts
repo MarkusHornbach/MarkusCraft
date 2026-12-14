@@ -270,3 +270,59 @@ test("Balance 1b AC2.5: a guest's held attack lands at the sword's cooldown on t
   expect(reasons.filter((r) => r !== 'ok')).toEqual([]);
   expect(await healthOnHost()).toBe(40 - 6 * reasons.length);
 });
+
+test("Polish 3 AC4.6: a guest's hit: its frame shows the host's health at once with a number; another guest reads the same", async ({
+  players,
+}) => {
+  const host = await openTestPlayer(players, { query });
+  const guest = await openTestPlayer(players, { query });
+  const other = await openTestPlayer(players, { query });
+  const code = await hostRoom(host.page);
+  await joinRoom(guest.page, code);
+  await joinRoom(other.page, code);
+  const room = roomWith(guest.page);
+  await guest.page.evaluate(() => window.__mc.clearInventory());
+  await stepRoomUntil(room, campOnGuest(guest.page), 20 * 60, 'the camp on the guest');
+  await stepRoomUntil(room, campOnGuest(other.page), 20 * 60, 'the camp on the other guest');
+  const prey = (await creatures(guest.page)).find((c) => c.camp === 0);
+  if (!prey) throw new Error('no creature at the spawn camp');
+
+  // A hand hit: the answer carries the creature's health; the frame and the number at once.
+  expect(await guestHit(room, guest.page, prey.id)).toEqual({ ok: true, reason: null });
+  const onHost = (await creatures(host.page)).find((c) => c.id === prey.id)?.health;
+  expect(onHost).toBe(3);
+  await stepRoom(room, 1);
+  const frame = await guest.page.evaluate(() => window.__mc.targetFrame());
+  expect(frame).toMatchObject({ id: prey.id, name: 'Tufthop', health: 3, max: 4 });
+  expect(await guest.page.evaluate(() => window.__mc.floatNumbers())).toContainEqual({
+    text: '-1',
+    kind: 'hit',
+  });
+
+  // The other guest looks at it: the rows told it the same health.
+  await stepRoomUntil(
+    room,
+    async () => {
+      const c = (await creatures(other.page)).find((k) => k.id === prey.id);
+      if (!c) return false;
+      await other.page.evaluate(
+        async (p) => {
+          window.__mc.setPlayer({ ...p, mode: 'walk' });
+          await window.__mc.whenIdle();
+        },
+        { x: c.x, y: c.y, z: c.z + 3 },
+      );
+      await other.page.evaluate((cid) => window.__mc.aimAt(cid), prey.id);
+      // The frame follows the look with the room's next step (never a page stepped alone).
+      const f = await other.page.evaluate(() => window.__mc.targetFrame());
+      return f !== null && f.id === prey.id;
+    },
+    10 * 60,
+    "the other guest's frame",
+  );
+  expect(await other.page.evaluate(() => window.__mc.targetFrame())).toMatchObject({
+    id: prey.id,
+    health: 3,
+    max: 4,
+  });
+});

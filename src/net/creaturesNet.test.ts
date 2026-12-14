@@ -82,13 +82,13 @@ describe('the creatures message: compact, delta and absolute rows (Phase 9D2 AC1
       { ...good, tick: -1 },
       { ...good, tick: 1.5 },
       { ...good, c: 'x' },
-      // Wrong lengths.
+      // Wrong lengths (Polish 3: 7 and 10 fields carry a health, 8 and 11 are wrong).
       withEntry(entry.slice(0, 8)),
-      withEntry([...entry, 1]),
+      withEntry([...entry, 1, 1]),
       withEntry(delta.slice(0, 3)),
-      withEntry([...delta, 1]),
+      withEntry([...delta, 1, 1]),
       withEntry([...entry.slice(0, 8)]),
-      withEntry([...absolute, 1]),
+      withEntry([...absolute, 1, 1]),
       withEntry([...entry.slice(0, 7)]),
       // Numbers: negative, broken, ≥ 64 for an entry, ≥ 128 for a short row.
       withEntry([-1, ...entry.slice(1)]),

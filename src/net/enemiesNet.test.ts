@@ -5,7 +5,7 @@ import { CREATURE_ROW_HURT, type Creature, CreatureState, NO_TARGET } from '../c
 import { CampPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
 import { SpeciesId } from '../creatures/species';
-import { boxGap } from '../enemies/hostile';
+import { boxGap, emptyHostileStats, giveUp } from '../enemies/hostile';
 import { tierStats } from '../enemies/tiers';
 import {
   CAMP_WINDUP_GAP_MS,
@@ -625,6 +625,7 @@ describe('the traffic of a pulled camp (Balance 1b AC2.4)', () => {
     if (!room) throw new Error('no creatures');
     const before = meter.outBytes;
     const creaturesBefore = creatureBytes;
+    const readoutBefore = room.healthBytes + rig.host.readoutBytes;
     const pulls = sim.stats.campPulls;
     const start = rig.net.nowMs;
     // One hit each: the first guest on the first camp, the host on the second.
@@ -666,6 +667,13 @@ describe('the traffic of a pulled camp (Balance 1b AC2.4)', () => {
     const seconds = (rig.net.nowMs - start) / 1000;
     const all = (meter.outBytes - before) / seconds;
     const mine = (creatureBytes - creaturesBefore) / seconds;
+    // Polish 3 AC4.5: the readout's bytes (health fields and the hit result).
+    const readout = (room.healthBytes + rig.host.readoutBytes - readoutBefore) / seconds;
+    console.log(
+      `Polish 3 AC4.5 camp pulled: readout ${(readout / 1024).toFixed(3)} kB/s (${((100 * readout) / all).toFixed(2)} % of the host's)`,
+    );
+    expect(readout).toBeLessThanOrEqual(0.03 * all);
+    expect(readout).toBeLessThanOrEqual(0.5 * 1024);
     console.log(
       `AC2.4 camp pulled: ${seconds.toFixed(0)} s, host sends ${(all / 1024).toFixed(2)} kB/s, creatures ${(mine / 1024).toFixed(2)} kB/s; ${(fightingSum / ticks).toFixed(1)} of 6 fighting, ${sim.stats.campPulls - pulls} pulls, ${room.strikeStats.dealt} dealt, ${room.strikeStats.dodged} dodged`,
     );
@@ -674,4 +682,71 @@ describe('the traffic of a pulled camp (Balance 1b AC2.4)', () => {
     expect(mine).toBeLessThanOrEqual(8.0 * 1024);
     expect(all).toBeLessThanOrEqual(20 * 1024);
   }, 120_000);
+});
+
+describe('creature health in a room (Polish 3 AC4.4)', () => {
+  /** Whether the guest's buffer holds the creature. */
+  function holds(g: RigGuest, id: number): boolean {
+    return g.client.creatures.latest().some((c) => c.id === id);
+  }
+
+  it("Polish 3 AC4.4: after a give-up's heal both guests hold full health", async () => {
+    const { rig, guest, cs } = await calmCamp(1);
+    const [a] = cs;
+    const max = a.health;
+    const far = ground(a.homeX + 24, a.homeZ);
+    const other = rig.guest();
+    expect(await rig.join(other, 1000)).toBeNull();
+    other.client.setPose(far, rig.net.nowMs, true);
+    await until(rig, () => holds(other, a.id) && holds(guest, a.id));
+    const answers = guest.answers.length;
+    guest.client.setPose(westOf(a, 2.5), rig.net.nowMs, true);
+    guest.client.submit({ kind: 'hit', creature: a.id });
+    await until(rig, () => guest.answers.length > answers);
+    expect(a.health).toBeLessThan(max);
+    await until(rig, () =>
+      [guest, other].every((g) => g.client.creatures.healthOf(a.id) === a.health),
+    );
+    // A give-up (its rules: `hostile.test.ts`), healed at once on the host's sim.
+    giveUp(a, emptyHostileStats());
+    expect(a.health).toBe(max);
+    await until(rig, () => [guest, other].every((g) => g.client.creatures.healthOf(a.id) === max));
+  });
+
+  it('Polish 3 AC4.4: a creature whose health never changes carries no health field in 600 ticks', async () => {
+    const { rig, sim, guest, cs } = await calmCamp(1);
+    const [a] = cs;
+    const room = rig.host.creatures;
+    if (!room) throw new Error('no creatures');
+    // The guest stands near it, so its rows keep coming (it wanders: delta rows).
+    guest.client.setPose(ground(a.homeX + 8, a.homeZ), rig.net.nowMs, true);
+    await until(rig, () => holds(guest, a.id));
+    const bytes = room.healthBytes;
+    const start = sim.ticks;
+    await until(rig, () => sim.ticks >= start + 600, 60_000);
+    expect(room.healthBytes).toBe(bytes);
+    expect(room.healthBytes).toBe(0);
+    expect(guest.client.creatures.healthOf(a.id)).toBeNull();
+  }, 60_000);
+
+  it('Polish 3 AC4.4: the entry row of a wounded creature carries its health', async () => {
+    const { rig, guest, cs } = await calmCamp(1);
+    const [a] = cs;
+    const answers = guest.answers.length;
+    guest.client.setPose(westOf(a, 2.5), rig.net.nowMs, true);
+    guest.client.submit({ kind: 'hit', creature: a.id });
+    await until(rig, () => guest.answers.length > answers);
+    const wounded = a.health;
+    expect(wounded).toBeLessThan(tierStats(1).health);
+    // A late guest: its first row of the creature is an entry row, with the health.
+    const late = rig.guest();
+    expect(await rig.join(late, 1000)).toBeNull();
+    late.client.setPose(ground(a.homeX + 24, a.homeZ), rig.net.nowMs, true);
+    let first: number | null | undefined;
+    await until(rig, () => {
+      if (first === undefined && holds(late, a.id)) first = late.client.creatures.healthOf(a.id);
+      return first !== undefined;
+    });
+    expect(first).toBe(wounded);
+  });
 });

@@ -107,3 +107,10 @@ scenarios are pinned at the baseline of 1b + 5 % (6.62 and 6.48 kB/s of creature
 pulled camps of 3 with four players: 2.31 kB/s, 13.31 kB/s in all. Tests:
 `src/net/huntNet.test.ts`, `src/net/enemiesNet.test.ts`, `src/net/guardsNet.test.ts`,
 `e2e/mpEnemies.spec.ts`, `e2e/mpHunting.spec.ts`.
+
+## Combat readout (Polish 3)
+
+`targetFrame.ts` (`TargetFrame`: the creature the frame shows, looked at or last hit, its
+timers and "Defeated") and `floatNumbers.ts` (`FloatNumbers`: the hit numbers' pool); the
+screen in `src/ui/TargetFrame.ts`, `src/ui/FloatNumbers.ts`. Everything else, the hearts'
+strips and the room fields: `docs/combat-readout.md`.

@@ -957,3 +957,26 @@ export const STORY_SAY_MAX = 80;
 export const STORY_NOTICE_MS = 4000;
 /** Story 1b: a listed story's one-line description in the Story view at most. */
 export const STORY_BLURB_MAX = 80;
+
+// --- Combat readout (Polish 3): `docs/combat-readout.md`. Feel values chosen as constants.
+
+/** The target frame picks a looked-at creature this far along the view ray (blocks). */
+export const TARGET_FRAME_RANGE = 16;
+/** The frame keeps the creature last looked at or hit this long after that (ms, sim time). */
+export const TARGET_FRAME_HIDE_MS = 4_000;
+/** A creature killed while shown reads "Defeated" this long (ms, simulation time). */
+export const TARGET_FRAME_DEFEATED_MS = 1_000;
+/** The frame's bar is green above this share of health left … */
+export const TARGET_TONE_MID = 0.5;
+/** … yellow above this one, else red. */
+export const TARGET_TONE_LOW = 0.25;
+/** A floating hit number lives this long (ms, simulation time). */
+export const FLOAT_NUMBER_MS = 800;
+/** Floating numbers at once; a full pool reuses the oldest. */
+export const FLOAT_NUMBERS_MAX = 6;
+/** The change label above the hearts hides after this long (ms, simulation time). */
+export const HEALTH_CHANGE_MS = 1_000;
+/** A creature row's health above this is refused by the decoder (a bound, not a feel value). */
+export const CREATURE_HEALTH_LIMIT = 1_000;
+/** Polish 3: the target frame's gap below a wrapped (two-line) progress notice, CSS px. */
+export const TARGET_FRAME_NOTICE_GAP = 6;

@@ -19,7 +19,7 @@ import {
   CRAG_WINDUP_MS_1,
   CRAG_WINDUP_MS_2,
 } from '../game/config';
-import { SpeciesId } from '../creatures/species';
+import { SpeciesId, speciesById } from '../creatures/species';
 import { type Tier, type TierStats, tierStats } from '../enemies/tiers';
 
 /** Both tiers have the same size (scale 1); the tier picks the look. */
@@ -60,4 +60,15 @@ export const CRAG_STATS: Readonly<Record<Tier, TierStats>> = {
 export function fightStats(species: number, tier: number): TierStats {
   if (species === SpeciesId.CRAGKEEPER) return CRAG_STATS[tier === 2 ? 2 : 1];
   return tierStats(tier);
+}
+
+/**
+ * A creature's full health (Polish 3, the target frame): a hostile species' at its tier
+ * (`initHostile` sets it), an animal's its species' health; 0 for an unknown species.
+ */
+export function maxHealthOf(species: number, tier: number): number {
+  const s = speciesById(species);
+  if (!s) return 0;
+  if (s.hostile) return fightStats(species, tier).health;
+  return s.health;
 }

@@ -150,6 +150,8 @@ export interface CreatureHitResult {
   id: number;
   damage: number;
   killed: boolean;
+  /** Polish 3: the creature's health after the hit (0 on a kill), as `CreatureSim.applyHit` sets it. */
+  health: number;
   fromX: number;
   fromZ: number;
 }
@@ -614,7 +616,7 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
       player: null,
       notices: [],
       vitals: after,
-      creature: { id, damage: target.health, killed: true, ...from },
+      creature: { id, damage: target.health, killed: true, health: 0, ...from },
     };
   }
   const damage = melee.damage;
@@ -638,7 +640,13 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
     player,
     notices,
     vitals: after,
-    creature: { id, damage, killed, ...from },
+    creature: {
+      id,
+      damage,
+      killed,
+      health: killed ? 0 : Math.max(1, target.health - damage),
+      ...from,
+    },
     ...(lost ? { lost: true as const } : {}),
   };
 }

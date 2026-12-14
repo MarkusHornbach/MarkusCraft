@@ -111,4 +111,5 @@ slots of both screens show `itemLine` (`src/items/CLAUDE.md`) of the slot under 
 pointer, else the focus, else the last touched; up to 480 px high the line is 14 px.
 
 Reports to read before changing a screen: `docs/architecture.md`, "Reports per screen".
-The cooldown arc and the dev tools' fight readout (Balance 1): `src/combat/CLAUDE.md`.
+The cooldown arc and the dev tools' fight readout (Balance 1), the target frame and the hit
+numbers (Polish 3): `src/combat/CLAUDE.md`.

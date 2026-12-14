@@ -133,6 +133,11 @@ async function hitHolding(
   return answer.result;
 }
 
+/** Polish 3: the bytes the readout added to the host's messages so far. */
+function readoutBytes(rig: Rig): number {
+  return (rig.host.creatures?.healthBytes ?? 0) + rig.host.readoutBytes;
+}
+
 function slotsOf(rig: Rig, g: RigGuest) {
   const id = g.client.selfId;
   const door = id === null ? null : rig.host.guestRecordDoor(id);
@@ -359,6 +364,35 @@ describe('guests see hurt and dying (Phase 9C2 AC9.4)', () => {
   });
 });
 
+describe('the readout in a room (Polish 3 AC4.3)', () => {
+  it("Polish 3 AC4.3: a guest's accepted hit yields its result.creature with the host's damage and health; a second guest learns it by a row", async () => {
+    const { rig, gs, c, at } = await huntingRoom(['Anna', 'Bert'], SpeciesId.BRAMBLEBUCK);
+    const [a, b] = gs;
+    await holdItem(rig, a, Item.STONE_SWORD);
+    const max = c.health;
+    const result = await hitHolding(rig, a, { kind: 'hit', creature: c.id }, c, at);
+    if (!result.ok || !result.creature) throw new Error('hit refused');
+    expect(result.creature).toMatchObject({
+      id: c.id,
+      damage: 6,
+      killed: false,
+      health: c.health,
+    });
+    expect(c.health).toBe(max - 6);
+    // The hitter's buffer holds it at once; the other guest by the row sent with it.
+    expect(a.client.creatures.healthOf(c.id)).toBe(c.health);
+    expect(b.client.creatures.healthOf(c.id)).toBe(c.health);
+    expect(b.client.creatures.latest().find((k) => k.id === c.id)).toBeDefined();
+    // The kill: health 0 for both, `killed` on the hitter's result.
+    await rig.run(800);
+    c.health = 2;
+    const kill = await hitHolding(rig, a, { kind: 'hit', creature: c.id }, c, at);
+    if (!kill.ok || !kill.creature) throw new Error('kill refused');
+    expect(kill.creature).toMatchObject({ killed: true, health: 0 });
+    expect(b.client.creatures.healthOf(c.id)).toBe(0);
+  });
+});
+
 describe('the traffic of hunting (Phase 9C2 AC9.5)', () => {
   it('Phase 9C2 AC9.5: four players hunting for 30 s: creatures ≤ 8 kB/s per guest, all ≤ 20 kB/s', async () => {
     const sim = testSim();
@@ -394,6 +428,7 @@ describe('the traffic of hunting (Phase 9C2 AC9.5)', () => {
     const before = meter.outBytes;
     const creaturesBefore = [...perGuest];
     const start = rig.net.nowMs;
+    const readoutBefore = readoutBytes(rig);
     let hits = 0;
 
     const hitsBefore = sim.stats.killed;
@@ -438,9 +473,14 @@ describe('the traffic of hunting (Phase 9C2 AC9.5)', () => {
       ...rig.hostAnswers.filter((a) => a.action.kind === 'hit'),
       ...rig.guests.flatMap((g) => g.answers.filter((a) => a.action.kind === 'hit')),
     ].filter((a) => a.result.ok).length;
+    // Polish 3 AC4.5: the readout's bytes (health fields, `hit` arrays) in this traffic.
+    const readout = (readoutBytes(rig) - readoutBefore) / seconds;
     console.log(
-      `AC9.5: host sends ${(all / 1024).toFixed(2)} kB/s, creatures per guest ${mine.map((m) => (m / 1024).toFixed(2)).join(' / ')} kB/s; ${hits} hits, ${accepted} accepted, ${kills} kills`,
+      `AC9.5: host sends ${(all / 1024).toFixed(2)} kB/s, creatures per guest ${mine.map((m) => (m / 1024).toFixed(2)).join(' / ')} kB/s; ${hits} hits, ${accepted} accepted, ${kills} kills; readout ${(readout / 1024).toFixed(3)} kB/s (${((readout / all) * 100).toFixed(2)} %)`,
     );
+    expect(readout).toBeGreaterThan(0);
+    expect(readout).toBeLessThanOrEqual(0.03 * all);
+    expect(readout).toBeLessThanOrEqual(0.5 * 1024);
     expect(accepted).toBeGreaterThan(hits / 2);
     expect(kills).toBeGreaterThan(10);
     for (const m of mine) expect(m).toBeLessThanOrEqual(8 * 1024);

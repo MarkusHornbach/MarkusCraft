@@ -192,7 +192,10 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   received (`camp` is `id / 8`), its `camps()` empty, its F3 row "7 (host)". Specs:
   `e2e/mpAnimals.spec.ts`, the room check in `e2e/mpRooms.spec.ts`.
 
-- Phase 9 part B1 (health, `health=on`): `getState().health` (1–20, the true record also
+- Phase 9 part B1 (health, `health=on`): the switch `health=on|off` is on without `test=1`,
+  off on every `test=1` page (older specs and references stay unchanged); off means no
+  measurements, no `hurt` from the screen, no regeneration step, no hearts and the silent
+  void; records still carry `health`. `getState().health` (1–20, the true record also
   during the overlay; null in Creative), `breath` (0–1), `dead` (the death overlay shows);
   `setHealth(n)` (through `replaceRecord`), `setBreath(f)` (the screen's breath),
   `hurt(cause, blocks?)` (submits `hurt` like the screen; returns the answer); `step(n)`
@@ -206,7 +209,7 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   host's wall clock, not on `step`.
 
 - Phase 9 part C1 (hunting, `animals=on`, `health=on`): `creatures()` rows carry `health`
-  (null on a guest; dying creatures keep their row until removed, state `dying`);
+  (on a guest the health its rows or its own hit told, else the maximum (Polish 3); dying creatures keep their row until removed, state `dying`);
   `aimAt(id)` turns the view to the creature's drawn centre (false if not drawn);
   `target()` → `{ kind: 'block' | 'creature' | null, id? }` (the crosshair, as
   `updateTarget` chose); `hit()` presses the break input once (a creature target gets
@@ -233,6 +236,15 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
   Balance 1b (rooms): `e2e/mpEnemies.spec.ts` (a sword hit on a camp of 2, a refused far
   hit via `submit`), `e2e/mpHunting.spec.ts` (a guest's held attack, read per slice from
   `net.lastResult`).
+
+- Polish 3 (combat readout, `docs/combat-readout.md`): `targetFrame()` → `{ id, name,
+health, max, tone, defeated } | null` (what the frame shows), `floatNumbers()` → `{ text,
+kind }[]` (the live hit numbers, oldest first), `healthChange()` → `{ text, kind } | null`
+  (the label above the hearts), `queueNotice(text)` (a progress notice line, layout tests).
+  The frame needs `health=on` and lab worlds have it; test mode draws a fixed 960 × 540
+  view, so layout and references run the lab without `test=1`, frames suspended, then
+  `step` (`e2e/combatReadout.spec.ts`: references `readout-fight`, `readout-phone`; the
+  room in `e2e/mpHunting.spec.ts`).
 
 - Lab 1a (the test lab): `getState().lab` is `{ id, name }` in a lab world, else null;
   `labScenarios()` gives `{ id, name, line }[]` in registry order; `ui.screen` may be
