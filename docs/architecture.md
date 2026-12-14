@@ -192,6 +192,17 @@ all from the host: four moving players and 32 animals 3.51 and 15.50 kB/s (9A2 f
 (16 animals) 5.69 and 16.71 (9D2 7.55 / 18.58; limits 6.0 and 20); 16 animals, 12
 Snarlstumps and 4 Cragkeepers fighting 5.78 and 16.99 (limits 8 and 20).
 
+**Health on rows** (Polish 3, `docs/combat-readout.md`): a creature's health travels only
+when it changed since the last row to that guest (a hit by anyone, a give-up's heal): a
+short row gains it as a 7th field (a delta row padded to `[n, dx, dy, dz, yaw, state,
+health]`, an absolute row `[n + 64, x, y, z, yaw, state, health]`), an entry row of a
+wounded creature as a 10th; 8 fields stay wrong, the health is an integer 0 to
+`CREATURE_HEALTH_LIMIT` (1 000). A guest's own accepted `hit` answers with `result.hit`
+`[creature, damage, health]`. Unknown health on a guest means full. Measured (Node, 30 s):
+the readout's bytes 0.197 kB/s (2.56 % of the host's 7.70) with four players hunting, 0.002
+kB/s with a pulled camp (limits 3 % and 0.5 kB/s); the creature pins above unchanged
+(3.51 / 15.50; 6.62 / 17.74 since Balance 1b; 6.48 / 17.62 with guards).
+
 ## Shared progress in rooms
 
 Phase 8 part A2 (moved from `src/net/CLAUDE.md` in Test 1c1).

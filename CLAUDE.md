@@ -154,7 +154,8 @@ deviations" of the reports whose status row names it:
 - `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
 - `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam, strikes, chapter 7, fights
 - `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
-- `src/combat/CLAUDE.md`: melee per item, buffer and arc, camp aggro, fight policy, duels, arena
+- `src/combat/CLAUDE.md`: melee per item, buffer and arc, camp aggro, fight policy, duels, arena,
+  target frame, numbers
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors; lab worlds, `lab=`, dev tools:
   `docs/lab-details.md`
 - `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; generator 5 and the story
@@ -322,6 +323,7 @@ Rows of Parts 1 to 9E2 and Lab 1 (Phases 1–9E, CI 1, Docs 1, the fixes): `docs
 | Balance 1b | `docs/balance-1-plan.md` | `docs/balance-1b-report.md`  | room hit slack, camp aggro in rooms, traffic  |
 | Story 1a   | `docs/story-1-plan.md`   | `docs/story-1a-report.md`    | say, blockAt, story chests, bot camps, flags  |
 | Story 1b   | `docs/story-1-plan.md`   | `docs/story-1b-report.md`    | Story view, `story1/`, bot entry, lab split   |
+| Polish 3   | `docs/polish-3-plan.md`  | `docs/polish-3-report.md`    | target frame, hit numbers, hearts, row health |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
@@ -334,7 +336,7 @@ Rows of Parts 1 to 9E2 and Lab 1 (Phases 1–9E, CI 1, Docs 1, the fixes): `docs
   Story 1 (the first test chapter, `docs/story-1-plan.md`, spoiler-free; its content
   `docs/story-1-content.md` is read only by the part that builds it) is built: 1a (kit additions) and 1b (the chapter and the public "Story" entry).
   Polish 3 (combat readout: target frame, damage numbers, hearts; `docs/polish-3-plan.md`,
-  one part) is planned, not built.
+  one part) is built.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
