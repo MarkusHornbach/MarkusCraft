@@ -333,6 +333,8 @@ Rows of Parts 1 to 9E2 and Lab 1 (Phases 1–9E, CI 1, Docs 1, the fixes): `docs
   rooms).
   Story 1 (the first test chapter, `docs/story-1-plan.md`, spoiler-free; its content
   `docs/story-1-content.md` is read only by the part that builds it) is built: 1a (kit additions) and 1b (the chapter and the public "Story" entry).
+  Polish 3 (combat readout: target frame, damage numbers, hearts; `docs/polish-3-plan.md`,
+  one part) is planned, not built.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
