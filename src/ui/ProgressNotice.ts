@@ -2,6 +2,8 @@
 // above the HUD and the open inventory screen. It takes no pointer and no focus.
 export class ProgressNotice {
   readonly element: HTMLElement;
+  /** Polish 3: the shown notice's lower edge in the viewport (measured per change), or null. */
+  lowEdge: number | null = null;
 
   constructor(parent: HTMLElement) {
     this.element = document.createElement('div');
@@ -15,13 +17,29 @@ export class ProgressNotice {
    * The line to show; null hides the notice. Over the open inventory a short screen has no
    * room above the panel: the notice moves to the bottom edge there (CSS), off the tabs.
    */
-  show(text: string | null, overInventory = false): void {
-    this.element.classList.toggle('over-inventory', overInventory);
+  show(text: string | null, overInventory = false): boolean {
+    let changed = this.element.classList.contains('over-inventory') !== overInventory;
+    if (changed) this.element.classList.toggle('over-inventory', overInventory);
     if (text === null) {
-      if (!this.element.hidden) this.element.hidden = true;
-      return;
+      if (!this.element.hidden) {
+        this.element.hidden = true;
+        changed = true;
+      }
+    } else {
+      if (this.element.textContent !== text) {
+        this.element.textContent = text;
+        changed = true;
+      }
+      if (this.element.hidden) {
+        this.element.hidden = false;
+        changed = true;
+      }
     }
-    if (this.element.textContent !== text) this.element.textContent = text;
-    if (this.element.hidden) this.element.hidden = false;
+    // A wrapped notice is two lines high: whatever sits below it reads this (one layout
+    // read per change, never per frame).
+    if (changed) {
+      this.lowEdge = this.element.hidden ? null : this.element.getBoundingClientRect().bottom;
+    }
+    return changed;
   }
 }

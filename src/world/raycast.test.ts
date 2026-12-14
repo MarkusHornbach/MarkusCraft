@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { REACH } from '../game/config';
 import { mulberry32 } from '../util/rng';
 import { BLOCK_TARGETABLE, Block } from './blocks';
-import { aimBox, raycast } from './raycast';
+import { aimBox, raycast, solidDistance } from './raycast';
 
 function worldOf(cells: Record<string, number>) {
   return (x: number, y: number, z: number) => cells[`${x},${y},${z}`] ?? Block.AIR;
@@ -209,3 +209,19 @@ function slowRay(
   }
   return null;
 }
+
+describe('solidDistance (Polish 3)', () => {
+  const wallAt = (wx: number, id: number) => (x: number) => (x === wx ? id : Block.AIR);
+
+  it('stops at the first solid cell, else gives the range', () => {
+    expect(solidDistance(wallAt(5, Block.STONE), 0.5, 0.5, 0.5, 1, 0, 0, 16)).toBeCloseTo(4.5, 6);
+    expect(solidDistance(wallAt(20, Block.STONE), 0.5, 0.5, 0.5, 1, 0, 0, 16)).toBe(16);
+    expect(solidDistance(wallAt(-3, Block.STONE), 0.5, 0.5, 0.5, -2, 0, 0, 16)).toBeCloseTo(2.5, 6);
+    expect(solidDistance(() => Block.STONE, 0.5, 0.5, 0.5, 0, 0, 0, 16)).toBe(16);
+  });
+
+  it('looks through cells that are not solid (a torch, water)', () => {
+    expect(solidDistance(wallAt(5, Block.TORCH), 0.5, 0.5, 0.5, 0, 1, 1, 16)).toBe(16);
+    expect(solidDistance(wallAt(2, Block.WATER), 0.5, 0.5, 0.5, 1, 0, 0, 16)).toBe(16);
+  });
+});

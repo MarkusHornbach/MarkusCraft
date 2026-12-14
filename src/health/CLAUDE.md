@@ -11,7 +11,7 @@ DOM, `Math.random` or `Date.now`; in the coverage scope. The plan is
   `src/hunting/CLAUDE.md`, death texts),
   `peakWindow.ts` (the host's fall cap, 9B2),
   `vitals.ts` (`Vitals`, `FRESH_VITALS`), `fallTracker.ts` (`FallTracker`, `feetInWater`,
-  `headInWater`), `breath.ts` (`BreathTracker`)
+  `headInWater`), `breath.ts` (`BreathTracker`), `heartFill.ts` (the heart's strips)
 - Tests: `health.test.ts`, `trackers.test.ts` (scripted physics), `healthSpeed.perf.test.ts`;
   the action in `src/actions/hurt.test.ts`, the save in `src/save/healthSave.test.ts`
 
@@ -78,7 +78,8 @@ After physics, each simulation step:
 ## On screen (`src/ui/HealthBar.ts`, `src/ui/HurtEffects.ts`)
 
 - **Hearts:** five 16 px canvases drawn by code (own palette: dark rim, light spot), each
-  0–4 quarters filled clockwise from the top, in `.health` inside the HUD: beside the item
+  0–4 quarters as strips of equal area filled from the left (`heartFill.ts`), then "13 /
+  20" and a change label (Polish 3: `docs/combat-readout.md`), in `.health` inside the HUD: beside the item
   bar on its left on its baseline; on touch and below 760 px width above the bar's left end
   (`ui.css`). Shown with the HUD while `healthShown` and a world is open. At 4 points or
   less they pulse (CSS). Each hit shakes the row once.
@@ -92,11 +93,8 @@ After physics, each simulation step:
 
 ## URL switch and test API
 
-`health=on|off`: on without `test=1`, off on every `test=1` page (older specs and
-references stay unchanged); off means no measurements, no `hurt` from the screen, no
-regeneration step, no hearts and the silent void. Records still carry `health`. Test API:
-`getState().health` (null in Creative), `breath`, `dead`; `setHealth(n)` (through
-`replaceRecord`), `setBreath(f)`, `hurt(cause, blocks?)`; `step(n)` advances all of it.
+`health=on|off` (on without `test=1`, off on every `test=1` page) and the test API:
+`docs/testing.md`, "Phase 9 part B1".
 
 ## The bot
 

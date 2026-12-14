@@ -30,7 +30,8 @@ import { SOLO_PLAYER } from '../actions/Session';
 import { type Pose, poseOf } from '../enemies/pose';
 import { type LungePose, lungePoseOf } from '../guards/lungePose';
 import { toTier } from '../enemies/tiers';
-import { fightStats } from '../guards/stats';
+import { fightStats, maxHealthOf } from '../guards/stats';
+import type { FrameSource } from '../combat/targetFrame';
 import { CREATURE_CAP, CREATURE_DEATH_MS, CREATURE_TICK_STEPS } from './config';
 
 /** A creature as the test API reports it. */
@@ -42,7 +43,10 @@ export interface CreatureInfo {
   y: number;
   z: number;
   state: string;
-  /** Health points (Phase 9 part C); null on a guest, which is not told. */
+  /**
+   * Health points (Phase 9 part C); on a guest as last told (Polish 3; the maximum until a
+   * health arrived).
+   */
   health: number | null;
   /**
    * How the screen draws it now (Phase 9 part C2): red, how far fallen over (0–1); Phase 9
@@ -478,6 +482,37 @@ export class CreatureShell {
     return this.picked;
   }
 
+  /**
+   * Polish 3, the target frame: a drawn creature's species, tier, health, maximum and
+   * whether it is dying, into `out`; false when it is not drawn. Alone and on a host the
+   * sim's; on a guest the host's as drawn, its health as last told (its maximum until a
+   * health arrived). Allocates nothing.
+   */
+  frameSource(id: number, out: FrameSource): boolean {
+    if (this.room.role === 'guest') {
+      const draws = this.guestDraws;
+      for (let i = 0; i < draws.length; i++) {
+        const c = draws[i];
+        if (c.id !== id) continue;
+        out.species = c.species;
+        out.tier = c.tier;
+        out.max = maxHealthOf(c.species, c.tier);
+        out.health = this.room.buffer.healthOf(id) ?? out.max;
+        out.dying = c.state === CreatureState.DYING;
+        return true;
+      }
+      return false;
+    }
+    const c = this.sim?.get(id);
+    if (!c) return false;
+    out.species = c.species.id;
+    out.tier = c.tier;
+    out.max = maxHealthOf(c.species.id, c.tier);
+    out.health = c.health;
+    out.dying = c.state === CreatureState.DYING;
+    return true;
+  }
+
   /** Where the screen draws a creature now (its box's feet), or null. */
   drawnAt(id: number): { x: number; y: number; z: number; height: number } | null {
     const d = this.draws.find((e) => e.id === id);
@@ -496,7 +531,8 @@ export class CreatureShell {
 
   creatures(): CreatureInfo[] {
     if (this.room.role === 'guest') {
-      return this.room.buffer.latest().map((c) => ({
+      const buffer = this.room.buffer;
+      return buffer.latest().map((c) => ({
         id: c.id,
         species: c.species,
         camp: Math.floor(c.id / 8),
@@ -504,7 +540,8 @@ export class CreatureShell {
         y: c.y,
         z: c.z,
         state: c.state === CREATURE_ROW_HURT ? 'hurt' : (STATE_NAMES[c.state] ?? String(c.state)),
-        health: null,
+        // Polish 3: as last told, else the maximum.
+        health: buffer.healthOf(c.id) ?? maxHealthOf(c.species, c.tier),
         drawn: this.drawnFx(c.id),
         tier: c.tier,
         target: null,

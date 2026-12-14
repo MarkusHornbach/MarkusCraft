@@ -59,6 +59,8 @@ export function isWebGL2Available(): boolean {
 
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
+  /** Polish 3: the point `projectToScreen` works on (kept, no allocation per call). */
+  private readonly projected = new THREE.Vector3();
   readonly atlas: Atlas;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
@@ -132,6 +134,21 @@ export class Renderer {
       (box.y1 - box.y0 + grow) / (1 + grow),
       (box.z1 - box.z0 + grow) / (1 + grow),
     );
+  }
+
+  /**
+   * Polish 3: a world point on the screen, in CSS pixels from the canvas's top left, into `out`; false
+   * behind the camera or off the view. Uses the camera of the last drawn frame.
+   */
+  projectToScreen(x: number, y: number, z: number, out: { x: number; y: number }): boolean {
+    const v = this.projected.set(x, y, z);
+    this.camera.updateMatrixWorld();
+    v.project(this.camera);
+    if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return false;
+    const rect = this.canvas.getBoundingClientRect();
+    out.x = ((v.x + 1) / 2) * rect.width;
+    out.y = ((1 - v.y) / 2) * rect.height;
+    return true;
   }
 
   setSize(width: number, height: number): void {

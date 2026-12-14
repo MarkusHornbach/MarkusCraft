@@ -582,6 +582,19 @@ export interface TestApi {
   lastFight(): FightSummary | null;
   /** Polish 3: the change label above the hearts ("-5" loss, "+6" heal), or null. */
   healthChange(): { text: string; kind: 'loss' | 'heal' } | null;
+  /** Polish 3: puts a line into the progress notice's queue (layout tests). */
+  queueNotice(text: string): void;
+  /** Polish 3: what the target frame shows, or null while hidden. */
+  targetFrame(): {
+    id: number;
+    name: string;
+    health: number;
+    max: number;
+    tone: 'green' | 'yellow' | 'red';
+    defeated: boolean;
+  } | null;
+  /** Polish 3: the floating hit numbers showing now, oldest first. */
+  floatNumbers(): { text: string; kind: 'hit' | 'kill' }[];
   /** What the crosshair is on: a block (its id) or a creature (its id), or nothing. */
   target(): { kind: 'block' | 'creature' | null; id?: number };
   /**

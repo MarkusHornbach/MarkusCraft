@@ -978,3 +978,5 @@ export const FLOAT_NUMBERS_MAX = 6;
 export const HEALTH_CHANGE_MS = 1_000;
 /** A creature row's health above this is refused by the decoder (a bound, not a feel value). */
 export const CREATURE_HEALTH_LIMIT = 1_000;
+/** Polish 3: the target frame's gap below a wrapped (two-line) progress notice, CSS px. */
+export const TARGET_FRAME_NOTICE_GAP = 6;

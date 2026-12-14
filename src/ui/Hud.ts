@@ -60,6 +60,7 @@ export class Hud {
   private readonly tracker: TaskTracker;
   /** The hearts and the breath bar (Phase 9 part B1), beside the item bar. */
   readonly health: HealthBar;
+  private shownVisible = true;
   private netShown = '';
   /** What each bar slot shows now, so that only changed slots are redrawn. */
   private readonly shown: (ItemStack | null)[] = [];
@@ -308,6 +309,12 @@ export class Hud {
   }
 
   setVisible(visible: boolean): void {
+    this.shownVisible = visible;
     this.element.classList.toggle('hidden', !visible);
+  }
+
+  /** Whether the HUD shows (Polish 3: the readout shows only with it). */
+  get visible(): boolean {
+    return this.shownVisible;
   }
 }

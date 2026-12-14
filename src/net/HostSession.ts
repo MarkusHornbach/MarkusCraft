@@ -267,6 +267,8 @@ function samePose(a: NetPose, b: NetPose): boolean {
 export class HostSession {
   readonly roster = new RemoteRoster();
   readonly reader: FarReader;
+  /** Polish 3: bytes of the `hit` fields of guests' results, as encoded (traffic tests). */
+  readoutBytes = 0;
   private readonly o: HostOptions;
   private readonly members = new Map<number, Member>();
   private readonly byConn = new Map<Connection, Member>();
@@ -905,7 +907,19 @@ export class HostSession {
     } else if (result.ok) {
       const death = result.death ? { death: result.death } : {};
       const lost = result.lost ? { lost: true as const } : {};
-      this.send(member, { t: 'result', seq, ok: true, notices: result.notices, ...death, ...lost });
+      // Polish 3: the hitter learns its own hit at once (the damage and the new health).
+      const c = result.creature;
+      const hitField = c ? { hit: [c.id, c.damage, c.health] as [number, number, number] } : {};
+      if (c) this.readoutBytes += `,"hit":${JSON.stringify(hitField.hit)}`.length;
+      this.send(member, {
+        t: 'result',
+        seq,
+        ok: true,
+        notices: result.notices,
+        ...death,
+        ...lost,
+        ...hitField,
+      });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
     }

@@ -188,6 +188,37 @@ export const SCENARIOS: readonly Scenario[] = [
     health: 20,
   },
   {
+    // Polish 3: the combat readout (target frame, floating numbers, the hearts' number):
+    // the arena's floor without its room, a Snarlstump 13 ahead (beyond its aggro radius,
+    // within the frame's range; `combatReadout.spec.ts` measures it), Tufthops 12 behind,
+    // health 13.
+    id: 'readout',
+    name: 'Combat readout',
+    line: 'Look at the Snarlstump, hit it, eat, read the numbers',
+    seed: ARENA_SEED,
+    gen: 4,
+    options: { terrain: 'flat', trees: 'few' },
+    anchor: 'spawn',
+    look: { x: 13, y: 1, z: 0 },
+    blocks: [
+      { from: { x: -20, y: -1, z: -20 }, to: { x: 19, y: -1, z: 19 }, block: Block.STONE },
+      { from: { x: -20, y: 0, z: -20 }, to: { x: 19, y: ARENA_AIR, z: 19 }, block: Block.AIR },
+    ],
+    book: { openChapter: 8 },
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Item.COOKED_MEAT, count: 8 },
+      { item: Item.SALVE_MOSS, count: 4 },
+    ],
+    health: 13,
+    camps: [
+      // The camp's centre 9 ahead: its one creature's hashed spawn cell lies 4 further on.
+      { species: SpeciesId.SNARLSTUMP, at: { x: 9, y: 0, z: 0 }, count: 1, tier: 1 },
+      { species: SpeciesId.TUFTHOP, at: { x: -12, y: 0, z: 0 }, count: 3 },
+    ],
+  },
+  {
     id: 'map',
     name: 'Map and radar',
     line: 'Zoom out, switch layers on and off',

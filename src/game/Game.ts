@@ -126,6 +126,7 @@ import {
   GENERATOR_VERSION,
   HEALTH_CHANGE_MS,
   HEALTH_MAX,
+  TARGET_FRAME_RANGE,
   HURT_FLASH_MS,
   HOTBAR_SLOTS,
   LOOK_RADIANS_PER_PIXEL,
@@ -191,6 +192,11 @@ import { meleeOf } from '../hunting/attack';
 import { EatTimer } from '../hunting/eatTimer';
 import { creatureAim, pickMarginOf } from '../hunting/pick';
 import { healOf, isFood } from '../hunting/food';
+import { type FrameLookup, TargetFrame } from '../combat/targetFrame';
+import { FloatNumbers } from '../combat/floatNumbers';
+import { TargetFrameUi } from '../ui/TargetFrame';
+import { FloatNumbersUi } from '../ui/FloatNumbers';
+import { solidDistance } from '../world/raycast';
 import { creatureSheet } from '../ui/creatureSheet';
 import { PROGRESS_TABLES, type ProgressTables, type Task, unlockOf } from '../progress/tables';
 import {
@@ -542,6 +548,19 @@ export class Game {
   private target: RayHit | null = null;
   /** The creature under the crosshair (Phase 9 part C); while set, `target` is null. */
   private creatureTarget: CreaturePick | null = null;
+  /** Polish 3: the target frame and the floating hit numbers (choice and pool, screen). */
+  private readonly targetFrame = new TargetFrame();
+  private readonly floatNumbers = new FloatNumbers();
+  private targetFrameUi!: TargetFrameUi; // made with the HUD in the constructor
+  private floatNumbersUi!: FloatNumbersUi; // made with the HUD in the constructor
+  private readonly projectedAt = { x: 0, y: 0 };
+  private readonly readoutEye = { x: 0, y: 0, z: 0 };
+  /** The look's direction, reused each step (the readout allocates nothing per step). */
+  private readonly readoutDir: [number, number, number] = [0, 0, 0];
+  private readonly frameLookup: FrameLookup = (id, out) => this.creatures.frameSource(id, out);
+  private readonly getBlockAt = (x: number, y: number, z: number): number =>
+    this.world.getBlock(x, y, z);
+  private readonly endFloatNumber = (slot: number): void => this.floatNumbersUi.end(slot);
   /**
    * Balance 1: the screen's own ready time of the next hit (the action time of the last
    * `hit` sent plus the held item's cooldown) and that cooldown, for the arc.
@@ -664,6 +683,8 @@ export class Game {
     this.hurtEffects = new HurtEffects(this.root);
     this.hud.setSelected(this.selectedSlot, false);
     this.radar = new Radar(this.hud.element);
+    this.targetFrameUi = new TargetFrameUi(this.hud.element);
+    this.floatNumbersUi = new FloatNumbersUi(this.hud.element);
     this.radar.onTiming = (kind, ms) => this.bench?.runner.noteRadar(kind, ms);
     this.creatures = new CreatureShell(this.renderer, params.animals);
     this.radar.circle.setSize(this.settings.radarSize);
@@ -2924,6 +2945,7 @@ export class Game {
     }
     // Balance 1a: the arena's readout counts the hits that landed.
     if (action.kind === 'hit' && result.ok) this.labHits++;
+    if (action.kind === 'hit' && result.ok && result.creature) this.noteOwnHit(result.creature);
     // A kill whose drops did not all fit (Phase 9 part C): the rest is lost.
     if (action.kind === 'hit' && result.ok && result.lost) {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
@@ -2952,6 +2974,82 @@ export class Game {
     if (action.kind === 'selectSlot') this.hud.setSelected(this.selectedSlot, true);
     if (action.kind === 'break') this.breakActive = false;
     for (const notice of result.notices) this.showPickup(notice.item, notice.count);
+  }
+
+  /**
+   * Polish 3, each simulation step: the look pick for the target frame (the view ray up to
+   * `TARGET_FRAME_RANGE`, stopped by the first solid block), the frame's choice, and the
+   * floating numbers' ends. Only while the hearts show, the HUD shows and the player lives.
+   */
+  private stepReadout(): void {
+    const now = this.nowMs();
+    if (!this.readoutShown()) {
+      this.hideReadout();
+      return;
+    }
+    const p = this.player;
+    const dir = this.readoutDir;
+    const c = Math.cos(p.pitch);
+    // As `viewDirection`, without its array.
+    dir[0] = -Math.sin(p.yaw) * c;
+    dir[1] = Math.sin(p.pitch);
+    dir[2] = -Math.cos(p.yaw) * c;
+    const eyeHeight = eyeY(p);
+    const range = solidDistance(
+      this.getBlockAt,
+      p.x,
+      eyeHeight,
+      p.z,
+      dir[0],
+      dir[1],
+      dir[2],
+      TARGET_FRAME_RANGE,
+    );
+    const eye = this.readoutEye;
+    eye.x = p.x;
+    eye.y = eyeHeight;
+    eye.z = p.z;
+    const looked = this.creatures.pick(
+      eye,
+      dir,
+      range,
+      pickMarginOf(this.mode === 'touch' || this.padActive),
+    );
+    this.targetFrameUi.show(
+      this.targetFrame.step(now, looked ? looked.id : null, this.frameLookup),
+    );
+    this.floatNumbers.expire(now, this.endFloatNumber);
+  }
+
+  /** The frame forgets its creature and hides; the numbers end (each write only once). */
+  private hideReadout(): void {
+    this.targetFrame.reset();
+    this.targetFrameUi.show(null);
+    this.floatNumbers.clear(this.endFloatNumber);
+  }
+
+  /** The readout shows: hearts on (Adventure, health on), a world, the HUD shown, alive. */
+  private readoutShown(): boolean {
+    return this.healthShown() && this.meta !== null && this.hud.visible && this.death === null;
+  }
+
+  /**
+   * Polish 3: this player's accepted hit (alone, the host's own, a guest's own result):
+   * the frame remembers the creature, a "-N" rises at its drawn head.
+   */
+  private noteOwnHit(hit: { id: number; damage: number; killed: boolean }): void {
+    if (!this.readoutShown()) return;
+    const now = this.nowMs();
+    this.targetFrame.noteHit(hit.id, now);
+    this.targetFrameUi.show(this.targetFrame.step(now, null, this.frameLookup));
+    const at = this.creatures.drawnAt(hit.id);
+    if (!at) return;
+    const place = this.projectedAt;
+    if (!this.renderer.projectToScreen(at.x, at.y + at.height, at.z, place)) return;
+    const kind = hit.killed ? 'kill' : 'hit';
+    const text = `-${hit.damage}`;
+    const slot = this.floatNumbers.add(text, kind, place.x, place.y, now);
+    this.floatNumbersUi.start(slot, text, kind, place.x, place.y);
   }
 
   /** "+1 Stone"; another pickup of the same item while it shows counts up. */
@@ -3298,6 +3396,7 @@ export class Game {
     // Creatures move after the player (every third step, Phase 9 part A1).
     // Hostile creatures go for the player while health is on and it is alive (Phase 9D).
     this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
+    this.stepReadout();
     if (this.lab) {
       this.labTools.noteFight({
         nowMs: this.simSteps * SIM_DT * 1000,
@@ -3649,10 +3748,15 @@ export class Game {
     // Over the HUD and the open inventory; not over the pause menu or the world menu.
     const playing =
       (this.overlayOpen || !this.paused) && (!this.pauseScreen || this.screen === 'play');
-    this.progressNotice.show(playing ? (this.progressShown?.text ?? null) : null, this.overlayOpen);
+    const noticeText = playing ? (this.progressShown?.text ?? null) : null;
+    if (this.progressNotice.show(noticeText, this.overlayOpen)) {
+      this.targetFrameUi.clearBelow(this.progressNotice.lowEdge);
+    }
     const smelt = this.smeltView();
     this.inventoryScreen.setSmelting(smelt ? smelt.recipe : null, smelt ? smelt.progress : 0);
     this.updateHealthHud();
+    // Polish 3: a pause stops the steps; the readout hides with the HUD at once.
+    if (!this.readoutShown()) this.hideReadout();
   }
 
   // --- health (Phase 9 part B1) -----------------------------------------------------------
@@ -5044,6 +5148,12 @@ export class Game {
       }),
       lastFight: () => this.labTools.lastFight(),
       healthChange: () => this.hud.health.changeShown,
+      queueNotice: (text: string) => {
+        this.progressQueue.push(text);
+        this.advanceProgressNotice();
+      },
+      targetFrame: () => this.targetFrameUi.shown,
+      floatNumbers: () => this.floatNumbers.live(),
       target: () => {
         this.updateTarget();
         if (this.creatureTarget) return { kind: 'creature', id: this.creatureTarget.id };

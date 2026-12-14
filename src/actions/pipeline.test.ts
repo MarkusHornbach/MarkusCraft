@@ -109,11 +109,16 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/hunting/simReader.ts': 1,
   // Balance 1a: the fight readout's running fight (its own health, no record).
   'src/combat/readout.ts': 1,
-  // Polish 3: the target frame's view of a creature (its source and view, no record).
+  // Polish 3: the target frame's view of a creature (its source and view, no record) and a
+  // guest's creature health as told (no record).
   'src/combat/targetFrame.ts': 2,
+  'src/net/creatureBuffer.ts': 1,
+  // Polish 3: the decoder's health fields of a creature row and of a hit (wire, no record).
+  'src/net/protocol.ts': 2,
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
-  // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third.
-  'src/scenarios/registry.ts': 3,
+  // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third,
+  // Polish 3's `readout` the fourth.
+  'src/scenarios/registry.ts': 4,
   'src/scenarios/resolve.ts': 1,
   // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
   'src/game/lab.ts': 1,

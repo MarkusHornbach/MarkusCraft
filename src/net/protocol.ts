@@ -17,6 +17,7 @@ import {
   RENDER_DISTANCE_MIN,
   CREATURE_CAP,
   CREATURE_DELTA_MAX,
+  CREATURE_HEALTH_LIMIT,
   STACK_SIZE,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
@@ -97,7 +98,41 @@ export type CreatureDeltaRow =
   | [n: number, x: number, y: number, z: number, yaw: number]
   | [n: number, x: number, y: number, z: number];
 
-export type CreatureRow = CreatureEntryRow | CreatureShortRow | CreatureDeltaRow;
+/**
+ * Polish 3: a short row (absolute or delta, with yaw and state) whose creature's health
+ * changed since the last send to this guest (a hit by anyone, a give-up's heal): its health
+ * after the state. A creature whose health did not change never carries it.
+ */
+export type CreatureHealthRow = [
+  n: number,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  state: number,
+  health: number,
+];
+
+/** Polish 3: the entry row of a wounded creature (health below its maximum). */
+export type CreatureEntryHealthRow = [
+  n: number,
+  id: number,
+  species: number,
+  tier: number,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  state: number,
+  health: number,
+];
+
+export type CreatureRow =
+  | CreatureEntryRow
+  | CreatureEntryHealthRow
+  | CreatureShortRow
+  | CreatureDeltaRow
+  | CreatureHealthRow;
 
 /**
  * Creature positions travel in steps of 1/20 block (5 cm; Phase 9 part D2, the plan's
@@ -228,6 +263,11 @@ export type ResultMessage =
       death?: { cause: DamageCause };
       /** A kill's drops did not all fit (Phase 9 part C2): "Inventory full". */
       lost?: true;
+      /**
+       * Polish 3: this guest's own accepted `hit`: the creature, the damage and its health
+       * after the hit (0: a kill).
+       */
+      hit?: [creature: number, damage: number, health: number];
     }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
@@ -516,12 +556,12 @@ function creatureRows(m: Fields, key: string): CreatureRow[] {
   const out: CreatureRow[] = [];
   const seen = new Set<number>();
   for (const row of rows) {
-    if (!Array.isArray(row) || row.length < 4 || row.length > 9 || row.length === 7) {
+    // 4–6 short, 7 short with health (Polish 3), 9 entry, 10 entry with health; never 8.
+    if (!Array.isArray(row) || row.length < 4 || row.length > 10 || row.length === 8) {
       fail('creature');
     }
     const v = row as unknown[];
-    if (v.length === 8) fail('creature');
-    const entry = v.length === 9;
+    const entry = v.length >= 9;
     const c = entry
       ? {
           n: v[0],
@@ -535,7 +575,11 @@ function creatureRows(m: Fields, key: string): CreatureRow[] {
           state: v[8],
         }
       : { n: v[0], x: v[1], y: v[2], z: v[3], yaw: v[4] ?? 0, state: v[5] ?? 0 };
-    const most = v.length === 6 ? CREATURE_NUMBERS * 2 - 1 : CREATURE_NUMBERS - 1;
+    const withHealth = v.length === 7 || v.length === 10;
+    const health = withHealth
+      ? int({ health: v[v.length - 1] }, 'health', 0, CREATURE_HEALTH_LIMIT)
+      : 0;
+    const most = v.length === 6 || v.length === 7 ? CREATURE_NUMBERS * 2 - 1 : CREATURE_NUMBERS - 1;
     const n = int(c, 'n', 0, most);
     if (seen.has(n % CREATURE_NUMBERS)) fail('creature number');
     seen.add(n % CREATURE_NUMBERS);
@@ -547,37 +591,61 @@ function creatureRows(m: Fields, key: string): CreatureRow[] {
       const dz = int(c, 'z', -CREATURE_DELTA_MAX, CREATURE_DELTA_MAX);
       if (v.length === 4) out.push([n, dx, dy, dz]);
       else if (v.length === 5) out.push([n, dx, dy, dz, yaw]);
-      else out.push([n, dx, dy, dz, yaw, state]);
+      else if (v.length === 6) out.push([n, dx, dy, dz, yaw, state]);
+      else out.push([n, dx, dy, dz, yaw, state, health]);
       continue;
     }
     const x = int(c, 'x', -CREATURE_POS_XZ, CREATURE_POS_XZ);
     const y = int(c, 'y', CREATURE_POS_Y_MIN, CREATURE_POS_Y_MAX);
     const z = int(c, 'z', -CREATURE_POS_XZ, CREATURE_POS_XZ);
     if (!entry) {
-      out.push([n, x, y, z, yaw, state]);
+      // An absolute row has 6 or 7 fields; a short row of 4 or 5 is always a delta.
+      if (v.length < 6) fail('creature');
+      if (withHealth) out.push([n, x, y, z, yaw, state, health]);
+      else out.push([n, x, y, z, yaw, state]);
       continue;
     }
     const id = int(c, 'id', 0, Number.MAX_SAFE_INTEGER);
     const species = int(c, 'species', 0, 0xffff);
     const tier = int(c, 'tier', 0, 255);
-    out.push([n, id, species, tier, x, y, z, yaw, state]);
+    if (withHealth) out.push([n, id, species, tier, x, y, z, yaw, state, health]);
+    else out.push([n, id, species, tier, x, y, z, yaw, state]);
   }
   return out;
 }
 
 /** Whether a creature row is an entry row (it names the creature). */
-export function isEntryRow(row: CreatureRow): row is CreatureEntryRow {
-  return row.length === 9;
+export function isEntryRow(row: CreatureRow): row is CreatureEntryRow | CreatureEntryHealthRow {
+  return row.length >= 9;
 }
 
 /** Whether a row is an absolute short row (its number plus `CREATURE_NUMBERS`). */
 export function isAbsoluteRow(row: CreatureRow): boolean {
-  return row.length === 6 && row[0] >= CREATURE_NUMBERS;
+  return (row.length === 6 || row.length === 7) && row[0] >= CREATURE_NUMBERS;
+}
+
+/** Polish 3: the health a row carries (7 and 10 fields), or null. */
+export function rowHealth(row: CreatureRow): number | null {
+  if (row.length === 7) return row[6];
+  if (row.length === 10) return row[9];
+  return null;
 }
 
 /** The creature number a row names (an absolute row's without its marker). */
 export function rowNumber(row: CreatureRow): number {
   return row[0] % CREATURE_NUMBERS;
+}
+
+/** Polish 3: a result's `hit`: [creature, damage, health], integers. */
+function hitOf(value: unknown): [number, number, number] {
+  if (!Array.isArray(value) || value.length !== 3) fail('hit');
+  const v = value as unknown[];
+  const h = { creature: v[0], damage: v[1], health: v[2] };
+  return [
+    int(h, 'creature', 0, Number.MAX_SAFE_INTEGER),
+    int(h, 'damage', 0, CREATURE_HEALTH_LIMIT),
+    int(h, 'health', 0, CREATURE_HEALTH_LIMIT),
+  ];
 }
 
 // --- decoders --------------------------------------------------------------------------
@@ -730,10 +798,12 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             return { item: int(n, 'item', 1, 0xffff), count: int(n, 'count', 1, 0xffff) };
           });
           const lost = m.lost === undefined ? {} : bool(m, 'lost') ? { lost: true as const } : {};
-          if (m.death === undefined) return { t: 'result', seq, ok: true, notices, ...lost };
+          const hit = m.hit === undefined ? {} : { hit: hitOf(m.hit) };
+          if (m.death === undefined)
+            return { t: 'result', seq, ok: true, notices, ...lost, ...hit };
           const cause = obj(m.death, 'death').cause;
           if (!isDamageCause(cause)) fail('death');
-          return { t: 'result', seq, ok: true, notices, death: { cause }, ...lost };
+          return { t: 'result', seq, ok: true, notices, death: { cause }, ...lost, ...hit };
         }
         const reason = REJECT_REASONS.find((r) => r === m.reason);
         if (!reason) fail('reason');

@@ -104,6 +104,9 @@ Hunting in rooms (Phase 9 part C2: the host's look back, `hurt` rows): `src/hunt
 
 Enemies in rooms (Phase 9 part D2: strikes, the grace, early wind-up): `src/enemies/CLAUDE.md`.
 
+Creature health in rooms (Polish 3: a health field on rows when it changed, `result.hit`):
+`docs/combat-readout.md`.
+
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
 **Test mode (Test 1c):** `timeouts: false` (`HostOptions`, `ClientOptions`, the rig) turns

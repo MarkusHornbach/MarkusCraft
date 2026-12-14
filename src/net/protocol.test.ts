@@ -121,6 +121,17 @@ const HOST: HostMessage[] = [
     gone: [5, 63],
   },
   { t: 'creatures', tick: 0, c: [] },
+  // Polish 3 AC4.2: rows with health (7: short, 10: entry) and a hit's result.
+  {
+    t: 'creatures',
+    tick: 9,
+    c: [
+      [1, 8796093022215, 3, 2, -234567, 1280, 98765, 255, 6, 31],
+      [64 + 2, -234567, 1280, 98765, 255, 6, 0],
+      [3, 1, 0, -1, 17, 7, 1000],
+    ],
+  },
+  { t: 'result', seq: 11, ok: true, notices: [], hit: [8796093022215, 6, 21] },
   { t: 'joined', id: 3, name: 'Cleo', slot: 2, look: 5 },
   { t: 'profile', id: 3, name: 'Cleo (2)', look: 2 },
   { t: 'left', id: 3, reason: 'lost' },
@@ -302,6 +313,25 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     const withBook = (progress: unknown) => JSON.stringify({ ...welcome, progress });
     expect(bad(withBook(book), false)).toBe(false);
     for (const progress of badBooks) expect(bad(withBook(progress), false)).toBe(true);
+  });
+
+  it('Polish 3 AC4.2: refuses rows of 8 fields, a negative, fractional or too large health, a bad hit', () => {
+    const rows = (row: string): string => `{"t":"creatures","tick":1,"c":[${row}]}`;
+    expect(bad(rows('[3,1,0,-1,17,7,12]'), false)).toBe(false);
+    expect(bad(rows('[3,1,0,-1,17,7,12,1]'), false)).toBe(true);
+    expect(bad(rows('[3,1,0,-1,17,7,-1]'), false)).toBe(true);
+    expect(bad(rows('[3,1,0,-1,17,7,1.5]'), false)).toBe(true);
+    expect(bad(rows('[3,1,0,-1,17,7,1001]'), false)).toBe(true);
+    expect(bad(rows('[1,5,3,1,0,0,0,0,6,1001]'), false)).toBe(true);
+    expect(bad(rows('[1,5,3,1,0,0,0,0,6,-2]'), false)).toBe(true);
+    const result = (hit: string): string =>
+      `{"t":"result","seq":1,"ok":true,"notices":[],"hit":${hit}}`;
+    expect(bad(result('[5,6,21]'), false)).toBe(false);
+    expect(bad(result('[5,6]'), false)).toBe(true);
+    expect(bad(result('[5,6,-1]'), false)).toBe(true);
+    expect(bad(result('[5,6,2.5]'), false)).toBe(true);
+    expect(bad(result('[5,6,1001]'), false)).toBe(true);
+    expect(bad(result('"x"'), false)).toBe(true);
   });
 
   it('refuses oversized messages', () => {

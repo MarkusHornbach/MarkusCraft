@@ -5,6 +5,7 @@ import {
   HEALTH_MAX,
   SNARL_AGGRO_RADIUS_1,
   SNARL_AGGRO_RADIUS_2,
+  TARGET_FRAME_RANGE,
   WORLD_HEIGHT,
 } from '../game/config';
 import { SpeciesId, speciesById } from '../creatures/species';
@@ -380,5 +381,36 @@ describe('Balance 1a AC1.10: the arena', () => {
     expect(b.get(x + 8, y, z)).toBe(Block.AIR);
     expect(b.get(x + 8, y + 1, z)).toBe(Block.AIR);
     expect(b.get(x + 8, y, z + 1)).toBe(Block.STONE);
+  });
+});
+
+describe('Polish 3 AC5.1: the readout scenario', () => {
+  it("the arena's floor without its room, health 13, the bar, a Snarlstump ahead and Tufthops behind", () => {
+    const s = scenarioById('readout');
+    expect(s).not.toBeNull();
+    if (!s) return;
+    const r = resolveScenario(s);
+    const b = scenarioBlocks(s, r);
+    const { x, y, z } = r.stand;
+    expect(b.get(x + 12, y, z)).toBe(Block.AIR);
+    expect(b.get(x + 13, y - 1, z)).toBe(Block.STONE);
+    expect(b.get(x - 12, y - 1, z)).toBe(Block.STONE);
+    expect(r.record.health).toBe(13);
+    expect(r.record.slots.slice(0, 4)).toEqual([
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Item.COOKED_MEAT, count: 8 },
+      { item: Item.SALVE_MOSS, count: 4 },
+    ]);
+    const snarl = r.camps.find((c) => c.species === SpeciesId.SNARLSTUMP);
+    const hops = r.camps.find((c) => c.species === SpeciesId.TUFTHOP);
+    expect(snarl?.count).toBe(1);
+    expect(snarl?.tier).toBe(1);
+    expect(hops?.count).toBe(3);
+    // The camp's centre ahead within the frame's range (its creature's spawn cell, 4
+    // further on, beyond the aggro radius, is measured by `combatReadout.spec.ts`).
+    const d = Math.hypot((snarl?.x ?? 0) - x, (snarl?.z ?? 0) - z);
+    expect(d).toBeGreaterThan(SNARL_AGGRO_RADIUS_1 - 4);
+    expect(d + 4).toBeLessThanOrEqual(TARGET_FRAME_RANGE);
   });
 });
