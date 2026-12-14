@@ -580,6 +580,8 @@ export interface TestApi {
   attackCooldown(): { readyInMs: number; buffered: boolean };
   /** The arena's fight readout (Balance 1a, lab worlds): the last finished fight, or null. */
   lastFight(): FightSummary | null;
+  /** Polish 3: the change label above the hearts ("-5" loss, "+6" heal), or null. */
+  healthChange(): { text: string; kind: 'loss' | 'heal' } | null;
   /** What the crosshair is on: a block (its id) or a creature (its id), or nothing. */
   target(): { kind: 'block' | 'creature' | null; id?: number };
   /**

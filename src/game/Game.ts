@@ -124,6 +124,7 @@ import {
   DEATH_OVERLAY_MS,
   EAT_MS,
   GENERATOR_VERSION,
+  HEALTH_CHANGE_MS,
   HEALTH_MAX,
   HURT_FLASH_MS,
   HOTBAR_SLOTS,
@@ -189,7 +190,7 @@ import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureS
 import { meleeOf } from '../hunting/attack';
 import { EatTimer } from '../hunting/eatTimer';
 import { creatureAim, pickMarginOf } from '../hunting/pick';
-import { isFood } from '../hunting/food';
+import { healOf, isFood } from '../hunting/food';
 import { creatureSheet } from '../ui/creatureSheet';
 import { PROGRESS_TABLES, type ProgressTables, type Task, unlockOf } from '../progress/tables';
 import {
@@ -231,6 +232,8 @@ const TOUCH_CIRCLE_GAP_PX = 8;
 
 /** While the recipe list is open, the stations around the player are looked for this often. */
 const STATION_CHECK_STEPS = 15;
+/** Polish 3: an `eat`'s answer and its record's earlier rise belong together within this (ms). */
+const EAT_RISE_WINDOW_MS = 1000;
 
 /** What covers the view outside test mode: a menu, or nothing while playing. */
 type Screen = 'worlds' | 'settings' | 'pause' | 'play' | 'bench' | 'nettest' | 'lab';
@@ -379,6 +382,13 @@ export class Game {
   private voidPending = false;
   /** The health of the record last reported: a guest's screen flashes when it falls (9B2). */
   private lastHealth = HEALTH_MAX;
+  /**
+   * Polish 3: the health the hearts showed last (null: hidden), when the change label
+   * hides, and the last rise (an `eat`'s answer may come after its record, in a room).
+   */
+  private hudHealth: number | null = null;
+  private healthChangeUntilMs = -Infinity;
+  private lastRise: { from: number; atMs: number } | null = null;
   /** The radar circle and the scans behind it and the Map tab (Phase 8 part B1). */
   private readonly radar: Radar;
   /** The creatures of the open world (Phase 9 part A1). */
@@ -2908,6 +2918,7 @@ export class Game {
       }
       if (result.reason === 'notEmpty') this.notEmptyUntilMs = this.nowMs() + NOTICE_MS;
     }
+    if (action.kind === 'eat' && result.ok && this.healthShown()) this.noteEatAccepted(action.item);
     if (action.kind === 'eat' && !result.ok && result.reason === 'healthy') {
       this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
     }
@@ -3787,11 +3798,51 @@ export class Game {
     const bar = this.hud.health;
     const shown = this.healthShown() && this.meta !== null;
     bar.setVisible(shown);
-    if (!shown) return;
+    if (!shown) {
+      this.hudHealth = null;
+      bar.hideChange();
+      return;
+    }
     // The record is full again at once, but the hearts read like a death until the respawn.
-    bar.setHealth(this.death ? 0 : this.session.record.health);
+    const points = this.death ? 0 : this.session.record.health;
+    this.noteHealthChange(points);
+    bar.setHealth(points);
     const breath = this.breath.fraction;
     bar.setBreath(this.healthActive() && (this.headUnder || breath < 1) ? breath : null);
+  }
+
+  /**
+   * Polish 3: the change label above the hearts. Every fall shows "-N" (a death: the health
+   * it took); a rise is silent here (regeneration, the respawn's refill): an accepted `eat`
+   * shows its own "+N" (`noteEatAccepted`). Hidden `HEALTH_CHANGE_MS` of simulation time
+   * after it started.
+   */
+  private noteHealthChange(points: number): void {
+    const now = this.nowMs();
+    const before = this.hudHealth;
+    this.hudHealth = points;
+    if (before !== null && points < before) this.showHealthChange(`-${before - points}`, 'loss');
+    else if (before !== null && points > before) this.lastRise = { from: before, atMs: now };
+    if (now > this.healthChangeUntilMs) this.hud.health.hideChange();
+  }
+
+  private showHealthChange(text: string, kind: 'loss' | 'heal'): void {
+    this.healthChangeUntilMs = this.nowMs() + HEALTH_CHANGE_MS - 1e-6;
+    this.hud.health.showChange(text, kind);
+  }
+
+  /**
+   * An accepted `eat`: "+N", the points it gave from the health shown before it (in a room
+   * its record may have been drawn already: the rise's start).
+   */
+  private noteEatAccepted(item: number): void {
+    const rise = this.lastRise;
+    this.lastRise = null;
+    const recent = rise !== null && this.nowMs() - rise.atMs <= EAT_RISE_WINDOW_MS;
+    const base = recent ? rise.from : this.hudHealth;
+    if (base === null) return;
+    const gained = Math.min(healOf(item), HEALTH_MAX - base);
+    if (gained > 0) this.showHealthChange(`+${gained}`, 'heal');
   }
 
   /**
@@ -4992,6 +5043,7 @@ export class Game {
         buffered: this.bufferedPressMs !== null,
       }),
       lastFight: () => this.labTools.lastFight(),
+      healthChange: () => this.hud.health.changeShown,
       target: () => {
         this.updateTarget();
         if (this.creatureTarget) return { kind: 'creature', id: this.creatureTarget.id };

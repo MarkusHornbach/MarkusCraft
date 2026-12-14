@@ -3221,6 +3221,73 @@ button.task-row:hover {
   height: 16px;
 }
 
+/* Polish 3: the own health as a number, a fixed width for "20 / 20" so the row never moves. */
+.health-count {
+  width: 46px;
+  margin-left: 4px;
+  align-self: center;
+  text-align: right;
+  font:
+    600 12px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  color: #f2f2f2;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+
+.health-hearts.low .health-count {
+  color: #ff8a6a;
+}
+
+/* The change label above the hearts' right end: "-5" red, "+6" green; rises and fades. */
+.health-change {
+  position: absolute;
+  bottom: 100%;
+  right: 60px;
+  margin-bottom: 2px;
+  display: none;
+  font:
+    700 15px system-ui,
+    sans-serif;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.8),
+    0 0 1px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.health-change.visible {
+  display: block;
+}
+
+.health-change.loss {
+  color: #ff5a5f;
+}
+
+.health-change.heal {
+  color: #6be37a;
+}
+
+.health-change.rise {
+  animation: health-change-rise 1s ease-out forwards;
+}
+
+@keyframes health-change-rise {
+  0% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+
 /* A slow pulse at 4 points or less, a warning. */
 .health-hearts.low {
   animation: health-pulse 1.4s ease-in-out infinite;

@@ -1,12 +1,18 @@
 // The hearts and the breath bar (Phase 9 part B1): part of the HUD, drawn by code.
 import { HEALTH_MAX } from '../game/config';
+import {
+  HEARTS,
+  HEART_BOX,
+  HEART_CURVES,
+  HEART_START,
+  fillEdge,
+  heartQuarters,
+} from '../health/heartFill';
 
-const HEARTS = 5;
-const POINTS_PER_HEART = HEALTH_MAX / HEARTS;
 /** CSS size of one heart; the canvas has twice the pixels for sharp edges. */
 const HEART_CSS = 16;
 const SCALE = 2;
-/** Health at or below this pulses (a warning). */
+/** Health at or below this pulses and shows its number in the warning colour. */
 const LOW_HEALTH = 4;
 /** Breath is drawn in steps of this fraction, so the bar is written at most this often. */
 const BREATH_STEP = 0.05;
@@ -21,19 +27,21 @@ const COLORS = {
   spot: '#ffd2d6',
 };
 
-/** The heart outline, in a box of `s` pixels. */
+/** The heart outline (`HEART_CURVES`), in a box of `s` pixels. */
 function heartPath(ctx: CanvasRenderingContext2D, s: number): void {
-  const m = s / 16;
+  const m = s / HEART_BOX;
   ctx.beginPath();
-  ctx.moveTo(8 * m, 14.5 * m);
-  ctx.bezierCurveTo(2 * m, 10.5 * m, 0.8 * m, 7.5 * m, 1.2 * m, 4.8 * m);
-  ctx.bezierCurveTo(1.6 * m, 2 * m, 5.6 * m, 0.8 * m, 8 * m, 4 * m);
-  ctx.bezierCurveTo(10.4 * m, 0.8 * m, 14.4 * m, 2 * m, 14.8 * m, 4.8 * m);
-  ctx.bezierCurveTo(15.2 * m, 7.5 * m, 14 * m, 10.5 * m, 8 * m, 14.5 * m);
+  ctx.moveTo(HEART_START.x * m, HEART_START.y * m);
+  for (const c of HEART_CURVES) {
+    ctx.bezierCurveTo(c.c1x * m, c.c1y * m, c.c2x * m, c.c2y * m, c.x * m, c.y * m);
+  }
   ctx.closePath();
 }
 
-/** Draws a heart with `quarters` (0–4) filled clockwise from the top. */
+/**
+ * Draws a heart with `quarters` (0–4) filled from its left edge, in four vertical strips of
+ * equal area (Polish 3): the row drains right to left, inside a heart as well.
+ */
 export function drawHeart(canvas: HTMLCanvasElement, quarters: number): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -46,25 +54,17 @@ export function drawHeart(canvas: HTMLCanvasElement, quarters: number): void {
     ctx.save();
     heartPath(ctx, s);
     ctx.clip();
-    // A pie wedge from the top, clockwise; four quarters fill the whole heart.
-    const c = s / 2;
-    ctx.beginPath();
-    ctx.moveTo(c, c);
-    ctx.arc(c, c, s, -Math.PI / 2, -Math.PI / 2 + (quarters / 4) * Math.PI * 2);
-    ctx.closePath();
     const gradient = ctx.createLinearGradient(0, 0, 0, s);
     gradient.addColorStop(0.35, COLORS.fill);
     gradient.addColorStop(1, COLORS.shade);
     ctx.fillStyle = gradient;
-    ctx.fill();
+    ctx.fillRect(0, 0, (fillEdge(quarters) / HEART_BOX) * s, s);
     ctx.restore();
-    if (quarters >= 1) {
-      // The light spot sits in the first quarter (top right of the left lobe's edge).
-      ctx.fillStyle = COLORS.spot;
-      ctx.beginPath();
-      ctx.ellipse(s * 0.66, s * 0.3, s * 0.08, s * 0.06, -0.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // The light spot sits on the left lobe, inside the first strip.
+    ctx.fillStyle = COLORS.spot;
+    ctx.beginPath();
+    ctx.ellipse(s * 0.24, s * 0.27, s * 0.08, s * 0.06, -0.5, 0, Math.PI * 2);
+    ctx.fill();
   }
   heartPath(ctx, s);
   ctx.lineWidth = s / 14;
@@ -72,15 +72,22 @@ export function drawHeart(canvas: HTMLCanvasElement, quarters: number): void {
   ctx.stroke();
 }
 
+/** What the change label above the hearts says: a loss (red) or a food heal (green). */
+export type HealthChangeKind = 'loss' | 'heal';
+
 export class HealthBar {
   readonly element: HTMLElement;
   private readonly row: HTMLElement;
   private readonly hearts: HTMLCanvasElement[] = [];
   /** Quarters each heart shows now, so only changed hearts are drawn. */
   private readonly quarters: number[] = [];
+  private readonly count: HTMLElement;
+  private readonly change: HTMLElement;
   private readonly breath: HTMLElement;
   private readonly breathFill: HTMLElement;
   private shownHealth = -1;
+  /** The change label shown now (text and kind), or null while hidden. */
+  private shownChange: { text: string; kind: HealthChangeKind } | null = null;
   /** The breath step shown (0–20), or -1 while hidden. */
   private shownBreath = -2;
   private shownVisible: boolean | null = null;
@@ -100,12 +107,19 @@ export class HealthBar {
       this.hearts.push(canvas);
       this.quarters.push(-1);
     }
+    // Polish 3: "14 / 20" beside the hearts, inside their panel; a fixed width.
+    this.count = document.createElement('span');
+    this.count.className = 'health-count';
+    this.row.appendChild(this.count);
+    this.change = document.createElement('div');
+    this.change.className = 'health-change';
+    this.change.setAttribute('aria-hidden', 'true');
     this.breath = document.createElement('div');
     this.breath.className = 'health-breath';
     this.breathFill = document.createElement('div');
     this.breathFill.className = 'health-breath-fill';
     this.breath.appendChild(this.breathFill);
-    this.element.append(this.row, this.breath);
+    this.element.append(this.row, this.breath, this.change);
     this.row.addEventListener('animationend', () => this.row.classList.remove('shake'));
     parent.appendChild(this.element);
   }
@@ -122,13 +136,36 @@ export class HealthBar {
     if (points === this.shownHealth) return;
     this.shownHealth = points;
     for (let i = 0; i < HEARTS; i++) {
-      const q = Math.max(0, Math.min(POINTS_PER_HEART, points - i * POINTS_PER_HEART));
+      const q = heartQuarters(points, i);
       if (q === this.quarters[i]) continue;
       this.quarters[i] = q;
       drawHeart(this.hearts[i], q);
     }
     this.row.dataset.health = String(points);
+    this.count.textContent = `${points} / ${HEALTH_MAX}`;
     this.row.classList.toggle('low', points <= LOW_HEALTH);
+  }
+
+  /** The change label: "-5" (red) or "+6" (green); a new one restarts its rise and fade. */
+  showChange(text: string, kind: HealthChangeKind): void {
+    this.shownChange = { text, kind };
+    this.change.textContent = text;
+    this.change.className = `health-change visible ${kind}`;
+    // Reading the layout restarts the animation when a change follows a change.
+    void this.change.offsetWidth;
+    this.change.classList.add('rise');
+  }
+
+  /** Hides the change label (its time is over, or the hearts hide). */
+  hideChange(): void {
+    if (!this.shownChange) return;
+    this.shownChange = null;
+    this.change.className = 'health-change';
+  }
+
+  /** The change label shown now (test API). */
+  get changeShown(): { text: string; kind: HealthChangeKind } | null {
+    return this.shownChange ? { ...this.shownChange } : null;
   }
 
   /** Breath 0–1, or null to hide the bar (head dry and breath full). */

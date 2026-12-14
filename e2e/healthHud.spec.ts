@@ -141,3 +141,41 @@ test('Phase 9B1 AC4.1: the death overlay names the cause', async ({ page }) => {
   await expect(page.locator('.hurt-flash.visible')).toHaveCount(0);
   await expect(page).toHaveScreenshot('death-overlay.png', { maxDiffPixelRatio: 0.02 });
 });
+
+/** Whether each of the four strips of heart `index` is filled (red) at its middle row. */
+async function strips(page: Page, index: number): Promise<boolean[]> {
+  return page.evaluate((i) => {
+    const heart = document.querySelectorAll<HTMLCanvasElement>('.health-heart')[i];
+    const s = heart.width;
+    // A copy read once, so the heart's own context is never read back.
+    const copy = document.createElement('canvas');
+    copy.width = s;
+    copy.height = s;
+    const ctx = copy.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('no context');
+    ctx.drawImage(heart, 0, 0);
+    const data = ctx.getImageData(0, 0, s, s).data;
+    // The strips' middles (borders at about 5.2, 8 and 10.8 of 16), below the light spot.
+    return [3.2, 6.6, 9.4, 12.6].map((x) => {
+      const o = (Math.round(0.56 * s) * s + Math.round((x / 16) * s)) * 4;
+      const [r, g, b] = [data[o], data[o + 1], data[o + 2]];
+      return r > 150 && r > g * 2 && r > b * 2;
+    });
+  }, index);
+}
+
+test('Polish 3 AC1.2: a heart drains right to left in strips: 19 empties the fifth heart’s right strip, 13 fills the fourth’s left one', async ({
+  page,
+}) => {
+  await openGame(page, { mode: 'gathering', health: 'on' });
+  await page.evaluate(() => window.__mc.setHealth(19));
+  await page.evaluate(() => window.__mc.step(1));
+  expect(await strips(page, 4)).toEqual([true, true, true, false]);
+  expect(await strips(page, 3)).toEqual([true, true, true, true]);
+  await page.evaluate(() => window.__mc.setHealth(13));
+  await page.evaluate(() => window.__mc.step(1));
+  expect(await strips(page, 3)).toEqual([true, false, false, false]);
+  expect(await strips(page, 2)).toEqual([true, true, true, true]);
+  expect(await strips(page, 4)).toEqual([false, false, false, false]);
+  await expect(page.locator('.health-count')).toHaveText('13 / 20');
+});
