@@ -269,7 +269,14 @@ describe('the action hit (Phase 9C1 AC1.2)', () => {
   it('Adventure: the held item decides the damage; a hit clears the break and notes the time', () => {
     const result = applyAction(context(), { kind: 'hit', creature: HOP }, 500);
     if (!result.ok) throw new Error('refused');
-    expect(result.creature).toEqual({ id: HOP, damage: 1, killed: false, fromX: 0.5, fromZ: 0.5 });
+    expect(result.creature).toEqual({
+      id: HOP,
+      damage: 1,
+      killed: false,
+      health: 3,
+      fromX: 0.5,
+      fromZ: 0.5,
+    });
     expect(result.player?.breaking).toBeNull();
     expect(result.player?.slots).toEqual(context().record.slots);
     expect(result.vitals?.hitReadyMs).toBe(500 + MELEE_HAND.cooldownMs);
@@ -315,7 +322,14 @@ describe('the action hit (Phase 9C1 AC1.2)', () => {
     const action = { kind: 'hit', creature: BUCK } as const;
     const result = applyAction(ctx, action, 0);
     if (!result.ok) throw new Error('refused');
-    expect(result.creature).toEqual({ id: BUCK, damage: 10, killed: true, fromX: 0.5, fromZ: 0.5 });
+    expect(result.creature).toEqual({
+      id: BUCK,
+      damage: 10,
+      killed: true,
+      health: 0,
+      fromX: 0.5,
+      fromZ: 0.5,
+    });
     expect(result.player).toBeNull();
     expect(result.notices).toEqual([]);
     expect(eventsOf(action, result, ctx)).toEqual([]);
@@ -399,6 +413,52 @@ describe('hit in LocalSession (Phase 9C1 AC1.2)', () => {
     expect(reason(results[4])).toBe('gone');
     expect(record.health).toBe(HEALTH_MAX);
     expect(PLAYER_EYE_HEIGHT).toBeGreaterThan(1);
+  });
+
+  it("Polish 3 AC4.1: the result's health equals the sim's after applyHit (hit and kill, both tiers)", () => {
+    for (const [species, tier] of [
+      [SpeciesId.SNARLSTUMP, 1],
+      [SpeciesId.SNARLSTUMP, 2],
+      [SpeciesId.TUFTHOP, 1],
+    ] as const) {
+      const G = 40;
+      const { sim, view, world } = flatSim(G, 3);
+      sim.spawnCamp(species, 2, 0, 1, tier);
+      sim.step(50, [{ x: 0.5, y: G, z: 0.5 }], view);
+      const c = sim.creatures[0];
+      c.x = 0.5;
+      c.z = 2.5;
+      c.y = G;
+      let now = 0;
+      const slots = createPlayerRecord('gathering').slots.slice();
+      slots[0] = { item: Item.STONE_SWORD, count: 1 };
+      const record: PlayerRecord = { ...createPlayerRecord('gathering'), slots, selectedSlot: 0 };
+      const results: ActionResult[] = [];
+      const session = new LocalSession(
+        {
+          world,
+          mode: 'gathering',
+          pose: () => ({ x: 0.5, y: G, z: 0.5 }),
+          nowMs: () => now,
+          creatures: () => sim,
+        },
+        record,
+        { onBlocks: () => {}, onPlayer: () => {}, onResult: (_a, r) => results.push(r) },
+      );
+      let killed = false;
+      for (let i = 0; i < 20 && !killed; i++) {
+        now += 5000;
+        session.submit({ kind: 'hit', creature: c.id });
+        const r = results.at(-1);
+        if (!r?.ok || !r.creature) throw new Error(`hit ${i} refused`);
+        expect(r.creature.health, `${species}/${tier} hit ${i}`).toBe(c.health);
+        killed = r.creature.killed;
+      }
+      expect(killed).toBe(true);
+      const last = results.at(-1);
+      expect(last?.ok && last.creature?.health).toBe(0);
+      expect(c.state).toBe(CreatureState.DYING);
+    }
   });
 
   it('a session without creatures refuses every hit gone (a room whose host has no animals)', () => {

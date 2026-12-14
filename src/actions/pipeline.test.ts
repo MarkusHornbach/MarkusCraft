@@ -109,6 +109,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/hunting/simReader.ts': 1,
   // Balance 1a: the fight readout's running fight (its own health, no record).
   'src/combat/readout.ts': 1,
+  // Polish 3: the target frame's view of a creature (its source and view, no record).
+  'src/combat/targetFrame.ts': 2,
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
   // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third.
   'src/scenarios/registry.ts': 3,
