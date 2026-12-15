@@ -223,6 +223,28 @@ changing the book, the host sends about 16.5 kB/s (AC8.6, limit 20). Polish 2: r
 carry `track`; a guest's `track` is an action like any other (it counts towards `rate`),
 kept in its guest entry.
 
+## Chests in rooms (Phase 8 part B3a, moved from `src/net/CLAUDE.md`)
+
+Snapshot parts carry `states` (`[cx, cz, index, kind, slots]`, as in a chunk record) after
+the edits, a state never split (`splitSnapshot`, `joinStates`); `worldHash(edits, states)`
+covers them. The host sets an action's states after its blocks and sends every guest
+`chest { x, y, z, slots }` (only changed slots, count 0 empties) or `{ …, gone: true }`,
+after `blocks`, before `record`s; the guest patches its stored state (or an empty chest),
+`onStates`. Both diff against `World.stateFor` (stored, else derived): an untouched loot
+chest of generator 4 is the derived loot on both sides (Phase 8 part B3b). `FarReader.getState` reads chests the host has not loaded. **Viewers:** the
+host keeps every player's open chest (`openChest` / `closeChest`, counted for `rate`) and
+sends `viewers { x, y, z, ids }` to each of its viewers when the set changes (open, close,
+leave); a broken chest's viewers get `ids: []` (`onViewers`). `result.notices` takes up to 32. Four moving players, each guest moving twice a second in one chest: 14.4 kB/s from the
+host (AC3.5, limit 20).
+
+## The tracked task (Polish 2, moved from `src/actions/CLAUDE.md`)
+
+`PlayerRecord.track`: `0` automatic (`TRACK_AUTO`, the default), `-1` hidden
+(`TRACK_HIDDEN`) or a chosen task id. `track { task }` sets it: `task` is an open task of
+the open chapter or `-1`; refusals `mode` (Creative), then `invalid` (an unknown id, a done
+task, another chapter's task, `0`). It changes only `track`, not `breaking`; the screen
+decides what a press means. What the tracker shows is derived (`trackedTask`).
+
 ## Radar on screen
 
 Moved from `src/radar/CLAUDE.md` (Phase 8 parts B1, B2b, B3b); zoom, symbols and legend

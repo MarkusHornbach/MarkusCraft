@@ -16,6 +16,12 @@ room panel and no seed link. **Menu:** "New story world" next to "Test lab" whil
 Developer tools are on, one button per story. URL `story=<id>` with `test=1` makes the
 test world (memory, or `save=1`) a story world; `getState().story`, `.flags`.
 
+## Dev tools and the lab
+
+Story scenarios: `src/scenarios/CLAUDE.md`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
+switch per flag the story names (the flag door), one line per trigger ("enter-a: holds ·
+fired at step 120"), refreshed every step while open; in memory only.
+
 ## The bot
 
 `runStoryBot(id)` (`src/bot/story.ts`): a `Bot` with the story (bot time moves the time

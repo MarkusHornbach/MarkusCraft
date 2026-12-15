@@ -81,19 +81,8 @@ it, so a guest never sees another world than the host's. A mismatch is the join 
 Shared progress in rooms (Phase 8 part A2, Polish 2): `docs/architecture.md`, "Shared progress
 in rooms".
 
-## Chests in rooms (Phase 8 part B3a)
-
-Snapshot parts carry `states` (`[cx, cz, index, kind, slots]`, as in a chunk record) after
-the edits, a state never split (`splitSnapshot`, `joinStates`); `worldHash(edits, states)`
-covers them. The host sets an action's states after its blocks and sends every guest
-`chest { x, y, z, slots }` (only changed slots, count 0 empties) or `{ …, gone: true }`,
-after `blocks`, before `record`s; the guest patches its stored state (or an empty chest),
-`onStates`. Both diff against `World.stateFor` (stored, else derived): an untouched loot
-chest of generator 4 is the derived loot on both sides (Phase 8 part B3b). `FarReader.getState` reads chests the host has not loaded. **Viewers:** the
-host keeps every player's open chest (`openChest` / `closeChest`, counted for `rate`) and
-sends `viewers { x, y, z, ids }` to each of its viewers when the set changes (open, close,
-leave); a broken chest's viewers get `ids: []` (`onViewers`). `result.notices` takes up to 32. Four moving players, each guest moving twice a second in one chest: 14.4 kB/s from the
-host (AC3.5, limit 20).
+Chests in rooms (Phase 8 part B3a: `chest`, `viewers`, derived loot): `docs/architecture.md`,
+"Chests in rooms".
 
 Creatures in rooms (Phase 9 part A2: `hostCreatures.ts`, `creatureBuffer.ts`, the message
 `creatures`): `src/creatures/CLAUDE.md`, "Rooms".

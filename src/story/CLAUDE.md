@@ -103,9 +103,7 @@ Moved to `docs/story-internals.md`, "Story worlds".
 
 ## Dev tools and the lab
 
-Story scenarios: `src/scenarios/CLAUDE.md`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
-switch per flag the story names (the flag door), one line per trigger ("enter-a: holds ·
-fired at step 120"), refreshed every step while open; in memory only.
+Moved to `docs/story-internals.md`, "Dev tools and the lab".
 
 ## The bot
 

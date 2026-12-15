@@ -79,13 +79,7 @@ progress"). Story worlds (Kit 1a): `ActionContext.tables` is the story's book (l
 follow it); `LocalSession` runs the story's triggers after accepted actions and in
 `noteStory`, reports `onFlags` and has the lab's flag door: `src/story/CLAUDE.md`.
 
-## The tracked task (Polish 2)
-
-`PlayerRecord.track`: `0` automatic (`TRACK_AUTO`, the default), `-1` hidden
-(`TRACK_HIDDEN`) or a chosen task id. `track { task }` sets it: `task` is an open task of
-the open chapter or `-1`; refusals `mode` (Creative), then `invalid` (an unknown id, a done
-task, another chapter's task, `0`). It changes only `track`, not `breaking`; the screen
-decides what a press means. What the tracker shows is derived (`trackedTask`).
+The tracked task (Polish 2, `track`): `docs/architecture.md`, "The tracked task".
 
 ## Game modes
 
