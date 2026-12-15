@@ -324,6 +324,7 @@ Rows of Parts 1 to 9E2 and Lab 1 (Phases 1–9E, CI 1, Docs 1, the fixes): `docs
 | Story 1a   | `docs/story-1-plan.md`   | `docs/story-1a-report.md`    | say, blockAt, story chests, bot camps, flags  |
 | Story 1b   | `docs/story-1-plan.md`   | `docs/story-1b-report.md`    | Story view, `story1/`, bot entry, lab split   |
 | Polish 3   | `docs/polish-3-plan.md`  | `docs/polish-3-report.md`    | target frame, hit numbers, hearts, row health |
+| Fix Crag 1 | –                        | `docs/fix-crag-1-report.md`  | Cragkeeper damage, bands B5 and B7            |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1

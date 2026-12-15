@@ -220,7 +220,7 @@ test('Phase 9E1 AC7.1: the Cragkeeper telegraphs, dashes and is dazed; a side-st
     true,
   );
 
-  // A player standing still is struck by the dash: 7 points and the flash.
+  // A player standing still is struck by the dash: 6 points and the flash.
   const again = await openLab(page);
   await standAt(page, again.site, 3, 2);
   let flashed = false;
@@ -230,8 +230,8 @@ test('Phase 9E1 AC7.1: the Cragkeeper telegraphs, dashes and is dazed; a side-st
   }
   const log = await strikes(page);
   expect(log.length).toBe(1);
-  expect(log[0]).toMatchObject({ creature: again.guard.id, damage: 7 });
-  expect((await getState(page)).health).toBe(13);
+  expect(log[0]).toMatchObject({ creature: again.guard.id, damage: 6 });
+  expect((await getState(page)).health).toBe(14);
   expect(flashed).toBe(true);
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 });

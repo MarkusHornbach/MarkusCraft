@@ -2,7 +2,7 @@
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node, in the coverage
 scope. Plan: `docs/balance-1-plan.md`; decisions: `docs/balance-1a-report.md`,
-`docs/balance-1b-report.md` (rooms). The feel
+`docs/balance-1b-report.md` (rooms), `docs/fix-crag-1-report.md` (Cragkeeper damage). The feel
 values live in `src/game/config.ts`: the melee values (`MELEE_HAND`, `MELEE_TOOL`,
 `SPEAR_MELEE`, `STONE_SWORD_MELEE`, `IRON_SWORD_MELEE`), "First enemies" (`SNARL_*`) and
 "Guarded shafts" (`CRAG_*`); their numbers are named nowhere else in the docs.
