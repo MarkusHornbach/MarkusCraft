@@ -302,29 +302,25 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2 and Lab 1 (Phases 1–9E, CI 1, Docs 1, the fixes): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                     | Report                       | Before changing                               |
-| ---------- | ------------------------ | ---------------------------- | --------------------------------------------- |
-| Map 1a     | `docs/map-1-plan.md`     | `docs/map-1a-report.md`      | radar, layers, zoom, settings, bench suite 9  |
-| Map 1b     | `docs/map-1-plan.md`     | `docs/map-1b-report.md`      | ring borders, camps, players, task targets    |
-| Fix MP     | –                        | `docs/fix-mp-list-report.md` | player list order, heavy pages in mp specs    |
-| Fix Key 1  | –                        | `docs/fix-key-1-report.md`   | letter shortcuts by label (QWERTZ Z)          |
-| Test 1a    | `docs/test-1-plan.md`    | `docs/test-1a-report.md`     | tiers, quarantine, retries, nightly           |
-| Test 1b    | `docs/test-1-plan.md`    | `docs/test-1b-report.md`     | counters, brakes, `test:perf`, perf trend     |
-| Test 1c1   | `docs/test-1c-plan.md`   | `docs/test-1c1-report.md`    | room clock, link counts, barrier, `repeat`    |
-| Kit 1a     | `docs/kit-1-plan.md`     | `docs/kit-1a-report.md`      | story kit, flags, save format 8, generator 5  |
-| Fix Dup    | –                        | `docs/fix-mp-dup-report.md`  | one wrapper per incoming data channel         |
-| Kit 1b     | `docs/kit-1-plan.md`     | `docs/kit-1b-report.md`      | templates, protection, wardstones, map zones  |
-| Kit 1c     | `docs/kit-1-plan.md`     | `docs/kit-1c-report.md`      | signs, `read`, sign panel, `kit-all`, bot     |
-| Test 1c2   | `docs/test-1c-plan.md`   | `docs/test-1c2-report.md`    | step clock default, room specs, guard         |
-| Balance 1a | `docs/balance-1-plan.md` | `docs/balance-1a-report.md`  | melee, fight policy, duels, bot fights, arena |
-| Balance 1b | `docs/balance-1-plan.md` | `docs/balance-1b-report.md`  | room hit slack, camp aggro in rooms, traffic  |
-| Story 1a   | `docs/story-1-plan.md`   | `docs/story-1a-report.md`    | say, blockAt, story chests, bot camps, flags  |
-| Story 1b   | `docs/story-1-plan.md`   | `docs/story-1b-report.md`    | Story view, `story1/`, bot entry, lab split   |
-| Polish 3   | `docs/polish-3-plan.md`  | `docs/polish-3-report.md`    | target frame, hit numbers, hearts, row health |
-| Fix Crag 1 | –                        | `docs/fix-crag-1-report.md`  | Cragkeeper damage, bands B5 and B7            |
+| Part       | Plan                     | Report                      | Before changing                               |
+| ---------- | ------------------------ | --------------------------- | --------------------------------------------- |
+| Test 1a    | `docs/test-1-plan.md`    | `docs/test-1a-report.md`    | tiers, quarantine, retries, nightly           |
+| Test 1b    | `docs/test-1-plan.md`    | `docs/test-1b-report.md`    | counters, brakes, `test:perf`, perf trend     |
+| Test 1c1   | `docs/test-1c-plan.md`   | `docs/test-1c1-report.md`   | room clock, link counts, barrier, `repeat`    |
+| Kit 1a     | `docs/kit-1-plan.md`     | `docs/kit-1a-report.md`     | story kit, flags, save format 8, generator 5  |
+| Fix Dup    | –                        | `docs/fix-mp-dup-report.md` | one wrapper per incoming data channel         |
+| Kit 1b     | `docs/kit-1-plan.md`     | `docs/kit-1b-report.md`     | templates, protection, wardstones, map zones  |
+| Kit 1c     | `docs/kit-1-plan.md`     | `docs/kit-1c-report.md`     | signs, `read`, sign panel, `kit-all`, bot     |
+| Test 1c2   | `docs/test-1c-plan.md`   | `docs/test-1c2-report.md`   | step clock default, room specs, guard         |
+| Balance 1a | `docs/balance-1-plan.md` | `docs/balance-1a-report.md` | melee, fight policy, duels, bot fights, arena |
+| Balance 1b | `docs/balance-1-plan.md` | `docs/balance-1b-report.md` | room hit slack, camp aggro in rooms, traffic  |
+| Story 1a   | `docs/story-1-plan.md`   | `docs/story-1a-report.md`   | say, blockAt, story chests, bot camps, flags  |
+| Story 1b   | `docs/story-1-plan.md`   | `docs/story-1b-report.md`   | Story view, `story1/`, bot entry, lab split   |
+| Polish 3   | `docs/polish-3-plan.md`  | `docs/polish-3-report.md`   | target frame, hit numbers, hearts, row health |
+| Fix Crag 1 | –                        | `docs/fix-crag-1-report.md` | Cragkeeper damage, bands B5 and B7            |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
@@ -337,7 +333,10 @@ Rows of Parts 1 to 9E2 and Lab 1 (Phases 1–9E, CI 1, Docs 1, the fixes): `docs
   Story 1 (the first test chapter, `docs/story-1-plan.md`, spoiler-free; its content
   `docs/story-1-content.md` is read only by the part that builds it) is built: 1a (kit additions) and 1b (the chapter and the public "Story" entry).
   Polish 3 (combat readout: target frame, damage numbers, hearts; `docs/polish-3-plan.md`,
-  one part) is built.
+  one part) is built. Story 2 (a two-hour chapter: `docs/story-2-plan.md`, spoiler-free;
+  content `docs/story-2-content.md`, read only by 2b and 2c) is planned: 2a (engine and
+  pacing measurement), 2b and 2c (the chapter). Owner, 2026-12-15: story worlds in rooms
+  come first, in a plan of their own (not yet written); Story 2 waits for it.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

@@ -103,6 +103,9 @@ issue: #37 (all green).
 - Bot time per task (s): 1000: 0.3, 1001: 71.6, 1002: 27.5, 1003: 2.0, 1004: 42.5,
   1005: 41.3, 1006: 28.8. Chapter 1000: 101.4 s, chapter 1001: 112.6 s, total 214.1 s
   (estimated player time 214 / 2.5 ≈ 86 s of pure walking and acting, before reading).
+  **Correction (Story 2 planning):** the estimate multiplies, 214 × 2.5 ≈ 535 s (8.9 min);
+  the owner's real play took about 300 s, a factor of about 1.4 (`docs/story-2-plan.md`,
+  section 2).
 - `npm run test:perf -- src/story`: `story.step` 0.0111 ms (limit 0.05);
   `gen.v5-vs-base` 0.310 ms (limit 0.357).
 
