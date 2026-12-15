@@ -18,7 +18,8 @@ deviations". Tests name their criterion in the title, as "Story 2a AC1.3".
 
 ## 1. Goal
 
-One single-player chapter of **about two hours for a first-time player**, built from the
+One chapter of **about two hours for a first-time player**, played alone or in a room,
+built from the
 existing kit and game systems, that plays like the game at its best: exploring a large open
 world, mining, crafting and building, with regular fights, framed by a short story. The
 player starts with nothing; levels, unlocks, better tools and weapons carry the whole
@@ -113,7 +114,9 @@ played like a scavenger hunt and used a fraction of the game. Root causes, each 
    are rewarded (chests, XP, materials).
 6. **Combat:** camps guard places and materials; a few highlights.
 7. **Length** about two hours for a first-time player, strictly checked (section 8).
-8. **Single player.** Story 1 leaves the public list when Story 2 ships.
+8. **Alone and in a room** (owner, 2026-12-15; it replaces "single player"): Story 2 is
+   playable in a room once story worlds can be shared (section 5a). Its pacing is proven
+   for one player. Story 1 leaves the public list when Story 2 ships.
 
 ## 5. Decisions taken by the planning session
 
@@ -150,6 +153,31 @@ The owner asked for an autonomous plan. Each decision names its reason.
    round.
 9. **No device test** (testing principle). The owner's own play of Story 2 is the second
    calibration point of the factor; the next planning session records it.
+
+## 5a. Rooms first (owner, 2026-12-15)
+
+The owner asked for Story 2 to be playable in multiplayer and chose the order
+**"story rooms first, then Story 2"**. Today no story world can be opened as a room: the
+pause menu has no room panel (Kit 1), only `LocalSession` runs a story, and the room code
+(`HostSession`, `ClientSession`, the protocol) knows no flags, triggers, signs, protected
+areas or story chests.
+
+- **A separate plan, "Story rooms"** (`docs/story-rooms-plan.md`, its own planning session,
+  which first reads `sync/status.md` of the owner's `pi-infra` repository as the owner
+  decisions require), makes story worlds shareable for every story, Story 1 included: the
+  host runs the story step for every player, protection and story chests for guests'
+  actions, flags, sign texts and notices to guests, `blockAt` far from the host, the room
+  panel and joining, room specs, and what the Pi side needs. It is not part of Story 2.
+- **Story 2a starts only after Story rooms is merged** (all three parts wait). Story 2a then
+  reads the Story rooms report's "Decisions and deviations" first.
+- **What Story 2 adds for rooms:** nothing in the engine. Its content follows the room
+  rules of Story rooms (for example what `inArea` means with several players) and the
+  content file's section 16; 2c adds one room spec (AC3.9).
+- **Pacing stays a single-player proof.** The bot plays alone; in a room the shared book
+  counts everyone's work, so a group finishes sooner (roughly 45–75 minutes for 2–4
+  players, an estimate) and fights are easier. Accepted: no scaling by player count (new
+  balance work, out of scope). XP for finished tasks goes to everyone present, first finds
+  and crafts to the actor; a secret chest belongs to whoever opens it first.
 
 ## 6. Story 2a – engine and measurement (no content)
 
@@ -353,6 +381,10 @@ why. The criteria live in `src/story/story2/pacing.slow.test.ts` (2c) as asserti
 - **AC3.7** References of four chapter places by day and one at night (neutral names
   `story2-a.png` …), looked at and judged by eye.
 - **AC3.8** Spoiler rule (section 12) held in the report, commits, PR, lab cards and blurb.
+- **AC3.9** Rooms: a room spec (`e2e/mpStory2.spec.ts`, the delivery barrier of Test 1c)
+  opens a lab point of Story 2 as a room with one guest; the guest's build fills a socket,
+  the flag task finishes for both, the notice and the sign text reach the guest; the spec
+  passes `--repeat-each 3` locally.
 
 ## 10. Test strategy (`docs/test-tiers.md`)
 
@@ -380,7 +412,7 @@ why. The criteria live in `src/story/story2/pacing.slow.test.ts` (2c) as asserti
 Each step ends with `npm run check`, `npm run build`, the affected specs, a commit and a
 push (hard rule 4).
 
-### Story 2a (branch: the session's, else `story-2a-engine`)
+### Story 2a (branch: the session's, else `story-2a-engine`; after Story rooms is merged)
 
 1. Docs room (AC1.1) for `src/story/`, `src/bot/`, `src/scenarios/`, `src/progress/`,
    `src/guards/`, `src/world/` and any other nested file the part touches.
@@ -460,7 +492,8 @@ New story kit tools (flag-driven block changes, giving items by trigger, a defea
 condition, story-own species or keys, time conditions for camps, sign journals, more mark
 symbols, water in templates, notice queues), a story level table or a level-bonus system,
 new tool tiers, weapons or species, story camps of species 4, changes to generators 1–4 or
-the adventure book (except recipe 28's unlock, 6.5), story worlds in rooms, NPCs, branching
+the adventure book (except recipe 28's unlock, 6.5), the room code for story worlds (the
+Story rooms plan builds it), scaling enemies or tasks by player count, NPCs, branching
 plots, sound, achievements.
 
 ## 15. Changes to the original scope
@@ -473,12 +506,14 @@ plots, sound, achievements.
 | **One new block, Emberglass**                                                                                                                    | A late building reward where the adventure's unlocks end (decision 8).                                                                                    |
 | **The length criterion is a band in bot time from two factors** (P1)                                                                             | The brief asks for a lower bound with 1.4 and an upper bound; one formula, pinned in a test.                                                              |
 | **Base generator 4 with natural camps**                                                                                                          | The open world of principle 1 and the ring tiers of principle 2 already exist there (decision 2).                                                         |
+| **Playable in a room; story rooms come first as their own plan** (owner, 2026-12-15)                                                             | The owner's request after this plan's first draft; the room work is generic for every story, so it is a plan of its own that Story 2 waits for (5a).      |
 
 ## 16. For the owner and for the Pi side
 
 - To play: after Story 2c is merged, World menu → "Story" → the one card → "Start".
-- **For the Pi side:** nothing. No save format, protocol, build variable or package change
-  (a new block id is no format change).
+- **For the Pi side:** nothing from Story 2 itself. No save format, protocol, build variable
+  or package change (a new block id is no format change). What rooms for story worlds need
+  on the Pi side is the Story rooms plan's matter.
 
 ---
 

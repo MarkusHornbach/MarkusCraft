@@ -335,7 +335,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
   Polish 3 (combat readout: target frame, damage numbers, hearts; `docs/polish-3-plan.md`,
   one part) is built. Story 2 (a two-hour chapter: `docs/story-2-plan.md`, spoiler-free;
   content `docs/story-2-content.md`, read only by 2b and 2c) is planned: 2a (engine and
-  pacing measurement), 2b and 2c (the chapter).
+  pacing measurement), 2b and 2c (the chapter). Owner, 2026-12-15: story worlds in rooms
+  come first, in a plan of their own (not yet written); Story 2 waits for it.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

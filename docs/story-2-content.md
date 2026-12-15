@@ -459,3 +459,17 @@ with a protected cell lifting (a Light's cup) and the final return with real act
   breakable or opens by a flag, a death respawns at the hold with the book kept.
 - **Secrets are rewarded, not required**: a player who finds none still finishes; one who
   finds many is faster, which is the reward.
+
+## 16. Rooms (owner, 2026-12-15)
+
+Story 2 is played alone or in a room (plan section 5a). The content follows the room rules
+of the Story rooms plan; until that plan exists, these hold:
+
+- Nothing may assume exactly one player: an "arrive" or "return" area (`meadow-ring`,
+  `adit-hall`, `hold-yard`) is reached when any player stands in it; a build may be shared
+  (one player places some sockets, another the rest).
+- The fights stay as written (no scaling by player count); a group's easier fights and
+  shorter time are accepted.
+- Secrets belong to whoever opens them first; no secret is needed by the book.
+- The ledger speaks to "Warden" (one or many readers both work).
+- AC3.9's room spec uses `story2-d` (the bridge) as its point: a guest places the last plank.
