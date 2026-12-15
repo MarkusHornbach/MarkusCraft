@@ -16,6 +16,7 @@ import { KIT_ALL, KIT_EXTRAS } from '../story/testStories';
 import { Block } from '../world/blocks';
 import { World } from '../world/World';
 import { Rig } from '../testing/netRig';
+import { TrafficMeter, countedNetwork } from './traffic';
 import { CampPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
 import { SpeciesId } from '../creatures/species';
@@ -698,5 +699,84 @@ describe('every story joins (Story rooms AC1.12)', () => {
     const record = gs[0].records.at(-1);
     expect(record?.slots.some((s) => s?.item === first.item && s.count === first.count)).toBe(true);
     expect(gs[1].world?.getState(cx, cy, cz)).toEqual(after);
+  });
+});
+
+describe('the traffic of a story room (Story rooms AC1.13)', () => {
+  it('Story rooms AC1.13 four players crossing two areas, a read every 5 s: story ≤ 0.2 kB/s, all ≤ 20 kB/s', async () => {
+    const rig = new Rig({ story: KIT_ALL, mode: 'gathering', timeouts: false });
+    const meter = new TrafficMeter(() => rig.net.nowMs);
+    const counted = countedNetwork(
+      { signaling: () => rig.net.signaling(), directory: rig.net.directory() },
+      meter,
+    );
+    // The story's bytes: every `flags` message and the `sign` field of results.
+    let storyBytes = 0;
+    const hostSignaling = counted.signaling();
+    hostSignaling.onConnection = (conn) => {
+      const send = conn.send.bind(conn);
+      conn.send = (text: string) => {
+        if (text.startsWith('{"t":"flags"')) storyBytes += text.length;
+        else if (text.startsWith('{"t":"result"')) {
+          const sign = /,"sign":-?\d+/.exec(text);
+          if (sign) storyBytes += sign[0].length;
+        }
+        send(text);
+      };
+      rig.host.accept(conn);
+    };
+    await rig.settle(hostSignaling.open('mc-test123-r-ABCDEF'));
+    const gs: Guest[] = [];
+    for (let i = 0; i < 3; i++) {
+      const g = rig.guest({ name: `Guest${i + 1}` });
+      expect(await rig.join(g, 5000)).toBeNull();
+      gs.push(g);
+    }
+    await rig.run(300);
+    const sentBefore = meter.outBytes;
+    const start = rig.net.nowMs;
+    // Back and forth between the meadow and the yard's inside (8 s a round), each player
+    // half a round behind the one before; every 5 s each guest steps to the sign and reads.
+    const walk = (p: number, t: number): [number, number, number] => {
+      const phase = ((t / 8000 + p / 4) % 1) * 2;
+      const f = phase < 1 ? phase : 2 - phase;
+      return [
+        MEADOW[0] + (YARD_IN[0] - MEADOW[0]) * f,
+        // At the yard's floor height all the way (the meadow's box reaches up to it).
+        YARD_IN[1],
+        MEADOW[2] + (YARD_IN[2] - MEADOW[2]) * f,
+      ];
+    };
+    let reads = 0;
+    for (let step = 0; step < 1800; step++) {
+      const t = rig.net.nowMs - start;
+      const [hx, hy, hz] = walk(0, t);
+      rig.hostPose = { x: hx, y: hy, z: hz, yaw: 0, pitch: 0 };
+      gs.forEach((g, i) => {
+        const due = (step + i * 100) % 300;
+        const at: readonly [number, number, number] = due < 10 ? nearSign : walk(i + 1, t);
+        g.client.setPose({ x: at[0], y: at[1], z: at[2], yaw: 0, pitch: 0 }, t, due === 0);
+        if (due === 9) {
+          g.client.submit(read);
+          reads++;
+        }
+      });
+      await rig.run(10);
+      await rig.run(7, true);
+    }
+    await rig.run(200);
+    const seconds = (rig.net.nowMs - start) / 1000;
+    const all = (meter.outBytes - sentBefore) / seconds;
+    const story = storyBytes / seconds;
+    console.log(
+      `AC1.13: ${seconds.toFixed(0)} s, host sends ${(all / 1024).toFixed(2)} kB/s, story ${(story / 1024).toFixed(3)} kB/s, ${reads} reads`,
+    );
+    expect(story).toBeLessThan(0.2 * 1024);
+    expect(all).toBeLessThan(20 * 1024);
+    const accepted = gs.flatMap((g) =>
+      g.answers.filter((a) => a.action.kind === 'read' && a.result.ok),
+    );
+    expect(accepted.length).toBeGreaterThanOrEqual(reads / 2);
+    expect(rig.host.flags.has('yard.entered')).toBe(true);
   });
 });

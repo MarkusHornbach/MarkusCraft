@@ -102,6 +102,9 @@ The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 off the heartbeat, join and stranger timeouts under a step clock; a closed transport is still
 seen (`stepClock.test.ts`). The link counts never change the protocol.
 
+Stories in rooms (Story rooms a: `welcome` `story` and `flags`, the message `flags`,
+`result.sign`, `protected`, `storyNet.test.ts`): `docs/story-internals.md`, "Story rooms".
+
 Guarded shafts in rooms (Phase 9 part E2: delta rows, the dash's grace, early lunge rows):
 `src/guards/CLAUDE.md`, "Rooms".
 
