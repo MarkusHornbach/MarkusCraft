@@ -171,8 +171,21 @@ areas or story chests.
 - **Story 2a starts only after Story rooms is merged** (all three parts wait). Story 2a then
   reads the Story rooms report's "Decisions and deviations" first.
 - **What Story 2 adds for rooms:** nothing in the engine. Its content follows the room
-  rules of Story rooms (for example what `inArea` means with several players) and the
-  content file's section 16; 2c adds one room spec (AC3.9).
+  rules of Story rooms and the content file's section 16; 2c adds one room spec (AC3.9).
+- **The room rules Story 2's content must follow** (`docs/story-rooms-plan.md`, sections 4
+  and 5, decided 2026-12-15):
+  - A trigger holds when its whole condition holds for **at least one player** (each player
+    evaluated with its own feet, inventory and level); `inArea`, `hasItem`, `level`,
+    `feature` and `playerRing` are that player's. `all: [inArea, hasItem]` needs one player
+    in the area holding the item.
+  - **No `not` over a player leaf in a trigger** (`checkStory` refuses it); a camp's `while`
+    reads world leaves only (flags, the book, `always`; `checkStory` refuses player leaves).
+  - `protect` applies to the player who acts; a sign's text to the reader (only the reader
+    sees the panel; its `sets` are the world's); a `say` shows once on every screen; a mark's
+    `reveal` is shown per screen.
+  - `blockAt` reads the cell wherever it is (also far from the host); a story chest is one
+    chest for everyone; a flag task's notice names the finishing player.
+  - A sign has at most `SIGN_TEXTS_MAX` (16) texts.
 - **Pacing stays a single-player proof.** The bot plays alone; in a room the shared book
   counts everyone's work, so a group finishes sooner (roughly 45–75 minutes for 2–4
   players, an estimate) and fights are easier. Accepted: no scaling by player count (new
