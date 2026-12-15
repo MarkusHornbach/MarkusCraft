@@ -11,7 +11,24 @@ import {
 } from '../progress/progress';
 import { type ProgressEvent, eventsOf } from '../progress/events';
 import { type GameMode, type PlayerRecord, createPlayerRecord } from '../actions/playerRecord';
-import { LOCAL_PLAYER_ID, type Session, type SessionListener } from '../actions/Session';
+import {
+  LOCAL_PLAYER_ID,
+  type Session,
+  type SessionListener,
+  type StoryPose,
+} from '../actions/Session';
+import {
+  type SessionStory,
+  type StoryPlayer,
+  type StoryRead,
+  StoryRunner,
+} from '../actions/storyRunner';
+import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
+import { StoryBlocks, blockAtCells } from '../story/blockLookup';
+import { sortedFlags } from '../story/flags';
+import { storyById } from '../story/story';
+import { type StoryState, type StoryStep, flagChanges } from '../story/triggers';
+import type { StoryRef } from '../save/saveFormat';
 import {
   ACTION_RATE_LIMIT,
   ACTION_RATE_WINDOW_MS,
@@ -30,6 +47,7 @@ import {
   POSE_SEND_HZ,
   START_POSE_RADIUS,
   HEALTH_MAX,
+  STORY_SAID_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
@@ -66,6 +84,23 @@ import { splitSnapshot } from './snapshot';
 import type { Connection } from './transport';
 
 const NO_EVENTS: readonly ProgressEvent[] = Object.freeze([]);
+const NO_FLAGS: ReadonlySet<string> = new Set<string>();
+
+/**
+ * One settle of the room's story (Story rooms a, decision 8): what it changed, collected
+ * until it is reported once (the host's screen, one `flags` per guest, the book, records).
+ */
+interface StoryBatch {
+  /** The player whose action, read or pose caused it (the host for its own steps). */
+  actor: Member;
+  before: ReadonlySet<string>;
+  fired: string[];
+  said: string[];
+  saidIds: string[];
+  outcomes: ProgressOutcome[];
+  book: WorldProgress;
+  changed: Set<Member>;
+}
 
 /** Something that happened to the other players, for notices and the player list. */
 export type PeerEvent =
@@ -140,6 +175,17 @@ export interface HostOptions {
    * steps on `clock` from now on for everyone; none if left out.
    */
   creatures?: CreatureSim | null;
+  /**
+   * Story rooms a: the world's story (story worlds only): the session's story config and the
+   * whole story state when the room opens (decision 12; `loadedState` of the config's flags
+   * if left out). From then on the host runs the story for every player.
+   */
+  story?: { config: SessionStory; state?: StoryState } | null;
+  /**
+   * The book's tables (decision 13: a story world's own); the story's, else the adventure's,
+   * if left out.
+   */
+  tables?: ProgressTables;
   /**
    * Whether hostile creatures may go for the host's own player beyond the room's rules
    * (Phase 9 part D2): its screen shows health and no death overlay. Left out: true.
@@ -293,6 +339,12 @@ export class HostSession {
   readonly creatures: HostCreatures | null;
   /** Everyone in the room as the creatures see them (kept with `members`). */
   private readonly memberList: Member[] = [];
+  /** The book's tables (a story world's own, decision 13). */
+  private readonly tables: ProgressTables;
+  /** The room's story (Story rooms a); null outside story worlds. */
+  private readonly story: StoryRunner | null = null;
+  /** Story rooms a: `blockAt` anywhere for the story (6.3); null outside story worlds. */
+  readonly storyBlocks: StoryBlocks | null = null;
 
   constructor(options: HostOptions) {
     this.o = options;
@@ -302,6 +354,17 @@ export class HostSession {
     this.baseMs = now;
     this.frozenTime = options.frozen;
     this.book = options.progress ?? EMPTY_PROGRESS;
+    this.tables = options.tables ?? options.story?.config.tables ?? PROGRESS_TABLES;
+    if (options.story) {
+      const { config, state } = options.story;
+      const layout = config.layout ?? null;
+      const cells = layout
+        ? blockAtCells({ triggers: config.triggers, signs: config.signs?.list }, layout)
+        : [];
+      this.storyBlocks = new StoryBlocks(options.world, layout, cells);
+      const env = { mode: () => this.o.mode, progress: () => this.book };
+      this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
+    }
     for (const guest of options.guests ?? []) {
       // The host's own key is the host, never one of its guests.
       if (guest.key !== options.hostKey) this.departed.set(guest.key, guest);
@@ -343,6 +406,8 @@ export class HostSession {
       : null;
     this.memberList.push(this.self);
     this.local = new HostLocalSession(this);
+    // The room's sim holds the camps of the state it opens with (the shell may have none yet).
+    this.syncStoryCamps();
   }
 
   get mode(): GameMode {
@@ -378,6 +443,16 @@ export class HostSession {
   /** The world's task book as last changed. */
   get progress(): WorldProgress {
     return this.book;
+  }
+
+  /** The world's flags (Story rooms a); empty outside story worlds. */
+  get flags(): ReadonlySet<string> {
+    return this.story?.flags ?? NO_FLAGS;
+  }
+
+  /** The room's whole story state (decision 12); null outside story worlds. */
+  get storyState(): StoryState | null {
+    return this.story?.state ?? null;
   }
 
   /** Everyone in the room, the host first. */
@@ -531,10 +606,11 @@ export class HostSession {
 
   /**
    * Closes the room: every guest gets `bye`. The caller closes the connections a moment
-   * later (the signaling), so that the goodbye can still leave.
+   * later (the signaling), so that the goodbye can still leave. Returns the room's story
+   * state (decision 12: the next local session goes on from it), null outside story worlds.
    */
-  close(): void {
-    if (this.closed) return;
+  close(): StoryState | null {
+    if (this.closed) return this.storyState;
     this.closed = true;
     this.creatures?.release();
     const now = this.wallNow();
@@ -551,6 +627,7 @@ export class HostSession {
       this.dropFromList(member);
     }
     this.roster.clear();
+    return this.storyState;
   }
 
   get isClosed(): boolean {
@@ -746,7 +823,8 @@ export class HostSession {
       worldName: this.o.worldName,
       seed: this.o.world.seed,
       generatorVersion: this.o.world.generatorVersion,
-      options: optionsOf(this.o.world.gen),
+      // Story rooms a (decision 14): a story world's base travels in `story`.
+      options: this.o.world.gen.version === 5 ? null : optionsOf(this.o.world.gen),
       mode: this.o.mode,
       checksum: this.o.checksum,
       time: this.timeOfDay(now),
@@ -758,6 +836,8 @@ export class HostSession {
       parts: parts.length,
       progress: this.book,
       creatures: this.creatures?.welcomeFor(member.id, pose, now) ?? [],
+      story: this.storyRef(),
+      flags: sortedFlags(this.flags),
     });
     parts.forEach(({ chunks, states }, part) =>
       this.send(member, { t: 'snapshot', part, chunks, states }),
@@ -770,6 +850,14 @@ export class HostSession {
     this.roster.add(member.id, name, slot, look, false, pose, now);
     this.roster.setFlags(member.id, member.fly, false);
     this.o.listener.onPeer({ kind: 'joined', id: member.id, name, slot });
+  }
+
+  /** The world's story as the save records it (generator 5), else null. */
+  private storyRef(): StoryRef | null {
+    const gen = this.o.world.gen;
+    if (gen.version !== 5) return null;
+    const story = storyById(gen.story);
+    return story ? { id: gen.story, version: story.version, base: gen.base } : null;
   }
 
   private remove(member: Member, reason: LeftReason): void {
@@ -866,6 +954,9 @@ export class HostSession {
           ? this.creatures.reader
           : this.creatures.rewindReader
         : undefined,
+      // Decision 13: the story's book locks recipes; decision 5: protection for the actor.
+      tables: this.tables,
+      protectedAt: this.story?.protection(this.storyPlayer(member)),
     };
     const result = applyAction(ctx, action, now);
     // Events read the world before the action's blocks are set.
@@ -902,6 +993,10 @@ export class HostSession {
       }
     }
     this.runProgress(member, events, changed);
+    // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
+    let read: StoryRead | null = null;
+    if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
+    else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
       this.o.listener.onResult(action, result);
     } else if (result.ok) {
@@ -911,6 +1006,8 @@ export class HostSession {
       const c = result.creature;
       const hitField = c ? { hit: [c.id, c.damage, c.health] as [number, number, number] } : {};
       if (c) this.readoutBytes += `,"hit":${JSON.stringify(hitField.hit)}`.length;
+      // Decision 6: the reader's variant, not the text.
+      const signField = read && read.index !== null ? { sign: read.index } : {};
       this.send(member, {
         t: 'result',
         seq,
@@ -919,6 +1016,7 @@ export class HostSession {
         ...death,
         ...lost,
         ...hitField,
+        ...signField,
       });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
@@ -1081,9 +1179,25 @@ export class HostSession {
     events: readonly ProgressEvent[],
     changed: Set<Member> = new Set(),
   ): void {
-    const outcomes: ProgressOutcome[] = [];
     const before = this.book;
-    for (const event of events) {
+    const outcomes: ProgressOutcome[] = [];
+    this.stepBook(actor, events, outcomes, changed);
+    this.reportProgress(actor, before, outcomes, changed);
+  }
+
+  /**
+   * The progress step of a player's events, without reporting: the book and the records
+   * change, `outcomes` and `changed` collect. In a story world a chapter that opens counts
+   * the flags set before it (a flag event, as `LocalSession`).
+   */
+  private stepBook(
+    actor: Member,
+    events: readonly ProgressEvent[],
+    outcomes: ProgressOutcome[],
+    changed: Set<Member>,
+  ): void {
+    const queue = [...events];
+    for (let i = 0; i < queue.length; i++) {
       const present = [...this.members.values()].map((m) => ({
         id: this.progressId(m),
         record: m.record,
@@ -1091,8 +1205,9 @@ export class HostSession {
       const step = stepProgress(
         this.book,
         { id: this.progressId(actor), record: actor.record },
-        event,
+        queue[i],
         present,
+        this.tables,
       );
       if (step.progress === this.book && step.records.length === 0) continue;
       this.book = step.progress;
@@ -1106,7 +1221,19 @@ export class HostSession {
       for (const o of step.outcomes) {
         outcomes.push(o.kind === 'taskDone' ? { ...o, by: actor.name } : o);
       }
+      if (this.story && step.outcomes.some((o) => o.kind === 'chapterDone')) {
+        queue.push({ kind: 'flag', flags: this.story.flags });
+      }
     }
+  }
+
+  /** What a progress step changed, to the host's screen and every guest (at most one `progress`). */
+  private reportProgress(
+    actor: Member,
+    before: WorldProgress,
+    outcomes: readonly ProgressOutcome[],
+    changed: Set<Member>,
+  ): void {
     // The host's own record first: its screen reads it when the book is reported.
     if (changed.has(this.self)) this.o.listener.onPlayer(this.local.view(this.self.record));
     if (this.book !== before || outcomes.length > 0) {
@@ -1124,6 +1251,126 @@ export class HostSession {
     for (const member of changed) {
       if (member !== this.self) this.send(member, { t: 'record', record: member.record });
     }
+  }
+
+  // --- the story (Story rooms a) -------------------------------------------------------
+
+  /** A member as the story sees it: its last pose and its record. */
+  private storyPlayer(member: Member): StoryPlayer {
+    return { feet: member.pose, record: member.record };
+  }
+
+  /** The host's own story step, once per simulation step of its screen (decision 9 c). */
+  noteHostStory(): void {
+    if (this.closed || !this.story) return;
+    this.settleStory(this.self);
+  }
+
+  /** Whether a cell is protected for the host's own player now (its screen's notice). */
+  hostProtectedAt(x: number, y: number, z: number): boolean {
+    if (!this.story?.anyProtection) return false;
+    this.refreshHostPose();
+    return this.story.protectedAt(x, y, z, this.storyPlayer(this.self));
+  }
+
+  get anyProtection(): boolean {
+    return this.story?.anyProtection ?? false;
+  }
+
+  /** One settle with every player, caused by `actor` (decision 9), reported once. */
+  private settleStory(actor: Member): void {
+    const batch = this.beginStory(actor);
+    if (!batch) return;
+    this.runSettle(batch);
+    this.endStory(batch);
+  }
+
+  /**
+   * An accepted `read` (decision 6): the variant with the reader's context and the flags
+   * before the read, its `sets`, then the triggers, all one settle. The host's own screen
+   * gets `onSign` first, as alone; a guest's `result` carries the variant.
+   */
+  private hostRead(member: Member, cell: Cell): StoryRead | null {
+    const where = { x: cell.x, y: cell.y, z: cell.z };
+    const batch = this.beginStory(member);
+    if (!this.story || !batch) {
+      if (member === this.self) this.o.listener.onSign?.(where, null);
+      return null;
+    }
+    const read = this.story.read(where, this.storyPlayer(member));
+    if (member === this.self) this.o.listener.onSign?.(where, read.view);
+    if (read.step) this.storyRound(batch, read.step);
+    this.runSettle(batch);
+    this.endStory(batch);
+    return read;
+  }
+
+  private beginStory(actor: Member): StoryBatch | null {
+    if (!this.story) return null;
+    return {
+      actor,
+      before: this.story.flags,
+      fired: [],
+      said: [],
+      saidIds: [],
+      outcomes: [],
+      book: this.book,
+      changed: new Set(),
+    };
+  }
+
+  private runSettle(batch: StoryBatch): void {
+    const story = this.story;
+    if (!story) return;
+    this.refreshHostPose();
+    story.time = this.timeOfDay();
+    story.settle(
+      () => this.memberList.map((m) => this.storyPlayer(m)),
+      (step) => this.storyRound(batch, step),
+    );
+  }
+
+  /** One round that changed flags: collected, and the book's flag event (Adventure). */
+  private storyRound(batch: StoryBatch, step: StoryStep): void {
+    batch.fired.push(...step.fired);
+    batch.said.push(...step.said);
+    batch.saidIds.push(...step.saidIds);
+    if (this.o.mode !== 'gathering') return;
+    this.stepBook(
+      batch.actor,
+      [{ kind: 'flag', flags: step.state.flags }],
+      batch.outcomes,
+      batch.changed,
+    );
+  }
+
+  /**
+   * Reports a settle (decision 8): the host's screen, then exactly one `flags` to every
+   * guest, the story camps (decision 10), then the book (one `progress` at most) and the
+   * records. A settle that changed no flag sends nothing.
+   */
+  private endStory(batch: StoryBatch): void {
+    const story = this.story;
+    if (!story) return;
+    const changes = flagChanges(batch.before, story.flags);
+    if (changes.length > 0) {
+      this.o.listener.onFlags?.(story.flags, changes, batch.fired, batch.said);
+      const set = changes.filter((c) => c.set).map((c) => c.flag);
+      const clear = changes.filter((c) => !c.set).map((c) => c.flag);
+      const said = batch.saidIds.slice(-STORY_SAID_MAX);
+      for (const member of this.members.values()) {
+        if (member.conn) this.send(member, { t: 'flags', set, clear, said });
+      }
+      this.syncStoryCamps();
+    }
+    this.reportProgress(batch.actor, batch.book, batch.outcomes, batch.changed);
+  }
+
+  /** Decision 10: the room's sim holds the camps whose condition holds now. */
+  private syncStoryCamps(): void {
+    if (!this.story || !this.creatures) return;
+    const camps = this.story.campsHolding(this.storyPlayer(this.self));
+    if (camps) this.creatures.sim.setStoryCamps(camps);
   }
 
   /** The feet Y of the host's own player, once per simulation step (reach tasks). */
@@ -1223,6 +1470,8 @@ export class HostSession {
     this.roster.setFlags(member.id, flags.fly, flags.busy);
     // The reach tasks of the book read the feet; nothing happens unless one is open.
     if (this.o.mode === 'gathering') this.runProgress(member, [{ kind: 'pose', y: p.y }]);
+    // Decision 9 b: a guest's entry is seen at its own pose (the credit goes to it).
+    if (this.story) this.settleStory(member);
     // A host without frames relays from here.
     this.relay(now);
   }
@@ -1364,6 +1613,28 @@ export class HostLocalSession implements Session {
   /** Test tool (`give`, `clearInventory`). */
   replaceRecord(record: PlayerRecord): void {
     this.host.replaceHostRecord(record);
+  }
+
+  /** The world's flags (Story rooms a). */
+  get flags(): ReadonlySet<string> {
+    return this.host.flags;
+  }
+
+  /**
+   * The host's story step, once per simulation step from `Game` (decision 9 c). The room
+   * judges at its own time of day and the host's pose; the screen's values are not needed.
+   */
+  noteStory(_pose: StoryPose): void {
+    this.host.noteHostStory();
+  }
+
+  /** Whether a cell is protected for the host's own player now (its screen's notice). */
+  protectedAt(x: number, y: number, z: number): boolean {
+    return this.host.hostProtectedAt(x, y, z);
+  }
+
+  get anyProtection(): boolean {
+    return this.host.anyProtection;
   }
 
   /** The player's feet Y, once per simulation step from `Game`: the reach tasks. */

@@ -5,6 +5,16 @@ import type { ActionResult, BlockChange, CreatureHitResult } from '../actions/ap
 import type { PlayerRecord } from '../actions/playerRecord';
 import { LOCAL_PLAYER_ID, type Session, type SessionListener } from '../actions/Session';
 import {
+  type SessionStory,
+  protectedFor,
+  sessionStoryOf,
+  storyConditionContext,
+} from '../actions/storyRunner';
+import type { GameMode } from '../actions/playerRecord';
+import { signView } from '../story/signs';
+import { storyById } from '../story/story';
+import { type FlagChange, flagChanges } from '../story/triggers';
+import {
   EMPTY_PROGRESS,
   type WorldProgress,
   outcomesOfBook,
@@ -181,6 +191,16 @@ export class ClientSession implements Session {
   posesSent = 0;
   /** `progress` messages received so far (tests count them). */
   progressReceived = 0;
+  /** Story rooms a: `flags` messages received so far (tests count them). */
+  flagsReceived = 0;
+  /** Story rooms a: the room's story (a story world), for sign texts, notices and zones. */
+  private story: SessionStory | null = null;
+  /** Story rooms a: the world's flags as the host last reported them. */
+  private storyFlags: ReadonlySet<string> = new Set<string>();
+  /** The world's mode (from `welcome`). */
+  private mode: GameMode = 'creative';
+  /** The pose the screen last gave (`setPose`), for the screen's protection notice. */
+  private screenPose: NetPose | null = null;
 
   constructor(options: ClientOptions) {
     this.o = options;
@@ -214,6 +234,36 @@ export class ClientSession implements Session {
   /** The world's task book as the host last reported it. */
   get progress(): WorldProgress {
     return this.book;
+  }
+
+  /** Story rooms a: the world's flags as the host last reported them. */
+  get flags(): ReadonlySet<string> {
+    return this.storyFlags;
+  }
+
+  /** Story rooms a: whether the room's story protects any area. */
+  get anyProtection(): boolean {
+    return this.story?.zones?.anyProtect ?? false;
+  }
+
+  /**
+   * Story rooms a (6.5): whether a cell is protected for this guest's own player now, with
+   * the host's flags; for the screen only (the notice line), the host decides every action.
+   */
+  protectedAt(x: number, y: number, z: number): boolean {
+    const story = this.story;
+    const pose = this.screenPose;
+    if (!story || !this.anyProtection || !pose || !this.current) return false;
+    const player = { feet: pose, record: this.current };
+    const ctx = storyConditionContext(
+      story,
+      this.mode,
+      this.book,
+      player,
+      this.storyFlags,
+      this.timeOfDay(),
+    );
+    return protectedFor(story, ctx, x, y, z);
   }
 
   // --- joining ---------------------------------------------------------------------------
@@ -338,6 +388,7 @@ export class ClientSession implements Session {
     force = false,
   ): void {
     if (teleport) this.pendingTeleport = true;
+    this.screenPose = pose;
     if (this.status !== 'online') return;
     const last = this.lastPose;
     const changed =
@@ -473,9 +524,15 @@ export class ClientSession implements Session {
               ...(m.hit ? { creature: this.ownHit(m.hit) } : {}),
             }
           : { ok: false, reason: m.reason };
+        // Story rooms a (decision 6): the reader's variant, drawn from this build's story.
+        if (m.ok && action.kind === 'read') this.reportSign(action, m.sign);
         this.o.listener.onResult(action, result);
         break;
       }
+      case 'flags':
+        this.flagsReceived++;
+        this.adoptFlags(m.set, m.clear, m.said);
+        break;
       case 'record': {
         const before = this.current;
         this.current = this.breakClock.view(m.record);
@@ -572,6 +629,35 @@ export class ClientSession implements Session {
     }
   }
 
+  /** An accepted read's sign as the panel shows it; no variant (no story entry): null. */
+  private reportSign(cell: { x: number; y: number; z: number }, index: number | undefined): void {
+    const where = { x: cell.x, y: cell.y, z: cell.z };
+    const sign = this.story?.signs?.signAt(where.x, where.y, where.z) ?? null;
+    const view = sign && index !== undefined ? signView(sign, index) : null;
+    this.o.listener.onSign?.(where, view);
+  }
+
+  /** The host's flag changes of one settle, and the `say` of the triggers it names. */
+  private adoptFlags(
+    set: readonly string[],
+    clear: readonly string[],
+    said: readonly string[],
+  ): void {
+    const next = new Set(this.storyFlags);
+    for (const f of clear) next.delete(f);
+    for (const f of set) next.add(f);
+    const changes = flagChanges(this.storyFlags, next);
+    this.storyFlags = next;
+    const triggers = this.story?.triggers ?? [];
+    const texts: string[] = [];
+    for (const id of said) {
+      const say = triggers.find((t) => t.id === id)?.say;
+      if (say !== undefined) texts.push(say);
+    }
+    if (changes.length === 0 && texts.length === 0) return;
+    this.o.listener.onFlags?.(next, changes, [], texts);
+  }
+
   /** The chest in a cell with the host's changed slots (count 0 empties a slot). */
   private patchedChest(x: number, y: number, z: number, changed: readonly number[]): BlockState {
     // The host diffed against the same base: stored, else derived (the guest's terrain is
@@ -594,7 +680,7 @@ export class ClientSession implements Session {
         this.failAttempt(new JoinError(m.reason));
         return;
       case 'welcome': {
-        const gen = worldGenOf(m.generatorVersion, m.options);
+        const gen = this.welcomeGen(m);
         // A generator this build does not know cannot give the host's terrain.
         if (!gen || this.o.checksum(m.seed, gen) !== m.checksum) {
           this.send({ t: 'bye' });
@@ -620,6 +706,8 @@ export class ClientSession implements Session {
         this.selfSlot = welcome.slot;
         this.current = welcome.record;
         this.book = welcome.progress;
+        this.mode = welcome.mode;
+        this.screenPose = welcome.pose;
         this.pending.clear();
         this.roster.clear();
         for (const p of welcome.players) {
@@ -636,6 +724,7 @@ export class ClientSession implements Session {
           joinStates(attempt.states),
           rejoin,
         );
+        this.adoptStory(welcome, rejoin);
         this.setStatus('online');
         attempt.resolve();
         return;
@@ -646,6 +735,34 @@ export class ClientSession implements Session {
       default:
         return;
     }
+  }
+
+  /**
+   * The generator of a welcome (decision 14): a story world's needs the same story at the
+   * same version in this build; anything else this build does not know is null.
+   */
+  private welcomeGen(m: Welcome): WorldGen | null {
+    if (m.story === null) return worldGenOf(m.generatorVersion, m.options);
+    const story = storyById(m.story.id);
+    if (!story || story.version !== m.story.version) return null;
+    if (m.generatorVersion !== 5 || m.options !== null) return null;
+    return { version: 5, story: m.story.id, base: m.story.base };
+  }
+
+  /**
+   * The welcome's story and flags (6.5): reported once, with no notice; a rejoin reports
+   * only what changed while this guest was away.
+   */
+  private adoptStory(welcome: Welcome, rejoin: boolean): void {
+    const story = welcome.story ? storyById(welcome.story.id) : null;
+    this.story = story ? sessionStoryOf(story, welcome.flags) : null;
+    const before = rejoin ? this.storyFlags : new Set<string>();
+    const flags = new Set(welcome.flags);
+    this.storyFlags = flags;
+    if (!this.story) return;
+    const changes: readonly FlagChange[] = flagChanges(before, flags);
+    if (rejoin && changes.length === 0) return;
+    this.o.listener.onFlags?.(flags, changes, [], []);
   }
 
   private adoptTime(time: number, frozen: boolean, now: number): void {

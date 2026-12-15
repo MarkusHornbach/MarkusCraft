@@ -6,7 +6,8 @@ import { generateChunk } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { type BlockLookup, type CellRef, type Condition, eachCondition } from './conditions';
 import { type StoryLayout, refCell } from './layout';
-import type { Story } from './story';
+import type { StorySign } from './signs';
+import type { Trigger } from './triggers';
 
 /** The parts of a world the reader needs; without `hasChunk` every chunk counts as loaded. */
 export interface BlockSource {
@@ -41,7 +42,10 @@ export interface StoryBlockWorld {
 }
 
 /** The cells a story's `blockAt` leaves name (triggers and sign texts), markers resolved. */
-export function blockAtCells(story: Story, layout: StoryLayout): [number, number, number][] {
+export function blockAtCells(
+  story: { readonly triggers: readonly Trigger[]; readonly signs?: readonly StorySign[] },
+  layout: StoryLayout,
+): [number, number, number][] {
   const out = new Map<string, [number, number, number]>();
   const visit = (rule: Condition): void =>
     eachCondition(rule, (r) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayerRecord } from '../actions/playerRecord';
-import { MAX_MESSAGE_BYTES } from '../game/config';
+import { FLAGS_MAX, MAX_MESSAGE_BYTES, SIGN_TEXTS_MAX, STORY_SAID_MAX } from '../game/config';
 import { mulberry32 } from '../util/rng';
 import {
   compactPose,
@@ -73,6 +73,8 @@ const HOST: HostMessage[] = [
     parts: 3,
     progress: { done: [1, 2], counts: [{ task: 3, count: 7 }] },
     creatures: [[0, 17, 1, 1, 150, 1400, -325, 0, 1]],
+    story: null,
+    flags: [],
   },
   { t: 'snapshot', part: 0, chunks: [[-1, 2, [0, 1, 32767, 19]]], states: [] },
   {
@@ -132,6 +134,12 @@ const HOST: HostMessage[] = [
     ],
   },
   { t: 'result', seq: 11, ok: true, notices: [], hit: [8796093022215, 6, 21] },
+  // Story rooms a 6.4: the sign's variant, the protected refusal, the flags message.
+  { t: 'result', seq: 12, ok: true, notices: [], sign: 1 },
+  { t: 'result', seq: 13, ok: true, notices: [], sign: -1 },
+  { t: 'result', seq: 14, ok: false, reason: 'protected' },
+  { t: 'flags', set: ['gate.open', 'once.open-gate'], clear: ['a'], said: ['fill-socket'] },
+  { t: 'flags', set: [], clear: ['meadow.entered'], said: [] },
   { t: 'joined', id: 3, name: 'Cleo', slot: 2, look: 5 },
   { t: 'profile', id: 3, name: 'Cleo (2)', look: 2 },
   { t: 'left', id: 3, reason: 'lost' },
@@ -443,6 +451,69 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(action({ kind: 'takeAll', x: 1, y: 2 })).toBe(true);
     expect(action({ kind: 'openChest', x: 1, y: 2, z: 'z' })).toBe(true);
     expect(action({ kind: 'closeChest', slot: 1 })).toBe(true);
+  });
+
+  it('Story rooms a 6.4: welcome carries the story and the flags, validated', () => {
+    const welcome = HOST.find((m) => m.t === 'welcome');
+    if (!welcome) throw new Error('no welcome');
+    const story = {
+      id: 'kit-all',
+      version: 1,
+      base: { version: 2, options: { terrain: 'flat', trees: 'few' } },
+    };
+    const good = { ...welcome, generatorVersion: 5, options: null, story, flags: ['a', 'b.c'] };
+    const decoded = decodeHostMessage(encodeMessage(good as HostMessage));
+    expect(decoded.ok && decoded.message).toEqual(good);
+    // An unknown story id decodes (the guest refuses it as `terrain`); malformed ones do not.
+    const unknown = { ...good, story: { ...story, id: 'no-such-story', version: 99 } };
+    expect(decodeHostMessage(encodeMessage(unknown as HostMessage)).ok).toBe(true);
+    const bad = (patch: Record<string, unknown>) =>
+      decodeHostMessage(encodeMessage({ ...good, ...patch } as HostMessage)).ok;
+    expect(bad({ story: { ...story, id: 'Kit All' } })).toBe(false);
+    expect(bad({ story: { ...story, version: 0 } })).toBe(false);
+    expect(bad({ story: { ...story, base: { version: 5, options: story.base.options } } })).toBe(
+      false,
+    );
+    expect(bad({ story: { ...story, base: { version: 2, options: null } } })).toBe(false);
+    expect(bad({ flags: ['b', 'a'] })).toBe(false);
+    expect(bad({ flags: ['a', 'a'] })).toBe(false);
+    expect(bad({ flags: ['Bad Flag'] })).toBe(false);
+    expect(
+      bad({
+        flags: Array.from({ length: FLAGS_MAX + 1 }, (_, i) => `f${String(i).padStart(4, '0')}`),
+      }),
+    ).toBe(false);
+    // Left out (a test message without a story): none.
+    const { story: _s, flags: _f, ...plain } = good;
+    const old = decodeHostMessage(encodeMessage(plain as HostMessage));
+    expect(old.ok && old.message.t === 'welcome' && old.message.story).toBeNull();
+  });
+
+  it('Story rooms a 6.4: refuses malformed flags messages and sign indexes', () => {
+    const refused = (m: Record<string, unknown>) => decodeHostMessage(JSON.stringify(m)).ok;
+    const flags = { t: 'flags', set: ['a'], clear: [], said: [] };
+    expect(refused(flags)).toBe(true);
+    expect(refused({ ...flags, set: [] })).toBe(false);
+    expect(refused({ ...flags, clear: ['a'] })).toBe(false);
+    expect(refused({ ...flags, set: ['a', 'a'] })).toBe(false);
+    expect(refused({ ...flags, set: ['Not a flag'] })).toBe(false);
+    expect(
+      refused({ ...flags, set: Array.from({ length: FLAGS_MAX + 1 }, (_, i) => `f${i}`) }),
+    ).toBe(false);
+    expect(refused({ ...flags, said: ['x y'] })).toBe(false);
+    expect(refused({ ...flags, said: Array.from({ length: STORY_SAID_MAX + 1 }, () => 'a') })).toBe(
+      false,
+    );
+    expect(refused({ ...flags, said: undefined })).toBe(false);
+    expect(refused({ ...flags, clear: 'a' })).toBe(false);
+    const result = { t: 'result', seq: 1, ok: true, notices: [] };
+    expect(refused({ ...result, sign: 0 })).toBe(true);
+    expect(refused({ ...result, sign: SIGN_TEXTS_MAX - 1 })).toBe(true);
+    expect(refused({ ...result, sign: SIGN_TEXTS_MAX })).toBe(false);
+    expect(refused({ ...result, sign: -2 })).toBe(false);
+    expect(refused({ ...result, sign: 0.5 })).toBe(false);
+    expect(refused({ ...result, sign: '1' })).toBe(false);
+    expect(refused({ t: 'result', seq: 1, ok: false, reason: 'protected' })).toBe(true);
   });
 
   it('10 000 seeded random strings are refused without throwing', () => {

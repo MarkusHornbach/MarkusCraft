@@ -42,7 +42,12 @@ export function signCell(
 export class SignIndex {
   private readonly byCell = new Map<string, StorySign>();
 
-  constructor(signs: readonly StorySign[], layout: StoryLayout) {
+  constructor(
+    /** Every sign of the story, in story order (Story rooms a: the host's `blockAt` cells). */
+    readonly list: readonly StorySign[],
+    layout: StoryLayout,
+  ) {
+    const signs = list;
     for (const sign of signs) {
       const cell = signCell(sign, layout);
       if (!cell) continue;

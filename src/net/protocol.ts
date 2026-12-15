@@ -18,7 +18,10 @@ import {
   CREATURE_CAP,
   CREATURE_DELTA_MAX,
   CREATURE_HEALTH_LIMIT,
+  FLAGS_MAX,
+  SIGN_TEXTS_MAX,
   STACK_SIZE,
+  STORY_SAID_MAX,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
 } from '../game/config';
@@ -26,12 +29,14 @@ import { LOOK_COUNT } from '../player/looks';
 import type { MoveMode } from '../player/player';
 import type { WorldProgress } from '../progress/progress';
 import {
+  type StoryRef,
   decodePlayer,
   decodeProgress,
   decodeState,
   encodePlayer,
   encodeSlots,
 } from '../save/saveFormat';
+import { decodeFlags, isFlagName } from '../story/flags';
 import { type WorldOptions, decodeWorldOptions } from '../world/generation/worldOptions';
 import { isPlayerKey } from './roomCode';
 import { type DamageCause, isDamageCause } from '../health/health';
@@ -223,6 +228,24 @@ export interface Welcome {
   progress: WorldProgress;
   /** The creatures near the guest's start (Phase 9 part A2). */
   creatures: CreatureRow[];
+  /**
+   * Story rooms a: the world's story (generator 5, then `options` is null), as the save
+   * records it; null for every other world. The guest checks it against its own build.
+   */
+  story: StoryRef | null;
+  /** Story rooms a: the world's flags, sorted and distinct (empty outside story worlds). */
+  flags: string[];
+}
+
+/**
+ * Story rooms a (decision 8): one settle's flag changes and the ids of the triggers whose
+ * `say` every screen shows (the guest looks the text up in its own story).
+ */
+export interface FlagsMessage {
+  t: 'flags';
+  set: string[];
+  clear: string[];
+  said: string[];
 }
 
 /** A task the last change finished, and the name of the player whose action did it. */
@@ -268,6 +291,11 @@ export type ResultMessage =
        * after the hit (0: a kill).
        */
       hit?: [creature: number, damage: number, health: number];
+      /**
+       * Story rooms a: an accepted `read` of a sign with a story entry: the variant the reader
+       * sees (−1: "Nothing is written here."); left out for a sign without an entry.
+       */
+      sign?: number;
     }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
@@ -281,6 +309,7 @@ export type HostMessage =
   | { t: 'record'; record: PlayerRecord }
   /** The world's task book changed (Phase 8 part A2), with the tasks that change finished. */
   | { t: 'progress'; progress: WorldProgress; done: TaskDoneBy[] }
+  | FlagsMessage
   | { t: 'blocks'; by: number; changes: number[] }
   | ChestMessage
   /** Who has a chest open (Phase 8 part B3a); `ids` empty: the chest was broken. */
@@ -501,6 +530,8 @@ const REJECT_REASONS: readonly RejectReason[] = [
   'gone',
   'healthy',
   'invalid',
+  // Kit 1b's refusal, which a room's guest meets in a story world (Story rooms a).
+  'protected',
 ];
 
 /** A snapshot's state: the save format's checks, with chunk coordinates in front. */
@@ -648,6 +679,27 @@ function hitOf(value: unknown): [number, number, number] {
   ];
 }
 
+/** Story rooms a: a story as the save records it; the guest checks id and version itself. */
+function storyRef(value: unknown): StoryRef | null {
+  if (value === null || value === undefined) return null;
+  const m = obj(value, 'story');
+  const id = str(m, 'id', 24, 1);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail('story');
+  const version = int(m, 'version', 1, 0xffff);
+  const base = obj(m.base, 'story');
+  const baseVersion = int(base, 'version', 2, 4) as 2 | 3 | 4;
+  const options = worldOptions(base.options);
+  if (!options) fail('story');
+  return { id, version, base: { version: baseVersion, options } };
+}
+
+/** Story rooms a: distinct flag names, at most `FLAGS_MAX`. */
+function flagList(m: Fields, key: string): string[] {
+  const list = arr(m, key, FLAGS_MAX);
+  if (!list.every(isFlagName) || new Set(list).size !== list.length) fail(key);
+  return list as string[];
+}
+
 // --- decoders --------------------------------------------------------------------------
 
 /** A message that a guest sent to the host. */
@@ -744,6 +796,8 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           parts: int(m, 'parts', 0, ID_MAX),
           progress: progress(m.progress),
           creatures: m.creatures === undefined ? [] : creatureRows(m, 'creatures'),
+          story: storyRef(m.story),
+          flags: m.flags === undefined ? [] : (decodeFlags(m.flags) ?? fail('flags')),
         };
       case 'snapshot': {
         const chunks = arr(m, 'chunks', MAX_MESSAGE_BYTES).map((value): SnapshotChunk => {
@@ -799,11 +853,21 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           });
           const lost = m.lost === undefined ? {} : bool(m, 'lost') ? { lost: true as const } : {};
           const hit = m.hit === undefined ? {} : { hit: hitOf(m.hit) };
+          const sign = m.sign === undefined ? {} : { sign: int(m, 'sign', -1, SIGN_TEXTS_MAX - 1) };
           if (m.death === undefined)
-            return { t: 'result', seq, ok: true, notices, ...lost, ...hit };
+            return { t: 'result', seq, ok: true, notices, ...lost, ...hit, ...sign };
           const cause = obj(m.death, 'death').cause;
           if (!isDamageCause(cause)) fail('death');
-          return { t: 'result', seq, ok: true, notices, death: { cause }, ...lost, ...hit };
+          return {
+            t: 'result',
+            seq,
+            ok: true,
+            notices,
+            death: { cause },
+            ...lost,
+            ...hit,
+            ...sign,
+          };
         }
         const reason = REJECT_REASONS.find((r) => r === m.reason);
         if (!reason) fail('reason');
@@ -820,6 +884,15 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             return { task: int(d, 'task', 1, 0xffff), by: str(d, 'by', NAME_LENGTH, 1) };
           }),
         };
+      case 'flags': {
+        const set = flagList(m, 'set');
+        const clear = flagList(m, 'clear');
+        // Nothing changed is no message; a flag is either set or cleared.
+        if (set.length + clear.length === 0 || set.some((f) => clear.includes(f))) fail('flags');
+        const said = arr(m, 'said', STORY_SAID_MAX);
+        if (!said.every(isFlagName)) fail('said');
+        return { t: 'flags', set, clear, said: said as string[] };
+      }
       case 'blocks': {
         const changes = arr(m, 'changes', MAX_MESSAGE_BYTES);
         if (changes.length % 4 !== 0 || changes.length === 0) fail('changes');
