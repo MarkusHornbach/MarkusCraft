@@ -787,8 +787,8 @@ export const CRAG_AGGRO_RADIUS = 8;
 export const CRAG_WINDUP_MS_1 = 900;
 export const CRAG_WINDUP_MS_2 = 1000;
 /** Health points a slam takes. */
-export const CRAG_SLAM_DAMAGE_1 = 5;
-export const CRAG_SLAM_DAMAGE_2 = 5;
+export const CRAG_SLAM_DAMAGE_1 = 4;
+export const CRAG_SLAM_DAMAGE_2 = 4;
 /** Rest after a slam (ms). */
 export const CRAG_COOLDOWN_MS_1 = 1_400;
 export const CRAG_COOLDOWN_MS_2 = 1_200;
@@ -796,8 +796,8 @@ export const CRAG_COOLDOWN_MS_2 = 1_200;
 export const CRAG_TELEGRAPH_MS_1 = 900;
 export const CRAG_TELEGRAPH_MS_2 = 800;
 /** Health points a lunge that hits takes. */
-export const CRAG_LUNGE_DAMAGE_1 = 7;
-export const CRAG_LUNGE_DAMAGE_2 = 8;
+export const CRAG_LUNGE_DAMAGE_1 = 6;
+export const CRAG_LUNGE_DAMAGE_2 = 7;
 /** Standing still after every dash (ms). */
 export const CRAG_DAZED_MS_1 = 900;
 export const CRAG_DAZED_MS_2 = 700;

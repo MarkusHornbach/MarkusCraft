@@ -253,10 +253,10 @@ describe('dodgeable (Phase 9E1 AC2.3)', () => {
     }
   });
 
-  it('Phase 9E1 AC2.3 (d): standing still at full health survives 3 slams of either tier and dies at the 4th (Balance 1a: slam 5 / 5)', () => {
+  it('Phase 9E1 AC2.3 (d): standing still at full health survives 4 slams of either tier and dies at the 5th (Fix Crag 1: slam 4 / 4)', () => {
     for (const [tier, survives] of [
-      [1, 3],
-      [2, 3],
+      [1, 4],
+      [2, 4],
     ] as const) {
       const s = flatGuard(tier);
       const p = [player(atGap(s.c, 0.3), 0.5)];

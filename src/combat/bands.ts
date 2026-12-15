@@ -74,8 +74,10 @@ export const BAND_ROWS: readonly BandRow[] = [
     id: 'B5',
     label: 'Cragkeeper tier 1 (iron sword), attentive',
     spec: crag(1, 'attentive'),
-    lost: [50, 80],
-    deaths: [5, 25],
+    // Owner, 2026-12-15: a closed-room Cragkeeper fight felt like a boss fight; less damage,
+    // so the bands move down (Fix Crag 1 report).
+    lost: [35, 65],
+    deaths: [0, 10],
     perFoeS: [12, 25],
   },
   {
@@ -88,8 +90,8 @@ export const BAND_ROWS: readonly BandRow[] = [
     id: 'B7',
     label: 'Cragkeeper tier 2 (iron sword), attentive',
     spec: crag(2, 'attentive'),
-    lost: [60, 85],
-    deaths: [10, 35],
+    lost: [45, 75],
+    deaths: [0, 15],
   },
 ];
 
