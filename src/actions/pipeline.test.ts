@@ -337,26 +337,36 @@ describe('single pipeline (Phase 3 AC2.6)', () => {
 });
 
 describe('single pipeline for flags (Kit 1a AC1.8)', () => {
-  it('Kit 1a AC1.8 flags change only through stepStory in the session and the flag door', () => {
-    // `stepStory` and `applyFlags` build changed flag sets: only the session calls them.
+  it('Kit 1a AC1.8 flags change only through stepStory in the story runner and the flag door', () => {
+    // `stepStory` and `applyFlags` build changed flag sets: only the story runner calls them
+    // (Story rooms a: one runner for the local session and the host). `applyFlags` serves a
+    // sign read's `sets` and the flag door.
     const story = countCalls(/\b(stepStory|applyFlags)\s*\(/g, (f) => f.startsWith('src/story/'));
-    // Kit 1c: the third is a sign read's `sets`.
-    expect(story).toEqual({ 'src/actions/Session.ts': 3 });
+    expect(story).toEqual({ 'src/actions/storyRunner.ts': 2 });
     // The session's flag door is opened only by the lab's dev tools.
     const door = countCalls(/\.changeFlags\s*\(/g, () => false);
     for (const file of Object.keys(door)) expect(['src/game/lab.ts']).toContain(file);
     // Flag sets are not built by hand from stored lists outside the story code, the save
     // format and the session.
     const loads = countCalls(/\bloadedState\s*\(/g, (f) => f.startsWith('src/story/'));
-    expect(loads).toEqual({ 'src/actions/Session.ts': 1 });
+    expect(loads).toEqual({ 'src/actions/storyRunner.ts': 1 });
+  });
+
+  it('Story rooms a 6.1: the story runner is built only by the sessions', () => {
+    const built = countCalls(/\bnew StoryRunner\s*\(/g, () => false);
+    for (const file of Object.keys(built)) {
+      expect(['src/actions/Session.ts', 'src/net/HostSession.ts']).toContain(file);
+    }
+    expect(built['src/actions/Session.ts']).toBe(1);
   });
 });
 
 describe('single pipeline for signs (Kit 1c)', () => {
   it('Kit 1c: the text and flags of a sign come only from the local session', () => {
-    // `signText` chooses a sign's variant; the session alone, after an accepted `read`.
-    const texts = countCalls(/\bsignText\s*\(/g, (f) => f.startsWith('src/story/'));
-    expect(texts).toEqual({ 'src/actions/Session.ts': 1 });
+    // `signVariant` (and `signText` over it) choose a sign's variant: the story runner alone,
+    // after an accepted `read` (Story rooms a: for the local session and the host).
+    const texts = countCalls(/\b(signText|signVariant)\s*\(/g, (f) => f.startsWith('src/story/'));
+    expect(texts).toEqual({ 'src/actions/storyRunner.ts': 1 });
     // `read` is submitted as an action, never applied by hand: `readSign` (its definition
     // and its one call) lives in the session alone.
     const reads = countCalls(/\breadSign\s*\(/g, () => false);
@@ -368,10 +378,13 @@ describe('single pipeline for protection (Kit 1b)', () => {
   it('Kit 1b: an action context gets protectedAt only from the local session', () => {
     // `protectedAt:` builds the context's protection; `applyAction` only reads it.
     const built = countCalls(/\bprotectedAt\s*:/g, () => false);
-    expect(built).toEqual({ 'src/actions/Session.ts': 1 });
-    // The protection's evaluation over areas lives in the story code and is asked for by
-    // the session alone (the bot and the HUD ask the session).
+    for (const file of Object.keys(built)) {
+      expect(['src/actions/Session.ts', 'src/net/HostSession.ts']).toContain(file);
+    }
+    expect(built['src/actions/Session.ts']).toBe(1);
+    // The protection's evaluation over areas lives in the story runner (Story rooms a), asked
+    // for by the sessions alone (the bot and the HUD ask a session).
     const asked = countCalls(/\bzones\.protectedAt\s*\(/g, () => false);
-    expect(asked).toEqual({ 'src/actions/Session.ts': 2 });
+    expect(asked).toEqual({ 'src/actions/storyRunner.ts': 1 });
   });
 });
