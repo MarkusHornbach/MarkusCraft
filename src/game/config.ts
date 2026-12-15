@@ -943,6 +943,11 @@ export const STORY_MARGIN = 5;
 export const SIGN_LINES_MAX = 8;
 export const SIGN_LINE_CHARS = 48;
 export const SIGN_TEXT_MAX = 280;
+/**
+ * Story rooms a: at most this many text variants a sign (`checkStory`); a room's
+ * `result.sign` names the variant by its index (−1 to this − 1).
+ */
+export const SIGN_TEXTS_MAX = 16;
 /** Kit 1c: signs a story may name, and a sign's title at most. */
 export const STORY_SIGNS_MAX = 64;
 export const SIGN_TITLE_MAX = 32;
@@ -950,6 +955,11 @@ export const SIGN_TITLE_MAX = 32;
 export const STORY_CHESTS_MAX = 16;
 /** Story 1a: a trigger's notice (`say`) is at most this many characters, one line. */
 export const STORY_SAY_MAX = 80;
+/**
+ * Story rooms a: at most this many `say` trigger ids in one `flags` message of a room (the
+ * screen shows only the last anyway).
+ */
+export const STORY_SAID_MAX = 16;
 /**
  * Story 1b: how long a trigger's notice stays on the notice line (simulation time): a
  * sentence needs longer than an item notice's `NOTICE_MS` (a conservative feel value).
