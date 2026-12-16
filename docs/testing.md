@@ -420,3 +420,23 @@ checklist does not explain is a defect, not a new reference.
 
 For a quick look at any pose: `npm run build`, `npm run preview`, then
 `node scripts/shot.mjs "?test=1&seed=1337" out.png`.
+
+## Touch tests (moved from `e2e/CLAUDE.md`)
+
+Touch tests run in contexts with `hasTouch` and `isMobile` (`test.use(TOUCH_DEVICE)` from
+`e2e/touch.ts`). `Fingers` sends several fingers through the DevTools protocol
+(`touchDown`, `touchMove`, `touchUp` with a finger id) and returns only once the page has
+seen the event; Chromium delivers touch moves with its next frame. `Fingers` therefore
+hangs on a gesture the browser takes over for scrolling; use `swipe` from `e2e/touch.ts`
+for those (`swipe` takes a `rest` callback for a finger that rests before it moves).
+Behaviour tests use `openTouchGame` (`test=1&touch=1`, fixed 960 × 540 view); layout tests
+run without `test=1` at 640 × 360 and 1280 × 800. A look drag is applied by the next
+rendered frame: wait with `whenIdle` before reading the angles. A vertical finger drag
+that starts on the inventory overlay is a scroll gesture for the browser and cancels the
+touch; tests drag sideways there.
+
+## Recipe-list tests (moved from `e2e/CLAUDE.md`)
+
+Rows are in table order, so a row further down (furnace rows, the torch) must be scrolled
+to; `e2e/recipeRows.ts` walks the list through the states that must not move a row. A held
+"Craft" crafts first after 30 steps, then every 15.
