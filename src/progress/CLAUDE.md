@@ -18,7 +18,8 @@ Plain data; tuning never touches logic. Chapter and task ids are written into sa
 append-only, never reused or renumbered (pinned by `tables.test.ts`, like recipe ids). A
 saved task id this build does not know is ignored. Every recipe has exactly one unlock,
 `{ level }` or `{ task }`; level 1 recipes are open from the start. The torch (recipe 20)
-comes with task 11 "Make 16 coal" (coal from logs, no light needed; Fix Adventure 1).
+comes with task 11 "Make 16 coal" (coal from logs, no light needed; Fix Adventure 1);
+Emberglass (recipe 28, Story 2a) with level 7.
 `recipeUnlocked` also returns true for a recipe in the player's `crafted`: a recipe made
 once is never locked again, whatever a later table says (in a room, each player's own
 record decides). The static check does not use that rule. Task types: `mine`

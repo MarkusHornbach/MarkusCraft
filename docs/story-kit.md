@@ -31,8 +31,14 @@ A story is one plain object in `STORIES` (`src/story/story.ts`). Start from
 - **The book:** `{ chapters, tasks }` with ids from 1000, in the shape of
   `src/progress/tables.ts`. Ids are append-only within a story (saves record them). Any task
   type works; the story's own is `{ type: 'flag', flag: 'a.entered', count: 1 }`.
-- **Recipes:** `'all'` (everything open from the start), or `'adventureLevels'` (what the
-  adventure unlocks by a task opens at the level its book guarantees after that chapter).
+- **Recipes:** `'all'` (everything open from the start), `'adventureLevels'` (what the
+  adventure unlocks by a task opens at the level its book guarantees after that chapter),
+  or (Story 2a) the story's own table `{ unlocks, features? }` in the shapes of
+  `src/progress/tables.ts`: `{ recipe, unlock }` with `unlock` `{ level }` or
+  `{ task: id ≥ 1000 }` of the story's book. A recipe the table does not name opens only at the top level (7), so a new
+  recipe never opens in an old story by accident; a feature not named opens at level 1.
+  `storyTables` builds the tables; the book still passes `checkTables`. Example:
+  `KIT_PROGRESS` in `src/story/testStories.ts`.
 
 ## Conditions
 
@@ -81,7 +87,10 @@ or mark; Kit 1c: a sign without a sign block in its cell after stamping, two sig
 cell, a title, line or text over its limit, a bad flag name in `sets`; Story 1a: a `say` that is blank, has control characters or is
 over `STORY_SAY_MAX` (80), a `blockAt` with an unknown marker or a block that is not
 placeable, a bad story chest (below), a `hunt` task without a story camp of its species
-while `naturalCamps` is false. A flag set but never
+while `naturalCamps` is false; Story 2a: in an own unlock table an unknown recipe or
+feature, one named twice, a level outside 1–7, a task unlock naming no task of the book; a
+story camp of species 4 (it has no chamber), a `hunt` of species 4 or a `mapTarget`
+`guardCamp` in a story without guard camps. A flag set but never
 read is a warning, and so is a sign whose last text has a condition (it may show nothing); the
 test pins the warnings of every entry as empty.
 
@@ -194,11 +203,38 @@ any tier) with the sword it holds best (iron, stone, antler spear, else a tool).
 `naturalCamps: false` a `hunt` task needs a story camp of its species. A camp's `while` decides
 when the creatures are there; a trigger `taskDone` of the hunt task can then clear it.
 
+**Guard camps (Story 2a):** a story whose base is generator 4 and whose `naturalCamps` is
+true has the base's guard camps (the Cragkeeper in its chamber at the foot of a shaft);
+a camp whose shaft lies inside a placement's box is dropped. A `hunt` task of species 4
+then works and may carry `mapTarget: { kind: 'guardCamp' }`; the bot plays it with the
+adventure's guard fight at the nearest guard camp whose footprint touches no hostile zone.
+In story worlds the bot keeps out of natural hostile camps' zones (`HOSTILE_ZONE`) except
+for the species its task hunts.
+
 ## Lab scenarios at a point of the story (Story 1a)
 
 A story scenario may name `flags: ['sword.taken', 'socket.lit']`: they are set when the
 scenario loads (after its camps), so it starts in the middle of the story. Every flag must
 be settable in the story (`registry.test.ts`). See `story-fight`.
+
+**Mid-book (Story 2a):** a story scenario may name `book: { openChapter }`: the story
+book's tasks of the earlier chapters are done, the player has their XP (hence the level and
+its unlocks), and the scenario's `inventory` gives the tools of that point. The chapter must
+be in the story's book (`registry.test.ts`). See `story-midbook`.
+
+## The pacing report (Story 2a)
+
+`npx vite-node scripts/storyPacing.ts <story id>` plays the story bot once and prints the
+report of `formatPacing` (`src/bot/pacing.ts`): total bot time and estimated player minutes,
+level-up times, the success gaps (largest and median, start and end included; events of the
+same moment count as one), the share of time with at least 2 and 3 open tasks, the task
+kinds per chapter, building cells and tasks per chapter, the tour (straight distances
+between the places the bot reached for its tasks) and the farthest distance from the start,
+each criterion of `docs/story-2-plan.md` section 8 checked. **The formula, stated once:**
+player minutes = bot ms × factor / 60 000 (`estimatedPlayerMinutes`), with
+`STORY_HUMAN_FACTOR_LOW` 1.4 (Story 1's real data point) and `_HIGH` 2.5. A task's kind is
+its type, or for a flag task what the bot did: `read`, `reach`, `build`, `chest`, else
+`story`. The thresholds are the `PACING_*` constants in `src/game/config.ts`.
 
 ## Publishing a story (Story 1b)
 

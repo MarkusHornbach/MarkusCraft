@@ -158,6 +158,10 @@ kinds, 8 each), legend (texts), draws }`; `ui.tab` may be `map`; `settings.radar
   submitted through `submit`; `ui.screen` is then `sign` and `ui.sign` is `{ x, y, z, title,
 lines }` (left out while closed). Specs: `e2e/signs.spec.ts` (mouse, touch, controller,
   640 × 360, reference `sign-panel.png`), `e2e/kitAll.spec.ts` (scenario `kit-all`).
+- Story 2a: `getState().recipes[].unlock` is the world's own (a story's unlock table);
+  `e2e/storyProgress.spec.ts` (`kit-progress`' level-1 recipes, scenario `story-midbook`),
+  `e2e/emberglass.spec.ts` (scenario `emberglass`: light 14 by `getLight`, recipe 28 at the
+  furnace, reference `emberglass-night.png`).
 - Phase 8 part B3a2 (the chest screen): an accepted `openChest` opens the screen, also one
   submitted through `submit`; `ui.screen` is then `chest` and `ui.chest` is `{ x, y, z,
 viewers }` (the names of the "Also open" line; left out while closed, like `focus`).

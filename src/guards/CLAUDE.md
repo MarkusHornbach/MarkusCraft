@@ -30,6 +30,9 @@ camp's `x`, `z` is the guard's **home** (x − 2, z + 2, next to the chest). Ids
 and the test camps). `CampPlanner.campsIn` lists animal, hostile, then guard camps;
 `CAMP_CHECKSUMS_1337` and `HOSTILE_CHECKSUMS_1337` never change, `GUARD_CHECKSUMS_1337`
 pins seed 1337's guard camps within 480 (three presets). Generators 1–3 have none.
+**Story worlds** (Story 2a): a generator-5 world over a generator-4 base with `naturalCamps`
+has the base's guard camps (`guardBase`), minus those whose shaft meets a placement's box
+(`docs/story-internals.md`, "The bot").
 `scripts/campStats.ts --guards` prints the nearest per tier for the bot worlds.
 
 **The chamber** is the 7 × 7 box around the shaft's column, `CHAMBER_HEIGHT` (3) high from
@@ -89,7 +92,8 @@ guard camp within `GUARD_TRIP_RADIUS` (480) reachable over land, down the stair 
 3, eat to full, down; the best weapon (iron sword first); the fight policy
 (`src/bot/policyFight.ts`): salve moss, else cooked meat; with none, out of reach on the
 step at floor + 6 until healed. 120 s of bot time gives up a fight; 3 in a row fail the
-run. `report.ts` shows lunges taken and dodged and the tiers defeated.
+run. `report.ts` shows lunges taken and dodged and the tiers defeated. A story's `hunt` of
+species 4 uses the same fight, skipping guard camps whose footprint touches a hostile zone.
 
 ## Lab, dev tools, bench, tests
 

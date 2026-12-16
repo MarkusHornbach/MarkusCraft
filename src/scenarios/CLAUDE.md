@@ -40,7 +40,9 @@ there use `onSurface`), `ravine` (`.ravine.floor`), `shaftChamber` (`.shaft.cham
 3 and later; `guardedChamber` (generator 4: the stair 6 above the floor of the guard camp
 nearest the spawn, `src/guards/CLAUDE.md`); `mapView` (4: `src/radar/layers/CLAUDE.md`).
 An anchor its generator lacks makes `resolveScenario` throw (the test runs every entry). **The book:** `openChapter: n` marks the tasks of chapters 1 to n − 1 done
-(table order, no counts) and gives their XP sum; finds and crafts stay empty.
+(table order, no counts) and gives their XP sum; finds and crafts stay empty. A story
+scenario's book (Story 2a) is the story's: its chapters in index order, its tables
+(`storyTables`); the chapter must be in that book (`story-midbook`).
 
 `resolveScenario` gives the world load: seed, generator, time, pose (feet cell centre,
 yaw and pitch from the eye at 1.62 to the look cell's centre), the record (slots, XP,

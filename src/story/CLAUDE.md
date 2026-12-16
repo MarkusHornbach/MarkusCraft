@@ -82,7 +82,10 @@ A `Story` is plain data: `id` (kebab-case, ≤ 24, never reused), `name` (≤ 24
 `placements?`, `camps?`, `marks?` (1b), `signs?` (1c), `chests?` (Story 1a: contents
 derived by `TerrainV5.lootAt` before the base's loot, never saved until changed), `book` (`chapters`,
 `tasks`, ids ≥ `STORY_TASK_MIN` 1000) and `recipes` (`'all'`, or `'adventureLevels'`: the
-adventure's task unlocks moved to the level its check guarantees after that chapter).
+adventure's task unlocks moved to the level its check guarantees after that chapter; Story
+2a: `{ unlocks, features? }`, the story's own table, `ownUnlocks`: unnamed recipes at the top
+level, unnamed features at level 1). Story 2a's guard camps, avoidance and pacing timeline:
+`docs/story-internals.md`; `kit-progress` is their test story.
 `STORIES`: the neutral test stories and `story-1`. Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
 `listed` (needs a blurb): `listedStories()` fills the world menu's public "Story" view. Story worlds are Adventure worlds.
 

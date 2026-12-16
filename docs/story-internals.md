@@ -82,7 +82,8 @@ item, a walk within reach, a break of what is in the cell, `placeAt`. `solved.bl
 `solved.chest` count them; `StoryBotRun.said` lists the notices. The bot's creature sim
 holds the story camps (`syncStoryCamps` at start and on every flag change); `hostileCampsNear`
 and the hunt's camp search list them, natural hostile camps only with `naturalCamps`;
-`avoidHostile` is off in story worlds; `holdWeapon` prefers a sword. `play()` starts with
+the adventure's `avoidHostile` rule is off in story worlds (Story 2a replaces it, below);
+`holdWeapon` prefers a sword. `play()` starts with
 `pass(0)`, so triggers that hold at the start fire before the first task.
 
 **Story 1b.** `inArea` → before the old fallback, an **entry**: when `walkOn` cannot reach
@@ -93,6 +94,19 @@ never a wall behind it). `StoryBotRun` reports `lowestHealth`, `died` and `taskM
 milliseconds per task). The first chapter (`src/story/story1/`) has its own proof in
 `src/bot/story1.slow.test.ts` (reachability of every place, the bot's playthrough within
 120–600 s of bot time, no death).
+
+**Story 2a.** Guard camps: `guardBase` gives a `TerrainV5`'s `TerrainV4` base when the story
+has `naturalCamps`, so `hasGuards` and `GuardGrid` find the base's chambers; `campOf` drops
+a camp whose shaft footprint (± `SHAFT_HALF`) meets a placement's box. Avoidance: in a story
+with natural camps `avoidZonesNear` lists the natural hostile camps minus the species of the
+task being played (`beginTask`, `huntedSpecies`); `goTo` first plans a detour around their
+zones (`HOSTILE_ZONE`, at most `DETOUR_DEPTH` 6 nested detours), `walkOn` refuses cells inside them,
+the hunt's camp search and the guard fight skip camps whose footprint touches a zone.
+`StoryBotRun.zoneVisits` lists the cells the bot stood in inside such a zone (the first
+`ZONE_VISITS_KEPT` 64; the slow test asserts none). Pacing: `Bot.timeline` (`taskDone`, `chapterDone`, `levelUp`, `unlocked`,
+`firstFind`, `storyChest`, `said`, `xp`) and `openTasks`; `story.ts` names each task's kind
+from what solved it; `StoryBotRun` carries `timeline`, `openTasks`, `tasks` and `start` for
+`pacingOf` (`docs/story-kit.md`, "The pacing report").
 
 ## Checks (moved from `src/story/CLAUDE.md`)
 
