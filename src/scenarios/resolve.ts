@@ -15,7 +15,7 @@ import {
   type WorldOptions,
 } from '../world/generation/worldOptions';
 import { ScenarioBlocks } from './blocks';
-import { storyById, type Story } from '../story/story';
+import { storyById, storyTables, type Story } from '../story/story';
 import { scenarioBook } from './book';
 import {
   type Anchor,
@@ -183,7 +183,10 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
     view = lookAt(eye, { x: anchor.x + l.x, y: anchor.y + l.y, z: anchor.z + l.z });
   }
 
-  const book = scenario.book ? scenarioBook(scenario.book.openChapter) : null;
+  // Story 2a (plan 6.4): a story scenario's book is its story's.
+  const book = scenario.book
+    ? scenarioBook(scenario.book.openChapter, story ? storyTables(story) : undefined)
+    : null;
   const fresh = createPlayerRecord('gathering');
   return {
     seed,

@@ -30,6 +30,9 @@ camp's `x`, `z` is the guard's **home** (x − 2, z + 2, next to the chest). Ids
 and the test camps). `CampPlanner.campsIn` lists animal, hostile, then guard camps;
 `CAMP_CHECKSUMS_1337` and `HOSTILE_CHECKSUMS_1337` never change, `GUARD_CHECKSUMS_1337`
 pins seed 1337's guard camps within 480 (three presets). Generators 1–3 have none.
+**Story worlds** (Story 2a): a generator-5 world over a generator-4 base with `naturalCamps`
+has the base's guard camps (`guardBase`), minus those whose shaft meets a placement's box
+(`docs/story-internals.md`, "The bot").
 `scripts/campStats.ts --guards` prints the nearest per tier for the bot worlds.
 
 **The chamber** is the 7 × 7 box around the shaft's column, `CHAMBER_HEIGHT` (3) high from
@@ -89,7 +92,8 @@ guard camp within `GUARD_TRIP_RADIUS` (480) reachable over land, down the stair 
 3, eat to full, down; the best weapon (iron sword first); the fight policy
 (`src/bot/policyFight.ts`): salve moss, else cooked meat; with none, out of reach on the
 step at floor + 6 until healed. 120 s of bot time gives up a fight; 3 in a row fail the
-run. `report.ts` shows lunges taken and dodged and the tiers defeated.
+run. `report.ts` shows lunges taken and dodged and the tiers defeated. A story's `hunt` of
+species 4 uses the same fight, skipping guard camps whose footprint touches a hostile zone.
 
 ## Lab, dev tools, bench, tests
 
@@ -104,18 +108,4 @@ run. `report.ts` shows lunges taken and dodged and the tiers defeated.
 
 ## Rooms (Phase 9 part E2)
 
-Decisions: `docs/phase-9e2-report.md`. Creature rows are deltas since 9E2
-(`docs/architecture.md`, "Network overlay and traffic"). Guard camps wake in rooms; every
-member is a target as in 9D2 (`src/enemies/CLAUDE.md`, "Rooms"); `setGuards` stays for
-tests. **Strikes:** a strike whose creature is `dazed` in its tick is a dash
-(`HeldStrike.lunge`). On a guest it is held for `STRIKE_GRACE_MS` (150) like a slam and
-misses if a pose arriving in the window has a box gap > `CRAG_LUNGE_HIT_GAP` or `|dy|` >
-`CRAG_STRIKE_DY` to the dazed guard; a slam's height is the creature's `fight.strikeDy`.
-The host's own player is struck at once. **Early rows:** entering `telegraph`, `lunge` or
-`dazed` is sent at once (9D2's urgent rounds). The guest (`guestLunge.ts`) draws from each
-row's arrival: the crouch, gliding to the planted place within `CREATURE_EARLY_GLIDE_MS`;
-the dash along the facing at `CRAG_LUNGE_SPEED` (at most `CRAG_LUNGE_MAX`), on the line to
-the `dazed` row's position once known; the slump from the drawn end; its late drawing takes
-over at the `dazed` row. Salve moss is the existing `eat`. Measured: telegraph drawn 790 ms
-before a tier-1 dash (100 ms each way, AC12.4); with 4 guards creatures 5.78 kB/s, all
-16.99 (AC12.6).
+Moved to `docs/guards-details.md`, "Rooms (Phase 9 part E2)".

@@ -14,6 +14,7 @@ import { type StorySign, signCell } from '../story/signs';
 import { PLAYER_EYE_HEIGHT, REACH } from '../game/config';
 import { BLOCK_SOLID, Block, getBlockDef } from '../world/blocks';
 import { Bot, type Cell } from './Bot';
+import type { OpenTasksSample, TaskKind, TaskPacing, TimelineEvent } from './pacing';
 
 /** The sub-goals the solver fulfils (plan 6.17); the run counts each kind it solved. */
 export type SubGoal =
@@ -51,6 +52,17 @@ export interface StoryBotRun {
   readonly died: string | null;
   /** Story 1b: bot time per task (since the previous task was done), in book order. */
   readonly taskMs: readonly { readonly task: number; readonly ms: number }[];
+  /**
+   * Story 2a: moves that ended inside the zone of a natural hostile camp outside a task that
+   * hunts its species (the bot keeps away: 0), and the first of them.
+   */
+  readonly zoneVisits: number;
+  /** Story 2a (plan 6.3): success events, open task counts, finished tasks, the start. */
+  readonly timeline: readonly TimelineEvent[];
+  readonly openTasks: readonly OpenTasksSample[];
+  readonly tasks: readonly TaskPacing[];
+  readonly start: readonly [number, number, number];
+  readonly zoneVisitsSeen: readonly { task: number; camp: number; x: number; z: number }[];
 }
 
 /** Story 1b: an area is entered through at most this many dug cells in a line. */
@@ -81,6 +93,12 @@ export class StoryBot {
   /** Story 1b: bot time per finished task (`noteDone`). */
   readonly taskMs: { task: number; ms: number }[] = [];
   private lastDoneMs = 0;
+  /** Story 2a: each finished task's kind, place and built cells (`pacing.ts`). */
+  readonly paced: TaskPacing[] = [];
+  /** Story 2a: what each played task was solved by (its kind), by task id. */
+  private readonly kinds = new Map<number, { kind: TaskKind; cells: number }>();
+  /** Story 2a: story chests the bot took from (the first take is a success event). */
+  private readonly opened = new Set<string>();
   readonly solved: Record<SubGoal, number> = {
     flag: 0,
     taskDone: 0,
@@ -117,6 +135,7 @@ export class StoryBot {
     // Story 1a: one story step at the start, as the game steps every frame (a start inside
     // an area sets its flag before anything moves).
     this.bot.pass(0);
+    this.bot.noteOpenTasks();
     for (let guard = 0; guard < 1000; guard++) {
       const chapter = openChapter(this.bot.session.progress, this.tables);
       if (!chapter) return;
@@ -134,16 +153,50 @@ export class StoryBot {
       if (this.taskMs.some((t) => t.task === id)) continue;
       this.taskMs.push({ task: id, ms: this.bot.clockMs - this.lastDoneMs });
       this.lastDoneMs = this.bot.clockMs;
+      const task = this.tables.tasks.find((t) => t.id === id);
+      const solved = this.kinds.get(id) ?? { kind: task ? baseKind(task) : 'story', cells: 0 };
+      this.paced.push({
+        task: id,
+        chapter: task?.chapter ?? 0,
+        kind: solved.kind,
+        ms: this.bot.clockMs,
+        at: this.bot.cell,
+        cells: solved.cells,
+      });
     }
   }
 
   private playTask(task: Task, stack: readonly string[]): void {
     if (this.done(task.id)) return;
+    // Story 2a: the bot knows the task it plays (which hostile species it may go near).
+    const last = this.bot.beginTask(task.id);
+    const before = { ...this.solved };
     if (task.type === 'flag') {
       this.solveFlag(task.flag ?? '', stack);
       if (!this.done(task.id)) this.bot.fail(`task "${task.label}" is not done by its flag`);
     } else {
       this.bot.runTask(task);
+    }
+    this.bot.beginTask(last);
+    // Story 2a (plan 6.3.1): a flag task's kind is what the bot did for its flag.
+    const did = (k: SubGoal): number => this.solved[k] - before[k];
+    if (task.type === 'flag') {
+      const kind: TaskKind =
+        did('blockAt') > 0
+          ? 'build'
+          : did('chest') > 0
+            ? 'chest'
+            : did('read') > 0
+              ? 'read'
+              : did('inArea') > 0
+                ? 'reach'
+                : 'story';
+      this.kinds.set(task.id, { kind, cells: did('blockAt') });
+    } else {
+      this.kinds.set(task.id, {
+        kind: baseKind(task),
+        cells: task.type === 'place' ? task.count : 0,
+      });
     }
   }
 
@@ -295,6 +348,10 @@ export class StoryBot {
       });
       this.bot.submit({ kind: 'closeChest' });
       this.solved.chest++;
+      if (!this.opened.has(chest.id)) {
+        this.opened.add(chest.id);
+        this.bot.timeline.push({ ms: this.bot.clockMs, kind: 'storyChest', detail: chest.id });
+      }
       return this.bot.count(item) > 0;
     }
     return false;
@@ -436,6 +493,19 @@ export class StoryBot {
   }
 }
 
+/** The kind of an adventure task type (plan 6.3.1); a flag task's comes from its solving. */
+function baseKind(task: Task): TaskKind {
+  switch (task.type) {
+    case 'reachAbove':
+    case 'reachBelow':
+      return 'reach';
+    case 'flag':
+      return 'story';
+    default:
+      return task.type;
+  }
+}
+
 /** Plays the book of a story world (plan 6.17); the run's error names what failed. */
 export function runStory(story: Story): StoryBotRun {
   const runner = new StoryBot(story);
@@ -460,6 +530,12 @@ export function runStory(story: Story): StoryBotRun {
     lowestHealth: bot.health.lowest,
     died: bot.health.died,
     taskMs: [...runner.taskMs],
+    zoneVisits: bot.zoneVisitCount,
+    timeline: [...bot.timeline],
+    openTasks: [...bot.openTasks],
+    tasks: [...runner.paced],
+    start: layoutOf(story).start,
+    zoneVisitsSeen: [...bot.zoneVisits],
   };
 }
 

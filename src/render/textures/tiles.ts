@@ -967,6 +967,53 @@ function paintGlowingWardstone(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/**
+ * Story 2a: Emberglass, a lit pane: a dark bronze frame round a solid, warm core whose
+ * colour drifts from deep amber to a pale yellow glow, with a few brighter embers and the
+ * glass's diagonal glints. Opaque everywhere (it glows, nothing is seen through it).
+ */
+function paintEmberglass(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  const frameLight: Rgb = [150, 96, 52];
+  const frameDark: Rgb = [92, 54, 30];
+  const deep: Rgb = [196, 92, 28];
+  const glow: Rgb = [252, 206, 112];
+  const coarse = blotches(rng, 4);
+  const fine = blotches(rng, 8);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const edge = Math.min(x, y, S - 1 - x, S - 1 - y);
+      if (edge >= 2) {
+        // Brighter towards the middle, as if lit from inside.
+        const centre = 1 - Math.hypot(x - S / 2 + 0.5, y - S / 2 + 0.5) / (S * 0.72);
+        const t = coarse[y * S + x] * 0.45 + fine[y * S + x] * 0.25 + centre * 0.5;
+        setPixel(px, x, y, mix(deep, glow, Math.min(1, Math.max(0, t - 0.15))));
+      } else {
+        const lit = x < 2 || y < 2;
+        const c = edge === 0 ? (lit ? frameLight : frameDark) : mix(frameLight, frameDark, 0.5);
+        const g = (rng() - 0.5) * 10;
+        setPixel(px, x, y, [c[0] + g, c[1] + g, c[2] + g]);
+      }
+    }
+  }
+  // Embers: small bright clusters inside the frame.
+  for (let i = 0; i < 7; i++) {
+    const x = 4 + Math.floor(rng() * (S - 8));
+    const y = 4 + Math.floor(rng() * (S - 8));
+    setPixel(px, x, y, [255, 240, 186]);
+    if (rng() < 0.6) setPixel(px, x + 1, y, [255, 226, 150]);
+    if (rng() < 0.6) setPixel(px, x, y + 1, [255, 226, 150]);
+  }
+  const glint: Rgb = [255, 246, 214];
+  for (const [x0, y0, length] of [
+    [6, 13, 6],
+    [20, 27, 5],
+  ] as const) {
+    for (let k = 0; k < length; k++) setPixel(px, x0 + k, y0 - k, glint);
+  }
+  return px;
+}
+
 /** Kit 1c: the engraved marks of a sign, rows of short strokes like script (no letters). */
 function scriptRows(
   px: Uint8ClampedArray,
@@ -1078,6 +1125,7 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.GLOWING_WARDSTONE] = paintGlowingWardstone;
   painters[Tile.INSCRIBED_STONE] = paintInscribedStone;
   painters[Tile.SIGN_BOARD] = paintSignBoard;
+  painters[Tile.EMBERGLASS] = paintEmberglass;
   return painters;
 })();
 

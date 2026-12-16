@@ -3,7 +3,14 @@ import { SpeciesId } from '../creatures/species';
 import { Item } from '../items/items';
 import { Block } from '../world/blocks';
 import type { Story } from './story';
-import { TEST_ARCH, TEST_ELL, TEST_SIGNS, TEST_SOCKET, TEST_YARD } from './templates/testTemplates';
+import {
+  TEST_ARCH,
+  TEST_ELL,
+  TEST_PAD,
+  TEST_SIGNS,
+  TEST_SOCKET,
+  TEST_YARD,
+} from './templates/testTemplates';
 import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
 
@@ -523,6 +530,111 @@ export const KIT_EXTRAS: Story = {
   recipes: 'all',
 };
 
+/** Story 2a: the building cells of the pad, each to hold planks. */
+const PAD_WALL = (['w1', 'w2', 'w3', 'w4', 'w5', 'w6'] as const).map((m) => ({
+  blockAt: `pad.${m}`,
+  block: Block.PLANKS,
+}));
+
+/**
+ * Story 2a's engine story (plan 6.6, AC1.2–AC1.8): base generator 4 with natural camps (its
+ * guard camps among them), its own unlock table, three chapters: a mine, a six-cell build and
+ * a story chest; a craft and a Cragkeeper hunt with a guard-camp map target; a place. The
+ * start is generator 4's spawn of seed 1337 (balanced, few trees).
+ */
+export const KIT_PROGRESS: Story = {
+  id: 'kit-progress',
+  name: 'Test story: progress',
+  version: 1,
+  seed: 1337,
+  base: { version: 4, options: { terrain: 'balanced', trees: 'few' } },
+  naturalCamps: true,
+  time: 0.25,
+  start: { at: [0, 56, 0], yaw: -Math.PI / 2 },
+  placements: [{ id: 'pad', template: TEST_PAD, at: [4, 0, 4], rotation: 0, onSurface: true }],
+  areas: [],
+  chests: [
+    {
+      id: 'supply',
+      at: 'pad.chest',
+      items: [
+        { item: Item.IRON_SWORD, count: 1 },
+        { item: Item.SALVE_MOSS, count: 8 },
+        { item: Item.COOKED_MEAT, count: 8 },
+      ],
+    },
+  ],
+  triggers: [
+    {
+      id: 'wall',
+      when: { all: PAD_WALL },
+      set: ['wall.built'],
+      once: true,
+      say: 'Test notice: the wall stands.',
+    },
+    { id: 'supply', when: { hasItem: Item.IRON_SWORD }, set: ['supply.taken'], once: true },
+  ],
+  book: {
+    chapters: [
+      { id: 1000, title: 'Test chapter: first' },
+      { id: 1001, title: 'Test chapter: second' },
+      { id: 1002, title: 'Test chapter: third' },
+    ],
+    tasks: [
+      {
+        id: 1000,
+        chapter: 1000,
+        label: 'Test task: mine 6 logs',
+        type: 'mine',
+        target: Block.LOG,
+        count: 6,
+        xp: 30,
+      },
+      { ...flagTask(1001, 'Test task: build the wall', 'wall.built'), xp: 30 },
+      { ...flagTask(1002, 'Test task: take the supplies', 'supply.taken'), xp: 30 },
+      {
+        id: 1003,
+        chapter: 1001,
+        label: 'Test task: make a wooden pickaxe',
+        type: 'craft',
+        target: Item.WOODEN_PICKAXE,
+        count: 1,
+        xp: 40,
+      },
+      {
+        id: 1004,
+        chapter: 1001,
+        label: 'Test task: defeat a Cragkeeper',
+        type: 'hunt',
+        target: SpeciesId.CRAGKEEPER,
+        count: 1,
+        xp: 60,
+        mapTarget: { kind: 'guardCamp' },
+      },
+      {
+        id: 1005,
+        chapter: 1002,
+        label: 'Test task: place a workbench',
+        type: 'place',
+        target: Block.WORKBENCH,
+        count: 1,
+        xp: 20,
+      },
+    ],
+  },
+  recipes: {
+    unlocks: [
+      // planks, sticks, workbench, wooden pickaxe
+      ...[1, 2, 3, 4].map((recipe) => ({ recipe, unlock: { level: 1 } })),
+      // wooden axe, wooden shovel, stone pickaxe
+      ...[5, 6, 7].map((recipe) => ({ recipe, unlock: { level: 2 } })),
+      // stone axe, stone shovel, furnace, coal; the torch after the Cragkeeper
+      ...[8, 9, 10, 11].map((recipe) => ({ recipe, unlock: { level: 3 } })),
+      { recipe: 20, unlock: { task: 1004 } },
+    ],
+  },
+};
+
 /** A `flag` task of chapter 1000 worth 10 XP. */
 function flagTask(id: number, label: string, flag: string): Story['book']['tasks'][number] {
   return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
@@ -536,4 +648,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_SIGNS,
   KIT_ALL,
   KIT_EXTRAS,
+  KIT_PROGRESS,
 ];

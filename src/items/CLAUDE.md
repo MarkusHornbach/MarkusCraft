@@ -31,11 +31,11 @@ text: a tool its speed ("4× faster"), a pickaxe what its gating opens ("Mines i
 from `gatedBlocks()`), then "Damage 2"; a weapon "Damage N", "Reach N"; a food "Heals N".
 `itemLine(item)` joins label and facts with " · " ("Cooked meat · Heals 6"; "Unknown
 item"). It is the hotbar label and the info line under the slots of the inventory and the
-chest screen (`src/ui/CLAUDE.md`); a new item with an attribute needs no screen change.
+chest screen (`docs/ui-details.md`); a new item with an attribute needs no screen change.
 
 ## Crafting
 
-`items/recipes.ts` is the one recipe table (ids 1–27, append-only like item ids, pinned by
+`items/recipes.ts` is the one recipe table (ids 1–28, append-only like item ids, pinned by
 `recipes.test.ts`). A recipe has ingredients, one result and optionally a station
 (`workbench`, `furnace`): a placed block whose centre lies within `STATION_REACH` (5) of
 the eye. `craft` answers `invalid` (unknown recipe), then `station`, `missing`, `full`;

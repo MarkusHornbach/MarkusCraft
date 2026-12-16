@@ -259,6 +259,8 @@ export const RECIPE_UNLOCKS: readonly RecipeUnlock[] = [
   // Phase 9 part E: the stone sword from the start, the iron sword once heartwood was used.
   ...byLevel(1, [26]),
   { recipe: 27, unlock: { task: 28 } },
+  // Story 2a: Emberglass at the top level; nothing else in the adventure moves.
+  ...byLevel(7, [28]),
 ];
 
 /** One unlock per feature. The radar comes with task 8 "Climb to height 64". */

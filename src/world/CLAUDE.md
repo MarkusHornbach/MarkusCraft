@@ -72,7 +72,8 @@ decides. Stored light is written only by `World.light` (the lighting job, `light
 and `World.setBlock` (`updateLight`, or `lightChunk` again where a chunk around the edit
 is not lit); `pipeline.test.ts` guards that.
 
-The torch emits 14 (`TORCH_LIGHT`); tests of other emitters pass `TEST_LIGHT`
+The torch emits 14 (`TORCH_LIGHT`), and so does Emberglass (block 28, a cutout cube of
+opacity 0, `EMBERGLASS_LIGHT`, Story 2a); tests of other emitters pass `TEST_LIGHT`
 (`src/testing/lightScenes.ts`) with a lamp and a glowing rock through
 `World.lightTables`. `LIGHT_CHECKSUM_1337_V1` changes only with the rules or an opacity.
 How light reaches the screen: `src/render/CLAUDE.md`.

@@ -70,9 +70,9 @@ export async function expectScenario(page: Page, id: string): Promise<void> {
   expect(s.health).toBe(r.record.health);
   // A story scenario (Kit 1a) opens its story's first chapter.
   const story = scenario.story === undefined ? undefined : storyById(scenario.story);
-  const chapter = story
-    ? openStoryChapter(story, scenario.flags ?? [])
-    : (scenario.book?.openChapter ?? 1);
+  // Story 2a: a story scenario with a book opens at its chapter.
+  const chapter =
+    scenario.book?.openChapter ?? (story ? openStoryChapter(story, scenario.flags ?? []) : 1);
   expect(s.progress?.chapter).toBe(chapter);
   for (const key of ['x', 'y', 'z', 'pitch'] as const) {
     expect(Math.abs(s.player[key] - r.pose[key]), key).toBeLessThan(0.01);

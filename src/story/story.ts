@@ -42,6 +42,16 @@ export interface StoryBook {
 }
 
 /**
+ * Story 2a (plan 6.1): a story's own unlock table, in the shapes of `src/progress/tables.ts`.
+ * A recipe it does not name opens at the top level (so a recipe added later never opens in an
+ * old story by accident); a feature it does not name opens at level 1.
+ */
+export interface StoryUnlocks {
+  readonly unlocks: readonly RecipeUnlock[];
+  readonly features?: readonly FeatureUnlock[];
+}
+
+/**
  * A story (plan 6.6): data only. `id` is stable and never reused; `version` rises with every
  * content change; worlds made below `resetBelow` must restart.
  */
@@ -74,8 +84,11 @@ export interface Story {
   /** Story 1a: chests with fixed contents, derived like generated loot (`chests.ts`). */
   readonly chests?: readonly StoryChest[];
   readonly book: StoryBook;
-  /** `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels. */
-  readonly recipes: 'all' | 'adventureLevels';
+  /**
+   * `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels;
+   * Story 2a: the story's own table (`StoryUnlocks`).
+   */
+  readonly recipes: 'all' | 'adventureLevels' | StoryUnlocks;
 }
 
 /** The stories of this build, in menu order: the test stories, then the chapters (Story 1b). */
@@ -128,13 +141,36 @@ export function settableFlags(story: Story): string[] {
   return [...out].sort();
 }
 
+/** Story 2a (plan 6.1): a story's own table, with the defaults for what it does not name. */
+export function ownUnlocks(own: StoryUnlocks): {
+  recipes: readonly RecipeUnlock[];
+  features: readonly FeatureUnlock[];
+} {
+  const top = { level: PROGRESS_TABLES.levels.length };
+  return {
+    recipes: RECIPES.map((r) => ({
+      recipe: r.id,
+      unlock: own.unlocks.find((u) => u.recipe === r.id)?.unlock ?? top,
+    })),
+    features: FEATURES.map((feature) => ({
+      feature,
+      unlock: (own.features ?? []).find((u) => u.feature === feature)?.unlock ?? { level: 1 },
+    })),
+  };
+}
+
 const tableCache = new WeakMap<Story, ProgressTables>();
 
 /** A story's progress tables (plan 6.7): its book, the adventure's levels and XP sources. */
 export function storyTables(story: Story): ProgressTables {
   const cached = tableCache.get(story);
   if (cached) return cached;
-  const derived = story.recipes === 'adventureLevels' ? adventureLevelUnlocks() : null;
+  const derived =
+    story.recipes === 'adventureLevels'
+      ? adventureLevelUnlocks()
+      : story.recipes === 'all'
+        ? null
+        : ownUnlocks(story.recipes);
   const tables: ProgressTables = {
     ...PROGRESS_TABLES,
     chapters: story.book.chapters,

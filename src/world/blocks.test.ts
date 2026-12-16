@@ -25,7 +25,7 @@ import {
 
 describe('block registry (AC3.3)', () => {
   it('has complete properties for every id, in id order', () => {
-    expect(BLOCKS.length).toBe(28);
+    expect(BLOCKS.length).toBe(29);
     BLOCKS.forEach((def, index) => {
       expect(def.id).toBe(index);
       expect(def.name).toMatch(/^[a-z_]+$/);
@@ -89,6 +89,7 @@ describe('block registry (AC3.3)', () => {
       'glowing_wardstone',
       'inscribed_stone',
       'sign_board',
+      'emberglass',
     ]);
     expect(HOTBAR_BLOCKS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(isSolid(Block.AIR)).toBe(false);
@@ -136,6 +137,7 @@ describe('block registry (AC3.3)', () => {
       GLOWING_WARDSTONE: 25,
       INSCRIBED_STONE: 26,
       SIGN_BOARD: 27,
+      EMBERGLASS: 28,
     });
     expect(BLOCKS.map((b) => [b.id, b.name])).toEqual(
       Object.entries(Block).map(([key, id]) => [id, key.toLowerCase()]),
@@ -248,6 +250,24 @@ describe('block registry (AC3.3)', () => {
     expect(isSign(Block.WARDSTONE)).toBe(false);
   });
 
+  it('Story 2a AC1.7: adds Emberglass as block 28, a breakable cutout cube that lights 14', () => {
+    const ember = getBlockDef(Block.EMBERGLASS);
+    expect(ember.id).toBe(28);
+    expect(ember.label).toBe('Emberglass');
+    expect(Tile.EMBERGLASS).toBe(32);
+    expect(ember.tiles).toEqual({ top: 32, side: 32, bottom: 32 });
+    expect([ember.solid, ember.breakable, ember.shape, ember.opacity, ember.emission]).toEqual([
+      true,
+      true,
+      'cube',
+      0,
+      14,
+    ]);
+    expect(BLOCK_RENDER[Block.EMBERGLASS]).toBe(RENDER_CUTOUT);
+    expect(isPlaceable(Block.EMBERGLASS)).toBe(true);
+    expect(isSign(Block.EMBERGLASS)).toBe(false);
+  });
+
   it('treats unknown ids like air', () => {
     expect(getBlockDef(200).name).toBe('air');
     expect(isSolid(200)).toBe(false);
@@ -289,6 +309,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
       glowing_wardstone: cube(true, true),
       inscribed_stone: cube(true, true),
       sign_board: cube(true, true),
+      emberglass: cube(true, true),
     });
     for (const def of BLOCKS) {
       expect(BLOCK_TARGETABLE[def.id]).toBe(def.targetable ? 1 : 0);
@@ -313,7 +334,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
   it('makes the torch placeable and leaves every other block as it was', () => {
     const placeable = BLOCKS.filter((b) => isPlaceable(b.id)).map((b) => b.id);
     expect(placeable).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     ]);
   });
 
@@ -324,6 +345,6 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
     expect(supports).not.toContain('air');
     expect(supports).toContain('glass');
     expect(supports).toContain('leaves');
-    expect(supports.length).toBe(25);
+    expect(supports.length).toBe(26);
   });
 });

@@ -1,5 +1,6 @@
 // Block registry: a data table describing every block, plus fast lookup arrays.
 import {
+  EMBERGLASS_LIGHT,
   HOTBAR_SLOTS,
   LEAVES_OPACITY,
   LIGHT_MAX,
@@ -42,6 +43,7 @@ export const Tile = {
   GLOWING_WARDSTONE: 29,
   INSCRIBED_STONE: 30,
   SIGN_BOARD: 31,
+  EMBERGLASS: 32,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -80,6 +82,7 @@ export const Block = {
   GLOWING_WARDSTONE: 25,
   INSCRIBED_STONE: 26,
   SIGN_BOARD: 27,
+  EMBERGLASS: 28,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -326,6 +329,21 @@ export const BLOCKS: readonly BlockDef[] = [
   // by its cell (`src/story/signs.ts`).
   wardstone(Block.INSCRIBED_STONE, 'inscribed_stone', 'Inscribed stone', Tile.INSCRIBED_STONE, 0),
   wardstone(Block.SIGN_BOARD, 'sign_board', 'Sign board', Tile.SIGN_BOARD, 0),
+  // Story 2a: a lit glass block, the late building reward; breaks and yields like glass.
+  {
+    ...solidBlock(
+      Block.EMBERGLASS,
+      'emberglass',
+      'Emberglass',
+      uniform(Tile.EMBERGLASS),
+      null,
+      'cutout',
+      false,
+      true,
+    ),
+    opacity: 0,
+    emission: EMBERGLASS_LIGHT,
+  },
 ];
 
 /** Kit 1c: whether a block is a sign (the `read` action's block). */

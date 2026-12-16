@@ -1,0 +1,23 @@
+# UI details (moved from `src/ui/CLAUDE.md`)
+
+Sections of the screens' rules that did not fit their nested file (Story 2a, docs room).
+
+## The chest screen (Phase 8 part B3a2)
+
+`ChestScreen.ts`: header ("Chest", the "Also open: Anna, Ben" line in a room, "Take all",
+"Close"), the chest's 27 slots (`data-side="chest"`), the 27 inventory slots (Adventure
+only) and the bar (`data-side="player"`; class `chest-slot`, never `inv-slot`). Pick then
+place across both sides is one `chestMove` with the shown item; a second activation of the
+picked slot within `QUICK_MOVE_MS` (350, simulation time) is a `quickMove`, later it puts
+the slot down; "Take all" is `takeAll`. A picked slot whose stack changes (another player)
+is put down. `Game` opens it on an accepted `openChest` (the place input on a chest submits
+one; so may the test API) and closes it with E, Esc, "Close", a pause, a new session, a cell
+that is no chest or an eye beyond `REACH + REACH_TOLERANCE` (each step); every close
+submits `closeChest`. Like the inventory it does not pause, hides the HUD and covers the
+touch controls (so `bag` cannot close it: "Close" does). The room's `viewers` news is kept,
+as it reaches a guest before the answer to its `openChest`. Slots are 48 px, on screens up
+to 480 px high 38 px (icons 28, the hint line hidden): 640 × 360 needs no scrolling.
+
+**Item facts** (Phase 9 part E1): the hotbar label and a fixed-height info line under the
+slots of both screens show `itemLine` (`src/items/CLAUDE.md`) of the slot under the
+pointer, else the focus, else the last touched; up to 480 px high the line is 14 px.

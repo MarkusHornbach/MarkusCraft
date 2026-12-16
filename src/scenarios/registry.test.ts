@@ -10,13 +10,13 @@ import {
 } from '../game/config';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { Item, getItemDef, isItem } from '../items/items';
-import { featureUnlocked, openChapter } from '../progress/progress';
+import { featureUnlocked, levelOf, openChapter } from '../progress/progress';
 import { PROGRESS_TABLES } from '../progress/tables';
 import { BLOCKS, Block } from '../world/blocks';
 import { getTerrain } from '../world/generation/terrain';
 import { isKnownGeneratorVersion, type WorldGen } from '../world/generation/worldOptions';
-import { storyById } from '../story/story';
-import { KIT_FLAGS } from '../story/testStories';
+import { storyById, storyTables } from '../story/story';
+import { KIT_FLAGS, KIT_PROGRESS } from '../story/testStories';
 import { scenarioBook } from './book';
 import {
   SCENARIOS,
@@ -87,13 +87,15 @@ describe('Lab 1a AC2.1: the registry', () => {
       const time = s.time ?? 0.25;
       expect(time >= 0 && time < 1).toBe(true);
       if (s.book) {
-        const chapters = PROGRESS_TABLES.chapters.map((c) => c.id);
-        expect(chapters).toContain(s.book.openChapter);
+        // Story 2a (plan 6.4): a story scenario's chapter is one of its story's book.
+        const story = s.story === undefined ? undefined : storyById(s.story);
+        const chapters = (story ? story.book.chapters : PROGRESS_TABLES.chapters).map((c) => c.id);
+        expect(chapters, s.id).toContain(s.book.openChapter);
       }
     }
   });
 
-  it('Kit 1a: a story scenario names a story and no seed, generator, options or book', () => {
+  it('Kit 1a: a story scenario names a story and no seed, generator or options (Story 2a: a book may)', () => {
     for (const s of SCENARIOS) {
       if (s.story === undefined) {
         expect(s.seed, s.id).toBeTypeOf('number');
@@ -104,7 +106,6 @@ describe('Lab 1a AC2.1: the registry', () => {
       expect(s.seed, s.id).toBeUndefined();
       expect(s.gen, s.id).toBeUndefined();
       expect(s.options, s.id).toBeUndefined();
-      expect(s.book, s.id).toBeUndefined();
       expect(scenarioGen(s).version).toBe(5);
     }
     const flags = scenarioById('flags') as Scenario;
@@ -207,6 +208,16 @@ describe('Lab 1a AC2.3: camps and blocks stay near', () => {
 });
 
 describe('Lab 1a AC2.4: the book', () => {
+  it('Story 2a AC1.6: story-midbook opens chapter 1001 of kit-progress with its XP', () => {
+    const r = resolveScenario(scenarioById('story-midbook') as Scenario);
+    const tables = storyTables(KIT_PROGRESS);
+    expect(openChapter(r.progress, tables)?.id).toBe(1001);
+    expect(r.progress.done).toEqual([1000, 1001, 1002]);
+    expect(r.record.xp).toBe(90);
+    expect(levelOf(r.record.xp, tables)).toBe(2);
+    expect(r.story).toBe('kit-progress');
+  });
+
   it('marks chapters 1 to n − 1 done with their XP', () => {
     for (let n = 1; n <= PROGRESS_TABLES.chapters.length; n++) {
       const book = scenarioBook(n);

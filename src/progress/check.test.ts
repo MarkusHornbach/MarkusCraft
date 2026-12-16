@@ -79,7 +79,10 @@ describe('static check (Phase 8 AC1.2)', () => {
 
   it('a recipe only unlocked by a level the book never reaches', () => {
     const errors = errorsOf(variant({ levels: [0, 30, 80, 150, 240, 350, 5000] }));
-    expect(errors).toEqual(['recipe 19 (iron_block) is never unlocked']);
+    expect(errors).toEqual([
+      'recipe 19 (iron_block) is never unlocked',
+      'recipe 28 (emberglass) is never unlocked',
+    ]);
   });
 
   it('more structural faults', () => {

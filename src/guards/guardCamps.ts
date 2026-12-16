@@ -4,10 +4,12 @@ import type { Camp } from '../creatures/camps';
 import { SpeciesId, ringOf } from '../creatures/species';
 import { tierOf } from '../enemies/tiers';
 import type { Shaft } from '../world/generation/shafts';
-import { SHAFT_HALF } from '../world/generation/shafts';
+import { SHAFT_HALF, shaftYRange } from '../world/generation/shafts';
 import type { SpawnPoint } from '../world/generation/spawn';
 import type { TerrainSource } from '../world/generation/terrain';
 import { TerrainV4 } from '../world/generation/terrainV4';
+import { TerrainV5 } from '../world/generation/terrainV5';
+import type { StoryLayout } from '../story/layout';
 import { guardHome, siteOf } from './chamber';
 
 /**
@@ -36,19 +38,63 @@ export function generatorHasGuards(gen: number): boolean {
 }
 
 export function hasGuards(terrain: TerrainSource): boolean {
-  return terrain instanceof TerrainV4;
+  return guardBase(terrain) !== null;
+}
+
+/**
+ * The generator-4 terrain whose shafts hold guard camps: a `TerrainV4`, or (Story 2a, plan
+ * 6.2) the base of a story world on generator 4 with natural camps; else null.
+ */
+function guardBase(terrain: TerrainSource): TerrainV4 | null {
+  if (terrain instanceof TerrainV4) return terrain;
+  if (
+    terrain instanceof TerrainV5 &&
+    terrain.story.naturalCamps &&
+    terrain.base instanceof TerrainV4
+  )
+    return terrain.base;
+  return null;
+}
+
+/**
+ * Story 2a: whether a shaft reaches into a placed template's box (its 7 × 7 footprint from
+ * the chamber's bricks up to the frame's top). Such a shaft holds no guard camp, as the
+ * base's places inside a placement are left out.
+ */
+function shaftInPlacement(layout: StoryLayout, s: Shaft): boolean {
+  const x0 = s.x - SHAFT_HALF;
+  const x1 = s.x + SHAFT_HALF;
+  const z0 = s.z - SHAFT_HALF;
+  const z1 = s.z + SHAFT_HALF;
+  const ys = shaftYRange(s);
+  for (const p of layout.placed) {
+    const b = p.box;
+    if (
+      b.from[0] <= x1 &&
+      x0 <= b.to[0] &&
+      b.from[2] <= z1 &&
+      z0 <= b.to[2] &&
+      b.from[1] <= ys.to &&
+      ys.from <= b.to[1]
+    )
+      return true;
+  }
+  return false;
 }
 
 /** The guard camps of one world, derived from its shafts; none on generators 1–3. */
 export class GuardGrid {
   private readonly cells = new Map<number, Camp | null>();
   private readonly v4: TerrainV4 | null;
+  /** Story 2a: a story world's layout (its placements drop guard camps), else null. */
+  private readonly layout: StoryLayout | null;
 
   constructor(
     terrain: TerrainSource,
     private readonly spawn: SpawnPoint,
   ) {
-    this.v4 = terrain instanceof TerrainV4 ? terrain : null;
+    this.v4 = guardBase(terrain);
+    this.layout = terrain instanceof TerrainV5 ? terrain.layout : null;
   }
 
   /** Whether the world has guard camps at all. */
@@ -77,6 +123,8 @@ export class GuardGrid {
 
   private campOf(s: Shaft, gx: number, gz: number): Camp | null {
     if (s.spawn) return null;
+    if (this.layout && this.layout.placed.length > 0 && shaftInPlacement(this.layout, s))
+      return null;
     const ring = ringOf(Math.hypot(s.x - this.spawn.x, s.z - this.spawn.z));
     if (ring < 1) return null;
     const home = guardHome(s);

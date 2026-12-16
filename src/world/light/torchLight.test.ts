@@ -44,3 +44,21 @@ describe('the torch in the light (Phase 4 AC6.8)', () => {
     expectCorrect(world);
   });
 });
+
+describe('Emberglass in the light (Story 2a AC1.7)', () => {
+  it('lights 14 like a torch, lets light through and keeps the invariant when broken', () => {
+    const world = worldOf(flatGroup());
+    expect(world.setBlock(40, 11, 40, Block.EMBERGLASS)).toBe(true);
+    expect(block(world, 40, 11, 40)).toBe(14);
+    expect(block(world, 41, 11, 40)).toBe(13);
+    expect(block(world, 40, 11, 47)).toBe(7);
+    // Opacity 0: a torch behind a wall of it still lights the far side.
+    world.setBlock(44, 11, 40, Block.TORCH);
+    world.setBlock(45, 11, 40, Block.EMBERGLASS);
+    expect(block(world, 46, 11, 40)).toBe(13);
+    expectCorrect(world);
+    expect(world.setBlock(40, 11, 40, Block.AIR)).toBe(true);
+    expect(block(world, 40, 11, 40)).toBe(10);
+    expectCorrect(world);
+  });
+});

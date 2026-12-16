@@ -383,6 +383,49 @@ export const SCENARIOS: readonly Scenario[] = [
     inventory: [{ item: Block.TORCH, count: 4 }],
     flags: [...STORY1_CHAPTER_ONE, 'hill.cleared'],
   },
+  {
+    // Story 2a (plan 6.5): Emberglass at midnight on the arena's floor: a lit wall of it
+    // ahead, a furnace beside the start and what recipe 28 takes; chapter 8 is level 7.
+    id: 'emberglass',
+    name: 'Emberglass',
+    line: 'Look at the glowing wall at night, smelt four more at the furnace',
+    seed: ARENA_SEED,
+    gen: 4,
+    options: { terrain: 'flat', trees: 'few' },
+    anchor: 'spawn',
+    look: { x: 8, y: 1, z: 0 },
+    blocks: [
+      { from: { x: -12, y: -1, z: -12 }, to: { x: 11, y: -1, z: 11 }, block: Block.STONE },
+      { from: { x: -12, y: 0, z: -12 }, to: { x: 11, y: ARENA_AIR, z: 11 }, block: Block.AIR },
+      { from: { x: 8, y: 0, z: -2 }, to: { x: 8, y: 2, z: 2 }, block: Block.EMBERGLASS },
+      { from: { x: 2, y: 0, z: -2 }, to: { x: 2, y: 0, z: -2 }, block: Block.FURNACE },
+    ],
+    book: { openChapter: 8 },
+    inventory: [
+      { item: Block.GLASS, count: 4 },
+      { item: Item.IRON_INGOT, count: 1 },
+      { item: Item.COAL, count: 2 },
+    ],
+    time: 0.75,
+  },
+  {
+    id: 'story-midbook',
+    name: 'Story mid-book',
+    line: 'Chapter two of the progress story: level 2, sword in hand',
+    // Story 2a (plan 6.4): `kit-progress` with its first chapter done (its XP, level 2, its
+    // flags) and the supplies of that point; at the start, facing the pad.
+    story: 'kit-progress',
+    anchor: 'spawn',
+    look: { x: 6, y: 1, z: 5 },
+    book: { openChapter: 1001 },
+    inventory: [
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Item.SALVE_MOSS, count: 8 },
+      { item: Item.COOKED_MEAT, count: 8 },
+      { item: Block.PLANKS, count: 16 },
+    ],
+    flags: ['wall.built', 'supply.taken'],
+  },
 ];
 
 /**

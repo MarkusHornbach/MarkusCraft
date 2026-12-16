@@ -99,6 +99,8 @@ test('AC1.9, Story rooms AC2.2: "New story world", a flag kept by the store, the
     'Test story: signs',
     'Test story: all tools',
     'Test story: extras',
+    // Story 2a: the progress story.
+    'Test story: progress',
     // Story 1b: the developer list shows every story, the listed chapter too.
     'Beacon of Hollin Vale',
   ]);
