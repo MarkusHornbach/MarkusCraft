@@ -383,6 +383,24 @@ export const SCENARIOS: readonly Scenario[] = [
     inventory: [{ item: Block.TORCH, count: 4 }],
     flags: [...STORY1_CHAPTER_ONE, 'hill.cleared'],
   },
+  {
+    id: 'story-midbook',
+    name: 'Story mid-book',
+    line: 'Chapter two of the progress story: level 2, sword in hand',
+    // Story 2a (plan 6.4): `kit-progress` with its first chapter done (its XP, level 2, its
+    // flags) and the supplies of that point; at the start, facing the pad.
+    story: 'kit-progress',
+    anchor: 'spawn',
+    look: { x: 6, y: 1, z: 5 },
+    book: { openChapter: 1001 },
+    inventory: [
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Item.SALVE_MOSS, count: 8 },
+      { item: Item.COOKED_MEAT, count: 8 },
+      { item: Block.PLANKS, count: 16 },
+    ],
+    flags: ['wall.built', 'supply.taken'],
+  },
 ];
 
 /**

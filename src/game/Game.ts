@@ -199,7 +199,7 @@ import { TargetFrameUi } from '../ui/TargetFrame';
 import { FloatNumbersUi } from '../ui/FloatNumbers';
 import { solidDistance } from '../world/raycast';
 import { creatureSheet } from '../ui/creatureSheet';
-import { PROGRESS_TABLES, type ProgressTables, type Task, unlockOf } from '../progress/tables';
+import { PROGRESS_TABLES, type ProgressTables, type Task } from '../progress/tables';
 import {
   bookView,
   featureLockText,
@@ -4886,7 +4886,10 @@ export class Game {
         missing: status.missing,
         stationMissing: status.stationMissing,
         locked: this.recipeLocked(status.id),
-        unlock: unlockOf(status.id),
+        // Story 2a: the world's tables (a story's own unlocks), the adventure's elsewhere.
+        unlock: this.tables.recipeUnlocks.find((u) => u.recipe === status.id)?.unlock ?? {
+          level: 1,
+        },
       })),
       health: this.gameMode === 'creative' ? null : record.health,
       breath: this.breath.fraction,
