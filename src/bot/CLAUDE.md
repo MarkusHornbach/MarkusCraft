@@ -15,7 +15,8 @@ Pure core like `src/progress/`.
   `--quick` (seed 1337 balanced only), `--gen 2|3` (for comparisons), `--loot` (below).
 - `botLoot.slow.test.ts` (the loot run on generator 4, Phase 8 part B3b)
 - `guardFight.ts` (task 30, Phase 9 part E1: `src/guards/CLAUDE.md`)
-- `story.ts` (`runStoryBot`, the flag solver: `docs/story-internals.md`, "The bot")
+- `story.ts` (`runStoryBot`, the flag solver: `docs/story-internals.md`, "The bot");
+  Story 2b: `fixedCells.ts` (unbreakable template cells on straight ways), `story2.slow.test.ts`
 - `pacing.ts` (Story 2a: `pacingOf`, `pacingChecks`, `formatPacing` over a story run's
   timeline, open task counts and task kinds; `estimatedPlayerMinutes` = bot ms × factor /
   60 000, the only implementation, factors `STORY_HUMAN_FACTOR_LOW` 1.4 and `_HIGH` 2.5);

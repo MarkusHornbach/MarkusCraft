@@ -108,6 +108,20 @@ the hunt's camp search and the guard fight skip camps whose footprint touches a 
 from what solved it; `StoryBotRun` carries `timeline`, `openTasks`, `tasks` and `start` for
 `pacingOf` (`docs/story-kit.md`, "The pacing report").
 
+**Story 2b.** Templates with unbreakable cells (wardstones, signs) on a straight way:
+`FixedCells` (`src/bot/fixedCells.ts`) lists them per column; `goTo` asks it after the zone
+detour (`avoidFixed`): on foot to a cell whose straight way is clear (out through a door),
+else straight to two columns before the structure, then on foot. Far targets: `inArea` and
+`putBlock`/signs (`approach`) first walk with a larger search (`APPROACH_CELLS`), climbing
+out of the pit a mine task dug first (`climbOut`: to open sky on foot, else in a column
+without fixed cells); a cell the walk cannot reach is approached along a walk found from
+the target back to the bot, followed in reverse (`walkBack`: a way out that dropped two
+blocks cannot be walked back; it digs a step there, never stands on a fixed cell's top),
+and only then by the straight digging way, stopping `APPROACH_NEAR` (12) away. The bot
+reads recipe locks from the story's tables (`unlockTables`), not the adventure's. Proof:
+`src/bot/story2.slow.test.ts` (reachability of chapters 1–3 and every secret; the bot run),
+`fixedCells.test.ts`.
+
 ## Checks (moved from `src/story/CLAUDE.md`)
 
 **`checkStory`** (`check.test.ts` on every entry): ids and limits, areas inside the

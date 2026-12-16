@@ -324,13 +324,15 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
 | Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol          |
 | Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus       |
 | Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass |
+| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab  |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
   Map 1, Test 1, Kit 1 (how to write a story: `docs/story-kit.md`), Balance 1, Story 1,
   Polish 3, Story rooms. Story 2 (a two-hour chapter: `docs/story-2-plan.md`, spoiler-free;
   content `docs/story-2-content.md`, read only by 2b and 2c): 2a (engine and pacing
-  measurement) is built; 2b and 2c (the chapter) are next.
+  measurement) and 2b (the site, every template, chapters 1–3, unlisted) are built; 2c
+  (the rest of the chapter, listing it) is next.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
