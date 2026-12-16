@@ -41,6 +41,20 @@ reports `onFlags` once, a rejoin only the difference, never a `say`. A read's `r
 carries `sign` (the variant index, −1 none); `ClientSession.protectedAt` judges its own
 player with the host's flags. `protected` is a reject reason.
 
+**The shell (Story rooms b,** report `docs/story-rooms-b-report.md`): `Multiplayer.openRoom`
+passes `Game`'s story config (`sessionStory`) with the `LocalSession`'s `storyState` and the
+world's tables; `leave()` hands `HostSession.close()`'s state to the new `LocalSession`
+(`useSession`'s fourth argument, `SessionStory.state`), so nothing fires because a room
+opened or closed. The host's screen gets `onFlags` and `onSign` through `Multiplayer.wrap`.
+`openGuestWorld` puts the welcome's `story` and `flags` into the guest's meta, so
+`tablesOf`, the map's marks and zones, the sign panel and "Protected area" work as alone; a
+guest's flag change marks nothing unsaved. `syncStoryCamps` runs only while the role is
+`off` (and once when a room closes, through `useSession`). "Playing together" shows in
+story worlds, not in lab worlds; in test mode `__mc.net.host()` opens a room on a lab
+world too (the room's world name is clipped to `WORLD_NAME_MAX`). While a room is open the
+dev tools show no "Story" rows (the flag door is the local session's). A guest's book
+outcomes use the story's tables (`ClientSession`). Browser proof: `e2e/mpStory.spec.ts`.
+
 ## Dev tools and the lab
 
 Story scenarios: `src/scenarios/CLAUDE.md`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
@@ -79,3 +93,14 @@ never a wall behind it). `StoryBotRun` reports `lowestHealth`, `died` and `taskM
 milliseconds per task). The first chapter (`src/story/story1/`) has its own proof in
 `src/bot/story1.slow.test.ts` (reachability of every place, the bot's playthrough within
 120–600 s of bot time, no death).
+
+## Checks (moved from `src/story/CLAUDE.md`)
+
+**`checkStory`** (`check.test.ts` on every entry): ids and limits, areas inside the
+world, tasks ≥ 1000, every flag a condition reads can be set, every flag task's flag can
+be set, the book passes `checkTables` ("book: …"), no trigger without effect, no self-cancelling trigger, no set/clear cycle through a clear; Story 1a: `say` text,
+`blockAt` markers and blocks, chests (a chest block after stamping, stacks, one per cell),
+a `hunt` task needs a story camp of its species without natural camps; Story rooms a: no
+negated player leaf in a trigger, no player leaf in a camp's `while`, at most
+`SIGN_TEXTS_MAX` texts a sign; warnings (pinned empty) for
+flags set and never read.

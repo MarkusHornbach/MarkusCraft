@@ -373,3 +373,20 @@ now Phase 4 part C (never implement 3D); personalization was Phase 5; "Part D" a
 "AC11.x" in the reports of 6B and 6C mean Part E and AC14.x (Part D, the figure, was
 inserted later); Polish 1 and 2 name their criteria "Polish 1 AC1.1", "Polish 2 AC1.1"
 and their device tests' origins "P1", "P2".
+
+## The "New world" form and the world list (Phase 7 part A, moved from `src/game/CLAUDE.md`)
+
+Under the Mode row and its hint: "Terrain" (Flat, Balanced, Hilly) and "Trees" (None, Few,
+Normal, Many), radio groups built like the Mode row (`choiceRow`, `data-terrain`,
+`data-trees`); `showForm` preselects Balanced and Few. **The `None` rule:** in Adventure
+`None` is disabled (not focusable) and the hint under Trees says "No trees only in Creative:
+Adventure needs wood."; switching to Adventure while `None` is chosen selects `Few`. The
+form scrolls on small screens; the menu comes back at the top when it is shown again. A list
+row shows "Adventure · Balanced · Few trees", or "Creative · Classic" for generator 1. The
+F3 overlay has a row "World" ("Generator 2 · balanced · few", "Generator 1"). The settings
+page has the switch "Collide with leaves" below "Invert controller look", then "Radar
+circle" (`settings.radar`, default on), in every input mode; on phones "Collide with leaves"
+and "Radar circle" share a line. The slider "Radar circle size" (Small, Medium, Large)
+follows (B2b; sizes and the full-screen Map tab: `src/radar/CLAUDE.md`), then "Radar circle
+zoom" and "Map symbol size" (Map 1a; on phones not in a world's pause menu, where 360 px
+leave no room: `docs/architecture.md`, "Radar on screen").

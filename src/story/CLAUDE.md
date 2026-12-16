@@ -92,14 +92,7 @@ story; the adventure's levels and XP, `settableFlags`, `partialUnlocks`), else
 which its chapter is open and its flag set; the Tasks tab and the tracker show "–".
 `upgradeBook` never runs for story worlds (their `book` is 1).
 
-**`checkStory`** (`check.test.ts` on every entry): ids and limits, areas inside the
-world, tasks ≥ 1000, every flag a condition reads can be set, every flag task's flag can
-be set, the book passes `checkTables` ("book: …"), no trigger without effect, no self-cancelling trigger, no set/clear cycle through a clear; Story 1a: `say` text,
-`blockAt` markers and blocks, chests (a chest block after stamping, stacks, one per cell),
-a `hunt` task needs a story camp of its species without natural camps; Story rooms a: no
-negated player leaf in a trigger, no player leaf in a camp's `while`, at most
-`SIGN_TEXTS_MAX` texts a sign; warnings (pinned empty) for
-flags set and never read.
+**`checkStory`** (`check.test.ts` on every entry): its rules are in `docs/story-internals.md`, "Checks".
 
 ## Story worlds
 

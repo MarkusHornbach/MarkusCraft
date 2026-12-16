@@ -10,6 +10,7 @@ import {
   NET_NOTICE_MS,
   NET_NOTICES_MAX,
   ROOM_CODE_ATTEMPTS,
+  WORLD_NAME_MAX,
 } from './config';
 import type { ClientSession, EndReason, JoinFailure } from '../net/ClientSession';
 import type { HostSession, PeerEvent } from '../net/HostSession';
@@ -17,6 +18,9 @@ import type { NetPose, RoomInfo, Welcome } from '../net/protocol';
 import { makeRoomCode, normalizeRoomCode, roomCodeOf, roomPeerId } from '../net/roomCode';
 import type { GuestEntry, WorldEdits } from '../save/saveFormat';
 import type { WorldProgress } from '../progress/progress';
+import type { ProgressTables } from '../progress/tables';
+import type { SessionStory } from '../actions/storyRunner';
+import type { StoryState } from '../story/triggers';
 import { type Network, SignalError, type Signaling } from '../net/transport';
 import type { TrafficMeter, TrafficRates } from '../net/traffic';
 import type { WorldStates } from '../world/blockState';
@@ -77,6 +81,13 @@ export interface MultiplayerGame {
   progress(): WorldProgress;
   /** The screen's creature sim, which a room it opens ticks from then on (Phase 9A2). */
   creatureSim(): CreatureSim | null;
+  /**
+   * Story rooms b: the open world's story config with the session's whole story state, which
+   * a room it opens runs from then on (decision 12); null outside story worlds.
+   */
+  story(): { config: SessionStory; state: StoryState | null } | null;
+  /** The world's book tables (a story world's own, decision 13). */
+  tables(): ProgressTables;
   /** The render distance in chunks (a guest tells the host, for its creatures). */
   renderDistance(): number;
   time(): number;
@@ -86,7 +97,12 @@ export interface MultiplayerGame {
   /** A guest's world arrived: open it (never saved) and return it. */
   openGuestWorld(welcome: Welcome, edits: WorldEdits, states: WorldStates, rejoin: boolean): World;
   /** The session `Game` hands its actions to; null: a local session with this record. */
-  useSession(session: Session | null, record: PlayerRecord, vitals?: Vitals): void;
+  useSession(
+    session: Session | null,
+    record: PlayerRecord,
+    vitals?: Vitals,
+    story?: StoryState | null,
+  ): void;
   /** The player's vitals in single-player, on `actionClock` (a room takes them over). */
   vitals(): Vitals;
   /** A guest's room ended: back to the world list with the text. */
@@ -307,8 +323,10 @@ export class Multiplayer {
   /** Opens the open world to others; resolves with the room code. */
   async openRoom(options: HostOptions = {}): Promise<string> {
     if (this.role !== 'off') throw new Error('Already in a room');
-    const worldName = this.game.worldName();
-    if (worldName === null) throw new Error('No world is open');
+    const fullName = this.game.worldName();
+    if (fullName === null) throw new Error('No world is open');
+    // A lab world's name ("Test lab: …", test API only) can pass the protocol's limit.
+    const worldName = fullName.slice(0, WORLD_NAME_MAX);
     if (!this.game.available) throw new Error(JOIN_TEXT.unavailable);
     const sessions = await loadSessions();
     const meter = new sessions.TrafficMeter(() => performance.now());
@@ -362,6 +380,8 @@ export class Multiplayer {
       guests: this.game.guests(),
       progress: this.game.progress(),
       creatures: this.game.creatureSim(),
+      story: hostStory(this.game.story()),
+      tables: this.game.tables(),
       listener: { ...this.wrap(this.game.listener), onPeer: (e) => this.onPeer(e) },
     });
     signaling.onConnection = (conn) => host.accept(conn);
@@ -467,14 +487,15 @@ export class Multiplayer {
   leave(): void {
     if (this.role === 'host' && this.host) {
       const host = this.host;
-      host.close();
+      // The story goes on where the room left it (decision 12).
+      const story = host.close();
       // The guests who were in the room stay in the world's record.
       this.game.keepGuests(host.guestEntries());
       const signaling = this.signaling;
       window.setTimeout(() => signaling?.close(), CLOSE_DELAY_MS);
       // The vitals go back to the single-player session, on its clock again.
       const vitals = shiftVitals(host.hostVitals, this.game.actionClock() - this.now());
-      this.game.useSession(null, host.hostRecord, vitals);
+      this.game.useSession(null, host.hostRecord, vitals, story);
     } else if (this.role === 'guest' && this.client) {
       const client = this.client;
       client.leave();
@@ -739,6 +760,8 @@ export class Multiplayer {
       onResult: (action: Action, result) => listener.onResult(action, result),
       onProgress: (progress, outcomes) => listener.onProgress?.(progress, outcomes),
       onDeath: (cause) => listener.onDeath?.(cause),
+      onFlags: (flags, changes, fired, said) => listener.onFlags?.(flags, changes, fired, said),
+      onSign: (cell, view) => listener.onSign?.(cell, view),
     };
   }
 
@@ -820,4 +843,12 @@ type Sessions = Awaited<ReturnType<typeof loadSessions>>;
 
 function hex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** The story part of the host's options: the state only when the session had one. */
+function hostStory(
+  story: { config: SessionStory; state: StoryState | null } | null,
+): { config: SessionStory; state?: StoryState } | null {
+  if (!story) return null;
+  return story.state ? { config: story.config, state: story.state } : { config: story.config };
 }

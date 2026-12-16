@@ -13,6 +13,7 @@ import {
 import type { GameMode } from '../actions/playerRecord';
 import { signView } from '../story/signs';
 import { storyById } from '../story/story';
+import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { type FlagChange, flagChanges } from '../story/triggers';
 import {
   EMPTY_PROGRESS,
@@ -239,6 +240,11 @@ export class ClientSession implements Session {
   /** Story rooms a: the world's flags as the host last reported them. */
   get flags(): ReadonlySet<string> {
     return this.storyFlags;
+  }
+
+  /** The room's book tables: its story's (decision 13), else the adventure's. */
+  private get tables(): ProgressTables {
+    return this.story?.tables ?? PROGRESS_TABLES;
   }
 
   /** Story rooms a: whether the room's story protects any area. */
@@ -539,7 +545,7 @@ export class ClientSession implements Session {
         this.o.listener.onPlayer(this.current);
         // Level-ups and first finds the guest learns from its own record (plan 5.12).
         if (before && progressChanged(before, m.record)) {
-          const outcomes = outcomesOfRecord(before, m.record, LOCAL_PLAYER_ID);
+          const outcomes = outcomesOfRecord(before, m.record, LOCAL_PLAYER_ID, this.tables);
           this.o.listener.onProgress?.(this.book, outcomes);
         }
         break;
@@ -548,7 +554,9 @@ export class ClientSession implements Session {
         const before = this.book;
         this.book = m.progress;
         this.progressReceived++;
-        this.o.listener.onProgress?.(m.progress, outcomesOfBook(before, m.progress, m.done));
+        // Story rooms b: a story world's tasks are in its own tables.
+        const outcomes = outcomesOfBook(before, m.progress, m.done, this.tables);
+        this.o.listener.onProgress?.(m.progress, outcomes);
         break;
       }
       case 'blocks': {

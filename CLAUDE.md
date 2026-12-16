@@ -322,6 +322,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
 | Polish 3   | `docs/polish-3-plan.md`    | `docs/polish-3-report.md`      | target frame, hit numbers, hearts, row health |
 | Fix Crag 1 | –                          | `docs/fix-crag-1-report.md`    | Cragkeeper damage, bands B5 and B7            |
 | Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol        |
+| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus     |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Phase 9 "Life and combat" (part 1
@@ -337,8 +338,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
   one part) is built. Story 2 (a two-hour chapter: `docs/story-2-plan.md`, spoiler-free;
   content `docs/story-2-content.md`, read only by 2b and 2c) is planned: 2a (engine and
   pacing measurement), 2b and 2c (the chapter). Owner, 2026-12-15: story worlds in rooms
-  come first. Story rooms (`docs/story-rooms-plan.md`): a (runner, host, protocol) is
-  built, b (shell, menus, room spec) is planned; Story 2 waits for it.
+  come first. Story rooms (`docs/story-rooms-plan.md`): a (runner, host, protocol) and
+  b (shell, menus, room spec) are built; Story 2 is next.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

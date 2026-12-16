@@ -79,14 +79,29 @@
     ]
   ],
   "multiplayer": [
-    ["mpCaves.spec.ts", "mpMenus.spec.ts", "mpPlayers.spec.ts", "mpProgress.spec.ts"],
-    ["mpChestScreen.spec.ts", "mpFigure.spec.ts", "mpGathering.spec.ts", "mpRadar.spec.ts"],
+    [
+      "mpCaves.spec.ts",
+      "mpMenus.spec.ts",
+      "mpPlayers.spec.ts",
+      "mpProgress.spec.ts",
+      "mpStory.spec.ts"
+    ],
+    [
+      "mpChestScreen.spec.ts",
+      "mpEnemies.spec.ts",
+      "mpFigure.spec.ts",
+      "mpGathering.spec.ts",
+      "mpGuards.spec.ts",
+      "mpHunting.spec.ts",
+      "mpRadar.spec.ts"
+    ],
     [
       "mpAnimals.spec.ts",
       "mpChest.spec.ts",
-      "mpHealth.spec.ts",
       "mpHarden.spec.ts",
+      "mpHealth.spec.ts",
       "mpLoot.spec.ts",
+      "mpRoomClock.spec.ts",
       "mpRooms.spec.ts"
     ]
   ]

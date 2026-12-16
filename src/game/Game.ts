@@ -181,6 +181,7 @@ import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
+import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
 import { TargetCache } from '../radar/layers/targets';
 import { campPlanner } from '../creatures/camps';
@@ -284,9 +285,9 @@ type GameSession = Session & {
   /** Single-player only: the task book (Phase 8). */
   replaceProgress?: (progress: WorldProgress) => void;
   notePose?: (y: number) => void;
-  /** Single-player story worlds (Kit 1a): the story step of a simulation step. */
+  /** Story worlds alone and as a room's host (Kit 1a): the story step of a simulation step. */
   noteStory?: (pose: StoryPose) => void;
-  /** Single-player story worlds (Kit 1b): whether a cell is protected now. */
+  /** Story worlds (Kit 1b; rooms: for the screen only): whether a cell is protected now. */
   protectedAt?: (x: number, y: number, z: number) => boolean;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
@@ -295,6 +296,8 @@ type GameSession = Session & {
   setInvulnerable?: (on: boolean) => void;
   /** Single-player story worlds: the lab's flag door (Kit 1a; Story 1a scenario flags). */
   changeFlags?: (set: readonly string[], clear: readonly string[]) => void;
+  /** Single-player story worlds: the whole story state, which a room takes over (decision 12). */
+  readonly storyState?: StoryState | null;
 };
 
 /** A problem the world menu tells the player about. */
@@ -1205,7 +1208,8 @@ export class Game {
   /** Kit 1b: the story's camps follow their conditions (on load and when flags change). */
   private syncStoryCamps(): void {
     const story = this.story;
-    if (!story?.camps || !this.meta) return;
+    // Story rooms b: while a room is open its host holds the camps (decision 10).
+    if (!story?.camps || !this.meta || this.mp.role !== 'off') return;
     this.creatures.setStoryCamps(
       storyCampsHolding(story.camps, layoutOf(story), this.mapContext()),
     );
@@ -1712,6 +1716,13 @@ export class Game {
         guestsChanged: () => this.markMetaDirty(),
         progress: () => this.progress,
         creatureSim: () => this.creatures.current,
+        story: () => {
+          const config = this.sessionStory();
+          return config
+            ? { config, state: (this.session as GameSession).storyState ?? null }
+            : null;
+        },
+        tables: () => this.tables,
         renderDistance: () => this.settings.renderDistance,
         time: () => this.time,
         frozen: () => this.params.freeze,
@@ -1723,10 +1734,13 @@ export class Game {
           onResult: (action, result) => this.onActionResult(action, result),
           onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
           onDeath: (cause) => this.startDeath(cause),
+          onFlags: (flags, _changes, fired, said) => this.onFlagsChanged(flags, fired, said),
+          onSign: (cell, view) => this.openSignPanel(cell, view),
         },
         openGuestWorld: (welcome, edits, states, rejoin) =>
           this.openGuestWorld(welcome, edits, states, rejoin),
-        useSession: (session, record, vitals) => this.useSession(session, record, vitals),
+        useSession: (session, record, vitals, story) =>
+          this.useSession(session, record, vitals, story),
         vitals: () => (this.session instanceof LocalSession ? this.session.vitals : FRESH_VITALS),
         guestEnded: (text) => this.leaveGuestWorld(text),
         roleChanged: () => this.onNetRoleChanged(),
@@ -1740,11 +1754,16 @@ export class Game {
   }
 
   /** The session `Game` hands its actions to; null: a local one with this record. */
-  private useSession(session: Session | null, record: PlayerRecord, vitals?: Vitals): void {
+  private useSession(
+    session: Session | null,
+    record: PlayerRecord,
+    vitals?: Vitals,
+    story?: StoryState | null,
+  ): void {
     // The chest screen belongs to the session before (a room opened, joined or left).
     this.hideChest(false);
     this.hideSign();
-    this.session = session ?? this.createSession(record, vitals);
+    this.session = session ?? this.createSession(record, vitals, story ?? undefined);
     // Another session is no hit.
     this.lastHealth = this.session.record.health;
     this.breakActive = false;
@@ -1788,6 +1807,9 @@ export class Game {
         // The room's book; a guest's world is never saved.
         progress: welcome.progress,
         book: BOOK_VERSION,
+        // Story rooms b: the room's story and flags, so the book, map and signs work as alone.
+        story: welcome.story,
+        flags: welcome.flags,
       },
       edits,
       states,
@@ -1859,7 +1881,7 @@ export class Game {
 
   /** "Open to others" in the pause menu. */
   private async openRoomFromMenu(): Promise<void> {
-    if (this.mp.role !== 'off' || !this.meta || this.story) return;
+    if (this.mp.role !== 'off' || !this.meta) return;
     this.roomMessage = 'Opening…';
     this.updateRoomPanel();
     try {
@@ -2306,7 +2328,11 @@ export class Game {
     return this.session.record.selectedSlot + 1;
   }
 
-  private createSession(record: PlayerRecord, vitals: Vitals = FRESH_VITALS): LocalSession {
+  private createSession(
+    record: PlayerRecord,
+    vitals: Vitals = FRESH_VITALS,
+    story?: StoryState,
+  ): LocalSession {
     return new LocalSession(
       {
         world: this.world,
@@ -2329,12 +2355,15 @@ export class Game {
       },
       this.progress,
       vitals,
-      this.sessionStory(),
+      this.sessionStory(story),
     );
   }
 
-  /** What the local session needs to run the open world's story (Kit 1a), or null. */
-  private sessionStory(): SessionStory | null {
+  /**
+   * What the local session needs to run the open world's story (Kit 1a), or null. Story
+   * rooms b: `state` goes on from a room that closed (decision 12).
+   */
+  private sessionStory(state?: StoryState): SessionStory | null {
     const story = this.story;
     if (!story || !this.storyAreas) return null;
     return {
@@ -2348,6 +2377,8 @@ export class Game {
       zones: this.storyAreas,
       signs: new SignIndex(story.signs ?? [], layoutOf(story)),
       layout: layoutOf(story),
+      camps: story.camps ?? [],
+      ...(state ? { state } : {}),
     };
   }
 
@@ -2379,7 +2410,8 @@ export class Game {
     const say = said[said.length - 1];
     if (say !== undefined) this.padNotice = { text: say, untilMs: this.nowMs() + STORY_NOTICE_MS };
     for (const id of fired) this.storyFired.set(id, this.simSteps);
-    this.markMetaDirty();
+    // A guest's world is never saved; the room's host holds its camps (decision 10).
+    if (this.mp.role !== 'guest') this.markMetaDirty();
     this.syncStoryCamps();
   }
 
@@ -2404,7 +2436,8 @@ export class Game {
 
   /** The dev tools' "Story" rows (Kit 1a): lab worlds of a story only. */
   private storyDevState(): StoryDevView | null {
-    if (!this.lab || !this.story) return null;
+    // Story rooms b: the flag door belongs to the local session: no story rows in a room.
+    if (!this.lab || !this.story || this.mp.role !== 'off') return null;
     // Story 1a: the trigger lines read blocks as the session does.
     const ctx = { ...this.mapContext(), blocks: blockLookup(this.world, layoutOf(this.story)) };
     return storyDevView(this.story, this.flags, ctx, this.storyFired);

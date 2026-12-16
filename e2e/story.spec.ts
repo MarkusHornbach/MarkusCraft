@@ -1,7 +1,8 @@
 // Kit 1a: story worlds in the shell (the menu entry, the list line, flags kept by the
-// store, versions and restart, no room panel) and the story's flag tasks on screen.
+// store, versions and restart, rooms since Story rooms b) and the story's flag tasks on screen.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { netQuery } from './multiplayer';
 import {
   backToWorlds,
   getState,
@@ -21,7 +22,7 @@ const DEV_SETTINGS = { renderDistance: 2, mouseSensitivity: 1, fov: 75, devTools
 /** A standing point inside `kit-flags`' area A (x 6–9, z −2–2, from y 50). */
 const IN_AREA_A = { x: 7.5, y: 54, z: 0.5 };
 
-async function openDevMenu(page: Page): Promise<void> {
+async function openDevMenu(page: Page, query = ''): Promise<void> {
   await page.addInitScript(
     ([key, value]) => {
       try {
@@ -32,7 +33,7 @@ async function openDevMenu(page: Page): Promise<void> {
     },
     [SETTINGS_KEY, JSON.stringify(DEV_SETTINGS)],
   );
-  await page.goto('/');
+  await page.goto(`/${query}`);
   await page.locator('.world-menu[data-ready]').waitFor();
 }
 
@@ -82,10 +83,11 @@ function putWorlds(page: Page, records: Record<string, unknown>[]): Promise<void
   );
 }
 
-test('AC1.9, AC1.11: "New story world", a flag kept by the store, the list line, no rooms', async ({
+test('AC1.9, Story rooms AC2.2: "New story world", a flag kept by the store, the list line, a room', async ({
   page,
 }) => {
-  await openDevMenu(page);
+  // The local signaling server: the story world is opened to others from its pause menu.
+  await openDevMenu(page, netQuery());
   // No world is stored: the form carries the button, next to "Test lab".
   await expect(page.locator('.world-story-button:visible')).toHaveText('New story world');
   await page.locator('.world-story-button:visible').click();
@@ -112,10 +114,15 @@ test('AC1.9, AC1.11: "New story world", a flag kept by the store, the list line,
   await setPlayer(page, IN_AREA_A);
   await page.waitForFunction(() => window.__mc.getState().flags.includes('a.entered'));
 
-  // AC1.11: the pause menu offers no "Playing together".
+  // Story rooms AC2.2 (Kit 1 AC1.11 turned round): the pause menu offers "Playing together",
+  // and "Open to others" opens a room of the story world.
   await pauseWithMouse(page);
   await expect(page.locator('.pause-screen')).toBeVisible();
-  await expect(page.locator('.room-panel')).toHaveCount(0);
+  await expect(page.locator('.room-panel')).toBeVisible();
+  await page.locator('.room-open-button').click();
+  await expect(page.locator('.room-code')).toHaveText(/^[A-Z2-9]{6}$/, { timeout: 15_000 });
+  expect((await getState(page)).net.role).toBe('host');
+  expect((await getState(page)).flags).toContain('a.entered');
   await backToWorlds(page);
   const row = page.locator('.world-row').first();
   await expect(row.locator('.world-row-mode')).toHaveText('Story · Test story: flags');
