@@ -22,11 +22,12 @@ import {
   WORLD_NAME_MAX,
 } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
-import { speciesById } from '../creatures/species';
+import { SpeciesId, speciesById } from '../creatures/species';
 import { getItemDef, stackSizeOf } from '../items/items';
 import { storyChestCell } from './chests';
 import { checkTables } from '../progress/check';
-import { FEATURES } from '../progress/tables';
+import { FEATURES, PROGRESS_TABLES, type Unlock } from '../progress/tables';
+import { getRecipe } from '../items/recipes';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
 import { type CellBox, inBox } from './areas';
 import { layoutOf } from './baseLayout';
@@ -233,6 +234,46 @@ function covered(need: CellBox, boxes: readonly CellBox[]): boolean {
   return true;
 }
 
+/** Story 2a (plan 6.2): a story world has guard camps on base 4 with natural camps. */
+export function storyHasGuards(story: Story): boolean {
+  return story.base.version === 4 && story.naturalCamps;
+}
+
+/**
+ * Story 2a (plan 6.1): a story's own unlock table names known recipes and features once
+ * each, levels of the adventure's level table and tasks of the story's book.
+ */
+function checkUnlocks(story: Story, taskIds: ReadonlySet<number>, errors: string[]): void {
+  const own = story.recipes;
+  if (own === 'all' || own === 'adventureLevels') return;
+  const levels = PROGRESS_TABLES.levels.length;
+  const unlockOk = (where: string, unlock: Unlock): void => {
+    if ('level' in unlock) {
+      if (!Number.isInteger(unlock.level) || unlock.level < 1 || unlock.level > levels) {
+        errors.push(`${where}: level ${unlock.level} is not 1–${levels}`);
+      }
+    } else if (!taskIds.has(unlock.task)) {
+      errors.push(`${where}: task ${unlock.task} is not in the book`);
+    }
+  };
+  const recipes = new Set<number>();
+  for (const { recipe, unlock } of own.unlocks) {
+    const where = `unlock of recipe ${recipe}`;
+    if (!getRecipe(recipe)) errors.push(`${where}: unknown recipe`);
+    if (recipes.has(recipe)) errors.push(`${where}: named twice`);
+    recipes.add(recipe);
+    unlockOk(where, unlock);
+  }
+  const features = new Set<string>();
+  for (const { feature, unlock } of own.features ?? []) {
+    const where = `unlock of feature "${feature}"`;
+    if (!FEATURES.includes(feature)) errors.push(`${where}: unknown feature`);
+    if (features.has(feature)) errors.push(`${where}: named twice`);
+    features.add(feature);
+    unlockOk(where, unlock);
+  }
+}
+
 /**
  * The static check of a story (plan 6.6): unit-tested on every entry of `STORIES`. Kit 1b
  * and 1c add placements, the margin rule and signs.
@@ -319,6 +360,17 @@ export function checkStory(story: Story): StoryCheck {
       if (!(story.camps ?? []).some((c) => c.species === task.target)) {
         errors.push(`task ${task.id}: no story camp of species ${task.target} to hunt`);
       }
+    }
+  }
+  checkUnlocks(story, taskIds, errors);
+  // Story 2a (plan 6.2): the Cragkeeper lives only in guard camps (a chamber).
+  const guards = storyHasGuards(story);
+  for (const task of story.book.tasks) {
+    if (task.type === 'hunt' && task.target === SpeciesId.CRAGKEEPER && !guards) {
+      errors.push(`task ${task.id}: no guard camps to hunt species ${task.target}`);
+    }
+    if (task.mapTarget?.kind === 'guardCamp' && !guards) {
+      errors.push(`task ${task.id}: mapTarget guardCamp in a story without guard camps`);
     }
   }
   const book = checkTables(tables);
@@ -489,6 +541,9 @@ export function checkStory(story: Story): StoryCheck {
       if (ids.has(camp.id)) errors.push(`${where} is listed twice`);
       ids.add(camp.id);
       if (!speciesById(camp.species)) errors.push(`${where}: unknown species ${camp.species}`);
+      // Story 2a: a story camp has no chamber to hold a Cragkeeper.
+      if (camp.species === SpeciesId.CRAGKEEPER)
+        errors.push(`${where}: species 4 needs a guard camp`);
       if (!Number.isInteger(camp.count) || camp.count < 1 || camp.count > CAMP_SLOTS) {
         errors.push(`${where}: count must be 1–${CAMP_SLOTS}`);
       }
