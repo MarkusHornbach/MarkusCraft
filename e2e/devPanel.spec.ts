@@ -536,8 +536,8 @@ test.describe('Lab 1b: touch and controller', () => {
     // spawn, borders, target, self), two focus buttons (the animal camps). Kit 1b five:
     // "Give" the three wardstones, one per new layer (zones, marks). Kit 1c two: "Give" the
     // two signs. Balance 1a four: "Single Snarlstump", "Single strong Snarlstump", "Strong
-    // Cragkeeper camp", "Clear creatures".
-    expect(targets.length).toBe(97);
+    // Cragkeeper camp", "Clear creatures". Story 2a one: "Give" Emberglass.
+    expect(targets.length).toBe(98);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);
