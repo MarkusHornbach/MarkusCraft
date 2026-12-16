@@ -16,6 +16,11 @@ Pure core like `src/progress/`.
 - `botLoot.slow.test.ts` (the loot run on generator 4, Phase 8 part B3b)
 - `guardFight.ts` (task 30, Phase 9 part E1: `src/guards/CLAUDE.md`)
 - `story.ts` (`runStoryBot`, the flag solver: `docs/story-internals.md`, "The bot")
+- `pacing.ts` (Story 2a: `pacingOf`, `pacingChecks`, `formatPacing` over a story run's
+  timeline, open task counts and task kinds; `estimatedPlayerMinutes` = bot ms × factor /
+  60 000, the only implementation, factors `STORY_HUMAN_FACTOR_LOW` 1.4 and `_HIGH` 2.5);
+  `npx vite-node scripts/storyPacing.ts <story id>` prints the report with the criteria of
+  `docs/story-2-plan.md` section 8 checked
 
 ## Loot (Phase 8 part B3b)
 

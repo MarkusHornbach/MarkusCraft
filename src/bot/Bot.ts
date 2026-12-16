@@ -70,6 +70,7 @@ import { storyCampsHolding } from '../story/camps';
 import { AreaIndex } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
 import { wrapTime } from '../world/dayNight';
+import type { OpenTasksSample, TimelineEvent } from './pacing';
 import { fightGuard, inGuardedShaft } from './guardFight';
 
 export type Cell = readonly [number, number, number];
@@ -286,6 +287,10 @@ export class Bot {
   actions = 0;
   /** Story 1a: the `say` texts of fired triggers, in order. */
   readonly said: string[] = [];
+  /** Story 2a: the success events in bot time (plan 6.3, `src/bot/pacing.ts`). */
+  readonly timeline: TimelineEvent[] = [];
+  /** Story 2a: the open chapter's open task count at every change (story worlds). */
+  readonly openTasks: OpenTasksSample[] = [];
   broken = 0;
   readonly tasks: TaskTime[] = [];
   readonly levelUps: { level: number; atMs: number }[] = [];
@@ -403,7 +408,10 @@ export class Bot {
         onProgress: (_progress, outcomes) => this.onOutcomes(outcomes),
         // Story 1a: the trigger notices in order (the bot does not read the screen).
         onFlags: (_flags, _changes, _fired, said) => {
-          for (const text of said) this.said.push(text);
+          for (const text of said) {
+            this.said.push(text);
+            this.timeline.push({ ms: this.clockMs, kind: 'said', detail: text });
+          }
           this.syncStoryCamps();
         },
       },
@@ -438,6 +446,8 @@ export class Bot {
   }
 
   private onOutcomes(outcomes: readonly ProgressOutcome[]): void {
+    for (const outcome of outcomes) this.noteTimeline(outcome);
+    this.noteOpenTasks();
     for (const outcome of outcomes) {
       if (outcome.kind === 'taskDone') {
         const task = (this.options.story ? storyTables(this.options.story).tasks : TASKS).find(
@@ -653,6 +663,52 @@ export class Bot {
       this.health.lowest = 0;
       this.fail('died: creature');
     }
+  }
+
+  /** Story 2a: one progress outcome as a timeline event (plan 6.3). */
+  private noteTimeline(o: ProgressOutcome): void {
+    const ms = this.clockMs;
+    const unlocks = (recipes: readonly number[], features?: readonly string[]): string =>
+      [recipes.length > 0 ? `recipes ${recipes.join(',')}` : '', ...(features ?? [])]
+        .filter((t) => t !== '')
+        .join('; ');
+    switch (o.kind) {
+      case 'taskDone':
+        this.timeline.push({ ms, kind: 'taskDone', detail: `task ${o.task}` });
+        break;
+      case 'chapterDone':
+        this.timeline.push({ ms, kind: 'chapterDone', detail: `chapter ${o.chapter}` });
+        break;
+      case 'xp':
+        this.timeline.push({ ms, kind: 'xp', detail: `${o.amount}` });
+        break;
+      case 'firstFind':
+        this.timeline.push({ ms, kind: 'firstFind', detail: `block ${o.block}` });
+        break;
+      case 'levelUp':
+        this.timeline.push({ ms, kind: 'levelUp', detail: `level ${o.level}` });
+        if (o.recipes.length > 0 || o.features) {
+          this.timeline.push({ ms, kind: 'unlocked', detail: unlocks(o.recipes, o.features) });
+        }
+        break;
+      case 'unlocked':
+        this.timeline.push({ ms, kind: 'unlocked', detail: unlocks(o.recipes, o.features) });
+        break;
+    }
+  }
+
+  /** Story 2a: a sample of the open chapter's open task count when it changed. */
+  noteOpenTasks(): void {
+    const story = this.options.story;
+    if (!story) return;
+    const tables = storyTables(story);
+    const progress = this.session.progress;
+    const chapter = openChapter(progress, tables);
+    const count = chapter
+      ? tables.tasks.filter((t) => t.chapter === chapter.id && !progress.done.includes(t.id)).length
+      : 0;
+    const last = this.openTasks[this.openTasks.length - 1];
+    if (last?.count !== count) this.openTasks.push({ ms: this.clockMs, count });
   }
 
   /** While hunting animals (chapter 6) the bot keeps out of hostile zones (Phase 9 part D). */

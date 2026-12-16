@@ -990,3 +990,44 @@ export const HEALTH_CHANGE_MS = 1_000;
 export const CREATURE_HEALTH_LIMIT = 1_000;
 /** Polish 3: the target frame's gap below a wrapped (two-line) progress notice, CSS px. */
 export const TARGET_FRAME_NOTICE_GAP = 6;
+
+// --- Story pacing (Story 2a, `docs/story-2-plan.md` sections 6.3 and 8) ---
+
+/** The low player-time factor: Story 1's one real data point (owner 300 s, bot 214 s). */
+export const STORY_HUMAN_FACTOR_LOW = 1.4;
+/** The high player-time factor: the adventure's planning value (`BOT_TIME.humanFactor`). */
+export const STORY_HUMAN_FACTOR_HIGH = 2.5;
+/** P1: a fast player (the low factor) needs at least this many minutes … */
+export const PACING_MIN_MINUTES = 90;
+/** … and a slow one (the high factor) at most this many. */
+export const PACING_MAX_MINUTES = 190;
+/** P2: the top level after this share of the book's bot time and before the next. */
+export const PACING_TOP_LEVEL_FROM = 0.7;
+export const PACING_TOP_LEVEL_TO = 0.95;
+/** P2: the first level-up before this share; no gap between level-ups above the next. */
+export const PACING_FIRST_LEVEL_BY = 0.08;
+export const PACING_LEVEL_GAP_MAX = 0.22;
+/** P3: recipes open at the start at most. */
+export const PACING_START_RECIPES_MAX = 8;
+/** P4: the largest and the median stretch of bot time without a success event (ms). */
+export const PACING_GAP_MAX_MS = 240_000;
+export const PACING_GAP_MEDIAN_MS = 90_000;
+/** P5: shares of bot time with at least 2 and at least 3 open tasks; tasks per chapter. */
+export const PACING_OPEN2_SHARE = 0.75;
+export const PACING_OPEN3_SHARE = 0.5;
+export const PACING_CHAPTER_TASKS_MIN = 4;
+export const PACING_CHAPTER_TASKS_MAX = 6;
+/** P6: kinds in the book, kinds per chapter, tasks of one kind in a row at most. */
+export const PACING_KINDS_MIN = 7;
+export const PACING_CHAPTER_KINDS_MIN = 3;
+export const PACING_SAME_KIND_RUN_MAX = 2;
+/** P7: building tasks, their cells together, chapters with building. */
+export const PACING_BUILD_TASKS_MIN = 5;
+export const PACING_BUILD_CELLS_MIN = 40;
+export const PACING_BUILD_CHAPTERS_MIN = 4;
+/** P8: the tour in blocks, the farthest place from the start, directions (quadrants). */
+export const PACING_TOUR_MIN = 4000;
+export const PACING_FARTHEST_MIN = 350;
+export const PACING_QUADRANTS_MIN = 4;
+/** P10: fight tasks (hunting hostile species) at least. */
+export const PACING_FIGHTS_MIN = 4;

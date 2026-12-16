@@ -5,10 +5,12 @@ import { layoutOf } from '../story/baseLayout';
 import { compare } from '../story/templates/capture';
 import { storyCampsHolding } from '../story/camps';
 import { marksShown, protectedBoxes } from '../story/mapItems';
-import { KIT_ALL, KIT_SIGNS, KIT_ZONES } from '../story/testStories';
+import { KIT_ALL, KIT_PROGRESS, KIT_SIGNS, KIT_ZONES } from '../story/testStories';
+import { storyTables } from '../story/story';
+import { formatPacing, pacingOf } from './pacing';
 import { mapContext } from '../testing/mapContext';
 import { BOT_MIN_HEALTH } from '../game/config';
-import { StoryBot, runStoryBot } from './story';
+import { StoryBot, type StoryBotRun, runStoryBot } from './story';
 
 describe('Kit 1a AC1.14: the story bot', () => {
   it('completes kit-flags: every flag task, every kind of sub-goal, no refusal, light 0', () => {
@@ -140,9 +142,16 @@ describe('Story 1a AC1.7: the story bot with the new tools', () => {
   });
 });
 
+/** One run of `kit-progress` shared by its tests (plan 10: a module-level cache). */
+let progressCache: StoryBotRun | null = null;
+function progressRun(): StoryBotRun {
+  progressCache ??= runStoryBot('kit-progress');
+  return progressCache;
+}
+
 describe('Story 2a AC1.4, AC1.8: the story bot in the natural world', () => {
   it('completes kit-progress: defeats a Cragkeeper, keeps out of natural hostile zones, no death', () => {
-    const run = runStoryBot('kit-progress');
+    const run = progressRun();
     expect(run.error).toBeNull();
     expect(run.completed).toBe(true);
     expect(run.done).toEqual([1000, 1001, 1002, 1003, 1004, 1005]);
@@ -164,5 +173,53 @@ describe('Story 2a AC1.4, AC1.8: the story bot in the natural world', () => {
       expect(run.completed, id).toBe(true);
       expect(run.lightErrors, id).toBe(0);
     }
+  });
+});
+
+describe('Story 2a AC1.5, 6.6: the pacing of kit-progress', () => {
+  it('the timeline, the open tasks, the task kinds and the report (shape, no tuning numbers)', () => {
+    const run = progressRun();
+    const ms = run.timeline.map((e) => e.ms);
+    expect(ms).toEqual([...ms].sort((a, b) => a - b));
+    expect(ms.every((t) => t >= 0 && t <= run.totalMs)).toBe(true);
+    for (const kind of [
+      'taskDone',
+      'chapterDone',
+      'levelUp',
+      'unlocked',
+      'storyChest',
+      'said',
+      'xp',
+    ]) {
+      expect(
+        run.timeline.some((e) => e.kind === kind),
+        kind,
+      ).toBe(true);
+    }
+    expect(run.timeline.filter((e) => e.kind === 'taskDone')).toHaveLength(6);
+    // The first chapter opens with its three tasks; the book ends with none open.
+    expect(run.openTasks[0]).toEqual({ ms: 0, count: 3 });
+    expect(run.openTasks[run.openTasks.length - 1].count).toBe(0);
+    expect(run.tasks.map((t) => [t.task, t.kind, t.cells])).toEqual([
+      [1000, 'mine', 0],
+      [1001, 'build', 6],
+      [1002, 'chest', 0],
+      [1003, 'craft', 0],
+      [1004, 'hunt', 0],
+      [1005, 'place', 1],
+    ]);
+    const tables = storyTables(KIT_PROGRESS);
+    const p = pacingOf(run, tables);
+    expect(p.totalMs).toBe(run.totalMs);
+    expect(p.startRecipes).toBe(4);
+    expect(p.fights).toBe(1);
+    expect(p.buildCells).toBe(7);
+    expect(p.gapMaxMs).toBeGreaterThan(0);
+    expect(p.gapMaxMs).toBeLessThanOrEqual(run.totalMs);
+    expect(p.tour).toBeGreaterThanOrEqual(p.farthest);
+    const report = formatPacing('kit-progress', run, tables);
+    expect(report).toContain('- [x] P12');
+    // A test story is no two-hour chapter.
+    expect(report).toContain('- [ ] P1');
   });
 });
