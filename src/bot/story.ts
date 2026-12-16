@@ -51,6 +51,12 @@ export interface StoryBotRun {
   readonly died: string | null;
   /** Story 1b: bot time per task (since the previous task was done), in book order. */
   readonly taskMs: readonly { readonly task: number; readonly ms: number }[];
+  /**
+   * Story 2a: moves that ended inside the zone of a natural hostile camp outside a task that
+   * hunts its species (the bot keeps away: 0), and the first of them.
+   */
+  readonly zoneVisits: number;
+  readonly zoneVisitsSeen: readonly { task: number; camp: number; x: number; z: number }[];
 }
 
 /** Story 1b: an area is entered through at most this many dug cells in a line. */
@@ -139,12 +145,15 @@ export class StoryBot {
 
   private playTask(task: Task, stack: readonly string[]): void {
     if (this.done(task.id)) return;
+    // Story 2a: the bot knows the task it plays (which hostile species it may go near).
+    const last = this.bot.beginTask(task.id);
     if (task.type === 'flag') {
       this.solveFlag(task.flag ?? '', stack);
       if (!this.done(task.id)) this.bot.fail(`task "${task.label}" is not done by its flag`);
     } else {
       this.bot.runTask(task);
     }
+    this.bot.beginTask(last);
   }
 
   /** The triggers that set a flag: by `set`, or by `once` for its implicit flag. */
@@ -460,6 +469,8 @@ export function runStory(story: Story): StoryBotRun {
     lowestHealth: bot.health.lowest,
     died: bot.health.died,
     taskMs: [...runner.taskMs],
+    zoneVisits: bot.zoneVisitCount,
+    zoneVisitsSeen: [...bot.zoneVisits],
   };
 }
 

@@ -50,9 +50,18 @@ import { blockOf, skyOf } from '../world/light/lightRules';
 import { World } from '../world/World';
 import { type CreatureWorld, creatureWorldOf } from '../creatures/creaturePhysics';
 import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
-import { campPlanner } from '../creatures/camps';
+import { type Camp, campPlanner } from '../creatures/camps';
 import { type BotHunting, eatIfLow, emptyHunting, huntFor, huntOne, speciesDropping } from './hunt';
-import { type BotEnemies, chapterEntry, emptyEnemies, fightEntry, fightOne } from './fight';
+import {
+  type BotEnemies,
+  chapterEntry,
+  emptyEnemies,
+  fightEntry,
+  fightOne,
+  hostileCampsNear,
+  inHostileZone,
+} from './fight';
+import { HOSTILE_ZONE } from '../enemies/tiers';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
 import { SignIndex } from '../story/signs';
@@ -173,6 +182,14 @@ export const LOOT_TRIP_CHAPTER = 4;
 export const HUNT_CHAPTER = 6;
 /** The guarded shafts' chapter (Phase 9 part E1): before it no guard may notice the bot. */
 export const GUARD_CHAPTER = 8;
+/** Story 2a: zone visits kept for the report (the count is what the tests read). */
+const ZONE_VISITS_KEPT = 64;
+/** Story 2a: nested detours round hostile zones at most. */
+const DETOUR_DEPTH = 6;
+/** Story 2a: a detour passes a zone at least this far outside it (blocks). */
+const DETOUR_CLEAR = 6;
+/** Story 2a: `walkOn` keeps out of the zones of camps within this of the bot. */
+const WALK_ZONE_RADIUS = 160;
 
 export interface BotOptions {
   /** The loot run: fetch the spawn chest before task 1 and a far one at chapter 4. */
@@ -641,9 +658,121 @@ export class Bot {
   /** While hunting animals (chapter 6) the bot keeps out of hostile zones (Phase 9 part D). */
   get avoidHostile(): boolean {
     // Story 1a: a story book's tasks are not the adventure's chapters; its hostile camps are
-    // the story's own, which its hunt tasks go to.
-    if (this.options.story) return false;
+    // the story's own, which its hunt tasks go to. Story 2a: natural camps are kept away from
+    // by `avoidZonesNear`.
+    if (this.options.story) return this.storyAvoids;
     return (TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0) <= HUNT_CHAPTER;
+  }
+
+  /** Story 2a: a story world with natural camps keeps away from their hostile camps. */
+  private get storyAvoids(): boolean {
+    return this.options.story !== undefined && this.startCreatures().planner.natural;
+  }
+
+  /** Story 2a: makes `id` the task being played (the story bot's tasks); returns the last. */
+  beginTask(id: number): number {
+    const last = this.currentTask;
+    this.currentTask = id;
+    return last;
+  }
+
+  /** The species the task being played hunts, or 0. */
+  private huntedSpecies(): number {
+    const tasks = this.options.story ? storyTables(this.options.story).tasks : TASKS;
+    const task = tasks.find((t) => t.id === this.currentTask);
+    return task?.type === 'hunt' ? task.target : 0;
+  }
+
+  /**
+   * The hostile camps whose zones the bot keeps out of now: the adventure's rule while
+   * `avoidHostile` holds; Story 2a, in story worlds: the natural hostile camps (never the
+   * story's own), except those of the species the task being played hunts.
+   */
+  avoidZonesNear(minX: number, minZ: number, maxX: number, maxZ: number): Camp[] {
+    if (!this.avoidHostile) return [];
+    if (!this.options.story) return hostileCampsNear(this, minX, minZ, maxX, maxZ);
+    const planner = this.startCreatures().planner;
+    const out: Camp[] = [];
+    const r = HOSTILE_ZONE;
+    planner.hostile.campsIn(minX - r, minZ - r, maxX + r, maxZ + r, out);
+    const hunted = this.huntedSpecies();
+    return out.filter((c) => c.species !== hunted && speciesById(c.species)?.hostile === true);
+  }
+
+  /** Story 2a: moves that ended inside a natural hostile camp's zone the bot avoids. */
+  readonly zoneVisits: { task: number; camp: number; x: number; z: number }[] = [];
+  zoneVisitCount = 0;
+
+  /** Story 2a: counts a move into the zone of a camp the bot keeps away from. */
+  private noteZone(x: number, z: number): void {
+    if (!this.storyAvoids) return;
+    const camp = this.avoidZonesNear(x, z, x, z).find((c) => inHostileZone([c], x, z));
+    if (camp) this.zoneVisitCount++;
+    if (camp && this.zoneVisits.length < ZONE_VISITS_KEPT) {
+      this.zoneVisits.push({ task: this.currentTask, camp: camp.id, x, z });
+    }
+  }
+
+  /**
+   * Story 2a: before `goTo`'s straight way, a way round the zones the bot keeps away from:
+   * while the line to the target crosses a zone (the target and the bot outside it), first to
+   * a surface cell beside the zone, on the side nearer the line.
+   */
+  private detourZones(target: Cell, depth = 0): void {
+    if (!this.storyAvoids || depth >= DETOUR_DEPTH) return;
+    const [x, , z] = this.cell;
+    const [tx, , tz] = target;
+    const zones = this.avoidZonesNear(
+      Math.min(x, tx),
+      Math.min(z, tz),
+      Math.max(x, tx),
+      Math.max(z, tz),
+    );
+    if (zones.length === 0 || inHostileZone(zones, x, z) || inHostileZone(zones, tx, tz)) return;
+    let first: Camp | null = null;
+    let firstT = Infinity;
+    const dx = tx - x;
+    const dz = tz - z;
+    const len2 = dx * dx + dz * dz;
+    if (len2 === 0) return;
+    for (const c of zones) {
+      // The closest point of the line to the camp's centre.
+      const t = Math.max(0, Math.min(1, ((c.x - x) * dx + (c.z - z) * dz) / len2));
+      const d = Math.hypot(x + dx * t - c.x, z + dz * t - c.z);
+      if (d <= HOSTILE_ZONE + DETOUR_CLEAR && t < firstT) [first, firstT] = [c, t];
+    }
+    if (!first) return;
+    const len = Math.sqrt(len2);
+    // The perpendicular on the side of the line the camp's centre is not on.
+    const side = (first.x - x) * dz - (first.z - z) * dx >= 0 ? -1 : 1;
+    const nx = (-dz / len) * side;
+    const nz = (dx / len) * side;
+    for (const reach of [HOSTILE_ZONE + DETOUR_CLEAR * 2, HOSTILE_ZONE * 2]) {
+      for (const sign of [1, -1]) {
+        const wx = Math.round(first.x + nx * sign * reach);
+        const wz = Math.round(first.z + nz * sign * reach);
+        if (inHostileZone(zones, wx, wz) || this.underWater(wx, wz)) continue;
+        const way = this.surface(wx, wz);
+        this.detourZones(way, depth + 1);
+        this.goTo(way, () => false, false);
+        this.detourZones(target, depth + 1);
+        return;
+      }
+    }
+  }
+
+  /** The standing cell above the top solid block of a column. */
+  private surface(x: number, z: number): Cell {
+    for (let y = WORLD_HEIGHT - 2; y > 0; y--) {
+      if (BLOCK_SOLID[this.block([x, y, z])] === 1) return [x, y + 1, z];
+    }
+    return [x, 1, z];
+  }
+
+  /** Whether the top of a column is water. */
+  private underWater(x: number, z: number): boolean {
+    const [, y] = this.surface(x, z);
+    return this.block([x, y, z]) === Block.WATER;
   }
 
   /** Bot time passes standing still: breath, regeneration and the creatures follow. */
@@ -720,6 +849,7 @@ export class Bot {
     this.pose = { x: x + 0.5, y, z: z + 0.5 };
     this.noteSpawnDistance(x, z);
     this.noteGuardedShaft(x, y, z);
+    this.noteZone(x, z);
     this.session.notePose(y);
     if (!climbing) {
       this.fall();
@@ -1129,11 +1259,13 @@ export class Bot {
    * distance first, down by a staircase, up by stepping on blocks or a pillar. Stops early
    * when `done` says so.
    */
-  goTo(target: Cell, done: () => boolean = () => false): void {
+  goTo(target: Cell, done: () => boolean = () => false, detour = true): void {
     const [tx, ty, tz] = target;
     // Kit 1b: out of a protected zone on foot first (through its gate); the straight way
     // below digs, and never in a protected cell (`breakBlock` fails then).
     if (!done()) this.leaveProtected(target);
+    // Story 2a: round the natural hostile camps on the way.
+    if (detour && !done()) this.detourZones(target);
     for (let guard = 0; guard < STEP_GUARD; guard++) {
       if (done()) return;
       const [x, y, z] = this.cell;
@@ -1199,7 +1331,19 @@ export class Bot {
     const [x, y, z] = this.cell;
     const path: WalkCell[] = [];
     const world = { block: (bx: number, by: number, bz: number) => this.block([bx, by, bz]) };
-    const found = walkTo(world, { x, y, z }, goal, { path, maxCells, maxDrop: FALL_FREE_BLOCKS });
+    // Story 2a: never into a zone the bot keeps away from (unless it starts in one).
+    const r = WALK_ZONE_RADIUS;
+    const zones = this.storyAvoids ? this.avoidZonesNear(x - r, z - r, x + r, z + r) : [];
+    const allowed =
+      zones.length === 0 || inHostileZone(zones, x, z)
+        ? undefined
+        : (cx: number, _cy: number, cz: number) => !inHostileZone(zones, cx, cz);
+    const found = walkTo(world, { x, y, z }, goal, {
+      path,
+      maxCells,
+      maxDrop: FALL_FREE_BLOCKS,
+      allowed,
+    });
     if (found === null) return false;
     this.walkPath(path);
     return true;

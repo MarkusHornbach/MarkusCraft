@@ -137,6 +137,35 @@ export const TEST_SOCKET: Template = {
   markers: { chest: { at: [0, 1, 1] }, socket: { at: [4, 2, 1] } },
 };
 
+/**
+ * Story 2a: a brick pad with a chest and a row of six building cells (`w1` … `w6`) on its far
+ * edge, for a `blockAt` build (`kit-progress`).
+ */
+export const TEST_PAD: Template = {
+  id: 'test-pad',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    C: Block.CHEST,
+    '.': 'air',
+  },
+  layers: [
+    ['######', '######', '######'],
+    ['C.....', '......', '......'],
+    ['......', '......', '......'],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    chest: { at: [0, 1, 0] },
+    w1: { at: [0, 1, 2] },
+    w2: { at: [1, 1, 2] },
+    w3: { at: [2, 1, 2] },
+    w4: { at: [3, 1, 2] },
+    w5: { at: [4, 1, 2] },
+    w6: { at: [5, 1, 2] },
+  },
+};
+
 /** Every test template (the round trip runs over all of them). */
 export const TEST_TEMPLATES: readonly Template[] = [
   TEST_YARD,
@@ -144,4 +173,5 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_ARCH,
   TEST_SIGNS,
   TEST_SOCKET,
+  TEST_PAD,
 ];

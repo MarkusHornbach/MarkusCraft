@@ -9,7 +9,7 @@ import { Item } from '../items/items';
 import { SHAFT_HALF, type Shaft, shaftTopCell } from '../world/generation/shafts';
 import type { Bot } from './Bot';
 import { freshMemory } from '../combat/policy';
-import { fightEntry } from './fight';
+import { fightEntry, inHostileZone } from './fight';
 import { landWay, wait } from './hunt';
 import { type SeenStates, botDecide, botFoes, stepFrom } from './policyFight';
 import { type Cell as WalkCell, isStanding, walkTo } from './walk';
@@ -43,8 +43,24 @@ function guardCampsNear(bot: Bot): Camp[] {
   const out: Camp[] = [];
   sim.planner.guards.campsIn(x - r, z - r, x + r, z + r, out);
   return out
-    .filter((c) => Math.hypot(c.x - x, c.z - z) <= r)
+    .filter((c) => Math.hypot(c.x - x, c.z - z) <= r && !nearZone(bot, c))
     .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+}
+
+/**
+ * Story 2a: whether a guard camp's shaft footprint touches the zone of a hostile camp the bot
+ * keeps away from (story worlds with natural camps; never in the adventure's chapter 8).
+ */
+function nearZone(bot: Bot, camp: Camp): boolean {
+  if (!camp.guard) return false;
+  const { shaftX: x, shaftZ: z } = camp.guard;
+  const h = SHAFT_HALF;
+  const zones = bot.avoidZonesNear(x - h, z - h, x + h, z + h);
+  if (zones.length === 0) return false;
+  for (let dz = -h; dz <= h; dz++) {
+    for (let dx = -h; dx <= h; dx++) if (inHostileZone(zones, x + dx, z + dz)) return true;
+  }
+  return false;
 }
 
 /** A way inside the shaft's footprint from where the bot stands to a cell `goal` accepts. */

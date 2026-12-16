@@ -93,6 +93,8 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-all': 178089123,
   // Story 1a: the extras' altar (chest and socket).
   'kit-extras': 811171517,
+  // Story 2a: the progress story's pad on generator 4 (balanced, few trees).
+  'kit-progress': 1194033784,
   // Story 1b: the first chapter (its waystation around the start).
   'story-1': 2907857418,
 };

@@ -7,6 +7,7 @@ import { storyCampsHolding } from '../story/camps';
 import { marksShown, protectedBoxes } from '../story/mapItems';
 import { KIT_ALL, KIT_SIGNS, KIT_ZONES } from '../story/testStories';
 import { mapContext } from '../testing/mapContext';
+import { BOT_MIN_HEALTH } from '../game/config';
 import { StoryBot, runStoryBot } from './story';
 
 describe('Kit 1a AC1.14: the story bot', () => {
@@ -131,6 +132,33 @@ describe('Story 1a AC1.7: the story bot with the new tools', () => {
 
   it('every earlier test story with a book still completes', () => {
     for (const id of ['kit-flags', 'kit-zones', 'kit-templates', 'kit-signs', 'kit-all']) {
+      const run = runStoryBot(id);
+      expect(run.error, id).toBeNull();
+      expect(run.completed, id).toBe(true);
+      expect(run.lightErrors, id).toBe(0);
+    }
+  });
+});
+
+describe('Story 2a AC1.4, AC1.8: the story bot in the natural world', () => {
+  it('completes kit-progress: defeats a Cragkeeper, keeps out of natural hostile zones, no death', () => {
+    const run = runStoryBot('kit-progress');
+    expect(run.error).toBeNull();
+    expect(run.completed).toBe(true);
+    expect(run.done).toEqual([1000, 1001, 1002, 1003, 1004, 1005]);
+    expect(run.flags).toEqual(['once.supply', 'once.wall', 'supply.taken', 'wall.built']);
+    expect(run.solved.blockAt).toBe(6);
+    expect(run.solved.chest).toBe(1);
+    // Never within a natural hostile camp's zone outside a task that hunts its species.
+    expect(run.zoneVisitsSeen).toEqual([]);
+    expect(run.zoneVisits).toBe(0);
+    expect(run.died).toBeNull();
+    expect(run.lowestHealth).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
+    expect(run.lightErrors).toBe(0);
+  });
+
+  it('every story with a book still completes (AC1.8)', () => {
+    for (const id of ['kit-extras', 'story-1']) {
       const run = runStoryBot(id);
       expect(run.error, id).toBeNull();
       expect(run.completed, id).toBe(true);

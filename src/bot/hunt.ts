@@ -18,7 +18,7 @@ import { ITEMS, Item, itemLabel } from '../items/items';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { HUNT_DROPS, distanceToBox } from '../hunting/attack';
 import type { Bot, Cell } from './Bot';
-import { fightOne, hostileCampsNear, inHostileZone } from './fight';
+import { fightOne, inHostileZone } from './fight';
 import { type Cell as WalkCell, walkTo } from './walk';
 
 /** Bot time after which the bot gives up on one creature and takes the next. */
@@ -108,7 +108,7 @@ function nearestCamp(bot: Bot, species: number, exclude: ReadonlyMap<number, num
   let best: Camp | null = null;
   let bestD = Infinity;
   // Animal camps inside a hostile zone are skipped (Phase 9 part D).
-  const zones = bot.avoidHostile ? hostileCampsNear(bot, x - r, z - r, x + r, z + r) : [];
+  const zones = bot.avoidZonesNear(x - r, z - r, x + r, z + r);
   for (const c of camps) {
     if (c.species !== species || exclude.has(c.id)) continue;
     if (inHostileZone(zones, c.x, c.z)) continue;
@@ -178,10 +178,9 @@ export function landWay(
   const maxZ = Math.max(z, to.z) + radius;
   // While hunting (chapter 6) the bot keeps out of hostile zones (Phase 9 part D); it
   // starts in one only if it stands there already.
-  const zones =
-    bot.avoidHostile && !inHostileZone(hostileCampsNear(bot, x, z, x, z), x, z)
-      ? hostileCampsNear(bot, minX, minZ, maxX, maxZ)
-      : [];
+  const zones = inHostileZone(bot.avoidZonesNear(x, z, x, z), x, z)
+    ? []
+    : bot.avoidZonesNear(minX, minZ, maxX, maxZ);
   const steps = walkTo({ block: (bx, by, bz) => bot.block([bx, by, bz]) }, { x, y, z }, goal, {
     path,
     maxCells,
