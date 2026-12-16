@@ -17,6 +17,7 @@ import type { Story } from './story';
 import { STORIES } from './story';
 import { KIT_TEMPLATES, KIT_ZONES } from './testStories';
 import { STORY_1 } from './story1/story1';
+import { STORY_2 } from './story2/story2';
 import { TEST_YARD } from './templates/testTemplates';
 
 const gen5 = (story: Story): WorldGen => ({ version: 5, story: story.id, base: story.base });
@@ -113,6 +114,26 @@ describe('generator 5 stamping (Kit 1b AC2.6)', () => {
       for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) world.generate(cx, cz);
     for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) world.light(cx, cz);
     expect(world.verifyLight()).toBe(0);
+  });
+
+  it('Story 2b AC2.1: every placement of story-2 round-trips; light 0 around each', () => {
+    const story = STORY_2;
+    const terrain = getTerrain(story.seed, gen5(story));
+    const reader = chunkReader((cx, cz) => terrain.generateChunk(cx, cz));
+    const layout = layoutOf(story);
+    expect(layout.placed.length).toBe(12);
+    for (const p of layout.placed) expect(compare(reader, p).count, p.id).toBe(0);
+    for (const p of layout.placed) {
+      const cx0 = Math.floor(p.box.from[0] / 16);
+      const cx1 = Math.floor(p.box.to[0] / 16);
+      const cz0 = Math.floor(p.box.from[2] / 16);
+      const cz1 = Math.floor(p.box.to[2] / 16);
+      const world = new World(story.seed, gen5(story));
+      for (let cz = cz0 - 1; cz <= cz1 + 1; cz++)
+        for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) world.generate(cx, cz);
+      for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) world.light(cx, cz);
+      expect(world.verifyLight(), p.id).toBe(0);
+    }
   });
 
   it('Kit 1b AC2.6: TERRAIN_CHECKSUMS_KIT pins the 1b test stories', () => {

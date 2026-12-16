@@ -29,6 +29,9 @@ const STORY1_GEAR = [
   { item: Block.TORCH, count: 4 },
 ];
 
+/** Story 2b: the flags of `story-2`'s first chapter (its points B and C start after it). */
+const STORY2_CHAPTER_ONE = ['ledger.read', 'hold.bench'] as const;
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -382,6 +385,48 @@ export const SCENARIOS: readonly Scenario[] = [
     look: { x: 0, y: -1, z: 0 },
     inventory: [{ item: Block.TORCH, count: 4 }],
     flags: [...STORY1_CHAPTER_ONE, 'hill.cleared'],
+  },
+  // Story 2b: points of the second story (`story-2`, unlisted); names and lines spoiler-free.
+  {
+    id: 'story2-a',
+    name: 'Story 2 · point A',
+    line: 'Starts the second story at its first point',
+    story: 'story-2',
+    anchor: { marker: 'hold.start' },
+    look: { x: 0, y: 1, z: 2 },
+    book: { openChapter: 1000 },
+  },
+  {
+    id: 'story2-b',
+    name: 'Story 2 · point B',
+    line: 'Starts the second story at its second point',
+    story: 'story-2',
+    anchor: { marker: 'meadow.ring' },
+    look: { x: 4, y: 6, z: 4 },
+    book: { openChapter: 1001 },
+    inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.WOODEN_AXE, count: 1 },
+      { item: Block.STONE, count: 16 },
+      { item: Block.LOG, count: 8 },
+    ],
+    flags: [...STORY2_CHAPTER_ONE],
+  },
+  {
+    id: 'story2-c',
+    name: 'Story 2 · point C',
+    line: 'Starts the second story at its third point',
+    story: 'story-2',
+    anchor: { marker: 'adit.mouth' },
+    look: { x: 0, y: -1, z: -6 },
+    book: { openChapter: 1002 },
+    inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 16 },
+      { item: Item.COOKED_MEAT, count: 6 },
+    ],
+    flags: [...STORY2_CHAPTER_ONE, 'meadow.found', 'meadow.stair', 'meadow.lit'],
   },
   {
     // Story 2a (plan 6.5): Emberglass at midnight on the arena's floor: a lit wall of it

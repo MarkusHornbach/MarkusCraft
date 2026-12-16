@@ -78,6 +78,10 @@ const ENTRY_DIRS = [
 const WAIT_STEP_MS = 1000;
 /** At most this many wait steps (more than a day of `DAY_LENGTH_SECONDS`). */
 const WAIT_STEPS_MAX = 2000;
+/** Story 2b: how near the bot's way takes it to a cell before it walks on foot. */
+const APPROACH_NEAR = 12;
+/** Story 2b: the walk search's limit on that way. */
+const APPROACH_CELLS = 300_000;
 
 /** A rule the solver cannot fulfil: the run fails naming it. */
 export class UnsolvableRule extends Error {}
@@ -308,8 +312,7 @@ export class StoryBot {
     const within = (x: number, y: number, z: number): boolean =>
       Math.hypot(x + 0.5 - (sx + 0.5), y + PLAYER_EYE_HEIGHT - (sy + 0.5), z + 0.5 - (sz + 0.5)) <=
       near;
-    const [x, y, z] = this.bot.cell;
-    if (!within(x, y, z) && !this.bot.walkOn(within)) {
+    if (!this.approach(cell, within)) {
       throw new UnsolvableRule(`sign "${sign.id}": no way on foot within reach`);
     }
     this.bot.submit({ kind: 'read', x: sx, y: sy, z: sz });
@@ -357,6 +360,33 @@ export class StoryBot {
     return false;
   }
 
+  /** Story 2b: a long walk, out of a pit first when the bot stands in one. */
+  private farWalk(goal: (x: number, y: number, z: number) => boolean): boolean {
+    if (this.bot.walkOn(goal, APPROACH_CELLS)) return true;
+    return this.bot.climbOut() && this.bot.walkOn(goal, APPROACH_CELLS);
+  }
+
+  /**
+   * Within reach of a cell: on foot when the way is near; Story 2b: from farther, first on
+   * foot until within reach or `APPROACH_NEAR` away (else the way a walk back from there
+   * takes, else the bot's digging way round unbreakable template cells), then on foot.
+   */
+  private approach(
+    [cx, cy, cz]: readonly [number, number, number],
+    within: (x: number, y: number, z: number) => boolean,
+  ): boolean {
+    const here = (): boolean => within(...this.bot.cell);
+    if (here() || this.bot.walkOn(within)) return true;
+    const near = (): boolean =>
+      here() || Math.hypot(this.bot.cell[0] - cx, this.bot.cell[2] - cz) <= APPROACH_NEAR;
+    // On foot near it first (never through water), else the bot's straight way.
+    if (!this.farWalk(near)) {
+      const back = this.bot.walkBack([cx, cy, cz], APPROACH_NEAR, APPROACH_CELLS);
+      if (!back || !near()) this.bot.goTo([cx, cy, cz], near);
+    }
+    return here() || this.bot.walkOn(within, 80_000);
+  }
+
   /** A standing cell's eye has `cell` within reach and the body is not in it. */
   private nearCell([sx, sy, sz]: readonly [number, number, number]) {
     const near = REACH - 1;
@@ -393,8 +423,7 @@ export class StoryBot {
     }
     this.getItem(block);
     const within = this.nearCell(cell);
-    const [x, y, z] = this.bot.cell;
-    if (!within(x, y, z) && !this.bot.walkOn(within)) {
+    if (!this.approach(cell, within)) {
       throw new UnsolvableRule(`unsolvable rule ${rule}: no way on foot within reach`);
     }
     if (this.bot.block(cell) !== Block.AIR) this.bot.breakBlock([cx, cy, cz]);
@@ -420,6 +449,8 @@ export class StoryBot {
     const inArea = (x: number, y: number, z: number): boolean =>
       area.boxes.some((b) => inBox(b, x, y, z));
     if (this.bot.walkOn(inArea)) return;
+    // Story 2b: a far area on foot too (digging straight through hills is no player's way).
+    if (this.farWalk(inArea)) return;
     // Story 1b: on foot to a cell from which a short straight dig through breakable,
     // unprotected blocks leads in (a sealed doorway), so the dig never meets a wall.
     const entry = this.entryOf(area);

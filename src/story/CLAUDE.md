@@ -17,7 +17,8 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   (`checkStory`), `devView.ts` (the dev tools' "Story" rows); 1b: `templates/`,
   `layout.ts`, `baseLayout.ts`, `overlay.ts`, `camps.ts`, `mapItems.ts`; 1c: `signs.ts`; Story 1a: `chests.ts` (`StoryChestIndex`, `chestContents`),
   `blockLookup.ts` (the `blockAt` reader over a world); Story 1b: `story1/` (the first chapter;
-  its content is in `docs/story-1-content.md`, spoilers)
+  its content is in `docs/story-1-content.md`, spoilers); Story 2b: `story2/` (the second
+  story, unlisted; content `docs/story-2-content.md`, spoilers)
 - Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the sessions' story
   step in `src/actions/storyRunner.ts`, `e2e/story.spec.ts`; Story rooms a: `StoryBlocks`
   in `blockLookup.ts`, rooms in `docs/story-internals.md`, "Story rooms".
@@ -86,7 +87,7 @@ adventure's task unlocks moved to the level its check guarantees after that chap
 2a: `{ unlocks, features? }`, the story's own table, `ownUnlocks`: unnamed recipes at the top
 level, unnamed features at level 1). Story 2a's guard camps, avoidance and pacing timeline:
 `docs/story-internals.md`; `kit-progress` is their test story.
-`STORIES`: the neutral test stories and `story-1`. Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
+`STORIES`: the neutral test stories, `story-1` and `story-2` (Story 2b, unlisted). Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
 `listed` (needs a blurb): `listedStories()` fills the world menu's public "Story" view. Story worlds are Adventure worlds.
 
 **The book:** `tablesOf(meta)` gives the story's tables for a story world (cached per

@@ -29,7 +29,8 @@ relative to the stand cell), `time` (0 sunrise, 0.25 noon, default noon). Every 
 is Adventure. **`story`** (Kit 1a): a generator 5 world of that story (its seed, base and
 start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` or `{ marker }`):
 `flags`, 1b `zones`, `templates`, `story-camps`, 1c `signs`, `kit-all`; Story 1a: `socket`, `story-chest`, `story-fight` (`kit-extras`); Story 1b: `story1-a` … `story1-d`
-(points of the first chapter, names and lines spoiler-free); **`flags`**:
+(points of the first chapter, names and lines spoiler-free); Story 2b: `story2-a` … `story2-c`
+(points of the second story, with its book; spoiler-free); **`flags`**:
 set through the flag door (`labSetFlags`) after the camps, so a scenario starts at a point of
 the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src/story/CLAUDE.md`).
 

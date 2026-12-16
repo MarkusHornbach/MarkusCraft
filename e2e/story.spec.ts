@@ -103,6 +103,8 @@ test('AC1.9, Story rooms AC2.2: "New story world", a flag kept by the store, the
     'Test story: progress',
     // Story 1b: the developer list shows every story, the listed chapter too.
     'Beacon of Hollin Vale',
+    // Story 2b: the second story, unlisted (the public view is unchanged).
+    'The Lights of Wenmoor',
   ]);
   await page.locator('.world-story-choice[data-story="kit-flags"]').click();
   await untilPlaying(page);

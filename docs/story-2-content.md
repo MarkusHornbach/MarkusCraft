@@ -330,31 +330,33 @@ opens at least two.
 
 ## 11. The book
 
-Chapters: 1000 `Fernhold`, 1001 `The Meadow Light`, 1002 `Fire and iron`, 1003 `The Ridge
-Light`, 1004 `The Thorn Grove`, 1005 `The Far Light`. Labels ≤ 25 characters (the
-adventure's longest). XP: the starting values below; the session tunes them against P2
+Chapters: 1000 `Fernhold`, 1001 `Meadow Light`, 1002 `Fire and iron`, 1003 `Ridge Light`,
+1004 `Thorn Grove`, 1005 `The Far Light`. Labels ≤ 25 characters (the adventure's longest),
+chapter titles ≤ 14 (Story 2b: "The" dropped where a title was longer). Story 2b tuned
+1001, 1004, 1013, 1016 (counts), 1006 and 1008 (XP) and added 1035 (section 12, steps 2–3). XP: the starting values below; the session tunes them against P2
 (top level after 70 % and before 95 % of B) together with first-craft XP overrides if needed
 (plan section 13).
 
 | Task | Ch.  | Label                       | Type    | Target / flag        | Count | XP  | Kind  |
 | ---- | ---- | --------------------------- | ------- | -------------------- | ----- | --- | ----- |
 | 1000 | 1000 | `Read the warden's ledger`  | `flag`  | `ledger.read`        | 1     | 5   | read  |
-| 1001 | 1000 | `Mine 24 logs`              | `mine`  | Log (5)              | 24    | 5   | mine  |
+| 1001 | 1000 | `Mine 32 logs`              | `mine`  | Log (5)              | 32    | 5   | mine  |
 | 1002 | 1000 | `Set a bench in the hold`   | `flag`  | `hold.bench`         | 1     | 10  | build |
 | 1003 | 1000 | `Make a wooden pickaxe`     | `craft` | Wooden pickaxe (259) | 1     | 5   | craft |
-| 1004 | 1000 | `Mine 32 stone`             | `mine`  | Stone (3)            | 32    | 10  | mine  |
+| 1004 | 1000 | `Mine 48 stone`             | `mine`  | Stone (3)            | 48    | 10  | mine  |
+| 1035 | 1000 | `Store 16 stone`            | `store` | Stone (3)            | 16    | 5   | store |
 | 1005 | 1001 | `Make a stone pickaxe`      | `craft` | Stone pickaxe (262)  | 1     | 8   | craft |
-| 1006 | 1001 | `Find the Meadow Light`     | `flag`  | `meadow.found`       | 1     | 8   | reach |
+| 1006 | 1001 | `Find the Meadow Light`     | `flag`  | `meadow.found`       | 1     | 12  | reach |
 | 1007 | 1001 | `Hunt 3 Tufthops`           | `hunt`  | Tufthop (1)          | 3     | 8   | hunt  |
-| 1008 | 1001 | `Mend the Light's stair`    | `flag`  | `meadow.stair`       | 1     | 10  | build |
+| 1008 | 1001 | `Mend the Light's stair`    | `flag`  | `meadow.stair`       | 1     | 14  | build |
 | 1009 | 1001 | `Make a stone sword`        | `craft` | Stone sword (274)    | 1     | 8   | craft |
 | 1010 | 1001 | `Kindle the Meadow Light`   | `flag`  | `meadow.lit`         | 1     | 12  | build |
 | 1011 | 1002 | `Make a furnace`            | `craft` | Furnace (16)         | 1     | 10  | craft |
 | 1012 | 1002 | `Set a furnace in the hold` | `flag`  | `hold.hearth`        | 1     | 10  | build |
-| 1013 | 1002 | `Make 12 coal`              | `craft` | Coal (256)           | 12    | 10  | craft |
+| 1013 | 1002 | `Make 16 coal`              | `craft` | Coal (256)           | 16    | 10  | craft |
 | 1014 | 1002 | `Find the old adit`         | `flag`  | `adit.found`         | 1     | 10  | reach |
 | 1015 | 1002 | `Make 24 torches`           | `craft` | Torch (19)           | 24    | 10  | craft |
-| 1016 | 1002 | `Mine 16 iron ore`          | `mine`  | Iron ore (13)        | 16    | 12  | mine  |
+| 1016 | 1002 | `Mine 20 iron ore`          | `mine`  | Iron ore (13)        | 20    | 12  | mine  |
 | 1017 | 1003 | `Make 12 iron ingots`       | `craft` | Iron ingot (258)     | 12    | 10  | craft |
 | 1018 | 1003 | `Make an iron pickaxe`      | `craft` | Iron pickaxe (265)   | 1     | 10  | craft |
 | 1019 | 1003 | `Bridge the Cleft`          | `flag`  | `cleft.bridged`      | 1     | 12  | build |
