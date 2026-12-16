@@ -586,6 +586,12 @@ describe('flag tasks and the book in a room (Story rooms AC1.9)', () => {
     const done = rig.hostOutcomes.find((o) => o.kind === 'taskDone' && o.task === 1001);
     expect(done && 'by' in done && done.by).toBe('Guest1');
     for (const g of gs) expect(g.progress.done).toContain(1001);
+    // Story rooms b: every guest's screen is told of the story task (its tables, not the
+    // adventure's), naming the guest who finished it.
+    for (const g of gs) {
+      const told = g.outcomes.find((o) => o.kind === 'taskDone' && o.task === 1001);
+      expect(told && 'by' in told && told.by).toBe('Guest1');
+    }
     expect(rig.hostRecord.xp).toBe(10);
     for (const g of gs) expect(g.client.record.xp).toBe(10);
   });
