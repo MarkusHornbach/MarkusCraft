@@ -1,0 +1,164 @@
+// Story 2b AC2.1, AC2.2, AC2.6: the chapter `story-2` passes its check, keeps its texts in limits, stays unlisted.
+import { describe, expect, it } from 'vitest';
+import {
+  SIGN_LINE_CHARS,
+  SIGN_LINES_MAX,
+  SIGN_TEXT_MAX,
+  SIGN_TITLE_MAX,
+  STORY_BLURB_MAX,
+  STORY_SAY_MAX,
+} from '../../game/config';
+import { PROGRESS_TABLES } from '../../progress/tables';
+import { checkTables } from '../../progress/check';
+import { parseTemplate } from '../templates/template';
+import { checkStory } from '../check';
+import { listedStories, storyById, storyTables } from '../story';
+import { STORY_2 } from './story2';
+import { S2_TEMPLATES } from './templates';
+import { Sketch } from './sketch';
+
+/** Every text a player reads: name, blurb, sign titles and lines, notices, labels. */
+function texts(): string[] {
+  const out = [STORY_2.name, STORY_2.blurb ?? ''];
+  for (const s of STORY_2.signs ?? []) {
+    out.push(s.title ?? '');
+    for (const v of s.texts) out.push(...v.lines);
+  }
+  for (const t of STORY_2.triggers) if (t.say) out.push(t.say);
+  for (const c of STORY_2.book.chapters) out.push(c.title);
+  for (const t of STORY_2.book.tasks) out.push(t.label);
+  return out;
+}
+
+describe('the chapter story-2 (Story 2b)', () => {
+  it('Story 2b AC2.2: checkStory passes with no error and no warning', () => {
+    const result = checkStory(STORY_2);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(storyById('story-2')).toBe(STORY_2);
+  });
+
+  it('Story 2b AC2.1: twelve templates in twelve placements, each valid and within its size', () => {
+    const sizes: Record<string, [number, number, number]> = {
+      's2-hold': [15, 9, 15],
+      's2-meadow-light': [9, 8, 9],
+      's2-adit': [11, 34, 40],
+      's2-cleft': [9, 12, 31],
+      's2-ridge-light': [9, 9, 9],
+      's2-grove': [21, 16, 21],
+      's2-far-light': [11, 14, 11],
+      's2-lone-tree': [7, 10, 7],
+      's2-cairn': [5, 3, 5],
+      's2-skiff': [5, 3, 7],
+      's2-lookout': [7, 12, 7],
+      // Two layers above the content file's 4: the ring's stones stand on the ground over a
+      // cellar three cells down (report, "Decisions and deviations").
+      's2-stone-ring': [9, 7, 9],
+    };
+    expect(S2_TEMPLATES.map((t) => t.id)).toEqual(Object.keys(sizes));
+    for (const t of S2_TEMPLATES) {
+      const parse = parseTemplate(t);
+      if (!parse.ok) throw new Error(`${t.id}: ${parse.errors.join('; ')}`);
+      const p = parse.template;
+      expect([p.sx, p.sy, p.sz], t.id).toEqual(sizes[t.id]);
+    }
+    const placements = STORY_2.placements ?? [];
+    expect(placements.map((p) => p.template)).toEqual(S2_TEMPLATES);
+    // clearAbove for all but the buried skiff, the stone ring and the adit under its hill.
+    expect(placements.filter((p) => !p.template.clearAbove).map((p) => p.id)).toEqual([
+      'adit',
+      'skiff',
+      'ring',
+    ]);
+  });
+
+  it('Story 2b AC2.2: chapters 1–3 of the book, the chapter unlock table, nine secrets', () => {
+    expect(STORY_2.book.chapters.map((c) => c.id)).toEqual([1000, 1001, 1002]);
+    // 1035: the sixth task of chapter 1000 (Story 2b's tuning), in table order after 1004.
+    const ids = Array.from({ length: 17 }, (_, i) => 1000 + i);
+    ids.splice(5, 0, 1035);
+    expect(STORY_2.book.tasks.map((t) => t.id)).toEqual(ids);
+    const tables = storyTables(STORY_2);
+    // The level each chapter's first recipe needs is guaranteed by the chapters before it:
+    // their tasks' XP and the first crafts they require (level 2 after 1000: the stone
+    // pickaxe; level 3 after 1001: furnace, coal, torches).
+    const xpOf = (chapter: number): number =>
+      STORY_2.book.tasks.filter((t) => t.chapter === chapter).reduce((a, t) => a + t.xp, 0);
+    const craft = PROGRESS_TABLES.firstCraftXp;
+    expect(xpOf(1000) + 4 * craft).toBeGreaterThanOrEqual(tables.levels[1]);
+    expect(xpOf(1000) + xpOf(1001) + 6 * craft).toBeGreaterThanOrEqual(tables.levels[2]);
+    expect(checkTables(tables).ok).toBe(true);
+    const atStart = tables.recipeUnlocks.filter((u) => 'level' in u.unlock && u.unlock.level === 1);
+    expect(atStart.map((u) => u.recipe)).toEqual([1, 2, 3, 4, 5, 24]);
+    // Every level opens at least two recipes; the map is open from the start.
+    for (let level = 2; level <= 7; level++) {
+      const opened = tables.recipeUnlocks.filter(
+        (u) => 'level' in u.unlock && u.unlock.level === level,
+      );
+      expect(opened.length, `level ${level}`).toBeGreaterThanOrEqual(2);
+    }
+    expect(tables.featureUnlocks).toEqual([{ feature: 'radar', unlock: { level: 1 } }]);
+    expect((STORY_2.chests ?? []).map((c) => c.id)).toEqual(
+      Array.from({ length: 9 }, (_, i) => `s${i + 1}`),
+    );
+    // Secrets are never marked (plan P11).
+    const secrets = (STORY_2.chests ?? []).map((c) => String(c.at));
+    for (const m of STORY_2.marks ?? []) expect(secrets).not.toContain(String(m.at));
+  });
+
+  it('Story 2b AC2.2: every text within the limits, English letters and punctuation only', () => {
+    const longestLabel = Math.max(...PROGRESS_TABLES.tasks.map((t) => t.label.length));
+    const longestTitle = Math.max(...PROGRESS_TABLES.chapters.map((c) => c.title.length));
+    for (const s of STORY_2.signs ?? []) {
+      expect((s.title ?? '').length, s.id).toBeLessThanOrEqual(SIGN_TITLE_MAX);
+      for (const v of s.texts) {
+        expect(v.lines.length, s.id).toBeLessThanOrEqual(SIGN_LINES_MAX);
+        expect(v.lines.join('\n').length, s.id).toBeLessThanOrEqual(SIGN_TEXT_MAX);
+        for (const line of v.lines) expect(line.length, line).toBeLessThanOrEqual(SIGN_LINE_CHARS);
+      }
+    }
+    for (const t of STORY_2.triggers) {
+      if (t.say) expect(t.say.length, t.id).toBeLessThanOrEqual(STORY_SAY_MAX);
+    }
+    for (const t of STORY_2.book.tasks)
+      expect(t.label.length, t.label).toBeLessThanOrEqual(longestLabel);
+    for (const c of STORY_2.book.chapters)
+      expect(c.title.length, c.title).toBeLessThanOrEqual(longestTitle);
+    expect((STORY_2.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
+    for (const text of texts()) expect(text, text).toMatch(/^[A-Za-z0-9 .,'!?:;-]*$/);
+  });
+
+  it('Story 2b AC2.2: hard rule 1: no name of another game in any text', () => {
+    // Built from parts, as in `repoHygiene.test.ts`, so this file does not hold the words.
+    const banned = new RegExp(
+      [
+        'mine' + 'craft',
+        'mo' + 'jang',
+        'cree' + 'per',
+        'ender',
+        'neth' + 'er',
+        'hero' + 'brine',
+      ].join('|'),
+      'i',
+    );
+    for (const text of texts()) expect(banned.test(text), text).toBe(false);
+  });
+
+  it('Story 2b AC2.6: story-2 is not listed; the menu still lists story-1 only', () => {
+    expect(STORY_2.listed).toBe(false);
+    expect(listedStories().map((s) => s.id)).toEqual(['story-1']);
+  });
+});
+
+describe('Sketch (the chapter templates builder)', () => {
+  it('Story 2b: boxes, discs, clipping and replace write the expected layers', () => {
+    const k = new Sketch(4, 2, 3, '.');
+    k.box([0, 0, 0], [3, 0, 2], 'a').set(9, 0, 0, 'x').disc(1, 1, 1, 1, 'b');
+    k.replace('a', 'c', (x) => x === 3);
+    expect(k.get(3, 0, 1)).toBe('c');
+    expect(k.layers()).toEqual([
+      ['aaac', 'aaac', 'aaac'],
+      ['.b..', 'bbb.', '.b..'],
+    ]);
+  });
+});

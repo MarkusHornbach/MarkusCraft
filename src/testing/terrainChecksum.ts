@@ -97,4 +97,6 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-progress': 1194033784,
   // Story 1b: the first chapter (its waystation around the start).
   'story-1': 2907857418,
+  // Story 2b: the second chapter (its hold around the start; every place stamped).
+  'story-2': 2808399116,
 };

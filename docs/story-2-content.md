@@ -330,9 +330,9 @@ opens at least two.
 
 ## 11. The book
 
-Chapters: 1000 `Fernhold`, 1001 `The Meadow Light`, 1002 `Fire and iron`, 1003 `The Ridge
-Light`, 1004 `The Thorn Grove`, 1005 `The Far Light`. Labels ≤ 25 characters (the
-adventure's longest). XP: the starting values below; the session tunes them against P2
+Chapters: 1000 `Fernhold`, 1001 `Meadow Light`, 1002 `Fire and iron`, 1003 `Ridge Light`,
+1004 `Thorn Grove`, 1005 `The Far Light`. Labels ≤ 25 characters (the adventure's longest),
+chapter titles ≤ 14 (Story 2b: "The" dropped where a title was longer). XP: the starting values below; the session tunes them against P2
 (top level after 70 % and before 95 % of B) together with first-craft XP overrides if needed
 (plan section 13).
 
@@ -344,9 +344,9 @@ adventure's longest). XP: the starting values below; the session tunes them agai
 | 1003 | 1000 | `Make a wooden pickaxe`     | `craft` | Wooden pickaxe (259) | 1     | 5   | craft |
 | 1004 | 1000 | `Mine 32 stone`             | `mine`  | Stone (3)            | 32    | 10  | mine  |
 | 1005 | 1001 | `Make a stone pickaxe`      | `craft` | Stone pickaxe (262)  | 1     | 8   | craft |
-| 1006 | 1001 | `Find the Meadow Light`     | `flag`  | `meadow.found`       | 1     | 8   | reach |
+| 1006 | 1001 | `Find the Meadow Light`     | `flag`  | `meadow.found`       | 1     | 12  | reach |
 | 1007 | 1001 | `Hunt 3 Tufthops`           | `hunt`  | Tufthop (1)          | 3     | 8   | hunt  |
-| 1008 | 1001 | `Mend the Light's stair`    | `flag`  | `meadow.stair`       | 1     | 10  | build |
+| 1008 | 1001 | `Mend the Light's stair`    | `flag`  | `meadow.stair`       | 1     | 14  | build |
 | 1009 | 1001 | `Make a stone sword`        | `craft` | Stone sword (274)    | 1     | 8   | craft |
 | 1010 | 1001 | `Kindle the Meadow Light`   | `flag`  | `meadow.lit`         | 1     | 12  | build |
 | 1011 | 1002 | `Make a furnace`            | `craft` | Furnace (16)         | 1     | 10  | craft |

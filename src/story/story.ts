@@ -19,6 +19,7 @@ import type { StartAt, StoryArea, StoryPlacement } from './layout';
 import type { Trigger } from './triggers';
 import { TEST_STORIES } from './testStories';
 import { STORY_1 } from './story1/story1';
+import { STORY_2 } from './story2/story2';
 
 /** The frozen base generator a story's terrain comes from (plan 6.6, decision 2). */
 export interface StoryBase {
@@ -92,7 +93,7 @@ export interface Story {
 }
 
 /** The stories of this build, in menu order: the test stories, then the chapters (Story 1b). */
-export const STORIES: readonly Story[] = [...TEST_STORIES, STORY_1];
+export const STORIES: readonly Story[] = [...TEST_STORIES, STORY_1, STORY_2];
 
 /** The stories of the public "Story" view (`listed`). */
 export function listedStories(): Story[] {
