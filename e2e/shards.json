@@ -81,8 +81,6 @@
   "multiplayer": [
     [
       "mpCaves.spec.ts",
-      "mpGuards.spec.ts",
-      "mpHunting.spec.ts",
       "mpMenus.spec.ts",
       "mpPlayers.spec.ts",
       "mpProgress.spec.ts",
@@ -93,6 +91,8 @@
       "mpEnemies.spec.ts",
       "mpFigure.spec.ts",
       "mpGathering.spec.ts",
+      "mpGuards.spec.ts",
+      "mpHunting.spec.ts",
       "mpRadar.spec.ts"
     ],
     [

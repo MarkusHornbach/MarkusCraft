@@ -57,7 +57,11 @@ PR, nothing quarantined; the nightly is on. Latest `perf-run` issue: #37.
   minutes in the third `multiplayer` shard (above the 15 of the budget): it held every
   spec `shards.json` did not name (`mpEnemies`, `mpGuards`, `mpHunting`, `mpRoomClock`)
   besides `mpStory`, about 19 minutes of tests. The shards were rebalanced from that run's
-  timings: every `mp` spec is named, about 12.3, 12.9 and 13.7 minutes of tests.
+  timings: every `mp` spec is named. On the next run (a runner about 60 % slower: the
+  game specs took 119 minutes against 73) the first shard took 20 minutes, `mpMenus` alone
+  9.8; `mpHunting` and `mpGuards` moved to the second shard (9 minutes), leaving the first
+  `mpMenus`, `mpPlayers`, `mpProgress`, `mpCaves` and `mpStory` (about 10 and 16 minutes of
+  tests in the two runs).
 
 ## Decisions and deviations
 
