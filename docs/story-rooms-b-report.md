@@ -53,8 +53,11 @@ PR, nothing quarantined; the nightly is on. Latest `perf-run` issue: #37.
 - **AC2.6** met: `--repeat-each 3` locally 6 of 6; `repeat.yml` × 20 without retries: see
   "Measured numbers".
 - **AC2.7** met (docs above; the Pi side below). **AC2.8:** the affected specs pass
-  locally (list under "Measured numbers"); `mpStory.spec.ts` is in the third `multiplayer`
-  shard, the shortest of the last `main` run (about 12 minutes with setup); no rebalance.
+  locally (list under "Measured numbers"). The pull request's first CI run took 20.5
+  minutes in the third `multiplayer` shard (above the 15 of the budget): it held every
+  spec `shards.json` did not name (`mpEnemies`, `mpGuards`, `mpHunting`, `mpRoomClock`)
+  besides `mpStory`, about 19 minutes of tests. The shards were rebalanced from that run's
+  timings: every `mp` spec is named, about 12.3, 12.9 and 13.7 minutes of tests.
 
 ## Decisions and deviations
 
