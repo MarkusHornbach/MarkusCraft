@@ -34,6 +34,7 @@ describe('light rules', () => {
       glowing_wardstone: [15, 10],
       inscribed_stone: [15, 0],
       sign_board: [15, 0],
+      emberglass: [0, 14],
     });
   });
 

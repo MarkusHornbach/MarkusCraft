@@ -1538,6 +1538,22 @@ canvas {
   image-rendering: pixelated;
 }
 
+/* Story 2a: three ingredients in the same fixed column: smaller boxes, icons and gaps. */
+.recipe-ingredients.many {
+  gap: 4px;
+}
+
+.recipe-ingredients.many .recipe-ingredient {
+  gap: 2px;
+  padding: 1px 3px 1px 1px;
+  font-size: 12px;
+}
+
+.recipe-ingredients.many .recipe-ingredient canvas {
+  width: 20px;
+  height: 20px;
+}
+
 /* An ingredient the player is short of. */
 .recipe-ingredient.short {
   color: #ff8a78;

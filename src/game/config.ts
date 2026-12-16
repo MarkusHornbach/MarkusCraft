@@ -95,6 +95,8 @@ export const WATER_OPACITY = 1;
 export const TORCH_LIGHT = 14;
 /** Kit 1b: the glowing wardstone's block light, so a boundary shows at night. */
 export const WARDSTONE_LIGHT = 10;
+/** Story 2a: the block light of Emberglass (a torch's, so a wall of it lights a room). */
+export const EMBERGLASS_LIGHT = 14;
 /**
  * The box a torch is aimed at with (and its target outline), in blocks: wider than the
  * drawn stick so a finger can hit it, and as high as the flame. It stands on the cell's

@@ -12,6 +12,7 @@ const BREAK_SECONDS: ReadonlyMap<number, number> = new Map([
   [Block.TORCH, 0],
   [Block.LEAVES, 0.25],
   [Block.GLASS, 0.4],
+  [Block.EMBERGLASS, 0.4],
   [Block.SAND, 0.6],
   [Block.DIRT, 0.6],
   [Block.TUFT_BLOCK, 0.6],

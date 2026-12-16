@@ -21,6 +21,8 @@ const STATION_TEXT: Record<Station, string> = {
   furnace: 'Needs a furnace nearby',
 };
 const FULL_TEXT = 'Inventory full';
+/** From this many ingredients a row's ingredient boxes are compact (`.many`). */
+const COMPACT_INGREDIENTS = 3;
 
 interface Row {
   recipe: Recipe;
@@ -85,6 +87,8 @@ export class RecipeList {
     const name = element('span', 'recipe-name', itemLabel(recipe.result.item));
 
     const list = element('span', 'recipe-ingredients');
+    // Story 2a: three ingredients (Emberglass) only fit the fixed column in a compact form.
+    if (recipe.ingredients.length >= COMPACT_INGREDIENTS) list.classList.add('many');
     const ingredients = recipe.ingredients.map((ingredient) => {
       const box = element('span', 'recipe-ingredient');
       box.dataset.item = getItemDef(ingredient.item)?.name ?? '';
@@ -154,7 +158,8 @@ export class RecipeList {
     status.ingredients.forEach((ingredient, index) => {
       const { box, text } = row.ingredients[index];
       box.classList.toggle('short', ingredient.have < ingredient.need);
-      text.textContent = `${ingredient.have} / ${ingredient.need}`;
+      const slash = row.recipe.ingredients.length >= COMPACT_INGREDIENTS ? '\u2009/\u2009' : ' / ';
+      text.textContent = `${ingredient.have}${slash}${ingredient.need}`;
     });
     const station = row.recipe.station;
     const note =

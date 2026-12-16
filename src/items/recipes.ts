@@ -158,6 +158,18 @@ export const RECIPES: readonly Recipe[] = [
     ],
     [Item.IRON_SWORD, 1],
   ),
+  // Story 2a: a lit glass block, the building reward of the top level.
+  recipe(
+    28,
+    'emberglass',
+    'furnace',
+    [
+      [Block.GLASS, 4],
+      [Item.IRON_INGOT, 1],
+      [Item.COAL, 2],
+    ],
+    [Block.EMBERGLASS, 4],
+  ),
 ];
 
 const BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

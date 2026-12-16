@@ -73,6 +73,7 @@ describe('recipe table (Phase 3 AC10.1)', () => {
         '-: 4 heartwood -> 1 heartwood_block',
         'workbench: 2 stone + 1 stick -> 1 stone_sword',
         'workbench: 2 iron_ingot + 2 heartwood -> 1 iron_sword',
+        'furnace: 4 glass + 1 iron_ingot + 2 coal -> 4 emberglass',
       ].sort(),
     );
   });
@@ -106,6 +107,7 @@ describe('recipe table (Phase 3 AC10.1)', () => {
       heartwood_block: 25,
       stone_sword: 26,
       iron_sword: 27,
+      emberglass: 28,
     });
     for (const recipe of RECIPES) expect(getRecipe(recipe.id)).toBe(recipe);
     expect(getRecipe(0)).toBeUndefined();
@@ -235,7 +237,7 @@ describe('recipe status', () => {
 
   it('Polish 1 AC1.1: lists the recipes in table order, whatever can be made', () => {
     const ids = RECIPES.map((r) => r.id);
-    expect(ids).toEqual(Array.from({ length: 27 }, (_, index) => index + 1));
+    expect(ids).toEqual(Array.from({ length: 28 }, (_, index) => index + 1));
     // Every ingredient there is, 99 of each: with both stations everything can be made.
     const ingredients = [...new Set(RECIPES.flatMap((r) => r.ingredients.map((i) => i.item)))];
     const everything = slotsWith(...ingredients.map((item): [number, number] => [item, 99]));

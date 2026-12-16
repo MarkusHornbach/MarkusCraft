@@ -78,7 +78,8 @@ if the row is the shown task, else its id (`src/actions/CLAUDE.md`).
 
 (`listRecipes`, polishing session 1): rows never move, all rows have one fixed height (48
 px, touch 52 px) and the action column a fixed width, so crafting never changes what lies
-under the pointer; there is no rule that ignores presses after a craft. Craftable rows are
+under the pointer (three ingredients: compact boxes, `.many`); no rule ignores presses
+after a craft. Craftable rows are
 found by their highlight and by the count on the "Crafting" tab (`.tab-count`, hidden at
 0; the tab's `aria-label` stays "Crafting"). The list keeps its scroll position while a
 world is open (`RecipeList.restoreScroll`); `setGameMode` (a loaded world) puts it back to

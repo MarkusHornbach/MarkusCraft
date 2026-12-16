@@ -35,7 +35,7 @@ chest screen (`src/ui/CLAUDE.md`); a new item with an attribute needs no screen 
 
 ## Crafting
 
-`items/recipes.ts` is the one recipe table (ids 1–27, append-only like item ids, pinned by
+`items/recipes.ts` is the one recipe table (ids 1–28, append-only like item ids, pinned by
 `recipes.test.ts`). A recipe has ingredients, one result and optionally a station
 (`workbench`, `furnace`): a placed block whose centre lies within `STATION_REACH` (5) of
 the eye. `craft` answers `invalid` (unknown recipe), then `station`, `missing`, `full`;

@@ -81,6 +81,8 @@ const PINNED_UNLOCKS: Record<number, string> = {
   // Phase 9 part E1: the stone sword is open from the start, the iron sword comes with task 28.
   26: 'L1',
   27: 'T28',
+  // Story 2a AC1.7: Emberglass comes with level 7.
+  28: 'L7',
 };
 
 function pinTasks(tasks: typeof TASKS): Record<number, [number, string, number]> {
