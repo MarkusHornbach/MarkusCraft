@@ -33,7 +33,15 @@ import {
   openChapter,
   recipeUnlocked,
 } from '../progress/progress';
-import { BOT_TIME, FEATURE_UNLOCKS, NATURAL_BLOCKS, TASKS, type Task } from '../progress/tables';
+import {
+  BOT_TIME,
+  FEATURE_UNLOCKS,
+  NATURAL_BLOCKS,
+  PROGRESS_TABLES,
+  type ProgressTables,
+  TASKS,
+  type Task,
+} from '../progress/tables';
 import { layerByKey, PLACE_LAYERS } from '../radar/layers/catalogue';
 import { focusOf } from '../radar/layers/states';
 import { PlaceIndex } from '../radar/places';
@@ -66,6 +74,7 @@ import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
 import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
+import { FixedCells } from './fixedCells';
 import { storyCampsHolding } from '../story/camps';
 import { AreaIndex } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
@@ -191,6 +200,8 @@ const DETOUR_DEPTH = 6;
 const DETOUR_CLEAR = 6;
 /** Story 2a: `walkOn` keeps out of the zones of camps within this of the bot. */
 const WALK_ZONE_RADIUS = 160;
+/** Story 2b: how far `climbOut` looks for a column to climb in. */
+const CLIMB_OUT_RADIUS = 4;
 
 export interface BotOptions {
   /** The loot run: fetch the spawn chest before task 1 and a far one at chapter 4. */
@@ -316,6 +327,10 @@ export class Bot {
   private readonly places: PlaceIndex;
   /** Breath, stepped by the bot time between moves and actions (Phase 9 part B1). */
   private readonly breath = new BreathTracker();
+  /** Story 2b: the story's unbreakable template cells, or null. */
+  private readonly fixedCells: FixedCells | null;
+  /** Story 2b: the tables recipe locks are read from (a story's own unlock table). */
+  private readonly unlockTables: ProgressTables;
   private breathAtMs = 0;
   /** The creatures, from the hunting chapter on (Phase 9 part C); null before. */
   creatures: CreatureSim | null = null;
@@ -387,6 +402,12 @@ export class Bot {
       getState: world.getState.bind(world),
       setState: world.setState.bind(world),
     };
+    this.unlockTables = options.story ? storyTables(options.story) : PROGRESS_TABLES;
+    // Story 2b: the unbreakable cells of the story's templates (`avoidFixed`).
+    this.fixedCells =
+      options.story && (options.story.placements ?? []).length > 0
+        ? new FixedCells(layoutOf(options.story))
+        : null;
     // Kit 1b: the story's areas with markers resolved; they are its zones too.
     const storyIndex = options.story ? new AreaIndex(layoutOf(options.story).areas) : null;
     this.session = new LocalSession(
@@ -1116,7 +1137,9 @@ export class Bot {
   /** Whether a light source is unlocked for the bot's player. */
   lightSourceUnlocked(): boolean {
     const record = this.session.record;
-    return LIGHT_SOURCES.some((r) => recipeUnlocked(r.id, record, this.session.progress));
+    return LIGHT_SOURCES.some((r) =>
+      recipeUnlocked(r.id, record, this.session.progress, this.unlockTables),
+    );
   }
 
   /**
@@ -1322,6 +1345,8 @@ export class Bot {
     if (!done()) this.leaveProtected(target);
     // Story 2a: round the natural hostile camps on the way.
     if (detour && !done()) this.detourZones(target);
+    // Story 2b: round a template's unbreakable cells (through its doorway).
+    if (!done()) this.avoidFixed(target);
     for (let guard = 0; guard < STEP_GUARD; guard++) {
       if (done()) return;
       const [x, y, z] = this.cell;
@@ -1361,6 +1386,92 @@ export class Bot {
       }
     }
     this.fail(`no way to ${target.join(',')}`);
+  }
+
+  /**
+   * Story 2b: when `goTo`'s straight way meets an unbreakable template cell, first on foot to
+   * a cell whose straight way is clear (out of a building through its door); if none is near,
+   * straight to just before the structure, then on foot round or into it.
+   */
+  private avoidFixed(target: Cell): void {
+    const fixed = this.fixedCells;
+    if (!fixed || !fixed.crosses(this.cell, target)) return;
+    const clear = (x: number, y: number, z: number): boolean => !fixed.crosses([x, y, z], target);
+    if (this.walkOn(clear, 20_000)) return;
+    const first = fixed.firstBox(this.cell, target);
+    if (!first) return;
+    const [bx, bz] = first.before;
+    if (bx !== this.cell[0] || bz !== this.cell[2]) this.goTo(this.surface(bx, bz), () => false);
+    this.walkOn(clear, 60_000);
+  }
+
+  /**
+   * Story 2b: up to the top of its own column when the bot stands below it (in the pit a
+   * mine task dug), so a long walk can start. True when it climbed.
+   */
+  climbOut(): boolean {
+    const [x, y, z] = this.cell;
+    if (this.surface(x, z)[1] <= y) return false;
+    const open = (cx: number, cy: number, cz: number): boolean => this.surface(cx, cz)[1] <= cy;
+    if (this.walkOn(open, 20_000)) return true;
+    // A column without a template's unbreakable cells, nearest first (a pit may lie under a wall).
+    const columns: [number, number][] = [];
+    for (let dz = -CLIMB_OUT_RADIUS; dz <= CLIMB_OUT_RADIUS; dz++) {
+      for (let dx = -CLIMB_OUT_RADIUS; dx <= CLIMB_OUT_RADIUS; dx++) columns.push([dx, dz]);
+    }
+    columns.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    for (const [dx, dz] of columns) {
+      const top = this.surface(x + dx, z + dz);
+      if (this.fixedCells?.inColumn(x + dx, z + dz, y, top[1] + 2)) continue;
+      this.goTo(top, () => false, false);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Story 2b: from far, on the way a walk from near `to` back to the bot takes, followed the
+   * other way round (a way out that dropped two blocks cannot be walked back; the bot digs a
+   * step there instead of its straight way, which may lead into a lake). `to`'s ring of
+   * surface cells within `radius` is tried nearest first. False when no walk joins them.
+   */
+  walkBack([tx, , tz]: Cell, radius: number, maxCells: number): boolean {
+    const [x, y, z] = this.cell;
+    const world = { block: (bx: number, by: number, bz: number) => this.block([bx, by, bz]) };
+    for (let r = 0; r <= radius; r += 4) {
+      for (const [dx, dz] of [
+        [0, 0],
+        [r, 0],
+        [-r, 0],
+        [0, r],
+        [0, -r],
+      ]) {
+        if (r > 0 && dx === 0 && dz === 0) continue;
+        const [sx, sy, sz] = this.surface(tx + dx, tz + dz);
+        if (this.block([sx, sy, sz]) === Block.WATER || this.solid([sx, sy + 1, sz])) continue;
+        const path: WalkCell[] = [];
+        const at = (cx: number, cy: number, cz: number): boolean =>
+          cx === x && cy === y && cz === z;
+        // Never on top of an unbreakable cell (a wall's top; the drop off it is no way up).
+        const fixed = this.fixedCells;
+        const allowed = fixed
+          ? (cx: number, cy: number, cz: number) => !fixed.inColumn(cx, cz, cy - 1, cy - 1)
+          : undefined;
+        const found = walkTo(world, { x: sx, y: sy, z: sz }, at, {
+          path,
+          maxCells,
+          maxDrop: FALL_FREE_BLOCKS,
+          allowed,
+        });
+        if (found === null) continue;
+        for (let i = path.length - 2; i >= 0; i--) {
+          const c = path[i];
+          this.goTo([c.x, c.y, c.z], () => false, false);
+        }
+        return true;
+      }
+    }
+    return false;
   }
 
   // --- protected areas (Kit 1b) ---------------------------------------------------------
@@ -1521,7 +1632,9 @@ export class Bot {
   private recipeFor(item: number): Recipe | null {
     const record = this.session.record;
     const options = RECIPES.filter(
-      (r) => r.result.item === item && recipeUnlocked(r.id, record, this.session.progress),
+      (r) =>
+        r.result.item === item &&
+        recipeUnlocked(r.id, record, this.session.progress, this.unlockTables),
     );
     return options.find((r) => r.station !== 'furnace') ?? options[0] ?? null;
   }
@@ -1907,7 +2020,9 @@ export class Bot {
   /** Every recipe can be crafted by the player now. */
   allUnlocked(): boolean {
     const record = this.session.record;
-    return RECIPES.every((r) => recipeUnlocked(r.id, record, this.session.progress));
+    return RECIPES.every((r) =>
+      recipeUnlocked(r.id, record, this.session.progress, this.unlockTables),
+    );
   }
 
   get level(): number {
