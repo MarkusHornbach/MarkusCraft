@@ -13,6 +13,7 @@ import {
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
   SIGN_TEXT_MAX,
+  SIGN_TEXTS_MAX,
   SIGN_TITLE_MAX,
   STORY_SIGNS_MAX,
   STORY_TASK_MIN,
@@ -59,6 +60,31 @@ const SAY_TEXT = /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/;
 /** Whether a trigger's `say` is a valid notice (Story 1a). */
 export function isSayText(text: string): boolean {
   return text.length <= STORY_SAY_MAX && SAY_TEXT.test(text) && text.trim().length > 0;
+}
+
+/**
+ * Story rooms a: the leaves that read one player (its feet, inventory or record). In a room a
+ * trigger holds when it holds for one player, so a negated one would mean "some player is
+ * not …" (decision 4); a camp belongs to the world (decision 10).
+ */
+const PLAYER_LEAVES = ['inArea', 'hasItem', 'level', 'feature', 'playerRing'] as const;
+
+/** The player leaf kinds a condition reads, in visiting order, each once. */
+function playerLeaves(rule: Condition): string[] {
+  const out = new Set<string>();
+  eachCondition(rule, (r) => {
+    for (const kind of PLAYER_LEAVES) if (kind in r) out.add(kind);
+  });
+  return [...out];
+}
+
+/** The player leaf kinds under a `not` anywhere in a condition, each once. */
+function negatedPlayerLeaves(rule: Condition): string[] {
+  const out = new Set<string>();
+  eachCondition(rule, (r) => {
+    if ('not' in r) for (const kind of playerLeaves(r.not)) out.add(kind);
+  });
+  return [...out];
 }
 
 /** A trigger id leaves room for the `once.` prefix within a flag name. */
@@ -317,6 +343,9 @@ export function checkStory(story: Story): StoryCheck {
       errors.push(`trigger "${t.id}": say must be 1–${STORY_SAY_MAX} printable characters`);
     }
     checkRule(`trigger "${t.id}"`, t.when);
+    for (const kind of negatedPlayerLeaves(t.when)) {
+      errors.push(`trigger "${t.id}": not over a player leaf (${kind})`);
+    }
   }
   // Kit 1b: protection conditions read flags and name areas, tasks and items like triggers.
   for (const area of story.areas) {
@@ -388,6 +417,10 @@ export function checkStory(story: Story): StoryCheck {
         (sign.title.length === 0 || sign.title.length > SIGN_TITLE_MAX)
       ) {
         errors.push(`${where}: bad title`);
+      }
+      // Story rooms a: a room names the variant by its index.
+      if (sign.texts.length > SIGN_TEXTS_MAX) {
+        errors.push(`${where}: more than ${SIGN_TEXTS_MAX} texts`);
       }
       if (sign.texts.length === 0) errors.push(`${where} has no text`);
       sign.texts.forEach((text, i) => {
@@ -466,6 +499,9 @@ export function checkStory(story: Story): StoryCheck {
         if ('time' in r || 'inArea' in r) errors.push(`${where}: time and inArea are not watched`);
       });
       noBlockAt(where, camp.while);
+      for (const kind of playerLeaves(camp.while)) {
+        errors.push(`${where}: while reads a player leaf (${kind})`);
+      }
     }
   }
 

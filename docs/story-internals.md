@@ -16,6 +16,37 @@ room panel and no seed link. **Menu:** "New story world" next to "Test lab" whil
 Developer tools are on, one button per story. URL `story=<id>` with `test=1` makes the
 test world (memory, or `save=1`) a story world; `getState().story`, `.flags`.
 
+## Story rooms (Story rooms a)
+
+Plan: `docs/story-rooms-plan.md`, decisions 2–14; report: `docs/story-rooms-a-report.md`.
+`StoryRunner` (`src/actions/storyRunner.ts`) is the one story step: `LocalSession` and
+`HostSession` construct it (`pipeline.test.ts`). **The any rule:** `stepStory` takes a list
+of contexts, one per player (own feet, record, ring; the world's flags, time, book,
+blocks); a trigger holds when it holds for one of them, the edge is taken on that. One
+player is exactly single-player (`storyNet.test.ts`, AC1.2). `checkStory` refuses a
+negated player leaf in a trigger and any player leaf in a camp's `while`.
+
+**The host** (`HostOptions.story`: the config and the state handed over, decision 12)
+settles after every accepted action or read, every guest pose and its own `noteStory`;
+rounds as alone, reported once per settle: `onFlags` for its screen, one `flags { set,
+clear, said }` to every guest (said: trigger ids, at most `STORY_SAID_MAX`), before the
+`progress` that settle causes. Protection, sign variants and the story's tables use the
+acting player's context. `blockAt` reads `StoryBlocks` (loaded chunk, edit, else the
+generated cell, kept). Camps: the host's sim on every flag change and at opening.
+`close()` returns the state.
+
+**The guest:** `welcome` carries `story` (`{ id, version, base }`, unknown or another
+version: join error `terrain`; `options: null`) and the sorted `flags`; the first join
+reports `onFlags` once, a rejoin only the difference, never a `say`. A read's `result`
+carries `sign` (the variant index, −1 none); `ClientSession.protectedAt` judges its own
+player with the host's flags. `protected` is a reject reason.
+
+## Dev tools and the lab
+
+Story scenarios: `src/scenarios/CLAUDE.md`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
+switch per flag the story names (the flag door), one line per trigger ("enter-a: holds ·
+fired at step 120"), refreshed every step while open; in memory only.
+
 ## The bot
 
 `runStoryBot(id)` (`src/bot/story.ts`): a `Bot` with the story (bot time moves the time

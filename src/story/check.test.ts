@@ -1,12 +1,12 @@
 // Kit 1a AC1.2: checkStory passes every story and refuses each broken case on its own.
 import { describe, expect, it } from 'vitest';
-import { STORY_SAY_MAX } from '../game/config';
+import { SIGN_TEXTS_MAX, STORY_SAY_MAX } from '../game/config';
 import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
-import { KIT_FLAGS } from './testStories';
+import { KIT_ALL, KIT_FLAGS } from './testStories';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
 function variant(patch: Partial<Story>): Story {
@@ -193,5 +193,57 @@ describe('checkStory', () => {
     expect(errorsOf(mark).join('\n')).toContain('mark "m": blockAt only in triggers and signs');
     const zone = variant({ areas: [{ ...KIT_FLAGS.areas[0], protect: rule }, KIT_FLAGS.areas[1]] });
     expect(errorsOf(zone).join('\n')).toContain('blockAt only in triggers and signs');
+  });
+
+  it('Story rooms AC1.10 refuses a negated player leaf in a trigger, not in a sign or protect', () => {
+    const negated = variant({
+      triggers: [
+        ...KIT_FLAGS.triggers,
+        {
+          id: 'outside',
+          when: { all: [{ flag: 'a.done' }, { not: { any: [{ inArea: 'a' }, { level: 2 }] } }] },
+          set: ['b.done'],
+        },
+      ],
+    });
+    const errors = errorsOf(negated).join('\n');
+    expect(errors).toContain('trigger "outside": not over a player leaf (inArea)');
+    expect(errors).toContain('trigger "outside": not over a player leaf (level)');
+    // A negated flag stays allowed (every story's gate uses it).
+    expect(errorsOf(KIT_ALL)).toEqual([]);
+    // Sign texts and protect may negate player leaves: they are judged for one player.
+    const zone = KIT_ALL.areas[2];
+    const perPlayer: Story = {
+      ...KIT_ALL,
+      areas: [
+        KIT_ALL.areas[0],
+        KIT_ALL.areas[1],
+        { ...zone, protect: { not: { hasItem: Item.STONE_SWORD } } },
+      ],
+    };
+    expect(errorsOf(perPlayer)).toEqual([]);
+  });
+
+  it('Story rooms AC1.10 refuses a player leaf in a camp while', () => {
+    const camps = KIT_ALL.camps ?? [];
+    const story: Story = {
+      ...KIT_ALL,
+      camps: [
+        {
+          ...camps[0],
+          while: { all: [{ not: { flag: 'gate.open' } }, { hasItem: Item.STONE_SWORD }] },
+        },
+      ],
+    };
+    expect(errorsOf(story)).toContain('camp "yard-camp": while reads a player leaf (hasItem)');
+  });
+
+  it('Story rooms a 6.4 refuses a sign with more than SIGN_TEXTS_MAX texts', () => {
+    const signs = KIT_ALL.signs ?? [];
+    const texts = Array.from({ length: SIGN_TEXTS_MAX + 1 }, (_, i) => ({
+      lines: [`Test text ${i}.`],
+    }));
+    const story: Story = { ...KIT_ALL, signs: [{ ...signs[0], texts }] };
+    expect(errorsOf(story)).toContain(`sign "old-sign": more than ${SIGN_TEXTS_MAX} texts`);
   });
 });

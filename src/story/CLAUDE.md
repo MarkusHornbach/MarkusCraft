@@ -18,8 +18,9 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   `layout.ts`, `baseLayout.ts`, `overlay.ts`, `camps.ts`, `mapItems.ts`; 1c: `signs.ts`; Story 1a: `chests.ts` (`StoryChestIndex`, `chestContents`),
   `blockLookup.ts` (the `blockAt` reader over a world); Story 1b: `story1/` (the first chapter;
   its content is in `docs/story-1-content.md`, spoilers)
-- Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the session's story
-  step in `src/actions/Session.ts`, `e2e/story.spec.ts`.
+- Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the sessions' story
+  step in `src/actions/storyRunner.ts`, `e2e/story.spec.ts`; Story rooms a: `StoryBlocks`
+  in `blockLookup.ts`, rooms in `docs/story-internals.md`, "Story rooms".
 
 ## The condition language
 
@@ -62,15 +63,16 @@ Cost: 64 triggers, 32 areas under 0.05 ms a step (`storyStep.perf.test.ts`).
 
 ## The story step (sessions)
 
-Only `LocalSession` runs a story (`SessionStory`: triggers, areas, tables, saved flags,
-generator, spawn, start time). `Game` calls `noteStory({ feet, time })` every simulation
-step next to `notePose` (the net sessions stay untouched); after every accepted action the
-session settles the story with the host's pose. Each change is reported through
+`StoryRunner` runs a world's story (`SessionStory`: triggers, areas, tables, saved flags,
+generator, spawn, start time); `LocalSession` and a room's host build it (rooms:
+`docs/story-internals.md`, "Story rooms"). `Game` calls `noteStory({ feet, time })` every
+simulation step next to `notePose`; after every accepted action the session settles the
+story with every player's pose (the any rule). Each change is reported through
 `onFlags(flags, changes, fired, said)` and becomes a flag event of the book; a task the book
 finishes may fire more triggers (`taskDone`), bounded by the same 8 rounds. The lab's
 **flag door** `changeFlags(set, clear)` sets flags past the triggers, called only by
 `labSetFlag` and `labSetFlags` in `src/game/lab.ts`. `pipeline.test.ts` guards both: `stepStory` and
-`applyFlags` only in `Session.ts`, `.changeFlags(` only in `lab.ts`.
+`applyFlags` only in `storyRunner.ts`, `.changeFlags(` only in `lab.ts`.
 
 ## Stories
 
@@ -94,7 +96,9 @@ which its chapter is open and its flag set; the Tasks tab and the tracker show "
 world, tasks ≥ 1000, every flag a condition reads can be set, every flag task's flag can
 be set, the book passes `checkTables` ("book: …"), no trigger without effect, no self-cancelling trigger, no set/clear cycle through a clear; Story 1a: `say` text,
 `blockAt` markers and blocks, chests (a chest block after stamping, stacks, one per cell),
-a `hunt` task needs a story camp of its species without natural camps; warnings (pinned empty) for
+a `hunt` task needs a story camp of its species without natural camps; Story rooms a: no
+negated player leaf in a trigger, no player leaf in a camp's `while`, at most
+`SIGN_TEXTS_MAX` texts a sign; warnings (pinned empty) for
 flags set and never read.
 
 ## Story worlds
@@ -103,9 +107,7 @@ Moved to `docs/story-internals.md`, "Story worlds".
 
 ## Dev tools and the lab
 
-Story scenarios: `src/scenarios/CLAUDE.md`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
-switch per flag the story names (the flag door), one line per trigger ("enter-a: holds ·
-fired at step 120"), refreshed every step while open; in memory only.
+Moved to `docs/story-internals.md`, "Dev tools and the lab".
 
 ## The bot
 

@@ -22,6 +22,33 @@ import { worldHash } from '../net/snapshot';
 import { EMPTY_PROGRESS, type ProgressOutcome, type WorldProgress } from '../progress/progress';
 import type { DamageCause } from '../health/health';
 import type { Vitals } from '../health/vitals';
+import { sessionStoryOf } from '../actions/storyRunner';
+import type { Story } from '../story/story';
+import type { SignView } from '../story/signs';
+import type { FlagChange, StoryState } from '../story/triggers';
+
+/** One `onFlags` report of a screen (Story rooms a). */
+export interface FlagReport {
+  flags: string[];
+  changes: FlagChange[];
+  fired: string[];
+  said: string[];
+}
+
+/** One `onSign` report of a screen (Story rooms a). */
+export interface SignReport {
+  cell: { x: number; y: number; z: number };
+  view: SignView | null;
+}
+
+function flagReport(
+  flags: ReadonlySet<string>,
+  changes: readonly FlagChange[],
+  fired: readonly string[],
+  said: readonly string[],
+): FlagReport {
+  return { flags: [...flags].sort(), changes: [...changes], fired: [...fired], said: [...said] };
+}
 
 export const BUILD = 'test123';
 export const CODE = 'ABCDEF';
@@ -58,6 +85,11 @@ export interface RigGuest {
   deaths: DamageCause[];
   /** Records the guest's screen was told (Phase 9B2: health). */
   records: PlayerRecord[];
+  /** Story rooms a: the flag reports and sign views the guest's screen was told. */
+  flagReports: FlagReport[];
+  signs: SignReport[];
+  /** Story rooms a: the order of the screen's flag and progress reports ('flags', 'progress'). */
+  order: string[];
 }
 
 export interface RigOptions {
@@ -84,8 +116,14 @@ export interface RigOptions {
   hostVitals?: Vitals;
   /** Chunks the host has loaded around the origin: −r…r (2 if left out). */
   hostChunks?: number;
+  /** Story rooms a: the chunk the host's loaded chunks are centred on (the origin's if left out). */
+  hostCenter?: [cx: number, cz: number];
   /** False: a stepped clock as in test mode, no heartbeat or join timeouts (Test 1c). */
   timeouts?: boolean;
+  /** Story rooms a: a story world of this story (generator 5, its seed; `gen` ignored). */
+  story?: Story;
+  /** Story rooms a: the story state the room opens with (decision 12). */
+  storyState?: StoryState;
 }
 
 /** The fake wall clock of a rig: milliseconds since 1970 at its start, plus the fake time. */
@@ -110,25 +148,36 @@ export class Rig {
   readonly hostViewers: ChestViewers[] = [];
   /** Deaths the host's screen was told of without a result (`onDeath`, Phase 9B2). */
   readonly hostDeaths: DamageCause[] = [];
+  /** Story rooms a: the flag reports and sign views the host's screen was told. */
+  readonly hostFlagReports: FlagReport[] = [];
+  readonly hostSigns: SignReport[] = [];
   readonly guests: RigGuest[] = [];
   private keyCounter = 1;
   private idCounter = 0;
 
   constructor(options: RigOptions = {}) {
     this.timeouts = options.timeouts;
-    const seed = options.seed ?? 1337;
+    const story = options.story;
+    const seed = story ? story.seed : (options.seed ?? 1337);
     const mode = options.mode ?? 'creative';
     this.net = new MemoryNetwork({
       seed: options.netSeed ?? 1,
       minDelayMs: options.minDelayMs ?? 5,
       maxDelayMs: options.maxDelayMs ?? 20,
     });
-    const gen = options.gen ?? CLASSIC_GEN;
+    const gen: WorldGen = story
+      ? { version: 5, story: story.id, base: story.base }
+      : (options.gen ?? CLASSIC_GEN);
     this.world = new World(seed, gen);
     const spawn = findSpawn(getTerrain(seed, gen));
     const r = options.hostChunks ?? 2;
     for (let cz = -r; cz <= r; cz++) {
-      for (let cx = -r; cx <= r; cx++) this.world.generate(cx, cz);
+      for (let cx = -r; cx <= r; cx++) {
+        this.world.generate(
+          cx + (options.hostCenter?.[0] ?? 0),
+          cz + (options.hostCenter?.[1] ?? 0),
+        );
+      }
     }
     this.hostPose = { x: spawn.x + 0.5, y: spawn.y, z: spawn.z + 0.5, yaw: 0, pitch: 0 };
     this.hostRecord = options.hostRecord ?? createPlayerRecord(mode);
@@ -154,6 +203,7 @@ export class Rig {
       progress: options.progress,
       creatures: options.creatures,
       hostVitals: options.hostVitals,
+      story: story ? { config: sessionStoryOf(story), state: options.storyState } : null,
       listener: {
         onBlocks: () => {},
         onPlayer: (record) => {
@@ -167,6 +217,9 @@ export class Rig {
         onPeer: (event) => this.hostPeers.push(event),
         onViewers: (viewers) => this.hostViewers.push(viewers),
         onDeath: (cause) => this.hostDeaths.push(cause),
+        onFlags: (flags, changes, fired, said) =>
+          this.hostFlagReports.push(flagReport(flags, changes, fired, said)),
+        onSign: (cell, view) => this.hostSigns.push({ cell: { ...cell }, view }),
       },
     });
     this.hostSignaling = this.net.signaling();
@@ -217,6 +270,9 @@ export class Rig {
       viewers: [],
       deaths: [],
       records: [],
+      flagReports: [],
+      signs: [],
+      order: [],
     };
     guest.client = new ClientSession({
       network: { signaling: () => this.net.signaling(), directory: this.net.directory() },
@@ -236,7 +292,9 @@ export class Rig {
       listener: {
         onWorld: (welcome, edits, states) => {
           guest.welcome = welcome;
-          const gen = worldGenOf(welcome.generatorVersion, welcome.options);
+          const gen: WorldGen | null = welcome.story
+            ? { version: 5, story: welcome.story.id, base: welcome.story.base }
+            : worldGenOf(welcome.generatorVersion, welcome.options);
           if (!gen) throw new Error('The welcome has no known generator');
           guest.world = new World(welcome.seed, gen, edits, states);
           // The chunks around the start, as the guest's chunk manager would load them.
@@ -251,10 +309,16 @@ export class Rig {
         onViewers: (viewers) => guest.viewers.push(viewers),
         onPlayer: (record) => guest.records.push(record),
         onDeath: (cause) => guest.deaths.push(cause),
+        onFlags: (flags, changes, fired, said) => {
+          guest.flagReports.push(flagReport(flags, changes, fired, said));
+          guest.order.push('flags');
+        },
+        onSign: (cell, view) => guest.signs.push({ cell: { ...cell }, view }),
         onResult: (action, result) => guest.answers.push({ action, result }),
         onProgress: (progress, outcomes) => {
           guest.progress = progress;
           guest.outcomes.push(...outcomes);
+          guest.order.push('progress');
         },
         onPeer: (event) => guest.peers.push(event),
         onStatus: (status) => guest.statuses.push(status),

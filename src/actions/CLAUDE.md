@@ -7,7 +7,8 @@ of every player (`src/net/CLAUDE.md`).
 ## Files
 
 - `actions.ts` (types, `decodeAction`), `apply.ts` (`applyAction`), `Session.ts`
-  (`Session`, `LocalSession`), `playerRecord.ts`
+  (`Session`, `LocalSession`), `playerRecord.ts`, `storyRunner.ts` (`StoryRunner`: the
+  story step of `LocalSession` and a room's host, Story rooms a)
 - `pipeline.test.ts` guards the rules below.
 
 ## One pipeline for changes (action layer)
@@ -76,16 +77,11 @@ Adventure world it runs `eventsOf` and `stepProgress` (`src/progress/CLAUDE.md`)
 XP go through `onPlayer`, the book through the new `onProgress(progress, outcomes)`. In a
 room the host's session does the same for every player (`src/net/CLAUDE.md`, "Shared
 progress"). Story worlds (Kit 1a): `ActionContext.tables` is the story's book (locks
-follow it); `LocalSession` runs the story's triggers after accepted actions and in
-`noteStory`, reports `onFlags` and has the lab's flag door: `src/story/CLAUDE.md`.
+follow it); `LocalSession` and a room's host run the story through `StoryRunner` after
+accepted actions and in `noteStory`, report `onFlags`; the lab's flag door:
+`src/story/CLAUDE.md`.
 
-## The tracked task (Polish 2)
-
-`PlayerRecord.track`: `0` automatic (`TRACK_AUTO`, the default), `-1` hidden
-(`TRACK_HIDDEN`) or a chosen task id. `track { task }` sets it: `task` is an open task of
-the open chapter or `-1`; refusals `mode` (Creative), then `invalid` (an unknown id, a done
-task, another chapter's task, `0`). It changes only `track`, not `breaking`; the screen
-decides what a press means. What the tracker shows is derived (`trackedTask`).
+The tracked task (Polish 2, `track`): `docs/architecture.md`, "The tracked task".
 
 ## Game modes
 

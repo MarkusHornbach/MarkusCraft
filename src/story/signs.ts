@@ -42,7 +42,12 @@ export function signCell(
 export class SignIndex {
   private readonly byCell = new Map<string, StorySign>();
 
-  constructor(signs: readonly StorySign[], layout: StoryLayout) {
+  constructor(
+    /** Every sign of the story, in story order (Story rooms a: the host's `blockAt` cells). */
+    readonly list: readonly StorySign[],
+    layout: StoryLayout,
+  ) {
+    const signs = list;
     for (const sign of signs) {
       const cell = signCell(sign, layout);
       if (!cell) continue;
@@ -58,14 +63,30 @@ export class SignIndex {
 }
 
 /**
- * The sign's text now: the first variant whose condition holds, evaluated by `holds`; a
- * sign none of whose variants holds shows `SIGN_NOTHING`.
+ * Story rooms a: the index of the first variant whose condition holds (evaluated by
+ * `holds`), −1 when none does.
  */
-export function signText(sign: StorySign, holds: (rule: Condition) => boolean): SignView {
-  const variant = sign.texts.find((t) => t.if === undefined || holds(t.if));
+export function signVariant(sign: StorySign, holds: (rule: Condition) => boolean): number {
+  return sign.texts.findIndex((t) => t.if === undefined || holds(t.if));
+}
+
+/**
+ * Story rooms a: what the panel shows for a variant index (the room's `result.sign`); −1 or
+ * an index the sign does not have shows `SIGN_NOTHING`.
+ */
+export function signView(sign: StorySign, index: number): SignView {
+  const variant = index >= 0 ? sign.texts[index] : undefined;
   return {
     id: sign.id,
     title: sign.title ?? null,
     lines: variant ? variant.lines : [SIGN_NOTHING],
   };
+}
+
+/**
+ * The sign's text now: the first variant whose condition holds, evaluated by `holds`; a
+ * sign none of whose variants holds shows `SIGN_NOTHING`.
+ */
+export function signText(sign: StorySign, holds: (rule: Condition) => boolean): SignView {
+  return signView(sign, signVariant(sign, holds));
 }

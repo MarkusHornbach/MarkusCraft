@@ -15,26 +15,18 @@ import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import type { CreatureSim } from '../creatures/CreatureSim';
 import { simReader } from '../hunting/simReader';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
-import { STORY_TRIGGER_PASSES } from '../game/config';
-import { ringOf } from '../creatures/species';
-import type { ProtectionLookup } from '../story/areas';
-import type { StoryLayout } from '../story/layout';
 import { blockLookup } from '../story/blockLookup';
-import { type SignIndex, type SignView, signText } from '../story/signs';
+import type { SignView } from '../story/signs';
+import type { ConditionContext } from '../story/conditions';
+import type { FlagChange, StoryState } from '../story/triggers';
 import {
-  type AreaLookup,
-  type BlockLookup,
-  type ConditionContext,
-  evalCondition,
-} from '../story/conditions';
-import {
-  type FlagChange,
-  type StoryState,
-  type Trigger,
-  applyFlags,
-  loadedState,
-  stepStory,
-} from '../story/triggers';
+  type SessionStory,
+  type StoryPlayer,
+  StoryRunner,
+  storyConditionContext,
+} from './storyRunner';
+
+export type { SessionStory } from './storyRunner';
 
 /** The players who have one chest open (a room). */
 export interface ChestViewers {
@@ -87,27 +79,6 @@ export interface SessionListener {
    * its own; null for a sign without a story entry. Called before `onResult`.
    */
   onSign?(cell: { x: number; y: number; z: number }, view: SignView | null): void;
-}
-
-/**
- * What a local session needs to run a story (Kit 1a): its triggers and areas, its book's
- * tables, the world's saved flags and generator, the spawn (for `playerRing`) and the
- * start time of day. Without it a session has no flags and its story step does nothing.
- */
-export interface SessionStory {
-  readonly triggers: readonly Trigger[];
-  readonly areas: AreaLookup;
-  readonly tables: ProgressTables;
-  readonly flags: readonly string[];
-  readonly gen: number;
-  readonly spawn: { readonly x: number; readonly z: number };
-  readonly time: number;
-  /** The story's protected areas (Kit 1b); absent: nothing is protected. */
-  readonly zones?: ProtectionLookup;
-  /** The story's signs by cell (Kit 1c); absent: every sign reads "Nothing is written here." */
-  readonly signs?: SignIndex;
-  /** Story 1a: the story's layout, for markers named by `blockAt`; absent: cells only. */
-  readonly layout?: StoryLayout;
 }
 
 /** What the story step of a simulation step sees (`noteStory`). */
@@ -164,12 +135,8 @@ export class LocalSession implements Session {
   private book: WorldProgress;
   /** The player's vitals (Phase 9 part B): never saved, fresh with every session. */
   private health: Vitals = FRESH_VITALS;
-  /** The story's flags and triggers (Kit 1a); null outside story worlds. */
-  private story: StoryState | null = null;
-  /** Story 1a: the world's blocks as `blockAt` reads them (the host's world, markers resolved). */
-  private readonly blocks: BlockLookup;
-  /** The time of day of the last story step (actions are judged at it). */
-  private storyTime = 0;
+  /** The story (Kit 1a; Story rooms a: the shared runner); null outside story worlds. */
+  private readonly runner: StoryRunner | null = null;
   private readonly tables: ProgressTables;
 
   constructor(
@@ -178,29 +145,42 @@ export class LocalSession implements Session {
     private readonly listener: SessionListener,
     progress: WorldProgress = EMPTY_PROGRESS,
     vitals: Vitals = FRESH_VITALS,
-    private readonly storyConfig: SessionStory | null = null,
+    storyConfig: SessionStory | null = null,
   ) {
     this.current = record;
     this.book = progress;
     this.health = vitals;
     this.tables = storyConfig?.tables ?? PROGRESS_TABLES;
-    this.blocks = blockLookup(
-      {
-        getBlock: (x, y, z) => host.world.getBlock(x, y, z),
-        hasChunk: (cx, cz) => host.world.hasChunk?.(cx, cz) ?? true,
-      },
-      storyConfig?.layout ?? null,
-    );
     if (storyConfig) {
-      // After a load every trigger's previous value is false (plan 6.5).
-      this.story = loadedState(storyConfig.flags, storyConfig.triggers);
-      this.storyTime = storyConfig.time;
+      // Story 1a: `blockAt` reads the host's world (an unloaded chunk never holds).
+      const blocks = blockLookup(
+        {
+          getBlock: (x, y, z) => host.world.getBlock(x, y, z),
+          hasChunk: (cx, cz) => host.world.hasChunk?.(cx, cz) ?? true,
+        },
+        storyConfig.layout ?? null,
+      );
+      const env = { mode: () => host.mode, progress: () => this.book };
+      this.runner = new StoryRunner(storyConfig, env, blocks);
     }
+  }
+
+  /** The single player as the story sees it, standing at `feet`. */
+  private player(feet: { x: number; y: number; z: number }): StoryPlayer {
+    return { feet, record: this.current };
+  }
+
+  /**
+   * Story rooms a (decision 12): the whole story state (flags and each trigger's last value)
+   * for a room that opens; null outside story worlds.
+   */
+  get storyState(): StoryState | null {
+    return this.runner?.state ?? null;
   }
 
   /** The world's flags (Kit 1a): empty outside story worlds. */
   get flags(): ReadonlySet<string> {
-    return this.story?.flags ?? NO_STORY_FLAGS;
+    return this.runner?.flags ?? NO_STORY_FLAGS;
   }
 
   /**
@@ -208,8 +188,8 @@ export class LocalSession implements Session {
    * `notePose`, with the player's feet and the time of day; runs the triggers.
    */
   noteStory(pose: StoryPose): void {
-    if (!this.story) return;
-    this.storyTime = pose.time;
+    if (!this.runner) return;
+    this.runner.time = pose.time;
     this.settleStory(pose.feet);
   }
 
@@ -218,10 +198,8 @@ export class LocalSession implements Session {
    * triggers and the book follow. Only `src/game/lab.ts` calls it (`pipeline.test.ts`).
    */
   changeFlags(set: readonly string[], clear: readonly string[]): void {
-    if (!this.story) return;
-    const step = applyFlags(this.story, set, clear);
-    if (step.changes.length === 0) return;
-    this.story = step.state;
+    const step = this.runner?.door(set, clear);
+    if (!step) return;
     this.listener.onFlags?.(step.state.flags, step.changes, [], []);
     this.stepFlags();
     this.settleStory(this.host.pose());
@@ -229,7 +207,7 @@ export class LocalSession implements Session {
 
   /** Whether the story has any protected area (Kit 1b; cheap: the index knows). */
   get anyProtection(): boolean {
-    return this.storyConfig?.zones?.anyProtect ?? false;
+    return this.runner?.anyProtection ?? false;
   }
 
   /**
@@ -237,21 +215,7 @@ export class LocalSession implements Session {
    * for the local player and the current flags. False outside story worlds.
    */
   protectedAt(x: number, y: number, z: number): boolean {
-    const zones = this.storyConfig?.zones;
-    if (!zones || !zones.anyProtect || !this.story) return false;
-    const ctx = this.storyContext(this.host.pose(), this.story.flags);
-    return zones.protectedAt(x, y, z, (rule) => evalCondition(rule, ctx));
-  }
-
-  /** The `protectedAt` of an action's context: one condition context for the whole action. */
-  private protectionOf(
-    pose: PlayerPose,
-  ): ((x: number, y: number, z: number) => boolean) | undefined {
-    const zones = this.storyConfig?.zones;
-    if (!zones || !zones.anyProtect || !this.story) return undefined;
-    const ctx = this.storyContext(pose, this.story.flags);
-    const holds = (rule: Parameters<typeof evalCondition>[0]): boolean => evalCondition(rule, ctx);
-    return (x, y, z) => zones.protectedAt(x, y, z, holds);
+    return this.runner?.protectedAt(x, y, z, this.player(this.host.pose())) ?? false;
   }
 
   /**
@@ -259,31 +223,9 @@ export class LocalSession implements Session {
    * read-only, for the bot's story camps.
    */
   conditionContext(): ConditionContext {
-    return this.storyContext(this.host.pose(), this.flags);
-  }
-
-  /** The condition context of the story's triggers: the player's state and the story's. */
-  private storyContext(feet: { x: number; y: number; z: number }, flags: ReadonlySet<string>) {
-    const cfg = this.storyConfig;
-    const spawn = cfg?.spawn ?? { x: 0, z: 0 };
-    const ctx: ConditionContext = {
-      progress: this.host.mode === 'gathering' ? this.book : null,
-      tables: this.tables,
-      record: this.current,
-      tracked: null,
-      mode: this.host.mode,
-      gen: cfg?.gen ?? 0,
-      feet,
-      playerRing: ringOf(Math.hypot(feet.x - spawn.x, feet.z - spawn.z)),
-      spawn,
-      inRoom: false,
-      inventory: this.current.slots,
-      flags,
-      time: this.storyTime,
-      areas: cfg?.areas ?? { has: () => false, contains: () => false },
-      blocks: this.blocks,
-    };
-    return ctx;
+    const player = this.player(this.host.pose());
+    if (this.runner) return this.runner.context(player);
+    return storyConditionContext(null, this.host.mode, this.book, player, NO_STORY_FLAGS, 0);
   }
 
   /**
@@ -291,17 +233,13 @@ export class LocalSession implements Session {
    * a task the book finishes may fire more triggers (`taskDone`). Bounded like a chain.
    */
   private settleStory(feet: { x: number; y: number; z: number }): void {
-    const cfg = this.storyConfig;
-    if (!cfg) return;
-    for (let round = 0; round < STORY_TRIGGER_PASSES; round++) {
-      const state = this.story;
-      if (!state) return;
-      const step = stepStory(cfg.triggers, state, this.storyContext(feet, state.flags));
-      this.story = step.state;
-      if (step.changes.length === 0) return;
-      this.listener.onFlags?.(step.state.flags, step.changes, step.fired, step.said);
-      this.stepFlags();
-    }
+    this.runner?.settle(
+      () => [this.player(feet)],
+      (step) => {
+        this.listener.onFlags?.(step.state.flags, step.changes, step.fired, step.said);
+        this.stepFlags();
+      },
+    );
   }
 
   /**
@@ -309,28 +247,19 @@ export class LocalSession implements Session {
    * sign's `sets` as a trigger would set them (a flag event for the book).
    */
   private readSign(cell: { x: number; y: number; z: number }): void {
-    const sign = this.storyConfig?.signs?.signAt(cell.x, cell.y, cell.z) ?? null;
     const where = { x: cell.x, y: cell.y, z: cell.z };
-    if (!sign || !this.story) {
-      this.listener.onSign?.(where, null);
-      return;
-    }
-    const ctx = this.storyContext(this.host.pose(), this.story.flags);
-    this.listener.onSign?.(
-      where,
-      signText(sign, (rule) => evalCondition(rule, ctx)),
-    );
-    const step = applyFlags(this.story, sign.sets ?? [], []);
-    if (step.changes.length === 0) return;
-    this.story = step.state;
+    const read = this.runner?.read(where, this.player(this.host.pose()));
+    this.listener.onSign?.(where, read?.view ?? null);
+    const step = read?.step;
+    if (!step) return;
     this.listener.onFlags?.(step.state.flags, step.changes, [], []);
     this.stepFlags();
   }
 
   /** The book's flag event with the current flags (story worlds in Adventure). */
   private stepFlags(): void {
-    if (!this.story || this.host.mode !== 'gathering') return;
-    this.step({ kind: 'flag', flags: this.story.flags });
+    if (!this.runner || this.host.mode !== 'gathering') return;
+    this.step({ kind: 'flag', flags: this.runner.flags });
   }
 
   get record(): PlayerRecord {
@@ -418,7 +347,7 @@ export class LocalSession implements Session {
     this.book = result.progress;
     this.listener.onProgress?.(result.progress, result.outcomes);
     // Kit 1a: a chapter that opens counts the flags set before it (plan 6.7).
-    if (this.story && result.outcomes.some((o) => o.kind === 'chapterDone')) this.stepFlags();
+    if (this.runner && result.outcomes.some((o) => o.kind === 'chapterDone')) this.stepFlags();
   }
 
   /**
@@ -456,7 +385,7 @@ export class LocalSession implements Session {
       vitals: this.health,
       creatures: sim ? simReader(sim) : undefined,
       tables: this.tables,
-      protectedAt: this.protectionOf(pose),
+      protectedAt: this.runner?.protection(this.player(pose)),
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.
@@ -487,7 +416,7 @@ export class LocalSession implements Session {
     for (const event of events) this.step(event);
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
     // Kit 1a: the triggers look at the world after every accepted action.
-    if (result.ok && this.story) this.settleStory(this.host.pose());
+    if (result.ok && this.runner) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);
   }
 }
