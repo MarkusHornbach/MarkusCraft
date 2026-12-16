@@ -251,6 +251,32 @@ src/story/check.test.ts` until it passes with no warning; (4) pin its terrain wi
 in `src/bot/story.slow.test.ts` that `runStoryBot('<id>')` finishes the book with
 `verifyLight()` 0 (`kit-all` also checks protection, camp and mark before and after).
 
+## Stories in rooms (Story rooms)
+
+A story world can be opened to others like any world ("Playing together" in its pause
+menu); up to four players play it. The host runs the story, guests show what it sends. No
+story needs a change for it, but write with these rules in mind:
+
+| Element                                                 | In a room                                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Trigger `when`                                          | holds when it holds for at least one player (each player whole); fires on that edge            |
+| `inArea`, `hasItem`, `level`, `feature`, `playerRing`   | that player's own; never under `not` in a trigger (`checkStory`)                               |
+| `flag`, `time`, `taskDone`, `chapterReached`, `blockAt` | the world's (the room's time of day, the shared book, any chunk)                               |
+| `say`                                                   | shown once on every screen                                                                     |
+| `protect`                                               | for the player who acts; each screen shows its own zones                                       |
+| Sign text                                               | for the reader, with the flags before the read; only the reader sees the panel; `sets` for all |
+| Story chest                                             | one chest for everyone: whoever takes first                                                    |
+| Camp `while`                                            | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
+| Mark `reveal`                                           | each screen with its own player                                                                |
+| Flag task                                               | the shared book; the finishing player's name in the notice                                     |
+
+So `all: [inArea, hasItem]` means one player in the area holding the item; a trigger that
+set a flag for one player has set it for everyone. **`blockAt` differs alone and in a
+room:** alone a cell in a chunk the player has unloaded never holds; in a room the host
+reads any chunk (a guest building far away fires its trigger). Groups are not balanced by
+player count: the shared book makes a group faster and its fights easier. The story bot
+and story pacing stay single-player.
+
 ## Trying a story
 
 - With Developer tools on: "New story world" in the world menu lists every story.

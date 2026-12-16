@@ -84,10 +84,11 @@
     [
       "mpAnimals.spec.ts",
       "mpChest.spec.ts",
-      "mpHealth.spec.ts",
       "mpHarden.spec.ts",
+      "mpHealth.spec.ts",
       "mpLoot.spec.ts",
-      "mpRooms.spec.ts"
+      "mpRooms.spec.ts",
+      "mpStory.spec.ts"
     ]
   ]
 }

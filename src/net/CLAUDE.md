@@ -103,7 +103,9 @@ off the heartbeat, join and stranger timeouts under a step clock; a closed trans
 seen (`stepClock.test.ts`). The link counts never change the protocol.
 
 Stories in rooms (Story rooms a: `welcome` `story` and `flags`, the message `flags`,
-`result.sign`, `protected`, `storyNet.test.ts`): `docs/story-internals.md`, "Story rooms".
+`result.sign`, `protected`, `storyNet.test.ts`; b: the shell, `e2e/mpStory.spec.ts`): the room rules
+for writers in `docs/story-kit.md`, "Stories in rooms"; how it works in
+`docs/story-internals.md`, "Story rooms".
 
 Guarded shafts in rooms (Phase 9 part E2: delta rows, the dash's grace, early lunge rows):
 `src/guards/CLAUDE.md`, "Rooms".

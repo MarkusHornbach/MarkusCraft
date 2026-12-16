@@ -41,6 +41,20 @@ reports `onFlags` once, a rejoin only the difference, never a `say`. A read's `r
 carries `sign` (the variant index, −1 none); `ClientSession.protectedAt` judges its own
 player with the host's flags. `protected` is a reject reason.
 
+**The shell (Story rooms b,** report `docs/story-rooms-b-report.md`): `Multiplayer.openRoom`
+passes `Game`'s story config (`sessionStory`) with the `LocalSession`'s `storyState` and the
+world's tables; `leave()` hands `HostSession.close()`'s state to the new `LocalSession`
+(`useSession`'s fourth argument, `SessionStory.state`), so nothing fires because a room
+opened or closed. The host's screen gets `onFlags` and `onSign` through `Multiplayer.wrap`.
+`openGuestWorld` puts the welcome's `story` and `flags` into the guest's meta, so
+`tablesOf`, the map's marks and zones, the sign panel and "Protected area" work as alone; a
+guest's flag change marks nothing unsaved. `syncStoryCamps` runs only while the role is
+`off` (and once when a room closes, through `useSession`). "Playing together" shows in
+story worlds, not in lab worlds; in test mode `__mc.net.host()` opens a room on a lab
+world too (the room's world name is clipped to `WORLD_NAME_MAX`). While a room is open the
+dev tools show no "Story" rows (the flag door is the local session's). A guest's book
+outcomes use the story's tables (`ClientSession`). Browser proof: `e2e/mpStory.spec.ts`.
+
 ## Dev tools and the lab
 
 Story scenarios: `src/scenarios/CLAUDE.md`. 1b adds the switch "Zone outlines". The dev tools' "Story" section (story lab worlds): one
