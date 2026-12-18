@@ -335,6 +335,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
   measurement), 2b (the site, every template, chapters 1–3) and 2c (chapters 4–6, the whole
   book, still unlisted) are built; the length target (P1) and the listing wait for the owner's
   decision after 2c (`docs/story-2c-report.md`).
+  Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`) is
+  planned: 4a the night (notice bug, held light, shorter night), 4b the quests.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
