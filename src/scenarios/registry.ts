@@ -526,6 +526,24 @@ export const SCENARIOS: readonly Scenario[] = [
     time: 0.75,
   },
   {
+    // Polish 4a: the held light at midnight on open ground in front of a cave mouth: a torch in
+    // slot 1 (selected), stone in slot 2. Switch with 2 and 1 and watch the ground light up.
+    id: 'held-torch',
+    name: 'Held torch',
+    line: 'At night, switch between the torch (1) and stone (2) in hand',
+    seed: SEED,
+    gen: 4,
+    anchor: 'caveMouth',
+    onSurface: true,
+    look: { x: 4, y: -3, z: 1 },
+    book: { openChapter: 4 },
+    inventory: [
+      { item: Block.TORCH, count: 16 },
+      { item: Block.STONE, count: 64 },
+    ],
+    time: 0.75,
+  },
+  {
     id: 'story-midbook',
     name: 'Story mid-book',
     line: 'Chapter two of the progress story: level 2, sword in hand',

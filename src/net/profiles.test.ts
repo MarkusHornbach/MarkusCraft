@@ -126,6 +126,36 @@ describe('pose flags (Phase 6 AC12.3)', () => {
     expect(b.client.roster.get(1)).toMatchObject({ fly: false, busy: true });
   });
 
+  it('the held light level reaches the host and every other player (Polish 4a AC2.4)', async () => {
+    const { rig, guests } = await room(1, 2);
+    const [a, b] = guests;
+    const id = a.client.selfId ?? -1;
+    a.client.setPose({ ...rig.hostPose }, rig.net.nowMs, false, false, false, false, 12);
+    rig.hostFlags = { fly: false, busy: false, held: 9 };
+    await rig.run(RELAY_MS);
+    expect(rig.host.roster.get(id)).toMatchObject({ held: 12 });
+    expect(b.client.roster.get(id)).toMatchObject({ held: 12 });
+    expect(a.client.roster.get(1)).toMatchObject({ held: 9 });
+    expect(b.client.roster.get(1)).toMatchObject({ held: 9 });
+    // Moving on with the torch in hand sends no level again; the others keep it.
+    a.client.setPose(
+      { ...rig.hostPose, x: rig.hostPose.x + 1 },
+      rig.net.nowMs + 500,
+      false,
+      false,
+      false,
+      false,
+      12,
+    );
+    await rig.run(RELAY_MS);
+    expect(b.client.roster.get(id)).toMatchObject({ held: 12 });
+    // Back to stone in hand: the level is 0 everywhere.
+    a.client.setPose({ ...rig.hostPose }, rig.net.nowMs + 1000, false, false, false, false, 0);
+    await rig.run(RELAY_MS);
+    expect(rig.host.roster.get(id)).toMatchObject({ held: 0 });
+    expect(b.client.roster.get(id)).toMatchObject({ held: 0 });
+  });
+
   it('a change of busy alone is sent; an unchanged pose with unchanged busy is not', async () => {
     const { rig, guests } = await room(1);
     const [a] = guests;

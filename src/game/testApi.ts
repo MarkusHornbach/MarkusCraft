@@ -265,6 +265,8 @@ export interface GameState {
       /** Flying, and holding break on a block (relayed with the pose). */
       fly: boolean;
       busy: boolean;
+      /** Polish 4a: the level of the light in hand (0 = none). */
+      held: number;
       x: number;
       y: number;
       z: number;

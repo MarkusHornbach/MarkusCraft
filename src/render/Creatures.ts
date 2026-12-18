@@ -29,6 +29,7 @@ import { type CreatureMotion, advanceMotion, createMotion } from '../creatures/c
 import { type Gait, SpeciesId, speciesById } from '../creatures/species';
 import { toTier } from '../enemies/tiers';
 import { fightStats } from '../guards/stats';
+import { HELD_LIGHT_GLSL } from './heldLight';
 import type { ChunkUniforms } from './materials';
 import { paintCreatureAtlas } from './textures/creatureTexture';
 
@@ -130,6 +131,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vFogDepth;
   varying float vHurt;
   varying vec3 vLunge;
+  varying vec3 vWorld;
   mat3 rotZ(float a) {
     float c = cos(a);
     float s = sin(a);
@@ -205,6 +207,7 @@ const VERTEX_SHADER = /* glsl */ `
     float sky = pow(aLevel.x, LIGHT_GAMMA) * uDaylight;
     vec3 lit = max(vec3(sky), pow(aLevel.y, LIGHT_GAMMA) * TORCH_TINT);
     vLight = pow(max(lit, vec3(uMinLight)), vec3(2.2));
+    vWorld = (modelMatrix * instanceMatrix * vec4(p, 1.0)).xyz;
     vec4 viewPosition = modelViewMatrix * instanceMatrix * vec4(p, 1.0);
     vFogDepth = length(viewPosition.xyz);
     gl_Position = projectionMatrix * viewPosition;
@@ -223,15 +226,19 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying float vFogDepth;
   varying float vHurt;
   varying vec3 vLunge;
+  varying vec3 vWorld;
+  ${HELD_LIGHT_GLSL}
   void main() {
+    vec3 light = vLight;
+    if (uHeldCount > 0) light = max(light, heldLight(vWorld));
     vec4 texel = texture2D(uMap, vUv);
-    vec3 color = texel.rgb * (pow(vShade, 2.2) * vLight);
+    vec3 color = texel.rgb * (pow(vShade, 2.2) * light);
     // The Cragkeeper's seam (amber or red: much more red than blue) flares in the telegraph
     // and dims while dazed. It lights nothing around it.
     float seam = uSeam * step(0.45, texel.r - texel.b);
     color *= 1.0 + seam * (2.5 * vLunge.x + 1.5 * vLunge.y - 0.6 * vLunge.z);
     // The hurt flash: towards red, keeping some of the texture.
-    color = mix(color, vec3(0.75, 0.04, 0.02) * max(vLight.r, 0.3), 0.55 * vHurt);
+    color = mix(color, vec3(0.75, 0.04, 0.02) * max(light.r, 0.3), 0.55 * vHurt);
     float fog = clamp((vFogDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
     gl_FragColor = vec4(mix(color, uFogColor, fog), 1.0);
     #include <colorspace_fragment>
@@ -303,6 +310,8 @@ export class Creatures {
           uFogColor: uniforms.uFogColor,
           uFogNear: uniforms.uFogNear,
           uFogFar: uniforms.uFogFar,
+          uHeld: uniforms.uHeld,
+          uHeldCount: uniforms.uHeldCount,
           uHeadPivot: {
             value: new THREE.Vector3(
               model.headPivot[0] * s,

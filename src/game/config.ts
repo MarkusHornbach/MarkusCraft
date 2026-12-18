@@ -93,6 +93,15 @@ export const LEAVES_OPACITY = 1;
 export const WATER_OPACITY = 1;
 /** Block light of a torch in its own cell; it reaches 13 cells further. */
 export const TORCH_LIGHT = 14;
+/**
+ * Polish 4a: a held light block lights its surroundings by its emission minus this (a torch in
+ * hand: 12, placed: 14); render only, never stored (a conservative feel value).
+ */
+export const HELD_LIGHT_DROP = 2;
+/** Polish 4a: another player's held light sits this high above their feet (the hand). */
+export const HELD_LIGHT_HAND_HEIGHT = 1.1;
+/** Polish 4a: how many held lights the shaders take at once (the nearest first). */
+export const HELD_LIGHTS_MAX = 4;
 /** Kit 1b: the glowing wardstone's block light, so a boundary shows at night. */
 export const WARDSTONE_LIGHT = 10;
 /** Story 2a: the block light of Emberglass (a torch's, so a wall of it lights a room). */
@@ -198,7 +207,13 @@ export const NOTICE_MS = 1500;
 /** How long one progress notice ("Task done: …") shows, in simulation time (Phase 8). */
 export const PROGRESS_NOTICE_MS = 3000;
 
-export const DAY_LENGTH_SECONDS = 20 * 60;
+/**
+ * Polish 4a: sunrise to sunset (time of day in [0, 0.5)) lasts `DAY_SECONDS`, the night
+ * (in [0.5, 1)) `NIGHT_SECONDS`; one cycle is 18 minutes. The time-of-day fraction keeps its
+ * meaning, only its speed depends on the half (`timeAfter`).
+ */
+export const DAY_SECONDS = 12 * 60;
+export const NIGHT_SECONDS = 6 * 60;
 export const START_TIME_OF_DAY = 0.1;
 /**
  * Daylight at midnight (Phase 4 part B: 0.25 → 0.14). On screen open ground then has about
@@ -257,7 +272,7 @@ export const SAVE_DATABASE = 'markuscraft';
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
-export const BENCH_SUITE_VERSION = 9;
+export const BENCH_SUITE_VERSION = 10;
 /** Version of the result record and of the issue text built from it. */
 export const BENCH_FORMAT_VERSION = 1;
 export const BENCH_SEED = 1337;

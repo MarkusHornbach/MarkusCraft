@@ -297,6 +297,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       ['animals', 1, 1200, 'animals'],
       ['enemies', 1, 1200, 'enemies'],
       ['guards', 1, 1200, 'guards'],
+      ['heldTorches', 1, 1200, 'held torches'],
       ['radarWide', 1, 1200, 'radar wide'],
       ['caves', 1, 1200, 'caves'],
     ]);
@@ -311,6 +312,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       null,
+      0.75,
       null,
       null,
     ]);
@@ -326,6 +328,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       null,
       null,
       null,
+      [2, 5, 8],
       null,
       null,
     ]);
@@ -334,11 +337,11 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       yaw: PLAYERS_YAW,
       mode: 'walk',
     });
-    expect(BENCH_SUITE_VERSION).toBe(9);
+    expect(BENCH_SUITE_VERSION).toBe(10);
     // Phase 8B2a AC2.5: `caves` plays in another world, generator 3 at the spawn; Map 1a's
     // `radarWide` in a generator 4 world.
     expect(SCENARIOS.map((s) => scenarioGen(s).version)).toEqual([
-      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 3,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 3,
     ]);
     const caves = getScenario('caves');
     const spawn = findSpawn(getTerrain(BENCH_SEED, CAVES_GEN));
@@ -358,6 +361,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       false,
       false,
       true,
+      false,
       false,
       false,
       false,
@@ -392,6 +396,7 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'animals@5',
       'enemies@5',
       'guards@5',
+      'heldTorches@5',
       'radarWide@5',
       'caves@5',
       'stand@8',
@@ -404,19 +409,20 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
       'animals@8',
       'enemies@8',
       'guards@8',
+      'heldTorches@8',
       'radarWide@8',
       'caves@8',
       'stand@5',
     ]);
     expect(full.map((e) => e.steps)).toEqual([
-      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200, 900,
-      1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600,
+      600, 1200, 1200, 900, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600, 1200, 1200,
+      900, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 600,
     ]);
     expect(full.every((e) => e.warmup === 120)).toBe(true);
     // A fresh world per block.
     expect(full.map((e) => e.fresh)).toEqual([
-      ...[true, ...new Array<boolean>(11).fill(false)],
-      ...[true, ...new Array<boolean>(11).fill(false)],
+      ...[true, ...new Array<boolean>(12).fill(false)],
+      ...[true, ...new Array<boolean>(12).fill(false)],
       true,
     ]);
   });
@@ -427,11 +433,11 @@ describe('the scenario table (Phase 4P AC1.5)', () => {
     expect(quick.map((e) => e.scenario.id)).toEqual(full.map((e) => e.scenario.id));
     expect(quick.map((e) => e.fresh)).toEqual(full.map((e) => e.fresh));
     expect(quick.map((e) => e.renderDistance)).toEqual([
-      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
+      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2,
     ]);
     expect(quick.map((e) => e.steps)).toEqual([
-      30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60,
-      60, 30,
+      30, 60, 60, 45, 60, 60, 60, 60, 60, 60, 60, 60, 60, 30, 60, 60, 45, 60, 60, 60, 60, 60, 60,
+      60, 60, 60, 30,
     ]);
     expect(quick.every((e) => e.warmup === 6)).toBe(true);
   });

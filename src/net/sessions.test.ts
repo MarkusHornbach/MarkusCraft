@@ -323,11 +323,24 @@ describe('time (Phase 6 AC4.7)', () => {
     // No host frames: the host still answers pings and its time advances.
     await rig.run(60_000, false);
     const t1 = rig.host.timeOfDay();
-    expect(t1 - t0).toBeCloseTo(60 / 1200, 6);
+    // 0.3 is in the day half: 720 s per half cycle (Polish 4a).
+    expect(t1 - t0).toBeCloseTo(60 / 1440, 6);
     expect(Math.abs(g.client.timeOfDay() - t1)).toBeLessThan(0.001);
     rig.host.setTime(0.75);
     await rig.run(1500, false);
     expect(Math.abs(g.client.timeOfDay() - rig.host.timeOfDay())).toBeLessThan(0.001);
+  });
+
+  it('host and guest agree across the sunset boundary (Polish 4a AC3.2)', async () => {
+    const rig = new Rig({ time: 0.49, minDelayMs: 50, maxDelayMs: 300 });
+    await rig.open();
+    const g = rig.guest();
+    await rig.join(g, 2000);
+    await rig.run(30_000, false);
+    // 0.49 -> 0.5 takes 14.4 s of day; the rest runs at the night's speed.
+    expect(rig.host.timeOfDay()).toBeGreaterThan(0.51);
+    expect(rig.host.timeOfDay()).toBeLessThan(0.53);
+    expect(Math.abs(g.client.timeOfDay() - rig.host.timeOfDay())).toBeLessThan(1e-3);
   });
 
   it('a frozen host keeps its time', async () => {

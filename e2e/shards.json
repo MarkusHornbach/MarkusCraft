@@ -10,9 +10,11 @@
       "gamepad.spec.ts",
       "gathering.spec.ts",
       "interaction.spec.ts",
+      "heldTorch.spec.ts",
       "kitAll.spec.ts",
       "mapLayers1b.spec.ts",
       "night.spec.ts",
+      "notices.spec.ts",
       "padSoak.spec.ts",
       "radarPlaces.spec.ts",
       "radarTouch.spec.ts",
@@ -93,6 +95,7 @@
       "mpGathering.spec.ts",
       "mpGuards.spec.ts",
       "mpHunting.spec.ts",
+      "mpHeldTorch.spec.ts",
       "mpRadar.spec.ts"
     ],
     [

@@ -110,6 +110,9 @@ import { World } from '../world/World';
 import { Autosave, type SaveBatch } from './autosave';
 import { BackGuard } from './backGuard';
 import { heapMb, readBenchEnv } from './benchEnv';
+import { heldLightLevel } from '../items/heldLight';
+import type { HeldLight } from '../render/heldLight';
+import { TimedNotice } from './timedNotice';
 import {
   ACTION_REPEAT_MS,
   BENCH_RADAR_MAP_PX,
@@ -126,6 +129,8 @@ import {
   GENERATOR_VERSION,
   HEALTH_CHANGE_MS,
   HEALTH_MAX,
+  HELD_LIGHTS_MAX,
+  HELD_LIGHT_HAND_HEIGHT,
   TARGET_FRAME_RANGE,
   HURT_FLASH_MS,
   HOTBAR_SLOTS,
@@ -503,7 +508,7 @@ export class Game {
   /** Keeps the browser's Back inside the game while a menu or a world is shown. */
   private readonly backGuard: BackGuard | null = null;
   /** A controller notice in play ("Controller connected") and the action time it stays until. */
-  private padNotice: { text: string; untilMs: number } | null = null;
+  private readonly padNotice = new TimedNotice();
   /** Progress notices waiting their turn, and the one shown until its time (Phase 8). */
   private progressQueue: string[] = [];
   private progressShown: { text: string; untilMs: number } | null = null;
@@ -1135,6 +1140,8 @@ export class Game {
     this.time = meta.time;
     this.gameMode = meta.mode;
     this.simSteps = 0;
+    // Every notice is stamped with this clock, which just restarted (Polish 4a).
+    this.padNotice.reset();
     this.resetHealthState();
     this.radar.reset();
     this.repeatTimer = 0;
@@ -1671,6 +1678,47 @@ export class Game {
     );
   }
 
+  /** The level of the light in the selected slot (0 = none). */
+  private ownHeldLevel(): number {
+    const record = this.session.record;
+    return heldLightLevel(record.slots[record.selectedSlot]?.item);
+  }
+
+  /** Polish 4a: the held lights drawn this frame (reused; the own light first). */
+  private readonly heldLights: HeldLight[] = [];
+
+  /**
+   * Held lights (render only): the own at the interpolated eye, the others at their figure's
+   * hand height. Never stored and never read by a rule.
+   */
+  private updateHeldLights(x: number, y: number, z: number): void {
+    const lights = this.heldLights;
+    lights.length = 0;
+    const own = this.ownHeldLevel();
+    if (own > 0) lights.push({ x, y, z, level: own });
+    const sim = this.simRoom;
+    const roster = sim?.roster ?? this.mp.host?.roster ?? this.mp.client?.roster ?? null;
+    const now = sim ? sim.nowMs : this.mp.now();
+    if (roster) {
+      for (const other of roster.list()) {
+        if (other.held <= 0) continue;
+        const pose = other.poses.sample(now);
+        if (pose)
+          lights.push({
+            x: pose.x,
+            y: pose.y + HELD_LIGHT_HAND_HEIGHT,
+            z: pose.z,
+            level: other.held,
+          });
+      }
+    }
+    // The nearest to the eye first when there are more than the shaders take.
+    if (lights.length > HELD_LIGHTS_MAX) {
+      lights.sort((a, b) => (a.x - x) ** 2 + (a.z - z) ** 2 - ((b.x - x) ** 2 + (b.z - z) ** 2));
+    }
+    this.renderer.setHeldLights(lights);
+  }
+
   /** The preview of "Your player" for the test API: no key while it does not exist. */
   private previewState(): { preview?: { frames: number } } {
     const preview = this.playerSection?.previewState ?? null;
@@ -1705,6 +1753,7 @@ export class Game {
         },
         flying: () => this.player.mode === 'fly',
         busy: () => this.holdingBreak(),
+        held: () => this.ownHeldLevel(),
         creatureTarget: () => this.healthShown() && !this.death,
         actionClock: () => this.nowMs(),
         guests: () => this.meta?.guests ?? [],
@@ -2392,7 +2441,7 @@ export class Game {
     const inside =
       session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
     if (inside && !this.inProtected) {
-      this.padNotice = { text: TEXT_PROTECTED_AREA, untilMs: this.nowMs() + NOTICE_MS };
+      this.padNotice.show(TEXT_PROTECTED_AREA, this.nowMs(), NOTICE_MS);
     }
     this.inProtected = inside;
   }
@@ -2408,7 +2457,7 @@ export class Game {
   ): void {
     this.flags = flags;
     const say = said[said.length - 1];
-    if (say !== undefined) this.padNotice = { text: say, untilMs: this.nowMs() + STORY_NOTICE_MS };
+    if (say !== undefined) this.padNotice.show(say, this.nowMs(), STORY_NOTICE_MS);
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     // A guest's world is never saved; the room's host holds its camps (decision 10).
     if (this.mp.role !== 'guest') this.markMetaDirty();
@@ -3762,10 +3811,10 @@ export class Game {
     );
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
-    const padNotice = this.padNotice && now <= this.padNotice.untilMs ? this.padNotice : null;
+    const padNotice = this.padNotice.at(now);
     this.hud.setNetNotices(this.mp.currentNotices());
     this.hud.setNotice(
-      padNotice ? padNotice.text : pickup ? `+${pickup.count} ${itemLabel(pickup.item)}` : null,
+      padNotice !== null ? padNotice : pickup ? `+${pickup.count} ${itemLabel(pickup.item)}` : null,
     );
     this.hud.setMessage(
       now <= this.fullUntilMs
@@ -4460,7 +4509,7 @@ export class Game {
   private showPadNotice(text: string): void {
     this.menuPadNotice = text;
     if (!this.pauseScreen || this.screen === 'play') {
-      this.padNotice = { text, untilMs: this.nowMs() + NOTICE_MS };
+      this.padNotice.show(text, this.nowMs(), NOTICE_MS);
     } else if (this.screen === 'worlds') {
       this.worldMenu?.setMessage(text);
     } else if (this.screen !== 'bench') {
@@ -4562,6 +4611,7 @@ export class Game {
     this.hud.setUnderwater(underwater);
     this.renderer.setEnvironment(this.time, underwater);
     this.updateFigures();
+    this.updateHeldLights(x, y + PLAYER_EYE_HEIGHT, z);
     this.creatures.draw(alpha, this.nowMs(), { x, z });
     this.renderer.render();
     this.framesDrawn++;

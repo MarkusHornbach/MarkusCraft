@@ -276,7 +276,7 @@ API's hit loop) and place the torch with real actions.
 - The **cup** is protected until the hill is cleared, so a player cannot light the beacon
   under the beasts' noses and skip the fight; the beacon stone explains why.
 - The **night**: the chapter starts at sunrise; a player of 30–60 minutes sees dusk around
-  minute 9 and night after it (`DAY_LENGTH_SECONDS` 20 min). Glowing wardstones on the
+  minute 9 and night after it (`DAY_LENGTH_SECONDS` 20 min; since Polish 4a day 12 min and night 6 min, the fractions keep their meaning). Glowing wardstones on the
   stones, in the barrow and the waystation's torches keep the way findable; the cache gives
   torches. Nothing depends on the time.
 - The **optional oak** is a reward for reading carefully; it is not on the map.

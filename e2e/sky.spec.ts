@@ -84,8 +84,8 @@ test('the clock advances with simulation steps unless frozen (AC10.2)', async ({
   await openGame(page, { time: 0.25, freeze: false });
   const before = (await getState(page)).time;
   await step(page, 720);
-  // 720 steps = 12 s = 1 % of the 20-minute day.
-  expect((await getState(page)).time).toBeCloseTo(before + 0.01, 6);
+  // 720 steps = 12 s of the day half (720 s for 0.5, Polish 4a): 1/60 of 0.5.
+  expect((await getState(page)).time).toBeCloseTo(before + 0.5 / 60, 6);
 
   await openGame(page, { time: 0.25, freeze: true });
   await step(page, 720);
