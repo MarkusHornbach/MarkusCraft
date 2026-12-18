@@ -82,6 +82,10 @@ const WAIT_STEPS_MAX = 2000;
 const APPROACH_NEAR = 12;
 /** Story 2b: the walk search's limit on that way. */
 const APPROACH_CELLS = 300_000;
+/** Story 2c: the search budget of a way home across the whole world. */
+const APPROACH_CELLS_FAR = 2_500_000;
+/** Story 2c: how far round the bot hostile zones are kept away from on that way. */
+const ZONE_RADIUS_FAR = 700;
 
 /** A rule the solver cannot fulfil: the run fails naming it. */
 export class UnsolvableRule extends Error {}
@@ -451,6 +455,8 @@ export class StoryBot {
     if (this.bot.walkOn(inArea)) return;
     // Story 2b: a far area on foot too (digging straight through hills is no player's way).
     if (this.farWalk(inArea)) return;
+    // Story 2c: the way home from the far end of the world is longer than that search reaches.
+    if (this.bot.walkOn(inArea, APPROACH_CELLS_FAR, ZONE_RADIUS_FAR)) return;
     // Story 1b: on foot to a cell from which a short straight dig through breakable,
     // unprotected blocks leads in (a sealed doorway), so the dig never meets a wall.
     const entry = this.entryOf(area);
