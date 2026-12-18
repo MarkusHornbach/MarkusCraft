@@ -448,3 +448,9 @@ touch; tests drag sideways there.
 Rows are in table order, so a row further down (furnace rows, the torch) must be scrolled
 to; `e2e/recipeRows.ts` walks the list through the states that must not move a row. A held
 "Craft" crafts first after 30 steps, then every 15.
+
+- Polish 4b: lab scenario `craft-ahead` (chapter one open, a bench, materials; make the wooden pickaxe,
+  then finish chapter one) and `e2e/craftAhead.spec.ts`; the quest line and the "Task" tag
+  (`e2e/taskTracker.spec.ts`, `.quest-line`, `.recipe-task-tag`); `e2e/storyHints.spec.ts` (the start
+  sign's hints at `?lab=story2-a`). References changed: `inventory`, `item-icons`, `pad-inventory`,
+  `pad-recipe-list`, `recipe-list-locked`, `recipe-list-touch`.

@@ -305,28 +305,29 @@ hold:
 Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                       | Report                         | Before changing                                  |
-| ---------- | -------------------------- | ------------------------------ | ------------------------------------------------ |
-| Test 1a    | `docs/test-1-plan.md`      | `docs/test-1a-report.md`       | tiers, quarantine, retries, nightly              |
-| Test 1b    | `docs/test-1-plan.md`      | `docs/test-1b-report.md`       | counters, brakes, `test:perf`, perf trend        |
-| Test 1c1   | `docs/test-1c-plan.md`     | `docs/test-1c1-report.md`      | room clock, link counts, barrier, `repeat`       |
-| Kit 1a     | `docs/kit-1-plan.md`       | `docs/kit-1a-report.md`        | story kit, flags, save format 8, generator 5     |
-| Fix Dup    | –                          | `docs/fix-mp-dup-report.md`    | one wrapper per incoming data channel            |
-| Kit 1b     | `docs/kit-1-plan.md`       | `docs/kit-1b-report.md`        | templates, protection, wardstones, map zones     |
-| Kit 1c     | `docs/kit-1-plan.md`       | `docs/kit-1c-report.md`        | signs, `read`, sign panel, `kit-all`, bot        |
-| Test 1c2   | `docs/test-1c-plan.md`     | `docs/test-1c2-report.md`      | step clock default, room specs, guard            |
-| Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena    |
-| Balance 1b | `docs/balance-1-plan.md`   | `docs/balance-1b-report.md`    | room hit slack, camp aggro in rooms, traffic     |
-| Story 1a   | `docs/story-1-plan.md`     | `docs/story-1a-report.md`      | say, blockAt, story chests, bot camps, flags     |
-| Story 1b   | `docs/story-1-plan.md`     | `docs/story-1b-report.md`      | Story view, `story1/`, bot entry, lab split      |
-| Polish 3   | `docs/polish-3-plan.md`    | `docs/polish-3-report.md`      | target frame, hit numbers, hearts, row health    |
-| Fix Crag 1 | –                          | `docs/fix-crag-1-report.md`    | Cragkeeper damage, bands B5 and B7               |
-| Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol           |
-| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus        |
-| Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass  |
-| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab   |
-| Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open |
-| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min    |
+| Part       | Plan                       | Report                         | Before changing                                   |
+| ---------- | -------------------------- | ------------------------------ | ------------------------------------------------- |
+| Test 1a    | `docs/test-1-plan.md`      | `docs/test-1a-report.md`       | tiers, quarantine, retries, nightly               |
+| Test 1b    | `docs/test-1-plan.md`      | `docs/test-1b-report.md`       | counters, brakes, `test:perf`, perf trend         |
+| Test 1c1   | `docs/test-1c-plan.md`     | `docs/test-1c1-report.md`      | room clock, link counts, barrier, `repeat`        |
+| Kit 1a     | `docs/kit-1-plan.md`       | `docs/kit-1a-report.md`        | story kit, flags, save format 8, generator 5      |
+| Fix Dup    | –                          | `docs/fix-mp-dup-report.md`    | one wrapper per incoming data channel             |
+| Kit 1b     | `docs/kit-1-plan.md`       | `docs/kit-1b-report.md`        | templates, protection, wardstones, map zones      |
+| Kit 1c     | `docs/kit-1-plan.md`       | `docs/kit-1c-report.md`        | signs, `read`, sign panel, `kit-all`, bot         |
+| Test 1c2   | `docs/test-1c-plan.md`     | `docs/test-1c2-report.md`      | step clock default, room specs, guard             |
+| Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena     |
+| Balance 1b | `docs/balance-1-plan.md`   | `docs/balance-1b-report.md`    | room hit slack, camp aggro in rooms, traffic      |
+| Story 1a   | `docs/story-1-plan.md`     | `docs/story-1a-report.md`      | say, blockAt, story chests, bot camps, flags      |
+| Story 1b   | `docs/story-1-plan.md`     | `docs/story-1b-report.md`      | Story view, `story1/`, bot entry, lab split       |
+| Polish 3   | `docs/polish-3-plan.md`    | `docs/polish-3-report.md`      | target frame, hit numbers, hearts, row health     |
+| Fix Crag 1 | –                          | `docs/fix-crag-1-report.md`    | Cragkeeper damage, bands B5 and B7                |
+| Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol            |
+| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus         |
+| Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass   |
+| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab    |
+| Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open  |
+| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min     |
+| Polish 4b  | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
@@ -337,7 +338,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
   book, still unlisted) are built; the length target (P1) and the listing wait for the owner's
   decision after 2c (`docs/story-2c-report.md`).
   Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`): 4a the night
-  (notice bug, held light, shorter night) is built, 4b the quests is planned.
+  (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
+  hints) are built.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

@@ -74,6 +74,13 @@ starts below the menu button. The F3 overlay lies above it. `Game.refreshTracker
 every `onProgress`, `onPlayer` and world load. A row press: `Game` sends `track` with `-1`
 if the row is the shown task, else its id (`src/actions/CLAUDE.md`).
 
+**The quest line (Polish 4b):** `QuestLine` (`TaskTracker.ts`) shows the tracker's text on the inventory
+(top of the panel, every tab but the full-panel Map tab) and in the chest screen's header row: a fixed
+height (20 px, 14 px on screens up to 480 high, where the panel's padding and gaps shrink), reserved
+in Adventure, absent in Creative, empty with nothing tracked; no pointer, no focus. `Game.refreshTracker`
+feeds it. On the "Crafting" tab the row whose result is the tracked craft task's target carries
+a `recipe-task-tag` "Task" (class `task-target`), out of the grid flow.
+
 ## The recipe list keeps table order
 
 (`listRecipes`, polishing session 1): rows never move, all rows have one fixed height (48

@@ -313,6 +313,26 @@ reads any chunk (a guest building far away fires its trigger). Groups are not ba
 player count: the shared book makes a group faster and its fights easier. The story bot
 and story pacing stay single-player.
 
+## Tiered hints on a sign (a recipe of existing tools, Polish 4b)
+
+A sign can give a stronger hint at each read, for the first open task. Neutral example for
+tasks `T1`, `T2` of one chapter (Story 2: `src/story/story2/hints.ts`):
+
+- The sign's `sets` holds `hint.ask`. Per task, one `once` trigger per level: `when` is an `all` of
+  `flag hint.ask`, "T is the first open task" (`chapterReached`, a `taskDone` for each earlier task of
+  its chapter, `not taskDone T`) and the level before (`flag hint.T.1` for level 2); it sets
+  `hint.T.<level>` and `hint.done`. List the highest level first so one read lifts one level.
+  A last, non-`once` trigger sets only `hint.done` while the top level is set.
+- `hint-answered` (`when flag hint.done`, clears `hint.ask`) comes after every level trigger;
+  `hint-reset` (`when not flag hint.ask`, clears `hint.done`) comes before them. A trigger may not
+  clear a flag its own condition needs, and `once` is the only way to set a flag its condition
+  reads under `not`; the two flags and the order are what make it work.
+- The sign's texts, the strongest first: `all [flag hint.T.<level>, not taskDone T]`, then today's
+  chapter texts with a closing line ("Read again for a hint."). The first read shows today's text.
+- A sign holds at most `SIGN_TEXTS_MAX` (128) texts; three levels for 35 tasks fit.
+- A sign read that itself finishes a task (a flag task set by that sign) needs a `once` trigger first
+  that clears `hint.ask` (`hint-first`), or the next task's first level comes at once.
+
 ## Trying a story
 
 - With Developer tools on: "New story world" in the world menu lists every story.
