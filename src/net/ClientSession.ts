@@ -22,7 +22,6 @@ import {
   outcomesOfRecord,
 } from '../progress/progress';
 import {
-  DAY_LENGTH_SECONDS,
   HEARTBEAT_TIMEOUT_MS,
   JOIN_TIMEOUT_MS,
   PING_INTERVAL_MS,
@@ -41,7 +40,7 @@ import {
   emptyChest,
 } from '../world/blockState';
 import { Block } from '../world/blocks';
-import { wrapTime } from '../world/dayNight';
+import { timeAfter } from '../world/dayNight';
 import { type WorldGen, worldGenOf } from '../world/generation/worldOptions';
 import { BreakClock } from './breakTiming';
 import { isDamageCause } from '../health/health';
@@ -184,6 +183,7 @@ export class ClientSession implements Session {
   private lastPose: NetPose | null = null;
   private lastFly = false;
   private lastBusy = false;
+  private lastHeld = 0;
   private lastPoseMs = -Infinity;
   private pendingTeleport = false;
   /** The host's last answer, also to messages no `submit` sent (tests of the host). */
@@ -392,6 +392,8 @@ export class ClientSession implements Session {
     busy = false,
     /** Past the send rate (a reported fall needs its landing pose first, Phase 9B2). */
     force = false,
+    /** Polish 4a: the level of the light in the selected slot (0 = none). */
+    held = 0,
   ): void {
     if (teleport) this.pendingTeleport = true;
     this.screenPose = pose;
@@ -405,14 +407,24 @@ export class ClientSession implements Session {
       last.yaw !== pose.yaw ||
       last.pitch !== pose.pitch ||
       this.lastFly !== fly ||
-      this.lastBusy !== busy;
+      this.lastBusy !== busy ||
+      this.lastHeld !== held;
     if (!changed && !this.pendingTeleport) return;
     if (!force && nowMs - this.lastPoseMs < 1000 / POSE_SEND_HZ - 0.5) return;
     this.lastPose = { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch };
     this.lastFly = fly;
     this.lastBusy = busy;
+    const heldChanged = this.lastHeld !== held;
+    this.lastHeld = held;
     this.lastPoseMs = nowMs;
-    this.send({ t: 'pose', ...this.lastPose, tp: this.pendingTeleport, fly, busy });
+    this.send({
+      t: 'pose',
+      ...this.lastPose,
+      tp: this.pendingTeleport,
+      fly,
+      busy,
+      ...(heldChanged ? { held } : {}),
+    });
     this.pendingTeleport = false;
     this.posesSent++;
   }
@@ -420,7 +432,7 @@ export class ClientSession implements Session {
   /** The room's time of day, advancing locally between pongs. */
   timeOfDay(nowMs: number = this.o.clock()): number {
     if (this.frozenTime) return this.time;
-    return wrapTime(this.time + (nowMs - this.timeAtMs) / 1000 / DAY_LENGTH_SECONDS);
+    return timeAfter(this.time, (nowMs - this.timeAtMs) / 1000);
   }
 
   /** Pings, the heartbeat, the join timeout and reconnecting; called by frames and a timer. */
@@ -588,7 +600,7 @@ export class ClientSession implements Session {
         for (const p of m.poses) {
           if (p.id === this.selfId) continue;
           this.roster.push(p.id, p, now, p.tp);
-          this.roster.setFlags(p.id, p.fly, p.busy);
+          this.roster.setFlags(p.id, p.fly, p.busy, p.held);
         }
         break;
       case 'creatures':

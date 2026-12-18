@@ -8,6 +8,7 @@ import {
   MIN_LIGHT_DEFAULT,
   TORCH_TINT,
 } from '../game/config';
+import { HELD_LIGHT_GLSL, type HeldUniforms, createHeldUniforms } from './heldLight';
 import type { Atlas } from './textures/atlas';
 
 /**
@@ -24,8 +25,7 @@ export function minLightFor(brightness: number): number {
   return MIN_LIGHT_DEFAULT + (MIN_LIGHT_BRIGHTEST - MIN_LIGHT_DEFAULT) * t;
 }
 
-export interface ChunkUniforms {
-  [name: string]: THREE.IUniform;
+export interface ChunkUniforms extends HeldUniforms {
   uMap: THREE.IUniform<THREE.Texture>;
   /** World brightness multiplier (1 = day). Applied in display space like the face shades. */
   uDaylight: THREE.IUniform<number>;
@@ -56,9 +56,11 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vShade;
   varying vec3 vLight;
   varying float vFogDepth;
+  varying vec3 vWorld;
 
   void main() {
     vUv = uv;
+    vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
     vShade = color.r;
     // Sky light counts as much as there is daylight; block light is warm and does not
     // care about the time of day. The brighter of the two lights a place, and no place
@@ -83,6 +85,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying float vShade;
   varying vec3 vLight;
   varying float vFogDepth;
+  varying vec3 vWorld;
+  ${HELD_LIGHT_GLSL}
 
   void main() {
     vec4 texel = texture2D(uMap, vUv);
@@ -91,7 +95,9 @@ const FRAGMENT_SHADER = /* glsl */ `
     #endif
     // Shade values are meant perceptually (0.5 looks half as bright), the texture is
     // linear here, so the multiplier is converted to linear light.
-    vec3 color = texel.rgb * (pow(vShade, 2.2) * vLight);
+    vec3 light = vLight;
+    if (uHeldCount > 0) light = max(light, heldLight(vWorld));
+    vec3 color = texel.rgb * (pow(vShade, 2.2) * light);
     float fog = clamp((vFogDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
     color = mix(color, uFogColor, fog);
     #ifdef TRANSLUCENT
@@ -133,6 +139,7 @@ export function createChunkMaterials(atlas: Atlas): ChunkMaterials {
     uFogColor: { value: new THREE.Color(1, 1, 1) },
     uFogNear: { value: 10 },
     uFogFar: { value: 100 },
+    ...createHeldUniforms(),
   };
   const base = {
     uniforms,

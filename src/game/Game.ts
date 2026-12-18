@@ -110,6 +110,8 @@ import { World } from '../world/World';
 import { Autosave, type SaveBatch } from './autosave';
 import { BackGuard } from './backGuard';
 import { heapMb, readBenchEnv } from './benchEnv';
+import { heldLightLevel } from '../items/heldLight';
+import type { HeldLight } from '../render/heldLight';
 import { TimedNotice } from './timedNotice';
 import {
   ACTION_REPEAT_MS,
@@ -127,6 +129,8 @@ import {
   GENERATOR_VERSION,
   HEALTH_CHANGE_MS,
   HEALTH_MAX,
+  HELD_LIGHTS_MAX,
+  HELD_LIGHT_HAND_HEIGHT,
   TARGET_FRAME_RANGE,
   HURT_FLASH_MS,
   HOTBAR_SLOTS,
@@ -1674,6 +1678,47 @@ export class Game {
     );
   }
 
+  /** The level of the light in the selected slot (0 = none). */
+  private ownHeldLevel(): number {
+    const record = this.session.record;
+    return heldLightLevel(record.slots[record.selectedSlot]?.item);
+  }
+
+  /** Polish 4a: the held lights drawn this frame (reused; the own light first). */
+  private readonly heldLights: HeldLight[] = [];
+
+  /**
+   * Held lights (render only): the own at the interpolated eye, the others at their figure's
+   * hand height. Never stored and never read by a rule.
+   */
+  private updateHeldLights(x: number, y: number, z: number): void {
+    const lights = this.heldLights;
+    lights.length = 0;
+    const own = this.ownHeldLevel();
+    if (own > 0) lights.push({ x, y, z, level: own });
+    const sim = this.simRoom;
+    const roster = sim?.roster ?? this.mp.host?.roster ?? this.mp.client?.roster ?? null;
+    const now = sim ? sim.nowMs : this.mp.now();
+    if (roster) {
+      for (const other of roster.list()) {
+        if (other.held <= 0) continue;
+        const pose = other.poses.sample(now);
+        if (pose)
+          lights.push({
+            x: pose.x,
+            y: pose.y + HELD_LIGHT_HAND_HEIGHT,
+            z: pose.z,
+            level: other.held,
+          });
+      }
+    }
+    // The nearest to the eye first when there are more than the shaders take.
+    if (lights.length > HELD_LIGHTS_MAX) {
+      lights.sort((a, b) => (a.x - x) ** 2 + (a.z - z) ** 2 - ((b.x - x) ** 2 + (b.z - z) ** 2));
+    }
+    this.renderer.setHeldLights(lights);
+  }
+
   /** The preview of "Your player" for the test API: no key while it does not exist. */
   private previewState(): { preview?: { frames: number } } {
     const preview = this.playerSection?.previewState ?? null;
@@ -1708,6 +1753,7 @@ export class Game {
         },
         flying: () => this.player.mode === 'fly',
         busy: () => this.holdingBreak(),
+        held: () => this.ownHeldLevel(),
         creatureTarget: () => this.healthShown() && !this.death,
         actionClock: () => this.nowMs(),
         guests: () => this.meta?.guests ?? [],
@@ -4565,6 +4611,7 @@ export class Game {
     this.hud.setUnderwater(underwater);
     this.renderer.setEnvironment(this.time, underwater);
     this.updateFigures();
+    this.updateHeldLights(x, y + PLAYER_EYE_HEIGHT, z);
     this.creatures.draw(alpha, this.nowMs(), { x, z });
     this.renderer.render();
     this.framesDrawn++;

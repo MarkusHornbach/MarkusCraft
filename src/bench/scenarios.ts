@@ -238,6 +238,8 @@ export interface GuestPose {
   yaw: number;
   pitch: number;
   busy: boolean;
+  /** Polish 4a: the level of the light the guest holds (absent: none). */
+  held?: number;
 }
 
 /** What the simulated guests of a scenario do; counted in steps like the player's script. */
@@ -512,6 +514,13 @@ export const PLAYERS_GUESTS: GuestScript = {
   action: (g, step, steps) => (step < 0 ? null : guestAction(g, step, steps)),
 };
 
+/** Polish 4a: the guests of `heldTorches` hold a torch (level 12) while they walk. */
+export const HELD_TORCH_LEVEL = 12;
+export const HELD_TORCHES_GUESTS: GuestScript = {
+  ...PLAYERS_GUESTS,
+  pose: (g, step, steps) => ({ ...guestPose(g, step, steps), held: HELD_TORCH_LEVEL }),
+};
+
 /** The scenario table. Append new scenarios; never change one without a new version. */
 export const SCENARIOS: readonly Scenario[] = [
   {
@@ -635,6 +644,22 @@ export const SCENARIOS: readonly Scenario[] = [
     animals: BENCH_GUARD_ANIMALS,
     enemies: BENCH_GUARD_ENEMIES,
     guards: BENCH_GUARDS,
+  },
+  {
+    // Polish 4a: `players` at midnight with every player holding a torch: the held lights
+    // (own plus three guests) in the chunk, creature and figure shaders. Before `radarWide`
+    // and `caves`, which load other worlds.
+    id: 'heldTorches',
+    version: 1,
+    label: 'held torches',
+    steps: 1200,
+    start: { ...BENCH_SPAWN, yaw: PLAYERS_YAW, pitch: PLAYERS_PITCH, mode: 'walk' },
+    time: TORCH_TIME,
+    input: () => NO_INPUT,
+    // The torch is the selected bar slot's item from the first step.
+    action: (step) =>
+      step === 0 ? { kind: 'setBarSlot', slot: TORCH_SLOT, item: TORCH_ID } : null,
+    guests: HELD_TORCHES_GUESTS,
   },
   {
     // Map 1a: the walk of `radar` with the view turning, from the spawn of a generator 4

@@ -66,6 +66,10 @@ rate limit; the host applies the name suffix again and tells everyone, the sende
 `hello` brings it); a saved guest entry gets the new name. The figure itself:
 `src/render/CLAUDE.md` and `src/player/CLAUDE.md`.
 
+**Held light (Polish 4a):** `pose` carries `held` (0–15, the level of the light in the selected
+slot, `HELD_LIGHT_DROP` applied) only when it changed (absent: unchanged), `poses` likewise per recipient; decoded strictly (an out-of-range
+level is refused). It travels with the existing pose and a change of level alone sends one.
+
 ## Measure and harden (Phase 6 part E)
 
 The network rows of F3 and the traffic numbers: `docs/architecture.md`, "Network overlay and

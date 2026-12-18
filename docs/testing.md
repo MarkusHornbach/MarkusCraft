@@ -69,6 +69,10 @@ light against the slow reference after each of 2 000 random edits. The three pas
   '<id>'."); with `test=1` it replaces the test world, step-driven (`seed`, `gen`,
   `terrain`, `trees`, `mode`, `time`, `progress` ignored; `freeze` applies; `health` and
   `animals` default to `on`; an unknown id throws). Rules: `src/scenarios/CLAUDE.md`.
+- Polish 4a: `lab=held-torch` (midnight, torch in slot 1, stone in slot 2: the held light at once),
+  bench scenario `heldTorches` (suite 10); `getState().net.players[].held` is the held light level
+  of each player (0 = none); the day is 12 min, the night 6 (`timeAfter`, `src/world/CLAUDE.md`):
+  a spec that moves the time of day by seconds counts the half it is in.
 - `story=<id>` (Kit 1a): with `test=1` the test world (in memory, or with `save=1` the
   stored one named by `world=`, created as) a new Adventure world of this story (`seed`,
   `gen`, `terrain`, `trees`, `mode`, `time`, `progress` ignored; an unknown id throws);

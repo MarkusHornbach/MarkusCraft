@@ -32,7 +32,6 @@ import type { StoryRef } from '../save/saveFormat';
 import {
   ACTION_RATE_LIMIT,
   ACTION_RATE_WINDOW_MS,
-  DAY_LENGTH_SECONDS,
   DEATH_OVERLAY_MS,
   DROWN_INTERVAL_MS,
   DUPLICATE_STALE_MS,
@@ -51,7 +50,7 @@ import {
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
-import { wrapTime } from '../world/dayNight';
+import { timeAfter, wrapTime } from '../world/dayNight';
 import { breakTimeMs } from '../items/hardness';
 import { lookForKey } from '../player/looks';
 import type { MoveMode } from '../player/player';
@@ -114,6 +113,8 @@ export type PeerEvent =
 export interface PoseFlags {
   fly: boolean;
   busy: boolean;
+  /** Polish 4a: the level of the light in hand (0 = none); absent: unchanged. */
+  held?: number;
 }
 
 export interface HostListener extends SessionListener {
@@ -207,6 +208,11 @@ interface Member {
   /** Flying and holding break, relayed with the pose. */
   fly: boolean;
   busy: boolean;
+  /** Polish 4a: the level of the light it holds in hand (0 = none), relayed with the pose. */
+  lamp: number;
+  /** Raised with every change of `lamp`; the versions of it each member was sent. */
+  lampVersion: number;
+  sentLamp: Map<number, number>;
   moveMode: MoveMode;
   /** Raised with every new pose; the version of the last teleport. */
   poseVersion: number;
@@ -381,6 +387,9 @@ export class HostSession {
       pose: options.hostPose(),
       fly: false,
       busy: false,
+      lamp: 0,
+      lampVersion: 0,
+      sentLamp: new Map(),
       moveMode: 'walk',
       poseVersion: 1,
       tpVersion: 1,
@@ -467,6 +476,7 @@ export class HostSession {
       pose: { ...m.pose },
       fly: m.fly,
       busy: m.busy,
+      held: m.lamp,
     }));
   }
 
@@ -532,7 +542,7 @@ export class HostSession {
   /** The room's time of day: it advances with the clock, frames or not. */
   timeOfDay(nowMs: number = this.o.clock()): number {
     if (this.frozenTime) return this.baseTime;
-    return wrapTime(this.baseTime + (nowMs - this.baseMs) / 1000 / DAY_LENGTH_SECONDS);
+    return timeAfter(this.baseTime, (nowMs - this.baseMs) / 1000);
   }
 
   setTime(time: number, nowMs: number = this.o.clock()): void {
@@ -780,6 +790,9 @@ export class HostSession {
       pose,
       fly: moveMode === 'fly',
       busy: false,
+      lamp: 0,
+      lampVersion: 0,
+      sentLamp: new Map(),
       moveMode,
       poseVersion: 1,
       tpVersion: 1,
@@ -1456,18 +1469,23 @@ export class HostSession {
     const pose = validPose(raw);
     if (!pose) return;
     const p: NetPose = { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch };
-    const sameFlags = flags.fly === member.fly && flags.busy === member.busy;
+    // An absent `held` means the level did not change (the guest sends it when it does).
+    const light = flags.held ?? member.lamp;
+    const sameFlags =
+      flags.fly === member.fly && flags.busy === member.busy && light === member.lamp;
     if (samePose(p, member.pose) && sameFlags && !teleport) return;
     member.pose = p;
     member.fly = flags.fly;
     member.busy = flags.busy;
+    if (light !== member.lamp) member.lampVersion++;
+    member.lamp = light;
     member.poseVersion++;
     member.peaks.note(now, p.y);
     if (teleport) member.tpVersion = member.poseVersion;
     this.roster.push(member.id, p, now, teleport);
     // The defender's grace: a pose in a held strike's window may make it miss.
     this.creatures?.notePose(member.id, p, now);
-    this.roster.setFlags(member.id, flags.fly, flags.busy);
+    this.roster.setFlags(member.id, flags.fly, flags.busy, light);
     // The reach tasks of the book read the feet; nothing happens unless one is open.
     if (this.o.mode === 'gathering') this.runProgress(member, [{ kind: 'pose', y: p.y }]);
     // Decision 9 b: a guest's entry is seen at its own pose (the credit goes to it).
@@ -1480,10 +1498,20 @@ export class HostSession {
     const pose = this.o.hostPose();
     const flags = this.o.hostFlags?.() ?? { fly: false, busy: false };
     const self = this.self;
-    if (samePose(pose, self.pose) && flags.fly === self.fly && flags.busy === self.busy) return;
+    const light = flags.held ?? 0;
+    if (
+      samePose(pose, self.pose) &&
+      flags.fly === self.fly &&
+      flags.busy === self.busy &&
+      light === self.lamp
+    ) {
+      return;
+    }
     self.pose = { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch };
     self.fly = flags.fly;
     self.busy = flags.busy;
+    if (light !== self.lamp) self.lampVersion++;
+    self.lamp = light;
     self.poseVersion++;
   }
 
@@ -1505,7 +1533,9 @@ export class HostSession {
           tp: from.tpVersion > sent,
           fly: from.fly,
           busy: from.busy,
+          ...(from.lampVersion > (to.sentLamp.get(from.id) ?? 0) ? { held: from.lamp } : {}),
         });
+        to.sentLamp.set(from.id, from.lampVersion);
         to.sent.set(from.id, from.poseVersion);
       }
       if (poses.length > 0) this.send(to, { t: 'poses', poses });

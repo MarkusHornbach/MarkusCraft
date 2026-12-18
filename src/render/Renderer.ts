@@ -16,6 +16,7 @@ import { aimBox } from '../world/raycast';
 import { BreakOverlay } from './BreakOverlay';
 import { Creatures } from './Creatures';
 import { ChunkMeshes } from './ChunkMeshes';
+import { type HeldLight, setHeldLights } from './heldLight';
 import { type ChunkMaterials, createChunkMaterials, minLightFor } from './materials';
 import { RemotePlayers } from './RemotePlayers';
 import { Sky } from './Sky';
@@ -206,6 +207,11 @@ export class Renderer {
       uniforms.uFogNear.value = far * FOG_START_FACTOR;
       uniforms.uFogFar.value = far;
     }
+  }
+
+  /** Polish 4a: the held lights of this frame (render only; at most `HELD_LIGHTS_MAX`). */
+  setHeldLights(lights: readonly HeldLight[]): void {
+    setHeldLights(this.materials.uniforms, lights);
   }
 
   setChunkMesh(cx: number, cz: number, data: ChunkMeshData): void {

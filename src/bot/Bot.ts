@@ -6,7 +6,6 @@ import { createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession, SOLO_PLAYER } from '../actions/Session';
 import {
   type MeleeValues,
-  DAY_LENGTH_SECONDS,
   EAT_MS,
   HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
@@ -78,7 +77,7 @@ import { FixedCells } from './fixedCells';
 import { storyCampsHolding } from '../story/camps';
 import { AreaIndex } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
-import { wrapTime } from '../world/dayNight';
+import { timeAfter } from '../world/dayNight';
 import type { OpenTasksSample, TimelineEvent } from './pacing';
 import { fightGuard, inGuardedShaft } from './guardFight';
 
@@ -458,7 +457,7 @@ export class Bot {
   /** The time of day (Kit 1a, story worlds): the story's start time moved by bot time. */
   get timeOfDay(): number {
     const start = this.options.story?.time ?? 0;
-    return wrapTime(start + this.clockMs / 1000 / DAY_LENGTH_SECONDS);
+    return timeAfter(start, this.clockMs / 1000);
   }
 
   /** The story step after a move or a wait (Kit 1a; nothing outside story worlds). */

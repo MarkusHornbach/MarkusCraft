@@ -43,7 +43,7 @@ const GUEST: GuestMessage[] = [
   { t: 'action', seq: 11, action: { kind: 'openChest', x: 1, y: 2, z: 3 } },
   { t: 'action', seq: 12, action: { kind: 'closeChest' } },
   { t: 'pose', ...POSE, tp: true, fly: false, busy: false },
-  { t: 'pose', ...POSE, tp: false, fly: true, busy: true },
+  { t: 'pose', ...POSE, tp: false, fly: true, busy: true, held: 12 },
   { t: 'profile', name: 'Anna B', look: 8 },
   { t: 'ping', ts: 1234.5 },
   { t: 'ping', ts: 1234.5, rtt: 12.5 },
@@ -110,6 +110,8 @@ const HOST: HostMessage[] = [
   { t: 'record', record: { ...RECORD, health: 7 } },
   { t: 'blocks', by: 1, changes: [1, 2, 3, 0, -5, 127, 9, 19] },
   { t: 'poses', poses: [{ id: 2, ...POSE, tp: false, fly: true, busy: false }] },
+  { t: 'poses', poses: [{ id: 2, ...POSE, tp: false, fly: false, busy: false, held: 0 }] },
+  { t: 'poses', poses: [{ id: 3, ...POSE, tp: false, fly: false, busy: false, held: 12 }] },
   {
     t: 'creatures',
     tick: 1234,
@@ -237,6 +239,32 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
         true,
       );
     }
+    // Polish 4a: the held light level is an integer 0–15; anything else is refused like a bad flag.
+    for (const held of [-1, 16, 2.5, '12', null, true]) {
+      expect(
+        bad(JSON.stringify({ t: 'pose', ...POSE, tp: false, fly: false, busy: false, held })),
+      ).toBe(true);
+      const relayed = { id: 2, ...POSE, tp: false, fly: false, busy: false };
+      expect(bad(JSON.stringify({ t: 'poses', poses: [{ ...relayed, held }] }), false)).toBe(true);
+    }
+    // Left out it means "unchanged"; a level, 0 included, is written when it changed.
+    const lit = encodeMessage({
+      t: 'poses',
+      poses: [{ id: 2, ...POSE, tp: false, fly: false, busy: false, held: 12 }],
+    });
+    expect(lit).toContain('"held":12');
+    expect(
+      encodeMessage({
+        t: 'poses',
+        poses: [{ id: 2, ...POSE, tp: false, fly: false, busy: false, held: 0 }],
+      }),
+    ).toContain('"held":0');
+    expect(
+      encodeMessage({
+        t: 'poses',
+        poses: [{ id: 2, ...POSE, tp: false, fly: false, busy: false }],
+      }),
+    ).not.toContain('held');
     // Relayed flags that are false are left out of the text and decode as false (AC14.6).
     const compact = encodeMessage({
       t: 'poses',
@@ -246,7 +274,10 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(compact).not.toContain('"busy"');
     expect(decodeHostMessage(compact)).toEqual({
       ok: true,
-      message: { t: 'poses', poses: [{ id: 2, ...POSE, tp: false, fly: true, busy: false }] },
+      message: {
+        t: 'poses',
+        poses: [{ id: 2, ...POSE, tp: false, fly: true, busy: false }],
+      },
     });
     // Names: a string of at most 64 characters from a guest; 1–24 from the host.
     for (const name of [42, null, 'x'.repeat(65)]) {

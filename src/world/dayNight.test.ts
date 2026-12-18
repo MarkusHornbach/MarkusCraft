@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DAYLIGHT_MIN, DAY_LENGTH_SECONDS, SIM_DT, START_TIME_OF_DAY } from '../game/config';
+import {
+  DAYLIGHT_MIN,
+  DAY_SECONDS,
+  NIGHT_SECONDS,
+  SIM_DT,
+  START_TIME_OF_DAY,
+} from '../game/config';
 import {
   advanceTime,
+  secondsUntil,
+  timeAfter,
   daylightFactor,
   moonDirection,
   skyColors,
@@ -94,10 +102,10 @@ describe('day/night model (AC10.1)', () => {
   });
 });
 
-describe('clock (AC10.2)', () => {
-  it('advances by exactly one cycle in 20 minutes of steps', () => {
-    const steps = DAY_LENGTH_SECONDS / SIM_DT;
-    expect(DAY_LENGTH_SECONDS).toBe(20 * 60);
+describe('clock (AC10.2, Polish 4a AC3.1)', () => {
+  it('advances by exactly one cycle in 18 minutes of steps', () => {
+    const steps = (DAY_SECONDS + NIGHT_SECONDS) / SIM_DT;
+    expect(DAY_SECONDS + NIGHT_SECONDS).toBe(18 * 60);
     let t = 0.1;
     let wraps = 0;
     for (let i = 0; i < steps; i++) {
@@ -107,10 +115,46 @@ describe('clock (AC10.2)', () => {
     }
     expect(wraps).toBe(1);
     expect(t).toBeCloseTo(0.1, 9);
-    // Half the steps move the clock by half a cycle.
-    let half = 0.1;
-    for (let i = 0; i < steps / 2; i++) half = advanceTime(half, SIM_DT, false);
-    expect(half).toBeCloseTo(0.6, 9);
+  });
+
+  it('the day half takes 720 s and the night half 360 s', () => {
+    expect(timeAfter(0, 720)).toBeCloseTo(0.5, 9);
+    expect(timeAfter(0.5, 360)).toBeCloseTo(0, 9);
+    expect(timeAfter(0.25, 360)).toBeCloseTo(0.5, 9);
+    expect(timeAfter(0.75, 180)).toBeCloseTo(0, 9);
+    // The night is twice as fast as the day.
+    expect(timeAfter(0.5, 36) - 0.5).toBeCloseTo(0.05, 9);
+    expect(timeAfter(0, 72)).toBeCloseTo(0.05, 9);
+  });
+
+  it('a full cycle is the identity from any t, and a boundary crossing is exact', () => {
+    for (const t of [0, 0.1, 0.25, 0.4999, 0.5, 0.6, 0.9, 0.9999]) {
+      expect(timeAfter(t, 1080)).toBeCloseTo(t, 9);
+      expect(timeAfter(t, 3 * 1080)).toBeCloseTo(t, 9);
+    }
+    // 0.4 -> 0.5 takes 144 s of day, then 36 s of night reach 0.55.
+    expect(timeAfter(0.4, 144 + 36)).toBeCloseTo(0.55, 9);
+    // Step by step equals one advance.
+    let t = 0.45;
+    for (let i = 0; i < 6000; i++) t = timeAfter(t, SIM_DT);
+    expect(t).toBeCloseTo(timeAfter(0.45, 6000 * SIM_DT), 9);
+  });
+
+  it('secondsUntil is the inverse of timeAfter', () => {
+    for (const [a, b] of [
+      [0, 0.5],
+      [0.3, 0.7],
+      [0.9, 0.1],
+      [0.6, 0.6],
+      [0.49, 0.51],
+    ]) {
+      const s = secondsUntil(a, b);
+      expect(s).toBeGreaterThanOrEqual(0);
+      expect(s).toBeLessThan(1080);
+      expect(timeAfter(a, s)).toBeCloseTo(b, 9);
+    }
+    expect(secondsUntil(0, 0.5)).toBeCloseTo(720, 9);
+    expect(secondsUntil(0.5, 0)).toBeCloseTo(360, 9);
   });
 
   it('does not advance while frozen', () => {

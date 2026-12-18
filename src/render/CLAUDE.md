@@ -36,6 +36,19 @@ mesher from before light (everything open sky), kept for tests. The light itself
 `src/world/CLAUDE.md`. A change here changes world references: `docs/testing.md`,
 "Regenerating references of the world".
 
+## Held light (Polish 4a)
+
+A light block in the selected slot (`heldLightLevel`, `src/items/heldLight.ts`: emission minus
+`HELD_LIGHT_DROP` 2, a torch 12) lights its surroundings **on screen only**. `heldLight.ts` holds
+up to `HELD_LIGHTS_MAX` (4) lights as uniforms shared by the chunk, creature and figure
+materials; the fragment shader works out `max(vLight, heldLight(world))` (the curve is monotone,
+so this equals taking the brighter light before it): level minus distance, only where the
+surface turns towards the light (the normal from screen derivatives). By day the sky light wins,
+so it is invisible. The own light sits at the interpolated eye, the others at `HELD_LIGHT_HAND_HEIGHT`
+above their figure's feet (`Game.updateHeldLights`). No `World` call, no remesh, no rule reads it
+(`src/items/heldLight.test.ts` scans the cores). **Not modelled:** occlusion; a light reaches a
+floor behind a 1-block wall or slab (the facing test only stops a surface that turns away).
+
 ## The player figure (Phase 6 part D)
 
 Six boxes (legs 4 × 11 × 4, body 8 × 11 × 5, arms 3 × 10 × 3, head 7 × 7 × 7 texels, 29

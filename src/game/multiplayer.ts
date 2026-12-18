@@ -68,6 +68,8 @@ export interface MultiplayerGame {
   flying(): boolean;
   /** The player holds break on a block (the others' figure swings its arm). */
   busy(): boolean;
+  /** Polish 4a: the level of the light in the selected slot (0 = none), sent with the pose. */
+  held(): number;
   /** Hostile creatures may go for the player: health shown, no death overlay (Phase 9D2). */
   creatureTarget(): boolean;
   /** The clock the game measures break progress on (its simulation time). */
@@ -164,6 +166,8 @@ export interface NetPlayerState {
   host: boolean;
   fly: boolean;
   busy: boolean;
+  /** Polish 4a: the level of the light in hand (0 = none). */
+  held: number;
   x: number;
   y: number;
   z: number;
@@ -369,7 +373,11 @@ export class Multiplayer {
       hostVitals: shiftVitals(this.game.vitals(), this.now() - this.game.actionClock()),
       hostPose: () => this.game.pose(),
       hostLook: this.look,
-      hostFlags: () => ({ fly: this.game.flying(), busy: this.game.busy() }),
+      hostFlags: () => ({
+        fly: this.game.flying(),
+        busy: this.game.busy(),
+        held: this.game.held(),
+      }),
       hostTarget: () => this.game.creatureTarget(),
       time: this.game.time(),
       frozen: this.game.frozen(),
@@ -528,7 +536,15 @@ export class Multiplayer {
     const client = this.client;
     if (!client) return;
     const pose = this.game.pose();
-    client.setPose(pose, this.now(), this.teleported, this.game.flying(), this.game.busy(), true);
+    client.setPose(
+      pose,
+      this.now(),
+      this.teleported,
+      this.game.flying(),
+      this.game.busy(),
+      true,
+      this.game.held(),
+    );
     this.teleported = false;
   }
 
@@ -555,7 +571,15 @@ export class Multiplayer {
     client.update(nowMs);
     // The update may have ended the room (the host was lost).
     if (this.client !== client) return;
-    client.setPose(this.game.pose(), nowMs, this.teleported, this.game.flying(), this.game.busy());
+    client.setPose(
+      this.game.pose(),
+      nowMs,
+      this.teleported,
+      this.game.flying(),
+      this.game.busy(),
+      false,
+      this.game.held(),
+    );
     this.teleported = false;
   }
 
@@ -655,6 +679,7 @@ export class Multiplayer {
         host: p.host,
         fly: p.fly,
         busy: p.busy,
+        held: p.host ? this.game.held() : (p.held ?? 0),
         ...(p.host ? ownPose : p.pose),
       }));
     }
@@ -669,6 +694,7 @@ export class Multiplayer {
       host: p.host,
       fly: p.fly,
       busy: p.busy,
+      held: p.held,
       ...(p.poses.latest ?? { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
     }));
     const self = {
@@ -680,6 +706,7 @@ export class Multiplayer {
       host: false,
       fly: this.game.flying(),
       busy: this.game.busy(),
+      held: this.game.held(),
       ...ownPose,
     };
     return [self, ...others].sort((a, b) => a.id - b.id);

@@ -137,7 +137,7 @@ export class Rig {
   readonly hostSignaling: MemorySignaling;
   hostPose: NetPose;
   /** The host's player flies or holds break (read like its pose). */
-  hostFlags = { fly: false, busy: false };
+  hostFlags: { fly: boolean; busy: boolean; held?: number } = { fly: false, busy: false };
   readonly hostAnswers: Answer[] = [];
   readonly hostPeers: PeerEvent[] = [];
   hostRecord: PlayerRecord;

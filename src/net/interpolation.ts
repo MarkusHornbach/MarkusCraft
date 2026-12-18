@@ -105,6 +105,8 @@ export interface RemotePlayer {
   /** As last received: flying, and holding break on a block. */
   fly: boolean;
   busy: boolean;
+  /** Polish 4a: the level of the light it holds (0 = none). */
+  held: number;
   /** Block changes this player caused (the figure swings its arm for each). */
   edits: number;
 }
@@ -125,7 +127,18 @@ export class RemoteRoster {
   ): void {
     const poses = new PoseBuffer();
     if (pose) poses.push(pose, atMs, true);
-    this.players.set(id, { id, name, slot, look, host, poses, fly: false, busy: false, edits: 0 });
+    this.players.set(id, {
+      id,
+      name,
+      slot,
+      look,
+      host,
+      poses,
+      fly: false,
+      busy: false,
+      held: 0,
+      edits: 0,
+    });
   }
 
   /** A new name or look (`profile`). */
@@ -136,11 +149,13 @@ export class RemoteRoster {
     player.look = look;
   }
 
-  setFlags(id: number, fly: boolean, busy: boolean): void {
+  /** `held` absent: the level did not change. */
+  setFlags(id: number, fly: boolean, busy: boolean, held?: number): void {
     const player = this.players.get(id);
     if (!player) return;
     player.fly = fly;
     player.busy = busy;
+    if (held !== undefined) player.held = held;
   }
 
   /** The player changed blocks. */

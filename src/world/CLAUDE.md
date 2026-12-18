@@ -8,7 +8,7 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, n
 - `blocks.ts` (block + tile table), `blockState.ts` (block state), `chunk.ts`, `World.ts`
   (`chunkEpoch` counts changes of the loaded set, for readers that cache chunks),
   `ChunkManager.ts`,
-  `raycast.ts`, `dayNight.ts` (time → sun, sky colours, daylight)
+  `raycast.ts`, `dayNight.ts` (time → sun, sky colours, daylight; the clock `timeAfter`/`secondsUntil`: day half 720 s, night half 360 s, Polish 4a)
 - `generation/`: the terrain generators (`src/world/generation/CLAUDE.md`)
 - `light/`: `lightRules.ts` (levels, packing, the step rule), `lightChunk.ts` (light of a
   chunk from scratch), `lightUpdate.ts` (after an edit), `lightCheck.ts` (slow reference;

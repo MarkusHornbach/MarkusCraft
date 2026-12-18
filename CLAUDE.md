@@ -326,6 +326,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
 | Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass  |
 | Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab   |
 | Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open |
+| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min    |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
@@ -335,8 +336,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
   measurement), 2b (the site, every template, chapters 1–3) and 2c (chapters 4–6, the whole
   book, still unlisted) are built; the length target (P1) and the listing wait for the owner's
   decision after 2c (`docs/story-2c-report.md`).
-  Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`) is
-  planned: 4a the night (notice bug, held light, shorter night), 4b the quests.
+  Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`): 4a the night
+  (notice bug, held light, shorter night) is built, 4b the quests is planned.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

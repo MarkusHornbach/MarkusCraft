@@ -76,7 +76,7 @@ const ENTRY_DIRS = [
 
 /** Waiting for a time of day goes in steps of this much bot time. */
 const WAIT_STEP_MS = 1000;
-/** At most this many wait steps (more than a day of `DAY_LENGTH_SECONDS`). */
+/** At most this many wait steps (more than a cycle of `DAY_SECONDS` + `NIGHT_SECONDS`). */
 const WAIT_STEPS_MAX = 2000;
 /** Story 2b: how near the bot's way takes it to a cell before it walks on foot. */
 const APPROACH_NEAR = 12;

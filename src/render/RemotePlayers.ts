@@ -208,6 +208,8 @@ export class RemotePlayers {
       uFogColor: this.uniforms.uFogColor,
       uFogNear: this.uniforms.uFogNear,
       uFogFar: this.uniforms.uFogFar,
+      uHeld: this.uniforms.uHeld,
+      uHeldCount: this.uniforms.uHeldCount,
     });
     setFigureLook(material, player.look, player.slot);
     const group = new THREE.Group();

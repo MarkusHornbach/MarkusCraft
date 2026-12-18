@@ -142,6 +142,8 @@ export class SimRoom {
         false,
         false,
         p.busy,
+        false,
+        p.held ?? 0,
       );
       const action = this.script.action(g, step, steps);
       if (action) client.submit(action);

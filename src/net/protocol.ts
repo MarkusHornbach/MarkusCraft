@@ -19,6 +19,7 @@ import {
   CREATURE_DELTA_MAX,
   CREATURE_HEALTH_LIMIT,
   FLAGS_MAX,
+  LIGHT_MAX,
   SIGN_TEXTS_MAX,
   STACK_SIZE,
   STORY_SAID_MAX,
@@ -263,6 +264,8 @@ export interface RelayedPose extends NetPose {
   tp: boolean;
   fly: boolean;
   busy: boolean;
+  /** Polish 4a: the level of the light the player holds (0 = none); absent: unchanged. */
+  held?: number;
 }
 
 export type GuestMessage =
@@ -270,7 +273,7 @@ export type GuestMessage =
   /** `view`: the guest's render distance in chunks (the host's creatures, Phase 9A2). */
   | { t: 'hello'; build: string; key: string; name: string; look: number; view: number }
   | { t: 'action'; seq: number; action: Action }
-  | ({ t: 'pose'; tp: boolean; fly: boolean; busy: boolean } & NetPose)
+  | ({ t: 'pose'; tp: boolean; fly: boolean; busy: boolean; held?: number } & NetPose)
   | { t: 'profile'; name: string; look: number }
   /** `rtt`: the guest's last round trip (Part E), shown on the host's debug overlay. */
   | { t: 'ping'; ts: number; rtt?: number }
@@ -354,11 +357,12 @@ export function encodeMessage(message: GuestMessage | HostMessage): string {
     // Most of a room's traffic: flags that are false are left out (AC14.6).
     return JSON.stringify({
       t: 'poses',
-      poses: message.poses.map(({ tp, fly, busy, ...rest }) => ({
+      poses: message.poses.map(({ tp, fly, busy, held, ...rest }) => ({
         ...rest,
         ...(tp ? { tp } : {}),
         ...(fly ? { fly } : {}),
         ...(busy ? { busy } : {}),
+        ...(held !== undefined ? { held } : {}),
       })),
     });
   }
@@ -379,6 +383,11 @@ function int(m: Fields, key: string, min: number, max: number): number {
   const v = m[key];
   if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) fail(key);
   return v;
+}
+
+/** Polish 4a: the held light level, left out when it did not change; anything outside 0–15 is refused. */
+function heldLevel(m: Fields): { held?: number } {
+  return m.held === undefined ? {} : { held: int(m, 'held', 0, LIGHT_MAX) };
 }
 
 /** A boolean that is false when left out. */
@@ -740,6 +749,7 @@ export function decodeGuestMessage(text: unknown): Decoded<GuestMessage> {
           tp: bool(m, 'tp'),
           fly: bool(m, 'fly'),
           busy: bool(m, 'busy'),
+          ...heldLevel(m),
         };
       case 'ping':
         return {
@@ -919,6 +929,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
               tp: flag(p, 'tp'),
               fly: flag(p, 'fly'),
               busy: flag(p, 'busy'),
+              ...heldLevel(p),
             };
           }),
         };

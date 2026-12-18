@@ -72,7 +72,7 @@ their chambers levelled by `chamberEdits` before the run, 12 Snarlstumps and 16 
 `__mc.benchGuards()`; `src/guards/CLAUDE.md`) and `radarWide` (Map 1a, suite version 9,
 before `caves`: `radar`'s walk from the spawn of a generator 4 world (`RADAR_WIDE_GEN`), the
 circle at zoom 96, a detached `MapTab` of `BENCH_RADAR_MAP_PX` drawn at 192 every
-`RADAR_DRAW_STEPS`, every layer revealed). Every other scenario runs with no creatures
+`RADAR_DRAW_STEPS`, every layer revealed) and `heldTorches` (Polish 4a, suite version 10, before `radarWide`: `players` at midnight, every player holds a torch (`GuestPose.held`), run on the phone once; never software-WebGL numbers as evidence). Every other scenario runs with no creatures
 (`Game` sets the page's cap to 0 for a run); `__mc.benchCreatures()` gives the most
 creatures active in each scenario's window, `scripts/benchRun.mjs` prints it.
 

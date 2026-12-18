@@ -163,7 +163,7 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
       suite.map((e) => [e.scenario.id, e.renderDistance, e.scenario.version]),
     );
     expect(run.progress.map((p) => [p.index, p.total, p.scenario])).toEqual(
-      suite.map((e, i) => [i + 1, 25, e.scenario.id]),
+      suite.map((e, i) => [i + 1, 27, e.scenario.id]),
     );
     expect(run.progress[2].label).toBe('flying');
     // A fresh world per block, and the player put in place for every scenario.
@@ -173,7 +173,11 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
     expect(run.host.gens).toEqual([1, 4, 3, 1, 4, 3, 1]);
     expect(run.host.poses).toEqual(suite.map((e) => e.scenario.start));
     // Every scenario sets its time of day: noon, and midnight for the torches.
-    expect(run.host.times).toEqual(suite.map((e) => (e.scenario.id === 'torches' ? 0.75 : 0.25)));
+    expect(run.host.times).toEqual(
+      suite.map((e) =>
+        e.scenario.id === 'torches' || e.scenario.id === 'heldTorches' ? 0.75 : 0.25,
+      ),
+    );
     expect(run.host.log.slice(0, 3)).toEqual(['load 2', 'player walk', 'player walk']);
     // One frame per step: a window of n steps is n frames of 16 ms.
     expect(result.scenarios.map((s) => s.frames)).toEqual(suite.map((e) => e.steps));
@@ -191,7 +195,7 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
     });
     expect(result.env).toEqual({ ...SAMPLE_RESULT.env, input: 'mouse', hz: 63 });
     expect(run.runner.running).toBe(false);
-    expect(run.runner.total).toBe(25);
+    expect(run.runner.total).toBe(27);
     // The simulated guests of `players`: opened when it is prepared, ready before its
     // warm-up, stepped with every step of it and closed when it ends.
     expect(run.host.log.filter((line) => line.startsWith('guests'))).toEqual([
@@ -199,8 +203,13 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
       'guests close',
       'guests open',
       'guests close',
+      'guests open',
+      'guests close',
+      'guests open',
+      'guests close',
     ]);
-    expect(run.host.guestSteps.length).toBe(2 * (6 + 60));
+    // `players` and `heldTorches` (Polish 4a) in each block.
+    expect(run.host.guestSteps.length).toBe(4 * (6 + 60));
     expect(run.host.guestSteps.slice(0, 7)).toEqual([-6, -5, -4, -3, -2, -1, 0]);
     // The creatures of `animals` (Phase 9A1): placed when it is prepared, dropped when it ends.
     expect(run.host.log.filter((line) => line.startsWith('creatures'))).toEqual([
@@ -252,6 +261,8 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
         'place',
         'place',
         'place',
+        // `heldTorches` (Polish 4a): the torch into the bar.
+        'setBarSlot',
       ]),
     );
     expect(run.host.input).toMatchObject({ forward: 0, jump: false, sprint: false });
@@ -302,7 +313,7 @@ describe('BenchRunner (Phase 4P AC2.1)', () => {
 
   it('a slower last scenario sets the throttling flag', () => {
     const run = start('quick');
-    run.play(() => run.runner.progress.index === 25);
+    run.play(() => run.runner.progress.index === 27);
     const slow = start('quick');
     slow.play(() => slow.runner.progress.index === 17);
     // The same run, but the last scenario with frames of 20 ms instead of 16.
@@ -326,7 +337,7 @@ describe('BenchRunner cut-offs (Phase 4P AC2.2)', () => {
     run.play();
     const result = run.result;
     if (!result) throw new Error('no result');
-    expect(result.scenarios.length).toBe(25);
+    expect(result.scenarios.length).toBe(27);
     expect(result.scenarios.every((s) => s.cut)).toBe(true);
     const stand = result.scenarios[0];
     expect(stand.ms).toBeGreaterThan(1500);
@@ -334,7 +345,7 @@ describe('BenchRunner cut-offs (Phase 4P AC2.2)', () => {
     // Exactly three times is not cut.
     const edge = start('quick', 50);
     edge.play();
-    expect(edge.result?.scenarios.map((s) => s.cut)).toEqual(new Array(25).fill(false));
+    expect(edge.result?.scenarios.map((s) => s.cut)).toEqual(new Array(27).fill(false));
   });
 
   it('gives up waiting for idle chunks after 120 s and marks the scenario', () => {

@@ -14,6 +14,7 @@ import {
   PLAYER_HEIGHT,
 } from '../game/config';
 import type { FigureAngles } from '../player/figureMotion';
+import { HELD_LIGHT_GLSL, type HeldUniforms, createHeldUniforms } from './heldLight';
 import {
   FIGURE_ATLAS_SIZE,
   type FaceName,
@@ -230,6 +231,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
   varying float vShade;
   varying float vFogDepth;
+  varying vec3 vWorld;
   mat3 rotX(float a) {
     float c = cos(a);
     float s = sin(a);
@@ -251,6 +253,7 @@ const VERTEX_SHADER = /* glsl */ `
     p += aPivot;
     vUv = (uv + uLook) / ${FIGURE_ATLAS_SIZE.toFixed(1)};
     vShade = color.r;
+    vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
     vec4 viewPosition = modelViewMatrix * vec4(p, 1.0);
     vFogDepth = length(viewPosition.xyz);
     gl_Position = projectionMatrix * viewPosition;
@@ -267,10 +270,14 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying vec2 vUv;
   varying float vShade;
   varying float vFogDepth;
+  varying vec3 vWorld;
+  ${HELD_LIGHT_GLSL}
   void main() {
     vec4 texel = texture2D(uMap, vUv);
     vec3 albedo = texel.a < 0.75 ? texel.rgb * uAccent : texel.rgb;
-    vec3 color = albedo * pow(vShade, 2.2) * uLight;
+    vec3 light = uLight;
+    if (uHeldCount > 0) light = max(light, heldLight(vWorld));
+    vec3 color = albedo * pow(vShade, 2.2) * light;
     float fog = clamp((vFogDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
     gl_FragColor = vec4(mix(color, uFogColor, fog), 1.0);
     #include <colorspace_fragment>
@@ -278,7 +285,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 `;
 
 /** Fog of the figure: shared with the chunks in the world, none in the preview. */
-export interface FigureFog {
+export interface FigureFog extends Partial<HeldUniforms> {
   uFogColor: THREE.IUniform<THREE.Color>;
   uFogNear: THREE.IUniform<number>;
   uFogFar: THREE.IUniform<number>;
@@ -294,6 +301,7 @@ export function noFog(): FigureFog {
 
 /** The material of one figure: its look, slot colour, angles and light are uniforms. */
 export function createFigureMaterial(texture: THREE.Texture, fog: FigureFog): THREE.ShaderMaterial {
+  const held = createHeldUniforms();
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: texture },
@@ -305,6 +313,9 @@ export function createFigureMaterial(texture: THREE.Texture, fog: FigureFog): TH
       uFogColor: fog.uFogColor,
       uFogNear: fog.uFogNear,
       uFogFar: fog.uFogFar,
+      // Without held lights (the preview) the count stays 0.
+      uHeld: fog.uHeld ?? held.uHeld,
+      uHeldCount: fog.uHeldCount ?? held.uHeldCount,
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
