@@ -1454,9 +1454,22 @@ export class Bot {
           cx === x && cy === y && cz === z;
         // Never on top of an unbreakable cell (a wall's top; the drop off it is no way up).
         const fixed = this.fixedCells;
-        const allowed = fixed
-          ? (cx: number, cy: number, cz: number) => !fixed.inColumn(cx, cz, cy - 1, cy - 1)
-          : undefined;
+        // Story 2c: and never through the zone of a hostile camp the bot keeps away from
+        // (unless it stands in one); the box spans both ends, a little wider.
+        const zr = WALK_ZONE_RADIUS;
+        const zones = this.avoidZonesNear(
+          Math.min(x, sx) - zr,
+          Math.min(z, sz) - zr,
+          Math.max(x, sx) + zr,
+          Math.max(z, sz) + zr,
+        );
+        const avoid = zones.length > 0 && !inHostileZone(zones, x, z);
+        const allowed =
+          fixed || avoid
+            ? (cx: number, cy: number, cz: number) =>
+                !(fixed && fixed.inColumn(cx, cz, cy - 1, cy - 1)) &&
+                !(avoid && inHostileZone(zones, cx, cz))
+            : undefined;
         const found = walkTo(world, { x: sx, y: sy, z: sz }, at, {
           path,
           maxCells,
@@ -1494,12 +1507,16 @@ export class Bot {
    * Walks (`walkTo`, no block broken) along a way to the nearest standing cell `goal`
    * accepts, never dropping more than `FALL_FREE_BLOCKS`; false if none within the search.
    */
-  walkOn(goal: (x: number, y: number, z: number) => boolean, maxCells = 40_000): boolean {
+  walkOn(
+    goal: (x: number, y: number, z: number) => boolean,
+    maxCells = 40_000,
+    zoneRadius = WALK_ZONE_RADIUS,
+  ): boolean {
     const [x, y, z] = this.cell;
     const path: WalkCell[] = [];
     const world = { block: (bx: number, by: number, bz: number) => this.block([bx, by, bz]) };
     // Story 2a: never into a zone the bot keeps away from (unless it starts in one).
-    const r = WALK_ZONE_RADIUS;
+    const r = zoneRadius;
     const zones = this.storyAvoids ? this.avoidZonesNear(x - r, z - r, x + r, z + r) : [];
     const allowed =
       zones.length === 0 || inHostileZone(zones, x, z)

@@ -1,4 +1,4 @@
-// Story 2b AC2.3, AC2.4: chapters 1–3 of `story-2` are reachable from the start, every secret
+// Story 2b/2c AC2.3, AC2.4, AC3.1, AC3.3: the book of `story-2` is reachable from the start, every secret
 // with the walk, dig or build the content file names, and the bot plays them through.
 import { describe, expect, it } from 'vitest';
 import { BOT_MIN_HEALTH, FALL_FREE_BLOCKS, PLAYER_EYE_HEIGHT, REACH } from '../game/config';
@@ -152,8 +152,39 @@ describe('Story 2b AC2.3: chapters 1–3 and every secret of story-2 are reachab
   });
 });
 
-describe('Story 2b AC2.4: the bot plays chapters 1–3 of story-2', () => {
-  it('Story 2b AC2.4: completes them, no refusal, no death, health ≥ 8, light 0; P4–P6', () => {
+describe('Story 2c AC3.1, AC3.3: the later places of story-2 are reachable', () => {
+  const blocks = new ScenarioBlocks(STORY_2.seed, {
+    version: 5,
+    story: STORY_2.id,
+    base: STORY_2.base,
+  });
+  const world = { block: (x: number, y: number, z: number) => blocks.get(x, y, z) };
+  const [sx, sy, sz] = layout.start;
+  const reach = (goal: Goal): number | null =>
+    walkTo(world, { x: sx, y: sy, z: sz }, goal, {
+      maxCells: 4_000_000,
+      maxDrop: FALL_FREE_BLOCKS,
+    });
+
+  it('Story 2c AC3.3: the stones and the Far Light on foot; the Cleft and the Ridge Light only past the span', () => {
+    for (const m of ['grove.stone', 'far.stone', 'cleft.post']) {
+      expect(reach(within(cellOf(m))), m).not.toBeNull();
+    }
+    // The Far Light's stair is intact: its cup is reached from the top step.
+    expect(reach(within(cellOf('far.cup'), true)), 'far.cup').not.toBeNull();
+    // The Cleft is no wall: a fall into it is survivable and its stair climbs out (secret S6),
+    // so the bridge is the book's task and the clean way, not the only one. With the seven
+    // planks laid the Ridge Light is reached too.
+    for (let i = 1; i <= 7; i++) {
+      const [x, y, z] = cellOf(`cleft.span-${i}`);
+      blocks.set(x, y, z, Block.PLANKS);
+    }
+    expect(reach(within(cellOf('ridge.stone'))), 'ridge after the bridge').not.toBeNull();
+  });
+});
+
+describe('Story 2c AC3.1: the bot plays the whole book of story-2', () => {
+  it('Story 2c AC3.1: completes it, no refusal, no death, health ≥ 8, light 0; P3–P7, P10, P12', () => {
     const run = runStoryBot('story-2');
     expect(run.error).toBeNull();
     expect(run.completed).toBe(true);
@@ -162,16 +193,23 @@ describe('Story 2b AC2.4: the bot plays chapters 1–3 of story-2', () => {
     expect(run.lightErrors).toBe(0);
     expect(run.done).toEqual(STORY_2.book.tasks.map((t) => t.id));
     for (const t of STORY_2.triggers) expect(run.flags, t.id).toContain(`once.${t.id}`);
-    expect(run.said).toEqual(STORY_2.triggers.flatMap((t) => (t.say ? [t.say] : [])));
+    expect(run.flags).toContain('road.open');
+    // Every notice once; their order follows the book's task order (the crown comes before
+    // the Far Light road is cleared), not the trigger table's.
+    expect([...run.said].sort()).toEqual(
+      STORY_2.triggers.flatMap((t) => (t.say ? [t.say] : [])).sort(),
+    );
     expect(run.taskMs.map((t) => t.task)).toEqual(run.done);
-    // The measured prefix (report): 702 s; the content's interim range is not reachable
-    // with the tuning the plan allows (docs/story-2b-report.md).
-    expect(run.totalMs).toBeGreaterThanOrEqual(500_000);
-    expect(run.totalMs).toBeLessThanOrEqual(1_000_000);
+    expect(run.zoneVisits).toBe(0);
+    // The measured length (docs/story-2c-report.md): 2 580 s, P1 asks 3 860–4 560 s. The
+    // owner decides the length target after 2c, so P1, P2, P4 and P8 are reported, not
+    // asserted; this band only catches a change of the book that moves the total widely.
+    expect(run.totalMs).toBeGreaterThanOrEqual(2_000_000);
+    expect(run.totalMs).toBeLessThanOrEqual(3_200_000);
     const checks = pacingChecks(pacingOf(run, storyTables(STORY_2)), run);
-    for (const id of ['P4', 'P5', 'P6']) {
+    for (const id of ['P3', 'P5', 'P6', 'P7', 'P10', 'P12']) {
       const check = checks.find((c) => c.id === id);
       expect(check?.ok, check?.text).toBe(true);
     }
-  });
+  }, 180_000); // the full run is about 60 s here (report); the pass default is 60 s
 });

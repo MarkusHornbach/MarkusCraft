@@ -176,13 +176,21 @@ export function fightGuard(bot: Bot): void {
       continue;
     }
     const top = shaftTopCell(shaft);
-    const way = landWay(
-      bot,
-      (x, y, z) => x === top.x && y === top.y && z === top.z,
-      top,
-      32,
-      900_000,
-    );
+    // The adventure's shafts lie near the way (32); in a large story world the land way
+    // may bend round water and hostile zones, so a wider box is tried before giving up.
+    let way: WalkCell[] | null = null;
+    // Out of a pit first (a story task may have left the bot in one).
+    bot.climbOut();
+    for (const radius of [32, 128, 256]) {
+      way = landWay(
+        bot,
+        (x, y, z) => x === top.x && y === top.y && z === top.z,
+        top,
+        radius,
+        radius === 32 ? 900_000 : 2_500_000,
+      );
+      if (way) break;
+    }
     if (!way) {
       unreachable.add(camp.id);
       continue;
