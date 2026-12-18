@@ -332,6 +332,70 @@ canvas {
   color: #ffe6b0;
 }
 
+/* The tracked quest on the inventory and chest screens (Polish 4b): a fixed-height line. */
+.quest-line {
+  display: flex;
+  height: 20px;
+  min-width: 0;
+  box-sizing: border-box;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #ffffff;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.quest-line[hidden] {
+  display: none;
+}
+
+/* The Map tab fills the whole panel on purpose (the owner's finding after B1): no line there. */
+.inventory-screen[data-tab='map'] .quest-line {
+  display: none;
+}
+
+.quest-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quest-count {
+  flex: none;
+  color: #ffe6b0;
+}
+
+/* In the chest's header row it takes the space between the title and the buttons. */
+.chest-quest {
+  flex: 1 1 0;
+  padding: 0 8px;
+}
+
+/* The tag on the tracked craft target's recipe row: out of the flow, the row does not change. */
+.recipe-row {
+  position: relative;
+}
+
+.recipe-task-tag {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  padding: 0 6px;
+  border-radius: 0 0 6px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  color: #1c2636;
+  background: #ffe6b0;
+  pointer-events: none;
+}
+
+.recipe-task-tag[hidden] {
+  display: none;
+}
+
 /* Multiplayer notices: who joined or left, the connection. */
 .net-notices {
   display: flex;
@@ -3792,4 +3856,20 @@ button.task-row:hover {
 
 .dev-story-trigger.on {
   color: #a8e690;
+}
+
+/* Polish 4b: on a phone the quest line is smaller and the panel's padding and gaps give the
+   room back, so the long tabs keep their five rows and the panel stays inside 360 px. */
+@media (max-height: 480px) {
+  .inventory-screen[data-mode='gathering']:not([data-tab='map']) .inventory-panel {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    gap: 3px;
+  }
+
+  .inventory-screen .quest-line {
+    height: 14px;
+    font-size: 11px;
+    line-height: 14px;
+  }
 }

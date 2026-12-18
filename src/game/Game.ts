@@ -2530,15 +2530,17 @@ export class Game {
   private refreshTracker(): void {
     const task = this.trackedNow();
     this.radarFocusKey = focusOf(task);
-    this.hud.setTracker(
-      task
-        ? {
-            id: task.id,
-            label: task.label,
-            count: trackerCount(task, this.progress, this.world.gen.version),
-          }
-        : null,
-    );
+    const line = task
+      ? {
+          id: task.id,
+          label: task.label,
+          count: trackerCount(task, this.progress, this.world.gen.version),
+        }
+      : null;
+    this.hud.setTracker(line);
+    // Polish 4b: the same line on the inventory and chest screens, and the craft target's row.
+    this.inventoryScreen.setQuest(line, task?.type === 'craft' ? task.target : null);
+    this.chestScreen.setQuest(line);
   }
 
   /** The next notice of the queue once the one shown has had its time (simulation time). */

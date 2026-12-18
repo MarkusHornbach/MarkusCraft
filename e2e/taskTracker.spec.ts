@@ -1,9 +1,11 @@
 // The task tracker on the HUD (Polish 2): what it shows, when it moves on, when it hides.
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { chestAhead } from './chests';
 import {
   PLATFORM_Y,
   backToWorlds,
+  clickCenter,
   createWorld,
   getState,
   give,
@@ -194,4 +196,67 @@ test('Polish 2 AC3.5: hidden while the pause menu or the world menu shows', asyn
   await expect(page.locator('.task-tracker')).toBeHidden();
   await backToWorlds(page);
   await expect(page.locator('.task-tracker')).toBeHidden();
+});
+
+/** The quest line of a screen as text, or null while it is not shown. */
+async function questLine(page: Page, screen: 'inventory' | 'chest'): Promise<string | null> {
+  const line = page.locator(`.${screen}-screen .quest-line`);
+  return (await line.isVisible()) && (await line.textContent()) ? await line.textContent() : null;
+}
+
+test('Polish 4b AC6.1, AC6.2: the quest line shows on every tab and updates while crafting; the recipe row of the target carries a tag; nothing moves', async ({
+  page,
+}) => {
+  await openGame(page, { mode: 'gathering', progress: 'fresh' });
+  expect(await submit(page, { kind: 'track', task: 2 })).toBe(true);
+  await give(page, LOG, 8);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('inventory');
+  const line = page.locator('.inventory-screen .quest-line');
+  await expect(line).toBeVisible();
+  await expect(line).toHaveText('Make 64 planks  0 / 64');
+  for (const tab of ['items', 'crafting', 'tasks']) {
+    await page.locator(`.inventory-tab[data-tab="${tab}"]`).click();
+    await expect.poll(async () => (await getState(page)).ui.tab).toBe(tab);
+    await expect(line).toBeVisible();
+  }
+
+  await page.locator('.inventory-tab[data-tab="crafting"]').click();
+  const tabs = await page.locator('.inventory-tabs').boundingBox();
+  const row = page.locator('.recipe-row[data-recipe="planks"]');
+  const other = page.locator('.recipe-row[data-recipe="sticks"]');
+  await expect(row.locator('.recipe-task-tag')).toBeVisible();
+  await expect(other.locator('.recipe-task-tag')).toBeHidden();
+  const before = [await row.boundingBox(), await other.boundingBox()];
+  expect(await submit(page, { kind: 'craft', recipe: 1 })).toBe(true);
+  await whenIdle(page);
+  await expect(line).toHaveText('Make 64 planks  4 / 64');
+  expect([await row.boundingBox(), await other.boundingBox()]).toEqual(before);
+
+  // Nothing tracked: the line is empty, but its height and the tabs stay.
+  expect(await submit(page, { kind: 'track', task: -1 })).toBe(true);
+  await whenIdle(page);
+  await expect(line).toHaveText('');
+  expect((await line.boundingBox())?.height).toBe(20);
+  expect(await page.locator('.inventory-tabs').boundingBox()).toEqual(tabs);
+  await expect(row.locator('.recipe-task-tag')).toBeHidden();
+});
+
+test('Polish 4b AC6.1: the chest screen shows the quest line too', async ({ page }) => {
+  await openGame(page, { mode: 'gathering', progress: 'fresh' });
+  expect(await submit(page, { kind: 'track', task: 2 })).toBe(true);
+  await chestAhead(page, [[LOG, 8]]);
+  await clickCenter(page, 'right');
+  await expect(page.locator('.chest-screen')).toBeVisible();
+  expect(await questLine(page, 'chest')).toBe('Make 64 planks  0 / 64');
+  expect(await submit(page, { kind: 'craft', recipe: 1 })).toBe(true);
+  await whenIdle(page);
+  expect(await questLine(page, 'chest')).toBe('Make 64 planks  4 / 64');
+});
+
+test('Polish 4b AC6.1: hidden in Creative', async ({ page }) => {
+  await openGame(page, { mode: 'creative' });
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('inventory');
+  await expect(page.locator('.inventory-screen .quest-line')).toBeHidden();
 });
