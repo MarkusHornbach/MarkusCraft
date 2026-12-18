@@ -213,5 +213,5 @@ describe('Story 2c AC3.1: the bot plays the whole book of story-2', () => {
       const check = checks.find((c) => c.id === id);
       expect(check?.ok, check?.text).toBe(true);
     }
-  }, 180_000); // the full run is about 60 s here (report); the pass default is 60 s
+  }, 300_000); // about 55 s here, 150 to 215 s on CI under coverage (the limit of 180 s was too tight, Polish 4b report); the pass default is 60 s
 });

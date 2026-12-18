@@ -17,6 +17,7 @@ Plan: `docs/polish-4-plan.md`, part 4b (items 2, 4, 3). Branch `claude/serene-pt
 
 ## Decisions and deviations
 
+- **Story-2 bot test timeout 180 s to 300 s** (`src/bot/story2.slow.test.ts`, AC3.1): on CI under coverage the run took 171 s on `main` and 151 to 214 s on this PR, so the old limit failed by chance. It takes about 55 s without coverage.
 - **Chest line in the header row**, not above it (the plan's fallback, chosen up front): it needs no extra
   height at 640 × 360 (`chestTouch` AC5.3 passes unchanged).
 - **No quest line on the Map tab.** The Map tab fills the whole panel on purpose (the owner's finding after
