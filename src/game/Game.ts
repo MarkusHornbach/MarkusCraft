@@ -110,6 +110,7 @@ import { World } from '../world/World';
 import { Autosave, type SaveBatch } from './autosave';
 import { BackGuard } from './backGuard';
 import { heapMb, readBenchEnv } from './benchEnv';
+import { TimedNotice } from './timedNotice';
 import {
   ACTION_REPEAT_MS,
   BENCH_RADAR_MAP_PX,
@@ -503,7 +504,7 @@ export class Game {
   /** Keeps the browser's Back inside the game while a menu or a world is shown. */
   private readonly backGuard: BackGuard | null = null;
   /** A controller notice in play ("Controller connected") and the action time it stays until. */
-  private padNotice: { text: string; untilMs: number } | null = null;
+  private readonly padNotice = new TimedNotice();
   /** Progress notices waiting their turn, and the one shown until its time (Phase 8). */
   private progressQueue: string[] = [];
   private progressShown: { text: string; untilMs: number } | null = null;
@@ -1135,6 +1136,8 @@ export class Game {
     this.time = meta.time;
     this.gameMode = meta.mode;
     this.simSteps = 0;
+    // Every notice is stamped with this clock, which just restarted (Polish 4a).
+    this.padNotice.reset();
     this.resetHealthState();
     this.radar.reset();
     this.repeatTimer = 0;
@@ -2392,7 +2395,7 @@ export class Game {
     const inside =
       session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
     if (inside && !this.inProtected) {
-      this.padNotice = { text: TEXT_PROTECTED_AREA, untilMs: this.nowMs() + NOTICE_MS };
+      this.padNotice.show(TEXT_PROTECTED_AREA, this.nowMs(), NOTICE_MS);
     }
     this.inProtected = inside;
   }
@@ -2408,7 +2411,7 @@ export class Game {
   ): void {
     this.flags = flags;
     const say = said[said.length - 1];
-    if (say !== undefined) this.padNotice = { text: say, untilMs: this.nowMs() + STORY_NOTICE_MS };
+    if (say !== undefined) this.padNotice.show(say, this.nowMs(), STORY_NOTICE_MS);
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     // A guest's world is never saved; the room's host holds its camps (decision 10).
     if (this.mp.role !== 'guest') this.markMetaDirty();
@@ -3762,10 +3765,10 @@ export class Game {
     );
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
-    const padNotice = this.padNotice && now <= this.padNotice.untilMs ? this.padNotice : null;
+    const padNotice = this.padNotice.at(now);
     this.hud.setNetNotices(this.mp.currentNotices());
     this.hud.setNotice(
-      padNotice ? padNotice.text : pickup ? `+${pickup.count} ${itemLabel(pickup.item)}` : null,
+      padNotice !== null ? padNotice : pickup ? `+${pickup.count} ${itemLabel(pickup.item)}` : null,
     );
     this.hud.setMessage(
       now <= this.fullUntilMs
@@ -4460,7 +4463,7 @@ export class Game {
   private showPadNotice(text: string): void {
     this.menuPadNotice = text;
     if (!this.pauseScreen || this.screen === 'play') {
-      this.padNotice = { text, untilMs: this.nowMs() + NOTICE_MS };
+      this.padNotice.show(text, this.nowMs(), NOTICE_MS);
     } else if (this.screen === 'worlds') {
       this.worldMenu?.setMessage(text);
     } else if (this.screen !== 'bench') {
