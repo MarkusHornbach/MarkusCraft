@@ -32,6 +32,24 @@ const STORY1_GEAR = [
 /** Story 2b: the flags of `story-2`'s first chapter (its points B and C start after it). */
 const STORY2_CHAPTER_ONE = ['ledger.read', 'hold.bench'] as const;
 
+/** Story 2c: the flags of the chapters before points D, E and F. */
+const STORY2_CHAPTER_THREE = [
+  ...STORY2_CHAPTER_ONE,
+  'meadow.found',
+  'meadow.stair',
+  'meadow.lit',
+  'hold.hearth',
+  'adit.found',
+] as const;
+const STORY2_CHAPTER_FOUR = [
+  ...STORY2_CHAPTER_THREE,
+  'cleft.bridged',
+  'ridge.cleared',
+  'ridge.lit',
+  'hold.wall',
+] as const;
+const STORY2_CHAPTER_FIVE = [...STORY2_CHAPTER_FOUR, 'hold.windows', 'grove.cleared'] as const;
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -427,6 +445,60 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.COOKED_MEAT, count: 6 },
     ],
     flags: [...STORY2_CHAPTER_ONE, 'meadow.found', 'meadow.stair', 'meadow.lit'],
+  },
+  {
+    id: 'story2-d',
+    name: 'Story 2 · point D',
+    line: 'Starts the second story at its fourth point',
+    story: 'story-2',
+    anchor: { marker: 'cleft.post' },
+    stand: { x: 0, y: -1, z: -1 },
+    look: { x: 0, y: 0, z: 0 },
+    book: { openChapter: 1003 },
+    inventory: [
+      { item: Item.IRON_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.PLANKS, count: 16 },
+      { item: Block.TORCH, count: 8 },
+      { item: Item.COOKED_MEAT, count: 6 },
+    ],
+    flags: [...STORY2_CHAPTER_THREE],
+  },
+  {
+    id: 'story2-e',
+    name: 'Story 2 · point E',
+    line: 'Starts the second story at its fifth point',
+    story: 'story-2',
+    anchor: { marker: 'grove.stone' },
+    stand: { x: 0, y: 0, z: 1 },
+    look: { x: 0, y: 1, z: 0 },
+    book: { openChapter: 1004 },
+    inventory: [
+      { item: Item.IRON_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.ANTLER_SPEAR, count: 1 },
+      { item: Item.COOKED_MEAT, count: 8 },
+      { item: Item.SALVE_MOSS, count: 2 },
+    ],
+    flags: [...STORY2_CHAPTER_FOUR],
+  },
+  {
+    id: 'story2-f',
+    name: 'Story 2 · point F',
+    line: 'Starts the second story at its sixth point',
+    story: 'story-2',
+    anchor: { marker: 'far.stone' },
+    stand: { x: 0, y: 0, z: 1 },
+    look: { x: 0, y: 1, z: 0 },
+    book: { openChapter: 1005 },
+    inventory: [
+      { item: Item.IRON_PICKAXE, count: 1 },
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Block.EMBERGLASS, count: 4 },
+      { item: Item.COOKED_MEAT, count: 8 },
+      { item: Item.SALVE_MOSS, count: 2 },
+    ],
+    flags: [...STORY2_CHAPTER_FIVE],
   },
   {
     // Story 2a (plan 6.5): Emberglass at midnight on the arena's floor: a lit wall of it

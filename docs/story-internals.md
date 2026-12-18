@@ -119,8 +119,14 @@ the target back to the bot, followed in reverse (`walkBack`: a way out that drop
 blocks cannot be walked back; it digs a step there, never stands on a fixed cell's top),
 and only then by the straight digging way, stopping `APPROACH_NEAR` (12) away. The bot
 reads recipe locks from the story's tables (`unlockTables`), not the adventure's. Proof:
-`src/bot/story2.slow.test.ts` (reachability of chapters 1–3 and every secret; the bot run),
+`src/bot/story2.slow.test.ts` (reachability of every place and secret; the bot run),
 `fixedCells.test.ts`.
+
+**Story 2c.** The guard fight (`fightGuard`) climbs out of a pit and tries the land way to the
+shaft with boxes of 32, 128 and 256 round the two ends (a story world is large); `walkBack`
+and the way into a far area (`walkInto`, search budget `APPROACH_CELLS_FAR`, zones kept
+away from within `ZONE_RADIUS_FAR`) also keep out of natural hostile zones (`walkOn` takes a
+zone radius). Without that the run stops at the Cragkeeper task and walks through camps.
 
 ## Checks (moved from `src/story/CLAUDE.md`)
 

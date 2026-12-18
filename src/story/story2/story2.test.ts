@@ -8,6 +8,7 @@ import {
   STORY_BLURB_MAX,
   STORY_SAY_MAX,
 } from '../../game/config';
+import { Block } from '../../world/blocks';
 import { PROGRESS_TABLES } from '../../progress/tables';
 import { checkTables } from '../../progress/check';
 import { parseTemplate } from '../templates/template';
@@ -72,10 +73,10 @@ describe('the chapter story-2 (Story 2b)', () => {
     ]);
   });
 
-  it('Story 2b AC2.2: chapters 1–3 of the book, the chapter unlock table, nine secrets', () => {
-    expect(STORY_2.book.chapters.map((c) => c.id)).toEqual([1000, 1001, 1002]);
+  it('Story 2c AC3.1: the six chapters of the book, the chapter unlock table, nine secrets', () => {
+    expect(STORY_2.book.chapters.map((c) => c.id)).toEqual([1000, 1001, 1002, 1003, 1004, 1005]);
     // 1035: the sixth task of chapter 1000 (Story 2b's tuning), in table order after 1004.
-    const ids = Array.from({ length: 17 }, (_, i) => 1000 + i);
+    const ids = Array.from({ length: 35 }, (_, i) => 1000 + i);
     ids.splice(5, 0, 1035);
     expect(STORY_2.book.tasks.map((t) => t.id)).toEqual(ids);
     const tables = storyTables(STORY_2);
@@ -87,7 +88,23 @@ describe('the chapter story-2 (Story 2b)', () => {
     const craft = PROGRESS_TABLES.firstCraftXp;
     expect(xpOf(1000) + 4 * craft).toBeGreaterThanOrEqual(tables.levels[1]);
     expect(xpOf(1000) + xpOf(1001) + 6 * craft).toBeGreaterThanOrEqual(tables.levels[2]);
+    // Level 5 (iron ingots, first task of chapter 1003) is guaranteed by chapters 1000–1002:
+    // their tasks' XP, nine first crafts and the first iron ore (Story 2c).
+    expect(
+      xpOf(1000) +
+        xpOf(1001) +
+        xpOf(1002) +
+        9 * craft +
+        (PROGRESS_TABLES.firstFindXp.get(Block.IRON_ORE) ?? 0),
+    ).toBeGreaterThanOrEqual(tables.levels[4]);
     expect(checkTables(tables).ok).toBe(true);
+    // Chapters 1003–1005 hold 4–6 tasks (plan P5); the book has 36 tasks in all.
+    for (const c of [1003, 1004, 1005]) {
+      const n = STORY_2.book.tasks.filter((t) => t.chapter === c).length;
+      expect(n, `chapter ${c}`).toBeGreaterThanOrEqual(4);
+      expect(n, `chapter ${c}`).toBeLessThanOrEqual(6);
+    }
+    expect(STORY_2.book.tasks).toHaveLength(36);
     const atStart = tables.recipeUnlocks.filter((u) => 'level' in u.unlock && u.unlock.level === 1);
     expect(atStart.map((u) => u.recipe)).toEqual([1, 2, 3, 4, 5, 24]);
     // Every level opens at least two recipes; the map is open from the start.

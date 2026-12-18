@@ -1,10 +1,14 @@
-// The chapter `story-2` (Story 2b: every place, chapters 1–3): data only. Content: `docs/story-2-content.md`.
+// The chapter `story-2` (Story 2b/2c: every place, the whole book): data only. Content: `docs/story-2-content.md`.
 import { SpeciesId } from '../../creatures/species';
 import { Item } from '../../items/items';
 import { Block } from '../../world/blocks';
 import type { Condition } from '../conditions';
 import type { Story } from '../story';
 import {
+  CLEFT_SPAN,
+  HOLD_CROWN,
+  HOLD_WALL,
+  HOLD_WINDOWS,
   MEADOW_STAIR,
   S2_ADIT,
   S2_CAIRN,
@@ -53,7 +57,7 @@ function built(placement: string, name: string, count: number, block: number): C
 
 const notYet = (flag: string): Condition => ({ not: { flag } });
 
-/** The second chapter of the story mode (plan `docs/story-2-plan.md`); 2b: chapters 1–3. */
+/** The second chapter of the story mode (plan `docs/story-2-plan.md`); 2b: chapters 1–3, 2c: 4–6. */
 export const STORY_2: Story = {
   id: 'story-2',
   name: 'The Lights of Wenmoor',
@@ -84,6 +88,34 @@ export const STORY_2: Story = {
     { id: 'meadow-ring', boxes: [{ marker: 'meadow.ring' }] },
     { id: 'meadow-cup', boxes: [{ marker: 'meadow.cup' }], protect: notYet('meadow.stair') },
     { id: 'adit-hall', boxes: [{ marker: 'adit.hall' }] },
+    { id: 'ridge-cup', boxes: [{ marker: 'ridge.cup' }], protect: notYet('ridge.cleared') },
+    { id: 'far-cup', boxes: [{ marker: 'far.cup' }], protect: notYet('far.cleared') },
+  ],
+  camps: [
+    {
+      id: 'ridge-pack',
+      species: SpeciesId.SNARLSTUMP,
+      count: 3,
+      at: 'ridge.foot',
+      tier: 1,
+      while: notYet('ridge.cleared'),
+    },
+    {
+      id: 'grove-wardens',
+      species: SpeciesId.SNARLSTUMP,
+      count: 2,
+      at: 'grove.heart',
+      tier: 2,
+      while: notYet('grove.cleared'),
+    },
+    {
+      id: 'far-pack',
+      species: SpeciesId.SNARLSTUMP,
+      count: 2,
+      at: 'far.foot',
+      tier: 2,
+      while: notYet('far.cleared'),
+    },
   ],
   triggers: [
     {
@@ -128,6 +160,76 @@ export const STORY_2: Story = {
       once: true,
       say: 'Old picks lie rusting beside the ore.',
     },
+    {
+      id: 'cleft-bridge',
+      when: built('cleft', 'span', CLEFT_SPAN.length, Block.PLANKS),
+      set: ['cleft.bridged'],
+      once: true,
+      say: 'The planks hold. The ridge path is open.',
+    },
+    {
+      id: 'ridge-clear',
+      when: { taskDone: 1020 },
+      set: ['ridge.cleared'],
+      once: true,
+      say: 'The ridge falls quiet.',
+    },
+    {
+      id: 'ridge-lit',
+      when: { all: [{ flag: 'ridge.cleared' }, { blockAt: 'ridge.cup', block: Block.TORCH }] },
+      set: ['ridge.lit'],
+      once: true,
+      say: 'The Ridge Light burns. Two of three.',
+    },
+    {
+      id: 'wall',
+      when: built('hold', 'wall', HOLD_WALL.length, Block.STONE_BRICKS),
+      set: ['hold.wall'],
+      once: true,
+      say: "Fernhold's south wall stands again.",
+    },
+    {
+      id: 'windows',
+      when: built('hold', 'win', HOLD_WINDOWS.length, Block.GLASS),
+      set: ['hold.windows'],
+      once: true,
+      say: "Light falls through Fernhold's windows.",
+    },
+    {
+      id: 'grove-clear',
+      when: { taskDone: 1026 },
+      set: ['grove.cleared'],
+      once: true,
+      say: 'The Thorn Grove is still at last.',
+    },
+    {
+      id: 'far-clear',
+      when: { taskDone: 1032 },
+      set: ['far.cleared'],
+      once: true,
+      say: 'The road to the Far Light is clear.',
+    },
+    {
+      id: 'crown',
+      when: built('hold', 'crown', HOLD_CROWN.length, Block.EMBERGLASS),
+      set: ['hold.crown'],
+      once: true,
+      say: "Fernhold's crown glows over the moor.",
+    },
+    {
+      id: 'far-lit',
+      when: { all: [{ flag: 'far.cleared' }, { blockAt: 'far.cup', block: Block.EMBERGLASS }] },
+      set: ['far.lit'],
+      once: true,
+      say: 'The Far Light burns. The road is lit.',
+    },
+    {
+      id: 'road-open',
+      when: { all: [{ flag: 'far.lit' }, { inArea: 'hold-yard' }] },
+      set: ['road.open'],
+      once: true,
+      say: 'The ledger has a new page.',
+    },
   ],
   signs: [
     {
@@ -135,6 +237,46 @@ export const STORY_2: Story = {
       at: 'hold.ledger',
       title: "Warden's ledger",
       texts: [
+        {
+          if: { flag: 'road.open' },
+          lines: [
+            'Every Light of Wenmoor burns again,',
+            'and the road runs lit from end to end.',
+            'Travellers will rest at Fernhold tonight.',
+            'The Road Council thanks you, Warden.',
+            'The moor is yours to roam as you like.',
+          ],
+        },
+        {
+          if: { chapterReached: 1005 },
+          lines: [
+            'Last, the Far Light on the high crag.',
+            'It will burn only with emberglass.',
+            'A Cragkeeper sits in a shaft near the road;',
+            'your map knows where. Crown Fernhold with',
+            'emberglass, then kindle the Far Light.',
+          ],
+        },
+        {
+          if: { chapterReached: 1004 },
+          lines: [
+            'Glass for the windows: sand lies by water.',
+            'Bramblebucks roam the edges of the woods.',
+            'The Thorn Grove hides heartwood, but its',
+            'wardens are old and strong. Heartwood and',
+            "iron make a warden's sword.",
+          ],
+        },
+        {
+          if: { chapterReached: 1003 },
+          lines: [
+            'The Ridge Light stands past the Cleft.',
+            'Lay planks across it; the old bridge fell.',
+            'A pack holds the ridge: go armed.',
+            "Iron tools first, and wall in the hold's",
+            'south side while you are at it.',
+          ],
+        },
         {
           if: { chapterReached: 1002 },
           lines: [
@@ -198,6 +340,73 @@ export const STORY_2: Story = {
           ],
         },
       ],
+    },
+    {
+      id: 'cleft-post',
+      at: 'cleft.post',
+      title: 'Cleft marker',
+      texts: [
+        { if: { flag: 'cleft.bridged' }, lines: ['The bridge holds. The Ridge Light is near.'] },
+        {
+          lines: [
+            'The old bridge fell into the Cleft.',
+            'Seven planks will span it again.',
+            'A stair climbs out at the far end,',
+            'and the fallen left things at the bottom.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'ridge-stone',
+      at: 'ridge.stone',
+      title: 'The Ridge Light',
+      texts: [
+        { if: { flag: 'ridge.lit' }, lines: ['Two Lights burn. The Far Light remains.'] },
+        { if: { flag: 'ridge.cleared' }, lines: ['Set a torch in the cup on the pillar.'] },
+        {
+          lines: [
+            'The pack will not let fire burn here.',
+            'Drive them off, then set a torch in the cup.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'grove-stone',
+      at: 'grove.stone',
+      title: 'Thorn Grove',
+      texts: [
+        {
+          if: { flag: 'grove.cleared' },
+          lines: ["The wardens are gone. The heart-tree's", 'hollow keeps what they guarded.'],
+        },
+        {
+          lines: ['The old wardens keep this grove.', 'Come with a good blade and a full belly.'],
+        },
+      ],
+    },
+    {
+      id: 'far-stone',
+      at: 'far.stone',
+      title: 'The Far Light',
+      texts: [
+        { if: { flag: 'far.lit' }, lines: ['Go home, Warden. The road is lit.'] },
+        { if: { flag: 'far.cleared' }, lines: ['Emberglass in the cup, and it will burn.'] },
+        {
+          lines: [
+            "The road's last Light. A pack still roams",
+            'its slopes; the cup stays cold till they go.',
+            'Under this crag the wardens kept a store.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'ring-stone',
+      at: 'ring.stone',
+      title: 'Standing stones',
+      texts: [{ lines: ["We buried the road's toll beneath the ring.", '- the old roadmen'] }],
     },
   ],
   chests: [
@@ -293,12 +502,45 @@ export const STORY_2: Story = {
       symbol: 'flag',
       reveal: { all: [{ chapterReached: 1002 }, notYet('adit.found')] },
     },
+    {
+      id: 'cleft',
+      at: 'cleft.post',
+      symbol: 'flag',
+      reveal: { all: [{ chapterReached: 1003 }, notYet('ridge.lit')] },
+    },
+    {
+      id: 'ridge',
+      at: 'ridge.cup',
+      symbol: 'flag',
+      reveal: { all: [{ flag: 'cleft.bridged' }, notYet('ridge.lit')] },
+    },
+    {
+      id: 'grove',
+      at: 'grove.heart',
+      symbol: 'flag',
+      reveal: { all: [{ chapterReached: 1004 }, notYet('grove.cleared')] },
+    },
+    {
+      id: 'far',
+      at: 'far.cup',
+      symbol: 'flag',
+      reveal: { all: [{ chapterReached: 1005 }, notYet('far.lit')] },
+    },
+    {
+      id: 'home',
+      at: 'hold.start',
+      symbol: 'flag',
+      reveal: { all: [{ flag: 'far.lit' }, notYet('road.open')] },
+    },
   ],
   book: {
     chapters: [
       { id: 1000, title: 'Fernhold' },
       { id: 1001, title: 'Meadow Light' },
       { id: 1002, title: 'Fire and iron' },
+      { id: 1003, title: 'Ridge Light' },
+      { id: 1004, title: 'Thorn Grove' },
+      { id: 1005, title: 'The Far Light' },
     ],
     tasks: [
       flagTask(1000, 1000, "Read the warden's ledger", 'ledger.read', 5),
@@ -314,12 +556,33 @@ export const STORY_2: Story = {
       flagTask(1008, 1001, "Mend the Light's stair", 'meadow.stair', 14),
       task(1009, 1001, 'Make a stone sword', 'craft', Item.STONE_SWORD, 1, 8),
       flagTask(1010, 1001, 'Kindle the Meadow Light', 'meadow.lit', 12),
-      task(1011, 1002, 'Make a furnace', 'craft', Block.FURNACE, 1, 10),
-      flagTask(1012, 1002, 'Set a furnace in the hold', 'hold.hearth', 10),
-      task(1013, 1002, 'Make 16 coal', 'craft', Item.COAL, 16, 10),
-      flagTask(1014, 1002, 'Find the old adit', 'adit.found', 10),
-      task(1015, 1002, 'Make 24 torches', 'craft', Block.TORCH, 24, 10),
-      task(1016, 1002, 'Mine 20 iron ore', 'mine', Block.IRON_ORE, 20, 12),
+      task(1011, 1002, 'Make a furnace', 'craft', Block.FURNACE, 1, 15),
+      flagTask(1012, 1002, 'Set a furnace in the hold', 'hold.hearth', 15),
+      task(1013, 1002, 'Make 16 coal', 'craft', Item.COAL, 16, 15),
+      flagTask(1014, 1002, 'Find the old adit', 'adit.found', 15),
+      task(1015, 1002, 'Make 24 torches', 'craft', Block.TORCH, 24, 15),
+      task(1016, 1002, 'Mine 20 iron ore', 'mine', Block.IRON_ORE, 20, 17),
+      task(1017, 1003, 'Make 12 iron ingots', 'craft', Item.IRON_INGOT, 12, 10),
+      task(1018, 1003, 'Make an iron pickaxe', 'craft', Item.IRON_PICKAXE, 1, 10),
+      flagTask(1019, 1003, 'Bridge the Cleft', 'cleft.bridged', 12),
+      task(1020, 1003, 'Drive off the ridge pack', 'hunt', SpeciesId.SNARLSTUMP, 3, 15),
+      flagTask(1021, 1003, 'Kindle the Ridge Light', 'ridge.lit', 12),
+      flagTask(1022, 1003, 'Wall in the hold', 'hold.wall', 12),
+      task(1023, 1004, 'Hunt 2 Bramblebucks', 'hunt', SpeciesId.BRAMBLEBUCK, 2, 10),
+      task(1024, 1004, 'Make 16 glass', 'craft', Block.GLASS, 16, 10),
+      flagTask(1025, 1004, "Glaze the hold's windows", 'hold.windows', 12),
+      task(1026, 1004, 'Clear the Thorn Grove', 'hunt', SpeciesId.SNARLSTUMP, 2, 20),
+      task(1027, 1004, 'Make an iron sword', 'craft', Item.IRON_SWORD, 1, 12),
+      task(1028, 1004, 'Store 6 cooked meat', 'store', Item.COOKED_MEAT, 6, 10),
+      {
+        ...task(1029, 1005, 'Defeat a Cragkeeper', 'hunt', SpeciesId.CRAGKEEPER, 1, 25),
+        mapTarget: { kind: 'guardCamp' },
+      },
+      task(1030, 1005, 'Make 8 emberglass', 'craft', Block.EMBERGLASS, 8, 12),
+      flagTask(1031, 1005, 'Crown the hold', 'hold.crown', 15),
+      task(1032, 1005, 'Clear the Far Light road', 'hunt', SpeciesId.SNARLSTUMP, 2, 20),
+      flagTask(1033, 1005, 'Kindle the Far Light', 'far.lit', 20),
+      flagTask(1034, 1005, 'Return to Fernhold', 'road.open', 10),
     ],
   },
   recipes: {
