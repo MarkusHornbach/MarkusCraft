@@ -6,7 +6,7 @@ import { type ItemStack, type PlayerRecord, createPlayerRecord } from '../action
 import { LocalSession } from '../actions/Session';
 import { dropOf } from '../items/hardness';
 import { Item } from '../items/items';
-import { getRecipe } from '../items/recipes';
+import { RECIPES, getRecipe } from '../items/recipes';
 import { mulberry32, randInt } from '../util/rng';
 import { Block } from '../world/blocks';
 import type { WorldProgress } from './progress';
@@ -45,21 +45,44 @@ class Model {
   }
 
   private bump(match: (type: string, target: number) => number): void {
-    const chapter = this.chapter();
-    if (chapter === null) return;
-    const open = TASKS.filter((t) => t.chapter === chapter && !this.done.has(t.id));
-    for (const t of open) {
+    const first = this.chapter();
+    if (first === null) return;
+    // Counting ahead (Polish 4b): only things done (not reach or hunt tasks) count for later chapters.
+    const ahead = (type: string): boolean => ['mine', 'craft', 'place'].includes(type);
+    const from = CHAPTERS.findIndex((c) => c.id === first);
+    for (const t of TASKS) {
+      const index = CHAPTERS.findIndex((c) => c.id === t.chapter);
+      if (index < from || this.done.has(t.id)) continue;
+      if (index > from && !ahead(t.type)) continue;
       const n = match(t.type, t.target);
       if (n === 0) continue;
-      const count = Math.min(t.count, (this.counts.get(t.id) ?? 0) + n);
-      if (count === t.count) {
+      this.counts.set(t.id, Math.min(t.count, (this.counts.get(t.id) ?? 0) + n));
+    }
+    // The settle: finished tasks of the open chapter, then of the chapters that open.
+    for (;;) {
+      const chapter = this.chapter();
+      if (chapter === null) return;
+      const finished = TASKS.filter(
+        (t) =>
+          t.chapter === chapter &&
+          !this.done.has(t.id) &&
+          ((this.counts.get(t.id) ?? 0) >= t.count ||
+            (t.type === 'craft' && t.count === 1 && this.craftedItem(t.target))),
+      );
+      if (finished.length === 0) return;
+      for (const t of finished) {
         this.done.add(t.id);
         this.counts.delete(t.id);
         this.xp += t.xp;
-      } else {
-        this.counts.set(t.id, count);
+      }
+      for (const t of TASKS) {
+        if (t.chapter === chapter && this.done.has(t.id)) this.counts.delete(t.id);
       }
     }
+  }
+
+  private craftedItem(item: number): boolean {
+    return RECIPES.some((r) => r.result.item === item && this.crafted.has(r.id));
   }
 
   mine(block: number, item: number): void {

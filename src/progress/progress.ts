@@ -240,9 +240,130 @@ function isReach(task: Task): boolean {
   return task.type === 'reachBelow' || task.type === 'reachAbove';
 }
 
+/** Events that count for later chapters too (Polish 4b): things done, not places reached. */
+function isAheadEvent(event: ProgressEvent): boolean {
+  return (
+    event.kind === 'mine' ||
+    event.kind === 'craft' ||
+    event.kind === 'place' ||
+    event.kind === 'store'
+  );
+}
+
+/** Recipe ids whose result is `item`. */
+function recipesMaking(item: number): number[] {
+  return RECIPES.filter((r) => r.result.item === item).map((r) => r.id);
+}
+
+/** Whether a task is finished by what the book already knows (its count, or an earlier craft). */
+function isSettled(
+  task: Task,
+  counts: ReadonlyMap<number, number>,
+  records: ReadonlyMap<string, PlayerRecord>,
+): boolean {
+  if ((counts.get(task.id) ?? 0) >= task.count) return true;
+  if (task.type !== 'craft' || task.count !== 1) return false;
+  const made = recipesMaking(task.target);
+  for (const record of records.values()) {
+    if (made.some((id) => record.crafted.includes(id))) return true;
+  }
+  return false;
+}
+
 /**
- * One event of `actor` against the world's progress (plan 5.3). Counts only for tasks of
- * the open chapter; a completed task gives its XP to everyone in `present`, a first find
+ * Finishes every task of the open chapter that is at its goal or was crafted before, then
+ * the same for the chapter that opens next, until nothing finishes (bounded by the chapters).
+ * Adds the outcomes and XP like a step. Returns the new `done`, or null if nothing finished.
+ */
+function settleBook(
+  start: readonly number[],
+  counts: Map<number, number>,
+  records: ReadonlyMap<string, PlayerRecord>,
+  actor: string,
+  tables: ProgressTables,
+  outcomes: ProgressOutcome[],
+  gain: (id: string, amount: number) => void,
+): number[] | null {
+  let done = [...start];
+  let any = false;
+  for (let round = 0; round <= tables.chapters.length; round++) {
+    const chapter = openChapter({ done, counts: [] }, tables);
+    if (chapter === null) break;
+    const open = tasksOf(chapter.id, tables);
+    const finished = open.filter((t) => !done.includes(t.id) && isSettled(t, counts, records));
+    if (finished.length === 0) break;
+    any = true;
+    done = [...done, ...finished.map((t) => t.id)];
+    for (const task of finished) {
+      counts.delete(task.id);
+      outcomes.push({ kind: 'taskDone', task: task.id, actor });
+      for (const id of records.keys()) gain(id, task.xp);
+      const unlocked = unlockedByTask(task.id, tables);
+      if (unlocked) outcomes.push(unlocked);
+    }
+    if (open.every((t) => done.includes(t.id))) {
+      outcomes.push({ kind: 'chapterDone', chapter: chapter.id });
+      for (const task of open) counts.delete(task.id);
+    }
+  }
+  return any ? done : null;
+}
+
+function bookOf(
+  done: readonly number[],
+  counts: ReadonlyMap<number, number>,
+  tables: ProgressTables,
+): WorldProgress {
+  return {
+    done,
+    counts: tables.tasks
+      .filter((t) => counts.has(t.id))
+      .map((t) => ({ task: t.id, count: counts.get(t.id) ?? 0 })),
+  };
+}
+
+/**
+ * The settle of a world that opens (Polish 4b): tasks already at their goal or crafted
+ * before finish at once, with their XP and notices. Returns `world` itself and shared empty
+ * lists when nothing changes. `present` gets the XP.
+ */
+export function settleProgress(
+  world: WorldProgress,
+  present: readonly ProgressPlayer[],
+  tables: ProgressTables = PROGRESS_TABLES,
+): ProgressStep {
+  const none = { progress: world, records: NO_RECORDS, outcomes: NO_OUTCOMES };
+  if (present.length === 0) return none;
+  const outcomes: ProgressOutcome[] = [];
+  const records = new Map(present.map((p) => [p.id, p.record]));
+  const gains = new Map<string, number>();
+  const counts = new Map(world.counts.map((c) => [c.task, c.count]));
+  const done = settleBook(world.done, counts, records, present[0].id, tables, outcomes, (id, a) =>
+    gains.set(id, (gains.get(id) ?? 0) + a),
+  );
+  if (!done) return none;
+  const changedRecords: ProgressPlayer[] = [];
+  const levelUps: ProgressOutcome[] = [];
+  for (const [id, record] of records) {
+    const amount = gains.get(id) ?? 0;
+    if (amount === 0) continue;
+    const xp = Math.min(XP_MAX, record.xp + amount);
+    changedRecords.push({ id, record: { ...record, xp } });
+    outcomes.push({ kind: 'xp', player: id, amount });
+    for (let level = levelOf(record.xp, tables) + 1; level <= levelOf(xp, tables); level++) {
+      levelUps.push(levelUpOutcome(id, level, tables));
+    }
+  }
+  return {
+    progress: bookOf(done, counts, tables),
+    records: changedRecords,
+    outcomes: [...outcomes, ...levelUps],
+  };
+}
+
+/**
+ * One event of `actor` against the world's progress (plan 5.3). Counts for the open chapter's tasks and
+ * (mine, craft, place, store) later chapters'; a completed task gives its XP to everyone in `present`, a first find
  * or first craft gives XP to `actor` only. Never mutates its inputs. A pose event with no
  * open reach task returns `world` itself and shared empty lists.
  */
@@ -275,44 +396,24 @@ export function stepProgress(
 
   let progress = world;
   if (chapter !== null) {
-    const open = tables.tasks.filter((t) => t.chapter === chapter.id);
-    const finished: Task[] = [];
     const counts = new Map(world.counts.map((c) => [c.task, c.count]));
     let changed = false;
-    for (const task of open) {
-      if (world.done.includes(task.id)) continue;
-      const amount = advance(task, event);
-      if (amount <= 0) continue;
-      changed = true;
-      // No surplus: what is above the goal is not carried anywhere.
-      const count = Math.min(task.count, (counts.get(task.id) ?? 0) + amount);
-      if (count >= task.count) {
-        finished.push(task);
-        counts.delete(task.id);
-      } else {
-        counts.set(task.id, count);
+    // Counting ahead (Polish 4b): the open chapter counts every event; later chapters only
+    // the events of things done once (mine, craft, place, store), each task capped at its goal.
+    const ahead = isAheadEvent(event);
+    const from = tables.chapters.findIndex((c) => c.id === chapter.id);
+    for (let i = from; i < tables.chapters.length; i++) {
+      if (i > from && !ahead) break;
+      for (const task of tasksOf(tables.chapters[i].id, tables)) {
+        if (world.done.includes(task.id)) continue;
+        const amount = advance(task, event);
+        if (amount <= 0) continue;
+        changed = true;
+        counts.set(task.id, Math.min(task.count, (counts.get(task.id) ?? 0) + amount));
       }
     }
-    if (changed) {
-      const done = [...world.done, ...finished.map((t) => t.id)];
-      for (const task of finished) {
-        outcomes.push({ kind: 'taskDone', task: task.id, actor: actor.id });
-        for (const player of present) gain(player.id, task.xp);
-        const unlocked = unlockedByTask(task.id, tables);
-        if (unlocked) outcomes.push(unlocked);
-      }
-      const chapterDone = open.every((t) => done.includes(t.id));
-      if (chapterDone) {
-        outcomes.push({ kind: 'chapterDone', chapter: chapter.id });
-        for (const task of open) counts.delete(task.id);
-      }
-      progress = {
-        done,
-        counts: tables.tasks
-          .filter((t) => counts.has(t.id))
-          .map((t) => ({ task: t.id, count: counts.get(t.id) ?? 0 })),
-      };
-    }
+    const settled = settleBook(world.done, counts, records, actor.id, tables, outcomes, gain);
+    if (changed || settled) progress = bookOf(settled ?? world.done, counts, tables);
   }
 
   // First finds and first crafts: the actor's own, once per player.

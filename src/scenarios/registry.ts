@@ -544,6 +544,26 @@ export const SCENARIOS: readonly Scenario[] = [
     time: 0.75,
   },
   {
+    // Polish 4b: a craft before its chapter opens. Chapter one is open; make the wooden pickaxe at
+    // the bench now, then finish chapter one: the pickaxe task of the next chapter is done at once.
+    id: 'craft-ahead',
+    name: 'Craft ahead',
+    line: 'Make a wooden pickaxe now, then finish chapter one',
+    seed: SEED,
+    gen: 4,
+    anchor: 'spawn',
+    onSurface: true,
+    look: { x: 0, y: 0, z: 2 },
+    blocks: [{ at: { x: 0, y: 0, z: 2 }, block: Block.WORKBENCH }],
+    book: { openChapter: 1 },
+    inventory: [
+      { item: Block.LOG, count: 64 },
+      { item: Block.PLANKS, count: 64 },
+      { item: Item.STICK, count: 8 },
+      { item: Block.WORKBENCH, count: 1 },
+    ],
+  },
+  {
     id: 'story-midbook',
     name: 'Story mid-book',
     line: 'Chapter two of the progress story: level 2, sword in hand',

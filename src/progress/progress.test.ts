@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { type PlayerRecord, createPlayerRecord } from '../actions/playerRecord';
 import { Item } from '../items/items';
+import { RECIPES } from '../items/recipes';
 import { Block } from '../world/blocks';
 import type { ProgressEvent } from './events';
 import {
@@ -16,6 +17,7 @@ import {
   outcomesOfRecord,
   recipeUnlocked,
   recipesOfLevel,
+  settleProgress,
   stepProgress,
   unlockText,
 } from './progress';
@@ -75,11 +77,10 @@ function run(
 }
 
 describe('task types (Phase 8 AC2.1)', () => {
-  it('mine counts items received, only while its chapter is open', () => {
-    // Stone of chapter 2 mined in chapter 1 counts nothing.
-    let r = run([mine(Block.STONE, Block.STONE, 1)]);
-    expect(r.world.counts).toEqual([]);
-    r = run([mine(Block.LOG), mine(Block.LOG)]);
+  it('mine counts items received; later chapters count ahead (Polish 4b)', () => {
+    // Stone of chapter 2 mined in chapter 1 counts ahead for its task.
+    expect(run([mine(Block.STONE, Block.STONE, 1)]).world.counts).toEqual([{ task: 6, count: 1 }]);
+    let r = run([mine(Block.LOG), mine(Block.LOG)]);
     expect(r.world.counts).toEqual([{ task: 1, count: 2 }]);
     r = run([mine(Block.LOG), mine(Block.LOG)], r.world, r.record);
     expect(r.world.done).toEqual([1]);
@@ -106,9 +107,9 @@ describe('task types (Phase 8 AC2.1)', () => {
 
   it('Phase 8B3a AC6.2: store counts stone moved into a chest, done at its count with its XP', () => {
     const store = (item: number, count: number): ProgressEvent => ({ kind: 'store', item, count });
-    // Stored in chapter 2: chapter 3's task does not count yet.
+    // Stored in chapter 2: chapter 3's task counts ahead (Polish 4b).
     let r = run([store(Block.STONE, 3)], atChapter(2));
-    expect(r.world.counts).toEqual([]);
+    expect(r.world.counts).toEqual([{ task: 21, count: 3 }]);
     r = run([store(Block.PLANKS, 9), store(Block.STONE, 3)], atChapter(3));
     expect(r.world.counts).toEqual([{ task: 21, count: 3 }]);
     const xp = r.record.xp;
@@ -348,5 +349,80 @@ describe('what a guest shows (Phase 8 plan 5.12)', () => {
     ]);
     expect(outcomesOfRecord(rec(20), rec(20), 'me', T)).toEqual([]);
     expect(outcomesOfRecord(rec(90), rec(10), 'me', T)).toEqual([]);
+  });
+});
+
+describe('counting ahead and earlier crafts (Polish 4b, AC5.1)', () => {
+  const recipeFor = (item: number): number => {
+    const recipe = RECIPES.find((r) => r.result.item === item);
+    if (!recipe) throw new Error('no recipe');
+    return recipe.id;
+  };
+
+  it('an event counts for an open task and a later chapter task, each capped', () => {
+    // Chapter 1 open; stone (task 6, chapter 2) counts ahead, capped at its goal of 8.
+    const r = run([mine(Block.LOG, Block.LOG, 1), mine(Block.STONE, Block.STONE, 20)]);
+    expect(r.world.counts).toEqual([
+      { task: 1, count: 1 },
+      { task: 6, count: 8 },
+    ]);
+    expect(r.world.done).toEqual([]);
+  });
+
+  it('a later task at its goal finishes when its chapter opens, with XP, in table order', () => {
+    const ahead = run([mine(Block.STONE, Block.STONE, 8)], atChapter(1));
+    const start = { done: [3, 4], counts: [{ task: 6, count: 8 }] };
+    const world: WorldProgress = { done: [...start.done], counts: ahead.world.counts };
+    // Finishing chapter 1 (logs and planks) opens chapter 2: task 6 is done at once.
+    let r = run([mine(Block.LOG, Block.LOG, 4)], world);
+    r = run([craft(1, Block.PLANKS, 8)], r.world, r.record);
+    expect(r.world.done).toContain(6);
+    expect(r.world.counts).toEqual([]);
+    const done = r.outcomes.filter((o) => (o as { kind: string }).kind === 'taskDone');
+    expect(done.map((o) => (o as { task: number }).task)).toEqual([2, 6]);
+    expect(r.record.xp).toBeGreaterThanOrEqual((getTask(2)?.xp ?? 0) + (getTask(6)?.xp ?? 0));
+  });
+
+  it('chapters chain: several finished chapters open at once', () => {
+    // Chapters 2 and 3 are finished except for what counted ahead; chapter 1 has one task open.
+    const ahead = [5, 6, 7, 9, 10, 11, 12, 21];
+    const world: WorldProgress = {
+      done: [2, 3, 4, 8],
+      counts: ahead.map((task) => ({ task, count: getTask(task)?.count ?? 1 })),
+    };
+    const r = run([mine(Block.LOG, Block.LOG, 4)], world);
+    expect(r.world.done).toEqual(expect.arrayContaining([1, ...ahead]));
+    expect(openChapter(r.world, T)?.id).toBe(4);
+    expect(r.world.counts).toEqual([]);
+  });
+
+  it('hunt, reach and flag tasks do not count ahead', () => {
+    const r = run([pose(70)], atChapter(1));
+    expect(r.world.done).toEqual([]);
+    expect(r.world.counts).toEqual([]);
+    const hunt: ProgressEvent = { kind: 'hunt', species: 1 };
+    expect(run([hunt], atChapter(1)).world.counts).toEqual([]);
+  });
+
+  it('a count-1 craft task whose recipe was crafted by a present player is done at the settle', () => {
+    const record = { ...fresh(), crafted: [recipeFor(Item.WOODEN_PICKAXE)] };
+    const world = atChapter(2);
+    const a = me();
+    const b: ProgressPlayer = { id: 'b', record };
+    const step = settleProgress(world, [a, b], T);
+    expect(step.progress.done).toContain(5);
+    expect(step.outcomes).toContainEqual({ kind: 'taskDone', task: 5, actor: 'me' });
+    expect(step.records.map((x) => x.id).sort()).toEqual(['b', 'me']);
+    // A count-8 craft task is not done by an earlier craft.
+    const planks = { ...fresh(), crafted: [recipeFor(Block.PLANKS)] };
+    const none = settleProgress(EMPTY_PROGRESS, [me(planks)], T);
+    expect(none.progress).toBe(EMPTY_PROGRESS);
+    expect(none.outcomes).toEqual([]);
+  });
+
+  it('settleProgress changes nothing for a book without finished tasks', () => {
+    const step = settleProgress(atChapter(2), [me()], T);
+    expect(step.progress.done).toEqual(atChapter(2).done);
+    expect(step.outcomes).toEqual([]);
   });
 });

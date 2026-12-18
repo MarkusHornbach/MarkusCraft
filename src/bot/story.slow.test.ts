@@ -206,14 +206,17 @@ describe('Story 2a AC1.5, 6.6: the pacing of kit-progress', () => {
       [1002, 'chest', 0],
       [1003, 'craft', 0],
       [1004, 'hunt', 0],
-      [1005, 'place', 1],
+      // Polish 4b: the placing counted ahead while the chapter before was played, so the bot
+      // had nothing left to place (was 1 cell).
+      [1005, 'place', 0],
     ]);
     const tables = storyTables(KIT_PROGRESS);
     const p = pacingOf(run, tables);
     expect(p.totalMs).toBe(run.totalMs);
     expect(p.startRecipes).toBe(4);
     expect(p.fights).toBe(1);
-    expect(p.buildCells).toBe(7);
+    // Polish 4b: one cell fewer (the counted-ahead placing, see above).
+    expect(p.buildCells).toBe(6);
     expect(p.gapMaxMs).toBeGreaterThan(0);
     expect(p.gapMaxMs).toBeLessThanOrEqual(run.totalMs);
     expect(p.tour).toBeGreaterThanOrEqual(p.farthest);

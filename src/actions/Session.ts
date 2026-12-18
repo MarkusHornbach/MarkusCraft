@@ -6,6 +6,7 @@ import {
   EMPTY_PROGRESS,
   type ProgressOutcome,
   type WorldProgress,
+  settleProgress,
   stepProgress,
 } from '../progress/progress';
 import type { BlockState, StateChange, StateReader } from '../world/blockState';
@@ -278,6 +279,25 @@ export class LocalSession implements Session {
   replaceProgress(progress: WorldProgress): void {
     this.book = progress;
     this.listener.onProgress?.(progress, []);
+  }
+
+  /**
+   * Once when a world opens (Polish 4b): tasks already at their goal, and count-1 craft tasks
+   * whose recipe this player made before, finish now, with their XP and notices.
+   */
+  settle(): void {
+    if (this.host.mode !== 'gathering') return;
+    const actor = { id: LOCAL_PLAYER_ID, record: this.current };
+    const result = settleProgress(this.book, [actor], this.tables);
+    if (result.progress === this.book && result.records.length === 0) return;
+    for (const { id, record } of result.records) {
+      if (id !== LOCAL_PLAYER_ID) continue;
+      this.current = record;
+      this.listener.onPlayer(record);
+    }
+    this.book = result.progress;
+    this.listener.onProgress?.(result.progress, result.outcomes);
+    if (this.runner && result.outcomes.some((o) => o.kind === 'chapterDone')) this.stepFlags();
   }
 
   /** The player's feet Y, once per simulation step: the reach tasks (Adventure only). */

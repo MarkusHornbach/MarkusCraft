@@ -1821,6 +1821,8 @@ export class Game {
     this.onPlayerChanged(this.session.record);
     this.hud.setSelected(this.selectedSlot, false);
     this.syncCreatures();
+    // Polish 4b: a world that opens finishes the tasks its book and record already cover.
+    if (!session && this.session instanceof LocalSession) this.session.settle();
   }
 
   /**
