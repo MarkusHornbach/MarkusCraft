@@ -964,7 +964,7 @@ export const SIGN_TEXT_MAX = 280;
  * Story rooms a: at most this many text variants a sign (`checkStory`); a room's
  * `result.sign` names the variant by its index (−1 to this − 1).
  */
-export const SIGN_TEXTS_MAX = 16;
+export const SIGN_TEXTS_MAX = 128;
 /** Kit 1c: signs a story may name, and a sign's title at most. */
 export const STORY_SIGNS_MAX = 64;
 export const SIGN_TITLE_MAX = 32;
