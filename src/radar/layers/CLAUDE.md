@@ -33,8 +33,8 @@ settings), `category`, `source` (`veins`, `places`, `camps`; from the shell: `se
 iron (priority 3, limits 4 / 8, range 96, revealed by the radar's feature, focus
 `mineTarget`), shaft and cave (priority 2, limits 2 / 6, range the zoom, radar and
 generator 3), chest and camp (as the places, generator 4). Map 1b: `animal<id>` per
-non-hostile species ("Tufthop camp", priority 2, limits 2 / 8, radar and chapter 6, focus
-`huntSpecies`), `players` (priority 1, limits 3 / 3, `inRoom`), `spawn` (map only, radar),
+non-hostile species ("Tufthop camp", priority 2, limits 2 / 8, radar and (chapter 6 or, Polish
+5, `huntReached` of its species: any book, story books too), focus `huntSpecies`), `players` (priority 1, limits 3 / 3, `inRoom`), `spawn` (map only, radar),
 `borders` (an overlay, no symbols, radar), `target` (priority 0, limits 1 / 1, revealed and
 forced by `hasTarget`), `self` (forced always, no legend row). Kit 1b, revealed by
 `storyWorld`: `zones` ("Protected areas", map only, an overlay: the boxes protected now as

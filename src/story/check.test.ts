@@ -80,9 +80,12 @@ describe('checkStory', () => {
         { id: 'x', when: { inArea: 'nowhere' }, set: ['b.done'] },
         { id: 'y', when: { taskDone: 9999 }, set: ['b.done'] },
         { id: 'z', when: { hasItem: 60000 }, set: ['b.done'] },
+        // Polish 5 AC1.4: a hunt leaf naming an unknown species.
+        { id: 'w', when: { huntReached: 99 }, set: ['b.done'] },
       ],
     });
     const text = errorsOf(story).join('\n');
+    expect(text).toContain('unknown species 99');
     expect(text).toContain('unknown area "nowhere"');
     expect(text).toContain('unknown task 9999');
     expect(text).toContain('unknown item 60000');

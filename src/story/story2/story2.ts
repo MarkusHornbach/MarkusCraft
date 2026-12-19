@@ -62,8 +62,8 @@ const notYet = (flag: string): Condition => ({ not: { flag } });
 const STORY_2_BASE: Story = {
   id: 'story-2',
   name: 'The Lights of Wenmoor',
-  blurb: 'A long tale for one player: about two hours of exploring.',
-  listed: false,
+  blurb: 'A longer tale full of exploring, building and a few fights.',
+  listed: true,
   version: 1,
   seed: STORY2_SEED,
   base: { version: 4, options: { terrain: 'balanced', trees: 'normal' } },

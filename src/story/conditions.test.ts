@@ -1,8 +1,9 @@
-// Kit 1a AC1.1: a true and a false case for every condition kind, the time wrap, inArea.
+// Kit 1a AC1.1, Polish 5 AC1.1: a true and a false case for every condition kind, the time wrap, inArea.
 import { describe, expect, it } from 'vitest';
 import { Item } from '../items/items';
 import { Block } from '../world/blocks';
 import { blockLookup } from './blockLookup';
+import { TASKS } from '../progress/tables';
 import { doneBefore, mapContext, task } from '../testing/mapContext';
 import {
   type AreaLookup,
@@ -71,6 +72,8 @@ describe('evalCondition', () => {
       [{ inArea: 'a' }, true, { ...fresh, areas: box, feet: { x: 1.5, y: 70.2, z: 0.9 } }],
       [{ inArea: 'a' }, false, { ...fresh, areas: box, feet: { x: 3.1, y: 70, z: 0.5 } }],
       [{ inArea: 'b' }, false, { ...fresh, areas: box, feet: { x: 1, y: 70, z: 0 } }],
+      [{ huntReached: 1 }, true, mapContext({ done: TASKS.map((t) => t.id) })],
+      [{ huntReached: 1 }, false, fresh],
       [{ storyWorld: true }, true, mapContext({ gen: 5 })],
       [{ storyWorld: true }, false, mapContext({ gen: 4 })],
       // Story 1a: blockAt by cell and by marker; an unloaded chunk and the map never hold.
@@ -88,6 +91,33 @@ describe('evalCondition', () => {
     for (const [rule, expected, ctx] of cases) {
       expect(evalCondition(rule, ctx), JSON.stringify(rule)).toBe(expected);
     }
+  });
+
+  it('Polish 5 AC1.1 huntReached holds from its hunt chapter on', () => {
+    // The Adventure book: Tufthop (1) and Bramblebuck (2) hunts are in chapter 6.
+    const hunt = TASKS.find((t) => t.type === 'hunt' && t.target === 1);
+    if (!hunt) throw new Error('no Tufthop hunt');
+    const firstOf6 = TASKS.find((t) => t.chapter === hunt.chapter);
+    if (!firstOf6) throw new Error('no chapter');
+    const before = mapContext({ done: doneBefore(firstOf6.id) }); // chapter 6 open
+    const earlier = mapContext({ done: doneBefore(firstOf6.id).slice(0, -1) });
+    const past = mapContext({ done: doneBefore(hunt.id, true) });
+    const chapterOn = TASKS.find((t) => t.chapter > hunt.chapter);
+    if (!chapterOn) throw new Error('no later chapter');
+    const later = mapContext({ done: doneBefore(chapterOn.id) });
+    const all = mapContext({ done: TASKS.map((t) => t.id) });
+    expect(evalCondition({ huntReached: 1 }, before)).toBe(true);
+    expect(evalCondition({ huntReached: 1 }, past)).toBe(true);
+    expect(evalCondition({ huntReached: 1 }, later)).toBe(true);
+    expect(evalCondition({ huntReached: 1 }, all)).toBe(true);
+    expect(evalCondition({ huntReached: 1 }, earlier)).toBe(false);
+    // A species without a hunt task never holds, not even with the book complete.
+    expect(evalCondition({ huntReached: 99 }, all)).toBe(false);
+    // complete: the tables have such a task; no book: false.
+    const creative = mapContext({ mode: 'creative' });
+    expect(evalCondition({ huntReached: 1 }, creative, true)).toBe(true);
+    expect(evalCondition({ huntReached: 99 }, creative, true)).toBe(false);
+    expect(evalCondition({ huntReached: 1 }, creative)).toBe(false);
   });
 
   it('Kit 1a AC1.1 complete never applies to flag, time or inArea', () => {

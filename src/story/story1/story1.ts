@@ -21,7 +21,7 @@ export const STORY_1: Story = {
   id: 'story-1',
   name: 'Beacon of Hollin Vale',
   blurb: 'A short tale for one player, about half an hour to an hour.',
-  listed: true,
+  listed: false,
   version: 1,
   seed: STORY1_SEED,
   base: { version: 2, options: { terrain: 'balanced', trees: 'normal' } },
