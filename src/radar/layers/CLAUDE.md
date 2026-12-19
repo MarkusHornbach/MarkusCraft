@@ -70,6 +70,13 @@ of its species in ring ≤ 1; 30: the nearest guard camp's shaft, one above its 
 `TargetCache` (one search per 16-block square, from its centre) and puts the result in
 the context, so `hasTarget` reveals and forces the layer.
 
+**Guide 1b:** two target kinds for story worlds (`implicitTarget`): `huntCamp` (the nearest camp of
+the task's species, natural or a story camp that holds, `TargetExtras.storyCamps`) and `buildSite`
+(the nearest empty socket of the task's site, `TargetExtras.sockets`, never cached). A tracked hunt
+without `mapTarget` gets the first; a tracked build task without a task-bound mark the second; the
+Adventure has none. `StoryMark.tasks` / `show` (`src/story/mapItems.ts`, `markShown`): a mark shows
+while its task is tracked (or open). Details: `docs/story-kit.md`, "Guiding the map and the sites".
+
 **"New on the map"** (`progressMapLine`): after a progress step with a task, chapter,
 level or unlock outcome, the layers that went from hidden to shown (states without toggles
 or dev overrides) make one notice line ("New on the map: Camp"); nothing for loads, ring
@@ -92,16 +99,7 @@ input order. `getState` lists only drawn symbols.
 
 ## Dev tools and the lab
 
-The dev tools' "Map" section (lab worlds, F4; `src/scenarios/devTools.ts`: `DEV_MAP_RINGS`,
-`DEV_MAP_FOCUS`, `cycleDevLayer`): "Reveal all", one button per layer cycling Auto, Force,
-Hide, "Ring" (Auto, 0–3: overrides the context's ring, the borders and the warning edge),
-"Focus" (Auto, None, every layer with a focus rule: coal, iron, the animal camps).
-In memory only (`Game.mapDev`), reset with every world load, never used outside lab
-worlds. The bench's `radarWide` reveals every layer the same way. The lab scenario `map`
-stands at the anchor `mapView` (spawn + `MAP_VIEW_OFFSET` (12, −147), the ground's y,
-generator 4), found by `scripts/mapAnchor.ts`: coal and iron within 48, a shaft, a cave
-and a chest within 96, a Snarlstump camp, both animal species, the ring-1 border and the
-spawn within 192.
+Moved to `docs/map-layers-details.md`, "Dev tools and the lab".
 
 ## Extension points
 

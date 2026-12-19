@@ -237,3 +237,13 @@ describe('Guide 1a AC1.2: the story bot plays kit-guide', () => {
     expect(run.lightErrors).toBe(0);
   });
 });
+
+describe('Guide 1b: the story bot plays kit-sites', () => {
+  it('completes kit-sites (the hunt beside the build), no death, light 0', () => {
+    const run = runStoryBot('kit-sites');
+    expect(run.error).toBeNull();
+    expect(run.completed).toBe(true);
+    expect(run.died).toBeNull();
+    expect(run.lightErrors).toBe(0);
+  });
+});

@@ -2,6 +2,7 @@
 import type { Area, CellBox } from './areas';
 import { type Condition, type ConditionContext, evalCondition } from './conditions';
 import type { StartAt, StoryLayout } from './layout';
+import { openChapter } from '../progress/progress';
 
 /** A mark's symbol: a pennant on the map and the circle (one kind now; room for more). */
 export type MarkSymbol = 'flag';
@@ -14,7 +15,33 @@ export interface StoryMark {
   readonly id: string;
   readonly at: StartAt;
   readonly symbol: MarkSymbol;
-  readonly reveal: Condition;
+  /** Without `tasks` the mark follows `reveal` alone (the old meaning). */
+  readonly reveal?: Condition;
+  /** Guide 1b: the tasks the mark belongs to; it shows while one of them is tracked (or open). */
+  readonly tasks?: readonly number[];
+  /** Guide 1b: `'tracked'` (default) or `'open'` (an open task of the open chapter). */
+  readonly show?: 'tracked' | 'open';
+}
+
+/** Whether a mark shows now: its tasks' rule, and its `reveal` if it has one. */
+export function markShown(mark: StoryMark, ctx: ConditionContext): boolean {
+  if (mark.tasks) {
+    let ok = false;
+    if ((mark.show ?? 'tracked') === 'tracked') {
+      ok = ctx.tracked !== null && mark.tasks.includes(ctx.tracked.id);
+    } else if (ctx.progress) {
+      const chapter = openChapter(ctx.progress, ctx.tables);
+      ok =
+        chapter !== null &&
+        mark.tasks.some(
+          (id) =>
+            !ctx.progress?.done.includes(id) &&
+            ctx.tables.tasks.some((t) => t.id === id && t.chapter === chapter.id),
+        );
+    }
+    if (!ok) return false;
+  }
+  return mark.reveal === undefined || evalCondition(mark.reveal, ctx);
 }
 
 export interface MarkCell {
@@ -30,7 +57,7 @@ export function markCell(mark: StoryMark, layout: StoryLayout): MarkCell | null 
   return m ? { x: m.from[0], y: m.from[1], z: m.from[2] } : null;
 }
 
-/** The marks whose `reveal` holds, in story order. */
+/** The marks that show now, in story order. */
 export function marksShown(
   marks: readonly StoryMark[],
   layout: StoryLayout,
@@ -38,7 +65,7 @@ export function marksShown(
 ): MarkCell[] {
   const out: MarkCell[] = [];
   for (const mark of marks) {
-    if (!evalCondition(mark.reveal, ctx)) continue;
+    if (!markShown(mark, ctx)) continue;
     const cell = markCell(mark, layout);
     if (cell) out.push(cell);
   }
@@ -52,4 +79,24 @@ export function protectedBoxes(areas: readonly Area[], ctx: ConditionContext): C
     if (area.protect && evalCondition(area.protect, ctx)) out.push(...area.boxes);
   }
   return out;
+}
+
+/** The first shown mark that belongs to `task` (it lists the task), or null. */
+export function taskMarkCell(
+  marks: readonly StoryMark[],
+  layout: StoryLayout,
+  ctx: ConditionContext,
+  task: number,
+): MarkCell | null {
+  for (const mark of marks) {
+    if (!mark.tasks?.includes(task) || !markShown(mark, ctx)) continue;
+    const cell = markCell(mark, layout);
+    if (cell) return cell;
+  }
+  return null;
+}
+
+/** Whether any mark of the story belongs to `task`. */
+export function hasBoundMark(marks: readonly StoryMark[], task: number): boolean {
+  return marks.some((m) => m.tasks?.includes(task));
 }

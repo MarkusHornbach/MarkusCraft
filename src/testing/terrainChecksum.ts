@@ -97,6 +97,8 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-progress': 1194033784,
   // Guide 1a: the guidance story, the progress story's base and pad (the same blocks).
   'kit-guide': 1194033784,
+  // Guide 1b: the sites story, the same base and pad as the guidance story.
+  'kit-sites': 1194033784,
   // Story 1b: the first chapter (its waystation around the start).
   'story-1': 2907857418,
   // Story 2b: the second chapter (its hold around the start; every place stamped).

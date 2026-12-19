@@ -324,6 +324,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1a–1c1, Kit 1a–1b and the fixes b
 | Polish 4b  | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints |
 | Polish 5   | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing  |
 | Guide 1a   | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin  |
+| Guide 1b   | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets      |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
@@ -333,7 +334,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1a–1c1, Kit 1a–1b and the fixes b
   measurement), 2b (the site, every template, chapters 1–3) and 2c (chapters 4–6, the whole
   book; listed since Polish 5) are built; the length target (P1) is open (`docs/story-2c-report.md`).
   **Guide 1** (guidance for every story, then the Story 2 touch-up; `docs/guide-1-plan.md`, spoilers only
-  in `docs/guide-1-content.md`): three parts: 1a (texts and screens) is built, 1b (part A: map and sites) and 1c (part B) are planned.
+  in `docs/guide-1-content.md`): three parts: 1a (texts and screens) and 1b (map and sites) are built, 1c (part B) is planned.
   Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`): 4a the night
   (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
   hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed, Story 1

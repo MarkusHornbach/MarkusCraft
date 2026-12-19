@@ -62,13 +62,19 @@ export interface Task {
 }
 
 /** The kinds of task target the map can find (Map 1b, `src/radar/layers/targets.ts`). */
-export type MapTargetKind = 'hostileCamp' | 'guardCamp';
-export const MAP_TARGET_KINDS: readonly MapTargetKind[] = ['hostileCamp', 'guardCamp'];
+export type MapTargetKind = 'hostileCamp' | 'guardCamp' | 'huntCamp' | 'buildSite';
+export const MAP_TARGET_KINDS: readonly MapTargetKind[] = [
+  'hostileCamp',
+  'guardCamp',
+  'huntCamp',
+  'buildSite',
+];
 
 /**
  * A task's map target: `hostileCamp` the nearest natural camp of the task's species (with
  * `filter`, only camps in a ring at most `elementRing`); `guardCamp` the nearest guard
- * camp's shaft.
+ * camp's shaft. Guide 1b (story worlds): `huntCamp` the nearest camp of the task's species,
+ * natural or a story camp that holds; `buildSite` the nearest empty socket of the task's site.
  */
 export interface MapTarget {
   readonly kind: MapTargetKind;

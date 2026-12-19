@@ -359,6 +359,34 @@ limit (`src/game/config.ts`), blank, or with a control character (no line breaks
   over 12 letters; `plainTextIssues` (`src/story/plainText.ts`) checks it and every new text must
   pass. Neutral example: `kit-guide` (`src/story/testStories.ts`), lab `?lab=guide-quest`.
 
+## Guiding the map and the sites (Guide 1b)
+
+Data-driven rules for every story; nothing to write except what is named here.
+
+- **Marks belong to tasks.** `StoryMark.tasks` (task ids) with `show: 'tracked'` (default: the mark
+  shows while one of them is the tracked task) or `'open'` (an open task of the open chapter). With a
+  `reveal` too, both must hold. A mark needs `tasks` or a `reveal`; `show` needs `tasks`. Marks with
+  only a `reveal` keep their old meaning. One goal on the map at a time: bind every mark to its task.
+- **Building sites.** A flag task whose flag a trigger sets on `blockAt` leaves (the condition itself
+  or under `all`s) has a site: `buildSitesOf(story)` lists the cells and the wanted block. The tracker,
+  the quest line and the quest book's detail area show "· Planks 3 / 6" (the commonest block of the
+  site, filled cells over all cells; a cell not loaded: "–"). The empty cells of the open chapter's
+  build tasks within `GHOST_RANGE` (32) show as see-through "ghost" cubes (at most `GHOST_MAX`), drawn
+  only: no block, no light, no raycast hit.
+- **Targets in story worlds (generator 5).** A tracked `hunt` task without `mapTarget` gets `huntCamp`
+  (the nearest camp of its species within 512: natural, or a story camp that holds). A tracked build
+  task without a task-bound mark gets `buildSite` (the nearest empty cell). To let the map show a mark
+  instead of the site, bind a mark to the task. An explicit `mapTarget` always wins.
+- **Direction.** The tracker adds " · NE 240" (eight directions, N is −z, distance rounded to 10 above
+  50, nothing within `GUIDE_NEAR` 6) for the tracked task's shown mark, else its target.
+- **The socket rule** (`checkSockets`, `src/story/sockets.ts`, slow test over every story): each
+  `blockAt` cell must be free, have a solid neighbour and be reachable by the game's own aim: from a
+  standing player (they may hang 0.3 past an edge) a ray within `REACH` must hit a neighbour's face
+  turned to the cell. Each cell is judged as the last one filled. Template authors: keep the cell in
+  front of and behind every socket free, and clear base trees near sockets (leaves of a tree outside
+  the template's footprint are the usual cause). Neutral examples: `kit-guide`, `kit-sites`
+  (`?lab=guide-sites`).
+
 ## Trying a story
 
 - With Developer tools on: "New story world" in the world menu lists every story.

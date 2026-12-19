@@ -1,5 +1,6 @@
 // Renderer: owns the Three.js renderer, scene, camera and everything drawn in the world.
 import { ZoneOutlines } from './ZoneOutlines';
+import { GhostBlocks } from './GhostBlocks';
 import * as THREE from 'three';
 import {
   ANIMALS_MAX,
@@ -79,6 +80,8 @@ export class Renderer {
   readonly creatures: Creatures;
   /** Kit 1b: the dev tools' zone outlines. */
   readonly zoneOutlines: ZoneOutlines;
+  /** Guide 1b: the ghost blocks of the open building sites. */
+  readonly ghosts: GhostBlocks;
 
   constructor(canvas: HTMLCanvasElement, options: RendererOptions) {
     this.canvas = canvas;
@@ -110,6 +113,7 @@ export class Renderer {
     this.remotePlayers = new RemotePlayers(this.scene, this.materials.uniforms);
     this.creatures = new Creatures(this.scene, this.materials.uniforms, ANIMALS_MAX);
     this.zoneOutlines = new ZoneOutlines(this.scene);
+    this.ghosts = new GhostBlocks(this.scene, this.atlas);
   }
 
   /** Shows cracks of the given stage on a block being broken; null hides them. */

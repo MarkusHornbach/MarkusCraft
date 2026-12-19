@@ -6,7 +6,8 @@ import { mapContext } from '../testing/mapContext';
 import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
 import { type StoryMark, marksShown, protectedBoxes } from './mapItems';
-import { KIT_FLAGS, KIT_ZONES } from './testStories';
+import { storyTables } from './story';
+import { KIT_FLAGS, KIT_SITES, KIT_ZONES } from './testStories';
 
 describe('story marks and protected boxes (AC2.9)', () => {
   const layout = layoutOf(KIT_ZONES);
@@ -57,5 +58,38 @@ describe('checkStory and marks', () => {
       'mark "M": unknown symbol',
     ]);
     expect(checkStory(KIT_FLAGS).errors).toEqual([]);
+  });
+});
+
+describe('Guide 1b AC3.1 task-bound marks', () => {
+  const layout = layoutOf(KIT_SITES);
+  const marks = KIT_SITES.marks ?? [];
+  const tables = storyTables(KIT_SITES);
+  const ctx = (tracked: number | null, done: number[] = []) => ({
+    ...mapContext({
+      tracked: tables.tasks.find((x) => x.id === tracked) ?? null,
+      done,
+    }),
+    tables,
+  });
+
+  it("a 'tracked' mark shows only while its task is tracked", () => {
+    expect(marksShown(marks, layout, ctx(1000))).toHaveLength(1);
+    expect(marksShown(marks, layout, ctx(1001))).toHaveLength(0);
+    expect(marksShown(marks, layout, ctx(null))).toHaveLength(0);
+  });
+
+  it("an 'open' mark shows while its task is open in the open chapter", () => {
+    const open: StoryMark = { ...marks[0], show: 'open' };
+    expect(marksShown([open], layout, ctx(1001))).toHaveLength(1);
+    expect(marksShown([open], layout, ctx(1001, [1000]))).toHaveLength(0);
+  });
+
+  it('a mark with tasks and a reveal needs both; a mark without tasks follows its reveal', () => {
+    const both: StoryMark = { ...marks[0], reveal: { flag: 'x' } };
+    expect(marksShown([both], layout, ctx(1000))).toHaveLength(0);
+    expect(marksShown([both], layout, { ...ctx(1000), flags: new Set(['x']) })).toHaveLength(1);
+    const plain: StoryMark = { id: 'p', at: 'pad.w1', symbol: 'flag', reveal: { always: true } };
+    expect(marksShown([plain], layout, ctx(null))).toHaveLength(1);
   });
 });

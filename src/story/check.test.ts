@@ -6,7 +6,7 @@ import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
-import { KIT_ALL, KIT_FLAGS, KIT_GUIDE } from './testStories';
+import { KIT_ALL, KIT_FLAGS, KIT_GUIDE, KIT_SITES } from './testStories';
 import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
@@ -304,5 +304,45 @@ describe('Guide 1a AC1.1: guidance texts and the guide. flags', () => {
       'reserved',
     );
     expect(errorsOf(withTask0({ flag: 'guide.x' })).join()).toContain('reserved');
+  });
+});
+
+describe('Guide 1b AC3.1: task-bound marks and buildSite targets', () => {
+  const withMarks = (marks: NonNullable<Story['marks']>): Story => ({ ...KIT_GUIDE, marks });
+  const at = 'pad.w1';
+
+  it('passes a mark with tasks, and kit-sites without a warning', () => {
+    expect(
+      errorsOf(withMarks([{ id: 'm', at, symbol: 'flag', tasks: [1000], show: 'open' }])),
+    ).toEqual([]);
+    const c = checkStory(KIT_SITES);
+    expect(c.errors).toEqual([]);
+    expect(c.warnings).toEqual([]);
+  });
+
+  it('refuses a mark with neither tasks nor reveal, show without tasks, unknown tasks', () => {
+    expect(errorsOf(withMarks([{ id: 'm', at, symbol: 'flag' }])).join()).toContain(
+      'needs tasks or a reveal',
+    );
+    expect(
+      errorsOf(
+        withMarks([{ id: 'm', at, symbol: 'flag', reveal: { always: true }, show: 'open' }]),
+      ).join(),
+    ).toContain('show needs tasks');
+    expect(errorsOf(withMarks([{ id: 'm', at, symbol: 'flag', tasks: [4] }])).join()).toContain(
+      'unknown task 4',
+    );
+  });
+
+  it('refuses a buildSite target on a task without a site', () => {
+    const tasks = KIT_GUIDE.book.tasks.map((t) =>
+      t.id === 1000 ? { ...t, mapTarget: { kind: 'buildSite' as const } } : t,
+    );
+    const story = { ...KIT_GUIDE, book: { ...KIT_GUIDE.book, tasks } };
+    expect(errorsOf(story).join()).toContain('buildSite on a task without a building site');
+    const ok = KIT_GUIDE.book.tasks.map((t) =>
+      t.id === 1001 ? { ...t, mapTarget: { kind: 'buildSite' as const } } : t,
+    );
+    expect(errorsOf({ ...KIT_GUIDE, book: { ...KIT_GUIDE.book, tasks: ok } })).toEqual([]);
   });
 });

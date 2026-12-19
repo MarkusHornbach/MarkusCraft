@@ -596,6 +596,19 @@ export const SCENARIOS: readonly Scenario[] = [
     inventory: [{ item: Block.PLANKS, count: 1 }],
     flags: ['meadow.entered'],
   },
+  {
+    id: 'guide-sites',
+    name: 'Guidance: map and sites',
+    line: 'Ghost blocks, the build count, a hunt target and the direction',
+    // Guide 1b (plan 7.8): `kit-sites` in its first chapter: the wall's six cells empty and
+    // ghosted, six planks in the bar, the hunt of a small animal open beside the build.
+    story: 'kit-sites',
+    anchor: { marker: 'pad.w1' },
+    stand: { x: 2, y: 0, z: -3 },
+    look: { x: 2, y: 0, z: 0 },
+    book: { openChapter: 1000 },
+    inventory: [{ item: Block.PLANKS, count: 6 }],
+  },
 ];
 
 /**

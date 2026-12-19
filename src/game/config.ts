@@ -1003,6 +1003,15 @@ export const PLAIN_WORD_LETTERS = 12;
  */
 export const GUIDE_PANEL_CALM_MS = 4000;
 
+/** Guide 1b: ghost blocks (see-through cubes of a build site's empty sockets), feel values. */
+export const GHOST_RANGE = 32;
+export const GHOST_ALPHA = 0.35;
+export const GHOST_MAX = 64;
+/** Guide 1b: the tracker adds no direction within this many blocks of the place. */
+export const GUIDE_NEAR = 6;
+/** Guide 1b: the tracker's count and direction are worked out every this many steps (6 Hz). */
+export const GUIDE_LINE_STEPS = 10;
+
 // --- Combat readout (Polish 3): `docs/combat-readout.md`. Feel values chosen as constants.
 
 /** The target frame picks a looked-at creature this far along the view ray (blocks). */

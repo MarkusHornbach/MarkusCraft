@@ -160,7 +160,13 @@ export class TasksTab {
       shown ?? guided?.tasks.find((t) => t.id === this.tracked) ?? guided?.tasks[0] ?? null;
     this.detail.hidden = !guided || guided.tasks.length === 0;
     if (!guided || !task) return;
-    const parts: HTMLElement[] = [element('div', 'tasks-detail-title', task.title)];
+    const parts: HTMLElement[] = [
+      element(
+        'div',
+        'tasks-detail-title',
+        task.count ? `${task.title} · ${task.count}` : task.title,
+      ),
+    ];
     if (task.about !== null) parts.push(element('div', 'tasks-detail-about', task.about));
     if (task.button !== null) {
       const hint = button('tasks-hint-button', task.button);
