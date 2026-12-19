@@ -176,6 +176,13 @@ test.describe('Guide 1a AC2.5: the panel on a phone', () => {
     expect(scrolls).toBe(false);
     const close = await page.locator('.guide-close').boundingBox();
     expect(close?.height ?? 0).toBeGreaterThanOrEqual(32);
+    // The world behind the panel and the notice are not part of this reference.
+    await page.locator('canvas.game-canvas').evaluate((node) => {
+      (node as HTMLElement).style.visibility = 'hidden';
+    });
+    await page.locator('.progress-notice').evaluate((node) => {
+      (node as HTMLElement).style.visibility = 'hidden';
+    });
     await untilFrames(page, 2);
     await expect(page).toHaveScreenshot('guide-panel-touch.png', { maxDiffPixelRatio: 0.05 });
   });
