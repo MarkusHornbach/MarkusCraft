@@ -52,6 +52,7 @@ One language for triggers and map rules. The leaves:
 | `{ hasItem: 6 }`                                                                            | an item with this id is in the bar or the inventory                  |
 | `{ taskDone: 1002 }`                                                                        | the book has this task done                                          |
 | `{ blockAt: 'altar.socket', block: 25 }`                                                    | the block in that cell (a marker's lowest cell) has this id          |
+| `{ huntReached: 2 }`                                                                        | the book has a hunt task of this species whose chapter is reached    |
 | `{ chapterReached: 1001 }`, `{ level: 3 }`, `{ mode: 'gathering' }`, `{ storyWorld: true }` | as named                                                             |
 
 Combine with `{ all: [...] }`, `{ any: [...] }` and `{ not: ... }`. The map's leaves
@@ -293,18 +294,18 @@ A story world can be opened to others like any world ("Playing together" in its 
 menu); up to four players play it. The host runs the story, guests show what it sends. No
 story needs a change for it, but write with these rules in mind:
 
-| Element                                                 | In a room                                                                                      |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Trigger `when`                                          | holds when it holds for at least one player (each player whole); fires on that edge            |
-| `inArea`, `hasItem`, `level`, `feature`, `playerRing`   | that player's own; never under `not` in a trigger (`checkStory`)                               |
-| `flag`, `time`, `taskDone`, `chapterReached`, `blockAt` | the world's (the room's time of day, the shared book, any chunk)                               |
-| `say`                                                   | shown once on every screen                                                                     |
-| `protect`                                               | for the player who acts; each screen shows its own zones                                       |
-| Sign text                                               | for the reader, with the flags before the read; only the reader sees the panel; `sets` for all |
-| Story chest                                             | one chest for everyone: whoever takes first                                                    |
-| Camp `while`                                            | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
-| Mark `reveal`                                           | each screen with its own player                                                                |
-| Flag task                                               | the shared book; the finishing player's name in the notice                                     |
+| Element                                                                | In a room                                                                                      |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Trigger `when`                                                         | holds when it holds for at least one player (each player whole); fires on that edge            |
+| `inArea`, `hasItem`, `level`, `feature`, `playerRing`                  | that player's own; never under `not` in a trigger (`checkStory`)                               |
+| `flag`, `time`, `taskDone`, `chapterReached`, `huntReached`, `blockAt` | the world's (the room's time of day, the shared book, any chunk)                               |
+| `say`                                                                  | shown once on every screen                                                                     |
+| `protect`                                                              | for the player who acts; each screen shows its own zones                                       |
+| Sign text                                                              | for the reader, with the flags before the read; only the reader sees the panel; `sets` for all |
+| Story chest                                                            | one chest for everyone: whoever takes first                                                    |
+| Camp `while`                                                           | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
+| Mark `reveal`                                                          | each screen with its own player                                                                |
+| Flag task                                                              | the shared book; the finishing player's name in the notice                                     |
 
 So `all: [inArea, hasItem]` means one player in the area holding the item; a trigger that
 set a flag for one player has set it for everyone. **`blockAt` differs alone and in a

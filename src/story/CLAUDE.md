@@ -18,7 +18,7 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   `layout.ts`, `baseLayout.ts`, `overlay.ts`, `camps.ts`, `mapItems.ts`; 1c: `signs.ts`; Story 1a: `chests.ts` (`StoryChestIndex`, `chestContents`),
   `blockLookup.ts` (the `blockAt` reader over a world); Story 1b: `story1/` (the first chapter;
   its content is in `docs/story-1-content.md`, spoilers); Story 2b/2c: `story2/` (the second
-  story, the whole book, unlisted; content `docs/story-2-content.md`, spoilers; Polish 4b:
+  story, the whole book, listed since Polish 5; content `docs/story-2-content.md`, spoilers; Polish 4b:
   `hints.ts`, the tiered hints at the start sign, `withHints`)
 - Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the sessions' story
   step in `src/actions/storyRunner.ts`, `e2e/story.spec.ts`; Story rooms a: `StoryBlocks`
@@ -29,7 +29,8 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
 One JSON-safe union for map rules and story triggers (`MapRule` in
 `src/radar/layers/rules.ts` is an alias): `all`, `any`, `not`, `always`, `feature`,
 `taskDone`, `chapterReached`, `tracked`, `playerRing`, `generator`, `mode`, `level`,
-`hasItem`, `inRoom`, `hasTarget`, plus `flag` (set in the world), `time: [from, to]`
+`hasItem`, `inRoom`, `hasTarget`, `huntReached` (Polish 5: the book has a `hunt` task of that
+species whose chapter is reached; with `complete`, such a task exists), plus `flag` (set in the world), `time: [from, to]`
 (time of day in `[from, to)`, wrapping past 1), `inArea` (the floored feet in an area) and
 `storyWorld` (generator 5) and (Story 1a) `blockAt` (a cell or marker holds a block id; the
 context's optional `blocks` reader; none, or an unloaded chunk, never holds; refused in map
@@ -88,7 +89,8 @@ adventure's task unlocks moved to the level its check guarantees after that chap
 2a: `{ unlocks, features? }`, the story's own table, `ownUnlocks`: unnamed recipes at the top
 level, unnamed features at level 1). Story 2a's guard camps, avoidance and pacing timeline:
 `docs/story-internals.md`; `kit-progress` is their test story.
-`STORIES`: the neutral test stories, `story-1` and `story-2` (Story 2b, unlisted). Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
+`STORIES`: the neutral test stories, `story-1` (unlisted since Polish 5, "New story world"
+under Developer tools) and `story-2` (listed since Polish 5). Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
 `listed` (needs a blurb): `listedStories()` fills the world menu's public "Story" view. Story worlds are Adventure worlds.
 
 **The book:** `tablesOf(meta)` gives the story's tables for a story world (cached per
