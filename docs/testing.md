@@ -166,6 +166,13 @@ lines }` (left out while closed). Specs: `e2e/signs.spec.ts` (mouse, touch, cont
   `e2e/storyProgress.spec.ts` (`kit-progress`' level-1 recipes, scenario `story-midbook`),
   `e2e/emberglass.spec.ts` (scenario `emberglass`: light 14 by `getLight`, recipe 28 at the
   furnace, reference `emberglass-night.png`).
+- Guide 1a: `ui.screen` may be `guide` (the chapter panel or the ending; `ui.guide` is `{ title,
+text, tasks }`) and `trash` (the bin's question; `ui.trash` is `{ slot, item, count, text }`);
+  `showGuidePanel(content)` shows the panel with any content (layout tests). Scenario
+  `guide-quest` (`kit-guide`: one plank ends chapter one). Specs: `e2e/guidePanel.spec.ts`
+  (panel, notices, calm, new world, 640 × 360 reference `guide-panel-touch.png`),
+  `e2e/questBook.spec.ts` (details, hints, ending, the Adventure unchanged), `e2e/trash.spec.ts`,
+  `e2e/mpStory.spec.ts` (a guest's hint, the panel on a guest).
 - Phase 8 part B3a2 (the chest screen): an accepted `openChest` opens the screen, also one
   submitted through `submit`; `ui.screen` is then `chest` and `ui.chest` is `{ x, y, z,
 viewers }` (the names of the "Also open" line; left out while closed, like `focus`).

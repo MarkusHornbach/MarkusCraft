@@ -1248,7 +1248,8 @@ export class Game {
     this.pauseScreen?.setStory(meta.story !== null && meta.story !== undefined);
     this.touchHud?.setFlyAvailable(meta.mode === 'creative');
     // Guide 1a: a new world says its first task and shows its first page; a load says nothing.
-    this.shownTaskId = fresh ? null : undefined;
+    // (Only a task with a description speaks at the start: the title shows on the tracker.)
+    this.shownTaskId = fresh && this.trackedNow()?.about !== undefined ? null : undefined;
     this.refreshTracker();
     if (fresh && meta.mode === 'gathering') {
       const first = guideAtStart(this.progress, this.tables);

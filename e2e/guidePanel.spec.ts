@@ -56,11 +56,11 @@ test('Guide 1a AC2.1: finishing a chapter opens its panel over the running game;
   // Reopen from the quest book, close with "Close", then by a click outside.
   await page.keyboard.press('KeyE');
   await page.locator('.inventory-tab[data-tab="tasks"]').click();
-  await page.locator('.tasks-chapter.tasks-page').click();
+  await page.locator('.tasks-chapter-page').click();
   expect(await screen(page)).toBe('guide');
   await page.locator('.guide-close').click();
   expect(await screen(page)).toBe('inventory');
-  await page.locator('.tasks-chapter.tasks-page').click();
+  await page.locator('.tasks-chapter-page').click();
   await page.locator('.guide-screen').click({ position: { x: 4, y: 4 } });
   expect(await screen(page)).toBe('inventory');
 });

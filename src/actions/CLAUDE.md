@@ -40,9 +40,9 @@ value only in `src/actions/`, the save format and once in `Game.ts` (`getState`)
 (Creative only), `craft { recipe }` (Gathering only), `track { task }` (Adventure only,
 Polish 2), `hurt` (Adventure, Phase 9 part B: `src/health/CLAUDE.md`), `hit` and `eat` (Phase 9 part C,
 reasons `gone`, `healthy`: `src/hunting/CLAUDE.md`), `read` (Kit 1c, a sign:
-`src/story/templates/CLAUDE.md`), and the chest actions (below). A refusal carries a short reason
+`src/story/templates/CLAUDE.md`), `hint { task }` (Guide 1a: opens the next hint level of a story task; refused `invalid`, `locked`, `done`; the story runner writes the `guide.` flag, locally and in a room's host), and the chest actions (below). A refusal carries a short reason
 (`reach`, `unbreakable`, `occupied`, `full`, `early`, `missing`, `mode`, `station`,
-`support`, `rate`, `locked`, `notEmpty`, `invalid`, `gone`, `healthy`, `protected`: Kit 1b,
+`support`, `rate`, `locked`, `notEmpty`, `invalid`, `gone`, `healthy`, `protected`: Kit 1b, `done`: Guide 1a,
 `src/story/templates/CLAUDE.md`) that the UI maps to a text (`rate`, a
 room's limit for guests, has none); `ActionResult.notices` is a list of `{ item, count }`, not of strings.
 A `break` may return two block changes: the broken cell, then the cell above it if a

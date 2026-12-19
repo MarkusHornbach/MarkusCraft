@@ -18,7 +18,7 @@ export class GuidePanel {
   private shown: GuideContent = { title: '', text: '', tasks: [] };
 
   constructor(parent: HTMLElement, options: GuidePanelOptions) {
-    this.element = element('div', 'sign-screen guide-screen hidden');
+    this.element = element('div', 'guide-screen hidden');
     // As on the sign panel: the press that opened it must not close it at once.
     for (const type of ['pointerdown', 'keydown', 'padpress']) {
       this.element.addEventListener(
@@ -41,12 +41,12 @@ export class GuidePanel {
       },
       true,
     );
-    const panel = element('div', 'sign-panel guide-panel');
+    const panel = element('div', 'guide-panel');
     panel.setAttribute('role', 'dialog');
-    this.title = element('h2', 'sign-title guide-title', '');
+    this.title = element('h2', 'guide-title', '');
     this.text = element('p', 'guide-text', '');
     this.list = element('ul', 'guide-tasks');
-    const close = button('menu-button sign-close guide-close', 'Close');
+    const close = button('menu-button guide-close', 'Close');
     close.dataset.padDefault = '';
     close.dataset.padBack = '';
     onActivate(close, (via) => options.onClose(via));

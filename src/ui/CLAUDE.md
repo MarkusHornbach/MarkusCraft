@@ -62,6 +62,16 @@ inventory is open (the panel fills the height). The F3 overlay has a row "Progre
 Adventure worlds. In a room a finished task names its player ("Task done: Mine 32 logs
 (Anna) · +10 XP", for everyone); level-ups and first finds show only for their player.
 
+## Guidance screens (Guide 1a)
+
+`GuidePanel.ts`: a chapter's intro with its task titles, or the book's ending, over the running game
+(class `sign-screen guide-screen`, closes with Esc, E, B, Back, "Close" or a click outside; `Game`:
+`guideOpen`, `requestGuide` waits for calm). `ui.screen` is `guide`, `ui.guide` the content. The
+Tasks tab (`TasksTab.ts`) adds, for books with texts: a fixed-height detail area (title, `about`,
+hint button and opened hints), done rows as buttons that only select, the chapter titles as page
+buttons, an "Ending" line. `TrashConfirm.ts`: "Throw away 12 Stone?" with "Keep" (focused, B) and
+"Throw away"; `Game.askTrash` opens it from the bin, a changed slot closes it (`ui.screen` `trash`).
+
 ## The task tracker (Polish 2)
 
 One line in the HUD's top-left corner, "Mine 32 logs 12 / 32" ("–" for a reach task),

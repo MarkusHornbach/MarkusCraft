@@ -17,7 +17,7 @@ export class TrashConfirm {
   private armed = true;
 
   constructor(parent: HTMLElement, options: TrashConfirmOptions) {
-    this.element = element('div', 'sign-screen trash-screen hidden');
+    this.element = element('div', 'trash-screen hidden');
     for (const type of ['pointerdown', 'keydown', 'padpress']) {
       this.element.addEventListener(
         type,
@@ -39,9 +39,9 @@ export class TrashConfirm {
       },
       true,
     );
-    const panel = element('div', 'sign-panel trash-panel');
+    const panel = element('div', 'trash-panel');
     panel.setAttribute('role', 'alertdialog');
-    this.question = element('h2', 'sign-title trash-question', '');
+    this.question = element('h2', 'trash-question', '');
     const row = element('div', 'trash-buttons');
     const confirm = button('menu-button trash-confirm', 'Throw away');
     this.keep = button('menu-button trash-keep', 'Keep');

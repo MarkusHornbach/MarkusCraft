@@ -71,6 +71,16 @@ Moved to `docs/progress-details.md`, "Book versions and later task additions (Ph
 
 Moved to `docs/progress-details.md`, "Counting ahead and the settle (Polish 4b)".
 
+## Guidance texts (Guide 1a)
+
+Optional table data, never saved: `Chapter.intro`, `Task.about` and `hints` (three levels), the
+book's `ending` (`ProgressTables.ending`, from `StoryBook.ending`); limits in `config.ts`
+(`GUIDE_*`), checked by `checkTables` (`guideText.ts`). `guide.ts` is pure: `guideAfter` (the page
+a step opens after a `chapterDone`), `guideAtStart`, `guideContent`, `guideCalm` (the panel waits
+while hurt or aggroed), `trackedNotice` (title and first sentence once per change of the shown task,
+nothing after a load), `hintFlag`, `hintLevelsOpen`, `guideBookView` (the quest book's extras). Story
+books only have texts; the Adventure shows its task title alone in the tracked notice.
+
 ## The tracked task (Polish 2)
 
 `trackedTask(record, progress)` is what the HUD tracker shows: null if `record.track` is

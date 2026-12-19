@@ -65,7 +65,7 @@ export class TasksTab {
     this.rows = element('div', 'tasks-rows');
     this.footer = element('div', 'tasks-footer', '');
     // Guide 1a: the open chapter's page button, the detail area and the ending line.
-    this.chapterButton = button('tasks-chapter tasks-page', '');
+    this.chapterButton = button('tasks-chapter-page tasks-page', '');
     this.chapterButton.hidden = true;
     this.chapterButton.addEventListener('click', () => {
       const open = this.guideView?.open;
@@ -81,11 +81,9 @@ export class TasksTab {
       this.next,
       this.finished,
       this.chapter,
-      this.chapterButton,
       this.rows,
       this.detail,
       this.footer,
-      this.endingButton,
     );
     parent.appendChild(this.element);
   }
@@ -120,8 +118,13 @@ export class TasksTab {
     this.chapter.textContent = asButton ? '' : (view.chapterTitle ?? '');
     this.chapter.hidden = view.chapterTitle === null || asButton;
     this.chapterButton.textContent = asButton ? (view.chapterTitle ?? '') : '';
-    this.chapterButton.hidden = !asButton;
-    this.endingButton.hidden = !guided?.ending;
+    // The buttons exist in the document only while they are used (the Adventure has none).
+    if (asButton) this.chapter.after(this.chapterButton);
+    else this.chapterButton.remove();
+    this.chapterButton.hidden = false;
+    if (guided?.ending) this.footer.after(this.endingButton);
+    else this.endingButton.remove();
+    this.endingButton.hidden = false;
     const rows = new Map<number, Row>();
     for (const task of view.tasks) {
       const known = this.rowsById.get(task.id);
