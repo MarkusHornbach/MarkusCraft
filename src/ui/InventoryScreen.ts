@@ -12,6 +12,7 @@ import type { BookView } from '../progress/view';
 import { RecipeList } from './RecipeList';
 import { MapTab } from './MapTab';
 import { TasksTab } from './TasksTab';
+import { QuestLine } from './TaskTracker';
 
 /** The pages of the screen. Creative has them all; Crafting and Tasks only say why not. */
 export type InventoryTab = 'items' | 'crafting' | 'tasks' | 'map';
@@ -106,6 +107,8 @@ export class InventoryScreen {
   /** Everything of the items page: slots or palette, bar, bin and hint. */
   private readonly itemsPage: HTMLElement;
   private readonly recipes: RecipeList;
+  /** The tracked quest above the header (Polish 4b). */
+  private readonly quest = new QuestLine();
   private readonly tasks: TasksTab;
   /** Creative's Crafting and Tasks page: one line of text, nothing focusable. */
   private readonly creativeNote: HTMLElement;
@@ -147,6 +150,7 @@ export class InventoryScreen {
     );
     const panel = element('div', 'inventory-panel');
     this.element.appendChild(panel);
+    panel.appendChild(this.quest.element);
 
     const header = element('div', 'inventory-header');
     this.title = element('h2', 'inventory-title', '');
@@ -264,6 +268,7 @@ export class InventoryScreen {
   setGameMode(mode: GameMode): void {
     this.gameMode = mode;
     this.element.dataset.mode = mode;
+    this.quest.setReserved(mode === 'gathering');
     this.title.textContent = TITLES[mode];
     this.hint.textContent = HINTS[mode];
     this.grid.hidden = mode !== 'gathering';
@@ -346,6 +351,15 @@ export class InventoryScreen {
     const text = count > 0 ? String(count) : '';
     if (this.craftCount.textContent !== text) this.craftCount.textContent = text;
     this.craftCount.hidden = count === 0;
+  }
+
+  /** The tracked quest's line on top, and the recipe row of its craft target (Polish 4b). */
+  setQuest(
+    task: { id: number; label: string; count: string } | null,
+    craftTarget: number | null,
+  ): void {
+    this.quest.show(task);
+    this.recipes.setTaskTarget(craftTarget);
   }
 
   /** The task book on the Tasks tab (Adventure), with the row the tracker shows marked. */

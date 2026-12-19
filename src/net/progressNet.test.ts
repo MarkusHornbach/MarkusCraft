@@ -447,7 +447,8 @@ describe('guests see the shared book (Phase 8 AC8.2)', () => {
     };
     const loaded = decodeMeta(JSON.parse(JSON.stringify(encodeMeta(meta))));
     if (!loaded.ok) throw new Error(JSON.stringify(loaded.error));
-    expect(loaded.value.progress).toEqual({ done: [LOG_TASK], counts: [] });
+    // The coal of chapter 3 counted ahead (Polish 4b).
+    expect(loaded.value.progress).toEqual({ done: [LOG_TASK], counts: [{ task: 12, count: 1 }] });
     const byName = Object.fromEntries(loaded.value.guests.map((e) => [e.name, e.record]));
     expect(byName.Guest1).toMatchObject({ xp: 10, found: [] });
     expect(byName.Guest2).toMatchObject({ xp: 30, found: [Block.COAL_ORE] });
@@ -462,7 +463,7 @@ describe('guests see the shared book (Phase 8 AC8.2)', () => {
     await rig.open();
     const again = rig.guest({ key: g2.key });
     expect(await rig.join(again, 5000)).toBeNull();
-    expect(again.client.progress).toEqual({ done: [LOG_TASK], counts: [] });
+    expect(again.client.progress).toEqual({ done: [LOG_TASK], counts: [{ task: 12, count: 1 }] });
     expect(again.client.record).toMatchObject({ xp: 30, found: [Block.COAL_ORE] });
   });
 });

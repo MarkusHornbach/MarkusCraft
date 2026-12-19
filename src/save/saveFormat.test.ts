@@ -617,3 +617,12 @@ describe('generator 3 (Phase 8 part B2a)', () => {
     expect(decodeMeta({ ...record, generatorVersion: 6 })).toEqual({ ok: false, error: 'newer' });
   });
 });
+
+describe('counts of later chapters (Polish 4b AC5.2)', () => {
+  it('a book with counts at their goal for later chapters round-trips', () => {
+    const progress = { done: [1], counts: [{ task: 6, count: 64 }] };
+    const decoded = decodeMeta(JSON.parse(JSON.stringify(encodeMeta(sampleMeta({ progress })))));
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) expect(decoded.value.progress).toEqual(progress);
+  });
+});

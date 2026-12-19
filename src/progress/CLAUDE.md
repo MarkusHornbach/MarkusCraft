@@ -46,7 +46,8 @@ first crafts (`crafted`) live in the `PlayerRecord`. `eventsOf(action, result, c
 turns an accepted action into events (`mine` with the broken block's drop only, `craft`
 with the result, `place`); the pose step is `{ kind: 'pose', y }`, which returns the same
 objects unless a reach task is open. `stepProgress(world, actor, event, present)` counts
-only for tasks of the open chapter, never carries a surplus, gives a finished task's XP to
+for the open chapter's tasks and, for `mine`, `craft`, `place` and `store` events, for every later chapter's
+unfinished task too (Polish 4b, below), never carries a surplus, gives a finished task's XP to
 everyone in `present` and first finds and crafts to the actor, and reports outcomes
 (`taskDone`, `chapterDone`, `xp`, `firstFind`, `levelUp`, `unlocked`). It is called only by
 the sessions (`src/actions/CLAUDE.md`). A guest of a room never steps: it rebuilds what to
@@ -70,6 +71,16 @@ done gets task 21 done, without XP or notice; otherwise nothing changes. `decode
 it, so a host's room always opens upgraded. **The rule for later additions:** a task added
 to an existing chapter raises `BOOK_VERSION` and adds one rule (the chapter's other tasks
 done → the new one done); no save format change.
+
+## Counting ahead and the settle (Polish 4b)
+
+Later chapters' counts live in `WorldProgress.counts`, capped at the goal (a count at its goal
+waits there; no format change). A task finishes only in the open chapter: after each event, and
+once when a world opens (`LocalSession.settle`, `settleProgress`), `settleBook` finishes every
+open-chapter task at its goal and every count-1 `craft` task whose result is made by a recipe in
+the `crafted` of any present player, then does the same for the chapter that opens, up to the
+number of chapters (XP, `taskDone` and `unlocked` in table order). `hunt`, reach and `flag` tasks
+never count ahead. `checkTables` is unchanged (it plays chapter by chapter, a lower bound).
 
 ## The tracked task (Polish 2)
 

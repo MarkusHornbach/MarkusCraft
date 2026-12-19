@@ -4,6 +4,7 @@ import { Item } from '../../items/items';
 import { Block } from '../../world/blocks';
 import type { Condition } from '../conditions';
 import type { Story } from '../story';
+import { withHints } from './hints';
 import {
   CLEFT_SPAN,
   HOLD_CROWN,
@@ -58,7 +59,7 @@ function built(placement: string, name: string, count: number, block: number): C
 const notYet = (flag: string): Condition => ({ not: { flag } });
 
 /** The second chapter of the story mode (plan `docs/story-2-plan.md`); 2b: chapters 1–3, 2c: 4–6. */
-export const STORY_2: Story = {
+const STORY_2_BASE: Story = {
   id: 'story-2',
   name: 'The Lights of Wenmoor',
   blurb: 'A long tale for one player: about two hours of exploring.',
@@ -598,3 +599,6 @@ export const STORY_2: Story = {
     features: [{ feature: 'radar', unlock: { level: 1 } }],
   },
 };
+
+/** The story with the start sign's tiered hints (Polish 4b, `hints.ts`). */
+export const STORY_2: Story = withHints(STORY_2_BASE);

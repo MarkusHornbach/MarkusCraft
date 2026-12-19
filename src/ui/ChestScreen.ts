@@ -7,6 +7,7 @@ import { getItemDef, itemLabel } from '../items/items';
 import { type InputMode, button, element, onActivate } from './activate';
 import { InfoLine } from './InfoLine';
 import { createItemIcon } from './itemIcon';
+import { QuestLine } from './TaskTracker';
 
 /** A slot of the screen: one of the chest's, or one of the player's (both 0-based). */
 export interface ChestSlotRef {
@@ -40,6 +41,8 @@ export class ChestScreen {
   readonly element: HTMLElement;
   private readonly options: ChestScreenOptions;
   private readonly viewers: HTMLElement;
+  /** The tracked quest, in the header row (Polish 4b). */
+  private readonly quest = new QuestLine('quest-line chest-quest');
   private readonly grid: HTMLElement;
   /** The pointed-at slot's item with its facts (Phase 9 part E1). */
   private readonly info: InfoLine;
@@ -94,7 +97,7 @@ export class ChestScreen {
     onActivate(close, (via) => options.onClose(via));
     const buttons = element('div', 'chest-buttons');
     buttons.append(takeAll, close);
-    header.append(title, this.viewers, buttons);
+    header.append(title, this.quest.element, this.viewers, buttons);
     panel.appendChild(header);
 
     const chestGrid = element('div', 'chest-grid chest-contents');
@@ -195,6 +198,12 @@ export class ChestScreen {
     this.gameMode = mode;
     this.element.dataset.mode = mode;
     this.grid.hidden = mode !== 'gathering';
+    this.quest.setReserved(mode === 'gathering');
+  }
+
+  /** The tracked quest's line (Polish 4b). */
+  setQuest(task: { id: number; label: string; count: string } | null): void {
+    this.quest.show(task);
   }
 
   /** The chest's slots as the session reports them; a picked chest slot that changed goes down. */

@@ -37,3 +37,46 @@ export class TaskTracker {
     return !this.element.hidden;
   }
 }
+
+/**
+ * The tracked quest on the inventory and chest screens (Polish 4b): one line of fixed height,
+ * "Make 8 planks  3 / 8". In Adventure its height is reserved (empty when nothing is tracked),
+ * in Creative it is not there at all. No pointer, no focus; only the label is cut.
+ */
+export class QuestLine {
+  readonly element: HTMLElement;
+  private readonly label: HTMLElement;
+  private readonly count: HTMLElement;
+
+  constructor(className = 'quest-line') {
+    this.element = document.createElement('div');
+    this.element.className = className;
+    this.label = document.createElement('span');
+    this.label.className = 'quest-label';
+    this.count = document.createElement('span');
+    this.count.className = 'quest-count';
+    this.element.append(this.label, this.count);
+    this.element.setAttribute('aria-hidden', 'true');
+    this.element.hidden = true;
+  }
+
+  /** Adventure reserves the line's height; Creative removes it. */
+  setReserved(reserved: boolean): void {
+    this.element.hidden = !reserved;
+  }
+
+  /** The task to show; null leaves the line empty (the height stays). */
+  show(task: { id: number; label: string; count: string } | null): void {
+    if (task === null) {
+      if (this.element.dataset.task !== undefined) delete this.element.dataset.task;
+      if (this.label.textContent !== '') this.label.textContent = '';
+      if (this.count.textContent !== '') this.count.textContent = '';
+      return;
+    }
+    const id = String(task.id);
+    if (this.element.dataset.task !== id) this.element.dataset.task = id;
+    if (this.label.textContent !== task.label) this.label.textContent = task.label;
+    const count = `  ${task.count}`;
+    if (this.count.textContent !== count) this.count.textContent = count;
+  }
+}

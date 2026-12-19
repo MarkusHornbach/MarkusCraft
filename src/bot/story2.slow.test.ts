@@ -192,7 +192,9 @@ describe('Story 2c AC3.1: the bot plays the whole book of story-2', () => {
     expect(run.lowestHealth).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
     expect(run.lightErrors).toBe(0);
     expect(run.done).toEqual(STORY_2.book.tasks.map((t) => t.id));
-    for (const t of STORY_2.triggers) expect(run.flags, t.id).toContain(`once.${t.id}`);
+    // The hint chain (Polish 4b) is the player's to ask for; the bot never reads for hints.
+    for (const t of STORY_2.triggers.filter((x) => !x.id.startsWith('hint-')))
+      expect(run.flags, t.id).toContain(`once.${t.id}`);
     expect(run.flags).toContain('road.open');
     // Every notice once; their order follows the book's task order (the crown comes before
     // the Far Light road is cleared), not the trigger table's.
@@ -211,5 +213,5 @@ describe('Story 2c AC3.1: the bot plays the whole book of story-2', () => {
       const check = checks.find((c) => c.id === id);
       expect(check?.ok, check?.text).toBe(true);
     }
-  }, 180_000); // the full run is about 60 s here (report); the pass default is 60 s
+  }, 300_000); // about 55 s here, 150 to 215 s on CI under coverage (the limit of 180 s was too tight, Polish 4b report); the pass default is 60 s
 });

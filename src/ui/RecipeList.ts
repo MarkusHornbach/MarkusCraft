@@ -33,6 +33,8 @@ interface Row {
   note: HTMLElement;
   progress: HTMLElement;
   fill: HTMLElement;
+  /** The small "Task" tag of the tracked craft target (Polish 4b). */
+  tag: HTMLElement;
   /** What the row shows now, so that only changes touch the document. */
   shown: string;
 }
@@ -65,6 +67,15 @@ export class RecipeList {
     window.addEventListener('pointercancel', release);
     window.addEventListener('blur', release);
     parent.appendChild(this.element);
+  }
+
+  /** Marks the rows that make `item` (the tracked craft task's target) with a "Task" tag. */
+  setTaskTarget(item: number | null): void {
+    for (const row of this.rows.values()) {
+      const target = item !== null && row.recipe.result.item === item;
+      row.root.classList.toggle('task-target', target);
+      row.tag.hidden = !target;
+    }
   }
 
   /** The press on a "Craft" button ended. */
@@ -127,8 +138,11 @@ export class RecipeList {
     craft.prepend(progress);
     action.append(craft, note);
 
-    root.append(result, name, list, action);
-    return { recipe, root, ingredients, craft, note, progress, fill, shown: '' };
+    // Out of the grid flow: the row's height, columns and order do not change.
+    const tag = element('span', 'recipe-task-tag', 'Task');
+    tag.hidden = true;
+    root.append(result, name, list, action, tag);
+    return { recipe, root, ingredients, craft, note, progress, fill, tag, shown: '' };
   }
 
   /**
