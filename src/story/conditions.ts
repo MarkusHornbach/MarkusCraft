@@ -16,6 +16,8 @@ export type Condition =
   | { readonly feature: Feature }
   | { readonly taskDone: number }
   | { readonly chapterReached: number }
+  // Polish 5: the book has a hunt task of this species whose chapter is reached.
+  | { readonly huntReached: number }
   | { readonly tracked: { readonly type: TaskType; readonly target?: number } }
   | { readonly playerRing: number }
   | { readonly generator: number }
@@ -125,6 +127,13 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
   if ('chapterReached' in rule) {
     if (complete) return ctx.tables.chapters.some((c) => c.id === rule.chapterReached);
     return chapterReached(rule.chapterReached, ctx);
+  }
+  if ('huntReached' in rule) {
+    for (const t of ctx.tables.tasks) {
+      if (t.type !== 'hunt' || t.target !== rule.huntReached) continue;
+      if (complete || chapterReached(t.chapter, ctx)) return true;
+    }
+    return false;
   }
   if ('tracked' in rule) {
     const t = ctx.tracked;

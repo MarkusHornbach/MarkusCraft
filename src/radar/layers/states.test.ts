@@ -1,10 +1,18 @@
-// Map 1a AC1.3: layer states (hidden, revealed, forced; Creative; dev) and the notice diff.
+// Map 1a AC1.3, Polish 5 AC1.2–AC1.7: layer states (hidden, revealed, forced; Creative; dev) and the notice diff.
 import { describe, expect, it } from 'vitest';
 import type { ProgressOutcome } from '../../progress/progress';
 import { doneBefore, mapContext, task } from '../../testing/mapContext';
 import { MAP_LAYERS, type MapLayer } from './catalogue';
+import type { MapContext, MapRule } from './rules';
+import { TASKS } from '../../progress/tables';
+import { SpeciesId } from '../../creatures/species';
+import { storyTables } from '../../story/story';
+import { STORY_2 } from '../../story/story2/story2';
+import { sampleMeta } from '../../testing/sampleWorld';
+import { decodeMeta, encodeMeta } from '../../save/saveFormat';
 import {
   effectiveFocus,
+  focusOf,
   isDrawn,
   layerStates,
   newlyRevealed,
@@ -194,5 +202,111 @@ describe('Map 1b layers of the map context', () => {
     expect(keys('circle')).toEqual(['coal', 'iron', 'borders', 'self']);
     const off = layerStates(mapContext({ done: doneBefore(8, true) }), { borders: false });
     expect(viewLayers(off, 'map', null).map((l) => l.key)).not.toContain('borders');
+  });
+});
+
+// Polish 5: animal camp layers follow the book's hunt tasks in every world.
+describe('Polish 5 animal camp layers', () => {
+  const OLD_RULE: MapRule = { all: [{ feature: 'radar' }, { chapterReached: 6 }] };
+  const animals = MAP_LAYERS.filter((l) => l.focus === 'huntSpecies');
+  const oldAnimals = animals.map((l) => ({ ...l, reveal: OLD_RULE }));
+  const S2 = storyTables(STORY_2);
+  const BUCK = `animal${SpeciesId.BRAMBLEBUCK}`;
+  const HOP = `animal${SpeciesId.TUFTHOP}`;
+
+  /** A story-2 context whose book has every task of the chapters before `chapter` done. */
+  const story2At = (chapter: number | null, extra: number[] = []): MapContext => {
+    const order = S2.chapters.map((c) => c.id);
+    const before = chapter === null ? order : order.slice(0, order.indexOf(chapter));
+    const done = S2.tasks.filter((t) => before.includes(t.chapter)).map((t) => t.id);
+    const base = mapContext({ gen: 5 });
+    return {
+      ...base,
+      tables: S2,
+      progress: { done: [...done, ...extra], counts: [] },
+    };
+  };
+  const huntOf = (species: number) => {
+    const t = S2.tasks.find((x) => x.type === 'hunt' && x.target === species);
+    if (!t) throw new Error(`no hunt of ${species}`);
+    return t;
+  };
+
+  it('Polish 5 AC1.2 the Adventure book reveals them exactly as the old rule did', () => {
+    // Every prefix of the book in order, the complete book included.
+    for (let n = 0; n <= TASKS.length; n++) {
+      const ctx = mapContext({ done: TASKS.slice(0, n).map((t) => t.id) });
+      const now = layerStates(ctx, {}, NO_DEV, animals).map((s) => s.state);
+      const old = layerStates(ctx, {}, NO_DEV, oldAnimals).map((s) => s.state);
+      expect(now, `after ${n} tasks`).toEqual(old);
+    }
+    const creative = layerStates(mapContext({ mode: 'creative' }), {}, NO_DEV, animals);
+    expect(creative.every((s) => s.state === 'revealed')).toBe(true);
+  });
+
+  it('Polish 5 AC1.3 a story book reveals a species from its hunt chapter on', () => {
+    for (const species of [SpeciesId.BRAMBLEBUCK, SpeciesId.TUFTHOP]) {
+      const key = `animal${species}`;
+      const hunt = huntOf(species);
+      const order = S2.chapters.map((c) => c.id);
+      const at = order.indexOf(hunt.chapter);
+      order.forEach((chapter, i) => {
+        const state = stateOf(layerStates(story2At(chapter), {}), key);
+        expect(state, `${key} in chapter ${chapter}`).toBe(i < at ? 'hidden' : 'revealed');
+      });
+      // The hunt done, its chapter still open; and the whole book complete.
+      expect(stateOf(layerStates(story2At(hunt.chapter, [hunt.id]), {}), key)).toBe('revealed');
+      expect(stateOf(layerStates(story2At(null), {}), key)).toBe('revealed');
+      // Tracked, the hunt narrows the circle to its species' layer.
+      expect(focusOf(hunt, MAP_LAYERS)).toBe(key);
+      const states = layerStates({ ...story2At(hunt.chapter), tracked: hunt }, {});
+      const circle = viewLayers(states, 'circle', focusOf(hunt)).map((l) => l.key);
+      expect(circle).toContain(key);
+      expect(circle.filter((k) => k.startsWith('animal'))).toEqual([key]);
+    }
+  });
+
+  it('Polish 5 AC1.6 a stored story-2 world past the first animal hunt opens with it revealed', () => {
+    const ctx = story2At(huntOf(SpeciesId.BRAMBLEBUCK).chapter);
+    const meta = sampleMeta({
+      mode: 'gathering',
+      seed: STORY_2.seed,
+      generatorVersion: 5,
+      options: null,
+      book: 1,
+      story: { id: STORY_2.id, version: STORY_2.version, base: STORY_2.base },
+      progress: ctx.progress ?? { done: [], counts: [] },
+      flags: [],
+    });
+    const record = JSON.parse(JSON.stringify(encodeMeta(meta))) as unknown;
+    const decoded = decodeMeta(record);
+    expect(decoded).toEqual({ ok: true, value: meta });
+    if (!decoded.ok) return;
+    // No "This story was updated": the stored version is the build's (Game.loadWorld).
+    expect(decoded.value.story?.version).toBe(STORY_2.version);
+    expect(STORY_2.version).toBe(1);
+    const loaded = { ...ctx, progress: decoded.value.progress };
+    expect(stateOf(layerStates(loaded, {}), BUCK)).toBe('revealed');
+    expect(stateOf(layerStates(loaded, {}), HOP)).toBe('revealed');
+  });
+
+  it('Polish 5 AC1.7 the opening hunt chapter adds the line once, a load does not', () => {
+    const hunt = huntOf(SpeciesId.BRAMBLEBUCK);
+    const order = S2.chapters.map((c) => c.id);
+    const prev = order[order.indexOf(hunt.chapter) - 1];
+    const last = S2.tasks.filter((t) => t.chapter === prev).at(-1);
+    if (!last) throw new Error('empty chapter');
+    const before = story2At(
+      prev,
+      S2.tasks.filter((t) => t.chapter === prev && t.id !== last.id).map((t) => t.id),
+    );
+    const after = story2At(hunt.chapter);
+    const outcomes: ProgressOutcome[] = [
+      { kind: 'taskDone', task: last.id, actor: 'local' },
+      { kind: 'chapterDone', chapter: prev },
+    ];
+    expect(progressMapLine(outcomes, before, after)).toBe('New on the map: Bramblebuck camp');
+    expect(progressMapLine([], before, after)).toBeNull();
+    expect(progressMapLine(outcomes, after, after)).toBeNull();
   });
 });

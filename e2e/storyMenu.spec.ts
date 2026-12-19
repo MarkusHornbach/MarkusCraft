@@ -1,4 +1,4 @@
-// Story 1b AC2.7: the public "Story" entry of the world menu: the view, Start, Back, mouse, touch, pad.
+// Story 1b AC2.7, Polish 5 AC2.2: the public "Story" entry of the world menu: the view, Start, Back, mouse, touch, pad.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
@@ -11,25 +11,26 @@ import {
 } from './game';
 import { BUTTON, Pad, focusOn, installFakePads } from './gamepad';
 import { TOUCH_DEVICE, withoutFullscreen } from './touch';
+import { STORY_2 } from '../src/story/story2/story2';
 
 // Worlds are created and opened under slow software rendering.
 test.describe.configure({ timeout: 180_000 });
 
-const NAME = 'Beacon of Hollin Vale';
+// Polish 5: the listed story is `story-2`; its name and blurb come from its data.
+const NAME = STORY_2.name;
+const BLURB = 'A longer tale full of exploring, building and a few fights.';
 
-/** The view lists exactly the listed stories: one card, `story-1`, with its line. */
+/** The view lists exactly the listed stories: one card, `story-2`, with its line. */
 async function expectOneCard(page: Page): Promise<void> {
   await expect(page.locator('.world-tales')).toBeVisible();
   const cards = page.locator('.world-tale');
   await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toHaveAttribute('data-story', 'story-1');
+  await expect(cards.first()).toHaveAttribute('data-story', 'story-2');
   await expect(cards.first().locator('.world-tale-name')).toHaveText(NAME);
-  await expect(cards.first().locator('.world-tale-blurb')).toHaveText(
-    'A short tale for one player, about half an hour to an hour.',
-  );
+  await expect(cards.first().locator('.world-tale-blurb')).toHaveText(BLURB);
 }
 
-test('Story 1b AC2.7: "Story" lists one card; Back returns; Start creates and plays the story world (mouse)', async ({
+test('Story 1b AC2.7, Polish 5 AC2.2: "Story" lists one card; Back returns; Start creates and plays the story world (mouse)', async ({
   page,
 }) => {
   await openMenu(page);
@@ -46,7 +47,7 @@ test('Story 1b AC2.7: "Story" lists one card; Back returns; Start creates and pl
   await untilPlaying(page);
   const s = await getState(page);
   expect(s.world?.name).toBe(NAME);
-  expect(s.story).toEqual({ id: 'story-1', name: NAME, version: 1 });
+  expect(s.story).toEqual({ id: 'story-2', name: NAME, version: STORY_2.version });
   expect(s.mode).toBe('gathering');
 
   // Back in the list: the world's line, "Story" beside "New world", Back to the list.
@@ -63,7 +64,7 @@ test('Story 1b AC2.7: "Story" lists one card; Back returns; Start creates and pl
   await expect(page.locator('.world-list-view')).toBeVisible();
 });
 
-test('Story 1b AC2.7: the controller opens the view, starts on "Start", B goes back, A plays', async ({
+test('Story 1b AC2.7, Polish 5 AC2.2: the controller opens the view, starts on "Start", B goes back, A plays', async ({
   page,
 }) => {
   await installFakePads(page);
@@ -87,13 +88,13 @@ test('Story 1b AC2.7: the controller opens the view, starts on "Start", B goes b
   await expect(page.locator('.world-tales')).toBeVisible();
   await pad.tap(BUTTON.A);
   await untilPlaying(page);
-  expect((await getState(page)).story?.id).toBe('story-1');
+  expect((await getState(page)).story?.id).toBe('story-2');
 });
 
 test.describe('touch', () => {
   test.use({ ...TOUCH_DEVICE, viewport: { width: 640, height: 360 } });
 
-  test('Story 1b AC2.7: the view fits 640 × 360 (reference story-menu), Back and Start by tap', async ({
+  test('Story 1b AC2.7, Polish 5 AC2.2: the view fits 640 × 360 (reference story-menu), Back and Start by tap', async ({
     page,
   }) => {
     await withoutFullscreen(page);
@@ -114,6 +115,6 @@ test.describe('touch', () => {
     await page.locator('.world-tales-button').tap();
     await page.locator('.world-tale-start').tap();
     await untilPlaying(page);
-    expect((await getState(page)).story?.id).toBe('story-1');
+    expect((await getState(page)).story?.id).toBe('story-2');
   });
 });

@@ -112,13 +112,13 @@ async function hold(page: Page, item: number, bar: number): Promise<void> {
   await step(page, 1);
 }
 
-test("Story 1b AC2.8: the chapter from the menu's Start to its last task, a reload in the middle", async ({
+test('Story 1b AC2.8, Polish 5 AC2.3: the chapter from "New story world" to its last task, a reload in the middle', async ({
   page,
 }) => {
-  // From the public entry: the world is created and stored.
-  await openMenu(page);
-  await page.locator('.world-tales-button').click();
-  await page.locator('.world-tale-start').click();
+  // Unlisted since Polish 5: created and stored through Developer tools.
+  await openMenu(page, '', true, true);
+  await page.locator('.world-story-button:visible').click();
+  await page.locator('.world-story-choice[data-story="story-1"]').click();
   await untilPlaying(page);
   expect((await getState(page)).story?.id).toBe('story-1');
   await pauseWithMouse(page);

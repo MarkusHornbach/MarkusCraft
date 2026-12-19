@@ -573,6 +573,8 @@ export function checkStory(story: Story): StoryCheck {
       if ('chapterReached' in r && !chapterIds.has(r.chapterReached)) {
         errors.push(`${where}: unknown chapter ${r.chapterReached}`);
       }
+      if ('huntReached' in r && !speciesById(r.huntReached))
+        errors.push(`${where}: unknown species ${r.huntReached}`);
       if ('hasItem' in r && !getItemDef(r.hasItem))
         errors.push(`${where}: unknown item ${r.hasItem}`);
       if ('feature' in r && !FEATURES.includes(r.feature)) errors.push(`${where}: unknown feature`);

@@ -1,8 +1,17 @@
 // Kit 1b AC2.9: the map layers "Protected areas" and "Story marks" on a story world
 // (`kit-zones`): footprints of protected boxes, marks by their reveal rule, the reference.
+// Polish 5 AC1.5: an animal hunt in a story world reveals its camp layer.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { getState, openGame, setPlayer, step, whenIdle } from './game';
+import { getState, openGame, setPlayer, step, submit, whenIdle } from './game';
+import { untilReady } from './labHelpers';
+import { SpeciesId } from '../src/creatures/species';
+import { STORY_2 } from '../src/story/story2/story2';
+
+const BUCK = `animal${SpeciesId.BRAMBLEBUCK}`;
+const HUNT = STORY_2.book.tasks.find(
+  (t) => t.type === 'hunt' && t.target === SpeciesId.BRAMBLEBUCK,
+)?.id;
 
 async function mapOf(page: Page) {
   const map = (await getState(page)).map;
@@ -71,4 +80,24 @@ test('AC2.9: map-story-layers: the protected yard and the gate mark (reference)'
   await expect(page.locator('.map-canvas')).toHaveScreenshot('map-story-layers.png', {
     maxDiffPixelRatio: 0.02,
   });
+});
+
+test('Polish 5 AC1.5: story2-e: the tracked animal hunt reveals its camp layer and focuses the circle', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto('/?test=1&lab=story2-e');
+  await untilReady(page);
+  await whenIdle(page);
+  expect(await submit(page, { kind: 'track', task: HUNT })).toBe(true);
+  await redraw(page);
+  const radar = (await getState(page)).radar;
+  if (!radar) throw new Error('no radar');
+  expect(radar.layers.find((l) => l.key === BUCK)?.state).toBe('revealed');
+  expect(radar.focus).toBe(BUCK);
+  await openMap(page, 2);
+  const map = await mapOf(page);
+  const drawn = map.symbols.some((s) => s.layer === BUCK) || (map.arrows ?? []).includes(BUCK);
+  expect(drawn).toBe(true);
+  expect(map.legend.some((t) => t.startsWith('Bramblebuck camp'))).toBe(true);
 });
