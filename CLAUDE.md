@@ -335,11 +335,11 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
   Polish 3, Story rooms. Story 2 (a two-hour chapter: `docs/story-2-plan.md`, spoiler-free;
   content `docs/story-2-content.md`, read only by 2b and 2c): 2a (engine and pacing
   measurement), 2b (the site, every template, chapters 1–3) and 2c (chapters 4–6, the whole
-  book, still unlisted) are built; the length target (P1) and the listing wait for the owner's
-  decision after 2c (`docs/story-2c-report.md`).
+  book, still unlisted) are built; the length target (P1) is open (`docs/story-2c-report.md`).
   Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`): 4a the night
   (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
-  hints) are built.
+  hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed:
+  `docs/polish-5-plan.md`, one part) is planned.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
