@@ -35,7 +35,10 @@ test('Guide 1a AC4.1: a row selects its task; the detail shows title and descrip
   await openTasks(page);
   const rows = page.locator('.tasks-rows .task-row');
   await expect(rows).toHaveCount(2);
-  await expect(page.locator('.tasks-detail-title')).toHaveText(TASKS[1].label);
+  // Guide 1b: a build task's title carries its count.
+  await expect(page.locator('.tasks-detail-title')).toHaveText(
+    /^Test task: build the wall · Planks 5 \/ 6$/,
+  );
   const boxes = await rows.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
   // A done row only selects: its detail shows, the tracked task stays.
   await rows.nth(0).click();

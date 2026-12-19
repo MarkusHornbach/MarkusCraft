@@ -166,6 +166,7 @@ lines }` (left out while closed). Specs: `e2e/signs.spec.ts` (mouse, touch, cont
   `e2e/storyProgress.spec.ts` (`kit-progress`' level-1 recipes, scenario `story-midbook`),
   `e2e/emberglass.spec.ts` (scenario `emberglass`: light 14 by `getLight`, recipe 28 at the
   furnace, reference `emberglass-night.png`).
+- Guide 1b: `progress.ghosts` (the ghost cells drawn), the tracker's text carries the count and direction; lab `?lab=guide-sites`.
 - Guide 1a: `ui.screen` may be `guide` (the chapter panel or the ending; `ui.guide` is `{ title,
 text, tasks }`) and `trash` (the bin's question; `ui.trash` is `{ slot, item, count, text }`);
   `showGuidePanel(content)` shows the panel with any content (layout tests). Scenario

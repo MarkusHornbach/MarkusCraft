@@ -88,3 +88,10 @@ pauses), the browser's Back, "Close", a click or tap outside the panel, out of r
 pause, a death or a new session; it frees the mouse, hides the HUD and covers the touch
 controls. 640 × 360 shows eight lines of 48 characters without scrolling. Test API:
 `ui.screen` `'sign'`, `ui.sign` (cell, title, lines).
+
+## Sockets (Guide 1b)
+
+`src/story/sockets.ts` (`checkSockets`, slow test `sockets.slow.test.ts` for every story) refuses a
+`blockAt` cell that is not free, has nothing to place against or cannot be aimed at. Keep the cells in
+front of and behind a socket free and clear base trees near it. Rule and examples:
+`docs/story-kit.md`, "Guiding the map and the sites".

@@ -70,6 +70,13 @@ of its species in ring ≤ 1; 30: the nearest guard camp's shaft, one above its 
 `TargetCache` (one search per 16-block square, from its centre) and puts the result in
 the context, so `hasTarget` reveals and forces the layer.
 
+**Guide 1b:** two target kinds for story worlds (`implicitTarget`): `huntCamp` (the nearest camp of
+the task's species, natural or a story camp that holds, `TargetExtras.storyCamps`) and `buildSite`
+(the nearest empty socket of the task's site, `TargetExtras.sockets`, never cached). A tracked hunt
+without `mapTarget` gets the first; a tracked build task without a task-bound mark the second; the
+Adventure has none. `StoryMark.tasks` / `show` (`src/story/mapItems.ts`, `markShown`): a mark shows
+while its task is tracked (or open). Details: `docs/story-kit.md`, "Guiding the map and the sites".
+
 **"New on the map"** (`progressMapLine`): after a progress step with a task, chapter,
 level or unlock outcome, the layers that went from hidden to shown (states without toggles
 or dev overrides) make one notice line ("New on the map: Camp"); nothing for loads, ring
