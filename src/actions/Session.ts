@@ -257,6 +257,14 @@ export class LocalSession implements Session {
     this.stepFlags();
   }
 
+  /** An accepted `hint` (Guide 1a): the level's flag is set and reported like a sign's. */
+  private openHint(task: number): void {
+    const step = this.runner?.openHint(task);
+    if (!step) return;
+    this.listener.onFlags?.(step.state.flags, step.changes, [], []);
+    this.stepFlags();
+  }
+
   /** The book's flag event with the current flags (story worlds in Adventure). */
   private stepFlags(): void {
     if (!this.runner || this.host.mode !== 'gathering') return;
@@ -406,6 +414,7 @@ export class LocalSession implements Session {
       creatures: sim ? simReader(sim) : undefined,
       tables: this.tables,
       protectedAt: this.runner?.protection(this.player(pose)),
+      storyFlags: this.runner?.flags,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.
@@ -435,6 +444,7 @@ export class LocalSession implements Session {
     }
     for (const event of events) this.step(event);
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
+    if (result.ok && decoded.action.kind === 'hint') this.openHint(decoded.action.task);
     // Kit 1a: the triggers look at the world after every accepted action.
     if (result.ok && this.runner) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);

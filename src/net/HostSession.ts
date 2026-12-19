@@ -969,6 +969,7 @@ export class HostSession {
         : undefined,
       // Decision 13: the story's book locks recipes; decision 5: protection for the actor.
       tables: this.tables,
+      storyFlags: this.story?.flags,
       protectedAt: this.story?.protection(this.storyPlayer(member)),
     };
     const result = applyAction(ctx, action, now);
@@ -1009,6 +1010,7 @@ export class HostSession {
     // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
     let read: StoryRead | null = null;
     if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
+    else if (result.ok && action.kind === 'hint') this.hostHint(member, action.task);
     else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
       this.o.listener.onResult(action, result);
@@ -1316,6 +1318,16 @@ export class HostSession {
     this.runSettle(batch);
     this.endStory(batch);
     return read;
+  }
+
+  /** An accepted `hint` (Guide 1a): the level's flag goes out like any flag change. */
+  private hostHint(member: Member, task: number): void {
+    const batch = this.beginStory(member);
+    if (!this.story || !batch) return;
+    const step = this.story.openHint(task);
+    if (step) this.storyRound(batch, step);
+    this.runSettle(batch);
+    this.endStory(batch);
   }
 
   private beginStory(actor: Member): StoryBatch | null {

@@ -1,0 +1,138 @@
+// Guidance of a book (Guide 1a): when the chapter panel opens and what it shows, the tracked
+// task's notice, the calm rule and the hint levels (stored as world flags).
+import { GUIDE_PANEL_CALM_MS } from '../game/config';
+import { firstSentence } from './guideText';
+import { type ProgressOutcome, type WorldProgress, openChapter } from './progress';
+import { PROGRESS_TABLES, type ProgressTables, type Task } from './tables';
+
+/** The number of hint levels of a task. */
+export const HINT_LEVELS = 3;
+
+/** The world flag that says hint `level` (1–3) of `task` is open. Written only by the hint path. */
+export function hintFlag(task: number, level: number): string {
+  return `guide.hint.${task}.${level}`;
+}
+
+/** How many hint levels of a task are open (0–3, counted from level 1 without a gap). */
+export function hintLevelsOpen(flags: ReadonlySet<string>, task: number): number {
+  let open = 0;
+  while (open < HINT_LEVELS && flags.has(hintFlag(task, open + 1))) open++;
+  return open;
+}
+
+/** Whether a chapter is reached: the open chapter or one before it (everything, once complete). */
+export function chapterReached(
+  chapter: number,
+  progress: WorldProgress,
+  tables: ProgressTables = PROGRESS_TABLES,
+): boolean {
+  const open = openChapter(progress, tables);
+  if (open === null) return true;
+  const order = tables.chapters.map((c) => c.id);
+  return order.indexOf(chapter) >= 0 && order.indexOf(chapter) <= order.indexOf(open.id);
+}
+
+/** What the panel shows: a chapter's page, or the book's ending. */
+export type GuideTarget = { kind: 'chapter'; chapter: number } | { kind: 'ending' };
+
+/** The book has anything to show in the panel (an intro or an ending). */
+export function hasGuideTexts(tables: ProgressTables): boolean {
+  return tables.ending !== undefined || tables.chapters.some((c) => c.intro !== undefined);
+}
+
+/**
+ * The page a progress step opens: after a `chapterDone`, the ending if the book is complete
+ * and has one, else the chapter that is open now if it has an intro; otherwise null.
+ */
+export function guideAfter(
+  outcomes: readonly ProgressOutcome[],
+  progress: WorldProgress,
+  tables: ProgressTables = PROGRESS_TABLES,
+): GuideTarget | null {
+  if (!outcomes.some((o) => o.kind === 'chapterDone')) return null;
+  const open = openChapter(progress, tables);
+  if (open === null) return tables.ending !== undefined ? { kind: 'ending' } : null;
+  return open.intro !== undefined ? { kind: 'chapter', chapter: open.id } : null;
+}
+
+/** The page of a newly created world: its first chapter, if it has an intro. */
+export function guideAtStart(
+  progress: WorldProgress,
+  tables: ProgressTables = PROGRESS_TABLES,
+): GuideTarget | null {
+  const open = openChapter(progress, tables);
+  return open?.intro !== undefined ? { kind: 'chapter', chapter: open.id } : null;
+}
+
+export interface GuideTaskLine {
+  readonly label: string;
+  /** Only for a finished chapter's page. */
+  readonly about?: string;
+}
+
+export interface GuideContent {
+  readonly title: string;
+  readonly text: string;
+  readonly tasks: readonly GuideTaskLine[];
+}
+
+/**
+ * The panel's content: a chapter (title, intro, its task titles; with `withAbout` each task's
+ * description too) or the ending (the story's name as the title). Null for an unknown page.
+ */
+export function guideContent(
+  target: GuideTarget,
+  tables: ProgressTables,
+  storyName: string,
+  withAbout = false,
+): GuideContent | null {
+  if (target.kind === 'ending') {
+    return tables.ending === undefined
+      ? null
+      : { title: storyName, text: tables.ending, tasks: [] };
+  }
+  const chapter = tables.chapters.find((c) => c.id === target.chapter);
+  if (!chapter || chapter.intro === undefined) return null;
+  const tasks = tables.tasks
+    .filter((t) => t.chapter === chapter.id)
+    .map((t) =>
+      withAbout && t.about !== undefined ? { label: t.label, about: t.about } : { label: t.label },
+    );
+  return { title: chapter.title, text: chapter.intro, tasks };
+}
+
+/** The notice line when the notice has to wait for calm: "New chapter: <title>". */
+export function newChapterText(target: GuideTarget, tables: ProgressTables): string | null {
+  if (target.kind !== 'chapter') return null;
+  const chapter = tables.chapters.find((c) => c.id === target.chapter);
+  return chapter ? `New chapter: ${chapter.title}` : null;
+}
+
+/**
+ * Whether the panel may open now: the player took no damage in the last `GUIDE_PANEL_CALM_MS`
+ * of simulation time (`lastHurtMs` null: never) and no hostile creature is aggroed on them.
+ */
+export function guideCalm(nowMs: number, lastHurtMs: number | null, aggroed: boolean): boolean {
+  if (aggroed) return false;
+  return lastHurtMs === null || nowMs - lastHurtMs >= GUIDE_PANEL_CALM_MS;
+}
+
+/** The tracked task's notice: "<title> – <first sentence of about>", or the title alone. */
+export function trackedNoticeText(task: Task): string {
+  return task.about === undefined ? task.label : `${task.label} – ${firstSentence(task.about)}`;
+}
+
+/**
+ * The notice for the task the tracker shows now, given the one it showed before (`undefined`:
+ * nothing was shown yet, as right after a load: no notice). Null when the task did not change,
+ * so a count that moves never speaks again.
+ */
+export function trackedNotice(before: number | null | undefined, now: Task | null): string | null {
+  if (before === undefined || now === null || now.id === before) return null;
+  return trackedNoticeText(now);
+}
+
+/** The label of the hint button: "Hint (1 of 3)" for the next level, null once all are open. */
+export function hintButtonText(open: number): string | null {
+  return open >= HINT_LEVELS ? null : `Hint (${open + 1} of ${HINT_LEVELS})`;
+}

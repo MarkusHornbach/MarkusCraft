@@ -541,6 +541,8 @@ const REJECT_REASONS: readonly RejectReason[] = [
   'invalid',
   // Kit 1b's refusal, which a room's guest meets in a story world (Story rooms a).
   'protected',
+  // Guide 1a: every hint level of the task is open.
+  'done',
 ];
 
 /** A snapshot's state: the save format's checks, with chunk coordinates in front. */

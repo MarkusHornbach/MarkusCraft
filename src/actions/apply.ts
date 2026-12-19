@@ -41,6 +41,7 @@ import { getItemDef } from '../items/items';
 import { getRecipe, stationsNear, takeIngredients } from '../items/recipes';
 import { type WorldProgress, openChapter, recipeUnlocked } from '../progress/progress';
 import { getTask, type ProgressTables } from '../progress/tables';
+import { HINT_LEVELS, chapterReached, hintLevelsOpen } from '../progress/guide';
 import {
   BLOCK_NEEDS_SUPPORT,
   BLOCK_REPLACEABLE,
@@ -87,6 +88,7 @@ export type RejectReason =
   | 'gone'
   | 'healthy'
   | 'protected'
+  | 'done'
   | 'invalid';
 
 export interface BlockChange {
@@ -140,6 +142,11 @@ export interface ActionContext {
    * without it nothing is protected.
    */
   protectedAt?: (x: number, y: number, z: number) => boolean;
+  /**
+   * The flags of a story world (Guide 1a): the opened hints live in them. Absent in a world
+   * without a story: `hint` is then refused `invalid`. Only the sessions build it.
+   */
+  storyFlags?: ReadonlySet<string>;
 }
 
 /**
@@ -539,6 +546,15 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const problem = checkCell(ctx, action.x, action.y, action.z);
       if (problem) return reject(problem);
       if (!isSign(ctx.world.getBlock(action.x, action.y, action.z))) return reject('invalid');
+      return { ok: true, blocks: [], player: null, notices: [] };
+    }
+    case 'hint': {
+      // Guide 1a: story worlds only; the session's story runner sets the flag.
+      const tables = ctx.tables;
+      const task = tables?.tasks.find((x) => x.id === action.task);
+      if (!ctx.storyFlags || !tables || !task || task.hints === undefined) return reject('invalid');
+      if (!chapterReached(task.chapter, ctx.progress, tables)) return reject('locked');
+      if (hintLevelsOpen(ctx.storyFlags, task.id) >= HINT_LEVELS) return reject('done');
       return { ok: true, blocks: [], player: null, notices: [] };
     }
     case 'hurt': {
