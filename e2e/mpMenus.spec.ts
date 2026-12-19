@@ -165,6 +165,8 @@ test('Phase 6 AC7.4, AC7.6: the player list follows joins and leaves; "Leave wor
 });
 
 test('Phase 6 AC7.5: notices come and go; a fifth pushes out the oldest', async ({ players }) => {
+  // Four worlds opened in turn: like "five players", more than the file's 180 s on a slow runner.
+  test.setTimeout(300_000);
   // The wall clock (Test 1c2): notices live 5 s of wall time, and the five must come within it.
   const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
   const code = await hostRoom(host.page);

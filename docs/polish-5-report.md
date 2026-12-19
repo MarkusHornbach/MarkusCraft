@@ -51,6 +51,12 @@ was quarantined or fixed before the task. Latest `perf-run` issue: #37 (all gree
   them.
 - No notice pin of a bot or browser test changed; the story bot tests did not need a change.
 - **`pad-world-menu.png`** shows the world list, not the Story view, so it was not regenerated.
+- **CI fix outside the plan:** `e2e/mpMenus.spec.ts` › AC7.5 ran into its 180 s test timeout on
+  this PR (twice) and on `main` (run 50460210395, the merge of #95), while waiting for the third
+  guest's world (`joinRoom`). The same runner image had passed it in 1.8 min the night before.
+  On 2026-12-19 every test of that shard ran about twice as slow. The test opens four worlds in
+  turn, so it now gets 300 s like the file's "five players" test. A separate fix PR would have
+  needed a second branch, which this session may not push, so the fix rides in this PR.
 
 ## Known issues
 
