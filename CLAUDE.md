@@ -302,17 +302,11 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1a–1c1, Kit 1a–1b and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
 | Part       | Plan                       | Report                         | Before changing                                   |
 | ---------- | -------------------------- | ------------------------------ | ------------------------------------------------- |
-| Test 1a    | `docs/test-1-plan.md`      | `docs/test-1a-report.md`       | tiers, quarantine, retries, nightly               |
-| Test 1b    | `docs/test-1-plan.md`      | `docs/test-1b-report.md`       | counters, brakes, `test:perf`, perf trend         |
-| Test 1c1   | `docs/test-1c-plan.md`     | `docs/test-1c1-report.md`      | room clock, link counts, barrier, `repeat`        |
-| Kit 1a     | `docs/kit-1-plan.md`       | `docs/kit-1a-report.md`        | story kit, flags, save format 8, generator 5      |
-| Fix Dup    | –                          | `docs/fix-mp-dup-report.md`    | one wrapper per incoming data channel             |
-| Kit 1b     | `docs/kit-1-plan.md`       | `docs/kit-1b-report.md`        | templates, protection, wardstones, map zones      |
 | Kit 1c     | `docs/kit-1-plan.md`       | `docs/kit-1c-report.md`        | signs, `read`, sign panel, `kit-all`, bot         |
 | Test 1c2   | `docs/test-1c-plan.md`     | `docs/test-1c2-report.md`      | step clock default, room specs, guard             |
 | Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena     |
@@ -337,6 +331,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1 and the fixes before Test 1 (Phases 1–9E,
   content `docs/story-2-content.md`, read only by 2b and 2c): 2a (engine and pacing
   measurement), 2b (the site, every template, chapters 1–3) and 2c (chapters 4–6, the whole
   book; listed since Polish 5) are built; the length target (P1) is open (`docs/story-2c-report.md`).
+  **Guide 1** (guidance for every story, then the Story 2 touch-up; `docs/guide-1-plan.md`, spoilers only
+  in `docs/guide-1-content.md`): planned, three parts 1a, 1b (part A) and 1c (part B), none built.
   Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`): 4a the night
   (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
   hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed, Story 1
