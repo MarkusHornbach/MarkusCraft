@@ -1,5 +1,12 @@
 // Static check of the progress tables: ids, references and that the book can be finished.
-import { WORLD_HEIGHT } from '../game/config';
+import {
+  GUIDE_ABOUT_MAX,
+  GUIDE_HINT_MAX,
+  GUIDE_LONG_MAX,
+  GUIDE_NOTICE_MAX,
+  WORLD_HEIGHT,
+} from '../game/config';
+import { firstSentence, guideTextProblem } from './guideText';
 import { dropOf } from '../items/hardness';
 import { getItemDef, toolOf } from '../items/items';
 import { RECIPES, type Recipe, STATION_BLOCKS } from '../items/recipes';
@@ -79,16 +86,43 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
         }
         break;
     }
+    // Guide 1a: the guidance texts.
+    if (task.about !== undefined) {
+      const bad = guideTextProblem(task.about, GUIDE_ABOUT_MAX);
+      if (bad) errors.push(`${name}: about ${bad}`);
+      else if (firstSentence(task.about).length > GUIDE_NOTICE_MAX) {
+        errors.push(`${name}: the first sentence of about is over ${GUIDE_NOTICE_MAX} characters`);
+      }
+    }
+    if (task.hints !== undefined) {
+      if (task.about === undefined) errors.push(`${name}: hints need an about`);
+      if (!Array.isArray(task.hints) || task.hints.length !== 3) {
+        errors.push(`${name}: hints must be three texts`);
+      } else {
+        task.hints.forEach((h, i) => {
+          const bad = guideTextProblem(h, GUIDE_HINT_MAX);
+          if (bad) errors.push(`${name}: hint ${i + 1} ${bad}`);
+        });
+      }
+    }
     // Map 1b: a map target must be a kind the map can find.
     if (task.mapTarget !== undefined && !MAP_TARGET_KINDS.includes(task.mapTarget.kind)) {
       errors.push(`${name}: unknown map target ${String(task.mapTarget.kind)}`);
     }
   }
   for (const chapter of tables.chapters) {
+    if (chapter.intro !== undefined) {
+      const bad = guideTextProblem(chapter.intro, GUIDE_LONG_MAX);
+      if (bad) errors.push(`chapter ${chapter.id} "${chapter.title}": intro ${bad}`);
+    }
     const n = perChapter.get(chapter.id) ?? 0;
     if (n < 1 || n > MAX_TASKS_PER_CHAPTER) {
       errors.push(`chapter ${chapter.id} "${chapter.title}" has ${n} tasks (1–6)`);
     }
+  }
+  if (tables.ending !== undefined) {
+    const bad = guideTextProblem(tables.ending, GUIDE_LONG_MAX);
+    if (bad) errors.push(`ending ${bad}`);
   }
   if (tables.levels.length === 0 || tables.levels[0] !== 0)
     errors.push('level 1 must start at 0 XP');

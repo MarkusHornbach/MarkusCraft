@@ -6,7 +6,8 @@ import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
-import { KIT_ALL, KIT_FLAGS } from './testStories';
+import { KIT_ALL, KIT_FLAGS, KIT_GUIDE } from './testStories';
+import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
 function variant(patch: Partial<Story>): Story {
@@ -248,5 +249,60 @@ describe('checkStory', () => {
     }));
     const story: Story = { ...KIT_ALL, signs: [{ ...signs[0], texts }] };
     expect(errorsOf(story)).toContain(`sign "old-sign": more than ${SIGN_TEXTS_MAX} texts`);
+  });
+});
+
+describe('Guide 1a AC1.1: guidance texts and the guide. flags', () => {
+  const guide = (patch: Partial<Story['book']>): Story => ({
+    ...KIT_GUIDE,
+    book: { ...KIT_GUIDE.book, ...patch },
+  });
+  const task0 = KIT_GUIDE.book.tasks[0];
+  const withTask0 = (patch: Partial<typeof task0>): Story =>
+    guide({ tasks: [{ ...task0, ...patch }, ...KIT_GUIDE.book.tasks.slice(1)] });
+
+  it('passes kit-guide without a warning', () => {
+    const c = checkStory(KIT_GUIDE);
+    expect(c.errors).toEqual([]);
+    expect(c.warnings).toEqual([]);
+  });
+
+  it('refuses an intro, ending, about or hint over its limit, blank, or with a line break', () => {
+    const chapters = KIT_GUIDE.book.chapters;
+    const long = 'a '.repeat(GUIDE_LONG_MAX);
+    expect(
+      errorsOf(guide({ chapters: [{ ...chapters[0], intro: long }, chapters[1]] })).join(),
+    ).toContain('intro');
+    expect(errorsOf(guide({ ending: long })).join()).toContain('ending');
+    expect(errorsOf(guide({ ending: '   ' })).join()).toContain('blank');
+    expect(errorsOf(withTask0({ about: 'x'.repeat(GUIDE_ABOUT_MAX + 1) })).join()).toContain(
+      'about',
+    );
+    expect(errorsOf(withTask0({ about: 'Line\nbreak.' })).join()).toContain('control');
+    const h = task0.hints as readonly [string, string, string];
+    expect(
+      errorsOf(withTask0({ hints: [h[0], 'x'.repeat(GUIDE_HINT_MAX + 1), h[2]] })).join(),
+    ).toContain('hint 2');
+  });
+
+  it('refuses a first sentence of about over the notice limit', () => {
+    const about = `${'word '.repeat(GUIDE_NOTICE_MAX / 5 + 1).trim()}. Short.`;
+    expect(errorsOf(withTask0({ about })).join()).toContain('first sentence');
+  });
+
+  it('refuses hints without an about', () => {
+    expect(errorsOf(withTask0({ about: undefined })).join()).toContain('hints need an about');
+  });
+
+  it('refuses a guide. flag set, cleared, read or named by a task', () => {
+    const trig = { id: 'g', when: { always: true }, set: ['guide.hint.1.1'] } as const;
+    expect(errorsOf({ ...KIT_GUIDE, triggers: [...KIT_GUIDE.triggers, trig] }).join()).toContain(
+      'reserved',
+    );
+    const read = { id: 'r', when: { flag: 'guide.x' }, set: ['meadow.done'] } as const;
+    expect(errorsOf({ ...KIT_GUIDE, triggers: [...KIT_GUIDE.triggers, read] }).join()).toContain(
+      'reserved',
+    );
+    expect(errorsOf(withTask0({ flag: 'guide.x' })).join()).toContain('reserved');
   });
 });

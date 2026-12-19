@@ -58,6 +58,11 @@ const STORY_NAME_MAX = WORLD_NAME_MAX;
 // eslint-disable-next-line no-control-regex
 const SAY_TEXT = /^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]+$/;
 
+/** Guide 1a: `guide.*` flags (opened hints) are written only by the hint path. */
+export function isGuideFlag(flag: string): boolean {
+  return flag.startsWith('guide.');
+}
+
 /** Whether a trigger's `say` is a valid notice (Story 1a). */
 export function isSayText(text: string): boolean {
   return text.length <= STORY_SAY_MAX && SAY_TEXT.test(text) && text.trim().length > 0;
@@ -349,6 +354,9 @@ export function checkStory(story: Story): StoryCheck {
   }
   const settable = new Set(settableFlags(story));
   for (const task of story.book.tasks) {
+    if (task.flag !== undefined && isGuideFlag(task.flag)) {
+      errors.push(`task ${task.id}: flag "${task.flag}" is reserved (guide.)`);
+    }
     if (task.type === 'flag' && task.flag !== undefined && !settable.has(task.flag)) {
       errors.push(`task ${task.id}: flag "${task.flag}" is never set`);
     }
@@ -386,6 +394,7 @@ export function checkStory(story: Story): StoryCheck {
     triggerIds.add(t.id);
     for (const f of [...(t.set ?? []), ...(t.clear ?? [])]) {
       if (!isFlagName(f)) errors.push(`trigger "${t.id}": bad flag name "${f}"`);
+      if (isGuideFlag(f)) errors.push(`trigger "${t.id}": flag "${f}" is reserved (guide.)`);
     }
     if ((t.set ?? []).length === 0 && (t.clear ?? []).length === 0 && !t.once) {
       errors.push(`trigger "${t.id}" changes no flag`);
@@ -491,6 +500,7 @@ export function checkStory(story: Story): StoryCheck {
       if (last && last.if !== undefined) warnings.push(`${where}: the last text has a condition`);
       for (const f of sign.sets ?? []) {
         if (!isFlagName(f)) errors.push(`${where}: bad flag name "${f}"`);
+        if (isGuideFlag(f)) errors.push(`${where}: flag "${f}" is reserved (guide.)`);
       }
     }
   }
@@ -564,6 +574,7 @@ export function checkStory(story: Story): StoryCheck {
     eachCondition(rule, (r) => {
       if ('flag' in r) {
         read.add(r.flag);
+        if (isGuideFlag(r.flag)) errors.push(`${where}: flag "${r.flag}" is reserved (guide.)`);
         if (!settable.has(r.flag)) errors.push(`${where}: unknown flag "${r.flag}" (never set)`);
       }
       if ('inArea' in r && !areaIds.has(r.inArea))

@@ -635,6 +635,105 @@ export const KIT_PROGRESS: Story = {
   },
 };
 
+/**
+ * Guide 1a's test story (scenario `guide-quest`): base generator 4 with natural camps, two
+ * chapters with an intro each, every task with a description and three hints, an ending, a
+ * six-cell build (`blockAt` under `all`), a hunt of an animal species, a mark (task-bound in
+ * Guide 1b) and a flag task reached on foot. Its texts follow the writing rule
+ * (`src/story/plainText.ts`).
+ */
+export const KIT_GUIDE: Story = {
+  id: 'kit-guide',
+  name: 'Test story: guidance',
+  version: 1,
+  seed: 1337,
+  base: { version: 4, options: { terrain: 'balanced', trees: 'few' } },
+  naturalCamps: true,
+  time: 0.25,
+  start: { at: [0, 56, 0], yaw: -Math.PI / 2 },
+  placements: [{ id: 'pad', template: TEST_PAD, at: [4, 0, 4], rotation: 0, onSurface: true }],
+  areas: [{ id: 'meadow', boxes: [{ from: [-4, 30, 12], to: [4, 110, 18] }] }],
+  triggers: [
+    { id: 'enter-meadow', when: { inArea: 'meadow' }, set: ['meadow.entered'], once: true },
+    {
+      id: 'wall',
+      when: { all: PAD_WALL },
+      set: ['wall.built'],
+      once: true,
+      say: 'Test notice: the wall stands.',
+    },
+  ],
+  marks: [{ id: 'pad-mark', at: 'pad.w1', symbol: 'flag', reveal: { chapterReached: 1000 } }],
+  book: {
+    chapters: [
+      {
+        id: 1000,
+        title: 'Test chapter: first',
+        intro:
+          'This is the first test chapter. Walk to the meadow and build a small wall on the brick pad. Take your time and look around.',
+      },
+      {
+        id: 1001,
+        title: 'Test chapter: second',
+        intro:
+          'The second test chapter is about wood and animals. Cut some logs. Then find a small animal and hunt it.',
+      },
+    ],
+    tasks: [
+      {
+        ...flagTask(1000, 'Test task: visit the meadow', 'meadow.entered'),
+        about: 'Walk to the meadow. It lies south of the start.',
+        hints: [
+          'Look around the start. The meadow is not far.',
+          'The meadow is a short walk from the start, to the south.',
+          'Walk about 15 blocks to the south (the map shows south at the bottom).',
+        ],
+      },
+      {
+        ...flagTask(1001, 'Test task: build the wall', 'wall.built'),
+        about: 'Build the wall on the brick pad. Place 6 planks in a row.',
+        hints: [
+          'The brick pad is close to the start.',
+          'The wall is a row of six cells on the far edge of the pad.',
+          'Place one plank in each of the six cells of the row, on the pad.',
+        ],
+      },
+      {
+        id: 1002,
+        chapter: 1001,
+        label: 'Test task: mine 6 logs',
+        type: 'mine',
+        target: Block.LOG,
+        count: 6,
+        xp: 30,
+        about: 'Cut 6 logs from the trees.',
+        hints: [
+          'Logs come from trees.',
+          'Look for a tree and break its trunk.',
+          'Walk up to a tree and hold the break button on the trunk.',
+        ],
+      },
+      {
+        id: 1003,
+        chapter: 1001,
+        label: 'Test task: hunt a Tufthop',
+        type: 'hunt',
+        target: SpeciesId.TUFTHOP,
+        count: 1,
+        xp: 40,
+        about: 'Hunt a Tufthop. These small animals live in camps.',
+        hints: [
+          'Tufthops live in camps on open ground.',
+          'Walk over open ground and look for a small group of animals.',
+          'Find a camp of Tufthops and hit one until it falls.',
+        ],
+      },
+    ],
+    ending: 'You finished the test book. Well done. There is nothing more to do here.',
+  },
+  recipes: 'all',
+};
+
 /** A `flag` task of chapter 1000 worth 10 XP. */
 function flagTask(id: number, label: string, flag: string): Story['book']['tasks'][number] {
   return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
@@ -649,4 +748,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_ALL,
   KIT_EXTRAS,
   KIT_PROGRESS,
+  KIT_GUIDE,
 ];

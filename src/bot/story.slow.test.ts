@@ -226,3 +226,14 @@ describe('Story 2a AC1.5, 6.6: the pacing of kit-progress', () => {
     expect(report).toContain('- [ ] P1');
   });
 });
+
+describe('Guide 1a AC1.2: the story bot plays kit-guide', () => {
+  it('completes kit-guide: meadow, wall, logs and a hunt, no death, light 0', () => {
+    const run = runStoryBot('kit-guide');
+    expect(run.error).toBeNull();
+    expect(run.completed).toBe(true);
+    expect(run.done).toEqual([1000, 1001, 1002, 1003]);
+    expect(run.died).toBeNull();
+    expect(run.lightErrors).toBe(0);
+  });
+});

@@ -32,6 +32,8 @@ export interface Chapter {
   /** Stable id, written into saves through its tasks. Append-only, never reused. */
   readonly id: number;
   readonly title: string;
+  /** Guide 1a: the chapter's introduction (≤ `GUIDE_LONG_MAX`; table data, never saved). */
+  readonly intro?: string;
 }
 
 export interface Task {
@@ -53,6 +55,10 @@ export interface Task {
   readonly mapTarget?: MapTarget;
   /** Kit 1a: the flag a `flag` task waits for (its `target` is 0, its count 1). */
   readonly flag?: string;
+  /** Guide 1a: the description (≤ `GUIDE_ABOUT_MAX`, first sentence ≤ `GUIDE_NOTICE_MAX`). */
+  readonly about?: string;
+  /** Guide 1a: three hint levels, rough to exact (each ≤ `GUIDE_HINT_MAX`); needs `about`. */
+  readonly hints?: readonly [string, string, string];
 }
 
 /** The kinds of task target the map can find (Map 1b, `src/radar/layers/targets.ts`). */
@@ -161,6 +167,8 @@ export interface ProgressTables {
    * `checkTables` then does not name them (a short chapter never reaches the top level).
    */
   readonly partialUnlocks?: true;
+  /** Guide 1a (a story's book): the text shown when the book is complete (≤ `GUIDE_LONG_MAX`). */
+  readonly ending?: string;
 }
 
 export const CHAPTERS: readonly Chapter[] = [
