@@ -33,7 +33,8 @@ export function chapterReached(
 }
 
 /** What the panel shows: a chapter's page, or the book's ending. */
-export type GuideTarget = { kind: 'chapter'; chapter: number } | { kind: 'ending' };
+export type GuideTarget =
+  { kind: 'chapter'; chapter: number; finished?: boolean } | { kind: 'ending' };
 
 /** The book has anything to show in the panel (an intro or an ending). */
 export function hasGuideTexts(tables: ProgressTables): boolean {
@@ -135,4 +136,68 @@ export function trackedNotice(before: number | null | undefined, now: Task | nul
 /** The label of the hint button: "Hint (1 of 3)" for the next level, null once all are open. */
 export function hintButtonText(open: number): string | null {
   return open >= HINT_LEVELS ? null : `Hint (${open + 1} of ${HINT_LEVELS})`;
+}
+
+/** One task of the open chapter as the quest book's detail area shows it. */
+export interface GuideTaskView {
+  readonly id: number;
+  readonly title: string;
+  readonly about: string | null;
+  /** The opened hint texts, level 1 first. */
+  readonly hints: readonly string[];
+  /** The hint button's label, or null (no hints, or all open). */
+  readonly button: string | null;
+}
+
+/** What the quest book adds to the Tasks tab (chapter pages, details, hints). */
+export interface GuideBookView {
+  /** The book has any guidance text; false: the tab looks as it always did. */
+  readonly enabled: boolean;
+  /** The open chapter's page, if it has an intro. */
+  readonly open: { readonly id: number } | null;
+  /** The finished chapters with an intro, in the order of the tab's folded lines. */
+  readonly finished: readonly {
+    readonly id: number;
+    readonly title: string;
+    readonly page: boolean;
+  }[];
+  /** The book is complete and has an ending. */
+  readonly ending: boolean;
+  readonly tasks: readonly GuideTaskView[];
+}
+
+/** The quest book's guidance view for a book, the world's progress and flags. */
+export function guideBookView(
+  progress: WorldProgress,
+  tables: ProgressTables,
+  flags: ReadonlySet<string>,
+): GuideBookView {
+  const enabled = hasGuideTexts(tables) || tables.tasks.some((t) => t.about !== undefined);
+  const open = openChapter(progress, tables);
+  const finished = tables.chapters
+    .filter((c) =>
+      tables.tasks.filter((t) => t.chapter === c.id).every((t) => progress.done.includes(t.id)),
+    )
+    .map((c) => ({ id: c.id, title: c.title, page: c.intro !== undefined }));
+  const tasks = open
+    ? tables.tasks
+        .filter((t) => t.chapter === open.id)
+        .map((t) => {
+          const levels = t.hints ? hintLevelsOpen(flags, t.id) : 0;
+          return {
+            id: t.id,
+            title: t.label,
+            about: t.about ?? null,
+            hints: t.hints ? t.hints.slice(0, levels) : [],
+            button: t.hints ? hintButtonText(levels) : null,
+          };
+        })
+    : [];
+  return {
+    enabled,
+    open: open && open.intro !== undefined ? { id: open.id } : null,
+    finished,
+    ending: open === null && tables.ending !== undefined,
+    tasks,
+  };
 }

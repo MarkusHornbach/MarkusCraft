@@ -581,6 +581,21 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
     flags: ['wall.built', 'supply.taken'],
   },
+  {
+    id: 'guide-quest',
+    name: 'Guidance: quest book',
+    line: 'One plank ends chapter one: see the panel, the quest book, hints',
+    // Guide 1a (plan 6.8): `kit-guide` in its first chapter, the meadow done and five of the
+    // wall's six cells filled; standing on the pad with the last plank, facing the last cell.
+    story: 'kit-guide',
+    anchor: { marker: 'pad.w1' },
+    stand: { x: 5, y: 0, z: -1 },
+    look: { x: 5, y: 0, z: 0 },
+    book: { openChapter: 1000 },
+    blocks: [{ from: { x: 0, y: 0, z: 0 }, to: { x: 4, y: 0, z: 0 }, block: Block.PLANKS }],
+    inventory: [{ item: Block.PLANKS, count: 1 }],
+    flags: ['meadow.entered'],
+  },
 ];
 
 /**

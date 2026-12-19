@@ -504,6 +504,7 @@ for (const [device, view] of [
     expect((await items())[2]).toEqual({ item: 4, count: 5 });
     await slot(2).tap();
     await page.locator('.inv-bin').tap();
+    await page.locator('.trash-confirm').tap();
     expect((await items())[2]).toBeNull();
     await slot(1).tap();
     await slot(1).tap();

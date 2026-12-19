@@ -142,6 +142,8 @@ test('Phase 3 AC8.2: slots move, merge, swap, go to the bin and can be released 
   expect(await inventory(page)).toEqual(slots);
   await slot(page, 2).click();
   await page.locator('.inv-bin').click();
+  // Guide 1a: the bin asks first.
+  await page.locator('.trash-confirm').click();
   slots = await inventory(page);
   expect(slots[2]).toBeNull();
   await expect(page.locator('.inv-bin')).not.toHaveClass(/ready/);
@@ -274,6 +276,7 @@ test('Phase 3 AC8.4: the Creative screen shows every placeable block once; a blo
   await slot(page, 1).click();
   await slot(page, 2).click();
   await page.locator('.inv-bin').click();
+  await page.locator('.trash-confirm').click();
   slots = await inventory(page);
   expect(slots.slice(0, 9).map((s) => s?.item ?? 0)).toEqual([
     CLAY,
