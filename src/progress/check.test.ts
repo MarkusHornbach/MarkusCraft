@@ -195,3 +195,34 @@ describe('the light rule (Fix Adventure 1 AC2.1)', () => {
     expect(result.ok).toBe(true);
   });
 });
+
+describe('Guide 1a AC1.1: guidance texts in the tables', () => {
+  const chapter = SHIPPED.chapters[0];
+  const first = SHIPPED.tasks[0];
+
+  it('the shipped tables pass and carry no guidance texts', () => {
+    expect(checkTables(SHIPPED).ok).toBe(true);
+    expect(SHIPPED.chapters.some((c) => c.intro !== undefined)).toBe(false);
+    expect(SHIPPED.tasks.some((t) => t.about !== undefined || t.hints !== undefined)).toBe(false);
+  });
+
+  it('refuses a text over its limit, a blank text and a control character', () => {
+    const tasks = (patch: Partial<Task>) => [{ ...first, ...patch }, ...SHIPPED.tasks.slice(1)];
+    const bad = (t: ProgressTables) => checkTables(t).errors.join('\n');
+    expect(
+      bad({
+        ...SHIPPED,
+        chapters: [{ ...chapter, intro: 'x'.repeat(401) }, ...SHIPPED.chapters.slice(1)],
+      }),
+    ).toContain('intro');
+    expect(bad({ ...SHIPPED, ending: ' ' })).toContain('ending');
+    expect(bad({ ...SHIPPED, tasks: tasks({ about: 'x'.repeat(201) }) })).toContain('about');
+    expect(bad({ ...SHIPPED, tasks: tasks({ about: 'a\tb' }) })).toContain('control');
+    expect(bad({ ...SHIPPED, tasks: tasks({ hints: ['a', 'b', 'c'] }) })).toContain(
+      'hints need an about',
+    );
+    expect(
+      bad({ ...SHIPPED, tasks: tasks({ about: 'Ok.', hints: ['a', 'b', 'x'.repeat(201)] }) }),
+    ).toContain('hint 3');
+  });
+});

@@ -245,9 +245,13 @@ test('Phase 8B3a AC6.5: from "task 20 of 21 done", real input: place the chest, 
   await slot(page, 'chest', 0).click();
   await whenIdle(page);
   expect(count(await inventory(page), STONE)).toBe(0);
-  await expect(page.locator('.progress-notice')).toHaveText(
-    'Task done: Store 32 stone in a chest · +20 XP',
-  );
+  // Guide 1a: the line naming the task the tracker moved to comes first in the queue.
+  await expect
+    .poll(async () => {
+      await step(page, 30);
+      return page.locator('.progress-notice').textContent();
+    })
+    .toBe('Task done: Store 32 stone in a chest · +20 XP');
   expect((await getState(page)).progress?.done).toContain(21);
 });
 

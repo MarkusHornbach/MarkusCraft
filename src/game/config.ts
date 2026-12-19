@@ -985,6 +985,24 @@ export const STORY_NOTICE_MS = 4000;
 /** Story 1b: a listed story's one-line description in the Story view at most. */
 export const STORY_BLURB_MAX = 80;
 
+// --- Guide 1a (guidance texts of a book): `docs/story-kit.md`, "Guiding the player".
+
+/** A chapter's `intro` and a book's `ending` hold at most this many characters. */
+export const GUIDE_LONG_MAX = 400;
+/** A task's `about` (its description) at most; its first sentence at most `GUIDE_NOTICE_MAX`. */
+export const GUIDE_ABOUT_MAX = 200;
+export const GUIDE_NOTICE_MAX = 90;
+/** One hint level at most. */
+export const GUIDE_HINT_MAX = 200;
+/** The writing rule (`src/story/plainText.ts`): sentence length in words, word length in letters. */
+export const PLAIN_SENTENCE_WORDS = 15;
+export const PLAIN_WORD_LETTERS = 12;
+/**
+ * The chapter panel waits while the player took damage in this many milliseconds of
+ * simulation time, or a hostile creature is aggroed on them (a conservative feel value).
+ */
+export const GUIDE_PANEL_CALM_MS = 4000;
+
 // --- Combat readout (Polish 3): `docs/combat-readout.md`. Feel values chosen as constants.
 
 /** The target frame picks a looked-at creature this far along the view ray (blocks). */

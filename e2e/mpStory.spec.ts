@@ -7,6 +7,7 @@ import { Block } from '../src/world/blocks';
 import { layoutOf } from '../src/story/baseLayout';
 import { refCell } from '../src/story/layout';
 import { STORY_1 } from '../src/story/story1/story1';
+import { KIT_GUIDE } from '../src/story/testStories';
 import {
   expect,
   hostRoom,
@@ -196,4 +197,28 @@ test('Story rooms AC2.4: Story 1 point D in a room: the guest lights the beacon;
   }
   expect(await host.evaluate(() => window.__mc.verifyLight())).toBe(0);
   expect(await guest.evaluate(() => window.__mc.verifyLight())).toBe(0);
+});
+
+test("Guide 1a AC4.4: a guest's hint opens the level for host and guest; a finished chapter opens the panel on the guest", async ({
+  players,
+}) => {
+  const { host, guest, room } = await storyRoom(players, 'guide-quest');
+  expect((await state(guest)).story?.id).toBe('kit-guide');
+  // A hint of a chapter not reached is refused by the host.
+  expect(await guestSubmits(guest, { kind: 'hint', task: 1002 })).toBe('locked');
+  expect(await guestSubmits(guest, { kind: 'hint', task: 1001 })).toBe(true);
+  await stepRoom(room, 6);
+  for (const page of [host, guest]) {
+    expect((await state(page)).flags).toContain('guide.hint.1001.1');
+  }
+  // The host finishes the chapter: the guest's screen opens the next chapter's page.
+  const m = layoutOf(KIT_GUIDE).markers.get('pad.w6');
+  if (!m) throw new Error('pad.w6');
+  await host.evaluate(
+    (c) => window.__mc.submit({ kind: 'place', x: c[0], y: c[1], z: c[2], slot: 0 }),
+    [m.from[0], m.from[1], m.from[2]],
+  );
+  await stepRoomUntil(room, async () => (await state(guest)).ui.screen === 'guide', 120);
+  expect((await state(guest)).ui.guide?.title).toBe('Test chapter: second');
+  expect((await state(host)).ui.guide?.title).toBe('Test chapter: second');
 });

@@ -1,6 +1,7 @@
 // The story step shared by the local session and a room's host (Story rooms a): settles, reads, protection.
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { ringOf } from '../creatures/species';
+import { HINT_LEVELS, hintFlag, hintLevelsOpen } from '../progress/guide';
 import type { WorldProgress } from '../progress/progress';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { AreaIndex, type ProtectionLookup } from '../story/areas';
@@ -229,6 +230,16 @@ export class StoryRunner {
     const index = signVariant(sign, (rule) => evalCondition(rule, ctx));
     const step = this.applyStep(sign.sets ?? [], []);
     return { view: signView(sign, index), index, step };
+  }
+
+  /**
+   * An accepted `hint` (Guide 1a): the next level's flag, written here and nowhere else;
+   * null if all three are open already.
+   */
+  openHint(task: number): StoryStep | null {
+    const level = hintLevelsOpen(this.current.flags, task) + 1;
+    if (level > HINT_LEVELS) return null;
+    return this.applyStep([hintFlag(task, level)], []);
   }
 
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */

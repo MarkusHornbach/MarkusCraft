@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "test": "e2e/radarPlaces.spec.ts › Phase 8B2b: \"Radar circle size\": Medium by default, Small and Large on the PC, survives a reload",
+    "since": "2026-12-19",
+    "class": "B",
+    "evidence": "nightly issue #70: flaky 3 times in 7 days (runs #766, #749, #747)",
+    "issue": 70
+  }
+]

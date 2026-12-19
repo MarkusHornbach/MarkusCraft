@@ -42,6 +42,8 @@ const GUEST: GuestMessage[] = [
   { t: 'action', seq: 10, action: { kind: 'takeAll', x: 1, y: 2, z: 3 } },
   { t: 'action', seq: 11, action: { kind: 'openChest', x: 1, y: 2, z: 3 } },
   { t: 'action', seq: 12, action: { kind: 'closeChest' } },
+  // Guide 1a: the hint action and its new refusal.
+  { t: 'action', seq: 13, action: { kind: 'hint', task: 1000 } },
   { t: 'pose', ...POSE, tp: true, fly: false, busy: false },
   { t: 'pose', ...POSE, tp: false, fly: true, busy: true, held: 12 },
   { t: 'profile', name: 'Anna B', look: 8 },
@@ -140,6 +142,7 @@ const HOST: HostMessage[] = [
   { t: 'result', seq: 12, ok: true, notices: [], sign: 1 },
   { t: 'result', seq: 13, ok: true, notices: [], sign: -1 },
   { t: 'result', seq: 14, ok: false, reason: 'protected' },
+  { t: 'result', seq: 15, ok: false, reason: 'done' },
   { t: 'flags', set: ['gate.open', 'once.open-gate'], clear: ['a'], said: ['fill-socket'] },
   { t: 'flags', set: [], clear: ['meadow.entered'], said: [] },
   { t: 'joined', id: 3, name: 'Cleo', slot: 2, look: 5 },
@@ -545,6 +548,10 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(refused({ ...result, sign: 0.5 })).toBe(false);
     expect(refused({ ...result, sign: '1' })).toBe(false);
     expect(refused({ t: 'result', seq: 1, ok: false, reason: 'protected' })).toBe(true);
+    expect(refused({ t: 'action', seq: 1, action: { kind: 'hint', task: 0 } })).toBe(false);
+    expect(refused({ t: 'action', seq: 1, action: { kind: 'hint', task: 1000, x: 1 } })).toBe(
+      false,
+    );
   });
 
   it('10 000 seeded random strings are refused without throwing', () => {

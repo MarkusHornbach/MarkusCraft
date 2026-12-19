@@ -157,7 +157,8 @@ test('Fix Adventure 1 AC1.5: one real smelt finishes "Make 16 coal", which unloc
     if (text && !notices.includes(text)) notices.push(text);
     if (!notices.includes('Unlocked: Torch')) await step(page, 60);
   }
-  expect(notices).toEqual(['Task done: Make 16 coal · +20 XP', 'Unlocked: Torch']);
+  // Guide 1a: the tracker says the task it moved to (its title alone in the Adventure).
+  expect(notices).toEqual(['Make 16 coal', 'Task done: Make 16 coal · +20 XP', 'Unlocked: Torch']);
   await whenIdle(page);
   await expect(page.locator('.progress-notice')).toHaveText('Unlocked: Torch');
 
@@ -426,7 +427,8 @@ test('Phase 8 AC6.1: a fresh world, real input, nothing given: chapter 1 complet
   expect(state?.done).toEqual([1, 2, 3, 4]);
   expect(state?.level).toBe(2);
   // The notices of the rest of chapter 1 follow one after the other.
-  for (let i = 0; i < 12; i++) {
+  // (Guide 1a: each task the tracker moves to adds a line of its own.)
+  for (let i = 0; i < 24; i++) {
     await noteNotice();
     await step(page, 90);
   }

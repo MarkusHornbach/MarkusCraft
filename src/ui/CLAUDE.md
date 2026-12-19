@@ -62,6 +62,16 @@ inventory is open (the panel fills the height). The F3 overlay has a row "Progre
 Adventure worlds. In a room a finished task names its player ("Task done: Mine 32 logs
 (Anna) · +10 XP", for everyone); level-ups and first finds show only for their player.
 
+## Guidance screens (Guide 1a)
+
+`GuidePanel.ts`: a chapter's intro with its task titles, or the book's ending, over the running game
+(class `sign-screen guide-screen`, closes with Esc, E, B, Back, "Close" or a click outside; `Game`:
+`guideOpen`, `requestGuide` waits for calm). `ui.screen` is `guide`, `ui.guide` the content. The
+Tasks tab (`TasksTab.ts`) adds, for books with texts: a fixed-height detail area (title, `about`,
+hint button and opened hints), done rows as buttons that only select, the chapter titles as page
+buttons, an "Ending" line. `TrashConfirm.ts`: "Throw away 12 Stone?" with "Keep" (focused, B) and
+"Throw away"; `Game.askTrash` opens it from the bin, a changed slot closes it (`ui.screen` `trash`).
+
 ## The task tracker (Polish 2)
 
 One line in the HUD's top-left corner, "Mine 32 logs 12 / 32" ("–" for a reach task),
@@ -83,20 +93,7 @@ a `recipe-task-tag` "Task" (class `task-target`), out of the grid flow.
 
 ## The recipe list keeps table order
 
-(`listRecipes`, polishing session 1): rows never move, all rows have one fixed height (48
-px, touch 52 px) and the action column a fixed width, so crafting never changes what lies
-under the pointer (three ingredients: compact boxes, `.many`); no rule ignores presses
-after a craft. Craftable rows are
-found by their highlight and by the count on the "Crafting" tab (`.tab-count`, hidden at
-0; the tab's `aria-label` stays "Crafting"). The list keeps its scroll position while a
-world is open (`RecipeList.restoreScroll`); `setGameMode` (a loaded world) puts it back to
-the top. Holding "Craft" makes its first item after `CRAFT_HOLD_DELAY_MS` (500) of
-simulation time, then one every `CRAFT_REPEAT_MS` (250); a quick press crafts once on
-release. While a furnace row smelts its "Craft" button stays in place, visible and
-focusable, with the bar filling it behind the label (Fix Adventure 1); a press then starts
-nothing, a held one starts the next smelt after the delivery. The recipe table itself:
-`src/items/CLAUDE.md`. Settings labels are 136 px wide (controller
-labels fit one line).
+Moved to `docs/ui-details.md`, "The recipe list keeps table order".
 
 ## The chest screen (Phase 8 part B3a2)
 

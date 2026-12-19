@@ -303,7 +303,7 @@ nothing".
 ## Status of earlier parts
 
 Moved from the root `CLAUDE.md` (Phase 9 part A planning; rows 7A–8B3b in Kit 1
-planning; rows 9A1–9C2 in Balance 1a; rows Lab 1a–9E2 in Story 1 planning; rows Map 1a–Fix Key 1 in Story 2 planning). Before changing an area, read the "Decisions and deviations" of the reports
+planning; rows 9A1–9C2 in Balance 1a; rows Lab 1a–9E2 in Story 1 planning; rows Map 1a–Fix Key 1 in Story 2 planning; rows Test 1a–Kit 1b in Guide 1 planning). Before changing an area, read the "Decisions and deviations" of the reports
 whose row names it.
 
 | Part      | Plan                           | Report                           | Before changing                              |
@@ -357,6 +357,12 @@ whose row names it.
 | Map 1b    | `docs/map-1-plan.md`           | `docs/map-1b-report.md`          | ring borders, camps, players, task targets   |
 | Fix MP    | –                              | `docs/fix-mp-list-report.md`     | player list order, heavy pages in mp specs   |
 | Fix Key 1 | –                              | `docs/fix-key-1-report.md`       | letter shortcuts by label (QWERTZ Z)         |
+| Test 1a   | `docs/test-1-plan.md`          | `docs/test-1a-report.md`         | tiers, quarantine, retries, nightly          |
+| Test 1b   | `docs/test-1-plan.md`          | `docs/test-1b-report.md`         | counters, brakes, `test:perf`, perf trend    |
+| Test 1c1  | `docs/test-1c-plan.md`         | `docs/test-1c1-report.md`        | room clock, link counts, barrier, `repeat`   |
+| Kit 1a    | `docs/kit-1-plan.md`           | `docs/kit-1a-report.md`          | story kit, flags, save format 8, generator 5 |
+| Fix Dup   | –                              | `docs/fix-mp-dup-report.md`      | one wrapper per incoming data channel        |
+| Kit 1b    | `docs/kit-1-plan.md`           | `docs/kit-1b-report.md`          | templates, protection, wardstones, map zones |
 
 ## Reports per screen
 

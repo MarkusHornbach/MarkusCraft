@@ -388,3 +388,19 @@ describe('single pipeline for protection (Kit 1b)', () => {
     expect(asked).toEqual({ 'src/actions/storyRunner.ts': 1 });
   });
 });
+
+describe('single pipeline for hints (Guide 1a)', () => {
+  it('Guide 1a: guide. flags are named only by the hint helpers and written only by the story runner', () => {
+    const literal = countCalls(/guide\.hint/g, () => false);
+    expect(literal).toEqual({ 'src/progress/guide.ts': 1 });
+    // The flag of a level is built by `hintFlag`; the runner's `openHint` is its one writer.
+    // (Story 2's start-sign chain has a `hintFlag` of its own; Guide 1c removes it.)
+    const flagNames = countCalls(/\bhintFlag\s*\(/g, (f) => f.startsWith('src/story/story2/'));
+    expect(Object.keys(flagNames).sort()).toEqual([
+      'src/actions/storyRunner.ts',
+      'src/progress/guide.ts',
+    ]);
+    const opened = countCalls(/\.openHint\s*\(/g, () => false);
+    expect(opened).toEqual({ 'src/actions/Session.ts': 2, 'src/net/HostSession.ts': 1 });
+  });
+});

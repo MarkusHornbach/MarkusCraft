@@ -65,22 +65,21 @@ type `flag` (Kit 1a): a story's flag task, event `{ kind: 'flag', flags }`, poss
 
 ## Book versions and later task additions (Phase 8 part B3a)
 
-Task 21 "Store 32 stone in a chest" joined chapter 3 after task 12 (book order is the
-table's order, not id order). Book 2's rule (`BOOK_UPGRADES`): a book 1 with tasks 9–12
-done gets task 21 done, without XP or notice; otherwise nothing changes. `decodeMeta` runs
-it, so a host's room always opens upgraded. **The rule for later additions:** a task added
-to an existing chapter raises `BOOK_VERSION` and adds one rule (the chapter's other tasks
-done → the new one done); no save format change.
+Moved to `docs/progress-details.md`, "Book versions and later task additions (Phase 8 part B3a)".
 
 ## Counting ahead and the settle (Polish 4b)
 
-Later chapters' counts live in `WorldProgress.counts`, capped at the goal (a count at its goal
-waits there; no format change). A task finishes only in the open chapter: after each event, and
-once when a world opens (`LocalSession.settle`, `settleProgress`), `settleBook` finishes every
-open-chapter task at its goal and every count-1 `craft` task whose result is made by a recipe in
-the `crafted` of any present player, then does the same for the chapter that opens, up to the
-number of chapters (XP, `taskDone` and `unlocked` in table order). `hunt`, reach and `flag` tasks
-never count ahead. `checkTables` is unchanged (it plays chapter by chapter, a lower bound).
+Moved to `docs/progress-details.md`, "Counting ahead and the settle (Polish 4b)".
+
+## Guidance texts (Guide 1a)
+
+Optional table data, never saved: `Chapter.intro`, `Task.about` and `hints` (three levels), the
+book's `ending` (`ProgressTables.ending`, from `StoryBook.ending`); limits in `config.ts`
+(`GUIDE_*`), checked by `checkTables` (`guideText.ts`). `guide.ts` is pure: `guideAfter` (the page
+a step opens after a `chapterDone`), `guideAtStart`, `guideContent`, `guideCalm` (the panel waits
+while hurt or aggroed), `trackedNotice` (title and first sentence once per change of the shown task,
+nothing after a load), `hintFlag`, `hintLevelsOpen`, `guideBookView` (the quest book's extras). Story
+books only have texts; the Adventure shows its task title alone in the tracked notice.
 
 ## The tracked task (Polish 2)
 

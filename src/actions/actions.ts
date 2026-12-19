@@ -154,6 +154,16 @@ export interface ReadAction {
   z: number;
 }
 
+/**
+ * Opens the next hint level of a task (Guide 1a; story worlds only): the story runner sets
+ * the level's `guide.` flag (`hintFlag`). Refused `invalid` (no story world, no hints, a task
+ * outside the book), `locked` (its chapter is not reached) and `done` (all levels open).
+ */
+export interface HintAction {
+  kind: 'hint';
+  task: number;
+}
+
 /** The longest drop a `hurt` may report: from the top of the world to the void. */
 export const HURT_BLOCKS_MAX = WORLD_HEIGHT - VOID_Y;
 
@@ -176,7 +186,8 @@ export type Action =
   | HurtAction
   | HitAction
   | EatAction
-  | ReadAction;
+  | ReadAction
+  | HintAction;
 export type ActionKind = Action['kind'];
 
 export type DecodeResult = { ok: true; action: Action } | { ok: false; error: string };
@@ -208,6 +219,10 @@ const isRecipeId: Check = isItemId;
 /** A task id or -1 (hide); whether the task is open is checked by `applyAction`. */
 const isTrackTask: Check = (value) =>
   typeof value === 'number' && Number.isInteger(value) && value >= -1 && value <= 0xffff;
+
+/** A task id: a positive integer (whether the book has it is a rule of `applyAction`). */
+const isTaskId: Check = (value) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 0xffff;
 
 /** The fields of every kind, besides `kind` itself, with their checks. */
 const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
@@ -245,6 +260,7 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   hit: { creature: isCreatureId },
   eat: { slot: isSlot, item: isItemId },
   read: { x: isCoord, y: isCoord, z: isCoord },
+  hint: { task: isTaskId },
 };
 
 function fail(error: string): DecodeResult {

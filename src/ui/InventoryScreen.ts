@@ -11,6 +11,7 @@ import { createItemIcon } from './itemIcon';
 import type { BookView } from '../progress/view';
 import { RecipeList } from './RecipeList';
 import { MapTab } from './MapTab';
+import type { GuideBookView, GuideTarget } from '../progress/guide';
 import { TasksTab } from './TasksTab';
 import { QuestLine } from './TaskTracker';
 
@@ -41,6 +42,9 @@ export interface InventoryScreenOptions {
   onTab: (tab: InventoryTab) => void;
   /** The Tasks tab: the row of an open task was activated (Polish 2). */
   onTrack: (task: number) => void;
+  /** Guide 1a: the Tasks tab's hint button, and a chapter page or the ending. */
+  onHint: (task: number) => void;
+  onPage: (target: GuideTarget) => void;
 }
 
 const HINTS: Record<GameMode, string> = {
@@ -256,7 +260,10 @@ export class InventoryScreen {
       onCraftUp: options.onCraftUp,
       onCraftClick: options.onCraftClick,
     });
-    this.tasks = new TasksTab(panel, options.onTrack);
+    this.tasks = new TasksTab(panel, options.onTrack, {
+      onHint: options.onHint,
+      onPage: options.onPage,
+    });
     this.creativeNote = element('div', 'creative-note', '');
     panel.appendChild(this.creativeNote);
     this.map = new MapTab(panel);
@@ -363,8 +370,8 @@ export class InventoryScreen {
   }
 
   /** The task book on the Tasks tab (Adventure), with the row the tracker shows marked. */
-  setBook(view: BookView, tracked: number | null): void {
-    this.tasks.update(view, tracked);
+  setBook(view: BookView, tracked: number | null, guide: GuideBookView | null = null): void {
+    this.tasks.update(view, tracked, guide);
   }
 
   /** The furnace's progress bar in the row of a recipe; null hides it. */

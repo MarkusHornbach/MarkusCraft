@@ -67,6 +67,8 @@ export interface GameState {
       | 'inventory'
       | 'chest'
       | 'sign'
+      | 'guide'
+      | 'trash'
       | 'bench'
       | 'nettest'
       | 'lab'
@@ -78,6 +80,14 @@ export interface GameState {
     chest?: { x: number; y: number; z: number; viewers: string[] };
     /** Kit 1c: the open sign panel's cell, title and lines; left out while it is closed. */
     sign?: { x: number; y: number; z: number; title: string; lines: string[] };
+    /** Guide 1a: what the open guide panel shows (a chapter's intro or the ending). */
+    guide?: {
+      title: string;
+      text: string;
+      tasks: { label: string; about?: string }[];
+    };
+    /** Guide 1a: the bin's question: the slot, what it holds and the question's text. */
+    trash?: { slot: number; item: number; count: number; text: string };
     /** The open page of the inventory screen, or null while it is closed. */
     tab: 'items' | 'crafting' | 'tasks' | 'map' | null;
     /**
@@ -584,6 +594,12 @@ export interface TestApi {
   lastFight(): FightSummary | null;
   /** Polish 3: the change label above the hearts ("-5" loss, "+6" heal), or null. */
   healthChange(): { text: string; kind: 'loss' | 'heal' } | null;
+  /** Guide 1a: shows the guide panel with any content (layout tests). */
+  showGuidePanel(content: {
+    title: string;
+    text: string;
+    tasks: { label: string; about?: string }[];
+  }): void;
   /** Polish 3: puts a line into the progress notice's queue (layout tests). */
   queueNotice(text: string): void;
   /** Polish 3: what the target frame shows, or null while hidden. */

@@ -60,6 +60,18 @@ import { figureSheet } from '../ui/figureIcons';
 import { type ChestHintInput, Hud } from '../ui/Hud';
 import { ChestScreen } from '../ui/ChestScreen';
 import { SignPanel } from '../ui/SignPanel';
+import { GuidePanel } from '../ui/GuidePanel';
+import { TrashConfirm } from '../ui/TrashConfirm';
+import {
+  type GuideTarget,
+  guideAfter,
+  guideAtStart,
+  guideBookView,
+  guideCalm,
+  guideContent,
+  newChapterText,
+  trackedNotice,
+} from '../progress/guide';
 import { InventoryScreen } from '../ui/InventoryScreen';
 import { type InputMode, PauseScreen, SAVE_FAILED_TEXT } from '../ui/PauseScreen';
 import {
@@ -190,7 +202,7 @@ import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
 import { TargetCache } from '../radar/layers/targets';
 import { campPlanner } from '../creatures/camps';
-import { ringOf } from '../creatures/species';
+import { ringOf, speciesById } from '../creatures/species';
 import { MapTab } from '../ui/MapTab';
 import { Radar, type RadarPlayer } from './Radar';
 import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureShell';
@@ -310,6 +322,15 @@ class MenuProblem extends Error {}
 
 const TEXT_OTHER_TAB = 'This world is open in another tab.';
 const TEXT_NOT_OPENED = 'This world could not be opened.';
+/** Guide 1a: the creature states that count as a fight (names of `STATE_NAMES`). */
+const GUIDE_FIGHT_STATES: ReadonlySet<string> = new Set([
+  'chase',
+  'windup',
+  'recover',
+  'telegraph',
+  'lunge',
+  'dazed',
+]);
 const TEXT_NOT_CREATED = 'The world could not be created. Free up storage space.';
 const TEXT_NO_STORAGE = 'Worlds cannot be saved in this browser window.';
 /** A story world saved with an older version of its story (Kit 1a). */
@@ -478,6 +499,24 @@ export class Game {
   /** The sign panel (Kit 1c), and the sign it shows while it is open. */
   private readonly signPanel: SignPanel;
   private signOpen: { x: number; y: number; z: number } | null = null;
+  private readonly guidePanel: GuidePanel;
+  private readonly trashConfirm: TrashConfirm;
+  /** Guide 1a: the slot the bin's question is about, as the screen showed it. */
+  private trashOpen: { slot: number; item: number; count: number } | null = null;
+  /** Guide 1a: the page the guide panel shows, or null. */
+  private guideOpen: GuideTarget | null = null;
+  /** Opened from the quest book (over the open inventory), not by a chapter opening. */
+  private guideFromBook = false;
+  /** A page that waits for calm (a fight) or for the game to run. */
+  private guideQueued: GuideTarget | null = null;
+  /** Simulation time of the last damage the player took, or null. */
+  private lastHurtMs: number | null = null;
+  /** The task the tracker showed last (`undefined`: nothing yet, as right after a load). */
+  private shownTaskId: number | null | undefined = undefined;
+  /** The world a menu just created: its opening shows the first page and the first task. */
+  private freshWorldId: string | null = null;
+  /** The settle of a world that opens must not open a page. */
+  private guideSuppressed = false;
   /** True while a world is being opened, created or deleted from the menu. */
   private menuBusy = false;
   /** A world or room failed to open: a mouse capture the click asked for comes too late. */
@@ -704,7 +743,7 @@ export class Game {
     this.inventoryScreen = new InventoryScreen(this.root, {
       tiles: this.renderer.atlas.tiles,
       onMove: (from, to) => this.session.submit({ kind: 'moveStack', from, to }),
-      onDiscard: (slot) => this.session.submit({ kind: 'discard', slot }),
+      onDiscard: (slot) => this.askTrash(slot),
       onPalette: (item, barSlot) =>
         this.session.submit({
           kind: 'setBarSlot',
@@ -737,6 +776,9 @@ export class Game {
         const shown = this.trackedNow();
         this.session.submit({ kind: 'track', task: shown?.id === task ? TRACK_HIDDEN : task });
       },
+      // Guide 1a: the quest book's hint button and its chapter pages.
+      onHint: (task) => this.session.submit({ kind: 'hint', task }),
+      onPage: (target) => this.openGuide(target, true),
     });
     // Map 1a: the Map tab's zoom buttons, wheel and legend toggles change the settings.
     this.inventoryScreen.map.onZoom = (delta) => this.zoomMap(delta);
@@ -776,6 +818,11 @@ export class Game {
       nowMs: () => this.nowMs(),
     });
     this.signPanel = new SignPanel(this.root, { onClose: () => this.closeSign() });
+    this.guidePanel = new GuidePanel(this.root, { onClose: () => this.closeGuide() });
+    this.trashConfirm = new TrashConfirm(this.root, {
+      onConfirm: () => this.confirmTrash(),
+      onKeep: () => this.closeTrash(),
+    });
     // Above the inventory and chest screens (it comes later in the document), below the menus.
     this.progressNotice = new ProgressNotice(this.root);
     this.labTools = new LabTools(
@@ -822,8 +869,14 @@ export class Game {
         // The dev tools panel of a lab world (Lab 1b); elsewhere F4 does nothing.
         if (this.labTools.open) this.closeDevTools();
         else this.openDevTools();
+      } else if (this.trashOpen) {
+        // Guide 1a: Esc keeps the items; Enter acts on the focused button by itself.
+        if (e.code === 'Escape') this.closeTrash();
       } else if (this.labTools.open) {
         if (e.code === 'Escape') this.closeDevTools();
+      } else if (this.guideOpen) {
+        // Guide 1a: Esc and E close the guide panel, as they do the sign panel.
+        if (e.code === 'Escape' || e.code === 'KeyE') this.closeGuide();
       } else if (this.signOpen) {
         // Kit 1c: Esc (and E, as on the chest screen) closes the sign panel.
         if (e.code === 'Escape' || e.code === 'KeyE') this.closeSign();
@@ -1074,6 +1127,7 @@ export class Game {
       story: story.id,
       base,
     });
+    this.freshWorldId = meta.id;
     return {
       ...meta,
       // A story world keeps its base in its story record, not in `options`.
@@ -1161,6 +1215,10 @@ export class Game {
     this.eatTimer.cancel();
     this.progressQueue = [];
     this.progressShown = null;
+    const fresh = meta.id === this.freshWorldId;
+    this.freshWorldId = null;
+    this.guideQueued = null;
+    this.lastHurtMs = null;
     this.target = null;
     this.creatureTarget = null;
     this.stopCrafting();
@@ -1179,6 +1237,8 @@ export class Game {
     this.hideDevTools();
     this.hideChest();
     this.hideSign();
+    this.hideGuide();
+    this.hideTrash();
     this.chestScreen.setGameMode(meta.mode);
     this.inventoryScreen.setGameMode(meta.mode);
     this.inventoryScreen.setSlots(meta.player.slots, meta.player.selectedSlot);
@@ -1187,7 +1247,14 @@ export class Game {
     this.pauseScreen?.setLab(lab ? meta.name : null);
     this.pauseScreen?.setStory(meta.story !== null && meta.story !== undefined);
     this.touchHud?.setFlyAvailable(meta.mode === 'creative');
+    // Guide 1a: a new world says its first task and shows its first page; a load says nothing.
+    // (Only a task with a description speaks at the start: the title shows on the tracker.)
+    this.shownTaskId = fresh && this.trackedNow()?.about !== undefined ? null : undefined;
     this.refreshTracker();
+    if (fresh && meta.mode === 'gathering') {
+      const first = guideAtStart(this.progress, this.tables);
+      if (first) this.requestGuide(first);
+    }
     this.syncCreatures();
     this.updateChunkCenter();
     this.framesSinceIdle = 0;
@@ -1397,6 +1464,7 @@ export class Game {
     }
     this.requestPersistence();
     this.releaseWorldLock = await acquireWorldLock(meta.id);
+    this.freshWorldId = meta.id;
     return { meta, edits: new Map(), states: new Map() };
   }
 
@@ -1822,7 +1890,14 @@ export class Game {
     this.hud.setSelected(this.selectedSlot, false);
     this.syncCreatures();
     // Polish 4b: a world that opens finishes the tasks its book and record already cover.
-    if (!session && this.session instanceof LocalSession) this.session.settle();
+    if (!session && this.session instanceof LocalSession) {
+      this.guideSuppressed = true;
+      try {
+        this.session.settle();
+      } finally {
+        this.guideSuppressed = false;
+      }
+    }
   }
 
   /**
@@ -2458,6 +2533,8 @@ export class Game {
     said: readonly string[],
   ): void {
     this.flags = flags;
+    // Guide 1a: an opened hint is a flag.
+    this.refreshBook();
     const say = said[said.length - 1];
     if (say !== undefined) this.padNotice.show(say, this.nowMs(), STORY_NOTICE_MS);
     for (const id of fired) this.storyFired.set(id, this.simSteps);
@@ -2518,6 +2595,9 @@ export class Game {
     this.refreshRecipes();
     this.refreshBook();
     this.refreshTracker();
+    // Guide 1a: a chapter that opened, or a complete book, shows its page.
+    const page = guideAfter(outcomes, this.progress, this.tables);
+    if (page) this.requestGuide(page);
   }
 
   /** The task the tracker shows now (Adventure), or null. */
@@ -2529,6 +2609,10 @@ export class Game {
   /** The HUD's task tracker; it hides with the HUD by itself. */
   private refreshTracker(): void {
     const task = this.trackedNow();
+    // Guide 1a: a tracker that moves to another task says so once (never after a load).
+    const said = trackedNotice(this.shownTaskId, task);
+    this.shownTaskId = task === null ? null : task.id;
+    if (said !== null) this.progressQueue.push(said);
     this.radarFocusKey = focusOf(task);
     const line = task
       ? {
@@ -2558,6 +2642,7 @@ export class Game {
     this.inventoryScreen.setBook(
       bookView(this.progress, this.session.record, this.tables, this.world.gen.version),
       this.trackedNow()?.id ?? null,
+      guideBookView(this.progress, this.tables, this.flags),
     );
   }
 
@@ -2608,6 +2693,9 @@ export class Game {
     // In a room the host's records tell of hits, not the answers (9B2): every fall flashes.
     const hit = record.health < this.lastHealth;
     this.lastHealth = record.health;
+    // A slot that changed under the question: nothing is thrown away.
+    if (this.trashOpen && !this.trashStillHolds(this.trashOpen)) this.hideTrash();
+    if (hit) this.lastHurtMs = this.nowMs();
     if (hit && this.mp.role !== 'off' && this.healthShown()) this.flashHurt();
     this.hud.setSlots(record.slots);
     this.inventoryScreen.setSlots(record.slots, record.selectedSlot);
@@ -2821,7 +2909,12 @@ export class Game {
   /** The inventory or the chest screen lies over the running game. */
   private get overlayOpen(): boolean {
     return (
-      this.inventoryOpen || this.chestOpen !== null || this.signOpen !== null || this.labTools.open
+      this.inventoryOpen ||
+      this.chestOpen !== null ||
+      this.signOpen !== null ||
+      this.guideOpen !== null ||
+      this.trashOpen !== null ||
+      this.labTools.open
     );
   }
 
@@ -2936,6 +3029,150 @@ export class Game {
     this.signPanel.setVisible(false);
     this.updateTouchCover();
     this.syncFocus();
+  }
+
+  // --- the bin's question (Guide 1a) -----------------------------------------------------
+
+  /** The bin was pressed with slot `slot` picked: ask before anything is thrown away. */
+  private askTrash(slot: number): void {
+    const stack = this.session.record.slots[slot];
+    if (!stack || this.trashOpen) return;
+    this.trashConfirm.show(itemLabel(stack.item), stack.count);
+    this.trashOpen = { slot, item: stack.item, count: stack.count };
+    this.trashConfirm.setVisible(true);
+    this.syncFocus();
+  }
+
+  /** "Throw away": the `discard` action, if the slot still holds what the question named. */
+  private confirmTrash(): void {
+    const ask = this.trashOpen;
+    if (!ask) return;
+    this.hideTrash();
+    if (this.trashStillHolds(ask)) this.session.submit({ kind: 'discard', slot: ask.slot });
+  }
+
+  private closeTrash(): void {
+    this.hideTrash();
+  }
+
+  private hideTrash(): void {
+    if (!this.trashOpen) return;
+    this.trashOpen = null;
+    this.trashConfirm.setVisible(false);
+    this.syncFocus();
+  }
+
+  private trashStillHolds(ask: { slot: number; item: number; count: number }): boolean {
+    const now = this.session.record.slots[ask.slot];
+    return now?.item === ask.item && now.count === ask.count;
+  }
+
+  /** B and Start keep the items; the rest is the focus system (A clicks the focused button). */
+  private onTrashPadFrame(frame: PadFrame, elapsedMs: number): void {
+    if (frame.pressed.includes(PadButton.B) || frame.pressed.includes(PadButton.START)) {
+      this.closeTrash();
+      return;
+    }
+    this.focus.handle(frame, elapsedMs);
+  }
+
+  // --- guide panel (Guide 1a) -----------------------------------------------------------
+
+  private storyName(): string {
+    return this.story?.name ?? this.meta?.name ?? '';
+  }
+
+  /** Whether the player is out of a fight: no damage lately, no hostile creature on them. */
+  private guideCalmNow(): boolean {
+    const aggroed = this.creatures
+      .creatures()
+      .some((c) => GUIDE_FIGHT_STATES.has(c.state) && speciesById(c.species)?.hostile === true);
+    return guideCalm(this.nowMs(), this.lastHurtMs, aggroed);
+  }
+
+  /**
+   * A page to show (a chapter opened, a world was created, the book is complete): it opens
+   * when the game runs and the player is calm; meanwhile the notice line names it.
+   */
+  private requestGuide(target: GuideTarget): void {
+    if (this.guideSuppressed || !this.meta) return;
+    if (!guideContent(target, this.tables, this.storyName())) return;
+    this.guideQueued = target;
+    const text = newChapterText(target, this.tables);
+    if (text !== null && !this.guideCalmNow()) this.progressQueue.push(text);
+    this.tryOpenQueuedGuide();
+  }
+
+  private tryOpenQueuedGuide(): void {
+    const target = this.guideQueued;
+    if (!target || !this.meta || this.paused || this.overlayOpen || this.bench || this.death)
+      return;
+    if (this.pauseScreen && this.screen !== 'play') return;
+    if (!this.guideCalmNow()) return;
+    this.guideQueued = null;
+    this.openGuide(target, false);
+  }
+
+  /**
+   * Opens the page over the running game; the quest book opens it over the inventory
+   * (`fromBook`). Nothing is paused.
+   */
+  private openGuide(target: GuideTarget, fromBook: boolean): void {
+    if (!this.meta || this.bench || this.death) return;
+    if (!fromBook && (this.paused || this.overlayOpen)) return;
+    const content = guideContent(
+      target,
+      this.tables,
+      this.storyName(),
+      target.kind === 'chapter' && target.finished === true,
+    );
+    if (!content) return;
+    this.guidePanel.show(content);
+    this.guideOpen = target;
+    this.guideFromBook = fromBook;
+    this.touch?.tracker.reset();
+    this.input.reset();
+    this.guidePanel.setVisible(true);
+    this.hud.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+    if (!fromBook && this.pauseScreen && this.mode === 'mouse' && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  /** Closes the guide panel and goes on playing (the mouse as after the sign panel). */
+  private closeGuide(): void {
+    if (!this.guideOpen) return;
+    const fromBook = this.guideFromBook;
+    this.hideGuide();
+    if (fromBook || !this.pauseScreen || this.mode !== 'mouse' || this.padActive) return;
+    this.requestPointerLock();
+    window.setTimeout(() => this.pauseWithoutPointerLock(), POINTER_LOCK_WAIT_MS);
+  }
+
+  private hideGuide(): void {
+    if (!this.guideOpen) return;
+    this.guideOpen = null;
+    if (!this.paused && !this.inventoryOpen && !this.chestOpen) this.hud.setVisible(true);
+    this.guidePanel.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+  }
+
+  /** The controller on the guide panel: B, Y and Start close it (Start also pauses). */
+  private onGuidePadFrame(frame: PadFrame, elapsedMs: number): void {
+    const pressed = frame.pressed;
+    if (pressed.includes(PadButton.START)) {
+      this.closeGuide();
+      if (this.pauseScreen) this.setPaused(true);
+      return;
+    }
+    if (pressed.includes(PadButton.B) || pressed.includes(PadButton.Y)) {
+      this.closeGuide();
+      return;
+    }
+    this.focus.handle(frame, elapsedMs);
   }
 
   /** Each step: the panel closes when the eye is out of reach of the sign. */
@@ -3511,6 +3748,7 @@ export class Game {
     this.continueCrafting();
     this.checkChestOpen();
     this.checkSignOpen();
+    if (this.guideQueued) this.tryOpenQueuedGuide();
     if (this.progressShown || this.progressQueue.length > 0) this.advanceProgressNotice();
     // Pose and time of day are part of the world's record.
     this.markMetaDirty();
@@ -4330,6 +4568,14 @@ export class Game {
       this.onChestPadFrame(frame, elapsedMs);
       return;
     }
+    if (this.trashOpen) {
+      this.onTrashPadFrame(frame, elapsedMs);
+      return;
+    }
+    if (this.guideOpen) {
+      this.onGuidePadFrame(frame, elapsedMs);
+      return;
+    }
     if (this.signOpen) {
       this.onSignPadFrame(frame, elapsedMs);
       return;
@@ -4424,6 +4670,8 @@ export class Game {
     if (this.bench) return null;
     // The inventory and the chest also in test mode, which has no menus.
     if (this.chestOpen) return this.chestScreen.element;
+    if (this.trashOpen) return this.trashConfirm.element;
+    if (this.guideOpen) return this.guidePanel.element;
     if (this.signOpen) return this.signPanel.element;
     if (this.inventoryOpen) return this.inventoryScreen.element;
     if (this.labTools.open) return this.labTools.element;
@@ -4448,6 +4696,8 @@ export class Game {
   private onBrowserBack(): void {
     if (this.bench) this.interruptBench('cancel');
     else if (this.chestOpen) this.chestBack();
+    else if (this.trashOpen) this.closeTrash();
+    else if (this.guideOpen) this.closeGuide();
     else if (this.signOpen) this.closeSign();
     else if (this.inventoryOpen) this.inventoryBack();
     else if (this.labTools.open) this.closeDevTools();
@@ -4916,20 +5166,26 @@ export class Game {
       ui: {
         screen: this.chestOpen
           ? 'chest'
-          : this.signOpen
-            ? 'sign'
-            : this.inventoryOpen
-              ? 'inventory'
-              : this.labTools.open
-                ? 'devtools'
-                : this.pauseScreen
-                  ? this.screen
-                  : 'play',
+          : this.trashOpen
+            ? 'trash'
+            : this.guideOpen
+              ? 'guide'
+              : this.signOpen
+                ? 'sign'
+                : this.inventoryOpen
+                  ? 'inventory'
+                  : this.labTools.open
+                    ? 'devtools'
+                    : this.pauseScreen
+                      ? this.screen
+                      : 'play',
         tab: this.inventoryOpen ? this.inventoryScreen.currentTab : null,
         ...(this.chestOpen
           ? { chest: { ...this.chestOpen, viewers: this.chestScreen.viewerNames } }
           : {}),
         ...(this.signOpen ? { sign: { ...this.signOpen, ...this.signPanel.text } } : {}),
+        ...(this.guideOpen ? { guide: this.guidePanel.content } : {}),
+        ...(this.trashOpen ? { trash: { ...this.trashOpen, text: this.trashConfirm.text } } : {}),
         ...(this.focus.description !== null ? { focus: this.focus.description } : {}),
         ...this.previewState(),
       },
@@ -5242,6 +5498,15 @@ export class Game {
       }),
       lastFight: () => this.labTools.lastFight(),
       healthChange: () => this.hud.health.changeShown,
+      showGuidePanel: (content) => {
+        this.guidePanel.show(content);
+        this.guideOpen = { kind: 'ending' };
+        this.guideFromBook = false;
+        this.guidePanel.setVisible(true);
+        this.hud.setVisible(false);
+        this.updateTouchCover();
+        this.syncFocus();
+      },
       queueNotice: (text: string) => {
         this.progressQueue.push(text);
         this.advanceProgressNotice();

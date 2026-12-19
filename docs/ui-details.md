@@ -21,3 +21,20 @@ to 480 px high 38 px (icons 28, the hint line hidden): 640 × 360 needs no scrol
 **Item facts** (Phase 9 part E1): the hotbar label and a fixed-height info line under the
 slots of both screens show `itemLine` (`src/items/CLAUDE.md`) of the slot under the
 pointer, else the focus, else the last touched; up to 480 px high the line is 14 px.
+
+## The recipe list keeps table order
+
+(`listRecipes`, polishing session 1): rows never move, all rows have one fixed height (48
+px, touch 52 px) and the action column a fixed width, so crafting never changes what lies
+under the pointer (three ingredients: compact boxes, `.many`); no rule ignores presses
+after a craft. Craftable rows are
+found by their highlight and by the count on the "Crafting" tab (`.tab-count`, hidden at
+0; the tab's `aria-label` stays "Crafting"). The list keeps its scroll position while a
+world is open (`RecipeList.restoreScroll`); `setGameMode` (a loaded world) puts it back to
+the top. Holding "Craft" makes its first item after `CRAFT_HOLD_DELAY_MS` (500) of
+simulation time, then one every `CRAFT_REPEAT_MS` (250); a quick press crafts once on
+release. While a furnace row smelts its "Craft" button stays in place, visible and
+focusable, with the bar filling it behind the label (Fix Adventure 1); a press then starts
+nothing, a held one starts the next smelt after the delivery. The recipe table itself:
+`src/items/CLAUDE.md`. Settings labels are 136 px wide (controller
+labels fit one line).

@@ -128,6 +128,9 @@ test('Phase 5 AC5.1: the pad alone moves, merges and swaps stacks and uses the b
   await focusOn(page, pad, '.inv-bin');
   expect(await focusOf(page)).toBe('Bin');
   await pad.tap(BUTTON.A);
+  // Guide 1a: the bin asks first; "Keep" has the focus.
+  await focusOn(page, pad, '.trash-confirm');
+  await pad.tap(BUTTON.A);
   slots = await inventory(page);
   expect(slots[3]).toBeNull();
   expect(await have(page, STONE)).toBe(0);

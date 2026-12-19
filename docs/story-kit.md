@@ -314,7 +314,9 @@ reads any chunk (a guest building far away fires its trigger). Groups are not ba
 player count: the shared book makes a group faster and its fights easier. The story bot
 and story pacing stay single-player.
 
-## Tiered hints on a sign (a recipe of existing tools, Polish 4b)
+## Tiered hints on a sign (a recipe of existing tools, Polish 4b; replaced by the task hints, "Guiding the player")
+
+New stories use the task `hints` of "Guiding the player" and need no sign chain. Story 2 keeps its chain until Guide 1c.
 
 A sign can give a stronger hint at each read, for the first open task. Neutral example for
 tasks `T1`, `T2` of one chapter (Story 2: `src/story/story2/hints.ts`):
@@ -333,6 +335,29 @@ tasks `T1`, `T2` of one chapter (Story 2: `src/story/story2/hints.ts`):
 - A sign holds at most `SIGN_TEXTS_MAX` (128) texts; three levels for 35 tasks fit.
 - A sign read that itself finishes a task (a flag task set by that sign) needs a `once` trigger first
   that clears `hint.ask` (`hint-first`), or the next task's first level comes at once.
+
+## Guiding the player (Guide 1a)
+
+All fields are optional table data of the book (never saved); a book without them (the
+Adventure) shows none of the screens below. `checkTables` and `checkStory` refuse a text over its
+limit (`src/game/config.ts`), blank, or with a control character (no line breaks: the screens wrap).
+
+- **Chapter** `intro` (≤ `GUIDE_LONG_MAX` 400): the panel that opens when the chapter opens (the
+  first chapter: when a story world is created, never on a load). It lists the chapter's task
+  titles. The panel never pauses the game and waits while the player is hurt or a hostile creature
+  chases them (`GUIDE_PANEL_CALM_MS`); the notice line says "New chapter: <title>" meanwhile.
+- **Task** `about` (≤ `GUIDE_ABOUT_MAX` 200; the first sentence ≤ `GUIDE_NOTICE_MAX` 90) and `hints`
+  (three texts, rough to exact, each ≤ `GUIDE_HINT_MAX` 200; hints need an `about`). Whenever the
+  tracker moves to another task, the notice line says "<title> – <first sentence>". The quest
+  book (Tasks tab) shows the selected task's description and a hint button ("Hint (1 of 3)"); each
+  press is a `hint` action and opens the next level, stored as the world flag
+  `guide.hint.<task>.<level>`. Flags starting `guide.` are reserved: no trigger, sign, condition or
+  task may name them (`checkStory`).
+- **Book** `ending` (≤ 400): the panel opens with it (title: the story's name) when the book is
+  complete; the quest book keeps a last line "Ending". Finished chapters keep their page too.
+- **The writing rule:** simple English (A2–B1), sentences of at most 15 words, no lower-case word
+  over 12 letters; `plainTextIssues` (`src/story/plainText.ts`) checks it and every new text must
+  pass. Neutral example: `kit-guide` (`src/story/testStories.ts`), lab `?lab=guide-quest`.
 
 ## Trying a story
 

@@ -40,6 +40,8 @@ export interface StoryStart {
 export interface StoryBook {
   readonly chapters: readonly Chapter[];
   readonly tasks: readonly Task[];
+  /** Guide 1a: shown in the chapter panel once the book is complete (≤ `GUIDE_LONG_MAX`). */
+  readonly ending?: string;
 }
 
 /**
@@ -181,6 +183,7 @@ export function storyTables(story: Story): ProgressTables {
       derived?.features ?? FEATURES.map((feature) => ({ feature, unlock: { level: 1 } })),
     settableFlags: settableFlags(story),
     partialUnlocks: true,
+    ...(story.book.ending !== undefined ? { ending: story.book.ending } : {}),
   };
   tableCache.set(story, tables);
   return tables;

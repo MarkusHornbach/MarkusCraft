@@ -13,7 +13,7 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   `triggers.ts` (`Trigger`, `StoryState`, `loadedState`, `stepStory`, `applyFlags`)
 - `story.ts` (`Story`, `STORIES`, `storyById`, `storyTables`, `tablesOf`,
   `settableFlags`, `adventureLevelUnlocks`), `testStories.ts` (`kit-flags`,
-  `kit-versions`, `kit-zones`, `kit-templates`, `kit-signs`, `kit-all`), `check.ts`
+  `kit-versions`, `kit-zones`, `kit-templates`, `kit-signs`, `kit-all`, `kit-guide`: Guide 1a, texts for the guidance screens; `plainText.ts`: the writing rule), `check.ts`
   (`checkStory`), `devView.ts` (the dev tools' "Story" rows); 1b: `templates/`,
   `layout.ts`, `baseLayout.ts`, `overlay.ts`, `camps.ts`, `mapItems.ts`; 1c: `signs.ts`; Story 1a: `chests.ts` (`StoryChestIndex`, `chestContents`),
   `blockLookup.ts` (the `blockAt` reader over a world); Story 1b: `story1/` (the first chapter;
@@ -39,6 +39,8 @@ context's fields; outside story worlds flags and areas are empty. `checkLayers` 
 names, time ranges and area ids in map rules as well.
 
 ## Flags
+
+`guide.*` flags (Guide 1a) are the opened hints, written only by `StoryRunner.openHint`; `checkStory` refuses any story use of them. They count against `FLAGS_MAX` (Story 2 needs at most 108).
 
 Names match `^[a-z0-9]+([.-][a-z0-9]+)*$`, at most `FLAG_NAME_MAX` (40); a world holds at
 most `FLAGS_MAX` (512), stored sorted and distinct in `WorldMeta.flags` (save format 8,

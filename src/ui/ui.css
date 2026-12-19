@@ -1843,7 +1843,8 @@ canvas {
   color: #9fd88a;
 }
 
-.tasks-chapter {
+.tasks-chapter,
+.tasks-chapter-page {
   flex: none;
   margin-top: 2px;
   font-size: 15px;
@@ -1900,6 +1901,64 @@ button.task-row:hover {
   color: #ffd27f;
 }
 
+/* Guide 1a: the detail area under the rows has a fixed height (a hint never moves a row). */
+.tasks-detail {
+  flex: none;
+  box-sizing: border-box;
+  height: 118px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  overflow-y: auto;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.tasks-detail-title {
+  font-weight: 700;
+}
+
+.tasks-hint {
+  margin-top: 3px;
+  color: #ffe9b0;
+}
+
+.tasks-hint-button {
+  margin: 4px 0 2px;
+  min-height: 28px;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+button.tasks-page {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+button.tasks-page[hidden] {
+  display: none;
+}
+
+.touch-mode button.tasks-page {
+  min-height: 32px;
+}
+
+.task-row.selected {
+  outline: 2px solid rgba(255, 255, 255, 0.35);
+}
+
 .task-row.done {
   border-color: rgba(127, 209, 90, 0.45);
   background: rgba(127, 209, 90, 0.1);
@@ -1953,6 +2012,10 @@ button.task-row:hover {
 
   .task-row {
     height: 32px;
+  }
+
+  .tasks-detail {
+    height: 96px;
   }
 
   .progress-notice {
@@ -2959,7 +3022,9 @@ button.task-row:hover {
 /* ---- Sign panel (Kit 1c) ---- */
 
 /* Over the running game like the chest screen; a click on the backdrop closes it. */
-.sign-screen {
+.sign-screen,
+.guide-screen,
+.trash-screen {
   position: absolute;
   inset: 0;
   display: flex;
@@ -2968,12 +3033,16 @@ button.task-row:hover {
   color: #2e2418;
 }
 
-.sign-screen.hidden {
+.sign-screen.hidden,
+.guide-screen.hidden,
+.trash-screen.hidden {
   display: none;
 }
 
 /* A pale board with a dark wooden rim, wide enough for 48 characters a line. */
-.sign-panel {
+.sign-panel,
+.guide-panel,
+.trash-panel {
   margin: auto;
   width: min(560px, calc(100% - 24px));
   padding: 14px 20px 12px;
@@ -2987,7 +3056,9 @@ button.task-row:hover {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 
-.sign-title {
+.sign-title,
+.guide-title,
+.trash-question {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
@@ -3007,18 +3078,23 @@ button.task-row:hover {
   overflow-wrap: anywhere;
 }
 
-.sign-close {
+.sign-close,
+.guide-close {
   align-self: flex-end;
 }
 
 /* Phones: title, eight lines and "Close" fit 360 px without scrolling (AC3.3). */
 @media (max-height: 480px) {
-  .sign-panel {
+  .sign-panel,
+  .guide-panel,
+  .trash-panel {
     padding: 8px 16px 6px;
     gap: 4px;
   }
 
-  .sign-title {
+  .sign-title,
+  .guide-title,
+  .trash-question {
     font-size: 16px;
   }
 
@@ -3027,14 +3103,88 @@ button.task-row:hover {
     line-height: 19px;
   }
 
-  .sign-close {
+  .sign-close,
+  .guide-close {
     min-height: 0;
     padding-top: 4px;
     padding-bottom: 4px;
   }
 
-  .touch-mode .sign-close {
+  .touch-mode .sign-close,
+  .touch-mode .guide-close {
     min-height: 36px;
+  }
+}
+
+/* ---- Trash question (Guide 1a): over the inventory, above the guide panel ---- */
+
+.trash-screen {
+  z-index: 45;
+}
+
+.trash-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+/* ---- Guide panel (Guide 1a): a chapter's intro or the ending, the sign panel's board ---- */
+
+.guide-screen {
+  z-index: 40;
+}
+
+.guide-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.guide-tasks {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.guide-task-about {
+  display: block;
+  font-size: 13px;
+  line-height: 17px;
+  opacity: 0.8;
+}
+
+/* Phones: 400 characters of intro and six task titles fit 360 px without scrolling. */
+@media (max-height: 480px) {
+  .guide-panel {
+    padding: 6px 14px 6px;
+    gap: 3px;
+    border-width: 3px;
+  }
+
+  .guide-title {
+    font-size: 14px;
+  }
+
+  .guide-text {
+    font-size: 12px;
+    line-height: 15px;
+  }
+
+  .touch-mode .guide-close {
+    min-height: 32px;
+  }
+
+  .guide-tasks {
+    font-size: 12px;
+    line-height: 15px;
+    column-count: 2;
+    column-gap: 20px;
+  }
+
+  .guide-task-about {
+    display: none;
   }
 }
 
