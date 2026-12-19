@@ -1,6 +1,15 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
-import { type MarkCell, marksShown, protectedBoxes } from '../story/mapItems';
-import { storyCampsHolding } from '../story/camps';
+import {
+  type MarkCell,
+  hasBoundMark,
+  marksShown,
+  protectedBoxes,
+  taskMarkCell,
+} from '../story/mapItems';
+import { emptySockets, siteCount, siteOf } from '../story/buildSites';
+import { ghostCells } from '../story/ghosts';
+import { directionText, siteCountText, trackerExtras } from '../progress/guideMap';
+import { type PlacedStoryCamp, storyCampsHolding } from '../story/camps';
 import { type Action, HURT_BLOCKS_MAX } from '../actions/actions';
 import { type ActionResult, type BlockChange, heldItem } from '../actions/apply';
 import { type GameMode, TRACK_HIDDEN, createPlayerRecord } from '../actions/playerRecord';
@@ -172,6 +181,7 @@ import {
   WATER_SURFACE_DROP,
   CIRCLE_ZOOM_RADII,
   MAP_ZOOM_RADII,
+  GUIDE_LINE_STEPS,
 } from './config';
 import {
   EMPTY_PROGRESS,
@@ -194,13 +204,18 @@ import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex, type CellBox } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
-import { NO_AREAS, NO_FLAGS, evalCondition } from '../story/conditions';
+import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
-import { TargetCache } from '../radar/layers/targets';
+import {
+  type TargetCell,
+  type TargetExtras,
+  TargetCache,
+  implicitTarget,
+} from '../radar/layers/targets';
 import { campPlanner } from '../creatures/camps';
 import { ringOf, speciesById } from '../creatures/species';
 import { MapTab } from '../ui/MapTab';
@@ -225,7 +240,6 @@ import {
   progressRow,
   trackedTask,
   trackerCount,
-  trackerText,
 } from '../progress/view';
 import { ProgressNotice } from '../ui/ProgressNotice';
 import { guardTestSite } from '../scenarios/devTools';
@@ -511,6 +525,14 @@ export class Game {
   private guideQueued: GuideTarget | null = null;
   /** Simulation time of the last damage the player took, or null. */
   private lastHurtMs: number | null = null;
+  /** The count part of the tracker's line as shown now (the test API reads it). */
+  private trackerCountShown = '';
+  /** Guide 1b: the story camps that hold now (any role), for the hunt target. */
+  private storyCampsHeld: readonly PlacedStoryCamp[] = [];
+  /** Guide 1b: the empty sockets of a task's site, worked out once per simulation step. */
+  private socketCache: { key: string; cells: readonly TargetCell[] } | null = null;
+  /** Guide 1b: the quest book's build counts last shown (a change refreshes the tab). */
+  private bookCountsKey = '';
   /** The task the tracker showed last (`undefined`: nothing yet, as right after a load). */
   private shownTaskId: number | null | undefined = undefined;
   /** The world a menu just created: its opening shows the first page and the first task. */
@@ -1171,6 +1193,7 @@ export class Game {
     this.storyAreas = this.story ? new AreaIndex(layoutOf(this.story).areas) : null;
     this.zoneOutlinesOn = false;
     this.renderer.zoneOutlines.set([]);
+    this.renderer.ghosts.set([]);
     this.flags = new Set(meta.flags ?? []);
     this.storyFired = new Map();
     this.tables = tablesOf(meta);
@@ -1282,11 +1305,14 @@ export class Game {
   /** Kit 1b: the story's camps follow their conditions (on load and when flags change). */
   private syncStoryCamps(): void {
     const story = this.story;
+    if (!story?.camps || !this.meta) {
+      this.storyCampsHeld = [];
+      return;
+    }
+    this.storyCampsHeld = storyCampsHolding(story.camps, layoutOf(story), this.mapContext());
     // Story rooms b: while a room is open its host holds the camps (decision 10).
-    if (!story?.camps || !this.meta || this.mp.role !== 'off') return;
-    this.creatures.setStoryCamps(
-      storyCampsHolding(story.camps, layoutOf(story), this.mapContext()),
-    );
+    if (this.mp.role !== 'off') return;
+    this.creatures.setStoryCamps(this.storyCampsHeld);
   }
 
   /** The open world's record with the current pose, time and player record. */
@@ -2614,17 +2640,101 @@ export class Game {
     this.shownTaskId = task === null ? null : task.id;
     if (said !== null) this.progressQueue.push(said);
     this.radarFocusKey = focusOf(task);
-    const line = task
-      ? {
-          id: task.id,
-          label: task.label,
-          count: trackerCount(task, this.progress, this.world.gen.version),
-        }
-      : null;
+    this.showTrackerLine(task);
+  }
+
+  /** The tracker's line: count (a build task's cells, Guide 1b) and direction to the place. */
+  private showTrackerLine(task: Task | null): void {
+    let line: { id: number; label: string; count: string } | null = null;
+    this.trackerCountShown = '';
+    if (task) {
+      const base = trackerCount(task, this.progress, this.world.gen.version);
+      const site = this.story ? siteOf(this.story, task.id) : undefined;
+      const count = site ? siteCount(site, this.world) : null;
+      const place = this.trackedPlace(task);
+      const direction = place ? directionText(this.player, place) : null;
+      line = { id: task.id, label: task.label, count: trackerExtras(base, count, direction) };
+      this.trackerCountShown = line.count;
+    }
     this.hud.setTracker(line);
     // Polish 4b: the same line on the inventory and chest screens, and the craft target's row.
     this.inventoryScreen.setQuest(line, task?.type === 'craft' ? task.target : null);
     this.chestScreen.setQuest(line);
+  }
+
+  /** Guide 1b: the tracked task's place: its shown mark, else its map target. */
+  private trackedPlace(task: Task): { x: number; z: number } | null {
+    const story = this.story;
+    if (!story || this.world.gen.version !== STORY_GENERATOR) {
+      const t = this.mapContext().target;
+      return t ?? null;
+    }
+    const ctx = this.mapContext();
+    const mark = story.marks ? taskMarkCell(story.marks, layoutOf(story), ctx, task.id) : null;
+    return mark ?? ctx.target ?? null;
+  }
+
+  /** Guide 1b: counts and directions change with blocks and walking; a few times a second. */
+  private refreshGuideLine(): void {
+    if (this.gameMode !== 'gathering' || this.simSteps % GUIDE_LINE_STEPS !== 0) return;
+    this.showTrackerLine(this.trackedNow());
+    this.refreshGhosts();
+    if (this.inventoryOpen && this.story) {
+      const key = [...this.siteCounts()].join('|');
+      if (key !== this.bookCountsKey) this.refreshBook();
+    }
+  }
+
+  /** Guide 1b: the ghost blocks of the open chapter's build tasks (render only). */
+  private refreshGhosts(): void {
+    const story = this.story;
+    if (!story) return;
+    this.renderer.ghosts.set(
+      ghostCells(story, this.progress, this.tables, this.world, {
+        x: this.player.x,
+        y: this.player.y + PLAYER_EYE_HEIGHT,
+        z: this.player.z,
+      }),
+    );
+  }
+
+  /** The count texts of the open chapter's build tasks, by task id. */
+  private siteCounts(): Map<number, string> {
+    const out = new Map<number, string>();
+    const story = this.story;
+    if (!story || this.gameMode !== 'gathering') return out;
+    for (const t of this.tables.tasks) {
+      const site = siteOf(story, t.id);
+      if (!site || this.progress.done.includes(t.id)) continue;
+      const count = siteCount(site, this.world);
+      if (count) out.set(t.id, siteCountText(count));
+    }
+    return out;
+  }
+
+  /** The task as the map's target search sees it: story worlds add implicit targets. */
+  private targetTaskOf(task: Task | null): Task | null {
+    const story = this.story;
+    if (!task || !story || this.world.gen.version !== STORY_GENERATOR) return task;
+    const target = implicitTarget(
+      task,
+      true,
+      siteOf(story, task.id) !== undefined,
+      story.marks ? hasBoundMark(story.marks, task.id) : false,
+    );
+    return target ? { ...task, mapTarget: target } : task;
+  }
+
+  /** The empty sockets of the task's site (once per simulation step), or none. */
+  private socketsOf(task: Task | null): readonly TargetCell[] {
+    const story = this.story;
+    const site = task && story ? siteOf(story, task.id) : undefined;
+    if (!task || !site || task.mapTarget?.kind !== 'buildSite') return [];
+    const key = `${task.id}:${this.simSteps}`;
+    if (this.socketCache?.key !== key) {
+      this.socketCache = { key, cells: emptySockets(site, this.world) };
+    }
+    return this.socketCache.cells;
   }
 
   /** The next notice of the queue once the one shown has had its time (simulation time). */
@@ -2642,8 +2752,15 @@ export class Game {
     this.inventoryScreen.setBook(
       bookView(this.progress, this.session.record, this.tables, this.world.gen.version),
       this.trackedNow()?.id ?? null,
-      guideBookView(this.progress, this.tables, this.flags),
+      guideBookView(this.progress, this.tables, this.flags, this.bookCounts()),
     );
+  }
+
+  /** The count texts as the quest book shows them now (remembered to see a change). */
+  private bookCounts(): Map<number, string> {
+    const counts = this.siteCounts();
+    this.bookCountsKey = [...counts].join('|');
+    return counts;
   }
 
   /** The clock of the action layer: simulation time since the world was opened. */
@@ -3739,6 +3856,7 @@ export class Game {
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
     (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
     this.noteProtectedArea();
+    this.refreshGuideLine();
     this.labTools.refreshStory();
     if (this.zoneOutlinesOn) this.refreshZoneOutlines();
     // The step is over: actions of this step carry its end time.
@@ -3889,6 +4007,10 @@ export class Game {
   /** Map 1b: the tracked task's map target, cached per feet square. */
   private readonly targetCache = new TargetCache();
 
+  private targetExtras(tracked: Task | null): TargetExtras {
+    return { storyCamps: this.storyCampsHeld, sockets: this.socketsOf(this.targetTaskOf(tracked)) };
+  }
+
   private mapContext(): MapContext {
     const p = this.player;
     const record = this.session.record;
@@ -3900,7 +4022,12 @@ export class Game {
       record,
       tracked,
       // Map 1b: the tracked task's target, found again only past a 16-block square.
-      target: this.targetCache.get(tracked, p, campPlanner(this.world.seed, this.world.gen)),
+      target: this.targetCache.get(
+        this.targetTaskOf(tracked),
+        p,
+        campPlanner(this.world.seed, this.world.gen),
+        this.targetExtras(tracked),
+      ),
       mode: this.gameMode,
       gen: this.world.gen.version,
       feet: { x: p.x, y: p.y, z: p.z },
@@ -5077,8 +5204,9 @@ export class Game {
           }))
         : [],
       notice: this.progressNoticeText(),
+      ghosts: this.renderer.ghosts.cells.map((c) => ({ ...c })),
       tracked: tracked
-        ? { id: tracked.id, text: trackerText(tracked, this.progress, this.world.gen.version) }
+        ? { id: tracked.id, text: `${tracked.label}  ${this.trackerCountShown}` }
         : null,
       // Read for the test API; the record field is set only by the action layer.
       track: this.session.record.track,

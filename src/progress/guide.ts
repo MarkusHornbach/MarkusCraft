@@ -147,6 +147,8 @@ export interface GuideTaskView {
   readonly hints: readonly string[];
   /** The hint button's label, or null (no hints, or all open). */
   readonly button: string | null;
+  /** Guide 1b: a build task's count, "Planks 3 / 6", or null. */
+  readonly count: string | null;
 }
 
 /** What the quest book adds to the Tasks tab (chapter pages, details, hints). */
@@ -166,11 +168,14 @@ export interface GuideBookView {
   readonly tasks: readonly GuideTaskView[];
 }
 
+const NO_COUNTS: ReadonlyMap<number, string> = new Map();
+
 /** The quest book's guidance view for a book, the world's progress and flags. */
 export function guideBookView(
   progress: WorldProgress,
   tables: ProgressTables,
   flags: ReadonlySet<string>,
+  counts: ReadonlyMap<number, string> = NO_COUNTS,
 ): GuideBookView {
   const enabled = hasGuideTexts(tables) || tables.tasks.some((t) => t.about !== undefined);
   const open = openChapter(progress, tables);
@@ -190,6 +195,7 @@ export function guideBookView(
             about: t.about ?? null,
             hints: t.hints ? t.hints.slice(0, levels) : [],
             button: t.hints ? hintButtonText(levels) : null,
+            count: counts.get(t.id) ?? null,
           };
         })
     : [];

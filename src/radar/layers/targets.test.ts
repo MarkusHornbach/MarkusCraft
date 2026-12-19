@@ -8,7 +8,10 @@ import { getTask } from '../../progress/tables';
 import { nearestHostileCamp } from '../../scenarios/devTools';
 import { CAMP_SEEDS } from '../../testing/campWorlds';
 import { TERRAIN_SHAPES, type WorldGen } from '../../world/generation/worldOptions';
-import { TargetCache, taskTarget } from './targets';
+import { speciesById } from '../../creatures/species';
+import { TargetCache, implicitTarget, taskTarget } from './targets';
+
+const speciesIsHostile = (id: number): boolean => speciesById(id)?.hostile === true;
 
 const SNARLSTUMP_TASK = 27;
 const CRAGKEEPER_TASK = 30;
@@ -106,5 +109,84 @@ describe('task targets (Map 1b AC11.1)', () => {
     expect(a).toEqual(taskTarget(t, { x: sx + 8, z: sz + 8 }, planner));
     expect(cache.get(null, { x: sx, z: sz }, planner)).toBeNull();
     expect(cache.get(task(1), { x: sx, z: sz }, planner)).toBeNull();
+  });
+});
+
+describe('Guide 1b AC4.1 huntCamp and buildSite', () => {
+  const gen: WorldGen = { version: 4, options: { terrain: 'balanced', trees: 'few' } };
+  const hunt = (species: number) => ({
+    id: 5000,
+    chapter: 1,
+    label: 'Hunt',
+    type: 'hunt' as const,
+    target: species,
+    count: 1,
+    xp: 1,
+    mapTarget: { kind: 'huntCamp' as const },
+  });
+
+  it('finds the nearest natural camp of the species, also far away', () => {
+    const planner = campPlanner(CAMP_SEEDS[0], gen);
+    const near: import('../../creatures/camps').Camp[] = [];
+    const f = { x: planner.spawn.x, z: planner.spawn.z };
+    planner.campsIn(f.x - 512, f.z - 512, f.x + 512, f.z + 512, near);
+    const animals = near.filter((c) => !speciesIsHostile(c.species));
+    expect(animals.length).toBeGreaterThan(0);
+    const species = animals[0].species;
+    const got = taskTarget(hunt(species), f, planner);
+    const best = near
+      .filter((c) => c.species === species)
+      .sort(
+        (a, b) => (a.x - f.x) ** 2 + (a.z - f.z) ** 2 - ((b.x - f.x) ** 2 + (b.z - f.z) ** 2),
+      )[0];
+    expect(got).toEqual({
+      x: best.x,
+      y: planner.terrain.heightAt(best.x, best.z) + 1,
+      z: best.z,
+    });
+  });
+
+  it('prefers a story camp that holds when it is nearer', () => {
+    const planner = campPlanner(CAMP_SEEDS[0], gen);
+    const f = { x: planner.spawn.x, z: planner.spawn.z };
+    const species = 1;
+    const story = [{ x: f.x + 3, z: f.z + 3, species }];
+    const got = taskTarget(hunt(species), f, planner, undefined, { storyCamps: story });
+    expect(got?.x).toBe(f.x + 3);
+    expect(got?.z).toBe(f.z + 3);
+    // Another species' story camp is ignored.
+    const other = taskTarget(hunt(species), f, planner, undefined, {
+      storyCamps: [{ x: f.x + 3, z: f.z + 3, species: species + 100 }],
+    });
+    expect(other?.x).not.toBe(f.x + 3);
+  });
+
+  it('buildSite is the nearest empty socket; none when none is left', () => {
+    const planner = campPlanner(CAMP_SEEDS[0], gen);
+    const site = {
+      ...hunt(1),
+      type: 'flag' as const,
+      mapTarget: { kind: 'buildSite' as const },
+    };
+    const sockets = [
+      { x: 30, y: 60, z: 0 },
+      { x: 10, y: 61, z: 0 },
+    ];
+    expect(taskTarget(site, { x: 0, z: 0 }, planner, undefined, { sockets })).toEqual(sockets[1]);
+    expect(taskTarget(site, { x: 0, z: 0 }, planner, undefined, { sockets: [] })).toBeNull();
+    const cache = new TargetCache();
+    expect(cache.get(site, { x: 0, z: 0 }, planner, { sockets })).toEqual(sockets[1]);
+    expect(cache.get(site, { x: 0, z: 0 }, planner, { sockets: [sockets[0]] })).toEqual(sockets[0]);
+  });
+
+  it('implicit targets: story worlds only, explicit ones stay', () => {
+    const h = { ...hunt(1), mapTarget: undefined };
+    expect(implicitTarget(h, true, false, false)).toEqual({ kind: 'huntCamp' });
+    expect(implicitTarget(h, false, false, false)).toBeNull();
+    expect(implicitTarget(hunt(1), true, false, false)).toBeNull();
+    const build = { ...h, type: 'flag' as const };
+    expect(implicitTarget(build, true, true, false)).toEqual({ kind: 'buildSite' });
+    expect(implicitTarget(build, true, true, true)).toBeNull();
+    expect(implicitTarget(build, true, false, false)).toBeNull();
   });
 });

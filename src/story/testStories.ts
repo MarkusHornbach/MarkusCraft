@@ -663,7 +663,7 @@ export const KIT_GUIDE: Story = {
       say: 'Test notice: the wall stands.',
     },
   ],
-  marks: [{ id: 'pad-mark', at: 'pad.w1', symbol: 'flag', reveal: { chapterReached: 1000 } }],
+  marks: [{ id: 'pad-mark', at: 'pad.w1', symbol: 'flag', tasks: [1000] }],
   book: {
     chapters: [
       {
@@ -734,6 +734,22 @@ export const KIT_GUIDE: Story = {
   recipes: 'all',
 };
 
+/**
+ * Guide 1b's test story (scenario `guide-sites`): `kit-guide` with the hunt in the first
+ * chapter next to the build (so a lab point has a build task and a hunt open together), the
+ * mark bound to the meadow task, and no mark on the build task (it gets the implicit
+ * `buildSite` target). Same base, pad and texts.
+ */
+export const KIT_SITES: Story = {
+  ...KIT_GUIDE,
+  id: 'kit-sites',
+  name: 'Test story: sites',
+  book: {
+    ...KIT_GUIDE.book,
+    tasks: KIT_GUIDE.book.tasks.map((t) => (t.id === 1003 ? { ...t, chapter: 1000 } : t)),
+  },
+};
+
 /** A `flag` task of chapter 1000 worth 10 XP. */
 function flagTask(id: number, label: string, flag: string): Story['book']['tasks'][number] {
   return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
@@ -749,4 +765,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_EXTRAS,
   KIT_PROGRESS,
   KIT_GUIDE,
+  KIT_SITES,
 ];

@@ -33,6 +33,7 @@ import { type CellBox, inBox } from './areas';
 import { layoutOf } from './baseLayout';
 import { campColumn } from './camps';
 import { markCell } from './mapItems';
+import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { signCell } from './signs';
@@ -377,6 +378,9 @@ export function checkStory(story: Story): StoryCheck {
     if (task.type === 'hunt' && task.target === SpeciesId.CRAGKEEPER && !guards) {
       errors.push(`task ${task.id}: no guard camps to hunt species ${task.target}`);
     }
+    if (task.mapTarget?.kind === 'buildSite' && !siteOf(story, task.id)) {
+      errors.push(`task ${task.id}: mapTarget buildSite on a task without a building site`);
+    }
     if (task.mapTarget?.kind === 'guardCamp' && !guards) {
       errors.push(`task ${task.id}: mapTarget guardCamp in a story without guard camps`);
     }
@@ -434,8 +438,22 @@ export function checkStory(story: Story): StoryCheck {
       ids.add(mark.id);
       if (mark.symbol !== 'flag') errors.push(`${where}: unknown symbol`);
       if (!markCell(mark, l)) errors.push(`${where}: unknown marker "${String(mark.at)}"`);
-      checkRule(where, mark.reveal);
-      noBlockAt(where, mark.reveal);
+      if (mark.tasks === undefined && mark.reveal === undefined) {
+        errors.push(`${where}: needs tasks or a reveal rule`);
+      }
+      if (mark.show !== undefined && mark.tasks === undefined) {
+        errors.push(`${where}: show needs tasks`);
+      }
+      if (mark.show !== undefined && mark.show !== 'tracked' && mark.show !== 'open') {
+        errors.push(`${where}: unknown show "${String(mark.show)}"`);
+      }
+      for (const id of mark.tasks ?? []) {
+        if (!taskIds.has(id)) errors.push(`${where}: unknown task ${id}`);
+      }
+      if (mark.reveal) {
+        checkRule(where, mark.reveal);
+        noBlockAt(where, mark.reveal);
+      }
     }
   }
 

@@ -138,6 +138,8 @@ export interface GameState {
     done: number[];
     tasks: { id: number; count: number; goal: number; done: boolean }[];
     notice: string | null;
+    /** Guide 1b: the ghost blocks drawn now (empty sockets of the open build tasks). */
+    ghosts: { x: number; y: number; z: number; block: number }[];
     /** What the HUD's task tracker shows (Polish 2), or null while it is hidden. */
     tracked: { id: number; text: string } | null;
     /** The record's choice: 0 automatic, -1 hidden, or a task id. */
