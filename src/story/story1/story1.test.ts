@@ -144,15 +144,16 @@ describe('the chapter story-1 (Story 1b)', () => {
     for (const text of texts()) expect(banned.test(text), text).toBe(false);
   });
 
-  it('Story 1b AC2.7: only story-1 is listed; the test stories are not', () => {
-    expect(listedStories().map((s) => s.id)).toEqual(['story-1']);
+  it('Polish 5 AC2.1: only story-2 is listed; story-1 and the test stories are not', () => {
+    expect(listedStories().map((s) => s.id)).toEqual(['story-2']);
+    expect(STORY_1.listed).toBe(false);
     for (const s of STORIES) if (s.id.startsWith('kit-')) expect(s.listed).toBeUndefined();
   });
 
   it('Story 1b: checkStory refuses a blurb over the limit and a listed story without one', () => {
     const long = { ...STORY_1, blurb: 'x'.repeat(STORY_BLURB_MAX + 1) };
     expect(checkStory(long).errors.some((e) => e.includes('blurb'))).toBe(true);
-    const bare = { ...STORY_1, blurb: undefined };
+    const bare = { ...STORY_1, listed: true, blurb: undefined };
     expect(checkStory(bare).errors).toContain('a listed story needs a blurb');
   });
 });

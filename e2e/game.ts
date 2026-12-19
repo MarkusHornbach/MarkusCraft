@@ -198,7 +198,8 @@ const SMALL_SETTINGS = { renderDistance: 2, mouseSensitivity: 1, fov: 75 };
  * Stores render distance 2 (unless settings are stored) before the page loads: pages without
  * `test=1` run the real loop, and three software-rendered ones at once starve each other.
  */
-export async function storeSmallSettings(page: Page): Promise<void> {
+export async function storeSmallSettings(page: Page, devTools = false): Promise<void> {
+  const settings = devTools ? { ...SMALL_SETTINGS, devTools: true } : SMALL_SETTINGS;
   await page.addInitScript(
     ([key, value]) => {
       try {
@@ -207,12 +208,18 @@ export async function storeSmallSettings(page: Page): Promise<void> {
         // A page without storage (about:blank after leaving the game) needs nothing.
       }
     },
-    [SETTINGS_KEY, JSON.stringify(SMALL_SETTINGS)],
+    [SETTINGS_KEY, JSON.stringify(settings)],
   );
 }
 
-export async function openMenu(page: Page, query = '', storeSettings = true): Promise<void> {
-  if (storeSettings) await storeSmallSettings(page);
+/** `devTools`: also store "Developer tools" on, so the menu offers "New story world". */
+export async function openMenu(
+  page: Page,
+  query = '',
+  storeSettings = true,
+  devTools = false,
+): Promise<void> {
+  if (storeSettings) await storeSmallSettings(page, devTools);
   await page.goto(`/${query}`);
   await page.waitForFunction(() => window.__mc !== undefined);
   // The form is on screen from the start and is reset when the list of stored worlds

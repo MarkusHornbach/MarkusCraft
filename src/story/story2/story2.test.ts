@@ -1,4 +1,4 @@
-// Story 2b AC2.1, AC2.2, AC2.6: the chapter `story-2` passes its check, keeps its texts in limits, stays unlisted.
+// Story 2b AC2.1, AC2.2, AC2.6: the chapter `story-2` passes its check, keeps its texts in limits, is listed (Polish 5).
 import { describe, expect, it } from 'vitest';
 import {
   SIGN_LINE_CHARS,
@@ -161,9 +161,11 @@ describe('the chapter story-2 (Story 2b)', () => {
     for (const text of texts()) expect(banned.test(text), text).toBe(false);
   });
 
-  it('Story 2b AC2.6: story-2 is not listed; the menu still lists story-1 only', () => {
-    expect(STORY_2.listed).toBe(false);
-    expect(listedStories().map((s) => s.id)).toEqual(['story-1']);
+  it('Polish 5 AC2.1: story-2 is listed with its blurb; the menu lists it only', () => {
+    expect(STORY_2.listed).toBe(true);
+    expect(STORY_2.blurb).toBe('A longer tale full of exploring, building and a few fights.');
+    expect((STORY_2.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
+    expect(listedStories().map((s) => s.id)).toEqual(['story-2']);
   });
 });
 
