@@ -9,7 +9,7 @@ import {
   RADAR_MAP_PER_KIND,
   RADAR_MAP_PLACES,
 } from '../../game/config';
-import { SPECIES } from '../../creatures/species';
+import { SPECIES, speciesById } from '../../creatures/species';
 import { getItemDef } from '../../items/items';
 import { FEATURES, PROGRESS_TABLES, type ProgressTables } from '../../progress/tables';
 import { Block } from '../../world/blocks';
@@ -125,7 +125,8 @@ const PAW: LayerSymbol = { shape: 'paw', colour: 0xa8d080, rim: 0x1c2a10 };
 /**
  * One layer per animal species of `SPECIES` (decision 8), generated from the table so a
  * future species is one row there: key `animal<id>`, "<Name> camp", revealed with the radar
- * from chapter 6 on, narrowed on the circle by a tracked `hunt` task of its species.
+ * from chapter 6 on or (Polish 5, any book) from the chapter of a hunt task of its species on,
+ * narrowed on the circle by a tracked `hunt` task of its species.
  */
 function animalLayers(): MapLayer[] {
   return SPECIES.filter((s) => !s.hostile).map((s) => ({
@@ -140,7 +141,7 @@ function animalLayers(): MapLayer[] {
     limits: { circle: RADAR_CIRCLE_CAMPS, map: RADAR_MAP_CAMPS },
     range: 'zoom' as const,
     default: true,
-    reveal: { all: [RADAR, { chapterReached: 6 }] },
+    reveal: { all: [RADAR, { any: [{ chapterReached: 6 }, { huntReached: s.id }] }] },
     focus: 'huntSpecies' as const,
     views: BOTH,
   }));
@@ -415,6 +416,8 @@ export function checkLayers(
           errors.push(`layer "${layer.key}": unknown task ${r.taskDone}`);
         if ('chapterReached' in r && !tables.chapters.some((c) => c.id === r.chapterReached))
           errors.push(`layer "${layer.key}": unknown chapter ${r.chapterReached}`);
+        if ('huntReached' in r && !speciesById(r.huntReached))
+          errors.push(`layer "${layer.key}": unknown species ${r.huntReached}`);
         if ('hasItem' in r && !getItemDef(r.hasItem))
           errors.push(`layer "${layer.key}": unknown item ${r.hasItem}`);
         // Kit 1a: the story kinds (a flag name, a time range within the day).

@@ -31,6 +31,11 @@ describe('checkLayers', () => {
     expect(checkLayers(with_({ reveal: { all: [{ chapterReached: 42 }] } }))).toEqual([
       'layer "coal": unknown chapter 42',
     ]);
+    // Polish 5 AC1.4: a hunt leaf naming an unknown species.
+    expect(checkLayers(with_({ reveal: { any: [{ huntReached: 99 }] } }))).toEqual([
+      'layer "coal": unknown species 99',
+    ]);
+    expect(checkLayers(with_({ reveal: { huntReached: 2 } }))).toEqual([]);
     expect(checkLayers(with_({ forced: { not: { hasItem: 9999 } } }))).toEqual([
       'layer "coal": unknown item 9999',
     ]);
