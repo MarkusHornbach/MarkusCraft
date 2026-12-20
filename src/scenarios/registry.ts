@@ -594,6 +594,50 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    // Camp 1a (plan 4.4): a generated tree three blocks ahead with a second canopy touching it
+    // behind, and a hedge of placed leaves beside the first trunk (found by `scripts/campSites.ts`:
+    // seed 1337, generator 4, Balanced, Many). Fell the near tree: its leaves go, the hedge stays
+    // (placed leaves are edits) and so do the leaves the other tree still holds.
+    id: 'leaf-decay',
+    name: 'Leaf decay',
+    line: 'Fell the tree ahead; its leaves go, the hedge and the next tree stay',
+    seed: SEED,
+    gen: 4,
+    options: { terrain: 'balanced', trees: 'many' },
+    anchor: 'spawn',
+    onSurface: true,
+    stand: { x: 0, y: 0, z: 5 },
+    look: { x: -3, y: 1, z: 5 },
+    blocks: [{ from: { x: -5, y: 0, z: 4 }, to: { x: -5, y: 1, z: 6 }, block: Block.LEAVES }],
+    book: { openChapter: 2 },
+    inventory: [{ item: Item.STONE_AXE, count: 1 }],
+  },
+  {
+    // Camp 1a (plan 4.4): a campfire at night on the arena's floor: the ingredients and four
+    // finished campfires in the bar, the book past task 11 (the recipe is open).
+    id: 'campfire',
+    name: 'Campfire',
+    line: 'Craft a campfire, set it down and watch it light the night',
+    seed: ARENA_SEED,
+    gen: 4,
+    options: { terrain: 'flat', trees: 'few' },
+    anchor: 'spawn',
+    look: { x: 3, y: -1, z: 0 },
+    blocks: [
+      { from: { x: -12, y: -1, z: -12 }, to: { x: 11, y: -1, z: 11 }, block: Block.STONE },
+      { from: { x: -12, y: 0, z: -12 }, to: { x: 11, y: ARENA_AIR, z: 11 }, block: Block.AIR },
+    ],
+    book: { openChapter: 4 },
+    inventory: [
+      { item: Block.LOG, count: 3 },
+      { item: Block.STONE, count: 3 },
+      { item: Item.COAL, count: 1 },
+      { item: Block.CAMPFIRE, count: 4 },
+    ],
+    // Deep night (the plan said 0.55, dusk, where the sky still outshines the fire's light).
+    time: 0.7,
+  },
+  {
     id: 'story-midbook',
     name: 'Story mid-book',
     line: 'Chapter two of the progress story: level 2, sword in hand',

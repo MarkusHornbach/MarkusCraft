@@ -3,6 +3,7 @@ import { HOTBAR_SLOTS, INVENTORY_SLOTS, WORLD_HEIGHT } from '../game/config';
 import { randomAction, scene } from '../testing/actionScene';
 import { mulberry32 } from '../util/rng';
 import { Block, HOTBAR_BLOCKS } from '../world/blocks';
+import { blockIndex, chunkKey, toChunkCoord, toLocalCoord } from '../world/chunk';
 import type { Action } from './actions';
 import { type ActionResult, applyAction } from './apply';
 import { type PlayerRecord, createPlayerRecord } from './playerRecord';
@@ -250,5 +251,132 @@ describe('LocalSession (Phase 3 AC2.5)', () => {
     expect(world.sets).toBe(0);
     expect(JSON.stringify([...world.cells])).toBe(before);
     expect(session.record).toBe(record);
+  });
+});
+
+describe('leaf decay in a log break (Camp 1a AC1.4)', () => {
+  /** A one-log tree at (0, 10..12, 2) with a 3 × 3 leaf layer at y 12 and 13. */
+  function tree(): ReturnType<typeof scene> {
+    const s = scene();
+    for (let y = 10; y <= 12; y++) s.world.setBlock(0, y, 2, Block.LOG);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx !== 0 || dz !== 0) s.world.setBlock(dx, 12, 2 + dz, Block.LEAVES);
+        s.world.setBlock(dx, 13, 2 + dz, Block.LEAVES);
+      }
+    }
+    return s;
+  }
+
+  it('Creative: the broken log, then the leaves it held, ordered by y, z, x', () => {
+    const { ctx } = tree();
+    // The two lower logs go first: the top log still holds the canopy.
+    const lower = applyAction(ctx, { kind: 'break', x: 0, y: 10, z: 2 }, 0);
+    expect(lower.ok && lower.blocks).toEqual([{ x: 0, y: 10, z: 2, id: Block.AIR }]);
+    const top = applyAction(ctx, { kind: 'break', x: 0, y: 12, z: 2 }, 0);
+    // The log below still holds the leaves next to it; only leaves out of its reach go.
+    expect(top.ok && top.blocks[0]).toEqual({ x: 0, y: 12, z: 2, id: Block.AIR });
+    expect(top.ok && top.blocks.slice(1).every((c) => c.id === Block.AIR)).toBe(true);
+  });
+
+  it('removes the whole canopy with the last log, and does not mutate the inputs', () => {
+    const { world, ctx } = tree();
+    world.setBlock(0, 10, 2, Block.AIR);
+    world.setBlock(0, 11, 2, Block.AIR);
+    const snapshot = JSON.stringify([...world.cells]);
+    const record = JSON.stringify(ctx.record);
+    const result = applyAction(ctx, { kind: 'break', x: 0, y: 12, z: 2 }, 0);
+    expect(JSON.stringify([...world.cells])).toBe(snapshot);
+    expect(JSON.stringify(ctx.record)).toBe(record);
+    if (!result.ok) throw new Error('refused');
+    // The log, then 8 leaves at y 12 and 9 at y 13.
+    expect(result.blocks.length).toBe(1 + 8 + 9);
+    const leaves = result.blocks.slice(1);
+    const sorted = [...leaves].sort((p, q) => p.y - q.y || p.z - q.z || p.x - q.x);
+    expect(leaves).toEqual(sorted);
+    expect(result.notices).toEqual([]);
+    expect(result.player).toBeNull();
+  });
+
+  it('Adventure: the inventory changes only by the log, with no notice for leaves', () => {
+    const { world, ctx } = tree();
+    world.setBlock(0, 10, 2, Block.AIR);
+    world.setBlock(0, 11, 2, Block.AIR);
+    const record = createPlayerRecord('gathering');
+    const gathering = { ...ctx, mode: 'gathering' as const, record };
+    const started = applyAction(gathering, { kind: 'startBreak', x: 0, y: 12, z: 2 }, 0);
+    if (!started.ok || !started.player) throw new Error('startBreak refused');
+    const result = applyAction(
+      { ...gathering, record: started.player },
+      { kind: 'break', x: 0, y: 12, z: 2 },
+      60_000,
+    );
+    if (!result.ok || !result.player) throw new Error('refused');
+    expect(result.blocks.length).toBe(18);
+    expect(result.notices).toEqual([{ item: Block.LOG, count: 1 }]);
+    const items = result.player.slots.filter((s) => s !== null);
+    expect(items).toEqual([{ item: Block.LOG, count: 1 }]);
+  });
+
+  it('keeps a leaf the sessions or the story protect, and breaking leaves decays nothing', () => {
+    const { world, ctx } = tree();
+    world.setBlock(0, 10, 2, Block.AIR);
+    world.setBlock(0, 11, 2, Block.AIR);
+    const kept = applyAction(
+      {
+        ...ctx,
+        keepLeaf: (x, y, z) => x === 1 && y === 12 && z === 2,
+        protectedAt: (x, y) => x === -1 && y === 13,
+      },
+      { kind: 'break', x: 0, y: 12, z: 2 },
+      0,
+    );
+    if (!kept.ok) throw new Error('refused');
+    const cells = kept.blocks.map((c) => `${c.x},${c.y},${c.z}`);
+    expect(cells).not.toContain('1,12,2');
+    expect(cells).not.toContain('-1,13,1');
+    expect(kept.blocks.length).toBe(18 - 1 - 3);
+    const leaf = applyAction(ctx, { kind: 'break', x: 1, y: 12, z: 2 }, 0);
+    expect(leaf.ok && leaf.blocks).toEqual([{ x: 1, y: 12, z: 2, id: Block.AIR }]);
+  });
+});
+
+describe('LocalSession keeps placed leaves (Camp 1a AC1.3)', () => {
+  it('a leaf in the world edits stays when the log goes; the others decay', () => {
+    const { world } = scene();
+    const edits = new Map<string, Map<number, number>>();
+    const host = {
+      world: {
+        getBlock: (x: number, y: number, z: number) => world.getBlock(x, y, z),
+        setBlock: (x: number, y: number, z: number, id: number) => {
+          world.setBlock(x, y, z, id);
+          const key = chunkKey(toChunkCoord(x), toChunkCoord(z));
+          const chunk = edits.get(key) ?? new Map<number, number>();
+          chunk.set(blockIndex(toLocalCoord(x), y, toLocalCoord(z)), id);
+          edits.set(key, chunk);
+          return true;
+        },
+        edits,
+      },
+      mode: 'creative' as const,
+      pose: () => ({ x: 0.5, y: 10, z: 0.5 }),
+      nowMs: () => 0,
+    };
+    // Generated: a log with leaves around it (written past the edits). Placed: one more leaf.
+    world.cells.set('0,10,2', Block.LOG);
+    for (const x of [-1, 1]) world.cells.set(`${x},10,2`, Block.LEAVES);
+    world.cells.set('0,11,2', Block.LEAVES);
+    host.world.setBlock(1, 11, 2, Block.LEAVES);
+    const session = new LocalSession(host, createPlayerRecord('creative'), {
+      onBlocks: () => undefined,
+      onPlayer: () => undefined,
+      onResult: () => undefined,
+    });
+    session.submit({ kind: 'break', x: 0, y: 10, z: 2 });
+    expect(world.getBlock(0, 10, 2)).toBe(Block.AIR);
+    expect(world.getBlock(-1, 10, 2)).toBe(Block.AIR);
+    expect(world.getBlock(1, 10, 2)).toBe(Block.AIR);
+    expect(world.getBlock(0, 11, 2)).toBe(Block.AIR);
+    expect(world.getBlock(1, 11, 2)).toBe(Block.LEAVES);
   });
 });

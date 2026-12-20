@@ -325,9 +325,19 @@ describe('meshChunk UVs (AC6.6)', () => {
             : quad.normal[1] === -1
               ? def.tiles.bottom
               : def.tiles.side;
-        const rect = tileRect(tile);
         const us = quad.corners.map((c) => c.uv[0]);
         const vs = quad.corners.map((c) => c.uv[1]);
+        if (def.shape === 'campfire') {
+          // Camp 1a: stones, logs and flame come from three tiles; each quad stays inside one.
+          const rects = [def.tiles.side, def.tiles.top, Tile.LOG_BARK].map(tileRect);
+          expect(
+            rects.some(
+              (r) => us.every((u) => u > r.u0 && u < r.u1) && vs.every((v) => v > r.v0 && v < r.v1),
+            ),
+          ).toBe(true);
+          continue;
+        }
+        const rect = tileRect(tile);
         for (const u of us) {
           expect(u).toBeGreaterThan(rect.u0);
           expect(u).toBeLessThan(rect.u1);

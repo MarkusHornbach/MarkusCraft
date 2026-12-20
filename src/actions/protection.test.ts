@@ -112,6 +112,18 @@ describe('protected areas in applyAction (Kit 1b AC2.1)', () => {
     expect(reason(eat)).toBe('healthy');
   });
 
+  it('Camp 1a AC1.3: a leaf in a protected cell stays when a log next to it is felled', () => {
+    const world = makeWorld();
+    world.setBlock(1, 10, 0, Block.LOG);
+    world.setBlock(2, 11, 0, Block.LEAVES);
+    world.setBlock(0, 11, 0, Block.LEAVES);
+    // The test context has no `keepLeaf`: only the protection can keep a leaf here.
+    const result = applyAction(ctxOf(world, 'creative'), { kind: 'break', x: 1, y: 10, z: 0 }, 0);
+    if (!result.ok) throw new Error('refused');
+    const cells = result.blocks.map((c) => `${c.x},${c.y},${c.z}`);
+    expect(cells).not.toContain('2,11,0');
+  });
+
   it('Kit 1b AC2.1: without protectedAt nothing is protected', () => {
     const world = makeWorld();
     const ctx = { ...ctxOf(world, 'creative'), protectedAt: undefined };

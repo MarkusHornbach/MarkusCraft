@@ -31,9 +31,9 @@ function countColour(px: Uint8ClampedArray, c: readonly [number, number, number]
 }
 
 describe('item icons', () => {
-  it('has a painted icon for every item that is not a block, and for the torch only of the blocks', () => {
+  it('has a painted icon for every item that is not a block, and for the torch and the campfire only of the blocks', () => {
     const painted = (id: number, block: number | null): boolean =>
-      block === null || id === Block.TORCH;
+      block === null || id === Block.TORCH || id === Block.CAMPFIRE;
     for (const item of ITEMS) {
       expect(paintItemIcon(item.id) !== null, item.name).toBe(painted(item.id, item.block));
     }
@@ -66,7 +66,7 @@ describe('item icons', () => {
   });
 
   it('every icon differs from every other in at least 10 % of its pixels (Phase 3 AC10.4)', () => {
-    expect(ICON_ITEMS.length).toBe(22);
+    expect(ICON_ITEMS.length).toBe(23);
     for (const a of ICON_ITEMS) {
       for (const b of ICON_ITEMS) {
         if (a >= b) continue;

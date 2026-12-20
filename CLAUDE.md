@@ -302,30 +302,29 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1a–1c1, Kit 1a–1b and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                       | Report                         | Before changing                                   |
-| ---------- | -------------------------- | ------------------------------ | ------------------------------------------------- |
-| Kit 1c     | `docs/kit-1-plan.md`       | `docs/kit-1c-report.md`        | signs, `read`, sign panel, `kit-all`, bot         |
-| Test 1c2   | `docs/test-1c-plan.md`     | `docs/test-1c2-report.md`      | step clock default, room specs, guard             |
-| Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena     |
-| Balance 1b | `docs/balance-1-plan.md`   | `docs/balance-1b-report.md`    | room hit slack, camp aggro in rooms, traffic      |
-| Story 1a   | `docs/story-1-plan.md`     | `docs/story-1a-report.md`      | say, blockAt, story chests, bot camps, flags      |
-| Story 1b   | `docs/story-1-plan.md`     | `docs/story-1b-report.md`      | Story view, `story1/`, bot entry, lab split       |
-| Polish 3   | `docs/polish-3-plan.md`    | `docs/polish-3-report.md`      | target frame, hit numbers, hearts, row health     |
-| Fix Crag 1 | –                          | `docs/fix-crag-1-report.md`    | Cragkeeper damage, bands B5 and B7                |
-| Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol            |
-| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus         |
-| Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass   |
-| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab    |
-| Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open  |
-| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min     |
-| Polish 4b  | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints |
-| Polish 5   | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing  |
-| Guide 1a   | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin  |
-| Guide 1b   | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets      |
-| Guide 1c   | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`  |
+| Part       | Plan                       | Report                         | Before changing                                      |
+| ---------- | -------------------------- | ------------------------------ | ---------------------------------------------------- |
+| Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena        |
+| Balance 1b | `docs/balance-1-plan.md`   | `docs/balance-1b-report.md`    | room hit slack, camp aggro in rooms, traffic         |
+| Story 1a   | `docs/story-1-plan.md`     | `docs/story-1a-report.md`      | say, blockAt, story chests, bot camps, flags         |
+| Story 1b   | `docs/story-1-plan.md`     | `docs/story-1b-report.md`      | Story view, `story1/`, bot entry, lab split          |
+| Polish 3   | `docs/polish-3-plan.md`    | `docs/polish-3-report.md`      | target frame, hit numbers, hearts, row health        |
+| Fix Crag 1 | –                          | `docs/fix-crag-1-report.md`    | Cragkeeper damage, bands B5 and B7                   |
+| Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol               |
+| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus            |
+| Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass      |
+| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab       |
+| Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open     |
+| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min        |
+| Polish 4b  | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints    |
+| Polish 5   | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing     |
+| Guide 1a   | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin     |
+| Guide 1b   | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets         |
+| Guide 1c   | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
+| Camp 1a    | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
@@ -340,6 +339,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1a–1c1, Kit 1a–1b and the fixes b
   (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
   hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed, Story 1
   only under Developer tools) is built.
+  **Camp 1** (leaf decay, the campfire: respawn point, rest, night skip; `docs/camp-1-plan.md`):
+  1a (decay, block) is built; 1b (respawn, rest, save format 9) is open.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

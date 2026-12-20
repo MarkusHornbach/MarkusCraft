@@ -16,7 +16,7 @@ import {
   STORY_GENERATOR,
   evalCondition,
 } from '../story/conditions';
-import type { StoryLayout } from '../story/layout';
+import { type StoryLayout, inPlacement } from '../story/layout';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
 import {
@@ -263,6 +263,12 @@ export class StoryRunner {
   protectedAt(x: number, y: number, z: number, player: StoryPlayer): boolean {
     if (!this.anyProtection) return false;
     return protectedFor(this.config, this.context(player), x, y, z);
+  }
+
+  /** Whether a cell lies in one of the story's template placements (Camp 1a: its leaves never decay). */
+  inPlacement(x: number, y: number, z: number): boolean {
+    const layout = this.config.layout;
+    return layout !== undefined && inPlacement(layout, x, y, z);
   }
 
   /** The `protectedAt` of an action: one condition context for the whole action. */

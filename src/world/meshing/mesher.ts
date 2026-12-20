@@ -24,8 +24,10 @@ import {
   RENDER_NONE,
   RENDER_OPAQUE,
   RENDER_TRANSLUCENT,
+  SHAPE_CAMPFIRE,
   SHAPE_CUBE,
   SHAPE_TORCH,
+  Tile,
 } from '../blocks';
 import { LIGHT_OPEN_SKY } from '../light/lightRules';
 import { TILE_UVS } from './atlasLayout';
@@ -170,21 +172,53 @@ for (let f = 0; f < 6; f++) {
   }
 }
 
+interface BoxDef {
+  min: readonly [number, number, number];
+  max: readonly [number, number, number];
+  faces: readonly (readonly [number, number, number, number] | null)[];
+}
+
+/** One drawn quad of a non-cube block: 4 corners × xyz (block units), 4 × uv (tile fractions), face. */
+interface ShapeQuad {
+  positions: Float32Array;
+  uvs: Float32Array;
+  face: number;
+}
+
+/** The quads of boxes in sixteenths of a block; each box lists its faces' part of the tile. */
+function quadsOf(boxes: readonly BoxDef[]): ShapeQuad[] {
+  const quads: ShapeQuad[] = [];
+  for (const box of boxes) {
+    for (let f = 0; f < 6; f++) {
+      const uv = box.faces[f];
+      if (!uv) continue;
+      const positions = new Float32Array(12);
+      const uvs = new Float32Array(8);
+      for (let k = 0; k < 4; k++) {
+        for (let axis = 0; axis < 3; axis++) {
+          const t = CORNER_POS[(f * 4 + k) * 3 + axis];
+          positions[k * 3 + axis] = (box.min[axis] + t * (box.max[axis] - box.min[axis])) / 16;
+        }
+        uvs[k * 2] = CORNER_U[k] === 1 ? uv[2] : uv[0];
+        uvs[k * 2 + 1] = CORNER_V[k] === 1 ? uv[3] : uv[1];
+      }
+      quads.push({ positions, uvs, face: f });
+    }
+  }
+  return quads;
+}
+
 /**
  * The torch: a stick with a flame on top, as boxes in sixteenths of a block. Each box
  * lists its faces with the part of the tile they show (u0, v0, u1, v1 as fractions of the
  * tile, v from its bottom). The stick's top lies under the flame and its bottom on the
  * block below, so neither is drawn: ten quads.
  */
-const TORCH_BOXES: readonly {
-  min: readonly [number, number, number];
-  max: readonly [number, number, number];
-  faces: readonly (readonly [number, number, number, number] | null)[];
-}[] = (() => {
+const TORCH_QUADS: ShapeQuad[] = (() => {
   const stickSide = [7 / 16, 0, 9 / 16, 10 / 16] as const;
   const flameSide = [6 / 16, 10 / 16, 10 / 16, 14 / 16] as const;
   const flameTop = [6 / 16, 12 / 16, 10 / 16, 1] as const;
-  return [
+  return quadsOf([
     {
       min: [7, 0, 7],
       max: [9, 10, 9],
@@ -195,35 +229,71 @@ const TORCH_BOXES: readonly {
       max: [10, 14, 10],
       faces: [flameSide, flameSide, flameTop, flameSide, flameSide, flameSide],
     },
-  ];
+  ]);
 })();
 
-/** Quads of the torch: per quad 4 corners × xyz (block units), 4 × uv (tile fractions), face. */
-const TORCH_QUADS: { positions: Float32Array; uvs: Float32Array; face: number }[] = [];
-for (const box of TORCH_BOXES) {
-  for (let f = 0; f < 6; f++) {
-    const uv = box.faces[f];
-    if (!uv) continue;
-    const positions = new Float32Array(12);
-    const uvs = new Float32Array(8);
-    for (let k = 0; k < 4; k++) {
-      for (let axis = 0; axis < 3; axis++) {
-        const t = CORNER_POS[(f * 4 + k) * 3 + axis];
-        positions[k * 3 + axis] = (box.min[axis] + t * (box.max[axis] - box.min[axis])) / 16;
+/**
+ * The campfire (Camp 1a): a ring of four low stones (4/16 high) around two crossed logs, drawn
+ * from two tiles, and two crossed flame planes (12/16 high). Bottoms are never drawn.
+ */
+const CAMPFIRE_STONE_QUADS: ShapeQuad[] = (() => {
+  const side = [2 / 16, 0, 14 / 16, 4 / 16] as const;
+  const top = [2 / 16, 2 / 16, 14 / 16, 14 / 16] as const;
+  const stone = (min: [number, number, number], max: [number, number, number]): BoxDef => ({
+    min,
+    max,
+    faces: [side, side, top, null, side, side],
+  });
+  return quadsOf([
+    stone([2, 0, 2], [14, 4, 5]),
+    stone([2, 0, 11], [14, 4, 14]),
+    stone([2, 0, 5], [5, 4, 11]),
+    stone([11, 0, 5], [14, 4, 11]),
+  ]);
+})();
+const CAMPFIRE_LOG_QUADS: ShapeQuad[] = (() => {
+  const log = [1 / 16, 1 / 16, 15 / 16, 4 / 16] as const;
+  const end = [1 / 16, 1 / 16, 4 / 16, 4 / 16] as const;
+  return quadsOf([
+    { min: [5, 0, 6], max: [11, 3, 8], faces: [end, end, log, null, log, log] },
+    { min: [8, 2, 5], max: [10, 5, 11], faces: [log, log, log, null, end, end] },
+  ]);
+})();
+/** Two planes through the cell's diagonals, each drawn from both sides (no culling needed). */
+const CAMPFIRE_FLAME_QUADS: ShapeQuad[] = (() => {
+  const quads: ShapeQuad[] = [];
+  const planes: [number, number, number, number][] = [
+    [3, 3, 13, 13],
+    [13, 3, 3, 13],
+  ];
+  for (const [x0, z0, x1, z1] of planes) {
+    for (const flip of [false, true]) {
+      const xs = flip ? [x1, x0, x0, x1] : [x0, x1, x1, x0];
+      const zs = flip ? [z1, z0, z0, z1] : [z0, z1, z1, z0];
+      const ys = [2, 2, 14, 14];
+      const positions = new Float32Array(12);
+      const uvs = new Float32Array(8);
+      for (let k = 0; k < 4; k++) {
+        positions[k * 3] = xs[k] / 16;
+        positions[k * 3 + 1] = ys[k] / 16;
+        positions[k * 3 + 2] = zs[k] / 16;
+        // Inside the tile, so the atlas never bleeds a neighbour into the flame's edge.
+        uvs[k * 2] = 1 / 32 + CORNER_U[k] * (30 / 32);
+        uvs[k * 2 + 1] = 1 / 32 + CORNER_V[k] * (30 / 32);
       }
-      uvs[k * 2] = CORNER_U[k] === 1 ? uv[2] : uv[0];
-      uvs[k * 2 + 1] = CORNER_V[k] === 1 ? uv[3] : uv[1];
+      quads.push({ positions, uvs, face: 2 });
     }
-    TORCH_QUADS.push({ positions, uvs, face: f });
   }
-}
+  return quads;
+})();
 
 /**
- * Emits the torch in cell (x, y, z). It casts and receives no ambient occlusion, and all
- * its vertices carry the light of its own cell: it is too thin to show a gradient.
+ * Emits the quads of a non-cube block in cell (x, y, z). They cast and receive no ambient
+ * occlusion, and all vertices carry the light of the block's own cell: too small for a gradient.
  */
-function emitTorch(
+function emitQuads(
   builder: MeshBuilder,
+  quads: readonly ShapeQuad[],
   tile: number,
   x: number,
   y: number,
@@ -236,7 +306,7 @@ function emitTorch(
   const dv = TILE_UVS[tile * 4 + 3] - v0;
   const sky = (packed >> 4) / LIGHT_MAX;
   const glow = (packed & 15) / LIGHT_MAX;
-  for (const quad of TORCH_QUADS) {
+  for (const quad of quads) {
     builder.reserveQuad();
     const base = builder.vertexCount;
     const shade = FACE_SHADES[quad.face];
@@ -261,6 +331,33 @@ function emitTorch(
     builder.vertexCount += 4;
     builder.indexCount += 6;
   }
+}
+
+/** The torch: all its quads from one tile. */
+function emitTorch(
+  builder: MeshBuilder,
+  tile: number,
+  x: number,
+  y: number,
+  z: number,
+  packed: number,
+): void {
+  emitQuads(builder, TORCH_QUADS, tile, x, y, z, packed);
+}
+
+/** The campfire: stones and logs from the stone and bark tiles, the flame from its own tile. */
+function emitCampfire(
+  builder: MeshBuilder,
+  stoneTile: number,
+  flameTile: number,
+  x: number,
+  y: number,
+  z: number,
+  packed: number,
+): void {
+  emitQuads(builder, CAMPFIRE_STONE_QUADS, stoneTile, x, y, z, packed);
+  emitQuads(builder, CAMPFIRE_LOG_QUADS, Tile.LOG_BARK, x, y, z, packed);
+  emitQuads(builder, CAMPFIRE_FLAME_QUADS, flameTile, x, y, z, packed);
 }
 
 /** Growable vertex/index storage, reused between calls to avoid garbage. */
@@ -391,8 +488,14 @@ export function meshChunk(
         const kind = BLOCK_RENDER[id];
         if (kind === RENDER_NONE) continue;
         const builder = builders[kind - 1];
-        if (BLOCK_SHAPE[id] === SHAPE_TORCH) {
+        const shape = BLOCK_SHAPE[id];
+        if (shape === SHAPE_TORCH) {
           emitTorch(builder, BLOCK_TILE_SIDE[id], x, y, z, lit ? paddedLight[p] : LIGHT_OPEN_SKY);
+          continue;
+        }
+        if (shape === SHAPE_CAMPFIRE) {
+          const packed = lit ? paddedLight[p] : LIGHT_OPEN_SKY;
+          emitCampfire(builder, BLOCK_TILE_SIDE[id], BLOCK_TILE_TOP[id], x, y, z, packed);
           continue;
         }
         // Water that has no water above it gets a lowered surface.

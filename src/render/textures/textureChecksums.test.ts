@@ -15,19 +15,24 @@ function fnv(bytes: Uint8ClampedArray, hash = 0x811c9dc5): number {
   return h >>> 0;
 }
 
-/** Phase 9C1: tile 25 (tuft block); 9D1: 26 (heartwood); Kit 1b: 27–29 (wardstones); 1c: 30–31 (signs). */
-const TILES_CHECKSUM = 3879640843;
+/**
+ * Phase 9C1: tile 25 (tuft block); 9D1: 26 (heartwood); Kit 1b: 27–29 (wardstones); 1c: 30–31
+ * (signs); Story 2a: 32 (emberglass); Camp 1a: 33–34 (campfire stone and flame; tiles 0–32 are
+ * unchanged: their checksum was 3879640843).
+ */
+const TILES_CHECKSUM = 890113449;
 /**
  * Phase 9C1: raw and cooked meat, antler, tuft and the antler spear joined; 9D1: heartwood;
- * 9E1: the stone and iron swords and salve moss.
+ * 9E1: the stone and iron swords and salve moss; Camp 1a: the campfire (without it the checksum
+ * stays 1567416505).
  */
-const ICONS_CHECKSUM = 1567416505;
+const ICONS_CHECKSUM = 3094367993;
 
 describe('texture checksums (Phase 9C1 AC3.3)', () => {
   it('pins every tile, in tile order', () => {
     let h = 0x811c9dc5;
     for (let tile = 0; tile < TILE_COUNT; tile++) h = fnv(paintTile(tile), h);
-    expect(TILE_COUNT).toBe(33);
+    expect(TILE_COUNT).toBe(35);
     expect(h).toBe(TILES_CHECKSUM);
   });
 

@@ -1,5 +1,6 @@
 // Block registry: a data table describing every block, plus fast lookup arrays.
 import {
+  CAMPFIRE_LIGHT,
   EMBERGLASS_LIGHT,
   HOTBAR_SLOTS,
   LEAVES_OPACITY,
@@ -44,6 +45,8 @@ export const Tile = {
   INSCRIBED_STONE: 30,
   SIGN_BOARD: 31,
   EMBERGLASS: 32,
+  CAMPFIRE_STONE: 33,
+  CAMPFIRE_FLAME: 34,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -83,13 +86,14 @@ export const Block = {
   INSCRIBED_STONE: 26,
   SIGN_BOARD: 27,
   EMBERGLASS: 28,
+  CAMPFIRE: 29,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
 export type RenderKind = 'none' | 'opaque' | 'cutout' | 'translucent';
 
-/** How a block is drawn and aimed at: a full cube, or the torch's stick and flame. */
-export type BlockShape = 'cube' | 'torch';
+/** How a block is drawn and aimed at: a full cube, the torch's stick and flame, or the campfire. */
+export type BlockShape = 'cube' | 'torch' | 'campfire';
 
 export interface BlockTiles {
   top: TileId;
@@ -344,6 +348,26 @@ export const BLOCKS: readonly BlockDef[] = [
     opacity: 0,
     emission: EMBERGLASS_LIGHT,
   },
+  // Camp 1a: a low fire on a ring of stones; walked through, stands on the floor, lights its cell.
+  {
+    id: Block.CAMPFIRE,
+    name: 'campfire',
+    label: 'Campfire',
+    solid: false,
+    targetable: true,
+    shape: 'campfire',
+    needsSupport: true,
+    render: 'cutout',
+    // `side` is the ring's stone, `top` the flame (the mesher reads both).
+    tiles: { top: Tile.CAMPFIRE_FLAME, side: Tile.CAMPFIRE_STONE, bottom: Tile.CAMPFIRE_STONE },
+    slot: null,
+    breakable: true,
+    replaceable: false,
+    castsAo: false,
+    mergesFaces: false,
+    opacity: 0,
+    emission: CAMPFIRE_LIGHT,
+  },
 ];
 
 /** Kit 1c: whether a block is a sign (the `read` action's block). */
@@ -357,7 +381,12 @@ export const RENDER_CUTOUT = 2;
 export const RENDER_TRANSLUCENT = 3;
 export const SHAPE_CUBE = 0;
 export const SHAPE_TORCH = 1;
-const SHAPE_CODES: Record<BlockShape, number> = { cube: SHAPE_CUBE, torch: SHAPE_TORCH };
+export const SHAPE_CAMPFIRE = 2;
+const SHAPE_CODES: Record<BlockShape, number> = {
+  cube: SHAPE_CUBE,
+  torch: SHAPE_TORCH,
+  campfire: SHAPE_CAMPFIRE,
+};
 const RENDER_CODES: Record<RenderKind, number> = {
   none: RENDER_NONE,
   opaque: RENDER_OPAQUE,
@@ -368,7 +397,7 @@ const RENDER_CODES: Record<RenderKind, number> = {
 // Flat lookup arrays for hot paths (meshing, physics). Unknown ids behave like air.
 export const BLOCK_SOLID = new Uint8Array(256);
 export const BLOCK_TARGETABLE = new Uint8Array(256);
-/** `SHAPE_CUBE` or `SHAPE_TORCH`. */
+/** `SHAPE_CUBE`, `SHAPE_TORCH` or `SHAPE_CAMPFIRE`. */
 export const BLOCK_SHAPE = new Uint8Array(256);
 export const BLOCK_NEEDS_SUPPORT = new Uint8Array(256);
 export const BLOCK_RENDER = new Uint8Array(256);

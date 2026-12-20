@@ -128,7 +128,7 @@ describe('texts', () => {
       [me],
       T,
     );
-    expect(noticeTexts(coal.outcomes, 'me', T)).toContain('Unlocked: Torch');
+    expect(noticeTexts(coal.outcomes, 'me', T)).toContain('Unlocked: Torch, Campfire');
     const craft = stepProgress(
       EMPTY_PROGRESS,
       me,

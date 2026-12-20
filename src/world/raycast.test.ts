@@ -98,6 +98,22 @@ describe('raycast (AC9.1)', () => {
   });
 });
 
+describe('aiming at a campfire (Camp 1a AC1.7)', () => {
+  it('has a box of 14/16 × 8/16 × 14/16, centred on the floor of the cell', () => {
+    const box = aimBox(Block.CAMPFIRE);
+    expect([box.x1 - box.x0, box.y1 - box.y0, box.z1 - box.z0]).toEqual([14 / 16, 8 / 16, 14 / 16]);
+    expect([box.x0, box.y0, box.z0]).toEqual([1 / 16, 0, 1 / 16]);
+  });
+
+  it('a ray above the box goes on to the block behind it; one through the box hits', () => {
+    const get = worldOf({ '2,0,0': Block.CAMPFIRE, '4,0,0': Block.STONE });
+    const above = raycast(get, 0.5, 0.9, 0.5, 1, 0, 0, 10);
+    expect(above?.x).toBe(4);
+    const through = raycast(get, 0.5, 0.25, 0.5, 1, 0, 0, 10);
+    expect([through?.x, through?.id]).toEqual([2, Block.CAMPFIRE]);
+  });
+});
+
 describe('aiming at a torch (Phase 4 AC7.3)', () => {
   const box = aimBox(Block.TORCH);
 

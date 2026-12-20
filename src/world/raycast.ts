@@ -1,6 +1,11 @@
 // Voxel ray traversal (Amanatides–Woo): finds the first targetable block along a ray.
-import { TORCH_AIM_HEIGHT, TORCH_AIM_WIDTH } from '../game/config';
-import { BLOCK_SHAPE, BLOCK_SOLID, BLOCK_TARGETABLE, SHAPE_CUBE } from './blocks';
+import {
+  CAMPFIRE_AIM_HEIGHT,
+  CAMPFIRE_AIM_WIDTH,
+  TORCH_AIM_HEIGHT,
+  TORCH_AIM_WIDTH,
+} from '../game/config';
+import { BLOCK_SHAPE, BLOCK_SOLID, BLOCK_TARGETABLE, SHAPE_CAMPFIRE, SHAPE_CUBE } from './blocks';
 
 /** A box inside a cell, in block units relative to the cell's corner. */
 export interface CellBox {
@@ -22,9 +27,20 @@ const TORCH_BOX: CellBox = {
   z1: 0.5 + TORCH_AIM_WIDTH / 2,
 };
 
+const CAMPFIRE_BOX: CellBox = {
+  x0: 0.5 - CAMPFIRE_AIM_WIDTH / 2,
+  y0: 0,
+  z0: 0.5 - CAMPFIRE_AIM_WIDTH / 2,
+  x1: 0.5 + CAMPFIRE_AIM_WIDTH / 2,
+  y1: CAMPFIRE_AIM_HEIGHT,
+  z1: 0.5 + CAMPFIRE_AIM_WIDTH / 2,
+};
+
 /** The box a block is aimed at with, and its target outline: the whole cell for cubes. */
 export function aimBox(id: number): CellBox {
-  return BLOCK_SHAPE[id] === SHAPE_CUBE ? FULL_BOX : TORCH_BOX;
+  const shape = BLOCK_SHAPE[id];
+  if (shape === SHAPE_CUBE) return FULL_BOX;
+  return shape === SHAPE_CAMPFIRE ? CAMPFIRE_BOX : TORCH_BOX;
 }
 
 export interface RayHit {

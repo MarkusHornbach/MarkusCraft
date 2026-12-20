@@ -22,6 +22,8 @@ const BREAK_SECONDS: ReadonlyMap<number, number> = new Map([
   [Block.HEARTWOOD_BLOCK, 1.5],
   [Block.WORKBENCH, 1.5],
   [Block.CHEST, 1.5],
+  // Camp 1a: a campfire breaks like planks, by hand or with any tool (no tool class).
+  [Block.CAMPFIRE, 1.5],
   [Block.LOG, 2.0],
   [Block.STONE, 3.0],
   [Block.BRICKS, 3.0],

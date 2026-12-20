@@ -62,3 +62,29 @@ describe('Emberglass in the light (Story 2a AC1.7)', () => {
     expectCorrect(world);
   });
 });
+
+describe('the campfire in the light (Camp 1a AC1.8)', () => {
+  it('lights 13, the cell beside it 12, and keeps the invariant when placed and broken', () => {
+    const world = worldOf(flatGroup());
+    expect(world.setBlock(40, 11, 40, Block.CAMPFIRE)).toBe(true);
+    expect(block(world, 40, 11, 40)).toBe(13);
+    expect(block(world, 41, 11, 40)).toBe(12);
+    expect(block(world, 40, 11, 46)).toBe(7);
+    // Opacity 0 like a torch: another light behind it still shines through.
+    world.setBlock(44, 11, 40, Block.TORCH);
+    expect(block(world, 42, 11, 40)).toBe(12);
+    expectCorrect(world);
+    expect(world.setBlock(40, 11, 40, Block.AIR)).toBe(true);
+    expect(block(world, 40, 11, 40)).toBe(10);
+    expect(block(world, 41, 11, 40)).toBe(11);
+    world.setBlock(44, 11, 40, Block.AIR);
+    for (const [x, y, z] of [
+      [40, 11, 40],
+      [41, 11, 40],
+      [40, 11, 46],
+    ]) {
+      expect(block(world, x, y, z)).toBe(0);
+    }
+    expectCorrect(world);
+  });
+});

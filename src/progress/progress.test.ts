@@ -200,13 +200,14 @@ describe('XP, finds, crafts and levels (Phase 8 AC2.2)', () => {
       level: 2,
       recipes: [5, 6, 7],
     });
-    // Fix Adventure 1: the torch comes with task 11 "Make 2 coal" (starting count).
+    // Fix Adventure 1: the torch comes with task 11 "Make 2 coal" (starting count); Camp 1a: the
+    // campfire comes with it.
     const coal: WorldProgress = {
       done: [...atChapter(3).done, 9, 10],
       counts: [{ task: 11, count: 1 }],
     };
     const unlock = stepProgress(coal, me(), craft(11, Item.COAL, 1), [me()], T);
-    expect(unlock.outcomes).toContainEqual({ kind: 'unlocked', recipes: [20] });
+    expect(unlock.outcomes).toContainEqual({ kind: 'unlocked', recipes: [20, 29] });
     expect(recipesOfLevel(4, T)).toEqual([16, 18]);
   });
 
@@ -334,7 +335,7 @@ describe('what a guest shows (Phase 8 plan 5.12)', () => {
     );
     expect(torch).toEqual([
       { kind: 'taskDone', task: 11, actor: 'Ben', by: 'Ben' },
-      { kind: 'unlocked', recipes: [20] },
+      { kind: 'unlocked', recipes: [20, 29] },
     ]);
     // A replaced book (the test tool) shows nothing for chapters it does not complete.
     expect(outcomesOfBook(after, EMPTY_PROGRESS, [], T)).toEqual([]);

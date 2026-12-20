@@ -106,6 +106,11 @@ export const HELD_LIGHTS_MAX = 4;
 export const WARDSTONE_LIGHT = 10;
 /** Story 2a: the block light of Emberglass (a torch's, so a wall of it lights a room). */
 export const EMBERGLASS_LIGHT = 14;
+/** Camp 1a: the block light of a campfire (a torch's 14 less one; it reaches 12 cells further). */
+export const CAMPFIRE_LIGHT = 13;
+/** The box a campfire is aimed at with (and its target outline): 14/16 × 8/16 × 14/16 of a block. */
+export const CAMPFIRE_AIM_WIDTH = 14 / 16;
+export const CAMPFIRE_AIM_HEIGHT = 8 / 16;
 /**
  * The box a torch is aimed at with (and its target outline), in blocks: wider than the
  * drawn stick so a finger can hit it, and as high as the flame. It stands on the cell's

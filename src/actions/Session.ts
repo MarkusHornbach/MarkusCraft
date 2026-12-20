@@ -18,6 +18,7 @@ import { simReader } from '../hunting/simReader';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { blockLookup } from '../story/blockLookup';
 import type { SignView } from '../story/signs';
+import { isEditedCell } from '../world/leafDecay';
 import type { ConditionContext } from '../story/conditions';
 import type { FlagChange, StoryState } from '../story/triggers';
 import {
@@ -110,6 +111,8 @@ export interface LocalHost {
     getState?(x: number, y: number, z: number): BlockState | null;
     /** Story 1a: whether a chunk is loaded (`blockAt` reads null there); absent: always. */
     hasChunk?(cx: number, cz: number): boolean;
+    /** Camp 1a: the recorded edits (placed blocks keep their leaves); tests may leave them out. */
+    readonly edits?: ReadonlyMap<string, ReadonlyMap<number, number>>;
     setState?(x: number, y: number, z: number, state: BlockState | null): boolean;
   };
   mode: GameMode;
@@ -337,6 +340,15 @@ export class LocalSession implements Session {
    * The simulation time, once per simulation step while health is on (Phase 9 part B):
    * regeneration. At full health it costs one comparison and reports nothing.
    */
+  /** Leaf decay (Camp 1a): placed leaves and story placements never decay. */
+  private readonly keepLeaf = (x: number, y: number, z: number): boolean => {
+    const edits = this.host.world.edits;
+    return (
+      (edits !== undefined && isEditedCell(edits, x, y, z)) ||
+      (this.runner?.inPlacement(x, y, z) ?? false)
+    );
+  };
+
   noteTime(nowMs: number): void {
     if (this.host.mode !== 'gathering') return;
     const next = regenerate(this.current, this.health, nowMs);
@@ -414,6 +426,7 @@ export class LocalSession implements Session {
       creatures: sim ? simReader(sim) : undefined,
       tables: this.tables,
       protectedAt: this.runner?.protection(this.player(pose)),
+      keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
