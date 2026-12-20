@@ -152,15 +152,20 @@ test('Fix Adventure 1 AC1.5: one real smelt finishes "Make 16 coal", which unloc
   expect((await getState(page)).smelting).toBeNull();
   expect((await progress(page))?.done).toContain(11);
   const notices: string[] = [];
-  for (let i = 0; i < 6 && !notices.includes('Unlocked: Torch'); i++) {
+  for (let i = 0; i < 6 && !notices.includes('Unlocked: Torch, Campfire'); i++) {
     const text = (await progress(page))?.notice;
     if (text && !notices.includes(text)) notices.push(text);
-    if (!notices.includes('Unlocked: Torch')) await step(page, 60);
+    if (!notices.includes('Unlocked: Torch, Campfire')) await step(page, 60);
   }
+  // Camp 1a: the campfire comes with the torch, so the notice names both.
   // Guide 1a: the tracker says the task it moved to (its title alone in the Adventure).
-  expect(notices).toEqual(['Make 16 coal', 'Task done: Make 16 coal · +20 XP', 'Unlocked: Torch']);
+  expect(notices).toEqual([
+    'Make 16 coal',
+    'Task done: Make 16 coal · +20 XP',
+    'Unlocked: Torch, Campfire',
+  ]);
   await whenIdle(page);
-  await expect(page.locator('.progress-notice')).toHaveText('Unlocked: Torch');
+  await expect(page.locator('.progress-notice')).toHaveText('Unlocked: Torch, Campfire');
 
   await row('torch').scrollIntoViewIfNeeded();
   await expect(row('torch')).not.toHaveClass(/locked/);
