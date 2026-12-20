@@ -294,8 +294,8 @@ hold:
   previews). The Pi's main build is the home of shared worlds; worlds are stored per site,
   so GitHub Pages stays a single-player site and each PR preview starts with an empty
   world list (owner, 2026-11-17).
-- Before planning or implementing a phase part that touches multiplayer, the Pi preview
-  or build variables, read `sync/status.md` in the owner's private repository
+- Before planning or implementing a phase part that touches multiplayer, the Pi preview,
+  Pi storage or build variables, read `sync/status.md` in the owner's private repository
   `MarkusHornbach/pi-infra` if it is reachable (read only, never write there). Never copy
   hostnames, domains, addresses or secrets from it into this repository (code, docs,
   tests, commit messages, pull requests). What the Pi side has to do goes into the part's
@@ -303,46 +303,30 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                       | Report                         | Before changing                                      |
-| ---------- | -------------------------- | ------------------------------ | ---------------------------------------------------- |
-| Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena        |
-| Balance 1b | `docs/balance-1-plan.md`   | `docs/balance-1b-report.md`    | room hit slack, camp aggro in rooms, traffic         |
-| Story 1a   | `docs/story-1-plan.md`     | `docs/story-1a-report.md`      | say, blockAt, story chests, bot camps, flags         |
-| Story 1b   | `docs/story-1-plan.md`     | `docs/story-1b-report.md`      | Story view, `story1/`, bot entry, lab split          |
-| Polish 3   | `docs/polish-3-plan.md`    | `docs/polish-3-report.md`      | target frame, hit numbers, hearts, row health        |
-| Fix Crag 1 | –                          | `docs/fix-crag-1-report.md`    | Cragkeeper damage, bands B5 and B7                   |
-| Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol               |
-| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus            |
-| Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass      |
-| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab       |
-| Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open     |
-| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min        |
-| Polish 4b  | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints    |
-| Polish 5   | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing     |
-| Guide 1a   | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin     |
-| Guide 1b   | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets         |
-| Guide 1c   | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
-| Camp 1a    | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
-| Camp 1b    | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
+| Part      | Plan                       | Report                         | Before changing                                      |
+| --------- | -------------------------- | ------------------------------ | ---------------------------------------------------- |
+| Rooms a   | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol               |
+| Rooms b   | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus            |
+| Story 2a  | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass      |
+| Story 2b  | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab       |
+| Story 2c  | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open     |
+| Polish 4a | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min        |
+| Polish 4b | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints    |
+| Polish 5  | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing     |
+| Guide 1a  | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin     |
+| Guide 1b  | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets         |
+| Guide 1c  | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
+| Camp 1a   | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
+| Camp 1b   | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
-  of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
-  Map 1, Test 1, Kit 1 (how to write a story: `docs/story-kit.md`), Balance 1, Story 1,
-  Polish 3, Story rooms. Story 2 (a two-hour chapter: `docs/story-2-plan.md`, spoiler-free;
-  content `docs/story-2-content.md`, read only by 2b and 2c): 2a (engine and pacing
-  measurement), 2b (the site, every template, chapters 1–3) and 2c (chapters 4–6, the whole
-  book; listed since Polish 5) are built; the length target (P1) is open (`docs/story-2c-report.md`).
-  **Guide 1** (guidance for every story, then the Story 2 touch-up; `docs/guide-1-plan.md`, spoilers only
-  in `docs/guide-1-content.md`): three parts, all built: 1a (texts and screens), 1b (map and sites), 1c (Story 2's texts, hold and marks).
-  Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`): 4a the night
-  (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
-  hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed, Story 1
-  only under Developer tools) is built.
-  **Camp 1** (leaf decay, the campfire: respawn point, rest, night skip; `docs/camp-1-plan.md`):
-  1a (decay, block) and 1b (respawn, rest, save format 9; `docs/camp-details.md`) are built.
+  of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
+  (`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
+  series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
+  `docs/storage-1-plan.md`): planned, parts A (server and stores) and B (the shell) not built.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
