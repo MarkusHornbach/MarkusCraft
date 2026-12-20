@@ -746,6 +746,74 @@ function paintTorch(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/** Camp 1a: the rubble of the campfire's ring, warm grey with soot on the upper rows. */
+function paintCampfireStone(rng: Rng): Uint8ClampedArray {
+  const px = baseCoat(rng, [92, 86, 80], [148, 136, 122], 12);
+  // Stones: dark joints in rough courses, each course offset like laid rubble.
+  for (let row = 0; row < 4; row++) {
+    const y = row * 8 + Math.floor(rng() * 2);
+    const shift = Math.floor(rng() * 8);
+    for (let x = 0; x < S; x++) {
+      shadePixel(px, x, y, -40);
+      shadePixel(px, x, y + 1, 10);
+    }
+    for (let joint = 0; joint < 3; joint++) {
+      const x = shift + joint * 11 + Math.floor(rng() * 3);
+      for (let i = 1; i < 8; i++) shadePixel(px, x, y + i, -34);
+    }
+  }
+  // Soot: the upper rows are darker, where the flames lick the stones.
+  for (let y = 0; y < S; y++) {
+    const soot = Math.max(0, 1 - y / (S * 0.6)) * -26;
+    for (let x = 0; x < S; x++) shadePixel(px, x, y, soot + (rng() - 0.5) * 8);
+  }
+  speckle(px, rng, 40, 12);
+  speckle(px, rng, 40, -12);
+  return px;
+}
+
+/**
+ * Camp 1a: a cut-out flame, wide at its root and licking up in three tongues, from a dark red
+ * rim over orange to a pale yellow core. Transparent outside (the cutout pass).
+ */
+function paintCampfireFlame(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  const phase = rng() * Math.PI * 2;
+  // Tongues: centre, half-width at the root, height (0..1 of the tile) and lean.
+  const tongues = [
+    { cx: 0, w: 0.3, h: 0.96, lean: 0.05 },
+    { cx: -0.2, w: 0.17, h: 0.62, lean: -0.1 },
+    { cx: 0.21, w: 0.15, h: 0.55, lean: 0.12 },
+  ];
+  for (let y = 0; y < S; y++) {
+    const h = (S - 1 - y) / (S - 1);
+    for (let x = 0; x < S; x++) {
+      const dx = x / (S - 1) - 0.5;
+      let best = -1;
+      for (const t of tongues) {
+        if (h > t.h) continue;
+        const rise = h / t.h;
+        const width = t.w * (1 - rise ** 1.7) + 0.012 * Math.sin(h * 24 + phase);
+        const centre = t.cx + t.lean * rise + 0.02 * Math.sin(h * 11 + phase + t.cx * 9);
+        const edge = width > 0 ? Math.abs(dx - centre) / width : 2;
+        if (edge <= 1) best = Math.max(best, 1 - edge);
+      }
+      if (best < 0) continue;
+      const flicker = (rng() - 0.5) * 14;
+      // Core: close to the middle of a tongue and low down; rim: close to its edge.
+      const heat = Math.min(1, best * 1.4 - h * 0.35);
+      const colour: Rgb =
+        heat < 0.12
+          ? [150 + flicker, 38, 20]
+          : heat < 0.5
+            ? mix([226, 84, 22], [250, 170, 44], (heat - 0.12) / 0.38)
+            : mix([250, 170, 44], [255, 244, 190], Math.min(1, (heat - 0.5) / 0.5));
+      setPixel(px, x, y, [colour[0], colour[1] + flicker, colour[2] + flicker * 0.4]);
+    }
+  }
+  return px;
+}
+
 /** Painters indexed by tile id. */
 const CHEST_FRAME: Rgb = [84, 56, 34];
 
@@ -1126,6 +1194,8 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.INSCRIBED_STONE] = paintInscribedStone;
   painters[Tile.SIGN_BOARD] = paintSignBoard;
   painters[Tile.EMBERGLASS] = paintEmberglass;
+  painters[Tile.CAMPFIRE_STONE] = paintCampfireStone;
+  painters[Tile.CAMPFIRE_FLAME] = paintCampfireFlame;
   return painters;
 })();
 

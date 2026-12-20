@@ -83,6 +83,8 @@ const PINNED_UNLOCKS: Record<number, string> = {
   27: 'T28',
   // Story 2a AC1.7: Emberglass comes with level 7.
   28: 'L7',
+  // Camp 1a: the campfire comes with the torch, task 11.
+  29: 'T11',
 };
 
 function pinTasks(tasks: typeof TASKS): Record<number, [number, string, number]> {

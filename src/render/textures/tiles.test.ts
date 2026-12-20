@@ -7,7 +7,7 @@ import { buildAtlas, downsample } from './atlas';
 import { TILE_PAINTERS, paintAllTiles, paintTile } from './tiles';
 
 const PIXELS = TILE_SIZE * TILE_SIZE;
-const CUTOUT_TILES: number[] = [Tile.LEAVES, Tile.GLASS];
+const CUTOUT_TILES: number[] = [Tile.LEAVES, Tile.GLASS, Tile.CAMPFIRE_FLAME];
 
 function alphas(px: Uint8ClampedArray): number[] {
   return Array.from({ length: PIXELS }, (_, i) => px[i * 4 + 3]);
@@ -85,6 +85,16 @@ describe('tile painters', () => {
     expect(leafHoles).toBeLessThan(0.45);
     const glassHoles = alphas(tiles[Tile.GLASS]).filter((v) => v === 0).length / PIXELS;
     expect(glassHoles).toBeGreaterThan(0.6);
+    // Camp 1a: the flame is a tongue of fire in the middle of the tile, warm where it shows.
+    const flameHoles = alphas(tiles[Tile.CAMPFIRE_FLAME]).filter((v) => v === 0).length / PIXELS;
+    expect(flameHoles).toBeGreaterThan(0.3);
+    expect(flameHoles).toBeLessThan(0.7);
+    const flame = mean(tiles[Tile.CAMPFIRE_FLAME]);
+    expect(flame.r).toBeGreaterThan(flame.g + 20);
+    expect(flame.g).toBeGreaterThan(flame.b + 40);
+    const ring = mean(tiles[Tile.CAMPFIRE_STONE]);
+    expect(ring.r).toBeGreaterThan(ring.b);
+    expect((ring.r + ring.g + ring.b) / 3).toBeLessThan(150);
   });
 
   it('have visible structure (AC5.3)', () => {

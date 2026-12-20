@@ -27,6 +27,7 @@ describe('break times (Phase 3 AC7.1)', () => {
       tuft_block: 0.6,
       heartwood_block: 1.5,
       emberglass: 0.4,
+      campfire: 1.5,
     };
     const table = Object.fromEntries(
       BLOCKS.filter((def) => def.breakable).map((def) => [def.name, breakTimeMs(def.id)]),
@@ -100,6 +101,8 @@ describe('tools (Phase 3 AC11.1)', () => {
     tuft_block: null,
     heartwood_block: 'axe',
     emberglass: null,
+    // Camp 1a: breaks like planks by hand, no tool class.
+    campfire: null,
   };
 
   it('every breakable block has the tool class of the plan', () => {
@@ -129,9 +132,9 @@ describe('tools (Phase 3 AC11.1)', () => {
         checked++;
       }
     }
-    // 21 breakable blocks × (hand + 47 items + an unknown id); Kit 1b's wardstones,
-    // Kit 1c's signs and Story 2a's Emberglass are items.
-    expect(checked).toBe(21 * 49);
+    // 22 breakable blocks × (hand + 48 items + an unknown id); Kit 1b's wardstones,
+    // Kit 1c's signs, Story 2a's Emberglass and Camp 1a's campfire are items.
+    expect(checked).toBe(22 * 50);
     expect(breakTimeMs(Block.STONE, Item.STONE_PICKAXE)).toBe(750);
     expect(breakTimeMs(Block.IRON_BLOCK, Item.IRON_PICKAXE)).toBe(625);
     expect(breakTimeMs(Block.LOG, Item.WOODEN_AXE)).toBe(1000);

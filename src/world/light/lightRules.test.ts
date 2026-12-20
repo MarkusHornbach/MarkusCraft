@@ -35,6 +35,7 @@ describe('light rules', () => {
       inscribed_stone: [15, 0],
       sign_board: [15, 0],
       emberglass: [0, 14],
+      campfire: [0, 13],
     });
   });
 

@@ -132,8 +132,11 @@ describe('static check (Phase 8 AC1.2)', () => {
 });
 
 describe('the light rule (Fix Adventure 1 AC2.1)', () => {
+  // Camp 1a: the campfire emits light too (a light source for the rule), so it moves with the torch.
   const torchOn = (unlock: RecipeUnlock['unlock']): Partial<ProgressTables> =>
-    unlocks((l) => l.map((u) => (u.recipe === 20 ? { recipe: 20, unlock } : u)));
+    unlocks((l) =>
+      l.map((u) => (u.recipe === 20 || u.recipe === 29 ? { recipe: u.recipe, unlock } : u)),
+    );
 
   it('Fix Adventure 1 AC2.1: the shipped tables pass with the guaranteed XP per chapter', () => {
     expect(SHIPPED.darkBlocks).toEqual([Block.COAL_ORE, Block.IRON_ORE]);
@@ -187,6 +190,13 @@ describe('the light rule (Fix Adventure 1 AC2.1)', () => {
     expect(errors).toEqual([
       'chapter 3 "Stone and fire" cannot be finished: task 12 "Mine 3 coal": needs light (coal ore), no light source before it',
     ]);
+  });
+
+  it('Camp 1a AC1.9: the campfire alone on task 12 passes: the torch is the first light source', () => {
+    const late = unlocks((l) =>
+      l.map((u) => (u.recipe === 29 ? { recipe: 29, unlock: { task: 12 } } : u)),
+    );
+    expect(checkTables(variant(late)).errors).toEqual([]);
   });
 
   it('Fix Adventure 1 AC2.1: without dark blocks the torch on task 12 passes: the rule catches it', () => {

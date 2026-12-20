@@ -275,6 +275,8 @@ export const RECIPE_UNLOCKS: readonly RecipeUnlock[] = [
   { recipe: 27, unlock: { task: 28 } },
   // Story 2a: Emberglass at the top level; nothing else in the adventure moves.
   ...byLevel(7, [28]),
+  // Camp 1a: the campfire comes with the torch ("Make 16 coal").
+  { recipe: 29, unlock: { task: 11 } },
 ];
 
 /** One unlock per feature. The radar comes with task 8 "Climb to height 64". */

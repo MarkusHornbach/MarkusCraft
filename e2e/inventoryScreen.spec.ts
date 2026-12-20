@@ -254,6 +254,7 @@ test('Phase 3 AC8.4: the Creative screen shows every placeable block once; a blo
     'inscribed_stone',
     'sign_board',
     'emberglass',
+    'campfire',
   ]);
   // Every palette slot shows an icon; nothing shows a count.
   await expect(page.locator('.palette-slot canvas')).toHaveCount(names.length);
@@ -446,7 +447,8 @@ test('Phase 3 AC8.7: matches the palette reference (Creative)', async ({ page })
   await page.keyboard.press('KeyE');
   await whenIdle(page);
   // 19 with the tuft block (Phase 9C1), 20 with the heartwood block (Phase 9D1), 23 with
-  // the wardstones (Kit 1b), 25 with the signs (Kit 1c), 26 with Emberglass (Story 2a).
-  await expect(page.locator('.palette-slot')).toHaveCount(26);
+  // the wardstones (Kit 1b), 25 with the signs (Kit 1c), 26 with Emberglass (Story 2a), 27 with
+  // the campfire (Camp 1a).
+  await expect(page.locator('.palette-slot')).toHaveCount(27);
   await expect(page).toHaveScreenshot('palette.png');
 });

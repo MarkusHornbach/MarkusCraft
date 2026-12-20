@@ -185,6 +185,59 @@ function paintTorch(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/**
+ * A campfire (Camp 1a), seen from the front and a little above: a ring of stones, two crossed
+ * logs and a flame in three tongues. The front stones are drawn last so the logs sit inside.
+ */
+function paintCampfire(rng: Rng): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(S * S * 4);
+  const cx = 15.5;
+  const cy = 24.5;
+  const ringStone = (x: number, y: number, front: boolean): boolean => {
+    const dx = (x + 0.5 - cx) / 12;
+    const dy = (y + 0.5 - cy) / 5.6;
+    const outer = Math.hypot(dx, dy) < 1;
+    const inner = Math.hypot((x + 0.5 - cx) / 7.4, (y + 0.5 - cy) / 2.9) < 1;
+    return outer && !inner && (front ? dy > 0 : true);
+  };
+  const stoneTone = (x: number, y: number): Rgb => {
+    const angle = Math.atan2((y + 0.5 - cy) / 5.6, (x + 0.5 - cx) / 12);
+    const block = Math.floor(((angle + Math.PI) / (Math.PI * 2)) * 9);
+    const g = (block % 3) * 14 - 14 + Math.round((rng() - 0.5) * 8);
+    const lit = y < cy ? 18 : 0;
+    return [118 + g + lit, 108 + g + lit, 98 + g + lit];
+  };
+  fill(px, (x, y) => ringStone(x, y, false), stoneTone);
+  // The flame: three tongues, a pale core and a red rim; its root sits behind the logs.
+  const tongues = [
+    { x: 15.5, h: 17, w: 5, root: 22 },
+    { x: 9.4, h: 9, w: 2.9, root: 22 },
+    { x: 21.8, h: 8, w: 2.7, root: 22 },
+  ];
+  fill(
+    px,
+    (x, y) =>
+      tongues.some((t) => {
+        const rise = (t.root - y) / t.h;
+        if (rise < 0 || rise > 1) return false;
+        const sway = Math.sin(rise * 5 + t.x) * 0.9;
+        return Math.abs(x + 0.5 - t.x - sway) < t.w * (1 - rise ** 1.6);
+      }),
+    (x, y) => {
+      const d = Math.hypot(x + 0.5 - 15.5, (y - 17) * 0.6);
+      if (d < 2.6) return [255, 246, 196];
+      if (d < 5) return [252, 190, 56];
+      if (d < 7.4) return [236, 104, 26];
+      return [176, 48, 22];
+    },
+  );
+  shaft(px, rng, 8.5, 25.5, 22.5, 21.5, 4);
+  shaft(px, rng, 9.5, 21.5, 22.5, 26.5, 4);
+  fill(px, (x, y) => ringStone(x, y, true), stoneTone);
+  outline(px, RIM);
+  return px;
+}
+
 /** An ingot: a flat bar with slanted ends, seen from above the front edge. */
 function paintIronIngot(rng: Rng): Uint8ClampedArray {
   const px = new Uint8ClampedArray(S * S * 4);
@@ -670,6 +723,7 @@ const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.IRON_INGOT, paintIronIngot],
   // The one block with a painted icon: a cube of its stick-and-flame tile says nothing.
   [Block.TORCH, paintTorch],
+  [Block.CAMPFIRE, paintCampfire],
   [Item.RAW_MEAT, meatPainter(false)],
   [Item.COOKED_MEAT, meatPainter(true)],
   [Item.ANTLER, paintAntler],
@@ -689,7 +743,7 @@ export const ICON_ITEMS: readonly number[] = [...ICON_PAINTERS.keys()];
 
 /**
  * Paints the icon of an item with its fixed seed, or returns null if the item has none
- * (blocks other than the torch are drawn as cubes from their tiles). Row 0 is the top.
+ * (blocks other than the torch and the campfire are drawn as cubes from their tiles). Row 0 is the top.
  */
 export function paintItemIcon(item: number): Uint8ClampedArray | null {
   const painter = ICON_PAINTERS.get(item);

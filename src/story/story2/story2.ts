@@ -597,7 +597,7 @@ const STORY_2_BASE: Story = {
     unlocks: [
       ...[1, 2, 3, 4, 5, 24].map((recipe) => ({ recipe, unlock: { level: 1 } })),
       ...[6, 7, 8, 26, 21].map((recipe) => ({ recipe, unlock: { level: 2 } })),
-      ...[9, 10, 11, 20, 23, 22].map((recipe) => ({ recipe, unlock: { level: 3 } })),
+      ...[9, 10, 11, 20, 23, 22, 29].map((recipe) => ({ recipe, unlock: { level: 3 } })),
       ...[16, 17, 18].map((recipe) => ({ recipe, unlock: { level: 4 } })),
       ...[12, 13].map((recipe) => ({ recipe, unlock: { level: 5 } })),
       ...[14, 15, 27, 25].map((recipe) => ({ recipe, unlock: { level: 6 } })),

@@ -14,6 +14,7 @@ import {
   BLOCK_SHAPE,
   BLOCK_TARGETABLE,
   SHAPE_CUBE,
+  SHAPE_CAMPFIRE,
   SHAPE_TORCH,
   Tile,
   getBlockDef,
@@ -25,7 +26,7 @@ import {
 
 describe('block registry (AC3.3)', () => {
   it('has complete properties for every id, in id order', () => {
-    expect(BLOCKS.length).toBe(29);
+    expect(BLOCKS.length).toBe(30);
     BLOCKS.forEach((def, index) => {
       expect(def.id).toBe(index);
       expect(def.name).toMatch(/^[a-z_]+$/);
@@ -90,6 +91,7 @@ describe('block registry (AC3.3)', () => {
       'inscribed_stone',
       'sign_board',
       'emberglass',
+      'campfire',
     ]);
     expect(HOTBAR_BLOCKS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(isSolid(Block.AIR)).toBe(false);
@@ -138,6 +140,7 @@ describe('block registry (AC3.3)', () => {
       INSCRIBED_STONE: 26,
       SIGN_BOARD: 27,
       EMBERGLASS: 28,
+      CAMPFIRE: 29,
     });
     expect(BLOCKS.map((b) => [b.id, b.name])).toEqual(
       Object.entries(Block).map(([key, id]) => [id, key.toLowerCase()]),
@@ -268,6 +271,32 @@ describe('block registry (AC3.3)', () => {
     expect(isSign(Block.EMBERGLASS)).toBe(false);
   });
 
+  it('Camp 1a AC1.7: adds the campfire as block 29, a breakable cutout that lights 13', () => {
+    const fire = getBlockDef(Block.CAMPFIRE);
+    expect(fire.id).toBe(29);
+    expect(fire.label).toBe('Campfire');
+    expect(Tile.CAMPFIRE_STONE).toBe(33);
+    expect(Tile.CAMPFIRE_FLAME).toBe(34);
+    expect(fire.tiles).toEqual({ top: 34, side: 33, bottom: 33 });
+    // Walked through, aimed at, stands on a solid cube, takes no light on top of the step.
+    expect([fire.solid, fire.targetable, fire.needsSupport, fire.shape]).toEqual([
+      false,
+      true,
+      true,
+      'campfire',
+    ]);
+    expect([fire.opacity, fire.emission, fire.breakable, fire.replaceable]).toEqual([
+      0,
+      13,
+      true,
+      false,
+    ]);
+    expect(BLOCK_RENDER[Block.CAMPFIRE]).toBe(RENDER_CUTOUT);
+    expect(BLOCK_SHAPE[Block.CAMPFIRE]).toBe(SHAPE_CAMPFIRE);
+    expect(isPlaceable(Block.CAMPFIRE)).toBe(true);
+    expect(isSupport(Block.CAMPFIRE)).toBe(false);
+  });
+
   it('treats unknown ids like air', () => {
     expect(getBlockDef(200).name).toBe('air');
     expect(isSolid(200)).toBe(false);
@@ -310,11 +339,14 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
       inscribed_stone: cube(true, true),
       sign_board: cube(true, true),
       emberglass: cube(true, true),
+      campfire: [false, true, 'campfire', true],
     });
     for (const def of BLOCKS) {
       expect(BLOCK_TARGETABLE[def.id]).toBe(def.targetable ? 1 : 0);
       expect(BLOCK_NEEDS_SUPPORT[def.id]).toBe(def.needsSupport ? 1 : 0);
-      expect(BLOCK_SHAPE[def.id]).toBe(def.shape === 'cube' ? SHAPE_CUBE : SHAPE_TORCH);
+      expect(BLOCK_SHAPE[def.id]).toBe(
+        { cube: SHAPE_CUBE, torch: SHAPE_TORCH, campfire: SHAPE_CAMPFIRE }[def.shape],
+      );
     }
   });
 
@@ -335,6 +367,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
     const placeable = BLOCKS.filter((b) => isPlaceable(b.id)).map((b) => b.id);
     expect(placeable).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+      29,
     ]);
   });
 

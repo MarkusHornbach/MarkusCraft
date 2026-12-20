@@ -170,6 +170,18 @@ export const RECIPES: readonly Recipe[] = [
     ],
     [Block.EMBERGLASS, 4],
   ),
+  // Camp 1a: no station, like the torch: a fire is lit where the player stands.
+  recipe(
+    29,
+    'campfire',
+    null,
+    [
+      [Block.LOG, 3],
+      [Block.STONE, 3],
+      [Item.COAL, 1],
+    ],
+    [Block.CAMPFIRE, 1],
+  ),
 ];
 
 const BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
