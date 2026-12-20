@@ -4,7 +4,7 @@ import { Item } from '../../items/items';
 import { Block } from '../../world/blocks';
 import type { Condition } from '../conditions';
 import type { Story } from '../story';
-import { withHints } from './hints';
+import { withGuide } from './guide';
 import {
   CLEFT_SPAN,
   HOLD_CROWN,
@@ -231,7 +231,6 @@ const STORY_2_BASE: Story = {
       when: { all: [{ flag: 'far.lit' }, { inArea: 'hold-yard' }] },
       set: ['road.open'],
       once: true,
-      say: 'The ledger has a new page.',
     },
   ],
   signs: [
@@ -258,6 +257,7 @@ const STORY_2_BASE: Story = {
             'A Cragkeeper sits in a shaft near the road;',
             'your map knows where. Crown Fernhold with',
             'emberglass, then kindle the Far Light.',
+            'Open the quest book for hints.',
           ],
         },
         {
@@ -268,6 +268,7 @@ const STORY_2_BASE: Story = {
             'The Thorn Grove hides heartwood, but its',
             'wardens are old and strong. Heartwood and',
             "iron make a warden's sword.",
+            'Open the quest book for hints.',
           ],
         },
         {
@@ -278,6 +279,7 @@ const STORY_2_BASE: Story = {
             'A pack holds the ridge: go armed.',
             "Iron tools first, and wall in the hold's",
             'south side while you are at it.',
+            'Open the quest book for hints.',
           ],
         },
         {
@@ -287,6 +289,7 @@ const STORY_2_BASE: Story = {
             "Set one in the hold's hearth, then make",
             'coal and torches. The old adit in the hills',
             'still holds iron, if you dare the dark.',
+            'Open the quest book for hints.',
           ],
         },
         {
@@ -297,6 +300,7 @@ const STORY_2_BASE: Story = {
             'Tufthops graze the meadow. A shepherd once',
             'hid his things in the roots of a lone tree',
             'not far from the Light.',
+            'Open the quest book for hints.',
           ],
         },
         {
@@ -307,6 +311,7 @@ const STORY_2_BASE: Story = {
             'Make the hold fit to work in: a bench first.',
             'Then go out to the Meadow Light; your map',
             'shows where it stands. - The Road Council',
+            'Open the quest book for hints.',
           ],
         },
       ],
@@ -491,49 +496,49 @@ const STORY_2_BASE: Story = {
       id: 'meadow',
       at: 'meadow.cup',
       symbol: 'flag',
-      reveal: { all: [{ flag: 'ledger.read' }, notYet('meadow.lit')] },
+      tasks: [1006, 1008, 1010],
     },
     {
       id: 'hearth',
       at: 'hold.hearth',
       symbol: 'flag',
-      reveal: { all: [{ chapterReached: 1002 }, notYet('hold.hearth')] },
+      tasks: [1012],
     },
     {
       id: 'adit',
       at: 'adit.mouth',
       symbol: 'flag',
-      reveal: { all: [{ chapterReached: 1002 }, notYet('adit.found')] },
+      tasks: [1014, 1016],
     },
     {
       id: 'cleft',
       at: 'cleft.post',
       symbol: 'flag',
-      reveal: { all: [{ chapterReached: 1003 }, notYet('ridge.lit')] },
+      tasks: [1019],
     },
     {
       id: 'ridge',
       at: 'ridge.cup',
       symbol: 'flag',
-      reveal: { all: [{ flag: 'cleft.bridged' }, notYet('ridge.lit')] },
+      tasks: [1020, 1021],
     },
     {
       id: 'grove',
       at: 'grove.heart',
       symbol: 'flag',
-      reveal: { all: [{ chapterReached: 1004 }, notYet('grove.cleared')] },
+      tasks: [1026],
     },
     {
       id: 'far',
       at: 'far.cup',
       symbol: 'flag',
-      reveal: { all: [{ chapterReached: 1005 }, notYet('far.lit')] },
+      tasks: [1032, 1033],
     },
     {
       id: 'home',
       at: 'hold.start',
       symbol: 'flag',
-      reveal: { all: [{ flag: 'far.lit' }, notYet('road.open')] },
+      tasks: [1034],
     },
   ],
   book: {
@@ -602,5 +607,8 @@ const STORY_2_BASE: Story = {
   },
 };
 
-/** The story with the start sign's tiered hints (Polish 4b, `hints.ts`). */
-export const STORY_2: Story = withHints(STORY_2_BASE);
+/** The story with its guidance texts (Guide 1c, `guide.ts`). */
+export const STORY_2: Story = {
+  ...STORY_2_BASE,
+  book: withGuide(STORY_2_BASE.book),
+};
