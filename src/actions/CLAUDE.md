@@ -46,7 +46,12 @@ reasons `gone`, `healthy`: `src/hunting/CLAUDE.md`), `read` (Kit 1c, a sign:
 `src/story/templates/CLAUDE.md`) that the UI maps to a text (`rate`, a
 room's limit for guests, has none); `ActionResult.notices` is a list of `{ item, count }`, not of strings.
 A `break` may return two block changes: the broken cell, then the cell above it if a
-block that needs support stands there (the support rule: `src/world/CLAUDE.md`). Break
+block that needs support stands there (the support rule: `src/world/CLAUDE.md`). **Leaf
+decay (Camp 1a):** an accepted `break` of a log (both modes) appends the generated leaves it
+held after those cells (`addDecay`, `src/world/CLAUDE.md`): no drops, no notice, no progress
+event (`eventsOf` reads the broken block only), one `blocks` message in a room.
+`ActionContext.keepLeaf` (placed leaves, story placements) is built only by the sessions,
+like `protectedAt`. Break
 time 0: `Game` submits `break` in the step in which the `startBreak` was accepted.
 
 ## Chests (Phase 8 part B3a)

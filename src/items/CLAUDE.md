@@ -4,7 +4,7 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`).
 
 ## Files
 
-- `items.ts` (item table, tools, `PALETTE_ITEMS`: the Creative palette, the chest last), `inventory.ts` (functions on the 36 slots; `transferStack`,
+- `items.ts` (item table, tools, `PALETTE_ITEMS`: the Creative palette, in id order: the campfire last), `inventory.ts` (functions on the 36 slots; `transferStack`,
   `addItemsInOrder` and `fitsAll` for a chest's 27),
   `hardness.ts` (break times, tool speed, gating, drop table), `recipes.ts` (recipe table,
   stations near a player, recipe status)
@@ -35,11 +35,13 @@ chest screen (`docs/ui-details.md`); a new item with an attribute needs no scree
 
 ## Crafting
 
-`items/recipes.ts` is the one recipe table (ids 1–28, append-only like item ids, pinned by
+`items/recipes.ts` is the one recipe table (ids 1–29, append-only like item ids, pinned by
 `recipes.test.ts`). A recipe has ingredients, one result and optionally a station
 (`workbench`, `furnace`): a placed block whose centre lies within `STATION_REACH` (5) of
 the eye. `craft` answers `invalid` (unknown recipe), then `station`, `missing`, `full`;
-ingredients are taken from the last slots first. The furnace has no state in the world:
+ingredients are taken from the last slots first. Recipe 29, the campfire (Camp 1a): 3 logs + 3 stone + 1 coal, no station, unlocked with task 11
+(with the torch) and at level 3 in Story 2; it is a light source for the progress check's
+light rule, so the check's tests move it with the torch. The furnace has no state in the world:
 its two seconds (`SMELT_MS`) are a progress bar in `Game`, which submits `craft` when the
 bar is full and forgets it when the screen closes.
 

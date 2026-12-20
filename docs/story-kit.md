@@ -129,6 +129,11 @@ with `closed: true` (a walled yard) must lie inside protected boxes grown by
 margin: 5, top: true }`), or a player could build over the wall; `checkStory` refuses it.
 Leave a gate the player can walk through: the story bot enters areas on foot first.
 
+**Leaf decay (Camp 1a):** breaking a log removes the generated leaves that no other log holds
+(`src/world/CLAUDE.md`). It never touches a placed leaf, a protected cell or a cell inside a
+template placement, so the hedges (`L: Block.LEAVES`) of a template stay, even beside a felled
+tree. Do not rely on leaves of natural trees staying where a story's text points.
+
 ## Story camps and map marks (Kit 1b)
 
 `camps: [{ id, species, count, at, tier?, while? }]`: a creature camp at a cell or marker

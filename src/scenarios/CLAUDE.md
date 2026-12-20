@@ -34,6 +34,9 @@ start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` or `{ marker
 set through the flag door (`labSetFlags`) after the camps, so a scenario starts at a point of
 the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src/story/CLAUDE.md`).
 
+Camp 1a: `leaf-decay` (a tree three blocks ahead, a touching canopy behind it and a placed
+hedge; sites from `scripts/campSites.ts`) and `campfire` (night 0.7 on the arena floor).
+
 **Anchors** (computed by the world code, frozen like the generators):
 `spawn` (the spawn's feet cell), `lootChest` (`lootSites().spawn.stand`, generator 4),
 `caveMouth` (`caveSites().entrance.mouth`: a cell above the carved floor, so scenarios

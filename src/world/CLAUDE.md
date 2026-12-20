@@ -9,6 +9,7 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, n
   (`chunkEpoch` counts changes of the loaded set, for readers that cache chunks),
   `ChunkManager.ts`,
   `raycast.ts`, `dayNight.ts` (time → sun, sky colours, daylight; the clock `timeAfter`/`secondsUntil`: day half 720 s, night half 360 s, Polish 4a)
+- `leafDecay.ts` (pure: `decayedLeaves`, `isEditedCell`; Camp 1a)
 - `generation/`: the terrain generators (`src/world/generation/CLAUDE.md`)
 - `light/`: `lightRules.ts` (levels, packing, the step rule), `lightChunk.ts` (light of a
   chunk from scratch), `lightUpdate.ts` (after an edit), `lightCheck.ts` (slow reference;
@@ -18,7 +19,7 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, n
 ## Block flags and shapes
 
 `solid` means "collides with the player" (physics, `isSolidAt`); `targetable` means "the
-crosshair can hit it" (raycast, break, place against); `shape` is `cube` or `torch`;
+crosshair can hit it" (raycast, break, place against); `shape` is `cube`, `torch` or `campfire`;
 `needsSupport` marks blocks that stand on the block below. `isPlaceable` = targetable and
 breakable, or `item` (Kit 1b: the wardstones 23–25, unbreakable in both modes but placeable
 items for stories; the glowing one emits `WARDSTONE_LIGHT` 10); `isSupport` = solid and a cube. The torch (block 19) is the one block that is
@@ -32,10 +33,28 @@ broken block's own item only. Blocks that are not solid may be placed into a cel
 player stands in.
 
 A block that is not a cube is aimed at through its box (`aimBox` in `world/raycast.ts`:
-the torch 6/16 × 14/16); a ray that misses the box goes on, and the target outline has the
-box's size. The mesher draws a torch with `emitTorch` (ten quads, the light of its own
-cell, no ambient occlusion). Its icon is painted (`itemIcons.ts`, see
-`src/render/CLAUDE.md`).
+the torch 6/16 × 14/16, the campfire 14/16 × 8/16 × 14/16); a ray that misses the box goes
+on, and the target outline has the box's size. The mesher draws a torch with `emitTorch`
+(ten quads, the light of its own cell, no ambient occlusion) and a campfire with
+`emitCampfire` (Camp 1a; `src/render/CLAUDE.md`). Their icons are painted (`itemIcons.ts`).
+
+**The campfire** (block 29): not solid, targetable, breakable (as planks, no tool class),
+`needsSupport`, opacity 0, emits `CAMPFIRE_LIGHT` 13 (the cell beside it reads 12); it
+drops itself, and may be placed into a cell a player stands in.
+
+## Leaf decay (Camp 1a)
+
+A rule of the action layer, never of generation (generators 1–5 are frozen). After a log
+(block 5) at `broken` is removed, `decayedLeaves(reader, x, y, z, keep)` lists the leaves
+(block 6) that go in the same action: candidates lie within `TREE_CANOPY_RADIUS` (2)
+horizontally and from 2 below to 1 above the log; a candidate stays if any other log lies
+within 2 horizontally and from 1 below to 2 above it (the inverse box: no orphan leaves, no
+flood fill) or if `keep` says so. The sessions' `keep` (`ActionContext.keepLeaf` plus
+`protectedAt`) holds placed leaves (cells in `World.edits`: `isEditedCell`), protected cells
+and cells inside a story placement; a leaf with a torch on it (any `needsSupport` block
+above) stays too. Order: y, z, x ascending. Decayed leaves are ordinary block changes
+(water rule included) that become edits, drop nothing and count for nothing
+(`src/actions/CLAUDE.md`).
 
 ## Block state (Phase 8 part B3a)
 
