@@ -501,6 +501,36 @@ export const SCENARIOS: readonly Scenario[] = [
     flags: [...STORY2_CHAPTER_FIVE],
   },
   {
+    // Guide 1c: the hold's window holes with glass in the bar, from outside the north wall.
+    id: 'story2-windows',
+    name: 'Story 2 · windows',
+    line: 'Place glass into the hold windows, from outside or inside',
+    story: 'story-2',
+    anchor: { marker: 'hold.win-1' },
+    stand: { x: 0, y: 0, z: -2 },
+    onSurface: true,
+    look: { x: 0, y: 0, z: 0 },
+    book: { openChapter: 1004 },
+    inventory: [
+      { item: Block.GLASS, count: 16 },
+      { item: Item.IRON_PICKAXE, count: 1 },
+    ],
+    flags: [...STORY2_CHAPTER_FOUR],
+  },
+  {
+    // Guide 1c: only the walk home is left; the book's ending opens when the yard is entered.
+    id: 'story2-end',
+    name: 'Story 2 · the end',
+    line: 'Walk into the hold to finish the story and read its ending',
+    story: 'story-2',
+    anchor: { marker: 'hold.start' },
+    stand: { x: 0, y: 0, z: -14 },
+    onSurface: true,
+    look: { x: 0, y: 0, z: 1 },
+    book: { openChapter: 1005, leaveLast: true },
+    flags: [...STORY2_CHAPTER_FIVE, 'hold.crown', 'far.cleared', 'far.lit'],
+  },
+  {
     // Story 2a (plan 6.5): Emberglass at midnight on the arena's floor: a lit wall of it
     // ahead, a furnace beside the start and what recipe 28 takes; chapter 8 is level 7.
     id: 'emberglass',

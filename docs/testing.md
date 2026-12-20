@@ -459,6 +459,5 @@ to; `e2e/recipeRows.ts` walks the list through the states that must not move a r
 
 - Polish 4b: lab scenario `craft-ahead` (chapter one open, a bench, materials; make the wooden pickaxe,
   then finish chapter one) and `e2e/craftAhead.spec.ts`; the quest line and the "Task" tag
-  (`e2e/taskTracker.spec.ts`, `.quest-line`, `.recipe-task-tag`); `e2e/storyHints.spec.ts` (the start
-  sign's hints at `?lab=story2-a`). References changed: `inventory`, `item-icons`, `pad-inventory`,
+  (`e2e/taskTracker.spec.ts`, `.quest-line`, `.recipe-task-tag`); the start sign's hint chain (removed in Guide 1c; `e2e/guideStory2.spec.ts` replaces it). References changed: `inventory`, `item-icons`, `pad-inventory`,
   `pad-recipe-list`, `recipe-list-locked`, `recipe-list-touch`.

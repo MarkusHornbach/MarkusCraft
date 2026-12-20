@@ -81,7 +81,11 @@ export interface Scenario {
   /** Placed in order, later ones over earlier ones. */
   readonly blocks?: readonly BlockPlacement[];
   /** Every task of chapters 1 to n − 1 done; default a fresh book. */
-  readonly book?: { readonly openChapter: number };
+  readonly book?: {
+    readonly openChapter: number;
+    /** Guide 1c: every task of the book done but the last (the point just before the ending). */
+    readonly leaveLast?: boolean;
+  };
   /** The bar first, then the inventory. */
   readonly inventory?: readonly { readonly item: number; readonly count: number }[];
   /** 1–20, default 20. */
