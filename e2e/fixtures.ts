@@ -13,15 +13,18 @@ export const ALLOWED_CONSOLE: RegExp[] = [
     : []),
 ];
 
-export const test = base.extend<{ consoleProblems: string[] }>({
+export const test = base.extend<{ consoleProblems: string[]; allowConsole: RegExp[] }>({
+  // Console messages one spec file allows on top of ALLOWED_CONSOLE (`test.use({ allowConsole })`).
+  allowConsole: [[], { option: true }],
   consoleProblems: [
-    async ({ page }, use) => {
+    async ({ page, allowConsole }, use) => {
       const problems: string[] = [];
       page.on('console', (msg) => {
         const type = msg.type();
         if (type !== 'error' && type !== 'warning') return;
         const text = msg.text();
         if (ALLOWED_CONSOLE.some((re) => re.test(text))) return;
+        if (allowConsole.some((re) => re.test(text))) return;
         problems.push(`[console.${type}] ${text}`);
       });
       page.on('pageerror', (err) => problems.push(`[pageerror] ${err.message}`));

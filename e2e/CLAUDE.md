@@ -49,6 +49,14 @@ references and the performance test are in `docs/testing.md`.
   is compared as gamma-encoded values (`meanLuminance`) or as linear light
   (`linearBrightness`); say which. Light scenes are built by `e2e/lightScenes.ts`.
 
+## Pi storage specs (Storage 1b)
+
+`piStorage`, `piLock`, `piOffline` and `mpPiHost` use `e2e/piSite.ts`: `piSite(testInfo)` gives
+each test its own storage site (`?pistore=1&pisite=<site>`) on the shared reference server
+(`npm run storage`, a Playwright `webServer`; the preview proxies `/api/storage`). A spec that
+cuts the Pi on purpose allows `net::ERR_FAILED` with `test.use({ allowConsole })`. Real-loop pages
+are always dirty: assert `save.problem`, not `save.dirty`.
+
 ## The gate rule (`docs/test-tiers.md`)
 
 A spec in the PR gate asserts no elapsed wall-clock time, waits only on game state and

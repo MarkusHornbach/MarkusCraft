@@ -49,6 +49,10 @@ export interface GameState {
     dirty: boolean;
     /** Message of the last failed write, or null. */
     lastError: string | null;
+    /** Storage 1b: where the open world is stored; null with no world open. */
+    location: 'device' | 'pi' | null;
+    /** Storage 1b: what is wrong with saving the world (the text shown), or null. */
+    problem: string | null;
     /** Milliseconds the last write and the last load of a stored world took. */
     lastSaveMs: number;
     lastLoadMs: number;
@@ -460,6 +464,8 @@ export interface TestApi {
   setTime(t: number): void;
   /** Resolves when everything unsaved is written to the store. */
   save(): Promise<void>;
+  /** Same as `save` (the Storage 1b specs' name for it). */
+  saveNow(): Promise<void>;
   /**
    * Saves the open world, then opens the world with this name from the store in place,
    * creating it from the seed (and the mode, default: the `mode` parameter) if it does

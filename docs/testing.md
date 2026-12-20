@@ -63,7 +63,7 @@ light against the slow reference after each of 2 000 random edits. The three pas
 - `?bench=1`, `bench=quick`, `bench=sample`: see "Performance test" below.
 - `look=<0–8>` and `previewgl=0` (the preview gets no WebGL), Phase 6 part D.
 - `join=<code>` (in test mode: join at once; otherwise the world menu's "Join world CODE")
-  and `name=<text>`; `signal` and `stun` (`src/game/CLAUDE.md`).
+  and `name=<text>`; `signal` and `stun` (`src/game/CLAUDE.md`); `pistore=1|0` and `pisite=<name>` (worlds on the Pi, `docs/storage-details.md`; `npm run storage` serves them locally).
 - `lab=<id>` (Lab 1a): opens a test lab scenario. Without `test=1` at once, in the pause
   menu (no gesture yet; an unknown id: the world menu with "No test scenario named
   '<id>'."); with `test=1` it replaces the test world, step-driven (`seed`, `gen`,

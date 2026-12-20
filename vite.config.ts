@@ -20,7 +20,10 @@ export default defineConfig({
   base: './',
   define: { __BUILD_COMMIT__: JSON.stringify(buildCommit(process.env, gitHead)) },
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
-  preview: { port: 4173, strictPort: true },
+  // `/api/storage` reaches the reference storage server (`npm run storage`), as nginx does on
+  // the Pi; headers pass through, so `pisite` works (Storage 1b).
+  server: { proxy: { '/api/storage': 'http://127.0.0.1:9100' } },
+  preview: { port: 4173, strictPort: true, proxy: { '/api/storage': 'http://127.0.0.1:9100' } },
   test: {
     environment: 'node',
     env: { MC_COVERAGE: withCoverage ? '1' : '0' },
@@ -71,6 +74,10 @@ export default defineConfig({
         'src/game/netConfig.ts',
         'src/game/buildCommit.ts',
         'src/game/piStore.ts',
+        'src/game/storageConfig.ts',
+        'src/game/deviceId.ts',
+        'src/game/piLock.ts',
+        'src/game/saveProblem.ts',
         'server/storage/*.mjs',
       ],
       // The folders' CLAUDE.md files are no code (they only fill the log with parse errors).

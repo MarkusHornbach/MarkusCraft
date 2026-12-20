@@ -158,4 +158,19 @@ describe('Autosave (Phase 3 AC3.5)', () => {
     await rejecting.flush(0);
     expect(rejecting.lastError).toBe('plain text');
   });
+
+  it('lastFailure holds the thrown value and is null after a success', async () => {
+    const boom = new Error('boom');
+    let fail = true;
+    const autosave = new Autosave(async () => {
+      if (fail) throw boom;
+    }, 1000);
+    expect(autosave.lastFailure).toBeNull();
+    autosave.markMeta(0);
+    await autosave.flush(0);
+    expect(autosave.lastFailure).toBe(boom);
+    fail = false;
+    await autosave.flush(10);
+    expect(autosave.lastFailure).toBeNull();
+  });
 });

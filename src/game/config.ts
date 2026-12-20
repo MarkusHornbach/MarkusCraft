@@ -278,6 +278,8 @@ export const SAVE_DATABASE = 'markuscraft';
 // (`server/storage/protocol.test.ts` checks they agree). Feel values: heartbeat, expiry, timeout.
 /** Relative to the page, so no address of the Pi is ever written into the repository. */
 export const PI_STORAGE_PATH = 'api/storage/v1/';
+/** Site names the `pisite` parameter accepts (the server's pattern). */
+export const STORAGE_SITE_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const STORAGE_CHUNKS_PER_REQUEST = 256;
 export const PI_LOCK_TTL_MS = 90_000;
 export const PI_LOCK_HEARTBEAT_MS = 20_000;

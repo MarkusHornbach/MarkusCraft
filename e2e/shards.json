@@ -9,8 +9,8 @@
       "crafting.spec.ts",
       "gamepad.spec.ts",
       "gathering.spec.ts",
-      "interaction.spec.ts",
       "heldTorch.spec.ts",
+      "interaction.spec.ts",
       "kitAll.spec.ts",
       "mapLayers1b.spec.ts",
       "night.spec.ts",
@@ -34,6 +34,8 @@
       "labOpen.spec.ts",
       "leafDecay.spec.ts",
       "leaves.spec.ts",
+      "piLock.spec.ts",
+      "piOffline.spec.ts",
       "radarMap.spec.ts",
       "save.spec.ts",
       "smoke.spec.ts",
@@ -54,6 +56,7 @@
       "labTouch.spec.ts",
       "loot.spec.ts",
       "mapLayers.spec.ts",
+      "piStorage.spec.ts",
       "player.spec.ts",
       "progressTouch.spec.ts",
       "radar.spec.ts",
@@ -86,6 +89,7 @@
     [
       "mpCaves.spec.ts",
       "mpMenus.spec.ts",
+      "mpPiHost.spec.ts",
       "mpPlayers.spec.ts",
       "mpProgress.spec.ts",
       "mpStory.spec.ts"
@@ -96,8 +100,8 @@
       "mpFigure.spec.ts",
       "mpGathering.spec.ts",
       "mpGuards.spec.ts",
-      "mpHunting.spec.ts",
       "mpHeldTorch.spec.ts",
+      "mpHunting.spec.ts",
       "mpRadar.spec.ts"
     ],
     [

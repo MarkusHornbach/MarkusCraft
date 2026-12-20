@@ -1,6 +1,6 @@
 # src/game/ — the loop, wiring, screens, storage, multiplayer shell
 
-Shell. `autosave.ts`, `perfStats.ts`, `netConfig.ts` and `buildCommit.ts` follow the pure
+Shell. `autosave.ts`, `perfStats.ts`, `netConfig.ts`, `buildCommit.ts`, `piStore.ts`, `storageConfig.ts`, `deviceId.ts`, `piLock.ts` and `saveProblem.ts` follow the pure
 discipline (no DOM, unit-tested in Node, in the coverage scope). `Game.ts` touches almost
 every area: rules that span several are in `docs/architecture.md`.
 
@@ -11,7 +11,9 @@ every area: rules that span several are in `docs/architecture.md`.
   `CreatureShell.ts` (the creature sim of the open world: `src/creatures/CLAUDE.md`),
   `lab.ts` (the meta of a lab world: `src/scenarios/CLAUDE.md`)
 - `autosave.ts` (pure: when to write what), `idbStore.ts` (WorldStore on IndexedDB),
-  `worldLock.ts` (one tab per world)
+  `worldLock.ts` (one tab per world); Pi worlds (Storage 1b): `piStore.ts`, `storageConfig.ts`
+  (`pistore`, `pisite`), `deviceId.ts`, `piLock.ts` (`LockKeeper`), `saveProblem.ts`:
+  `docs/storage-details.md`
 - `perfStats.ts` (pure: frames and chunk work of the last ten seconds), `benchEnv.ts`
   (browser, GPU and screen for a performance test result)
 - `backGuard.ts` (one history entry, so the browser's Back stays in the game; the rule is
