@@ -4009,6 +4009,7 @@ export class Game {
       mapZoom: wide ? MAP_ZOOM_RADII.length - 1 : this.settings.mapZoom,
       symbolSize: this.settings.mapSymbolSize,
       players: this.radarPlayers(),
+      respawn: this.session.record.respawn,
       ...this.storyMapItems(),
     });
   }

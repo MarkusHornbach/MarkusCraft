@@ -25,6 +25,10 @@ export function drawSymbol(
     drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim), kind.shape === 'pennant');
     return;
   }
+  if (kind.shape === 'flame') {
+    drawFlame(ctx, x, y, r, css(kind.colour), css(kind.rim));
+    return;
+  }
   if (kind.shape === 'zone') {
     // The legend's sample of a protected area: a translucent square with a bold outline.
     ctx.rect(x - r, y - r * 0.8, r * 2, r * 1.6);
@@ -219,6 +223,54 @@ export function drawAnimalCamp(
  * A flag on a pole centred near (x, y) (the spawn, Map 1b): a dark pole with a foot and a
  * pennant to the right, filled with `fill` and rimmed with `rim`.
  */
+/**
+ * The bound campfire (Camp 1b): a small teardrop flame with an inner light core over two
+ * crossed logs, rimmed so it reads on any ground.
+ */
+export function drawFlame(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  fill: string,
+  rim: string,
+): void {
+  const top = y - r * 1.3;
+  const base = y + r * 0.45;
+  ctx.beginPath();
+  ctx.moveTo(x, top);
+  ctx.bezierCurveTo(
+    x + r * 0.35,
+    y - r * 0.5,
+    x + r * 0.8,
+    y - r * 0.1,
+    x + r * 0.6,
+    base - r * 0.2,
+  );
+  ctx.quadraticCurveTo(x, base + r * 0.35, x - r * 0.6, base - r * 0.2);
+  ctx.bezierCurveTo(x - r * 0.8, y - r * 0.1, x - r * 0.35, y - r * 0.5, x, top);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = rim;
+  ctx.stroke();
+  // The bright core.
+  ctx.beginPath();
+  ctx.ellipse(x, y + r * 0.05, r * 0.2, r * 0.35, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffe9a0';
+  ctx.fill();
+  // Two crossed logs under it.
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = rim;
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.8, y + r * 0.75);
+  ctx.lineTo(x + r * 0.8, y + r * 0.25);
+  ctx.moveTo(x + r * 0.8, y + r * 0.75);
+  ctx.lineTo(x - r * 0.8, y + r * 0.25);
+  ctx.stroke();
+}
+
 /**
  * A task's target (Map 1b): a flag in the tracker's colour inside a ring, and a second ring
  * that grows and fades with `pulse` (0 … 1; negative: none, as in the legend).
