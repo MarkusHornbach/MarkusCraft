@@ -125,6 +125,8 @@ export interface GameState {
   health: number | null;
   breath: number;
   dead: boolean;
+  /** Camp 1b: the record's bound campfire cell, or null. */
+  respawn: [number, number, number] | null;
   /**
    * The task book and the player's level (Adventure, Phase 8); null in Creative. `tasks`
    * are those of the open chapter (`chapter` null: the book is complete); `notice` the
@@ -480,6 +482,8 @@ export interface TestApi {
   give(item: number, count: number, player?: number): void;
   /** Sets the player's health, 1–20, past the action layer (test tool, Phase 9 part B1). */
   setHealth(points: number): void;
+  /** Camp 1b: holds the rest fade at a steady half-dark level (a reference picture); false lets go. */
+  holdRestFade(on: boolean): void;
   /** Sets the screen's breath, 0–1 (test tool, Phase 9 part B1: the breath bar's reference). */
   setBreath(fraction: number): void;
   /** Submits `hurt` as the screen would and returns the session's answer (Phase 9 part B1). */

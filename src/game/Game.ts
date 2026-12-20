@@ -2507,6 +2507,7 @@ export class Game {
         nowMs: () => this.nowMs(),
         // Hunting alone (Phase 9 part C); in a room the host passes its own (9C2).
         creatures: () => this.creatures.current,
+        time: () => this.time,
       },
       record,
       {
@@ -5409,6 +5410,7 @@ export class Game {
       health: this.gameMode === 'creative' ? null : record.health,
       breath: this.breath.fraction,
       dead: this.death !== null,
+      respawn: record.respawn ? [...record.respawn] : null,
       progress: this.progressState(),
       radar: this.radarState(),
       ...(this.mapState() ? { map: this.mapState() } : {}),
@@ -5614,6 +5616,7 @@ export class Game {
       save: () => this.saveNow(),
       give: (item, count, player) => this.testGive(item, count, player),
       setHealth: (points) => this.testSetHealth(points),
+      holdRestFade: (on) => this.hurtEffects.hold(on),
       setBreath: (fraction) => {
         this.breath.set(fraction);
         this.updateHealthHud();

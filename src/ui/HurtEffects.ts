@@ -47,6 +47,11 @@ export class HurtEffects {
     this.fadeTimer = window.setTimeout(() => this.restFade.classList.remove('dark'), (ms * 2) / 3);
   }
 
+  /** Test tool: holds the fade at a fixed, half-dark level (a steady picture); `false` lets go. */
+  hold(on: boolean): void {
+    this.restFade.classList.toggle('held', on);
+  }
+
   get fading(): boolean {
     return this.restFade.classList.contains('dark');
   }

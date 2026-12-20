@@ -3752,6 +3752,12 @@ button.tasks-page[hidden] {
   opacity: 1;
 }
 
+/* The test API holds a mid-fade picture steady (reference screenshots). */
+.rest-fade.held {
+  opacity: 0.55;
+  transition: none;
+}
+
 /* ---- Test lab (Lab 1a): the world menu's panel with one card per scenario ---- */
 
 .lab-screen {

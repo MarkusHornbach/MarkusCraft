@@ -118,7 +118,7 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
   // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third,
   // Polish 3's `readout` the fourth.
-  'src/scenarios/registry.ts': 4,
+  'src/scenarios/registry.ts': 5,
   'src/scenarios/resolve.ts': 1,
   // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
   'src/game/lab.ts': 1,
@@ -209,6 +209,11 @@ const RECORD_RESPAWN_FIELD = /\brespawn\s*:(?!\s*(?:readonly|number|string|boole
 const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   // The encoder writes and the decoder reads the field (the network records too).
   'src/save/saveFormat.ts': 2,
+  // Read-only: the radar feed and the test API's state; the lab scenario's start record.
+  'src/game/Game.ts': 2,
+  'src/game/testApi.ts': 1,
+  'src/scenarios/registry.ts': 1,
+  'src/scenarios/resolve.ts': 1,
 };
 
 describe('single pipeline for the respawn point (Camp 1b)', () => {

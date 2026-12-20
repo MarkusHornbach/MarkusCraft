@@ -132,6 +132,8 @@ export interface LocalHost {
    * against it and an accepted hit is handed to it. Without it every `hit` is `gone`.
    */
   creatures?(): CreatureSim | null;
+  /** Camp 1b: the time of day now (a fraction of a cycle); absent: `noteStory`'s last value. */
+  time?(): number;
 }
 
 /** The id of the single player in the progress step. */
@@ -409,6 +411,12 @@ export class LocalSession implements Session {
     this.listener.onPlayer(record);
   }
 
+  /** The time of day for `rest`: the host's, else the last one the screen told (or none). */
+  private timeOfDay(): { time?: number } {
+    const time = this.host.time?.() ?? this.dayTime;
+    return time === null ? {} : { time };
+  }
+
   /** Camp 1b: a campfire went; a respawn point bound to one of its cells ends. */
   private clearRespawn(cells: readonly (readonly [number, number, number])[]): void {
     const next = withoutBinding(this.current, cells);
@@ -446,7 +454,7 @@ export class LocalSession implements Session {
       protectedAt: this.runner?.protection(this.player(pose)),
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
-      ...(this.dayTime !== null ? { time: this.dayTime } : {}),
+      ...this.timeOfDay(),
       targeted: sim ? isTargeted(sim, SOLO_PLAYER) : false,
       campfires: this.runner ? this.runner.campfires : true,
     };
@@ -480,6 +488,8 @@ export class LocalSession implements Session {
     // Camp 1b: alone, the one player resting is every player: the night is skipped at once.
     if (result.ok && result.rest === 'resting') {
       this.dayTime = REST_MORNING_TIME;
+      // The story step that follows judges the new time at once.
+      if (this.runner) this.runner.time = REST_MORNING_TIME;
       this.listener.onTime?.(REST_MORNING_TIME);
     }
     for (const event of events) this.step(event);
