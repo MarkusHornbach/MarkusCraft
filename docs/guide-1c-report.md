@@ -43,7 +43,9 @@ request into `main`. This report is spoiler-free.
 
 ## Known issues
 
-None found. The distances of the hunts' camps are as measured in Guide 1b.
+`e2e/mpFigure.spec.ts` ("three guests, draw calls, the look and the belt") timed out in CI on `main` (run #936) and on this PR (twice, also after one re-run), and passes locally. It is unrelated to this part and is quarantined in this PR (`tests/quarantine.json`, class B, issue 70); a small fix PR should find the cause and remove the entry.
+
+Nothing else found. The distances of the hunts' camps are as measured in Guide 1b.
 
 ## Performance
 
