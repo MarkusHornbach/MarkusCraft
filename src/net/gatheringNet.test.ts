@@ -164,6 +164,7 @@ describe('timed breaking over the network (Phase 6 AC9.1)', () => {
       found: [],
       crafted: [],
       health: 20,
+      respawn: null,
       track: 0,
     } as PlayerRecord;
     const action = { kind: 'break', x: 1, y: 2, z: 3 } as const;
