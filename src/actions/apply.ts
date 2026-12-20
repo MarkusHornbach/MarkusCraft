@@ -23,6 +23,7 @@ import {
 } from '../hunting/attack';
 import { healOf } from '../hunting/food';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
+import { type RestOutcome, inDanger, isNight } from '../health/rest';
 import { breakTimeMs, dropOf } from '../items/hardness';
 import { type BlockReader, breakResult } from '../player/interaction';
 import { playerIntersectsBlock } from '../player/physics';
@@ -154,6 +155,12 @@ export interface ActionContext {
    * without it only protection and torches keep a leaf.
    */
   keepLeaf?: (x: number, y: number, z: number) => boolean;
+  /** The time of day now (Camp 1b): `rest` rests only at night; absent: it only binds. */
+  time?: number;
+  /** Whether a hostile creature targets the acting player (Camp 1b): no rest then. */
+  targeted?: boolean;
+  /** Whether the world's story allows campfires (Camp 1b); absent or true: yes. */
+  campfires?: boolean;
 }
 
 /**
@@ -195,6 +202,10 @@ export type ActionResult =
       creature?: CreatureHitResult;
       /** A kill's drops did not all fit: the rest is lost ("Inventory full"). */
       lost?: true;
+      /** `rest` (Camp 1b): what the use of the campfire did besides binding the point. */
+      rest?: RestOutcome;
+      /** `break` (Camp 1b): cells whose campfire this break removed (bindings to them end). */
+      campfires?: [number, number, number][];
     }
   | { ok: false; reason: RejectReason };
 
@@ -376,11 +387,23 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       if (carried) {
         blocks.push({ x, y: y + 1, z, id: breakResult(ctx.world, x, y + 1, z) ?? 0 });
       }
+      // Camp 1b: a campfire that goes (itself or carried) ends the bindings to its cell.
+      const campfires: [number, number, number][] = [];
+      if (block === Block.CAMPFIRE) campfires.push([x, y, z]);
+      if (carried && above === Block.CAMPFIRE) campfires.push([x, y + 1, z]);
+      const gone = campfires.length > 0 ? { campfires } : {};
       if (ctx.mode === 'creative') {
         // Nothing may get lost, and Creative has no room to put a chest's items.
         if (contents.length > 0) return reject('notEmpty');
         if (block === Block.LOG) addDecay(ctx, blocks, x, y, z);
-        return { ok: true, blocks, player: null, notices: [], ...(states ? { states } : {}) };
+        return {
+          ok: true,
+          blocks,
+          player: null,
+          notices: [],
+          ...gone,
+          ...(states ? { states } : {}),
+        };
       }
       // Gathering: the same cell as the last `startBreak` (selecting another slot or
       // rearranging items cleared it), and held for the block's break time.
@@ -412,7 +435,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       }
       const player: PlayerRecord = { ...ctx.record, slots, breaking: null };
       if (block === Block.LOG) addDecay(ctx, blocks, x, y, z);
-      return { ok: true, blocks, player, notices, ...(states ? { states } : {}) };
+      return { ok: true, blocks, player, notices, ...gone, ...(states ? { states } : {}) };
     }
     case 'place': {
       const { x, y, z } = action;
@@ -576,6 +599,26 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       if (problem) return reject(problem);
       if (!isSign(ctx.world.getBlock(action.x, action.y, action.z))) return reject('invalid');
       return { ok: true, blocks: [], player: null, notices: [] };
+    }
+    case 'rest': {
+      // Camp 1b: the cell's rules, then the block must be a campfire; both modes.
+      const { x, y, z } = action;
+      const problem = checkCell(ctx, x, y, z);
+      if (problem) return reject(problem);
+      if (ctx.world.getBlock(x, y, z) !== Block.CAMPFIRE) return reject('invalid');
+      if (ctx.campfires === false) return reject('locked');
+      const at = ctx.record.respawn;
+      const same = at !== null && at[0] === x && at[1] === y && at[2] === z;
+      const player: PlayerRecord | null = same ? null : { ...ctx.record, respawn: [x, y, z] };
+      let rest: RestOutcome = 'day';
+      if (ctx.time !== undefined && isNight(ctx.time)) {
+        // Creative has no health and no danger.
+        const danger =
+          ctx.mode === 'gathering' &&
+          inDanger(ctx.vitals ?? FRESH_VITALS, nowMs, ctx.targeted === true);
+        rest = danger ? 'danger' : 'resting';
+      }
+      return { ok: true, blocks: [], player, notices: [], rest };
     }
     case 'hint': {
       // Guide 1a: story worlds only; the session's story runner sets the flag.

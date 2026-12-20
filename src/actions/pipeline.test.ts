@@ -203,6 +203,27 @@ describe('single pipeline for the tracked task (Polish 2)', () => {
   });
 });
 
+/** A value given to a record's respawn point (`respawn: …`), not a type (`respawn: readonly …`). */
+const RECORD_RESPAWN_FIELD = /\brespawn\s*:(?!\s*(?:readonly|number|string|boolean)\b)\s*[^\s]/g;
+/** Files outside `src/actions/` that may give `respawn` a value, with their counts. */
+const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
+  // The encoder writes and the decoder reads the field (the network records too).
+  'src/save/saveFormat.ts': 2,
+};
+
+describe('single pipeline for the respawn point (Camp 1b)', () => {
+  it("Camp 1b AC2.2: a record's respawn is built only by actions and the save format", () => {
+    const found = countCalls(RECORD_RESPAWN_FIELD, (file) => file.startsWith('src/actions/'));
+    expect(found).toEqual(RECORD_RESPAWN_ALLOWED);
+  });
+
+  it('Camp 1b AC2.2: the pattern finds values and ignores types', () => {
+    expect('{ ...r, respawn: null }'.match(RECORD_RESPAWN_FIELD)?.length).toBe(1);
+    expect('{ ...r, respawn: [x, y, z] }'.match(RECORD_RESPAWN_FIELD)?.length).toBe(1);
+    expect('readonly respawn: readonly [number]'.match(RECORD_RESPAWN_FIELD)).toBeNull();
+  });
+});
+
 describe('single pipeline for hits (Phase 9 part C)', () => {
   it('Phase 9C1 AC1.2: the sim applies a hit only when a session accepted it', () => {
     const found = countCalls(/\.applyHit\(/g, (file) => file === 'src/creatures/CreatureSim.ts');

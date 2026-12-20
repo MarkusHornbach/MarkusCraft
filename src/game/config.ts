@@ -1080,3 +1080,14 @@ export const PACING_FARTHEST_MIN = 350;
 export const PACING_QUADRANTS_MIN = 4;
 /** P10: fight tasks (hunting hostile species) at least. */
 export const PACING_FIGHTS_MIN = 4;
+
+// --- Camp 1b: resting at a campfire (feel values, no device test) --------------------------
+
+/** Resting is refused for this long after the last damage taken (ms of simulation time). */
+export const REST_SAFE_MS = 10_000;
+/** A resting player that moves farther than this many blocks from where it rested stops. */
+export const REST_MOVE_SLACK = 0.3;
+/** The time of day a night skip ends at: just after sunrise. */
+export const REST_MORNING_TIME = 0.02;
+/** The fade to dark and back when a rest skips the night (wall-clock ms). */
+export const REST_FADE_MS = 1200;

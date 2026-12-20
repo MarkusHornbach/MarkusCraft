@@ -11,10 +11,12 @@ import {
 } from '../progress/progress';
 import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
+import { withoutBinding } from './respawnBinding';
 import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import type { CreatureSim } from '../creatures/CreatureSim';
-import { simReader } from '../hunting/simReader';
+import { isTargeted, simReader } from '../hunting/simReader';
+import { REST_MORNING_TIME } from '../game/config';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { blockLookup } from '../story/blockLookup';
 import type { SignView } from '../story/signs';
@@ -81,6 +83,11 @@ export interface SessionListener {
    * its own; null for a sign without a story entry. Called before `onResult`.
    */
   onSign?(cell: { x: number; y: number; z: number }, view: SignView | null): void;
+  /**
+   * The time of day was set by the session (Camp 1b: a rest skipped the night); already
+   * decided, the screen sets its clock.
+   */
+  onTime?(time: number): void;
 }
 
 /** What the story step of a simulation step sees (`noteStory`). */
@@ -142,6 +149,8 @@ export class LocalSession implements Session {
   /** The story (Kit 1a; Story rooms a: the shared runner); null outside story worlds. */
   private readonly runner: StoryRunner | null = null;
   private readonly tables: ProgressTables;
+  /** The time of day as the screen last told it (`noteStory`, Camp 1b); null before. */
+  private dayTime: number | null = null;
 
   constructor(
     private readonly host: LocalHost,
@@ -192,6 +201,7 @@ export class LocalSession implements Session {
    * `notePose`, with the player's feet and the time of day; runs the triggers.
    */
   noteStory(pose: StoryPose): void {
+    this.dayTime = pose.time;
     if (!this.runner) return;
     this.runner.time = pose.time;
     this.settleStory(pose.feet);
@@ -399,6 +409,14 @@ export class LocalSession implements Session {
     this.listener.onPlayer(record);
   }
 
+  /** Camp 1b: a campfire went; a respawn point bound to one of its cells ends. */
+  private clearRespawn(cells: readonly (readonly [number, number, number])[]): void {
+    const next = withoutBinding(this.current, cells);
+    if (next === this.current) return;
+    this.current = next;
+    this.listener.onPlayer(next);
+  }
+
   private stateReader(): StateReader | undefined {
     const world = this.host.world;
     const getState = world.getState?.bind(world);
@@ -428,6 +446,8 @@ export class LocalSession implements Session {
       protectedAt: this.runner?.protection(this.player(pose)),
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
+      ...(this.dayTime !== null ? { time: this.dayTime } : {}),
+      targeted: sim ? isTargeted(sim, SOLO_PLAYER) : false,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.
@@ -454,6 +474,12 @@ export class LocalSession implements Session {
         this.current = result.player;
         this.listener.onPlayer(result.player);
       }
+    }
+    if (result.ok && result.campfires) this.clearRespawn(result.campfires);
+    // Camp 1b: alone, the one player resting is every player: the night is skipped at once.
+    if (result.ok && result.rest === 'resting') {
+      this.dayTime = REST_MORNING_TIME;
+      this.listener.onTime?.(REST_MORNING_TIME);
     }
     for (const event of events) this.step(event);
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);

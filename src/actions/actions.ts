@@ -164,6 +164,18 @@ export interface HintAction {
   task: number;
 }
 
+/**
+ * Uses the campfire in a cell (Camp 1b): binds the player's respawn point to it and, at night,
+ * starts a rest. Refused `reach`, `invalid` (no campfire there), `locked` (a story without
+ * campfires).
+ */
+export interface RestAction {
+  kind: 'rest';
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** The longest drop a `hurt` may report: from the top of the world to the void. */
 export const HURT_BLOCKS_MAX = WORLD_HEIGHT - VOID_Y;
 
@@ -187,6 +199,7 @@ export type Action =
   | HitAction
   | EatAction
   | ReadAction
+  | RestAction
   | HintAction;
 export type ActionKind = Action['kind'];
 
@@ -261,6 +274,7 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   eat: { slot: isSlot, item: isItemId },
   read: { x: isCoord, y: isCoord, z: isCoord },
   hint: { task: isTaskId },
+  rest: { x: isCoord, y: isCoord, z: isCoord },
 };
 
 function fail(error: string): DecodeResult {
