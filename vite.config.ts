@@ -27,7 +27,7 @@ export default defineConfig({
     // The terrain property tests generate hundreds of chunks; allow for slow CI machines.
     // Coverage makes the slow tests several times slower still.
     testTimeout: withCoverage ? 240_000 : 60_000,
-    include: ['src/**/*.test.ts', 'scripts/ci/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/ci/**/*.test.ts', 'server/**/*.test.ts'],
     // Quarantined unit tests (tests/quarantine.json) are skipped by file; MC_QUARANTINE=run runs them.
     // `*.perf.test.ts` are the millisecond comparisons of `npm run test:perf` (MC_PERF=1).
     exclude: [
@@ -70,6 +70,8 @@ export default defineConfig({
         'src/game/perfStats.ts',
         'src/game/netConfig.ts',
         'src/game/buildCommit.ts',
+        'src/game/piStore.ts',
+        'server/storage/*.mjs',
       ],
       // The folders' CLAUDE.md files are no code (they only fill the log with parse errors).
       exclude: ['**/*.test.ts', '**/*.md'],

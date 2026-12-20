@@ -778,8 +778,14 @@ export function listEntries(records: readonly unknown[], ids: readonly string[])
     }
     entries.push({ status: decoded.error, id: ids[i], name });
   });
-  const played = (entry: WorldListEntry): number =>
-    entry.status === 'ok' ? entry.meta.playedMs : -1;
   // Stable: worlds that cannot be opened keep their stored order at the end.
-  return entries.sort((a, b) => played(b) - played(a));
+  return entries.sort(compareListEntries);
+}
+
+const playedOf = (entry: WorldListEntry): number =>
+  entry.status === 'ok' ? entry.meta.playedMs : -1;
+
+/** The order of the world list: playable worlds first, most recently played first. */
+export function compareListEntries(a: WorldListEntry, b: WorldListEntry): number {
+  return playedOf(b) - playedOf(a);
 }

@@ -30,7 +30,7 @@ export const SKIP_DIRS = [
 ];
 
 /** Prefixes of repository paths that the link check looks at. */
-export const PATH_PREFIXES = ['src/', 'e2e/', 'docs/', 'scripts/', '.github/'];
+export const PATH_PREFIXES = ['src/', 'e2e/', 'docs/', 'scripts/', 'server/', '.github/'];
 
 /** Files at the root that a backtick token may name without a folder. */
 export const ROOT_FILES = [

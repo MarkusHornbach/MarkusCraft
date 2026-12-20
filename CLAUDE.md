@@ -30,7 +30,9 @@ phases, each planned with the owner, then implemented autonomously ("Status").
    one part. All work of a part goes onto a single branch: the branch assigned to the cloud
    session if there is one, otherwise `phase-N-<name>`. When the part meets the Definition
    of Done, open exactly one pull request into `main`. Never push to `main` directly.
-   Merging is the owner's decision.
+   Merging is the owner's decision, except that a session started by the `implement-plan`
+   skill squash-merges its own PR once `CI result` is green (owner, 2026-12-20; the conditions
+   are in the skill's prompt).
 6. **Stay in scope.** Implement what the phase plan lists. Items under "Out of scope" are
    not to be built, even if they seem easy.
 7. **Planning sessions may challenge the brief.** The owner's starting prompt for a phase
@@ -48,6 +50,7 @@ phases, each planned with the owner, then implemented autonomously ("Status").
 - Unit tests: Vitest (Node environment)
 - Browser tests: Playwright (`@playwright/test`), Chromium, software WebGL
 - Lint / format: ESLint (typescript-eslint) + Prettier
+- Pi storage server: Node standard library only, `server/storage/`
 - Package manager: npm, lockfile committed
 - Runtime: Node 22 (`.nvmrc`)
 - CI / deploy: GitHub Actions (section "CI"); deploy `main` to GitHub Pages
@@ -64,6 +67,7 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 ## Project structure
 
 - `index.html`, `src/main.ts` (entry point)
+- `server/` (the Pi storage server, Node only)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
   `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`,
@@ -86,7 +90,7 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
   `creatureTexture.ts`.
   The core may import `game/config.ts`. `input/TouchTracker.ts`, `input/padMapping.ts`,
-  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts` and
+  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts` and
   `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in Node, in the
   coverage scope) although they live in the shell.
 - **One pipeline for changes (action layer).** `Game` and the UI never change blocks, the
@@ -165,6 +169,7 @@ deviations" of the reports whose status row names it:
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
+- `server/CLAUDE.md`, `docs/storage-details.md`: the Pi storage server, protocol, lock, Pi side
 - `src/bench/CLAUDE.md`: the performance test, `perf-run` results
 - `src/render/CLAUDE.md`: light on screen, textures, the figure
 - `src/player/CLAUDE.md`: looks, figure motion, physics
@@ -180,7 +185,8 @@ deviations" of the reports whose status row names it:
 
 - `npm run dev` (dev server), `npm run build` (type check + production build into
   `dist/`), `npm run preview` (serve the build), `npm run signal` (local PeerJS server on
-  `127.0.0.1:9000`, multiplayer tests)
+  `127.0.0.1:9000`, multiplayer tests), `npm run storage` (reference storage server on
+  `127.0.0.1:9100`)
 - `npm run typecheck` (`tsc --noEmit`), `npm run lint` (ESLint + Prettier check),
   `npm run format` (apply Prettier), `npm run docs:budget` (`scripts/ci/docsBudget.mjs`)
 - `npm test` (unit tests: ordinary, then solo, then slow files), `npm run test:coverage`
@@ -294,8 +300,8 @@ hold:
   previews). The Pi's main build is the home of shared worlds; worlds are stored per site,
   so GitHub Pages stays a single-player site and each PR preview starts with an empty
   world list (owner, 2026-11-17).
-- Before planning or implementing a phase part that touches multiplayer, the Pi preview
-  or build variables, read `sync/status.md` in the owner's private repository
+- Before planning or implementing a phase part that touches multiplayer, the Pi preview,
+  Pi storage or build variables, read `sync/status.md` in the owner's private repository
   `MarkusHornbach/pi-infra` if it is reachable (read only, never write there). Never copy
   hostnames, domains, addresses or secrets from it into this repository (code, docs,
   tests, commit messages, pull requests). What the Pi side has to do goes into the part's
@@ -303,17 +309,11 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
 | Part       | Plan                       | Report                         | Before changing                                      |
 | ---------- | -------------------------- | ------------------------------ | ---------------------------------------------------- |
-| Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena        |
-| Balance 1b | `docs/balance-1-plan.md`   | `docs/balance-1b-report.md`    | room hit slack, camp aggro in rooms, traffic         |
-| Story 1a   | `docs/story-1-plan.md`     | `docs/story-1a-report.md`      | say, blockAt, story chests, bot camps, flags         |
-| Story 1b   | `docs/story-1-plan.md`     | `docs/story-1b-report.md`      | Story view, `story1/`, bot entry, lab split          |
-| Polish 3   | `docs/polish-3-plan.md`    | `docs/polish-3-report.md`      | target frame, hit numbers, hearts, row health        |
-| Fix Crag 1 | –                          | `docs/fix-crag-1-report.md`    | Cragkeeper damage, bands B5 and B7                   |
 | Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol               |
 | Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus            |
 | Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass      |
@@ -327,22 +327,13 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1 and the fixes before them (P
 | Guide 1c   | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
 | Camp 1a    | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
 | Camp 1b    | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
+| Storage 1a | `docs/storage-1-plan.md`   | `docs/storage-1a-report.md`    | `server/`, `PiStore`, `RoutedStore`, store contract  |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
-  of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
-  Map 1, Test 1, Kit 1 (how to write a story: `docs/story-kit.md`), Balance 1, Story 1,
-  Polish 3, Story rooms. Story 2 (a two-hour chapter: `docs/story-2-plan.md`, spoiler-free;
-  content `docs/story-2-content.md`, read only by 2b and 2c): 2a (engine and pacing
-  measurement), 2b (the site, every template, chapters 1–3) and 2c (chapters 4–6, the whole
-  book; listed since Polish 5) are built; the length target (P1) is open (`docs/story-2c-report.md`).
-  **Guide 1** (guidance for every story, then the Story 2 touch-up; `docs/guide-1-plan.md`, spoilers only
-  in `docs/guide-1-content.md`): three parts, all built: 1a (texts and screens), 1b (map and sites), 1c (Story 2's texts, hold and marks).
-  Polish 4 (playability fixes from the Story 2 playthrough, `docs/polish-4-plan.md`): 4a the night
-  (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
-  hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed, Story 1
-  only under Developer tools) is built.
-  **Camp 1** (leaf decay, the campfire: respawn point, rest, night skip; `docs/camp-1-plan.md`):
-  1a (decay, block) and 1b (respawn, rest, save format 9; `docs/camp-details.md`) are built.
+  of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
+  (`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
+  series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
+  `docs/storage-1-plan.md`): planned, parts A (server and stores) and B (the shell) not built.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

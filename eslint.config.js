@@ -29,6 +29,36 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': 'off' },
   },
   {
+    // The Pi storage server: Node standard library and its own files only, never `src/`.
+    files: ['server/**'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!node:|\\./|\\.\\./).+',
+              message: 'The storage server imports only node: modules and its own files.',
+            },
+            { group: ['**/src/**'], message: 'The storage server must not import from src/.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The game never imports the server; only tests may (they run the real server).
+    files: ['src/**'],
+    ignores: ['**/*.test.ts', 'src/testing/piHarness.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['**/server/**'], message: 'src/ must not import server/.' }] },
+      ],
+    },
+  },
+  {
     // Pure core: testable in Node, movable to workers later.
     files: [
       'src/world/**',
@@ -67,6 +97,7 @@ export default tseslint.config(
           patterns: [
             { group: ['three/*'], message: 'The pure core must not import three.' },
             { group: ['peerjs/*'], message: 'The pure core must not import peerjs.' },
+            { group: ['**/server/**'], message: 'src/ must not import server/.' },
             {
               group: ['**/render/*', '**/ui/*', '**/input/*', '**/game/*', '!**/game/config'],
               message: 'The pure core must not depend on the browser shell.',
@@ -85,6 +116,11 @@ export default tseslint.config(
         { object: 'Date', property: 'now', message: 'Time must come in as a parameter.' },
       ],
     },
+  },
+  {
+    // This test runs the PiStore (shell) against the real server.
+    files: ['src/save/routedStore.test.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
   prettier,
 );
