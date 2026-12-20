@@ -58,7 +58,7 @@ test('Phase 8B2b AC6.1 AC6.3: generator 3: the circle shows a shaft and a cave w
   await page.keyboard.press('F3');
   await step(page, 1);
   await expect(page.locator('[data-debug="radar"]')).toHaveText(
-    /^zoom 48 \/ 48 · 15 layers · 6 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
+    /^zoom 48 \/ 48 · 16 layers · 6 hidden · scan \d+\.\d ms · draw \d+\.\d ms$/,
   );
   await page.keyboard.press('F3');
   await hideWorld(page);
@@ -90,7 +90,9 @@ test('Phase 8B2b AC6.2: the legend has Shaft and Cave rows in generator 3 only; 
     'Cave',
   ]);
   expect(
-    legend.slice(4).every((r) => /^(Tufthop camp|Bramblebuck camp|Spawn|Ring borders) · /.test(r)),
+    legend
+      .slice(4)
+      .every((r) => /^(Tufthop camp|Bramblebuck camp|Spawn|Your campfire|Ring borders) · /.test(r)),
   ).toBe(true);
   expect(legend[2]).toMatch(
     /^Shaft · (\d+ blocks? · (\d+ (below|above)|level|below|above|far)|none within 192)$/,

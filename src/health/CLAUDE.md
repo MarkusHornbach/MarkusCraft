@@ -118,3 +118,4 @@ room the screen flashes when its record's health falls. **9C–9E:**
 `HostSession.damage(id, { cause, amount })` and `LocalSession.damage` run `applyDamage`
 and the same death path; the victim learns it by `onDeath` (a guest: `died` with its own
 id). Specs: `src/net/healthNet.test.ts`, `e2e/mpHealth.spec.ts`.
+Respawn at a bound campfire and `rest` (Camp 1b): `docs/camp-details.md`.

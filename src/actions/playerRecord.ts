@@ -46,6 +46,11 @@ export interface PlayerRecord {
    * same step. Creative records stay full. Built only by `src/health/` and `src/actions/`.
    */
   readonly health: number;
+  /**
+   * The campfire cell this player respawns at (Camp 1b), or null for the world start.
+   * Given a value only in `src/actions/`, the save format and the test tools.
+   */
+  readonly respawn: readonly [x: number, y: number, z: number] | null;
 }
 
 /** `PlayerRecord.track`: nothing chosen, the tracker shows the first open task. */
@@ -70,5 +75,6 @@ export function createPlayerRecord(mode: GameMode): PlayerRecord {
     crafted: [],
     track: TRACK_AUTO,
     health: HEALTH_MAX,
+    respawn: null,
   };
 }

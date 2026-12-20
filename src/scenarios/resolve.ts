@@ -205,6 +205,13 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
       slots: slotsOf(scenario.inventory),
       xp: book?.xp ?? 0,
       health: scenario.health ?? HEALTH_MAX,
+      respawn: scenario.respawn
+        ? [
+            anchor.x + scenario.respawn.x,
+            anchor.y + scenario.respawn.y,
+            anchor.z + scenario.respawn.z,
+          ]
+        : null,
     },
     progress: book?.progress ?? EMPTY_PROGRESS,
     edits: blocks.edits,

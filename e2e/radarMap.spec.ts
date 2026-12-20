@@ -71,7 +71,15 @@ async function hideWorld(page: Page): Promise<void> {
 }
 
 /** The legend rows of a generator 1 world with the whole book (Map 1b: after the ores). */
-const ROWS_1B = ['Coal', 'Iron', 'Tufthop camp', 'Bramblebuck camp', 'Spawn', 'Ring borders'];
+const ROWS_1B = [
+  'Coal',
+  'Iron',
+  'Tufthop camp',
+  'Bramblebuck camp',
+  'Spawn',
+  'Your campfire',
+  'Ring borders',
+];
 
 test('Phase 8B1 AC4.1 AC4.3 AC4.5: four tabs; the map with legend; it reopens on Map; reference', async ({
   page,

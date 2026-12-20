@@ -197,11 +197,37 @@ describe('Map 1b layers of the map context', () => {
     expect(stateOf(after, 'borders')).toBe('revealed');
     expect(stateOf(after, 'spawn')).toBe('revealed');
     const keys = (v: 'circle' | 'map') => viewLayers(after, v, null).map((l) => l.key);
-    expect(keys('map')).toEqual(['coal', 'iron', 'spawn', 'borders', 'self']);
+    expect(keys('map')).toEqual(['coal', 'iron', 'spawn', 'respawn', 'borders', 'self']);
     // The spawn is drawn on the map only.
-    expect(keys('circle')).toEqual(['coal', 'iron', 'borders', 'self']);
+    expect(keys('circle')).toEqual(['coal', 'iron', 'respawn', 'borders', 'self']);
     const off = layerStates(mapContext({ done: doneBefore(8, true) }), { borders: false });
     expect(viewLayers(off, 'map', null).map((l) => l.key)).not.toContain('borders');
+  });
+});
+
+// Camp 1b AC2.9: the respawn layer is revealed with the radar, in both views, on by default.
+describe('Camp 1b respawn layer', () => {
+  it('is frozen as one row: priority 1, limits 1 / 1, both views, on by default', () => {
+    const layer = MAP_LAYERS.find((l) => l.key === 'respawn');
+    expect(layer).toMatchObject({
+      label: 'Your campfire',
+      source: 'respawn',
+      priority: 1,
+      limits: { circle: 1, map: 1 },
+      views: ['circle', 'map'],
+      default: true,
+      reveal: { feature: 'radar' },
+    });
+    expect(layer?.symbol.shape).toBe('flame');
+  });
+
+  it('is hidden before the radar and revealed with it, like the spawn', () => {
+    const before = layerStates(mapContext({ done: doneBefore(8) }), {});
+    expect(stateOf(before, 'respawn')).toBe('hidden');
+    const after = layerStates(mapContext({ done: doneBefore(8, true), gen: 1 }), {});
+    expect(stateOf(after, 'respawn')).toBe('revealed');
+    const off = layerStates(mapContext({ done: doneBefore(8, true) }), { respawn: false });
+    expect(viewLayers(off, 'map', null).map((l) => l.key)).not.toContain('respawn');
   });
 });
 

@@ -3738,6 +3738,26 @@ button.tasks-page[hidden] {
   text-shadow: 0 2px 0 rgba(40, 0, 6, 0.8);
 }
 
+/* The rest fade (Camp 1b): the night skip fades to dark and back; no pointer, no focus. */
+.rest-fade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: #02030a;
+  transition: opacity var(--rest-fade-ms, 400ms) ease-in-out;
+}
+
+.rest-fade.dark {
+  opacity: 1;
+}
+
+/* The test API holds a mid-fade picture steady (reference screenshots). */
+.rest-fade.held {
+  opacity: 0.55;
+  transition: none;
+}
+
 /* ---- Test lab (Lab 1a): the world menu's panel with one card per scenario ---- */
 
 .lab-screen {

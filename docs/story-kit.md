@@ -405,3 +405,10 @@ Data-driven rules for every story; nothing to write except what is named here.
   the bot fulfils `flag`, `taskDone`, `all`, `any`, `not { flag }`, `hasItem` (a story chest
   first), `time`, `inArea` and `blockAt`, plays `hunt` tasks against story camps, and reads a sign that sets a flag no solvable trigger sets; any other leaf on the way to a flag task's flag fails the run naming the rule.
   It never edits a protected cell: it walks out of a zone before it digs.
+
+## Resting skips time (Camp 1b)
+
+A campfire rest sets the time of day to 0.02 at once. A `time` condition is a state, so a trigger
+whose time range was jumped over never sees its edge; write such a trigger on the state (the
+morning), not on passing through the night. `campfires: false` on a `Story` keeps rest and
+recipe 29 out of a story (`docs/camp-details.md`).

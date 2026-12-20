@@ -73,6 +73,8 @@ export interface RadarStep {
   /** Kit 1b: the story's marks shown now and the boxes protected now (empty elsewhere). */
   marks: readonly MarkCell[];
   zones: readonly CellBox[];
+  /** Camp 1b: the bound campfire's cell, or null (no layer entry then). */
+  respawn: readonly [number, number, number] | null;
   /** Zoom levels (indices) and "Map symbol size". */
   circleZoom: number;
   mapZoom: number;
@@ -339,6 +341,12 @@ export class Radar {
           yaw: Math.round(p.yaw / YAW_STEP) * YAW_STEP,
         });
       }
+    }
+    if (this.isShown('respawn') && s.respawn) {
+      const dx = s.respawn[0] - this.feet.x;
+      const dy = s.respawn[1] - this.feet.y;
+      const dz = s.respawn[2] - this.feet.z;
+      extras.push({ kind: 'respawn', dx, dy, dz, dist: Math.hypot(dx, dy, dz), hint: 'none' });
     }
     if (this.isShown('marks')) {
       // Nearest first, like the scan's entries (the view's limit takes the first).

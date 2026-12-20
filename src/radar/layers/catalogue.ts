@@ -36,6 +36,8 @@ export type LayerShape =
   | 'border'
   // Map 1b: a task's target, a flag in the tracker's colour with a pulsing ring.
   | 'target'
+  // Camp 1b: the bound campfire, a small flame.
+  | 'flame'
   // Kit 1b: a story mark (a pennant: a triangle on a pole), a protected area's footprint.
   | 'pennant'
   | 'zone';
@@ -59,7 +61,9 @@ export type LayerSource =
   | 'target'
   // Kit 1b: a story world's marks and protected areas, from the shell.
   | 'marks'
-  | 'zones';
+  | 'zones'
+  // Camp 1b: the player's bound campfire, from the shell.
+  | 'respawn';
 
 /** The sources `scanRadar` looks up (the rest come from the map context). */
 export const SCANNED_SOURCES: readonly LayerSource[] = ['veins', 'places', 'camps'];
@@ -270,6 +274,21 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     views: ['map'],
   },
   {
+    // Camp 1b: the player's bound campfire ("Your campfire"), a small flame; nothing while unbound.
+    key: 'respawn',
+    category: 'marker',
+    source: 'respawn',
+    block: -1,
+    label: 'Your campfire',
+    symbol: { shape: 'flame', colour: 0xff9a2a, rim: 0x3a1500 },
+    priority: 1,
+    limits: { circle: 1, map: 1 },
+    range: 'zoom',
+    default: true,
+    reveal: RADAR,
+    views: BOTH,
+  },
+  {
     // Map 1b: the ring borders around the spawn, bold dashed lines (an overlay): amber for
     // the safe zone's edge, red further out (owner, 2026-12-05).
     key: 'borders',
@@ -365,6 +384,7 @@ export const LAYER_KEYS: readonly string[] = [
   ...SPECIES.filter((s) => !s.hostile).map((s) => `animal${s.id}`),
   'players',
   'spawn',
+  'respawn',
   'borders',
   'target',
   'zones',

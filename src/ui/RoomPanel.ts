@@ -16,6 +16,8 @@ export interface RoomPanelPlayer {
   look: number;
   host: boolean;
   self: boolean;
+  /** Camp 1b: the player rests at a campfire (waiting for the others). */
+  resting: boolean;
 }
 
 export interface RoomPanelView {
@@ -72,7 +74,11 @@ export class RoomPanel {
         swatch.style.background = `#${PLAYER_COLORS[p.slot % PLAYER_COLORS.length].toString(16).padStart(6, '0')}`;
         item.appendChild(swatch);
         item.appendChild(headIconCanvas(p.look, 3));
-        const marks = [p.host ? '(host)' : '', p.self ? '(you)' : ''].filter((m) => m !== '');
+        const marks = [
+          p.host ? '(host)' : '',
+          p.self ? '(you)' : '',
+          p.resting ? '(resting)' : '',
+        ].filter((m) => m !== '');
         item.appendChild(element('span', 'room-player-name', [p.name, ...marks].join(' ')));
         list.appendChild(item);
       }

@@ -118,7 +118,7 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
   // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third,
   // Polish 3's `readout` the fourth.
-  'src/scenarios/registry.ts': 4,
+  'src/scenarios/registry.ts': 5,
   'src/scenarios/resolve.ts': 1,
   // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
   'src/game/lab.ts': 1,
@@ -200,6 +200,32 @@ describe('single pipeline for the tracked task (Polish 2)', () => {
     expect('{ ...r, track: action.task }'.match(RECORD_TRACK_FIELD)?.length).toBe(1);
     expect('{ ...r, track: -1 }'.match(RECORD_TRACK_FIELD)?.length).toBe(1);
     expect('readonly track: number;'.match(RECORD_TRACK_FIELD)).toBeNull();
+  });
+});
+
+/** A value given to a record's respawn point (`respawn: …`), not a type (`respawn: readonly …`). */
+const RECORD_RESPAWN_FIELD = /\brespawn\s*:(?!\s*(?:readonly|number|string|boolean)\b)\s*[^\s]/g;
+/** Files outside `src/actions/` that may give `respawn` a value, with their counts. */
+const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
+  // The encoder writes and the decoder reads the field (the network records too).
+  'src/save/saveFormat.ts': 2,
+  // Read-only: the radar feed and the test API's state; the lab scenario's start record.
+  'src/game/Game.ts': 2,
+  'src/game/testApi.ts': 1,
+  'src/scenarios/registry.ts': 1,
+  'src/scenarios/resolve.ts': 1,
+};
+
+describe('single pipeline for the respawn point (Camp 1b)', () => {
+  it("Camp 1b AC2.2: a record's respawn is built only by actions and the save format", () => {
+    const found = countCalls(RECORD_RESPAWN_FIELD, (file) => file.startsWith('src/actions/'));
+    expect(found).toEqual(RECORD_RESPAWN_ALLOWED);
+  });
+
+  it('Camp 1b AC2.2: the pattern finds values and ignores types', () => {
+    expect('{ ...r, respawn: null }'.match(RECORD_RESPAWN_FIELD)?.length).toBe(1);
+    expect('{ ...r, respawn: [x, y, z] }'.match(RECORD_RESPAWN_FIELD)?.length).toBe(1);
+    expect('readonly respawn: readonly [number]'.match(RECORD_RESPAWN_FIELD)).toBeNull();
   });
 });
 

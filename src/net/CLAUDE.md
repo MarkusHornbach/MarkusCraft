@@ -114,6 +114,8 @@ for writers in `docs/story-kit.md`, "Stories in rooms"; how it works in
 Guarded shafts in rooms (Phase 9 part E2: delta rows, the dash's grace, early lunge rows):
 `src/guards/CLAUDE.md`, "Rooms".
 
+Resting in rooms (host message `rest`, records carry `respawn`): `docs/camp-details.md`.
+
 Before changing the network layer read the "Decisions and deviations" of
 `docs/phase-6a-report.md` to `docs/phase-6e-report.md` (protocol 6B, timed breaks 6C,
 figure 6D, overlay 6E), for shared progress `docs/phase-8a2-report.md`.

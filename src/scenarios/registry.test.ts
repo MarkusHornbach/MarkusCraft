@@ -425,3 +425,35 @@ describe('Polish 3 AC5.1: the readout scenario', () => {
     expect(d + 4).toBeLessThanOrEqual(TARGET_FRAME_RANGE);
   });
 });
+
+describe('Camp 1b AC2.15: the campfire scenarios and the field respawn', () => {
+  it('only campfire-respawn binds, to a campfire 12 blocks from the start', () => {
+    for (const s of SCENARIOS) {
+      const r = resolveScenario(s);
+      if (s.id !== 'campfire-respawn') {
+        expect(r.record.respawn, s.id).toBeNull();
+        continue;
+      }
+      const b = scenarioBlocks(s, r);
+      const at = r.record.respawn;
+      expect(at).not.toBeNull();
+      if (!at) return;
+      expect(b.get(at[0], at[1], at[2])).toBe(Block.CAMPFIRE);
+      expect(at[0] - r.stand.x).toBe(12);
+      expect(r.record.health).toBe(2);
+      // Beside a pit deeper than the free fall: the fall takes at least the health.
+      expect(b.get(r.stand.x + 3, r.stand.y - 7, r.stand.z)).toBe(Block.AIR);
+      expect(b.get(r.stand.x + 3, r.stand.y - 9, r.stand.z)).toBe(Block.STONE);
+    }
+  });
+
+  it('campfire-rest starts at night with a campfire ahead and none bound', () => {
+    const s = scenarioById('campfire-rest');
+    expect(s).not.toBeNull();
+    if (!s) return;
+    const r = resolveScenario(s);
+    expect(r.time).toBe(0.6);
+    expect(scenarioBlocks(s, r).get(r.stand.x + 2, r.stand.y, r.stand.z)).toBe(Block.CAMPFIRE);
+    expect(r.record.respawn).toBeNull();
+  });
+});

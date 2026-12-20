@@ -41,8 +41,8 @@ describe('version 1 worlds (Phase 6 AC8.1)', () => {
       expect(decoded.ok).toBe(true);
       if (!decoded.ok) return;
       const { meta } = decoded.value;
-      expect(SAVE_FORMAT_VERSION).toBe(8);
-      expect(meta.formatVersion).toBe(8);
+      expect(SAVE_FORMAT_VERSION).toBe(9);
+      expect(meta.formatVersion).toBe(9);
       expect(meta.options).toBeNull();
       expect(meta.guests).toEqual([]);
       // Format 4 (Phase 8): a fresh book and level 1.
@@ -66,8 +66,9 @@ describe('version 1 worlds (Phase 6 AC8.1)', () => {
         xp: 0,
         found: [],
         crafted: [],
-        track: 0,
         health: 20,
+        track: 0,
+        respawn: null,
       });
     });
   }

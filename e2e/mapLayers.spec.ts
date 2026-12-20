@@ -260,6 +260,7 @@ test.describe('Map 1a: layers and zoom on the PC', () => {
       'animal1',
       'animal2',
       'spawn',
+      'respawn',
       'borders',
       'target',
     ]);

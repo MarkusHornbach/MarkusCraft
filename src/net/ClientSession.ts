@@ -540,6 +540,7 @@ export class ClientSession implements Session {
               ...(m.death ? { death: m.death } : {}),
               ...(m.lost ? { lost: true as const } : {}),
               ...(m.hit ? { creature: this.ownHit(m.hit) } : {}),
+              ...(m.rest ? { rest: m.rest } : {}),
             }
           : { ok: false, reason: m.reason };
         // Story rooms a (decision 6): the reader's variant, drawn from this build's story.
@@ -547,6 +548,16 @@ export class ClientSession implements Session {
         this.o.listener.onResult(action, result);
         break;
       }
+      case 'rest':
+        // Camp 1b: only the host decides who rests and when the night is skipped.
+        if (m.time !== undefined) this.adoptTime(m.time, this.frozenTime, now);
+        this.o.listener.onPeer({
+          kind: 'rest',
+          resting: m.resting,
+          total: this.roster.list().length + 1,
+          skipped: m.time !== undefined,
+        });
+        break;
       case 'flags':
         this.flagsReceived++;
         this.adoptFlags(m.set, m.clear, m.said);

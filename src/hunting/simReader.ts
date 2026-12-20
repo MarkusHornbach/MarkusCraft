@@ -21,3 +21,12 @@ export function simReader(sim: CreatureSim): CreatureReader {
     },
   };
 }
+
+/** Whether a hostile creature that is not dying targets the player `id` (Camp 1b: no rest). */
+export function isTargeted(sim: CreatureSim, id: number): boolean {
+  for (let i = 0; i < sim.count; i++) {
+    const c = sim.creatures[i];
+    if (c && c.targetId === id && c.state !== CreatureState.DYING) return true;
+  }
+  return false;
+}

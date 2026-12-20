@@ -1,0 +1,34 @@
+// Resting at a campfire (Camp 1b): the pure rules of night, danger and moving away.
+import { REST_MOVE_SLACK, REST_SAFE_MS } from '../game/config';
+import type { Vitals } from './vitals';
+
+/** Whether a time of day (a fraction of a cycle) is night: [0.5, 1). */
+export function isNight(time: number): boolean {
+  return time >= 0.5 && time < 1;
+}
+
+/**
+ * Whether a player is in danger and may not rest: hurt within `REST_SAFE_MS`, or a hostile
+ * creature targets it (`targeted`).
+ */
+export function inDanger(vitals: Vitals, nowMs: number, targeted: boolean): boolean {
+  return targeted || nowMs - vitals.lastDamageMs < REST_SAFE_MS;
+}
+
+/** Where a player rested: feet position. */
+export interface RestSpot {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** Whether `now` is farther than `REST_MOVE_SLACK` from the spot the rest began at. */
+export function movedAway(spot: RestSpot, now: RestSpot): boolean {
+  const dx = now.x - spot.x;
+  const dy = now.y - spot.y;
+  const dz = now.z - spot.z;
+  return dx * dx + dy * dy + dz * dz > REST_MOVE_SLACK * REST_MOVE_SLACK;
+}
+
+/** What a `rest` decided: it only bound the point (day), started a rest, or was refused. */
+export type RestOutcome = 'day' | 'resting' | 'danger';

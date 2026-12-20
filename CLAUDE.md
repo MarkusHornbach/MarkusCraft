@@ -109,7 +109,7 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   overlay, `src/story/CLAUDE.md`); old versions, their checksums and generator 4's loot
   tables never change: `src/world/generation/CLAUDE.md`.
 - **Saving.** One `WorldMeta` record plus one record per edited chunk (`SAVE_FORMAT_VERSION`,
-  now 8, with the task book, the tracked task, block states (chests), the book version,
+  now 9, with the task book, the tracked task, block states (chests), the book version,
   health, the world's story and flags);
   decoding never throws, a format change needs a migration: `src/save/CLAUDE.md`. Block
   state: `src/world/CLAUDE.md`.
@@ -156,6 +156,7 @@ deviations" of the reports whose status row names it:
 - `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
 - `src/combat/CLAUDE.md`: melee per item, buffer and arc, camp aggro, fight policy, duels, arena,
   target frame, numbers
+- `docs/camp-details.md`: the respawn point, `rest`, the night skip (Camp 1)
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors; lab worlds, `lab=`, dev tools:
   `docs/lab-details.md`
 - `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; generator 5 and the story
@@ -325,6 +326,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1 and the fixes before them (P
 | Guide 1b   | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets         |
 | Guide 1c   | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
 | Camp 1a    | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
+| Camp 1b    | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned. Built: Phase 9 (9A–9E), Lab 1,
@@ -340,7 +342,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1 and the fixes before them (P
   hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed, Story 1
   only under Developer tools) is built.
   **Camp 1** (leaf decay, the campfire: respawn point, rest, night skip; `docs/camp-1-plan.md`):
-  1a (decay, block) is built; 1b (respawn, rest, save format 9) is open.
+  1a (decay, block) and 1b (respawn, rest, save format 9; `docs/camp-details.md`) are built.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

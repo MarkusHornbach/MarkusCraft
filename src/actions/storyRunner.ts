@@ -50,6 +50,8 @@ export interface SessionStory {
   readonly layout?: StoryLayout;
   /** Story rooms a: the story's camps (a room's host holds them); absent: none. */
   readonly camps?: readonly StoryCamp[];
+  /** Camp 1b: false refuses `rest` (a story without campfires); absent: allowed. */
+  readonly campfires?: boolean;
   /**
    * Story rooms a: the whole story state to go on from (a room opening or closing hands it
    * across, decision 12); absent: `loadedState` of `flags` (after a load).
@@ -152,6 +154,7 @@ export function sessionStoryOf(
     signs: new SignIndex(story.signs ?? [], layout),
     layout,
     camps: story.camps ?? [],
+    ...(story.campfires === false ? { campfires: false } : {}),
   };
 }
 
@@ -177,6 +180,11 @@ export class StoryRunner {
 
   get flags(): ReadonlySet<string> {
     return this.current.flags;
+  }
+
+  /** Camp 1b: whether the story allows campfires (default true). */
+  get campfires(): boolean {
+    return this.config.campfires !== false;
   }
 
   /** The whole story state (decision 12: handed across room boundaries). */

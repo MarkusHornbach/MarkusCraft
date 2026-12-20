@@ -146,6 +146,8 @@ export interface ProgressTables {
   /** Total XP each level starts at; index 0 is level 1 (at 0 XP). */
   readonly levels: readonly number[];
   readonly recipeUnlocks: readonly RecipeUnlock[];
+  /** Camp 1b: recipes that are never unlocked in this book (a story without campfires). */
+  readonly lockedRecipes?: readonly number[];
   /** One unlock per feature. */
   readonly featureUnlocks: readonly FeatureUnlock[];
   /** Block id → XP for the first block of that kind a player mines with a yield. */

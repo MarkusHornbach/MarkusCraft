@@ -90,6 +90,8 @@ export interface Scenario {
   readonly inventory?: readonly { readonly item: number; readonly count: number }[];
   /** 1–20, default 20. */
   readonly health?: number;
+  /** Camp 1b: the record's respawn point, a cell relative to the anchor (a campfire stands there). */
+  readonly respawn?: Offset;
   readonly camps?: readonly ScenarioCamp[];
   /** Time of day 0..1 (0 sunrise, 0.25 noon, 0.5 sunset), default 0.25. */
   readonly time?: number;

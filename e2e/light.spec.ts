@@ -272,7 +272,7 @@ test('a world stored by Phase 3 opens as it was, with light, and is written back
   expect(Object.keys(meta).sort()).toEqual(
     [...Object.keys(PART_C_META), 'guests', 'progress', 'story', 'flags'].sort(),
   );
-  expect(meta.formatVersion).toBe(8);
+  expect(meta.formatVersion).toBe(9);
   expect(meta.story).toBeNull();
   expect(meta.flags).toEqual([]);
   expect(meta.progress).toEqual({ done: [], counts: [], book: 2 });
@@ -286,6 +286,7 @@ test('a world stored by Phase 3 opens as it was, with light, and is written back
     crafted: [],
     track: 0,
     health: 20,
+    respawn: null,
   });
   const chunks = stored.chunks.filter(
     (c) => (c as { worldId: string }).worldId === 'wpartc-fixture1',

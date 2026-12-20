@@ -350,7 +350,7 @@ for (const [label, fixtureMeta, fixtureChunk] of [
       (w) => (w as { id: string }).id === fixtureMeta.id,
     ) as Record<string, unknown>;
     // Phase 8B3a AC4.2: written back as the current format (7), with the build's book (B3a2: 2).
-    expect(meta.formatVersion).toBe(8);
+    expect(meta.formatVersion).toBe(9);
     expect(meta.generatorVersion).toBe(1);
     // Generator 1 records carry no options.
     expect('options' in meta).toBe(false);
@@ -363,6 +363,7 @@ for (const [label, fixtureMeta, fixtureChunk] of [
       crafted: [],
       track: 0,
       health: 20,
+      respawn: null,
     });
     expect(meta.progress).toEqual({ done: [], counts: [], book: 2 });
     expect(state.progress).toMatchObject({ level: 1, xp: 0, chapter: 1, done: [] });
@@ -419,7 +420,7 @@ test('Phase 8B3a AC6.3: a format 5 world past chapter 3 opens in its chapter, ta
   const meta = (await storedRecords(page)).worlds.find(
     (w) => (w as { id: string }).id === POLISH_2_META.id,
   ) as Record<string, unknown>;
-  expect(meta.formatVersion).toBe(8);
+  expect(meta.formatVersion).toBe(9);
   expect(meta.progress).toEqual({
     done: [...POLISH_2_META.progress.done, 21],
     counts: [{ task: 15, count: 4 }],
