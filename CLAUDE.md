@@ -302,13 +302,11 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1a–1c1, Kit 1a–1b and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
 | Part       | Plan                       | Report                         | Before changing                                   |
 | ---------- | -------------------------- | ------------------------------ | ------------------------------------------------- |
-| Kit 1c     | `docs/kit-1-plan.md`       | `docs/kit-1c-report.md`        | signs, `read`, sign panel, `kit-all`, bot         |
-| Test 1c2   | `docs/test-1c-plan.md`     | `docs/test-1c2-report.md`      | step clock default, room specs, guard             |
 | Balance 1a | `docs/balance-1-plan.md`   | `docs/balance-1a-report.md`    | melee, fight policy, duels, bot fights, arena     |
 | Balance 1b | `docs/balance-1-plan.md`   | `docs/balance-1b-report.md`    | room hit slack, camp aggro in rooms, traffic      |
 | Story 1a   | `docs/story-1-plan.md`     | `docs/story-1a-report.md`      | say, blockAt, story chests, bot camps, flags      |
@@ -340,6 +338,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1a–1c1, Kit 1a–1b and the fixes b
   (notice bug, held light, shorter night) and 4b the quests (counting ahead, quest line, start sign
   hints) are built. Polish 5 (animal camps on the map in story worlds, Story 2 listed, Story 1
   only under Developer tools) is built.
+  **Camp 1** (leaf decay, the campfire: respawn point, rest, night skip; `docs/camp-1-plan.md`):
+  planned, parts 1a (decay, block) and 1b (respawn, rest, save format 9) open.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
