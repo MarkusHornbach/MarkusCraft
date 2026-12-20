@@ -8,7 +8,7 @@ write what), `worldLock.ts` (one tab per world).
 
 - `saveFormat.ts` (records with the world's guests and block states, validation, names,
   seeds),
-  `WorldStore.ts` (interface + `MemoryStore`)
+  `WorldStore.ts` (interface + `MemoryStore`), `routedStore.ts`
 
 ## Saving
 
@@ -82,6 +82,11 @@ Stores implement `WorldStore`: `IdbStore` (database `markuscraft`, stores `world
 decides when to write; `Game` marks chunks and the meta record dirty.
 `Game.loadWorld(meta, edits, states)` swaps world, chunk manager, meshes, player and session in
 place. Until a world is open `Game` holds an empty placeholder world.
+
+`RoutedStore` (`routedStore.ts`, pure) merges a device store and an optional Pi store: ids route
+by `locationOf`, `createAt(location, meta)` picks the side, `listLocated` survives a failing Pi.
+`PiStore` (`src/game/piStore.ts`) speaks the storage server's protocol: `docs/storage-details.md`.
+Every store passes `src/testing/storeContract.ts`.
 
 The autosave writes nothing while a performance test runs (`src/bench/CLAUDE.md`) or while
 the player is a guest in a room (a guest's world is never saved).

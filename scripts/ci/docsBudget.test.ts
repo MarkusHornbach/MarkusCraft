@@ -89,8 +89,8 @@ describe('findPathRefs', () => {
 
   it('accepts every known prefix and root files', () => {
     const text =
-      '`src/a.ts` `e2e/b.ts` `docs/c.md` `scripts/d.mjs` `.github/workflows/ci.yml` `package.json` `README.md`';
-    expect(findPathRefs(text)).toHaveLength(7);
+      '`src/a.ts` `e2e/b.ts` `docs/c.md` `scripts/d.mjs` `.github/workflows/ci.yml` `package.json` `README.md` `server/storage/a.mjs`';
+    expect(findPathRefs(text)).toHaveLength(8);
   });
 
   it('lists a path once and ignores fenced code blocks', () => {

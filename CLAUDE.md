@@ -50,6 +50,7 @@ phases, each planned with the owner, then implemented autonomously ("Status").
 - Unit tests: Vitest (Node environment)
 - Browser tests: Playwright (`@playwright/test`), Chromium, software WebGL
 - Lint / format: ESLint (typescript-eslint) + Prettier
+- Pi storage server: Node standard library only, `server/storage/`
 - Package manager: npm, lockfile committed
 - Runtime: Node 22 (`.nvmrc`)
 - CI / deploy: GitHub Actions (section "CI"); deploy `main` to GitHub Pages
@@ -66,6 +67,7 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 ## Project structure
 
 - `index.html`, `src/main.ts` (entry point)
+- `server/` (the Pi storage server, Node only)
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
   `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`,
@@ -88,7 +90,7 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
   `creatureTexture.ts`.
   The core may import `game/config.ts`. `input/TouchTracker.ts`, `input/padMapping.ts`,
-  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts` and
+  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts` and
   `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in Node, in the
   coverage scope) although they live in the shell.
 - **One pipeline for changes (action layer).** `Game` and the UI never change blocks, the
@@ -167,6 +169,7 @@ deviations" of the reports whose status row names it:
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
+- `server/CLAUDE.md`, `docs/storage-details.md`: the Pi storage server, protocol, lock, Pi side
 - `src/bench/CLAUDE.md`: the performance test, `perf-run` results
 - `src/render/CLAUDE.md`: light on screen, textures, the figure
 - `src/player/CLAUDE.md`: looks, figure motion, physics
@@ -182,7 +185,8 @@ deviations" of the reports whose status row names it:
 
 - `npm run dev` (dev server), `npm run build` (type check + production build into
   `dist/`), `npm run preview` (serve the build), `npm run signal` (local PeerJS server on
-  `127.0.0.1:9000`, multiplayer tests)
+  `127.0.0.1:9000`, multiplayer tests), `npm run storage` (reference storage server on
+  `127.0.0.1:9100`)
 - `npm run typecheck` (`tsc --noEmit`), `npm run lint` (ESLint + Prettier check),
   `npm run format` (apply Prettier), `npm run docs:budget` (`scripts/ci/docsBudget.mjs`)
 - `npm test` (unit tests: ordinary, then solo, then slow files), `npm run test:coverage`
@@ -308,21 +312,22 @@ hold:
 Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part      | Plan                       | Report                         | Before changing                                      |
-| --------- | -------------------------- | ------------------------------ | ---------------------------------------------------- |
-| Rooms a   | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol               |
-| Rooms b   | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus            |
-| Story 2a  | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass      |
-| Story 2b  | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab       |
-| Story 2c  | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open     |
-| Polish 4a | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min        |
-| Polish 4b | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints    |
-| Polish 5  | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing     |
-| Guide 1a  | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin     |
-| Guide 1b  | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets         |
-| Guide 1c  | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
-| Camp 1a   | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
-| Camp 1b   | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
+| Part       | Plan                       | Report                         | Before changing                                      |
+| ---------- | -------------------------- | ------------------------------ | ---------------------------------------------------- |
+| Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol               |
+| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus            |
+| Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass      |
+| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab       |
+| Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open     |
+| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min        |
+| Polish 4b  | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints    |
+| Polish 5   | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing     |
+| Guide 1a   | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin     |
+| Guide 1b   | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets         |
+| Guide 1c   | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
+| Camp 1a    | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
+| Camp 1b    | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
+| Storage 1a | `docs/storage-1-plan.md`   | `docs/storage-1a-report.md`    | `server/`, `PiStore`, `RoutedStore`, store contract  |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open

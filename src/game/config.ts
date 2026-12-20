@@ -274,6 +274,17 @@ export const DEFAULT_WORLD_NAME = 'My world';
 export const AUTOSAVE_INTERVAL_MS = 5000;
 export const SAVE_DATABASE = 'markuscraft';
 
+// --- Pi storage (Storage 1): `docs/storage-details.md`. Copies of `server/storage/protocol.mjs`
+// (`server/storage/protocol.test.ts` checks they agree). Feel values: heartbeat, expiry, timeout.
+/** Relative to the page, so no address of the Pi is ever written into the repository. */
+export const PI_STORAGE_PATH = 'api/storage/v1/';
+export const STORAGE_CHUNKS_PER_REQUEST = 256;
+export const PI_LOCK_TTL_MS = 90_000;
+export const PI_LOCK_HEARTBEAT_MS = 20_000;
+export const PI_REQUEST_TIMEOUT_MS = 10_000;
+/** Browsers refuse a keepalive request with a larger body (the limit is 64 KiB in all). */
+export const PI_KEEPALIVE_MAX_BYTES = 60_000;
+
 // --- Performance test (Phase 4 part P) ---
 
 /** Raised when a scenario is added or the order of the suite changes. */
