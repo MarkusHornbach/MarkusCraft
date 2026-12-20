@@ -41,7 +41,7 @@ describe('the chapter story-2 (Story 2b)', () => {
 
   it('Story 2b AC2.1: twelve templates in twelve placements, each valid and within its size', () => {
     const sizes: Record<string, [number, number, number]> = {
-      's2-hold': [15, 9, 15],
+      's2-hold': [21, 9, 21],
       's2-meadow-light': [9, 8, 9],
       's2-adit': [11, 34, 40],
       's2-cleft': [9, 12, 31],
@@ -166,6 +166,18 @@ describe('the chapter story-2 (Story 2b)', () => {
     expect(STORY_2.blurb).toBe('A longer tale full of exploring, building and a few fights.');
     expect((STORY_2.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
     expect(listedStories().map((s) => s.id)).toEqual(['story-2']);
+  });
+});
+
+describe('the story version (Guide 1c)', () => {
+  it('Guide 1c AC1.1: a world made with version 1 needs a restart, one made now does not', () => {
+    expect(STORY_2.version).toBe(2);
+    expect(STORY_2.resetBelow).toBe(2);
+    // The rule of `needsRestart` (the world menu, `e2e/storyMenu.spec.ts` covers the list).
+    const needsRestart = (version: number): boolean =>
+      STORY_2.resetBelow !== undefined && version < STORY_2.resetBelow;
+    expect(needsRestart(1)).toBe(true);
+    expect(needsRestart(STORY_2.version)).toBe(false);
   });
 });
 

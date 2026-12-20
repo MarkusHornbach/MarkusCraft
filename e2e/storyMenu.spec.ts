@@ -49,6 +49,11 @@ test('Story 1b AC2.7, Polish 5 AC2.2: "Story" lists one card; Back returns; Star
   expect(s.world?.name).toBe(NAME);
   expect(s.story).toEqual({ id: 'story-2', name: NAME, version: STORY_2.version });
   expect(s.mode).toBe('gathering');
+  // Guide 1c: the first chapter's page opens over the new world (it never pauses); close it.
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
+  expect((await getState(page)).ui.guide?.title).toBe('Fernhold');
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
 
   // Back in the list: the world's line, "Story" beside "New world", Back to the list.
   await pauseWithMouse(page);

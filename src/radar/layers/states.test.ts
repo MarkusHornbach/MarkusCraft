@@ -284,7 +284,7 @@ describe('Polish 5 animal camp layers', () => {
     if (!decoded.ok) return;
     // No "This story was updated": the stored version is the build's (Game.loadWorld).
     expect(decoded.value.story?.version).toBe(STORY_2.version);
-    expect(STORY_2.version).toBe(1);
+    expect(STORY_2.version).toBe(2);
     const loaded = { ...ctx, progress: decoded.value.progress };
     expect(stateOf(layerStates(loaded, {}), BUCK)).toBe('revealed');
     expect(stateOf(layerStates(loaded, {}), HOP)).toBe('revealed');

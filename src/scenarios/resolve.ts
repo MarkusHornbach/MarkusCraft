@@ -185,7 +185,11 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
 
   // Story 2a (plan 6.4): a story scenario's book is its story's.
   const book = scenario.book
-    ? scenarioBook(scenario.book.openChapter, story ? storyTables(story) : undefined)
+    ? scenarioBook(
+        scenario.book.openChapter,
+        story ? storyTables(story) : undefined,
+        scenario.book.leaveLast === true,
+      )
     : null;
   const fresh = createPlayerRecord('gathering');
   return {

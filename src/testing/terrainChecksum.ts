@@ -102,5 +102,6 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   // Story 1b: the first chapter (its waystation around the start).
   'story-1': 2907857418,
   // Story 2b: the second chapter (its hold around the start; every place stamped).
-  'story-2': 2808399116,
+  // Guide 1c: the hold is 21 wide (a 3-cell apron without base trees) and its first north window moved.
+  'story-2': 4172536099,
 };

@@ -316,10 +316,10 @@ and story pacing stay single-player.
 
 ## Tiered hints on a sign (a recipe of existing tools, Polish 4b; replaced by the task hints, "Guiding the player")
 
-New stories use the task `hints` of "Guiding the player" and need no sign chain. Story 2 keeps its chain until Guide 1c.
+New stories use the task `hints` of "Guiding the player" and need no sign chain; Story 2 does too since Guide 1c (`src/story/story2/guide.ts`).
 
 A sign can give a stronger hint at each read, for the first open task. Neutral example for
-tasks `T1`, `T2` of one chapter (Story 2: `src/story/story2/hints.ts`):
+tasks `T1`, `T2` of one chapter (a technique no shipped story uses any more):
 
 - The sign's `sets` holds `hint.ask`. Per task, one `once` trigger per level: `when` is an `all` of
   `flag hint.ask`, "T is the first open task" (`chapterReached`, a `taskDone` for each earlier task of
