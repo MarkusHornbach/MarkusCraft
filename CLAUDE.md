@@ -90,7 +90,7 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
   `creatureTexture.ts`.
   The core may import `game/config.ts`. `input/TouchTracker.ts`, `input/padMapping.ts`,
-  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts` and
+  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts`, `game/storageConfig.ts`, `game/deviceId.ts`, `game/piLock.ts`, `game/saveProblem.ts` and
   `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in Node, in the
   coverage scope) although they live in the shell.
 - **One pipeline for changes (action layer).** `Game` and the UI never change blocks, the
@@ -292,6 +292,8 @@ hold:
 - No tests with children and no child-specific adaptations (owner, 2026-11-16).
 - Sessions watch every PR they open (CI results and review comments) until it is
   merged or closed, without asking first (owner, 2026-11-16).
+- No tokens or accounts for the Pi store: it is reachable in the home network only (owner,
+  2026-12-20).
 - The repository is public: never commit the owner's home domain or any address of the
   Raspberry Pi (code, tests, docs, commit messages, pull requests). Builds get the
   signaling and STUN addresses from the build variables `VITE_SIGNAL_URL` and
@@ -328,12 +330,14 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Camp 1a    | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
 | Camp 1b    | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
 | Storage 1a | `docs/storage-1-plan.md`   | `docs/storage-1a-report.md`    | `server/`, `PiStore`, `RoutedStore`, store contract  |
+| Storage 1b | `docs/storage-1-plan.md`   | `docs/storage-1b-report.md`    | Pi worlds in the shell, `LockKeeper`, save problem   |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
   (`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
   series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
-  `docs/storage-1-plan.md`): planned, parts A (server and stores) and B (the shell) not built.
+  `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
+  (`docs/storage-1b-report.md`, "For the Pi side").
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

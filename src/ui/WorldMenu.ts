@@ -2,6 +2,7 @@
 import type { GameMode } from '../actions/playerRecord';
 import { WORLD_NAME_MAX } from '../game/config';
 import { type WorldListEntry, type WorldMeta, metaGen, nextWorldName } from '../save/saveFormat';
+import type { WorldLocation } from '../save/routedStore';
 import { STORIES, listedStories, storyById } from '../story/story';
 import {
   DEFAULT_WORLD_OPTIONS,
@@ -18,6 +19,8 @@ import { type InputMode, button, element, onActivate } from './activate';
 
 export interface WorldMenuOptions {
   mode: InputMode;
+  /** Storage 1b: the build offers the Pi, so the menu asks where a world is saved. */
+  piOffered?: boolean;
   /** Play the stored world with this id. */
   onPlay: (id: string, via: InputMode | null) => void;
   /** Create a world from the form (raw texts, chosen mode and options) and play it. */
@@ -27,6 +30,7 @@ export interface WorldMenuOptions {
     mode: GameMode,
     options: WorldOptions,
     via: InputMode | null,
+    location: WorldLocation,
   ) => void;
   onDelete: (id: string) => void;
   onSettings: () => void;
@@ -35,7 +39,7 @@ export interface WorldMenuOptions {
   /** Open the test lab (Lab 1a; the button exists only while "Developer tools" is on). */
   onLab: () => void;
   /** Create a world of this story and play it (Kit 1a, with "Developer tools" on). */
-  onCreateStory: (storyId: string, via: InputMode | null) => void;
+  onCreateStory: (storyId: string, via: InputMode | null, location: WorldLocation) => void;
   /** Replace the stored story world with this id by a fresh one and play it (Kit 1a). */
   onRestart: (id: string, via: InputMode | null) => void;
 }
@@ -66,6 +70,12 @@ const MODE_HINTS: Record<GameMode, string> = {
 };
 /** Shown under the Trees row while Gathering rules out "None" (Phase 7 part A). */
 export const NO_TREES_HINT = 'No trees only in Creative: Adventure needs wood.';
+const LOCATION_LABELS: Record<WorldLocation, string> = { device: 'This device', pi: 'Pi' };
+/** The "Saved on" choices in the order of the rows; the Pi is preselected when it is offered. */
+const LOCATIONS: readonly WorldLocation[] = ['device', 'pi'];
+
+/** A listed world and, when the Pi is offered, where it is stored. */
+export type ListedWorld = WorldListEntry & { location?: WorldLocation };
 export const STORAGE_NOTE = 'Worlds are saved in this browser, on this device only.';
 
 function playedDate(ms: number): string {
@@ -104,7 +114,11 @@ export class WorldMenu {
   private readonly formRow: HTMLElement;
   private readonly labButton: HTMLButtonElement;
   private devTools = false;
-  private entries: WorldListEntry[] = [];
+  private entries: ListedWorld[] = [];
+  private readonly piOffered: boolean;
+  /** Where a new world is saved (Storage 1b); always 'device' without the Pi option. */
+  private location: WorldLocation;
+  private readonly locationRows: Map<WorldLocation, HTMLButtonElement>[] = [];
   private selectedId: string | null = null;
   private readonly modeButtons = new Map<GameMode, HTMLButtonElement>();
   private readonly modeHint: HTMLElement;
@@ -123,6 +137,8 @@ export class WorldMenu {
 
   constructor(parent: HTMLElement, options: WorldMenuOptions) {
     this.mode = options.mode;
+    this.piOffered = options.piOffered ?? false;
+    this.location = this.piOffered ? 'pi' : 'device';
     this.element = element('div', 'world-menu');
     const panel = element('div', 'world-panel');
     this.panel = panel;
@@ -176,6 +192,7 @@ export class WorldMenu {
     });
     this.storyView = element('div', 'world-view world-tales');
     this.storyView.appendChild(element('h2', 'pause-heading', 'Story'));
+    this.addLocationRow(this.storyView);
     const cards = element('div', 'world-tale-list');
     listed.forEach((story, i) => {
       const card = element('div', 'world-tale');
@@ -186,7 +203,7 @@ export class WorldMenu {
       start.dataset.story = story.id;
       if (i === 0) start.dataset.padDefault = '';
       onActivate(start, (via) => {
-        if (!this.busy) options.onCreateStory(story.id, via);
+        if (!this.busy) options.onCreateStory(story.id, via, this.location);
       });
       card.appendChild(start);
       cards.appendChild(card);
@@ -203,13 +220,14 @@ export class WorldMenu {
     // --- new story world (Kit 1a) ---
     this.storiesView = element('div', 'world-view world-stories');
     this.storiesView.appendChild(element('h2', 'pause-heading', 'New story world'));
+    this.addLocationRow(this.storiesView);
     const storyList = element('div', 'world-buttons world-story-list');
     STORIES.forEach((story, i) => {
       const choice = button('menu-button world-story-choice', story.name);
       choice.dataset.story = story.id;
       if (i === 0) choice.dataset.padDefault = '';
       onActivate(choice, (via) => {
-        if (!this.busy) options.onCreateStory(story.id, via);
+        if (!this.busy) options.onCreateStory(story.id, via, this.location);
       });
       storyList.appendChild(choice);
     });
@@ -236,6 +254,7 @@ export class WorldMenu {
     ).forEach((b, m) => this.modeButtons.set(m, b));
     this.modeHint = element('div', 'world-mode-hint');
     this.formView.appendChild(this.modeHint);
+    this.addLocationRow(this.formView);
     // The world options (Phase 7 part A): fixed once the world exists, like the mode.
     this.choiceRow(
       'world-terrain-field',
@@ -270,6 +289,7 @@ export class WorldMenu {
         this.gameMode,
         this.chosenOptions(),
         via,
+        this.location,
       );
     });
     this.backButton = button('menu-button world-back-button', 'Back');
@@ -290,6 +310,7 @@ export class WorldMenu {
         this.gameMode,
         this.chosenOptions(),
         null,
+        this.location,
       );
     });
     panel.appendChild(this.formView);
@@ -386,6 +407,7 @@ export class WorldMenu {
     labels: Record<T, string>,
     key: string,
     choose: (value: T) => void,
+    parent: HTMLElement = this.formView,
   ): Map<T, HTMLButtonElement> {
     const row = element('div', `world-field ${className}`);
     row.appendChild(element('span', 'world-field-label', label));
@@ -402,8 +424,30 @@ export class WorldMenu {
       group.appendChild(choice);
     }
     row.appendChild(group);
-    this.formView.appendChild(row);
+    parent.appendChild(row);
     return buttons;
+  }
+
+  /** "Saved on: This device | Pi", only while the build offers the Pi (Storage 1b). */
+  private addLocationRow(parent: HTMLElement): void {
+    if (!this.piOffered) return;
+    const buttons = this.choiceRow(
+      'world-location-field',
+      'Saved on',
+      'Saved on',
+      LOCATIONS,
+      LOCATION_LABELS,
+      'location',
+      (where) => this.setLocation(where),
+      parent,
+    );
+    this.locationRows.push(buttons);
+    WorldMenu.markChoice(buttons, this.location);
+  }
+
+  private setLocation(location: WorldLocation): void {
+    this.location = location;
+    for (const buttons of this.locationRows) WorldMenu.markChoice(buttons, location);
   }
 
   private static markChoice<T>(buttons: Map<T, HTMLButtonElement>, chosen: T): void {
@@ -442,7 +486,7 @@ export class WorldMenu {
     return { terrain: this.terrain, trees: this.trees };
   }
 
-  private selected(): WorldListEntry | undefined {
+  private selected(): ListedWorld | undefined {
     return this.entries.find((entry) => entry.id === this.selectedId);
   }
 
@@ -450,7 +494,7 @@ export class WorldMenu {
    * Shows the stored worlds, most recently played first; the first one is preselected.
    * With no world the "New world" form is shown instead.
    */
-  setWorlds(entries: WorldListEntry[]): void {
+  setWorlds(entries: ListedWorld[]): void {
     this.entries = entries;
     // Tests wait for this before they type: the form is reset when the list arrives.
     this.element.dataset.ready = '1';
@@ -473,6 +517,9 @@ export class WorldMenu {
       row.appendChild(
         element('span', 'world-row-name', ok ? entry.meta.name : (entry.name ?? 'Unnamed world')),
       );
+      if (this.piOffered && entry.location) {
+        row.appendChild(element('span', 'world-location', LOCATION_LABELS[entry.location]));
+      }
       if (ok && entry.meta.story) {
         // A story world (Kit 1a): "Story · Test story: flags".
         const name = storyById(entry.meta.story.id)?.name ?? entry.meta.story.id;

@@ -60,6 +60,7 @@ import {
   seedFromText,
 } from '../save/saveFormat';
 import { MemoryStore, type WorldStore } from '../save/WorldStore';
+import { type WorldLocation, RoutedStore } from '../save/routedStore';
 import { BenchScreen } from '../ui/BenchScreen';
 import { DebugOverlay, chestsRow, healthRow } from '../ui/DebugOverlay';
 import { HurtEffects } from '../ui/HurtEffects';
@@ -184,6 +185,8 @@ import {
   CIRCLE_ZOOM_RADII,
   MAP_ZOOM_RADII,
   GUIDE_LINE_STEPS,
+  PI_LOCK_HEARTBEAT_MS,
+  PI_STORAGE_PATH,
 } from './config';
 import {
   EMPTY_PROGRESS,
@@ -249,6 +252,11 @@ import { SCENARIOS, labScenario } from '../scenarios/registry';
 import type { Scenario } from '../scenarios/types';
 import { LabScreen } from '../ui/LabScreen';
 import { IdbStore } from './idbStore';
+import { deviceHolder } from './deviceId';
+import { LockKeeper } from './piLock';
+import { PiStore } from './piStore';
+import { saveProblem } from './saveProblem';
+import { type PiStorageConfig, readPiStorage } from './storageConfig';
 import { type NetConfig, readNetConfig } from './netConfig';
 import {
   type BenchPhase,
@@ -338,6 +346,11 @@ class MenuProblem extends Error {}
 
 const TEXT_OTHER_TAB = 'This world is open in another tab.';
 const TEXT_NOT_OPENED = 'This world could not be opened.';
+/** Storage 1b: texts of the Pi worlds. */
+const TEXT_PI_LIST_FAILED = 'Worlds on the Pi cannot be shown right now.';
+const TEXT_OPEN_ELSEWHERE =
+  'This world is open on another device. Try again in a minute or two if it was closed there.';
+const TEXT_PI_UNREACHABLE = 'The Pi cannot be reached.';
 /** Guide 1a: the creature states that count as a fight (names of `STATE_NAMES`). */
 const GUIDE_FIGHT_STATES: ReadonlySet<string> = new Set([
   'chase',
@@ -416,6 +429,15 @@ export class Game {
   private spawn: SpawnPoint;
   /** Where worlds are kept: IndexedDB, or memory in test mode. */
   private store: WorldStore = new MemoryStore();
+  /** Storage 1b: `store` as a RoutedStore (device and Pi), once the menu opened it. */
+  private routed: RoutedStore | null = null;
+  private piStore: PiStore | null = null;
+  /** Null: this build or page does not offer worlds on the Pi. */
+  private readonly piConfig: PiStorageConfig | null;
+  /** The heartbeat of the open Pi world's lock, and its timer. */
+  private keeper: LockKeeper | null = null;
+  private keeperTimer: number | undefined;
+  private openPiId: string | null = null;
   /** The open world as it was loaded or last saved; null while no world is open. */
   private meta: WorldMeta | null = null;
   private autosave: Autosave;
@@ -698,6 +720,8 @@ export class Game {
   constructor(container: HTMLElement, params: GameParams) {
     this.params = params;
     this.netConfig = readNetConfig(window.location.search);
+    // Test mode never uses the Pi (Storage 1 decision 9).
+    this.piConfig = params.test ? null : readPiStorage(window.location.search);
     this.mp = this.createMultiplayer();
     if (params.name) this.mp.setName(params.name);
     if (params.look !== null) this.mp.setLook(params.look);
@@ -961,15 +985,19 @@ export class Game {
       });
       this.worldMenu = new WorldMenu(this.root, {
         mode: this.mode,
+        piOffered: this.piConfig !== null,
         onPlay: (id, via) => void this.startWorld(() => this.loadStoredWorld(id), via),
-        onCreate: (name, seedText, mode, options, via) =>
-          void this.startWorld(() => this.createStoredWorld(name, seedText, mode, options), via),
+        onCreate: (name, seedText, mode, options, via, location) =>
+          void this.startWorld(
+            () => this.createStoredWorld(name, seedText, mode, options, location),
+            via,
+          ),
         onDelete: (id) => void this.deleteWorld(id),
         onSettings: () => this.showScreen('settings'),
         onBench: () => this.openBench(),
         onLab: () => this.openLab(),
-        onCreateStory: (storyId, via) =>
-          void this.startWorld(() => this.createStoryWorld(storyId), via),
+        onCreateStory: (storyId, via, location) =>
+          void this.startWorld(() => this.createStoryWorld(storyId, location), via),
         onRestart: (id, via) => void this.startWorld(() => this.restartStoryWorld(id), via),
       });
       this.worldMenu.setDevTools(this.settings.devTools);
@@ -1079,10 +1107,20 @@ export class Game {
       this.interruptBench('hidden');
       void this.saveNow();
     });
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('pagehide', (event) => {
       // The others learn at once that this player or this room is gone.
       this.mp.leave();
       void this.saveNow();
+      // Best effort: a page that may come back from the cache keeps its lock.
+      if (!event.persisted) this.endPiWorld(true);
+    });
+    window.addEventListener('beforeunload', (event) => {
+      // A Pi world whose last write failed would lose what is not written yet (decision 8).
+      if (this.openPiId === null || !this.autosave.dirty || this.currentSaveProblem() === null) {
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = '';
     });
     installTestApi(this.createTestApi());
     // `join=CODE` in test mode joins at once (the world menu offers it otherwise).
@@ -1364,6 +1402,7 @@ export class Game {
       const saved = this.currentMeta(meta);
       const record = batch.meta ? store.saveMeta(saved) : Promise.resolve();
       await Promise.all([chunks, record]);
+      this.keeper?.confirmHeld();
       if (batch.meta && this.meta === meta) this.meta = saved;
       this.lastSaveMs = performance.now() - start;
     });
@@ -1419,12 +1458,16 @@ export class Game {
 
   /** Opens IndexedDB and fills the world list. Without it worlds live in memory only. */
   private async openStore(): Promise<void> {
+    let device: WorldStore = this.store;
     try {
-      this.store = await IdbStore.open();
+      device = await IdbStore.open();
     } catch {
       // Private windows of some browsers have no IndexedDB: play without saving.
       this.worldMenu?.setMessage(TEXT_NO_STORAGE);
     }
+    this.piStore = this.piConfig ? this.createPiStore(this.piConfig) : null;
+    this.routed = new RoutedStore(device, this.piStore);
+    this.store = this.routed;
     // The autosave of the placeholder world was bound to the first store.
     this.autosave = this.createAutosave();
     await this.refreshWorldList();
@@ -1432,9 +1475,25 @@ export class Game {
     if (this.params.seedFromUrl) this.worldMenu?.showForm(String(this.params.seed));
   }
 
+  private createPiStore(config: PiStorageConfig): PiStore {
+    return new PiStore({
+      baseUrl: new URL(PI_STORAGE_PATH, document.baseURI).href,
+      site: config.site,
+      holder: () =>
+        deviceHolder(window.localStorage, (n) => crypto.getRandomValues(new Uint8Array(n))),
+      fetch: (input, init) => fetch(input, init),
+    });
+  }
+
   private async refreshWorldList(): Promise<void> {
     try {
-      this.worldMenu?.setWorlds(await this.store.list());
+      if (this.routed) {
+        const { entries, piFailed } = await this.routed.listLocated();
+        this.worldMenu?.setWorlds(entries);
+        if (piFailed) this.worldMenu?.setMessage(TEXT_PI_LIST_FAILED);
+      } else {
+        this.worldMenu?.setWorlds(await this.store.list());
+      }
     } catch {
       this.worldMenu?.setWorlds([]);
       this.worldMenu?.setMessage(TEXT_NO_STORAGE);
@@ -1473,15 +1532,77 @@ export class Game {
 
   /** Reads a stored world for playing; takes its tab lock. */
   private async loadStoredWorld(id: string): Promise<LoadedWorld> {
-    const release = await acquireWorldLock(id);
-    if (!release) throw new MenuProblem(TEXT_OTHER_TAB);
+    const release = await this.lockWorld(id);
     const loaded = await this.store.load(id).catch(() => null);
     if (!loaded || !loaded.ok) {
       release();
+      void this.piStore?.unlock(id);
       throw new MenuProblem(TEXT_NOT_OPENED);
     }
     this.releaseWorldLock = release;
+    this.holdPiWorld(id);
     return loaded.value;
+  }
+
+  /**
+   * Takes the tab lock of a world and, for a world on the Pi, its lock there (Storage 1b).
+   * Throws a MenuProblem that names the reason; nothing stays locked then.
+   */
+  private async lockWorld(id: string): Promise<ReleaseLock> {
+    const release = await acquireWorldLock(id);
+    if (!release) throw new MenuProblem(TEXT_OTHER_TAB);
+    if (this.routed?.locationOf(id) !== 'pi') return release;
+    const pi = this.piStore;
+    if (!pi) {
+      release();
+      throw new MenuProblem(TEXT_NOT_OPENED);
+    }
+    let outcome: 'held' | 'elsewhere';
+    try {
+      outcome = await pi.lock(id);
+    } catch {
+      release();
+      throw new MenuProblem(TEXT_PI_UNREACHABLE);
+    }
+    if (outcome === 'elsewhere') {
+      release();
+      throw new MenuProblem(TEXT_OPEN_ELSEWHERE);
+    }
+    return release;
+  }
+
+  /** The world with this id is open now: for a Pi world, keep its lock alive. */
+  private holdPiWorld(id: string): void {
+    this.endPiWorld();
+    const pi = this.piStore;
+    if (!pi || this.routed?.locationOf(id) !== 'pi') return;
+    this.openPiId = id;
+    this.keeper = new LockKeeper(() => pi.heartbeat(id), PI_LOCK_HEARTBEAT_MS, performance.now());
+    // A timer, not the frame loop: a hidden tab and a room host still keep the lock.
+    this.keeperTimer = window.setInterval(
+      () => this.keeper?.tick(performance.now()),
+      PI_LOCK_HEARTBEAT_MS / 4,
+    );
+  }
+
+  /** Stops the heartbeat and frees the Pi lock of the open world (best effort). */
+  private endPiWorld(keepalive = false): void {
+    window.clearInterval(this.keeperTimer);
+    this.keeperTimer = undefined;
+    this.keeper = null;
+    const id = this.openPiId;
+    this.openPiId = null;
+    if (id !== null) void this.piStore?.unlock(id, keepalive);
+  }
+
+  /** What is wrong with saving the open world, as one text; null when nothing is. */
+  private currentSaveProblem(): string | null {
+    return saveProblem(this.autosave.lastFailure, this.keeper?.state ?? null, SAVE_FAILED_TEXT);
+  }
+
+  private async newWorldAt(location: WorldLocation, meta: WorldMeta): Promise<void> {
+    if (this.routed) await this.routed.createAt(location, meta);
+    else await this.store.create(meta);
   }
 
   /** Creates and stores the world of the "New world" form. */
@@ -1490,6 +1611,7 @@ export class Game {
     seedText: string,
     mode: GameMode,
     options: WorldOptions,
+    location: WorldLocation,
   ): Promise<LoadedWorld> {
     const seed = seedFromText(seedText) ?? Math.floor(Math.random() * 0x100000000);
     const time = this.params.timeFromUrl ? this.params.time : START_TIME_OF_DAY;
@@ -1498,21 +1620,22 @@ export class Game {
       options,
     });
     try {
-      await this.store.create(meta);
+      await this.newWorldAt(location, meta);
     } catch {
       throw new MenuProblem(TEXT_NOT_CREATED);
     }
     this.requestPersistence();
-    this.releaseWorldLock = await acquireWorldLock(meta.id);
+    this.releaseWorldLock = await this.lockWorld(meta.id);
+    this.holdPiWorld(meta.id);
     this.freshWorldId = meta.id;
     return { meta, edits: new Map(), states: new Map() };
   }
 
   /** Creates and stores a new world of a story (Kit 1a, "New story world"). */
-  private async createStoryWorld(storyId: string): Promise<LoadedWorld> {
+  private async createStoryWorld(storyId: string, location: WorldLocation): Promise<LoadedWorld> {
     const story = storyById(storyId);
     if (!story) throw new MenuProblem(TEXT_NOT_CREATED);
-    return this.storeNewWorld(this.newStoryMeta(story.name, story));
+    return this.storeNewWorld(this.newStoryMeta(story.name, story), location);
   }
 
   /**
@@ -1520,8 +1643,8 @@ export class Game {
    * is replaced by a fresh world of the same story and name.
    */
   private async restartStoryWorld(id: string): Promise<LoadedWorld> {
-    const release = await acquireWorldLock(id);
-    if (!release) throw new MenuProblem(TEXT_OTHER_TAB);
+    const location = this.routed?.locationOf(id) ?? 'device';
+    const release = await this.lockWorld(id);
     let name: string;
     let story: Story | undefined;
     try {
@@ -1533,19 +1656,21 @@ export class Game {
       await this.store.delete(id);
     } finally {
       release();
+      void this.piStore?.unlock(id);
     }
-    return this.storeNewWorld(this.newStoryMeta(name, story));
+    return this.storeNewWorld(this.newStoryMeta(name, story), location);
   }
 
   /** Stores a new world and takes its tab lock, ready for playing. */
-  private async storeNewWorld(meta: WorldMeta): Promise<LoadedWorld> {
+  private async storeNewWorld(meta: WorldMeta, location: WorldLocation): Promise<LoadedWorld> {
     try {
-      await this.store.create(meta);
+      await this.newWorldAt(location, meta);
     } catch {
       throw new MenuProblem(TEXT_NOT_CREATED);
     }
     this.requestPersistence();
-    this.releaseWorldLock = await acquireWorldLock(meta.id);
+    this.releaseWorldLock = await this.lockWorld(meta.id);
+    this.holdPiWorld(meta.id);
     return { meta, edits: new Map(), states: new Map() };
   }
 
@@ -1592,6 +1717,7 @@ export class Game {
       }
     } catch (error) {
       this.dropUnwantedLock();
+      this.endPiWorld();
       await this.refreshWorldList();
       this.worldMenu?.setMessage(error instanceof MenuProblem ? error.message : TEXT_NOT_OPENED);
     } finally {
@@ -1629,10 +1755,13 @@ export class Game {
     try {
       await this.saveNow();
       // An unsaved world is not closed: the pause menu shows why.
-      if (this.autosave.lastError !== null) return;
+      if (this.autosave.lastError !== null) {
+        this.pauseScreen?.setHint(this.currentSaveProblem() ?? SAVE_FAILED_TEXT);
+        return;
+      }
       this.closeWorld();
-      await this.refreshWorldList();
       this.worldMenu?.setMessage('');
+      await this.refreshWorldList();
       this.showScreen('worlds');
     } finally {
       this.setMenuBusy(false);
@@ -1654,6 +1783,7 @@ export class Game {
     this.syncCreatures();
     this.releaseWorldLock?.();
     this.releaseWorldLock = null;
+    this.endPiWorld();
   }
 
   private async deleteWorld(id: string): Promise<void> {
@@ -1661,9 +1791,11 @@ export class Game {
     this.setMenuBusy(true);
     try {
       // A world that is open in another tab stays.
-      const release = await acquireWorldLock(id);
-      if (!release) {
-        this.worldMenu?.setMessage(TEXT_OTHER_TAB);
+      let release: ReleaseLock;
+      try {
+        release = await this.lockWorld(id);
+      } catch (error) {
+        this.worldMenu?.setMessage(error instanceof MenuProblem ? error.message : TEXT_NOT_OPENED);
         return;
       }
       try {
@@ -1673,6 +1805,7 @@ export class Game {
         this.worldMenu?.setMessage(TEXT_NOT_OPENED);
       } finally {
         release();
+        void this.piStore?.unlock(id);
       }
       await this.refreshWorldList();
     } finally {
@@ -3848,11 +3981,11 @@ export class Game {
     this.refreshRoomList(performance.now());
     if (this.screen === 'pause') {
       this.updateRoomPanel();
-      const failed = this.autosave.lastError !== null;
       this.pauseScreen?.setSaveState(
-        failed ? SAVE_FAILED_TEXT : this.autosave.dirty ? 'Saving…' : 'Saved',
+        this.currentSaveProblem() ?? (this.autosave.dirty ? 'Saving…' : 'Saved'),
       );
     }
+    this.hud.setSaveWarning(this.meta ? this.currentSaveProblem() : null);
     this.draw(this.params.test ? 1 : this.accumulator / SIM_DT);
     // The focus frame follows its element (lists reorder, content scrolls).
     this.focus.update();
@@ -5362,6 +5495,8 @@ export class Game {
       save: {
         dirty: this.autosave.dirty,
         lastError: this.autosave.lastError,
+        location: this.meta ? (this.routed?.locationOf(this.meta.id) ?? 'device') : null,
+        problem: this.meta ? this.currentSaveProblem() : null,
         lastSaveMs: this.lastSaveMs,
         lastLoadMs: this.lastLoadMs,
       },
@@ -5615,6 +5750,7 @@ export class Game {
         this.markMetaDirty();
       },
       save: () => this.saveNow(),
+      saveNow: () => this.saveNow(),
       give: (item, count, player) => this.testGive(item, count, player),
       setHealth: (points) => this.testSetHealth(points),
       holdRestFade: (on) => this.hurtEffects.hold(on),

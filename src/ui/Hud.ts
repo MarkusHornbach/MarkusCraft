@@ -48,6 +48,8 @@ export class Hud {
   private attackArcStep = -1;
   private readonly notice: HTMLElement;
   private readonly message: HTMLElement;
+  /** Storage 1b: what is wrong with saving the world, at the top centre. */
+  private readonly saveWarning: HTMLElement;
   private readonly chestHint: HTMLElement;
   private readonly chestHintText: HTMLElement;
   private chestHintGlyph: HTMLCanvasElement | null = null;
@@ -125,6 +127,11 @@ export class Hud {
     this.notice = document.createElement('div');
     this.notice.className = 'pickup-notice';
     this.element.appendChild(this.notice);
+
+    this.saveWarning = document.createElement('div');
+    this.saveWarning.className = 'save-warning';
+    this.saveWarning.setAttribute('role', 'status');
+    this.element.appendChild(this.saveWarning);
 
     this.corner = document.createElement('div');
     this.corner.className = 'hud-corner';
@@ -297,6 +304,11 @@ export class Hud {
   /** The hint under the crosshair; null hides it. */
   setMessage(text: string | null): void {
     this.setText(this.message, text);
+  }
+
+  /** The save problem line; null hides it. */
+  setSaveWarning(text: string | null): void {
+    this.setText(this.saveWarning, text);
   }
 
   private setText(node: HTMLElement, text: string | null): void {

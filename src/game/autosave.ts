@@ -17,6 +17,7 @@ export class Autosave {
   private firstDirtyMs: number | null = null;
   private writing: Promise<void> | null = null;
   private error: string | null = null;
+  private failure: unknown = null;
 
   constructor(
     private readonly writer: SaveWriter,
@@ -31,6 +32,11 @@ export class Autosave {
   /** Message of the last failed write; null again after a write succeeded. */
   get lastError(): string | null {
     return this.error;
+  }
+
+  /** The thrown value of the last failed write; null after a success. */
+  get lastFailure(): unknown {
+    return this.failure;
   }
 
   markChunk(key: string, nowMs: number): void {
@@ -75,6 +81,7 @@ export class Autosave {
     const writing = result.then(
       () => {
         this.error = null;
+        this.failure = null;
       },
       (error: unknown) => {
         // Everything stays dirty and is tried again one interval after the failure.
@@ -82,6 +89,7 @@ export class Autosave {
         this.dirtyMeta ||= batch.meta;
         this.firstDirtyMs = nowMs;
         this.error = error instanceof Error ? error.message : String(error);
+        this.failure = error;
       },
     );
     this.writing = writing;

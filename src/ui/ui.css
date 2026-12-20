@@ -231,7 +231,8 @@ canvas {
 }
 
 .hud-message,
-.pickup-notice {
+.pickup-notice,
+.save-warning {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -243,6 +244,11 @@ canvas {
   color: #ffffff;
   background: rgba(20, 24, 32, 0.6);
   display: none;
+}
+
+.save-warning {
+  top: 8px;
+  color: #ffb199;
 }
 
 .hud-message {
@@ -280,6 +286,7 @@ canvas {
   color: #c9f5b4;
 }
 
+.save-warning.visible,
 .hud-message.visible,
 .pickup-notice.visible {
   display: block;
@@ -1084,6 +1091,15 @@ canvas {
   flex: none;
   font-size: 13px;
   color: #a9c4e6;
+}
+
+.world-location {
+  flex: none;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #cfe3ff;
+  background: rgba(120, 160, 220, 0.25);
 }
 
 .world-row-problem {

@@ -60,5 +60,13 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
+    {
+      // The reference storage server of the Pi-storage specs (Storage 1b); the preview server
+      // proxies /api/storage to it and each spec uses its own `pisite`.
+      command: 'npm run storage',
+      url: 'http://127.0.0.1:9100/api/storage/v1/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
   ],
 });
