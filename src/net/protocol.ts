@@ -299,6 +299,8 @@ export type ResultMessage =
        * sees (−1: "Nothing is written here."); left out for a sign without an entry.
        */
       sign?: number;
+      /** Camp 1b: an accepted `rest` that was refused into danger (no rest started). */
+      rest?: 'danger';
     }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
@@ -327,6 +329,11 @@ export type HostMessage =
    * cause of a newer build gives the generic text.
    */
   | { t: 'died'; id: number; cause: string }
+  /**
+   * Camp 1b: the players who rest at a campfire now (every change of the set), and `time`
+   * when the rest skipped the night (the guests set their clock at once). Only the host sends it.
+   */
+  | { t: 'rest'; resting: number[]; time?: number }
   | { t: 'pong'; ts: number; time: number; frozen: boolean }
   | { t: 'bye' };
 
@@ -866,8 +873,14 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           const lost = m.lost === undefined ? {} : bool(m, 'lost') ? { lost: true as const } : {};
           const hit = m.hit === undefined ? {} : { hit: hitOf(m.hit) };
           const sign = m.sign === undefined ? {} : { sign: int(m, 'sign', -1, SIGN_TEXTS_MAX - 1) };
+          const rest =
+            m.rest === undefined
+              ? {}
+              : m.rest === 'danger'
+                ? { rest: 'danger' as const }
+                : fail('rest');
           if (m.death === undefined)
-            return { t: 'result', seq, ok: true, notices, ...lost, ...hit, ...sign };
+            return { t: 'result', seq, ok: true, notices, ...lost, ...hit, ...sign, ...rest };
           const cause = obj(m.death, 'death').cause;
           if (!isDamageCause(cause)) fail('death');
           return {
@@ -879,6 +892,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             ...lost,
             ...hit,
             ...sign,
+            ...rest,
           };
         }
         const reason = REJECT_REASONS.find((r) => r === m.reason);
@@ -970,6 +984,16 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
       }
       case 'died':
         return { t: 'died', id: int(m, 'id', 0, ID_MAX), cause: str(m, 'cause', CAUSE_LENGTH, 1) };
+      case 'rest': {
+        const resting = arr(m, 'resting', NET_MAX_PLAYERS).map((n) => int({ n }, 'n', 0, ID_MAX));
+        if (new Set(resting).size !== resting.length) fail('resting');
+        if (m.time === undefined) return { t: 'rest', resting };
+        // A skip ends every rest.
+        if (resting.length > 0) fail('resting');
+        const time = num(m, 'time', 0, 1);
+        if (time >= 1) fail('time');
+        return { t: 'rest', resting, time };
+      }
       case 'pong':
         return {
           t: 'pong',

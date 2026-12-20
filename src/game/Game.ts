@@ -47,6 +47,7 @@ import { BreathTracker } from '../health/breath';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
 import { type DamageCause, deathText, fallDamage } from '../health/health';
+import { respawnStand } from '../health/respawn';
 import { Renderer } from '../render/Renderer';
 import {
   type LoadedWorld,
@@ -154,6 +155,7 @@ import {
   HELD_LIGHT_HAND_HEIGHT,
   TARGET_FRAME_RANGE,
   HURT_FLASH_MS,
+  REST_FADE_MS,
   HOTBAR_SLOTS,
   LOOK_RADIANS_PER_PIXEL,
   MAX_STEPS_PER_FRAME,
@@ -354,6 +356,12 @@ const TEXT_CHEST_FULL = "No room for the chest's items";
 const TEXT_CHEST_NOT_EMPTY = 'Empty the chest first';
 /** Eating at full health (Phase 9 part C). */
 const TEXT_NOT_HURT = 'You are not hurt';
+/** The campfire's messages (Camp 1b). */
+const TEXT_RESPAWN_SET = 'Respawn point set';
+const TEXT_RESPAWN_GONE = 'Your respawn point is gone';
+const TEXT_REST_DANGER = "You can't rest now";
+const TEXT_RESTED = 'You rested until morning';
+const TEXT_REST_LOCKED = 'Not in this story';
 /** The hint bar of the chest screen (Phase 8 part B3a2). */
 const CHEST_HINTS: PadHint[] = [
   { glyphs: ['A'], text: 'Move' },
@@ -644,6 +652,11 @@ export class Game {
   private testEatHeld = false;
   /** Until when "You are not hurt" shows. */
   private notHurtUntilMs = -1;
+  /** The respawn point of the last record shown (Camp 1b). */
+  private lastRespawn: PlayerRecord['respawn'] = null;
+  /** The campfire's message (Camp 1b) and until when it shows. */
+  private campText = '';
+  private campUntilMs = -1;
   /** Gathering: the session confirmed the break that the held button is working on. */
   private breakActive = false;
   /**
@@ -1232,6 +1245,7 @@ export class Game {
     this.inProtected = false;
     this.lockedUntilMs = -1;
     this.notHurtUntilMs = -1;
+    this.campUntilMs = -1;
     this.hitReadyMs = -Infinity;
     this.hitCooldownMs = 0;
     this.bufferedPressMs = null;
@@ -2504,6 +2518,7 @@ export class Game {
         onDeath: (cause) => this.startDeath(cause),
         onFlags: (flags, _changes, fired, said) => this.onFlagsChanged(flags, fired, said),
         onSign: (cell, view) => this.openSignPanel(cell, view),
+        onTime: (time) => this.onNightSkipped(time),
       },
       this.progress,
       vitals,
@@ -2530,6 +2545,7 @@ export class Game {
       signs: new SignIndex(story.signs ?? [], layoutOf(story)),
       layout: layoutOf(story),
       camps: story.camps ?? [],
+      ...(story.campfires === false ? { campfires: false } : {}),
       ...(state ? { state } : {}),
     };
   }
@@ -2810,6 +2826,9 @@ export class Game {
     // In a room the host's records tell of hits, not the answers (9B2): every fall flashes.
     const hit = record.health < this.lastHealth;
     this.lastHealth = record.health;
+    // Camp 1b: a binding that ends under the player (its campfire was broken, by anyone).
+    if (this.lastRespawn !== null && record.respawn === null) this.sayCamp(TEXT_RESPAWN_GONE);
+    this.lastRespawn = record.respawn;
     // A slot that changed under the question: nothing is thrown away.
     if (this.trashOpen && !this.trashStillHolds(this.trashOpen)) this.hideTrash();
     if (hit) this.lastHurtMs = this.nowMs();
@@ -3383,6 +3402,7 @@ export class Game {
     if (action.kind === 'eat' && !result.ok && result.reason === 'healthy') {
       this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
     }
+    if (action.kind === 'rest') this.onRestResult(result);
     // Balance 1a: the arena's readout counts the hits that landed.
     if (action.kind === 'hit' && result.ok) this.labHits++;
     if (action.kind === 'hit' && result.ok && result.creature) this.noteOwnHit(result.creature);
@@ -3414,6 +3434,30 @@ export class Game {
     if (action.kind === 'selectSlot') this.hud.setSelected(this.selectedSlot, true);
     if (action.kind === 'break') this.breakActive = false;
     for (const notice of result.notices) this.showPickup(notice.item, notice.count);
+  }
+
+  /** Camp 1b: what using a campfire says. A rest that skips the night says it in `onTime`. */
+  private onRestResult(result: ActionResult): void {
+    if (!result.ok) {
+      if (result.reason === 'locked') this.sayCamp(TEXT_REST_LOCKED);
+      return;
+    }
+    if (result.rest === 'danger') this.sayCamp(TEXT_REST_DANGER);
+    // A rest that went on says so itself (the night skip, or the room's rest line).
+    else if (result.player !== null && result.rest !== 'resting') this.sayCamp(TEXT_RESPAWN_SET);
+  }
+
+  private sayCamp(text: string): void {
+    this.campText = text;
+    this.campUntilMs = this.nowMs() + NOTICE_MS;
+  }
+
+  /** The session skipped the night (Camp 1b): the clock jumps and the screen fades. */
+  private onNightSkipped(time: number): void {
+    this.time = wrapTime(time);
+    this.hurtEffects.fade(REST_FADE_MS);
+    this.sayCamp(TEXT_RESTED);
+    this.markMetaDirty();
   }
 
   /**
@@ -4176,7 +4220,7 @@ export class Game {
     const aimed = this.target?.id;
     this.hud.setChestHint(
       this.chestHintInput(view !== null),
-      aimed !== undefined && isSign(aimed) ? 'Read' : 'Open',
+      aimed === Block.CAMPFIRE ? 'Rest' : aimed !== undefined && isSign(aimed) ? 'Read' : 'Open',
     );
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
@@ -4198,7 +4242,9 @@ export class Game {
                 ? this.lockedText
                 : now <= this.notHurtUntilMs
                   ? TEXT_NOT_HURT
-                  : this.toolHint(),
+                  : now <= this.campUntilMs
+                    ? this.campText
+                    : this.toolHint(),
     );
     // Over the HUD and the open inventory; not over the pause menu or the world menu.
     const playing =
@@ -4342,9 +4388,29 @@ export class Game {
   private respawn(): void {
     this.death = null;
     this.hurtEffects.setDeath(null);
-    this.teleportToSpawn();
+    // Camp 1b: beside the bound campfire if it still stands and has room, else the world start.
+    if (!this.teleportToCampfire()) this.teleportToSpawn();
     this.breath.reset();
     this.headUnder = false;
+  }
+
+  /**
+   * Camp 1b: puts the player beside its bound campfire. The campfire's cell is read as it is,
+   * also when its chunk is not loaded (`peekBlock`). False: no binding, the campfire is gone or
+   * nothing beside it is free; the caller falls back to the world start.
+   */
+  private teleportToCampfire(): boolean {
+    const cell = this.session.record.respawn;
+    if (!cell) return false;
+    const cache = new Map<string, Uint8Array>();
+    const reader = {
+      getBlock: (x: number, y: number, z: number) => this.world.peekBlock(x, y, z, cache),
+    };
+    if (reader.getBlock(cell[0], cell[1], cell[2]) !== Block.CAMPFIRE) return false;
+    const stand = respawnStand(cell, reader);
+    if (!stand) return false;
+    this.setPlayer(stand);
+    return true;
   }
 
   private teleportToSpawn(): void {
@@ -4410,7 +4476,12 @@ export class Game {
    */
   private chestHintInput(breaking: boolean): ChestHintInput | null {
     const t = this.target;
-    if (!t || (t.id !== Block.CHEST && !isSign(t.id)) || breaking || this.input.isHeld('break')) {
+    if (
+      !t ||
+      (t.id !== Block.CHEST && t.id !== Block.CAMPFIRE && !isSign(t.id)) ||
+      breaking ||
+      this.input.isHeld('break')
+    ) {
       return null;
     }
     if (this.padActive) return 'pad';
@@ -4570,6 +4641,11 @@ export class Game {
     // Kit 1c: the place input on a sign reads it; the panel opens on the session's answer.
     if (isSign(this.world.getBlock(t.x, t.y, t.z))) {
       if (!this.overlayOpen) this.session.submit({ kind: 'read', x: t.x, y: t.y, z: t.z });
+      return;
+    }
+    // Camp 1b: the place input on a campfire uses it (binds the respawn point, rests at night).
+    if (this.world.getBlock(t.x, t.y, t.z) === Block.CAMPFIRE) {
+      if (!this.overlayOpen) this.session.submit({ kind: 'rest', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.

@@ -14,6 +14,7 @@ import {
   type Task,
 } from '../progress/tables';
 import { RECIPES } from '../items/recipes';
+import { Block } from '../world/blocks';
 import type { WorldOptions } from '../world/generation/worldOptions';
 import type { StartAt, StoryArea, StoryPlacement } from './layout';
 import type { Trigger } from './triggers';
@@ -70,6 +71,8 @@ export interface Story {
   readonly seed: number;
   readonly base: StoryBase;
   readonly naturalCamps: boolean;
+  /** Camp 1b: false refuses `rest` and locks the campfire recipe in this story; default true. */
+  readonly campfires?: boolean;
   /** The start time of day (0 sunrise, 0.25 noon). */
   readonly time: number;
   readonly start: StoryStart;
@@ -183,6 +186,7 @@ export function storyTables(story: Story): ProgressTables {
       derived?.features ?? FEATURES.map((feature) => ({ feature, unlock: { level: 1 } })),
     settableFlags: settableFlags(story),
     partialUnlocks: true,
+    ...(story.campfires === false ? { lockedRecipes: [Block.CAMPFIRE] } : {}),
     ...(story.book.ending !== undefined ? { ending: story.book.ending } : {}),
   };
   tableCache.set(story, tables);

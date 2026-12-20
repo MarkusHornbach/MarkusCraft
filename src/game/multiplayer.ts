@@ -9,6 +9,7 @@ import {
   NET_MAX_PLAYERS,
   NET_NOTICE_MS,
   NET_NOTICES_MAX,
+  REST_MORNING_TIME,
   ROOM_CODE_ATTEMPTS,
   WORLD_NAME_MAX,
 } from './config';
@@ -187,6 +188,9 @@ export class Multiplayer {
   /** The room list's own registration, kept while the world menu asks again and again. */
   private lister: Signaling | null = null;
   private notices: { text: string; untilMs: number }[] = [];
+  /** Camp 1b: the players who rest now, and the resting player's own line. */
+  private restingNow: number[] = [];
+  private restLine: string | null = null;
   private timer = 0;
   private wake: WakeLockSentinel | null = null;
   private wakeWanted = false;
@@ -305,7 +309,36 @@ export class Multiplayer {
   currentNotices(): string[] {
     const now = performance.now();
     this.notices = this.notices.filter((n) => n.untilMs > now);
-    return this.notices.map((n) => n.text);
+    const texts = this.notices.map((n) => n.text);
+    return this.restLine === null ? texts : [this.restLine, ...texts];
+  }
+
+  /** Camp 1b: who rests now; the line of the resting player, a notice for each new sleeper. */
+  private onRest(event: Extract<PeerEvent, { kind: 'rest' }>): void {
+    const self = this.selfId;
+    const before = this.restingNow;
+    this.restingNow = event.resting;
+    if (event.skipped) {
+      this.restLine = null;
+      this.game.listener.onTime?.(REST_MORNING_TIME);
+      return;
+    }
+    const names = new Map(
+      this.players({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }).map((p) => [p.id, p.name]),
+    );
+    for (const id of event.resting) {
+      if (id === self || before.includes(id)) continue;
+      const name = names.get(id);
+      if (name !== undefined) this.notice(`${name} is resting`);
+    }
+    const mine = self !== null && event.resting.includes(self);
+    this.restLine = mine ? `Resting – ${event.resting.length} of ${event.total} players` : null;
+    this.game.roleChanged();
+  }
+
+  /** The ids of the players who rest now (the pause menu's list marks them). */
+  isResting(id: number): boolean {
+    return this.restingNow.includes(id);
   }
 
   private onPeer(event: PeerEvent): void {
@@ -317,6 +350,10 @@ export class Multiplayer {
     }
     if (event.kind === 'died') {
       this.notice(roomDeathText(event.name, event.cause));
+      return;
+    }
+    if (event.kind === 'rest') {
+      this.onRest(event);
       return;
     }
     this.notice(event.kind === 'joined' ? `${event.name} joined` : `${event.name} left`);

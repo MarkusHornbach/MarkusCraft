@@ -448,6 +448,7 @@ export class LocalSession implements Session {
       storyFlags: this.runner?.flags,
       ...(this.dayTime !== null ? { time: this.dayTime } : {}),
       targeted: sim ? isTargeted(sim, SOLO_PLAYER) : false,
+      campfires: this.runner ? this.runner.campfires : true,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.

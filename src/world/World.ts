@@ -348,6 +348,17 @@ export class World implements StateReader {
     return count;
   }
 
+  /**
+   * The block at a cell as it is or would be, without loading its chunk (Camp 1b: the respawn
+   * stand beside a far campfire). `cache` holds the chunks generated on the side.
+   */
+  peekBlock(x: number, y: number, z: number, cache: Map<string, Uint8Array>): number {
+    if (y >= WORLD_HEIGHT) return Block.AIR;
+    if (y < 0) return Block.BEDROCK;
+    const blocks = this.blocksOf(toChunkCoord(x), toChunkCoord(z), cache);
+    return blocks[blockIndex(toLocalCoord(x), y, toLocalCoord(z))];
+  }
+
   /** Blocks of a chunk as they are or would be: generated on the side if not loaded. */
   private blocksOf(cx: number, cz: number, cache: Map<string, Uint8Array>): Uint8Array {
     const loaded = this.getChunk(cx, cz);

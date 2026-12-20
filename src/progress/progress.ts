@@ -107,6 +107,7 @@ export function recipeUnlocked(
   progress: WorldProgress,
   tables: ProgressTables = PROGRESS_TABLES,
 ): boolean {
+  if (tables.lockedRecipes?.includes(recipe)) return false;
   if (record.crafted.includes(recipe)) return true;
   const unlock = unlockIn(tables, recipe);
   if ('level' in unlock) return levelOf(record.xp, tables) >= unlock.level;

@@ -49,6 +49,10 @@ import {
   STORY_SAID_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
+import { REST_MORNING_TIME } from '../game/config';
+import { type RestSpot, isNight, movedAway } from '../health/rest';
+import { isTargeted } from '../hunting/simReader';
+import { withoutBinding } from '../actions/respawnBinding';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
 import { timeAfter, wrapTime } from '../world/dayNight';
 import { isEditedCell } from '../world/leafDecay';
@@ -108,7 +112,12 @@ export type PeerEvent =
   | { kind: 'left'; id: number; name: string; reason: LeftReason }
   | { kind: 'profile'; id: number; name: string; look: number }
   /** A player of the room died (Phase 9 part B2); `cause` may be a newer build's. */
-  | { kind: 'died'; id: number; name: string; cause: string };
+  | { kind: 'died'; id: number; name: string; cause: string }
+  /**
+   * Camp 1b: the set of resting players changed (`resting`: ids, everyone counted in `total`),
+   * or a rest skipped the night (`skipped`, the set is then empty).
+   */
+  | { kind: 'rest'; resting: number[]; total: number; skipped: boolean };
 
 /** The flags of a player's pose: flying, and holding break on a block. */
 export interface PoseFlags {
@@ -338,6 +347,10 @@ export class HostSession {
   private baseMs: number;
   private frozenTime: boolean;
   private closed = false;
+  /** Camp 1b: the players resting at a campfire, with the feet they rested at. */
+  private readonly resting = new Map<number, RestSpot>();
+  /** The set of resting ids last announced (sorted). */
+  private restAnnounced: number[] = [];
   /** The world's task book, shared by everyone in the room (Adventure). */
   private book: WorldProgress;
   /** The host's own door into the room: the `Session` that `Game` hands actions to. */
@@ -581,6 +594,7 @@ export class HostSession {
     this.relay(nowMs);
     this.stepCreatures(nowMs);
     this.regenerateAll(nowMs);
+    this.checkRests(nowMs);
     for (const member of this.members.values()) {
       if (member.conn) this.flush(member);
     }
@@ -881,6 +895,9 @@ export class HostSession {
     member.open = null;
     this.members.delete(member.id);
     this.dropFromList(member);
+    // Camp 1b: the others may all be resting now.
+    this.resting.delete(member.id);
+    this.restChanged();
     this.creatures?.forget(member.id);
     if (open) this.sendViewers(open);
     if (member.conn) this.byConn.delete(member.conn);
@@ -973,7 +990,12 @@ export class HostSession {
       storyFlags: this.story?.flags,
       protectedAt: this.story?.protection(this.storyPlayer(member)),
       keepLeaf: this.keepLeaf,
+      time: this.timeOfDay(now),
+      targeted: this.creatures ? isTargeted(this.creatures.sim, member.id) : false,
+      campfires: this.story ? this.story.campfires : true,
     };
+    // Camp 1b: any other action ends a rest.
+    if (action.kind !== 'rest' && this.resting.delete(member.id)) this.restChanged();
     const result = applyAction(ctx, action, now);
     // Events read the world before the action's blocks are set.
     const events = this.o.mode === 'gathering' ? eventsOf(action, result, ctx) : NO_EVENTS;
@@ -1007,6 +1029,8 @@ export class HostSession {
         member.record = result.player;
         changed.add(member);
       }
+      if (result.campfires) this.clearBindings(result.campfires, changed);
+      if (result.rest === 'resting') this.startRest(member);
     }
     this.runProgress(member, events, changed);
     // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
@@ -1034,6 +1058,7 @@ export class HostSession {
         ...lost,
         ...hitField,
         ...signField,
+        ...(result.rest === 'danger' ? { rest: 'danger' as const } : {}),
       });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
@@ -1041,6 +1066,91 @@ export class HostSession {
     // The player's own screen learnt it from the result; the others get the notice.
     if (result.ok && result.death) this.announceDeath(member, result.death.cause, false);
     if (hit) this.sendCreatures(now);
+  }
+
+  // --- the campfire (Camp 1b) ----------------------------------------------------------
+
+  /**
+   * A campfire went: every record bound to its cell, the departed guests' entries too, loses
+   * the binding. Records that changed are added to `changed` (their screens learn them).
+   */
+  private clearBindings(
+    cells: readonly (readonly [number, number, number])[],
+    changed: Set<Member>,
+  ): void {
+    for (const member of this.members.values()) {
+      const next = withoutBinding(member.record, cells);
+      if (next === member.record) continue;
+      member.record = next;
+      changed.add(member);
+    }
+    for (const [key, entry] of this.departed) {
+      const next = withoutBinding(entry.record, cells);
+      if (next !== entry.record) this.departed.set(key, { ...entry, record: next });
+    }
+  }
+
+  private startRest(member: Member): void {
+    const { x, y, z } = member.pose;
+    this.resting.set(member.id, { x, y, z });
+    this.restChanged();
+  }
+
+  /**
+   * Ends the rests that day or a step away ended (every update): the player who moved more
+   * than `REST_MOVE_SLACK` from its spot, and everyone once the night is over.
+   */
+  private checkRests(now: number): void {
+    if (this.resting.size === 0) return;
+    this.refreshHostPose();
+    if (!isNight(this.timeOfDay(now))) {
+      this.resting.clear();
+      this.restChanged();
+      return;
+    }
+    let ended = false;
+    for (const [id, spot] of this.resting) {
+      const member = this.members.get(id);
+      if (!member || movedAway(spot, member.pose)) {
+        this.resting.delete(id);
+        ended = true;
+      }
+    }
+    if (ended) this.restChanged();
+  }
+
+  /**
+   * The resting set changed: when every player of the room rests the night is skipped (every
+   * rest ends), otherwise a changed set goes out as one `rest` message per guest. A player
+   * who lies dead does not rest, so it holds the skip back.
+   */
+  private restChanged(): void {
+    const ids = [...this.resting.keys()].sort((a, b) => a - b);
+    const total = this.members.size;
+    if (ids.length > 0 && ids.length === total) {
+      this.resting.clear();
+      this.restAnnounced = [];
+      this.setTime(REST_MORNING_TIME);
+      for (const member of this.members.values()) {
+        this.send(member, { t: 'rest', resting: [], time: REST_MORNING_TIME });
+      }
+      this.o.listener.onPeer({ kind: 'rest', resting: [], total, skipped: true });
+      return;
+    }
+    if (
+      ids.length === this.restAnnounced.length &&
+      ids.every((id, i) => id === this.restAnnounced[i])
+    ) {
+      return;
+    }
+    this.restAnnounced = ids;
+    for (const member of this.members.values()) this.send(member, { t: 'rest', resting: ids });
+    this.o.listener.onPeer({ kind: 'rest', resting: ids, total, skipped: false });
+  }
+
+  /** The ids of the players who rest now (tests, the pause menu's list). */
+  restingIds(): number[] {
+    return [...this.resting.keys()].sort((a, b) => a - b);
   }
 
   // --- health (Phase 9 part B2) --------------------------------------------------------
@@ -1088,6 +1198,9 @@ export class HostSession {
     const member = this.members.get(id);
     if (!member || this.closed || this.o.mode !== 'gathering') return false;
     const out = applyDamage(member.record, member.vitals, damage, this.o.clock());
+    if (out.vitals.lastDamageMs !== member.vitals.lastDamageMs && this.resting.delete(id)) {
+      this.restChanged();
+    }
     member.vitals = out.vitals;
     if (out.record !== member.record) this.setRecord(member, out.record);
     if (!out.died) return false;
@@ -1102,6 +1215,7 @@ export class HostSession {
     // Hostile creatures let go of it at once and leave it alone while it lies dead.
     member.deadUntilMs = this.o.clock() + DEATH_OVERLAY_MS;
     member.target = false;
+    if (this.resting.delete(member.id)) this.restChanged();
     this.creatures?.playerDied(member.id);
     for (const other of this.members.values()) {
       if (!other.conn || (other === member && !toVictim)) continue;
