@@ -75,7 +75,12 @@ function bodyFits(get: BlockReader, px: number, py: number, pz: number): boolean
  * aimed point) hits with the face turned to `cell`; that is, a block placed there lands in
  * `cell`. A player stands on any solid block and may hang `HANG` past its edge.
  */
-export function reachableFaces(get: BlockReader, cell: readonly [number, number, number]): number {
+export function reachableFaces(
+  get: BlockReader,
+  cell: readonly [number, number, number],
+  /** Guide 1c: only count standing places (feet x, y, z) this accepts, for "from inside / outside". */
+  standing: (px: number, py: number, pz: number) => boolean = () => true,
+): number {
   const [sx, sy, sz] = cell;
   let faces = 0;
   const span = Math.ceil(REACH) + 1;
@@ -100,7 +105,7 @@ export function reachableFaces(get: BlockReader, cell: readonly [number, number,
               if (seen) continue;
               const ey = feet + PLAYER_EYE_HEIGHT;
               if ((px - ax) ** 2 + (ey - ay) ** 2 + (pz - az) ** 2 > REACH * REACH) continue;
-              if (!bodyFits(get, px, feet, pz)) continue;
+              if (!standing(px, feet, pz) || !bodyFits(get, px, feet, pz)) continue;
               const hit = raycast(get, px, ey, pz, ax - px, ay - ey, az - pz, REACH);
               if (hit && hit.x === nx && hit.y === ny && hit.z === nz) {
                 const [fx, fy, fz] = hit.face;

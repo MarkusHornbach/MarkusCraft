@@ -11,20 +11,22 @@ const hold = layout.placed.find((p) => p.id === 'hold');
 if (!hold) throw new Error('no hold');
 const [x0, y0, z0] = hold.box.from;
 const [x1, y1, z1] = hold.box.to;
-const inside: [number, number, number] = [x0 + 7, y0 + 1, z0 + 7];
+// Guide 1c: the hold's template has a 3-cell apron of base terrain around its walls.
+const A = 3;
+const inside: [number, number, number] = [x0 + A + 7, y0 + 1, z0 + A + 7];
 
 describe('Story 2b: FixedCells', () => {
   it('Story 2b: lists the hold’s wardstone walls, never its breakable cells', () => {
     expect(fixed.size).toBeGreaterThan(0);
     expect(fixed.boxes).toContainEqual(hold.box);
     // The west wall's column near a corner holds wardstone; a yard column off the crown none.
-    expect(fixed.inColumn(x0, z0 + 2, y0, y1)).toBe(true);
-    expect(fixed.inColumn(x0 + 4, z0 + 10, y0, y1)).toBe(false);
+    expect(fixed.inColumn(x0 + A, z0 + A + 2, y0, y1)).toBe(true);
+    expect(fixed.inColumn(x0 + A + 4, z0 + A + 10, y0, y1)).toBe(false);
   });
 
   it('Story 2b: a straight way through the wall crosses; one past the hold does not', () => {
-    const west: [number, number, number] = [x0 - 20, y0 + 1, z0 + 2];
-    expect(fixed.crosses(west, [x0 + 3, y0 + 1, z0 + 2])).toBe(true);
+    const west: [number, number, number] = [x0 - 20, y0 + 1, z0 + A + 2];
+    expect(fixed.crosses(west, [x0 + A + 3, y0 + 1, z0 + A + 2])).toBe(true);
     // Along the outside, three columns off the wall.
     expect(fixed.crosses([x0 - 3, y0 + 1, z0 - 20], [x0 - 3, y0 + 1, z1 + 20])).toBe(false);
     // Far above the walls (the band is the way's heights).

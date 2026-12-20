@@ -42,7 +42,7 @@ export const HOLD_WALL: readonly Cell3[] = [
   ...[4, 5, 6, 7, 8, 9].map((x): Cell3 => [x, 2, 14]),
 ];
 export const HOLD_WINDOWS: readonly Cell3[] = [
-  [3, 2, 0],
+  [7, 2, 0],
   [5, 2, 0],
   [9, 2, 0],
   [11, 2, 0],
@@ -56,6 +56,9 @@ export const HOLD_CROWN: readonly Cell3[] = [
   [7, 5, 6],
   [7, 5, 8],
 ];
+
+/** Guide 1c: cells of base terrain cleared around the hold, so no tree leans over a window. */
+const HOLD_APRON = 3;
 
 function hold(): Template {
   const k = new Sketch(15, 9, 15, '.');
@@ -85,21 +88,30 @@ function hold(): Template {
   // The pillar under the crown, the ledger on its post.
   k.box([7, 1, 7], [7, 4, 7], 'w');
   k.set(7, 1, 11, 'l').set(7, 2, 11, 'b');
+  // The apron: the ground stays (`keep` at the floor's level), everything above it goes.
+  const size = 15 + 2 * HOLD_APRON;
+  const outer = new Sketch(size, 9, size, '.');
+  outer.box([0, 0, 0], [size - 1, 0, size - 1], ' ');
+  for (let y = 0; y < 9; y++)
+    for (let z = 0; z < 15; z++)
+      for (let x = 0; x < 15; x++) outer.set(x + HOLD_APRON, y, z + HOLD_APRON, k.get(x, y, z));
+  const shift = (c: Cell3): Cell3 => [c[0] + HOLD_APRON, c[1], c[2] + HOLD_APRON];
+  const m = (name: string, cells: readonly Cell3[]) => numbered(name, cells.map(shift));
   return {
     id: 's2-hold',
     palette: PALETTE,
-    layers: k.layers(),
+    layers: outer.layers(),
     foundation: Block.STONE,
     clearAbove: true,
     markers: {
-      start: at([7, 1, 9]),
-      ledger: at([7, 2, 11]),
-      yard: { from: [1, 1, 1], to: [13, 7, 13] },
-      bench: at([2, 1, 1]),
-      hearth: at([13, 1, 11]),
-      ...numbered('wall', HOLD_WALL),
-      ...numbered('win', HOLD_WINDOWS),
-      ...numbered('crown', HOLD_CROWN),
+      start: at(shift([7, 1, 9])),
+      ledger: at(shift([7, 2, 11])),
+      yard: { from: shift([1, 1, 1]), to: shift([13, 7, 13]) },
+      bench: at(shift([2, 1, 1])),
+      hearth: at(shift([13, 1, 11])),
+      ...m('wall', HOLD_WALL),
+      ...m('win', HOLD_WINDOWS),
+      ...m('crown', HOLD_CROWN),
     },
   };
 }

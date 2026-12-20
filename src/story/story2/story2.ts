@@ -64,14 +64,16 @@ const STORY_2_BASE: Story = {
   name: 'The Lights of Wenmoor',
   blurb: 'A longer tale full of exploring, building and a few fights.',
   listed: true,
-  version: 1,
+  version: 2,
+  // Guide 1c: the hold and its windows changed, so a world of version 1 must restart.
+  resetBelow: 2,
   seed: STORY2_SEED,
   base: { version: 4, options: { terrain: 'balanced', trees: 'normal' } },
   naturalCamps: true,
   time: 0.02,
   start: { at: 'hold.start', yaw: Math.PI },
   placements: [
-    { id: 'hold', template: S2_HOLD, at: [-5, 0, -7], rotation: 0, onSurface: true },
+    { id: 'hold', template: S2_HOLD, at: [-8, 0, -10], rotation: 0, onSurface: true },
     { id: 'meadow', template: S2_MEADOW_LIGHT, at: [50, 0, -164], rotation: 0, onSurface: true },
     { id: 'adit', template: S2_ADIT, at: [67, 34, 131], rotation: 180 },
     { id: 'cleft', template: S2_CLEFT, at: [-256, -9, 167], rotation: 180, onSurface: true },

@@ -7,7 +7,7 @@ import { STORIES } from './story';
  * Known problems the check found when it arrived: story-2's first window cell is covered by
  * an inner wall and the leaves of a base-terrain tree (Guide 1c fixes it and empties this).
  */
-const KNOWN: Record<string, readonly string[]> = { 'story-2': ['hold.win-1'] };
+const KNOWN: Record<string, readonly string[]> = {};
 
 describe('checkSockets (Guide 1b AC6.1)', () => {
   it.each(STORIES.map((s) => s.id))('%s has no socket problem', (id) => {
