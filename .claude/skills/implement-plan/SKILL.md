@@ -1,14 +1,15 @@
 ---
 name: implement-plan
-description: Start a new cloud session that implements one part of a committed MarkusCraft phase plan (docs/<name>-plan.md). The session takes over this session's branch (no new branch, no PR for the plan first), works and pushes on it, and opens one PR from it into main when the part is done. Use when the owner asks to "implement the plan", "start the next part", "run part X of the plan in a new session", or similar. Arguments (optional): the plan file, the part, the model (default sonnet).
+description: Start a new cloud session that implements one part of a committed MarkusCraft phase plan (docs/<name>-plan.md). The session takes over this session's branch (no new branch, no PR for the plan first), works and pushes on it, opens one PR from it into main when the part is done, watches CI and squash-merges the PR itself once CI result is green. Use when the owner asks to "implement the plan", "start the next part", "run part X of the plan in a new session", or similar. Arguments (optional): the plan file, the part, the model (default sonnet).
 ---
 
 # Implement a plan part in a new session
 
 The owner plans a phase in an interactive session that commits the plan to that session's
 branch without opening a PR. This skill hands **that same branch** to a new autonomous
-session, which implements **one part** of the plan on it and opens the part's single PR
-from it (`CLAUDE.md`, hard rule 5). No second branch is created, so no branch is left open.
+session, which implements **one part** of the plan on it, opens the part's single PR
+from it (`CLAUDE.md`, hard rule 5), watches CI and merges the PR itself (squash) once every
+check is green (owner, 2026-12-20). No second branch is created, so no branch is left open.
 
 ## 1. Work out what to start
 
@@ -68,8 +69,23 @@ When every acceptance criterion of the part passes, open exactly one pull reques
 `<branch>` into `main`. It carries everything on the branch that `main` does not have yet (for
 the first part also the plan; there was no earlier PR for it). Keep the PR text, commit
 messages, test names and the report free of story spoilers, and end the report with the section
-"For the Pi side". Then watch the PR (CI results and review comments) until it is merged or
-closed, as the owner decided.
+"For the Pi side". Then watch the PR (CI results and review comments) until it is merged,
+following `docs/architecture.md`, "Waiting for CI in a cloud session".
+
+The owner has authorised you to merge this PR yourself (owner, 2026-12-20; `CLAUDE.md`, hard
+rule 5). Merge it as soon as all of the following hold, without asking:
+- `CI result` is green on the PR's current head commit, and no check run of that commit is
+  pending or failed;
+- the PR is mergeable (`mergeable: true`, no conflicts) and has no review that requests changes
+  and no unresolved review thread;
+- every acceptance criterion of the part is met and the report is committed.
+Merge with `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f
+sha=<head commit>` (the PR title as the commit title, its number appended). If CI is red, find
+the cause and fix it on `<branch>` (a flaky test goes to quarantine as `docs/test-tiers.md`
+says; never skip, disable or weaken a test to get green), push, and wait again. If the PR
+cannot be made green, or a review asks for something you cannot settle, leave it open and say
+why in your final message. After the merge, report the merge commit and stop pushing to
+`<branch>`.
 ```
 
 ## 4. After the handover
@@ -78,13 +94,13 @@ closed, as the owner decided.
   edits wait until its PR is merged; then step 2 restarts the branch for the next part.
 - Report, in plain words: the session's title and id (from the result), the model, the branch and
   expected commit, the part it implements, and that the session pushes to the same branch, opens
-  the PR itself and watches it. Do not poll the new session. If the owner asks how it is going,
+  the PR itself, watches CI and squash-merges it once everything is green. Do not poll the new session. If the owner asks how it is going,
   look once with `mcp__claude-code-remote__get_session` (its `status_bucket`) or `list_events`
   with `kinds: ["result"]`.
 
 ## Notes
 
 - One part per session. The next part is started with this skill again once the earlier PR is
-  merged; the same branch is restarted from `main` and handed over again.
+  merged (the implementation session merges it itself when CI is green); the same branch is restarted from `main` and handed over again.
 - Never put the owner's addresses, home domain or secrets into the prompt (owner decisions in
   `CLAUDE.md`).
