@@ -108,5 +108,6 @@ Moved to `docs/map-layers-details.md`, "Dev tools and the lab".
   scanned one, in `SCANNED_SOURCES`) or in `Radar.withExtras` (one from the context).
 - A new rule kind: one union member in `Condition`, one case in `evalCondition`, its check
   in `checkLayers` (and `checkStory`) and a true and a false case in `conditions.test.ts`.
+- Layer `respawn` (Camp 1b, shape `flame`, from the record): `docs/camp-details.md`.
 - A new task target: one `MapTargetKind` (`src/progress/tables.ts`, checked by
   `checkTables`) and its branch in `taskTarget`.

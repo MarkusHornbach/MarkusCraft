@@ -2038,6 +2038,7 @@ export class Game {
         look,
         host,
         self,
+        resting: this.mp.isResting(id),
       })),
       disabledReason: this.netConfig.signal === null ? TEXT_UNAVAILABLE : null,
       touch: this.mode === 'touch',

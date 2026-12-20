@@ -82,6 +82,9 @@ light against the slow reference after each of 2 000 random edits. The three pas
 
 ## Test API
 
+Camp 1b: `getState().respawn` (the bound campfire cell or null) and `holdRestFade(on)` (holds the
+rest fade half dark for a steady reference picture).
+
 - Base (Phase 1): see `docs/phase-1-plan.md`, "Test strategy" (`step(n)`, `isReady()`,
   `whenIdle()`, `getState()`, …). In test mode the simulation only advances through
   `__mc.step(n)`.

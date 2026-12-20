@@ -106,6 +106,7 @@
       "mpHarden.spec.ts",
       "mpHealth.spec.ts",
       "mpLoot.spec.ts",
+      "mpRest.spec.ts",
       "mpRoomClock.spec.ts",
       "mpRooms.spec.ts"
     ]

@@ -321,6 +321,7 @@ export class Multiplayer {
     if (event.skipped) {
       this.restLine = null;
       this.game.listener.onTime?.(REST_MORNING_TIME);
+      this.game.roleChanged();
       return;
     }
     const names = new Map(

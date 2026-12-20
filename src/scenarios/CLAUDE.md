@@ -75,6 +75,8 @@ Choose offsets with a `vite-node` script (`ScenarioBlocks`), never by hand. Add 
 behaviour spec of its own where the scenario promises something ("a 12-block drop costs 8"). With about 40
 more scenarios, split the opening test once more (`everyScenarioOpens(part, parts)`).
 
+Camp 1b: `campfire-rest`, `campfire-respawn`, the `respawn` offset: `docs/camp-details.md`.
+
 ## Dev tools (Lab 1b)
 
 Moved to `docs/lab-details.md`, "Dev tools (Lab 1b)".

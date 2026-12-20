@@ -114,3 +114,5 @@ Moved to `docs/story-internals.md`, "Dev tools and the lab".
 ## The bot
 
 Moved to `docs/story-internals.md`, "The bot".
+
+`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`.

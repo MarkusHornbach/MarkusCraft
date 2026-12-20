@@ -102,7 +102,7 @@ inventory (`full` if it has no room; then the block stays). `selectSlot`, `moveS
 The action clock is the simulation time (`simSteps × 1000 / 60`), so notices and break
 times are deterministic in test mode. In a room it is the host's clock instead
 (`src/net/CLAUDE.md`, "Gathering together"). Tools, gating and recipes:
-`src/items/CLAUDE.md`.
+`src/items/CLAUDE.md`. `rest` (Camp 1b; `reach`, `invalid`, `locked`): `docs/camp-details.md`.
 
 Before changing actions read the "Decisions and deviations" of `docs/phase-3a-report.md`;
 for the break rules `docs/phase-3b-report.md` and `docs/phase-3c-report.md`.
