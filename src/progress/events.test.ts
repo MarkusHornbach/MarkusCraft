@@ -187,3 +187,16 @@ describe('store events (Phase 8B3a AC6.2)', () => {
     expect(eventsFor(ctx, swap)).toEqual([{ kind: 'store', item: Block.STONE, count: 10 }]);
   });
 });
+
+describe('eventsOf with leaf decay (Camp 1a AC1.4)', () => {
+  it('a felled canopy counts only the log', () => {
+    const ctx = context({ item: Item.STONE_AXE, count: 1 });
+    const world = ctx.world as Cells;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) world.setBlock(dx, 10, 2 + dz, Block.LEAVES);
+    }
+    expect(breakAt(ctx, 0, 9, 2)).toEqual([
+      { kind: 'mine', block: Block.LOG, item: Block.LOG, count: 1 },
+    ]);
+  });
+});

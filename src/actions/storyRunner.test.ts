@@ -147,6 +147,19 @@ describe('the story runner (Story rooms a 6.1)', () => {
     expect(fresh.flags.has('meadow.entered')).toBe(true);
   });
 
+  it('Camp 1a AC1.3: a cell inside a template placement is one the leaf decay keeps', () => {
+    const runner = new StoryRunner(sessionStoryOf(KIT_ALL), ENV, NO_BLOCKS);
+    const placed = layoutOf(KIT_ALL).placed[0];
+    expect(placed).toBeDefined();
+    const [fx, fy, fz] = placed.box.from;
+    expect(runner.inPlacement(fx, fy, fz)).toBe(true);
+    expect(runner.inPlacement(fx + 5000, fy, fz)).toBe(false);
+    // A world without a story has none.
+    expect(new StoryRunner(sessionStoryOf(KIT_ALL), ENV, NO_BLOCKS).inPlacement(0, 0, 0)).toBe(
+      false,
+    );
+  });
+
   it('Story rooms a decision 5: protection for the acting player; camps of the world', () => {
     const runner = new StoryRunner(sessionStoryOf(KIT_ALL), ENV, NO_BLOCKS);
     const gate = layoutOf(KIT_ALL).markers.get('yard.gate');

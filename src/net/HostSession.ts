@@ -51,6 +51,7 @@ import {
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
 import { timeAfter, wrapTime } from '../world/dayNight';
+import { isEditedCell } from '../world/leafDecay';
 import { breakTimeMs } from '../items/hardness';
 import { lookForKey } from '../player/looks';
 import type { MoveMode } from '../player/player';
@@ -971,6 +972,7 @@ export class HostSession {
       tables: this.tables,
       storyFlags: this.story?.flags,
       protectedAt: this.story?.protection(this.storyPlayer(member)),
+      keepLeaf: this.keepLeaf,
     };
     const result = applyAction(ctx, action, now);
     // Events read the world before the action's blocks are set.
@@ -1459,6 +1461,10 @@ export class HostSession {
     this.self.record = record;
     this.o.listener.onPlayer(this.local.view(record));
   }
+
+  /** Leaf decay (Camp 1a): placed leaves and story placements never decay. */
+  private readonly keepLeaf = (x: number, y: number, z: number): boolean =>
+    isEditedCell(this.o.world.edits, x, y, z) || (this.story?.inPlacement(x, y, z) ?? false);
 
   private sendBlocks(changes: readonly BlockChange[], by: number = this.self.id): void {
     if (changes.length === 0) return;

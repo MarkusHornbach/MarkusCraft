@@ -57,6 +57,7 @@ import {
   emptyChest,
   isEmptyState,
 } from '../world/blockState';
+import { decayedLeaves } from '../world/leafDecay';
 import type { Action } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
 
@@ -147,6 +148,12 @@ export interface ActionContext {
    * without a story: `hint` is then refused `invalid`. Only the sessions build it.
    */
   storyFlags?: ReadonlySet<string>;
+  /**
+   * Cells whose leaves never decay when a log is broken (Camp 1a): placed leaves (the world's
+   * edits) and cells inside a story placement. Only the sessions build it, like `protectedAt`;
+   * without it only protection and torches keep a leaf.
+   */
+  keepLeaf?: (x: number, y: number, z: number) => boolean;
 }
 
 /**
@@ -227,6 +234,26 @@ function breakProtected(ctx: ActionContext, x: number, y: number, z: number): bo
   if (at(x, y, z)) return true;
   if (y + 1 >= WORLD_HEIGHT) return false;
   return BLOCK_NEEDS_SUPPORT[ctx.world.getBlock(x, y + 1, z)] === 1 && at(x, y + 1, z);
+}
+
+/**
+ * Leaf decay (Camp 1a): after an accepted break of a log, the generated leaves it held go in the
+ * same change, after the broken and carried cells. They drop nothing and count for nothing.
+ */
+function addDecay(
+  ctx: ActionContext,
+  blocks: BlockChange[],
+  x: number,
+  y: number,
+  z: number,
+): void {
+  const keep = (kx: number, ky: number, kz: number): boolean =>
+    ctx.protectedAt?.(kx, ky, kz) === true || ctx.keepLeaf?.(kx, ky, kz) === true;
+  const cells = decayedLeaves(ctx.world, x, y, z, keep);
+  for (let i = 0; i < cells.length; i += 3) {
+    const [lx, ly, lz] = [cells[i], cells[i + 1], cells[i + 2]];
+    blocks.push({ x: lx, y: ly, z: lz, id: breakResult(ctx.world, lx, ly, lz) ?? 0 });
+  }
 }
 
 /** The chest in a cell: the cell's rules, then the block; or why there is none. */
@@ -352,6 +379,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       if (ctx.mode === 'creative') {
         // Nothing may get lost, and Creative has no room to put a chest's items.
         if (contents.length > 0) return reject('notEmpty');
+        if (block === Block.LOG) addDecay(ctx, blocks, x, y, z);
         return { ok: true, blocks, player: null, notices: [], ...(states ? { states } : {}) };
       }
       // Gathering: the same cell as the last `startBreak` (selecting another slot or
@@ -383,6 +411,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
         }
       }
       const player: PlayerRecord = { ...ctx.record, slots, breaking: null };
+      if (block === Block.LOG) addDecay(ctx, blocks, x, y, z);
       return { ok: true, blocks, player, notices, ...(states ? { states } : {}) };
     }
     case 'place': {
