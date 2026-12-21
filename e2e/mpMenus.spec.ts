@@ -330,7 +330,9 @@ test.describe('five players', () => {
  * font makes text a few pixels taller or shorter, which an element screenshot cannot take.
  */
 async function sectionShot(page: Page, section: Locator, name: string): Promise<void> {
-  await section.scrollIntoViewIfNeeded();
+  // The clip is a fixed size: at the top of the view it never reaches past the page's bottom edge
+  // (a font that makes the section shorter did, in CI).
+  await section.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   const box = await section.boundingBox();
   if (!box) throw new Error(`${name}: no box`);
   const size =
