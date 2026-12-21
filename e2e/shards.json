@@ -43,6 +43,7 @@
       "touch.spec.ts",
       "touchLayout.spec.ts",
       "ui.spec.ts",
+      "worldList.spec.ts",
       "worldMenu.spec.ts"
     ],
     [
