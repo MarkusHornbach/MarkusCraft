@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
-    "test": "vitest run --exclude \"src/**/*.slow.test.ts\" --exclude \"src/**/*.solo.test.ts\" --exclude \"src/**/*.brake.test.ts\" && vitest run .solo.test .brake.test --no-file-parallelism && vitest run .slow.test",
+    "test": "vitest run --exclude \"src/**/*.slow.test.ts\" --exclude \"src/**/*.solo.test.ts\" --exclude \"src/**/*.brake.test.ts\"",
     "test:brakes": "vitest run .brake.test --no-file-parallelism",
     "test:perf": "node scripts/ci/perf.mjs",
     "test:coverage": "vitest run --coverage",
@@ -21,7 +21,9 @@
     "test:e2e:update": "npm run build && playwright test --update-snapshots",
     "docs:budget": "node scripts/ci/docsBudget.mjs",
     "check": "npm run typecheck && npm run lint && npm run docs:budget && npm run test",
-    "check:all": "npm run check && npm run test:e2e"
+    "check:all": "npm run check && npm run test:e2e",
+    "test:all": "vitest run --exclude \"src/**/*.slow.test.ts\" --exclude \"src/**/*.solo.test.ts\" --exclude \"src/**/*.brake.test.ts\" && vitest run .solo.test .brake.test --no-file-parallelism && vitest run .slow.test",
+    "affected": "node scripts/ci/affected.mjs"
   },
   "dependencies": {
     "peerjs": "^1.5.5",
