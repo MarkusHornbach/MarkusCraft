@@ -1,8 +1,12 @@
 name: e2e setup
 description: Node, the dependencies, a cached Chromium and the build output of the run
 
-# Chromium comes from a cache keyed on the Playwright version, so a failed browser download
-# costs only a cache miss (docs/test-tiers.md, "No second try"). The caller has checked out.
+# The slow parts of a browser job's start are npm ci (about 50 s) and the apt step of
+# `playwright install --with-deps` (minutes when a mirror is slow). Both are avoided where
+# they can be: node_modules and Chromium come from caches (keys: the lockfile, the Playwright
+# version), and the system libraries are installed only if Chromium cannot start without them.
+# A failed download hits only a cache miss (docs/test-tiers.md, "No second try"). The caller
+# has checked out.
 runs:
   using: composite
   steps:
@@ -10,7 +14,13 @@ runs:
       with:
         node-version-file: .nvmrc
         cache: npm
-    - run: npm ci
+    - id: modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json', '.nvmrc') }}
+    - if: steps.modules.outputs.cache-hit != 'true'
+      run: npm ci
       shell: bash
     - id: playwright
       run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -20,7 +30,12 @@ runs:
         path: ~/.cache/ms-playwright
         key: chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
     - name: Install Chromium
-      run: npx playwright install --with-deps chromium
+      run: |
+        npx playwright install chromium
+        if ! node -e "require('@playwright/test').chromium.launch().then((b) => b.close())"; then
+          echo "Chromium needs system libraries: installing them."
+          npx playwright install-deps chromium
+        fi
       shell: bash
     - uses: actions/download-artifact@v8
       with:
