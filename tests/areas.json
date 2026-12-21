@@ -283,7 +283,7 @@
     {
       "area": "util",
       "paths": ["src/util/**", "src/testing/**"],
-      "specs": ["e2e/smoke.spec.ts", "e2e/terrain.spec.ts"],
+      "specs": ["e2e/smoke.spec.ts", "e2e/terrain.spec.ts", "e2e/zzThrowawayHang.spec.ts"],
       "rank": 2
     },
     {

@@ -129,7 +129,8 @@ jobs:
           npx playwright test "${files[@]}" --grep "$(cat shard-grep.txt)" --reporter=list,json
         env:
           MC_NIGHTLY: '1'
-          MC_GLOBAL_TIMEOUT_MIN: '55'
+          # THROWAWAY (AC-A5): shard 1 stops after one minute, to show the cut-off tests.
+          MC_GLOBAL_TIMEOUT_MIN: ${{ matrix.shard == 1 && '1' || '55' }}
           PLAYWRIGHT_JSON_OUTPUT_FILE: suite-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v7
         if: always()
