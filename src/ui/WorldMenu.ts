@@ -517,27 +517,29 @@ export class WorldMenu {
       row.appendChild(
         element('span', 'world-row-name', ok ? entry.meta.name : (entry.name ?? 'Unnamed world')),
       );
+      const info = element('span', 'world-row-info', '');
       if (this.piOffered && entry.location) {
-        row.appendChild(element('span', 'world-location', LOCATION_LABELS[entry.location]));
+        info.appendChild(element('span', 'world-location', LOCATION_LABELS[entry.location]));
       }
       if (ok && entry.meta.story) {
         // A story world (Kit 1a): "Story · Test story: flags".
         const name = storyById(entry.meta.story.id)?.name ?? entry.meta.story.id;
-        row.appendChild(element('span', 'world-row-mode', `Story · ${name}`));
+        info.appendChild(element('span', 'world-row-mode', `Story · ${name}`));
         if (needsRestart(entry.meta)) {
-          row.appendChild(element('span', 'world-row-problem', STORY_UPDATED_TEXT));
+          info.appendChild(element('span', 'world-row-problem', STORY_UPDATED_TEXT));
         } else {
-          row.appendChild(element('span', 'world-row-date', playedDate(entry.meta.playedMs)));
+          info.appendChild(element('span', 'world-row-date', playedDate(entry.meta.playedMs)));
         }
       } else if (ok) {
         // "Gathering · Balanced · Few trees", or "Creative · Classic" for generator 1.
         const what = `${MODE_LABELS[entry.meta.mode]} · ${describeWorldGen(metaGen(entry.meta))}`;
-        row.appendChild(element('span', 'world-row-mode', what));
-        row.appendChild(element('span', 'world-row-date', playedDate(entry.meta.playedMs)));
+        info.appendChild(element('span', 'world-row-mode', what));
+        info.appendChild(element('span', 'world-row-date', playedDate(entry.meta.playedMs)));
       } else {
         const text = entry.status === 'newer' ? 'Saved by a newer version' : 'Damaged';
-        row.appendChild(element('span', 'world-row-problem', text));
+        info.appendChild(element('span', 'world-row-problem', text));
       }
+      row.appendChild(info);
       row.addEventListener('click', () => {
         this.selectedId = entry.id;
         this.updateSelection();

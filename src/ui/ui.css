@@ -1037,8 +1037,9 @@ canvas {
 
 .world-list {
   width: 100%;
-  max-height: min(216px, 38vh);
+  max-height: min(300px, 45vh);
   overflow-y: auto;
+  overflow-x: hidden;
   /* The list scrolls by finger; the page behind it does not. */
   touch-action: pan-y;
   overscroll-behavior: contain;
@@ -1053,11 +1054,14 @@ canvas {
 
 .world-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
   flex: none;
-  min-height: 40px;
-  padding: 4px 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 5px 12px;
   border: 2px solid transparent;
   border-radius: 8px;
   font: inherit;
@@ -1078,25 +1082,42 @@ canvas {
 }
 
 .world-row-name {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 16px;
+  line-height: 20px;
   font-weight: 700;
 }
 
-.world-row-mode,
+.world-row-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 17px;
+  color: #a9c4e6;
+  white-space: nowrap;
+}
+
+.world-row-mode {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .world-row-date {
   flex: none;
-  font-size: 13px;
-  color: #a9c4e6;
+  margin-left: auto;
 }
 
 .world-location {
   flex: none;
   font-size: 12px;
-  padding: 1px 6px;
+  padding: 0 6px;
   border-radius: 4px;
   color: #cfe3ff;
   background: rgba(120, 160, 220, 0.25);
@@ -1104,7 +1125,6 @@ canvas {
 
 .world-row-problem {
   flex: none;
-  font-size: 13px;
   color: #ffb199;
 }
 
@@ -1287,7 +1307,9 @@ canvas {
   }
 
   .touch-mode .world-list {
-    max-height: 108px;
+    /* 226px: the title, play button, panel padding and two rows of buttons (a wider font wraps the
+       one row of the narrow one). */
+    max-height: max(108px, calc(100dvh - 226px));
   }
 
   .touch-mode .world-message {
