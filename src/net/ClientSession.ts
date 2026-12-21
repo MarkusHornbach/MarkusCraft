@@ -23,6 +23,7 @@ import {
 } from '../progress/progress';
 import {
   HEARTBEAT_TIMEOUT_MS,
+  JOIN_ATTEMPTS,
   JOIN_TIMEOUT_MS,
   PING_INTERVAL_MS,
   POSE_SEND_HZ,
@@ -76,8 +77,11 @@ function progressChanged(a: PlayerRecord, b: PlayerRecord): boolean {
 
 export type ClientStatus = 'offline' | 'connecting' | 'syncing' | 'online' | 'reconnecting';
 
-/** Why joining failed. `build` also covers a listed room of another build. */
-export type JoinFailure = JoinReject | 'unreachable' | 'not-found' | 'terrain' | 'timeout';
+/**
+ * Why joining failed. `build` also covers a listed room of another build; `lost`: every
+ * attempt's connection closed before the world arrived (Fix Join 1).
+ */
+export type JoinFailure = JoinReject | 'unreachable' | 'not-found' | 'terrain' | 'timeout' | 'lost';
 
 export class JoinError extends Error {
   readonly reason: JoinFailure;
@@ -194,6 +198,15 @@ export class ClientSession implements Session {
   progressReceived = 0;
   /** Story rooms a: `flags` messages received so far (tests count them). */
   flagsReceived = 0;
+  /**
+   * Fix Join 1: joins tried again because a connection closed before the world arrived
+   * (the screen logs them, tests count them).
+   */
+  joinRetries = 0;
+  /** A repeated join opened a new signaling: the host may still hold the old peer's channel. */
+  private newPeer = false;
+  /** Ends a join that waits for a connection when its time is up (`update`). */
+  private joinDeadline: ((error: JoinError) => void) | null = null;
   /** Story rooms a: the room's story (a story world), for sign texts, notices and zones. */
   private story: SessionStory | null = null;
   /** Story rooms a: the world's flags as the host last reported them. */
@@ -274,7 +287,12 @@ export class ClientSession implements Session {
 
   // --- joining ---------------------------------------------------------------------------
 
-  /** Joins the room; resolves once the world arrived, rejects with a `JoinError`. */
+  /**
+   * Joins the room; resolves once the world arrived, rejects with a `JoinError`. A
+   * connection that closes before the world arrived, while the host neither ended the room
+   * nor refused this guest, is tried again on the same signaling (the host then knows the
+   * peer and replaces its old channel), within `JOIN_TIMEOUT_MS` and `JOIN_ATTEMPTS`.
+   */
   async join(): Promise<void> {
     this.setStatus('connecting');
     this.joinStartMs = this.o.clock();
@@ -286,21 +304,78 @@ export class ClientSession implements Session {
       } catch {
         throw new JoinError('unreachable');
       }
-      const conn = await this.connect(signaling);
-      this.setStatus('syncing');
-      await this.hello(conn);
+      for (let attempt = 1; ; attempt++) {
+        const conn = await this.inTime(this.connect(attempt > 1));
+        this.setStatus('syncing');
+        try {
+          await this.hello(conn);
+          return;
+        } catch (error) {
+          const retry = error instanceof JoinError && error.reason === 'lost';
+          if (!retry || attempt >= JOIN_ATTEMPTS || this.joinTimeUp()) throw error;
+          if (this.status !== 'syncing') throw error;
+          this.joinRetries++;
+          this.setStatus('connecting');
+        }
+      }
     } catch (error) {
+      this.joinDeadline = null;
       this.dispose();
       this.setStatus('offline');
       throw error instanceof JoinError ? error : new JoinError('unreachable');
     }
   }
 
-  private async connect(signaling: Signaling): Promise<Connection> {
+  private joinTimeUp(nowMs: number = this.o.clock()): boolean {
+    return this.o.timeouts !== false && nowMs - this.joinStartMs > JOIN_TIMEOUT_MS;
+  }
+
+  /** A connection being made, ended by the join timeout; one that comes late is closed. */
+  private inTime(pending: Promise<Connection>): Promise<Connection> {
+    return new Promise<Connection>((resolve, reject) => {
+      let done = false;
+      this.joinDeadline = (error) => {
+        done = true;
+        reject(error);
+      };
+      pending.then(
+        (conn) => {
+          if (done) {
+            conn.close();
+            return;
+          }
+          this.joinDeadline = null;
+          resolve(conn);
+        },
+        (error: unknown) => {
+          if (done) return;
+          this.joinDeadline = null;
+          reject(error);
+        },
+      );
+    });
+  }
+
+  /**
+   * Connects to the room. On a repeated attempt the room was there a moment ago: a code
+   * not found now means the host closed it, any other failure that the connection is lost;
+   * a signaling that closed meanwhile is opened again (a new peer id).
+   */
+  private async connect(repeat: boolean): Promise<Connection> {
+    let signaling = this.signaling;
     try {
+      if (!signaling || signaling.state !== 'open') {
+        if (!repeat) throw new SignalError('unreachable');
+        signaling?.close();
+        signaling = this.o.network.signaling();
+        this.signaling = signaling;
+        this.newPeer = true;
+        await signaling.open(guestPeerId(this.o.build, this.o.randomBytes(8)));
+      }
       return await signaling.connect(roomPeerId(this.o.build, this.o.code));
     } catch (error) {
       const reason = error instanceof SignalError ? error.reason : 'unreachable';
+      if (repeat) throw new JoinError(reason === 'not-found' ? 'closed' : 'lost');
       if (reason === 'not-found') throw new JoinError(await this.notFoundReason());
       throw new JoinError(reason === 'timeout' ? 'timeout' : 'unreachable');
     }
@@ -329,6 +404,11 @@ export class ClientSession implements Session {
       this.conn = conn;
       conn.onMessage = (text) => this.receive(conn, text);
       conn.onClose = () => this.connectionClosed(conn);
+      // A channel that closed between opening and now reported it to nobody.
+      if (!conn.open) {
+        this.connectionClosed(conn);
+        return;
+      }
       this.lastHeardMs = this.o.clock();
       this.send({
         t: 'hello',
@@ -438,8 +518,12 @@ export class ClientSession implements Session {
   /** Pings, the heartbeat, the join timeout and reconnecting; called by frames and a timer. */
   update(nowMs: number = this.o.clock()): void {
     if (this.status === 'connecting' || this.status === 'syncing') {
-      if (this.o.timeouts !== false && nowMs - this.joinStartMs > JOIN_TIMEOUT_MS)
+      if (this.joinTimeUp(nowMs)) {
         this.failAttempt(new JoinError('timeout'));
+        const deadline = this.joinDeadline;
+        this.joinDeadline = null;
+        deadline?.(new JoinError('timeout'));
+      }
       return;
     }
     if (this.status === 'online') {
@@ -708,7 +792,11 @@ export class ClientSession implements Session {
   private receiveJoining(attempt: Attempt, m: HostMessage, now: number): void {
     switch (m.t) {
       case 'reject':
-        this.failAttempt(new JoinError(m.reason));
+        // Fix Join 1: a repeated join on a new peer id (the signaling was lost) may meet
+        // this guest's own first channel on the host: that is no second tab.
+        this.failAttempt(
+          new JoinError(m.reason === 'duplicate' && this.newPeer ? 'lost' : m.reason),
+        );
         return;
       case 'welcome': {
         const gen = this.welcomeGen(m);
@@ -808,7 +896,8 @@ export class ClientSession implements Session {
     if (conn !== this.conn) return;
     this.conn = null;
     if (this.attempt?.conn === conn) {
-      this.failAttempt(new JoinError(this.status === 'reconnecting' ? 'timeout' : 'closed'));
+      // Fix Join 1: the host did not end the room (that is `bye`): `join` tries again.
+      this.failAttempt(new JoinError(this.status === 'reconnecting' ? 'timeout' : 'lost'));
       return;
     }
     if (this.status === 'online') this.lose();

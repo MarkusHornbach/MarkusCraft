@@ -1891,6 +1891,7 @@ export class Game {
       lastResult: this.mp.client?.lastResult ?? null,
       worldHash: worldHash(this.world.edits, this.world.states),
       lastError: this.mp.lastError,
+      joinRetries: this.mp.joinRetries,
       notices: this.mp.currentNotices(),
       figures: this.renderer.remotePlayers.drawn,
       test: this.netTestScreen?.isOpen ? this.netTestScreen.state : null,

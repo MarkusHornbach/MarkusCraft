@@ -306,6 +306,8 @@ export interface GameState {
     /** Order-independent hash of the world's edits and block states (Phase 8 part B3a). */
     worldHash: number;
     lastError: string | null;
+    /** Fix Join 1: joins this page tried again after a connection closed before the world. */
+    joinRetries: number;
     /** The multiplayer notices on screen ("Anna joined"). */
     notices: string[];
     /** Figures of other players drawn in the last frame. */
