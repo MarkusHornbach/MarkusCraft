@@ -331,6 +331,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Camp 1b    | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
 | Storage 1a | `docs/storage-1-plan.md`   | `docs/storage-1a-report.md`    | `server/`, `PiStore`, `RoutedStore`, store contract  |
 | Storage 1b | `docs/storage-1-plan.md`   | `docs/storage-1b-report.md`    | Pi worlds in the shell, `LockKeeper`, save problem   |
+| Menu 1a    | `docs/menu-1-plan.md`      | `docs/menu-1a-report.md`       | world list rows, list height                         |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open

@@ -413,7 +413,8 @@ Normal, Many), radio groups built like the Mode row (`choiceRow`, `data-terrain`
 `None` is disabled (not focusable) and the hint under Trees says "No trees only in Creative:
 Adventure needs wood."; switching to Adventure while `None` is chosen selects `Few`. The
 form scrolls on small screens; the menu comes back at the top when it is shown again. A list
-row shows "Adventure · Balanced · Few trees", or "Creative · Classic" for generator 1. The
+row has two lines (Menu 1a): the name alone on line 1 (`.world-row-name`), line 2 (`.world-row-info`)
+holds the badge, the summary, and the date or the problem; only the summary is cut with "…". A row shows "Adventure · Balanced · Few trees", or "Creative · Classic" for generator 1. The
 F3 overlay has a row "World" ("Generator 2 · balanced · few", "Generator 1"). The settings
 page has the switch "Collide with leaves" below "Invert controller look", then "Radar
 circle" (`settings.radar`, default on), in every input mode; on phones "Collide with leaves"
