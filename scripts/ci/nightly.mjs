@@ -27,6 +27,12 @@ export const NIGHTLY_CAPACITY_SECONDS = { game: 1500, multiplayer: 900 };
 export const REPEAT_BUDGET_SECONDS = 3600;
 export const REPEAT_SHARDS = 2;
 
+/** More tests that did not run in one shard than this are named by their spec files. */
+export const NOT_RUN_GROUP = 3;
+
+/** The longest the "Too long" table gets. */
+export const TOO_LONG_ROWS = 30;
+
 /** A test is "too long" when its slowest night exceeds this share of its timeout. */
 export const TOO_LONG_SHARE = 1 / 3;
 
@@ -390,7 +396,10 @@ export function issueBody(data) {
   const lines = [
     `<!-- nightly-sha: ${data.sha} -->`,
     `<!-- nightly-date: ${data.date} -->`,
-    failedMarker([...new Set(data.failing.map((row) => row.test))]),
+    // A test that did not run is not "failed": the repeat takes only what ran and broke.
+    failedMarker([
+      ...new Set(data.failing.filter((row) => row.kind !== 'did not run').map((row) => row.test)),
+    ]),
     '',
     `Last run: ${data.date.slice(0, 16).replace('T', ' ')} UTC, \`${data.sha.slice(0, 7)}\`, [run](${data.runUrl}).`,
     '',
@@ -405,9 +414,31 @@ export function issueBody(data) {
     '',
   ];
   if (data.failing.length === 0 && data.noReport.length === 0) lines.push('None.');
+  // A shard cut off by its globalTimeout leaves dozens of tests that did not run: one line each
+  // for the shard keeps the issue under GitHub's size limit; every other failure has its own.
+  /** @type {Map<number, typeof data.failing>} */
+  const notRun = new Map();
   for (const row of data.failing) {
+    if (row.kind === 'did not run') notRun.set(row.shard, [...(notRun.get(row.shard) ?? []), row]);
+  }
+  for (const row of data.failing) {
+    if (row.kind === 'did not run' && (notRun.get(row.shard)?.length ?? 0) > NOT_RUN_GROUP)
+      continue;
     lines.push(
       `- ${row.test}: **${row.kind}**, ${row.seconds} s ([shard ${row.shard}](${row.url}))`,
+    );
+  }
+  for (const [shard, rows] of [...notRun].sort((a, b) => a[0] - b[0])) {
+    if (rows.length <= NOT_RUN_GROUP) continue;
+    /** @type {Map<string, number>} */
+    const specs = new Map();
+    for (const row of rows) {
+      const file = row.test.split(' › ')[0];
+      specs.set(file, (specs.get(file) ?? 0) + 1);
+    }
+    const names = [...specs].map(([file, n]) => `${file.replace(/^e2e\//, '')} (${n})`).join(', ');
+    lines.push(
+      `- [shard ${shard}](${rows[0].url}): **${rows.length} tests did not run** (the shard was cut off or stopped early): ${names}`,
     );
   }
   for (const job of data.noReport) {
@@ -433,8 +464,13 @@ export function issueBody(data) {
       '',
       '| Test | Slowest | Timeout |',
       '| --- | ---: | ---: |',
-      ...data.tooLong.map((row) => `| ${row.test} | ${row.slowest} s | ${row.timeout} s |`),
+      ...data.tooLong
+        .slice(0, TOO_LONG_ROWS)
+        .map((row) => `| ${row.test} | ${row.slowest} s | ${row.timeout} s |`),
     );
+    if (data.tooLong.length > TOO_LONG_ROWS) {
+      lines.push('', `… and ${data.tooLong.length - TOO_LONG_ROWS} more.`);
+    }
   }
   if (data.notHunted.length > 0) {
     lines.push('', '### Not hunted', '', 'Did not fit the repeat budget:');

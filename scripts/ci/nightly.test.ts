@@ -310,6 +310,26 @@ describe('the issue body', () => {
     expect(body).not.toContain('Flaky in the last 7 days');
   });
 
+  it('names a cut-off shard by its spec files, not test by test, and caps the too-long table', () => {
+    const cut = Array.from({ length: 6 }, (_, i) => ({
+      ...row(`e2e/${i < 4 ? 'a' : 'b'}.spec.ts › t${i}`),
+      kind: 'did not run',
+      seconds: 0,
+      shard: 2,
+    }));
+    const long = Array.from({ length: 40 }, (_, i) => ({
+      test: `e2e/x.spec.ts › t${i}`,
+      slowest: 50,
+      timeout: 120,
+    }));
+    const body = issueBody(data({ failing: cut, tooLong: long }));
+    expect(body).toContain('**6 tests did not run**');
+    expect(body).toContain('a.spec.ts (4), b.spec.ts (2)');
+    expect(body).not.toContain('e2e/a.spec.ts › t0');
+    expect(body).toContain('… and 10 more.');
+    expect(body.length).toBeLessThan(20_000);
+  });
+
   it('says None for a green night and asks for a refresh of old timings', () => {
     const body = issueBody(data({ timings: { generated: '2026-12-01', ageDays: 20 } }));
     expect(body).toContain('### Failing tests\n\nNone.');
