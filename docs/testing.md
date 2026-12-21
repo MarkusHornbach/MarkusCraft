@@ -384,12 +384,14 @@ should). `BUTTON` has the standard indices.
 - Part A: `__mc.netNetwork()` gives a test the page's PeerJS network to drive directly;
   outside a room `getState().net` is `{ role, available, build, test }`, with `test` the
   network test's state while its screen is open.
-- Part B: `__mc.net.host({ code?, build? })`, `net.join(code, { name?, checksum?, build?
-})` (`checksum` forces a terrain mismatch, `build` another build), `net.rooms()`,
+- Part B: `__mc.net.host({ code?, build? })`, `net.join(code, { name?, checksum?, build?,
+dropLinks? })` (`checksum` forces a terrain mismatch, `build` another build, `dropLinks` (test
+mode, Fix Join 1) closes the join's first n channels as they open), `net.rooms()`,
   `net.leave()`, `net.sendRaw(message)`, `net.dropConnection()`, `suspendFrames(on)`;
   `getState().net` has `role`, `status`, `roomCode`, `selfId`, `players` (with
   `renderX/Y/Z/Yaw`, where the figure is drawn), `rttMs`, `lastResult` (the host's last
-  answer, also to raw messages), `worldHash`, `lastError`, `notices`, `figures`. `setBlock`
+  answer, also to raw messages), `worldHash`, `lastError`, `joinRetries` (joins the game tried
+again after a closed channel, Fix Join 1), `notices`, `figures`. `setBlock`
   on a host is sent to the guests; on a guest it throws.
 - Part D: `net.players` has `look`, `fly`, `busy`, `anim { bodyYaw, headYaw, headPitch,
 leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, null if not
@@ -407,8 +409,9 @@ leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, nul
   the room's frame work at the current room time. The spec helpers (`alignRoom`,
   `settleRoom`, `stepRoom`, `tickRoom`, `stepRoomUntil`, `stepPage`, `roomWith`):
   `e2e/CLAUDE.md`, "One room time". The creatures of a room are drawn on the room clock too.
-  `joinRoom` joins exactly once (Test 2b); a data channel that closes during a join ("The
-  host closed the world" with the room open, about 1 in 1 500 joins on CI) is a failure; `holdEat(on)` holds the eat button like `eat()` but steps
+  `joinRoom` joins exactly once (Test 2b); the game itself tries a channel again that closed
+  before the welcome (Fix Join 1, about 1 in 1 500 joins on CI): `joinRoom` then adds the
+  annotation `join retried by the game`; a join that still fails is a failure; `holdEat(on)` holds the eat button like `eat()` but steps
   nothing, so `eatInRoom` can step the whole room through the 73 steps.
 
 ## Performance test

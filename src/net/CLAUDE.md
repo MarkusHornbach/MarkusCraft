@@ -102,6 +102,11 @@ Creature health in rooms (Polish 3: a health field on rows when it changed, `res
 
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
+**A join survives a closed channel (Fix Join 1):** a connection that closes before `ready`
+without `bye` or `reject` is tried again on the same signaling (`JOIN_ATTEMPTS` in all, within
+`JOIN_TIMEOUT_MS`; `joinRetries` counts them); the host replaces a member's channel at once when
+the same peer id says `hello` again. Every attempt closed: `lost`; a room gone on a retry: `closed`.
+
 **Test mode (Test 1c):** `timeouts: false` (`HostOptions`, `ClientOptions`, the rig) turns
 off the heartbeat, join and stranger timeouts under a step clock; a closed transport is still
 seen (`stepClock.test.ts`). The link counts never change the protocol.
