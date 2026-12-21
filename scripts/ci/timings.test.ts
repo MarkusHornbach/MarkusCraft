@@ -1,12 +1,12 @@
-// Unit tests of the timing summary and the shard assignment of the `report` job.
+// Unit tests of the timing summary of the `report` job and of `e2e/timings.json`.
 import { describe, expect, it } from 'vitest';
 import {
-  assignShards,
+  buildTimings,
   collectTests,
   parseReportArgs,
-  projectSpecs,
-  shardFiles,
   summarize,
+  testSeconds,
+  timingsAgeDays,
 } from './timings.mjs';
 
 type Report = Parameters<typeof collectTests>[0];
@@ -98,9 +98,16 @@ const REPORT: Report = {
   ],
 };
 
+/** The duration of the last attempt is tested with buildTimings. */
+const withoutLast = ({
+  lastMs: _lastMs,
+  tags: _tags,
+  ...rest
+}: ReturnType<typeof collectTests>[number]) => rest;
+
 describe('collectTests', () => {
   it('lists every test with its project, spec, describe path, time, status and shard', () => {
-    expect(collectTests(REPORT)).toEqual([
+    expect(collectTests(REPORT).map(withoutLast)).toEqual([
       {
         project: 'game',
         file: 'light.spec.ts',
@@ -165,7 +172,7 @@ describe('collectTests', () => {
         },
       ],
     };
-    expect(collectTests(report)).toEqual([
+    expect(collectTests(report).map(withoutLast)).toEqual([
       {
         project: 'game',
         file: 'a.spec.ts',
@@ -229,39 +236,12 @@ describe('summarize', () => {
         durationMs: 1_000,
         status: 'expected',
         shard: null,
+        lastMs: 1_000,
+        tags: [],
       },
     ]);
     expect(plain).not.toContain('per shard');
     expect(plain).not.toContain('Failed or flaky');
-  });
-});
-
-describe('assignShards', () => {
-  it('puts the longest spec first onto the shard with the least time', () => {
-    const tests = [
-      ['a.spec.ts', 50],
-      ['b.spec.ts', 40],
-      ['c.spec.ts', 30],
-      ['d.spec.ts', 20],
-      ['e.spec.ts', 10],
-    ].map(([file, s]) => ({
-      project: 'game',
-      file: file as string,
-      title: 't',
-      durationMs: (s as number) * 1000,
-      status: 'expected',
-      shard: null,
-    }));
-    // Loads: a 50 | b 40, c 70 | d 70, then e ties at 70 and takes the lower index.
-    expect(assignShards(tests, 'game', 2)).toEqual([
-      ['a.spec.ts', 'd.spec.ts', 'e.spec.ts'],
-      ['b.spec.ts', 'c.spec.ts'],
-    ]);
-  });
-
-  it('looks only at the given project and leaves shards empty when specs run out', () => {
-    const tests = collectTests(REPORT);
-    expect(assignShards(tests, 'multiplayer', 3)).toEqual([['mpRooms.spec.ts'], [], []]);
   });
 });
 
@@ -274,47 +254,59 @@ describe('parseReportArgs', () => {
   });
 });
 
-describe('shardFiles', () => {
-  const shards = {
-    game: [
-      ['b.spec.ts', 'a.spec.ts'],
-      ['c.spec.ts', 'gone.spec.ts'],
-    ],
-  };
-  const all = ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', 'new.spec.ts'];
+describe('buildTimings and testSeconds', () => {
+  const report = (duration: number, status = 'expected') =>
+    ({
+      suites: [
+        {
+          file: 'a.spec.ts',
+          specs: [
+            {
+              title: 'one',
+              file: 'a.spec.ts',
+              tests: [{ projectName: 'game', status, results: [{ duration }] }],
+            },
+          ],
+        },
+      ],
+    }) as Report;
 
-  it('gives a shard its list, sorted', () => {
-    expect(shardFiles(shards, 'game', 1, all)).toEqual(['a.spec.ts', 'b.spec.ts']);
+  it('takes the median of the last attempt over the reports, in tenths of a second', () => {
+    const timings = buildTimings([report(10_000), report(30_000), report(12_340)], '2026-12-21');
+    expect(timings.tests).toEqual([
+      { project: 'game', file: 'a.spec.ts', title: 'one', seconds: 12.3 },
+    ]);
+    expect(timings.reports).toBe(3);
   });
 
-  it('runs a spec the file does not name in the last shard and drops a spec that is gone', () => {
-    expect(shardFiles(shards, 'game', 2, all)).toEqual(['c.spec.ts', 'new.spec.ts']);
-  });
-
-  it('runs every spec of the project exactly once over all shards', () => {
-    const files = [1, 2].flatMap((shard) => shardFiles(shards, 'game', shard, all));
-    expect(files.sort()).toEqual(all);
-  });
-
-  it('refuses a shard the file does not have and a shard with nothing to run', () => {
-    expect(() => shardFiles(shards, 'game', 3, all)).toThrow('no shard 3');
-    expect(() => shardFiles(shards, 'multiplayer', 1, all)).toThrow('no shard 1');
-    expect(() => shardFiles({ game: [['gone.spec.ts'], []] }, 'game', 1, all)).toThrow(
-      'has no specs',
+  it('keeps the slowest duration of a test that never passed', () => {
+    const timings = buildTimings(
+      [report(10_000, 'unexpected'), report(240_000, 'unexpected')],
+      '2026-12-21',
     );
+    expect(timings.tests[0]?.seconds).toBe(125);
   });
-});
 
-describe('projectSpecs', () => {
-  it('splits the e2e folder into the two projects like the Playwright config', () => {
-    const names = [
-      'mpRooms.spec.ts',
-      'light.spec.ts',
-      'multiplayer.ts',
-      'mpx.spec.ts',
-      'shards.json',
-    ];
-    expect(projectSpecs(names, 'multiplayer')).toEqual(['mpRooms.spec.ts']);
-    expect(projectSpecs(names, 'game')).toEqual(['light.spec.ts', 'mpx.spec.ts']);
+  it('prices a test: its median, then a pattern, then the project default', () => {
+    const timings = buildTimings([report(8_000)], '2026-12-21', {
+      generated: '',
+      reports: 0,
+      defaults: { game: 60, multiplayer: 120 },
+      patterns: [{ file: 'lab.spec.ts', title: '^AC3', seconds: 4 }],
+      tests: [],
+    });
+    expect(testSeconds(timings, { project: 'game', file: 'a.spec.ts', title: 'one' })).toBe(8);
+    expect(testSeconds(timings, { project: 'game', file: 'lab.spec.ts', title: 'AC3.1: x' })).toBe(
+      4,
+    );
+    expect(testSeconds(timings, { project: 'game', file: 'new.spec.ts', title: 'x' })).toBe(60);
+    expect(
+      testSeconds(timings, { project: 'multiplayer', file: 'mpNew.spec.ts', title: 'x' }),
+    ).toBe(120);
+  });
+
+  it('counts the age of the file in days', () => {
+    const timings = buildTimings([], '2026-12-14');
+    expect(timingsAgeDays(timings, '2026-12-21')).toBe(7);
   });
 });
