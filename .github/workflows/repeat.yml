@@ -120,6 +120,8 @@ jobs:
             --reporter=list,json
         env:
           MC_QUARANTINE: run
+          # A listed @nightly test is measured too (Test 2b: mpMenus AC7.5, AC7.8).
+          MC_NIGHTLY: '1'
           FILES: ${{ needs.plan.outputs.files }}
           REPEAT: ${{ needs.plan.outputs.repeat }}
           SHARDS: ${{ strategy.job-total }}
