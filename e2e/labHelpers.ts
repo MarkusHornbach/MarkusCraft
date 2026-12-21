@@ -1,4 +1,4 @@
-// Lab 1a: helpers of the lab specs, and "every scenario opens" in parts across shards (Story 1b).
+// Lab 1a: helpers of the lab specs, and "every scenario opens" for one scenario (Test 2a).
 import type { Page } from '@playwright/test';
 import { scenarioById } from '../src/scenarios/registry';
 import { resolveScenario } from '../src/scenarios/resolve';
@@ -99,48 +99,32 @@ export async function expectCamps(page: Page, id: string, stepped: boolean): Pro
   }
 }
 
-/** Every `parts`-th entry of the list from the `part`-th on (1-based): one part's share. */
-function share<T>(list: T[], part: number, parts: number): T[] {
-  return list.filter((_, i) => i % parts === part - 1);
-}
-
 /**
- * Lab 1a AC3.1: this part's scenarios open with `lab=<id>` without `test=1`. The `test()`
- * calls stay in the spec files, so the timings name the spec a test belongs to.
+ * Lab 1a AC3.1: one scenario opens with `lab=<id>` without `test=1`. The `test()` calls stay in
+ * `lab.spec.ts` (one per scenario, generated from the registry), so a hang names its scenario.
  */
-export async function opensWithoutTest(page: Page, part: number, parts: number): Promise<void> {
+export async function opensWithoutTest(page: Page, id: string): Promise<void> {
   await storeSettings(page);
-  await page.goto('/?lab=fall');
-  await page.waitForFunction(() => window.__mc !== undefined);
-  const scenarios = await page.evaluate(() => window.__mc.labScenarios());
-  expect(scenarios.length).toBeGreaterThanOrEqual(5);
-  for (const { id } of share(scenarios, part, parts)) {
-    await page.goto(`/?lab=${id}`);
-    await untilReady(page);
-    const s = await getState(page);
-    // No gesture yet: the pause menu offers the play button.
-    expect(s.ui.screen).toBe('pause');
-    expect(s.paused).toBe(true);
-    await expectScenario(page, id);
-    expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
-    // Played (the click is the gesture), the camps wake on the wall clock.
-    await page.locator('.pause-screen .play-button').click();
-    await untilPlaying(page);
-    await expectCamps(page, id, false);
-  }
+  await page.goto(`/?lab=${id}`);
+  await untilReady(page);
+  const s = await getState(page);
+  // No gesture yet: the pause menu offers the play button.
+  expect(s.ui.screen).toBe('pause');
+  expect(s.paused).toBe(true);
+  await expectScenario(page, id);
+  expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
+  // Played (the click is the gesture), the camps wake on the wall clock.
+  await page.locator('.pause-screen .play-button').click();
+  await untilPlaying(page);
+  await expectCamps(page, id, false);
 }
 
-/** Lab 1a AC3.2: this part's scenarios open with `test=1&lab=<id>`. */
-export async function opensInTest(page: Page, part: number, parts: number): Promise<void> {
-  await page.goto('/?test=1&lab=fall');
-  await page.waitForFunction(() => window.__mc !== undefined);
-  const scenarios = await page.evaluate(() => window.__mc.labScenarios());
-  for (const { id } of share(scenarios, part, parts)) {
-    await page.goto(`/?test=1&lab=${id}`);
-    await untilReady(page);
-    await expectScenario(page, id);
-    // Step-driven: the camps wake once stepped.
-    await expectCamps(page, id, true);
-    expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
-  }
+/** Lab 1a AC3.2: one scenario opens with `test=1&lab=<id>`. */
+export async function opensInTest(page: Page, id: string): Promise<void> {
+  await page.goto(`/?test=1&lab=${id}`);
+  await untilReady(page);
+  await expectScenario(page, id);
+  // Step-driven: the camps wake once stepped.
+  await expectCamps(page, id, true);
+  expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 }
