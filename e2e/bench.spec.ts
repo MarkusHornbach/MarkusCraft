@@ -10,7 +10,13 @@ import { TOUCH_DEVICE, swipe, withoutFullscreen } from './touch';
 
 const SETTINGS_KEY = 'markuscraft.settings.v1';
 const RESULT_KEY = 'markuscraft.lastPerfRun.v1';
-const STORED_SETTINGS = JSON.stringify({ renderDistance: 2, mouseSensitivity: 1, fov: 75 });
+// Menu 1b: the menu's "Performance test" is a developer button, so the stored settings turn them on.
+const STORED_SETTINGS = JSON.stringify({
+  renderDistance: 2,
+  mouseSensitivity: 1,
+  fov: 75,
+  devTools: true,
+});
 const ORDER = [
   'stand',
   'walk',

@@ -15,7 +15,8 @@ Shell (DOM). Screens change the world and items only through actions
   (the "Crafting" tab: one row per recipe), `TasksTab.ts` (the "Tasks" tab), `MapTab.ts`,
   `RadarCircle.ts`, `radarDraw.ts` (the radar: `src/radar/CLAUDE.md`),
   `ProgressNotice.ts` (the progress notice)
-- `WorldMenu.ts` (start screen: list of worlds, new world, delete), `PauseScreen.ts` (pause
+- `WorldMenu.ts` (start screen: list of worlds, play row with Delete, button row, the developer
+  block only with Developer tools; details `docs/ui-details.md`), `PauseScreen.ts` (pause
   menu of a world; also the settings page), `TouchHud.ts` (stick, buttons, rotate hint),
   `BenchScreen.ts` (performance test: start page, progress line, result, "Interrupted"),
   `NetTestScreen.ts` (the network test; own chunk, loaded on first use), `LabScreen.ts`,

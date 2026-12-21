@@ -1128,6 +1128,58 @@ canvas {
   color: #ffb199;
 }
 
+.world-play-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.world-play-row .world-delete-button {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.touch-mode .world-play-row .world-delete-button {
+  padding: 0 12px;
+}
+
+/* Menu 1b: the developer block, quiet and visibly separate. */
+.world-dev {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(169, 196, 230, 0.2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+.world-dev[hidden] {
+  display: none;
+}
+
+.world-dev-label {
+  width: 100%;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #7f93b3;
+}
+
+.world-dev .menu-button {
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #c4d2e6;
+  background: #2c3a50;
+  box-shadow: none;
+}
+
+.touch-mode .world-dev .menu-button {
+  padding: 0 12px;
+}
+
 .world-buttons,
 .pause-buttons {
   display: flex;
@@ -2541,8 +2593,8 @@ button.tasks-page[hidden] {
 /* --- Playing together (Phase 6) --- */
 
 .join-section {
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid rgba(169, 196, 230, 0.25);
   display: flex;
   flex-direction: column;
@@ -2550,8 +2602,33 @@ button.tasks-page[hidden] {
   gap: 8px;
 }
 
-.join-section .pause-heading {
-  margin: 0;
+.join-toggle {
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+.join-toggle::after {
+  content: ' ▸';
+}
+
+.join-section.open .join-toggle::after {
+  content: ' ▾';
+}
+
+.join-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.join-body[hidden] {
+  display: none;
+}
+
+.join-status:empty {
+  min-height: 0;
 }
 
 .join-subheading {

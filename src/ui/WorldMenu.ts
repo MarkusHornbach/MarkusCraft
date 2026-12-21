@@ -113,6 +113,11 @@ export class WorldMenu {
   private readonly listRow: HTMLElement;
   private readonly formRow: HTMLElement;
   private readonly labButton: HTMLButtonElement;
+  private readonly settingsButton: HTMLButtonElement;
+  /** Menu 1b: "Performance test", "New story world" and "Test lab"; in the DOM only with devTools. */
+  private readonly devBlock: HTMLElement;
+  /** The footer note; absent when the build offers the Pi. */
+  private readonly note: HTMLElement | null;
   private devTools = false;
   private entries: ListedWorld[] = [];
   private readonly piOffered: boolean;
@@ -161,16 +166,22 @@ export class WorldMenu {
       if (needsRestart(entry.meta)) this.setView('restart');
       else options.onPlay(entry.id, via);
     });
-    this.listView.appendChild(this.playButton);
+    const playRow = element('div', 'world-play-row');
+    playRow.appendChild(this.playButton);
+    this.listView.appendChild(playRow);
     const row = element('div', 'world-buttons');
     const newButton = button('menu-button world-new-button', 'New world');
     newButton.addEventListener('click', () => this.showForm());
-    this.deleteButton = button('menu-button world-delete-button', 'Delete');
+    this.deleteButton = button('menu-button danger world-delete-button', 'Delete');
     this.deleteButton.addEventListener('click', () => this.setView('confirm'));
+    playRow.appendChild(this.deleteButton);
     const settings = button('menu-button world-settings-button', 'Settings');
     settings.addEventListener('click', () => options.onSettings());
-    row.append(newButton, this.deleteButton, settings, this.benchButton(options));
+    row.append(newButton, settings);
     this.listRow = row;
+    this.settingsButton = settings;
+    this.devBlock = element('div', 'world-dev');
+    this.devBlock.appendChild(element('div', 'world-dev-label', 'Developer tools'));
     this.labButton = button('menu-button world-lab-button', 'Test lab');
     this.labButton.addEventListener('click', () => {
       if (!this.busy) options.onLab();
@@ -181,6 +192,7 @@ export class WorldMenu {
     });
     this.listView.appendChild(row);
     panel.appendChild(this.listView);
+    this.devBlock.append(this.benchButton(options), this.storyButton, this.labButton);
 
     // --- the public "Story" view (Story 1b): listed stories only ---
     const listed = listedStories();
@@ -297,7 +309,7 @@ export class WorldMenu {
     this.backButton.addEventListener('click', () => this.setView('list'));
     const formSettings = button('menu-button world-form-settings-button', 'Settings');
     formSettings.addEventListener('click', () => options.onSettings());
-    formRow.append(create, this.backButton, formSettings, this.benchButton(options));
+    formRow.append(create, this.backButton, formSettings);
     this.formRow = formRow;
     this.formView.appendChild(formRow);
     // Enter in a text field creates the world; the input mode stays as it is.
@@ -366,7 +378,8 @@ export class WorldMenu {
     this.message = element('div', 'world-message');
     this.message.setAttribute('role', 'status');
     panel.appendChild(this.message);
-    panel.appendChild(element('div', 'world-note', STORAGE_NOTE));
+    this.note = this.piOffered ? null : element('div', 'world-note', STORAGE_NOTE);
+    if (this.note) panel.appendChild(this.note);
 
     parent.appendChild(this.element);
     this.setMode(options.mode);
@@ -606,6 +619,7 @@ export class WorldMenu {
     this.storiesView.hidden = view !== 'stories';
     this.storyView.hidden = view !== 'story';
     this.restartView.hidden = view !== 'restart';
+    this.devBlock.hidden = view !== 'list' && view !== 'form';
   }
 
   setMode(mode: InputMode): void {
@@ -634,19 +648,18 @@ export class WorldMenu {
   }
 
   private placeLabButton(): void {
-    // Story 1b: the public "Story" button follows the row of "New world" (or the form's).
+    // Story 1b: the public "Story" button follows "New world" (or the form's row).
     if (this.publicStoryButton) {
-      const home = this.entries.length === 0 ? this.formRow : this.listRow;
-      const before = this.entries.length === 0 ? null : this.deleteButton;
-      home.insertBefore(this.publicStoryButton, before);
+      if (this.entries.length === 0) this.formRow.append(this.publicStoryButton);
+      else this.listRow.insertBefore(this.publicStoryButton, this.settingsButton);
     }
+    // Menu 1b: the developer block sits before the note, after the message line.
     if (!this.devTools) {
-      this.labButton.remove();
-      this.storyButton.remove();
+      this.devBlock.remove();
       return;
     }
-    const row = this.entries.length === 0 ? this.formRow : this.listRow;
-    row.append(this.storyButton, this.labButton);
+    if (this.note) this.panel.insertBefore(this.devBlock, this.note);
+    else this.panel.appendChild(this.devBlock);
   }
 
   /** Adds a section (joining a world) under the views, above the message line. */

@@ -1,8 +1,9 @@
 // Phase 6 part D, step 13: "Your player" on the settings page — name, preview, looks.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { getState, openMenu } from './game';
+import { getState, openJoin, openMenu } from './game';
 import { BUTTON, Pad, focusOn, installFakePads } from './gamepad';
+import { netQuery } from './multiplayer';
 import { TOUCH_DEVICE } from './touch';
 
 test.describe.configure({ timeout: 120_000 });
@@ -21,7 +22,7 @@ function stored(page: Page): Promise<string | null> {
 test('Phase 6 AC13.1: "Your player" from the world menu; the look survives a reload; one name', async ({
   page,
 }) => {
-  await openMenu(page);
+  await openMenu(page, netQuery());
   await openSettings(page);
   const section = page.locator('.player-section');
   await expect(section.locator('h2')).toHaveText('Your player');
@@ -36,6 +37,7 @@ test('Phase 6 AC13.1: "Your player" from the world menu; the look survives a rel
   // A name typed here shows in "Join a world".
   await section.locator('#player-section-name').fill('Mira');
   await page.locator('.back-button').click();
+  await openJoin(page);
   await expect(page.locator('#player-name')).toHaveValue('Mira');
   // And the other way round.
   await page.locator('#player-name').fill('Nils');

@@ -47,8 +47,21 @@ export class JoinSection {
   private readonly nameInput: HTMLInputElement;
   private readonly codeInput: HTMLInputElement;
   private readonly status: HTMLElement;
+  private readonly toggle: HTMLButtonElement;
+  private readonly body: HTMLElement;
+  private userToggled = false;
   private shown = '';
   private linkCode: string | null = null;
+
+  get open(): boolean {
+    return !this.body.hidden;
+  }
+
+  setOpen(open: boolean): void {
+    this.body.hidden = !open;
+    this.toggle.setAttribute('aria-expanded', String(open));
+    this.element.classList.toggle('open', open);
+  }
 
   /** The name changed elsewhere ("Your player"). */
   setName(name: string): void {
@@ -57,13 +70,26 @@ export class JoinSection {
 
   constructor(options: JoinSectionOptions) {
     this.element = element('section', 'join-section');
-    this.element.appendChild(element('h2', 'pause-heading', 'Join a world'));
     this.linkButton = button('play-button join-link-button', '');
     this.linkButton.hidden = true;
     onActivate(this.linkButton, (via) => {
       if (this.linkCode) options.onJoin(this.linkCode, via);
     });
     this.element.appendChild(this.linkButton);
+
+    // Menu 1b: everything but the join link and the status line folds away.
+    this.toggle = button('menu-button join-toggle', 'Join a world');
+    this.toggle.setAttribute('aria-expanded', 'false');
+    this.toggle.setAttribute('aria-controls', 'join-body');
+    this.toggle.addEventListener('click', () => {
+      this.userToggled = true;
+      this.setOpen(!this.open);
+    });
+    this.element.appendChild(this.toggle);
+    this.body = element('div', 'join-body');
+    this.body.id = 'join-body';
+    this.body.hidden = true;
+    this.element.appendChild(this.body);
 
     const nameRow = element('label', 'world-field join-name-field');
     nameRow.htmlFor = 'player-name';
@@ -78,12 +104,12 @@ export class JoinSection {
     this.nameInput.value = options.name;
     this.nameInput.addEventListener('input', () => options.onName(this.nameInput.value));
     nameRow.appendChild(this.nameInput);
-    this.element.appendChild(nameRow);
+    this.body.appendChild(nameRow);
 
-    this.element.appendChild(element('h3', 'join-subheading', 'Open worlds at home'));
+    this.body.appendChild(element('h3', 'join-subheading', 'Open worlds at home'));
     this.list = element('div', 'room-list');
     this.list.setAttribute('aria-label', 'Open worlds at home');
-    this.element.appendChild(this.list);
+    this.body.appendChild(this.list);
 
     const codeRow = element('form', 'world-field join-code-field');
     const codeLabel = element('label', 'world-field-label', 'Code');
@@ -105,7 +131,7 @@ export class JoinSection {
       e.preventDefault();
       options.onJoin(this.codeInput.value, null);
     });
-    this.element.appendChild(codeRow);
+    this.body.appendChild(codeRow);
 
     this.status = element('div', 'join-status');
     this.status.setAttribute('role', 'status');
@@ -135,6 +161,10 @@ export class JoinSection {
       rows.push(element('div', 'room-list-empty', 'Looking for open worlds…'));
     }
     this.list.replaceChildren(...rows);
+    // Open worlds at home open the section once, unless the user has touched it.
+    if (view.kind === 'rooms' && view.rooms.length > 0 && !this.open && !this.userToggled) {
+      this.setOpen(true);
+    }
   }
 
   private row(room: RoomRowView): HTMLElement {

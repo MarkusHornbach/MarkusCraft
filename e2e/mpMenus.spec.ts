@@ -1,7 +1,7 @@
 // Phase 6 part B, step 7: joining from the world menu, the room panel of the pause menu,
 // notices, leaving and losing the host, the wake lock, controller and touch.
 import type { Locator, Page } from '@playwright/test';
-import { createWorld, openMenu } from './game';
+import { createWorld, openJoin, openMenu } from './game';
 import { BUTTON, Pad, focusOn, installFakePads } from './gamepad';
 import {
   type Player,
@@ -65,7 +65,9 @@ test('Phase 6 AC7.1: the world menu has "Join a world"; the name survives a relo
 }) => {
   const p = await menuPlayer(players, '');
   const section = p.page.locator('.join-section');
-  await expect(section.locator('h2')).toHaveText('Join a world');
+  await expect(section.locator('.join-toggle')).toHaveText('Join a world');
+  await expect(section.locator('#player-name')).toBeHidden();
+  await openJoin(p.page);
   await expect(section.locator('#player-name')).toBeVisible();
   await expect(section.locator('.room-list')).toBeVisible();
   await expect(section.locator('#room-code')).toBeVisible();
@@ -93,6 +95,7 @@ test('Phase 6 AC7.2: the room list shows a room within 6 s; "Join" joins; other 
   await expect(row).toContainText('1/4');
   await expect(guest.page.locator(`.room-row[data-code="${otherCode}"]`)).toHaveCount(0);
   // AC7.2, second half: the other build's code typed by hand gives the version message.
+  await openJoin(guest.page);
   await guest.page.locator('#room-code').fill(otherCode);
   await guest.page.locator('.join-code-button').click();
   await expect(guest.page.locator('.join-status')).toHaveText(
@@ -102,6 +105,31 @@ test('Phase 6 AC7.2: the room list shows a room within 6 s; "Join" joins; other 
   await row.locator('.room-join-button').click();
   await untilNet(guest.page, (n) => n.role === 'guest' && n.status === 'online', 20_000);
   await untilNet(host.page, (n) => n.players.length === 2);
+});
+
+test('Menu 1b AC1b.4: the join section opens by itself for a listed room, once, and stays closed after the user closed it', async ({
+  players,
+}) => {
+  const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
+  const code = await hostRoom(host.page);
+  const guest = await menuPlayer(players, 'Bo');
+  await expect(guest.page.locator(`.room-row[data-code="${code}"]`)).toBeVisible({
+    timeout: 6000,
+  });
+  const toggle = guest.page.locator('.join-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  // The user closes it; the next refresh of the list (a room is still listed) must not reopen it.
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const other = await openTestPlayer(players, { query: { name: 'Cy', roomclock: 'wall' } });
+  const otherCode = await hostRoom(other.page);
+  await openJoin(guest.page);
+  await expect(guest.page.locator(`.room-row[data-code="${otherCode}"]`)).toBeVisible({
+    timeout: 6000,
+  });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(guest.page.locator('#player-name')).toBeHidden();
 });
 
 test('Phase 6 AC7.3: "Copy join link" and a typed code in lower case', async ({ players }) => {
@@ -125,6 +153,7 @@ test('Phase 6 AC7.3: "Copy join link" and a typed code in lower case', async ({ 
   await untilNet(guest.page, (n) => n.role === 'guest' && n.status === 'online', 20_000);
   // Typed in lower case with a space.
   const typed = await menuPlayer(players, 'Cy');
+  await openJoin(typed.page);
   await typed.page
     .locator('#room-code')
     .fill(`${code.slice(0, 3).toLowerCase()} ${code.slice(3).toLowerCase()}`);
@@ -279,6 +308,7 @@ test.describe('five players', () => {
     await untilNet(host.page, (n) => n.players.length === 4);
     const fifth = await menuPlayer(players, 'Eve');
     expect(await joinError(fifth.page, code)).toBe('Room is full');
+    await openJoin(fifth.page);
     await fifth.page.locator('#room-code').fill(code);
     await fifth.page.locator('.join-code-button').click();
     await expect(fifth.page.locator('.join-status')).toHaveText('Room is full', {
@@ -300,7 +330,9 @@ test.describe('five players', () => {
  * font makes text a few pixels taller or shorter, which an element screenshot cannot take.
  */
 async function sectionShot(page: Page, section: Locator, name: string): Promise<void> {
-  await section.scrollIntoViewIfNeeded();
+  // The clip is a fixed size: at the top of the view it never reaches past the page's bottom edge
+  // (a font that makes the section shorter did, in CI).
+  await section.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   const box = await section.boundingBox();
   if (!box) throw new Error(`${name}: no box`);
   const size =
@@ -427,6 +459,7 @@ test('Phase 6 AC7.13: join section and room panel are reachable and finger-sized
   const small = { touch: true, viewport: { width: 640, height: 360 } };
   const guest = await menuPlayer(players, 'Bo', small, { touch: '1' });
   await guest.page.locator(`.room-row[data-code="${code}"]`).waitFor({ timeout: 6000 });
+  await openJoin(guest.page, true);
   await fingerSized(guest.page.locator('.join-section'));
   const host = await menuPlayer(players, 'Cy', small, { touch: '1', seed: '1337' });
   await createWorld(host.page, { tap: true });
@@ -446,6 +479,7 @@ test('Phase 6 AC7.14: reference screenshots of the join section and the room pan
   await hostRoom(b.page, { code: 'BEN567' });
   const guest = await menuPlayer(players, 'Mira');
   await expect(guest.page.locator('.room-row')).toHaveCount(2, { timeout: 6000 });
+  await openJoin(guest.page);
   await sectionShot(guest.page, guest.page.locator('.join-section'), 'join-section.png');
   // The room panel: a host with a fixed code and one guest.
   for (const page of [a.page, b.page]) await page.close();
