@@ -48,7 +48,11 @@ const { result, ctx } = selectFor({ changed, base, tests });
 console.log(`Base ${base.slice(0, 8)}, ${changed.length} changed file(s).`);
 console.log(summary(result, ctx.timings));
 
-const unit = chooseUnitFiles(relatedUnitFiles(base), readUnitTimings());
+// A given change set has no commit to compare with: the unit part reads the branch's changes only.
+const unit =
+  filesAt >= 0
+    ? { run: [], deferred: [], seconds: 0 }
+    : chooseUnitFiles(relatedUnitFiles(base), readUnitTimings());
 console.log(`Related slow and solo unit files: ${unit.run.length} (${unit.seconds} s)`);
 for (const file of unit.run) console.log(`  ${file}`);
 if (unit.deferred.length > 0) {
