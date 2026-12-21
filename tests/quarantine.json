@@ -1,12 +1,5 @@
 [
   {
-    "test": "e2e/mpChest.spec.ts › Phase 8B3a AC3.7: two players move items in one chest; a late guest reads the same contents",
-    "since": "2026-12-21",
-    "class": "B",
-    "evidence": "repeat.yml run 50837660717 (room × 20, no rejoin in joinRoom): 1 of 20 runs, 'The host closed the world.' thrown by the join; the data channel closed during a join (the open cause of AC-B4, docs/test-2b-report.md)",
-    "issue": null
-  },
-  {
     "test": "e2e/mpMenus.spec.ts › Phase 6 AC7.14: reference screenshots of the join section and the room panel",
     "since": "2026-12-21",
     "class": "C",
