@@ -337,7 +337,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   (`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
   series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
   `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
-  (`docs/storage-1b-report.md`, "For the Pi side").
+  (`docs/storage-1b-report.md`, "For the Pi side"). **Menu 1** (two-line world rows, start screen
+  hierarchy, developer block, collapsible join section; `docs/menu-1-plan.md`): planned, parts a and b.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
