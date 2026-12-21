@@ -386,12 +386,12 @@ should). `BUTTON` has the standard indices.
   network test's state while its screen is open.
 - Part B: `__mc.net.host({ code?, build? })`, `net.join(code, { name?, checksum?, build?,
 dropLinks? })` (`checksum` forces a terrain mismatch, `build` another build, `dropLinks` (test
-mode, Fix Join 1) closes the join's first n channels as they open), `net.rooms()`,
+  mode, Fix Join 1) closes the join's first n channels as they open), `net.rooms()`,
   `net.leave()`, `net.sendRaw(message)`, `net.dropConnection()`, `suspendFrames(on)`;
   `getState().net` has `role`, `status`, `roomCode`, `selfId`, `players` (with
   `renderX/Y/Z/Yaw`, where the figure is drawn), `rttMs`, `lastResult` (the host's last
   answer, also to raw messages), `worldHash`, `lastError`, `joinRetries` (joins the game tried
-again after a closed channel, Fix Join 1), `notices`, `figures`. `setBlock`
+  again after a closed channel, Fix Join 1), `notices`, `figures`. `setBlock`
   on a host is sent to the guests; on a guest it throws.
 - Part D: `net.players` has `look`, `fly`, `busy`, `anim { bodyYaw, headYaw, headPitch,
 leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, null if not
