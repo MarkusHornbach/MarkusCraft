@@ -492,3 +492,11 @@ barrier `settleRoom` (all sent messages handled; it fails at once on a doubled c
 or a page stepped alone). `untilNet` settles, then only observes. A set pose reaches the
 others with a slice (`tickRoom(room, 6)`), a figure is drawn there 12 steps later. A pixel
 check follows `untilFrames` or `holdStill`.
+
+## One test font and derived counts
+
+`e2e/fixtures.ts` sets DejaVu Sans on every page (`useTestFont`, also for `players.open`); the
+`e2e-setup` action fails when `fc-list` lacks it, and `fontProbe.spec.ts` pins one label's width. A
+spec never pins a count that a table defines (palette, recipes, controls, tasks, bench rows): it
+reads it from `src/` (`src/ui/controlLines.ts` holds the controls tables). A count that protects
+stored data stays in the unit tests.
