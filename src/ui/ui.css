@@ -1307,7 +1307,9 @@ canvas {
   }
 
   .touch-mode .world-list {
-    max-height: max(108px, calc(100dvh - 172px));
+    /* 226px: the title, play button, panel padding and two rows of buttons (a wider font wraps the
+       one row of the narrow one). */
+    max-height: max(108px, calc(100dvh - 226px));
   }
 
   .touch-mode .world-message {
