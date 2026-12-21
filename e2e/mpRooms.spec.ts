@@ -213,8 +213,6 @@ test('Phase 6 AC5.3: real clicks break and place on both players', async ({ play
 });
 
 test.describe('three players', () => {
-  test.describe.configure({ mode: 'serial' });
-
   test('Phase 6 AC5.4: an edit by guest A reaches guest B', async ({ players }) => {
     const host = await openTestPlayer(players);
     const a = await openTestPlayer(players);

@@ -27,26 +27,16 @@ export function expectFasterThan(ms: number, limitMs: number, test: string, unit
   expect(ms).toBeLessThan(limitMs);
 }
 
-/** How often a brake measures again before it fails (a busy machine shifts a whole run). */
-export const BRAKE_ATTEMPTS = 3;
-
 /**
- * The emergency brake of an area in `npm test`: `measure` is taken up to `BRAKE_ATTEMPTS`
- * times and the test fails only when every attempt is at or above `limit` (three times the
- * baseline, or a ratio of two same-run measurements). A busy moment passes on the next
- * attempt; a real slowdown fails all of them. Skipped under coverage.
+ * The emergency brake of an area in `npm test`: `measure` runs once and must be at or
+ * below `limit` (three times the baseline, or a ratio of two same-run measurements). There
+ * is no second try: a measure that must survive a busy machine takes the best of N rounds
+ * itself (`bestOf`, `bestOfBoth`). Skipped under coverage.
  */
 export function expectBrake(test: string, limit: number, measure: () => number, unit = 'ms'): void {
   if (!TIMING_ENFORCED) return;
-  const seen: number[] = [];
-  for (let attempt = 0; attempt < BRAKE_ATTEMPTS; attempt++) {
-    const value = measure();
-    seen.push(value);
-    if (value < limit) return;
-  }
-  expect(Math.min(...seen), `brake ${test} (${unit}), attempts ${seen.join(', ')}`).toBeLessThan(
-    limit,
-  );
+  const value = measure();
+  expect(value, `brake ${test} (${unit})`).toBeLessThan(limit);
 }
 
 /**

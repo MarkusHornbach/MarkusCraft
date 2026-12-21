@@ -14,6 +14,7 @@ import {
   submit,
   whenIdle,
 } from './game';
+import { TASKS } from '../src/progress/tables';
 
 const LOG = 5;
 
@@ -48,7 +49,7 @@ test('Phase 8 plan 5.8: progress=all is the default of an Adventure test world; 
   await openGame(page, { mode: 'gathering' });
   const all = await progress(page);
   expect(all).toMatchObject({ level: 7, xp: 460, nextLevelXp: null, chapter: null, tasks: [] });
-  expect(all?.done).toHaveLength(30);
+  expect(all?.done).toHaveLength(TASKS.length);
   expect((await getState(page)).recipes.every((r) => !r.locked)).toBe(true);
   await openGame(page, { mode: 'gathering', progress: 'fresh' });
   const fresh = await getState(page);

@@ -422,6 +422,7 @@
       ],
       "specs": [
         "e2e/ui.spec.ts",
+        "e2e/fontProbe.spec.ts",
         "e2e/touch.spec.ts",
         "e2e/gamepadMenus.spec.ts",
         "e2e/healthHud.spec.ts",

@@ -15,6 +15,7 @@ import { TOUCH_DEVICE, withoutFullscreen } from './touch';
 import { TERRAIN_CHECKSUM_1337_V1 } from '../src/testing/terrainChecksum';
 import { findSpawn } from '../src/world/generation/spawn';
 import { getTerrain, terrainChecksum } from '../src/world/generation/terrain';
+import { CONTROLS } from '../src/ui/controlLines';
 
 // Several worlds are created per test, each under slow software rendering.
 test.describe.configure({ timeout: 180_000 });
@@ -446,7 +447,7 @@ test('the settings page opens from the world menu and leads back (Phase 3 AC4.10
   await page.locator('.world-form-settings-button').click();
   await expect(page.locator('.world-menu')).toBeHidden();
   await expect(page.locator('.pause-screen')).toBeVisible();
-  await expect(page.locator('.controls-list dt')).toHaveCount(14);
+  await expect(page.locator('.controls-list dt')).toHaveCount(CONTROLS.length);
   await expect(page.locator('#setting-fov')).toBeVisible();
   // No world is open: no continue button, no seed, no link.
   await expect(page.locator('.pause-screen .play-button')).toHaveCount(0);

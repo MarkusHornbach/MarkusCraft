@@ -17,6 +17,7 @@ import {
   whenIdle,
 } from './game';
 import { type Image, type Region, capture, meanColor, meanLuminance } from './helpers';
+import { PALETTE_ITEMS } from '../src/items/items';
 
 const AIR = 0;
 const DIRT = 2;
@@ -240,7 +241,7 @@ test('Phase 4 AC7.5: the palette shows the torch (27 blocks with the chest, the 
 }) => {
   await openGame(page);
   await page.keyboard.press('KeyE');
-  await expect(page.locator('.palette-slot')).toHaveCount(27);
+  await expect(page.locator('.palette-slot')).toHaveCount(PALETTE_ITEMS.length);
   const torch = page.locator('.palette-slot[data-item="torch"]');
   await expect(torch).toHaveCount(1);
   await torch.click();

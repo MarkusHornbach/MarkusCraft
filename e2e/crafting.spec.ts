@@ -725,7 +725,7 @@ test('Phase 3 AC12.7: matches the item-icons reference (every item once)', async
   const items = Array.from({ length: 12 }, (_, index) => COAL + index);
   for (const item of [...blocks, ...items]) await give(page, item, 1);
   const slots = await inventory(page);
-  expect(slots.filter((s) => s !== null)).toHaveLength(29);
+  expect(slots.filter((s) => s !== null)).toHaveLength(blocks.length + items.length);
   await page.keyboard.press('KeyE');
   await expect(page.locator('.inv-slot[data-item="unknown"]')).toHaveCount(0);
   await expect(page.locator('.inventory-grid .inv-slot canvas')).toHaveCount(20);

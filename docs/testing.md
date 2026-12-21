@@ -407,9 +407,8 @@ leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, nul
   the room's frame work at the current room time. The spec helpers (`alignRoom`,
   `settleRoom`, `stepRoom`, `tickRoom`, `stepRoomUntil`, `stepPage`, `roomWith`):
   `e2e/CLAUDE.md`, "One room time". The creatures of a room are drawn on the room clock too.
-  `joinRoom` joins once more when the real data channel closes during a join ("The host
-  closed the world" with the room open, about 1 in 1 500 joins on CI) and records the
-  annotation `join retried`; `holdEat(on)` holds the eat button like `eat()` but steps
+  `joinRoom` joins exactly once (Test 2b); a data channel that closes during a join ("The
+  host closed the world" with the room open, about 1 in 1 500 joins on CI) is a failure; `holdEat(on)` holds the eat button like `eat()` but steps
   nothing, so `eatInRoom` can step the whole room through the 73 steps.
 
 ## Performance test

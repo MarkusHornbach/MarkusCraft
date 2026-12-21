@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures';
 import { getState } from './game';
+import { RECIPES } from '../src/items/recipes';
 
 const STONE = 3;
 const LOG = 5;
@@ -64,7 +65,7 @@ async function pressCraft(page: Page, recipe: string): Promise<void> {
  */
 export async function expectRowsNeverMove(page: Page): Promise<number> {
   const first = await measure(page);
-  expect(first.rows).toHaveLength(29);
+  expect(first.rows).toHaveLength(RECIPES.length);
   const height = first.rows[0].height;
   for (const row of first.rows) expect(row.height, row.name).toBeCloseTo(height, 0);
 

@@ -20,7 +20,6 @@ import {
 } from './multiplayer';
 
 test.setTimeout(240_000);
-test.describe.configure({ mode: 'serial' });
 
 const STONE = 3;
 /** Pixels per block at one block's distance (75° vertical field of view, 540 px high). */

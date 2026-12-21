@@ -4,6 +4,9 @@ import { test, expect } from './fixtures';
 import { getState, whenIdle } from './game';
 import { expectPartOfSixthRow, expectRowsNeverMove } from './recipeRows';
 import { TOUCH_DEVICE, Fingers, centerOf, openTouchGame, swipe, withoutFullscreen } from './touch';
+import { TOUCH_CONTROLS } from '../src/ui/controlLines';
+import { PALETTE_ITEMS } from '../src/items/items';
+import { RECIPES } from '../src/items/recipes';
 
 test.use(TOUCH_DEVICE);
 
@@ -307,7 +310,7 @@ test('the touch menu has fullscreen, debug overlay and touch sensitivity (AC3.4)
   ]) {
     await expect(list).toContainText(text);
   }
-  await expect(list.locator('dt')).toHaveCount(10);
+  await expect(list.locator('dt')).toHaveCount(TOUCH_CONTROLS.length);
   await expect(list).not.toContainText('W A S D');
   await expect(list).not.toContainText('F3');
 
@@ -573,7 +576,7 @@ for (const [device, view] of [
 
     // Every recipe has a row at least 48 px high; no text leaves its row.
     const rows = await boxes(page, '.recipe-row');
-    expect(rows).toHaveLength(29);
+    expect(rows).toHaveLength(RECIPES.length);
     for (const row of rows) {
       expect(row.height, row.name).toBeGreaterThanOrEqual(48);
       expect(row.x, row.name).toBeGreaterThanOrEqual(listBox.x);
@@ -708,7 +711,7 @@ for (const [device, view] of [
     // The tap that opens the screen does not also close it, although "Close" now lies
     // under the finger.
     await expect(page.locator('.inventory-screen')).toBeVisible();
-    await expect(page.locator('.palette-slot')).toHaveCount(27);
+    await expect(page.locator('.palette-slot')).toHaveCount(PALETTE_ITEMS.length);
     const torch = page.locator('.palette-slot[data-item="torch"]');
     await torch.scrollIntoViewIfNeeded();
     const slot = await boxes(page, '.palette-slot[data-item="torch"]');

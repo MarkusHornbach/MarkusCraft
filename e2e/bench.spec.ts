@@ -7,6 +7,7 @@ import { SAMPLE_RESULT } from '../src/bench/sampleResult';
 import { expect, test } from './fixtures';
 import { backToWorlds, createWorld, getState, pauseWithMouse } from './game';
 import { TOUCH_DEVICE, swipe, withoutFullscreen } from './touch';
+import { SCENARIOS } from '../src/bench/scenarios';
 
 const SETTINGS_KEY = 'markuscraft.settings.v1';
 const RESULT_KEY = 'markuscraft.lastPerfRun.v1';
@@ -225,7 +226,7 @@ test(
     }
     const numbers = lines.map((text) => Number(/scenario (\d+)/.exec(text)?.[1]));
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
-    expect(numbers[numbers.length - 1]).toBe(27);
+    expect(numbers[numbers.length - 1]).toBe(ORDER.length);
     // Phase 6 AC15.2: the three simulated guests were drawn during `players`.
     expect((await getState(page)).bench?.figures).toBe(3);
     // None of them is left once the run is over.
@@ -236,7 +237,7 @@ test(
     for (const [id, n] of Object.entries(creatures)) {
       expect(n, id).toBe(id === 'animals' || id === 'enemies' || id === 'guards' ? 32 : 0);
     }
-    expect(Object.keys(creatures).length).toBe(13);
+    expect(Object.keys(creatures).length).toBe(SCENARIOS.length);
     // Phase 9D1 AC7.3: hostile awake ≤ 16 (16 in `enemies`, none elsewhere), all ≤ 32, draw
     // calls with creatures at most one per species.
     const hostile = await page.evaluate(() => window.__mc.benchHostile());
@@ -312,12 +313,12 @@ test(
 
     // AC3.2: the result screen.
     const rows = page.locator('.bench-row');
-    await expect(rows).toHaveCount(27);
+    await expect(rows).toHaveCount(ORDER.length);
     expect(
       await rows.evaluateAll((list) => list.map((r) => (r as HTMLElement).dataset.scenario)),
     ).toEqual(ORDER);
     const lights = await page.locator('.bench-row .bench-light').allTextContents();
-    expect(lights.length).toBe(27);
+    expect(lights.length).toBe(ORDER.length);
     for (const light of lights) expect(light).toMatch(/^[GYR]( \(cut off\))?$/);
     await expect(page.locator('.bench-workers')).toHaveText(
       'Web Workers (Part C): not a measurement',
@@ -394,7 +395,7 @@ test(
     await page.locator('.bench-last-button').click();
     expect(await phase(page)).toBe('result');
     expect(await page.evaluate(() => window.__mc.benchResult())).toEqual(result);
-    await expect(page.locator('.bench-row')).toHaveCount(27);
+    await expect(page.locator('.bench-row')).toHaveCount(ORDER.length);
     // An interrupted run does not replace it.
     await page.locator('.bench-again-button').click();
     await untilPhase(page, 'running');
@@ -601,7 +602,7 @@ test.describe('on a touch device', () => {
 
         // The result screen: five buttons, all on screen; the panel inside the view.
         // The sample result (suite 3) has 13 rows.
-        await expect(page.locator('.bench-row')).toHaveCount(13);
+        await expect(page.locator('.bench-row')).toHaveCount(SAMPLE_RESULT.scenarios.length);
         expect(await pageFits()).toBe(true);
         const resultButtons = await boxes('.bench-result-buttons > *');
         expect(resultButtons.map((b) => b.name)).toEqual([
@@ -656,7 +657,7 @@ test(
   { tag: '@nightly' },
   async ({ page }) => {
     await openBench(page, 'sample');
-    await expect(page.locator('.bench-row')).toHaveCount(13);
+    await expect(page.locator('.bench-row')).toHaveCount(SAMPLE_RESULT.scenarios.length);
     await expect(page).toHaveScreenshot('bench-result.png', { maxDiffPixelRatio: 0.05 });
     await page.locator('.bench-result-back').click();
     await page.locator('.world-bench-button:visible').click();
