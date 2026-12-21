@@ -29,6 +29,8 @@ test('Storage 1b AC-B7: a Pi world and a device world side by side; the Pi world
 }, info) => {
   const site = piSite(info);
   await openMenu(page, piQuery(site));
+  // Menu 1b: the "this device only" note is for builds without the Pi option.
+  await expect(page.locator('.world-note')).toHaveCount(0);
   const piChoice = page.locator('.world-form .world-mode-button[data-location="pi"]');
   await expect(piChoice).toHaveClass(/selected/);
   await expect(

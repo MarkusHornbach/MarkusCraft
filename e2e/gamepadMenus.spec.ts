@@ -219,31 +219,29 @@ test('Phase 5 AC3.3: default focus, D-pad and stick moves and B on the world men
   await pad.tap(BUTTON.B);
   expect(await focusOf(page)).toBe('Press A to play');
   await expect(page.locator('.world-list-view')).toBeVisible();
+  // Menu 1b: "Delete" lies right of the play button; the row below holds "New world",
+  // "Story" and "Settings".
+  await pad.tap(BUTTON.RIGHT);
+  expect(await focusOf(page)).toBe('Delete');
+  await pad.tap(BUTTON.LEFT);
+  expect(await focusOf(page)).toBe('Press A to play');
   await pad.tap(BUTTON.DOWN);
-  expect(await focusOf(page)).toMatch(/^(New world|Story|Delete|Settings|Performance test)$/);
-  await focusTo(page, pad, 'New world', [BUTTON.LEFT, BUTTON.LEFT, BUTTON.LEFT, BUTTON.LEFT]);
-  // Story 1b: the public "Story" button lies between "New world" and "Delete".
+  expect(await focusOf(page)).toMatch(/^(New world|Story|Settings)$/);
+  await focusTo(page, pad, 'New world', [BUTTON.LEFT, BUTTON.LEFT, BUTTON.LEFT]);
   await pad.tap(BUTTON.RIGHT);
   expect(await focusOf(page)).toBe('Story');
   await pad.tap(BUTTON.RIGHT);
-  expect(await focusOf(page)).toBe('Delete');
-  // The left stick moves as the D-pad does.
-  await pad.stick('left', 0.9, 0);
-  await pad.stick('left', 0, 0);
   expect(await focusOf(page)).toBe('Settings');
+  // The left stick moves as the D-pad does.
+  await pad.stick('left', -0.9, 0);
+  await pad.stick('left', 0, 0);
+  expect(await focusOf(page)).toBe('Story');
   await pad.stick('left', 0, -0.9);
   await pad.stick('left', 0, 0);
-  expect(await focusOf(page)).toBe('Press A to play');
+  expect(await focusOf(page)).toMatch(/^(Press A to play|Delete)$/);
 
   // The confirmation: "Keep" first, B keeps.
-  await focusTo(page, pad, 'Delete', [
-    BUTTON.DOWN,
-    BUTTON.LEFT,
-    BUTTON.LEFT,
-    BUTTON.LEFT,
-    BUTTON.RIGHT,
-    BUTTON.RIGHT,
-  ]);
+  await focusTo(page, pad, 'Delete', [BUTTON.RIGHT, BUTTON.LEFT]);
   await pad.tap(BUTTON.A);
   await expect(page.locator('.world-confirm')).toBeVisible();
   expect(await focusOf(page)).toBe('Keep');

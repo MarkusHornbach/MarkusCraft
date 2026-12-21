@@ -305,3 +305,16 @@ export async function backToWorlds(page: Page, tap = false): Promise<void> {
   await (tap ? back.tap() : back.click());
   await page.locator('.world-list-view').waitFor();
 }
+
+/**
+ * Menu 1b: opens the collapsed "Join a world" section (click, or tap) and waits for its fields.
+ * The section also opens by itself when a room is listed, so a click that closed it is repeated.
+ */
+export async function openJoin(page: Page, tap = false): Promise<void> {
+  const toggle = page.locator('.join-toggle');
+  for (let i = 0; i < 3 && (await toggle.getAttribute('aria-expanded')) === 'false'; i++) {
+    if (tap) await toggle.tap();
+    else await toggle.click();
+  }
+  await page.locator('#player-name').waitFor({ state: 'visible' });
+}

@@ -319,6 +319,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Storage 1a | `docs/storage-1-plan.md` | `docs/storage-1a-report.md` | `server/`, `PiStore`, `RoutedStore`, store contract   |
 | Storage 1b | `docs/storage-1-plan.md` | `docs/storage-1b-report.md` | Pi worlds in the shell, `LockKeeper`, save problem    |
 | Menu 1a    | `docs/menu-1-plan.md`    | `docs/menu-1a-report.md`    | world list rows, list height                          |
+| Menu 1b    | `docs/menu-1-plan.md`    | `docs/menu-1b-report.md`    | start screen layout, developer block, join section    |
 | Test 2a    | `docs/test-2-plan.md`    | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
@@ -326,8 +327,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   (`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
   series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
   `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
-  (`docs/storage-1b-report.md`, "For the Pi side"). **Menu 1** (two-line world rows, start screen
-  hierarchy, developer block, collapsible join section; `docs/menu-1-plan.md`): planned, parts a and b.
+  (`docs/storage-1b-report.md`, "For the Pi side").
   **Test 2** (`docs/test-2-plan.md`): 2a built (the gate of core plus changed areas, the full suite in
   the nightly, no retries); 2b (causes and stale expectations) is planned.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.

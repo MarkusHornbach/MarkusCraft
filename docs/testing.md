@@ -414,6 +414,9 @@ leftArm, rightArm, leftLeg, rightLeg }` (the angles drawn in the last frame, nul
 
 ## Performance test
 
+The world menu's "Performance test" button is in the developer block (Settings → "Developer
+tools"); `?bench=1` works without it.
+
 `?bench=1` (never with `test=1`, where it is ignored) opens the start page of the
 performance test instead of the world menu, `bench=quick` the same with the quick suite
 (render distances 2 and 3, a twentieth of the steps; what the browser tests run),

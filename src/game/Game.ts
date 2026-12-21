@@ -1005,17 +1005,20 @@ export class Game {
         onOpen: (scenario, via) => this.startScenario(scenario, via),
         onBack: () => this.showScreen('worlds'),
       });
-      this.joinSection = new JoinSection({
-        name: this.mp.identity.name,
-        available: this.netConfig.signal !== null,
-        onName: (name) => {
-          this.mp.setName(name);
-          this.playerSection?.setName(name);
-        },
-        onJoin: (code, via) => void this.joinFromMenu(code, via),
-      });
-      this.joinSection.setLink(params.join);
-      this.worldMenu.addSection(this.joinSection.element);
+      // Menu 1b: no join section in a build without multiplayer.
+      if (this.netConfig.signal !== null) {
+        this.joinSection = new JoinSection({
+          name: this.mp.identity.name,
+          available: this.netConfig.signal !== null,
+          onName: (name) => {
+            this.mp.setName(name);
+            this.playerSection?.setName(name);
+          },
+          onJoin: (code, via) => void this.joinFromMenu(code, via),
+        });
+        this.joinSection.setLink(params.join);
+        this.worldMenu.addSection(this.joinSection.element);
+      }
       this.roomPanel = new RoomPanel({
         onOpen: () => void this.openRoomFromMenu(),
         onClose: () => {

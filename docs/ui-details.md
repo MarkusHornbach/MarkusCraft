@@ -38,3 +38,20 @@ focusable, with the bar filling it behind the label (Fix Adventure 1); a press t
 nothing, a held one starts the next smelt after the delivery. The recipe table itself:
 `src/items/CLAUDE.md`. Settings labels are 136 px wide (controller
 labels fit one line).
+
+## The start screen (Menu 1)
+
+`WorldMenu` list view, top to bottom: the world list (two-line rows), `.world-play-row` (the play
+button and a small red "Delete"), `.world-buttons` ("New world", "Story" when a story is listed,
+"Settings"), the join section, the message line, the developer block, the note. The form view's
+row is "Create and play", "Back" (with worlds), "Settings" and "Story" (no world stored).
+
+- **Developer block** (`.world-dev`, label "Developer tools"): "Performance test", "New story
+  world", "Test lab". In the DOM only while "Developer tools" is on (`setDevTools`); hidden in every
+  view but list and form.
+- **Join section** (`JoinSection`): built by `Game` only with a signaling address. The join link
+  button and `.join-status` stay outside the collapsible `.join-body`. Collapsed at start
+  (`aria-expanded`); a click, tap or A on `.join-toggle` flips it and counts as the user's choice;
+  a room list with a room opens it once unless the user toggled it. It never closes by itself and
+  nothing is stored. Specs call `openJoin` (`e2e/game.ts`).
+- **Note** `.world-note` (`STORAGE_NOTE`): only in builds without the Pi option.

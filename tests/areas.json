@@ -406,7 +406,8 @@
         "e2e/worldList.spec.ts",
         "e2e/playerSection.spec.ts",
         "e2e/netTest.spec.ts",
-        "e2e/mpMenus.spec.ts"
+        "e2e/mpMenus.spec.ts",
+        "e2e/startScreen.spec.ts"
       ],
       "rank": 1
     },
