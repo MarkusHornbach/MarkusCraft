@@ -1,6 +1,5 @@
-// Tests of the unused-reference check and the flaky list (Test 1a, AC1.5, AC1.8).
+// Tests of the unused-reference check (Test 1a, AC1.5).
 import { describe, expect, it } from 'vitest';
-import { flakySummary, flakyTests } from './flaky.mjs';
 import { specsThatRan, templatePatterns, unusedReferences } from './references.mjs';
 
 const SOURCES = {
@@ -34,40 +33,5 @@ describe('unusedReferences', () => {
       ],
     };
     expect([...specsThatRan(report)]).toEqual(['a.spec.ts']);
-  });
-});
-
-describe('flaky', () => {
-  const report = {
-    suites: [
-      {
-        file: 'mpMenus.spec.ts',
-        specs: [
-          {
-            title: 'steady',
-            file: 'mpMenus.spec.ts',
-            tests: [{ projectName: 'multiplayer', status: 'expected', results: [] }],
-          },
-          {
-            title: 'shaky',
-            file: 'mpMenus.spec.ts',
-            tests: [{ projectName: 'multiplayer', status: 'flaky', results: [] }],
-          },
-        ],
-      },
-    ],
-  };
-
-  it('lists only tests that passed on a retry', () => {
-    expect(flakyTests(report, '12')).toEqual([
-      { test: 'e2e/mpMenus.spec.ts › shaky', project: 'multiplayer', run: '12' },
-    ]);
-  });
-
-  it('writes a summary, also for none', () => {
-    expect(flakySummary([])).toContain('None');
-    expect(flakySummary(flakyTests(report, '12'))).toContain(
-      '[multiplayer] e2e/mpMenus.spec.ts › shaky',
-    );
   });
 });

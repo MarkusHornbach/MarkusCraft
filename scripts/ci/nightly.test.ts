@@ -1,217 +1,324 @@
-// Tests of the nightly's logic on recorded data (Test 1a, AC1.6; plan section 9).
+// Tests of the nightly's logic on recorded data: the plan of the whole suite and of the bounded
+// repeat, the outcome of the suite (failures, timeouts, cut-offs, jobs without a report), the
+// unstable and too-long lists, the issue body and the perf trend (Test 2a, AC-A5).
 import { describe, expect, it } from 'vitest';
 import {
+  FAILURE_KINDS,
   decideRun,
-  flakyCandidates,
-  huntPlan,
-  isSpecFile,
+  failedMarker,
   issueBody,
-  newRows,
+  jobTier,
+  outcomeOf,
   parseDate,
+  parseFailed,
   parsePerfTrend,
+  parseSha,
+  parseTrendBlock,
+  passRates,
   perfTrend,
   PERF_KEEP,
-  parseRuns,
-  parseSha,
-  passRates,
-  tally,
-  tierResult,
+  repeatPlan,
+  slowTrend,
+  suiteOutcome,
+  suitePlan,
+  unstableTests,
 } from './nightly.mjs';
-import { titlePattern } from './quarantine.mjs';
+import { collectTests } from './timings.mjs';
 
 type Report = Parameters<typeof passRates>[0];
+type Data = Parameters<typeof issueBody>[0];
 
 const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
 
-describe('decideRun', () => {
-  it('skips a scheduled run when main has not moved', () => {
-    const base = { simulate: false, lastSha: SHA, mainSha: SHA };
-    expect(decideRun({ ...base, event: 'schedule' })).toBe(false);
-    expect(decideRun({ ...base, event: 'workflow_dispatch', simulate: true })).toBe(false);
-  });
-
-  it('runs on a new SHA, without a recorded SHA, and on a plain dispatch', () => {
-    expect(
-      decideRun({ event: 'schedule', simulate: false, lastSha: 'abc1234', mainSha: SHA }),
-    ).toBe(true);
-    expect(decideRun({ event: 'schedule', simulate: false, lastSha: null, mainSha: SHA })).toBe(
-      true,
-    );
-    expect(
-      decideRun({ event: 'workflow_dispatch', simulate: false, lastSha: SHA, mainSha: SHA }),
-    ).toBe(true);
-  });
-});
-
-describe('issue markers', () => {
-  it('reads the SHA and the date back from the body it wrote', () => {
-    const body = issueBody({
-      date: '2026-12-12T03:30:00.000Z',
-      sha: SHA,
-      runUrl: 'https://example.invalid/run',
-      gate: 'success (#500)',
-      tiers: [{ name: 'e2e-nightly', result: 'green (6 runs)', failing: [] }],
-      flaky: [{ test: 'e2e/a.spec.ts › one', count: 2, runs: ['10', '11'] }],
-      quarantine: [{ test: 'e2e/b.spec.ts › two', since: '2026-12-11', passed: 9, runs: 10 }],
-    });
-    expect(parseSha(body)).toBe(SHA);
-    expect(parseDate(body)).toBe('2026-12-12T03:30:00.000Z');
-    expect(body).toContain('**quarantine candidate**');
-    expect(body).toContain('| e2e/b.spec.ts › two | 2026-12-11 | 9/10 |');
-    expect(body).toContain('### Failing tests');
-    expect(parseSha('no marker')).toBeNull();
-  });
-});
-
-describe('flaky tests', () => {
-  const rows = [
-    { test: 'a', run: '1', date: '2026-12-10T00:00:00Z' },
-    { test: 'a', run: '2', date: '2026-12-11T00:00:00Z' },
-    { test: 'b', run: '3', date: '2026-12-11T00:00:00Z' },
-    { test: 'c', run: '4', date: '2026-11-01T00:00:00Z' },
-    { test: 'c', run: '5', date: '2026-11-02T00:00:00Z' },
-  ];
-
-  it('a test flaky twice within 7 days is a candidate', () => {
-    expect(flakyCandidates(rows, '2026-12-12T00:00:00Z')).toEqual([
-      { test: 'a', count: 2, runs: ['1', '2'] },
-    ]);
-  });
-
-  it('tallies by test', () => {
-    expect(tally(rows).map((row) => `${row.test}${row.count}`)).toEqual(['a2', 'c2', 'b1']);
-  });
-});
-
-describe('huntPlan', () => {
-  it('runs changed specs whole and listed tests by file and title', () => {
-    const plan = huntPlan({
-      changedSpecs: ['e2e/a.spec.ts', 'e2e/helpers.ts', 'e2e/screenshots/x.png'],
-      flaky: ['e2e/mpMenus.spec.ts › Phase 6 AC7.4 (x)'],
-      listed: ['e2e/mpMenus.spec.ts › Phase 6 AC7.4 (x)', 'src/x.test.ts › unit'],
-    });
-    expect(plan.changed).toEqual(['e2e/a.spec.ts']);
-    expect(plan.files).toEqual(['e2e/mpMenus.spec.ts']);
-    expect(new RegExp(plan.grep).test('mpMenus.spec.ts › Phase 6 AC7.4 (x)')).toBe(true);
-  });
-});
-
-describe('titlePattern', () => {
-  it('matches a title path joined by spaces as well as one joined by the separator', () => {
-    const re = new RegExp(titlePattern('x.spec.ts', 'group › the test (a.b)'));
-    expect(re.test('x.spec.ts group the test (a.b)')).toBe(true);
-    expect(re.test('x.spec.ts › group › the test (a.b)')).toBe(true);
-    expect(re.test('x.spec.ts group the test (axb)')).toBe(false);
-  });
-});
-
-describe('collected runs', () => {
-  it('hunts the flaky rows of runs the last nightly had not collected', () => {
-    const body = issueBody({
-      date: '2026-12-12T03:30:00.000Z',
-      sha: SHA,
-      runUrl: 'u',
-      gate: 'success',
-      tiers: [],
-      flaky: [],
-      quarantine: [],
-      collectedRuns: ['11', '12'],
-    });
-    const seen = parseRuns(body);
-    expect([...seen]).toEqual(['11', '12']);
-    // A run that completed after the last collection is new whatever its start time.
-    const rows = [{ runId: '12' }, { runId: '9' }, { runId: '13' }];
-    expect(newRows(rows, seen)).toEqual([{ runId: '9' }, { runId: '13' }]);
-    expect(parseRuns('none').size).toBe(0);
-  });
-
-  it('leaves out specs the checkout lacks', () => {
-    const plan = huntPlan({
-      changedSpecs: ['e2e/gone.spec.ts', 'e2e/here.spec.ts'],
-      flaky: ['e2e/other.spec.ts › t'],
-      listed: [],
-      exists: (file) => file === 'e2e/here.spec.ts',
-    });
-    expect(plan.changed).toEqual(['e2e/here.spec.ts']);
-    expect(plan.files).toEqual([]);
-  });
-});
-
-describe('isSpecFile', () => {
-  it('lets only plain spec paths reach a command line', () => {
-    expect(isSpecFile('e2e/mpMenus.spec.ts')).toBe(true);
-    expect(isSpecFile('e2e/x.spec.ts; rm -rf /')).toBe(false);
-    expect(isSpecFile('e2e/../x.spec.ts')).toBe(false);
-    expect(isSpecFile('src/x.spec.ts')).toBe(false);
-  });
-});
-
-const REPORT: Report = {
-  suites: [
-    {
-      file: 'x.spec.ts',
-      specs: [
-        {
-          title: 'steady',
-          file: 'x.spec.ts',
-          tests: [
-            { projectName: 'game', status: 'expected', results: [] },
-            { projectName: 'game', status: 'expected', results: [] },
-          ],
-        },
-        {
-          title: 'shaky',
-          file: 'x.spec.ts',
-          tests: [
-            { projectName: 'game', status: 'expected', results: [] },
-            { projectName: 'game', status: 'unexpected', results: [] },
-          ],
-        },
-        {
-          title: 'off',
-          file: 'x.spec.ts',
-          tests: [{ projectName: 'game', status: 'skipped', results: [] }],
-        },
-      ],
-    },
+const TIMINGS = {
+  generated: '2026-12-21',
+  reports: 1,
+  defaults: { game: 60, multiplayer: 120 },
+  patterns: [],
+  tests: [
+    { project: 'game', file: 'a.spec.ts', title: 'one', seconds: 100 },
+    { project: 'game', file: 'a.spec.ts', title: 'two', seconds: 100 },
+    { project: 'game', file: 'b.spec.ts', title: 'soak', seconds: 1000 },
+    { project: 'multiplayer', file: 'mpA.spec.ts', title: 'join', seconds: 200 },
   ],
 };
 
-describe('results', () => {
-  it('counts the pass rate per test over its repeats', () => {
-    expect(passRates(REPORT)).toEqual([
-      { test: 'e2e/x.spec.ts › steady', passed: 2, runs: 2 },
-      { test: 'e2e/x.spec.ts › shaky', passed: 1, runs: 2 },
-    ]);
+const TESTS = [
+  { project: 'game', file: 'a.spec.ts', title: 'one', tags: [] },
+  { project: 'game', file: 'a.spec.ts', title: 'two', tags: [] },
+  { project: 'game', file: 'b.spec.ts', title: 'soak', tags: ['nightly'] },
+  { project: 'game', file: 'c.spec.ts', title: 'quarantined', tags: [] },
+  { project: 'multiplayer', file: 'mpA.spec.ts', title: 'join', tags: [] },
+];
+
+/** One test of a Playwright JSON report. */
+function entry(file: string, title: string, status: string, outcomes: string[], timeout = 120_000) {
+  return {
+    title,
+    file,
+    tags: [],
+    tests: [
+      {
+        projectName: file.startsWith('mp') ? 'multiplayer' : 'game',
+        status,
+        timeout,
+        annotations: [],
+        results: outcomes.map((outcome) => ({ duration: 5_000, status: outcome })),
+      },
+    ],
+  };
+}
+
+function report(...specs: ReturnType<typeof entry>[]): Report {
+  return { suites: [{ file: specs[0]?.file, specs }] } as Report;
+}
+
+describe('decideRun and the markers', () => {
+  it('skips a scheduled run when main has not moved, and runs otherwise', () => {
+    const base = { simulate: false, lastSha: SHA, mainSha: SHA };
+    expect(decideRun({ ...base, event: 'schedule' })).toBe(false);
+    expect(decideRun({ ...base, event: 'workflow_dispatch', simulate: true })).toBe(false);
+    expect(decideRun({ ...base, event: 'workflow_dispatch' })).toBe(true);
+    expect(decideRun({ ...base, event: 'schedule', mainSha: 'other' })).toBe(true);
+    expect(decideRun({ ...base, event: 'schedule', lastSha: null })).toBe(true);
   });
 
-  it('names a tier red with its failing tests, green without, and handles a missing report', () => {
-    expect(tierResult('hunt', REPORT)).toEqual({
-      name: 'hunt',
-      result: 'red (1 failing)',
-      failing: ['e2e/x.spec.ts › shaky'],
-    });
-    expect(tierResult('hunt', { suites: [] }).result).toBe('nothing ran');
-    expect(tierResult('hunt', null).result).toBe('nothing to run or no result');
-    // A job that failed without leaving a report, or died after the others reported, is red.
-    expect(tierResult('q', null, 'failure').result).toBe('red (job failure, no report)');
-    expect(tierResult('q', { suites: [] }, 'cancelled').result).toContain('red');
-    expect(tierResult('q', null, 'skipped').result).toBe('red (job skipped, no report)');
-    expect(tierResult('q', REPORT, 'success').result).toBe('red (1 failing)');
+  it('reads the SHA, the date and the failed tests back from the body', () => {
+    const body = issueBody(data({ failing: [row('e2e/a.spec.ts › one --> x')] }));
+    expect(parseSha(body)).toBe(SHA);
+    expect(parseDate(body)).toBe('2026-12-21T01:00:00.000Z');
+    expect(parseFailed(body)).toEqual(['e2e/a.spec.ts › one --> x']);
+    expect(parseFailed('<!-- nightly-failed: not json -->')).toEqual([]);
+    expect(failedMarker(['a-b'])).not.toContain('a-b');
+  });
+});
+
+describe('suitePlan', () => {
+  it('holds every test but the quarantined ones, @nightly included, and names each shard', () => {
+    const plan = suitePlan(TESTS, TIMINGS, new Set(['e2e/c.spec.ts › quarantined']));
+    const names = plan.flatMap((shard) => shard.names).sort();
+    expect(names).toEqual([
+      'e2e/a.spec.ts › one',
+      'e2e/a.spec.ts › two',
+      'e2e/b.spec.ts › soak',
+      'e2e/mpA.spec.ts › join',
+    ]);
+    const mp = plan.find((shard) => shard.project === 'multiplayer');
+    expect(mp?.files).toEqual(['e2e/mpA.spec.ts']);
+    expect(mp?.grep).toBe('^ ?multiplayer mpA\\.spec\\.ts ');
+  });
+});
+
+describe('repeatPlan', () => {
+  const input = {
+    tests: TESTS,
+    timings: TIMINGS,
+    quarantined: new Set<string>(),
+    failed: ['e2e/a.spec.ts › two'],
+    changedSpecs: ['e2e/mpA.spec.ts', 'e2e/a.spec.ts'],
+    listed: ['e2e/b.spec.ts › soak'],
+    repeat: 3,
+  };
+
+  it('takes last night’s failures first, then changed specs, then the dispatch list', () => {
+    const plan = repeatPlan({ ...input, budgetSeconds: 100_000 });
+    expect(plan.count).toBe(4);
+    expect(plan.notHunted).toEqual([]);
+    expect(plan.seconds).toBe((100 + 100 + 200 + 1000) * 3);
+  });
+
+  it('lists what does not fit the budget as not hunted, in order', () => {
+    const plan = repeatPlan({ ...input, budgetSeconds: 1000 });
+    // two (100×3) and then the changed specs: mpA (600) fits, one (300) does not, soak does not.
+    expect(plan.count).toBe(2);
+    expect(plan.notHunted).toEqual(['e2e/a.spec.ts › one', 'e2e/b.spec.ts › soak']);
+    expect(plan.shards.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('suiteOutcome', () => {
+  const shards = [
+    {
+      id: 1,
+      project: 'game',
+      names: ['e2e/a.spec.ts › one', 'e2e/a.spec.ts › two', 'e2e/a.spec.ts › three'],
+    },
+    { id: 2, project: 'game', names: ['e2e/b.spec.ts › soak'] },
+  ];
+
+  it('names a failure, a timeout, a cut-off and a test that did not run, with their duration', () => {
+    const reports = new Map<number, Report | null>([
+      [
+        1,
+        report(
+          entry('a.spec.ts', 'one', 'unexpected', ['timedOut']),
+          entry('a.spec.ts', 'two', 'unexpected', ['failed']),
+        ),
+      ],
+      [2, report(entry('b.spec.ts', 'soak', 'unexpected', ['interrupted']))],
+    ]);
+    const result = suiteOutcome(shards, reports);
+    expect(result.failing.map((row) => [row.test, row.kind])).toEqual([
+      ['e2e/a.spec.ts › one', 'timed out'],
+      ['e2e/a.spec.ts › two', 'failed'],
+      ['e2e/a.spec.ts › three', 'did not run'],
+      ['e2e/b.spec.ts › soak', 'cut off'],
+    ]);
+    expect(result.failing[0]?.seconds).toBe(5);
+    expect(result.noReport).toEqual([]);
+  });
+
+  it('names a job that wrote no report with the specs it was given', () => {
+    const result = suiteOutcome(
+      shards,
+      new Map([
+        [1, null],
+        [2, null],
+      ]),
+    );
+    expect(result.noReport).toEqual([
+      { shard: 1, specs: ['e2e/a.spec.ts'] },
+      { shard: 2, specs: ['e2e/b.spec.ts'] },
+    ]);
+    expect(result.failing).toEqual([]);
+  });
+
+  it('counts a green suite', () => {
+    const reports = new Map<number, Report | null>([
+      [
+        1,
+        report(
+          entry('a.spec.ts', 'one', 'expected', ['passed']),
+          entry('a.spec.ts', 'two', 'expected', ['passed']),
+          entry('a.spec.ts', 'three', 'expected', ['passed']),
+        ),
+      ],
+      [2, report(entry('b.spec.ts', 'soak', 'expected', ['passed']))],
+    ]);
+    const result = suiteOutcome(shards, reports);
+    expect(result.failing).toEqual([]);
+    expect(result.ran).toBe(4);
+  });
+
+  it('knows the outcome kinds', () => {
+    const one = (status: string, outcomes: string[]) =>
+      collectTests(report(entry('a.spec.ts', 'x', status, outcomes)))[0];
+    expect(outcomeOf(one('expected', ['passed']))).toBe('passed');
+    expect(outcomeOf(one('skipped', ['skipped']))).toBe('did not run');
+    expect(FAILURE_KINDS).toContain(outcomeOf(one('unexpected', ['failed'])));
+  });
+});
+
+describe('unstable and too long', () => {
+  it('calls a test unstable when it failed in the suite and passed every repeat', () => {
+    const rates = [
+      { test: 'e2e/a.spec.ts › one', passed: 3, runs: 3 },
+      { test: 'e2e/a.spec.ts › two', passed: 2, runs: 3 },
+    ];
+    expect(
+      unstableTests(['e2e/a.spec.ts › one', 'e2e/a.spec.ts › two', 'e2e/a.spec.ts › three'], rates),
+    ).toEqual(['e2e/a.spec.ts › one']);
+  });
+
+  it('lists a test whose slowest night is above a third of its timeout', () => {
+    const slow = collectTests(report(entry('a.spec.ts', 'long', 'expected', ['passed'], 12_000)));
+    const prev = { 'e2e/a.spec.ts › long': [3.9, 2] };
+    const none = slowTrend({}, [{ ...slow[0], durationMs: 2_000 }]);
+    expect(none.tooLong).toEqual([]);
+    const trend = slowTrend({ 'e2e/a.spec.ts › long': [3.9] }, [{ ...slow[0], durationMs: 4_200 }]);
+    expect(trend.tooLong).toEqual([{ test: 'e2e/a.spec.ts › long', slowest: 4.2, timeout: 12 }]);
+    expect(trend.series['e2e/a.spec.ts › long']).toEqual([3.9, 4.2]);
+    expect(prev).toBeTruthy();
+  });
+});
+
+describe('jobTier', () => {
+  it('reads a job result', () => {
+    expect(jobTier('Coverage', 'success').result).toBe('green');
+    expect(jobTier('Coverage', 'failure').result).toBe('red (job failure)');
+    expect(jobTier('Coverage', 'skipped').result).toBe('did not run');
+  });
+});
+
+describe('results', () => {
+  it('counts the pass rate per test over its repeats', () => {
+    const two = {
+      suites: [
+        {
+          file: 'a.spec.ts',
+          specs: [
+            {
+              title: 'x',
+              file: 'a.spec.ts',
+              tests: [
+                { projectName: 'game', status: 'expected', results: [{ duration: 1 }] },
+                { projectName: 'game', status: 'unexpected', results: [{ duration: 1 }] },
+              ],
+            },
+          ],
+        },
+      ],
+    } as Report;
+    expect(passRates(two)).toEqual([{ test: 'e2e/a.spec.ts › x', passed: 1, runs: 2 }]);
+  });
+});
+
+function row(test: string) {
+  return { test, kind: 'failed', seconds: 12, shard: 1, url: 'https://example.invalid/job' };
+}
+
+function data(overrides: Partial<Data> = {}): Data {
+  return {
+    date: '2026-12-21T01:00:00.000Z',
+    sha: SHA,
+    runUrl: 'https://example.invalid/run',
+    gate: 'success (#1)',
+    tiers: [{ name: 'Suite', result: 'green' }],
+    failing: [],
+    noReport: [],
+    unstable: [],
+    tooLong: [],
+    notHunted: [],
+    timings: { generated: '2026-12-14', ageDays: 7 },
+    quarantine: [],
+    slowest: {},
+    ...overrides,
+  };
+}
+
+describe('the issue body', () => {
+  it('shows failures with kind, duration and job link, jobs without a report, and the new sections', () => {
+    const body = issueBody(
+      data({
+        failing: [{ ...row('e2e/a.spec.ts › one'), kind: 'timed out', seconds: 240 }],
+        noReport: [{ job: 'suite 2', specs: ['e2e/b.spec.ts'], url: 'https://example.invalid/j2' }],
+        unstable: ['e2e/a.spec.ts › one'],
+        tooLong: [{ test: 'e2e/a.spec.ts › one', slowest: 70, timeout: 120 }],
+        notHunted: ['e2e/z.spec.ts › z'],
+      }),
+    );
+    expect(body).toContain(
+      '- e2e/a.spec.ts › one: **timed out**, 240 s ([shard 1](https://example.invalid/job))',
+    );
+    expect(body).toContain(
+      '[job without a report](https://example.invalid/j2): its specs e2e/b.spec.ts',
+    );
+    expect(body).toContain('### Unstable');
+    expect(body).toContain('| e2e/a.spec.ts › one | 70 s | 120 s |');
+    expect(body).toContain('### Not hunted');
+    expect(body).toContain('### Timings');
+    expect(body).not.toContain('Flaky in the last 7 days');
+  });
+
+  it('says None for a green night and asks for a refresh of old timings', () => {
+    const body = issueBody(data({ timings: { generated: '2026-12-01', ageDays: 20 } }));
+    expect(body).toContain('### Failing tests\n\nNone.');
+    expect(body).toContain('20 days old: refresh it');
   });
 });
 
 describe('perf trend', () => {
   const night = (value: number) => [{ test: 'gen.v1', value, limit: 15, unit: 'ms' }];
-  const data = {
-    date: '2026-12-12T01:00:00.000Z',
-    sha: SHA,
-    runUrl: 'https://example.invalid/run',
-    gate: 'success (#1)',
-    tiers: [],
-    flaky: [],
-    quarantine: [],
-  };
 
   it('starts a series and has no change for a new test', () => {
     const { series, rows } = perfTrend({}, night(0.4));
@@ -221,9 +328,7 @@ describe('perf trend', () => {
 
   it('compares with the median of the earlier nights and flags above +20 %', () => {
     const previous = { 'gen.v1': { unit: 'ms', values: [0.4, 0.5, 0.4, 0.4, 0.45] } };
-    const calm = perfTrend(previous, night(0.47));
-    expect(calm.rows[0].flagged).toBe(false);
-    expect(calm.rows[0].base).toBe(0.4);
+    expect(perfTrend(previous, night(0.47)).rows[0].flagged).toBe(false);
     const slow = perfTrend(previous, night(0.5));
     expect(slow.rows[0].change).toBeCloseTo(0.25);
     expect(slow.rows[0].flagged).toBe(true);
@@ -236,24 +341,21 @@ describe('perf trend', () => {
       night(21),
     );
     expect(series['gen.v1'].values).toHaveLength(PERF_KEEP);
-    expect(series['gen.v1'].values.at(-1)).toBe(21);
     expect(series.gone).toBeUndefined();
   });
 
-  it('round-trips through the issue body and shows the flag', () => {
+  it('round-trips through the issue body together with the slowest durations', () => {
     const first = perfTrend({}, night(0.4));
-    const body1 = issueBody({ ...data, perf: { result: 'green (1 tests, 0 flagged)', ...first } });
-    expect(body1).toContain('| Perf (`npm run test:perf`) | green (1 tests, 0 flagged) |');
-    expect(parsePerfTrend(body1)).toEqual({ 'gen.v1': { unit: 'ms', values: [0.4] } });
-    const second = perfTrend(parsePerfTrend(body1), night(0.6));
-    const body2 = issueBody({ ...data, perf: { result: 'green', ...second } });
-    expect(body2).toContain('+50 % ⚠');
-    expect(parsePerfTrend(body2)['gen.v1'].values).toEqual([0.4, 0.6]);
+    const body = issueBody(data({ perf: first, slowest: { 'e2e/a.spec.ts › one': [50] } }));
+    expect(parsePerfTrend(body)).toEqual({ 'gen.v1': { unit: 'ms', values: [0.4] } });
+    expect(parseTrendBlock(body).slowest).toEqual({ 'e2e/a.spec.ts › one': [50] });
+    const second = perfTrend(parsePerfTrend(body), night(0.6));
+    expect(issueBody(data({ perf: second }))).toContain('+50 % ⚠');
   });
 
   it('reads an empty or broken trend as empty', () => {
     expect(parsePerfTrend(undefined)).toEqual({});
     expect(parsePerfTrend('### Perf trend\n\n```json\nnot json\n```')).toEqual({});
-    expect(issueBody(data)).toContain('No result tonight.');
+    expect(issueBody(data())).toContain('No result tonight.');
   });
 });

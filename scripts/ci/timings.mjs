@@ -10,13 +10,16 @@ import { pathToFileURL } from 'node:url';
 const SLOWEST = 20;
 
 /**
- * @typedef {{ duration?: number, shardIndex?: number }} JsonResult
- * @typedef {{ projectName?: string, status?: string, results?: JsonResult[] }} JsonTest
+ * @typedef {{ duration?: number, shardIndex?: number, status?: string }} JsonResult
+ * @typedef {{ projectName?: string, status?: string, timeout?: number,
+ *   annotations?: { type?: string }[],
+ *   results?: JsonResult[] }} JsonTest
  * @typedef {{ title?: string, file?: string, tags?: string[], tests?: JsonTest[] }} JsonSpec
  * @typedef {{ title?: string, file?: string, specs?: JsonSpec[], suites?: JsonSuite[] }} JsonSuite
  * @typedef {{ suites?: JsonSuite[], stats?: { duration?: number } }} JsonReport
  * @typedef {{ project: string, file: string, title: string, durationMs: number,
- *   status: string, shard: number | null, lastMs: number, tags: string[] }} TestTime
+ *   status: string, shard: number | null, lastMs: number, tags: string[],
+ *   outcomes: string[], timeoutMs: number, designSkip: boolean }} TestTime
  */
 
 /**
@@ -48,6 +51,11 @@ export function collectTests(report, shard = null) {
           durationMs: results.reduce((sum, result) => sum + (result.duration ?? 0), 0),
           lastMs: last?.duration ?? 0,
           tags: spec.tags ?? [],
+          outcomes: results.map((result) => result.status ?? ''),
+          timeoutMs: test.timeout ?? 0,
+          designSkip: (test.annotations ?? []).some(
+            (note) => note.type === 'skip' || note.type === 'fixme',
+          ),
           status: test.status ?? 'unknown',
           shard: shard ?? (typeof last?.shardIndex === 'number' ? last.shardIndex : null),
         });

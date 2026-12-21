@@ -361,12 +361,13 @@ function finish(ctx, picks, unmapped, docsOnly) {
  * Longest first onto the least loaded of as many shards as the capacity needs, per project.
  * @param {readonly Test[]} tests
  * @param {Timings} timings
+ * @param {Record<string, number>} [capacities] seconds one shard holds, per project
  * @returns {Shard[]}
  */
-export function pack(tests, timings) {
+export function pack(tests, timings, capacities = SHARD_CAPACITY_SECONDS) {
   /** @type {Shard[]} */
   const shards = [];
-  for (const [project, capacity] of Object.entries(SHARD_CAPACITY_SECONDS)) {
+  for (const [project, capacity] of Object.entries(capacities)) {
     const own = tests
       .filter((test) => test.project === project)
       .map((test) => ({ test, seconds: testSeconds(timings, test) }))
@@ -387,6 +388,34 @@ export function pack(tests, timings) {
   return shards;
 }
 
+/**
+ * The tests in exactly `count` shards (fewer if there are fewer tests), longest first onto the
+ * least loaded; a shard may hold both projects (the repeat does not care).
+ * @param {readonly Test[]} tests
+ * @param {Timings} timings
+ * @param {number} count
+ * @returns {Shard[]}
+ */
+export function packEven(tests, timings, count) {
+  const n = Math.max(1, Math.min(count, tests.length));
+  /** @type {Shard[]} */
+  const shards = Array.from({ length: n }, (_, i) => ({
+    id: i + 1,
+    project: 'mixed',
+    tests: [],
+    seconds: 0,
+  }));
+  const items = tests
+    .map((test) => ({ test, seconds: testSeconds(timings, test) }))
+    .sort((a, b) => b.seconds - a.seconds || keyOf(a.test).localeCompare(keyOf(b.test)));
+  for (const item of items) {
+    const least = shards.reduce((a, b) => (b.seconds < a.seconds ? b : a));
+    least.tests.push(item.test);
+    least.seconds += item.seconds;
+  }
+  return shards.filter((shard) => shard.tests.length > 0);
+}
+
 /** @param {string} text */
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -394,7 +423,8 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * What one shard job hands to Playwright: the spec files, and a `--grep` pattern that keeps
  * exactly the shard's tests (the pattern is matched against `<project> <file> <title parts>`).
  * @param {Shard} shard
- * @param {readonly Test[]} all every test of the suite, to see which files a shard holds whole
+ * @param {readonly Test[]} all every test that may run (the caller leaves out the tiers and the
+ *   quarantine it does not run), to see which files a shard holds whole
  * @returns {{ files: string[], grep: string }}
  */
 export function shardArgs(shard, all) {
@@ -403,20 +433,15 @@ export function shardArgs(shard, all) {
   const parts = [];
   for (const file of files) {
     const mine = shard.tests.filter((test) => test.file === file);
-    const whole = all.filter(
-      (test) =>
-        test.file === file &&
-        test.project === shard.project &&
-        !(test.tags ?? []).includes('nightly'),
-    );
+    // A spec file belongs to one project (the mp files to `multiplayer`).
+    const project = mine[0].project;
+    const whole = all.filter((test) => test.file === file && test.project === project);
     if (mine.length === whole.length) {
-      parts.push(`^ ?${shard.project} ${escape(file)} `);
+      parts.push(`^ ?${project} ${escape(file)} `);
       continue;
     }
     for (const test of mine) {
-      parts.push(
-        `^ ?${shard.project} ${escape(file)} ${test.title.split(' › ').map(escape).join(' ')}$`,
-      );
+      parts.push(`^ ?${project} ${escape(file)} ${test.title.split(' › ').map(escape).join(' ')}$`);
     }
   }
   return { files: files.map((file) => `e2e/${file}`), grep: parts.join('|') };
@@ -581,8 +606,26 @@ async function suiteTests(root) {
   return listTests(root);
 }
 
+/** `args <shard>` in an `e2e` job: the shard's files and pattern, from the plan, into two files. */
+function shardFiles() {
+  const plan = JSON.parse(readFileSync('plan/gate-plan.json', 'utf8'));
+  const shard = plan.shards.find(
+    (/** @type {{ id: number }} */ item) => item.id === Number(process.argv[3]),
+  );
+  if (!shard) {
+    console.error(`no shard ${process.argv[3]} in the plan`);
+    process.exit(1);
+  }
+  writeFileSync('shard-files.txt', shard.files.join('\n') + '\n');
+  writeFileSync('shard-grep.txt', shard.grep);
+  console.log(
+    `shard ${shard.id}: ${shard.files.length} spec file(s), ${shard.testNames.length} test(s)`,
+  );
+}
+
 /** CI entry: `node scripts/ci/select.mjs` in the `select` job. */
 async function main() {
+  if (process.argv[2] === 'args') return shardFiles();
   const root = process.cwd();
   const event = process.env.GITHUB_EVENT_NAME ?? '';
   /** @type {string[]} */
@@ -615,7 +658,10 @@ async function main() {
     shards: result.shards.map((shard) => ({
       ...shard,
       tests: undefined,
-      ...shardArgs(shard, tests),
+      ...shardArgs(
+        shard,
+        tests.filter((test) => !(test.tags ?? []).includes('nightly')),
+      ),
       testNames: shard.tests.map((test) => `e2e/${test.file} › ${test.title}`),
     })),
     deferred: result.deferred.map((pick) => `e2e/${pick.test.file} › ${pick.test.title}`),

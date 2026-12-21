@@ -3,11 +3,11 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** Jobs that run only when `changes` says `full`. */
-export const FULL_JOBS = ['build', 'e2e-game', 'e2e-mp', 'report'];
+/** Jobs that run only when `select` says `full` (not a change of Markdown only). */
+export const FULL_JOBS = ['build', 'e2e', 'report'];
 
 /** Jobs that run on every push and pull request. */
-export const ALWAYS_JOBS = ['changes', 'checks', 'unit-timed'];
+export const ALWAYS_JOBS = ['select', 'checks'];
 
 /**
  * @typedef {{ result?: string, outputs?: Record<string, string> }} NeedResult
@@ -28,11 +28,11 @@ export function ciVerdict(needs) {
     const result = needs[job]?.result;
     if (result !== 'success') problems.push(`${job}: ${result ?? 'missing'}`);
   }
-  const flag = needs.changes?.outputs?.full;
+  const flag = needs.select?.outputs?.full;
   /** @type {boolean | null} */
   const full = flag === 'true' ? true : flag === 'false' ? false : null;
   if (full === null) {
-    problems.push(`changes: no decision (full = ${flag ?? 'missing'})`);
+    problems.push(`select: no decision (full = ${flag ?? 'missing'})`);
   } else {
     for (const job of FULL_JOBS) {
       const result = needs[job]?.result ?? 'missing';
@@ -50,7 +50,7 @@ export function ciVerdict(needs) {
 
 /**
  * Names of the run's jobs that failed, were cancelled or timed out, from the REST API's job
- * list (so a matrix job is named with its shard, e.g. "e2e-game (2/4)").
+ * list (so a matrix job is named with its shard, e.g. "e2e (3, game)").
  * @param {readonly { name: string, conclusion: string | null }[]} jobs
  * @param {string} self the name of the job asking, left out
  */

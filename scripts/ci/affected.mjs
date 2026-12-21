@@ -42,6 +42,7 @@ const base = mergeBase();
 const changed =
   filesAt >= 0 ? (argv[filesAt + 1] ?? '').split(',').filter(Boolean) : changedSince(base);
 const tests = listTests();
+const gateTests = tests.filter((test) => !test.tags.includes('nightly'));
 const { result, ctx } = selectFor({ changed, base, tests });
 
 console.log(`Base ${base.slice(0, 8)}, ${changed.length} changed file(s).`);
@@ -66,9 +67,9 @@ const picked = result.picks.filter((pick) => withCore || pick.rank > 0).map((pic
 if (picked.length > 0) {
   if (!existsSync('dist/index.html')) status ||= run('npm', ['run', 'build']);
   // One run for all selected tests: the files narrow what Playwright loads, the pattern what runs.
-  const args = shardArgs({ id: 1, project: 'game', tests: picked, seconds: 0 }, tests);
+  const args = shardArgs({ id: 1, project: 'game', tests: picked, seconds: 0 }, gateTests);
   const grep = picked.some((test) => test.project === 'multiplayer')
-    ? shardArgsBothProjects(picked, tests)
+    ? shardArgsBothProjects(picked, gateTests)
     : args.grep;
   const files = [...new Set(picked.map((test) => `e2e/${test.file}`))].sort();
   status ||= run('npx', ['playwright', 'test', ...files, '--grep', grep]);

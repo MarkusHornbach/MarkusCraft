@@ -1,0 +1,28 @@
+name: e2e setup
+description: Node, the dependencies, a cached Chromium and the build output of the run
+
+# Chromium comes from a cache keyed on the Playwright version, so a failed browser download
+# costs only a cache miss (docs/test-tiers.md, "No second try"). The caller has checked out.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - id: playwright
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      shell: bash
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    - name: Install Chromium
+      run: npx playwright install --with-deps chromium
+      shell: bash
+    - uses: actions/download-artifact@v8
+      with:
+        name: dist
+        path: dist

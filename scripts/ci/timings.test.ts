@@ -102,6 +102,9 @@ const REPORT: Report = {
 const withoutLast = ({
   lastMs: _lastMs,
   tags: _tags,
+  outcomes: _outcomes,
+  timeoutMs: _timeoutMs,
+  designSkip: _designSkip,
   ...rest
 }: ReturnType<typeof collectTests>[number]) => rest;
 
@@ -238,6 +241,9 @@ describe('summarize', () => {
         shard: null,
         lastMs: 1_000,
         tags: [],
+        outcomes: ['passed'],
+        timeoutMs: 120_000,
+        designSkip: false,
       },
     ]);
     expect(plain).not.toContain('per shard');

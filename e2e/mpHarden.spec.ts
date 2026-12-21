@@ -48,40 +48,46 @@ async function guests(
   return { code, guests: out };
 }
 
-test('Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link and traffic on host and guest', async ({
-  players,
-}) => {
-  // The wall clock (Test 1c2): the overlay shows the real link, its pings and its traffic.
-  const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
-  // Single-player: no network lines.
-  await host.page.keyboard.press('F3');
-  await expect(host.page.locator('.debug-overlay')).toBeVisible();
-  await expect(debugValue(host.page, 'room')).toBeHidden();
-  const {
-    code,
-    guests: [guest],
-  } = await guests(players, host, 1, { roomclock: 'wall' });
-  await guest.page.keyboard.press('F3');
-  for (const page of [host.page, guest.page]) {
-    await expect(debugValue(page, 'room')).toBeVisible();
-    await expect(debugValue(page, 'signal')).toHaveText('open');
-    await expect(debugValue(page, 'link')).toHaveText('direct (host → host)', {
-      timeout: 15_000,
-    });
-    await expect(debugValue(page, 'traffic')).toHaveText(
-      /^in [1-9]\d* msg\/s \d+\.\d kB\/s, out [1-9]\d* msg\/s \d+\.\d kB\/s$/,
-      { timeout: 15_000 },
+// @nightly: real time or the real connection is its subject (docs/test-1c-plan.md, 6.3).
+
+test(
+  'Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link and traffic on host and guest',
+  { tag: '@nightly' },
+  async ({ players }) => {
+    // The wall clock (Test 1c2): the overlay shows the real link, its pings and its traffic.
+    const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
+    // Single-player: no network lines.
+    await host.page.keyboard.press('F3');
+    await expect(host.page.locator('.debug-overlay')).toBeVisible();
+    await expect(debugValue(host.page, 'room')).toBeHidden();
+    const {
+      code,
+      guests: [guest],
+    } = await guests(players, host, 1, { roomclock: 'wall' });
+    await guest.page.keyboard.press('F3');
+    for (const page of [host.page, guest.page]) {
+      await expect(debugValue(page, 'room')).toBeVisible();
+      await expect(debugValue(page, 'signal')).toHaveText('open');
+      await expect(debugValue(page, 'link')).toHaveText('direct (host → host)', {
+        timeout: 15_000,
+      });
+      await expect(debugValue(page, 'traffic')).toHaveText(
+        /^in [1-9]\d* msg\/s \d+\.\d kB\/s, out [1-9]\d* msg\/s \d+\.\d kB\/s$/,
+        { timeout: 15_000 },
+      );
+    }
+    await expect(debugValue(host.page, 'room')).toHaveText(`host, online, code ${code}, 2 players`);
+    await expect(debugValue(guest.page, 'room')).toHaveText(
+      `guest, online, code ${code}, 2 players`,
     );
-  }
-  await expect(debugValue(host.page, 'room')).toHaveText(`host, online, code ${code}, 2 players`);
-  await expect(debugValue(guest.page, 'room')).toHaveText(`guest, online, code ${code}, 2 players`);
-  // The guest's round trip to the host; the host shows what each guest reported.
-  await expect(debugValue(guest.page, 'roundTrip')).toHaveText(/^\d+ ms$/, { timeout: 15_000 });
-  await expect(debugValue(host.page, 'roundTrip')).toHaveText(/^G1 \d+ ms$/, { timeout: 15_000 });
-  // F3 off and on again keeps the lines.
-  await guest.page.keyboard.press('F3');
-  await expect(guest.page.locator('.debug-overlay')).toBeHidden();
-});
+    // The guest's round trip to the host; the host shows what each guest reported.
+    await expect(debugValue(guest.page, 'roundTrip')).toHaveText(/^\d+ ms$/, { timeout: 15_000 });
+    await expect(debugValue(host.page, 'roundTrip')).toHaveText(/^G1 \d+ ms$/, { timeout: 15_000 });
+    // F3 off and on again keeps the lines.
+    await guest.page.keyboard.press('F3');
+    await expect(guest.page.locator('.debug-overlay')).toBeHidden();
+  },
+);
 
 test('Phase 6 AC14.2: a host without frames serves its guests: edits, poses and time', async ({
   players,

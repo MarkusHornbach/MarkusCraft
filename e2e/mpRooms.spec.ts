@@ -257,32 +257,36 @@ test('Phase 6 AC5.5: the time of day follows the host', async ({ players }) => {
   expect(night).toBeLessThanOrEqual(noon / 2);
 });
 
-test('Phase 6 AC5.6: unknown codes and an unreachable server fail with their message', async ({
-  players,
-}) => {
-  // The wall clock (Test 1c, 6.3): the real connection service and its answer are the subject.
-  const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
-  const started = Date.now();
-  expect(await joinError(guest.page, 'ZZZZZZ')).toBe('Room not found');
-  expect(Date.now() - started).toBeLessThan(15_000);
-  // The menu keeps working: a world can be created and played afterwards.
-  const lost = await players.open({
-    // Chromium itself logs the refused WebSocket.
-    allowConsole: [
-      /WebSocket connection to 'ws:\/\/127\.0\.0\.1:9\/peerjs/,
-      // The world menu's room list asks the same port for the discovery list.
-      /Failed to load resource: net::ERR_UNSAFE_PORT/,
-    ],
-  });
-  const query = `?${new URLSearchParams({ signal: 'http://127.0.0.1:9/', stun: 'none' })}`;
-  await openMenu(lost.page, query);
-  expect(await joinError(lost.page, 'ABCDEF')).toBe(
-    'Could not reach the connection service. Is this device on the home network?',
-  );
-  await expect(lost.page.locator('.world-message')).toContainText('Could not reach');
-  await createWorld(lost.page);
-  expect((await state(lost.page)).world).not.toBeNull();
-});
+// @nightly: real time or the real connection is its subject (docs/test-1c-plan.md, 6.3).
+
+test(
+  'Phase 6 AC5.6: unknown codes and an unreachable server fail with their message',
+  { tag: '@nightly' },
+  async ({ players }) => {
+    // The wall clock (Test 1c, 6.3): the real connection service and its answer are the subject.
+    const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
+    const started = Date.now();
+    expect(await joinError(guest.page, 'ZZZZZZ')).toBe('Room not found');
+    expect(Date.now() - started).toBeLessThan(15_000);
+    // The menu keeps working: a world can be created and played afterwards.
+    const lost = await players.open({
+      // Chromium itself logs the refused WebSocket.
+      allowConsole: [
+        /WebSocket connection to 'ws:\/\/127\.0\.0\.1:9\/peerjs/,
+        // The world menu's room list asks the same port for the discovery list.
+        /Failed to load resource: net::ERR_UNSAFE_PORT/,
+      ],
+    });
+    const query = `?${new URLSearchParams({ signal: 'http://127.0.0.1:9/', stun: 'none' })}`;
+    await openMenu(lost.page, query);
+    expect(await joinError(lost.page, 'ABCDEF')).toBe(
+      'Could not reach the connection service. Is this device on the home network?',
+    );
+    await expect(lost.page.locator('.world-message')).toContainText('Could not reach');
+    await createWorld(lost.page);
+    expect((await state(lost.page)).world).not.toBeNull();
+  },
+);
 
 test('Phase 6 AC5.7: an out-of-reach break sent raw changes nothing and yields reach', async ({
   players,
@@ -387,40 +391,46 @@ test('Phase 6 AC5.10: a touch guest breaks a block with its button', async ({ pl
     .toBe(AIR);
 });
 
-test("Phase 6 AC5.11: the host's pause menu does not pause a shared world", async ({ players }) => {
-  const host = await players.open();
-  await openMenu(host.page, netQuery({ seed: '1337', time: '0.3' }));
-  await createWorld(host.page);
-  const code = await hostRoom(host.page);
-  const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
-  await joinRoom(guest.page, code);
-  await host.page.evaluate(() => document.exitPointerLock());
-  await host.page.waitForFunction(() => window.__mc.getState().paused);
-  const t0 = (await state(host.page)).time;
-  const { player } = await state(guest.page);
-  const cell = {
-    x: Math.floor(player.x),
-    y: Math.floor(player.y) + 2,
-    z: Math.floor(player.z) + 1,
-  };
-  // Test 1c: the host is a real-loop page (the pause of its own loop is the subject), so the
-  // room keeps the wall clock; the waits are safety nets, never limits (docs/test-tiers.md).
-  await guest.page.evaluate((c) => window.__mc.submit({ kind: 'place', ...c, slot: 3 }), cell);
-  await expect
-    .poll(() => guest.page.evaluate((c) => window.__mc.getBlock(c.x, c.y, c.z), cell), {
-      timeout: 30_000,
-    })
-    .not.toBe(AIR);
-  await expect
-    .poll(async () => (await state(host.page)).time, { timeout: 30_000 })
-    .toBeGreaterThan(t0);
-  expect((await state(host.page)).paused).toBe(true);
-  // Single-player: after closing the room the menu pauses the world again.
-  await host.page.evaluate(() => window.__mc.net.leave());
-  const t1 = (await state(host.page)).time;
-  await host.page.waitForTimeout(1500);
-  expect((await state(host.page)).time).toBe(t1);
-});
+// @nightly: real time or the real connection is its subject (docs/test-1c-plan.md, 6.3).
+
+test(
+  "Phase 6 AC5.11: the host's pause menu does not pause a shared world",
+  { tag: '@nightly' },
+  async ({ players }) => {
+    const host = await players.open();
+    await openMenu(host.page, netQuery({ seed: '1337', time: '0.3' }));
+    await createWorld(host.page);
+    const code = await hostRoom(host.page);
+    const guest = await openTestPlayer(players, { query: { roomclock: 'wall' } });
+    await joinRoom(guest.page, code);
+    await host.page.evaluate(() => document.exitPointerLock());
+    await host.page.waitForFunction(() => window.__mc.getState().paused);
+    const t0 = (await state(host.page)).time;
+    const { player } = await state(guest.page);
+    const cell = {
+      x: Math.floor(player.x),
+      y: Math.floor(player.y) + 2,
+      z: Math.floor(player.z) + 1,
+    };
+    // Test 1c: the host is a real-loop page (the pause of its own loop is the subject), so the
+    // room keeps the wall clock; the waits are safety nets, never limits (docs/test-tiers.md).
+    await guest.page.evaluate((c) => window.__mc.submit({ kind: 'place', ...c, slot: 3 }), cell);
+    await expect
+      .poll(() => guest.page.evaluate((c) => window.__mc.getBlock(c.x, c.y, c.z), cell), {
+        timeout: 30_000,
+      })
+      .not.toBe(AIR);
+    await expect
+      .poll(async () => (await state(host.page)).time, { timeout: 30_000 })
+      .toBeGreaterThan(t0);
+    expect((await state(host.page)).paused).toBe(true);
+    // Single-player: after closing the room the menu pauses the world again.
+    await host.page.evaluate(() => window.__mc.net.leave());
+    const t1 = (await state(host.page)).time;
+    await host.page.waitForTimeout(1500);
+    expect((await state(host.page)).time).toBe(t1);
+  },
+);
 
 test('Phase 6 AC5.12: a guest whose terrain differs refuses the world', async ({ players }) => {
   const host = await openTestPlayer(players);
