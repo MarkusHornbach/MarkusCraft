@@ -12,9 +12,14 @@ export default defineConfig({
   timeout: 120_000,
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
-  // One retry in CI, counted: a test that passes on it is reported as flaky (docs/test-tiers.md).
-  // The nightly counts pass rates and sets MC_RETRIES=0.
-  retries: process.env.MC_RETRIES ? Number(process.env.MC_RETRIES) : process.env.CI ? 1 : 0,
+  // No second try, anywhere (docs/test-tiers.md): a failing test is fixed at its cause or
+  // quarantined with a named cause.
+  retries: 0,
+  // Playwright stops before the job's time limit, so the report of the shard is always written
+  // and the tests it cut off are named (MC_GLOBAL_TIMEOUT_MIN: the job limit minus 5 minutes).
+  globalTimeout: process.env.MC_GLOBAL_TIMEOUT_MIN
+    ? Number(process.env.MC_GLOBAL_TIMEOUT_MIN) * 60_000
+    : 0,
   // The gate skips the quarantined tests (tests/quarantine.json; MC_QUARANTINE=run runs them)
   // and the nightly tier (@nightly; MC_NIGHTLY=1 runs them). A command line `--grep-invert`
   // would replace both, so the gate never passes one.

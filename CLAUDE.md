@@ -22,8 +22,8 @@ phases, each planned with the owner, then implemented autonomously ("Status").
    phase report (`docs/phase-N-report.md` or the part's report, section "Decisions and deviations").
 4. **Commit frequently.** Commit after every completed plan step at the latest, and more
    often for larger steps. Every commit must pass `npm run check`. Push after each step.
-   After each plan step also run `npm run build` and the browser specs the step touches or
-   could affect (section "CI", the local rule).
+   After each plan step also run `npm run build`; before a push to a branch with an open PR run
+   `npm run affected` once (section "CI", the local rule).
    Write messages as `<area>: <what changed>` (e.g. `world: add tree generation`).
 5. **One branch + one PR per phase or phase part.** A phase plan may divide the phase into
    parts (A, B, …) that are implemented in separate sessions; otherwise the whole phase is
@@ -176,7 +176,7 @@ deviations" of the reports whose status row names it:
 - `src/ui/CLAUDE.md`: inventory, recipe list, "Your player"
 - `src/game/CLAUDE.md`: screens, multiplayer configuration, identity
 - `e2e/CLAUDE.md`: writing browser specs
-- `docs/test-tiers.md`: test tiers (gate, nightly), the gate rule, quarantine, retries, passes
+- `docs/test-tiers.md`: test tiers (gate, nightly), the gate, the selection, quarantine, no second try, passes
 - `docs/architecture.md`: data flow, rules spanning areas, CI jobs, files of `src/util/`,
   `src/testing/`, `scripts/`, `scripts/ci/`
 - `docs/testing.md`: test API, URL parameters, references, bench by hand
@@ -189,8 +189,10 @@ deviations" of the reports whose status row names it:
   `127.0.0.1:9100`)
 - `npm run typecheck` (`tsc --noEmit`), `npm run lint` (ESLint + Prettier check),
   `npm run format` (apply Prettier), `npm run docs:budget` (`scripts/ci/docsBudget.mjs`)
-- `npm test` (unit tests: ordinary, then solo, then slow files), `npm run test:coverage`
-  (85 % line threshold, CI), `npm run test:perf` (millisecond tests, nightly), `test:brakes`
+- `npm test` (the ordinary unit pass), `npm run test:all` (every pass: ordinary, solo, brakes,
+  slow), `npm run test:coverage` (85 % line threshold, nightly), `npm run test:perf`
+  (millisecond tests, nightly), `test:brakes`, `npm run affected` (what the gate would select,
+  run locally; `-- --list`)
 - `npm run test:e2e` (build, then Playwright against the preview server),
   `npm run test:e2e:update` (same, regenerating reference screenshots)
 - `npm run check`: `typecheck` + `lint` + `docs:budget` + `test` (gate for every commit);
@@ -199,52 +201,41 @@ deviations" of the reports whose status row names it:
 
 ## CI
 
-`.github/workflows/ci.yml`: `changes` and `checks` run always; with `full` (a push to
-`main`, or a pull request that changes more than `.md` files) also `build`, `e2e-game` (4
-shards), `e2e-mp` (3 shards) and `report`. `CI result` is the one required check of `main`
-(set by the owner): green only if every job that had to run passed and the others were
-skipped. What each job does: `docs/architecture.md`, "CI jobs".
+`.github/workflows/ci.yml` is the gate: `select` picks the browser tests (a fixed core plus the
+areas the change touches), then `checks`, `build`, `e2e` shards, `report`; `CI result` is the one
+required check of `main`. The whole browser suite, coverage, brakes and perf run in
+`nightly.yml`. Target: about 10 minutes to `CI result`. **No second try:** no retries, no
+re-running of failed jobs; wait for the whole run, collect every failure, fix all, push once.
 
-- **Triggers and time budget** (a pull request run within 25 minutes, a shard within 15,
-  else rebalance): `docs/architecture.md`, "CI jobs".
-- **Waiting for CI:** never end a turn without a live background poller (at most 55 minutes,
-  never `pkill -f`): `docs/architecture.md`, "Waiting for CI in a cloud session".
-- **The local rule:** after each plan step run `npm run check` and `npm run build`, plus
-  the browser specs the step touches or could affect (`npx playwright test <files>`, with
-  `MC_CONTAINER_GPU_STALL=1` in a cloud session); name them in the commit message body or
-  the report. The local full run (`npm run check:all`) is only needed to regenerate
-  reference screenshots, or to chase a failure that shows only in CI.
+- **The local rule:** `npm run check` before every commit, plus `npm run build` after a plan step,
+  and `npm run affected` once before a push to a branch with an open PR (`-- --list` shows the
+  selection). A new spec needs a line in `tests/areas.json`.
+- **Rules, jobs, limits, the nightly, quarantine:** `docs/test-tiers.md`, `docs/architecture.md`
+  ("CI jobs", "Waiting for CI in a cloud session", also the fix pushes: never end a turn without
+  a live background poller).
 
 ## Headless testing
 
-Test API (`window.__mc`), URL parameters (`?test=1`, `?seed=`, …): `docs/testing.md`;
-writing specs: `e2e/CLAUDE.md`. Always:
-
-- Wait on game state (`__mc.isReady()`, `__mc.whenIdle()`), never on fixed sleeps.
-- `e2e/fixtures.ts` fails a test whose page logs a console error or warning; in this
-  cloud container run browser tests with `MC_CONTAINER_GPU_STALL=1`.
-- Run the browser suite alone (a parallel build or `npm run check` makes menu tests time
-  out); locally only the affected specs, the full run (an hour here) is CI's.
-- After changing anything visual, open the produced screenshots with the Read tool and
-  judge them by eye.
+Test API (`window.__mc`), URL parameters: `docs/testing.md`; writing specs, waiting on game
+state, `MC_CONTAINER_GPU_STALL=1` in this container, looking at screenshots: `e2e/CLAUDE.md`.
 
 ## Session start: the nightly
 
-Read the issue "Nightly status" (label `nightly`) first. Red: classify each failure; a real
-regression gets its own small fix PR before the task, a flaky test goes to quarantine,
-candidates too (`docs/test-tiers.md`, "Session rule"). Issue older than 2 days after the last
-`main` commit: the nightly is off; re-enable it as that file says. The report names what you found.
+Read the issue "Nightly status" (label `nightly`) first (`docs/test-tiers.md`, "Session rule").
+Its SHA is not `main`'s head: dispatch `nightly.yml` on `main` and go on; read the result when
+it arrives, before your own PR merges. Red: classify each failure; a real regression gets its
+own small fix PR before the task, an unstable or unrelated test goes to quarantine with a named
+cause. Issue older than 2 days after the last `main` commit: re-enable the schedule. The report
+names what you found.
 
 ## Tests on real devices
 
-**The testing principle** (owner, 2026-11-29): the owner tests on a real device only when
-a concrete decision depends on it and progress is blocked, and such a test is startable at
-once (a lab scenario `?lab=<id>`, a test world, teleport, URL parameter), never by playing
-through the adventure. An open feel value gets a conservative constant in
-`src/game/config.ts`, recorded in the report; performance is secured by bench scenarios and
-hard caps. The open list: `docs/device-tests.md` and `docs/device-tests-2.md` (read both at
-a session's start); done ones in `docs/device-tests-done.md`; ids and origins: the header of
-`docs/device-tests.md`.
+**The testing principle** (owner, 2026-11-29; full text in `docs/device-tests.md`): the owner tests
+on a real device only when a concrete decision depends on it and progress is blocked, and such a
+test starts at once (a lab scenario `?lab=<id>`, a test world, a URL parameter). An open feel
+value gets a conservative constant in `src/game/config.ts`, recorded in the report. The open
+lists: `docs/device-tests.md` and `docs/device-tests-2.md` (read both at a session's start);
+done ones in `docs/device-tests-done.md`.
 
 ## Docs hygiene
 
@@ -268,9 +259,10 @@ A phase, or a part of a phase that its plan defines, is done when all of the fol
 hold:
 
 1. Every step of the phase plan (of that part) is implemented and each acceptance criterion is met.
-2. `npm run check` and `npm run build` pass locally with zero warnings, and the affected
-   specs pass locally.
-3. `CI result` is green on the part's pull request.
+2. `npm run check` and `npm run build` pass locally with zero warnings, and `npm run affected`
+   passes locally.
+3. `CI result` is green on the part's pull request (the gate: the core plus the selected areas),
+   and no test of the part's areas is red in the latest nightly.
 4. New logic has unit tests; every user-visible feature has at least one Playwright test.
    From Lab 1a on, a part that adds a game element (block, item, recipe, creature, task,
    mechanic) delivers a lab scenario that starts at it (`src/scenarios/CLAUDE.md`).
@@ -311,28 +303,24 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3, Rooms a/b, Story 2 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                       | Report                         | Before changing                                      |
-| ---------- | -------------------------- | ------------------------------ | ---------------------------------------------------- |
-| Rooms a    | `docs/story-rooms-plan.md` | `docs/story-rooms-a-report.md` | story runner, any rule, story protocol               |
-| Rooms b    | `docs/story-rooms-plan.md` | `docs/story-rooms-b-report.md` | story state into rooms, guest meta, menus            |
-| Story 2a   | `docs/story-2-plan.md`     | `docs/story-2a-report.md`      | unlock tables, story guards, pacing, Emberglass      |
-| Story 2b   | `docs/story-2-plan.md`     | `docs/story-2b-report.md`      | story-2 site and data, bot far ways, story lab       |
-| Story 2c   | `docs/story-2-plan.md`     | `docs/story-2c-report.md`      | story-2 chapters 4–6, bot guard way, length open     |
-| Polish 4a  | `docs/polish-4-plan.md`    | `docs/polish-4a-report.md`     | held light, pose `held`, day 12 / night 6 min        |
-| Polish 4b  | `docs/polish-4-plan.md`    | `docs/polish-4b-report.md`     | count ahead, settle, quest line, start sign hints    |
-| Polish 5   | `docs/polish-5-plan.md`    | `docs/polish-5-report.md`      | `huntReached`, animal layers, Story view listing     |
-| Guide 1a   | `docs/guide-1-plan.md`     | `docs/guide-1a-report.md`      | book texts, chapter panel, quest book, hint, bin     |
-| Guide 1b   | `docs/guide-1-plan.md`     | `docs/guide-1b-report.md`      | sites, ghosts, bound marks, targets, sockets         |
-| Guide 1c   | `docs/guide-1-plan.md`     | `docs/guide-1c-report.md`      | Story 2 texts, hold apron, version 2, `guide.ts`     |
-| Camp 1a    | `docs/camp-1-plan.md`      | `docs/camp-1a-report.md`       | leaf decay, `keepLeaf`, campfire block 29, recipe 29 |
-| Camp 1b    | `docs/camp-1-plan.md`      | `docs/camp-1b-report.md`       | respawn point, `rest`, night skip, save format 9     |
-| Storage 1a | `docs/storage-1-plan.md`   | `docs/storage-1a-report.md`    | `server/`, `PiStore`, `RoutedStore`, store contract  |
-| Storage 1b | `docs/storage-1-plan.md`   | `docs/storage-1b-report.md`    | Pi worlds in the shell, `LockKeeper`, save problem   |
-| Menu 1a    | `docs/menu-1-plan.md`      | `docs/menu-1a-report.md`       | world list rows, list height                         |
-| Menu 1b    | `docs/menu-1-plan.md`      | `docs/menu-1b-report.md`       | start screen layout, developer block, join section   |
+| Part       | Plan                     | Report                      | Before changing                                       |
+| ---------- | ------------------------ | --------------------------- | ----------------------------------------------------- |
+| Polish 4a  | `docs/polish-4-plan.md`  | `docs/polish-4a-report.md`  | held light, pose `held`, day 12 / night 6 min         |
+| Polish 4b  | `docs/polish-4-plan.md`  | `docs/polish-4b-report.md`  | count ahead, settle, quest line, start sign hints     |
+| Polish 5   | `docs/polish-5-plan.md`  | `docs/polish-5-report.md`   | `huntReached`, animal layers, Story view listing      |
+| Guide 1a   | `docs/guide-1-plan.md`   | `docs/guide-1a-report.md`   | book texts, chapter panel, quest book, hint, bin      |
+| Guide 1b   | `docs/guide-1-plan.md`   | `docs/guide-1b-report.md`   | sites, ghosts, bound marks, targets, sockets          |
+| Guide 1c   | `docs/guide-1-plan.md`   | `docs/guide-1c-report.md`   | Story 2 texts, hold apron, version 2, `guide.ts`      |
+| Camp 1a    | `docs/camp-1-plan.md`    | `docs/camp-1a-report.md`    | leaf decay, `keepLeaf`, campfire block 29, recipe 29  |
+| Camp 1b    | `docs/camp-1-plan.md`    | `docs/camp-1b-report.md`    | respawn point, `rest`, night skip, save format 9      |
+| Storage 1a | `docs/storage-1-plan.md` | `docs/storage-1a-report.md` | `server/`, `PiStore`, `RoutedStore`, store contract   |
+| Storage 1b | `docs/storage-1-plan.md` | `docs/storage-1b-report.md` | Pi worlds in the shell, `LockKeeper`, save problem    |
+| Menu 1a    | `docs/menu-1-plan.md`    | `docs/menu-1a-report.md`    | world list rows, list height                          |
+| Menu 1b    | `docs/menu-1-plan.md`    | `docs/menu-1b-report.md`    | start screen layout, developer block, join section    |
+| Test 2a    | `docs/test-2-plan.md`    | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -340,6 +328,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
   `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
   (`docs/storage-1b-report.md`, "For the Pi side").
+  **Test 2** (`docs/test-2-plan.md`): 2a built (the gate of core plus changed areas, the full suite in
+  the nightly, no retries); 2b (causes and stale expectations) is planned.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

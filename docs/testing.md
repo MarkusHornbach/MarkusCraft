@@ -18,9 +18,10 @@ match and regenerate the reference screenshots.
 
 ## Unit tests
 
-`npm test` takes about half a minute: the four `lightEdits*.slow.test.ts` files check the
-light against the slow reference after each of 2 000 random edits. The three passes and
-`expectFasterThan`: root `CLAUDE.md`, "Project structure".
+`npm test` is the ordinary pass (about 50 s). The slow files (for example the four
+`lightEdits*.slow.test.ts`, which check the light against the slow reference after each of 2 000
+random edits) run in `npm run test:all`, in the nightly's coverage run and, when the import graph
+links them to a change, in the gate (`docs/test-tiers.md`, "Unit test passes").
 
 ## URL parameters
 
@@ -467,3 +468,28 @@ to; `e2e/recipeRows.ts` walks the list through the states that must not move a r
   then finish chapter one) and `e2e/craftAhead.spec.ts`; the quest line and the "Task" tag
   (`e2e/taskTracker.spec.ts`, `.quest-line`, `.recipe-task-tag`); the start sign's hint chain (removed in Guide 1c; `e2e/guideStory2.spec.ts` replaces it). References changed: `inventory`, `item-icons`, `pad-inventory`,
   `pad-recipe-list`, `recipe-list-locked`, `recipe-list-touch`.
+
+## Multiplayer specs and the one room time (Test 1c)
+
+Moved from `e2e/CLAUDE.md`.
+
+### Multiplayer tests
+
+Every build's ids carry its build id, so tests running alongside see each other's
+devices: a test that needs a list of only its own devices (the `net-test` reference)
+starts a PeerJS server of its own on another port (`ownServer` in `e2e/netTest.spec.ts`)
+and closes its pages before stopping it. A test whose page reaches a closed port or a
+server without discovery allows exactly the message Chromium itself logs for it
+(`allowConsole`). Tests whose pictures show a figure or a head icon fix the look with
+`look=`. The `net` test API: `docs/testing.md`, "Multiplayer".
+
+### One room time (Test 1c)
+
+Test mode's room clock is `step` (`roomclock=wall` only where real time or the real
+connection is the subject, `docs/test-1c-plan.md` 6.3). `joinRoom` aligns a test-mode guest
+with its host's room; then only `stepRoom` / `tickRoom` / `stepRoomUntil` (or `stepPage` in
+shared helpers) move room time, every page alike, in slices of 6 steps, each ended by the
+barrier `settleRoom` (all sent messages handled; it fails at once on a doubled connection
+or a page stepped alone). `untilNet` settles, then only observes. A set pose reaches the
+others with a slice (`tickRoom(room, 6)`), a figure is drawn there 12 steps later. A pixel
+check follows `untilFrames` or `holdStill`.

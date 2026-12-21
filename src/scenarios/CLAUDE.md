@@ -12,8 +12,8 @@ Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
 - Tests: `registry.test.ts` (every entry: ids, limits, anchors, standing cells, camps, the
   book, determinism)
 - Elsewhere: `src/game/lab.ts` (the lab world's meta), `src/ui/LabScreen.ts`, `Game`
-  (`loadScenario`, `startScenario`, the pause menu), `e2e/lab.spec.ts` and
-  `e2e/labOpen.spec.ts` (each opens half the registry; helpers in `e2e/labHelpers.ts`),
+  (`loadScenario`, `startScenario`, the pause menu), `e2e/lab.spec.ts`
+  (one generated test per scenario and mode opens it; helpers in `e2e/labHelpers.ts`),
   `e2e/labTouch.spec.ts`.
 
 ## A scenario
@@ -69,7 +69,7 @@ device test names the scenario that starts it. The part's own specs may start fr
 **How to add a scenario:** one entry in `SCENARIOS` (a new id, never a reused one). No UI
 code: the lab screen and `labScenarios()` come from the registry. `registry.test.ts`
 checks it at once (limits, anchor, standing cell, camps on land within 32, blocks within
-16 of the anchor), `e2e/lab.spec.ts` or `e2e/labOpen.spec.ts` (alternate entries) opens it
+16 of the anchor), `e2e/lab.spec.ts` (generated, one test per scenario) opens it
 with and without `test=1`.
 Choose offsets with a `vite-node` script (`ScenarioBlocks`), never by hand. Add a
 behaviour spec of its own where the scenario promises something ("a 12-block drop costs 8"). With about 40

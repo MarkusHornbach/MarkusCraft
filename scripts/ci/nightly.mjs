@@ -1,6 +1,7 @@
-// The nightly's logic (docs/test-tiers.md): `plan` decides whether the run is needed and what
-// the flake hunt covers; `status` writes the issue "Nightly status" from the jobs' results.
-// The pure functions are tested on recorded JSON; only the `gh` calls need a network.
+// The nightly's logic (docs/test-tiers.md): `plan` decides whether the run is needed, packs the
+// whole browser suite into shards and plans the bounded repeat; `args` hands one shard its files
+// and pattern; `status` writes the issue "Nightly status" from the jobs' results. The pure
+// functions are tested on recorded JSON; only the `gh` calls need a network.
 // @ts-check
 import { execFileSync } from 'node:child_process';
 import {
@@ -12,15 +13,36 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { titlePattern } from './quarantine.mjs';
-import { collectTests } from './timings.mjs';
+import { readQuarantine } from './quarantine.mjs';
+import { pack, packEven, shardArgs } from './select.mjs';
+import { collectTests, testSeconds, timingsAgeDays } from './timings.mjs';
 
 export const ISSUE_TITLE = 'Nightly status';
 export const ISSUE_LABEL = 'nightly';
 
-/** A test flaky this many times within `CANDIDATE_DAYS` becomes a quarantine candidate. */
-export const CANDIDATE_COUNT = 2;
-export const CANDIDATE_DAYS = 7;
+/** Test-seconds one nightly suite shard holds, by project (about 20 minutes of wall time). */
+export const NIGHTLY_CAPACITY_SECONDS = { game: 1500, multiplayer: 900 };
+
+/** The bounded repeat: test-seconds in all (each test counted once per repeat) over two shards. */
+export const REPEAT_BUDGET_SECONDS = 3600;
+export const REPEAT_SHARDS = 2;
+
+/** More tests that did not run in one shard than this are named by their spec files. */
+export const NOT_RUN_GROUP = 3;
+
+/** The longest the "Too long" table gets. */
+export const TOO_LONG_ROWS = 30;
+
+/** A test is "too long" when its slowest night exceeds this share of its timeout. */
+export const TOO_LONG_SHARE = 1 / 3;
+
+/** How many nights the slowest durations keep. */
+export const SLOWEST_KEEP = 7;
+
+/**
+ * @typedef {{ project: string, file: string, title: string, tags?: string[] }} Test
+ * @typedef {import('./timings.mjs').Timings} Timings
+ */
 
 /**
  * The SHA of the last nightly, recorded in the issue body as `<!-- nightly-sha: … -->`.
@@ -41,26 +63,25 @@ export function parseDate(body) {
 }
 
 /**
- * The ids of the CI runs whose flaky lists an earlier nightly already collected,
- * `<!-- nightly-runs: 1,2,3 -->` in the issue body.
+ * The tests that failed in the last nightly's suite, `<!-- nightly-failed: [...] -->`. The JSON
+ * keeps `--` out of the comment (`\u002d`).
  * @param {string | null | undefined} body
- * @returns {Set<string>}
+ * @returns {string[]}
  */
-export function parseRuns(body) {
-  const match = /<!-- nightly-runs: ([\d,]*) -->/.exec(body ?? '');
-  return new Set(match ? match[1].split(',').filter(Boolean) : []);
+export function parseFailed(body) {
+  const match = /<!-- nightly-failed: (\[.*\]) -->/.exec(body ?? '');
+  if (!match) return [];
+  try {
+    const list = JSON.parse(match[1]);
+    return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
-/**
- * The flaky rows of runs no earlier nightly collected: a run that completed after the last
- * collection is still new, whatever its start time.
- * @template {{ runId: string }} T
- * @param {readonly T[]} rows
- * @param {ReadonlySet<string>} seen
- * @returns {T[]}
- */
-export function newRows(rows, seen) {
-  return rows.filter((row) => !seen.has(row.runId));
+/** @param {readonly string[]} failed */
+export function failedMarker(failed) {
+  return `<!-- nightly-failed: ${JSON.stringify(failed).replace(/-/g, '\\u002d')} -->`;
 }
 
 /**
@@ -73,59 +94,185 @@ export function decideRun({ event, simulate, lastSha, mainSha }) {
   return !(scheduled && lastSha !== null && lastSha === mainSha);
 }
 
+/** @param {Test} test */
+const nameOf = (test) => `e2e/${test.file} › ${test.title}`;
+
 /**
- * Tests flaky at least `CANDIDATE_COUNT` times within `CANDIDATE_DAYS` before `now`.
- * @param {readonly { test: string, run: string, date: string }[]} flaky one row per flaky pass
- * @param {string} now ISO time
- * @returns {{ test: string, count: number, runs: string[] }[]}
+ * The whole suite in shards: every test that is not quarantined, `@nightly` ones included.
+ * @param {readonly Test[]} tests
+ * @param {Timings} timings
+ * @param {ReadonlySet<string>} quarantined `e2e/<file> › <title>` names
  */
-export function flakyCandidates(flaky, now) {
-  const from = Date.parse(now) - CANDIDATE_DAYS * 86_400_000;
-  /** @type {Map<string, string[]>} */
-  const byTest = new Map();
-  for (const row of flaky) {
-    if (Date.parse(row.date) < from) continue;
-    byTest.set(row.test, [...(byTest.get(row.test) ?? []), row.run]);
-  }
-  return [...byTest]
-    .filter(([, runs]) => runs.length >= CANDIDATE_COUNT)
-    .map(([test, runs]) => ({ test, count: runs.length, runs }))
-    .sort((a, b) => b.count - a.count || a.test.localeCompare(b.test));
+export function suitePlan(tests, timings, quarantined) {
+  const candidates = tests.filter((test) => !quarantined.has(nameOf(test)));
+  const shards = pack(candidates, timings, NIGHTLY_CAPACITY_SECONDS);
+  return shards.map((shard) => ({
+    id: shard.id,
+    project: shard.project,
+    seconds: Math.round(shard.seconds),
+    count: shard.tests.length,
+    ...shardArgs(shard, candidates),
+    names: shard.tests.map(nameOf),
+  }));
 }
 
 /**
- * A spec file path as it may reach a shell command line.
- * @param {string} file
+ * The bounded repeat. In order: tests that failed in the last nightly's suite, the tests of spec
+ * files changed on `main` since (newest change first), the dispatch's list. Each test is counted
+ * `repeat` times against the budget; what does not fit is "not hunted".
+ * @param {{ tests: readonly Test[], timings: Timings, quarantined: ReadonlySet<string>,
+ *   failed: readonly string[], changedSpecs: readonly string[], listed: readonly string[],
+ *   repeat: number, budgetSeconds?: number, shards?: number }} input
  */
-export function isSpecFile(file) {
-  return /^e2e\/[\w.-]+\.spec\.ts$/.test(file);
-}
-
-/**
- * What the flake hunt runs: whole spec files (changed on `main` since the last nightly) and
- * single tests (flaky since then, plus the dispatch list), each `file › title`.
- * @param {{ changedSpecs: readonly string[], flaky: readonly string[], listed: readonly string[],
- *   exists?: (file: string) => boolean }} input `exists` drops specs this checkout lacks
- * @returns {{ changed: string[], files: string[], grep: string }} `files` and `grep` belong
- *   together: the spec files of the single tests, and one pattern for their titles
- */
-export function huntPlan({ changedSpecs, flaky, listed, exists = () => true }) {
-  const tests = [...new Set([...flaky, ...listed])].filter((test) => test.includes(' › '));
-  const changed = changedSpecs.filter((file) => isSpecFile(file) && exists(file));
-  const files = new Set();
-  const patterns = [];
-  for (const test of tests) {
-    const at = test.indexOf(' › ');
-    const file = test.slice(0, at);
-    if (!isSpecFile(file) || !exists(file)) continue;
-    files.add(file);
-    patterns.push(titlePattern(file.slice(4), test.slice(at + 3)));
-  }
-  return {
-    changed: [...new Set(changed)].sort(),
-    files: [...files].sort(),
-    grep: patterns.join('|'),
+export function repeatPlan(input) {
+  const { tests, timings, quarantined, repeat } = input;
+  const budget = input.budgetSeconds ?? REPEAT_BUDGET_SECONDS;
+  const candidates = tests.filter((test) => !quarantined.has(nameOf(test)));
+  /** @type {Map<string, Test>} */
+  const wanted = new Map();
+  /** @param {Test} test */
+  const want = (test) => {
+    if (!wanted.has(nameOf(test))) wanted.set(nameOf(test), test);
   };
+  for (const name of input.failed) candidates.filter((test) => nameOf(test) === name).forEach(want);
+  for (const spec of input.changedSpecs) {
+    candidates.filter((test) => `e2e/${test.file}` === spec).forEach(want);
+  }
+  for (const name of input.listed) {
+    const whole = candidates.filter((test) => `e2e/${test.file}` === name);
+    (whole.length > 0 ? whole : candidates.filter((test) => nameOf(test) === name)).forEach(want);
+  }
+  /** @type {Test[]} */
+  const chosen = [];
+  /** @type {string[]} */
+  const notHunted = [];
+  let used = 0;
+  for (const test of wanted.values()) {
+    const cost = testSeconds(timings, test) * repeat;
+    if (used + cost <= budget) {
+      chosen.push(test);
+      used += cost;
+    } else {
+      notHunted.push(nameOf(test));
+    }
+  }
+  const shards = packEven(chosen, timings, input.shards ?? REPEAT_SHARDS).map((shard) => ({
+    id: shard.id,
+    project: 'mixed',
+    seconds: Math.round(shard.seconds * repeat),
+    count: shard.tests.length,
+    ...shardArgs(shard, candidates),
+  }));
+  return { shards, notHunted, seconds: Math.round(used), count: chosen.length };
+}
+
+/** The classes of an outcome in the suite's report. */
+export const FAILURE_KINDS = ['failed', 'timed out', 'cut off', 'did not run'];
+
+/**
+ * How one test ended: `passed`, `skipped` (by design), or a failure kind.
+ * @param {import('./timings.mjs').TestTime} test
+ */
+export function outcomeOf(test) {
+  if (test.status === 'expected' || test.status === 'flaky') return 'passed';
+  if (test.status === 'skipped') return test.designSkip ? 'skipped' : 'did not run';
+  if (test.outcomes.includes('timedOut')) return 'timed out';
+  if (test.outcomes.includes('interrupted')) return 'cut off';
+  return 'failed';
+}
+
+/**
+ * The suite's failures, from the shards' reports and the plan: every failed, timed-out, cut-off
+ * and did-not-run test with its duration and shard, and for a shard without a report the specs it
+ * was given. A planned test missing from a shard's report counts as "did not run".
+ * @param {readonly { id: number, project: string, names: string[] }[]} shards the plan
+ * @param {ReadonlyMap<number, Parameters<typeof collectTests>[0] | null>} reports per shard
+ * @returns {{ failing: { test: string, kind: string, seconds: number, shard: number }[],
+ *   noReport: { shard: number, specs: string[] }[], ran: number }}
+ */
+export function suiteOutcome(shards, reports) {
+  /** @type {{ test: string, kind: string, seconds: number, shard: number }[]} */
+  const failing = [];
+  /** @type {{ shard: number, specs: string[] }[]} */
+  const noReport = [];
+  let ran = 0;
+  for (const shard of shards) {
+    const report = reports.get(shard.id) ?? null;
+    if (report === null) {
+      const specs = [...new Set(shard.names.map((name) => name.split(' › ')[0]))].sort();
+      noReport.push({ shard: shard.id, specs });
+      continue;
+    }
+    const seen = new Set();
+    for (const test of collectTests(report)) {
+      const name = `e2e/${test.file.replace(/^e2e\//, '')} › ${test.title}`;
+      seen.add(name);
+      const kind = outcomeOf(test);
+      if (kind === 'passed') ran += 1;
+      if (FAILURE_KINDS.includes(kind)) {
+        failing.push({
+          test: name,
+          kind,
+          seconds: Math.round(test.durationMs / 1000),
+          shard: shard.id,
+        });
+      }
+    }
+    for (const name of shard.names) {
+      if (!seen.has(name))
+        failing.push({ test: name, kind: 'did not run', seconds: 0, shard: shard.id });
+    }
+  }
+  return { failing, noReport, ran };
+}
+
+/**
+ * Tests that failed in the suite and passed every run of the bounded repeat.
+ * @param {readonly string[]} failedInSuite
+ * @param {readonly { test: string, passed: number, runs: number }[]} rates the repeat's pass rates
+ */
+export function unstableTests(failedInSuite, rates) {
+  return failedInSuite.filter((name) => {
+    const row = rates.find((rate) => rate.test === name);
+    return row !== undefined && row.runs > 0 && row.passed === row.runs;
+  });
+}
+
+/**
+ * Slowest durations (seconds) of the last nights per test, and the tests whose slowest is above
+ * a third of their timeout. Only tests above a fifth of the timeout are kept, so the issue stays
+ * small.
+ * @param {Record<string, number[]>} previous
+ * @param {readonly import('./timings.mjs').TestTime[]} tonight
+ * @returns {{ series: Record<string, number[]>, tooLong: { test: string, slowest: number,
+ *   timeout: number }[] }}
+ */
+export function slowTrend(previous, tonight) {
+  /** @type {Record<string, number[]>} */
+  const series = {};
+  /** @type {{ test: string, slowest: number, timeout: number }[]} */
+  const tooLong = [];
+  /** @type {Map<string, { seconds: number, timeout: number }>} */
+  const measured = new Map();
+  for (const test of tonight) {
+    if (test.status === 'skipped' || test.timeoutMs <= 0) continue;
+    const name = `e2e/${test.file.replace(/^e2e\//, '')} › ${test.title}`;
+    const seconds = test.durationMs / 1000;
+    const known = measured.get(name);
+    if (!known || seconds > known.seconds) {
+      measured.set(name, { seconds, timeout: test.timeoutMs / 1000 });
+    }
+  }
+  for (const [name, { seconds, timeout }] of measured) {
+    const values = [...(previous[name] ?? []), Math.round(seconds * 10) / 10].slice(-SLOWEST_KEEP);
+    const slowest = Math.max(...values);
+    if (slowest > timeout * TOO_LONG_SHARE) tooLong.push({ test: name, slowest, timeout });
+    if (slowest > timeout * 0.2) series[name] = values;
+  }
+  tooLong.sort(
+    (a, b) => b.slowest / b.timeout - a.slowest / a.timeout || a.test.localeCompare(b.test),
+  );
+  return { series, tooLong };
 }
 
 /**
@@ -159,21 +306,33 @@ export const PERF_FLAG = 0.2;
  */
 
 /**
- * The trend block of an issue body: the JSON in the fenced block after "Perf trend".
+ * The JSON block of an issue body after "Perf trend": the perf series and the slowest durations.
  * @param {string | undefined} body
- * @returns {Record<string, PerfSeries>}
+ * @returns {{ perf: Record<string, PerfSeries>, slowest: Record<string, number[]> }}
  */
-export function parsePerfTrend(body) {
+export function parseTrendBlock(body) {
   const at = (body ?? '').indexOf('### Perf trend');
-  if (at < 0) return {};
+  const empty = { perf: {}, slowest: {} };
+  if (at < 0) return empty;
   const match = /```json\n([\s\S]*?)\n```/.exec((body ?? '').slice(at));
-  if (!match) return {};
+  if (!match) return empty;
   try {
     const data = JSON.parse(match[1]);
-    return data && typeof data.perf === 'object' && !Array.isArray(data.perf) ? data.perf : {};
+    return {
+      perf: data && typeof data.perf === 'object' && !Array.isArray(data.perf) ? data.perf : {},
+      slowest:
+        data && typeof data.slowest === 'object' && !Array.isArray(data.slowest)
+          ? data.slowest
+          : {},
+    };
   } catch {
-    return {};
+    return empty;
   }
+}
+
+/** @param {string | undefined} body */
+export function parsePerfTrend(body) {
+  return parseTrendBlock(body).perf;
 }
 
 /** @param {number[]} values */
@@ -212,11 +371,15 @@ function fixed(n) {
 }
 
 /**
- * @typedef {{ name: string, result: string, failing: string[] }} TierResult
- * @typedef {{ date: string, sha: string, collectedRuns?: string[], runUrl: string, gate: string, tiers: TierResult[],
- *   flaky: { test: string, count: number, runs: string[] }[],
+ * @typedef {{ name: string, result: string }} TierResult
+ * @typedef {{ date: string, sha: string, runUrl: string, gate: string, tiers: TierResult[],
+ *   failing: { test: string, kind: string, seconds: number, shard: number, url: string }[],
+ *   noReport: { job: string, specs: string[], url: string }[],
+ *   unstable: string[], tooLong: { test: string, slowest: number, timeout: number }[],
+ *   notHunted: string[], timings: { generated: string, ageDays: number },
  *   quarantine: { test: string, since: string, passed: number, runs: number }[],
- *   perf?: { result: string, rows: PerfRow[], series: Record<string, PerfSeries> } }} NightlyData
+ *   perf?: { rows: PerfRow[], series: Record<string, PerfSeries> },
+ *   slowest: Record<string, number[]> }} NightlyData
  */
 
 /** @param {number} passed @param {number} runs */
@@ -225,7 +388,7 @@ function rate(passed, runs) {
 }
 
 /**
- * The issue body: SHA and date markers first, then one section per part of the status.
+ * The issue body: markers first, then one section per part of the status.
  * @param {NightlyData} data
  * @returns {string}
  */
@@ -233,7 +396,10 @@ export function issueBody(data) {
   const lines = [
     `<!-- nightly-sha: ${data.sha} -->`,
     `<!-- nightly-date: ${data.date} -->`,
-    `<!-- nightly-runs: ${(data.collectedRuns ?? []).join(',')} -->`,
+    // A test that did not run is not "failed": the repeat takes only what ran and broke.
+    failedMarker([
+      ...new Set(data.failing.filter((row) => row.kind !== 'did not run').map((row) => row.test)),
+    ]),
     '',
     `Last run: ${data.date.slice(0, 16).replace('T', ' ')} UTC, \`${data.sha.slice(0, 7)}\`, [run](${data.runUrl}).`,
     '',
@@ -243,21 +409,80 @@ export function issueBody(data) {
     '| --- | --- |',
     `| Gate (latest \`ci.yml\` run on \`main\`) | ${data.gate} |`,
     ...data.tiers.map((tier) => `| ${tier.name} | ${tier.result} |`),
-    `| Perf (\`npm run test:perf\`) | ${data.perf?.result ?? 'no result'} |`,
     '',
     '### Failing tests',
     '',
   ];
-  const failing = data.tiers.flatMap((tier) => tier.failing.map((test) => `${tier.name}: ${test}`));
-  lines.push(...(failing.length > 0 ? failing.map((f) => `- ${f}`) : ['None.']));
-  lines.push('', '### Flaky in the last 7 days', '');
-  if (data.flaky.length === 0) lines.push('None.');
-  for (const row of data.flaky) {
-    const mark = row.count >= CANDIDATE_COUNT ? ' **quarantine candidate**' : '';
+  if (data.failing.length === 0 && data.noReport.length === 0) lines.push('None.');
+  // A shard cut off by its globalTimeout leaves dozens of tests that did not run: one line each
+  // for the shard keeps the issue under GitHub's size limit; every other failure has its own.
+  /** @type {Map<number, typeof data.failing>} */
+  const notRun = new Map();
+  for (const row of data.failing) {
+    if (row.kind === 'did not run') notRun.set(row.shard, [...(notRun.get(row.shard) ?? []), row]);
+  }
+  for (const row of data.failing) {
+    if (row.kind === 'did not run' && (notRun.get(row.shard)?.length ?? 0) > NOT_RUN_GROUP)
+      continue;
     lines.push(
-      `- ${row.test}: ${row.count}× (runs ${row.runs.map((run) => `#${run}`).join(', ')})${mark}`,
+      `- ${row.test}: **${row.kind}**, ${row.seconds} s ([shard ${row.shard}](${row.url}))`,
     );
   }
+  for (const [shard, rows] of [...notRun].sort((a, b) => a[0] - b[0])) {
+    if (rows.length <= NOT_RUN_GROUP) continue;
+    /** @type {Map<string, number>} */
+    const specs = new Map();
+    for (const row of rows) {
+      const file = row.test.split(' › ')[0];
+      specs.set(file, (specs.get(file) ?? 0) + 1);
+    }
+    const names = [...specs].map(([file, n]) => `${file.replace(/^e2e\//, '')} (${n})`).join(', ');
+    lines.push(
+      `- [shard ${shard}](${rows[0].url}): **${rows.length} tests did not run** (the shard was cut off or stopped early): ${names}`,
+    );
+  }
+  for (const job of data.noReport) {
+    lines.push(
+      `- ${job.url ? `[job without a report](${job.url})` : 'job without a report'}: its specs ${job.specs.join(', ')}`,
+    );
+  }
+  lines.push('', '### Unstable', '');
+  lines.push(
+    ...(data.unstable.length > 0
+      ? [
+          'Failed in the suite, passed every run of the repeat: a cause to find, or quarantine.',
+          ...data.unstable.map((name) => `- ${name}`),
+        ]
+      : ['None.']),
+  );
+  lines.push('', '### Too long', '');
+  if (data.tooLong.length === 0) {
+    lines.push('None.');
+  } else {
+    lines.push(
+      'Slowest night above a third of the timeout: split the test or speed it up.',
+      '',
+      '| Test | Slowest | Timeout |',
+      '| --- | ---: | ---: |',
+      ...data.tooLong
+        .slice(0, TOO_LONG_ROWS)
+        .map((row) => `| ${row.test} | ${row.slowest} s | ${row.timeout} s |`),
+    );
+    if (data.tooLong.length > TOO_LONG_ROWS) {
+      lines.push('', `… and ${data.tooLong.length - TOO_LONG_ROWS} more.`);
+    }
+  }
+  if (data.notHunted.length > 0) {
+    lines.push('', '### Not hunted', '', 'Did not fit the repeat budget:');
+    lines.push(...data.notHunted.slice(0, 40).map((name) => `- ${name}`));
+    if (data.notHunted.length > 40) lines.push(`- … ${data.notHunted.length - 40} more`);
+  }
+  lines.push(
+    '',
+    '### Timings',
+    '',
+    `\`e2e/timings.json\` is from ${data.timings.generated} (${data.timings.ageDays} days old${data.timings.ageDays > 7 ? ': refresh it with `node scripts/ci/timings.mjs --refresh <suite report>…`' : ''}).`,
+  );
   lines.push('', '### Perf trend', '');
   const perf = data.perf;
   if (!perf || perf.rows.length === 0) {
@@ -279,7 +504,12 @@ export function issueBody(data) {
       );
     }
   }
-  lines.push('', '```json', JSON.stringify({ perf: perf?.series ?? {} }), '```');
+  lines.push(
+    '',
+    '```json',
+    JSON.stringify({ perf: perf?.series ?? {}, slowest: data.slowest }),
+    '```',
+  );
   lines.push('', '### Quarantine', '');
   if (data.quarantine.length === 0) {
     lines.push('Empty.');
@@ -293,42 +523,16 @@ export function issueBody(data) {
 }
 
 /**
- * One tier's result from a Playwright JSON report (null: the job produced none).
+ * A job's tier line: its conclusion decides, with a note.
  * @param {string} name
- * @param {Parameters<typeof collectTests>[0] | null} report
+ * @param {string | undefined} job the job's result in `needs`
+ * @param {string} [green] what green says
  * @returns {TierResult}
  */
-export function tierResult(name, report, job = 'success') {
-  // A job that failed, was cancelled or was skipped (its upstream failed) without a report is red, never "nothing to run".
-  if (report === null) {
-    const lost = job === 'failure' || job === 'cancelled' || job === 'skipped';
-    return {
-      name,
-      result: lost ? `red (job ${job}, no report)` : 'nothing to run or no result',
-      failing: [],
-    };
-  }
-  const tests = collectTests(report).filter((test) => test.status !== 'skipped');
-  const failing = [
-    ...new Set(
-      tests
-        .filter((test) => test.status === 'unexpected' || test.status === 'flaky')
-        .map((test) => `e2e/${test.file.replace(/^e2e\//, '')} › ${test.title}`),
-    ),
-  ];
-  const result =
-    tests.length === 0
-      ? 'nothing ran'
-      : failing.length === 0
-        ? `green (${tests.length} runs)`
-        : `red (${failing.length} failing)`;
-  // A shard that died after the others reported leaves the merged report incomplete.
-  const lost = job === 'failure' || job === 'cancelled' || job === 'skipped';
-  return {
-    name,
-    result: lost && failing.length === 0 ? `red (job ${job}; ${result})` : result,
-    failing,
-  };
+export function jobTier(name, job, green = 'green') {
+  if (job === 'success') return { name, result: green };
+  if (job === undefined || job === 'skipped') return { name, result: 'did not run' };
+  return { name, result: `red (job ${job})` };
 }
 
 /**
@@ -358,59 +562,22 @@ function setOutput(name, value) {
 }
 
 /**
- * The flaky.json files of the `ci.yml` runs of the last `CANDIDATE_DAYS` days, one row per
- * flaky pass, and the ids of every completed run seen (the next nightly skips those for its
- * hunt, whatever time they completed at).
- * @param {string} repo
- * @returns {{ rows: { test: string, run: string, runId: string, date: string }[], runIds: string[] }}
+ * The spec files changed on `main` since a commit, newest change first.
+ * @param {string} since
+ * @returns {string[]}
  */
-function collectFlaky(repo) {
-  /** @type {{ test: string, run: string, runId: string, date: string }[]} */
-  const rows = [];
-  const oldest = Date.now() - CANDIDATE_DAYS * 86_400_000;
-  /** @type {{ id: number, run_number: number, created_at: string }[]} */
-  const runs = [];
-  for (let page = 1; page <= 30; page++) {
-    const batch =
-      JSON.parse(
-        gh([
-          `repos/${repo}/actions/workflows/ci.yml/runs?per_page=100&status=completed&page=${page}`,
-        ]),
-      ).workflow_runs ?? [];
-    runs.push(...batch);
-    // Newest first: stop once a page reaches back past the window.
-    if (batch.length < 100 || Date.parse(batch[batch.length - 1].created_at) < oldest) break;
-  }
-  mkdirSync('nightly-tmp', { recursive: true });
-  const inWindow = runs.filter((run) => Date.parse(run.created_at) >= oldest);
-  for (const run of inWindow) {
-    try {
-      const arts =
-        JSON.parse(gh([`repos/${repo}/actions/runs/${run.id}/artifacts?name=e2e-timings`]))
-          .artifacts ?? [];
-      if (arts.length === 0) continue;
-      const zip = `nightly-tmp/${run.id}.zip`;
-      execFileSync('sh', [
-        '-c',
-        `gh api repos/${repo}/actions/artifacts/${arts[0].id}/zip > ${zip}`,
-      ]);
-      const json = execFileSync('unzip', ['-p', zip, 'flaky.json'], { encoding: 'utf8' });
-      for (const row of JSON.parse(json)) {
-        rows.push({
-          test: row.test,
-          run: String(run.run_number),
-          runId: String(run.id),
-          date: run.created_at,
-        });
-      }
-    } catch {
-      // An expired artifact or a run without flaky.json counts as no flaky test.
-    }
-  }
-  return { rows, runIds: inWindow.map((run) => String(run.id)) };
+export function changedSpecsSince(since) {
+  const out = execFileSync(
+    'git',
+    ['log', '--name-only', '--format=@@', `${since}..HEAD`, '--', 'e2e/*.spec.ts'],
+    { encoding: 'utf8' },
+  );
+  return [
+    ...new Set(out.split('\n').filter((line) => /^e2e\/[\w.-]+\.spec\.ts$/.test(line))),
+  ].filter((file) => existsSync(file));
 }
 
-function plan() {
+async function plan() {
   const repo = process.env.GH_REPO ?? '';
   const event = process.env.GITHUB_EVENT_NAME ?? '';
   const simulate = process.env.INPUT_SIMULATE === 'true';
@@ -420,23 +587,24 @@ function plan() {
   // dispatch that simulates the schedule can skip on a branch too.
   const mainSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const run = decideRun({ event, simulate, lastSha, mainSha });
-  const repeat = Number(process.env.INPUT_REPEAT) > 0 ? Number(process.env.INPUT_REPEAT) : 10;
+  const repeat = Number(process.env.INPUT_REPEAT) > 0 ? Number(process.env.INPUT_REPEAT) : 3;
+  const quarantineRepeat =
+    Number(process.env.INPUT_QUARANTINE_REPEAT) > 0
+      ? Number(process.env.INPUT_QUARANTINE_REPEAT)
+      : 10;
   setOutput('run', String(run));
   setOutput('sha', mainSha);
   setOutput('repeat', String(repeat));
+  setOutput('quarantine_repeat', String(quarantineRepeat));
   if (!run) return;
-  const collected = collectFlaky(repo);
-  const flakyRows = collected.rows;
-  /** @type {string[]} */
-  let changed = [];
+  const { listTests } = await import('./specList.mjs');
+  const tests = listTests();
+  const timings = JSON.parse(readFileSync('e2e/timings.json', 'utf8'));
+  const quarantined = new Set(readQuarantine().map((entry) => entry.test));
+  let changedSpecs = /** @type {string[]} */ ([]);
   if (lastSha) {
     try {
-      changed = execFileSync('git', ['diff', '--name-only', lastSha, 'HEAD', '--', 'e2e/'], {
-        encoding: 'utf8',
-      })
-        .split('\n')
-        // A deleted spec is in the diff but not in the checkout.
-        .filter((file) => file.endsWith('.spec.ts') && existsSync(file));
+      changedSpecs = changedSpecsSince(lastSha);
     } catch {
       // The last nightly's commit is gone (a force-push): no changed specs.
     }
@@ -445,22 +613,55 @@ function plan() {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  const fresh = newRows(flakyRows, parseRuns(issue?.body));
-  const hunt = huntPlan({
-    changedSpecs: changed,
-    flaky: fresh.map((row) => row.test),
+  const suite = suitePlan(tests, timings, quarantined);
+  const repeatShards = repeatPlan({
+    tests,
+    timings,
+    quarantined,
+    failed: parseFailed(issue?.body),
+    changedSpecs,
     listed,
-    exists: existsSync,
+    repeat,
   });
-  setOutput('hunt_changed', hunt.changed.join(' '));
-  setOutput('hunt_files', hunt.files.join(' '));
-  setOutput('hunt_grep', hunt.grep ? 'true' : 'false');
+  setOutput(
+    'suite_matrix',
+    JSON.stringify(suite.map((shard) => ({ shard: shard.id, project: shard.project }))),
+  );
+  setOutput(
+    'repeat_matrix',
+    JSON.stringify(
+      repeatShards.shards.map((shard) => ({ shard: shard.id, project: shard.project })),
+    ),
+  );
+  const today = new Date().toISOString().slice(0, 10);
   writeFileSync(
     'nightly-plan.json',
-    JSON.stringify({ flaky: flakyRows, runIds: collected.runIds, hunt, grep: hunt.grep }, null, 1),
+    JSON.stringify(
+      {
+        sha: mainSha,
+        suite,
+        repeat: repeatShards,
+        timings: { generated: timings.generated, ageDays: timingsAgeDays(timings, today) },
+      },
+      null,
+      1,
+    ),
   );
-  // The pattern goes through a file: titles hold quotes and spaces.
-  writeFileSync('hunt-grep.txt', hunt.grep);
+}
+
+/** `args <suite|repeat> <shard>`: the files and the pattern of one shard, into two files. */
+function args() {
+  const [, , , kind, id] = process.argv;
+  const plan = JSON.parse(readFileSync('plan/nightly-plan.json', 'utf8'));
+  const shards = kind === 'repeat' ? plan.repeat.shards : plan.suite;
+  const shard = shards.find((/** @type {{ id: number }} */ item) => item.id === Number(id));
+  if (!shard) {
+    console.error(`no ${kind} shard ${id} in the plan`);
+    process.exit(1);
+  }
+  writeFileSync('shard-files.txt', shard.files.join('\n') + '\n');
+  writeFileSync('shard-grep.txt', shard.grep);
+  console.log(`${kind} shard ${id}: ${shard.files.length} spec file(s), ${shard.count} test(s)`);
 }
 
 /** @param {string | undefined} text @returns {Record<string, any>} */
@@ -499,10 +700,33 @@ function mergedReports(root, prefix) {
   return suites.length > 0 ? { suites } : null;
 }
 
+/**
+ * The jobs of this run from the API: name to URL, for the links of the issue.
+ * @param {string} repo
+ * @returns {Map<string, string>}
+ */
+function jobUrls(repo) {
+  /** @type {Map<string, string>} */
+  const urls = new Map();
+  try {
+    const jobs = JSON.parse(
+      gh([`repos/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}/jobs?per_page=100`]),
+    ).jobs;
+    for (const job of jobs) urls.set(job.name, job.html_url);
+  } catch {
+    // Links are a courtesy.
+  }
+  return urls;
+}
+
 function status() {
   const repo = process.env.GH_REPO ?? '';
   const now = new Date().toISOString();
-  const planned = readJsonOrNull('results/result-plan/nightly-plan.json') ?? { flaky: [] };
+  const planned = readJsonOrNull('results/result-plan/nightly-plan.json') ?? {
+    suite: [],
+    repeat: { shards: [], notHunted: [] },
+    timings: { generated: 'unknown', ageDays: 0 },
+  };
   const quarantineList = readJsonOrNull('tests/quarantine.json') ?? [];
   // The conclusions of the jobs before `status` (`toJSON(needs)` of the workflow).
   /** @type {Record<string, string>} */
@@ -510,27 +734,48 @@ function status() {
   for (const [name, job] of Object.entries(readJsonString(process.env.NEEDS))) {
     jobs[name] = job?.result ?? 'unknown';
   }
+  const urls = jobUrls(repo);
+  const previousBody = findIssue(repo)?.body;
+
+  /** @type {Map<number, any>} */
+  const suiteReports = new Map();
+  /** @type {import('./timings.mjs').TestTime[]} */
+  const suiteTests = [];
+  for (const shard of planned.suite) {
+    const report = readJsonOrNull(`results/result-suite-${shard.id}/suite-${shard.id}.json`);
+    suiteReports.set(shard.id, report);
+    if (report) suiteTests.push(...collectTests(report));
+  }
+  const outcome = suiteOutcome(planned.suite, suiteReports);
+  const jobUrlOf = (/** @type {number} */ id) =>
+    [...urls].find(([name]) => name.includes(`suite (${id}`))?.[1] ??
+    `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+  const failing = outcome.failing.map((row) => ({ ...row, url: jobUrlOf(row.shard) }));
+  const noReport = outcome.noReport.map((row) => ({
+    job: `suite ${row.shard}`,
+    specs: row.specs,
+    url: jobUrlOf(row.shard),
+  }));
+
+  const repeatReport = mergedReports('results', 'result-repeat-');
+  const repeatRates = repeatReport ? passRates(repeatReport) : [];
+  const unstable = unstableTests([...new Set(failing.map((row) => row.test))], repeatRates);
   const quarantineReport = mergedReports('results', 'result-quarantine-');
   const rates = quarantineReport ? passRates(quarantineReport) : [];
+
   const gateRuns =
     JSON.parse(
       gh([`repos/${repo}/actions/workflows/ci.yml/runs?branch=main&per_page=5&status=completed`]),
     ).workflow_runs ?? [];
   const gate = gateRuns[0] ? `${gateRuns[0].conclusion} (#${gateRuns[0].run_number})` : 'no run';
-  const tiers = [
-    tierResult(
-      'e2e-nightly (`@nightly` tests)',
-      readJsonOrNull('results/result-e2e-nightly/e2e-nightly.json'),
-      jobs['e2e-nightly'],
-    ),
-    tierResult('Quarantine × repeat', quarantineReport, jobs.quarantine),
-    tierResult('Flake hunt', mergedReports('results', 'result-flake-hunt'), jobs['flake-hunt']),
-  ];
+
+  const trend = parseTrendBlock(previousBody);
+  const slow = slowTrend(trend.slowest, suiteTests);
   const perfMedians = readJsonOrNull('results/result-perf/perf-median.json');
   const perfRun = jobs.perf;
-  const trend = Array.isArray(perfMedians)
-    ? perfTrend(parsePerfTrend(findIssue(repo)?.body), perfMedians)
-    : { series: parsePerfTrend(findIssue(repo)?.body), rows: [] };
+  const perfSeries = Array.isArray(perfMedians)
+    ? perfTrend(trend.perf, perfMedians)
+    : { series: trend.perf, rows: [] };
   const broken = Array.isArray(perfMedians)
     ? perfMedians.filter((r) => !(r.value < r.limit)).length
     : 0;
@@ -540,21 +785,62 @@ function status() {
       : 'nothing to run or no result'
     : broken > 0 || perfRun === 'failure'
       ? `red (${broken} limits broken)`
-      : `green (${perfMedians.length} tests, ${trend.rows.filter((r) => r.flagged).length} flagged)`;
+      : `green (${perfMedians.length} tests, ${perfSeries.rows.filter((r) => r.flagged).length} flagged)`;
+
+  const suiteLines =
+    failing.length === 0 && noReport.length === 0
+      ? `green (${outcome.ran} tests, no retries)`
+      : `red (${new Set(failing.map((row) => row.test)).size} failing${noReport.length > 0 ? `, ${noReport.length} job(s) without a report` : ''})`;
+  const repeatRan = repeatRates.reduce((sum, row) => sum + row.runs, 0);
+  const repeatFailed = repeatRates.filter((row) => row.passed < row.runs).length;
+  const tiers = [
+    { name: 'Suite (every browser test once, no retries)', result: suiteLines },
+    jobTier('Coverage (85 %, every unit file)', jobs.coverage),
+    jobTier('Brakes (`npm run test:brakes`)', jobs.brakes),
+    { name: 'Perf (`npm run test:perf`)', result: perfResult },
+    quarantineReport === null
+      ? jobTier('Quarantine × repeat', jobs.quarantine, 'nothing to run')
+      : (() => {
+          // A quarantined test that still fails is expected to show here: the table below has
+          // each test's pass rate, and an entry leaves the list only at 10 of 10.
+          const low = rates.filter((row) => row.passed < row.runs);
+          return {
+            name: 'Quarantine × repeat',
+            result:
+              low.length === 0
+                ? `green (${rates.reduce((sum, row) => sum + row.runs, 0)} runs)`
+                : `${low.length} of ${rates.length} tests below ${low[0].runs}/${low[0].runs} (see the table)`,
+          };
+        })(),
+    planned.repeat.shards.length === 0
+      ? { name: 'Repeat (bounded)', result: 'nothing to repeat' }
+      : repeatReport === null
+        ? jobTier('Repeat (bounded)', jobs.repeat, 'nothing to repeat')
+        : {
+            name: 'Repeat (bounded)',
+            result:
+              jobs.repeat === 'success' || repeatFailed > 0
+                ? repeatFailed > 0
+                  ? `red (${repeatFailed} of ${repeatRates.length} tests failed a run)`
+                  : `green (${repeatRan} runs)`
+                : `red (job ${jobs.repeat})`,
+          },
+    jobTier('Unused references', jobs.references),
+  ];
   const data = {
-    perf: { result: perfResult, ...trend },
     date: now,
     sha: process.env.GITHUB_SHA ?? '',
     runUrl: `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`,
     gate,
     tiers,
-    // Only the last seven days count for the issue; the older rows served the hunt plan.
-    flaky: tally(
-      planned.flaky.filter(
-        (/** @type {{ date: string }} */ row) =>
-          Date.parse(row.date) >= Date.parse(now) - CANDIDATE_DAYS * 86_400_000,
-      ),
-    ),
+    failing,
+    noReport,
+    unstable,
+    tooLong: slow.tooLong,
+    notHunted: planned.repeat.notHunted ?? [],
+    timings: planned.timings,
+    perf: perfSeries,
+    slowest: slow.series,
     quarantine: quarantineList.map((/** @type {{ test: string, since: string }} */ entry) => {
       const found = rates.find((row) => row.test === entry.test);
       return {
@@ -567,11 +853,11 @@ function status() {
   };
   // A nightly whose build failed tested nothing: no SHA is recorded, so the next
   // scheduled run does not skip that commit.
-  const incomplete = Object.values(jobs).some(
-    (result) => result === 'skipped' || result === 'cancelled',
+  const incomplete = Object.entries(jobs).some(
+    ([name, result]) => (result === 'skipped' && name !== 'repeat') || result === 'cancelled',
   );
   const sha = incomplete ? 'incomplete' : process.env.NIGHTLY_SHA || data.sha;
-  const body = issueBody({ ...data, sha, collectedRuns: planned.runIds ?? [] });
+  const body = issueBody({ ...data, sha });
   writeFileSync('nightly-body.md', body);
   const issue = findIssue(repo);
   if (issue) {
@@ -589,29 +875,18 @@ function status() {
       `labels[]=${ISSUE_LABEL}`,
     ]);
   }
+  mkdirSync('nightly-tmp', { recursive: true });
 }
 
-/**
- * Every flaky test of the window with its count and runs, most often first.
- * @param {readonly { test: string, run: string }[]} rows
- */
-export function tally(rows) {
-  /** @type {Map<string, string[]>} */
-  const map = new Map();
-  for (const row of rows) map.set(row.test, [...(map.get(row.test) ?? []), row.run]);
-  return [...map]
-    .map(([test, runs]) => ({ test, count: runs.length, runs }))
-    .sort((a, b) => b.count - a.count || a.test.localeCompare(b.test));
-}
-
-function main() {
+async function main() {
   const command = process.argv[2];
-  if (command === 'plan') plan();
+  if (command === 'plan') await plan();
+  else if (command === 'args') args();
   else if (command === 'status') status();
   else {
-    console.error('usage: node scripts/ci/nightly.mjs plan | status');
+    console.error('usage: node scripts/ci/nightly.mjs plan | args <suite|repeat> <shard> | status');
     process.exit(2);
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

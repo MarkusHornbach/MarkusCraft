@@ -1,27 +1,25 @@
-// CI timing tools: the `report` job's summary from the shards' Playwright JSON; with
-// --assign, spec lists per shard (longest spec first onto the least loaded shard) for
-// e2e/shards.json; with --files, the specs one shard job runs.
+// CI timing tools: the `report` job's summary from the shards' Playwright JSON; with --refresh,
+// `e2e/timings.json` (median seconds per test over several reports, the data that sizes the gate's
+// and the nightly's shards); `testSeconds` answers what one test costs, with the defaults of a
+// test the file does not know.
 // @ts-check
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-
-/** Shards per project in `ci.yml`. */
-export const SHARD_COUNTS = { game: 4, multiplayer: 3 };
-
-/** Spec files of the `multiplayer` project (the same pattern as playwright.config.ts). */
-const MULTIPLAYER = /^mp[A-Z]\w*\.spec\.ts$/;
 
 /** How many of the slowest tests the summary lists. */
 const SLOWEST = 20;
 
 /**
- * @typedef {{ duration?: number, shardIndex?: number }} JsonResult
- * @typedef {{ projectName?: string, status?: string, results?: JsonResult[] }} JsonTest
- * @typedef {{ title?: string, file?: string, tests?: JsonTest[] }} JsonSpec
+ * @typedef {{ duration?: number, shardIndex?: number, status?: string }} JsonResult
+ * @typedef {{ projectName?: string, status?: string, timeout?: number,
+ *   annotations?: { type?: string }[],
+ *   results?: JsonResult[] }} JsonTest
+ * @typedef {{ title?: string, file?: string, tags?: string[], tests?: JsonTest[] }} JsonSpec
  * @typedef {{ title?: string, file?: string, specs?: JsonSpec[], suites?: JsonSuite[] }} JsonSuite
  * @typedef {{ suites?: JsonSuite[], stats?: { duration?: number } }} JsonReport
  * @typedef {{ project: string, file: string, title: string, durationMs: number,
- *   status: string, shard: number | null }} TestTime
+ *   status: string, shard: number | null, lastMs: number, tags: string[],
+ *   outcomes: string[], timeoutMs: number, designSkip: boolean }} TestTime
  */
 
 /**
@@ -51,6 +49,13 @@ export function collectTests(report, shard = null) {
           file: spec.file ?? suite.file ?? '',
           title: [...inner, spec.title ?? ''].join(' › '),
           durationMs: results.reduce((sum, result) => sum + (result.duration ?? 0), 0),
+          lastMs: last?.duration ?? 0,
+          tags: spec.tags ?? [],
+          outcomes: results.map((result) => result.status ?? ''),
+          timeoutMs: test.timeout ?? 0,
+          designSkip: (test.annotations ?? []).some(
+            (note) => note.type === 'skip' || note.type === 'fixme',
+          ),
           status: test.status ?? 'unknown',
           shard: shard ?? (typeof last?.shardIndex === 'number' ? last.shardIndex : null),
         });
@@ -158,33 +163,6 @@ export function summarize(tests) {
 }
 
 /**
- * Spec lists for `count` shards of one project: specs sorted by their time, longest first,
- * each onto the shard with the least time so far (the lower index on a tie).
- * @param {readonly TestTime[]} tests
- * @param {string} project
- * @param {number} count
- * @returns {string[][]}
- */
-export function assignShards(tests, project, count) {
-  const specs = [
-    ...groupBy(
-      tests.filter((test) => test.project === project),
-      (test) => test.file,
-    ),
-  ].sort(([a, x], [b, y]) => y.ms - x.ms || a.localeCompare(b));
-  /** @type {string[][]} */
-  const files = Array.from({ length: count }, () => []);
-  const load = new Array(count).fill(0);
-  for (const [file, group] of specs) {
-    let least = 0;
-    for (let i = 1; i < count; i++) if (load[i] < load[least]) least = i;
-    files[least].push(file);
-    load[least] += group.ms;
-  }
-  return files.map((list) => list.sort());
-}
-
-/**
  * The command line's reports: `<n>=<path>` is the report of shard n alone, a plain path a
  * report whose shards are unknown (or carried in the JSON).
  * @param {readonly string[]} args
@@ -198,75 +176,148 @@ export function parseReportArgs(args) {
 }
 
 /**
- * The specs of one shard: its list in `shards.json`, without files that no longer exist,
- * and in the last shard also every spec of the project that the file does not name, so a
- * new spec is never lost. Throws if the shard would run nothing (Playwright would then run
- * the whole project).
- * @param {Record<string, string[][]>} shards
- * @param {string} project
- * @param {number} shard counted from 1
- * @param {readonly string[]} allSpecs every spec file of the project, relative to e2e/
- * @returns {string[]}
+ * @typedef {{ project: string, file: string, title: string, seconds: number }} TimedTest
+ * @typedef {{ file: string, title: string, seconds: number }} TimingPattern
+ * @typedef {{ generated: string, reports: number,
+ *   defaults: { game: number, multiplayer: number }, patterns: TimingPattern[],
+ *   tests: TimedTest[] }} Timings
  */
-export function shardFiles(shards, project, shard, allSpecs) {
-  const lists = shards[project];
-  if (!Array.isArray(lists) || shard < 1 || shard > lists.length) {
-    throw new Error(`shards.json has no shard ${shard} of ${project}`);
-  }
-  const existing = new Set(allSpecs);
-  const files = lists[shard - 1].filter((file) => existing.has(file));
-  if (shard === lists.length) {
-    const named = new Set(lists.flat());
-    files.push(...allSpecs.filter((file) => !named.has(file)));
-  }
-  if (files.length === 0) throw new Error(`shard ${shard} of ${project} has no specs`);
-  return [...new Set(files)].sort();
+
+/** What a test missing from `e2e/timings.json` counts as (seconds), per project. */
+export const DEFAULT_SECONDS = { game: 60, multiplayer: 120 };
+
+/** @param {number[]} values */
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /**
- * The spec files of a project among the names of the e2e folder.
- * @param {readonly string[]} names
- * @param {string} project
+ * The timings file from several merged reports: per test the median of its last attempt's
+ * duration over the reports in which it passed (a test that never passed keeps its slowest
+ * duration, so a hang is not hidden). The `patterns` of the old file stay: they cost a family of
+ * generated tests that no report has yet.
+ * @param {readonly JsonReport[]} reports
+ * @param {string} generated an ISO date
+ * @param {Timings | null} [previous]
+ * @returns {Timings}
  */
-export function projectSpecs(names, project) {
-  const specs = names.filter((name) => name.endsWith('.spec.ts'));
-  return specs.filter((name) => MULTIPLAYER.test(name) === (project === 'multiplayer')).sort();
+export function buildTimings(reports, generated, previous = null) {
+  /** @type {Map<string, { project: string, file: string, title: string, ok: number[], bad: number[] }>} */
+  const seen = new Map();
+  for (const report of reports) {
+    for (const test of collectTests(report)) {
+      const key = `${test.project}\u0000${test.file}\u0000${test.title}`;
+      const entry = seen.get(key) ?? {
+        project: test.project,
+        file: test.file,
+        title: test.title,
+        ok: [],
+        bad: [],
+      };
+      if (test.status === 'skipped') continue;
+      (test.status === 'expected' || test.status === 'flaky' ? entry.ok : entry.bad).push(
+        test.lastMs,
+      );
+      seen.set(key, entry);
+    }
+  }
+  const tests = [...seen.values()]
+    .map((entry) => ({
+      project: entry.project,
+      file: entry.file,
+      title: entry.title,
+      seconds: Math.round(median(entry.ok.length > 0 ? entry.ok : entry.bad) / 100) / 10,
+    }))
+    .sort(
+      (a, b) =>
+        a.project.localeCompare(b.project) ||
+        a.file.localeCompare(b.file) ||
+        a.title.localeCompare(b.title),
+    );
+  return {
+    generated,
+    reports: reports.length,
+    defaults: DEFAULT_SECONDS,
+    patterns: previous?.patterns ?? [],
+    tests,
+  };
 }
 
-function main() {
-  const args = process.argv.slice(2);
-  if (args[0] === '--files') {
-    // --files <project> <shard>: one path per line, `e2e/<spec>` (the folder anchors the
-    // name, since Playwright reads each argument as a pattern on the path).
-    const [, project, shard] = args;
-    const shards = JSON.parse(readFileSync('e2e/shards.json', 'utf8'));
-    const specs = projectSpecs(readdirSync('e2e'), project);
-    for (const file of shardFiles(shards, project, Number(shard), specs)) {
-      process.stdout.write(`e2e/${file}\n`);
+/**
+ * What one test costs: its median, else the first matching pattern, else the project default.
+ * @param {Timings} timings
+ * @param {{ project: string, file: string, title: string }} test
+ * @returns {number}
+ */
+export function testSeconds(timings, test) {
+  const known = timings.tests.find(
+    (t) => t.project === test.project && t.file === test.file && t.title === test.title,
+  );
+  if (known) return known.seconds;
+  for (const pattern of timings.patterns) {
+    if (pattern.file === test.file && new RegExp(pattern.title).test(test.title)) {
+      return pattern.seconds;
     }
+  }
+  return test.project === 'multiplayer' ? timings.defaults.multiplayer : timings.defaults.game;
+}
+
+/**
+ * Whole days between the file's date and `today` (both ISO dates).
+ * @param {Timings} timings
+ * @param {string} today
+ */
+export function timingsAgeDays(timings, today) {
+  return Math.floor((Date.parse(today) - Date.parse(timings.generated)) / 86_400_000);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === '--refresh') {
+    // --refresh <merged.json>...: rewrites e2e/timings.json from the given merged reports.
+    const files = args.slice(1);
+    if (files.length === 0) {
+      console.error('usage: node scripts/ci/timings.mjs --refresh <merged.json>...');
+      process.exit(2);
+    }
+    /** @type {Timings | null} */
+    let previous = null;
+    try {
+      previous = JSON.parse(readFileSync('e2e/timings.json', 'utf8'));
+    } catch {
+      // The first file has no predecessor.
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const reports = files.map((file) => JSON.parse(readFileSync(file, 'utf8')));
+    const built = buildTimings(reports, today, previous);
+    // Tests the suite no longer has (renamed, removed) drop out.
+    const { listTests } = await import('./specList.mjs');
+    const current = new Set(listTests().map((t) => `${t.project}\u0000${t.file}\u0000${t.title}`));
+    built.tests = built.tests.filter((t) =>
+      current.has(`${t.project}\u0000${t.file}\u0000${t.title}`),
+    );
+    writeFileSync('e2e/timings.json', JSON.stringify(built) + '\n');
+    console.log(`e2e/timings.json: ${reports.length} report(s); run prettier on it`);
     return;
   }
-  const assign = args[0] === '--assign';
-  const reports = parseReportArgs(assign ? args.slice(1) : args);
+  const reports = parseReportArgs(args);
   if (reports.length === 0) {
     console.error(
-      'usage: node scripts/ci/timings.mjs [--assign] [<shard>=]<report.json>... | --files <project> <shard>',
+      'usage: node scripts/ci/timings.mjs [<shard>=]<report.json>... | --refresh <report.json>...',
     );
     process.exit(2);
   }
   const tests = reports.flatMap(({ shard, path }) =>
     collectTests(JSON.parse(readFileSync(path, 'utf8')), shard),
   );
-  if (assign) {
-    /** @type {Record<string, string[][]>} */
-    const shards = {};
-    for (const [project, count] of Object.entries(SHARD_COUNTS)) {
-      shards[project] = assignShards(tests, project, count);
-    }
-    process.stdout.write(JSON.stringify(shards, null, 2) + '\n');
-  } else {
-    process.stdout.write(summarize(tests));
-  }
+  process.stdout.write(summarize(tests));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

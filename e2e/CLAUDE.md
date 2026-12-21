@@ -15,8 +15,8 @@ references and the performance test are in `docs/testing.md`.
   `openTestPlayer`, `hostRoom`, `joinRoom`, `untilNet`, the room-time helpers), `mp*.spec.ts` (tests with several
   game pages; project `multiplayer`; `mpHarden.spec.ts`: overlay, host without frames,
   soak, large world; `mpFigure.spec.ts`: the figure of others), `playerSection.spec.ts`
-  ("Your player"), `leaves.spec.ts` ("Collide with leaves"), `shards.json` (spec lists per
-  CI shard)
+  ("Your player"), `leaves.spec.ts` ("Collide with leaves"), `timings.json` (median
+  seconds per test; sizes the CI shards)
 
 ## Rules
 
@@ -28,8 +28,11 @@ references and the performance test are in `docs/testing.md`.
   which allows exactly that message (`ALLOWED_CONSOLE` in `e2e/fixtures.ts`); CI runs
   without it.
 - Run the browser suite alone: a build or `npm run check` in parallel makes menu tests
-  time out. The full e2e run takes about an hour in a cloud session and runs in CI; locally
-  run the affected specs, long commands in the background.
+  time out. The whole suite runs only in the nightly (an hour in a cloud session); locally
+  run the affected specs (`npm run affected`), long commands in the background.
+- Headless runs (moved from the root `CLAUDE.md`): wait on game state, never on fixed sleeps;
+  `e2e/fixtures.ts` fails a test whose page logs a console error or warning; after changing
+  anything visual, open the produced screenshots with the Read tool and judge them by eye.
 - Without `test=1` the page starts in the world menu and `?seed=` only pre-fills the "New
   world" form. Such tests use `openMenu`, `createWorld`, `pauseWithMouse` and
   `backToWorlds` from `e2e/game.ts`. `openMenu` stores a render distance of 2 first: three
@@ -59,13 +62,27 @@ are always dirty: assert `save.problem`, not `save.dirty`.
 
 ## The gate rule (`docs/test-tiers.md`)
 
-A spec in the PR gate asserts no elapsed wall-clock time, waits only on game state and
-counters (a timeout below 10 s on a wait for another page or a rendered result is wrong),
-and passes `--repeat-each 3` locally when new or changed (say so in the commit body). A
-load or endurance test gets `{ tag: '@nightly' }` and leaves the gate; an unstable test
-unrelated to your work goes to `tests/quarantine.json`. Never pass `--grep-invert` on the
-command line (it replaces the config's list). `MC_NIGHTLY=1` / `MC_QUARANTINE=run` run
-the tagged / quarantined tests.
+A spec in the pull request gate asserts no elapsed wall-clock time, waits only on game state and
+counters (a timeout below 10 s on a wait for another page or a rendered result is wrong), and has
+no retry. A load, endurance or real-time test gets `{ tag: '@nightly' }` and leaves the gate; an
+unstable test unrelated to your work goes to `tests/quarantine.json` with a named cause. Never
+pass `--grep-invert` on the command line (it replaces the config's list). `MC_NIGHTLY=1` /
+`MC_QUARANTINE=run` run the tagged / quarantined tests.
+
+- **The gate runs a small core plus the areas the change touches** (`tests/gate.json`,
+  `tests/areas.json`). **A new spec file needs its line in `tests/areas.json`** (the area whose
+  source it tests, rank 1) in the same pull request, or `scripts/ci/select.test.ts` fails; a
+  new reference screenshot is selected with the spec that names it. Run `npm run affected --
+--list` to see what your change selects and why.
+- **Before a push** to a branch with an open pull request run `npm run affected` once (it runs
+  the related slow unit files and the selected specs) and `npm run build`. A new or changed
+  test needs no local repeat: the nightly repeats it three times.
+- **A new test file's timing** counts 60 s (game) or 120 s (room) until `e2e/timings.json`
+  knows it (`node scripts/ci/timings.mjs --refresh <merged.json>…`). The lab scenarios have one
+  generated test each in `e2e/lab.spec.ts`; a new scenario needs no spec line.
+- **A test sets its own timeout only with a comment** that names its slowest nightly duration
+  (the timeout is at least 3 times it); a test above a third of its timeout is listed as "too
+  long" in the nightly issue.
 
 ## Touch tests
 
@@ -97,26 +114,9 @@ Open heavy pages (`openTestPlayer` generates a world) before a room opens: on a 
 runner a load seconds long can starve a guest past the heartbeat, which then rejoins with a
 new id (`docs/fix-mp-list-report.md`).
 
-## Multiplayer tests
+## Multiplayer tests and the one room time
 
-Every build's ids carry its build id, so tests running alongside see each other's
-devices: a test that needs a list of only its own devices (the `net-test` reference)
-starts a PeerJS server of its own on another port (`ownServer` in `e2e/netTest.spec.ts`)
-and closes its pages before stopping it. A test whose page reaches a closed port or a
-server without discovery allows exactly the message Chromium itself logs for it
-(`allowConsole`). Tests whose pictures show a figure or a head icon fix the look with
-`look=`. The `net` test API: `docs/testing.md`, "Multiplayer".
-
-## One room time (Test 1c)
-
-Test mode's room clock is `step` (`roomclock=wall` only where real time or the real
-connection is the subject, `docs/test-1c-plan.md` 6.3). `joinRoom` aligns a test-mode guest
-with its host's room; then only `stepRoom` / `tickRoom` / `stepRoomUntil` (or `stepPage` in
-shared helpers) move room time, every page alike, in slices of 6 steps, each ended by the
-barrier `settleRoom` (all sent messages handled; it fails at once on a doubled connection
-or a page stepped alone). `untilNet` settles, then only observes. A set pose reaches the
-others with a slice (`tickRoom(room, 6)`), a figure is drawn there 12 steps later. A pixel
-check follows `untilFrames` or `holdStill`.
+Moved to `docs/testing.md`, "Multiplayer specs and the one room time (Test 1c)".
 
 Before changing the touch tests read the "Decisions and deviations" of
 `docs/phase-2a-report.md`; for the multiplayer tests `docs/phase-6a-report.md` and

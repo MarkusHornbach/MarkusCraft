@@ -96,7 +96,7 @@ describe('generateChunk', () => {
       const cz = Math.floor(z / CHUNK_SIZE);
       const blocks = terrain.generateChunk(cx, cz);
       const at = (y: number) => blocks[blockIndex(x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE)];
-      // Bare rock (Phase 3) has its own tests in terrainV1.test.ts.
+      // Bare rock (Phase 3) has its own tests in terrainV1.slow.test.ts.
       if (terrain.isRock(x, z)) continue;
       if (h > SEA_LEVEL + 2) {
         seen.grass = true;

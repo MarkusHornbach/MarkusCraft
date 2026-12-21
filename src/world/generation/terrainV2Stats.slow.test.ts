@@ -78,7 +78,7 @@ describe('generator 2 shapes over the measured seeds', () => {
   });
 
   it('Phase 7 AC2.5: ores and clay as in version 1 for every shape', () => {
-    // The tolerances of the version 1 tests (terrainV1.test.ts, Phase 3 AC1.3, AC1.6).
+    // The tolerances of the version 1 tests (terrainV1.slow.test.ts, Phase 3 AC1.3, AC1.6).
     for (const s of TERRAIN_SHAPES) {
       const share = shares(s);
       expect(share.coal, s).toBeGreaterThanOrEqual(0.8);

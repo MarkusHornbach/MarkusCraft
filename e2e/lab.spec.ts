@@ -1,6 +1,6 @@
 // Lab 1a: the test lab (setting, menu entry, lab screen, lab worlds, `lab=`) and the
-// scenarios doing what they say. "Every scenario opens": the first of two parts here, the
-// second in `labOpen.spec.ts` (Story 1b, more than 20 scenarios).
+// scenarios doing what they say. "Every scenario opens" is one generated test per scenario and mode.
+import { SCENARIOS } from '../src/scenarios/registry';
 import { expect, test } from './fixtures';
 import { getBlock, getState, pauseWithMouse, step, submit, untilPlaying, whenIdle } from './game';
 import {
@@ -21,17 +21,17 @@ const COOLDOWN_STEPS = 24;
 /** DROWN_INTERVAL_MS in steps. */
 const DROWN_STEPS = 120;
 
-test.describe('Lab 1a: every scenario opens (part 1 of 2)', () => {
-  test('AC3.1: lab=<id> without test=1, for every registry entry', async ({ page }) => {
-    test.setTimeout(300_000);
-    await opensWithoutTest(page, 1, 2);
+// One test per scenario and mode (Test 2a): a hang names its scenario, every test has the
+// default timeout, and the gate runs the scenarios whose registry entry changed.
+for (const { id } of SCENARIOS) {
+  test(`AC3.1: lab=${id} without test=1 opens`, async ({ page }) => {
+    await opensWithoutTest(page, id);
   });
 
-  test('AC3.2: test=1&lab=<id> for every registry entry', async ({ page }) => {
-    test.setTimeout(300_000);
-    await opensInTest(page, 1, 2);
+  test(`AC3.2: test=1&lab=${id} opens`, async ({ page }) => {
+    await opensInTest(page, id);
   });
-});
+}
 
 test('AC3.7: an unknown lab id shows the world menu with a line and opens no world', async ({
   page,

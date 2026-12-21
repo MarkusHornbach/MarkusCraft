@@ -8,3 +8,10 @@ playwright-report/
 blob-report/
 perf-results.json
 perf-*.json
+
+# CI plan files written by scripts/ci
+gate-plan.json
+nightly-plan.json
+shard-files.txt
+shard-grep.txt
+unit-select.json

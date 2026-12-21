@@ -53,57 +53,40 @@ input (keys, mouse, fingers, controller) ──► Input ──► Game (fixed 6
 
 ## CI jobs
 
-`.github/workflows/ci.yml`; the summary and the rules for sessions are in the root
-`CLAUDE.md`, section "CI".
+`.github/workflows/ci.yml` (the gate), `nightly.yml`, `repeat.yml`, `deploy.yml`; the rules,
+the selection and the time limits are in `docs/test-tiers.md`, the summary for sessions in the
+root `CLAUDE.md`, section "CI".
 
-**Triggers** (moved from the root `CLAUDE.md`, Phase 9 part A planning): every `push`
-(only `main` runs the full suite) and `pull_request` (`opened`, `synchronize`, `reopened`,
-`ready_for_review`). Runs on `main` are never cancelled; others are cancelled by a newer
-one of the same event and ref. Docs-only pull requests skip the browser tests; `CI result`
-is still green. **Time budget:** `checks` within 8 minutes, a pull request run within 25
-minutes (rebalancing: below).
+**Triggers:** `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`), `push`
+to `main` only, and `workflow_dispatch` with the input `files` (a change set to measure).
+Runs on `main` are never cancelled; a newer push cancels the older run of a pull request, and
+every dispatch is its own concurrency group. A pull request that changes only `.md` files skips
+`build` and `e2e`; `CI result` is still green.
 
-- `changes` (always): `full`: push to `main` yes; pull request yes unless only `.md` files;
-  other pushes no.
-- `checks` (always): npm ci, actionlint (pinned, SHA-256 checked), lint, docs
-  budget, type check, unit tests with coverage.
-- `unit-timed` ("area brakes", always, beside `checks`): `npm run test:brakes`, the plain run
-  of the ten `*.brake.test.ts` files (coverage skips wall-clock limits; Test 1b). The job id
-  stays: `CI result` lists it.
-- `build` (`full`): `npm run build`, uploads `dist/` (artifact `dist`).
-- `e2e-game` (`full`, after `build`): four shards, `--project=game` with the specs of
-  `e2e/shards.json`, blob report each.
-- `e2e-mp` (`full`, after `build`): three shards, `--project=multiplayer` with the specs of
-  `e2e/shards.json`, each with its own signaling server.
-- `report` (`full`, after the shards): merges the blobs into HTML and JSON, timing summary
-  in the job summary, artifacts `e2e-timings` (90 days) and, when a shard failed,
+- `select` (always): `scripts/ci/select.mjs`: the changed files, the picked tests with the reason
+  for each, the shard matrix, the deferred tests (job summary); uploads `gate-plan.json`.
+- `checks` (after `select`): npm ci, actionlint (pinned, SHA-256 checked), lint, docs budget,
+  type check, the ordinary unit pass and the slow and solo files related to the change.
+- `build` (after `select`, unless Markdown only): `npm run build`, uploads `dist/`.
+- `e2e` (after `build`): the matrix of `select`, one job per shard, each with its own
+  signaling and storage server (Playwright's `webServer`); blob report each.
+- `report` (after `e2e`): merges the blobs into HTML and JSON, timing summary, the verdict of
+  `scripts/ci/gateReport.mjs`; artifacts `e2e-timings` (90 days) and, on a failure,
   `playwright-report` (14 days).
 - `CI result` (always): the one required check: green only if every job that had to run
   passed and the others were skipped.
 
-Test 1a (`docs/test-tiers.md`): `ci.yml` also has `workflow_dispatch` (each dispatch is its
-own concurrency group, for the ten-run stability criterion); the browser jobs run with
-`retries: 1` (`CI` set; `MC_RETRIES` overrides), skip the quarantined tests
-(`tests/quarantine.json`) and the `@nightly` ones; `report` also writes the list of flaky
-tests (passed only on the retry) into the job summary and `flaky.json` in the `e2e-timings`
-artifact (`scripts/ci/flaky.mjs`), and fails on an unused reference screenshot
-(`scripts/ci/references.mjs`). **`nightly.yml`** (schedule 03:37 UTC and dispatch): `plan`
-(skips when `main` is the SHA recorded in the issue), `build`, `perf` (`npm run test:perf` × 3, the median), `e2e-nightly`, `quarantine`
-(× repeat), `flake-hunt`, `status` (writes the issue "Nightly status",
-`scripts/ci/nightly.mjs`).
+**Nightly** (`nightly.yml`, schedule 03:37 UTC and dispatch): `plan`, `build`, `suite` (every
+browser test once), `coverage`, `brakes`, `perf`, `quarantine`, `repeat`, `references`, `status`
+(writes the issue "Nightly status", `scripts/ci/nightly.mjs`); details in `docs/test-tiers.md`.
 
-**Rebalancing:** a session that sees a green run above 25 minutes, or a shard above 15,
-rebalances (`node scripts/ci/timings.mjs --assign <shard>=<json>... > e2e/shards.json`,
-then `npm run format`) or adds a shard in its own part, and records it in its report.
-Timing data: the `report` job's summary and its artifact `e2e-timings`.
-
-Time limits per job: `changes` 5, `checks` 20 (coverage alone takes up to 12.2 minutes on
-a slow runner), `unit-timed` 10, `build` 10, each shard 30, `report` 10,
-`CI result` 5 minutes. **Spec lists per shard:** `e2e/shards.json` is made by `--assign` from the `e2e-timings`
-JSON, longest spec first onto the shard with the least time; `timings.mjs --files <project> <n>`
-gives a shard job its list; a new spec file needs nothing (it runs in the last shard of its
-project until the next rebalancing places it). The artifact `e2e-timings` holds one JSON
-per shard, `game-N.json` / `mp-N.json`, the merged `merged.json` and `summary.md`.
+**Time budget:** a pull request run reaches `CI result` in about 10 minutes (at most 12 on a
+slow runner): `select` and `checks` and `build` before the shards, a game shard of at most 6
+test-minutes (two workers), a room shard of at most 3 (one worker), at most 8 `e2e` jobs.
+**Rebalancing** is a refresh of `e2e/timings.json` (`node scripts/ci/timings.mjs --refresh
+<merged.json>…`); the packing follows it. Time limits per job: `select` 5, `checks` 12, `build`
+10, `e2e` 15 (Playwright stops after 10), `report` 10, `CI result` 5 minutes; nightly suite and
+repeat shards 60 (Playwright stops after 55), `coverage` and `brakes` 40, `perf` 30.
 
 ## Waiting for CI in a cloud session
 
@@ -118,10 +101,21 @@ CI without a live background poller that will wake it (owner, 2026-12-11).
   start the next one.
 - **Never kill what you will need** (`pkill -f` on a pattern can hit the poller). Stop a
   poller only by its own pid, and start its replacement first.
-- **A notification is no result.** Read the runs after it (conclusion, `run_attempt`,
-  `flaky.json` of the `e2e-timings` artifact); exit 144 means a killed poller.
+- **A notification is no result.** Read the runs after it (conclusion, the `report` job's
+  summary); exit 144 means a killed poller.
 - **Carry on without being asked** until the pull request is merged or closed: fix, push,
-  redispatch, then wait with a new poller.
+  then wait with a new poller.
+
+**Fix pushes** (Test 2):
+
+- **Wait for the whole run.** Do not push a fix while any job of the run is still going: an
+  early push cancels unfinished shards that may hold further failures.
+- **Collect every failure first:** the failing tests from `report`'s summary, and the deferred
+  list of `select`.
+- **Fix them all, verify locally** (`npm run affected` plus the named specs), **push once.**
+- **No second try:** nobody re-runs a failed job to get green. The one exception is an
+  infrastructure failure before any test ran (a browser download), re-run once and recorded
+  in the report.
 
 ## Files of directories without a nested `CLAUDE.md`
 
@@ -143,15 +137,19 @@ CI without a live background poller that will wake it (owner, 2026-12-11).
   edit's time goes on the `edit` route; run it bundled), `docsCoverage.mjs` (names of an
   old `CLAUDE.md` missing from today's rule files), `mapAnchor.ts` (the lab anchor
   `mapView`: `src/radar/layers/CLAUDE.md`), `campStats.ts` (camp distances per world).
-- `scripts/ci/` (the CI jobs' logic, no dependencies): `changes.mjs` (does the run need the
-  full suite), `ciResult.mjs` (the verdict of `CI result`), `timings.mjs` (blob reports'
-  JSON → timing summary; `--assign`: spec lists per shard; `--files`: the specs of one
-  shard job), `docsBudget.mjs` (sizes of the `CLAUDE.md` files and the device test list,
-  the link check), `flakeHistory.mjs` (failures per test and class from the Actions history),
-  `quarantine.mjs` (the quarantine list and its filters), `flaky.mjs`, `references.mjs`,
-  `nightly.mjs`, `perf.mjs` (Tests 1a, 1b: `docs/test-tiers.md`); unit tests `*.test.ts` next to them. Before changing them or `ci.yml`
-  read the "Decisions and deviations" of `docs/ci-1-report.md`.
-- `.github/workflows/`: `ci.yml`, `nightly.yml`, `deploy.yml`.
+- `scripts/ci/` (the CI jobs' logic, no dependencies): `select.mjs` (the gate's selection, shards,
+  `args <n>` for a shard job), `specList.mjs` (every browser test from `playwright --list`),
+  `gate.mjs` (the lists of `tests/gate.json` and their budgets), `unitSelect.mjs` (related slow and
+  solo unit files), `affected.mjs` (`npm run affected`), `replay.mjs` and `prHistory.mjs` (the
+  evidence of Test 2a), `gateReport.mjs` (the `report` job's verdict), `ciResult.mjs` (the verdict
+  of `CI result`), `timings.mjs` (blob reports' JSON → timing summary; `--refresh`:
+  `e2e/timings.json`), `docsBudget.mjs` (sizes of the `CLAUDE.md` files and the device test list,
+  the link check), `quarantine.mjs` (the quarantine list and its filters), `references.mjs`,
+  `nightly.mjs`, `perf.mjs` (`docs/test-tiers.md`); unit tests `*.test.ts` next to them.
+  Before changing them or `ci.yml` read the "Decisions and deviations" of `docs/ci-1-report.md`
+  and `docs/test-2a-report.md`.
+- `.github/workflows/`: `ci.yml`, `nightly.yml`, `repeat.yml`, `deploy.yml`; `.github/actions/e2e-setup`
+  (Node, dependencies, cached Chromium, `dist` for a browser job).
 - `docs/`: phase plans and reports, `ci-1-plan.md` and `ci-1-report.md` (CI round 1),
   `docs-1-plan.md` and `docs-1-report.md` (Docs round 1), `device-tests.md` (the open
   tests on real devices, filled out by the owner) and `device-tests-done.md`,
@@ -306,71 +304,76 @@ Moved from the root `CLAUDE.md` (Phase 9 part A planning; rows 7A–8B3b in Kit 
 planning; rows 9A1–9C2 in Balance 1a; rows Lab 1a–9E2 in Story 1 planning; rows Map 1a–Fix Key 1 in Story 2 planning; rows Test 1a–Kit 1b in Guide 1 planning; rows Kit 1c–Test 1c2 in Camp 1 planning; rows Balance 1a–Fix Crag 1 and the "Built series" text in Storage 1 planning). Before changing an area, read the "Decisions and deviations" of the reports
 whose row names it.
 
-| Part       | Plan                           | Report                           | Before changing                               |
-| ---------- | ------------------------------ | -------------------------------- | --------------------------------------------- |
-| 1          | `docs/phase-1-plan.md`         | `docs/phase-1-report.md`         | world, meshing, physics, the test API         |
-| 2A         | `docs/phase-2-plan.md`         | `docs/phase-2a-report.md`        | input, the menu, the touch tests              |
-| 3A         | `docs/phase-3-plan.md`         | `docs/phase-3a-report.md`        | generation, actions, saves, menus, start      |
-| 3B         | `docs/phase-3-plan.md`         | `docs/phase-3b-report.md`        | items, inventory, break rules                 |
-| 3C         | `docs/phase-3-plan.md`         | `docs/phase-3c-report.md`        | recipes, tools, break rules, recipe list      |
-| 4A         | `docs/phase-4-plan.md`         | `docs/phase-4a-report.md`        | light, chunks, mesher, shader, references     |
-| 4P         | `docs/phase-4p-plan.md`        | `docs/phase-4p-report.md`        | performance test, `Input`, screens            |
-| 4E         | `docs/phase-4e-plan.md`        | `docs/phase-4e-report.md`        | remeshing after edits, chunk budget           |
-| 4B         | `docs/phase-4-plan.md`         | `docs/phase-4b-report.md`        | torch, block flags, night, Brightness         |
-| 5A         | `docs/phase-5-plan.md`         | `docs/phase-5a-report.md`        | `Input`, controller, focus, menus, back       |
-| Polish 1   | `docs/polish-1-plan.md`        | `docs/polish-1-report.md`        | the recipe list, the hold                     |
-| 5B         | `docs/phase-5-plan.md`         | `docs/phase-5b-report.md`        | inventory screen, recipe list, focus          |
-| 6A         | `docs/phase-6-plan.md`         | `docs/phase-6a-report.md`        | network layer, network test, mp specs         |
-| 6B         | `docs/phase-6-plan.md`         | `docs/phase-6b-report.md`        | sessions, protocol, room menus, mp specs      |
-| 6C         | `docs/phase-6-plan.md`         | `docs/phase-6c-report.md`        | save format, timed breaking in rooms          |
-| 6D         | `docs/phase-6-plan.md`         | `docs/phase-6d-report.md`        | figure, looks, identity, "Your player"        |
-| 6E         | `docs/phase-6-plan.md`         | `docs/phase-6e-report.md`        | overlay, relayed poses, `players`             |
-| CI 1       | `docs/ci-1-plan.md`            | `docs/ci-1-report.md`            | `ci.yml`, `scripts/ci/`                       |
-| Fix pad    | –                              | `docs/fix-pad-flaky-report.md`   | pad test timing, back pairing                 |
-| Fix CI     | –                              | `docs/fix-ci-flaky-report.md`    | back guard window, net test waits             |
-| Docs 1     | `docs/docs-1-plan.md`          | `docs/docs-1-report.md`          | `CLAUDE.md` layout, docs budget               |
-| 7A         | `docs/phase-7a-plan.md`        | `docs/phase-7a-report.md`        | generator 2, save format 3, leaves            |
-| 8A1        | `docs/phase-8a-plan.md`        | `docs/phase-8a1-report.md`       | progress, save format 4, Tasks tab, bot       |
-| 8A2        | `docs/phase-8a-plan.md`        | `docs/phase-8a2-report.md`       | shared progress, protocol, mp specs           |
-| Polish 2   | `docs/polish-2-plan.md`        | `docs/polish-2-report.md`        | tracker, `track`, save format 5, Tasks tab    |
-| Fix Adv 1  | `docs/fix-adventure-1-plan.md` | `docs/fix-adventure-1-report.md` | torch unlock, dark rule, smelting row         |
-| 8B1        | `docs/phase-8b1-plan.md`       | `docs/phase-8b1-report.md`       | radar, ores, feature unlocks, Map tab         |
-| 8B2a       | `docs/phase-8b2-plan.md`       | `docs/phase-8b2a-report.md`      | generator 3, caves, walk check, `caves`       |
-| 8B2b       | `docs/phase-8b2-plan.md`       | `docs/phase-8b2b-report.md`      | radar places, map and circle size             |
-| 8B3a1      | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a1-report.md`     | block state, chest, save format 6, rooms      |
-| 8B3a2      | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`        |
-| 8B3b       | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot      |
-| 9A1        | `docs/phase-9a-plan.md`        | `docs/phase-9a1-report.md`       | creatures, camps, `animals=`, bench, bot      |
-| 9A2        | `docs/phase-9a-plan.md`        | `docs/phase-9a2-report.md`       | creatures in rooms, protocol, mp specs        |
-| Fix UI 1   | –                              | `docs/fix-ui-1-report.md`        | browser menu, Creative radar, `radar=1`       |
-| 9B1        | `docs/phase-9b-plan.md`        | `docs/phase-9b1-report.md`       | health, `hurt`, save format 7, bot, HUD       |
-| 9B2        | `docs/phase-9b-plan.md`        | `docs/phase-9b2-report.md`       | health in rooms, `died`, `damage`, mp specs   |
-| 9C1        | `docs/phase-9c-plan.md`        | `docs/phase-9c1-report.md`       | hunting, `hit`, `eat`, chapter 6, bot hunt    |
-| 9C2        | `docs/phase-9c-plan.md`        | `docs/phase-9c2-report.md`       | hunting in rooms, rewind, `hurt` rows         |
-| Lab 1a     | `docs/lab-1-plan.md`           | `docs/lab-1a-report.md`          | test lab, scenarios, `lab=`, lab worlds       |
-| Lab 1b     | `docs/lab-1-plan.md`           | `docs/lab-1b-report.md`          | dev tools panel, invulnerable, record door    |
-| 9D1        | `docs/phase-9d-plan.md`        | `docs/phase-9d1-report.md`       | enemies, tiers, `strikes`, chapter 7, bench   |
-| 9D2        | `docs/phase-9d-plan.md`        | `docs/phase-9d2-report.md`       | compact rows, room strikes, grace, mp specs   |
-| 9E1        | `docs/phase-9e-plan.md`        | `docs/phase-9e1-report.md`       | guards, lunge, swords, chapter 8, bench       |
-| 9E2        | `docs/phase-9e-plan.md`        | `docs/phase-9e2-report.md`       | delta rows, guards in rooms, mp specs         |
-| Map 1a     | `docs/map-1-plan.md`           | `docs/map-1a-report.md`          | radar, layers, zoom, settings, bench suite 9  |
-| Map 1b     | `docs/map-1-plan.md`           | `docs/map-1b-report.md`          | ring borders, camps, players, task targets    |
-| Fix MP     | –                              | `docs/fix-mp-list-report.md`     | player list order, heavy pages in mp specs    |
-| Fix Key 1  | –                              | `docs/fix-key-1-report.md`       | letter shortcuts by label (QWERTZ Z)          |
-| Test 1a    | `docs/test-1-plan.md`          | `docs/test-1a-report.md`         | tiers, quarantine, retries, nightly           |
-| Test 1b    | `docs/test-1-plan.md`          | `docs/test-1b-report.md`         | counters, brakes, `test:perf`, perf trend     |
-| Test 1c1   | `docs/test-1c-plan.md`         | `docs/test-1c1-report.md`        | room clock, link counts, barrier, `repeat`    |
-| Kit 1a     | `docs/kit-1-plan.md`           | `docs/kit-1a-report.md`          | story kit, flags, save format 8, generator 5  |
-| Fix Dup    | –                              | `docs/fix-mp-dup-report.md`      | one wrapper per incoming data channel         |
-| Kit 1b     | `docs/kit-1-plan.md`           | `docs/kit-1b-report.md`          | templates, protection, wardstones, map zones  |
-| Kit 1c     | `docs/kit-1-plan.md`           | `docs/kit-1c-report.md`          | signs, `read`, sign panel, `kit-all`, bot     |
-| Test 1c2   | `docs/test-1c-plan.md`         | `docs/test-1c2-report.md`        | step clock default, room specs, guard         |
-| Balance 1a | `docs/balance-1-plan.md`       | `docs/balance-1a-report.md`      | melee, fight policy, duels, bot fights, arena |
-| Balance 1b | `docs/balance-1-plan.md`       | `docs/balance-1b-report.md`      | room hit slack, camp aggro in rooms, traffic  |
-| Story 1a   | `docs/story-1-plan.md`         | `docs/story-1a-report.md`        | say, blockAt, story chests, bot camps, flags  |
-| Story 1b   | `docs/story-1-plan.md`         | `docs/story-1b-report.md`        | Story view, `story1/`, bot entry, lab split   |
-| Polish 3   | `docs/polish-3-plan.md`        | `docs/polish-3-report.md`        | target frame, hit numbers, hearts, row health |
-| Fix Crag 1 | –                              | `docs/fix-crag-1-report.md`      | Cragkeeper damage, bands B5 and B7            |
+| Part       | Plan                           | Report                           | Before changing                                  |
+| ---------- | ------------------------------ | -------------------------------- | ------------------------------------------------ |
+| 1          | `docs/phase-1-plan.md`         | `docs/phase-1-report.md`         | world, meshing, physics, the test API            |
+| 2A         | `docs/phase-2-plan.md`         | `docs/phase-2a-report.md`        | input, the menu, the touch tests                 |
+| 3A         | `docs/phase-3-plan.md`         | `docs/phase-3a-report.md`        | generation, actions, saves, menus, start         |
+| 3B         | `docs/phase-3-plan.md`         | `docs/phase-3b-report.md`        | items, inventory, break rules                    |
+| 3C         | `docs/phase-3-plan.md`         | `docs/phase-3c-report.md`        | recipes, tools, break rules, recipe list         |
+| 4A         | `docs/phase-4-plan.md`         | `docs/phase-4a-report.md`        | light, chunks, mesher, shader, references        |
+| 4P         | `docs/phase-4p-plan.md`        | `docs/phase-4p-report.md`        | performance test, `Input`, screens               |
+| 4E         | `docs/phase-4e-plan.md`        | `docs/phase-4e-report.md`        | remeshing after edits, chunk budget              |
+| 4B         | `docs/phase-4-plan.md`         | `docs/phase-4b-report.md`        | torch, block flags, night, Brightness            |
+| 5A         | `docs/phase-5-plan.md`         | `docs/phase-5a-report.md`        | `Input`, controller, focus, menus, back          |
+| Polish 1   | `docs/polish-1-plan.md`        | `docs/polish-1-report.md`        | the recipe list, the hold                        |
+| 5B         | `docs/phase-5-plan.md`         | `docs/phase-5b-report.md`        | inventory screen, recipe list, focus             |
+| 6A         | `docs/phase-6-plan.md`         | `docs/phase-6a-report.md`        | network layer, network test, mp specs            |
+| 6B         | `docs/phase-6-plan.md`         | `docs/phase-6b-report.md`        | sessions, protocol, room menus, mp specs         |
+| 6C         | `docs/phase-6-plan.md`         | `docs/phase-6c-report.md`        | save format, timed breaking in rooms             |
+| 6D         | `docs/phase-6-plan.md`         | `docs/phase-6d-report.md`        | figure, looks, identity, "Your player"           |
+| 6E         | `docs/phase-6-plan.md`         | `docs/phase-6e-report.md`        | overlay, relayed poses, `players`                |
+| CI 1       | `docs/ci-1-plan.md`            | `docs/ci-1-report.md`            | `ci.yml`, `scripts/ci/`                          |
+| Fix pad    | –                              | `docs/fix-pad-flaky-report.md`   | pad test timing, back pairing                    |
+| Fix CI     | –                              | `docs/fix-ci-flaky-report.md`    | back guard window, net test waits                |
+| Docs 1     | `docs/docs-1-plan.md`          | `docs/docs-1-report.md`          | `CLAUDE.md` layout, docs budget                  |
+| 7A         | `docs/phase-7a-plan.md`        | `docs/phase-7a-report.md`        | generator 2, save format 3, leaves               |
+| 8A1        | `docs/phase-8a-plan.md`        | `docs/phase-8a1-report.md`       | progress, save format 4, Tasks tab, bot          |
+| 8A2        | `docs/phase-8a-plan.md`        | `docs/phase-8a2-report.md`       | shared progress, protocol, mp specs              |
+| Polish 2   | `docs/polish-2-plan.md`        | `docs/polish-2-report.md`        | tracker, `track`, save format 5, Tasks tab       |
+| Fix Adv 1  | `docs/fix-adventure-1-plan.md` | `docs/fix-adventure-1-report.md` | torch unlock, dark rule, smelting row            |
+| 8B1        | `docs/phase-8b1-plan.md`       | `docs/phase-8b1-report.md`       | radar, ores, feature unlocks, Map tab            |
+| 8B2a       | `docs/phase-8b2-plan.md`       | `docs/phase-8b2a-report.md`      | generator 3, caves, walk check, `caves`          |
+| 8B2b       | `docs/phase-8b2-plan.md`       | `docs/phase-8b2b-report.md`      | radar places, map and circle size                |
+| 8B3a1      | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a1-report.md`     | block state, chest, save format 6, rooms         |
+| 8B3a2      | `docs/phase-8b3a-plan.md`      | `docs/phase-8b3a2-report.md`     | chest screen, task 21, book 2, `store`           |
+| 8B3b       | `docs/phase-8b3b-plan.md`      | `docs/phase-8b3b-report.md`      | generator 4, loot, Chest radar kind, bot         |
+| 9A1        | `docs/phase-9a-plan.md`        | `docs/phase-9a1-report.md`       | creatures, camps, `animals=`, bench, bot         |
+| 9A2        | `docs/phase-9a-plan.md`        | `docs/phase-9a2-report.md`       | creatures in rooms, protocol, mp specs           |
+| Fix UI 1   | –                              | `docs/fix-ui-1-report.md`        | browser menu, Creative radar, `radar=1`          |
+| 9B1        | `docs/phase-9b-plan.md`        | `docs/phase-9b1-report.md`       | health, `hurt`, save format 7, bot, HUD          |
+| 9B2        | `docs/phase-9b-plan.md`        | `docs/phase-9b2-report.md`       | health in rooms, `died`, `damage`, mp specs      |
+| 9C1        | `docs/phase-9c-plan.md`        | `docs/phase-9c1-report.md`       | hunting, `hit`, `eat`, chapter 6, bot hunt       |
+| 9C2        | `docs/phase-9c-plan.md`        | `docs/phase-9c2-report.md`       | hunting in rooms, rewind, `hurt` rows            |
+| Lab 1a     | `docs/lab-1-plan.md`           | `docs/lab-1a-report.md`          | test lab, scenarios, `lab=`, lab worlds          |
+| Lab 1b     | `docs/lab-1-plan.md`           | `docs/lab-1b-report.md`          | dev tools panel, invulnerable, record door       |
+| 9D1        | `docs/phase-9d-plan.md`        | `docs/phase-9d1-report.md`       | enemies, tiers, `strikes`, chapter 7, bench      |
+| 9D2        | `docs/phase-9d-plan.md`        | `docs/phase-9d2-report.md`       | compact rows, room strikes, grace, mp specs      |
+| 9E1        | `docs/phase-9e-plan.md`        | `docs/phase-9e1-report.md`       | guards, lunge, swords, chapter 8, bench          |
+| 9E2        | `docs/phase-9e-plan.md`        | `docs/phase-9e2-report.md`       | delta rows, guards in rooms, mp specs            |
+| Map 1a     | `docs/map-1-plan.md`           | `docs/map-1a-report.md`          | radar, layers, zoom, settings, bench suite 9     |
+| Map 1b     | `docs/map-1-plan.md`           | `docs/map-1b-report.md`          | ring borders, camps, players, task targets       |
+| Fix MP     | –                              | `docs/fix-mp-list-report.md`     | player list order, heavy pages in mp specs       |
+| Fix Key 1  | –                              | `docs/fix-key-1-report.md`       | letter shortcuts by label (QWERTZ Z)             |
+| Test 1a    | `docs/test-1-plan.md`          | `docs/test-1a-report.md`         | tiers, quarantine, nightly                       |
+| Test 1b    | `docs/test-1-plan.md`          | `docs/test-1b-report.md`         | counters, brakes, `test:perf`, perf trend        |
+| Test 1c1   | `docs/test-1c-plan.md`         | `docs/test-1c1-report.md`        | room clock, link counts, barrier, `repeat`       |
+| Kit 1a     | `docs/kit-1-plan.md`           | `docs/kit-1a-report.md`          | story kit, flags, save format 8, generator 5     |
+| Fix Dup    | –                              | `docs/fix-mp-dup-report.md`      | one wrapper per incoming data channel            |
+| Kit 1b     | `docs/kit-1-plan.md`           | `docs/kit-1b-report.md`          | templates, protection, wardstones, map zones     |
+| Kit 1c     | `docs/kit-1-plan.md`           | `docs/kit-1c-report.md`          | signs, `read`, sign panel, `kit-all`, bot        |
+| Test 1c2   | `docs/test-1c-plan.md`         | `docs/test-1c2-report.md`        | step clock default, room specs, guard            |
+| Balance 1a | `docs/balance-1-plan.md`       | `docs/balance-1a-report.md`      | melee, fight policy, duels, bot fights, arena    |
+| Balance 1b | `docs/balance-1-plan.md`       | `docs/balance-1b-report.md`      | room hit slack, camp aggro in rooms, traffic     |
+| Story 1a   | `docs/story-1-plan.md`         | `docs/story-1a-report.md`        | say, blockAt, story chests, bot camps, flags     |
+| Story 1b   | `docs/story-1-plan.md`         | `docs/story-1b-report.md`        | Story view, `story1/`, bot entry, lab split      |
+| Polish 3   | `docs/polish-3-plan.md`        | `docs/polish-3-report.md`        | target frame, hit numbers, hearts, row health    |
+| Fix Crag 1 | –                              | `docs/fix-crag-1-report.md`      | Cragkeeper damage, bands B5 and B7               |
+| Rooms a    | `docs/story-rooms-plan.md`     | `docs/story-rooms-a-report.md`   | story runner, any rule, story protocol           |
+| Rooms b    | `docs/story-rooms-plan.md`     | `docs/story-rooms-b-report.md`   | story state into rooms, guest meta, menus        |
+| Story 2a   | `docs/story-2-plan.md`         | `docs/story-2a-report.md`        | unlock tables, story guards, pacing, Emberglass  |
+| Story 2b   | `docs/story-2-plan.md`         | `docs/story-2b-report.md`        | story-2 site and data, bot far ways, story lab   |
+| Story 2c   | `docs/story-2-plan.md`         | `docs/story-2c-report.md`        | story-2 chapters 4–6, bot guard way, length open |
 
 ### Built series
 

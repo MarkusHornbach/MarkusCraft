@@ -1,17 +1,25 @@
 name: CI
 
-# The fast checks run on every push. The full suite (build, browser shards, merged report)
-# runs on pull requests and on main; a pull request that changes only Markdown skips it.
-# `CI result` is the one required check. Layout and time budget: CLAUDE.md, section "CI".
+# The gate (docs/test-tiers.md, "The gate"): the fast checks, the build and the browser tests of
+# a small fixed core plus the areas the change touches, chosen by `select`. The whole browser
+# suite runs in the nightly. `CI result` is the one required check. No retries, and nobody
+# re-runs a failed job to get green.
 on:
   push:
-  # The stability criterion of docs/test-1-plan.md: ten dispatched runs on a branch.
-  workflow_dispatch:
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # A change set to measure the gate for: `files` is a list of changed paths (no list: the shell
+  # set, as for a change of `package.json`).
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Changed paths, separated by spaces or commas'
+        required: false
+        default: ''
 
 concurrency:
-  # A dispatched run is its own group, so ten dispatches of one branch do not cancel each other.
+  # A dispatched run is its own group, so measurement runs do not cancel each other.
   group: ci-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   # Runs on main are never cancelled by a later merge.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -24,28 +32,43 @@ env:
   ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 
 jobs:
-  changes:
+  select:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      full: ${{ steps.decide.outputs.full }}
+      full: ${{ steps.select.outputs.full }}
+      matrix: ${{ steps.select.outputs.matrix }}
+      base: ${{ steps.select.outputs.base }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # A pull request's checkout is its merge commit; the first parent is the base.
-          fetch-depth: 2
+          # The base of a pull request is the first parent of its merge commit; of a push, the
+          # commit before it.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - id: decide
-        run: node scripts/ci/changes.mjs
+          cache: npm
+      - run: npm ci
+      - id: select
+        run: node scripts/ci/select.mjs
+        env:
+          BEFORE: ${{ github.event.before }}
+          INPUT_FILES: ${{ inputs.files }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gate-plan
+          path: gate-plan.json
+          retention-days: 7
 
   checks:
+    needs: select
     runs-on: ubuntu-latest
-    # Coverage alone takes 6.5 minutes on a fast runner and 12.2 on a slow one.
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -65,29 +88,27 @@ jobs:
         run: npm run docs:budget
       - name: Type check
         run: npm run typecheck
-      - name: Unit tests with coverage
-        run: npm run test:coverage
-
-  # Coverage instrumentation distorts timings, so the area brakes (`*.brake.test.ts`, the only
-  # wall-clock limits left in `npm test`) run plain, side by side with `checks`. The tight
-  # millisecond comparisons are `npm run test:perf`, run by the nightly.
-  unit-timed:
-    name: area brakes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Emergency brakes of the areas
-        run: npm run test:brakes
+      - name: Unit tests (the ordinary pass)
+        run: npm test
+      # The slow and solo files that the import graph links to the change, within 5 minutes of
+      # measured time; the overflow waits for the nightly (docs/test-tiers.md).
+      - name: Related slow and solo unit tests
+        if: needs.select.outputs.base != ''
+        run: |
+          node scripts/ci/unitSelect.mjs "$BASE" > unit-select.json
+          cat unit-select.json
+          slow=$(node -p "JSON.parse(require('fs').readFileSync('unit-select.json','utf8')).run.filter(f => f.endsWith('.slow.test.ts')).join(' ')")
+          solo=$(node -p "JSON.parse(require('fs').readFileSync('unit-select.json','utf8')).run.filter(f => f.endsWith('.solo.test.ts')).join(' ')")
+          # shellcheck disable=SC2086
+          if [ -n "$slow" ]; then npx vitest run $slow; fi
+          # shellcheck disable=SC2086
+          if [ -n "$solo" ]; then npx vitest run --no-file-parallelism $solo; fi
+        env:
+          BASE: ${{ needs.select.outputs.base }}
 
   build:
-    needs: changes
-    if: needs.changes.outputs.full == 'true'
+    needs: select
+    if: needs.select.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -105,84 +126,42 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  e2e-game:
-    name: e2e-game (${{ matrix.shard }}/4)
-    needs: build
+  e2e:
+    name: e2e (${{ matrix.shard }}, ${{ matrix.project }})
+    needs: [select, build]
+    if: needs.select.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include: ${{ fromJSON(needs.select.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
       - uses: actions/download-artifact@v8
         with:
-          name: dist
-          path: dist
-      # The specs of this shard from e2e/shards.json (balanced by measured time).
-      - name: Browser tests
+          name: gate-plan
+          path: plan
+      - uses: ./.github/actions/e2e-setup
+      - name: Browser tests of the shard
         run: |
-          # A command substitution fails the step if the script fails; an empty list would
-          # make Playwright run the whole project.
-          list=$(node scripts/ci/timings.mjs --files game ${{ matrix.shard }})
-          mapfile -t specs <<< "$list"
-          npx playwright test --project=game "${specs[@]}"
+          node scripts/ci/select.mjs args "${{ matrix.shard }}"
+          mapfile -t files < shard-files.txt
+          npx playwright test "${files[@]}" --grep "$(cat shard-grep.txt)"
+        env:
+          # Playwright stops five minutes before the job limit, so the report is written.
+          MC_GLOBAL_TIMEOUT_MIN: '10'
       - name: Upload blob report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: blob-game-${{ matrix.shard }}
+          name: blob-${{ matrix.shard }}
           path: blob-report/
           retention-days: 3
-
-  e2e-mp:
-    name: e2e-mp (${{ matrix.shard }}/3)
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v8
-        with:
-          name: dist
-          path: dist
-      # Playwright's webServer starts the local signaling server on each runner.
-      - name: Browser tests
-        run: |
-          # A command substitution fails the step if the script fails; an empty list would
-          # make Playwright run the whole project.
-          list=$(node scripts/ci/timings.mjs --files multiplayer ${{ matrix.shard }})
-          mapfile -t specs <<< "$list"
-          npx playwright test --project=multiplayer "${specs[@]}"
-      - name: Upload blob report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: blob-mp-${{ matrix.shard }}
-          path: blob-report/
-          retention-days: 3
+          if-no-files-found: ignore
 
   report:
-    needs: [build, e2e-game, e2e-mp]
+    needs: [select, build, e2e]
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -195,56 +174,49 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v8
         with:
+          name: gate-plan
+          path: plan
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
           pattern: blob-*
           path: blobs
-      # Each shard's blob is merged alone as well: the merged JSON does not name the shard.
       - name: Merge reports
         run: |
           shopt -s nullglob
           mkdir -p merged e2e-timings
-          args=()
           for dir in blobs/blob-*; do
-            label=${dir#blobs/blob-}
             cp "$dir"/*.zip merged/
-            PLAYWRIGHT_JSON_OUTPUT_FILE="e2e-timings/$label.json" \
-              npx playwright merge-reports --reporter=json "$dir"
-            args+=("${label##*-}=e2e-timings/$label.json")
           done
-          PLAYWRIGHT_JSON_OUTPUT_FILE=e2e-timings/merged.json \
-            npx playwright merge-reports --reporter=html,json merged
-          node scripts/ci/timings.mjs "${args[@]}" > e2e-timings/summary.md
-      # Tests that passed only on their retry (the config retries once in CI): the job summary
-      # and flaky.json, which the nightly collects (docs/test-tiers.md).
-      - name: Flaky tests
-        run: node scripts/ci/flaky.mjs e2e-timings/merged.json e2e-timings/flaky.json >> "$GITHUB_STEP_SUMMARY"
-        env:
-          GITHUB_RUN_NUMBER: ${{ github.run_number }}
-      - name: Timing summary
-        run: |
-          node -e "const s = require('./e2e-timings/merged.json').stats;
-            const n = s.expected + s.unexpected + s.flaky + s.skipped;
-            console.log('Merged report: ' + n + ' tests (' + s.unexpected + ' failed, ' +
-              s.flaky + ' flaky, ' + s.skipped + ' skipped).\n');" >> "$GITHUB_STEP_SUMMARY"
-          cat e2e-timings/summary.md >> "$GITHUB_STEP_SUMMARY"
+          if ls merged/*.zip > /dev/null 2>&1; then
+            PLAYWRIGHT_JSON_OUTPUT_FILE=e2e-timings/merged.json \
+              npx playwright merge-reports --reporter=html,json merged
+            node scripts/ci/timings.mjs e2e-timings/merged.json > e2e-timings/summary.md
+            cat e2e-timings/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Every planned test must have run and passed; a failure, a timeout, a cut-off and a test
+      # that did not run is named. A shard that wrote no report is named with its tests.
+      - name: Verdict on the planned tests
+        run: node scripts/ci/gateReport.mjs plan/gate-plan.json e2e-timings/merged.json
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: e2e-timings
           path: e2e-timings/
           retention-days: 90
+          if-no-files-found: ignore
       - name: Upload Playwright report and diff images
-        if: needs.e2e-game.result != 'success' || needs.e2e-mp.result != 'success'
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
-      # A reference screenshot that no spec names, or whose specs ran nothing, is an error.
-      - name: Unused references
-        run: node scripts/ci/references.mjs e2e-timings/merged.json
+          if-no-files-found: ignore
 
   ci-result:
     name: CI result
-    needs: [changes, checks, unit-timed, build, e2e-game, e2e-mp, report]
+    needs: [select, checks, build, e2e, report]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

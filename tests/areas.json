@@ -1,0 +1,590 @@
+{
+  "nothing": [
+    "**/*.md",
+    "docs/**",
+    "LICENSE*",
+    "src/**/*.test.ts",
+    "scripts/**/*.test.ts",
+    "server/**/*.test.ts"
+  ],
+  "comment": "Area map of the gate (docs/test-tiers.md): a changed file selects the specs of every rule whose paths match it. specs are gate entries (e2e/<spec> or e2e/<spec> › <title>); rank 1 = directly about the area, 2 = touches it; selects shell = the budgeted shell set of tests/gate.json, rooms = every room spec. nothing = globs of files that select no browser test (documents; unit tests are picked by the import graph).",
+  "rules": [
+    {
+      "area": "shared",
+      "paths": [
+        "src/main.ts",
+        "index.html",
+        "src/game/Game.ts",
+        "src/game/config.ts",
+        "src/ui/ui.css",
+        "vite.config.ts",
+        "playwright.config.ts",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+        "e2e/fixtures.ts",
+        "e2e/game.ts",
+        "src/game/testApi.ts"
+      ],
+      "selects": "shell",
+      "rank": 1
+    },
+    {
+      "area": "world",
+      "paths": ["src/world/*.ts", "src/world/meshing/**", "src/world/lighting/**"],
+      "specs": [
+        "e2e/terrain.spec.ts",
+        "e2e/world.spec.ts",
+        "e2e/light.spec.ts",
+        "e2e/breaking.spec.ts",
+        "e2e/interaction.spec.ts",
+        "e2e/leaves.spec.ts",
+        "e2e/leafDecay.spec.ts",
+        "e2e/torch.spec.ts",
+        "e2e/campfire.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "world-all",
+      "paths": ["src/world/**"],
+      "specs": [
+        "e2e/terrain.spec.ts",
+        "e2e/world.spec.ts",
+        "e2e/light.spec.ts",
+        "e2e/caves.spec.ts"
+      ],
+      "rank": 2
+    },
+    {
+      "area": "generation",
+      "paths": ["src/world/generation/**"],
+      "specs": [
+        "e2e/terrain.spec.ts",
+        "e2e/caves.spec.ts",
+        "e2e/zones.spec.ts",
+        "e2e/world.spec.ts",
+        "e2e/radarPlaces.spec.ts",
+        "e2e/save.spec.ts",
+        "e2e/mpCaves.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "actions",
+      "paths": ["src/actions/**"],
+      "specs": [
+        "e2e/actions.spec.ts",
+        "e2e/breaking.spec.ts",
+        "e2e/interaction.spec.ts",
+        "e2e/inventory.spec.ts",
+        "e2e/crafting.spec.ts",
+        "e2e/gathering.spec.ts",
+        "e2e/chest.spec.ts",
+        "e2e/trash.spec.ts",
+        "e2e/progress.spec.ts",
+        "e2e/mpChest.spec.ts",
+        "e2e/mpGathering.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "items",
+      "paths": ["src/items/**"],
+      "specs": [
+        "e2e/touchLayout.spec.ts",
+        "e2e/crafting.spec.ts",
+        "e2e/gathering.spec.ts",
+        "e2e/itemInfo.spec.ts",
+        "e2e/inventoryScreen.spec.ts",
+        "e2e/craftAhead.spec.ts",
+        "e2e/heldTorch.spec.ts",
+        "e2e/hunting.spec.ts",
+        "e2e/mpLoot.spec.ts",
+        "e2e/loot.spec.ts",
+        "e2e/mpGathering.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "save",
+      "paths": ["src/save/**"],
+      "specs": [
+        "e2e/save.spec.ts",
+        "e2e/worldList.spec.ts",
+        "e2e/worldMenu.spec.ts",
+        "e2e/light.spec.ts",
+        "e2e/piStorage.spec.ts",
+        "e2e/progress.spec.ts",
+        "e2e/chest.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "progress",
+      "paths": ["src/progress/**"],
+      "specs": [
+        "e2e/progress.spec.ts",
+        "e2e/taskTracker.spec.ts",
+        "e2e/questBook.spec.ts",
+        "e2e/progressTouch.spec.ts",
+        "e2e/crafting.spec.ts",
+        "e2e/guidePanel.spec.ts",
+        "e2e/storyProgress.spec.ts",
+        "e2e/mpProgress.spec.ts",
+        "e2e/notices.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "bot",
+      "paths": ["src/bot/**"],
+      "rank": 1
+    },
+    {
+      "area": "radar",
+      "paths": ["src/radar/**"],
+      "specs": [
+        "e2e/radar.spec.ts",
+        "e2e/radarMap.spec.ts",
+        "e2e/radarPlaces.spec.ts",
+        "e2e/radarTouch.spec.ts",
+        "e2e/mapLayers.spec.ts",
+        "e2e/mapLayers1b.spec.ts",
+        "e2e/storyMap.spec.ts",
+        "e2e/mpRadar.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "creatures",
+      "paths": ["src/creatures/**"],
+      "specs": [
+        "e2e/animals.spec.ts",
+        "e2e/hunting.spec.ts",
+        "e2e/arena.spec.ts",
+        "e2e/mpAnimals.spec.ts",
+        "e2e/enemies.spec.ts",
+        "e2e/loot.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "health",
+      "paths": ["src/health/**"],
+      "specs": [
+        "e2e/health.spec.ts",
+        "e2e/healthHud.spec.ts",
+        "e2e/campfireRespawn.spec.ts",
+        "e2e/campfireRest.spec.ts",
+        "e2e/mpHealth.spec.ts",
+        "e2e/mpRest.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "hunting",
+      "paths": ["src/hunting/**"],
+      "specs": [
+        "e2e/hunting.spec.ts",
+        "e2e/animals.spec.ts",
+        "e2e/combatReadout.spec.ts",
+        "e2e/mpHunting.spec.ts",
+        "e2e/attackCooldown.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "enemies",
+      "paths": ["src/enemies/**"],
+      "specs": [
+        "e2e/enemies.spec.ts",
+        "e2e/arena.spec.ts",
+        "e2e/combatReadout.spec.ts",
+        "e2e/mpEnemies.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "guards",
+      "paths": ["src/guards/**"],
+      "specs": ["e2e/guards.spec.ts", "e2e/mpGuards.spec.ts", "e2e/arena.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "combat",
+      "paths": ["src/combat/**"],
+      "specs": [
+        "e2e/combatReadout.spec.ts",
+        "e2e/arena.spec.ts",
+        "e2e/attackCooldown.spec.ts",
+        "e2e/enemies.spec.ts",
+        "e2e/guards.spec.ts",
+        "e2e/hunting.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "scenarios",
+      "paths": ["src/scenarios/**"],
+      "specs": ["e2e/lab.spec.ts", "e2e/labTouch.spec.ts", "e2e/devPanel.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "story",
+      "paths": ["src/story/**"],
+      "specs": [
+        "e2e/story.spec.ts",
+        "e2e/story1.spec.ts",
+        "e2e/story1Places.spec.ts",
+        "e2e/storyMap.spec.ts",
+        "e2e/storyMenu.spec.ts",
+        "e2e/storyProgress.spec.ts",
+        "e2e/storyTools.spec.ts",
+        "e2e/emberglass.spec.ts",
+        "e2e/guideStory2.spec.ts",
+        "e2e/guideSites.spec.ts",
+        "e2e/signs.spec.ts",
+        "e2e/kitAll.spec.ts",
+        "e2e/mpStory.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "player",
+      "paths": ["src/player/**"],
+      "specs": [
+        "e2e/player.spec.ts",
+        "e2e/playerSection.spec.ts",
+        "e2e/mpFigure.spec.ts",
+        "e2e/interaction.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "net",
+      "paths": [
+        "src/net/**",
+        "src/game/multiplayer.ts",
+        "src/game/peerTransport.ts",
+        "src/game/roomClock.ts",
+        "src/game/netConfig.ts",
+        "e2e/multiplayer.ts"
+      ],
+      "selects": "rooms",
+      "rank": 1
+    },
+    {
+      "area": "bench",
+      "paths": ["src/bench/**", "src/game/benchEnv.ts", "src/ui/BenchScreen.ts"],
+      "specs": ["e2e/bench.spec.ts"],
+      "rank": 2
+    },
+    {
+      "area": "util",
+      "paths": ["src/util/**", "src/testing/**"],
+      "specs": ["e2e/smoke.spec.ts", "e2e/terrain.spec.ts"],
+      "rank": 2
+    },
+    {
+      "area": "render",
+      "paths": ["src/render/*.ts"],
+      "specs": [
+        "e2e/sky.spec.ts",
+        "e2e/light.spec.ts",
+        "e2e/night.spec.ts",
+        "e2e/terrain.spec.ts",
+        "e2e/world.spec.ts",
+        "e2e/torch.spec.ts",
+        "e2e/heldTorch.spec.ts",
+        "e2e/mpFigure.spec.ts",
+        "e2e/leaves.spec.ts",
+        "e2e/mpHeldTorch.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "textures",
+      "paths": ["src/render/textures/**"],
+      "specs": [
+        "e2e/crafting.spec.ts",
+        "e2e/itemInfo.spec.ts",
+        "e2e/inventoryScreen.spec.ts",
+        "e2e/terrain.spec.ts",
+        "e2e/hunting.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "input",
+      "paths": ["src/input/**"],
+      "specs": [
+        "e2e/touch.spec.ts",
+        "e2e/touchLayout.spec.ts",
+        "e2e/gamepad.spec.ts",
+        "e2e/gamepadMenus.spec.ts",
+        "e2e/gamepadInventory.spec.ts",
+        "e2e/ui.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "game",
+      "paths": ["src/game/**"],
+      "specs": [
+        "e2e/smoke.spec.ts",
+        "e2e/worldMenu.spec.ts",
+        "e2e/ui.spec.ts",
+        "e2e/save.spec.ts",
+        "e2e/mpRoomClock.spec.ts",
+        "e2e/mpHarden.spec.ts"
+      ],
+      "rank": 2
+    },
+    {
+      "area": "game-store",
+      "paths": [
+        "src/game/piStore.ts",
+        "src/game/piLock.ts",
+        "src/game/piOffline.ts",
+        "src/game/storageConfig.ts",
+        "src/game/saveProblem.ts",
+        "src/game/worldLock.ts",
+        "src/game/idbStore.ts",
+        "src/game/autosave.ts",
+        "src/game/deviceId.ts"
+      ],
+      "specs": [
+        "e2e/piStorage.spec.ts",
+        "e2e/piLock.spec.ts",
+        "e2e/piOffline.spec.ts",
+        "e2e/save.spec.ts",
+        "e2e/worldMenu.spec.ts",
+        "e2e/mpPiHost.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "game-lab",
+      "paths": ["src/game/lab.ts", "src/game/LabTools.ts"],
+      "specs": ["e2e/lab.spec.ts", "e2e/devPanel.spec.ts", "e2e/labTouch.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "game-radar",
+      "paths": ["src/game/Radar.ts"],
+      "specs": ["e2e/radar.spec.ts", "e2e/radarMap.spec.ts", "e2e/mapLayers.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "game-creatures",
+      "paths": ["src/game/CreatureShell.ts"],
+      "specs": [
+        "e2e/animals.spec.ts",
+        "e2e/enemies.spec.ts",
+        "e2e/guards.spec.ts",
+        "e2e/hunting.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "ui",
+      "paths": ["src/ui/**"],
+      "specs": ["e2e/ui.spec.ts"],
+      "rank": 2
+    },
+    {
+      "area": "ui-world",
+      "paths": [
+        "src/ui/WorldMenu.ts",
+        "src/ui/JoinSection.ts",
+        "src/ui/PlayerSection.ts",
+        "src/ui/NetTestScreen.ts"
+      ],
+      "specs": [
+        "e2e/worldMenu.spec.ts",
+        "e2e/worldList.spec.ts",
+        "e2e/playerSection.spec.ts",
+        "e2e/netTest.spec.ts",
+        "e2e/mpMenus.spec.ts",
+        "e2e/startScreen.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "ui-pause",
+      "paths": [
+        "src/ui/PauseScreen.ts",
+        "src/ui/settings.ts",
+        "src/ui/DebugOverlay.ts",
+        "src/ui/Hud.ts",
+        "src/ui/TouchHud.ts"
+      ],
+      "specs": [
+        "e2e/ui.spec.ts",
+        "e2e/touch.spec.ts",
+        "e2e/gamepadMenus.spec.ts",
+        "e2e/healthHud.spec.ts",
+        "e2e/fullscreen.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "ui-inventory",
+      "paths": [
+        "src/ui/InventoryScreen.ts",
+        "src/ui/RecipeList.ts",
+        "src/ui/TrashConfirm.ts",
+        "src/ui/blockIcon.ts",
+        "src/ui/itemIcon.ts",
+        "src/ui/InfoLine.ts",
+        "src/ui/recipeRows.ts"
+      ],
+      "specs": [
+        "e2e/inventoryScreen.spec.ts",
+        "e2e/crafting.spec.ts",
+        "e2e/craftAhead.spec.ts",
+        "e2e/inventory.spec.ts",
+        "e2e/trash.spec.ts",
+        "e2e/touchLayout.spec.ts",
+        "e2e/gamepadInventory.spec.ts",
+        "e2e/itemInfo.spec.ts",
+        "e2e/chestScreen.spec.ts",
+        "e2e/enemies.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "ui-chest",
+      "paths": ["src/ui/ChestScreen.ts"],
+      "specs": [
+        "e2e/chestScreen.spec.ts",
+        "e2e/chestHint.spec.ts",
+        "e2e/chestPad.spec.ts",
+        "e2e/chestTouch.spec.ts",
+        "e2e/chest.spec.ts",
+        "e2e/mpChestScreen.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "ui-health",
+      "paths": [
+        "src/ui/HealthBar.ts",
+        "src/ui/HurtEffects.ts",
+        "src/ui/FloatNumbers.ts",
+        "src/ui/TargetFrame.ts"
+      ],
+      "specs": ["e2e/healthHud.spec.ts", "e2e/health.spec.ts", "e2e/combatReadout.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "ui-tasks",
+      "paths": [
+        "src/ui/TaskTracker.ts",
+        "src/ui/TasksTab.ts",
+        "src/ui/ProgressNotice.ts",
+        "src/ui/GuidePanel.ts",
+        "src/ui/SignPanel.ts"
+      ],
+      "specs": [
+        "e2e/taskTracker.spec.ts",
+        "e2e/progress.spec.ts",
+        "e2e/questBook.spec.ts",
+        "e2e/guidePanel.spec.ts",
+        "e2e/guideSites.spec.ts",
+        "e2e/guideStory2.spec.ts",
+        "e2e/signs.spec.ts",
+        "e2e/notices.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "ui-map",
+      "paths": ["src/ui/MapTab.ts", "src/ui/RadarCircle.ts", "src/ui/radarDraw.ts"],
+      "specs": [
+        "e2e/radar.spec.ts",
+        "e2e/radarMap.spec.ts",
+        "e2e/radarTouch.spec.ts",
+        "e2e/mapLayers.spec.ts",
+        "e2e/mapLayers1b.spec.ts",
+        "e2e/radarPlaces.spec.ts",
+        "e2e/storyMap.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "ui-dev",
+      "paths": ["src/ui/DevPanel.ts", "src/ui/LabScreen.ts"],
+      "specs": ["e2e/devPanel.spec.ts", "e2e/lab.spec.ts", "e2e/labTouch.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "ui-room",
+      "paths": ["src/ui/RoomPanel.ts"],
+      "specs": ["e2e/mpMenus.spec.ts", "e2e/mpRooms.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "ui-focus",
+      "paths": [
+        "src/ui/FocusManager.ts",
+        "src/ui/activate.ts",
+        "src/ui/padGlyphs.ts",
+        "src/ui/PadHints.ts"
+      ],
+      "specs": ["e2e/gamepadMenus.spec.ts", "e2e/gamepad.spec.ts", "e2e/gamepadInventory.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "ui-figure",
+      "paths": ["src/ui/figureIcons.ts", "src/ui/creatureSheet.ts"],
+      "specs": ["e2e/playerSection.spec.ts", "e2e/mpFigure.spec.ts", "e2e/animals.spec.ts"],
+      "rank": 1
+    },
+    {
+      "area": "server",
+      "paths": ["server/**"],
+      "specs": [
+        "e2e/piStorage.spec.ts",
+        "e2e/piLock.spec.ts",
+        "e2e/piOffline.spec.ts",
+        "e2e/mpPiHost.spec.ts"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "scripts-dev",
+      "paths": ["scripts/*"],
+      "rank": 1
+    },
+    {
+      "area": "scripts-ci",
+      "paths": ["scripts/ci/**", ".github/**", "tests/*.json", "e2e/timings.json"],
+      "rank": 1
+    },
+    {
+      "area": "tooling",
+      "paths": [
+        "eslint.config.js",
+        "src/buildInfo.d.ts",
+        ".prettierrc.json",
+        ".prettierignore",
+        ".gitignore",
+        ".nvmrc",
+        ".claude/**"
+      ],
+      "rank": 1
+    },
+    {
+      "area": "e2e-helpers",
+      "paths": ["e2e/screenshots/**"],
+      "rank": 1
+    },
+    {
+      "area": "e2e-other",
+      "paths": ["e2e/*.ts", "e2e/CLAUDE.md"],
+      "rank": 1
+    }
+  ]
+}
