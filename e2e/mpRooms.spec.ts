@@ -112,6 +112,30 @@ test('Phase 6 AC5.1: a host opens a room, a guest joins it by code', async ({ pl
   expect(g.net.players.find((p) => p.self)?.id).toBe(g.net.selfId);
 });
 
+test('Fix Join 1: a join whose channel closes before the welcome is tried again, and only so often', async ({
+  players,
+}) => {
+  const host = await openTestPlayer(players);
+  const guest = await openTestPlayer(players);
+  const code = await hostRoom(host.page);
+  // The first real data channel closes as soon as it opens: the game connects once more.
+  await joinRoom(guest.page, code, { name: 'Anna', dropLinks: 1 });
+  const g = await netOf(guest.page);
+  expect(g.joinRetries).toBe(1);
+  expect(g.status).toBe('online');
+  await untilNet(host.page, (n) => n.players.length === 2);
+  const h = await netOf(host.page);
+  // No ghost: the guest is in the room once, under its own name.
+  expect(h.players.filter((p) => !p.host).map((p) => p.name)).toEqual(['Anna']);
+  // A guest whose every attempt closes reads that the connection was lost.
+  const third = await openTestPlayer(players);
+  expect(await joinError(third.page, code, { dropLinks: 3 })).toBe(
+    'Lost the connection to the host.',
+  );
+  expect((await netOf(third.page)).joinRetries).toBe(2);
+  await untilNet(host.page, (n) => n.players.length === 2);
+});
+
 test('Phase 7 AC5.3: a guest of a generator 2 world gets its options and the same blocks', async ({
   players,
 }) => {

@@ -45,6 +45,7 @@ export const JOIN_TEXT: Record<JoinFailure | 'unavailable', string> = {
   closed: 'The host closed the world.',
   terrain: "This browser generates the world differently from the host's. Try another browser.",
   timeout: 'The host did not answer.',
+  lost: 'Lost the connection to the host.',
   unavailable: 'Multiplayer is not available in this build.',
 };
 
@@ -130,6 +131,32 @@ export interface JoinOptions {
   /** A forced terrain checksum (tests of the mismatch). */
   checksum?: number;
   build?: string;
+  /**
+   * Test mode only (Fix Join 1): the first this many connections of the join are closed
+   * as soon as they open, like a channel that closes before the welcome.
+   */
+  dropLinks?: number;
+}
+
+/** A network whose first `count` connections close as soon as they open (test mode). */
+function droppingNetwork(network: Network, count: number): Network {
+  let left = count;
+  return {
+    directory: network.directory,
+    signaling: () => {
+      const signaling = network.signaling();
+      const connect = signaling.connect.bind(signaling);
+      signaling.connect = async (remoteId) => {
+        const conn = await connect(remoteId);
+        if (left > 0) {
+          left--;
+          conn.close();
+        }
+        return conn;
+      };
+      return signaling;
+    },
+  };
 }
 
 /** What the debug overlay shows about the room (Phase 6 part E). */
@@ -182,6 +209,8 @@ export class Multiplayer {
   client: ClientSession | null = null;
   roomCode: string | null = null;
   lastError: string | null = null;
+  /** Fix Join 1: joins tried again on this page after a closed connection (`getState`). */
+  joinRetries = 0;
   identity: PlayerIdentity;
   private readonly game: MultiplayerGame;
   private signaling: Signaling | null = null;
@@ -463,7 +492,9 @@ export class Multiplayer {
     try {
       sessions = await loadSessions();
       meter = new sessions.TrafficMeter(() => performance.now());
-      network = this.linked(sessions.countedNetwork(await this.game.loadNetwork(), meter));
+      let base = await this.game.loadNetwork();
+      if (options.dropLinks && this.linkCounter) base = droppingNetwork(base, options.dropLinks);
+      network = this.linked(sessions.countedNetwork(base, meter));
     } catch (error) {
       this.lastError = JOIN_TEXT.unreachable;
       throw new Error(this.lastError, { cause: error });
@@ -509,6 +540,7 @@ export class Multiplayer {
     try {
       await client.join();
     } catch (error) {
+      this.countJoinRetries(client);
       if (this.client === client) {
         this.client = null;
         this.role = 'off';
@@ -519,7 +551,18 @@ export class Multiplayer {
       this.lastError = JOIN_TEXT[reason];
       throw new Error(this.lastError, { cause: error });
     }
+    this.countJoinRetries(client);
     this.start();
+  }
+
+  /**
+   * Fix Join 1: a join tried again after a closed connection is logged and counted, so
+   * that tests see it and it cannot hide a regression.
+   */
+  private countJoinRetries(client: ClientSession): void {
+    if (client.joinRetries === 0) return;
+    this.joinRetries += client.joinRetries;
+    console.info(`[net] join tried again ${client.joinRetries}× after a closed connection`);
   }
 
   private guestEnded(client: ClientSession, reason: EndReason): void {

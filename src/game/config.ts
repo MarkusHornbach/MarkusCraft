@@ -434,6 +434,11 @@ export const ROOM_CODE_ATTEMPTS = 5;
 export const INFO_TIMEOUT_MS = 3_000;
 /** Joining fails if the world has not arrived within this time. */
 export const JOIN_TIMEOUT_MS = 15_000;
+/**
+ * A join whose connection closes before the world arrived is tried again, within
+ * `JOIN_TIMEOUT_MS`, up to this many attempts in all (Fix Join 1).
+ */
+export const JOIN_ATTEMPTS = 3;
 /** Longest message the decoder accepts, in characters. */
 export const MAX_MESSAGE_BYTES = 65_536;
 /** A peer that sends this many invalid messages is disconnected. */

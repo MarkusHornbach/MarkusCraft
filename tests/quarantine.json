@@ -1,9 +1,9 @@
 [
   {
-    "test": "e2e/mpChest.spec.ts › Phase 8B3a AC3.7: two players move items in one chest; a late guest reads the same contents",
+    "test": "e2e/mpMenus.spec.ts › Phase 6 AC7.14: reference screenshots of the join section and the room panel",
     "since": "2026-12-21",
-    "class": "B",
-    "evidence": "repeat.yml run 50837660717 (room × 20, no rejoin in joinRoom): 1 of 20 runs, 'The host closed the world.' thrown by the join; the data channel closed during a join (the open cause of AC-B4, docs/test-2b-report.md)",
-    "issue": null
+    "class": "C",
+    "evidence": "nightly run 50866417382 (de3edf4, shard 8): room-panel.png 4964 pixels (0.11) differ against the 0.08 limit; passed in the four nightlies before it (50829866501, 50817383528, 50797584495, 50791022389) and locally; screenshot timing or layout of the room panel, no image kept by the suite",
+    "issue": 70
   }
 ]

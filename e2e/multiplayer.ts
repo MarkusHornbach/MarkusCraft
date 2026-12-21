@@ -166,10 +166,16 @@ export async function hostRoom(
 export async function joinRoom(
   page: Page,
   code: string,
-  options: { name?: string; checksum?: number; build?: string } = {},
+  options: { name?: string; checksum?: number; build?: string; dropLinks?: number } = {},
 ): Promise<void> {
-  // One join, no second try (Test 2b): a closed channel here is a failure the nightly names.
+  // One join, no second try (Test 2b). The game itself may try a connection again that
+  // closed before the world arrived (Fix Join 1): counted and named, never hidden.
+  const before = (await netOf(page)).joinRetries;
   await page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
+  const retries = (await netOf(page)).joinRetries - before;
+  if (retries > 0) {
+    base.info().annotations.push({ type: 'join retried by the game', description: `${retries}` });
+  }
   // A safety net: on CI's slowest runners a guest's world took over 60 s (Test 1c2).
   await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 120_000 });
   const host = hosts.get(codeKey(code));
@@ -187,7 +193,7 @@ export async function joinRoom(
 export function joinError(
   page: Page,
   code: string,
-  options: { checksum?: number; build?: string } = {},
+  options: { checksum?: number; build?: string; dropLinks?: number } = {},
 ): Promise<string | null> {
   return page.evaluate(
     ([c, o]) =>

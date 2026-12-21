@@ -757,8 +757,11 @@ export class HostSession {
     for (const other of this.members.values()) {
       if (other.key !== message.key) continue;
       // A guest whose old connection went silent comes back (its reconnect may be quicker
-      // than the heartbeat); a live second tab of the same device is refused.
-      if (other === this.self || now - other.lastHeardMs < DUPLICATE_STALE_MS) {
+      // than the heartbeat); a live second tab of the same device is refused. The same peer
+      // on a new channel is that guest itself (Fix Join 1: its first channel closed on its
+      // side only); a second tab has a peer id of its own.
+      const samePeer = other.conn !== null && other.conn.remoteId === conn.remoteId;
+      if (other === this.self || (!samePeer && now - other.lastHeardMs < DUPLICATE_STALE_MS)) {
         this.sendNow(conn, { t: 'reject', reason: 'duplicate' });
         return;
       }

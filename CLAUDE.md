@@ -322,6 +322,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Menu 1b    | `docs/menu-1-plan.md`    | `docs/menu-1b-report.md`    | start screen layout, developer block, join section    |
 | Test 2a    | `docs/test-2-plan.md`    | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries |
 | Test 2b    | `docs/test-2-plan.md`    | `docs/test-2b-report.md`    | test font, `joinRoom` joins once, brakes once, counts |
+| Fix Join 1 | –                        | `docs/fix-join-1-report.md` | join tries again, `joinRetries`, `dropLinks`          |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open

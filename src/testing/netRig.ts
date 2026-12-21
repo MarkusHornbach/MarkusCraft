@@ -10,7 +10,8 @@ import { World } from '../world/World';
 import { CLASSIC_GEN, type WorldGen, worldGenOf } from '../world/generation/worldOptions';
 import { ClientSession, type ClientStatus, type EndReason } from '../net/ClientSession';
 import { HostSession, type PeerEvent } from '../net/HostSession';
-import { MemoryNetwork, type MemorySignaling } from '../net/memoryTransport';
+import { type MemoryConnection, MemoryNetwork, type MemorySignaling } from '../net/memoryTransport';
+import type { Connection, Network, StatsEntry } from '../net/transport';
 import type { NetPose, Welcome } from '../net/protocol';
 import type { GuestEntry } from '../save/saveFormat';
 import type { ChestViewers } from '../actions/Session';
@@ -90,6 +91,10 @@ export interface RigGuest {
   signs: SignReport[];
   /** Story rooms a: the order of the screen's flag and progress reports ('flags', 'progress'). */
   order: string[];
+  /** Fix Join 1: how the guest's next connections break, one entry per connection made. */
+  breaks: (LinkBreak | null)[];
+  /** Connections the guest made so far (Fix Join 1). */
+  connects: number;
 }
 
 export interface RigOptions {
@@ -124,6 +129,67 @@ export interface RigOptions {
   story?: Story;
   /** Story rooms a: the story state the room opens with (decision 12). */
   storyState?: StoryState;
+}
+
+/**
+ * Fix Join 1: how one of a guest's connections breaks during its join. `open`: the channel
+ * closes on both sides right after it opened (before `hello`); `welcome`: the guest's end
+ * closes as the host's first message arrives and the host learns it; `welcome-silent`:
+ * the same, but the host's end stays open (it never learns).
+ */
+export type LinkBreak = 'open' | 'welcome' | 'welcome-silent';
+
+/** A guest's end of a memory connection that breaks as planned. */
+class BreakingConnection implements Connection {
+  onMessage: ((text: string) => void) | null = null;
+  onClose: (() => void) | null = null;
+  private readonly inner: MemoryConnection;
+  private broken = false;
+
+  constructor(inner: MemoryConnection, plan: LinkBreak | undefined) {
+    this.inner = inner;
+    inner.onClose = () => this.onClose?.();
+    inner.onMessage = (text) => {
+      if (this.broken) return;
+      if (plan === 'welcome') {
+        this.inner.close();
+        return;
+      }
+      if (plan === 'welcome-silent') {
+        this.broken = true;
+        this.inner.open = false;
+        this.inner.closed?.();
+        this.onClose?.();
+        return;
+      }
+      this.onMessage?.(text);
+    };
+    if (plan === 'open') inner.close();
+  }
+
+  get remoteId(): string {
+    return this.inner.remoteId;
+  }
+
+  get open(): boolean {
+    return this.inner.open;
+  }
+
+  send(text: string): void {
+    this.inner.send(text);
+  }
+
+  close(): void {
+    this.inner.close();
+  }
+
+  bufferedAmount(): number {
+    return this.inner.bufferedAmount();
+  }
+
+  stats(): Promise<StatsEntry[] | null> {
+    return this.inner.stats();
+  }
 }
 
 /** The fake wall clock of a rig: milliseconds since 1970 at its start, plus the fake time. */
@@ -273,9 +339,11 @@ export class Rig {
       flagReports: [],
       signs: [],
       order: [],
+      breaks: [],
+      connects: 0,
     };
     guest.client = new ClientSession({
-      network: { signaling: () => this.net.signaling(), directory: this.net.directory() },
+      network: this.guestNetwork(guest),
       build: options.build ?? BUILD,
       key,
       name: options.name ?? `Guest${this.keyCounter}`,
@@ -327,6 +395,25 @@ export class Rig {
     });
     this.guests.push(guest);
     return guest;
+  }
+
+  /** The memory network as one guest sees it: its connections break as `breaks` plans. */
+  private guestNetwork(guest: RigGuest): Network {
+    return {
+      directory: this.net.directory(),
+      signaling: () => {
+        const signaling = this.net.signaling();
+        const connect = signaling.connect.bind(signaling);
+        signaling.connect = async (remoteId) => {
+          const conn = await connect(remoteId);
+          guest.connects++;
+          const plan = guest.breaks.shift() ?? undefined;
+          // An unplanned connection stays the memory transport's own (tests that reach it).
+          return plan ? new BreakingConnection(conn as MemoryConnection, plan) : conn;
+        };
+        return signaling;
+      },
+    };
   }
 
   /** Joins a guest and runs the clock until it settles; returns the error reason or null. */
