@@ -526,7 +526,8 @@ export interface TestApi {
     /** Joins a room; resolves when synced, rejects with the text of the reason. */
     join(
       code: string,
-      options?: { name?: string; checksum?: number; build?: string },
+      /** `dropLinks` (Fix Join 1): the first connections close as soon as they open. */
+      options?: { name?: string; checksum?: number; build?: string; dropLinks?: number },
     ): Promise<void>;
     /** The room list as the world menu shows it. */
     rooms(): Promise<RoomList>;

@@ -2282,7 +2282,7 @@ export class Game {
    */
   private async joinRoom(
     code: string,
-    options: { name?: string; checksum?: number; build?: string } = {},
+    options: { name?: string; checksum?: number; build?: string; dropLinks?: number } = {},
   ): Promise<void> {
     try {
       await this.mp.join(code, options);

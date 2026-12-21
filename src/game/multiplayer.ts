@@ -131,6 +131,32 @@ export interface JoinOptions {
   /** A forced terrain checksum (tests of the mismatch). */
   checksum?: number;
   build?: string;
+  /**
+   * Test mode only (Fix Join 1): the first this many connections of the join are closed
+   * as soon as they open, like a channel that closes before the welcome.
+   */
+  dropLinks?: number;
+}
+
+/** A network whose first `count` connections close as soon as they open (test mode). */
+function droppingNetwork(network: Network, count: number): Network {
+  let left = count;
+  return {
+    directory: network.directory,
+    signaling: () => {
+      const signaling = network.signaling();
+      const connect = signaling.connect.bind(signaling);
+      signaling.connect = async (remoteId) => {
+        const conn = await connect(remoteId);
+        if (left > 0) {
+          left--;
+          conn.close();
+        }
+        return conn;
+      };
+      return signaling;
+    },
+  };
 }
 
 /** What the debug overlay shows about the room (Phase 6 part E). */
@@ -466,7 +492,9 @@ export class Multiplayer {
     try {
       sessions = await loadSessions();
       meter = new sessions.TrafficMeter(() => performance.now());
-      network = this.linked(sessions.countedNetwork(await this.game.loadNetwork(), meter));
+      let base = await this.game.loadNetwork();
+      if (options.dropLinks && this.linkCounter) base = droppingNetwork(base, options.dropLinks);
+      network = this.linked(sessions.countedNetwork(base, meter));
     } catch (error) {
       this.lastError = JOIN_TEXT.unreachable;
       throw new Error(this.lastError, { cause: error });

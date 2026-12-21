@@ -166,7 +166,7 @@ export async function hostRoom(
 export async function joinRoom(
   page: Page,
   code: string,
-  options: { name?: string; checksum?: number; build?: string } = {},
+  options: { name?: string; checksum?: number; build?: string; dropLinks?: number } = {},
 ): Promise<void> {
   // One join, no second try (Test 2b). The game itself may try a connection again that
   // closed before the world arrived (Fix Join 1): counted and named, never hidden.
@@ -193,7 +193,7 @@ export async function joinRoom(
 export function joinError(
   page: Page,
   code: string,
-  options: { checksum?: number; build?: string } = {},
+  options: { checksum?: number; build?: string; dropLinks?: number } = {},
 ): Promise<string | null> {
   return page.evaluate(
     ([c, o]) =>
