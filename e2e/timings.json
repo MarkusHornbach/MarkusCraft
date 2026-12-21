@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-21",
-  "reports": 5,
+  "reports": 13,
   "defaults": { "game": 60, "multiplayer": 120 },
   "patterns": [{ "file": "lab.spec.ts", "title": "^AC3\\.[12]: ", "seconds": 5 }],
   "tests": [
@@ -8,85 +8,85 @@
       "project": "game",
       "file": "actions.spec.ts",
       "title": "actions submitted to the session change the world and the bar (Phase 3 AC2.5)",
-      "seconds": 8.7
+      "seconds": 13.5
     },
     {
       "project": "game",
       "file": "actions.spec.ts",
       "title": "refused and malformed actions change nothing (Phase 3 AC2.3)",
-      "seconds": 9.5
+      "seconds": 10
     },
     {
       "project": "game",
       "file": "animals.spec.ts",
       "title": "Phase 9A1 AC5.2: the creature sheet",
-      "seconds": 13.3
+      "seconds": 10.9
     },
     {
       "project": "game",
       "file": "animals.spec.ts",
       "title": "Phase 9A1 AC5.3: the spawn camp at noon (reference) and darker at midnight like open ground",
-      "seconds": 28
+      "seconds": 26.3
     },
     {
       "project": "game",
       "file": "animals.spec.ts",
       "title": "Phase 9A1 AC5.4, AC5.5: 32 creatures cost at most two draw calls; the F3 row",
-      "seconds": 24.3
+      "seconds": 22.6
     },
     {
       "project": "game",
       "file": "animals.spec.ts",
       "title": "Phase 9A1 AC6.3: creatures appear at the spawn camp, move, flee, respawn and refill after a reload",
-      "seconds": 19.1
+      "seconds": 18.2
     },
     {
       "project": "game",
       "file": "arena.spec.ts",
       "title": "Balance 1a AC1.10: the arena: a single Snarlstump killed by the stone sword, the readout, Clear creatures",
-      "seconds": 26.6
+      "seconds": 23
     },
     {
       "project": "game",
       "file": "attackCooldown.spec.ts",
       "title": "Balance 1a AC1.3: a press 200 ms early lands at the ready time, 400 ms early is dropped, held hits each ready time; the arc fills",
-      "seconds": 22
+      "seconds": 20.2
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
-      "title": "on a touch device \u203a Phase 4P AC3.4: a tap on \"Start\" runs the test in touch mode; fingers and portrait",
-      "seconds": 127.9
+      "title": "on a touch device › Phase 4P AC3.4: a tap on \"Start\" runs the test in touch mode; fingers and portrait",
+      "seconds": 118.4
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
-      "title": "on a touch device \u203a Phase 4P AC3.7: start page and result fit 1280 \u00d7 800",
-      "seconds": 2.7
+      "title": "on a touch device › Phase 4P AC3.7: start page and result fit 1280 × 800",
+      "seconds": 2.5
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
-      "title": "on a touch device \u203a Phase 4P AC3.7: start page and result fit 640 \u00d7 360",
-      "seconds": 2.1
+      "title": "on a touch device › Phase 4P AC3.7: start page and result fit 640 × 360",
+      "seconds": 1.9
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC2.5, AC2.6, AC2.8, AC3.2, AC3.3, AC3.5, AC3.6, AC4.5, Phase 6 AC13.6, AC15.2, AC15.3: the quick run by mouse, from the world menu to a valid issue link",
-      "seconds": 126.2
+      "seconds": 120.8
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC2.7: \"Cancel\" interrupts the run and nothing is recorded",
-      "seconds": 3.4
+      "seconds": 2.8
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC2.7: a change of the view size interrupts the run and nothing is recorded",
-      "seconds": 2.7
+      "seconds": 2.2
     },
     {
       "project": "game",
@@ -98,19 +98,19 @@
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC2.7: hiding the page interrupts the run and nothing is recorded",
-      "seconds": 2.4
+      "seconds": 2.3
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC2.9: without bench the test is not there; test mode ignores the parameter",
-      "seconds": 6.2
+      "seconds": 5.3
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC3.1: the world menu and ?bench=1 both lead to the start page",
-      "seconds": 6.3
+      "seconds": 3.3
     },
     {
       "project": "game",
@@ -122,133 +122,133 @@
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC3.6: the sample result is shown without a run and is not stored",
-      "seconds": 1.1
+      "seconds": 1
     },
     {
       "project": "game",
       "file": "bench.spec.ts",
       "title": "Phase 4P AC3.8: the start page and the result screen match their references",
-      "seconds": 2.7
+      "seconds": 2.5
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.10: Creative still breaks at once and repeats while held",
-      "seconds": 8.9
+      "seconds": 13.2
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.11: the break overlay adds one draw call",
-      "seconds": 9.5
+      "seconds": 11.7
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.4: coal ore takes 1.75 s with a wooden pickaxe and yields coal",
-      "seconds": 13.1
+      "seconds": 12.7
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.4: holding break on dirt removes it after 36 steps, yields one dirt, and goes on to the next block",
-      "seconds": 13.3
+      "seconds": 12.9
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.5: releasing and pressing again, or turning to another block, starts from zero",
-      "seconds": 13.9
+      "seconds": 14.1
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.6: progress rises from 0 to 1, cracks grow in stages and vanish, the bar shows only while breaking",
-      "seconds": 61
+      "seconds": 55.5
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.7: a notice \"+1 Dirt\" appears and counts up for a second block within 1.5 s",
-      "seconds": 10.3
+      "seconds": 11.3
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
       "title": "Phase 3 AC7.8: with a full inventory, holding break changes no block and shows \"Inventory full\"",
-      "seconds": 10.2
+      "seconds": 12.1
     },
     {
       "project": "game",
       "file": "breaking.spec.ts",
-      "title": "touch \u203a Phase 3 AC7.9: holding the break button breaks a block after its time; a short tap does not",
-      "seconds": 10.1
+      "title": "touch › Phase 3 AC7.9: holding the break button breaks a block after its time; a short tap does not",
+      "seconds": 14
     },
     {
       "project": "game",
       "file": "campfire.spec.ts",
       "title": "Camp 1a AC1.11: craft, place, see it at night, break it and get it back",
-      "seconds": 21.5
+      "seconds": 22.7
     },
     {
       "project": "game",
       "file": "campfireRespawn.spec.ts",
       "title": "Camp 1b AC2.13: a death wakes the player beside the bound campfire, breaking it sends it to the start",
-      "seconds": 10.6
+      "seconds": 10.9
     },
     {
       "project": "game",
       "file": "campfireRespawn.spec.ts",
       "title": "Camp 1b AC2.13: the binding is saved with the world",
-      "seconds": 18.9
+      "seconds": 19.3
     },
     {
       "project": "game",
       "file": "campfireRespawn.spec.ts",
       "title": "Camp 1b AC2.9: the Map tab shows the bound campfire, and nothing before",
-      "seconds": 9.9
+      "seconds": 10
     },
     {
       "project": "game",
       "file": "campfireRest.spec.ts",
       "title": "Camp 1b AC2.12: the fade picture, held half dark (reference)",
-      "seconds": 17.3
+      "seconds": 17.6
     },
     {
       "project": "game",
       "file": "campfireRest.spec.ts",
       "title": "Camp 1b AC2.12: using the campfire at night fades, rests until morning and binds the point",
-      "seconds": 10.5
+      "seconds": 10.9
     },
     {
       "project": "game",
       "file": "campfireRest.spec.ts",
       "title": "Camp 1b AC2.12: while hurt the campfire binds but refuses a rest",
-      "seconds": 9.6
+      "seconds": 9.3
     },
     {
       "project": "game",
       "file": "caves.spec.ts",
       "title": "Phase 8B2a AC2.3: breaking into a tunnel from the surface keeps the light invariant",
-      "seconds": 9.6
+      "seconds": 11.2
     },
     {
       "project": "game",
       "file": "caves.spec.ts",
       "title": "Phase 8B2a AC4.1 Phase 8B3b AC1.1: the New world form gives generator 4 in both modes",
-      "seconds": 11.4
+      "seconds": 10.5
     },
     {
       "project": "game",
       "file": "caves.spec.ts",
       "title": "Phase 8B2a AC4.2: gen=3 opens a generator 3 world with the Node checksum",
-      "seconds": 25.7
+      "seconds": 23.2
     },
     {
       "project": "game",
       "file": "caves.spec.ts",
       "title": "Phase 8B2a AC4.4: matches the cave-tunnel reference (a torch, the mouth behind)",
-      "seconds": 10.5
+      "seconds": 11.3
     },
     {
       "project": "game",
@@ -260,97 +260,97 @@
       "project": "game",
       "file": "caves.spec.ts",
       "title": "Phase 8B2a AC4.4: matches the ravine reference (ore in its wall)",
-      "seconds": 15
+      "seconds": 16.1
     },
     {
       "project": "game",
       "file": "caves.spec.ts",
       "title": "Phase 8B3b AC1.3: gen=4 opens a generator 4 world with the Node checksums",
-      "seconds": 9
+      "seconds": 11.1
     },
     {
       "project": "game",
       "file": "chest.spec.ts",
       "title": "Phase 8B3a AC2.3: Creative refuses to break a filled chest and says why",
-      "seconds": 12.5
+      "seconds": 16.2
     },
     {
       "project": "game",
       "file": "chest.spec.ts",
       "title": "Phase 8B3a AC4.1: an Adventure chest is placed, filled, saved, reloaded and broken",
-      "seconds": 19.9
+      "seconds": 27.2
     },
     {
       "project": "game",
       "file": "chest.spec.ts",
       "title": "Phase 8B3a AC5.8: the chest block in the world matches the chest-block reference",
-      "seconds": 18.4
+      "seconds": 21.2
     },
     {
       "project": "game",
       "file": "chestHint.spec.ts",
       "title": "Phase 8B3b AC7.1: controller: the LT glyph with \"Open\"; gone while breaking",
-      "seconds": 12
+      "seconds": 12.2
     },
     {
       "project": "game",
       "file": "chestHint.spec.ts",
       "title": "Phase 8B3b AC7.1: mouse: \"Right click: Open\" on a chest, gone on another block and while breaking; reference",
-      "seconds": 46.2
+      "seconds": 53.4
     },
     {
       "project": "game",
       "file": "chestHint.spec.ts",
-      "title": "touch \u203a Phase 8B3b AC7.1: touch: \"Place: Open\", named after the button",
-      "seconds": 6.1
+      "title": "touch › Phase 8B3b AC7.1: touch: \"Place: Open\", named after the button",
+      "seconds": 11.4
     },
     {
       "project": "game",
       "file": "chestPad.spec.ts",
       "title": "Phase 8B3a AC5.4: the place trigger opens; the D-pad walks all 63 slots and Take all; A/A moves, X quick moves, B and Y",
-      "seconds": 70.6
+      "seconds": 71.6
     },
     {
       "project": "game",
       "file": "chestPad.spec.ts",
       "title": "Phase 8B3a AC5.8: matches the pad-chest-screen reference",
-      "seconds": 22.1
+      "seconds": 22.7
     },
     {
       "project": "game",
       "file": "chestScreen.spec.ts",
       "title": "mouse mode: a right click opens no browser menu on the chest screen or the inventory",
-      "seconds": 9.4
+      "seconds": 11.9
     },
     {
       "project": "game",
       "file": "chestScreen.spec.ts",
       "title": "mouse mode: the world menu refuses the browser menu except on its text fields",
-      "seconds": 6.7
+      "seconds": 6.2
     },
     {
       "project": "game",
       "file": "chestScreen.spec.ts",
       "title": "Phase 8B3a AC5.1: right click opens a chest; clicks move, a double click quick moves, Take all empties; Esc and E close",
-      "seconds": 15.3
+      "seconds": 14.6
     },
     {
       "project": "game",
       "file": "chestScreen.spec.ts",
       "title": "Phase 8B3a AC5.5: the screen closes when the chest goes or the player is out of reach",
-      "seconds": 14.2
+      "seconds": 15.6
     },
     {
       "project": "game",
       "file": "chestScreen.spec.ts",
       "title": "Phase 8B3a AC5.7: Creative shows the chest and the bar; moving works; a filled chest is not broken",
-      "seconds": 11.6
+      "seconds": 15.3
     },
     {
       "project": "game",
       "file": "chestScreen.spec.ts",
       "title": "Phase 8B3a AC5.8: matches the chest-screen reference (Adventure, mouse)",
-      "seconds": 17
+      "seconds": 19
     },
     {
       "project": "game",
@@ -362,55 +362,55 @@
       "project": "game",
       "file": "chestTouch.spec.ts",
       "title": "Phase 8B3a AC5.2: the place button opens a chest; taps move, a double tap quick moves; Close closes",
-      "seconds": 12.6
+      "seconds": 13
     },
     {
       "project": "game",
       "file": "chestTouch.spec.ts",
-      "title": "Phase 8B3a AC5.3: the chest screen fits 1280 \u00d7 800 without scrolling; slots of 48 px",
-      "seconds": 4.5
+      "title": "Phase 8B3a AC5.3: the chest screen fits 1280 × 800 without scrolling; slots of 48 px",
+      "seconds": 3.8
     },
     {
       "project": "game",
       "file": "chestTouch.spec.ts",
-      "title": "Phase 8B3a AC5.3: the chest screen fits 640 \u00d7 360 without scrolling; slots of 38 px",
+      "title": "Phase 8B3a AC5.3: the chest screen fits 640 × 360 without scrolling; slots of 38 px",
       "seconds": 4.1
     },
     {
       "project": "game",
       "file": "chestTouch.spec.ts",
-      "title": "Phase 8B3a AC5.3: the chest screen fits 915 \u00d7 412 without scrolling; slots of 38 px",
-      "seconds": 3
+      "title": "Phase 8B3a AC5.3: the chest screen fits 915 × 412 without scrolling; slots of 38 px",
+      "seconds": 3.1
     },
     {
       "project": "game",
       "file": "chestTouch.spec.ts",
       "title": "Phase 8B3a AC5.8: matches the chest-screen-touch reference",
-      "seconds": 13
+      "seconds": 11.7
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
-      "title": "layout \u203a Polish 3 AC2.6: mouse 1280 \u00d7 720: the frame clears the tracker, the radar and a shown notice",
-      "seconds": 8.3
+      "title": "layout › Polish 3 AC2.6: mouse 1280 × 720: the frame clears the tracker, the radar and a shown notice",
+      "seconds": 9.7
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
-      "title": "layout \u203a Polish 3 AC2.6: mouse 960 \u00d7 540: the frame clears the tracker, the radar and a shown notice",
-      "seconds": 7.2
+      "title": "layout › Polish 3 AC2.6: mouse 960 × 540: the frame clears the tracker, the radar and a shown notice",
+      "seconds": 7.1
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
-      "title": "layout \u203a touch \u203a Polish 3 AC2.6: touch 640 \u00d7 360: the one-line frame clears the menu button, every control and a shown notice",
-      "seconds": 4.7
+      "title": "layout › touch › Polish 3 AC2.6: touch 640 × 360: the one-line frame clears the menu button, every control and a shown notice",
+      "seconds": 5.1
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
-      "title": "phone reference \u203a Polish 3 AC3.3: reference readout-phone (touch 640 \u00d7 360)",
-      "seconds": 4.5
+      "title": "phone reference › Polish 3 AC3.3: reference readout-phone (touch 640 × 360)",
+      "seconds": 4.1
     },
     {
       "project": "game",
@@ -422,379 +422,379 @@
       "project": "game",
       "file": "combatReadout.spec.ts",
       "title": "Polish 3 AC2.3: with the controller the frame follows the look: the right stick turns away, 4 s later it hides",
-      "seconds": 8.8
+      "seconds": 8.9
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
       "title": "Polish 3 AC2.4 AC3.2: hits set the frame and raise numbers; the tones; the kill reads \"Defeated\", hidden 1 s later",
-      "seconds": 9.8
+      "seconds": 10.6
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
       "title": "Polish 3 AC2.4: a tier-2 Snarlstump reads \"Strong Snarlstump 40 / 40\"",
-      "seconds": 9.2
+      "seconds": 7.8
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
       "title": "Polish 3 AC2.5: never in Creative, with health=off, in the inventory or while dead",
-      "seconds": 26.3
+      "seconds": 21.9
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
       "title": "Polish 3 AC2.5: not on the pause screen (the real loop: test mode has no pause screen)",
-      "seconds": 9
+      "seconds": 9.2
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
       "title": "Polish 3 AC2.7: no DOM writes over 60 steps on an unchanging creature; a hit writes the bar and the count once each",
-      "seconds": 9.4
+      "seconds": 9.6
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
-      "title": "Polish 3 AC3.3: reference readout-fight (1280 \u00d7 720)",
+      "title": "Polish 3 AC3.3: reference readout-fight (1280 × 720)",
       "seconds": 11.8
     },
     {
       "project": "game",
       "file": "combatReadout.spec.ts",
-      "title": "touch \u203a Polish 3 AC2.3: with touch the frame follows the look: a drag away, 4 s later it hides",
-      "seconds": 10.8
+      "title": "touch › Polish 3 AC2.3: with touch the frame follows the look: a drag away, 4 s later it hides",
+      "seconds": 10.2
     },
     {
       "project": "game",
       "file": "craftAhead.spec.ts",
       "title": "craft-ahead: the wooden pickaxe made in chapter one is done when chapter two opens",
-      "seconds": 5.9
+      "seconds": 6
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC10.5: workbench, furnace, stone bricks and iron block have their own tiles and are in the palette",
-      "seconds": 22.3
+      "seconds": 31.2
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC11.3: stone takes 180 steps by hand and 45 with a stone pickaxe",
-      "seconds": 13.2
+      "seconds": 15.8
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC11.4: Creative shows no tool hint",
-      "seconds": 9.9
+      "seconds": 10.1
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC11.4: the HUD says which tool a block needs, before and during breaking",
-      "seconds": 13.4
+      "seconds": 13.1
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC11.5: a tool in the selected slot cannot be placed and shows no count",
-      "seconds": 12.3
+      "seconds": 12.1
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.1: the Crafting tab lists every recipe in table order; one log makes planks craftable, and crafting does not reorder the list",
-      "seconds": 11
+      "seconds": 11.9
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.2: short ingredients are marked; station recipes need a workbench or a furnace within reach",
-      "seconds": 13.5
+      "seconds": 16.3
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.3 and Fix Adventure 1 AC3.1: a furnace recipe fills its bar inside the \"Craft\" button, which stays in place; it delivers after 120 steps; closing the screen cancels it",
-      "seconds": 13
+      "seconds": 12.8
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.4 and Polish 1 AC3.1: holding \"Craft\" on sticks crafts after half a second, then four times a second until the planks run out",
-      "seconds": 9.7
+      "seconds": 15.2
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.5: Creative's Crafting and Tasks tabs only say why not; it refuses to craft",
-      "seconds": 10.6
+      "seconds": 13.7
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.7: matches the item-icons reference (every item once)",
-      "seconds": 16.7
+      "seconds": 18
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.7: matches the recipe-list reference (craftable rows, the furnace at work, short ingredients, a missing station, the tab count)",
-      "seconds": 16.8
+      "seconds": 19.1
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Phase 3 AC12.7: matches the stations reference (workbench and furnace placed)",
-      "seconds": 17
+      "seconds": 18.5
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Polish 1 AC1.2: the rows and getState().recipes stay in table order before and after crafts",
-      "seconds": 38.8
+      "seconds": 12.7
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
-      "title": "Polish 1 AC1.3: every row keeps its place and height whatever it shows (mouse, 960 \u00d7 540)",
-      "seconds": 14.7
+      "title": "Polish 1 AC1.3: every row keeps its place and height whatever it shows (mouse, 960 × 540)",
+      "seconds": 22.1
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Polish 1 AC1.4: after a craft the same point still holds the same row; quick presses craft without a step",
-      "seconds": 11.8
+      "seconds": 14.2
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
-      "title": "Polish 1 AC1.5: the list shows five rows and part of the sixth (mouse, 640 \u00d7 360)",
-      "seconds": 5.7
+      "title": "Polish 1 AC1.5: the list shows five rows and part of the sixth (mouse, 640 × 360)",
+      "seconds": 6.2
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
-      "title": "Polish 1 AC1.5: the list shows five rows and part of the sixth (mouse, 960 \u00d7 540)",
-      "seconds": 10.3
+      "title": "Polish 1 AC1.5: the list shows five rows and part of the sixth (mouse, 960 × 540)",
+      "seconds": 10.2
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Polish 1 AC2.1: the Crafting tab counts the recipes that can be made, on both tabs",
-      "seconds": 8.1
+      "seconds": 11.1
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
       "title": "Polish 1 AC2.2: the list keeps its scroll position while a world is open; a loaded world starts at the top",
-      "seconds": 25.4
+      "seconds": 35.4
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
-      "title": "touch \u203a Phase 3 AC12.6: a finger that scrolls the list from a \"Craft\" button crafts nothing; a tap crafts once",
-      "seconds": 18.4
+      "title": "touch › Phase 3 AC12.6: a finger that scrolls the list from a \"Craft\" button crafts nothing; a tap crafts once",
+      "seconds": 22.3
     },
     {
       "project": "game",
       "file": "crafting.spec.ts",
-      "title": "touch \u203a Polish 1 AC3.2: a finger that rests on \"Craft\" for 20 steps and then scrolls crafts nothing; a tap crafts once",
-      "seconds": 19.9
+      "title": "touch › Polish 1 AC3.2: a finger that rests on \"Craft\" for 20 steps and then scrolls crafts nothing; a tap crafts once",
+      "seconds": 15.9
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: opening the panel \u203a AC6.1: F4 opens and closes it in a lab world only",
-      "seconds": 14.5
+      "title": "Lab 1b: opening the panel › AC6.1: F4 opens and closes it in a lab world only",
+      "seconds": 13.2
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: opening the panel \u203a AC6.1: the pause menu has \"Dev tools\" in lab worlds only",
-      "seconds": 8.5
+      "title": "Lab 1b: opening the panel › AC6.1: the pause menu has \"Dev tools\" in lab worlds only",
+      "seconds": 8.3
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a AC6.2: \"Give\" adds one stack of a block, a tool and a food; full says so",
-      "seconds": 7.6
+      "title": "Lab 1b: the tools › AC6.2: \"Give\" adds one stack of a block, a tool and a food; full says so",
+      "seconds": 5.3
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a AC6.3: \"Heal\" fills health; invulnerable takes no fall or drowning",
-      "seconds": 20
+      "title": "Lab 1b: the tools › AC6.3: \"Heal\" fills health; invulnerable takes no fall or drowning",
+      "seconds": 18.5
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a AC6.4: invulnerable, the void puts the player back at the start, alive",
-      "seconds": 6.6
+      "title": "Lab 1b: the tools › AC6.4: invulnerable, the void puts the player back at the start, alive",
+      "seconds": 5.1
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a AC6.5: a camp button places a camp ahead; over the sea there is no land",
-      "seconds": 8.2
+      "title": "Lab 1b: the tools › AC6.5: a camp button places a camp ahead; over the sea there is no land",
+      "seconds": 7.2
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a AC6.6: each time button sets the time of day",
-      "seconds": 9.3
+      "title": "Lab 1b: the tools › AC6.6: each time button sets the time of day",
+      "seconds": 8.8
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a AC6.7: every jump in caves lands on a standable cell or says why not",
-      "seconds": 33.3
+      "title": "Lab 1b: the tools › AC6.7: every jump in caves lands on a standable cell or says why not",
+      "seconds": 32.4
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a AC6.7: every jump in hunting lands on a standable cell or says why not",
-      "seconds": 33.4
+      "title": "Lab 1b: the tools › AC6.7: every jump in hunting lands on a standable cell or says why not",
+      "seconds": 26.7
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a Phase 9D1 AC7.2: both Snarlstump camp buttons place a camp of their tier",
-      "seconds": 8.2
+      "title": "Lab 1b: the tools › Phase 9D1 AC7.2: both Snarlstump camp buttons place a camp of their tier",
+      "seconds": 7.5
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a Phase 9D1 AC7.2: the Snarlstump camp jump faces a natural hostile camp",
+      "title": "Lab 1b: the tools › Phase 9D1 AC7.2: the Snarlstump camp jump faces a natural hostile camp",
       "seconds": 12.7
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: the tools \u203a Phase 9E1 AC8.2: \"Cragkeeper camp\" places a guard camp; \"Guarded chamber\" lands on the stair",
-      "seconds": 10.9
+      "title": "Lab 1b: the tools › Phase 9E1 AC8.2: \"Cragkeeper camp\" places a guard camp; \"Guarded chamber\" lands on the stair",
+      "seconds": 10.3
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: touch and controller \u203a AC6.8: reference dev-panel (960 \u00d7 540)",
-      "seconds": 10
+      "title": "Lab 1b: touch and controller › AC6.8: reference dev-panel (960 × 540)",
+      "seconds": 9.2
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: touch and controller \u203a AC6.8: the controller reaches every button and B closes",
-      "seconds": 64.6
+      "title": "Lab 1b: touch and controller › AC6.8: the controller reaches every button and B closes",
+      "seconds": 62.4
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Lab 1b: touch and controller \u203a touch \u203a AC6.8: on a phone (reference dev-panel-touch) the pause menu opens the panel and every button works",
-      "seconds": 37.9
+      "title": "Lab 1b: touch and controller › touch › AC6.8: on a phone (reference dev-panel-touch) the pause menu opens the panel and every button works",
+      "seconds": 37.7
     },
     {
       "project": "game",
       "file": "devPanel.spec.ts",
-      "title": "Map 1a: the Map section \u203a AC6.1: reveal all, force and hide a layer, ring and focus act on the next draw",
-      "seconds": 15
+      "title": "Map 1a: the Map section › AC6.1: reveal all, force and hide a layer, ring and focus act on the next draw",
+      "seconds": 14.9
     },
     {
       "project": "game",
       "file": "emberglass.spec.ts",
       "title": "Story 2a AC1.7: Emberglass lights 14 at night, is made at the furnace, and glows (reference)",
-      "seconds": 10.7
-    },
-    {
-      "project": "game",
-      "file": "enemies.spec.ts",
-      "title": "Phase 9D1 AC6.1: a Snarlstump chases, winds up and slams for 2; walking away in the wind-up takes nothing",
       "seconds": 11.2
     },
     {
       "project": "game",
       "file": "enemies.spec.ts",
+      "title": "Phase 9D1 AC6.1: a Snarlstump chases, winds up and slams for 2; walking away in the wind-up takes nothing",
+      "seconds": 9.4
+    },
+    {
+      "project": "game",
+      "file": "enemies.spec.ts",
       "title": "Phase 9D1 AC6.2: slams kill the player (\"You lost a fight\"), the chase ends; invulnerable takes nothing",
-      "seconds": 38.3
+      "seconds": 34.1
     },
     {
       "project": "game",
       "file": "enemies.spec.ts",
       "title": "Phase 9D1 AC6.3: six spear hits kill a tier-1 Snarlstump (+1 Heartwood, task 27 counts); tier 2 gives 2",
-      "seconds": 52
+      "seconds": 47.7
     },
     {
       "project": "game",
       "file": "enemies.spec.ts",
       "title": "Phase 9D1 AC6.4: in Creative nobody aggroes",
-      "seconds": 5.9
+      "seconds": 5.8
     },
     {
       "project": "game",
       "file": "enemies.spec.ts",
       "title": "Phase 9D1 AC6.5: references snarl-tiers, snarl-windup and heartwood-items; one draw call per species",
-      "seconds": 26.6
+      "seconds": 26.4
     },
     {
       "project": "game",
       "file": "fullscreen.spec.ts",
-      "title": "by touch \u203a a tap on a play or continue button requests fullscreen once, inside the tap (Phase 3 AC5.1)",
-      "seconds": 10.6
+      "title": "by touch › a tap on a play or continue button requests fullscreen once, inside the tap (Phase 3 AC5.1)",
+      "seconds": 11
     },
     {
       "project": "game",
       "file": "fullscreen.spec.ts",
-      "title": "by touch \u203a the game starts without a message when fullscreen missing (Phase 3 AC5.1)",
+      "title": "by touch › the game starts without a message when fullscreen missing (Phase 3 AC5.1)",
+      "seconds": 5.6
+    },
+    {
+      "project": "game",
+      "file": "fullscreen.spec.ts",
+      "title": "by touch › the game starts without a message when fullscreen rejects (Phase 3 AC5.1)",
       "seconds": 4.2
     },
     {
       "project": "game",
       "file": "fullscreen.spec.ts",
-      "title": "by touch \u203a the game starts without a message when fullscreen rejects (Phase 3 AC5.1)",
-      "seconds": 5.8
-    },
-    {
-      "project": "game",
-      "file": "fullscreen.spec.ts",
-      "title": "by touch \u203a the game starts without a message when fullscreen throws (Phase 3 AC5.1)",
-      "seconds": 3.1
+      "title": "by touch › the game starts without a message when fullscreen throws (Phase 3 AC5.1)",
+      "seconds": 2.5
     },
     {
       "project": "game",
       "file": "fullscreen.spec.ts",
       "title": "in mouse mode no button requests fullscreen (Phase 3 AC5.1)",
-      "seconds": 4.9
+      "seconds": 4.7
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Map 1a AC2.2 AC2.4 AC2.5: Select opens and closes the map, the D-pad zooms it; up zooms the circle",
-      "seconds": 17.5
+      "seconds": 16.6
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.1: the left stick moves the player; inside the dead zone it does not",
-      "seconds": 16.2
+      "seconds": 14.5
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.2: the right stick turns right and looks up; pitch stays clamped",
-      "seconds": 17
+      "seconds": 16.8
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.2: with \"Invert controller look\" stored, stick up looks down",
-      "seconds": 6.3
+      "seconds": 7.5
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.3: A jumps, X flies, B descends, the stick click sprints",
-      "seconds": 16.3
+      "seconds": 16
     },
     {
       "project": "game",
@@ -806,85 +806,85 @@
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.3: RT breaks, LT places, the bumpers and the D-pad select (Creative)",
-      "seconds": 16.6
+      "seconds": 21.1
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.3: X is refused in Gathering, as F",
-      "seconds": 11.8
+      "seconds": 10.9
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.4: Y opens the inventory",
-      "seconds": 12.9
-    },
-    {
-      "project": "game",
-      "file": "gamepad.spec.ts",
-      "title": "Phase 5 AC2.5: the press that wakes the pad does not act",
       "seconds": 10.4
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
+      "title": "Phase 5 AC2.5: the press that wakes the pad does not act",
+      "seconds": 12.4
+    },
+    {
+      "project": "game",
+      "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.8: a pad with another mapping is not supported and does nothing",
-      "seconds": 8.2
+      "seconds": 14
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
       "title": "Phase 5 AC2.8: disconnecting releases RT, LT and the stick; the notices show",
-      "seconds": 13.1
+      "seconds": 12.7
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
-      "title": "touch mode \u203a Phase 5 AC2.7: the pad covers the touch controls; a finger uncovers them and acts on nothing",
-      "seconds": 15.1
+      "title": "touch mode › Phase 5 AC2.7: the pad covers the touch controls; a finger uncovers them and acts on nothing",
+      "seconds": 13.4
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
-      "title": "without test mode \u203a Phase 5 AC2.4 and AC2.6: the pad plays without pointer lock; a click hands back to the mouse",
-      "seconds": 6.5
+      "title": "without test mode › Phase 5 AC2.4 and AC2.6: the pad plays without pointer lock; a click hands back to the mouse",
+      "seconds": 7.4
     },
     {
       "project": "game",
       "file": "gamepad.spec.ts",
-      "title": "without test mode \u203a Phase 5 AC2.8: disconnecting the pad in use pauses the game",
-      "seconds": 8.2
+      "title": "without test mode › Phase 5 AC2.8: disconnecting the pad in use pauses the game",
+      "seconds": 8
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 5 AC5.1: the pad alone moves, merges and swaps stacks and uses the bin",
-      "seconds": 28.2
+      "seconds": 28.1
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 5 AC5.2: Creative: A on a block fills the selected bar slot; a picked bar slot first takes it there",
-      "seconds": 16.2
+      "seconds": 13.9
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 5 AC5.3: closing with Y goes back to play without pointer lock; Start pauses",
-      "seconds": 7.5
+      "seconds": 7
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 5 AC5.3: the opening Y does not act inside; B cancels a pick first; LB/RB change the tab; the hints",
-      "seconds": 19
+      "seconds": 18.2
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 5 AC6.1: A on \"Craft\" makes the recipe once; held, it repeats after 500 ms, then every 250 ms",
-      "seconds": 11.3
+      "seconds": 11.7
     },
     {
       "project": "game",
@@ -896,43 +896,43 @@
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 5 AC6.3: after a craft the focus stays on its button, or goes to the nearest; down skips rows without a button; the right stick scrolls",
-      "seconds": 19.1
+      "seconds": 18.7
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 5 AC6.4: matches the pad-inventory and pad-recipe-list references",
-      "seconds": 23.8
+      "seconds": 24
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 8 AC3.3: A cannot reach a locked row: the D-pad never focuses one",
-      "seconds": 19.7
+      "seconds": 18.7
     },
     {
       "project": "game",
       "file": "gamepadInventory.spec.ts",
       "title": "Phase 8 AC5.3, Polish 2 AC3.4: LB/RB reach the Tasks tab; D-pad down reaches the open rows, A chooses and hides; the right stick scrolls it; B closes",
-      "seconds": 23.8
+      "seconds": 23.9
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.1: the focus leaves a screen in the same moment as the screen",
-      "seconds": 5.9
+      "seconds": 6
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.1: the pad alone creates a world, plays, pauses, goes back and plays it again",
-      "seconds": 6.2
+      "seconds": 7.6
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.2: the focus frame lies over the focused element while the pad is active",
-      "seconds": 1
+      "seconds": 1.2
     },
     {
       "project": "game",
@@ -944,151 +944,151 @@
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.3: the pause menu and the settings page",
-      "seconds": 9.5
+      "seconds": 8.9
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.4: the debug switch toggles with A (touch mode)",
-      "seconds": 2.8
+      "seconds": 3
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.4: the pad changes sliders step by step; up and down leave them",
-      "seconds": 10.7
+      "seconds": 10.9
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.5: the controller rows appear after the first press; the pad lines replace the others",
-      "seconds": 2.3
+      "seconds": 2.7
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.6: from the result screen B goes back",
-      "seconds": 1.4
+      "seconds": 1.5
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 5 AC3.6: the performance test with the pad: start, cancel, start again, back",
-      "seconds": 2.4
+      "seconds": 2.5
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
       "title": "Phase 7 AC6.1: the controller reaches the Terrain and Trees rows; A selects",
-      "seconds": 3.4
+      "seconds": 6.6
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
-      "title": "references \u203a Phase 5 AC3.8: pad-glyphs",
-      "seconds": 16.8
+      "title": "references › Phase 5 AC3.8: pad-glyphs",
+      "seconds": 13.4
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
-      "title": "references \u203a Phase 5 AC3.8: pad-pause",
-      "seconds": 6.8
+      "title": "references › Phase 5 AC3.8: pad-pause",
+      "seconds": 7.9
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
-      "title": "references \u203a Phase 5 AC3.8: pad-world-menu",
+      "title": "references › Phase 5 AC3.8: pad-world-menu",
+      "seconds": 4.9
+    },
+    {
+      "project": "game",
+      "file": "gamepadMenus.spec.ts",
+      "title": "the back guard › Phase 5 AC3.7: B and a browser Back held up by a slow frame act once",
       "seconds": 6.2
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
-      "title": "the back guard \u203a Phase 5 AC3.7: B and a browser Back held up by a slow frame act once",
+      "title": "the back guard › Phase 5 AC3.7: B followed within 150 ms by a browser Back acts once",
       "seconds": 5.6
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
-      "title": "the back guard \u203a Phase 5 AC3.7: B followed within 150 ms by a browser Back acts once",
-      "seconds": 7.2
+      "title": "the back guard › Phase 5 AC3.7: B, a slow frame, and a Back that an ordinary frame delays act once",
+      "seconds": 7.5
     },
     {
       "project": "game",
       "file": "gamepadMenus.spec.ts",
-      "title": "the back guard \u203a Phase 5 AC3.7: B, a slow frame, and a Back that an ordinary frame delays act once",
-      "seconds": 6
-    },
-    {
-      "project": "game",
-      "file": "gamepadMenus.spec.ts",
-      "title": "the back guard \u203a Phase 5 AC3.7: Back pauses the game, returns from the form, leaves from the list",
-      "seconds": 6.2
+      "title": "the back guard › Phase 5 AC3.7: Back pauses the game, returns from the form, leaves from the list",
+      "seconds": 8.2
     },
     {
       "project": "game",
       "file": "gathering.spec.ts",
       "title": "Phase 3 AC13.1: gather wood, craft planks, sticks, a workbench and a wooden pickaxe, mine stone and craft a stone pickaxe; a reload keeps it all",
-      "seconds": 52
+      "seconds": 50.5
     },
     {
       "project": "game",
       "file": "gathering.spec.ts",
       "title": "Phase 3 AC13.2: 1 000 random actions of all kinds, crafting included, change the items only as the accepted actions say",
-      "seconds": 41.2
+      "seconds": 45
     },
     {
       "project": "game",
       "file": "gathering.spec.ts",
       "title": "Phase 3 AC9.1: from an empty inventory, gather a log, dirt and sand, build a small wall, and find it all after a reload",
-      "seconds": 30
+      "seconds": 42.5
     },
     {
       "project": "game",
       "file": "gathering.spec.ts",
       "title": "Phase 3 AC9.2: 500 random actions of all kinds change the item count only by breaks, places and discards",
-      "seconds": 25.3
+      "seconds": 21.1
     },
     {
       "project": "game",
       "file": "guards.spec.ts",
       "title": "Phase 9E1 AC7.1: the Cragkeeper telegraphs, dashes and is dazed; a side-step takes nothing, standing still costs 7",
-      "seconds": 27.4
+      "seconds": 29.4
     },
     {
       "project": "game",
       "file": "guards.spec.ts",
       "title": "Phase 9E1 AC7.2: 22 iron-sword hits kill it (+1 Salve moss, task 30); salve moss heals 12",
-      "seconds": 18.3
+      "seconds": 14.3
     },
     {
       "project": "game",
       "file": "guards.spec.ts",
       "title": "Phase 9E1 AC7.3, AC7.4: the chest opens in a fight; on the stair 6 up the guard gives up, healed",
-      "seconds": 16.1
+      "seconds": 14.2
     },
     {
       "project": "game",
       "file": "guards.spec.ts",
       "title": "Phase 9E1 AC7.5, AC7.6: the Map tab shows a camp and the guarded chest; reference radar-camp",
-      "seconds": 19.8
+      "seconds": 15.9
     },
     {
       "project": "game",
       "file": "guards.spec.ts",
       "title": "Phase 9E1 AC7.6: reference crag-tiers; both tiers in one draw call",
-      "seconds": 32.9
+      "seconds": 23.5
     },
     {
       "project": "game",
       "file": "guards.spec.ts",
       "title": "Phase 9E1 AC7.6: references crag-telegraph and sword-items",
-      "seconds": 21
+      "seconds": 18.3
     },
     {
       "project": "game",
       "file": "guidePanel.spec.ts",
       "title": "Guide 1a AC2.1: finishing a chapter opens its panel over the running game; Esc, Close, a click outside close it",
-      "seconds": 9.2
+      "seconds": 7.8
     },
     {
       "project": "game",
@@ -1100,49 +1100,49 @@
       "project": "game",
       "file": "guidePanel.spec.ts",
       "title": "Guide 1a AC2.2: a new story world opens its first page, a reload of it does not",
-      "seconds": 10.6
+      "seconds": 8.9
     },
     {
       "project": "game",
       "file": "guidePanel.spec.ts",
       "title": "Guide 1a AC2.3: while hurt the panel waits; it opens once calm",
-      "seconds": 7.4
+      "seconds": 7.3
     },
     {
       "project": "game",
       "file": "guidePanel.spec.ts",
-      "title": "Guide 1a AC2.5: the panel on a phone \u203a a 400-character intro and six task titles show at 640 \u00d7 360 without scrolling",
+      "title": "Guide 1a AC2.5: the panel on a phone › a 400-character intro and six task titles show at 640 × 360 without scrolling",
       "seconds": 4.8
     },
     {
       "project": "game",
       "file": "guidePanel.spec.ts",
       "title": "Guide 1a AC3.1: the tracked task says its title and first sentence once",
-      "seconds": 6.4
+      "seconds": 5.5
     },
     {
       "project": "game",
       "file": "guideSites.spec.ts",
       "title": "Guide 1b AC1.2, AC2.1: the count follows the cells, ghosts vanish, the sixth cell finishes the task",
-      "seconds": 10.7
+      "seconds": 12
     },
     {
       "project": "game",
       "file": "guideSites.spec.ts",
       "title": "Guide 1b AC2.1: reference guide-sites by day and by night",
-      "seconds": 24.3
+      "seconds": 24.6
     },
     {
       "project": "game",
       "file": "guideSites.spec.ts",
       "title": "Guide 1b AC3.2, AC4.2, AC5.1: the tracked task decides the mark, the target and the direction",
-      "seconds": 12.9
+      "seconds": 13.1
     },
     {
       "project": "game",
       "file": "guideStory2.spec.ts",
       "title": "Guide 1c AC2.2, AC3.1: glass goes into every window hole, from outside and from inside",
-      "seconds": 18.1
+      "seconds": 17.5
     },
     {
       "project": "game",
@@ -1154,133 +1154,133 @@
       "project": "game",
       "file": "guideStory2.spec.ts",
       "title": "Guide 1c AC5.1: the tracked animal hunt points at a camp, also beyond the zoom",
-      "seconds": 17.2
+      "seconds": 16.5
     },
     {
       "project": "game",
       "file": "guideStory2.spec.ts",
       "title": "Guide 1c AC6.1: the Far Light flag shows while its own task is tracked",
-      "seconds": 18.3
+      "seconds": 18.4
     },
     {
       "project": "game",
       "file": "guideStory2.spec.ts",
       "title": "Guide 1c AC7.1: the last task opens the ending; the old notice is gone",
-      "seconds": 14.6
+      "seconds": 13.6
     },
     {
       "project": "game",
       "file": "health.spec.ts",
       "title": "Phase 9B1 AC3.1 AC3.2 AC4.3: a death in each cause shows the overlay, then the spawn with full health; the inventory is kept",
-      "seconds": 16.8
+      "seconds": 13.8
     },
     {
       "project": "game",
       "file": "health.spec.ts",
       "title": "Phase 9B1 AC3.2: a death closes an open chest screen and stops a held break",
-      "seconds": 15.7
+      "seconds": 15.2
     },
     {
       "project": "game",
       "file": "health.spec.ts",
       "title": "Phase 9B1 AC3.3: Creative and health=off: no damage, no hearts, the silent void",
-      "seconds": 34.1
-    },
-    {
-      "project": "game",
-      "file": "health.spec.ts",
-      "title": "Phase 9B1 AC4.3: a fall of 10 takes 6 points and flashes; regeneration fills the hearts after 5 + 12 s",
-      "seconds": 17.1
-    },
-    {
-      "project": "game",
-      "file": "health.spec.ts",
-      "title": "Phase 9B1 AC4.3: a reload keeps the saved health",
       "seconds": 34.7
     },
     {
       "project": "game",
       "file": "health.spec.ts",
+      "title": "Phase 9B1 AC4.3: a fall of 10 takes 6 points and flashes; regeneration fills the hearts after 5 + 12 s",
+      "seconds": 11.9
+    },
+    {
+      "project": "game",
+      "file": "health.spec.ts",
+      "title": "Phase 9B1 AC4.3: a reload keeps the saved health",
+      "seconds": 25.6
+    },
+    {
+      "project": "game",
+      "file": "health.spec.ts",
       "title": "Phase 9B1 AC4.3: diving empties the breath bar and starts drowning",
-      "seconds": 14.3
+      "seconds": 12
     },
     {
       "project": "game",
       "file": "health.spec.ts",
       "title": "Phase 9B1 AC5.2: no DOM writes to the hearts or the breath bar at full health; under water at most one per 5 %",
-      "seconds": 16.9
+      "seconds": 12.4
     },
     {
       "project": "game",
       "file": "health.spec.ts",
       "title": "Polish 3 AC1.3: the number beside the hearts and the change label: losses red, food green, regeneration and respawn silent",
-      "seconds": 25.1
+      "seconds": 20.8
     },
     {
       "project": "game",
       "file": "health.spec.ts",
       "title": "Polish 3 AC1.4: one write of the number per change of health",
-      "seconds": 16.6
+      "seconds": 16.2
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
-      "title": "mouse \u203a Phase 9B1 AC4.2: mouse 1280 \u00d7 720: the hearts are clear of the bar and the tracker",
-      "seconds": 2.5
+      "title": "mouse › Phase 9B1 AC4.2: mouse 1280 × 720: the hearts are clear of the bar and the tracker",
+      "seconds": 4.2
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
-      "title": "mouse \u203a Phase 9B1 AC4.2: mouse 640 \u00d7 360: the hearts are clear of the bar and the tracker",
-      "seconds": 3.7
+      "title": "mouse › Phase 9B1 AC4.2: mouse 640 × 360: the hearts are clear of the bar and the tracker",
+      "seconds": 5.4
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
-      "title": "mouse \u203a Phase 9B1 AC4.2: mouse 844 \u00d7 390: the hearts are clear of the bar and the tracker",
-      "seconds": 4
+      "title": "mouse › Phase 9B1 AC4.2: mouse 844 × 390: the hearts are clear of the bar and the tracker",
+      "seconds": 5
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
       "title": "Phase 9B1 AC4.1: the death overlay names the cause",
-      "seconds": 23.5
+      "seconds": 20.8
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
-      "title": "Polish 3 AC1.2: a heart drains right to left in strips: 19 empties the fifth heart\u2019s right strip, 13 fills the fourth\u2019s left one",
-      "seconds": 18.9
+      "title": "Polish 3 AC1.2: a heart drains right to left in strips: 19 empties the fifth heart’s right strip, 13 fills the fourth’s left one",
+      "seconds": 19.8
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
-      "title": "touch \u203a Phase 9B1 AC4.1 AC4.2: touch 1280 \u00d7 720: above the bar's left end, clear of every control",
-      "seconds": 1.9
+      "title": "touch › Phase 9B1 AC4.1 AC4.2: touch 1280 × 720: above the bar's left end, clear of every control",
+      "seconds": 1.5
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
-      "title": "touch \u203a Phase 9B1 AC4.1 AC4.2: touch 640 \u00d7 360: above the bar's left end, clear of every control",
+      "title": "touch › Phase 9B1 AC4.1 AC4.2: touch 640 × 360: above the bar's left end, clear of every control",
       "seconds": 1.3
     },
     {
       "project": "game",
       "file": "healthHud.spec.ts",
-      "title": "touch \u203a Phase 9B1 AC4.1 AC4.2: touch 844 \u00d7 390: above the bar's left end, clear of every control",
+      "title": "touch › Phase 9B1 AC4.1 AC4.2: touch 844 × 390: above the bar's left end, clear of every control",
       "seconds": 1.5
     },
     {
       "project": "game",
       "file": "heldTorch.spec.ts",
       "title": "Polish 4a AC2.1: the torch in hand lights the floor 3 blocks away, not 13, not by day",
-      "seconds": 49.3
+      "seconds": 51
     },
     {
       "project": "game",
       "file": "heldTorch.spec.ts",
       "title": "Polish 4a AC4.1: the lab scenario held-torch at midnight matches its reference",
-      "seconds": 14.7
+      "seconds": 17.7
     },
     {
       "project": "game",
@@ -1292,205 +1292,205 @@
       "project": "game",
       "file": "hunting.spec.ts",
       "title": "Phase 9C1 AC5.2: the spear kills a Bramblebuck in two hits; a block in the way takes the break",
-      "seconds": 14.6
+      "seconds": 13.7
     },
     {
       "project": "game",
       "file": "hunting.spec.ts",
       "title": "Phase 9C1 AC5.3: holding place with cooked meat heals 6 after 1.2 s; at full health \"You are not hurt\"",
-      "seconds": 7.4
+      "seconds": 7.3
     },
     {
       "project": "game",
       "file": "hunting.spec.ts",
       "title": "Phase 9C1 AC5.4: in Creative one hit removes a creature and the inventory stays as it was",
-      "seconds": 9.3
+      "seconds": 5.8
     },
     {
       "project": "game",
       "file": "hunting.spec.ts",
       "title": "Phase 9C1 AC5.5: references hunt-target, hunt-hurt, eat-bar and item-icons-hunting",
-      "seconds": 22.3
+      "seconds": 17.4
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "a block set in front of the camera shows up in the centre (5.4)",
-      "seconds": 12.8
+      "seconds": 18
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "an edited block survives unloading and reloading its chunk (AC9.6)",
-      "seconds": 22
+      "seconds": 33.5
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "bedrock cannot be broken and distant blocks cannot be reached",
-      "seconds": 11.4
+      "seconds": 12.2
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "editing on a chunk border remeshes both chunks (AC9.5)",
-      "seconds": 40.9
+      "seconds": 42.2
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "holding a mouse button repeats the action every 250 ms",
-      "seconds": 12.5
+      "seconds": 17.1
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
-      "title": "keys 1\u20139 and the mouse wheel select the block slot (AC9.4)",
-      "seconds": 9.9
+      "title": "keys 1–9 and the mouse wheel select the block slot (AC9.4)",
+      "seconds": 11.7
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "left click breaks the targeted block, right click places the selected one (AC9.3)",
-      "seconds": 14.9
+      "seconds": 23.2
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "matches the build reference screenshot (AC9.8)",
-      "seconds": 13.1
+      "seconds": 19.3
     },
     {
       "project": "game",
       "file": "interaction.spec.ts",
       "title": "the targeted block gets a visible outline (AC9.7)",
-      "seconds": 28.4
+      "seconds": 30.6
     },
     {
       "project": "game",
       "file": "inventory.spec.ts",
       "title": "Phase 3 AC6.5: the form offers Gathering (preselected) and Creative; the mode is listed and survives a reload",
-      "seconds": 8.8
+      "seconds": 6.6
     },
     {
       "project": "game",
       "file": "inventory.spec.ts",
       "title": "Phase 3 AC6.6: in Gathering the fly key and the test API leave the player walking",
-      "seconds": 17.1
+      "seconds": 16.3
     },
     {
       "project": "game",
       "file": "inventory.spec.ts",
       "title": "Phase 3 AC6.7: the Gathering bar starts empty, shows icon and count, and placing uses items up",
-      "seconds": 12
+      "seconds": 11.8
     },
     {
       "project": "game",
       "file": "inventory.spec.ts",
       "title": "Phase 3 AC6.8: the inventory and the Creative bar survive a reload",
-      "seconds": 50.7
+      "seconds": 50.2
     },
     {
       "project": "game",
       "file": "inventory.spec.ts",
       "title": "Phase 3 AC6.9: a world saved by Part A opens as a Creative world with the Phase 1 bar",
-      "seconds": 20.5
+      "seconds": 19.8
     },
     {
       "project": "game",
       "file": "inventory.spec.ts",
-      "title": "touch \u203a Phase 3 AC6.6: in Gathering no fly button is in the document",
-      "seconds": 19.1
-    },
-    {
-      "project": "game",
-      "file": "inventoryScreen.spec.ts",
-      "title": "Phase 3 AC8.1: E opens and closes the screen; while open the player gets no input and time goes on",
-      "seconds": 12.2
-    },
-    {
-      "project": "game",
-      "file": "inventoryScreen.spec.ts",
-      "title": "Phase 3 AC8.2: slots move, merge, swap, go to the bin and can be released again",
+      "title": "touch › Phase 3 AC6.6: in Gathering no fly button is in the document",
       "seconds": 17.9
     },
     {
       "project": "game",
       "file": "inventoryScreen.spec.ts",
+      "title": "Phase 3 AC8.1: E opens and closes the screen; while open the player gets no input and time goes on",
+      "seconds": 11.7
+    },
+    {
+      "project": "game",
+      "file": "inventoryScreen.spec.ts",
+      "title": "Phase 3 AC8.2: slots move, merge, swap, go to the bin and can be released again",
+      "seconds": 14.6
+    },
+    {
+      "project": "game",
+      "file": "inventoryScreen.spec.ts",
       "title": "Phase 3 AC8.3: opening sets the mouse free without pausing; the close button captures it again",
-      "seconds": 6.4
+      "seconds": 5.9
     },
     {
       "project": "game",
       "file": "inventoryScreen.spec.ts",
       "title": "Phase 3 AC8.4: the Creative screen shows every placeable block once; a block goes into the bar and can be placed",
-      "seconds": 10.5
+      "seconds": 10.2
     },
     {
       "project": "game",
       "file": "inventoryScreen.spec.ts",
       "title": "Phase 3 AC8.7: matches the gathering-hud reference (bar with counts, break progress at stage 3)",
-      "seconds": 14.3
-    },
-    {
-      "project": "game",
-      "file": "inventoryScreen.spec.ts",
-      "title": "Phase 3 AC8.7: matches the inventory reference (Gathering)",
-      "seconds": 14.2
-    },
-    {
-      "project": "game",
-      "file": "inventoryScreen.spec.ts",
-      "title": "Phase 3 AC8.7: matches the palette reference (Creative)",
       "seconds": 14.5
     },
     {
       "project": "game",
       "file": "inventoryScreen.spec.ts",
-      "title": "touch \u203a Phase 3 AC8.6: opening releases stick and buttons, and no touch control reacts while the screen is open",
-      "seconds": 27.3
+      "title": "Phase 3 AC8.7: matches the inventory reference (Gathering)",
+      "seconds": 15.1
+    },
+    {
+      "project": "game",
+      "file": "inventoryScreen.spec.ts",
+      "title": "Phase 3 AC8.7: matches the palette reference (Creative)",
+      "seconds": 15.1
+    },
+    {
+      "project": "game",
+      "file": "inventoryScreen.spec.ts",
+      "title": "touch › Phase 3 AC8.6: opening releases stick and buttons, and no touch control reacts while the screen is open",
+      "seconds": 21.1
     },
     {
       "project": "game",
       "file": "itemInfo.spec.ts",
       "title": "Phase 9E1 AC4.2: hovering a slot shows its line; the line keeps its height when empty",
-      "seconds": 17.5
-    },
-    {
-      "project": "game",
-      "file": "itemInfo.spec.ts",
-      "title": "Phase 9E1 AC4.2: the chest screen has the line too",
       "seconds": 17.4
     },
     {
       "project": "game",
       "file": "itemInfo.spec.ts",
+      "title": "Phase 9E1 AC4.2: the chest screen has the line too",
+      "seconds": 12.6
+    },
+    {
+      "project": "game",
+      "file": "itemInfo.spec.ts",
       "title": "Phase 9E1 AC4.2: the controller focus shows the line",
-      "seconds": 20.2
+      "seconds": 16.1
     },
     {
       "project": "game",
       "file": "itemInfo.spec.ts",
       "title": "Phase 9E1 AC4.2: the hotbar label names the iron sword with its damage and reach (Balance 1a)",
-      "seconds": 10.5
+      "seconds": 11
     },
     {
       "project": "game",
       "file": "itemInfo.spec.ts",
-      "title": "touch \u203a Phase 9E1 AC4.2: touching a slot on a phone shows the line",
-      "seconds": 17.2
+      "title": "touch › Phase 9E1 AC4.2: touching a slot on a phone shows the line",
+      "seconds": 17.1
     },
     {
       "project": "game",
       "file": "kitAll.spec.ts",
       "title": "Kit 1c AC3.5: kit-all: meadow, the old sign, the gate opens (protection ends, the camp leaves), the yard",
-      "seconds": 6.4
+      "seconds": 11.2
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
       "title": "AC1.2: \"Test lab\" appears with the setting and stays after a reload",
-      "seconds": 1.9
+      "seconds": 2.1
     },
     {
       "project": "game",
@@ -1501,200 +1501,692 @@
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "AC3.3, AC3.4, AC3.5: a lab world from the menu: pause menu, restart, never stored",
-      "seconds": 14.9
+      "title": "AC3.1: lab=arena without test=1 opens",
+      "seconds": 11.5
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "AC3.7: an unknown lab id shows the world menu with a line and opens no world",
-      "seconds": 1.2
+      "title": "AC3.1: lab=campfire without test=1 opens",
+      "seconds": 7
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "Lab 1a: the scenarios do what they say \u203a AC4.1: fall: stepping off the pillar leaves 12 health",
-      "seconds": 4.2
+      "title": "AC3.1: lab=campfire-respawn without test=1 opens",
+      "seconds": 11.4
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "Lab 1a: the scenarios do what they say \u203a AC4.2: drown: under water until the breath is gone costs health",
+      "title": "AC3.1: lab=campfire-rest without test=1 opens",
+      "seconds": 8.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=caves without test=1 opens",
+      "seconds": 7.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=craft-ahead without test=1 opens",
+      "seconds": 17.8
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=cragkeeper without test=1 opens",
+      "seconds": 9.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=drown without test=1 opens",
       "seconds": 8.3
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "Lab 1a: the scenarios do what they say \u203a AC4.3: hunting: a Tufthop falls to the spear, gives meat; cooking is craftable",
-      "seconds": 6.9
+      "title": "AC3.1: lab=emberglass without test=1 opens",
+      "seconds": 11.7
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "Lab 1a: the scenarios do what they say \u203a AC4.4: loot: the crosshair is on the chest and it opens",
-      "seconds": 6.5
+      "title": "AC3.1: lab=fall without test=1 opens",
+      "seconds": 5.3
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "Lab 1a: the scenarios do what they say \u203a AC4.5: caves: the radar is unlocked and shows the cave",
-      "seconds": 7.3
+      "title": "AC3.1: lab=flags without test=1 opens",
+      "seconds": 7.8
     },
     {
       "project": "game",
       "file": "lab.spec.ts",
-      "title": "Lab 1a: the scenarios do what they say \u203a Phase 9D1 AC7.1: snarlstumps: both camps hold their tier, the player stands between",
-      "seconds": 5.5
+      "title": "AC3.1: lab=guide-quest without test=1 opens",
+      "seconds": 13.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=guide-sites without test=1 opens",
+      "seconds": 12.8
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=held-torch without test=1 opens",
+      "seconds": 11.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=hunting without test=1 opens",
+      "seconds": 14.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=kit-all without test=1 opens",
+      "seconds": 2.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=leaf-decay without test=1 opens",
+      "seconds": 22.7
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=loot without test=1 opens",
+      "seconds": 8.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=map without test=1 opens",
+      "seconds": 7.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=readout without test=1 opens",
+      "seconds": 10.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=signs without test=1 opens",
+      "seconds": 9.1
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=snarlstumps without test=1 opens",
+      "seconds": 4.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=socket without test=1 opens",
+      "seconds": 5.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story-camps without test=1 opens",
+      "seconds": 15.7
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story-chest without test=1 opens",
+      "seconds": 8.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story-fight without test=1 opens",
+      "seconds": 3.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story-midbook without test=1 opens",
+      "seconds": 15.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story1-a without test=1 opens",
+      "seconds": 2.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story1-b without test=1 opens",
+      "seconds": 12.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story1-c without test=1 opens",
+      "seconds": 15
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story1-d without test=1 opens",
+      "seconds": 8.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-a without test=1 opens",
+      "seconds": 8.1
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-b without test=1 opens",
+      "seconds": 8.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-c without test=1 opens",
+      "seconds": 4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-d without test=1 opens",
+      "seconds": 19.8
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-e without test=1 opens",
+      "seconds": 25.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-end without test=1 opens",
+      "seconds": 12.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-f without test=1 opens",
+      "seconds": 18
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=story2-windows without test=1 opens",
+      "seconds": 11.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=templates without test=1 opens",
+      "seconds": 3.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.1: lab=zones without test=1 opens",
+      "seconds": 8.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=arena opens",
+      "seconds": 20.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=campfire opens",
+      "seconds": 8.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=campfire-respawn opens",
+      "seconds": 4.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=campfire-rest opens",
+      "seconds": 15.7
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=caves opens",
+      "seconds": 4.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=craft-ahead opens",
+      "seconds": 21.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=cragkeeper opens",
+      "seconds": 10.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=drown opens",
+      "seconds": 9.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=emberglass opens",
+      "seconds": 7.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=fall opens",
+      "seconds": 13.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=flags opens",
+      "seconds": 3.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=guide-quest opens",
+      "seconds": 9.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=guide-sites opens",
+      "seconds": 15.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=held-torch opens",
+      "seconds": 13.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=hunting opens",
+      "seconds": 7.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=kit-all opens",
+      "seconds": 10.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=leaf-decay opens",
+      "seconds": 11.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=loot opens",
+      "seconds": 10.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=map opens",
+      "seconds": 10.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=readout opens",
+      "seconds": 8.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=signs opens",
+      "seconds": 4.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=snarlstumps opens",
+      "seconds": 10
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=socket opens",
+      "seconds": 2.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story-camps opens",
+      "seconds": 5.8
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story-chest opens",
+      "seconds": 13.7
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story-fight opens",
+      "seconds": 5.1
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story-midbook opens",
+      "seconds": 5.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story1-a opens",
+      "seconds": 11.7
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story1-b opens",
+      "seconds": 4.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story1-c opens",
+      "seconds": 10
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story1-d opens",
+      "seconds": 21.1
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-a opens",
+      "seconds": 9.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-b opens",
+      "seconds": 6.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-c opens",
+      "seconds": 13.7
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-d opens",
+      "seconds": 4.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-e opens",
+      "seconds": 15.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-end opens",
+      "seconds": 18.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-f opens",
+      "seconds": 10.1
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=story2-windows opens",
+      "seconds": 7.9
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=templates opens",
+      "seconds": 11.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.2: test=1&lab=zones opens",
+      "seconds": 4.1
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.3, AC3.4, AC3.5: a lab world from the menu: pause menu, restart, never stored",
+      "seconds": 16.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "AC3.7: an unknown lab id shows the world menu with a line and opens no world",
+      "seconds": 3.2
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "Lab 1a: the scenarios do what they say › AC4.1: fall: stepping off the pillar leaves 12 health",
+      "seconds": 4.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "Lab 1a: the scenarios do what they say › AC4.2: drown: under water until the breath is gone costs health",
+      "seconds": 8.3
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "Lab 1a: the scenarios do what they say › AC4.3: hunting: a Tufthop falls to the spear, gives meat; cooking is craftable",
+      "seconds": 7.4
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "Lab 1a: the scenarios do what they say › AC4.4: loot: the crosshair is on the chest and it opens",
+      "seconds": 5.6
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "Lab 1a: the scenarios do what they say › AC4.5: caves: the radar is unlocked and shows the cave",
+      "seconds": 7.5
+    },
+    {
+      "project": "game",
+      "file": "lab.spec.ts",
+      "title": "Lab 1a: the scenarios do what they say › Phase 9D1 AC7.1: snarlstumps: both camps hold their tier, the player stands between",
+      "seconds": 4.3
     },
     {
       "project": "game",
       "file": "labTouch.spec.ts",
       "title": "Lab 1a AC1.3, AC3.6: the controller opens the lab, B goes back, A on a card plays",
-      "seconds": 2.2
+      "seconds": 2.1
     },
     {
       "project": "game",
       "file": "labTouch.spec.ts",
-      "title": "touch \u203a Lab 1a AC1.4, AC3.6: the lab screen fits a phone; a tapped card plays",
-      "seconds": 4.8
+      "title": "touch › Lab 1a AC1.4, AC3.6: the lab screen fits a phone; a tapped card plays",
+      "seconds": 4.4
     },
     {
       "project": "game",
       "file": "leafDecay.spec.ts",
       "title": "Camp 1a AC1.10: felling the tree takes its canopy, not the hedge or the next tree",
-      "seconds": 35.4
+      "seconds": 36
     },
     {
       "project": "game",
       "file": "leaves.spec.ts",
       "title": "Phase 7 AC7.1: leaves are passable by default; with the setting on they stop the player",
-      "seconds": 22.9
+      "seconds": 20.8
     },
     {
       "project": "game",
       "file": "leaves.spec.ts",
       "title": "Phase 7 AC7.2: with the setting off leaves are targetable and breakable, and carry a torch",
-      "seconds": 15.2
+      "seconds": 10.9
     },
     {
       "project": "game",
       "file": "leaves.spec.ts",
       "title": "Phase 7 AC7.4: switching it on inside leaves does not move the player, who walks out",
-      "seconds": 15
+      "seconds": 12.7
     },
     {
       "project": "game",
       "file": "leaves.spec.ts",
-      "title": "the settings page (Phase 7 AC7.3) \u203a by touch \u203a a tap switches it",
-      "seconds": 1.5
+      "title": "the settings page (Phase 7 AC7.3) › by touch › a tap switches it",
+      "seconds": 1.9
     },
     {
       "project": "game",
       "file": "leaves.spec.ts",
-      "title": "the settings page (Phase 7 AC7.3) \u203a the controller switches it with A",
-      "seconds": 2.2
+      "title": "the settings page (Phase 7 AC7.3) › the controller switches it with A",
+      "seconds": 2.7
     },
     {
       "project": "game",
       "file": "leaves.spec.ts",
-      "title": "the settings page (Phase 7 AC7.3) \u203a the mouse switches it; it persists over a reload",
-      "seconds": 7.6
+      "title": "the settings page (Phase 7 AC7.3) › the mouse switches it; it persists over a reload",
+      "seconds": 7.4
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "100 edits that change light leave the light right and the memory steady (Phase 4 AC5.4)",
-      "seconds": 13.2
+      "seconds": 13.6
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "a closed room is dark and a window lets light in (Phase 4 AC3.7)",
-      "seconds": 19.3
+      "seconds": 14.2
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "a tunnel gets dark step by step, also at noon (Phase 4 AC3.5)",
-      "seconds": 23.4
+      "seconds": 24.6
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "a world stored by Phase 3 opens as it was, with light, and is written back unchanged (Phase 4 AC5.2)",
-      "seconds": 16.5
+      "seconds": 14.1
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "an edit on a chunk corner meshes its own chunk at once, the other three later (Phase 4E AC1.4)",
-      "seconds": 8.9
+      "seconds": 7.7
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "light stays correct through ten teleports (Phase 4 AC2.7, AC5.4)",
-      "seconds": 46.9
+      "seconds": 34.5
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "light that an edit changes in the next chunk follows within eight frames (Phase 4 AC3.9)",
-      "seconds": 16.9
+      "seconds": 15.6
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "open ground is as bright as before light at noon; darker at midnight since Part B (Phase 4 AC3.6, AC3.10, AC8.2)",
-      "seconds": 41.2
+      "seconds": 32.6
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "the Brightness slider lifts dark places only and is stored (Phase 4 AC4.2, AC4.3)",
-      "seconds": 25.9
+      "seconds": 25.7
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "the browser lights the world as Node does (Phase 4 AC2.7)",
-      "seconds": 10.8
+      "seconds": 11.1
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "the game reports chunk work and frames; the debug overlay shows them (Phase 4 AC4.4)",
-      "seconds": 20.5
+      "seconds": 19.1
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "the shade under a roof has no step along chunk borders (Phase 4 AC3.8)",
-      "seconds": 15.7
+      "seconds": 14.9
     },
     {
       "project": "game",
       "file": "light.spec.ts",
       "title": "the shade under a tree (reference tree-shade)",
-      "seconds": 12.6
+      "seconds": 12.5
     },
     {
       "project": "game",
       "file": "loot.spec.ts",
       "title": "Phase 8B3b AC7.2 AC2.1: real input opens the spawn chest, quick moves one stack, takes all; empty after a reload",
-      "seconds": 13
+      "seconds": 11.5
     },
     {
       "project": "game",
       "file": "loot.spec.ts",
       "title": "Phase 8B3b AC7.2: matches the loot-chest reference (the chamber seen from the corner beside the landing)",
-      "seconds": 8.8
+      "seconds": 8
     },
     {
       "project": "game",
       "file": "mapLayers.spec.ts",
       "title": "AC7.1: reference of the legend with a layer off",
-      "seconds": 11.3
+      "seconds": 11.2
     },
     {
       "project": "game",
@@ -1705,74 +2197,74 @@
     {
       "project": "game",
       "file": "mapLayers.spec.ts",
-      "title": "Map 1a: layers and zoom on the PC \u203a AC2.2 AC2.3 AC2.5 AC5.1: M opens the map; zoom buttons, wheel and rings; Z zooms the circle",
-      "seconds": 8.9
-    },
-    {
-      "project": "game",
-      "file": "mapLayers.spec.ts",
-      "title": "Map 1a: layers and zoom on the PC \u203a AC2.3: the key labelled Z zooms the circle on a German keyboard",
-      "seconds": 10.3
-    },
-    {
-      "project": "game",
-      "file": "mapLayers.spec.ts",
-      "title": "Map 1a: layers and zoom on the PC \u203a AC2.5: a legend row switches its layer off and on; the choice survives a reload",
-      "seconds": 21.9
-    },
-    {
-      "project": "game",
-      "file": "mapLayers.spec.ts",
-      "title": "Map 1a: layers and zoom on the PC \u203a AC3.3: at zoom 192 the hatch covers the ground without loaded chunks",
-      "seconds": 11.3
-    },
-    {
-      "project": "game",
-      "file": "mapLayers.spec.ts",
-      "title": "Map 1a: layers and zoom on the PC \u203a AC4.1: readable at every zoom and symbol size (1280 \u00d7 720)",
-      "seconds": 21.4
-    },
-    {
-      "project": "game",
-      "file": "mapLayers.spec.ts",
-      "title": "Map 1a: on a phone \u203a AC4.1: readable at every zoom and symbol size (640 \u00d7 360, touch)",
-      "seconds": 8.1
-    },
-    {
-      "project": "game",
-      "file": "mapLayers1b.spec.ts",
-      "title": "Map 1b: animal camps \u203a AC9.1: both species on the map at zoom 192 with their legend rows",
+      "title": "Map 1a: layers and zoom on the PC › AC2.2 AC2.3 AC2.5 AC5.1: M opens the map; zoom buttons, wheel and rings; Z zooms the circle",
       "seconds": 8.5
     },
     {
       "project": "game",
-      "file": "mapLayers1b.spec.ts",
-      "title": "Map 1b: danger zones \u203a AC9.2: hostile camps are red zones of the tier radius on the map and the circle",
-      "seconds": 18.9
+      "file": "mapLayers.spec.ts",
+      "title": "Map 1a: layers and zoom on the PC › AC2.3: the key labelled Z zooms the circle on a German keyboard",
+      "seconds": 9.2
+    },
+    {
+      "project": "game",
+      "file": "mapLayers.spec.ts",
+      "title": "Map 1a: layers and zoom on the PC › AC2.5: a legend row switches its layer off and on; the choice survives a reload",
+      "seconds": 18.8
+    },
+    {
+      "project": "game",
+      "file": "mapLayers.spec.ts",
+      "title": "Map 1a: layers and zoom on the PC › AC3.3: at zoom 192 the hatch covers the ground without loaded chunks",
+      "seconds": 11
+    },
+    {
+      "project": "game",
+      "file": "mapLayers.spec.ts",
+      "title": "Map 1a: layers and zoom on the PC › AC4.1: readable at every zoom and symbol size (1280 × 720)",
+      "seconds": 20.5
+    },
+    {
+      "project": "game",
+      "file": "mapLayers.spec.ts",
+      "title": "Map 1a: on a phone › AC4.1: readable at every zoom and symbol size (640 × 360, touch)",
+      "seconds": 7.5
     },
     {
       "project": "game",
       "file": "mapLayers1b.spec.ts",
-      "title": "Map 1b: reference \u203a AC12.2: map-tab-rings: zoom 192 with ring borders, spawn, zones, animal camps and the target",
-      "seconds": 14.8
+      "title": "Map 1b: animal camps › AC9.1: both species on the map at zoom 192 with their legend rows",
+      "seconds": 8.7
     },
     {
       "project": "game",
       "file": "mapLayers1b.spec.ts",
-      "title": "Map 1b: ring borders and the spawn \u203a AC8.1 AC8.2 AC8.3: the ring-1 border, its label, the scale and the spawn at zoom 192",
-      "seconds": 15.1
+      "title": "Map 1b: danger zones › AC9.2: hostile camps are red zones of the tier radius on the map and the circle",
+      "seconds": 17.7
     },
     {
       "project": "game",
       "file": "mapLayers1b.spec.ts",
-      "title": "Map 1b: ring borders and the spawn \u203a AC8.1: the warning edge near the border, moved by the dev ring override",
-      "seconds": 10.5
+      "title": "Map 1b: reference › AC12.2: map-tab-rings: zoom 192 with ring borders, spawn, zones, animal camps and the target",
+      "seconds": 12.7
     },
     {
       "project": "game",
       "file": "mapLayers1b.spec.ts",
-      "title": "Map 1b: task targets \u203a AC11.2: tracked task 27 forces the target; beyond the zoom a rim arrow with its distance; untracked it is gone",
-      "seconds": 8.1
+      "title": "Map 1b: ring borders and the spawn › AC8.1 AC8.2 AC8.3: the ring-1 border, its label, the scale and the spawn at zoom 192",
+      "seconds": 17
+    },
+    {
+      "project": "game",
+      "file": "mapLayers1b.spec.ts",
+      "title": "Map 1b: ring borders and the spawn › AC8.1: the warning edge near the border, moved by the dev ring override",
+      "seconds": 11
+    },
+    {
+      "project": "game",
+      "file": "mapLayers1b.spec.ts",
+      "title": "Map 1b: task targets › AC11.2: tracked task 27 forces the target; beyond the zoom a rim arrow with its distance; untracked it is gone",
+      "seconds": 8.3
     },
     {
       "project": "game",
@@ -1802,19 +2294,19 @@
       "project": "game",
       "file": "netTest.spec.ts",
       "title": "Phase 6 AC2.2: an unreachable signaling server is reported and the game still works",
-      "seconds": 2.4
+      "seconds": 2.3
     },
     {
       "project": "game",
       "file": "netTest.spec.ts",
       "title": "Phase 6 AC2.3: a server without discovery says so and still shows the own code",
-      "seconds": 1.6
+      "seconds": 1.3
     },
     {
       "project": "game",
       "file": "netTest.spec.ts",
       "title": "Phase 6 AC2.4: \"Use STUN\" off removes the ICE servers",
-      "seconds": 1.4
+      "seconds": 1.3
     },
     {
       "project": "game",
@@ -1825,236 +2317,236 @@
     {
       "project": "game",
       "file": "night.spec.ts",
-      "title": "Phase 4 AC8.2: open ground at midnight has 6\u201314 % of its noon brightness, at least 18 % with the slider at its top",
-      "seconds": 9.7
+      "title": "Phase 4 AC8.2: open ground at midnight has 6–14 % of its noon brightness, at least 18 % with the slider at its top",
+      "seconds": 13
     },
     {
       "project": "game",
       "file": "night.spec.ts",
       "title": "Phase 4 AC8.3: at midnight the horizon and a tree against the sky stay visible",
-      "seconds": 35.7
+      "seconds": 59.5
     },
     {
       "project": "game",
       "file": "night.spec.ts",
       "title": "Phase 4 AC8.6: matches the torch-night reference (three torches on open ground at midnight)",
-      "seconds": 23.7
+      "seconds": 15.1
     },
     {
       "project": "game",
       "file": "night.spec.ts",
       "title": "Phase 4 AC8.6: matches the torch-tunnel reference (one torch in the middle of the tunnel)",
-      "seconds": 14.6
+      "seconds": 12.1
     },
     {
       "project": "game",
       "file": "notices.spec.ts",
       "title": "Polish 4a AC1.2: a story notice ends after its duration in simulation time",
-      "seconds": 2.6
+      "seconds": 3.9
     },
     {
       "project": "game",
       "file": "notices.spec.ts",
       "title": "Polish 4a AC1.2: a world opened in the same page starts without the earlier notice",
-      "seconds": 4.4
+      "seconds": 6.2
     },
     {
       "project": "game",
       "file": "piLock.spec.ts",
       "title": "Storage 1b AC-B8: a reload without leaving reopens the world at once (same holder)",
-      "seconds": 7.7
+      "seconds": 5.2
     },
     {
       "project": "game",
       "file": "piLock.spec.ts",
       "title": "Storage 1b AC-B8: a second device cannot open the world until the first has left it",
-      "seconds": 13.2
+      "seconds": 12.8
     },
     {
       "project": "game",
       "file": "piOffline.spec.ts",
       "title": "Storage 1b AC-B9: an outage is shown, closing is refused, the page warns, and recovery loses nothing",
-      "seconds": 18.6
+      "seconds": 19
     },
     {
       "project": "game",
       "file": "piStorage.spec.ts",
       "title": "Storage 1b AC-B7: \"New story world\" with Pi creates a story world listed with \"Pi\"",
-      "seconds": 2
+      "seconds": 6.7
     },
     {
       "project": "game",
       "file": "piStorage.spec.ts",
       "title": "Storage 1b AC-B7: a Pi world and a device world side by side; the Pi world keeps its block",
-      "seconds": 9.6
+      "seconds": 9.8
     },
     {
       "project": "game",
       "file": "piStorage.spec.ts",
       "title": "Storage 1b AC-B7: deleting a Pi world removes it from the list after a reload",
-      "seconds": 4.9
+      "seconds": 6
     },
     {
       "project": "game",
       "file": "piStorage.spec.ts",
       "title": "Storage 1b AC-B7: without pistore there is no row, no badge and no request to the Pi",
-      "seconds": 2.3
+      "seconds": 1.8
     },
     {
       "project": "game",
       "file": "player.spec.ts",
       "title": "F toggles fly mode; Space and C move vertically while flying (AC8.9)",
-      "seconds": 10.7
+      "seconds": 10.6
     },
     {
       "project": "game",
       "file": "player.spec.ts",
-      "title": "look() turns the view and clamps the pitch to \u00b189\u00b0 (AC8.9)",
-      "seconds": 11.2
+      "title": "look() turns the view and clamps the pitch to ±89° (AC8.9)",
+      "seconds": 10.2
     },
     {
       "project": "game",
       "file": "player.spec.ts",
       "title": "Space jumps and the player returns to the ground (AC8.9)",
-      "seconds": 7.9
+      "seconds": 6.8
     },
     {
       "project": "game",
       "file": "player.spec.ts",
       "title": "the player does not fall through terrain that is not loaded yet (AC8.10)",
-      "seconds": 16.2
+      "seconds": 13.3
     },
     {
       "project": "game",
       "file": "player.spec.ts",
       "title": "W moves the player along the facing direction (AC8.9)",
-      "seconds": 10.4
+      "seconds": 6.8
     },
     {
       "project": "game",
       "file": "playerSection.spec.ts",
       "title": "Phase 6 AC13.1: \"Your player\" from the world menu; the look survives a reload; one name",
-      "seconds": 2.6
+      "seconds": 2.3
     },
     {
       "project": "game",
       "file": "playerSection.spec.ts",
       "title": "Phase 6 AC13.2: the preview draws and turns while shown, and is gone afterwards",
-      "seconds": 4.7
+      "seconds": 5
     },
     {
       "project": "game",
       "file": "playerSection.spec.ts",
       "title": "Phase 6 AC13.2: without WebGL for the preview the head icon shows, nothing logged",
-      "seconds": 2
+      "seconds": 2.1
     },
     {
       "project": "game",
       "file": "playerSection.spec.ts",
       "title": "Phase 6 AC13.4: the controller alone chooses a look on the settings page",
-      "seconds": 4.5
+      "seconds": 4.1
     },
     {
       "project": "game",
       "file": "playerSection.spec.ts",
       "title": "Phase 6 AC13.6: nothing is stored until a look is chosen; choosing one stores it",
-      "seconds": 0.9
+      "seconds": 1
     },
     {
       "project": "game",
       "file": "playerSection.spec.ts",
       "title": "Phase 6 AC13.8: reference of \"Your player\"",
-      "seconds": 1.8
+      "seconds": 1.9
     },
     {
       "project": "game",
       "file": "playerSection.spec.ts",
-      "title": "touch \u203a Phase 6 AC13.5: reachable by scrolling, finger-sized look buttons, a tap chooses",
-      "seconds": 1.2
+      "title": "touch › Phase 6 AC13.5: reachable by scrolling, finger-sized look buttons, a tap chooses",
+      "seconds": 1.1
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Fix Adventure 1 AC1.5: one real smelt finishes \"Make 16 coal\", which unlocks the torch",
-      "seconds": 14.9
+      "seconds": 11.1
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Phase 8 AC3.2: locked rows are dimmed, say what unlocks them, have no button; the tab counts only unlocked rows",
-      "seconds": 15.8
+      "seconds": 16.4
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Phase 8 AC4.4: progress survives a reload: open chapter, counts, XP",
-      "seconds": 15.6
+      "seconds": 16.9
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Phase 8 AC5.2: the Tasks tab shows level, XP bar, next unlocks, chapters and counts, and updates while open",
-      "seconds": 13.6
+      "seconds": 13
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Phase 8 AC5.5: a task notice shows for 3 000 ms of simulation time; queued notices follow; over the open inventory",
-      "seconds": 14.3
+      "seconds": 14.9
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Phase 8 AC5.6: the F3 overlay shows the Progress row in Adventure only",
-      "seconds": 18.3
+      "seconds": 15.3
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Phase 8 AC6.1: a fresh world, real input, nothing given: chapter 1 completes, the notices appear, level 2 unlocks the stone pickaxe",
-      "seconds": 63
+      "seconds": 64.2
     },
     {
       "project": "game",
       "file": "progress.spec.ts",
       "title": "Phase 8 plan 5.8: progress=all is the default of an Adventure test world; Creative has none",
-      "seconds": 27.6
+      "seconds": 23.9
     },
     {
       "project": "game",
       "file": "progressTouch.spec.ts",
-      "title": "Fix Adventure 1 AC3.3: at 640 \u00d7 360 two taps on \"Craft Coal\" at one point make 2 coal; the button stays inside the panel with its size while it smelts",
-      "seconds": 8.4
+      "title": "Fix Adventure 1 AC3.3: at 640 × 360 two taps on \"Craft Coal\" at one point make 2 coal; the button stays inside the panel with its size while it smelts",
+      "seconds": 8.3
     },
     {
       "project": "game",
       "file": "progressTouch.spec.ts",
       "title": "Phase 8 AC3.2 (touch): locked rows have no button and the tab counts only unlocked rows",
-      "seconds": 3.8
+      "seconds": 3.2
     },
     {
       "project": "game",
       "file": "progressTouch.spec.ts",
-      "title": "Phase 8 AC5.4, AC5.3: at 640 \u00d7 360 the Tasks tab lies inside the view, rows do not overlap, the last row scrolls into view",
-      "seconds": 7.8
+      "title": "Phase 8 AC5.4, AC5.3: at 640 × 360 the Tasks tab lies inside the view, rows do not overlap, the last row scrolls into view",
+      "seconds": 7.1
     },
     {
       "project": "game",
       "file": "progressTouch.spec.ts",
       "title": "Phase 8 AC5.5 (touch): the notice never covers a touch button or the bar, shows over the inventory, not over the pause menu",
-      "seconds": 2.9
+      "seconds": 2.7
     },
     {
       "project": "game",
       "file": "progressTouch.spec.ts",
-      "title": "Polish 2 AC3.3: at 640 \u00d7 360 the tracker lies below the menu button, inside the view, clear of the buttons, the bar and the notice; a tap on a row chooses it",
-      "seconds": 3.3
+      "title": "Polish 2 AC3.3: at 640 × 360 the tracker lies below the menu button, inside the view, clear of the buttons, the bar and the notice; a tap on a row chooses it",
+      "seconds": 3.1
     },
     {
       "project": "game",
       "file": "questBook.spec.ts",
       "title": "Guide 1a AC2.4: the complete book opens its ending; the Ending line opens it again",
-      "seconds": 10.6
+      "seconds": 10.4
     },
     {
       "project": "game",
@@ -2066,379 +2558,367 @@
       "project": "game",
       "file": "questBook.spec.ts",
       "title": "Guide 1a AC4.2: the hint button opens levels 1, 2, 3 in order, then disappears; a reload keeps them",
-      "seconds": 14.1
+      "seconds": 10.8
     },
     {
       "project": "game",
       "file": "questBook.spec.ts",
       "title": "Guide 1a AC4.5: the Adventure has no hint button, no panel and no chapter page buttons",
-      "seconds": 12
+      "seconds": 10.5
     },
     {
       "project": "game",
       "file": "radar.spec.ts",
       "title": "Creative has the radar from the start; test mode shows its circle only with radar=1",
-      "seconds": 25.3
+      "seconds": 22.6
     },
     {
       "project": "game",
       "file": "radar.spec.ts",
       "title": "Phase 8B1 AC3.1 AC3.2 AC3.6: with progress=all the circle shows top-right while playing, not in the inventory; F3 row",
-      "seconds": 6.3
+      "seconds": 5.7
     },
     {
       "project": "game",
       "file": "radar.spec.ts",
       "title": "Phase 8B1 AC3.1 AC3.5: the pause menu hides it; \"Radar circle\" switches it, survives a reload, is on in a fresh profile",
-      "seconds": 15
+      "seconds": 20
     },
     {
       "project": "game",
       "file": "radar.spec.ts",
       "title": "Phase 8B1 AC3.1: with progress=fresh it is locked and hidden until task 8 is done",
-      "seconds": 14.4
+      "seconds": 5.4
     },
     {
       "project": "game",
       "file": "radar.spec.ts",
       "title": "Phase 8B1 AC3.3: heading-up: a vein ahead is drawn above the centre, after a right turn on the left",
-      "seconds": 7.5
+      "seconds": 6.7
     },
     {
       "project": "game",
       "file": "radar.spec.ts",
-      "title": "Phase 8B1 AC3.4: standing still draws nothing; turning 1\u00b0 per step draws at most 30 times in 120 steps; a mined cell scans",
-      "seconds": 9.3
+      "title": "Phase 8B1 AC3.4: standing still draws nothing; turning 1° per step draws at most 30 times in 120 steps; a mined cell scans",
+      "seconds": 8.3
     },
     {
       "project": "game",
       "file": "radarMap.spec.ts",
       "title": "Creative has the Map tab from the start: unlocked, every ore kind, the header fits",
-      "seconds": 34.9
+      "seconds": 21
     },
     {
       "project": "game",
       "file": "radarMap.spec.ts",
       "title": "Phase 8B1 AC4.1 AC4.3 AC4.5: four tabs; the map with legend; it reopens on Map; reference",
-      "seconds": 9.7
+      "seconds": 10.6
     },
     {
       "project": "game",
       "file": "radarMap.spec.ts",
       "title": "Phase 8B1 AC4.2: locked with progress=fresh: the lock text, no canvas",
-      "seconds": 15
+      "seconds": 16.9
     },
     {
       "project": "game",
       "file": "radarMap.spec.ts",
       "title": "Phase 8B1 AC4.4: mining every cell of the nearest coal vein moves the nearest coal entry to another vein",
-      "seconds": 15.7
+      "seconds": 14.5
     },
     {
       "project": "game",
       "file": "radarMap.spec.ts",
-      "title": "touch \u203a Phase 8B1 AC4.1 AC4.5: a tap reaches Map; it fits 640 \u00d7 360 without scrolling",
-      "seconds": 3.9
+      "title": "touch › Phase 8B1 AC4.1 AC4.5: a tap reaches Map; it fits 640 × 360 without scrolling",
+      "seconds": 4.5
     },
     {
       "project": "game",
       "file": "radarPlaces.spec.ts",
       "title": "Phase 8B2b AC6.1 AC6.3: generator 3: the circle shows a shaft and a cave with hints; F3 counts them; reference",
-      "seconds": 6.9
+      "seconds": 7
     },
     {
       "project": "game",
       "file": "radarPlaces.spec.ts",
       "title": "Phase 8B2b AC6.1: generator 2: no place on the circle",
-      "seconds": 13.6
+      "seconds": 19.6
     },
     {
       "project": "game",
       "file": "radarPlaces.spec.ts",
       "title": "Phase 8B2b AC6.2: the legend has Shaft and Cave rows in generator 3 only; the map fills the panel",
-      "seconds": 20.3
+      "seconds": 28.9
     },
     {
       "project": "game",
       "file": "radarPlaces.spec.ts",
-      "title": "Phase 8B2b: \"Radar circle size\": Medium by default, Small and Large on the PC, survives a reload",
-      "seconds": 20.6
+      "title": "touch › Phase 8B2b AC6.2 AC6.3 Phase 8B3b AC5.1 AC5.4 Phase 9E1 AC10.2 Map 1b: 640 × 360: the legend (Chest and Camp too) beside a full-height map scrolls its rows, the page does not; reference",
+      "seconds": 6.1
     },
     {
       "project": "game",
       "file": "radarPlaces.spec.ts",
-      "title": "touch \u203a Phase 8B2b AC6.2 AC6.3 Phase 8B3b AC5.1 AC5.4 Phase 9E1 AC10.2 Map 1b: 640 \u00d7 360: the legend (Chest and Camp too) beside a full-height map scrolls its rows, the page does not; reference",
-      "seconds": 5.1
-    },
-    {
-      "project": "game",
-      "file": "radarPlaces.spec.ts",
-      "title": "touch \u203a Phase 8B2b: on touch Large never covers a button: 640 \u00d7 360 fits the room, 1280 \u00d7 720 is 168 px",
-      "seconds": 4.1
+      "title": "touch › Phase 8B2b: on touch Large never covers a button: 640 × 360 fits the room, 1280 × 720 is 168 px",
+      "seconds": 5.8
     },
     {
       "project": "game",
       "file": "radarTouch.spec.ts",
       "title": "Creative on touch: the circle below the top row, over no button (the fly button too)",
-      "seconds": 6.4
+      "seconds": 11.6
     },
     {
       "project": "game",
       "file": "radarTouch.spec.ts",
       "title": "Map 1a AC2.2: a tap on the circle opens the map (a drag only turns, above)",
-      "seconds": 11.8
+      "seconds": 11.7
     },
     {
       "project": "game",
       "file": "radarTouch.spec.ts",
-      "title": "Phase 8B1 AC3.2 AC3.7: touch 1280 \u00d7 720: below the bag button, Medium, over no button and not the tracker",
-      "seconds": 3.1
+      "title": "Phase 8B1 AC3.2 AC3.7: touch 1280 × 720: below the bag button, Medium, over no button and not the tracker",
+      "seconds": 4
     },
     {
       "project": "game",
       "file": "radarTouch.spec.ts",
-      "title": "Phase 8B1 AC3.2 AC3.7: touch 640 \u00d7 360: below the bag button, Medium, over no button and not the tracker",
-      "seconds": 3
+      "title": "Phase 8B1 AC3.2 AC3.7: touch 640 × 360: below the bag button, Medium, over no button and not the tracker",
+      "seconds": 3.2
     },
     {
       "project": "game",
       "file": "radarTouch.spec.ts",
       "title": "Phase 8B1 AC3.2: a look drag that starts on the circle turns the view",
-      "seconds": 14.7
+      "seconds": 14.4
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "a saved world comes back after a reload: blocks, pose, time, slot (Phase 3 AC3.6)",
-      "seconds": 43.4
+      "seconds": 42.6
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "a world with 50 000 edits saves in under 2 s and loads in under 3 s (Phase 3 AC3.11)",
-      "seconds": 41.7
+      "seconds": 39.3
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "an edit is saved by itself within 8 seconds (Phase 3 AC3.7)",
-      "seconds": 35.7
+      "seconds": 27.8
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "Phase 6 AC8.5, Phase 7 AC1.2: a world saved by the Phase 5 build still opens with its terrain and is saved as format 5",
-      "seconds": 40.3
+      "seconds": 34.6
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "Phase 7 AC1.2: a world saved by the Phase 6 build (format 2) still opens with its terrain and is saved as format 5",
-      "seconds": 55.1
+      "seconds": 40.5
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "Phase 8B3a AC6.3: a format 5 world past chapter 3 opens in its chapter, task 21 done without XP",
-      "seconds": 49.3
+      "seconds": 45
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "switching worlds in place frees the old world (Phase 3 AC3.9)",
-      "seconds": 162
+      "seconds": 118.2
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "test mode without save=1 leaves no database behind (Phase 3 AC3.10)",
-      "seconds": 14.9
+      "seconds": 17.2
     },
     {
       "project": "game",
       "file": "save.spec.ts",
       "title": "two worlds in one browser keep their edits apart (Phase 3 AC3.8)",
-      "seconds": 61.4
+      "seconds": 54
     },
     {
       "project": "game",
       "file": "signs.spec.ts",
       "title": "Kit 1c AC3.3, AC3.4: signs by mouse: right click reads; A changes B; Esc, Close, E and a click outside close",
-      "seconds": 9.9
+      "seconds": 10.4
     },
     {
       "project": "game",
       "file": "signs.spec.ts",
       "title": "Kit 1c AC3.3: controller: LT reads; the focus is on Close; B, Y and A close",
-      "seconds": 8.1
+      "seconds": 8.4
     },
     {
       "project": "game",
       "file": "signs.spec.ts",
       "title": "Kit 1c AC3.3: matches the sign-panel reference (mouse)",
-      "seconds": 8.2
+      "seconds": 8.4
     },
     {
       "project": "game",
       "file": "signs.spec.ts",
       "title": "Kit 1c AC3.3: the panel closes when the player walks out of reach; a refused read opens nothing",
-      "seconds": 5.9
+      "seconds": 7
     },
     {
       "project": "game",
       "file": "signs.spec.ts",
-      "title": "phone \u203a Kit 1c AC3.3: on a 640 \u00d7 360 phone the panel's eight lines fit without scrolling; Back closes it",
+      "title": "phone › Kit 1c AC3.3: on a 640 × 360 phone the panel's eight lines fit without scrolling; Back closes it",
       "seconds": 4.2
     },
     {
       "project": "game",
       "file": "signs.spec.ts",
-      "title": "touch \u203a Kit 1c AC3.3: touch: the place button reads; a tap outside and Close close",
-      "seconds": 8.3
+      "title": "touch › Kit 1c AC3.3: touch: the place button reads; a tap outside and Close close",
+      "seconds": 8.5
     },
     {
       "project": "game",
       "file": "sky.spec.ts",
       "title": "matches the shore, sunset and night reference screenshots (AC10.5)",
-      "seconds": 52.2
+      "seconds": 51.4
     },
     {
       "project": "game",
       "file": "sky.spec.ts",
       "title": "noon is at least twice as bright as midnight, which stays playable (AC10.3)",
-      "seconds": 34.4
+      "seconds": 25.2
     },
     {
       "project": "game",
       "file": "sky.spec.ts",
       "title": "the clock advances with simulation steps unless frozen (AC10.2)",
-      "seconds": 17.9
+      "seconds": 16.4
     },
     {
       "project": "game",
       "file": "sky.spec.ts",
       "title": "the player swims in the lake (AC8.7 in the real world)",
-      "seconds": 10.8
+      "seconds": 10.5
     },
     {
       "project": "game",
       "file": "sky.spec.ts",
       "title": "the sky is blue at noon and warm at the horizon at sunset",
-      "seconds": 18.7
+      "seconds": 13.3
     },
     {
       "project": "game",
       "file": "sky.spec.ts",
       "title": "the sun is visible at noon and the moon at midnight (AC10.4)",
-      "seconds": 14.3
+      "seconds": 11.2
     },
     {
       "project": "game",
       "file": "sky.spec.ts",
       "title": "under water the view is tinted blue and fog is short (5.4, AC10.5)",
-      "seconds": 26.5
+      "seconds": 25.9
     },
     {
       "project": "game",
       "file": "smoke.spec.ts",
       "title": "renders a non-blank frame",
-      "seconds": 32.2
+      "seconds": 24.2
     },
     {
       "project": "game",
       "file": "smoke.spec.ts",
       "title": "the build references its assets with relative URLs",
-      "seconds": 7.2
+      "seconds": 6.7
     },
     {
       "project": "game",
       "file": "story.spec.ts",
       "title": "AC1.10: an updated story opens with a notice; below resetBelow it restarts",
-      "seconds": 13
+      "seconds": 10.4
     },
     {
       "project": "game",
       "file": "story.spec.ts",
       "title": "AC1.12: the dev tools \"Story\" section sets and clears flags; trigger lines show their state",
-      "seconds": 5.1
+      "seconds": 6.8
     },
     {
       "project": "game",
       "file": "story.spec.ts",
       "title": "AC1.13: the lab scenario flags: walking into the marked area sets the flag, the task is done",
-      "seconds": 3
+      "seconds": 4.7
     },
     {
       "project": "game",
       "file": "story.spec.ts",
       "title": "AC1.7, AC1.9: a flag task on the tracker and in the Tasks tab; flags kept with save=1",
-      "seconds": 8.4
+      "seconds": 9.6
     },
     {
       "project": "game",
       "file": "story.spec.ts",
       "title": "AC1.9, Story rooms AC2.2: \"New story world\", a flag kept by the store, the list line, a room",
-      "seconds": 10.9
+      "seconds": 13.9
     },
     {
       "project": "game",
       "file": "story1.spec.ts",
       "title": "Story 1b AC2.8, Polish 5 AC2.3: the chapter from \"New story world\" to its last task, a reload in the middle",
-      "seconds": 66.3
+      "seconds": 52.6
     },
     {
       "project": "game",
       "file": "story1Places.spec.ts",
       "title": "Story 1b AC2.10: story1-a at noon",
-      "seconds": 15.1
+      "seconds": 14.7
     },
     {
       "project": "game",
       "file": "story1Places.spec.ts",
       "title": "Story 1b AC2.10: story1-b at noon",
-      "seconds": 16.8
+      "seconds": 12.1
     },
     {
       "project": "game",
       "file": "story1Places.spec.ts",
       "title": "Story 1b AC2.10: story1-c at noon",
-      "seconds": 20.2
+      "seconds": 20.1
     },
     {
       "project": "game",
       "file": "story1Places.spec.ts",
       "title": "Story 1b AC2.10: story1-d at night, the torch placed",
-      "seconds": 17.4
-    },
-    {
-      "project": "game",
-      "file": "storyHints.spec.ts",
-      "title": "story-2 start sign: today with a hint line, then three levels, then the precise one again",
-      "seconds": 6.4
+      "seconds": 16.5
     },
     {
       "project": "game",
       "file": "storyMap.spec.ts",
       "title": "AC2.9: map-story-layers: the protected yard and the gate mark (reference)",
-      "seconds": 7.5
+      "seconds": 6.7
     },
     {
       "project": "game",
       "file": "storyMap.spec.ts",
       "title": "AC2.9: protected areas and story marks on the map, a mark revealed by a flag",
-      "seconds": 6.2
+      "seconds": 6.1
     },
     {
       "project": "game",
       "file": "storyMap.spec.ts",
       "title": "Polish 5 AC1.5: story2-e: the tracked animal hunt reveals its camp layer and focuses the circle",
-      "seconds": 22.9
+      "seconds": 15.5
     },
     {
       "project": "game",
       "file": "storyMenu.spec.ts",
       "title": "Story 1b AC2.7, Polish 5 AC2.2: \"Story\" lists one card; Back returns; Start creates and plays the story world (mouse)",
-      "seconds": 11.9
+      "seconds": 10.4
     },
     {
       "project": "game",
@@ -2449,386 +2929,380 @@
     {
       "project": "game",
       "file": "storyMenu.spec.ts",
-      "title": "touch \u203a Story 1b AC2.7, Polish 5 AC2.2: the view fits 640 \u00d7 360 (reference story-menu), Back and Start by tap",
-      "seconds": 1.9
+      "title": "touch › Story 1b AC2.7, Polish 5 AC2.2: the view fits 640 × 360 (reference story-menu), Back and Start by tap",
+      "seconds": 1.7
     },
     {
       "project": "game",
       "file": "storyProgress.spec.ts",
       "title": "Story 2a AC1.2: a kit-progress world starts with only its level-1 recipes and the map",
-      "seconds": 4
+      "seconds": 3.7
     },
     {
       "project": "game",
       "file": "storyProgress.spec.ts",
       "title": "Story 2a AC1.6: story-midbook opens chapter 1001 at level 2 with its recipes and inventory",
-      "seconds": 5.3
+      "seconds": 4.9
     },
     {
       "project": "game",
       "file": "storyTools.spec.ts",
       "title": "Story 1a AC1.2, AC1.4: the story chest, the socket and its notice once; a reload keeps both",
-      "seconds": 9
+      "seconds": 11.3
     },
     {
       "project": "game",
       "file": "storyTools.spec.ts",
       "title": "Story 1a AC1.6: story-fight opens with its flags set and the den present",
-      "seconds": 4.9
+      "seconds": 6.6
     },
     {
       "project": "game",
       "file": "taskTracker.spec.ts",
       "title": "Polish 2 AC3.1: mouse: the tracker shows the first task; a click on a row chooses it, its count follows a craft; a click again hides; any row shows it again",
-      "seconds": 64.3
+      "seconds": 64.5
     },
     {
       "project": "game",
       "file": "taskTracker.spec.ts",
       "title": "Polish 2 AC3.2: the tracker moves on when its task is done, to the next chapter, and hides when the book is complete",
-      "seconds": 16.9
+      "seconds": 16.3
     },
     {
       "project": "game",
       "file": "taskTracker.spec.ts",
       "title": "Polish 2 AC3.5: hidden in Creative and while the inventory is open; the choice survives a reload",
-      "seconds": 65.2
+      "seconds": 47.1
     },
     {
       "project": "game",
       "file": "taskTracker.spec.ts",
       "title": "Polish 2 AC3.5: hidden while the pause menu or the world menu shows",
-      "seconds": 37.2
+      "seconds": 27.3
     },
     {
       "project": "game",
       "file": "taskTracker.spec.ts",
       "title": "Polish 4b AC6.1, AC6.2: the quest line shows on every tab and updates while crafting; the recipe row of the target carries a tag; nothing moves",
-      "seconds": 17.6
+      "seconds": 16.5
     },
     {
       "project": "game",
       "file": "taskTracker.spec.ts",
       "title": "Polish 4b AC6.1: hidden in Creative",
-      "seconds": 10.3
+      "seconds": 9
     },
     {
       "project": "game",
       "file": "taskTracker.spec.ts",
       "title": "Polish 4b AC6.1: the chest screen shows the quest line too",
-      "seconds": 11.4
+      "seconds": 13.1
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "coal ore, iron ore and clay have their own tiles and can be broken (Phase 3 AC1.11)",
-      "seconds": 27.5
+      "seconds": 27.8
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "hilltops are bare rock with visible ore (Phase 3 AC1.5, AC1.13)",
-      "seconds": 27.1
+      "seconds": 27.9
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "Phase 7 AC1.3: without terrain and trees the test world is generator 1",
-      "seconds": 9.1
+      "seconds": 9.6
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "Phase 7 AC4.1: the browser generates the same generator 2 terrain as Node",
-      "seconds": 31.3
+      "seconds": 24.1
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "Phase 7: matches the gen2-balanced-few reference",
-      "seconds": 9.4
+      "seconds": 10.2
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "Phase 7: matches the gen2-flat-many reference",
-      "seconds": 21.8
+      "seconds": 19.5
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "Phase 7: matches the gen2-hilly-normal reference",
-      "seconds": 10.1
+      "seconds": 9.2
     },
     {
       "project": "game",
       "file": "terrain.spec.ts",
       "title": "the browser generates the same terrain as Node (Phase 3 AC1.2)",
-      "seconds": 9.6
+      "seconds": 8.1
     },
     {
       "project": "game",
       "file": "torch.spec.ts",
       "title": "Phase 4 AC6.10: craft torches, place one with a click, read its light, break it and the block under another",
-      "seconds": 13.7
+      "seconds": 12.5
     },
     {
       "project": "game",
       "file": "torch.spec.ts",
       "title": "Phase 4 AC6.3: a torch needs a block underneath; against a wall it goes in front of it",
-      "seconds": 9.6
+      "seconds": 11
     },
     {
       "project": "game",
       "file": "torch.spec.ts",
       "title": "Phase 4 AC7.4: a torch between the player and a wall can be aimed at and aimed past",
-      "seconds": 15.5
-    },
-    {
-      "project": "game",
-      "file": "torch.spec.ts",
-      "title": "Phase 4 AC7.5: the palette shows the torch (26 blocks with the chest, the tuft, the heartwood block, the wardstones, the signs and Emberglass) and its painted icon; the bar counts torches in Gathering",
-      "seconds": 17.4
+      "seconds": 18.4
     },
     {
       "project": "game",
       "file": "torch.spec.ts",
       "title": "Phase 4 AC7.5: the palette shows the torch (27 blocks with the chest, the tuft, the heartwood block, the wardstones, the signs, Emberglass and the campfire) and its painted icon; the bar counts torches in Gathering",
-      "seconds": 30.6
+      "seconds": 26.2
     },
     {
       "project": "game",
       "file": "torch.spec.ts",
       "title": "Phase 4 AC7.6: at midnight the ground next to a torch is four times as bright and warm; by day it is unchanged",
-      "seconds": 56.9
+      "seconds": 55.8
     },
     {
       "project": "game",
       "file": "torch.spec.ts",
       "title": "Phase 4 AC7.7: matches the torch-closeup reference (a torch from two blocks away, by day)",
-      "seconds": 14.3
+      "seconds": 15.7
     },
     {
       "project": "game",
       "file": "torch.spec.ts",
       "title": "Phase 4 AC7.8: a torch on a chunk corner updates its own chunk at once and the others within eight frames",
-      "seconds": 12
+      "seconds": 12.1
     },
     {
       "project": "game",
       "file": "torchSoak.spec.ts",
       "title": "Phase 4 AC9.2: 1 000 seeded actions with torches keep every item count right and the light correct",
-      "seconds": 69.6
+      "seconds": 67.2
     },
     {
       "project": "game",
       "file": "torchSoak.spec.ts",
       "title": "Phase 4 AC9.3: a world with torches survives a reload, with the same light",
-      "seconds": 20.5
+      "seconds": 20
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "\"Tap to play\" starts the game without pointer lock; the menu button pauses (AC1.4)",
-      "seconds": 16.5
+      "seconds": 27
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "break removes the block at the crosshair, place puts the selected one (AC2.1)",
-      "seconds": 15.9
+      "seconds": 14.6
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "buttons do not turn the view; stick and look area do not break or place (AC2.5)",
-      "seconds": 41.8
+      "seconds": 36.6
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "dragging on the right half looks around like the mouse (AC1.2)",
-      "seconds": 27.5
+      "seconds": 25.3
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "Phase 4 AC8.4: a torch is selected, placed with the place button, aimed at with a look drag and broken with one tap",
-      "seconds": 19.6
+      "seconds": 17.7
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "stick and look drag work at the same time with two fingers (AC1.3)",
-      "seconds": 16.4
+      "seconds": 16.5
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "tapping slot 5 of the block bar selects slot 5 (AC2.3)",
-      "seconds": 17.4
+      "seconds": 14.4
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "the stick moves the player along the facing direction (AC1.2)",
-      "seconds": 24.2
+      "seconds": 19.8
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "three fingers: stick moves, a drag turns, break breaks (AC2.4)",
-      "seconds": 21
+      "seconds": 15
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
       "title": "up jumps, fly switches the mode, up and down change height when flying (AC2.2)",
-      "seconds": 16.1
+      "seconds": 14.1
     },
     {
       "project": "game",
       "file": "touch.spec.ts",
-      "title": "with a mouse \u203a in mouse mode no touch control is in the document (AC1.5)",
-      "seconds": 18.2
+      "title": "with a mouse › in mouse mode no touch control is in the document (AC1.5)",
+      "seconds": 17.3
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "controls and menu buttons fit a 1280 \u00d7 800 tablet (AC3.1)",
+      "title": "controls and menu buttons fit a 1280 × 800 tablet (AC3.1)",
       "seconds": 6.4
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "controls and menu buttons fit a 640 \u00d7 360 phone (AC3.1)",
-      "seconds": 6.9
+      "title": "controls and menu buttons fit a 640 × 360 phone (AC3.1)",
+      "seconds": 5.9
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
       "title": "matches the touch-controls reference; controls leave crosshair and bar free (AC3.7)",
-      "seconds": 20.9
+      "seconds": 18.3
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "on a high-density screen \u203a touch mode defaults: render distance 5, pixel ratio at most 1.5 (AC3.5)",
-      "seconds": 5.4
+      "title": "on a high-density screen › touch mode defaults: render distance 5, pixel ratio at most 1.5 (AC3.5)",
+      "seconds": 8.8
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 3 AC12.6: the recipe list fits a 1280 \u00d7 800 tablet, scrolls by finger and crafts by taps",
-      "seconds": 9.6
+      "title": "Phase 3 AC12.6: the recipe list fits a 1280 × 800 tablet, scrolls by finger and crafts by taps",
+      "seconds": 9
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 3 AC12.6: the recipe list fits a 640 \u00d7 360 phone, scrolls by finger and crafts by taps",
-      "seconds": 12.2
+      "title": "Phase 3 AC12.6: the recipe list fits a 640 × 360 phone, scrolls by finger and crafts by taps",
+      "seconds": 9.8
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 3 AC8.5: the bag button opens an inventory that fits a 1280 \u00d7 800 tablet and works by taps",
-      "seconds": 13
+      "title": "Phase 3 AC8.5: the bag button opens an inventory that fits a 1280 × 800 tablet and works by taps",
+      "seconds": 11.5
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 3 AC8.5: the bag button opens an inventory that fits a 640 \u00d7 360 phone and works by taps",
-      "seconds": 9.9
+      "title": "Phase 3 AC8.5: the bag button opens an inventory that fits a 640 × 360 phone and works by taps",
+      "seconds": 7.7
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 4 AC8.5: the palette's 17th block, the torch, is reachable on a 1280 \u00d7 800 tablet",
-      "seconds": 5.3
+      "title": "Phase 4 AC8.5: the palette's 17th block, the torch, is reachable on a 1280 × 800 tablet",
+      "seconds": 4.4
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 4 AC8.5: the palette's 17th block, the torch, is reachable on a 640 \u00d7 360 phone",
-      "seconds": 3.2
+      "title": "Phase 4 AC8.5: the palette's 17th block, the torch, is reachable on a 640 × 360 phone",
+      "seconds": 3.4
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 4 AC8.5: the torch row of the recipe list is reachable on a 1280 \u00d7 800 tablet",
-      "seconds": 4.5
+      "title": "Phase 4 AC8.5: the torch row of the recipe list is reachable on a 1280 × 800 tablet",
+      "seconds": 4
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Phase 4 AC8.5: the torch row of the recipe list is reachable on a 640 \u00d7 360 phone",
-      "seconds": 3.6
+      "title": "Phase 4 AC8.5: the torch row of the recipe list is reachable on a 640 × 360 phone",
+      "seconds": 3.8
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
       "title": "pinch, swipe and long press do not zoom, scroll or open a menu (AC3.3)",
-      "seconds": 35.4
+      "seconds": 30.6
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Polish 1 AC1.3 and AC1.5: the recipe rows keep their places and the list shows part of a sixth row on a 1280 \u00d7 800 tablet",
+      "title": "Polish 1 AC1.3 and AC1.5: the recipe rows keep their places and the list shows part of a sixth row on a 1280 × 800 tablet",
       "seconds": 4.7
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
-      "title": "Polish 1 AC1.3 and AC1.5: the recipe rows keep their places and the list shows part of a sixth row on a 640 \u00d7 360 phone",
-      "seconds": 5.3
+      "title": "Polish 1 AC1.3 and AC1.5: the recipe rows keep their places and the list shows part of a sixth row on a 640 × 360 phone",
+      "seconds": 4.7
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
       "title": "portrait shows the rotate overlay and pauses; landscape removes it (AC3.2)",
-      "seconds": 10.8
+      "seconds": 14.7
     },
     {
       "project": "game",
       "file": "touchLayout.spec.ts",
       "title": "the touch menu has fullscreen, debug overlay and touch sensitivity (AC3.4)",
-      "seconds": 21.1
+      "seconds": 17.9
     },
     {
       "project": "game",
       "file": "trash.spec.ts",
-      "title": "Guide 1a AC6: the bin asks first \u203a AC6.1 a single item asks too, and a click outside keeps it",
+      "title": "Guide 1a AC6: the bin asks first › AC6.1 a single item asks too, and a click outside keeps it",
       "seconds": 11.3
     },
     {
       "project": "game",
       "file": "trash.spec.ts",
-      "title": "Guide 1a AC6: the bin asks first \u203a AC6.1 Adventure, mouse and keyboard: a stack asks, Keep and Esc keep it, Throw away empties the slot",
-      "seconds": 10.9
+      "title": "Guide 1a AC6: the bin asks first › AC6.1 Adventure, mouse and keyboard: a stack asks, Keep and Esc keep it, Throw away empties the slot",
+      "seconds": 8.2
     },
     {
       "project": "game",
       "file": "trash.spec.ts",
-      "title": "Guide 1a AC6: the bin asks first \u203a AC6.1 controller: A on the bin asks, A on \"Keep\" keeps, B keeps, A on \"Throw away\" throws",
-      "seconds": 44.4
+      "title": "Guide 1a AC6: the bin asks first › AC6.1 controller: A on the bin asks, A on \"Keep\" keeps, B keeps, A on \"Throw away\" throws",
+      "seconds": 35.4
     },
     {
       "project": "game",
       "file": "trash.spec.ts",
-      "title": "Guide 1a AC6: the bin asks first \u203a AC6.1 Creative: a bar slot asks first",
-      "seconds": 14.1
+      "title": "Guide 1a AC6: the bin asks first › AC6.1 Creative: a bar slot asks first",
+      "seconds": 12.8
     },
     {
       "project": "game",
       "file": "trash.spec.ts",
-      "title": "Guide 1a AC6: the bin asks first \u203a AC6.2 a slot that changes while the question is open closes it and keeps the items",
-      "seconds": 10.9
+      "title": "Guide 1a AC6: the bin asks first › AC6.2 a slot that changes while the question is open closes it and keeps the items",
+      "seconds": 9.3
     },
     {
       "project": "game",
       "file": "trash.spec.ts",
-      "title": "Guide 1a AC6.1 touch \u203a a tap on the bin asks; \"Throw away\" by tap empties the slot",
-      "seconds": 14.5
+      "title": "Guide 1a AC6.1 touch › a tap on the bin asks; \"Throw away\" by tap empties the slot",
+      "seconds": 12.2
     },
     {
       "project": "game",
@@ -2840,433 +3314,433 @@
       "project": "game",
       "file": "ui.spec.ts",
       "title": "F3 toggles the debug overlay with live values (AC11.3)",
-      "seconds": 15.3
+      "seconds": 13.2
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
       "title": "matches the pause screen reference screenshot (AC11.6)",
-      "seconds": 8.6
+      "seconds": 8.2
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
       "title": "Phase 7 AC6.4: the F3 overlay names the generator of a generator 2 world",
-      "seconds": 20.5
+      "seconds": 18.3
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
-      "title": "Polish 1 AC4.1: \"Controller sensitivity\" and \"Invert controller look\" fit on one line (mouse, 960 \u00d7 540)",
-      "seconds": 5
+      "title": "Polish 1 AC4.1: \"Controller sensitivity\" and \"Invert controller look\" fit on one line (mouse, 960 × 540)",
+      "seconds": 6.4
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
       "title": "settings apply live, persist across reloads and survive corrupt storage (AC11.2)",
-      "seconds": 11.4
+      "seconds": 9.1
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
       "title": "shows a readable message when WebGL2 is unavailable",
-      "seconds": 3.7
+      "seconds": 3.9
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
       "title": "test mode ignores stored settings",
-      "seconds": 10.3
+      "seconds": 9
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
       "title": "the pause screen shows the controls and the simulation stands still (AC11.1, AC11.5)",
-      "seconds": 6.3
+      "seconds": 6.8
     },
     {
       "project": "game",
       "file": "ui.spec.ts",
-      "title": "touch \u203a Polish 1 AC4.1: \"Controller sensitivity\" and \"Invert controller look\" fit on one line (touch, 640 \u00d7 360)",
+      "title": "touch › Polish 1 AC4.1: \"Controller sensitivity\" and \"Invert controller look\" fit on one line (touch, 640 × 360)",
       "seconds": 1.6
     },
     {
       "project": "game",
       "file": "world.spec.ts",
-      "title": "loads the 9\u00d79 chunks around the spawn (AC7.1, AC7.4)",
-      "seconds": 9.6
+      "title": "loads the 9×9 chunks around the spawn (AC7.1, AC7.4)",
+      "seconds": 9.8
     },
     {
       "project": "game",
       "file": "world.spec.ts",
       "title": "matches the spawn and overview reference screenshots (AC7.6)",
-      "seconds": 18.7
+      "seconds": 19
     },
     {
       "project": "game",
       "file": "world.spec.ts",
       "title": "shows blue sky looking up and green grass looking down (AC7.5)",
-      "seconds": 21.9
+      "seconds": 17.5
     },
     {
       "project": "game",
       "file": "world.spec.ts",
       "title": "unloads and reloads chunks without leaking GPU resources (AC7.2)",
-      "seconds": 57.1
+      "seconds": 57.6
     },
     {
       "project": "game",
       "file": "worldList.spec.ts",
-      "title": "Menu 1a AC1a.1/3/4: desktop 1280 \u00d7 720: readable names, no sideways scroll",
-      "seconds": 7.8
+      "title": "Menu 1a AC1a.1/3/4: desktop 1280 × 720: readable names, no sideways scroll",
+      "seconds": 8.4
     },
     {
       "project": "game",
       "file": "worldList.spec.ts",
-      "title": "Menu 1a AC1a.1/3/4: desktop 960 \u00d7 540: readable names, no sideways scroll",
+      "title": "Menu 1a AC1a.1/3/4: desktop 960 × 540: readable names, no sideways scroll",
       "seconds": 4.9
     },
     {
       "project": "game",
       "file": "worldList.spec.ts",
-      "title": "touch landscape \u203a Menu 1a AC1a.2/3/4: 640 \u00d7 360: names and line 2 whole",
-      "seconds": 3.7
+      "title": "touch landscape › Menu 1a AC1a.2/3/4: 640 × 360: names and line 2 whole",
+      "seconds": 6.7
     },
     {
       "project": "game",
       "file": "worldList.spec.ts",
-      "title": "touch portrait \u203a Menu 1a AC1a.2/3/4: 360 \u00d7 740: names and line 2 whole",
-      "seconds": 3.9
+      "title": "touch portrait › Menu 1a AC1a.2/3/4: 360 × 740: names and line 2 whole",
+      "seconds": 7
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "\"Save and back to worlds\" switches worlds without a page reload (Phase 3 AC4.4)",
-      "seconds": 11.6
+      "seconds": 10.4
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "a damaged world is listed, cannot be played, and can be deleted (Phase 3 AC4.7)",
-      "seconds": 14.3
+      "seconds": 14.1
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "a first visit creates a world; after a reload it is listed and continues (Phase 3 AC4.1)",
-      "seconds": 8.1
+      "seconds": 9.1
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "a refused mouse capture leaves the pause menu with a way on",
-      "seconds": 3.8
+      "seconds": 3.1
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "a seed link opens the form with that seed; the pause menu copies such a link (Phase 3 AC4.5)",
-      "seconds": 4.6
+      "seconds": 5
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "a world menu without IndexedDB plays in memory and says so",
-      "seconds": 3.8
+      "seconds": 3.3
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "a world that is open in another tab cannot be opened a second time (Phase 3 AC4.6)",
-      "seconds": 7.4
+      "seconds": 6.6
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
-      "title": "by touch \u203a the world menu works by taps on a 1280 \u00d7 800 tablet (Phase 3 AC4.9, Phase 7 AC6.3)",
-      "seconds": 18.5
+      "title": "by touch › the world menu works by taps on a 1280 × 800 tablet (Phase 3 AC4.9, Phase 7 AC6.3)",
+      "seconds": 18.8
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
-      "title": "by touch \u203a the world menu works by taps on a 640 \u00d7 360 phone (Phase 3 AC4.9, Phase 7 AC6.3)",
+      "title": "by touch › the world menu works by taps on a 640 × 360 phone (Phase 3 AC4.9, Phase 7 AC6.3)",
       "seconds": 8.3
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "deleting asks first; \"Keep\" keeps, \"Delete\" removes for good (Phase 3 AC4.3)",
-      "seconds": 8.6
+      "seconds": 6.8
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "matches the world menu reference screenshot (Phase 3 AC4.11)",
-      "seconds": 5
+      "seconds": 5.2
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "persistent storage is requested once after the first world is created (granted; Phase 3 AC4.8)",
-      "seconds": 5.6
+      "seconds": 5.3
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "persistent storage is requested once after the first world is created (rejecting; Phase 3 AC4.8)",
-      "seconds": 4.5
+      "seconds": 4.8
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "Phase 7 AC1.2: a world of an earlier build is listed as Classic",
-      "seconds": 2
+      "seconds": 2.1
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "Phase 7 AC5.1: a flat world with many trees reloads with its options, terrain and spawn",
-      "seconds": 6.3
+      "seconds": 5.8
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "Phase 7 AC6.1, AC6.2: the Terrain and Trees rows; None only in Creative",
-      "seconds": 1.6
+      "seconds": 1.3
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "seeds: digits are the number, empty is random; the list is ordered by last play (Phase 3 AC4.2)",
-      "seconds": 11.8
+      "seconds": 11.9
     },
     {
       "project": "game",
       "file": "worldMenu.spec.ts",
       "title": "the settings page opens from the world menu and leads back (Phase 3 AC4.10)",
-      "seconds": 1.3
+      "seconds": 1.8
     },
     {
       "project": "game",
       "file": "zones.spec.ts",
       "title": "Kit 1b AC2.10: zones: \"Zone outlines\" draws the areas (reference zone-outlines)",
-      "seconds": 9.8
+      "seconds": 8.6
     },
     {
       "project": "game",
       "file": "zones.spec.ts",
       "title": "Kit 1b AC2.3, AC2.11: zones: \"Protected area\" on entry, \"This place is protected\" on an edit",
-      "seconds": 9.8
+      "seconds": 9.2
     },
     {
       "project": "game",
       "file": "zones.spec.ts",
       "title": "Kit 1b AC2.4: wardstones by day and the glowing one at night (references)",
-      "seconds": 12.2
+      "seconds": 10.9
     },
     {
       "project": "game",
       "file": "zones.spec.ts",
       "title": "Kit 1b AC2.8: a stored story world: after a reload the meadow camp stays gone",
-      "seconds": 12.5
+      "seconds": 11.4
     },
     {
       "project": "game",
       "file": "zones.spec.ts",
       "title": "Kit 1b AC2.8: story-camps: the meadow camp leaves when the yard is entered",
-      "seconds": 12.1
+      "seconds": 6.8
     },
     {
       "project": "multiplayer",
       "file": "mpAnimals.spec.ts",
       "title": "Phase 9A2 AC10.6: the guest sees the spawn camp move and flee from the host's player",
-      "seconds": 17
+      "seconds": 30
     },
     {
       "project": "multiplayer",
       "file": "mpCaves.spec.ts",
       "title": "Phase 8B2a AC4.3: a guest joins a generator 3 world and sees the same tunnel",
-      "seconds": 20.1
+      "seconds": 19.6
     },
     {
       "project": "multiplayer",
       "file": "mpCaves.spec.ts",
-      "title": "Phase 8B2b AC6.4: at the host\u2019s cell the guest\u2019s radar shows the host\u2019s nearest shaft and cave",
-      "seconds": 19.5
+      "title": "Phase 8B2b AC6.4: at the host’s cell the guest’s radar shows the host’s nearest shaft and cave",
+      "seconds": 23.2
     },
     {
       "project": "multiplayer",
       "file": "mpChest.spec.ts",
       "title": "Phase 8B3a AC3.7: two players move items in one chest; a late guest reads the same contents",
-      "seconds": 63.9
+      "seconds": 99.4
     },
     {
       "project": "multiplayer",
       "file": "mpChestScreen.spec.ts",
       "title": "Phase 8B3a AC5.6 AC5.5: \"Also open\" on both screens, live moves, a broken chest closes the screen",
-      "seconds": 34.2
+      "seconds": 27.4
     },
     {
       "project": "multiplayer",
       "file": "mpEnemies.spec.ts",
       "title": "Balance 1b AC2.5: a guest's sword hit on a camp of 2 pulls both onto the guest on host and guest; from beyond the sword's reach it is refused",
-      "seconds": 16.6
+      "seconds": 15.4
     },
     {
       "project": "multiplayer",
       "file": "mpEnemies.spec.ts",
       "title": "Phase 9D2 AC12.7: a guest sees the wind-up, is struck, dies; the host sees \"Anna lost a fight\"",
-      "seconds": 70.7
+      "seconds": 62.1
     },
     {
       "project": "multiplayer",
       "file": "mpFigure.spec.ts",
       "title": "Phase 6 AC12.10: an identity of Part B joins with the look of its key, unchanged",
-      "seconds": 28.5
+      "seconds": 25.1
     },
     {
       "project": "multiplayer",
       "file": "mpFigure.spec.ts",
       "title": "Phase 6 AC12.11: the figure sheet",
-      "seconds": 5.8
+      "seconds": 5.1
     },
     {
       "project": "multiplayer",
       "file": "mpFigure.spec.ts",
       "title": "Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt",
-      "seconds": 161.9
+      "seconds": 138.5
     },
     {
       "project": "multiplayer",
       "file": "mpFigure.spec.ts",
       "title": "Phase 6 AC12.5: a walking guest swings its legs, and they come to rest",
-      "seconds": 33.9
+      "seconds": 33
     },
     {
       "project": "multiplayer",
       "file": "mpFigure.spec.ts",
       "title": "Phase 6 AC12.6: head and body follow the host turning and looking down",
-      "seconds": 30.3
+      "seconds": 29.7
     },
     {
       "project": "multiplayer",
       "file": "mpFigure.spec.ts",
       "title": "Phase 6 AC12.7: busy breaking swings the arm; one placed block one swing",
-      "seconds": 61.3
+      "seconds": 51.4
     },
     {
       "project": "multiplayer",
       "file": "mpFigure.spec.ts",
       "title": "Phase 6 AC12.7: in Creative one placed block gives one swing on the other player",
-      "seconds": 50.2
+      "seconds": 48.2
     },
     {
       "project": "multiplayer",
       "file": "mpGathering.spec.ts",
       "title": "Phase 6 AC8.4: a returning guest finds its bar and its place, also after the host reloaded",
-      "seconds": 60.9
+      "seconds": 61
     },
     {
       "project": "multiplayer",
       "file": "mpGathering.spec.ts",
       "title": "Phase 6 AC9.6: a guest breaks a log with real input; the item is the guest's, the progress shows",
-      "seconds": 33.7
+      "seconds": 32.7
     },
     {
       "project": "multiplayer",
       "file": "mpGathering.spec.ts",
       "title": "Phase 6 AC9.7: a guest crafts, places a workbench and a furnace, and smelts with the 2 s bar",
-      "seconds": 31
+      "seconds": 30.4
     },
     {
       "project": "multiplayer",
       "file": "mpGathering.spec.ts",
       "title": "Phase 6 AC9.8: a guest places a torch on stone and breaks the stone; the torch goes with it",
-      "seconds": 33.8
+      "seconds": 30.3
     },
     {
       "project": "multiplayer",
       "file": "mpGathering.spec.ts",
       "title": "Phase 6 AC9.9: a guest cannot fly in a Gathering world, by key or touch button",
-      "seconds": 74.2
+      "seconds": 70
     },
     {
       "project": "multiplayer",
       "file": "mpGuards.spec.ts",
       "title": "Phase 9E2 AC12.7: a guest sees the telegraph and the dash, is struck, and salve moss heals it",
-      "seconds": 26.8
+      "seconds": 26.5
     },
     {
       "project": "multiplayer",
       "file": "mpHarden.spec.ts",
       "title": "Phase 6 AC14.1: the F3 overlay shows role, code, players, round trip, link and traffic on host and guest",
-      "seconds": 25.7
+      "seconds": 40.2
     },
     {
       "project": "multiplayer",
       "file": "mpHarden.spec.ts",
       "title": "Phase 6 AC14.2: a host without frames serves its guests: edits, poses and time",
-      "seconds": 61.6
+      "seconds": 101.4
     },
     {
       "project": "multiplayer",
       "file": "mpHealth.spec.ts",
       "title": "Phase 9B2 AC9.3 AC9.8: the host's own death shows its overlay and the guest's notice",
-      "seconds": 35.6
+      "seconds": 42.5
     },
     {
       "project": "multiplayer",
       "file": "mpHealth.spec.ts",
       "title": "Phase 9B2 AC9.8 AC9.9: a guest falls, regenerates on the host clock, dies and respawns; the host sees the notice",
-      "seconds": 51.2
+      "seconds": 71
     },
     {
       "project": "multiplayer",
       "file": "mpHeldTorch.spec.ts",
-      "title": "Polish 4a AC2.4: a torch in hand lights the others\u2019 view in a room, both ways",
-      "seconds": 42.4
+      "title": "Polish 4a AC2.4: a torch in hand lights the others’ view in a room, both ways",
+      "seconds": 37
     },
     {
       "project": "multiplayer",
       "file": "mpHunting.spec.ts",
       "title": "Balance 1b AC2.5: a guest's held attack lands at the sword's cooldown on the host, never refused early",
-      "seconds": 22.4
+      "seconds": 19.4
     },
     {
       "project": "multiplayer",
       "file": "mpHunting.spec.ts",
       "title": "Phase 9C2 AC9.4, AC9.2: a guest's hits in a room: the host decides, the guest sees the tint and the fall and gets the drops",
-      "seconds": 18.1
+      "seconds": 17.5
     },
     {
       "project": "multiplayer",
       "file": "mpHunting.spec.ts",
       "title": "Phase 9C2 AC9.4: the host's own hit in a room tints the creature on the guest's screen",
-      "seconds": 15.1
+      "seconds": 12.3
     },
     {
       "project": "multiplayer",
       "file": "mpHunting.spec.ts",
       "title": "Polish 3 AC4.6: a guest's hit: its frame shows the host's health at once with a number; another guest reads the same",
-      "seconds": 37.1
+      "seconds": 35.8
     },
     {
       "project": "multiplayer",
       "file": "mpLoot.spec.ts",
       "title": "Phase 8B3b AC3.2 AC5.3: a guest takes one loot stack; all read the same rest; the guest radar hides the emptied chest",
-      "seconds": 45.9
+      "seconds": 66
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
-      "title": "five players \u203a Phase 6 AC7.10: a fifth player sees \"Room is full\"; Phase 8 AC8.5: Adventure worlds open rooms",
-      "seconds": 174.1
+      "title": "five players › Phase 6 AC7.10: a fifth player sees \"Room is full\"; Phase 8 AC8.5: Adventure worlds open rooms",
+      "seconds": 174.3
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC13.3, AC13.7: a guest changes look and name in its pause menu; the list shows heads",
-      "seconds": 5.8
+      "seconds": 6.7
     },
     {
       "project": "multiplayer",
@@ -3278,37 +3752,37 @@
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.11: the wake lock while networked; the hosting hint in touch mode only",
-      "seconds": 63.8
+      "seconds": 71.4
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.12: a controller joins a listed room and leaves it",
-      "seconds": 19.1
+      "seconds": 18.5
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
-      "title": "Phase 6 AC7.13: join section and room panel are reachable and finger-sized at 640 \u00d7 360",
-      "seconds": 23.9
+      "title": "Phase 6 AC7.13: join section and room panel are reachable and finger-sized at 640 × 360",
+      "seconds": 25.1
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.14: reference screenshots of the join section and the room panel",
-      "seconds": 50.8
+      "seconds": 51
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.2: the room list shows a room within 6 s; \"Join\" joins; other builds are not listed",
-      "seconds": 35.6
+      "seconds": 35.8
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.3: \"Copy join link\" and a typed code in lower case",
-      "seconds": 10.9
+      "seconds": 12.5
     },
     {
       "project": "multiplayer",
@@ -3320,13 +3794,13 @@
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.5: notices come and go; a fifth pushes out the oldest",
-      "seconds": 136.2
+      "seconds": 139.2
     },
     {
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.7: \"Close to others\" sends every guest back with the notice",
-      "seconds": 7.3
+      "seconds": 9.4
     },
     {
       "project": "multiplayer",
@@ -3338,7 +3812,7 @@
       "project": "multiplayer",
       "file": "mpMenus.spec.ts",
       "title": "Phase 6 AC7.9: a guest whose connection dropped is back with the edits and its bar",
-      "seconds": 30.8
+      "seconds": 30.9
     },
     {
       "project": "multiplayer",
@@ -3350,73 +3824,73 @@
       "project": "multiplayer",
       "file": "mpPlayers.spec.ts",
       "title": "Phase 6 AC6.1: the guest sees where the host walked",
-      "seconds": 36.3
+      "seconds": 41.9
     },
     {
       "project": "multiplayer",
       "file": "mpPlayers.spec.ts",
       "title": "Phase 6 AC6.2, AC6.3, AC12.4: figure, name tag, head and draw calls",
-      "seconds": 39.2
+      "seconds": 46.6
     },
     {
       "project": "multiplayer",
       "file": "mpPlayers.spec.ts",
       "title": "Phase 6 AC6.4: the own figure is never drawn",
-      "seconds": 38.7
+      "seconds": 44.2
     },
     {
       "project": "multiplayer",
       "file": "mpPlayers.spec.ts",
       "title": "Phase 6 AC6.5: no solid block in another player, a torch is fine",
-      "seconds": 31.2
+      "seconds": 36.6
     },
     {
       "project": "multiplayer",
       "file": "mpPlayers.spec.ts",
       "title": "Phase 6 AC6.7, AC6.9, AC12.9: the figure at noon and at midnight, with and without a torch",
-      "seconds": 39.1
+      "seconds": 45.5
     },
     {
       "project": "multiplayer",
       "file": "mpProgress.spec.ts",
       "title": "Phase 8 AC8.4: a guest mines the last log of \"Mine 32 logs\"; both see the notice, the Tasks tab and their XP rise",
-      "seconds": 38.7
+      "seconds": 38.6
     },
     {
       "project": "multiplayer",
       "file": "mpProgress.spec.ts",
       "title": "Polish 2 AC3.6: in a room the guest's tracker follows the shared book and its own choice; the room notices sit below the tracker",
-      "seconds": 31
+      "seconds": 37.2
     },
     {
       "project": "multiplayer",
       "file": "mpRadar.spec.ts",
       "title": "Map 1b AC10.1: in a room host and guest see each other on the circle and the map; outside a room there is no Players row",
-      "seconds": 16.8
+      "seconds": 16.2
     },
     {
       "project": "multiplayer",
       "file": "mpRadar.spec.ts",
-      "title": "Phase 8B1 AC5.1: the guest has the radar; at the same cell it shows the host\u2019s nearest coal; the host\u2019s mining changes it",
-      "seconds": 16
+      "title": "Phase 8B1 AC5.1: the guest has the radar; at the same cell it shows the host’s nearest coal; the host’s mining changes it",
+      "seconds": 15.5
     },
     {
       "project": "multiplayer",
       "file": "mpRest.spec.ts",
       "title": "Camp 1b AC2.14: the night is skipped when all rest; the binding outlives a rejoin",
-      "seconds": 44.3
+      "seconds": 46.2
     },
     {
       "project": "multiplayer",
       "file": "mpRoomClock.spec.ts",
       "title": "Test 1c AC3.1: a room held unstepped for 15 s sees no drop, no regeneration, no time change",
-      "seconds": 59.6
+      "seconds": 77.1
     },
     {
       "project": "multiplayer",
       "file": "mpRoomClock.spec.ts",
       "title": "Test 1c: the barrier sees a message in flight and waits until it was handled",
-      "seconds": 28.2
+      "seconds": 38.7
     },
     {
       "project": "multiplayer",
@@ -3428,109 +3902,109 @@
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.1: a host opens a room, a guest joins it by code",
-      "seconds": 16.5
+      "seconds": 24.4
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.10: a touch guest breaks a block with its button",
-      "seconds": 30.9
+      "seconds": 35
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.11: the host's pause menu does not pause a shared world",
-      "seconds": 23.7
+      "seconds": 26
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.12: a guest whose terrain differs refuses the world",
-      "seconds": 11.7
+      "seconds": 12.4
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.2: edits made before the join exist on the guest, also 320 blocks away",
-      "seconds": 29.7
+      "seconds": 48.1
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.3: real clicks break and place on both players",
-      "seconds": 37.6
+      "seconds": 55.7
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.5: the time of day follows the host",
-      "seconds": 34.3
+      "seconds": 52.8
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.6: unknown codes and an unreachable server fail with their message",
-      "seconds": 16.8
+      "seconds": 19.2
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.7: an out-of-reach break sent raw changes nothing and yields reach",
-      "seconds": 26.1
+      "seconds": 32.7
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.8: a guest's world is never saved; the host saves the guest's edits",
-      "seconds": 19.4
+      "seconds": 21.4
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 6 AC5.9: joining replaces the world without a leak",
-      "seconds": 28.1
+      "seconds": 41.6
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 7 AC5.3: a guest of a generator 2 world gets its options and the same blocks",
-      "seconds": 11.4
+      "seconds": 18.3
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 9A2 AC10.7: a room shows the creatures on both screens; the guest's F3 row says (host)",
-      "seconds": 14.2
+      "seconds": 20.5
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
       "title": "Phase 9C1 AC7.3: a guest's eat heals through the host (its hunting check moved to mpHunting.spec.ts in 9C2)",
-      "seconds": 21.2
+      "seconds": 30.9
     },
     {
       "project": "multiplayer",
       "file": "mpRooms.spec.ts",
-      "title": "three players \u203a Phase 6 AC5.4: an edit by guest A reaches guest B",
-      "seconds": 71.5
+      "title": "three players › Phase 6 AC5.4: an edit by guest A reaches guest B",
+      "seconds": 105.7
     },
     {
       "project": "multiplayer",
       "file": "mpStory.spec.ts",
       "title": "Guide 1a AC4.4: a guest's hint opens the level for host and guest; a finished chapter opens the panel on the guest",
-      "seconds": 22.3
+      "seconds": 25.9
     },
     {
       "project": "multiplayer",
       "file": "mpStory.spec.ts",
       "title": "Story rooms AC2.3, AC2.5: kit-all in a room: protection, the sign, the meadow opens the gate on both screens; closing keeps the story",
-      "seconds": 20.1
+      "seconds": 23.2
     },
     {
       "project": "multiplayer",
       "file": "mpStory.spec.ts",
       "title": "Story rooms AC2.4: Story 1 point D in a room: the guest lights the beacon; the task and the notice on both screens",
-      "seconds": 101.6
+      "seconds": 118.3
     }
   ]
 }

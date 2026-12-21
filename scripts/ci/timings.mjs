@@ -273,7 +273,7 @@ export function timingsAgeDays(timings, today) {
   return Math.floor((Date.parse(today) - Date.parse(timings.generated)) / 86_400_000);
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   if (args[0] === '--refresh') {
     // --refresh <merged.json>...: rewrites e2e/timings.json from the given merged reports.
@@ -291,10 +291,14 @@ function main() {
     }
     const today = new Date().toISOString().slice(0, 10);
     const reports = files.map((file) => JSON.parse(readFileSync(file, 'utf8')));
-    writeFileSync(
-      'e2e/timings.json',
-      JSON.stringify(buildTimings(reports, today, previous)) + '\n',
+    const built = buildTimings(reports, today, previous);
+    // Tests the suite no longer has (renamed, removed) drop out.
+    const { listTests } = await import('./specList.mjs');
+    const current = new Set(listTests().map((t) => `${t.project}\u0000${t.file}\u0000${t.title}`));
+    built.tests = built.tests.filter((t) =>
+      current.has(`${t.project}\u0000${t.file}\u0000${t.title}`),
     );
+    writeFileSync('e2e/timings.json', JSON.stringify(built) + '\n');
     console.log(`e2e/timings.json: ${reports.length} report(s); run prettier on it`);
     return;
   }
@@ -311,4 +315,9 @@ function main() {
   process.stdout.write(summarize(tests));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
