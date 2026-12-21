@@ -800,11 +800,18 @@ function status() {
     { name: 'Perf (`npm run test:perf`)', result: perfResult },
     quarantineReport === null
       ? jobTier('Quarantine × repeat', jobs.quarantine, 'nothing to run')
-      : jobTier(
-          'Quarantine × repeat',
-          jobs.quarantine,
-          `green (${rates.reduce((sum, row) => sum + row.runs, 0)} runs)`,
-        ),
+      : (() => {
+          // A quarantined test that still fails is expected to show here: the table below has
+          // each test's pass rate, and an entry leaves the list only at 10 of 10.
+          const low = rates.filter((row) => row.passed < row.runs);
+          return {
+            name: 'Quarantine × repeat',
+            result:
+              low.length === 0
+                ? `green (${rates.reduce((sum, row) => sum + row.runs, 0)} runs)`
+                : `${low.length} of ${rates.length} tests below ${low[0].runs}/${low[0].runs} (see the table)`,
+          };
+        })(),
     planned.repeat.shards.length === 0
       ? { name: 'Repeat (bounded)', result: 'nothing to repeat' }
       : repeatReport === null
