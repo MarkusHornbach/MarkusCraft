@@ -18,9 +18,10 @@ match and regenerate the reference screenshots.
 
 ## Unit tests
 
-`npm test` takes about half a minute: the four `lightEdits*.slow.test.ts` files check the
-light against the slow reference after each of 2 000 random edits. The three passes and
-`expectFasterThan`: root `CLAUDE.md`, "Project structure".
+`npm test` is the ordinary pass (about 50 s). The slow files (for example the four
+`lightEdits*.slow.test.ts`, which check the light against the slow reference after each of 2 000
+random edits) run in `npm run test:all`, in the nightly's coverage run and, when the import graph
+links them to a change, in the gate (`docs/test-tiers.md`, "Unit test passes").
 
 ## URL parameters
 

@@ -441,7 +441,10 @@ export function shardArgs(shard, all) {
       continue;
     }
     for (const test of mine) {
-      parts.push(`^ ?${project} ${escape(file)} ${test.title.split(' › ').map(escape).join(' ')}$`);
+      // A tagged test's title string ends in its tags (` @nightly`).
+      parts.push(
+        `^ ?${project} ${escape(file)} ${test.title.split(' › ').map(escape).join(' ')}(?: @[\\w-]+)*$`,
+      );
     }
   }
   return { files: files.map((file) => `e2e/${file}`), grep: parts.join('|') };

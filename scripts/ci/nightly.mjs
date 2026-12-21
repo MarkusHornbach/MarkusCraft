@@ -769,17 +769,19 @@ function status() {
           jobs.quarantine,
           `green (${rates.reduce((sum, row) => sum + row.runs, 0)} runs)`,
         ),
-    repeatReport === null
-      ? jobTier('Repeat (bounded)', jobs.repeat, 'nothing to repeat')
-      : {
-          name: 'Repeat (bounded)',
-          result:
-            jobs.repeat === 'success' || repeatFailed > 0
-              ? repeatFailed > 0
-                ? `red (${repeatFailed} of ${repeatRates.length} tests failed a run)`
-                : `green (${repeatRan} runs)`
-              : `red (job ${jobs.repeat})`,
-        },
+    planned.repeat.shards.length === 0
+      ? { name: 'Repeat (bounded)', result: 'nothing to repeat' }
+      : repeatReport === null
+        ? jobTier('Repeat (bounded)', jobs.repeat, 'nothing to repeat')
+        : {
+            name: 'Repeat (bounded)',
+            result:
+              jobs.repeat === 'success' || repeatFailed > 0
+                ? repeatFailed > 0
+                  ? `red (${repeatFailed} of ${repeatRates.length} tests failed a run)`
+                  : `green (${repeatRan} runs)`
+                : `red (job ${jobs.repeat})`,
+          },
     jobTier('Unused references', jobs.references),
   ];
   const data = {
@@ -808,8 +810,8 @@ function status() {
   };
   // A nightly whose build failed tested nothing: no SHA is recorded, so the next
   // scheduled run does not skip that commit.
-  const incomplete = Object.values(jobs).some(
-    (result) => result === 'skipped' || result === 'cancelled',
+  const incomplete = Object.entries(jobs).some(
+    ([name, result]) => (result === 'skipped' && name !== 'repeat') || result === 'cancelled',
   );
   const sha = incomplete ? 'incomplete' : process.env.NIGHTLY_SHA || data.sha;
   const body = issueBody({ ...data, sha });

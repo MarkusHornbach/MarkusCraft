@@ -248,7 +248,13 @@ describe('pack and shardArgs', () => {
     const [shard] = pack([TESTS[1], TESTS[3]], timings);
     const args = shardArgs(shard, TESTS);
     expect(args.files).toEqual(['e2e/crafting.spec.ts', 'e2e/radar.spec.ts']);
-    expect(args.grep).toBe('^ ?game crafting\\.spec\\.ts one$|^ ?game radar\\.spec\\.ts ');
+    expect(args.grep).toBe(
+      '^ ?game crafting\\.spec\\.ts one(?: @[\\w-]+)*$|^ ?game radar\\.spec\\.ts ',
+    );
+    // A tagged test is still matched: its title string ends in the tag.
+    const one = new RegExp(args.grep.split('|')[0]);
+    expect(one.test('game crafting.spec.ts one @nightly')).toBe(true);
+    expect(one.test('game crafting.spec.ts one more')).toBe(false);
   });
 });
 
