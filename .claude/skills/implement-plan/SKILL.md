@@ -61,7 +61,8 @@ latest commit differs, stop and say so. Work, commit and push on `<branch>` itse
 create another branch, never push to `main`.
 
 Execute `<plan file>`, part <part> only. Follow `CLAUDE.md` (hard rules, the local rule, the
-Definition of Done, the session-start nightly rule). This is an implementation session: never
+Definition of Done, the session-start nightly rule: if the nightly issue's SHA is not `main`'s
+head, dispatch `nightly.yml` on `main` at the start and read the result when it arrives). This is an implementation session: never
 ask the owner a question; record open details in the part's report under "Decisions and
 deviations".
 
@@ -80,12 +81,15 @@ rule 5). Merge it as soon as all of the following hold, without asking:
   and no unresolved review thread;
 - every acceptance criterion of the part is met and the report is committed.
 Merge with `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f
-sha=<head commit>` (the PR title as the commit title, its number appended). If CI is red, find
-the cause and fix it on `<branch>` (a flaky test goes to quarantine as `docs/test-tiers.md`
-says; never skip, disable or weaken a test to get green), push, and wait again. If the PR
-cannot be made green, or a review asks for something you cannot settle, leave it open and say
-why in your final message. After the merge, report the merge commit and stop pushing to
-`<branch>`.
+sha=<head commit>` (the PR title as the commit title, its number appended). If CI is red, wait
+for the whole run, collect every failing test (the `report` job's summary, the deferred list of
+`select`), fix them all on `<branch>`, check the fix with `npm run affected` and push once. Never
+re-run failed jobs (the one exception: an infrastructure failure before any test ran, re-run once
+and say so in the report) and never add a retry. A red test unrelated to your change goes to
+quarantine with a named cause (`docs/test-tiers.md`); never skip, disable or weaken a test to get
+green. If the PR cannot be made green, or a review asks for something you cannot settle, leave it
+open and say why in your final message. After the merge, report the merge commit and stop pushing
+to `<branch>`.
 ```
 
 ## 4. After the handover
