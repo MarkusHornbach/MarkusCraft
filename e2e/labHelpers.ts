@@ -40,7 +40,12 @@ export async function storeSettings(
   );
 }
 
-export async function untilReady(page: Page, timeout = 30_000): Promise<void> {
+/**
+ * A safety net for a hang, not an assertion: `lab=leaf-decay` (seed 1337, many trees) took
+ * 35 s to open on a nightly runner where the other labs took 8 to 17 s (Test 2b, nightly of
+ * 2026-12-21, three tests at the 30 s limit), 4.8 s here.
+ */
+export async function untilReady(page: Page, timeout = 90_000): Promise<void> {
   await page.waitForFunction(() => window.__mc !== undefined && window.__mc.isReady(), null, {
     timeout,
   });

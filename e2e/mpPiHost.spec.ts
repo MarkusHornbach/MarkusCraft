@@ -28,7 +28,9 @@ test("Storage 1b AC-B10: the host writes a guest's block to the Pi; the guest ma
   const worldId = (await getState(host.page)).world?.id ?? '';
   const code = await hostRoom(host.page);
 
-  const guest = await openTestPlayer(players, { query: { name: 'Guesta' } });
+  // The host is a real-loop page on the wall clock with its 5 s heartbeat; a guest on the step
+  // clock sends no ping while nobody steps it, so under load the host dropped it (Test 2b).
+  const guest = await openTestPlayer(players, { query: { name: 'Guesta', roomclock: 'wall' } });
   const guestRequests: string[] = [];
   guest.page.on('request', (request) => {
     if (request.url().includes('api/storage')) guestRequests.push(request.url());
