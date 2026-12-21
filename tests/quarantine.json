@@ -1,16 +1,9 @@
 [
   {
-    "test": "e2e/radarPlaces.spec.ts \u203a Phase 8B2b: \"Radar circle size\": Medium by default, Small and Large on the PC, survives a reload",
-    "since": "2026-12-19",
+    "test": "e2e/mpChest.spec.ts › Phase 8B3a AC3.7: two players move items in one chest; a late guest reads the same contents",
+    "since": "2026-12-21",
     "class": "B",
-    "evidence": "nightly issue #70: flaky 3 times in 7 days (runs #766, #749, #747)",
-    "issue": 70
-  },
-  {
-    "test": "e2e/mpFigure.spec.ts \u203a Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt",
-    "since": "2026-12-20",
-    "class": "B",
-    "evidence": "timed out (4.0 min, twice) on main run #936 and on PR run #942 (twice); passes locally in 1.4 min",
-    "issue": 70
+    "evidence": "repeat.yml run 50837660717 (room × 20, no rejoin in joinRoom): 1 of 20 runs, 'The host closed the world.' thrown by the join; the data channel closed during a join (the open cause of AC-B4, docs/test-2b-report.md)",
+    "issue": null
   }
 ]

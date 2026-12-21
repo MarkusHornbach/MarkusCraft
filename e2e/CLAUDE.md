@@ -52,6 +52,8 @@ references and the performance test are in `docs/testing.md`.
   is compared as gamma-encoded values (`meanLuminance`) or as linear light
   (`linearBrightness`); say which. Light scenes are built by `e2e/lightScenes.ts`.
 
+One test font and derived counts (Test 2b): `docs/testing.md`, "One test font and derived counts".
+
 ## Pi storage specs (Storage 1b)
 
 `piStorage`, `piLock`, `piOffline` and `mpPiHost` use `e2e/piSite.ts`: `piSite(testInfo)` gives

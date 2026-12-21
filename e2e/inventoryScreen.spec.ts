@@ -18,6 +18,8 @@ import {
   whenIdle,
 } from './game';
 import { TOUCH_DEVICE, Fingers, centerOf, openTouchGame } from './touch';
+import { PALETTE_ITEMS } from '../src/items/items';
+import { HOTBAR_SLOTS, INVENTORY_SLOTS } from '../src/game/config';
 
 const DIRT = 2;
 const STONE = 3;
@@ -47,8 +49,10 @@ test('Phase 3 AC8.1: E opens and closes the screen; while open the player gets n
   await expect(screen(page)).toBeVisible();
   expect(await uiScreen(page)).toBe('inventory');
   await expect(page.locator('.inventory-title')).toHaveText('Inventory');
-  await expect(page.locator('.inventory-grid .inv-slot')).toHaveCount(27);
-  await expect(page.locator('.inventory-bar .inv-slot')).toHaveCount(9);
+  await expect(page.locator('.inventory-grid .inv-slot')).toHaveCount(
+    INVENTORY_SLOTS - HOTBAR_SLOTS,
+  );
+  await expect(page.locator('.inventory-bar .inv-slot')).toHaveCount(HOTBAR_SLOTS);
   await expect(page.locator('.inv-bin')).toBeVisible();
   await expect(page.locator('.inventory-palette')).toBeHidden();
 
@@ -449,6 +453,6 @@ test('Phase 3 AC8.7: matches the palette reference (Creative)', async ({ page })
   // 19 with the tuft block (Phase 9C1), 20 with the heartwood block (Phase 9D1), 23 with
   // the wardstones (Kit 1b), 25 with the signs (Kit 1c), 26 with Emberglass (Story 2a), 27 with
   // the campfire (Camp 1a).
-  await expect(page.locator('.palette-slot')).toHaveCount(27);
+  await expect(page.locator('.palette-slot')).toHaveCount(PALETTE_ITEMS.length);
   await expect(page).toHaveScreenshot('palette.png');
 });

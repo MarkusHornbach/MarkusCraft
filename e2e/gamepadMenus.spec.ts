@@ -12,6 +12,7 @@ import {
   untilPlaying,
 } from './game';
 import { BUTTON, Pad, focusOn, installFakePads, polls } from './gamepad';
+import { PAD_CONTROLS } from '../src/ui/controlLines';
 
 // Menus, worlds and software WebGL: several worlds are opened per test.
 test.describe.configure({ timeout: 180_000 });
@@ -386,7 +387,7 @@ test('Phase 5 AC3.5: the controller rows appear after the first press; the pad l
   await expect(page.locator('#setting-pad-invert')).toHaveCount(1);
   await expect(page.locator('.controls-list')).not.toContainText('Press a button');
   // Map 1a added Select (Map) and the D-pad up (Radar zoom).
-  await expect(page.locator('.controls-list dt.control-glyphs')).toHaveCount(13);
+  await expect(page.locator('.controls-list dt.control-glyphs')).toHaveCount(PAD_CONTROLS.length);
   await expect(page.locator('.controls-list .pad-glyph[data-glyph="RT"]')).toHaveCount(1);
 
   // Back to the mouse: its lines return, the controller's rows stay for this visit.

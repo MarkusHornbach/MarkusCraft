@@ -13,6 +13,7 @@ import {
 } from './game';
 import { BUTTON, Pad, installFakePads } from './gamepad';
 import { TOUCH_DEVICE, withoutFullscreen } from './touch';
+import { CONTROLS } from '../src/ui/controlLines';
 
 const STORAGE_KEY = 'markuscraft.settings.v1';
 
@@ -73,7 +74,7 @@ test('the pause screen shows the controls and the simulation stands still (AC11.
   await expect(page.locator('.pause-title')).toHaveText(['MarkusCraft', 'MarkusCraft']);
   await expect(page.locator('.play-button:visible')).toHaveText('Click to continue');
   // Map 1a added M (Map) and Z (Radar zoom).
-  await expect(page.locator('.controls-list dt')).toHaveCount(14);
+  await expect(page.locator('.controls-list dt')).toHaveCount(CONTROLS.length);
   await expect(page.locator('.controls-list')).toContainText('Toggle fly mode');
   await expect(page.locator('.controls-list')).toContainText('Radar zoom');
   // Crosshair and selector bar are hidden behind the pause screen.

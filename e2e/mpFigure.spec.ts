@@ -20,7 +20,6 @@ import {
 } from './multiplayer';
 
 test.setTimeout(240_000);
-test.describe.configure({ mode: 'serial' });
 
 const STONE = 3;
 /** Pixels per block at one block's distance (75° vertical field of view, 540 px high). */
@@ -199,8 +198,11 @@ test('Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt', 
     slotColour[slots[0] ?? 0],
     slotColour[slots[1] ?? 0],
   ]);
-  // AC12.4: three other players add at most six draw calls.
-  for (const g of guests) await setPose(g.page, { x: hx + 300.5 });
+  // AC12.4: three other players add at most six draw calls. Each guest moves 300 blocks away
+  // and generates a whole new view there; `whenIdle` on the guest would wait for all of it,
+  // which took the test past its 240 s limit on a slow runner (13 of 20 runs, Test 2b). Only the
+  // host's picture is measured, so the guest is not waited for.
+  for (const g of guests) await g.page.evaluate((x) => window.__mc.setPlayer({ x }), hx + 300.5);
   for (const id of ids) {
     await untilDrawn(
       host.page,

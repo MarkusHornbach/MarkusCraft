@@ -17,7 +17,8 @@ import {
 } from '../game/config';
 import type { GameMode } from '../actions/playerRecord';
 import { type InputMode, button, element, onActivate } from './activate';
-import { type GlyphName, drawGlyph } from './padGlyphs';
+import { CONTROLS, PAD_CONTROLS, TOUCH_CONTROLS } from './controlLines';
+import { drawGlyph } from './padGlyphs';
 import type { NumberSetting, Settings } from './settings';
 
 /** The names of "Radar circle size" by value. */
@@ -29,61 +30,6 @@ export type { InputMode } from './activate';
 export type PauseKind = 'pause' | 'settings';
 
 export const SAVE_FAILED_TEXT = 'Saving failed. Free up storage space.';
-
-/**
- * Key, what it does, and optionally what it does in a Gathering world, where nobody
- * flies: another text, or null if the line is left out.
- */
-type ControlLine = readonly [string, string, (string | null)?];
-
-const CONTROLS: readonly ControlLine[] = [
-  ['Mouse', 'Look around'],
-  ['W A S D', 'Move'],
-  ['Space', 'Jump / swim up / fly up', 'Jump / swim up'],
-  ['Shift', 'Sprint'],
-  ['F', 'Toggle fly mode', null],
-  ['C', 'Fly down', null],
-  ['Left click', 'Break block'],
-  ['Right click', 'Place block'],
-  ['1–9, wheel', 'Select block'],
-  ['E', 'Inventory'],
-  ['M', 'Map'],
-  ['Z', 'Radar zoom'],
-  ['F3', 'Debug overlay'],
-  ['Esc', 'Pause'],
-];
-
-const TOUCH_CONTROLS: readonly ControlLine[] = [
-  ['Left thumb', 'Move with the stick (push far to sprint)'],
-  ['Drag right side', 'Look around'],
-  ['Break / Place', 'Break or place a block at the crosshair'],
-  ['Up', 'Jump / swim up / fly up', 'Jump / swim up'],
-  ['Down', 'Fly down', null],
-  ['Fly', 'Toggle fly mode', null],
-  ['Block bar', 'Tap a block to select it'],
-  ['Bag', 'Open the inventory'],
-  ['Radar', 'Tap it to open the map'],
-  ['Menu', 'Pause and open this menu'],
-];
-
-/** The controller's lines: glyphs, what they do, and the text in Gathering (as above). */
-type PadControlLine = readonly [readonly GlyphName[], string, (string | null)?];
-
-const PAD_CONTROLS: readonly PadControlLine[] = [
-  [['LS'], 'Move'],
-  [['LS-click'], 'Sprint (until the stick is let go)'],
-  [['RS'], 'Look around'],
-  [['A'], 'Jump / swim up / fly up', 'Jump / swim up'],
-  [['B'], 'Fly down', null],
-  [['X'], 'Toggle fly mode', null],
-  [['RT'], 'Break block'],
-  [['LT'], 'Place block'],
-  [['LB', 'RB'], 'Select block (also the D-pad)'],
-  [['Y'], 'Inventory'],
-  [['select'], 'Map'],
-  [['dpad-up'], 'Radar zoom'],
-  [['start'], 'Pause'],
-];
 
 /** Shown while a controller is connected that has not been used yet. */
 export const PAD_WAITING_TEXT = 'Press a button on the controller to use it';

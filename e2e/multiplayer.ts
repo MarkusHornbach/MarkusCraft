@@ -7,11 +7,8 @@ import {
   test as base,
   expect,
 } from '@playwright/test';
-import { ALLOWED_CONSOLE } from './fixtures';
+import { ALLOWED_CONSOLE, useTestFont } from './fixtures';
 import { openMenu } from './game';
-
-/** The guest's text when the connection closes during its join (`JOIN_TEXT.closed`). */
-const JOIN_CLOSED = 'The host closed the world.';
 
 /** The local signaling server that Playwright starts (`scripts/signalServer.mjs`). */
 export const SIGNAL_URL = 'http://127.0.0.1:9000/';
@@ -48,6 +45,7 @@ export class Players {
       permissions: options.permissions ?? [],
     });
     const page = await context.newPage();
+    await useTestFont(page);
     const problems: string[] = [];
     const allowed = [...ALLOWED_CONSOLE, ...(options.allowConsole ?? [])];
     page.on('console', (msg) => {
@@ -170,19 +168,8 @@ export async function joinRoom(
   code: string,
   options: { name?: string; checksum?: number; build?: string } = {},
 ): Promise<void> {
-  const join = () =>
-    page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
-  try {
-    await join();
-  } catch (e) {
-    // The real data channel can close during a join on a busy runner (about 1 in 1 500 joins
-    // in Test 1c2's measurement); the guest then reads "The host closed the world" while the
-    // host's room is open. One more join, recorded in the report, never a second.
-    if (!String(e).includes(JOIN_CLOSED)) throw e;
-    test.info().annotations.push({ type: 'join retried', description: String(e) });
-    console.log(`joinRoom: the join's connection closed (${code}); joining once more`);
-    await join();
-  }
+  // One join, no second try (Test 2b): a closed channel here is a failure the nightly names.
+  await page.evaluate(([c, o]) => window.__mc.net.join(c, o), [code, options] as const);
   // A safety net: on CI's slowest runners a guest's world took over 60 s (Test 1c2).
   await page.waitForFunction(() => window.__mc.isReady(), null, { timeout: 120_000 });
   const host = hosts.get(codeKey(code));

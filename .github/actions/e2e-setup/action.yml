@@ -37,6 +37,13 @@ runs:
           npx playwright install-deps chromium
         fi
       shell: bash
+    - name: Check the test font
+      run: |
+        if ! fc-list | grep -q "DejaVu Sans"; then
+          echo "::error::The font DejaVu Sans is not installed; the browser tests set it on every page (e2e/fixtures.ts) and the references depend on it. Install fonts-dejavu-core."
+          exit 1
+        fi
+      shell: bash
     - uses: actions/download-artifact@v8
       with:
         name: dist

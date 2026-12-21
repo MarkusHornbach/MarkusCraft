@@ -321,6 +321,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Menu 1a    | `docs/menu-1-plan.md`    | `docs/menu-1a-report.md`    | world list rows, list height                          |
 | Menu 1b    | `docs/menu-1-plan.md`    | `docs/menu-1b-report.md`    | start screen layout, developer block, join section    |
 | Test 2a    | `docs/test-2-plan.md`    | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries |
+| Test 2b    | `docs/test-2-plan.md`    | `docs/test-2b-report.md`    | test font, `joinRoom` joins once, brakes once, counts |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -329,7 +330,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
   (`docs/storage-1b-report.md`, "For the Pi side").
   **Test 2** (`docs/test-2-plan.md`): 2a built (the gate of core plus changed areas, the full suite in
-  the nightly, no retries); 2b (causes and stale expectations) is planned.
+  the nightly, no retries); 2b built (causes of the named failures, one test font, derived counts;
+  open causes in `docs/test-2b-report.md`).
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
