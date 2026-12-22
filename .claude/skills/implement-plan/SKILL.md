@@ -43,13 +43,18 @@ question before you change or create anything.
 
 ## 3. Create the session
 
+**Spoilers.** Replace `<spoiler rule>` in the template: for a part that touches Story 1 or Story 2
+with "Keep the PR text, commit messages, test names and the report free of story spoilers. ";
+**for Story 3 with nothing**: no spoiler rule applies to it, reports, PRs and commits may speak
+openly about its content (owner, 2026-12-22). For a part without story content: nothing.
+
 Call `mcp__claude-code-remote__create_session` with:
 
 - `source_url`: `https://github.com/<owner>/<repo>` (from `git remote get-url origin`)
 - `source_revision`: the handover branch's name (pushed; never a short SHA)
 - `outcome_branch`: the handover branch's name, so the new session pushes to it
 - `model`: the model of step 1
-- `title`: `<Plan name> <part>: implementation` (spoiler-free)
+- `title`: `<Plan name> <part>: implementation` (spoiler-free for Story 1 and 2: "Spoilers" above)
 - `prompt`: the template below, filled in. Leave `permission_mode` and `effort` out unless the
   owner asked for them.
 
@@ -68,9 +73,8 @@ deviations".
 
 When every acceptance criterion of the part passes, open exactly one pull request from
 `<branch>` into `main`. It carries everything on the branch that `main` does not have yet (for
-the first part also the plan; there was no earlier PR for it). Keep the PR text, commit
-messages, test names and the report free of story spoilers, and end the report with the section
-"For the Pi side". Then watch the PR (CI results and review comments) until it is merged,
+the first part also the plan; there was no earlier PR for it). <spoiler rule>End the report with
+the section "For the Pi side". Then watch the PR (CI results and review comments) until it is merged,
 following `docs/architecture.md`, "Waiting for CI in a cloud session".
 
 The owner has authorised you to merge this PR yourself (owner, 2026-12-20; `CLAUDE.md`, hard

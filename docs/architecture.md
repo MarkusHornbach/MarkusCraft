@@ -136,7 +136,8 @@ CI without a live background poller that will wake it (owner, 2026-12-11).
   `perfRuns.ts` (comparison table from saved `perf-run` issues), `editCost.ts` (where an
   edit's time goes on the `edit` route; run it bundled), `docsCoverage.mjs` (names of an
   old `CLAUDE.md` missing from today's rule files), `mapAnchor.ts` (the lab anchor
-  `mapView`: `src/radar/layers/CLAUDE.md`), `campStats.ts` (camp distances per world).
+  `mapView`: `src/radar/layers/CLAUDE.md`), `campStats.ts` (camp distances per world),
+  `designTables.ts` (the number tables of `docs/design/catalogue.md`; logic and test in `scripts/ci/`).
 - `scripts/ci/` (the CI jobs' logic, no dependencies): `select.mjs` (the gate's selection, shards,
   `args <n>` for a shard job), `specList.mjs` (every browser test from `playwright --list`),
   `gate.mjs` (the lists of `tests/gate.json` and their budgets), `unitSelect.mjs` (related slow and
@@ -301,7 +302,7 @@ nothing".
 ## Status of earlier parts
 
 Moved from the root `CLAUDE.md` (Phase 9 part A planning; rows 7A–8B3b in Kit 1
-planning; rows 9A1–9C2 in Balance 1a; rows Lab 1a–9E2 in Story 1 planning; rows Map 1a–Fix Key 1 in Story 2 planning; rows Test 1a–Kit 1b in Guide 1 planning; rows Kit 1c–Test 1c2 in Camp 1 planning; rows Balance 1a–Fix Crag 1 and the "Built series" text in Storage 1 planning). Before changing an area, read the "Decisions and deviations" of the reports
+planning; rows 9A1–9C2 in Balance 1a; rows Lab 1a–9E2 in Story 1 planning; rows Map 1a–Fix Key 1 in Story 2 planning; rows Test 1a–Kit 1b in Guide 1 planning; rows Kit 1c–Test 1c2 in Camp 1 planning; rows Balance 1a–Fix Crag 1 and the "Built series" text in Storage 1 planning; rows Polish 4a–5 in Design 1). Before changing an area, read the "Decisions and deviations" of the reports
 whose row names it.
 
 | Part       | Plan                           | Report                           | Before changing                                  |
@@ -374,6 +375,9 @@ whose row names it.
 | Story 2a   | `docs/story-2-plan.md`         | `docs/story-2a-report.md`        | unlock tables, story guards, pacing, Emberglass  |
 | Story 2b   | `docs/story-2-plan.md`         | `docs/story-2b-report.md`        | story-2 site and data, bot far ways, story lab   |
 | Story 2c   | `docs/story-2-plan.md`         | `docs/story-2c-report.md`        | story-2 chapters 4–6, bot guard way, length open |
+| Polish 4a  | `docs/polish-4-plan.md`        | `docs/polish-4a-report.md`       | held light, pose `held`, day 12 / night 6 min    |
+| Polish 4b  | `docs/polish-4-plan.md`        | `docs/polish-4b-report.md`       | count ahead, settle, quest line, sign hints      |
+| Polish 5   | `docs/polish-5-plan.md`        | `docs/polish-5-report.md`        | `huntReached`, animal layers, Story view listing |
 
 ### Built series
 

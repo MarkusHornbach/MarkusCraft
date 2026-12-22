@@ -165,6 +165,8 @@ deviations" of the reports whose status row names it:
   `docs/lab-details.md`
 - `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; generator 5 and the story
   bot: `docs/story-internals.md`
+- `docs/design/`: story design: `docs/design/guide.md` (read before any storybook), `docs/design/catalogue.md`
+  (what exists; tables by `scripts/designTables.ts`), gaps, the review sheet, the calibration
 - `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
@@ -303,26 +305,24 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3, Rooms a/b, Story 2 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                     | Report                      | Before changing                                       |
-| ---------- | ------------------------ | --------------------------- | ----------------------------------------------------- |
-| Polish 4a  | `docs/polish-4-plan.md`  | `docs/polish-4a-report.md`  | held light, pose `held`, day 12 / night 6 min         |
-| Polish 4b  | `docs/polish-4-plan.md`  | `docs/polish-4b-report.md`  | count ahead, settle, quest line, start sign hints     |
-| Polish 5   | `docs/polish-5-plan.md`  | `docs/polish-5-report.md`   | `huntReached`, animal layers, Story view listing      |
-| Guide 1a   | `docs/guide-1-plan.md`   | `docs/guide-1a-report.md`   | book texts, chapter panel, quest book, hint, bin      |
-| Guide 1b   | `docs/guide-1-plan.md`   | `docs/guide-1b-report.md`   | sites, ghosts, bound marks, targets, sockets          |
-| Guide 1c   | `docs/guide-1-plan.md`   | `docs/guide-1c-report.md`   | Story 2 texts, hold apron, version 2, `guide.ts`      |
-| Camp 1a    | `docs/camp-1-plan.md`    | `docs/camp-1a-report.md`    | leaf decay, `keepLeaf`, campfire block 29, recipe 29  |
-| Camp 1b    | `docs/camp-1-plan.md`    | `docs/camp-1b-report.md`    | respawn point, `rest`, night skip, save format 9      |
-| Storage 1a | `docs/storage-1-plan.md` | `docs/storage-1a-report.md` | `server/`, `PiStore`, `RoutedStore`, store contract   |
-| Storage 1b | `docs/storage-1-plan.md` | `docs/storage-1b-report.md` | Pi worlds in the shell, `LockKeeper`, save problem    |
-| Menu 1a    | `docs/menu-1-plan.md`    | `docs/menu-1a-report.md`    | world list rows, list height                          |
-| Menu 1b    | `docs/menu-1-plan.md`    | `docs/menu-1b-report.md`    | start screen layout, developer block, join section    |
-| Test 2a    | `docs/test-2-plan.md`    | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries |
-| Test 2b    | `docs/test-2-plan.md`    | `docs/test-2b-report.md`    | test font, `joinRoom` joins once, brakes once, counts |
-| Fix Join 1 | –                        | `docs/fix-join-1-report.md` | join tries again, `joinRetries`, `dropLinks`          |
+| Part       | Plan                     | Report                      | Before changing                                        |
+| ---------- | ------------------------ | --------------------------- | ------------------------------------------------------ |
+| Guide 1a   | `docs/guide-1-plan.md`   | `docs/guide-1a-report.md`   | book texts, chapter panel, quest book, hint, bin       |
+| Guide 1b   | `docs/guide-1-plan.md`   | `docs/guide-1b-report.md`   | sites, ghosts, bound marks, targets, sockets           |
+| Guide 1c   | `docs/guide-1-plan.md`   | `docs/guide-1c-report.md`   | Story 2 texts, hold apron, version 2, `guide.ts`       |
+| Camp 1a    | `docs/camp-1-plan.md`    | `docs/camp-1a-report.md`    | leaf decay, `keepLeaf`, campfire block 29, recipe 29   |
+| Camp 1b    | `docs/camp-1-plan.md`    | `docs/camp-1b-report.md`    | respawn point, `rest`, night skip, save format 9       |
+| Storage 1a | `docs/storage-1-plan.md` | `docs/storage-1a-report.md` | `server/`, `PiStore`, `RoutedStore`, store contract    |
+| Storage 1b | `docs/storage-1-plan.md` | `docs/storage-1b-report.md` | Pi worlds in the shell, `LockKeeper`, save problem     |
+| Menu 1a    | `docs/menu-1-plan.md`    | `docs/menu-1a-report.md`    | world list rows, list height                           |
+| Menu 1b    | `docs/menu-1-plan.md`    | `docs/menu-1b-report.md`    | start screen layout, developer block, join section     |
+| Test 2a    | `docs/test-2-plan.md`    | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries  |
+| Test 2b    | `docs/test-2-plan.md`    | `docs/test-2b-report.md`    | test font, `joinRoom` joins once, brakes once, counts  |
+| Fix Join 1 | –                        | `docs/fix-join-1-report.md` | join tries again, `joinRetries`, `dropLinks`           |
+| Design 1   | –                        | `docs/design/gaps.md`       | the design guide, the element catalogue and its tables |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -333,6 +333,8 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   **Test 2** (`docs/test-2-plan.md`): 2a built (the gate of core plus changed areas, the full suite in
   the nightly, no retries); 2b built (causes of the named failures, one test font, derived counts;
   open causes in `docs/test-2b-report.md`).
+  **Story 3:** designed first as a complete storybook, reviewed, then built (`docs/design/`;
+  no spoiler rule for it, owner 2026-12-22); the storybook is not written yet.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
