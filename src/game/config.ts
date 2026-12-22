@@ -1120,3 +1120,12 @@ export const REST_FADE_MS = 1200;
 export const PLATE_FOOT_HEIGHT = 0.05;
 /** Story 3 gives back one point of health per this many milliseconds (storybook section 10). */
 export const STORY3_REGEN_INTERVAL_MS = 120_000;
+/** In Story 3 a tool hits a hostile creature for this much (`MELEE_TOOL` elsewhere: 2). */
+export const STORY3_TOOL_DAMAGE = 1;
+/** In Story 3 a hostile creature that cannot reach its target goes back after this (ms). */
+export const STORY3_STUCK_MS = 4000;
+/**
+ * A calm creature of a closed ground this near a player outside it walks back to its camp's
+ * centre (blocks): farther than the longest weapon reaches.
+ */
+export const GROUND_BACK_OFF = 5;

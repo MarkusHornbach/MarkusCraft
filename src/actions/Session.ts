@@ -22,6 +22,7 @@ import { blockLookup, storyCell } from '../story/blockLookup';
 import type { CellEdit } from '../story/areas';
 import type { SignView } from '../story/signs';
 import { isEditedCell } from '../world/leafDecay';
+import type { PlacedStoryCamp } from '../story/camps';
 import type { ConditionContext } from '../story/conditions';
 import type { FlagChange, StoryState } from '../story/triggers';
 import {
@@ -229,6 +230,11 @@ export class LocalSession implements Session {
     this.settleStory(this.host.pose());
   }
 
+  /** The story camps that hold now (Trial 1b, tests and the bot); null without any. */
+  storyCamps(): PlacedStoryCamp[] | null {
+    return this.runner?.campsHolding(this.player(this.host.pose())) ?? null;
+  }
+
   /** Whether the story has any protected area (Kit 1b; cheap: the index knows). */
   get anyProtection(): boolean {
     return this.runner?.anyProtection ?? false;
@@ -293,6 +299,14 @@ export class LocalSession implements Session {
   /** An accepted `hint` (Guide 1a): the level's flag is set and reported like a sign's. */
   private openHint(task: number): void {
     const step = this.runner?.openHint(task);
+    if (!step) return;
+    this.listener.onFlags?.(step.state.flags, step.changes, [], []);
+    this.stepFlags();
+  }
+
+  /** Trial 1b: a closed ground's camp was beaten: its flag, reported like a sign's. */
+  private beatCamp(simId: number): void {
+    const step = this.runner?.beatCamp(simId);
     if (!step) return;
     this.listener.onFlags?.(step.state.flags, step.changes, [], []);
     this.stepFlags();
@@ -482,6 +496,7 @@ export class LocalSession implements Session {
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
     // Events read the world before the action's blocks are set.
     const events = this.host.mode === 'gathering' ? eventsOf(decoded.action, result, ctx) : [];
+    let beaten: number | null = null;
     if (result.ok) {
       if (result.blocks.length > 0) this.setBlocks(result.blocks);
       // States after the blocks: a placed chest's cell must be a chest by now.
@@ -496,6 +511,7 @@ export class LocalSession implements Session {
       if (result.creature && sim) {
         const { id, damage, killed, fromX, fromZ } = result.creature;
         sim.applyHit(id, { damage, killed, fromX, fromZ, by: SOLO_PLAYER });
+        if (killed) beaten = sim.campDown(id);
       }
       if (result.player) {
         this.current = result.player;
@@ -513,6 +529,7 @@ export class LocalSession implements Session {
     for (const event of events) this.step(event);
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
     if (result.ok && decoded.action.kind === 'hint') this.openHint(decoded.action.task);
+    if (beaten !== null) this.beatCamp(beaten);
     // Kit 1a: the triggers look at the world after every accepted action.
     if (result.ok && this.runner) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);

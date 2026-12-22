@@ -14,6 +14,11 @@ export function onceFlag(triggerId: string): string {
   return `once.${triggerId}`;
 }
 
+/** The flag a camp of a closed ground sets when all of it is dead at once (Trial 1b). */
+export function campBeatenFlag(campId: string): string {
+  return `camp.${campId}.beaten`;
+}
+
 /**
  * A world's flags as stored (`WorldMeta.flags`): sorted, distinct, valid names, at most
  * `FLAGS_MAX`. Null if the list does not check out.

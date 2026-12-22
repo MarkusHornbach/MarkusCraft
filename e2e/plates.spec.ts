@@ -8,6 +8,7 @@ import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { COUNT_PLACES } from '../src/story/story3/works';
 import { KIT_PLATES } from '../src/story/testStories';
 import { expect, test } from './fixtures';
+import { FIGHTS, beatYard } from './yard';
 import { getBlock, getState, give, openGame, setPlayer, step, submit } from './game';
 
 type At = readonly [number, number, number];
@@ -31,9 +32,12 @@ test('Trial 1a AC1.1 to AC1.3: the yard takes blocks on its plates only, a stone
   page,
 }) => {
   const yard = (marker: string): At => cellOf(STORY_3_TRIAL, `yard.${marker}`);
-  const options = { story: 'story-3-trial', save: true, world: 'Yard test' } as const;
+  const options = { story: 'story-3-trial', save: true, world: 'Yard test', ...FIGHTS } as const;
   await openGame(page, options);
+  // Trial 1b: the plates answer once the yard's camp is beaten.
   await give(page, Block.PLANKS, 9);
+  await beatYard(page);
+  await submit(page, { kind: 'selectSlot', slot: 0 });
 
   // By foot: the stone in the same place glows, and goes dark again.
   await standOn(page, yard('on-5'));

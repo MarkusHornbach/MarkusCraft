@@ -200,7 +200,8 @@ solid face beside it fails the run).
   (a cell, a box or a marker) hold `block`, else what the template has there. `Block.AIR` opens a door.
   Read a flag that stays for anything that must not shut again. World leaves only, and only cells that a
   template writes inside a protected area; a solid block waits while a player stands there.
-- **Story rules:** `rules: { regenIntervalMs }` changes the body's numbers for that story alone.
+- **Story rules:** `rules: { regenIntervalMs, toolDamage, stuckMs }` changes the body's and the fights'
+  numbers for that story alone (`src/story/rules.ts`); an absent field is the adventure's value.
 
 `KIT_PLATES` (lab scenario `plates`) shows all of it. Alone only for now: a room's host does not set
 appearing blocks yet (`docs/trial-1a-report.md`).
@@ -217,6 +218,14 @@ item's stack size; at most `STORY_CHESTS_MAX` 16 chests, one per cell). The cont
 derived from the story, never written into the save, until the player changes the chest:
 then the world's saved chest state takes over as for any chest. The bot takes an item from
 a story chest before it makes it.
+
+**A closed fighting ground (Trial 1b):** `ground: '<area id>'` on a camp of a hostile species whose cell
+lies in that area. Its creatures never leave the area, ignore players outside it and cannot be hit from
+outside. With no player inside the living are whole and the dead stand again at once. When all are dead
+at the same time the flag `camp.<id>.beaten` is set for good, the camp is gone and the last kill gives the
+drops of all of them. Read it with `{ campBeaten: '<camp id>' }`; no trigger or sign may write it. The gateway
+does not belong to the area, so a step through it is a step out. `height: 'marker'`: the camp looks for
+its floor from its marker, not from the land's surface (a cellar, a walled yard). Lab: `closed-ground`.
 
 ## Hunting story camps (Story 1a)
 

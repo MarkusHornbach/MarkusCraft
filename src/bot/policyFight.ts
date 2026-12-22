@@ -139,13 +139,19 @@ export function stepFrom(
 }
 
 /** One cell along a direction (the side-step): the standing neighbour most along it. */
-export function stepAlong(bot: Bot, dx: number, dz: number): void {
+export function stepAlong(
+  bot: Bot,
+  dx: number,
+  dz: number,
+  keep: ((x: number, z: number) => boolean) | null = null,
+): void {
   const [x, y, z] = bot.cell;
   const world = walkWorld(bot);
   let best: WalkCell | null = null;
   let bestDot = 0.3;
   for (const [sx, sz] of SIDES) {
     if (!isStanding(world, x + sx, y, z + sz)) continue;
+    if (keep && !keep(x + sx + 0.5, z + sz + 0.5)) continue;
     const dot = sx * dx + sz * dz;
     if (dot > bestDot) [best, bestDot] = [{ x: x + sx, y, z: z + sz }, dot];
   }

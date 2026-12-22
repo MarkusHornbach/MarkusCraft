@@ -1,6 +1,7 @@
 // The shared condition language (Kit 1a): map reveal rules, story triggers and later sign texts.
 import type { ItemStack, GameMode, PlayerRecord } from '../actions/playerRecord';
 import { featureUnlocked, levelOf, openChapter, type WorldProgress } from '../progress/progress';
+import { campBeatenFlag } from './flags';
 import type { Feature, ProgressTables, Task, TaskType } from '../progress/tables';
 
 /**
@@ -38,7 +39,9 @@ export type Condition =
   // Story 1a: the block in a cell (or a marker's lowest cell) has this id.
   | { readonly blockAt: CellRef; readonly block: number }
   // Trial 1a: the plate at this marker is pressed: by a solid block on it or by any player.
-  | { readonly pressed: string };
+  | { readonly pressed: string }
+  // Trial 1b: the camp of this id (one with a closed ground) was beaten.
+  | { readonly campBeaten: string };
 
 /** A cell `[x, y, z]`, or a template marker's name (its lowest cell). */
 export type CellRef = readonly [number, number, number] | string;
@@ -169,6 +172,7 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
     const block = ctx.blocks?.blockAt(rule.blockAt) ?? null;
     return block !== null && block === rule.block;
   }
+  if ('campBeaten' in rule) return ctx.flags.has(campBeatenFlag(rule.campBeaten));
   if ('pressed' in rule) return ctx.plates?.pressed(rule.pressed) ?? false;
   return ctx.inRoom;
 }
@@ -196,6 +200,7 @@ export function flagsRead(rule: Condition): string[] {
   const out: string[] = [];
   eachCondition(rule, (r) => {
     if ('flag' in r) out.push(r.flag);
+    if ('campBeaten' in r) out.push(campBeatenFlag(r.campBeaten));
   });
   return out;
 }

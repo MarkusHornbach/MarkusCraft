@@ -177,11 +177,19 @@ export const MORNING_COUNT_PRESSED: Condition = {
   all: COUNT_PLACES.map(({ place, stood }) => (stood ? pressed(place) : { not: pressed(place) })),
 };
 
+/** The plates feel nothing while a stump of the yard lives (Trial 1b). */
+const YARD_BEATEN: Condition = { campBeaten: 'count-yard' };
+
 /** The flag of the open yard door. */
 export const YARD_OPEN = 'yard.open';
 
 export const WORKS_TRIGGERS: readonly Trigger[] = [
-  { id: 'morning-count', when: MORNING_COUNT_PRESSED, set: [YARD_OPEN], once: true },
+  {
+    id: 'morning-count',
+    when: { all: [YARD_BEATEN, MORNING_COUNT_PRESSED] },
+    set: [YARD_OPEN],
+    once: true,
+  },
 ];
 
 export const WORKS_APPEARING: readonly StoryAppearing[] = [
@@ -189,11 +197,19 @@ export const WORKS_APPEARING: readonly StoryAppearing[] = [
     id: `stone-${place}`,
     at: `yard.stone-${place}`,
     block: Block.GLOWING_WARDSTONE,
-    when: pressed(place),
+    when: { all: [YARD_BEATEN, pressed(place)] },
   })),
   { id: 'yard-door', at: 'yard.door', block: Block.AIR, when: { flag: YARD_OPEN } },
 ];
 
 export const WORKS_CAMPS: readonly StoryCamp[] = [
-  { id: 'count-yard', species: SpeciesId.SNARLSTUMP, count: 2, tier: 1, at: 'yard.camp' },
+  {
+    id: 'count-yard',
+    species: SpeciesId.SNARLSTUMP,
+    count: 2,
+    tier: 1,
+    at: 'yard.camp',
+    ground: 'count-yard',
+    height: 'marker',
+  },
 ];

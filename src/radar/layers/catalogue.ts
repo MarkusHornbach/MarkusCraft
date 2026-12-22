@@ -450,6 +450,7 @@ export function checkLayers(
         // Story 1a: the map has no block reader.
         if ('blockAt' in r) errors.push(`layer "${layer.key}": blockAt is not for map rules`);
         // Trial 1a: nor any plates.
+        if ('campBeaten' in r) errors.push(`layer "${layer.key}": campBeaten is not for map rules`);
         if ('pressed' in r) errors.push(`layer "${layer.key}": pressed is not for map rules`);
       });
     check(layer.reveal);

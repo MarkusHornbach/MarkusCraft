@@ -20,13 +20,18 @@ import {
 } from '../game/config';
 import { meleeOf } from '../hunting/attack';
 import { Item } from '../items/items';
+import { BLOCK_SOLID } from '../world/blocks';
 import { MovementWorld, NO_INPUT, type MoveInput, stepPlayer } from '../player/physics';
 import { createPlayer, type PlayerState } from '../player/player';
 import { chamberSetup, guardCampsNear, stairCells } from '../testing/guardWorlds';
 import { deriveSeed, mulberry32 } from '../util/rng';
 import type { WorldGen } from '../world/generation/worldOptions';
 import type { World } from '../world/World';
+import { type CreatureGround, feetInGround } from '../creatures/ground';
+import type { SessionStory } from '../actions/storyRunner';
+import type { StoryRules } from '../story/rules';
 import { ARENA_G, arenaWorld } from './arenaWorld';
+import { yardSite } from './yardWorld';
 import {
   type FightMemory,
   type FightMove,
@@ -48,6 +53,15 @@ export interface DuelSpec {
   style: FightStyle['kind'];
   /** Cooked meat on the bar (food is eaten only by a style that may eat). */
   food: number;
+  /**
+   * Trial 1b: `yard`: the real Count Yard of Story 3 with its closed ground, which the player
+   * does not leave; absent: the open arena (snarl) or a chamber (crag).
+   */
+  site?: 'yard';
+  /** Trial 1b: the player's health at the start (absent: `HEALTH_MAX`). */
+  health?: number;
+  /** Trial 1b: the story rules of the fight, on the yard only (absent: the adventure's). */
+  rules?: StoryRules;
 }
 
 /** What one duel measured. */
@@ -80,6 +94,9 @@ interface Place {
   sim: CreatureSim;
   /** Where the player starts and faces. */
   start: { x: number; y: number; z: number };
+  /** Trial 1b: the ground the player stays in, and the session's story. */
+  ground?: CreatureGround;
+  story?: SessionStory;
 }
 
 /** The chamber of the nearest guard camp of a tier: generated once, a fresh sim per duel. */
@@ -120,6 +137,14 @@ function snarlPlace(tier: 1 | 2, count: number, rng: () => number): Place {
   return { ...arena, start };
 }
 
+/** Trial 1b: the player steps in through the gateway, a little off its middle (seeded). */
+function yardPlace(spec: DuelSpec, count: number, rng: () => number): Place {
+  const site = yardSite(spec.tier, count, spec.rules);
+  const { gate } = site;
+  const start = { x: gate.x + 0.5, y: gate.y, z: gate.z + 0.5 + (rng() * 2 - 1) };
+  return { ...site, start };
+}
+
 /** The style of a duel's player: the seeded reaction, food only where the style eats. */
 export function duelStyle(kind: FightStyle['kind'], reactionMs: number, eats: boolean): FightStyle {
   return {
@@ -138,6 +163,12 @@ export function duelStyle(kind: FightStyle['kind'], reactionMs: number, eats: bo
  * reaction per duel every wind-up of a duel was dodged or none was (Balance 1a report).
  */
 export const NOTICE_SPREAD_MS = 600;
+
+/** Trial 1b: a player between walls looks this many steps of `EDGE` blocks ahead of itself. */
+const EDGE_STEPS = 3;
+const EDGE = 0.5;
+/** Directions tried to either side of the wanted one, up to straight back. */
+const WAY_TURNS = 8;
 
 /** The seeded variation of duel `index` of a row (plan 6.8). */
 export function duelVariation(
@@ -165,11 +196,58 @@ function towards(x: number, z: number, tx: number, tz: number): [number, number]
   return d < 1e-6 ? [0, 0] : [dx / d, dz / d];
 }
 
+/** Whether the player can walk `EDGE_STEPS` straight on along (dx, dz) and stay in the ground. */
+function clearWay(place: Place, ground: CreatureGround, p: PlayerState, dx: number, dz: number) {
+  for (let i = 1; i <= EDGE_STEPS; i++) {
+    const x = p.x + dx * i * EDGE;
+    const z = p.z + dz * i * EDGE;
+    if (!feetInGround(ground, { x, y: p.y, z })) return false;
+    if (BLOCK_SOLID[place.world.getBlock(Math.floor(x), Math.floor(p.y), Math.floor(z))] === 1) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Trial 1b: between walls (and never out through the gateway) a player who wants to go along
+ * `dir` takes the clear direction nearest to it, so a dodge at a wall runs along the wall
+ * instead of into it; null: no way at all, it stands.
+ */
+function wayInside(
+  place: Place,
+  ground: CreatureGround,
+  p: PlayerState,
+  [dx, dz]: [number, number],
+): [number, number] | null {
+  if (clearWay(place, ground, p, dx, dz)) return [dx, dz];
+  // The side the ground's middle lies on first.
+  const { from, to } = ground[0];
+  const cx = (from[0] + to[0] + 1) / 2 - p.x;
+  const cz = (from[2] + to[2] + 1) / 2 - p.z;
+  const side = dx * cz - dz * cx < 0 ? -1 : 1;
+  for (let turn = 1; turn <= WAY_TURNS; turn++) {
+    const a = (turn * Math.PI) / WAY_TURNS;
+    for (const s of [side, -side]) {
+      const x = dx * Math.cos(a) - dz * Math.sin(a) * s;
+      const z = dz * Math.cos(a) + dx * Math.sin(a) * s;
+      if (clearWay(place, ground, p, x, z)) return [x, z];
+    }
+  }
+  return null;
+}
+
 /** Runs duel `index` of a spec with a seed; deterministic. */
 export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult {
   const v = duelVariation(seed, index);
   const count = spec.count === 'camp' ? v.campCount : spec.count;
-  const place = spec.foe === 'crag' ? cragPlace(spec.tier) : snarlPlace(spec.tier, count, v.rng);
+  const place =
+    spec.foe === 'crag'
+      ? cragPlace(spec.tier)
+      : spec.site === 'yard'
+        ? yardPlace(spec, count, v.rng)
+        : snarlPlace(spec.tier, count, v.rng);
+  const health = spec.health ?? HEALTH_MAX;
   const style = duelStyle(spec.style, v.reactionMs, spec.food > 0);
   const { sim, view } = place;
   const movement = new MovementWorld(place.world);
@@ -181,6 +259,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
     ...createPlayerRecord('gathering'),
     slots: barOf(spec.weapon, spec.food),
     selectedSlot: 0,
+    health,
   };
   let lastResult: ActionResult | null = null;
   let died = false;
@@ -205,6 +284,9 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
         died = true;
       },
     },
+    undefined,
+    undefined,
+    place.story ?? null,
   );
   const out: DuelResult = {
     won: false,
@@ -212,7 +294,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
     timedOut: false,
     foes: spec.foe === 'crag' ? 1 : count,
     fightMs: 0,
-    lowest: HEALTH_MAX,
+    lowest: health,
     hits: 0,
     refused: 0,
     slamsTaken: 0,
@@ -344,6 +426,9 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
       case 'wait':
         break;
     }
+    if (place.ground && (dir[0] !== 0 || dir[1] !== 0)) {
+      dir = wayInside(place, place.ground, p, dir) ?? [0, 0];
+    }
     if (dir[0] !== 0 || dir[1] !== 0) {
       p.yaw = Math.atan2(-dir[0], -dir[1]);
       input.forward = 1;
@@ -370,7 +455,7 @@ export interface DuelReadout {
   /** The same per foe. */
   perFoeMedianS: number;
   perFoeP90S: number;
-  /** Health lost (a death counts as 100 %), median, in percent of `HEALTH_MAX`. */
+  /** Health lost (a death counts as 100 %), median, in percent of the health at the start. */
   lostMedianPct: number;
   /** Deaths and timeouts, percent of duels. */
   deathPct: number;
@@ -392,13 +477,11 @@ export function quantile(sorted: readonly number[], q: number): number {
   return sorted[i];
 }
 
-export function readout(results: readonly DuelResult[]): DuelReadout {
+export function readout(results: readonly DuelResult[], health = HEALTH_MAX): DuelReadout {
   const won = results.filter((r) => r.won);
   const total = won.map((r) => r.fightMs / 1000).sort((a, b) => a - b);
   const perFoe = won.map((r) => r.fightMs / 1000 / r.foes).sort((a, b) => a - b);
-  const lost = results
-    .map((r) => ((HEALTH_MAX - r.lowest) / HEALTH_MAX) * 100)
-    .sort((a, b) => a - b);
+  const lost = results.map((r) => ((health - r.lowest) / health) * 100).sort((a, b) => a - b);
   const n = results.length;
   const mean = (f: (r: DuelResult) => number): number =>
     results.reduce((s, r) => s + f(r), 0) / Math.max(1, n);
@@ -425,5 +508,5 @@ export function readout(results: readonly DuelResult[]): DuelReadout {
 export function runRow(spec: DuelSpec, seed: number, duels: number): DuelReadout {
   const results: DuelResult[] = [];
   for (let i = 0; i < duels; i++) results.push(runDuel(spec, seed, i));
-  return readout(results);
+  return readout(results, spec.health);
 }

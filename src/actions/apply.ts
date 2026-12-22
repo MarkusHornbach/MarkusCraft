@@ -17,6 +17,7 @@ import {
   type CreatureReader,
   checkHit,
   hitLimitOf,
+  hitDamageOf,
   meleeOf,
   huntDropsOf,
   tooEarly,
@@ -59,6 +60,7 @@ import {
   isEmptyState,
 } from '../world/blockState';
 import { decayedLeaves } from '../world/leafDecay';
+import { feetInGround } from '../creatures/ground';
 import type { CellEdit } from '../story/areas';
 import type { StoryRules } from '../story/rules';
 import type { Action } from './actions';
@@ -690,6 +692,8 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
   const eye = { x: ctx.pose.x, y: ctx.pose.y + PLAYER_EYE_HEIGHT, z: ctx.pose.z };
   const vitals = ctx.vitals ?? FRESH_VITALS;
   const box = { ...target, width: species.box.width, height: species.box.height };
+  // Trial 1b: a creature of a closed ground cannot answer a hitter outside it: no hit counts.
+  if (target.ground && !feetInGround(target.ground, ctx.pose)) return reject('reach');
   // A room's host checks against recent positions too (9C2); else the current one decides.
   const within = ctx.creatures?.within;
   // Balance 1: reach and cooldown are the held item's.
@@ -715,16 +719,18 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
       creature: { id, damage: target.health, killed: true, health: 0, ...from },
     };
   }
-  const damage = melee.damage;
+  const damage = hitDamageOf(held, target.species, ctx.rules);
   const killed = damage >= target.health;
   let slots = ctx.record.slots;
   const notices: Notice[] = [];
   let lost = false;
   if (killed) {
     for (const drop of huntDropsOf(target.species, target.tier)) {
-      const added = addItems(slots, drop.item, drop.count);
+      const count = drop.count * (target.drops ?? 1);
+      if (count === 0) continue;
+      const added = addItems(slots, drop.item, count);
       if (added.left > 0) lost = true;
-      if (added.left < drop.count) noteItem(notices, drop.item, drop.count - added.left);
+      if (added.left < count) noteItem(notices, drop.item, count - added.left);
       slots = added.slots;
     }
   }

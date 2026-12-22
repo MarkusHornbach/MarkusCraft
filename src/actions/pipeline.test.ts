@@ -109,6 +109,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/hunting/simReader.ts': 1,
   // Balance 1a: the fight readout's running fight (its own health, no record).
   'src/combat/readout.ts': 1,
+  // Trial 1b: the health the duels on the yard start at (a dev tool, no game).
+  'src/combat/yardRows.ts': 1,
   // Polish 3: the target frame's view of a creature (its source and view, no record) and a
   // guest's creature health as told (no record).
   'src/combat/targetFrame.ts': 2,

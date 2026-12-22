@@ -143,6 +143,10 @@ that block does not count, and `take` needs `StoryEnv.placed` (the cell is an ed
 `applyDamage`. The bot (`pressPlate`, `freePlate` in `src/bot/story.ts`) uses what it carries, else
 fetches dirt outside the zone in one trip.
 
+## Closed grounds (Trial 1b)
+
+`docs/trial-details.md`, "The closed ground".
+
 ## Checks (moved from `src/story/CLAUDE.md`)
 
 **`checkStory`** (`check.test.ts` on every entry): ids and limits, areas inside the
@@ -155,3 +159,5 @@ negated player leaf in a trigger, no player leaf in a camp's `while`, at most
 flags set and never read. Trial 1a: open cells (protected area, inside it, placeable, once),
 `pressed` (a plate after stamping, nothing solid above), appearing blocks (limits, template cells of
 protected areas, no cell twice, none in or under an open cell or on a plate, world leaves), rules.
+Trial 1b: a `ground` is a known area round the camp's cell, for a hostile species, its flag a valid name
+that no trigger or sign writes; `campBeaten` names a camp with a ground, refused in map rules.

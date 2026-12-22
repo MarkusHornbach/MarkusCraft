@@ -742,15 +742,32 @@ export const SCENARIOS: readonly Scenario[] = [
   {
     id: 'trial-yard',
     name: 'The Count Yard (rough)',
-    line: 'Which plates open the door? Two stumps walk the yard',
-    // Trial 1a: `story-3-trial` at its start before the gate; blocks for the plates.
+    line: 'Make a weapon, beat both stumps at once, then read the plates',
+    // Trial 1a/1b: `story-3-trial` at its start before the gate, as a player comes to it:
+    // stone, wood and a pickaxe, no weapon (a pickaxe loses).
     story: 'story-3-trial',
     anchor: 'spawn',
     look: { x: 20, y: 2, z: 0 },
     inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Block.STONE, count: 12 },
+      { item: Block.LOG, count: 6 },
+    ],
+  },
+  {
+    id: 'closed-ground',
+    name: 'A closed fighting ground',
+    line: 'Fell one stump and step out: both are whole. Fell both: gone',
+    // Trial 1b: before the yard's gateway, two steps outside the ground, with a sword; the plates answer once the camp is beaten.
+    story: 'story-3-trial',
+    anchor: { marker: 'yard.camp' },
+    stand: { x: -10, y: 0, z: 0 },
+    look: { x: 0, y: 1, z: 0 },
+    inventory: [
       { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.STONE_PICKAXE, count: 1 },
       { item: Block.STONE, count: 9 },
-      { item: Item.COOKED_MEAT, count: 4 },
+      { item: Item.COOKED_MEAT, count: 2 },
     ],
   },
 ];

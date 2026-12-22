@@ -19,7 +19,9 @@ import { Rig } from '../testing/netRig';
 import { TrafficMeter, countedNetwork } from './traffic';
 import { CampPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
+import { CreatureState } from '../creatures/brain';
 import { SpeciesId } from '../creatures/species';
+import { STORY_3_TRIAL } from '../story/story3/trial';
 import { STORIES } from '../story/story';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
@@ -650,6 +652,33 @@ describe('story camps in a room (Story rooms AC1.10)', () => {
     await stand(rig, g, atGate);
     await rig.run(1000);
     expect(tufthops()).toBe(0);
+  });
+});
+
+describe('a closed ground in a room (Trial 1b)', () => {
+  it("a guest beats the yard's camp: the flag reaches everyone once, the camp is gone for all", async () => {
+    const story = STORY_3_TRIAL;
+    const terrain = getTerrain(story.seed, { version: 5, story: story.id, base: story.base });
+    const sim = new CreatureSim(new CampPlanner(terrain, findSpawn(terrain), undefined, false));
+    const { rig, gs } = await storyRoom(story, 2, { creatures: sim, hostChunks: 2 });
+    const [g, other] = gs;
+    const camp = marker(story, 'yard.camp');
+    const feet: [number, number, number] = [camp[0] + 0.5, camp[1], camp[2] + 0.5];
+    give(rig, g, Item.IRON_SWORD);
+    await stand(rig, g, feet);
+    await rig.run(1000);
+    expect(sim.count).toBe(2);
+    for (let i = 0; i < 120 && !rig.host.flags.has('camp.count-yard.beaten'); i++) {
+      const next = sim.creatures.slice(0, sim.count).find((c) => c.state !== CreatureState.DYING);
+      if (!next) break;
+      await stand(rig, g, [next.x, camp[1], next.z]);
+      await act(rig, g, { kind: 'hit', creature: next.id });
+      await rig.run(300);
+    }
+    expect(rig.host.flags.has('camp.count-yard.beaten')).toBe(true);
+    await rig.run(3000);
+    expect(sim.count).toBe(0);
+    for (const c of [g, other]) expect(c.client.flags.has('camp.count-yard.beaten')).toBe(true);
   });
 });
 

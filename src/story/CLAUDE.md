@@ -41,6 +41,7 @@ names, time ranges and area ids in map rules as well.
 
 `pressed` (Trial 1a, a plate; refused where `blockAt` is), `StoryArea.open`, `Story.appearing`
 (`appearing.ts`), `Story.rules` (`rules.ts`): `docs/story-internals.md`, "Plates, open cells …".
+`campBeaten`, `StoryCamp.ground` (Trial 1b): `docs/trial-details.md`.
 
 ## Flags
 

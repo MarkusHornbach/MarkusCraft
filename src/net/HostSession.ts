@@ -26,6 +26,7 @@ import {
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { StoryBlocks, blockAtCells } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
+import { hostileRulesOf } from '../story/rules';
 import { storyById } from '../story/story';
 import { type StoryState, type StoryStep, flagChanges } from '../story/triggers';
 import type { StoryRef } from '../save/saveFormat';
@@ -1011,6 +1012,7 @@ export class HostSession {
     const events = this.o.mode === 'gathering' ? eventsOf(action, result, ctx) : NO_EVENTS;
     const changed = new Set<Member>();
     let hit = false;
+    let beaten: number | null = null;
     if (result.ok) {
       for (const c of result.blocks) {
         this.o.world.setBlock(c.x, c.y, c.z, c.id);
@@ -1033,6 +1035,7 @@ export class HostSession {
         const { id, damage, killed, fromX, fromZ } = result.creature;
         this.creatures.sim.applyHit(id, { damage, killed, fromX, fromZ, by: member.id });
         this.creatures.noteHit(id);
+        if (killed) beaten = this.creatures.sim.campDown(id);
         hit = true;
       }
       if (result.player) {
@@ -1045,6 +1048,7 @@ export class HostSession {
     this.runProgress(member, events, changed);
     // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
     let read: StoryRead | null = null;
+    if (beaten !== null) this.hostBeaten(member, beaten);
     if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
     else if (result.ok && action.kind === 'hint') this.hostHint(member, action.task);
     else if (result.ok && this.story) this.settleStory(member);
@@ -1467,6 +1471,16 @@ export class HostSession {
     this.endStory(batch);
   }
 
+  /** Trial 1b: a closed ground's camp was beaten: its flag goes out like any flag change. */
+  private hostBeaten(member: Member, simId: number): void {
+    const batch = this.beginStory(member);
+    if (!this.story || !batch) return;
+    const step = this.story.beatCamp(simId);
+    if (step) this.storyRound(batch, step);
+    this.runSettle(batch);
+    this.endStory(batch);
+  }
+
   private beginStory(actor: Member): StoryBatch | null {
     if (!this.story) return null;
     return {
@@ -1531,6 +1545,7 @@ export class HostSession {
   /** Decision 10: the room's sim holds the camps whose condition holds now. */
   private syncStoryCamps(): void {
     if (!this.story || !this.creatures) return;
+    this.creatures.sim.setHostileRules(hostileRulesOf(this.story.rules));
     const camps = this.story.campsHolding(this.storyPlayer(this.self));
     if (camps) this.creatures.sim.setStoryCamps(camps);
   }

@@ -1,5 +1,6 @@
 // Dev tool: the band table of Balance 1 (plan 6.8): every row's duel readout beside its band.
 // Run: npx vite-node scripts/duelRun.ts [--rows B1,B5,K1,O1] [--duels 100] [--seed 1337]
+//      npx vite-node scripts/duelRun.ts --yard [--duels 200] (Trial 1b: the real Count Yard)
 // `--rows` takes row ids or their prefixes (O1 names the five order rows, F1 the food rows).
 import {
   BAND_DUELS,
@@ -13,6 +14,7 @@ import {
   orderHolds,
   rowFailures,
 } from '../src/combat/bands';
+import { YARD_DUELS, YARD_ROWS } from '../src/combat/yardRows';
 import { type DuelReadout, runRow } from '../src/combat/duel';
 
 function arg(name: string): string | null {
@@ -20,10 +22,13 @@ function arg(name: string): string | null {
   return i >= 0 ? (process.argv[i + 1] ?? null) : null;
 }
 
-const duels = Number(arg('--duels') ?? BAND_DUELS);
+const yard = process.argv.includes('--yard');
+const duels = Number(arg('--duels') ?? (yard ? YARD_DUELS : BAND_DUELS));
 const seed = Number(arg('--seed') ?? BAND_SEED);
 const wanted = arg('--rows')?.split(',') ?? null;
-const all: BandRow[] = [...BAND_ROWS, ...FOOD_ROWS, KITE_ROW, ...ORDER_ROWS];
+const all: BandRow[] = yard
+  ? [...YARD_ROWS]
+  : [...BAND_ROWS, ...FOOD_ROWS, KITE_ROW, ...ORDER_ROWS];
 const rows = wanted ? all.filter((r) => wanted.some((w) => r.id.startsWith(w))) : all;
 
 const band = (b: [number, number] | undefined, unit: string): string =>

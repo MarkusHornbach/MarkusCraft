@@ -69,7 +69,7 @@ export function inBox(box: CellBox, x: number, y: number, z: number): boolean {
 }
 
 /** A box with `from` ≤ `to` on every axis. */
-function normal(box: CellBox): CellBox {
+export function normalBox(box: CellBox): CellBox {
   const [x0, y0, z0] = box.from;
   const [x1, y1, z1] = box.to;
   return {
@@ -105,7 +105,7 @@ export class AreaIndex implements AreaLookup, ProtectionLookup {
         this.opened.set(i, new Map(area.open.map((o) => [o.at.join(','), o.blocks])));
       }
       for (const raw of area.boxes) {
-        const box = normal(raw);
+        const box = normalBox(raw);
         const cx0 = Math.floor(box.from[0] / COLUMN);
         const cx1 = Math.floor(box.to[0] / COLUMN);
         const cz0 = Math.floor(box.from[2] / COLUMN);

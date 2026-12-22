@@ -2,6 +2,7 @@
 // Cragkeeper's lunge (Phase 9 part E) through `src/guards/lunge.ts`.
 import {
   CAMP_WINDUP_GAP_MS,
+  GROUND_BACK_OFF,
   GUARD_LOSE_DY,
   HOSTILE_CHASE_LEASH,
   HOSTILE_LOSE_SLACK,
@@ -21,6 +22,7 @@ import {
   thinkCalm,
 } from '../creatures/brain';
 import type { CreatureWorld } from '../creatures/creaturePhysics';
+import { type CreatureGround, feetInGround } from '../creatures/ground';
 import { fightStats } from '../guards/stats';
 import { type LungeCounters, lungeWanted, startTelegraph, stepLunge } from '../guards/lunge';
 import { canSee } from './sight';
@@ -32,6 +34,16 @@ const CREATURE_EYE = 0.85;
 const FACE_RATE = 8;
 /** A chase counts as progress when it got this much closer (blocks). */
 const PROGRESS_STEP = 1;
+
+/** Trial 1b: what a story changes about hostile creatures (`StoryRules`); null: nothing. */
+export interface HostileRules {
+  /**
+   * A chase without getting closer ends after this long (ms). With it a target out of strike
+   * height counts as not reached, and a hit does not start the clock again: striking from a
+   * pillar wins nothing.
+   */
+  readonly stuckMs: number;
+}
 
 /** Counters of the hostile part (tests, the bot's report); the lunge's since 9E. */
 export interface HostileStats extends LungeCounters {
@@ -183,6 +195,7 @@ export function provoke(
   fromZ: number,
   nowMs: number,
   stats: HostileStats,
+  rules: HostileRules | null = null,
 ): void {
   if (c.state === CreatureState.DYING) return;
   const retarget = c.targetId !== by;
@@ -197,7 +210,8 @@ export function provoke(
   if (c.state !== CreatureState.CHASE && isFighting(c)) return;
   // A guard's chase of the same hitter keeps its stuck clock: hits from a step it cannot
   // reach never hold it there (Phase 9 part E).
-  if (c.state === CreatureState.CHASE && c.fight.lunge !== null && !retarget) return;
+  const keepsClock = c.fight.lunge !== null || rules !== null;
+  if (c.state === CreatureState.CHASE && keepsClock && !retarget) return;
   c.state = CreatureState.CHASE;
   c.targetX = fromX;
   c.targetZ = fromZ;
@@ -233,6 +247,7 @@ export function thinkHostile(
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       if (p.target !== true) continue;
+      if (c.ground !== null && !feetInGround(c.ground, p)) continue;
       const d = planar(p.x - c.x, p.z - c.z);
       if (d > radius || Math.abs(p.y - c.y) > HOSTILE_SIGHT_DY) continue;
       const id = p.id ?? i;
@@ -250,7 +265,27 @@ export function thinkHostile(
       return;
     }
   }
+  if (c.ground !== null && backsOff(c, c.ground, players)) return;
   thinkCalm(c, world, dt);
+}
+
+/**
+ * Trial 1b: a calm creature of a closed ground does not stand at its edge before a player
+ * outside it, whom it may not answer: it walks back to the camp's centre.
+ */
+function backsOff(c: Creature, ground: CreatureGround, players: readonly PlayerPoint[]): boolean {
+  if (planar(c.x - c.homeX, c.z - c.homeZ) < c.species.leash / 2) return false;
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    if (p.target !== true || feetInGround(ground, p)) continue;
+    if (planar(p.x - c.x, p.z - c.z) > GROUND_BACK_OFF) continue;
+    c.state = CreatureState.RETURN;
+    c.targetX = c.homeX;
+    c.targetZ = c.homeZ;
+    c.blocked = 0;
+    return true;
+  }
+  return false;
 }
 
 /** Turns the body towards (x, z) by at most `FACE_RATE · dt`. */
@@ -284,10 +319,16 @@ export function stepHostile(
   stats: HostileStats,
   world: CreatureWorld | null = null,
   camp: CampFight | null = null,
+  rules: HostileRules | null = null,
 ): void {
   if (!isFighting(c)) return;
   const p = targetOf(c, players);
   if (!p) {
+    giveUp(c, stats);
+    return;
+  }
+  // Trial 1b: out of its ground, out of the fight.
+  if (c.ground !== null && !feetInGround(c.ground, p)) {
     giveUp(c, stats);
     return;
   }
@@ -302,8 +343,9 @@ export function stepHostile(
     return;
   }
   const gap = boxGap(c, p.x, p.z);
-  // A Cragkeeper cannot reach a target out of its strike height: no progress (9E).
-  const reachable = t.lunge === null || Math.abs(p.y - c.y) <= t.strikeDy;
+  // A Cragkeeper cannot reach a target out of its strike height: no progress (9E); nor can any
+  // creature under a story's stuck rule (Trial 1b).
+  const reachable = (t.lunge === null && rules === null) || Math.abs(p.y - c.y) <= t.strikeDy;
   switch (c.state) {
     case CreatureState.CHASE: {
       if (planar(c.x - c.homeX, c.z - c.homeZ) > HOSTILE_CHASE_LEASH) {
@@ -313,7 +355,7 @@ export function stepHostile(
       if (reachable && distance <= c.bestDistance - PROGRESS_STEP) {
         c.bestDistance = distance;
         c.bestSinceMs = nowMs;
-      } else if (nowMs - c.bestSinceMs >= HOSTILE_STUCK_MS) {
+      } else if (nowMs - c.bestSinceMs >= (rules?.stuckMs ?? HOSTILE_STUCK_MS)) {
         giveUp(c, stats);
         return;
       }
