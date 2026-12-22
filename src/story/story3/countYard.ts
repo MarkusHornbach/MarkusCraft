@@ -3,6 +3,7 @@ import { Block } from '../../world/blocks';
 import { COUNT_PLACES } from './count';
 import { WORKS_PALETTE } from './palette';
 import { FEET_Y, WorksPlan, type WorkCell } from './plan';
+import { SIGN_CELLS } from './signCells';
 
 const FLOOR_Y = FEET_Y - 1;
 /** Free floor cells between two plates plus the plate itself: "two steps apart". */
@@ -58,8 +59,10 @@ function draw(): WorksPlan {
   // The well in the near right corner, the cut stone on its ring.
   k.box([NEAR + 1, FEET_Y, SIDE - 3], [NEAR + 3, FEET_Y, SIDE - 1], 's');
   k.set([NEAR + 2, FEET_Y, SIDE - 2], '.').set([NEAR + 2, FLOOR_Y, SIDE - 2], 'w');
-  k.set([NEAR + 2, FEET_Y + 1, SIDE - 3], 'I');
-  return k.mark('well', [NEAR + 2, FEET_Y + 1, SIDE - 3]);
+  k.set(SIGN_CELLS['well-stone'], 'I');
+  // The slate beside the door.
+  k.set(SIGN_CELLS['yard-slate'], 'L');
+  return k.mark('well', SIGN_CELLS['well-stone']);
 }
 
 const plan = draw();

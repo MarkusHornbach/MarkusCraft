@@ -17,6 +17,7 @@ import {
 } from '../world/generation/worldOptions';
 import { ScenarioBlocks } from './blocks';
 import { storyById, storyTables, type Story } from '../story/story';
+import { storyStartRecord } from '../actions/storyStart';
 import { scenarioBook } from './book';
 import {
   type Anchor,
@@ -184,6 +185,9 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
     view = lookAt(eye, { x: anchor.x + l.x, y: anchor.y + l.y, z: anchor.z + l.z });
   }
 
+  const start = scenario.asNew && story ? storyStartRecord(story) : null;
+  if (start && story) view = { yaw: story.start.yaw, pitch: 0 };
+
   // Story 2a (plan 6.4): a story scenario's book is its story's.
   const book = scenario.book
     ? scenarioBook(
@@ -201,7 +205,7 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
     time: scenario.time ?? story?.time ?? SCENARIO_NOON,
     pose: { x: eye.x, y: stand.y, z: eye.z, yaw: view.yaw, pitch: view.pitch },
     stand,
-    record: {
+    record: start ?? {
       ...fresh,
       slots: slotsOf(scenario.inventory),
       xp: book?.xp ?? 0,

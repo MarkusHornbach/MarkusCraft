@@ -162,6 +162,7 @@ import {
   LOOK_RADIANS_PER_PIXEL,
   MAX_STEPS_PER_FRAME,
   NOTICE_MS,
+  SLATE_TURN_MS,
   STORY_NOTICE_MS,
   PROGRESS_NOTICE_MS,
   PIXEL_RATIO_MAX,
@@ -218,6 +219,7 @@ import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
+import { storyStartRecord } from '../actions/storyStart';
 import {
   type TargetCell,
   type TargetExtras,
@@ -551,6 +553,18 @@ export class Game {
   /** The sign panel (Kit 1c), and the sign it shows while it is open. */
   private readonly signPanel: SignPanel;
   private signOpen: { x: number; y: number; z: number } | null = null;
+  /** Trial 1f: the place text of the open slate, and the slate closed last with its page. */
+  private slateRead: readonly string[] | null = null;
+  private slateClosed: {
+    x: number;
+    y: number;
+    z: number;
+    lines: readonly string[];
+    page: 1 | 2;
+    atMs: number;
+  } | null = null;
+  /** Trial 1f: the last notice of the story while a sign covered the notice line. */
+  private signSay: string | null = null;
   private readonly guidePanel: GuidePanel;
   private readonly trashConfirm: TrashConfirm;
   /** Guide 1a: the slot the bin's question is about, as the screen showed it. */
@@ -1221,6 +1235,7 @@ export class Game {
       flags: [],
       book: 1,
       pose: { ...meta.pose, yaw: story.start.yaw },
+      player: storyStartRecord(story),
     };
   }
 
@@ -1323,7 +1338,9 @@ export class Game {
     this.hideInventory();
     this.hideDevTools();
     this.hideChest();
+    this.signSay = null;
     this.hideSign();
+    this.slateClosed = null;
     this.hideGuide();
     this.hideTrash();
     this.chestScreen.setGameMode(meta.mode);
@@ -2330,6 +2347,8 @@ export class Game {
   private loadScenario(scenario: Scenario): void {
     if (this.meta) this.closeWorld();
     const { lab, meta, edits } = labWorld(scenario);
+    // Trial 1f: the story from its start, with its first page, as from the menu.
+    if (scenario.asNew) this.freshWorldId = meta.id;
     this.loadWorld(meta, edits, new Map(), lab);
     for (const c of lab.resolved.camps) {
       this.creatures.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
@@ -2696,7 +2715,7 @@ export class Game {
       spawn: { x: this.spawn.x, z: this.spawn.z },
       time: this.time,
       zones: this.storyAreas,
-      signs: new SignIndex(story.signs ?? [], layoutOf(story)),
+      signs: new SignIndex(story.signs ?? [], layoutOf(story), story.newest),
       layout: layoutOf(story),
       camps: story.camps ?? [],
       ...(story.campfires === false ? { campfires: false } : {}),
@@ -2734,7 +2753,10 @@ export class Game {
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
     const say = said[said.length - 1];
-    if (say !== undefined) this.padNotice.show(say, this.nowMs(), STORY_NOTICE_MS);
+    if (say !== undefined) {
+      this.padNotice.show(say, this.nowMs(), STORY_NOTICE_MS);
+      if (this.signOpen) this.signSay = say;
+    }
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     // A guest's world is never saved; the room's host holds its camps (decision 10).
     if (this.mp.role !== 'guest') this.markMetaDirty();
@@ -3292,7 +3314,12 @@ export class Game {
   private openSignPanel(cell: { x: number; y: number; z: number }, view: SignView | null): void {
     if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
     const name = getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label;
-    this.signPanel.show(view?.title ?? name, view ? view.lines : [SIGN_NOTHING]);
+    this.signPanel.show(
+      view?.title ?? name,
+      view ? view.lines : [SIGN_NOTHING],
+      view?.newest ?? null,
+      this.slatePage(cell, view),
+    );
     this.signOpen = { x: cell.x, y: cell.y, z: cell.z };
     this.touch?.tracker.reset();
     this.input.reset();
@@ -3303,6 +3330,20 @@ export class Game {
     if (this.pauseScreen && this.mode === 'mouse' && document.pointerLockElement) {
       document.exitPointerLock();
     }
+  }
+
+  /**
+   * Trial 1f: the page a slate opens on: the other one if it is used again just after it was
+   * closed and its place still has the same text, else the first.
+   */
+  private slatePage(cell: { x: number; y: number; z: number }, view: SignView | null): 1 | 2 {
+    const last = this.slateClosed;
+    this.slateClosed = null;
+    this.slateRead = view?.newest ? view.lines : null;
+    if (!last || !view?.newest || last.lines !== view.lines) return 1;
+    const same = last.x === cell.x && last.y === cell.y && last.z === cell.z;
+    if (!same || this.nowMs() - last.atMs > SLATE_TURN_MS) return 1;
+    return last.page === 1 ? 2 : 1;
   }
 
   /** Closes the sign panel and goes on playing (the mouse as after the chest screen). */
@@ -3316,7 +3357,14 @@ export class Game {
 
   private hideSign(): void {
     if (!this.signOpen) return;
+    const { page } = this.signPanel.text;
+    if (page !== undefined && this.slateRead) {
+      this.slateClosed = { ...this.signOpen, lines: this.slateRead, page, atMs: this.nowMs() };
+    }
     this.signOpen = null;
+    // Trial 1f: what a trigger said on this read stood behind the panel: say it now.
+    if (this.signSay !== null) this.padNotice.show(this.signSay, this.nowMs(), STORY_NOTICE_MS);
+    this.signSay = null;
     if (!this.paused) this.hud.setVisible(true);
     this.signPanel.setVisible(false);
     this.updateTouchCover();

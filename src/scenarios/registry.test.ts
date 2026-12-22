@@ -1,4 +1,6 @@
 // The lab scenarios: registry rules, where the player stands, the book (Lab 1a AC2.x).
+import { storyStartRecord } from '../actions/storyStart';
+import { STORY_3_TRIAL } from '../story/story3/trial';
 import { describe, expect, it } from 'vitest';
 import {
   GUARD_TRIP_RADIUS,
@@ -117,6 +119,21 @@ describe('Lab 1a AC2.1: the registry', () => {
     expect(r.pose.yaw).toBeCloseTo(-Math.PI / 2, 1);
     const bad: Scenario = { ...flags, story: 'no-such-story' };
     expect(() => resolveScenario(bad)).toThrow(/no-such-story/);
+  });
+
+  it('Trial 1f AC6.6: a scenario "as new" is the record and look of a new world of its story', () => {
+    const trial = scenarioById('trial') as Scenario;
+    const r = resolveScenario(trial);
+    expect(r.record).toEqual(storyStartRecord(STORY_3_TRIAL));
+    expect([r.pose.yaw, r.pose.pitch]).toEqual([STORY_3_TRIAL.start.yaw, 0]);
+    expect(r.time).toBe(STORY_3_TRIAL.time);
+    expect(r.progress).toEqual({ done: [], counts: [] });
+    for (const s of SCENARIOS.filter((c) => c.asNew)) {
+      expect(s.story, s.id).toBeDefined();
+      expect([s.look, s.book, s.inventory, s.health, s.flags, s.time], s.id).toEqual(
+        Array(6).fill(undefined),
+      );
+    }
   });
 
   it("Story 1a AC1.6: scenario flags are settable in the scenario's story", () => {

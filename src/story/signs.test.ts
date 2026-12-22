@@ -108,3 +108,36 @@ describe('checkStory on signs (Kit 1c AC3.2)', () => {
     expect(checkStory(story).warnings).toContain('sign "sign-b": the last text has a condition');
   });
 });
+
+describe("a slate's second page (Trial 1f)", () => {
+  const layout = layoutOf(KIT_SIGNS);
+  const newest = [{ if: { flag: 'a.read' }, lines: ['Newer'] }, { lines: ['New'] }] as const;
+  const errors = (story: Story) => checkStory(story).errors.join('\n');
+
+  it('Trial 1f: a stone or a board has none, whatever the story lists', () => {
+    const index = new SignIndex(KIT_SIGNS.signs ?? [], layout, newest);
+    const view = signText(SIGN_B, holdsWith([]));
+    expect(index.withNewest(SIGN_B, view, holdsWith([]))).toBe(view);
+  });
+
+  it('Trial 1f: checkStory wants a last newest word for every case, within the limits', () => {
+    expect(errors({ ...KIT_SIGNS, newest })).toBe('');
+    expect(errors({ ...KIT_SIGNS, newest: [newest[0]] })).toContain('has a condition');
+    expect(errors({ ...KIT_SIGNS, newest: [] })).toContain('newest has no text');
+    const long = [{ lines: ['x'.repeat(SIGN_LINE_CHARS + 1)] }];
+    expect(errors({ ...KIT_SIGNS, newest: long })).toContain('newest word 0: a line longer');
+    const unknown = [{ if: { flag: 'nobody.sets' }, lines: ['A'] }, { lines: ['B'] }];
+    expect(errors({ ...KIT_SIGNS, newest: unknown })).toContain('unknown flag "nobody.sets"');
+  });
+
+  it('Trial 1f: checkStory refuses a start that no player can have', () => {
+    const start = (more: Partial<Story['start']>): string =>
+      errors({ ...KIT_SIGNS, start: { ...KIT_SIGNS.start, ...more } });
+    expect(start({ xp: 70, items: [{ item: 269, count: 2 }], crafted: [1] })).toBe('');
+    expect(start({ xp: -1 })).toContain('bad start xp');
+    expect(start({ items: [{ item: 9999, count: 1 }] })).toContain('unknown item');
+    expect(start({ items: [{ item: 259, count: 2 }] })).toContain('is not one stack');
+    expect(start({ crafted: [1, 1] })).toContain('listed twice');
+    expect(start({ crafted: [9999] })).toContain('unknown recipe');
+  });
+});

@@ -3198,6 +3198,27 @@ button.tasks-page[hidden] {
   align-self: flex-end;
 }
 
+.sign-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sign-turn.hidden {
+  display: none;
+}
+
+/* Trial 1f: a slate is the other voice: dark stone, pale writing. */
+.sign-screen.slate .sign-panel {
+  border-color: #23272f;
+  background: #3a404b;
+  color: #e6ebf2;
+}
+
+.sign-screen.slate .sign-title {
+  color: #ffffff;
+}
+
 /* Phones: title, eight lines and "Close" fit 360 px without scrolling (AC3.3). */
 @media (max-height: 480px) {
   .sign-panel,
@@ -3219,6 +3240,7 @@ button.tasks-page[hidden] {
   }
 
   .sign-close,
+  .sign-turn,
   .guide-close {
     min-height: 0;
     padding-top: 4px;
@@ -3226,6 +3248,7 @@ button.tasks-page[hidden] {
   }
 
   .touch-mode .sign-close,
+  .touch-mode .sign-turn,
   .touch-mode .guide-close {
     min-height: 36px;
   }

@@ -2,6 +2,7 @@
 import { Block } from '../../world/blocks';
 import { WORKS_PALETTE } from './palette';
 import { FEET_Y, WorksPlan, type WorkCell } from './plan';
+import { SIGN_CELLS } from './signCells';
 
 const FLOOR_Y = FEET_Y - 1;
 /** Inside the wall, seen from above: behind the yard's far wall to the back wall, and the sides. */
@@ -100,6 +101,7 @@ function walk(k: WorksPlan): void {
   k.box([22, FLOOR_Y - 1, 3], [23, FLOOR_Y - 1, 4], 'G');
   cup(k, 'window-cup', [24, FLOOR_Y, 3]);
   k.set([24, FLOOR_Y, 4], 's');
+  k.set(SIGN_CELLS['walk-slate'], 'L').set(SIGN_CELLS['window-slate'], 'L');
   // The ledge below: a dark chamber nobody can enter.
   k.box([20, LEDGE - 1, 1], [26, LEDGE + 2, 13], 'S');
   k.box([21, LEDGE, 2], [25, LEDGE + 2, 12], '.');
@@ -149,6 +151,8 @@ function piers(k: WorksPlan): void {
   k.box([PIER_2[1], FEET_Y + 1, -1], [PIER_2[1], FEET_Y + 1, -1], 'G');
   // The tower's foot opens into the first run.
   k.box([RUN_1_AHEAD, UNDER, 3], [RUN_1_AHEAD, UNDER + 1, 3], '.');
+  // Merrin's stone in the core: whoever comes off the walk has it before them.
+  k.set(SIGN_CELLS['stair-stone'], 'I');
   k.mark('stair-head', [40, FEET_Y, 0]).mark('stair-foot', [40, UNDER, 2]);
 }
 
@@ -255,6 +259,14 @@ function bunkhouse(k: WorksPlan): void {
   // The table and, over it, the lamp that went out.
   k.box([55, FEET_Y, 17], [55, FEET_Y, 19], 'p');
   k.set([55, top - 1, 18], 'w');
+  // The two voices on feet of stone, never in the outer walls: they would be read from outside.
+  for (const [id, ch] of [
+    ['bunk-stone', 'I'],
+    ['bunk-slate', 'L'],
+  ] as const) {
+    const [a, y, r] = SIGN_CELLS[id];
+    k.set([a, y - 1, r], 's').set([a, y, r], ch);
+  }
   k.mark('bunkhouse', [52, FEET_Y, 9], [59, FEET_Y + 2, 22]);
   k.mark('stair-top', [58, FEET_Y, 18]);
   // What is left of the walk on this side.

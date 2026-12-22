@@ -18,6 +18,7 @@ import {
   STORY_SAY_MAX,
   HEALTH_CAP,
   HEALTH_MAX,
+  INVENTORY_SLOTS,
   STORY_BLURB_MAX,
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
@@ -48,11 +49,11 @@ import { markCell } from './mapItems';
 import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
-import { signCell } from './signs';
+import { type SignVariant, signCell } from './signs';
 import { Block, BLOCKS, isPlaceable, isSign, isSolid } from '../world/blocks';
 import { TEMPLATE_NAME } from './templates/template';
 import { campBeatenFlag, isFlagName, onceFlag } from './flags';
-import { settableFlags, storyTables, type Story } from './story';
+import { settableFlags, storyTables, type Story, type StoryStart } from './story';
 import type { Trigger } from './triggers';
 
 export interface StoryCheck {
@@ -440,6 +441,8 @@ export function checkStory(story: Story): StoryCheck {
   checkDark(story, layout);
   checkMarks(story, layout);
   checkSigns(story, layout);
+  checkNewest(story);
+  checkStart(story.start);
   checkChests(story, layout);
   checkOpenCells(layout);
   checkAppearing(story, layout);
@@ -609,6 +612,48 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
+  /** A sign's text or a newest word: its lines within the limits, its condition. */
+  function checkText(where: string, text: SignVariant): void {
+    if (text.lines.length === 0 || text.lines.length > SIGN_LINES_MAX) {
+      errors.push(`${where}: 1–${SIGN_LINES_MAX} lines`);
+    }
+    if (text.lines.some((line) => line.length > SIGN_LINE_CHARS)) {
+      errors.push(`${where}: a line longer than ${SIGN_LINE_CHARS}`);
+    }
+    if (text.lines.reduce((n, line) => n + line.length, 0) > SIGN_TEXT_MAX) {
+      errors.push(`${where}: more than ${SIGN_TEXT_MAX} characters`);
+    }
+    if (text.if) checkRule(where, text.if);
+  }
+
+  // Trial 1f: the slates' second page: texts within a sign's limits, the last for every case.
+  function checkNewest(s: Story): void {
+    if (s.newest === undefined) return;
+    s.newest.forEach((text, i) => checkText(`newest word ${i}`, text));
+    const last = s.newest[s.newest.length - 1];
+    if (!last) errors.push('newest has no text');
+    else if (last.if !== undefined) errors.push('the last newest word has a condition');
+  }
+
+  // Trial 1f: what a new player has: points, items that fit, known recipes.
+  function checkStart(start: StoryStart): void {
+    const xp = start.xp ?? 0;
+    if (!Number.isInteger(xp) || xp < 0) errors.push('bad start xp');
+    const items = start.items ?? [];
+    if (items.length > INVENTORY_SLOTS) errors.push(`more than ${INVENTORY_SLOTS} start items`);
+    for (const { item, count } of items) {
+      if (!getItemDef(item)) errors.push(`start: unknown item ${item}`);
+      else if (!Number.isInteger(count) || count < 1 || count > stackSizeOf(item)) {
+        errors.push(`start: ${count} of item ${item} is not one stack`);
+      }
+    }
+    const crafted = start.crafted ?? [];
+    if (new Set(crafted).size !== crafted.length) errors.push('start: a recipe is listed twice');
+    for (const id of crafted) {
+      if (!getRecipe(id)) errors.push(`start: unknown recipe ${id}`);
+    }
+  }
+
   // Kit 1c: signs (plan 6.14): a sign block in the cell after stamping, text limits.
   function checkSigns(s: Story, l: StoryLayout): void {
     const signs = s.signs ?? [];
@@ -643,18 +688,7 @@ export function checkStory(story: Story): StoryCheck {
         errors.push(`${where}: more than ${SIGN_TEXTS_MAX} texts`);
       }
       if (sign.texts.length === 0) errors.push(`${where} has no text`);
-      sign.texts.forEach((text, i) => {
-        if (text.lines.length === 0 || text.lines.length > SIGN_LINES_MAX) {
-          errors.push(`${where} text ${i}: 1–${SIGN_LINES_MAX} lines`);
-        }
-        if (text.lines.some((line) => line.length > SIGN_LINE_CHARS)) {
-          errors.push(`${where} text ${i}: a line longer than ${SIGN_LINE_CHARS}`);
-        }
-        if (text.lines.reduce((n, line) => n + line.length, 0) > SIGN_TEXT_MAX) {
-          errors.push(`${where} text ${i}: more than ${SIGN_TEXT_MAX} characters`);
-        }
-        if (text.if) checkRule(`${where} text ${i}`, text.if);
-      });
+      sign.texts.forEach((text, i) => checkText(`${where} text ${i}`, text));
       const last = sign.texts[sign.texts.length - 1];
       if (last && last.if !== undefined) warnings.push(`${where}: the last text has a condition`);
       for (const f of sign.sets ?? []) {

@@ -37,6 +37,7 @@ describe('light rules', () => {
       emberglass: [0, 14],
       campfire: [0, 13],
       plate: [15, 0],
+      slate: [15, 0],
     });
   });
 

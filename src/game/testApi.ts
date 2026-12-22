@@ -82,8 +82,11 @@ export interface GameState {
      * line shows. Left out while the screen is closed, like `focus`.
      */
     chest?: { x: number; y: number; z: number; viewers: string[] };
-    /** Kit 1c: the open sign panel's cell, title and lines; left out while it is closed. */
-    sign?: { x: number; y: number; z: number; title: string; lines: string[] };
+    /**
+     * Kit 1c: the open sign panel's cell, title and lines; left out while it is closed.
+     * Trial 1f: `page` of a slate (2: "The newest word").
+     */
+    sign?: { x: number; y: number; z: number; title: string; lines: string[]; page?: 1 | 2 };
     /** Guide 1a: what the open guide panel shows (a chapter's intro or the ending). */
     guide?: {
       title: string;

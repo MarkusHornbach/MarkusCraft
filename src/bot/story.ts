@@ -353,7 +353,7 @@ export class StoryBot {
    * Kit 1c: walks (on foot) to a standing cell whose eye has the sign within reach, then
    * reads it; the session sets the sign's flags.
    */
-  private walkAndRead(sign: StorySign): void {
+  walkAndRead(sign: StorySign): void {
     const cell = signCell(sign, layoutOf(this.story));
     if (!cell) throw new UnsolvableRule(`sign "${sign.id}": unknown marker`);
     const [sx, sy, sz] = cell;

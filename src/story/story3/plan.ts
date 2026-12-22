@@ -10,6 +10,11 @@ export type WorkCell = readonly [ahead: number, y: number, right: number];
 /** The feet's height on the Works' floor; the floor blocks lie one below. */
 export const FEET_Y = 52;
 
+/** A work cell in the world. */
+export function workCellAt([a, y, r]: WorkCell): Cell3 {
+  return [WORKS_GATE_X + a, y, WORKS_CENTRE_Z + r];
+}
+
 /** One template drawn in `WorkCell`s; its box is inclusive. */
 export class WorksPlan {
   private readonly sketch: Sketch;

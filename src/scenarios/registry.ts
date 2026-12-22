@@ -754,6 +754,26 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    id: 'trial',
+    name: 'The Old Works (trial)',
+    line: 'The whole trial from its start, as the Story entry opens it',
+    // Trial 1f: the same record, look and first page as a new world from the menu.
+    story: 'story-3-trial',
+    anchor: 'spawn',
+    asNew: true,
+  },
+  {
+    id: 'slate-pages',
+    name: "A slate's two pages",
+    line: 'Read the slate, then turn its page to the newest word',
+    // Trial 1f: before the slate in the gate's left pillar, a torch in the bar.
+    story: 'story-3-trial',
+    anchor: { marker: 'gate.start' },
+    stand: { x: 2, y: 0, z: -3 },
+    look: { x: 4, y: 1, z: -3 },
+    inventory: [{ item: Block.TORCH, count: 1 }],
+  },
+  {
     id: 'trial-yard',
     name: 'The Count Yard',
     line: 'Make a weapon, beat both stumps at once, then read the plates',

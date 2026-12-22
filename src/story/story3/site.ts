@@ -22,3 +22,7 @@ export const WORKS_CENTRE_Z = 59;
 /** The rock face with coal: the lowest corner of its footprint; a meadow's middle (feet cell). */
 export const STORY3_ROCK = [118, 86] as const;
 export const STORY3_MEADOW = [124, 53, 28] as const;
+
+/** The other places Merrin's sketch names (feet cells; plan, section 2): the shore's bowl, the Tor's top. */
+export const STORY3_LOWFIRE = [-9, 51, 10] as const;
+export const STORY3_TOR = [323, 97, -43] as const;

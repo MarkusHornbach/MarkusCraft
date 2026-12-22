@@ -172,7 +172,7 @@ export function sessionStoryOf(
     gen: STORY_GENERATOR,
     spawn: { x: layout.start[0], z: layout.start[2] },
     time,
-    signs: new SignIndex(story.signs ?? [], layout),
+    signs: new SignIndex(story.signs ?? [], layout, story.newest),
     layout,
     camps: story.camps ?? [],
     ...(story.campfires === false ? { campfires: false } : {}),
@@ -302,12 +302,15 @@ export class StoryRunner {
    * flags before the read, then the sign's `sets` as flags.
    */
   read(cell: { x: number; y: number; z: number }, reader: StoryPlayer): StoryRead {
-    const sign = this.config.signs?.signAt(cell.x, cell.y, cell.z) ?? null;
-    if (!sign) return { view: null, index: null, step: null };
+    const { signs } = this.config;
+    const sign = signs?.signAt(cell.x, cell.y, cell.z) ?? null;
+    if (!signs || !sign) return { view: null, index: null, step: null };
     const ctx = this.context(reader);
-    const index = signVariant(sign, (rule) => evalCondition(rule, ctx));
+    const holds = (rule: Condition): boolean => evalCondition(rule, ctx);
+    const index = signVariant(sign, holds);
+    const view = signs.withNewest(sign, signView(sign, index), holds);
     const step = this.applyStep(sign.sets ?? [], []);
-    return { view: signView(sign, index), index, step };
+    return { view, index, step };
   }
 
   /**

@@ -167,7 +167,7 @@ deviations" of the reports whose status row names it:
   bot: `docs/story-internals.md`
 - `docs/design/`: story design: `docs/design/guide.md` (read before any storybook), `docs/design/catalogue.md`
   (what exists; tables by `scripts/designTables.ts`), gaps, the review sheet, the calibration
-- `src/story/story3/CLAUDE.md`: Story 3 (Trial 1): its modules, orientation, the Count Yard;
+- `src/story/story3/CLAUDE.md`: Story 3 (Trial 1): its modules, orientation, texts;
   `docs/trial-details.md`: closed grounds, fight rules, body rules, yard duels, the Murkling
 - `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
 - `src/save/CLAUDE.md`: the save format, stores
@@ -310,17 +310,18 @@ hold:
 Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                   | Report                      | Before changing                                           |
-| ---------- | ---------------------- | --------------------------- | --------------------------------------------------------- |
-| Test 2a    | `docs/test-2-plan.md`  | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries     |
-| Test 2b    | `docs/test-2-plan.md`  | `docs/test-2b-report.md`    | test font, `joinRoom` joins once, brakes once, counts     |
-| Fix Join 1 | –                      | `docs/fix-join-1-report.md` | join tries again, `joinRetries`, `dropLinks`              |
-| Design 1   | –                      | `docs/design/gaps.md`       | the design guide, the element catalogue and its tables    |
-| Trial 1a   | `docs/trial-1-plan.md` | `docs/trial-1a-report.md`   | plates, open cells, appearing blocks, `src/story/story3/` |
-| Trial 1b   | `docs/trial-1-plan.md` | `docs/trial-1b-report.md`   | closed grounds, `HostileRules`, `toolDamage`, yard duels  |
-| Trial 1c   | `docs/trial-1-plan.md` | `docs/trial-1c-report.md`   | full health, fed fire, death, food limit, `rooms: false`  |
-| Trial 1d   | `docs/trial-1-plan.md` | `docs/trial-1d-report.md`   | the Murkling, `Story.dark`, `safeLight`, `Chunk.changed`  |
-| Trial 1e   | `docs/trial-1-plan.md` | `docs/trial-1e-report.md`   | the Old Works' places, `WorksPlan`, `lightTheWay`         |
+| Part       | Plan                   | Report                      | Before changing                                             |
+| ---------- | ---------------------- | --------------------------- | ----------------------------------------------------------- |
+| Test 2a    | `docs/test-2-plan.md`  | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries       |
+| Test 2b    | `docs/test-2-plan.md`  | `docs/test-2b-report.md`    | test font, `joinRoom` joins once, brakes once, counts       |
+| Fix Join 1 | –                      | `docs/fix-join-1-report.md` | join tries again, `joinRetries`, `dropLinks`                |
+| Design 1   | –                      | `docs/design/gaps.md`       | the design guide, the element catalogue and its tables      |
+| Trial 1a   | `docs/trial-1-plan.md` | `docs/trial-1a-report.md`   | plates, open cells, appearing blocks, `src/story/story3/`   |
+| Trial 1b   | `docs/trial-1-plan.md` | `docs/trial-1b-report.md`   | closed grounds, `HostileRules`, `toolDamage`, yard duels    |
+| Trial 1c   | `docs/trial-1-plan.md` | `docs/trial-1c-report.md`   | full health, fed fire, death, food limit, `rooms: false`    |
+| Trial 1d   | `docs/trial-1-plan.md` | `docs/trial-1d-report.md`   | the Murkling, `Story.dark`, `safeLight`, `Chunk.changed`    |
+| Trial 1e   | `docs/trial-1-plan.md` | `docs/trial-1e-report.md`   | the Old Works' places, `WorksPlan`, `lightTheWay`           |
+| Trial 1f   | `docs/trial-1-plan.md` | `docs/trial-1f-report.md`   | slates, second page, `start.xp`, `asNew`, the trial's texts |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -334,7 +335,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   **Story 3:** designed first as a complete storybook, reviewed, then built (`docs/design/`;
   no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
   approved after review 2 (`docs/story-3/review-2.md`: decisions, minors left open). World: seed 1346.
-  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): 1a to 1e built; next: 1f.
+  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): 1a to 1f built; next: 1g.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

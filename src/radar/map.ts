@@ -27,6 +27,8 @@ export const MAP_COLOURS: ReadonlyMap<number, number> = new Map([
   // Trial 1a: the plate, a darker wardstone.
   [Block.PLATE, 0xb4b0a2],
   [Block.SIGN_BOARD, 0xc8a070],
+  // Trial 1f: the slate.
+  [Block.SLATE, 0x3c424c],
 ]);
 export const MAP_UNKNOWN = 0x9a9a9a;
 
