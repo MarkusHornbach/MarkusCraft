@@ -3,13 +3,16 @@ import {
   DEATH_OVERLAY_MS,
   FALL_DAMAGE_PER_BLOCK,
   FALL_FREE_BLOCKS,
-  HEALTH_MAX,
   REGEN_DELAY_MS,
   REGEN_INTERVAL_MS,
   RESPAWN_PROTECTION_MS,
 } from '../game/config';
 import type { PlayerRecord } from '../actions/playerRecord';
-import type { Vitals } from './vitals';
+import { withoutFood } from '../hunting/foodLimit';
+import type { FireRules, StoryRules } from '../story/rules';
+import { healthAt, noteHealth, wakingHealth } from './deathCost';
+import { maxHealthOf } from './maxHealth';
+import { type FedFire, type Vitals, withoutFire } from './vitals';
 
 /**
  * Why a player was hurt. Append-only: the strings travel in actions and messages, so a
@@ -32,8 +35,10 @@ export interface Damage {
 export interface DamageOutcome {
   record: PlayerRecord;
   vitals: Vitals;
-  /** The cause when this hit killed the player (the record is already full again). */
+  /** The cause when this hit killed the player (the record is already at its waking health). */
   died: DamageCause | null;
+  /** Trial 1c: this death took food the player carried (`rules.death`). */
+  foodLost?: true;
 }
 
 /** Points a drop of `blocks` (highest point of the fall to the landing) takes. */
@@ -51,24 +56,35 @@ function withHealth(record: PlayerRecord, health: number): PlayerRecord {
  * Applies one hit: the one function every damage source uses (falls and drowning today,
  * a creature's hit in 9D). Never mutates its inputs. Inside the respawn protection, or
  * with nothing to take, returns the same objects. At 0 the player dies: the record is
- * back at `HEALTH_MAX` in the same step and the protection covers overlay and respawn.
+ * full again in the same step and the protection covers overlay and respawn. With a story's
+ * `rules.death` it is not full but at `wakingHealth`, without any food, and its history starts
+ * anew there. A hit ends a fed fire.
  */
 export function applyDamage(
   record: PlayerRecord,
   vitals: Vitals,
   damage: Damage,
   nowMs: number,
-  regenIntervalMs: number = REGEN_INTERVAL_MS,
+  rules?: StoryRules,
 ): DamageOutcome {
   if (damage.amount <= 0 || nowMs < vitals.protectedUntilMs) {
     return { record, vitals, died: null };
   }
   const health = record.health - damage.amount;
+  const calm = withoutFire(noteHealth(vitals, record.health, nowMs, rules));
   if (health <= 0) {
+    const max = maxHealthOf(record, rules);
+    const cost = rules?.death;
+    const slots = cost ? withoutFood(record.slots) : record.slots;
+    const waking = cost
+      ? wakingHealth(max, healthAt(calm, nowMs - cost.historyMs, record.health), cost)
+      : max;
     return {
-      record: withHealth(record, HEALTH_MAX),
+      record: withHealth(slots === record.slots ? record : { ...record, slots }, waking),
+      ...(slots === record.slots ? {} : { foodLost: true as const }),
       vitals: {
-        ...vitals,
+        ...calm,
+        ...(cost ? { past: [{ atMs: nowMs, health: waking }] } : {}),
         lastDamageMs: nowMs,
         protectedUntilMs: nowMs + DEATH_OVERLAY_MS + RESPAWN_PROTECTION_MS,
         regenDueMs: null,
@@ -79,10 +95,10 @@ export function applyDamage(
   return {
     record: withHealth(record, health),
     vitals: {
-      ...vitals,
+      ...calm,
       lastDamageMs: nowMs,
       protectedUntilMs: vitals.protectedUntilMs,
-      regenDueMs: nowMs + REGEN_DELAY_MS + regenIntervalMs,
+      regenDueMs: nowMs + REGEN_DELAY_MS + regenInterval(rules),
     },
     died: null,
   };
@@ -95,16 +111,20 @@ export interface Regenerated {
 
 /**
  * One point per `REGEN_INTERVAL_MS` once `REGEN_DELAY_MS` has passed since the last hit,
- * up to `HEALTH_MAX`: the first point comes at delay + interval. Returns the same objects
- * when nothing changes, so a full player costs one comparison.
+ * up to full health (`maxHealthOf`): the first point comes at delay + interval. Returns the
+ * same objects when nothing changes, so a full player costs one comparison. While a fed fire
+ * burns (Trial 1c) its points come instead, evenly over the rule's time.
  */
 export function regenerate(
   record: PlayerRecord,
   vitals: Vitals,
   nowMs: number,
-  regenIntervalMs: number = REGEN_INTERVAL_MS,
+  rules?: StoryRules,
 ): Regenerated {
-  if (record.health >= HEALTH_MAX) return { record, vitals };
+  const max = maxHealthOf(record, rules);
+  if (record.health >= max) return { record, vitals: withoutFire(vitals) };
+  if (vitals.fed && rules?.fire) return burn(record, vitals, vitals.fed, nowMs, rules.fire, max);
+  const regenIntervalMs = regenInterval(rules);
   const due = vitals.regenDueMs;
   if (due === null) {
     // Loaded or joined below full: the timer starts now, as if hit long ago.
@@ -112,7 +132,7 @@ export function regenerate(
   }
   if (nowMs < due) return { record, vitals };
   const points = 1 + Math.floor((nowMs - due) / regenIntervalMs);
-  const health = Math.min(HEALTH_MAX, record.health + points);
+  const health = Math.min(max, record.health + points);
   return {
     // Regeneration changes only the health: a break in progress goes on.
     record: { ...record, health },
@@ -120,12 +140,48 @@ export function regenerate(
   };
 }
 
+function regenInterval(rules: StoryRules | undefined): number {
+  return rules?.regenIntervalMs ?? REGEN_INTERVAL_MS;
+}
+
+/** A fed fire at `nowMs`: the points due since the last call; over with the last of them. */
+function burn(
+  record: PlayerRecord,
+  vitals: Vitals,
+  fed: FedFire,
+  nowMs: number,
+  rules: FireRules,
+  max: number,
+): Regenerated {
+  const share = Math.min(1, (nowMs - fed.startMs) / rules.healMs);
+  const due = Math.floor(share * fed.points + 1e-9);
+  if (due <= fed.given) return { record, vitals };
+  return {
+    record: { ...record, health: Math.min(max, record.health + due - fed.given) },
+    vitals: due >= fed.points ? withoutFire(vitals) : { ...vitals, fed: { ...fed, given: due } },
+  };
+}
+
+/** Trial 1c: the vitals of a player whose fire was fed now: healed to full over the rule's time. */
+export function feedFire(
+  record: PlayerRecord,
+  vitals: Vitals,
+  nowMs: number,
+  rules: StoryRules,
+): Vitals {
+  const points = maxHealthOf(record, rules) - record.health;
+  return { ...vitals, fed: { startMs: nowMs, points, given: 0 } };
+}
+
 /**
- * Gives back `points` of health, up to `HEALTH_MAX` (eating, Phase 9 part C). Changes only
+ * Gives back `points` of health, up to full health (eating, Phase 9 part C). Changes only
  * the health: a break in progress and the regeneration timer go on. Never mutates.
  */
-export function heal(record: PlayerRecord, points: number): PlayerRecord {
-  const health = Math.min(HEALTH_MAX, record.health + Math.max(0, Math.floor(points)));
+export function heal(record: PlayerRecord, points: number, rules?: StoryRules): PlayerRecord {
+  const health = Math.min(
+    maxHealthOf(record, rules),
+    record.health + Math.max(0, Math.floor(points)),
+  );
   return health === record.health ? record : { ...record, health };
 }
 

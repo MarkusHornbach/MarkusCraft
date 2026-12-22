@@ -5,7 +5,8 @@ import { BOT_TIME, type ProgressTables, type Task } from '../progress/tables';
 import { type Area, inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type CellRef, type Condition, inTimeRange } from '../story/conditions';
-import { refCell } from '../story/layout';
+import { campfireCells, refCell } from '../story/layout';
+import { FOODS, healOf } from '../hunting/food';
 import { storyChestCell } from '../story/chests';
 import { campBeatenFlag, onceFlag } from '../story/flags';
 import { storyCampId } from '../story/camps';
@@ -87,6 +88,11 @@ const WEAPONS = [Item.IRON_SWORD, Item.STONE_SWORD, Item.ANTLER_SPEAR];
 /** Trial 1a: blocks fetched in one trip for plates (at most this many are pressed at once). */
 const PLATE_BLOCKS = 9;
 
+/** Trial 1c: a heartwood is burned only when at least this much health is missing. */
+const FEED_BELOW_FULL = 7;
+/** … and the bot waits this long for the heal at most (s). */
+const FEED_WAIT_S = 20;
+
 /** Waiting for a time of day goes in steps of this much bot time. */
 const WAIT_STEP_MS = 1000;
 /** At most this many wait steps (more than a cycle of `DAY_SECONDS` + `NIGHT_SECONDS`). */
@@ -135,6 +141,9 @@ export class StoryBot {
     pressed: 0,
     campBeaten: 0,
   };
+
+  /** Trial 1c: how often the bot fed a fire. */
+  fed = 0;
 
   /** The story's areas with markers resolved (Kit 1b). */
   readonly areas: readonly Area[];
@@ -481,7 +490,47 @@ export class StoryBot {
       // Out of the pit its stone came from, before anything walks.
       this.bot.leavePit();
     }
+    this.recover();
     beatCamp(this.bot, storyCampId(this.groundCamp(id)), () => this.flags.has(flag));
+  }
+
+  /**
+   * Trial 1c: before a fight, in a story whose fires heal only when fed: eats while a piece is
+   * not wasted, then burns one heartwood at the nearest fire it can walk to and waits there for
+   * the heal. Without food and fuel it goes on as it is: waiting would not heal it.
+   */
+  recover(): void {
+    const { bot } = this;
+    const fuel = this.story.rules?.fire?.fuel;
+    if (fuel === undefined) return;
+    const missing = (): number => bot.fullHealth - bot.session.record.health;
+    // The strongest food that is used up whole, first.
+    const foods = [...FOODS].sort((a, b) => healOf(b) - healOf(a));
+    for (;;) {
+      const food = foods.find((f) => bot.count(f) > 0 && healOf(f) <= missing());
+      if (food === undefined) break;
+      bot.eat(food);
+    }
+    if (missing() < FEED_BELOW_FULL || bot.count(fuel) === 0) return;
+    const cell = this.nearestFire();
+    if (!cell || !this.approach(cell, this.nearCell(cell))) return;
+    bot.hold(fuel);
+    bot.submit({ kind: 'rest', x: cell[0], y: cell[1], z: cell[2] });
+    for (let i = 0; i < FEED_WAIT_S && missing() > 0; i++) bot.pass(1000);
+    this.fed++;
+  }
+
+  /** Trial 1c: the nearest fixed fire of the story's templates that still stands, or null. */
+  private nearestFire(): Cell | null {
+    const [x, y, z] = this.bot.cell;
+    let best: Cell | null = null;
+    let bestD = Infinity;
+    for (const cell of campfireCells(layoutOf(this.story))) {
+      if (this.bot.block(cell) !== Block.CAMPFIRE) continue;
+      const d = Math.hypot(cell[0] - x, cell[1] - y, cell[2] - z);
+      if (d < bestD) [best, bestD] = [cell, d];
+    }
+    return best;
   }
 
   /** Trial 1a: the cell above a plate (null: unknown marker). */

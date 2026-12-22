@@ -13,12 +13,16 @@ write what), `worldLock.ts` (one tab per world).
 ## Saving
 
 A world is one `WorldMeta` record plus one record per edited chunk (`save/saveFormat.ts`,
-`SAVE_FORMAT_VERSION`, now 9). Decoding validates every field and never throws; a change
+`SAVE_FORMAT_VERSION`, now 10). Decoding validates every field and never throws; a change
 to the format needs a new format version and a migration.
+
+Version 10 (Trial 1c) lets every `health` go up to `HEALTH_CAP` (32: a story may count full
+health by level, `src/story/story3/CLAUDE.md`); a format 1–9 record above 20 is damaged as
+before, and is written back as 10. Format 11 is "newer". Nothing else changed.
 
 Version 9 (Camp 1b) adds `respawn` to every player record (`null` or a campfire cell of three
 integers); a format 9 record with another value is damaged (a guest entry is dropped), formats
-1–8 load with `null` and are written back as 9, format 10 is "newer": `docs/camp-details.md`.
+1–8 load with `null`: `docs/camp-details.md`.
 
 Version 8 (Kit 1a) adds `story` (`{ id, version, base }` or `null`) and `flags` (sorted,
 distinct flag names, at most `FLAGS_MAX`; `src/story/CLAUDE.md`). A format 8 record without

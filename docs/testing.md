@@ -215,7 +215,7 @@ x, z, ring, awake, count }[]` (the camps the sim knows, the spawn camp is id 0);
 - Phase 9 part B1 (health, `health=on`): the switch `health=on|off` is on without `test=1`,
   off on every `test=1` page (older specs and references stay unchanged); off means no
   measurements, no `hurt` from the screen, no regeneration step, no hearts and the silent
-  void; records still carry `health`. `getState().health` (1–20, the true record also
+  void; records still carry `health`. `getState().health` (1 to full, the true record also
   during the overlay; null in Creative), `breath` (0–1), `dead` (the death overlay shows);
   `setHealth(n)` (through `replaceRecord`), `setBreath(f)` (the screen's breath),
   `hurt(cause, blocks?)` (submits `hurt` like the screen; returns the answer); `step(n)`

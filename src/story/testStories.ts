@@ -1,4 +1,9 @@
 // Neutral test stories of the story kit (Kit 1): data only, no story content. Frozen once pinned.
+import {
+  STORY3_DEATH_HISTORY_MS,
+  STORY3_DEATH_MIN_HEALTH,
+  STORY3_FIRE_HEAL_MS,
+} from '../game/config';
 import { SpeciesId } from '../creatures/species';
 import { Item } from '../items/items';
 import { Block } from '../world/blocks';
@@ -6,6 +11,7 @@ import type { Story } from './story';
 import {
   TEST_ARCH,
   TEST_ELL,
+  TEST_HEARTH,
   TEST_PAD,
   TEST_PLATES,
   TEST_SIGNS,
@@ -14,6 +20,7 @@ import {
 } from './templates/testTemplates';
 import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
+import { STORY3_RULES } from './story3/rules';
 
 const FLAT_FEW = { terrain: 'flat', trees: 'few' } as const;
 
@@ -751,8 +758,13 @@ export const KIT_SITES: Story = {
 };
 
 /** A `flag` task of chapter 1000 worth 10 XP. */
-function flagTask(id: number, label: string, flag: string): Story['book']['tasks'][number] {
-  return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
+function flagTask(
+  id: number,
+  label: string,
+  flag: string,
+  xp = 10,
+): Story['book']['tasks'][number] {
+  return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp, flag };
 }
 
 /**
@@ -838,6 +850,84 @@ export const KIT_PLATES: Story = {
   recipes: 'all',
 };
 
+/**
+ * Trial 1c's story of the body rules (scenarios `fed-fire`, `story-death`, `food-limit`):
+ * Story 3's rules with neutral texts, a protected hearth with a fixed campfire, a chest with
+ * more food than one can carry and one with the fuel. Alone only (`rooms: false`).
+ */
+export const KIT_BODY: Story = {
+  id: 'kit-body',
+  name: 'Test story: body rules',
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  rooms: false,
+  time: 0.25,
+  start: { at: 'hearth.stand', yaw: Math.PI },
+  placements: [
+    { id: 'hearth', template: TEST_HEARTH, at: [8, 0, -3], rotation: 0, onSurface: true },
+  ],
+  areas: [
+    {
+      id: 'hearth-zone',
+      boxes: [{ marker: 'hearth.floor', margin: 2, top: true }],
+      protect: { always: true },
+    },
+  ],
+  chests: [
+    {
+      id: 'food',
+      at: 'hearth.food',
+      items: [
+        { item: Item.COOKED_MEAT, count: 5 },
+        { item: Item.RAW_MEAT, count: 4 },
+        { item: Block.TORCH, count: 3 },
+      ],
+    },
+    {
+      id: 'fuel',
+      at: 'hearth.fuel',
+      items: [
+        { item: Item.HEARTWOOD, count: 3 },
+        { item: Item.TUFT, count: 1 },
+      ],
+    },
+  ],
+  // By what only these chests hold: a scenario starts with food or wood without a level-up.
+  triggers: [
+    {
+      id: 'food-taken',
+      when: { hasItem: Block.TORCH },
+      set: ['food.taken'],
+      once: true,
+    },
+    { id: 'fuel-taken', when: { hasItem: Item.TUFT }, set: ['fuel.taken'], once: true },
+  ],
+  rules: {
+    ...STORY3_RULES,
+    fire: { fuel: Item.HEARTWOOD, healMs: STORY3_FIRE_HEAL_MS, hint: 'Test notice: it burns.' },
+    death: {
+      historyMs: STORY3_DEATH_HISTORY_MS,
+      minHealth: STORY3_DEATH_MIN_HEALTH,
+      says: {
+        food: 'Test notice: you died and lost your food.',
+        plain: 'Test notice: you died.',
+        atFire: 'You are at your fire.',
+      },
+    },
+  },
+  book: {
+    chapters: [{ id: 1000, title: 'Test chapter: body rules' }],
+    tasks: [
+      // Together they lift the player to level 3: 24 health.
+      flagTask(1000, 'Test task: take some food', 'food.taken', 70),
+      flagTask(1001, 'Test task: take the fuel', 'fuel.taken', 70),
+    ],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -851,4 +941,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_GUIDE,
   KIT_SITES,
   KIT_PLATES,
+  KIT_BODY,
 ];

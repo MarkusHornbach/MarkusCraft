@@ -258,7 +258,7 @@ export const TOUCH_PIXEL_RATIO_MAX = 1.5;
  * version 7 (Phase 9 part B) the health of player records, version 8 (Kit 1a) the world's
  * story and flags.
  */
-export const SAVE_FORMAT_VERSION = 9;
+export const SAVE_FORMAT_VERSION = 10;
 /**
  * Version of the task book (`progress.book` in the save, format 6). A world with a higher
  * book is "newer"; a lower one is upgraded on loading (`upgradeBook`). 1 = the 20 tasks
@@ -649,6 +649,8 @@ export const CREATURE_CATCH_UP_TICKS = 20;
 
 /** Health points of a full player: five hearts of four quarters. */
 export const HEALTH_MAX = 20;
+/** The most health any rule gives a player (Trial 1c: level 7 of Story 3), the save's limit. */
+export const HEALTH_CAP = 32;
 /** A drop up to this many blocks never hurts. */
 export const FALL_FREE_BLOCKS = 4;
 /** Points per whole block of a drop beyond `FALL_FREE_BLOCKS`. */
@@ -1120,6 +1122,16 @@ export const REST_FADE_MS = 1200;
 export const PLATE_FOOT_HEIGHT = 0.05;
 /** Story 3 gives back one point of health per this many milliseconds (storybook section 10). */
 export const STORY3_REGEN_INTERVAL_MS = 120_000;
+/** Story 3 (Trial 1c): points of full health each level beyond the first adds. */
+export const STORY3_HEALTH_PER_LEVEL = 2;
+/** Story 3: one heartwood heals to full over this long (ms). */
+export const STORY3_FIRE_HEAL_MS = 15_000;
+/** Story 3: a death looks this far back (ms): who was hurt before wakes hurt. */
+export const STORY3_DEATH_HISTORY_MS = 60_000;
+/** Story 3: nobody wakes with less health than this. */
+export const STORY3_DEATH_MIN_HEALTH = 6;
+/** Story 3: pieces of food a player carries at most, all kinds together. */
+export const STORY3_FOOD_MAX = 6;
 /** In Story 3 a tool hits a hostile creature for this much (`MELEE_TOOL` elsewhere: 2). */
 export const STORY3_TOOL_DAMAGE = 1;
 /** In Story 3 a hostile creature that cannot reach its target goes back after this (ms). */

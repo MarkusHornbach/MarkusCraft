@@ -394,7 +394,7 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     const record = { ...RECORD, selectedSlot: 12 };
     expect(bad(JSON.stringify({ t: 'record', record }), false)).toBe(true);
     // Phase 9B1 AC7.1: a record without a valid health.
-    for (const health of [0, 21, 2.5, null]) {
+    for (const health of [0, 33, 2.5, null]) {
       expect(bad(JSON.stringify({ t: 'record', record: { ...RECORD, health } }), false)).toBe(true);
     }
   });

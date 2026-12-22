@@ -509,10 +509,12 @@ test('Phase 6 AC7.14: reference screenshots of the join section and the room pan
   await openJoin(guest.page);
   await sectionShot(guest.page, guest.page.locator('.join-section'), 'join-section.png');
   // The room panel: a host with a fixed code and one guest.
-  for (const page of [a.page, b.page]) await page.close();
+  // Trial 1c: the guest's world loads before the room opens (a load can starve the heartbeat),
+  // with no other page left to render.
+  for (const page of [a.page, b.page, guest.page]) await page.close();
+  const bo = await openTestPlayer(players, { query: { name: 'Bo', look: '5' } });
   const host = await pausedHost(players, 'Ada');
   await hostRoom(host.page, { code: 'HAPPY2' });
-  const bo = await openTestPlayer(players, { query: { name: 'Bo', look: '5' } });
   await joinRoom(bo.page, 'HAPPY2');
   await untilList(host.page, ['Ada (host) (you)', 'Bo'], 10_000);
   await sectionShot(host.page, host.page.locator('.room-panel'), 'room-panel.png');

@@ -46,8 +46,8 @@ describe('format 9 (Camp 1b AC2.1)', () => {
   it('round trip of respawn: world player, guest entry and network record', () => {
     const meta = bound();
     const record = encodeMeta(meta);
-    expect(SAVE_FORMAT_VERSION).toBe(9);
-    expect(record.formatVersion).toBe(9);
+    expect(SAVE_FORMAT_VERSION).toBe(10);
+    expect(record.formatVersion).toBe(10);
     expect((record.player as { respawn: unknown }).respawn).toEqual([12, 70, -5]);
     expect(decodeMeta(throughJson(record))).toEqual({ ok: true, value: meta });
     expect(decodePlayer(throughJson(encodePlayer(meta.player)))).toEqual(meta.player);
@@ -62,7 +62,7 @@ describe('format 9 (Camp 1b AC2.1)', () => {
     expect(decoded.value.player.respawn).toBeNull();
     expect(decoded.value.guests.map((g) => g.record.respawn)).toEqual([null]);
     const written = encodeMeta(decoded.value);
-    expect(written.formatVersion).toBe(9);
+    expect(written.formatVersion).toBe(10);
     expect((written.player as { respawn: unknown }).respawn).toBeNull();
   });
 
@@ -94,8 +94,8 @@ describe('format 9 (Camp 1b AC2.1)', () => {
     }
   });
 
-  it('a format 10 meta is newer', () => {
+  it('a format 11 meta is newer', () => {
     const record = encodeMeta(bound());
-    expect(decodeMeta({ ...record, formatVersion: 10 })).toEqual({ ok: false, error: 'newer' });
+    expect(decodeMeta({ ...record, formatVersion: 11 })).toEqual({ ok: false, error: 'newer' });
   });
 });

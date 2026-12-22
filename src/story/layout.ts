@@ -1,5 +1,6 @@
 // A story's layout (Kit 1b): its placed templates, markers in world cells, resolved areas and start.
 import { WORLD_HEIGHT } from '../game/config';
+import { Block } from '../world/blocks';
 import type { Area, CellBox, OpenCell } from './areas';
 import type { Rotation } from './templates/orient';
 import { type PlacedTemplate, placeTemplate, worldMarker } from './templates/stamp';
@@ -45,6 +46,21 @@ export function refCell(at: StartAt, layout: StoryLayout): Cell3 | null {
   if (typeof at !== 'string') return at;
   const m = layout.markers.get(at);
   return m ? m.from : null;
+}
+
+/** Trial 1c: the campfires of the placed templates, in world cells (the fixed fires). */
+export function campfireCells(layout: StoryLayout): Cell3[] {
+  const out: Cell3[] = [];
+  for (const { box } of layout.placed) {
+    for (let y = box.from[1]; y <= box.to[1]; y++) {
+      for (let z = box.from[2]; z <= box.to[2]; z++) {
+        for (let x = box.from[0]; x <= box.to[0]; x++) {
+          if (overlayBlockAt(layout, x, y, z) === Block.CAMPFIRE) out.push([x, y, z]);
+        }
+      }
+    }
+  }
+  return out;
 }
 
 /** A marker in world cells. */

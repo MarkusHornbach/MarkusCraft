@@ -2,6 +2,7 @@
 import { HEALTH_MAX } from '../game/config';
 import {
   HEARTS,
+  QUARTERS_PER_HEART,
   HEART_BOX,
   HEART_CURVES,
   HEART_START,
@@ -86,6 +87,7 @@ export class HealthBar {
   private readonly breath: HTMLElement;
   private readonly breathFill: HTMLElement;
   private shownHealth = -1;
+  private shownMax = 0;
   /** The change label shown now (text and kind), or null while hidden. */
   private shownChange: { text: string; kind: HealthChangeKind } | null = null;
   /** The breath step shown (0–20), or -1 while hidden. */
@@ -98,19 +100,11 @@ export class HealthBar {
     this.row = document.createElement('div');
     this.row.className = 'health-hearts';
     this.row.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < HEARTS; i++) {
-      const canvas = document.createElement('canvas');
-      canvas.width = HEART_CSS * SCALE;
-      canvas.height = HEART_CSS * SCALE;
-      canvas.className = 'health-heart';
-      this.row.appendChild(canvas);
-      this.hearts.push(canvas);
-      this.quarters.push(-1);
-    }
     // Polish 3: "14 / 20" beside the hearts, inside their panel; a fixed width.
     this.count = document.createElement('span');
     this.count.className = 'health-count';
     this.row.appendChild(this.count);
+    this.setMax(HEALTH_MAX);
     this.change = document.createElement('div');
     this.change.className = 'health-change';
     this.change.setAttribute('aria-hidden', 'true');
@@ -131,18 +125,43 @@ export class HealthBar {
     this.element.classList.toggle('visible', visible);
   }
 
-  /** Points 0–`HEALTH_MAX`; only hearts whose quarters change are drawn again. */
-  setHealth(points: number): void {
+  /**
+   * As many hearts as full health needs (Trial 1c: a story may count it by level): four points
+   * each, the last one for the rest. More than five need more room (the class `wide`).
+   */
+  private setMax(max: number): void {
+    this.shownMax = max;
+    this.shownHealth = -1;
+    const count = Math.ceil(max / QUARTERS_PER_HEART);
+    while (this.hearts.length > count) {
+      this.hearts.pop()?.remove();
+      this.quarters.pop();
+    }
+    while (this.hearts.length < count) {
+      const canvas = document.createElement('canvas');
+      canvas.width = HEART_CSS * SCALE;
+      canvas.height = HEART_CSS * SCALE;
+      canvas.className = 'health-heart';
+      this.row.insertBefore(canvas, this.count);
+      this.hearts.push(canvas);
+      this.quarters.push(-1);
+    }
+    this.element.classList.toggle('wide', count > HEARTS);
+  }
+
+  /** Points 0 to `max` (full health); only hearts whose quarters change are drawn again. */
+  setHealth(points: number, max: number = HEALTH_MAX): void {
+    if (max !== this.shownMax) this.setMax(max);
     if (points === this.shownHealth) return;
     this.shownHealth = points;
-    for (let i = 0; i < HEARTS; i++) {
+    for (let i = 0; i < this.hearts.length; i++) {
       const q = heartQuarters(points, i);
       if (q === this.quarters[i]) continue;
       this.quarters[i] = q;
       drawHeart(this.hearts[i], q);
     }
     this.row.dataset.health = String(points);
-    this.count.textContent = `${points} / ${HEALTH_MAX}`;
+    this.count.textContent = `${points} / ${max}`;
     this.row.classList.toggle('low', points <= LOW_HEALTH);
   }
 

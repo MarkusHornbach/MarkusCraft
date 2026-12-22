@@ -97,6 +97,8 @@ export class PauseScreen {
   private playerSection: HTMLElement | null = null;
   /** "Playing together" (Phase 6), in the pause menu of a world only. */
   private roomPanel: HTMLElement | null = null;
+  /** Whether the open world may be opened to others (Trial 1c, `Story.rooms`). */
+  private rooms = true;
   /** A story world (Kit 1a): no seed link, like a lab world (rooms: Story rooms b). */
   private story = false;
   /** A guest's world: "Leave world" instead of "Save and back to worlds". */
@@ -480,17 +482,19 @@ export class PauseScreen {
 
   /**
    * A story world (Kit 1a): the seed link, which would make a plain world, leaves. Since
-   * Story rooms b it can be opened to others like any world.
+   * Story rooms b it can be opened to others like any world, unless the story is played alone
+   * only (`rooms` false, Trial 1c).
    */
-  setStory(story: boolean): void {
+  setStory(story: boolean, rooms = true): void {
     this.story = story;
+    this.rooms = rooms;
     this.worldSection.hidden = this.guest || this.lab !== null || story;
     this.setKind(this.kind);
   }
 
-  /** Whether the pause menu offers "Playing together": not in lab worlds. */
+  /** Whether the pause menu offers "Playing together": not in lab worlds, nor alone-only stories. */
   private roomsShown(): boolean {
-    return this.lab === null;
+    return this.lab === null && this.rooms;
   }
 
   /** A guest's world is left, not saved; its seed link would open another world. */

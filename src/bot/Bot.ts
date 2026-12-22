@@ -19,6 +19,7 @@ import {
 import { BreathTracker } from '../health/breath';
 import { meleeOf } from '../hunting/attack';
 import { fallDamage } from '../health/health';
+import { maxHealthOf } from '../health/maxHealth';
 import { breakTimeMs, dropOf, toolClassOf } from '../items/hardness';
 import { countItems, fits } from '../items/inventory';
 import { Item, getItemDef, itemLabel, toolOf } from '../items/items';
@@ -1031,6 +1032,16 @@ export class Bot {
     const chapter = TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0;
     if (chapter >= GUARD_CHAPTER || !campPlanner(this.seed, this.gen).guards.active) return;
     if (inGuardedShaft(this, x, y, z)) chapterEntry(this.enemies, chapter).guardStands++;
+  }
+
+  /** The health the bot is full at (Trial 1c: a story may count it by level). */
+  get fullHealth(): number {
+    return maxHealthOf(this.session.record, this.options.story?.rules);
+  }
+
+  /** Trial 1c: whether the story heals by food and a fed fire only, so waiting is pointless. */
+  get healsByFire(): boolean {
+    return this.options.story?.rules?.fire !== undefined;
   }
 
   /** Eats one piece of a food (Phase 9 parts C, E1): held, the eating time, `eat`. */

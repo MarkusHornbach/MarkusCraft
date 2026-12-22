@@ -13,6 +13,8 @@ import {
   STORY_MARGIN,
   STORY_PLACEMENTS_MAX,
   STORY_SAY_MAX,
+  HEALTH_CAP,
+  HEALTH_MAX,
   STORY_BLURB_MAX,
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
@@ -29,8 +31,9 @@ import { CAMP_SLOTS } from '../creatures/camps';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { getItemDef, stackSizeOf } from '../items/items';
 import { storyChestCell } from './chests';
+import { isFood } from '../hunting/food';
 import { checkTables } from '../progress/check';
-import { FEATURES, PROGRESS_TABLES, type Unlock } from '../progress/tables';
+import { FEATURES, LEVELS, PROGRESS_TABLES, type Unlock } from '../progress/tables';
 import { getRecipe } from '../items/recipes';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
 import { type CellBox, inBox } from './areas';
@@ -566,9 +569,38 @@ export function checkStory(story: Story): StoryCheck {
 
   /** Trial 1a: the body rules' numbers. */
   function checkRules(rules: StoryRules): void {
-    for (const key of ['regenIntervalMs', 'toolDamage', 'stuckMs'] as const) {
-      const n = rules[key];
-      if (n !== undefined && (!Number.isInteger(n) || n < 1)) errors.push(`bad ${key}`);
+    const count = (name: string, n: number | undefined): void => {
+      if (n !== undefined && (!Number.isInteger(n) || n < 1)) errors.push(`bad ${name}`);
+    };
+    const text = (name: string, value: string): void => {
+      if (!isSayText(value)) errors.push(`bad ${name}`);
+    };
+    for (const key of [
+      'regenIntervalMs',
+      'toolDamage',
+      'stuckMs',
+      'healthPerLevel',
+      'foodMax',
+    ] as const) {
+      count(key, rules[key]);
+    }
+    // Trial 1c: the save holds no more health than the cap, so no level may be worth more.
+    const each = rules.healthPerLevel ?? 0;
+    if (HEALTH_MAX + each * (LEVELS.length - 1) > HEALTH_CAP) errors.push('bad healthPerLevel');
+    if (rules.fire) {
+      count('fire.healMs', rules.fire.healMs);
+      if (!getItemDef(rules.fire.fuel)) errors.push('bad fire.fuel');
+      if (isFood(rules.fire.fuel)) errors.push('bad fire.fuel');
+      text('fire.hint', rules.fire.hint);
+    }
+    if (rules.death) {
+      count('death.historyMs', rules.death.historyMs);
+      count('death.minHealth', rules.death.minHealth);
+      if (rules.death.minHealth > HEALTH_MAX) errors.push('bad death.minHealth');
+      const { food, plain, atFire } = rules.death.says;
+      text('death.says.food', food);
+      text('death.says.plain', plain);
+      text('death.says.atFire', atFire);
     }
   }
 

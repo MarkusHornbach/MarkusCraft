@@ -6,11 +6,21 @@ import { layoutOf } from '../story/baseLayout';
 import { compare } from '../story/templates/capture';
 import { storyCampsHolding } from '../story/camps';
 import { marksShown, protectedBoxes } from '../story/mapItems';
-import { KIT_ALL, KIT_PLATES, KIT_PROGRESS, KIT_SIGNS, KIT_ZONES } from '../story/testStories';
+import {
+  KIT_ALL,
+  KIT_BODY,
+  KIT_PLATES,
+  KIT_PROGRESS,
+  KIT_SIGNS,
+  KIT_ZONES,
+} from '../story/testStories';
+import { foodCount, withoutFood } from '../hunting/foodLimit';
+import { addItems } from '../items/inventory';
+import { Item } from '../items/items';
 import { storyTables } from '../story/story';
 import { formatPacing, pacingOf } from './pacing';
 import { mapContext } from '../testing/mapContext';
-import { BOT_MIN_HEALTH } from '../game/config';
+import { BOT_MIN_HEALTH, STORY3_FOOD_MAX } from '../game/config';
 import { StoryBot, type StoryBotRun, runStoryBot } from './story';
 
 describe('Kit 1a AC1.14: the story bot', () => {
@@ -271,5 +281,33 @@ describe('Guide 1b: the story bot plays kit-sites', () => {
     expect(run.completed).toBe(true);
     expect(run.died).toBeNull();
     expect(run.lightErrors).toBe(0);
+  });
+});
+
+describe('Trial 1c: the story bot under the body rules', () => {
+  it('plays kit-body, eats, feeds the fire once and never waits for its health', () => {
+    const runner = new StoryBot(KIT_BODY);
+    runner.play();
+    const { bot } = runner;
+    expect(bot.session.progress.done).toEqual([1000, 1001]);
+    expect(foodCount(bot.session.record.slots)).toBeLessThanOrEqual(STORY3_FOOD_MAX);
+    const { slots } = bot.session.record;
+    const carried = addItems(addItems(slots, Item.COOKED_MEAT, 3).slots, Item.HEARTWOOD, 2).slots;
+    bot.session.replaceRecord({ ...bot.session.record, slots: carried, health: 2 });
+    // Food first: no wood is burned while it can eat.
+    runner.recover();
+    expect(bot.fullHealth - bot.session.record.health).toBeLessThan(7);
+    expect(runner.fed).toBe(0);
+    const { record } = bot.session;
+    bot.session.replaceRecord({ ...record, slots: withoutFood(record.slots), health: 2 });
+    const before = bot.clockMs;
+    const wood = bot.count(Item.HEARTWOOD);
+    runner.recover();
+    expect(bot.session.record.health).toBe(bot.fullHealth);
+    expect(runner.fed).toBe(1);
+    expect(bot.count(Item.HEARTWOOD)).toBe(wood - 1);
+    // Eating, the walk to the fire and its 15 seconds; not the story's slow regeneration.
+    expect((bot.clockMs - before) / 1000).toBeLessThan(60);
+    expect(bot.world.verifyLight()).toBe(0);
   });
 });

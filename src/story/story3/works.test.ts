@@ -6,7 +6,17 @@ import { evalCondition } from '../conditions';
 import { overlayBlockAt } from '../layout';
 import { mapContext } from '../../testing/mapContext';
 import { Block } from '../../world/blocks';
-import { STORY3_REGEN_INTERVAL_MS, STORY3_STUCK_MS, STORY3_TOOL_DAMAGE } from '../../game/config';
+import {
+  STORY3_DEATH_HISTORY_MS,
+  STORY3_DEATH_MIN_HEALTH,
+  STORY3_FIRE_HEAL_MS,
+  STORY3_FOOD_MAX,
+  STORY3_HEALTH_PER_LEVEL,
+  STORY3_REGEN_INTERVAL_MS,
+  STORY3_STUCK_MS,
+  STORY3_TOOL_DAMAGE,
+} from '../../game/config';
+import { Item } from '../../items/items';
 import { STORY_3_TRIAL } from './trial';
 import { COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
 
@@ -31,7 +41,25 @@ describe('the Count Yard (Trial 1a)', () => {
       regenIntervalMs: STORY3_REGEN_INTERVAL_MS,
       toolDamage: STORY3_TOOL_DAMAGE,
       stuckMs: STORY3_STUCK_MS,
+      // Trial 1c: the body rules.
+      healthPerLevel: STORY3_HEALTH_PER_LEVEL,
+      fire: {
+        fuel: Item.HEARTWOOD,
+        healMs: STORY3_FIRE_HEAL_MS,
+        hint: 'Heartwood burns hot: one piece heals you here.',
+      },
+      death: {
+        historyMs: STORY3_DEATH_HISTORY_MS,
+        minHealth: STORY3_DEATH_MIN_HEALTH,
+        says: {
+          food: 'The Writer pulled you back. Your food is gone.',
+          plain: 'The Writer pulled you back.',
+          atFire: 'You wake at your fire.',
+        },
+      },
+      foodMax: STORY3_FOOD_MAX,
     });
+    expect(STORY_3_TRIAL.rooms).toBe(false);
   });
 
   it('Trial 1a AC1.3: of all 512 patterns exactly one holds, the one of the lamps', () => {

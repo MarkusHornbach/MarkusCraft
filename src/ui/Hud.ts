@@ -21,7 +21,7 @@ export const CHEST_HINT_TEXT: Readonly<Record<ChestHintInput, string>> = {
  * Kit 1c: what the use input does to the aimed block, by the input in use: open (a chest)
  * or read (a sign), or rest (a campfire, Camp 1b).
  */
-export type UseVerb = 'Open' | 'Read' | 'Rest';
+export type UseVerb = 'Open' | 'Read' | 'Rest' | 'Feed the fire';
 
 /** The crosshair hint's text for an input and a verb ("Right click: Read"). */
 export function useHintText(input: ChestHintInput, verb: UseVerb): string {

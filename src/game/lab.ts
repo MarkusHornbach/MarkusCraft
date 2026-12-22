@@ -1,12 +1,15 @@
 // Lab worlds (Lab 1a): the in-memory world of a test scenario; never stored.
-import { BOOK_VERSION, HEALTH_MAX, SAVE_FORMAT_VERSION } from './config';
+import { BOOK_VERSION, SAVE_FORMAT_VERSION } from './config';
 import type { PlayerRecord } from '../actions/playerRecord';
+import { maxHealthOf } from '../health/maxHealth';
+import { allowedCount } from '../hunting/foodLimit';
 import { addItems } from '../items/inventory';
 import type { WorldMeta } from '../save/saveFormat';
 import { ScenarioBlocks } from '../scenarios/blocks';
 import { type BlockReader, giveCount } from '../scenarios/devTools';
 import { resolveScenario, scenarioStory } from '../scenarios/resolve';
 import type { ResolvedScenario, Scenario } from '../scenarios/types';
+import type { StoryRules } from '../story/rules';
 import type { World } from '../world/World';
 import { toChunkCoord } from '../world/chunk';
 
@@ -67,18 +70,21 @@ export interface LabRecordDoor {
 
 /**
  * "Give" of the dev tools: one full stack of the item, past the action layer (allowed for
- * lab worlds only; `pipeline.test.ts` lists this file). Returns false if nothing fitted.
+ * lab worlds only; `pipeline.test.ts` lists this file), food only up to the story's limit
+ * (Trial 1c). Returns false if not all of it fitted.
  */
-export function labGive(door: LabRecordDoor, item: number): boolean {
-  const added = addItems(door.record.slots, item, giveCount(item));
-  if (added.left === giveCount(item) || !door.replaceRecord) return false;
+export function labGive(door: LabRecordDoor, item: number, rules?: StoryRules): boolean {
+  const count = allowedCount(door.record.slots, item, giveCount(item), rules?.foodMax);
+  const added = addItems(door.record.slots, item, count);
+  if (added.left === count || !door.replaceRecord) return false;
   door.replaceRecord({ ...door.record, slots: added.slots });
-  return added.left === 0;
+  return added.left === 0 && count === giveCount(item);
 }
 
 /** "Heal" of the dev tools: full health, past the action layer (lab worlds only). */
-export function labHeal(door: LabRecordDoor): void {
-  if (door.replaceRecord) door.replaceRecord({ ...door.record, health: HEALTH_MAX });
+export function labHeal(door: LabRecordDoor, rules?: StoryRules): void {
+  const health = maxHealthOf(door.record, rules);
+  if (door.replaceRecord) door.replaceRecord({ ...door.record, health });
 }
 
 /** The flag door of the dev tools (Kit 1a): a story lab world's `LocalSession`. */

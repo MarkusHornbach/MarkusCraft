@@ -107,4 +107,6 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   // Trial 1a: the plate yard; Story 3's trial (the gate and the yard).
   'kit-plates': 2808265415,
   'story-3-trial': 4129931302,
+  // Trial 1c: the hearth of the body rules' test story.
+  'kit-body': 3777179314,
 };

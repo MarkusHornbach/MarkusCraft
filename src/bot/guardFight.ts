@@ -1,7 +1,7 @@
 // The goal bot's guard fight (Phase 9 part E1): the nearest guarded chamber, down its stair,
 // the fight through the fight policy (Balance 1a: dodges, side-steps, salve moss when low),
 // out of reach on the stair to heal, and back up when the guard is beaten.
-import { FALL_FREE_BLOCKS, GUARD_TRIP_RADIUS, HEALTH_MAX, PLAYER_EYE_HEIGHT } from '../game/config';
+import { FALL_FREE_BLOCKS, GUARD_TRIP_RADIUS, PLAYER_EYE_HEIGHT } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
 import { type Camp, campPlanner } from '../creatures/camps';
 import { distanceToBox } from '../hunting/attack';
@@ -93,7 +93,7 @@ function walkShaftTo(bot: Bot, shaft: Shaft, y: number): boolean {
 
 /** Eats salve moss, else cooked meat, once; false if there is none or health is full. */
 function eatOnce(bot: Bot): boolean {
-  if (bot.session.record.health >= HEALTH_MAX) return false;
+  if (bot.session.record.health >= bot.fullHealth) return false;
   const food = [Item.SALVE_MOSS, Item.COOKED_MEAT].find((f) => bot.count(f) > 0);
   if (food === undefined) return false;
   bot.eat(food);
@@ -215,7 +215,7 @@ function fightInChamber(bot: Bot, camp: Camp, shaft: Shaft): 'won' | 'gaveUp' | 
   const floor = shaft.floor;
   if (!walkShaftTo(bot, shaft, floor + 3)) return 'noWay';
   // Full health before stepping down.
-  while (bot.session.record.health < HEALTH_MAX && eatOnce(bot)) stats.eats++;
+  while (bot.session.record.health < bot.fullHealth && eatOnce(bot)) stats.eats++;
   stats.fights++;
   const startMs = bot.clockMs;
   const seen: SeenStates = new Map();
@@ -268,7 +268,7 @@ function fightInChamber(bot: Bot, camp: Camp, shaft: Shaft): 'won' | 'gaveUp' | 
         // No food: up the stair out of its reach; it gives up and heals, so does the bot.
         stats.retreats++;
         walkShaftTo(bot, shaft, floor + SAFE_STEP);
-        for (let w = 0; bot.session.record.health < HEALTH_MAX; w++) {
+        for (let w = 0; bot.session.record.health < bot.fullHealth; w++) {
           if (w > 600) bot.fail('no regeneration on the stair');
           bot.pass(1000);
         }

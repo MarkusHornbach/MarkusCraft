@@ -64,6 +64,8 @@ export interface MultiplayerGame {
   /** The open world, its name and the player's record; null name: no world is open. */
   world(): World;
   worldName(): string | null;
+  /** Trial 1c: false in a story played alone only. */
+  roomsAllowed(): boolean;
   mode(): 'creative' | 'gathering';
   record(): PlayerRecord;
   pose(): NetPose;
@@ -396,6 +398,8 @@ export class Multiplayer {
     if (this.role !== 'off') throw new Error('Already in a room');
     const fullName = this.game.worldName();
     if (fullName === null) throw new Error('No world is open');
+    // Trial 1c: a story played alone only (`Story.rooms`).
+    if (!this.game.roomsAllowed()) throw new Error('This story is played alone');
     // A lab world's name ("Test lab: …", test API only) can pass the protocol's limit.
     const worldName = fullName.slice(0, WORLD_NAME_MAX);
     if (!this.game.available) throw new Error(JOIN_TEXT.unavailable);

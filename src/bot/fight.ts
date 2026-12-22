@@ -356,7 +356,7 @@ export function beatCamp(bot: Bot, campId: number, beaten: () => boolean): void 
  */
 function retreat(bot: Bot, camp: Camp): void {
   leaveCamp(bot, camp);
-  for (let guard = 0; bot.session.record.health < HEALTH_MAX; guard++) {
+  for (let guard = 0; bot.session.record.health < bot.fullHealth; guard++) {
     if (guard > 600) bot.fail('no regeneration while retreating');
     bot.pass(1000);
   }

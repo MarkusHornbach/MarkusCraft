@@ -173,7 +173,7 @@ describe('save format', () => {
       error: 'newer',
     });
     // A newer format is reported even if the rest no longer makes sense to this version.
-    expect(decodeMeta({ id: 'w1', formatVersion: 10, shape: 'unknown' })).toEqual({
+    expect(decodeMeta({ id: 'w1', formatVersion: 11, shape: 'unknown' })).toEqual({
       ok: false,
       error: 'newer',
     });
@@ -600,7 +600,7 @@ describe('format 3: the world options (Phase 7 part A)', () => {
 
 describe('generator 3 (Phase 8 part B2a)', () => {
   it('Phase 8B2a AC1.6: a generator 3 record round-trips; without options it is damaged', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(9);
+    expect(SAVE_FORMAT_VERSION).toBe(10);
     const meta = sampleMeta({ generatorVersion: 3, options: { terrain: 'hilly', trees: 'few' } });
     const record = JSON.parse(JSON.stringify(encodeMeta(meta))) as Record<string, unknown>;
     expect(record.generatorVersion).toBe(3);

@@ -77,6 +77,8 @@ export interface Story {
   readonly naturalCamps: boolean;
   /** Camp 1b: false refuses `rest` and locks the campfire recipe in this story; default true. */
   readonly campfires?: boolean;
+  /** Trial 1c: false: played alone only, "Playing together" is not offered; default true. */
+  readonly rooms?: boolean;
   /** The start time of day (0 sunrise, 0.25 noon). */
   readonly time: number;
   readonly start: StoryStart;

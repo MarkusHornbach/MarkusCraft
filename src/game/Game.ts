@@ -47,6 +47,7 @@ import { BreathTracker } from '../health/breath';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
 import { type DamageCause, deathText, fallDamage } from '../health/health';
+import { maxHealthOf } from '../health/maxHealth';
 import { respawnStand } from '../health/respawn';
 import { Renderer } from '../render/Renderer';
 import {
@@ -68,7 +69,7 @@ import { FocusManager } from '../ui/FocusManager';
 import type { PadHint } from '../ui/PadHints';
 import { glyphSheet } from '../ui/padGlyphs';
 import { figureSheet } from '../ui/figureIcons';
-import { type ChestHintInput, Hud } from '../ui/Hud';
+import { type ChestHintInput, Hud, type UseVerb } from '../ui/Hud';
 import { ChestScreen } from '../ui/ChestScreen';
 import { SignPanel } from '../ui/SignPanel';
 import { GuidePanel } from '../ui/GuidePanel';
@@ -231,6 +232,7 @@ import { meleeOf } from '../hunting/attack';
 import { EatTimer } from '../hunting/eatTimer';
 import { creatureAim, pickMarginOf } from '../hunting/pick';
 import { healOf, isFood } from '../hunting/food';
+import { allowedCount } from '../hunting/foodLimit';
 import { type FrameLookup, TargetFrame } from '../combat/targetFrame';
 import { FloatNumbers } from '../combat/floatNumbers';
 import { TargetFrameUi } from '../ui/TargetFrame';
@@ -374,6 +376,10 @@ const TEXT_NOT_HURT = 'You are not hurt';
 const TEXT_RESPAWN_SET = 'Respawn point set';
 const TEXT_RESPAWN_GONE = 'Your respawn point is gone';
 const TEXT_REST_DANGER = "You can't rest now";
+/** Feeding a fire with an enemy after the player, and a second piece while one heals (Trial 1c). */
+const TEXT_FIRE_DANGER = 'Not with an enemy near';
+const TEXT_FIRE_BURNING = 'The fire already heals you';
+const TEXT_FIRE_FED = 'The fire heals you';
 const TEXT_RESTED = 'You rested until morning';
 const TEXT_REST_LOCKED = 'Not in this story';
 /** The hint bar of the chest screen (Phase 8 part B3a2). */
@@ -455,7 +461,7 @@ export class Game {
   /** The eye was in water in the last step: the breath bar shows. */
   private headUnder = false;
   /** The death overlay: the cause and the simulation time of the respawn. */
-  private death: { cause: DamageCause; untilMs: number } | null = null;
+  private death: { cause: DamageCause; untilMs: number; foodLost: boolean } | null = null;
   /** Balance 1a: hits that landed in this lab world (the fight readout). */
   private labHits = 0;
   /** A `hurt` for the void waits for its answer; the player is held where it is. */
@@ -909,6 +915,7 @@ export class Game {
           this.mapDev = dev;
         },
         story: () => this.storyDevState(),
+        rules: () => this.story?.rules,
         zoneOutlines: () => this.zoneOutlinesOn,
         setZoneOutlines: (on) => {
           this.zoneOutlinesOn = on;
@@ -1324,7 +1331,10 @@ export class Game {
     this.pauseScreen?.setWorld(meta.seed);
     this.pauseScreen?.setGameMode(meta.mode);
     this.pauseScreen?.setLab(lab ? meta.name : null);
-    this.pauseScreen?.setStory(meta.story !== null && meta.story !== undefined);
+    this.pauseScreen?.setStory(
+      meta.story !== null && meta.story !== undefined,
+      this.story?.rooms !== false,
+    );
     this.touchHud?.setFlyAvailable(meta.mode === 'creative');
     // Guide 1a: a new world says its first task and shows its first page; a load says nothing.
     // (Only a task with a description speaks at the start: the title shows on the tracker.)
@@ -1992,6 +2002,7 @@ export class Game {
       {
         world: () => this.world,
         worldName: () => this.meta?.name ?? null,
+        roomsAllowed: () => this.story?.rooms !== false,
         mode: () => this.gameMode,
         record: () => this.session.record,
         pose: () => {
@@ -2187,7 +2198,7 @@ export class Game {
 
   /** "Open to others" in the pause menu. */
   private async openRoomFromMenu(): Promise<void> {
-    if (this.mp.role !== 'off' || !this.meta) return;
+    if (this.mp.role !== 'off' || !this.meta || this.story?.rooms === false) return;
     this.roomMessage = 'Opening…';
     this.updateRoomPanel();
     try {
@@ -2656,7 +2667,7 @@ export class Game {
         onPlayer: (changed) => this.onPlayerChanged(changed),
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
-        onDeath: (cause) => this.startDeath(cause),
+        onDeath: (cause, foodLost) => this.startDeath(cause, foodLost),
         onFlags: (flags, _changes, fired, said) => this.onFlagsChanged(flags, fired, said),
         onSign: (cell, view) => this.openSignPanel(cell, view),
         onTime: (time) => this.onNightSkipped(time),
@@ -3546,6 +3557,7 @@ export class Game {
       this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
     }
     if (action.kind === 'rest') this.onRestResult(result);
+    if (result.ok ? result.foodLeft === true : result.reason === 'food') this.sayFoodLimit();
     // Balance 1a: the arena's readout counts the hits that landed.
     if (action.kind === 'hit' && result.ok) this.labHits++;
     if (action.kind === 'hit' && result.ok && result.creature) this.noteOwnHit(result.creature);
@@ -3585,9 +3597,26 @@ export class Game {
       if (result.reason === 'locked') this.sayCamp(TEXT_REST_LOCKED);
       return;
     }
-    if (result.rest === 'danger') this.sayCamp(TEXT_REST_DANGER);
+    // Trial 1c: the story's fuel in the hand: the fire was fed, or says why not.
+    if (result.fire === 'fed') this.sayCamp(TEXT_FIRE_FED);
+    else if (result.fire === 'full') this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
+    else if (result.fire === 'burning') this.sayCamp(TEXT_FIRE_BURNING);
+    else if (result.fire === 'danger') this.sayCamp(TEXT_FIRE_DANGER);
+    else if (result.rest === 'danger') this.sayCamp(TEXT_REST_DANGER);
     // A rest that went on says so itself (the night skip, or the room's rest line).
     else if (result.player !== null && result.rest !== 'resting') this.sayCamp(TEXT_RESPAWN_SET);
+  }
+
+  /**
+   * Trial 1c: food stayed behind because the player carries all the story allows: on the
+   * message line, over an open chest or inventory on the progress notice.
+   */
+  private sayFoodLimit(): void {
+    const text = `You can carry only ${this.story?.rules?.foodMax ?? 0} pieces of food`;
+    if (!this.overlayOpen) this.sayCamp(text);
+    else if (this.progressShown?.text !== text && !this.progressQueue.includes(text)) {
+      this.progressQueue.push(text);
+    }
   }
 
   private sayCamp(text: string): void {
@@ -4351,6 +4380,12 @@ export class Game {
     return { x: started.x, y: started.y, z: started.z, progress };
   }
 
+  /** What the use input does to a campfire: rest, or (Trial 1c) feed it with the fuel in hand. */
+  private campfireVerb(): UseVerb {
+    const fuel = this.story?.rules?.fire?.fuel;
+    return fuel !== undefined && heldItem(this.session.record) === fuel ? 'Feed the fire' : 'Rest';
+  }
+
   /** Break progress, pickup notice and hints of the HUD. */
   private updateHudStatus(): void {
     const view = this.breakView();
@@ -4364,7 +4399,11 @@ export class Game {
     const aimed = this.target?.id;
     this.hud.setChestHint(
       this.chestHintInput(view !== null),
-      aimed === Block.CAMPFIRE ? 'Rest' : aimed !== undefined && isSign(aimed) ? 'Read' : 'Open',
+      aimed === Block.CAMPFIRE
+        ? this.campfireVerb()
+        : aimed !== undefined && isSign(aimed)
+          ? 'Read'
+          : 'Open',
     );
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
@@ -4494,7 +4533,9 @@ export class Game {
     if (result.ok && !result.death && result.player !== null && this.mp.role === 'off') {
       this.flashHurt();
     }
-    if (result.ok && result.death) this.startDeath(result.death.cause);
+    if (result.ok && result.death) {
+      this.startDeath(result.death.cause, result.death.foodLost === true);
+    }
     // A void the session did not answer with a death (protection): the old safety net;
     // invulnerable in a lab world (Lab 1b), back to the scenario's start.
     else if (cause === 'void') {
@@ -4504,7 +4545,7 @@ export class Game {
   }
 
   /** The death state (plan 6.6): screens close, input stops, the overlay names the cause. */
-  private startDeath(cause: DamageCause): void {
+  private startDeath(cause: DamageCause, foodLost = false): void {
     // A page without health has no overlay to end (a room's host may still decide one).
     if (this.death || !this.healthActive()) return;
     this.flashHurt();
@@ -4518,7 +4559,7 @@ export class Game {
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.vz = 0;
-    this.death = { cause, untilMs: this.nowMs() + DEATH_OVERLAY_MS };
+    this.death = { cause, untilMs: this.nowMs() + DEATH_OVERLAY_MS, foodLost };
     this.hurtEffects.setDeath(deathText(cause));
   }
 
@@ -4530,12 +4571,19 @@ export class Game {
 
   /** The overlay is over: the player stands at the world spawn with full breath. */
   private respawn(): void {
+    const says = this.story?.rules?.death?.says;
+    const lost = this.death?.foodLost === true;
     this.death = null;
     this.hurtEffects.setDeath(null);
     // Camp 1b: beside the bound campfire if it still stands and has room, else the world start.
-    if (!this.teleportToCampfire()) this.teleportToSpawn();
+    const atFire = this.teleportToCampfire();
+    if (!atFire) this.teleportToSpawn();
     this.breath.reset();
     this.headUnder = false;
+    // Trial 1c: what the death cost, in the story's words.
+    if (!says) return;
+    const text = `${lost ? says.food : says.plain}${atFire ? ` ${says.atFire}` : ''}`;
+    this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
   }
 
   /**
@@ -4562,6 +4610,11 @@ export class Game {
     this.setPlayer({ x: spawn.x, y: spawn.y, z: spawn.z });
   }
 
+  /** Full health of the player in the open world (Trial 1c: a story may count it by level). */
+  private fullHealth(): number {
+    return maxHealthOf(this.session.record, this.story?.rules);
+  }
+
   /** The hearts and the breath bar; they write the page only when a value changes. */
   private updateHealthHud(): void {
     const bar = this.hud.health;
@@ -4575,7 +4628,7 @@ export class Game {
     // The record is full again at once, but the hearts read like a death until the respawn.
     const points = this.death ? 0 : this.session.record.health;
     this.noteHealthChange(points);
-    bar.setHealth(points);
+    bar.setHealth(points, this.fullHealth());
     const breath = this.breath.fraction;
     bar.setBreath(this.healthActive() && (this.headUnder || breath < 1) ? breath : null);
   }
@@ -4610,7 +4663,7 @@ export class Game {
     const recent = rise !== null && this.nowMs() - rise.atMs <= EAT_RISE_WINDOW_MS;
     const base = recent ? rise.from : this.hudHealth;
     if (base === null) return;
-    const gained = Math.min(healOf(item), HEALTH_MAX - base);
+    const gained = Math.min(healOf(item), this.fullHealth() - base);
     if (gained > 0) this.showHealthChange(`+${gained}`, 'heal');
   }
 
@@ -4752,7 +4805,7 @@ export class Game {
         slot,
         item: record.slots[slot]?.item ?? null,
         allowed: this.healthShown() && !this.death && !this.paused && !this.overlayOpen,
-        full: record.health >= HEALTH_MAX,
+        full: record.health >= this.fullHealth(),
       },
       SIM_DT * 1000,
     );
@@ -5258,7 +5311,7 @@ export class Game {
           ? progressRow(this.progress, this.session.record, this.tables)
           : null,
       health: this.healthShown()
-        ? healthRow(this.session.record.health, HEALTH_MAX, this.breath.fraction)
+        ? healthRow(this.session.record.health, this.fullHealth(), this.breath.fraction)
         : null,
       radar: this.radarUnlocked() ? (this.settings.radar ? this.radar.debugText() : 'off') : null,
       chests: this.chestsDebug(),
@@ -5329,7 +5382,12 @@ export class Game {
     if (!isItem(item) || !Number.isInteger(count) || count < 1) return;
     this.testEditRecord(player, (record) => ({
       ...record,
-      slots: addItems(record.slots, item, count).slots,
+      slots: addItems(
+        record.slots,
+        item,
+        // Trial 1c: no way in gives more food than the story lets a player carry.
+        allowedCount(record.slots, item, count, this.story?.rules?.foodMax),
+      ).slots,
     }));
   }
 
@@ -5379,8 +5437,9 @@ export class Game {
 
   /** Test tool: sets the player's health past the action layer (Phase 9 part B1). */
   private testSetHealth(points: number): void {
-    if (!Number.isInteger(points) || points < 1 || points > HEALTH_MAX) {
-      throw new Error(`setHealth takes 1–${HEALTH_MAX}`);
+    const max = this.fullHealth();
+    if (!Number.isInteger(points) || points < 1 || points > max) {
+      throw new Error(`setHealth takes 1–${max}`);
     }
     const session = this.session as GameSession;
     if (!session.replaceRecord) throw new Error('setHealth is not available here');

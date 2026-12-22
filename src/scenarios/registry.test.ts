@@ -427,8 +427,24 @@ describe('Polish 3 AC5.1: the readout scenario', () => {
 });
 
 describe('Camp 1b AC2.15: the campfire scenarios and the field respawn', () => {
+  it('Trial 1c: story-death binds the fire of its hearth, on a pillar that kills', () => {
+    const s = scenarioById('story-death');
+    if (!s) throw new Error('no scenario');
+    const r = resolveScenario(s);
+    const b = scenarioBlocks(s, r);
+    const at = r.record.respawn;
+    expect(at && b.get(at[0], at[1], at[2])).toBe(Block.CAMPFIRE);
+    expect(b.get(r.stand.x, r.stand.y - 1, r.stand.z)).toBe(Block.STONE);
+    for (let d = 1; d <= 6; d++) {
+      expect(b.get(r.stand.x + 1, r.stand.y - d, r.stand.z)).toBe(Block.AIR);
+    }
+    expect(r.record.health).toBe(2);
+  });
+
   it('only campfire-respawn binds, to a campfire 12 blocks from the start', () => {
     for (const s of SCENARIOS) {
+      // Trial 1c's binds too: above.
+      if (s.id === 'story-death') continue;
       const r = resolveScenario(s);
       if (s.id !== 'campfire-respawn') {
         expect(r.record.respawn, s.id).toBeNull();

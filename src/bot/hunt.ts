@@ -5,7 +5,6 @@ import {
   BOT_MIN_HEALTH,
   EAT_MS,
   FALL_FREE_BLOCKS,
-  HEALTH_MAX,
   PLAYER_EYE_HEIGHT,
   SPRINT_SPEED,
   WORLD_HEIGHT,
@@ -203,7 +202,7 @@ export function wait(bot: Bot, ms: number): void {
 /** Eats cooked meat while health is low and there is some (Phase 9 part C). */
 export function eatIfLow(bot: Bot): void {
   const record = bot.session.record;
-  if (record.health >= BOT_EAT_BELOW || record.health >= HEALTH_MAX) return;
+  if (record.health >= BOT_EAT_BELOW || record.health >= bot.fullHealth) return;
   if (bot.count(Item.COOKED_MEAT) === 0) return;
   bot.hold(Item.COOKED_MEAT);
   const slot = bot.session.record.selectedSlot;

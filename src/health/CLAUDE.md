@@ -1,9 +1,8 @@
 # src/health/ — health, damage, death and regeneration (Phase 9 part B)
 
 Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, `peerjs`,
-DOM, `Math.random` or `Date.now`; in the coverage scope. The plan is
-`docs/phase-9b-plan.md`; the feel values ("Gentle") are the constants under "Health" in
-`src/game/config.ts`.
+DOM, `Math.random` or `Date.now`; in the coverage scope. Plan:
+`docs/phase-9b-plan.md`; feel values: "Health" in `src/game/config.ts`.
 
 ## Files
 
@@ -17,7 +16,8 @@ DOM, `Math.random` or `Date.now`; in the coverage scope. The plan is
 
 ## The model
 
-`PlayerRecord.health` is an integer 1–`HEALTH_MAX` (20, five hearts of four quarters); a
+`PlayerRecord.health` is an integer 1–`HEALTH_MAX` (20, five hearts of four quarters; a story's
+rules may raise full health, `maxHealthOf`, and change death: `docs/trial-details.md`); a
 record never holds 0: a death refills it in the same step. Creative records stay full and
 nothing changes them. **`DamageCause`** (`'fall' | 'drown' | 'void'`) is an append-only
 union sent as a string; an unknown cause (a newer build) is refused `invalid`, never thrown
@@ -77,7 +77,7 @@ After physics, each simulation step:
 
 ## On screen (`src/ui/HealthBar.ts`, `src/ui/HurtEffects.ts`)
 
-- **Hearts:** five 16 px canvases drawn by code (own palette: dark rim, light spot), each
+- **Hearts:** five 16 px canvases drawn by code (dark rim, light spot), each
   0–4 quarters as strips of equal area filled from the left (`heartFill.ts`), then "13 /
   20" and a change label (Polish 3: `docs/combat-readout.md`), in `.health` inside the HUD: beside the item
   bar on its left on its baseline; on touch and below 760 px width above the bar's left end

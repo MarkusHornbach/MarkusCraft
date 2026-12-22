@@ -46,7 +46,6 @@ import {
   NET_QUEUE_HIGH_WATER,
   POSE_SEND_HZ,
   START_POSE_RADIUS,
-  HEALTH_MAX,
   STORY_SAID_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
@@ -69,6 +68,8 @@ import { HostCreatures } from './hostCreatures';
 import { BreakClock, breakDueMs } from './breakTiming';
 import { RemoteRoster } from './interpolation';
 import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
+import { noteHealth } from '../health/deathCost';
+import { filledAtLevelUp, maxHealthOf } from '../health/maxHealth';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { PeakWindow } from '../health/peakWindow';
 import {
@@ -1055,7 +1056,7 @@ export class HostSession {
     if (member === this.self) {
       this.o.listener.onResult(action, result);
     } else if (result.ok) {
-      const death = result.death ? { death: result.death } : {};
+      const death = result.death ? { death: { cause: result.death.cause } } : {};
       const lost = result.lost ? { lost: true as const } : {};
       // Polish 3: the hitter learns its own hit at once (the damage and the new health).
       const c = result.creature;
@@ -1189,13 +1190,10 @@ export class HostSession {
   private regenerateAll(now: number): void {
     if (this.closed || this.o.mode !== 'gathering') return;
     for (const member of this.members.values()) {
-      if (member.record.health >= HEALTH_MAX) continue;
-      const next = regenerate(
-        member.record,
-        member.vitals,
-        now,
-        this.story?.rules?.regenIntervalMs,
-      );
+      const rules = this.story?.rules;
+      member.vitals = noteHealth(member.vitals, member.record.health, now, rules);
+      if (member.record.health >= maxHealthOf(member.record, rules)) continue;
+      const next = regenerate(member.record, member.vitals, now, rules);
       member.vitals = next.vitals;
       if (next.record !== member.record) this.setRecord(member, next.record);
     }
@@ -1216,13 +1214,8 @@ export class HostSession {
   damage(id: number, damage: Damage): boolean {
     const member = this.members.get(id);
     if (!member || this.closed || this.o.mode !== 'gathering') return false;
-    const out = applyDamage(
-      member.record,
-      member.vitals,
-      damage,
-      this.o.clock(),
-      this.story?.rules?.regenIntervalMs,
-    );
+    const rules = this.story?.rules;
+    const out = applyDamage(member.record, member.vitals, damage, this.o.clock(), rules);
     if (out.vitals.lastDamageMs !== member.vitals.lastDamageMs && this.resting.delete(id)) {
       this.restChanged();
     }
@@ -1230,7 +1223,7 @@ export class HostSession {
     if (out.record !== member.record) this.setRecord(member, out.record);
     if (!out.died) return false;
     // No result tells this player: its screen learns the death like the others.
-    if (member === this.self) this.o.listener.onDeath?.(out.died);
+    if (member === this.self) this.o.listener.onDeath?.(out.died, out.foodLost === true);
     this.announceDeath(member, out.died, true);
     return true;
   }
@@ -1370,7 +1363,7 @@ export class HostSession {
       for (const { id, record } of step.records) {
         const member = this.memberOfProgressId(id);
         if (!member) continue;
-        member.record = record;
+        member.record = filledAtLevelUp(member.record, record, this.story?.rules);
         changed.add(member);
       }
       // Rooms name the player who finished a task.
