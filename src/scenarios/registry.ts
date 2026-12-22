@@ -795,7 +795,7 @@ export const SCENARIOS: readonly Scenario[] = [
     blocks: [{ from: { x: 7, y: 0, z: 0 }, to: { x: 7, y: 6, z: 0 }, block: Block.STONE }],
     inventory: [
       { item: Item.COOKED_MEAT, count: 2 },
-      { item: Block.TORCH, count: 4 },
+      { item: Block.PLANKS, count: 4 },
     ],
   },
   {

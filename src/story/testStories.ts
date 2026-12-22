@@ -758,8 +758,13 @@ export const KIT_SITES: Story = {
 };
 
 /** A `flag` task of chapter 1000 worth 10 XP. */
-function flagTask(id: number, label: string, flag: string): Story['book']['tasks'][number] {
-  return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
+function flagTask(
+  id: number,
+  label: string,
+  flag: string,
+  xp = 10,
+): Story['book']['tasks'][number] {
+  return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp, flag };
 }
 
 /**
@@ -880,16 +885,24 @@ export const KIT_BODY: Story = {
         { item: Block.TORCH, count: 3 },
       ],
     },
-    { id: 'fuel', at: 'hearth.fuel', items: [{ item: Item.HEARTWOOD, count: 3 }] },
+    {
+      id: 'fuel',
+      at: 'hearth.fuel',
+      items: [
+        { item: Item.HEARTWOOD, count: 3 },
+        { item: Item.TUFT, count: 1 },
+      ],
+    },
   ],
+  // By what only these chests hold: a scenario starts with food or wood without a level-up.
   triggers: [
     {
       id: 'food-taken',
-      when: { hasItem: Item.COOKED_MEAT },
+      when: { hasItem: Block.TORCH },
       set: ['food.taken'],
       once: true,
     },
-    { id: 'fuel-taken', when: { hasItem: Item.HEARTWOOD }, set: ['fuel.taken'], once: true },
+    { id: 'fuel-taken', when: { hasItem: Item.TUFT }, set: ['fuel.taken'], once: true },
   ],
   rules: {
     ...STORY3_RULES,
@@ -907,8 +920,9 @@ export const KIT_BODY: Story = {
   book: {
     chapters: [{ id: 1000, title: 'Test chapter: body rules' }],
     tasks: [
-      flagTask(1000, 'Test task: take some food', 'food.taken'),
-      flagTask(1001, 'Test task: take the fuel', 'fuel.taken'),
+      // Together they lift the player to level 3: 24 health.
+      flagTask(1000, 'Test task: take some food', 'food.taken', 70),
+      flagTask(1001, 'Test task: take the fuel', 'fuel.taken', 70),
     ],
   },
   recipes: 'all',

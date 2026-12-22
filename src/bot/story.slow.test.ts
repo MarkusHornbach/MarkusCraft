@@ -15,6 +15,7 @@ import {
   KIT_ZONES,
 } from '../story/testStories';
 import { foodCount, withoutFood } from '../hunting/foodLimit';
+import { addItems } from '../items/inventory';
 import { Item } from '../items/items';
 import { storyTables } from '../story/story';
 import { formatPacing, pacingOf } from './pacing';
@@ -290,7 +291,9 @@ describe('Trial 1c: the story bot under the body rules', () => {
     const { bot } = runner;
     expect(bot.session.progress.done).toEqual([1000, 1001]);
     expect(foodCount(bot.session.record.slots)).toBeLessThanOrEqual(STORY3_FOOD_MAX);
-    bot.session.replaceRecord({ ...bot.session.record, health: 2 });
+    const { slots } = bot.session.record;
+    const carried = addItems(addItems(slots, Item.COOKED_MEAT, 3).slots, Item.HEARTWOOD, 2).slots;
+    bot.session.replaceRecord({ ...bot.session.record, slots: carried, health: 2 });
     // Food first: no wood is burned while it can eat.
     runner.recover();
     expect(bot.fullHealth - bot.session.record.health).toBeLessThan(7);
