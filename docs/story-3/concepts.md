@@ -7,11 +7,11 @@ original.
 
 The three motors:
 
-| Concept               | Motor: what makes the player go on                   |
-| --------------------- | ---------------------------------------------------- |
-| A. The Deep of Hollen | depth: "how far down do I get this time, and back?"  |
-| B. Emberfold          | a home: "what comes back to my place after this?"    |
-| C. The Second Hand    | trust: "who is writing to me, and are they honest?"  |
+| Concept               | Motor: what makes the player go on                  |
+| --------------------- | --------------------------------------------------- |
+| A. The Deep of Hollen | depth: "how far down do I get this time, and back?" |
+| B. Emberfold          | a home: "what comes back to my place after this?"   |
+| C. The Second Hand    | trust: "who is writing to me, and are they honest?" |
 
 ## Concept A: The Deep of Hollen
 
