@@ -62,13 +62,15 @@ full bar or more: a player who ignores the notice at dusk most likely dies there
 
 ## Changed expectations of existing tests
 
-- **Lists:** `story.test.ts` (the trial's version 4), `terrainChecksum.ts` (its start chunk), `tests/areas.json` (the new spec).
+- **Lists:** `story.spec.ts` (1d's story, see below), `story.test.ts` (the trial's version 4), `terrainChecksum.ts` (its start chunk), `tests/areas.json` (the new spec).
 - **Set-up only, numbers unchanged:** `closedGround.test.ts` and `storyNet.test.ts` count the yard's camp without the meadow's Tufthops.
 
 ## The nightly at the start
 
-The issue was green for an older commit (`9c934d3`). `nightly.yml` was dispatched on `main` (`6bfa48f`, run 51106880000);
-it was still running when this was written.
+The issue was green for an older commit (`9c934d3`). `nightly.yml` was dispatched on `main` (`6bfa48f`, run 51106880000): red on
+one test, `story.spec.ts` AC1.9. Its list of all stories lacked 1d's test story "dark hall"; the game was right. It fails every
+time, so it is no case for the quarantine. Fixed here by one line, not in a pull request of its own: this session may push to one
+branch only, and this part's gate runs the same test.
 
 ## Feel values chosen as constants
 
