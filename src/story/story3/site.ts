@@ -18,3 +18,7 @@ export const STORY3_ROTATION = 90;
 /** Columns of the Old Works: the gate's front row and the row through its middle. */
 export const WORKS_GATE_X = 123;
 export const WORKS_CENTRE_Z = 59;
+
+/** The rock face with coal: the lowest corner of its footprint; a meadow's middle (feet cell). */
+export const STORY3_ROCK = [118, 86] as const;
+export const STORY3_MEADOW = [124, 53, 28] as const;

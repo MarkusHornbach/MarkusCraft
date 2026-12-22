@@ -1,0 +1,25 @@
+// The blocks the Old Works are drawn with (Trial 1e).
+import { Block } from '../../world/blocks';
+
+export const WORKS_PALETTE = {
+  '.': 'air',
+  // The land as it was.
+  ',': 'keep',
+  s: Block.STONE_BRICKS,
+  S: Block.STONE,
+  W: Block.WARDSTONE_BRICKS,
+  w: Block.WARDSTONE,
+  g: Block.GLOWING_WARDSTONE,
+  P: Block.PLATE,
+  i: Block.IRON_BLOCK,
+  I: Block.INSCRIBED_STONE,
+  G: Block.GLASS,
+  p: Block.PLANKS,
+  l: Block.LOG,
+  t: Block.TUFT_BLOCK,
+  b: Block.WORKBENCH,
+  F: Block.CAMPFIRE,
+  m: Block.GRASS,
+  d: Block.DIRT,
+  c: Block.COAL_ORE,
+} as const;

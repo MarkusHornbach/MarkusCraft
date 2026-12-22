@@ -1,4 +1,4 @@
-// The dark-run simulator (Trial 1d): a player goes from light to light through the real hall; bites counted.
+// The dark-run simulator (Trial 1d): a player goes from light to light through a real dark place; bites counted.
 import { createPlayerRecord, type PlayerRecord } from '../actions/playerRecord';
 import { LocalSession, SOLO_PLAYER } from '../actions/Session';
 import { CreatureState, type PlayerPoint } from '../creatures/brain';
@@ -19,6 +19,7 @@ import { MovementWorld, type MoveInput, NO_INPUT, stepPlayer } from '../player/p
 import { createPlayer } from '../player/player';
 import { layoutOf } from '../story/baseLayout';
 import { darkAreasOf } from '../story/dark';
+import type { Story } from '../story/story';
 import { KIT_DARK } from '../story/testStories';
 import { deriveSeed, mulberry32 } from '../util/rng';
 import { World } from '../world/World';
@@ -28,10 +29,17 @@ export type Gait = 'walk' | 'sprint';
 
 /** One kind of crossing: how many dark steps, how fast, with what in the hand. */
 export interface DarkSpec {
+  /** Dark steps between two lights of the dark hall. */
   readonly steps: 4 | 7 | 9;
   readonly gait: Gait;
   /** The held item, which strikes whatever comes in reach; null: only running. */
   readonly weapon: number | null;
+}
+
+/** Trial 1e: a crossing of a site's stretch `index`, there and back. */
+export interface StretchSpec extends Omit<DarkSpec, 'steps'> {
+  readonly site: DarkSite;
+  readonly index: number;
 }
 
 export interface DarkResult {
@@ -44,11 +52,14 @@ export interface DarkResult {
   dark: number;
 }
 
-/** The dark hall ready for runs: its world, lit, and the views on it. */
+/** A dark place ready for runs: its story and world, lit, and the views on it. */
 export interface DarkSite {
+  story: Story;
   world: World;
   view: CreatureWorld;
-  /** The feet cell of each light, west to east. */
+  /** Time of day of its runs. */
+  time: number;
+  /** The feet cell of each light, in order; two that follow each other lie on one line. */
   lights: readonly (readonly [number, number, number])[];
 }
 
@@ -73,15 +84,15 @@ export function darkSite(): DarkSite {
     if (!m) throw new Error('the dark hall lost a light');
     return m.from;
   });
-  return { world, view: creatureWorldOf(world), lights };
+  return { story, world, view: creatureWorldOf(world), time: story.time, lights };
 }
 
-/** A sim of the hall's Murklings only. */
+/** A sim of the site's Murklings only. */
 export function darkSim(site: DarkSite): CreatureSim {
-  const natural = campPlanner(KIT_DARK.seed, site.world.gen);
+  const natural = campPlanner(site.story.seed, site.world.gen);
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn, undefined, false));
-  sim.setTime(KIT_DARK.time);
-  sim.setDarkAreas(darkAreasOf(KIT_DARK));
+  sim.setTime(site.time);
+  sim.setDarkAreas(darkAreasOf(site.story));
   return sim;
 }
 
@@ -93,19 +104,32 @@ const FROM_LIGHT = { 4: 0, 7: 1, 9: 2 } as const;
 const WAIT_MS = 1500;
 const RUN_LIMIT_MS = 20_000;
 
+/** The dark hall's stretch with so many dark steps. */
+function hallSpec({ steps, gait, weapon }: DarkSpec): StretchSpec {
+  return { site: (shared ??= darkSite()), index: FROM_LIGHT[steps], gait, weapon };
+}
+
 /** Runs crossing `index` of a spec with a seed; deterministic. */
-export function runDark(spec: DarkSpec, seed: number, index: number): DarkResult {
-  const site = (shared ??= darkSite());
+export function runStretch(spec: StretchSpec, seed: number, index: number): DarkResult {
+  const { site, index: first } = spec;
   const rng = mulberry32(deriveSeed(seed, index + 1));
   const sim = darkSim(site);
   // There and back are both played; the start inside the light and the wait vary.
-  const first = FROM_LIGHT[spec.steps];
   const back = rng() < 0.5;
   const from = site.lights[back ? first + 1 : first];
   const to = site.lights[back ? first : first + 1];
-  const p = createPlayer(from[0] + rng(), from[1], from[2] + 0.5);
+  // Along x, or (Trial 1e) along z; `ahead` is the player's place on that line.
+  const alongX = to[0] !== from[0];
+  const start = rng();
+  const p = createPlayer(
+    from[0] + (alongX ? start : 0.5),
+    from[1],
+    from[2] + (alongX ? 0.5 : start),
+  );
   p.onGround = true;
-  p.yaw = to[0] > from[0] ? -Math.PI / 2 : Math.PI / 2;
+  p.yaw = alongX ? (to[0] > from[0] ? -Math.PI / 2 : Math.PI / 2) : to[2] > from[2] ? Math.PI : 0;
+  const ahead = (): number => (alongX ? p.x : p.z);
+  const goal = (alongX ? to[0] : to[2]) + 0.5;
   const waitMs = 700 + rng() * WAIT_MS;
   let steps = 0;
   const nowMs = (): number => (steps * 1000) / 60;
@@ -132,7 +156,7 @@ export function runDark(spec: DarkSpec, seed: number, index: number): DarkResult
   const movement = new MovementWorld(site.world);
   const players: PlayerPoint[] = [{ x: p.x, y: p.y, z: p.z, id: SOLO_PLAYER, target: true }];
   const input: MoveInput = { ...NO_INPUT, forward: 1, sprint: spec.gait === 'sprint' };
-  const day = isDay(KIT_DARK.time);
+  const day = isDay(site.time);
   const inSafeLight = (): boolean =>
     safeLight(
       site.world.getLight(Math.floor(p.x), Math.floor(p.y + 1e-6), Math.floor(p.z)) ?? 0,
@@ -163,14 +187,14 @@ export function runDark(spec: DarkSpec, seed: number, index: number): DarkResult
       }
     }
     // It stays in the next light a moment: a late bite would show.
-    if (Math.abs(to[0] + 0.5 - p.x) < 0.5) {
+    if (Math.abs(goal - ahead()) < 0.5) {
       if (arrivedMs < 0) arrivedMs = now;
       if (now - arrivedMs > 1000) break;
       continue;
     }
     stepPlayer(p, input, movement, SIM_DT);
-    if (Math.floor(p.x) !== cell) {
-      cell = Math.floor(p.x);
+    if (Math.floor(ahead()) !== cell) {
+      cell = Math.floor(ahead());
       if (!inSafeLight()) out.dark++;
     }
   }
@@ -180,6 +204,7 @@ export function runDark(spec: DarkSpec, seed: number, index: number): DarkResult
 
 export interface DarkReadout {
   runs: number;
+  medianDark: number;
   medianLost: number;
   p90Lost: number;
   maxLost: number;
@@ -188,15 +213,29 @@ export interface DarkReadout {
   safeBites: number;
 }
 
-/** The readout of `runs` crossings of a spec. */
+/** The readout of `runs` crossings of a stretch. */
+export function stretchReadout(spec: StretchSpec, seed: number, runs: number): DarkReadout {
+  return readoutOf(Array.from({ length: runs }, (_, i) => runStretch(spec, seed, i)));
+}
+
+/** The readout of `runs` crossings of the dark hall. */
 export function darkReadout(spec: DarkSpec, seed: number, runs: number): DarkReadout {
-  const results = Array.from({ length: runs }, (_, i) => runDark(spec, seed, i));
-  const lost = results.map((r) => r.lost).sort((a, b) => a - b);
+  const results = Array.from({ length: runs }, (_, i) => runStretch(hallSpec(spec), seed, i));
   for (const r of results) {
     if (r.dark !== spec.steps) throw new Error(`the run has ${r.dark} dark steps`);
   }
+  return readoutOf(results);
+}
+
+function readoutOf(results: readonly DarkResult[]): DarkReadout {
+  const runs = results.length;
+  const lost = results.map((r) => r.lost).sort((a, b) => a - b);
   return {
     runs,
+    medianDark: quantile(
+      results.map((r) => r.dark).sort((a, b) => a - b),
+      0.5,
+    ),
     medianLost: quantile(lost, 0.5),
     p90Lost: quantile(lost, 0.9),
     maxLost: lost[lost.length - 1],

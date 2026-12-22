@@ -72,7 +72,9 @@ function rig(weapon: number, flags: string[] = [], mode: GameMode = 'gathering')
     undefined,
     story,
   );
-  const sync = (): void => sim.setStoryCamps(session.storyCamps() ?? []);
+  // The yard's camp alone: the meadow's Tufthops (Trial 1e) are not what these tests count.
+  const sync = (): void =>
+    sim.setStoryCamps((session.storyCamps() ?? []).filter((c) => c.ground !== undefined));
   sync();
   const players: PlayerPoint[] = [{ ...pose, id: SOLO_PLAYER, target: true }];
   const tick = (ms = CREATURE_TICK_MS, each: () => void = () => {}): void => {

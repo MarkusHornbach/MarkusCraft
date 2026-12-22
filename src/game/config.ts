@@ -1142,6 +1142,18 @@ export const STORY3_STUCK_MS = 4000;
  */
 export const GROUND_BACK_OFF = 5;
 
+// The Old Works (Trial 1e): `src/story/story3/`.
+/**
+ * Story 3's Works behind the yard door are protected this far around (blocks): the longest jump
+ * from a pillar that a player with full health (`HEALTH_CAP`) survives covers 11.4.
+ */
+export const WORKS_MARGIN = 12;
+/** Murklings awake in the Undercroft, and on the ledge under the window. */
+export const UNDERCROFT_MURKLINGS = 6;
+export const WINDOW_MURKLINGS = 3;
+/** The dusk notice of Story 3: time of day from which it is said (0.5 is sunset). */
+export const STORY3_DUSK = 0.46;
+
 // The Murkling (Trial 1d, storybook section 10): `src/enemies/darkPack.ts`.
 /** Safe light: block light, or by day sky light, of at least this. */
 export const SAFE_LIGHT = 8;

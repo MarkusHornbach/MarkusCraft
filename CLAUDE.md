@@ -320,6 +320,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Trial 1b   | `docs/trial-1-plan.md` | `docs/trial-1b-report.md`   | closed grounds, `HostileRules`, `toolDamage`, yard duels  |
 | Trial 1c   | `docs/trial-1-plan.md` | `docs/trial-1c-report.md`   | full health, fed fire, death, food limit, `rooms: false`  |
 | Trial 1d   | `docs/trial-1-plan.md` | `docs/trial-1d-report.md`   | the Murkling, `Story.dark`, `safeLight`, `Chunk.changed`  |
+| Trial 1e   | `docs/trial-1-plan.md` | `docs/trial-1e-report.md`   | the Old Works' places, `WorksPlan`, `lightTheWay`         |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -333,7 +334,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   **Story 3:** designed first as a complete storybook, reviewed, then built (`docs/design/`;
   no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
   approved after review 2 (`docs/story-3/review-2.md`: decisions, minors left open). World: seed 1346.
-  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): 1a to 1d built; next: 1e.
+  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): 1a to 1e built; next: 1f.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

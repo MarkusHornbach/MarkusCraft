@@ -50,6 +50,20 @@ const STORY2_CHAPTER_FOUR = [
 ] as const;
 const STORY2_CHAPTER_FIVE = [...STORY2_CHAPTER_FOUR, 'hold.windows', 'grove.cleared'] as const;
 
+/** Trial 1e: the foot of the stair to the Undercroft, by day and by night. */
+const UNDERCROFT = {
+  story: 'story-3-trial',
+  anchor: { marker: 'works.stair-foot' },
+  look: { x: 0, y: 1, z: 6 },
+  flags: ['camp.count-yard.beaten', 'yard.open', 'walk.span-1', 'walk.span-2'],
+  inventory: [
+    { item: Item.STONE_SWORD, count: 1 },
+    { item: Block.TORCH, count: 3 },
+    { item: Item.COOKED_MEAT, count: 3 },
+    { item: Item.HEARTWOOD, count: 1 },
+  ],
+} as const;
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -741,7 +755,7 @@ export const SCENARIOS: readonly Scenario[] = [
   },
   {
     id: 'trial-yard',
-    name: 'The Count Yard (rough)',
+    name: 'The Count Yard',
     line: 'Make a weapon, beat both stumps at once, then read the plates',
     // Trial 1a/1b: `story-3-trial` at its start before the gate, as a player comes to it:
     // stone, wood and a pickaxe, no weapon (a pickaxe loses).
@@ -769,6 +783,39 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Block.STONE, count: 9 },
       { item: Item.COOKED_MEAT, count: 2 },
     ],
+  },
+  {
+    id: 'trial-walk',
+    name: 'The Lamp Walk',
+    line: 'A torch in each lamp cup wakes a span; then find the stair',
+    // Trial 1e: `story-3-trial` before the open yard door, with torches: the walk, the window, the stair.
+    story: 'story-3-trial',
+    anchor: { marker: 'yard.door' },
+    stand: { x: -2, y: 0, z: 1 },
+    look: { x: 8, y: 1, z: 1 },
+    flags: ['camp.count-yard.beaten', 'yard.open'],
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 5 },
+      { item: Item.COOKED_MEAT, count: 2 },
+      { item: Item.HEARTWOOD, count: 2 },
+    ],
+  },
+  {
+    id: 'trial-undercroft',
+    name: 'The Undercroft by day',
+    line: 'Light the first cup, run to the sun, then to the second cup',
+    // Trial 1e: at the foot of the tower's stair; the walk's spans are awake.
+    ...UNDERCROFT,
+    time: 0.2,
+  },
+  {
+    id: 'trial-under-night',
+    name: 'The Undercroft by night',
+    line: 'The sun is gone: one long dark run between the two cups',
+    // Trial 1e: the same place at night.
+    ...UNDERCROFT,
+    time: 0.7,
   },
   {
     id: 'fed-fire',

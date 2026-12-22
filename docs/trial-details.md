@@ -122,7 +122,9 @@ eyes glow by `uEyes` in `src/render/Creatures.ts`.
 **The bot.** `walkOn` in a story with `dark` goes by `walkDark` (`src/bot/dark.ts`): each dark run without a stop at a sprint;
 before it, in the light, it eats until it can bear the run and one bite more, else the run fails.
 
-**Measuring.** `scripts/darkRun.ts` (`--runs`, `--seed`): bites and health lost by length, gait and weapon.
+Before a dark area it lights every cup on the way (`lightTheWay` in `src/bot/story.ts`), heals and waits for the day.
+
+**Measuring.** `scripts/darkRun.ts` (`--runs`, `--seed`; `--undercroft`: the real rooms of the Old Works): bites and health lost by length, gait and weapon.
 
 Tests: `safeLight`, `darkPack` (`src/enemies/`), `src/combat/darkRun.slow.test.ts`, `src/creatures/simSpeed.perf.test.ts`,
 `src/story/check.test.ts`, `src/bot/story.slow.test.ts`, `e2e/murkling.spec.ts`.

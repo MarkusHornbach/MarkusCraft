@@ -18,11 +18,17 @@ import {
 import { foodCount, withoutFood } from '../hunting/foodLimit';
 import { addItems } from '../items/inventory';
 import { Item } from '../items/items';
+import { RECIPES } from '../items/recipes';
+import { inBox } from '../story/areas';
+import { STORY_3_TRIAL } from '../story/story3/trial';
 import { storyTables } from '../story/story';
 import { formatPacing, pacingOf } from './pacing';
 import { mapContext } from '../testing/mapContext';
 import { BOT_MIN_HEALTH, STORY3_FOOD_MAX } from '../game/config';
 import { StoryBot, type StoryBotRun, runStoryBot } from './story';
+
+/** The torch's recipe. */
+const TORCH_RECIPE = RECIPES.find((r) => r.result.item === Block.TORCH)?.id;
 
 describe('Kit 1a AC1.14: the story bot', () => {
   it('completes kit-flags: every flag task, every kind of sub-goal, no refusal, light 0', () => {
@@ -81,6 +87,52 @@ describe('Trial 1a AC1.6: the story bot solves plates', () => {
     expect(run.solved.pressed).toBe(5);
     expect(run.died).toBeNull();
     expect(run.lightErrors).toBe(0);
+  });
+
+  it('Trial 1e AC5.1: from the start by day through every place in order, with torches it made', () => {
+    const runner = new StoryBot(STORY_3_TRIAL);
+    const { bot } = runner;
+    const { markers } = layoutOf(STORY_3_TRIAL);
+    const places = [
+      ['yard', 'yard.inner'],
+      ['walk', 'works.span-1'],
+      ['stair', 'works.stair-foot'],
+      ['first run', 'works.run-1'],
+      ['second run', 'works.run-2'],
+      ['bunkhouse', 'works.bunkhouse'],
+    ] as const;
+    const seen: string[] = [];
+    const note = (x: number, y: number, z: number): void => {
+      for (const [name, marker] of places) {
+        const m = markers.get(marker);
+        // The span is floor: the feet are one above it.
+        const fy = marker === 'works.span-1' ? y - 1 : y;
+        if (m && !seen.includes(name) && inBox(m, x, fy, z)) seen.push(name);
+      }
+    };
+    const walk = bot.walkPath.bind(bot);
+    bot.walkPath = (path, steps, speed) => {
+      walk(path, steps, speed);
+      for (const c of path) note(c.x, c.y, c.z);
+    };
+    let torches = 0;
+    const submit = bot.submit.bind(bot);
+    bot.submit = (action) => {
+      if (action.kind === 'craft' && action.recipe === TORCH_RECIPE) torches += 4;
+      submit(action);
+    };
+    runner.play();
+    expect(seen).toEqual(places.map(([name]) => name));
+    expect(torches).toBeGreaterThanOrEqual(4);
+    expect(bot.session.progress.done).toEqual([1000, 1001]);
+    expect(bot.timeOfDay).toBeLessThan(0.5);
+    expect(bot.health.died).toBeNull();
+    // Both cups below are lit, and it ran through the dark.
+    for (const cup of ['works.under-cup-1', 'works.under-cup-2']) {
+      expect(bot.block([...(markers.get(cup)?.from ?? [0, 0, 0])])).toBe(Block.TORCH);
+    }
+    expect(bot.darkRuns.runs).toBeGreaterThanOrEqual(2);
+    expect(bot.world.verifyLight()).toBe(0);
   });
 });
 

@@ -6,9 +6,14 @@ plan: `docs/trial-1-plan.md` (parts 1a to 1h; its section 3 binds every part). S
 ## Files
 
 - `site.ts` (seed 1346, base generator 4, `STORY3_ROTATION`, the Works' columns), `rules.ts`
-  (`STORY3_RULES`, the body rules), `works.ts` (the Works: templates, placements, areas,
-  appearing blocks, camps, triggers), `trial.ts` (`story-3-trial`: start, book; unlisted)
-- `works.test.ts` (the check, the 512 patterns, how lamps, plates and stones lie)
+  (`STORY3_RULES`, the body rules), `works.ts` (the Works put together: placements, areas,
+  dark areas, appearing blocks, camps, triggers), `trial.ts` (`story-3-trial`: start, book, recipes'
+  levels `TRIAL_UNLOCKS`; unlisted)
+- The places, one file each, one template or two: `waygate.ts` (`gate`), `countYard.ts` (`yard`; its
+  pattern in `count.ts`), `lampWalk.ts` (`works`: wall, cleft, walk, Undercroft, bunkhouse; `stair`),
+  `outside.ts` (`rock`, the meadow). `plan.ts` (`WorksPlan`, the drawing board), `palette.ts`
+- `works.test.ts` (the check, the 512 patterns, how lamps, plates and stones lie, dusk),
+  `worksBuilt.slow.test.ts` (light, falls, no trap, no way round), helper `src/testing/worksSite.ts`
 - The full story imports `site.ts`, `works.ts` and `rules.ts`; `trial.ts` holds only what the
   trial has alone.
 
@@ -18,6 +23,21 @@ The author's north is +x. Templates are drawn with the gate in the south (high z
 north to south) and placed with rotation 90: template north → world +x, template east → world
 +z, template (x, z) → world (max x − z, min z + x). Walking in, +x is ahead and +z is right.
 The Works' floor blocks are at y 51, feet at 52. One orientation for every template.
+
+**Work cells** (`plan.ts`): `[ahead, y, right]` = world (123 + ahead, y, 59 + right). Draw and read
+every place in them; `WorksPlan` turns them into template cells.
+
+## The Old Works (1e)
+
+- **Way:** gate and fire (ahead −7 to 2), yard (3 to 19), Lamp Walk over the cleft (27 to 50), down the tower at
+  39 to 43, Undercroft, up into the bunkhouse (52 to 59). The keepers' stair leads from the cleft to the yard.
+- **Spans** are five long because a running jump on the level clears less than four; the last gap is 7. They
+  appear by the flags `walk.span-1`, `walk.span-2`, which a torch in the cup sets for good.
+- **Undercroft:** cup, 4 dark cells, sun, 4 dark cells, cup. A torch keeps 4 cells a side safe, the glazed
+  shaft 7. Move nothing there without `worksBuilt.slow.test.ts` and
+  `npx vite-node scripts/darkRun.ts --undercroft`.
+- **No way round:** the walls are 10 high because trees stand beside them; `WORKS_MARGIN` 12 is the longest
+  jump from a pillar a player survives.
 
 ## The closed ground, the rules, the duels (1b)
 
@@ -33,7 +53,7 @@ pieces of food; the story is played alone (`rooms: false`). How each works, and 
 `kit-body`: `docs/trial-details.md`, "The body rules". A fixed bowl is a `CAMPFIRE` block in a template
 inside a protected area; the bot finds them by `campfireCells(layout)`.
 
-## The Count Yard (1a, rough)
+## The Count Yard (1a)
 
 `MORNING_COUNT` (rows far to near) is the one source of the pattern: the gate's lamps
 (`waygate()`), the plates to press (`MORNING_COUNT_PRESSED`) and the tests read it. Places 1–9

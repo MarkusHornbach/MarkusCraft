@@ -2,7 +2,9 @@
 import type { Page } from '@playwright/test';
 import { scenarioById } from '../src/scenarios/registry';
 import { resolveScenario } from '../src/scenarios/resolve';
-import { type Story, storyById } from '../src/story/story';
+import { HEALTH_MAX } from '../src/game/config';
+import { levelOf } from '../src/progress/progress';
+import { type Story, storyById, storyTables } from '../src/story/story';
 import type { ResolvedScenario, Scenario } from '../src/scenarios/types';
 import { expect } from './fixtures';
 import { getState, step, untilPlaying } from './game';
@@ -21,6 +23,21 @@ function openStoryChapter(story: Story, flags: readonly string[]): number {
     ),
   );
   return (open ?? story.book.chapters[0]).id;
+}
+
+/**
+ * The health a scenario opens with. Trial 1e: where a level-up fills the health
+ * (`healthPerLevel`), flags that finish tasks may bring a level at once, as `openStoryChapter`
+ * knows for chapters.
+ */
+function openHealth(story: Story | undefined, flags: readonly string[], stored: number): number {
+  const each = story?.rules?.healthPerLevel ?? 0;
+  if (!story || each === 0) return stored;
+  const xp = story.book.tasks
+    .filter((t) => t.type === 'flag' && flags.includes(t.flag ?? ''))
+    .reduce((sum, t) => sum + t.xp, 0);
+  const level = levelOf(xp, storyTables(story));
+  return level > 1 ? HEALTH_MAX + each * (level - 1) : stored;
 }
 
 /** Stores settings once per profile (render distance 2, plus whatever is given). */
@@ -72,9 +89,9 @@ export async function expectScenario(page: Page, id: string): Promise<void> {
   expect(s.lab).toEqual({ id, name: scenario.name });
   expect(s.world?.name).toBe(`Test lab: ${scenario.name}`);
   expect(s.inventory.slots).toEqual(r.record.slots);
-  expect(s.health).toBe(r.record.health);
   // A story scenario (Kit 1a) opens its story's first chapter.
   const story = scenario.story === undefined ? undefined : storyById(scenario.story);
+  expect(s.health).toBe(openHealth(story, scenario.flags ?? [], r.record.health));
   // Story 2a: a story scenario with a book opens at its chapter.
   const chapter =
     scenario.book?.openChapter ?? (story ? openStoryChapter(story, scenario.flags ?? []) : 1);
