@@ -34,6 +34,10 @@ function rock(): Template {
     [6, 2],
     [7, 1],
     [5, 4],
+    // The flank towards the gate: seen from the fire.
+    [0, 1],
+    [1, 3],
+    [2, 4],
   ]) {
     k.set(x, y, face, 'c');
   }

@@ -39,14 +39,6 @@ export class WorksPlan {
     return this;
   }
 
-  /** A room: its shell of `wall` one block thick, air inside; `from` and `to` are inside. */
-  room(from: WorkCell, to: WorkCell, wall: string): this {
-    const lo = from.map((v, i) => Math.min(v, to[i]));
-    const hi = from.map((v, i) => Math.max(v, to[i]));
-    this.box([lo[0] - 1, lo[1] - 1, lo[2] - 1], [hi[0] + 1, hi[1] + 1, hi[2] + 1], wall);
-    return this.box(from, to, '.');
-  }
-
   mark(name: string, from: WorkCell, to: WorkCell = from, closed = false): this {
     this.markers[name] = {
       from: this.local(from),

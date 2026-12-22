@@ -7,8 +7,10 @@ import { overlayBlockAt } from '../layout';
 import { mapContext } from '../../testing/mapContext';
 import { Block } from '../../world/blocks';
 import {
+  SAFE_LIGHT_DAY_END,
   STORY3_DEATH_HISTORY_MS,
   STORY3_DEATH_MIN_HEALTH,
+  STORY3_DUSK,
   STORY3_FIRE_HEAL_MS,
   STORY3_FOOD_MAX,
   STORY3_HEALTH_PER_LEVEL,
@@ -18,7 +20,7 @@ import {
 } from '../../game/config';
 import { Item } from '../../items/items';
 import { STORY_3_TRIAL } from './trial';
-import { COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
+import { CLEFT_CROSSED, COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
 
 const layout = layoutOf(STORY_3_TRIAL);
 
@@ -113,5 +115,22 @@ describe('the Count Yard (Trial 1a)', () => {
     const [sx, sy, sz] = cell('yard.stone-7');
     expect(overlayBlockAt(layout, sx, sy - 1, sz - 1)).toBe(Block.IRON_BLOCK);
     expect(overlayBlockAt(layout, ...cell('yard.well'))).toBe(Block.INSCRIBED_STONE);
+  });
+});
+
+describe('the notice at dusk (Trial 1e)', () => {
+  const dusk = STORY_3_TRIAL.triggers?.find((t) => t.id === 'dusk');
+  const says = (timeOfDay: number, flags: readonly string[] = []): boolean =>
+    dusk !== undefined &&
+    evalCondition(dusk.when, { ...mapContext({ flags: new Set(flags) }), time: timeOfDay });
+
+  it('comes before the sun is gone, only to who still has to cross the cleft', () => {
+    expect(dusk?.once).toBe(true);
+    expect(says(0.2)).toBe(false);
+    expect(says(0.45)).toBe(false);
+    expect(says(STORY3_DUSK)).toBe(true);
+    expect(STORY3_DUSK).toBeLessThan(SAFE_LIGHT_DAY_END);
+    expect(says(0.7)).toBe(true);
+    expect(says(STORY3_DUSK, [CLEFT_CROSSED])).toBe(false);
   });
 });
