@@ -65,7 +65,8 @@ At the end:
 the catalogue. **Never the solution**, no list of flags and triggers, no author's notes. The one who starts
 the review cuts these out beforehand; if a solution is in the input, stop and report it.
 
-1. Solve it. Write down every thought and every attempt, also the wrong ones.
+1. Solve it. Give the solution as exact actions, the clues it rests on and how they join, and the other solutions
+   that a player could reasonably try first.
 2. Which clue did you use, and where was it? Was one missing, or was one too many?
 3. How sure were you before you tried? Was it a thought or a guess?
 4. Can it be solved by trying all cases, by digging, by building or by accident?

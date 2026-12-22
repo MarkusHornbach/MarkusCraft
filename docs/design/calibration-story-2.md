@@ -60,6 +60,13 @@ Checked in December 2026 on Story 2 as listed (book version 2), with
 | A19 | "Bramblebucks … fight back": they only flee                                                                                            | `guide.ts`, hint of task 1023 | F, B | Major    |
 | A20 | The story uses no co-op idea; a second player only makes it faster                                                                     | `docs/story-2-content.md`     | F    | Minor    |
 
+## Added after the first calibration (December 2026)
+
+| #   | Weakness                                                                                                                                       | Evidence                                     | Role | Severity |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---- | -------- |
+| A21 | The last hint for the iron sword is false: "the heart-tree's hollow keeps some" heartwood, but its chest holds only salve moss and cooked meat | `guide.ts`, task 1027; chest `s7`            | P, B | Major    |
+| A22 | The ridge pack already drops the heartwood for the sword (3, needed 2), yet the texts send the player to the Thorn Grove for it                | catalogue, section 7; tasks 1020, 1026, 1027 | B    | Major    |
+
 ## Why the numbers did not warn
 
 The pacing report ticks variety, hubs, building and combat. It counts **kinds** of tasks, not reasons. Seven
