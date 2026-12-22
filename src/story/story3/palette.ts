@@ -19,6 +19,7 @@ export const WORKS_PALETTE = {
   l: Block.LOG,
   t: Block.TUFT_BLOCK,
   b: Block.WORKBENCH,
+  C: Block.CHEST,
   F: Block.CAMPFIRE,
   m: Block.GRASS,
   d: Block.DIRT,

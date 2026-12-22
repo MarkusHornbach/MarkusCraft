@@ -29,7 +29,7 @@ describe('stories', () => {
       ['kit-dark', 1, null],
       ['story-1', 1, null],
       ['story-2', 2, 2],
-      ['story-3-trial', 5, null],
+      ['story-3-trial', 6, null],
     ]);
   });
 

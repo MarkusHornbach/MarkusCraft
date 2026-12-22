@@ -31,3 +31,52 @@ export const YARD_ROWS: readonly BandRow[] = [
   row('Y2', 'stone sword', Item.STONE_SWORD, [0, 5]),
   row('Y3', 'antler spear', Item.ANTLER_SPEAR, [0, 5]),
 ];
+
+/**
+ * The sharp player: its reaction (drawn per fight), and how much later at most it notices a new
+ * state (ms). A range on purpose: at one fixed reaction the two stumps fall into step with the
+ * player, and the same pickaxe wins 2 or 98 of 100 (docs/trial-1g-report.md).
+ */
+export const SKILLED = { reactionMs: [150, 300], noticeMs: 300 } as const;
+
+/** Trial 1g: the yard's fights as the trial's players have them, beside the storybook's table. */
+const players = (
+  id: string,
+  label: string,
+  weapon: number,
+  spec: Partial<BandRow['spec']>,
+): BandRow => ({
+  id,
+  label,
+  spec: { ...YARD_ROWS[0].spec, weapon, ...spec },
+});
+
+/** A player of level 2 after a defeat: half its health and no food. */
+const WOKEN = { health: 11 } as const;
+
+export const TRIAL_ROWS: readonly BandRow[] = [
+  players('T1', 'pickaxe, careful, no food', Item.WOODEN_PICKAXE, {}),
+  players('T2', 'pickaxe, careful, 2 cooked meat', Item.WOODEN_PICKAXE, { food: 2 }),
+  players('T3', 'pickaxe, skilled, no food', Item.WOODEN_PICKAXE, { sharp: SKILLED }),
+  players('T4', 'pickaxe, skilled, 2 cooked meat', Item.WOODEN_PICKAXE, {
+    sharp: SKILLED,
+    food: 2,
+  }),
+  players('T5', 'stone sword, careful, 2 cooked meat', Item.STONE_SWORD, { food: 2 }),
+  players('T6', 'stone sword, never dodges', Item.STONE_SWORD, { style: 'careless' }),
+  players('T7', 'stone sword, careful, woken with 11, no food', Item.STONE_SWORD, WOKEN),
+  players('T8', 'stone sword, never dodges, woken with 11, no food', Item.STONE_SWORD, {
+    style: 'careless',
+    ...WOKEN,
+  }),
+  players('T9', 'spear, careful, woken with 11, no food', Item.ANTLER_SPEAR, WOKEN),
+  players(
+    'T10',
+    "stone sword, careful, woken with 11, the shed's 2 cooked meat",
+    Item.STONE_SWORD,
+    {
+      ...WOKEN,
+      food: 2,
+    },
+  ),
+];

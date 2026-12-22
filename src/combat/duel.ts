@@ -64,6 +64,11 @@ export interface DuelSpec {
   health?: number;
   /** Trial 1b: the story rules of the fight, on the yard only (absent: the adventure's). */
   rules?: StoryRules;
+  /**
+   * Trial 1g: a sharper player: its reaction (drawn per duel) and how much later at most it
+   * notices a new state (ms; absent: the seeded 250 to 450 and `NOTICE_SPREAD_MS`).
+   */
+  sharp?: { readonly reactionMs: readonly [number, number]; readonly noticeMs: number };
 }
 
 /** What one duel measured. */
@@ -196,20 +201,31 @@ function barOf(weapon: number | null, food: number): (ItemStack | null)[] {
 }
 
 /** The unit direction from (x, z) to (tx, tz), or (0, 0). */
-function towards(x: number, z: number, tx: number, tz: number): [number, number] {
+export function towards(x: number, z: number, tx: number, tz: number): [number, number] {
   const dx = tx - x;
   const dz = tz - z;
   const d = Math.sqrt(dx * dx + dz * dz);
   return d < 1e-6 ? [0, 0] : [dx / d, dz / d];
 }
 
+/** What `wayInside` asks of a world. */
+interface BlockReader {
+  getBlock(x: number, y: number, z: number): number;
+}
+
 /** Whether the player can walk `EDGE_STEPS` straight on along (dx, dz) and stay in the ground. */
-function clearWay(place: Place, ground: CreatureGround, p: PlayerState, dx: number, dz: number) {
+function clearWay(
+  world: BlockReader,
+  ground: CreatureGround,
+  p: PlayerState,
+  dx: number,
+  dz: number,
+): boolean {
   for (let i = 1; i <= EDGE_STEPS; i++) {
     const x = p.x + dx * i * EDGE;
     const z = p.z + dz * i * EDGE;
     if (!feetInGround(ground, { x, y: p.y, z })) return false;
-    if (BLOCK_SOLID[place.world.getBlock(Math.floor(x), Math.floor(p.y), Math.floor(z))] === 1) {
+    if (BLOCK_SOLID[world.getBlock(Math.floor(x), Math.floor(p.y), Math.floor(z))] === 1) {
       return false;
     }
   }
@@ -221,13 +237,13 @@ function clearWay(place: Place, ground: CreatureGround, p: PlayerState, dx: numb
  * `dir` takes the clear direction nearest to it, so a dodge at a wall runs along the wall
  * instead of into it; null: no way at all, it stands.
  */
-function wayInside(
-  place: Place,
+export function wayInside(
+  world: BlockReader,
   ground: CreatureGround,
   p: PlayerState,
   [dx, dz]: [number, number],
 ): [number, number] | null {
-  if (clearWay(place, ground, p, dx, dz)) return [dx, dz];
+  if (clearWay(world, ground, p, dx, dz)) return [dx, dz];
   // The side the ground's middle lies on first.
   const { from, to } = ground[0];
   const cx = (from[0] + to[0] + 1) / 2 - p.x;
@@ -238,7 +254,7 @@ function wayInside(
     for (const s of [side, -side]) {
       const x = dx * Math.cos(a) - dz * Math.sin(a) * s;
       const z = dz * Math.cos(a) + dx * Math.sin(a) * s;
-      if (clearWay(place, ground, p, x, z)) return [x, z];
+      if (clearWay(world, ground, p, x, z)) return [x, z];
     }
   }
   return null;
@@ -261,7 +277,12 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
         : snarlPlace(spec.tier, count, v.rng);
   const health = spec.health ?? HEALTH_MAX;
   const xp = xpForHealth(health, spec.rules);
-  const style = duelStyle(spec.style, v.reactionMs, spec.food > 0, maxHealthOf({ xp }, spec.rules));
+  const { sharp } = spec;
+  const reactionMs = sharp
+    ? sharp.reactionMs[0] + v.rng() * (sharp.reactionMs[1] - sharp.reactionMs[0])
+    : v.reactionMs;
+  const style = duelStyle(spec.style, reactionMs, spec.food > 0, maxHealthOf({ xp }, spec.rules));
+  const noticeMs = sharp?.noticeMs ?? NOTICE_SPREAD_MS;
   const { sim, view } = place;
   const movement = new MovementWorld(place.world);
   const p: PlayerState = createPlayer(place.start.x, place.start.y, place.start.z);
@@ -362,7 +383,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
       if (c.state === CreatureState.DYING) continue;
       let mark = seen.get(c.id);
       if (!mark || mark.state !== c.state) {
-        mark = { state: c.state, since: now + v.rng() * NOTICE_SPREAD_MS };
+        mark = { state: c.state, since: now + v.rng() * noticeMs };
         seen.set(c.id, mark);
       }
       const fighting = isFighting(c);
@@ -441,7 +462,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
         break;
     }
     if (place.ground && (dir[0] !== 0 || dir[1] !== 0)) {
-      dir = wayInside(place, place.ground, p, dir) ?? [0, 0];
+      dir = wayInside(place.world, place.ground, p, dir) ?? [0, 0];
     }
     if (dir[0] !== 0 || dir[1] !== 0) {
       p.yaw = Math.atan2(-dir[0], -dir[1]);

@@ -1206,7 +1206,8 @@ cannot be opened one by one, the whole radar comes at level 5 and the camps laye
 Lamp Walk and under the cleft into the bunkhouse. About 20 to 30 minutes. Built and played first.
 
 - **Start.** Morning, at the Waygate's fire bowl. Level 2 with 70 XP, 22 health, a wooden pickaxe
-  and a wooden axe, 2 cooked meat, no weapon, no torches, no heartwood. The land round the Works is
+  and a wooden axe, no food, no weapon, no torches, no heartwood. Two cooked meat lie in a chest beside
+  the bench in the gate's shed (Trial 1g: in the pocket they were lost with the first defeat). The land round the Works is
   there: trees, stone under the grass, Tufthops on a meadow, coal in a rock face.
 - **A slate for the trial only**, in place of the first sections: "You are awake. Good. I pulled you
   out of the water and carried you here; do not ask how. I am far away and under stone. I feel plates,
@@ -1227,7 +1228,8 @@ Lamp Walk and under the cleft into the bunkhouse. About 20 to 30 minutes. Built 
   fire and the price of death hurt in the right measure, or too much. Whether a dark run of four
   steps is a fright and not a formality, and what nine would be. Whether "blocks only on plates and
   in cups" is understood. Whether the first puzzle is a thought and not a search. Whether the
-  pickaxe really loses in the yard: measured, a skilled player beats the two with it in nine of ten fights.
+  pickaxe really loses in the yard: measured at damage 1 (Trial 1g), a careful player dies in 98 of 100
+  fights, a skilled one in about half. At the old damage 2 a skilled player won nine of ten.
 - **Engine it needs** (smallest set): health per level, slow healing, the fed fire, the rules of
   death and of six pieces of food; camps that keep to their ground, and at a marker's own height; plate, appearing blocks, light as a condition, door; closed places with named cells; "camp
   beaten"; the slate's second page; and the Murkling in its smallest version, because the last third
