@@ -28,6 +28,8 @@ Without these parts it goes back unread:
 - Judge what is written. If something is unclear, that is a finding, not a reason to guess kindly.
 - The numeric pacing criteria are no argument for or against a section.
 - Do not count the questions you answered with yes. One dead hour outweighs ten good details.
+- **Judge what you observe.** Whatever your notes, tables or answers show that fits a severity below goes into the
+  findings table with that severity. Look at the whole story too, not only at single passages.
 
 | Severity | Meaning                                                                                                                                |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,13 +50,14 @@ in between.
 3. What do I see, and what would I try first? Does the story allow for it?
 4. Is this effort, or only work?
 5. What would make me stop playing here?
+6. What does this place or task ask of me that no earlier one asked?
 
 At the end:
 
-6. A curve of the desire, 0 to 5, one value per section. Two sections in a row at 2 or lower are a blocker.
-7. Which moment would I tell somebody about? None is a blocker.
-8. Which passage could be cut without loss?
-9. When did I feel stronger, and by what?
+7. A curve of the desire, 0 to 5, one value per section. Two sections in a row at 2 or lower are a blocker.
+8. Which moment would I tell somebody about? None is a blocker.
+9. Which passage could be cut without loss?
+10. When did I feel stronger, and by what?
 
 ## Role 2: the puzzle solver
 
@@ -62,7 +65,8 @@ At the end:
 the catalogue. **Never the solution**, no list of flags and triggers, no author's notes. The one who starts
 the review cuts these out beforehand; if a solution is in the input, stop and report it.
 
-1. Solve it. Write down every thought and every attempt, also the wrong ones.
+1. Solve it. Give the solution as exact actions, the clues it rests on and how they join, and the other solutions
+   that a player could reasonably try first.
 2. Which clue did you use, and where was it? Was one missing, or was one too many?
 3. How sure were you before you tried? Was it a thought or a guess?
 4. Can it be solved by trying all cases, by digging, by building or by accident?
@@ -80,7 +84,10 @@ by a way round = major if the reward or story breaks by it, else a good sign.
 1. Walk the way with a book of accounts: health, food, torches, weapon, level, at each step. Do it three
    times: careful player, careless player, and one who skips everything optional.
 2. Each fight: with this gear, is it lost, fair or easy? What does a defeat cost? Can the player tell before?
-3. Is food ever short? Is it ever too much? What if a player always sets a campfire?
+   What must the player decide, prepare or change to get past it, and what happens to one who changes nothing
+   and tries again? Then all fights together: what do they do for the story's tension? Give that a severity.
+3. Is food ever short? Is it ever too much? What if a player always sets a campfire? For each supply (health,
+   food, fire, light): name the place where it forces a decision, or say that there is none, with a severity.
 4. Collecting: how often is the same action repeated? Add the minutes of work. Where does it get dull?
 5. Does each level-up come before the place that needs it? Where are 15 minutes without any growth?
 6. Does each reward still matter when it is reached? What if places are visited in another order?
@@ -124,6 +131,9 @@ passage, what happens to the player, proposal); the notes asked for by the role.
 Before the first storybook, the roles review Story 2 (`docs/story-2-content.md`, with the texts of
 `src/story/story2/guide.ts`). The one who runs it:
 
+- starts each reviewer as a **separate process that sees only a folder with its input** (for example
+  `claude -p --setting-sources "" --tools Read` in that folder). An ordinary subagent gets the starting prompt
+  of the session handed on, and with it the expected answers;
 - gives each reviewer the rules and **its own role** from this file, not this section, and does not say
   that it is a test;
 - gives a copy of the guide without the examples from Story 2, which give the answers away:
