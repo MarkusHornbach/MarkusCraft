@@ -335,7 +335,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   open causes in `docs/test-2b-report.md`).
   **Story 3:** designed first as a complete storybook, reviewed, then built (`docs/design/`;
   no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
-  review 1 says **revise**: `docs/story-3/review-1.md`.
+  revised after review 1 (`docs/story-3/response-1.md`); review 2 is next.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
