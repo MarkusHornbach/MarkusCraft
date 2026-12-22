@@ -164,7 +164,7 @@ kinds, 8 each), legend (texts), draws }`; `ui.tab` may be `map`; `settings.radar
   player, `save=1`), `e2e/mpChest.spec.ts` (a room, a late guest).
 - Kit 1c (signs): an accepted `read` of a story sign opens the sign panel, also one
   submitted through `submit`; `ui.screen` is then `sign` and `ui.sign` is `{ x, y, z, title,
-lines }` (left out while closed). Specs: `e2e/signs.spec.ts` (mouse, touch, controller,
+lines, page? }` (left out while closed; `page` 1 or 2 only on a slate, Trial 1f: `e2e/trial.spec.ts`, reference `slate-newest.png`). Specs: `e2e/signs.spec.ts` (mouse, touch, controller,
   640 × 360, reference `sign-panel.png`), `e2e/kitAll.spec.ts` (scenario `kit-all`).
 - Story 2a: `getState().recipes[].unlock` is the world's own (a story's unlock table);
   `e2e/storyProgress.spec.ts` (`kit-progress`' level-1 recipes, scenario `story-midbook`),

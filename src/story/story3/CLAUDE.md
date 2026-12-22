@@ -7,8 +7,8 @@ plan: `docs/trial-1-plan.md` (parts 1a to 1h; its section 3 binds every part). S
 
 - `site.ts` (seed 1346, base generator 4, `STORY3_ROTATION`, the Works' columns), `rules.ts`
   (`STORY3_RULES`, the body rules), `works.ts` (the Works put together: placements, areas,
-  dark areas, appearing blocks, camps, triggers), `trial.ts` (`story-3-trial`: start, book, recipes'
-  levels `TRIAL_UNLOCKS`; unlisted)
+  dark areas, appearing blocks, camps, triggers, the sketch's marks), `trial.ts` (`story-3-trial`, listed: start,
+  book, recipes' levels `TRIAL_UNLOCKS`), `voices.ts` (every text on slates and stones), `signCells.ts` (where they stand)
 - The places, one file each, one template or two: `waygate.ts` (`gate`), `countYard.ts` (`yard`; its
   pattern in `count.ts`), `lampWalk.ts` (`works`: wall, cleft, walk, Undercroft, bunkhouse; `stair`),
   `outside.ts` (`rock`, the meadow). `plan.ts` (`WorksPlan`, the drawing board), `palette.ts`
@@ -38,6 +38,16 @@ every place in them; `WorksPlan` turns them into template cells.
   `npx vite-node scripts/darkRun.ts --undercroft`.
 - **No way round:** the walls are 10 high because trees stand beside them; `WORKS_MARGIN` 12 is the longest
   jump from a pillar a player survives.
+
+## The two voices (1f)
+
+The Writer speaks on slates (block 31), Merrin on cut stones (26, signed "M."). Texts are the storybook's, word
+for word: `voices.ts`, cut into lines by `linesOf`. `WORKS_SIGNS` serve the full story too; `TRIAL_SLATE` and
+`TRIAL_NEWEST` are the trial's. Rules, tested in `voices.test.ts`: `plainTextIssues`, 280 characters, no
+direction, no distance, nothing that is not built (Oak, hill: their words wait for those places). A place
+draws its sign at `SIGN_CELLS`; the bunkhouse's stand on stone feet, so they cannot be read from outside.
+Flags: `yard.plate-felt` (the yard's slate answers the first press), `sketch.read` (three marks).
+Level 3 comes with the yard door only if a stone sword was made (70 + 5 + 50 = 125 points).
 
 ## The closed ground, the rules, the duels (1b)
 

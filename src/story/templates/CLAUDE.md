@@ -87,7 +87,12 @@ the lines, "Close" with the controller's focus). It closes by Esc, E, B, Y, Star
 pauses), the browser's Back, "Close", a click or tap outside the panel, out of reach, a
 pause, a death or a new session; it frees the mouse, hides the HUD and covers the touch
 controls. 640 × 360 shows eight lines of 48 characters without scrolling. Test API:
-`ui.screen` `'sign'`, `ui.sign` (cell, title, lines).
+`ui.screen` `'sign'`, `ui.sign` (cell, title, lines, a slate's `page`).
+
+**Slates (Trial 1f):** block 31 (`isSign`, tile 36). `Story.newest` gives every slate a second page
+(`withNewest`, by the block, not by the entry; `SignView.newest`); `docs/story-kit.md`, "Signs". The panel turns
+by `.sign-turn`; `Game.slatePage` opens the other page when the slate is used again within `SLATE_TURN_MS`.
+A trigger's `say` on a read is shown again when the panel closes (`signSay`), as the panel hides the HUD.
 
 ## Sockets (Guide 1b)
 

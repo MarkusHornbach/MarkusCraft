@@ -174,6 +174,20 @@ settable for `checkStory` and the book). The player reads with the place input (
 click, "Place", LT) from within reach; the panel closes with Esc, E, B, "Close" or a click
 beside it. Start from `KIT_SIGNS` (scenario `signs`).
 
+**Slates and the second page (Trial 1f).** Block 31 Slate is a sign too: dark, with pale writing. If the
+story has `newest: [{ if?, lines }]`, **every** slate has a second page, "The newest word", with the first
+variant that holds. It is one list for the whole story, so what the voice last had to say is read at
+the nearest slate. A new variant belongs above the older ones, and the last one has no condition. The panel
+shows a button "Turn the page"; using the same slate again within `SLATE_TURN_MS` of closing it opens its other
+page. Stones and boards never have one. Same limits as a sign's text; `checkStory` refuses a last one with a condition. Example: `TRIAL_NEWEST` (scenario `slate-pages`).
+
+## A start further on (Trial 1f)
+
+A story may begin in the middle: `start` also takes `xp`, `items` (`[{ item, count }]`, into the bar first)
+and `crafted` (recipe ids whose first-craft points are already in `xp`, so they are not given twice). The
+player starts with the full health of that level. The menu, `?story=`, the bot and a scenario with
+`asNew: true` all use the same record (`src/actions/storyStart.ts`).
+
 ## Notices: `say` (Story 1a)
 
 A trigger's `say: 'The socket hums.'` (1–80 printable characters) is shown on the notice
