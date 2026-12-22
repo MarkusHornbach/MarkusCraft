@@ -7,7 +7,8 @@ import { Block } from '../world/blocks';
 import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
-import { KIT_ALL, KIT_FLAGS, KIT_GUIDE, KIT_PLATES, KIT_SITES } from './testStories';
+import type { StoryRules } from './rules';
+import { KIT_ALL, KIT_BODY, KIT_FLAGS, KIT_GUIDE, KIT_PLATES, KIT_SITES } from './testStories';
 import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
@@ -425,5 +426,33 @@ describe('Guide 1b AC3.1: task-bound marks and buildSite targets', () => {
       t.id === 1001 ? { ...t, mapTarget: { kind: 'buildSite' as const } } : t,
     );
     expect(errorsOf({ ...KIT_GUIDE, book: { ...KIT_GUIDE.book, tasks: ok } })).toEqual([]);
+  });
+});
+
+describe('Trial 1c: the body rules are checked', () => {
+  const withRules = (patch: Partial<StoryRules>): string =>
+    errorsOf({ ...KIT_BODY, rules: { ...KIT_BODY.rules, ...patch } }).join('\n');
+  const fire = KIT_BODY.rules?.fire;
+  const death = KIT_BODY.rules?.death;
+  if (!fire || !death) throw new Error('kit-body lost its rules');
+
+  it('passes the test story', () => {
+    expect(checkStory(KIT_BODY)).toEqual({ ok: true, errors: [], warnings: [] });
+  });
+
+  it.each([
+    ['health per level', { healthPerLevel: 0 }],
+    ['health above the cap', { healthPerLevel: 3 }],
+    ['no such fuel', { fire: { ...fire, fuel: 9999 } }],
+    ['fuel that is food', { fire: { ...fire, fuel: Item.RAW_MEAT } }],
+    ['no heal time', { fire: { ...fire, healMs: 0 } }],
+    ['an empty hint', { fire: { ...fire, hint: '' } }],
+    ['a hint too long', { fire: { ...fire, hint: 'x'.repeat(STORY_SAY_MAX + 1) } }],
+    ['no history', { death: { ...death, historyMs: 0 } }],
+    ['waking dead', { death: { ...death, minHealth: 0 } }],
+    ['an empty notice', { death: { ...death, says: { ...death.says, plain: '' } } }],
+    ['no food at all', { foodMax: 0 }],
+  ] as const)('refuses %s', (_name, patch) => {
+    expect(withRules(patch as Partial<StoryRules>)).not.toBe('');
   });
 });

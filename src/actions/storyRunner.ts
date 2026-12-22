@@ -8,7 +8,7 @@ import { type AppearingChange, AppearingBlocks, type StoryAppearing } from '../s
 import { AreaIndex, type CellEdit, type ProtectionLookup } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
-import { campBeatenFlag } from '../story/flags';
+import { FIRE_HINT_FLAG, campBeatenFlag } from '../story/flags';
 import {
   type AreaLookup,
   type BlockLookup,
@@ -329,6 +329,18 @@ export class StoryRunner {
     const camp = campOfId(this.config.camps ?? [], simId);
     if (camp?.ground === undefined) return null;
     return this.applyStep([campBeatenFlag(camp.id)], []);
+  }
+
+  /**
+   * Trial 1c: a fire was used by a player who carries (or just burned) the story's fuel: the
+   * hint to say with its flag's step, once in a world; null otherwise.
+   */
+  fireHint(record: PlayerRecord, fed: boolean): { step: StoryStep; text: string } | null {
+    const fire = this.config.rules?.fire;
+    if (!fire || this.current.flags.has(FIRE_HINT_FLAG)) return null;
+    if (!fed && !record.slots.some((s) => s?.item === fire.fuel)) return null;
+    const step = this.applyStep([FIRE_HINT_FLAG], []);
+    return step && { step, text: fire.hint };
   }
 
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */

@@ -273,13 +273,17 @@ export function decide(view: FightView, style: FightStyle, memory: FightMemory):
 }
 
 /** The attentive style of the bot (plan 6.9): fixed reaction, food and retreat allowed. */
-export function botStyle(reactionMs: number, retreatBelow: number): FightStyle {
+export function botStyle(
+  reactionMs: number,
+  retreatBelow: number,
+  full: number = HEALTH_MAX,
+): FightStyle {
   return {
     kind: 'attentive',
     reactionMs,
     eats: true,
     retreats: true,
     retreatBelow,
-    eatBelow: HEALTH_MAX - 6,
+    eatBelow: full - 6,
   };
 }

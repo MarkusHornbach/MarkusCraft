@@ -272,7 +272,7 @@ test('a world stored by Phase 3 opens as it was, with light, and is written back
   expect(Object.keys(meta).sort()).toEqual(
     [...Object.keys(PART_C_META), 'guests', 'progress', 'story', 'flags'].sort(),
   );
-  expect(meta.formatVersion).toBe(9);
+  expect(meta.formatVersion).toBe(10);
   expect(meta.story).toBeNull();
   expect(meta.flags).toEqual([]);
   expect(meta.progress).toEqual({ done: [], counts: [], book: 2 });

@@ -15,10 +15,12 @@ import {
 export const STORY_3_TRIAL: Story = {
   id: 'story-3-trial',
   name: 'The Old Works (trial)',
-  version: 2,
+  version: 3,
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,
+  // Alone only, for now (plan, section 3): the body rules are not told to guests' screens.
+  rooms: false,
   time: 0.05,
   // Looking along +x, through the gate into the yard.
   start: { at: 'gate.start', yaw: -Math.PI / 2 },

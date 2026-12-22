@@ -770,6 +770,44 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.COOKED_MEAT, count: 2 },
     ],
   },
+  {
+    id: 'fed-fire',
+    name: 'A fed fire',
+    line: 'Use the heartwood on the fire: full health within 15 seconds',
+    // Trial 1c: `kit-body`'s hearth, hurt, two pieces of heartwood in the hand.
+    story: 'kit-body',
+    anchor: { marker: 'hearth.stand' },
+    look: { x: 0, y: 0, z: 2 },
+    health: 5,
+    inventory: [{ item: Item.HEARTWOOD, count: 2 }],
+  },
+  {
+    id: 'story-death',
+    name: 'What a death costs',
+    line: 'Step off the pillar: no food, 6 health, awake at the fire',
+    // Trial 1c: on a pillar beside `kit-body`'s hearth, whose fire is the respawn point.
+    story: 'kit-body',
+    anchor: { marker: 'hearth.stand' },
+    stand: { x: 7, y: 7, z: 0 },
+    look: { x: 0, y: 0, z: 2 },
+    health: 2,
+    respawn: { x: 0, y: 0, z: 2 },
+    blocks: [{ from: { x: 7, y: 0, z: 0 }, to: { x: 7, y: 6, z: 0 }, block: Block.STONE }],
+    inventory: [
+      { item: Item.COOKED_MEAT, count: 2 },
+      { item: Block.TORCH, count: 4 },
+    ],
+  },
+  {
+    id: 'food-limit',
+    name: 'Six pieces of food',
+    line: 'Take the food chest: only two more pieces fit, the rest stays',
+    // Trial 1c: before `kit-body`'s food chest with four pieces carried.
+    story: 'kit-body',
+    anchor: { marker: 'hearth.stand' },
+    look: { x: -2, y: 0, z: 0 },
+    inventory: [{ item: Item.COOKED_MEAT, count: 4 }],
+  },
 ];
 
 /**

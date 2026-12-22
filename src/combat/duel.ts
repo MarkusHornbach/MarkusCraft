@@ -29,6 +29,8 @@ import type { WorldGen } from '../world/generation/worldOptions';
 import type { World } from '../world/World';
 import { type CreatureGround, feetInGround } from '../creatures/ground';
 import type { SessionStory } from '../actions/storyRunner';
+import { maxHealthOf } from '../health/maxHealth';
+import { LEVELS } from '../progress/tables';
 import type { StoryRules } from '../story/rules';
 import { ARENA_G, arenaWorld } from './arenaWorld';
 import { yardSite } from './yardWorld';
@@ -146,7 +148,12 @@ function yardPlace(spec: DuelSpec, count: number, rng: () => number): Place {
 }
 
 /** The style of a duel's player: the seeded reaction, food only where the style eats. */
-export function duelStyle(kind: FightStyle['kind'], reactionMs: number, eats: boolean): FightStyle {
+export function duelStyle(
+  kind: FightStyle['kind'],
+  reactionMs: number,
+  eats: boolean,
+  full: number = HEALTH_MAX,
+): FightStyle {
   return {
     kind,
     reactionMs,
@@ -154,7 +161,7 @@ export function duelStyle(kind: FightStyle['kind'], reactionMs: number, eats: bo
     // In a duel there is nowhere to retreat to: a band measures the fight to its end.
     retreats: false,
     retreatBelow: BOT_RETREAT_BELOW,
-    eatBelow: HEALTH_MAX - 6,
+    eatBelow: full - 6,
   };
 }
 
@@ -237,6 +244,11 @@ function wayInside(
   return null;
 }
 
+/** Trial 1c: the XP of the first level whose full health is at least `health` (0 without one). */
+function xpForHealth(health: number, rules: StoryRules | undefined): number {
+  return LEVELS.find((xp) => maxHealthOf({ xp }, rules) >= health) ?? 0;
+}
+
 /** Runs duel `index` of a spec with a seed; deterministic. */
 export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult {
   const v = duelVariation(seed, index);
@@ -248,7 +260,8 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
         ? yardPlace(spec, count, v.rng)
         : snarlPlace(spec.tier, count, v.rng);
   const health = spec.health ?? HEALTH_MAX;
-  const style = duelStyle(spec.style, v.reactionMs, spec.food > 0);
+  const xp = xpForHealth(health, spec.rules);
+  const style = duelStyle(spec.style, v.reactionMs, spec.food > 0, maxHealthOf({ xp }, spec.rules));
   const { sim, view } = place;
   const movement = new MovementWorld(place.world);
   const p: PlayerState = createPlayer(place.start.x, place.start.y, place.start.z);
@@ -259,6 +272,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
     ...createPlayerRecord('gathering'),
     slots: barOf(spec.weapon, spec.food),
     selectedSlot: 0,
+    xp,
     health,
   };
   let lastResult: ActionResult | null = null;

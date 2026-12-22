@@ -32,3 +32,9 @@ export function movedAway(spot: RestSpot, now: RestSpot): boolean {
 
 /** What a `rest` decided: it only bound the point (day), started a rest, or was refused. */
 export type RestOutcome = 'day' | 'resting' | 'danger';
+
+/**
+ * What the use of a campfire with a story's fuel in the hand did (Trial 1c): a piece burned, or
+ * none because the player is at full health, a fed fire still heals, or an enemy is after it.
+ */
+export type FireOutcome = 'fed' | 'full' | 'burning' | 'danger';

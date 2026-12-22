@@ -88,7 +88,7 @@ export interface Scenario {
   };
   /** The bar first, then the inventory. */
   readonly inventory?: readonly { readonly item: number; readonly count: number }[];
-  /** 1–20, default 20. */
+  /** 1 to full health, default full (20; Trial 1c: a story may count more by level). */
   readonly health?: number;
   /** Camp 1b: the record's respawn point, a cell relative to the anchor (a campfire stands there). */
   readonly respawn?: Offset;

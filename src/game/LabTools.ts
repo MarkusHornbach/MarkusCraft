@@ -30,6 +30,7 @@ import type { GuardSite } from '../guards/chamber';
 import type { StoryDevView } from '../story/devView';
 import { DevPanel } from '../ui/DevPanel';
 import { getTerrain } from '../world/generation/terrain';
+import type { StoryRules } from '../story/rules';
 import type { World } from '../world/World';
 import { type LabWorld, labGive, labHeal, labReader, labSetFlag } from './lab';
 
@@ -67,6 +68,8 @@ export interface LabToolsHost {
   setMapDev(dev: MapDev): void;
   /** The "Story" section's rows (Kit 1a), or null outside story lab worlds. */
   story(): StoryDevView | null;
+  /** Trial 1c: the open story's body rules (full health, the food limit); undefined: none. */
+  rules(): StoryRules | undefined;
   /** Kit 1b: the "Zone outlines" switch (in memory, off after each world load). */
   zoneOutlines(): boolean;
   setZoneOutlines(on: boolean): void;
@@ -207,13 +210,13 @@ export class LabTools {
 
   private give(item: number): void {
     if (!this.host.lab()) return;
-    const all = labGive(this.host.session(), item);
+    const all = labGive(this.host.session(), item, this.host.rules());
     this.say(all ? `Given: ${giveCount(item)} ${itemLabel(item)}` : TEXT_INVENTORY_FULL);
   }
 
   private healFully(): void {
     if (!this.host.lab()) return;
-    labHeal(this.host.session());
+    labHeal(this.host.session(), this.host.rules());
     this.host.healthChanged();
     this.say('Healed');
   }

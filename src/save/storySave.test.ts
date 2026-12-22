@@ -22,7 +22,7 @@ function storyMeta(patch: Partial<WorldMeta> = {}): WorldMeta {
 
 describe('format 8 (Kit 1a AC1.5)', () => {
   it('Kit 1a AC1.5 round trip of story and flags', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(9);
+    expect(SAVE_FORMAT_VERSION).toBe(10);
     const meta = storyMeta();
     const record = throughJson(encodeMeta(meta)) as Record<string, unknown>;
     expect(record.story).toEqual({ id: 'kit-flags', version: 1, base: KIT_FLAGS.base });
@@ -46,7 +46,7 @@ describe('format 8 (Kit 1a AC1.5)', () => {
     if (!decoded.ok) return;
     expect(decoded.value.story).toBeNull();
     expect(decoded.value.flags).toEqual([]);
-    expect(encodeMeta(decoded.value).formatVersion).toBe(9);
+    expect(encodeMeta(decoded.value).formatVersion).toBe(10);
   });
 
   it('Kit 1a AC1.5 invalid flags make the record damaged', () => {

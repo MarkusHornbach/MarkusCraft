@@ -13,6 +13,8 @@ import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
 import { withoutBinding } from './respawnBinding';
 import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
+import { noteHealth } from '../health/deathCost';
+import { filledAtLevelUp } from '../health/maxHealth';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import type { CreatureSim } from '../creatures/CreatureSim';
 import { isTargeted, simReader } from '../hunting/simReader';
@@ -66,9 +68,10 @@ export interface SessionListener {
   onProgress?(progress: WorldProgress, outcomes: readonly ProgressOutcome[]): void;
   /**
    * The local player died without an answer to its own action telling it (Phase 9 part
-   * B2: damage the session applied itself, 9D's creature hits); the record is full again.
+   * B2: damage the session applied itself, 9D's creature hits); the record is as it wakes.
+   * `foodLost` (Trial 1c): the death took food it carried.
    */
-  onDeath?(cause: DamageCause): void;
+  onDeath?(cause: DamageCause, foodLost?: boolean): void;
   /**
    * The world's flags changed (Kit 1a, story worlds): the whole set, what changed and the
    * triggers that fired (none when the lab's flag door set them) and (Story 1a) the `say`
@@ -312,6 +315,21 @@ export class LocalSession implements Session {
     this.stepFlags();
   }
 
+  /** Trial 1c: the hint of the first fire used with fuel carried, once in a world. */
+  private sayFireHint(fed: boolean): void {
+    const hint = this.runner?.fireHint(this.current, fed);
+    if (!hint) return;
+    const { step, text } = hint;
+    this.listener.onFlags?.(step.state.flags, step.changes, [], [text]);
+    this.stepFlags();
+  }
+
+  /** A record with new XP (Trial 1c: full health at a level-up, where the story says so). */
+  private takeProgress(record: PlayerRecord): void {
+    this.current = filledAtLevelUp(this.current, record, this.runner?.rules);
+    this.listener.onPlayer(this.current);
+  }
+
   /** The book's flag event with the current flags (story worlds in Adventure). */
   private stepFlags(): void {
     if (!this.runner || this.host.mode !== 'gathering') return;
@@ -347,8 +365,7 @@ export class LocalSession implements Session {
     if (result.progress === this.book && result.records.length === 0) return;
     for (const { id, record } of result.records) {
       if (id !== LOCAL_PLAYER_ID) continue;
-      this.current = record;
-      this.listener.onPlayer(record);
+      this.takeProgress(record);
     }
     this.book = result.progress;
     this.listener.onProgress?.(result.progress, result.outcomes);
@@ -395,8 +412,9 @@ export class LocalSession implements Session {
 
   noteTime(nowMs: number): void {
     if (this.host.mode !== 'gathering') return;
-    const interval = this.runner?.rules?.regenIntervalMs;
-    const next = regenerate(this.current, this.health, nowMs, interval);
+    const rules = this.runner?.rules;
+    const noted = noteHealth(this.health, this.current.health, nowMs, rules);
+    const next = regenerate(this.current, noted, nowMs, rules);
     this.health = next.vitals;
     if (next.record === this.current) return;
     this.current = next.record;
@@ -409,14 +427,14 @@ export class LocalSession implements Session {
    */
   damage(damage: Damage): boolean {
     if (this.host.mode !== 'gathering') return false;
-    const interval = this.runner?.rules?.regenIntervalMs;
-    const out = applyDamage(this.current, this.health, damage, this.host.nowMs(), interval);
+    const rules = this.runner?.rules;
+    const out = applyDamage(this.current, this.health, damage, this.host.nowMs(), rules);
     this.health = out.vitals;
     if (out.record !== this.current) {
       this.current = out.record;
       this.listener.onPlayer(out.record);
     }
-    if (out.died) this.listener.onDeath?.(out.died);
+    if (out.died) this.listener.onDeath?.(out.died, out.foodLost === true);
     return out.died !== null;
   }
 
@@ -427,8 +445,7 @@ export class LocalSession implements Session {
     if (result.progress === this.book && result.records.length === 0) return;
     for (const { id, record } of result.records) {
       if (id !== LOCAL_PLAYER_ID) continue;
-      this.current = record;
-      this.listener.onPlayer(record);
+      this.takeProgress(record);
     }
     this.book = result.progress;
     this.listener.onProgress?.(result.progress, result.outcomes);
@@ -530,6 +547,7 @@ export class LocalSession implements Session {
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
     if (result.ok && decoded.action.kind === 'hint') this.openHint(decoded.action.task);
     if (beaten !== null) this.beatCamp(beaten);
+    if (result.ok && decoded.action.kind === 'rest') this.sayFireHint(result.fire === 'fed');
     // Kit 1a: the triggers look at the world after every accepted action.
     if (result.ok && this.runner) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);

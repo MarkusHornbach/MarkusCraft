@@ -3552,6 +3552,20 @@ button.tasks-page[hidden] {
   }
 }
 
+/* Trial 1c: six to eight hearts need more room beside the bar. */
+@media (max-width: 880px) {
+  .health.wide {
+    right: auto;
+    left: calc(50% - 218px);
+    bottom: 68px;
+  }
+
+  .touch-mode .health.wide {
+    left: calc(50% - 236px);
+    bottom: 72px;
+  }
+}
+
 .health-hearts {
   display: flex;
   gap: 2px;

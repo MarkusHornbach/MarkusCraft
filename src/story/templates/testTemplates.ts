@@ -205,6 +205,33 @@ export const TEST_PLATES: Template = {
   },
 };
 
+/** Trial 1c: an open hearth: a floor with a fixed campfire and two chests. */
+export const TEST_HEARTH: Template = {
+  id: 'test-hearth',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    _: Block.STONE,
+    F: Block.CAMPFIRE,
+    C: Block.CHEST,
+    '.': 'air',
+  },
+  layers: [
+    ['#######', '#_____#', '#_____#', '#_____#', '#_____#', '#_____#', '#######'],
+    ['.......', '.......', '.C...C.', '.......', '...F...', '.......', '.......'],
+    ['.......', '.......', '.......', '.......', '.......', '.......', '.......'],
+    ['.......', '.......', '.......', '.......', '.......', '.......', '.......'],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    floor: { from: [0, 0, 0], to: [6, 2, 6] },
+    stand: { at: [3, 1, 2] },
+    fire: { at: [3, 1, 4] },
+    food: { at: [1, 1, 2] },
+    fuel: { at: [5, 1, 2] },
+  },
+};
+
 /** Every test template (the round trip runs over all of them). */
 export const TEST_TEMPLATES: readonly Template[] = [
   TEST_YARD,
@@ -214,4 +241,5 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_SOCKET,
   TEST_PLATES,
   TEST_PAD,
+  TEST_HEARTH,
 ];

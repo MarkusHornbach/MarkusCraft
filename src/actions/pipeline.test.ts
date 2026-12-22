@@ -119,11 +119,9 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/net/protocol.ts': 2,
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
   // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third,
-  // Polish 3's `readout` the fourth.
-  'src/scenarios/registry.ts': 5,
+  // Polish 3's `readout` the fourth; Trial 1c's `fed-fire` and `story-death`.
+  'src/scenarios/registry.ts': 7,
   'src/scenarios/resolve.ts': 1,
-  // Lab 1b: "Heal" of the dev tools panel (lab worlds only).
-  'src/game/lab.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -214,7 +212,7 @@ const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   // Read-only: the radar feed and the test API's state; the lab scenario's start record.
   'src/game/Game.ts': 2,
   'src/game/testApi.ts': 1,
-  'src/scenarios/registry.ts': 1,
+  'src/scenarios/registry.ts': 2,
   'src/scenarios/resolve.ts': 1,
 };
 

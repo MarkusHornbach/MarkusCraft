@@ -1,6 +1,26 @@
 // Story rules (Trial 1): the numbers a story sets for the player's body, as plain data.
 import type { HostileRules } from '../enemies/hostile';
 
+/** Trial 1c: a campfire heals only when it is fed. */
+export interface FireRules {
+  /** The item that feeds it: held while the campfire is used, one piece is spent. */
+  readonly fuel: number;
+  /** From the feeding to full health (ms); a hit ends it. */
+  readonly healMs: number;
+  /** Said once in a world, at the first use of a fire with the fuel carried. */
+  readonly hint: string;
+}
+
+/** Trial 1c: what a death costs: all food, and health. */
+export interface DeathRules {
+  /** The player wakes with half its full health or its health this long before (ms), the lower. */
+  readonly historyMs: number;
+  /** … but never with less than this. */
+  readonly minHealth: number;
+  /** The notices at waking: food was lost, none was carried, and (added) at the bound campfire. */
+  readonly says: { readonly food: string; readonly plain: string; readonly atFire: string };
+}
+
 /**
  * A story's own rules (`Story.rules`, `docs/trial-1-plan.md` section 3). Every field absent
  * means today's behaviour, so a story without rules plays like the adventure.
@@ -15,6 +35,14 @@ export interface StoryRules {
    * camp and is whole (ms; default `HOSTILE_STUCK_MS` with the adventure's looser rule).
    */
   readonly stuckMs?: number;
+  /** Trial 1c: full health grows by this per level beyond the first and is filled at a level-up. */
+  readonly healthPerLevel?: number;
+  /** Trial 1c: campfires that heal when fed (default: a campfire only rests). */
+  readonly fire?: FireRules;
+  /** Trial 1c: what a death costs (default: nothing, the player wakes with full health). */
+  readonly death?: DeathRules;
+  /** Trial 1c: pieces of food a player carries at most, all kinds together (default: no limit). */
+  readonly foodMax?: number;
 }
 
 /** The part of the rules the creature simulation follows; null: the adventure's. */

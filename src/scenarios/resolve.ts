@@ -1,7 +1,8 @@
 // Turns a lab scenario into the inputs of a world load: pose, record, book, edits, camps.
 import { createPlayerRecord, type ItemStack } from '../actions/playerRecord';
 import { campPlanner } from '../creatures/camps';
-import { GUARD_TRIP_RADIUS, HEALTH_MAX, PLAYER_EYE_HEIGHT } from '../game/config';
+import { GUARD_TRIP_RADIUS, PLAYER_EYE_HEIGHT } from '../game/config';
+import { maxHealthOf } from '../health/maxHealth';
 import { stairCellAt } from '../guards/chamber';
 import { nearestGuardCamp } from '../guards/guardCamps';
 import { EMPTY_PROGRESS } from '../progress/progress';
@@ -204,7 +205,7 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
       ...fresh,
       slots: slotsOf(scenario.inventory),
       xp: book?.xp ?? 0,
-      health: scenario.health ?? HEALTH_MAX,
+      health: scenario.health ?? maxHealthOf(book ?? fresh, story?.rules),
       respawn: scenario.respawn
         ? [
             anchor.x + scenario.respawn.x,

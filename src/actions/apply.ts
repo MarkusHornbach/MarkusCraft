@@ -8,10 +8,10 @@ import {
   REACH,
   REACH_TOLERANCE,
   DROWN_DAMAGE,
-  HEALTH_MAX,
   WORLD_HEIGHT,
 } from '../game/config';
-import { type DamageCause, applyDamage, fallDamage, heal } from '../health/health';
+import { type DamageCause, applyDamage, fallDamage, feedFire, heal } from '../health/health';
+import { maxHealthOf } from '../health/maxHealth';
 import { speciesById } from '../creatures/species';
 import {
   type CreatureReader,
@@ -23,8 +23,9 @@ import {
   tooEarly,
 } from '../hunting/attack';
 import { healOf } from '../hunting/food';
+import { allowedCount, foodAllowed, foodCount } from '../hunting/foodLimit';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
-import { type RestOutcome, inDanger, isNight } from '../health/rest';
+import { type FireOutcome, type RestOutcome, inDanger, isNight } from '../health/rest';
 import { breakTimeMs, dropOf } from '../items/hardness';
 import { type BlockReader, breakResult } from '../player/interaction';
 import { playerIntersectsBlock } from '../player/physics';
@@ -63,7 +64,7 @@ import { decayedLeaves } from '../world/leafDecay';
 import { feetInGround } from '../creatures/ground';
 import type { CellEdit } from '../story/areas';
 import type { StoryRules } from '../story/rules';
-import type { Action } from './actions';
+import type { Action, ChestMoveAction } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
 
 /**
@@ -76,7 +77,7 @@ import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from '
  * that Creative may not break while it holds items (Phase 8 part B3a); `gone` for a hit
  * on a creature that is not there or is dying (no text), `healthy` for eating at full
  * health (Phase 9 part C); `protected` for an edit in a protected area of a story world
- * (Kit 1b).
+ * (Kit 1b); `food` for food beyond what a story lets a player carry (Trial 1c).
  */
 export type RejectReason =
   | 'reach'
@@ -95,6 +96,7 @@ export type RejectReason =
   | 'healthy'
   | 'protected'
   | 'done'
+  | 'food'
   | 'invalid';
 
 export interface BlockChange {
@@ -203,14 +205,21 @@ export type ActionResult =
       states?: StateChange[];
       /** `hurt` (Phase 9 part B): the actor's vitals after it, for the session to keep. */
       vitals?: Vitals;
-      /** `hurt`: the player died (the record is already full again). */
-      death?: { cause: DamageCause };
+      /**
+       * `hurt`: the player died (the record is already as it wakes); `foodLost` (Trial 1c): the
+       * death took food it carried.
+       */
+      death?: { cause: DamageCause; foodLost?: true };
       /** `hit` (Phase 9 part C): what happens to the creature. */
       creature?: CreatureHitResult;
       /** A kill's drops did not all fit: the rest is lost ("Inventory full"). */
       lost?: true;
+      /** Trial 1c: food stayed behind (in the chest) or was lost (a kill's): the limit. */
+      foodLeft?: true;
       /** `rest` (Camp 1b): what the use of the campfire did besides binding the point. */
       rest?: RestOutcome;
+      /** `rest` with a story's fuel in the hand (Trial 1c): what feeding the fire did. */
+      fire?: FireOutcome;
       /** `break` (Camp 1b): cells whose campfire this break removed (bindings to them end). */
       campfires?: [number, number, number][];
     }
@@ -229,6 +238,19 @@ function changed(record: PlayerRecord, slots: PlayerRecord['slots']): ActionResu
 /** The item in the selected bar slot, or null for an empty hand. */
 export function heldItem(record: PlayerRecord): number | null {
   return record.slots[record.selectedSlot]?.item ?? null;
+}
+
+/** Trial 1c: the pieces of food the actor may carry; undefined: no limit. */
+function foodMaxOf(ctx: ActionContext): number | undefined {
+  return ctx.mode === 'gathering' ? ctx.rules?.foodMax : undefined;
+}
+
+/** Trial 1c: whether a chest's contents would bring more food than the actor may carry. */
+function tooMuchFood(ctx: ActionContext, contents: Slots): boolean {
+  const max = foodMaxOf(ctx);
+  if (max === undefined) return false;
+  const more = foodCount(contents);
+  return more > 0 && foodCount(ctx.record.slots) + more > max;
 }
 
 /** Rules shared by all block actions: inside the height range and within reach. */
@@ -314,7 +336,7 @@ function chestChanged(
   z: number,
   chest: Slots,
   player: Slots | null,
-): ActionResult {
+): Extract<ActionResult, { ok: true }> {
   return {
     ok: true,
     blocks: [],
@@ -372,6 +394,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       // A chest's contents come out with it: all of it fits, or the break does not start.
       const out = [...(drop ? [drop] : []), ...contentsAt(ctx, block, x, y, z)];
       if (!fitsAll(ctx.record.slots, out)) return reject('full');
+      if (tooMuchFood(ctx, out)) return reject('food');
       const player: PlayerRecord = { ...ctx.record, breaking: { x, y, z, startMs: nowMs } };
       return { ok: true, blocks: [], player, notices: [] };
     }
@@ -422,6 +445,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const required = breakTimeMs(block, held) ?? 0;
       if (nowMs - started.startMs < required - BREAK_TOLERANCE_MS) return reject('early');
       const drop = dropOf(block, held);
+      if (tooMuchFood(ctx, contents)) return reject('food');
       let slots = ctx.record.slots;
       const notices: Notice[] = [];
       // The block's item and a chest's contents: all of them, or the block stays.
@@ -514,8 +538,10 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       }
       const taken = takeIngredients(ctx.record.slots, recipe);
       if (!taken) return reject('missing');
+      const { item, count } = recipe.result;
+      if (allowedCount(taken, item, count, foodMaxOf(ctx)) < count) return reject('food');
       // Nothing may get lost: the whole result must fit, or nothing is made.
-      const added = addItems(taken, recipe.result.item, recipe.result.count);
+      const added = addItems(taken, item, count);
       if (added.left > 0) return reject('full');
       return changed(ctx.record, added.slots);
     }
@@ -551,9 +577,15 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       }
       const target = toChest ? chest.slots : ctx.record.slots;
       const moved = transferStack(source, from, target, to, merge);
+      const [chestAfter, mine] = fromChest
+        ? [moved.source, moved.target]
+        : [moved.target, moved.source];
+      if (foodAllowed(ctx.record.slots, mine, foodMaxOf(ctx))) {
+        return chestChanged(ctx, x, y, z, chestAfter, mine);
+      }
       return fromChest
-        ? chestChanged(ctx, x, y, z, moved.source, moved.target)
-        : chestChanged(ctx, x, y, z, moved.target, moved.source);
+        ? takeSomeFood(ctx, action, chest.slots, source[from] as ItemStack)
+        : reject('food');
     }
     case 'quickMove': {
       const { x, y, z, slot, fromChest } = action;
@@ -565,13 +597,18 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       if (!stack || stack.item !== action.item) return reject('missing');
       const target = fromChest ? ctx.record.slots : chest.slots;
       const order = fromChest ? playerOrder(ctx.mode) : CHEST_ORDER;
-      const added = addItemsInOrder(target, stack.item, stack.count, order);
-      if (added.left === stack.count) return reject('full');
+      // Trial 1c: food beyond the limit stays in the chest.
+      const max = fromChest ? foodMaxOf(ctx) : undefined;
+      const count = allowedCount(target, stack.item, stack.count, max);
+      if (count === 0) return reject('food');
+      const added = addItemsInOrder(target, stack.item, count, order);
+      if (added.left === count) return reject('full');
       // What does not fit stays where it was.
-      const rest = added.left > 0 ? { item: stack.item, count: added.left } : null;
-      const left = setSlot(source, slot, rest);
+      const stays = stack.count - count + added.left;
+      const left = setSlot(source, slot, stays > 0 ? { item: stack.item, count: stays } : null);
+      const more = count < stack.count ? { foodLeft: true as const } : {};
       return fromChest
-        ? chestChanged(ctx, x, y, z, left, added.slots)
+        ? { ...chestChanged(ctx, x, y, z, left, added.slots), ...more }
         : chestChanged(ctx, x, y, z, added.slots, left);
     }
     case 'takeAll': {
@@ -582,18 +619,25 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       let player = ctx.record.slots;
       let slots: Slots = chest.slots;
       let moved = false;
+      let foodLeft = false;
       const order = playerOrder(ctx.mode);
       for (let i = 0; i < CHEST_SLOTS; i++) {
         const stack = slots[i];
         if (!stack) continue;
-        const added = addItemsInOrder(player, stack.item, stack.count, order);
-        if (added.left === stack.count) continue;
+        const count = allowedCount(player, stack.item, stack.count, foodMaxOf(ctx));
+        if (count < stack.count) foodLeft = true;
+        const added = addItemsInOrder(player, stack.item, count, order);
+        if (added.left === count) continue;
         moved = true;
         player = added.slots;
-        slots = setSlot(slots, i, added.left > 0 ? { item: stack.item, count: added.left } : null);
+        const stays = stack.count - count + added.left;
+        slots = setSlot(slots, i, stays > 0 ? { item: stack.item, count: stays } : null);
       }
-      if (!moved) return reject('full');
-      return chestChanged(ctx, x, y, z, slots, player);
+      if (!moved) return reject(foodLeft ? 'food' : 'full');
+      return {
+        ...chestChanged(ctx, x, y, z, slots, player),
+        ...(foodLeft ? { foodLeft: true as const } : {}),
+      };
     }
     case 'openChest': {
       const chest = chestAt(ctx, action.x, action.y, action.z);
@@ -619,6 +663,8 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const at = ctx.record.respawn;
       const same = at !== null && at[0] === x && at[1] === y && at[2] === z;
       const player: PlayerRecord | null = same ? null : { ...ctx.record, respawn: [x, y, z] };
+      const fuel = ctx.mode === 'gathering' ? ctx.rules?.fire?.fuel : undefined;
+      if (fuel !== undefined && heldItem(ctx.record) === fuel) return feed(ctx, player, nowMs);
       let rest: RestOutcome = 'day';
       if (ctx.time !== undefined && isNight(ctx.time)) {
         // Creative has no health and no danger.
@@ -651,7 +697,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
         ctx.vitals ?? FRESH_VITALS,
         { cause: action.cause, amount },
         nowMs,
-        ctx.rules?.regenIntervalMs,
+        ctx.rules,
       );
       return {
         ok: true,
@@ -659,7 +705,9 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
         player: out.record === ctx.record ? null : out.record,
         notices: [],
         vitals: out.vitals,
-        ...(out.died ? { death: { cause: out.died } } : {}),
+        ...(out.died
+          ? { death: { cause: out.died, ...(out.foodLost ? { foodLost: true as const } : {}) } }
+          : {}),
       };
     }
     case 'hit':
@@ -669,14 +717,62 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const points = healOf(action.item);
       if (points <= 0) return reject('invalid');
       if (ctx.record.slots[action.slot]?.item !== action.item) return reject('missing');
-      if (ctx.record.health >= HEALTH_MAX) return reject('healthy');
+      if (ctx.record.health >= maxHealthOf(ctx.record, ctx.rules)) return reject('healthy');
       const slots = removeItems(ctx.record.slots, action.slot, 1);
       if (!slots) return reject('missing');
       // Only the slot and the health change: a break in progress goes on.
-      const player = heal({ ...ctx.record, slots }, points);
+      const player = heal({ ...ctx.record, slots }, points, ctx.rules);
       return { ok: true, blocks: [], player, notices: [] };
     }
   }
+}
+
+/**
+ * A `chestMove` out of the chest that would bring more food than the actor may carry (Trial 1c):
+ * into an empty slot or onto the same food as much as is allowed moves and the rest stays in the
+ * chest; a swap is refused whole.
+ */
+function takeSomeFood(
+  ctx: ActionContext,
+  { x, y, z, from, to }: ChestMoveAction,
+  chest: Slots,
+  stack: ItemStack,
+): ActionResult {
+  const there = ctx.record.slots[to];
+  const count = allowedCount(ctx.record.slots, stack.item, stack.count, foodMaxOf(ctx));
+  if (count === 0 || (there && there.item !== stack.item)) return reject('food');
+  const some = setSlot(chest, from, { item: stack.item, count });
+  const moved = transferStack(some, from, ctx.record.slots, to);
+  const stays = stack.count - count + (moved.source[from]?.count ?? 0);
+  const left = setSlot(moved.source, from, { item: stack.item, count: stays });
+  return { ...chestChanged(ctx, x, y, z, left, moved.target), foodLeft: true };
+}
+
+/**
+ * `rest` with the story's fuel in the hand (Trial 1c): binds the respawn point like any use
+ * (`bound`: the record with it, null if it was bound already) and burns one piece, which heals
+ * the player to full over `rules.fire.healMs`. Nothing is spent at full health, while a fed fire
+ * still heals, or with an enemy after the player.
+ */
+function feed(ctx: ActionContext, bound: PlayerRecord | null, nowMs: number): ActionResult {
+  const record = bound ?? ctx.record;
+  const vitals = ctx.vitals ?? FRESH_VITALS;
+  const keep = (fire: FireOutcome): ActionResult => {
+    return { ok: true, blocks: [], player: bound, notices: [], fire };
+  };
+  if (record.health >= maxHealthOf(record, ctx.rules)) return keep('full');
+  if (vitals.fed) return keep('burning');
+  if (ctx.targeted) return keep('danger');
+  const slots = removeItems(record.slots, record.selectedSlot, 1);
+  if (!slots || !ctx.rules) return reject('missing');
+  return {
+    ok: true,
+    blocks: [],
+    player: { ...record, slots, breaking: null },
+    notices: [],
+    vitals: feedFire(record, vitals, nowMs, ctx.rules),
+    fire: 'fed',
+  };
 }
 
 /**
@@ -724,13 +820,17 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
   let slots = ctx.record.slots;
   const notices: Notice[] = [];
   let lost = false;
+  let foodLeft = false;
   if (killed) {
     for (const drop of huntDropsOf(target.species, target.tier)) {
       const count = drop.count * (target.drops ?? 1);
       if (count === 0) continue;
-      const added = addItems(slots, drop.item, count);
+      // Trial 1c: food beyond the limit is lost, since nothing lies on the ground.
+      const take = allowedCount(slots, drop.item, count, foodMaxOf(ctx));
+      if (take < count) foodLeft = true;
+      const added = addItems(slots, drop.item, take);
       if (added.left > 0) lost = true;
-      if (added.left < count) noteItem(notices, drop.item, count - added.left);
+      if (added.left < take) noteItem(notices, drop.item, take - added.left);
       slots = added.slots;
     }
   }
@@ -750,6 +850,7 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
       ...from,
     },
     ...(lost ? { lost: true as const } : {}),
+    ...(foodLeft ? { foodLeft: true as const } : {}),
   };
 }
 

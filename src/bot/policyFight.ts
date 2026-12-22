@@ -1,8 +1,15 @@
 // The goal bot asks the fight policy (Balance 1a, plan 6.9): the foes as the bot sees them, one decision, and the cell steps that carry it out.
-import { BOT_REACTION_MS, BOT_RETREAT_BELOW } from '../game/config';
+import { BOT_REACTION_MS, BOT_RETREAT_BELOW, HEALTH_MAX } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
 import { isFighting } from '../enemies/hostile';
-import { type FightMemory, type FightMove, type FoeView, botStyle, decide } from '../combat/policy';
+import {
+  type FightMemory,
+  type FightMove,
+  type FightStyle,
+  type FoeView,
+  botStyle,
+  decide,
+} from '../combat/policy';
 import type { Bot } from './Bot';
 import { wait } from './hunt';
 import { type Cell as WalkCell, isStanding } from './walk';
@@ -75,6 +82,17 @@ function freeSide(bot: Bot, sign: 1 | -1, fx: number, fz: number): number {
   return n;
 }
 
+/**
+ * The bot's style for its health now: Trial 1c: full health may be more than the adventure's,
+ * and where waiting does not heal a retreat only makes the foes whole, so there is none.
+ */
+function styleOf(bot: Bot): FightStyle {
+  const full = bot.fullHealth;
+  if (full === HEALTH_MAX && !bot.healsByFire) return BOT_STYLE;
+  const style = botStyle(BOT_REACTION_MS, BOT_RETREAT_BELOW, full);
+  return bot.healsByFire ? { ...style, retreats: false } : style;
+}
+
 /** One decision of the bot's style. `food`: whether the bot has food to eat. */
 export function botDecide(
   bot: Bot,
@@ -95,7 +113,7 @@ export function botDecide(
       foes,
       freeSide: (sign, fx, fz) => freeSide(bot, sign, fx, fz),
     },
-    BOT_STYLE,
+    styleOf(bot),
     memory,
   );
 }

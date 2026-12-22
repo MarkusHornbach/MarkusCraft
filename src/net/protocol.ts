@@ -550,6 +550,8 @@ const REJECT_REASONS: readonly RejectReason[] = [
   'protected',
   // Guide 1a: every hint level of the task is open.
   'done',
+  // Trial 1c: more food than the story lets a player carry.
+  'food',
 ];
 
 /** A snapshot's state: the save format's checks, with chunk coordinates in front. */

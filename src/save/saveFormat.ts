@@ -11,6 +11,7 @@ import {
 } from '../actions/playerRecord';
 import {
   BOOK_VERSION,
+  HEALTH_CAP,
   HEALTH_MAX,
   CHEST_SLOTS,
   CHUNK_VOLUME,
@@ -306,7 +307,8 @@ export function decodePlayer(
   const record = { slots, selectedSlot: value.selectedSlot, breaking };
   // Formats 1–6 knew no health, so a loaded player is full.
   const health = format < 7 ? HEALTH_MAX : value.health;
-  if (!isInt(health, 1, HEALTH_MAX)) return null;
+  // Format 10 (Trial 1c): a story may count full health by level, up to `HEALTH_CAP`.
+  if (!isInt(health, 1, format < 10 ? HEALTH_MAX : HEALTH_CAP)) return null;
   // Formats 1–8 knew no respawn point (Camp 1b); format 9 stores null or a cell.
   let respawn: PlayerRecord['respawn'] = null;
   if (format >= 9) {
