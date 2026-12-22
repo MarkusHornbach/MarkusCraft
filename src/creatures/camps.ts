@@ -38,6 +38,8 @@ const CELL_SPAN = 2 ** 21;
  * camp (below 2⁴²), below the test camps.
  */
 export const STORY_CAMP_BASE = 2 ** 45;
+/** A story's dark areas (Trial 1d) count from here, between the story and the test camps. */
+export const DARK_CAMP_BASE = STORY_CAMP_BASE + 2 ** 20;
 /** Test camps (test API, bench) count from here, above every grid camp. */
 export const TEST_CAMP_BASE = 2 ** 46;
 /** Slots of a camp: a creature id is `campId * CAMP_SLOTS + slot`. */

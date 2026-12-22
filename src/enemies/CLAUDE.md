@@ -1,7 +1,7 @@
 # src/enemies/ — hostile creatures (Phase 9 part D)
 
 Pure core, tested in Node. Plan: `docs/phase-9d-plan.md`; reports 9d1, 9d2. Closed grounds,
-`HostileRules` (Trial 1b): `docs/trial-details.md`. The feel values
+`HostileRules`, the Murkling (`safeLight.ts`, `darkGrid.ts`, `darkPack.ts`): `docs/trial-details.md`. The feel values
 ("Gentle") are the constants under "First enemies" in `src/game/config.ts`.
 
 ## Files

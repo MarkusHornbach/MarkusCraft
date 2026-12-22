@@ -59,7 +59,7 @@ export const DEV_JUMPS: readonly { label: string; target: JumpTarget }[] = [
   { label: 'Ravine', target: { kind: 'anchor', anchor: 'ravine' } },
   { label: 'Mine shaft', target: { kind: 'anchor', anchor: 'shaftChamber' } },
   // A chamber species (the Cragkeeper) has its own jump and camp (Phase 9 part E1).
-  ...SPECIES.filter((s) => s.habitat !== 'chamber').map((s) => ({
+  ...SPECIES.filter((s) => s.habitat !== 'chamber' && s.habitat !== 'dark').map((s) => ({
     label: `${s.name} camp`,
     target: { kind: 'camp', species: s.id } as JumpTarget,
   })),
@@ -83,15 +83,16 @@ export interface DevCamp {
  * Balance 1a adds a single foe per hostile tier and the strong Cragkeeper (the arena).
  */
 export const DEV_CAMPS: readonly DevCamp[] = [
-  ...SPECIES.filter((s) => s.habitat !== 'chamber').flatMap((s): DevCamp[] =>
-    s.hostile
-      ? [
-          { label: `${s.name} camp`, species: s.id, tier: 1 },
-          { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 },
-          { label: `Single ${s.name}`, species: s.id, tier: 1, count: 1 },
-          { label: `Single strong ${s.name}`, species: s.id, tier: 2, count: 1 },
-        ]
-      : [{ label: `${s.name} camp`, species: s.id, tier: 1 }],
+  ...SPECIES.filter((s) => s.habitat !== 'chamber' && s.habitat !== 'dark').flatMap(
+    (s): DevCamp[] =>
+      s.hostile
+        ? [
+            { label: `${s.name} camp`, species: s.id, tier: 1 },
+            { label: `Strong ${s.name.toLowerCase()} camp`, species: s.id, tier: 2 },
+            { label: `Single ${s.name}`, species: s.id, tier: 1, count: 1 },
+            { label: `Single strong ${s.name}`, species: s.id, tier: 2, count: 1 },
+          ]
+        : [{ label: `${s.name} camp`, species: s.id, tier: 1 }],
   ),
   ...SPECIES.filter((s) => s.habitat === 'chamber').flatMap((s): DevCamp[] => [
     { label: `${s.name} camp`, species: s.id, tier: 1, guard: true },

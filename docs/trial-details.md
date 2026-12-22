@@ -88,3 +88,41 @@ not retreat to heal.
 
 Tests: `src/health/bodyRules.test.ts`, `src/actions/bodyRules.test.ts` (every action kind against the food limit),
 `src/save/maxHealthSave.test.ts`, `src/game/lab.test.ts`, `src/bot/story.slow.test.ts`, `e2e/bodyRules.spec.ts`.
+
+## The Murkling (1d)
+
+Species 5, habitat `'dark'`: no camp grid ever picks it, only `Story.dark` areas hold it. Constants `SAFE_LIGHT*` and
+`MURKLING_*` in `src/game/config.ts`; test story `kit-dark` (the dark hall, `TEST_DARK_HALL`).
+
+**Safe light.** `safeLight(light, day)` (`src/enemies/safeLight.ts`): block light, or by day (time below 0.5) sky light, of 8
+or more; used by the Murkling and nothing else. A torch in the hand is on screen only and never counts.
+
+**The grid.** `DarkGrid` (`darkGrid.ts`): flat arrays over the box around the area: standing cells, lit ones, homes (dark and
+4 blocks from every lit cell), pockets (connected dark cells with a home), the ways home, out of the light and to the
+hunted players. It is worked out again only when `Chunk.changed` of a chunk it lies in moved (`World` stamps every
+change of blocks or stored light), or day turns to night. A chunk that is not loaded and lit: the pack sleeps.
+
+**The pack.** `DarkPack` (`darkPack.ts`), one per area, owned by a `CampEntry` of `CreatureSim` (camp ids from
+`DARK_CAMP_BASE`). The sim keeps pool, picking, health, dying and respawn; the pack decides instead of `brain.ts` and
+`hostile.ts`: `update` once a tick, `step` per creature.
+
+- _Waiting:_ on home cells, two per pocket nearest to a player; idle ones of far pockets are moved there unseen, never
+  into a pocket where somebody is hunted.
+- _Hunting:_ a player in a dark cell (also in a jump) with a dark way to it. The bites follow a clock per player: due 0.5 s
+  after the step into the dark, then 0.5 s after each bite. The biter is called 0.3 s earlier, at most two at a time.
+  The strike lands only if the player still stands in the dark; so none reaches into the light.
+- _Light:_ in a lit cell it runs the shortest way into the dark; 8 cells or more from it, or in a dark
+  too small to be a home, it is gone and comes up elsewhere.
+- _Hits:_ no push and no call to its mates. A hit from safe light is refused `reach` (`CreatureView.shelters`).
+- _Killed:_ back after 20 s.
+
+**In the game.** `CreatureShell.setDarkAreas`, `setTime`; the areas come from `darkAreasOf(story)` (`src/story/dark.ts`). The
+eyes glow by `uEyes` in `src/render/Creatures.ts`.
+
+**The bot.** `walkOn` in a story with `dark` goes by `walkDark` (`src/bot/dark.ts`): each dark run without a stop at a sprint;
+before it, in the light, it eats until it can bear the run and one bite more, else the run fails.
+
+**Measuring.** `scripts/darkRun.ts` (`--runs`, `--seed`): bites and health lost by length, gait and weapon.
+
+Tests: `safeLight`, `darkPack` (`src/enemies/`), `src/combat/darkRun.slow.test.ts`, `src/creatures/simSpeed.perf.test.ts`,
+`src/story/check.test.ts`, `src/bot/story.slow.test.ts`, `e2e/murkling.spec.ts`.

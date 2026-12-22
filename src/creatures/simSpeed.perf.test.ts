@@ -10,6 +10,7 @@ import type { PlayerPoint } from './brain';
 import { CREATURE_DT } from './CreatureSim';
 import { SpeciesId } from './species';
 import { guardHome } from '../guards/chamber';
+import { darkSim, darkSite } from '../combat/darkRun';
 
 describe('creature sim speed (Phase 9A1 AC4.6)', () => {
   it('steps 32 creatures within the limit and sleeping camps for almost nothing', () => {
@@ -152,5 +153,35 @@ describe('creature sim speed with guards (Phase 9E1 AC9.1)', () => {
       `sim step: 4 Cragkeepers + 12 Snarlstumps + 16 animals median ${median.toFixed(4)} ms`,
     );
     expectFasterThan(median, 0.25, 'sim.guard');
+  });
+});
+
+describe('creature sim speed with Murklings (Trial 1d AC4.6)', () => {
+  it('steps six Murklings hunting a player to and fro within the limit', () => {
+    const site = darkSite();
+    const sim = darkSim(site);
+    const [x0, y, z] = site.lights[2];
+    const player: PlayerPoint = { x: x0 + 0.5, y, z: z + 0.5, id: 0, target: true };
+    let t = 0;
+    const tick = (): void => {
+      t += CREATURE_DT * 1000;
+      // Along the longest dark run and back, in and out of the light.
+      player.x = x0 + 10.5 + Math.sin(t / 2000) * 10;
+      sim.step(t, [player], site.view);
+    };
+    for (let i = 0; i < 400; i++) tick();
+    expect(sim.count).toBe(6);
+    const before = sim.stats.strikes;
+    const times: number[] = [];
+    for (let round = 0; round < 50; round++) {
+      const start = performance.now();
+      for (let i = 0; i < 20; i++) tick();
+      times.push((performance.now() - start) / 20);
+    }
+    expect(sim.stats.strikes).toBeGreaterThan(before);
+    times.sort((a, b) => a - b);
+    const median = times[times.length >> 1];
+    console.log(`sim step: 6 Murklings median ${median.toFixed(4)} ms`);
+    expectFasterThan(median, 0.2, 'sim.murklings');
   });
 });

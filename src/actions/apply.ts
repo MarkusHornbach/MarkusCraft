@@ -790,6 +790,8 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
   const box = { ...target, width: species.box.width, height: species.box.height };
   // Trial 1b: a creature of a closed ground cannot answer a hitter outside it: no hit counts.
   if (target.ground && !feetInGround(target.ground, ctx.pose)) return reject('reach');
+  // Trial 1d: nobody strikes a Murkling out of safe light.
+  if (target.shelters?.(ctx.pose)) return reject('reach');
   // A room's host checks against recent positions too (9C2); else the current one decides.
   const within = ctx.creatures?.within;
   // Balance 1: reach and cooldown are the held item's.

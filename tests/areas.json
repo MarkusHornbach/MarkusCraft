@@ -237,6 +237,7 @@
         "e2e/plates.spec.ts",
         "e2e/closedGround.spec.ts",
         "e2e/bodyRules.spec.ts",
+        "e2e/murkling.spec.ts",
         "e2e/story.spec.ts",
         "e2e/story1.spec.ts",
         "e2e/story1Places.spec.ts",
@@ -483,7 +484,8 @@
         "e2e/healthHud.spec.ts",
         "e2e/health.spec.ts",
         "e2e/combatReadout.spec.ts",
-        "e2e/bodyRules.spec.ts"
+        "e2e/bodyRules.spec.ts",
+        "e2e/murkling.spec.ts"
       ],
       "rank": 1
     },

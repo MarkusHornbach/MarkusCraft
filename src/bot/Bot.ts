@@ -75,6 +75,8 @@ import { unavailableText } from '../progress/view';
 import { hostileRulesOf } from '../story/rules';
 import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
+import { type BotDark, emptyDark, lightDarkAreas, walkDark } from './dark';
+import { darkAreasOf } from '../story/dark';
 import { FixedCells } from './fixedCells';
 import { AreaIndex, type CellEdit } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
@@ -463,6 +465,9 @@ export class Bot {
     );
   }
 
+  /** Trial 1d: the bot's runs through the dark. */
+  readonly darkRuns: BotDark = emptyDark();
+
   /** The time of day (Kit 1a, story worlds): the story's start time moved by bot time. */
   get timeOfDay(): number {
     const start = this.options.story?.time ?? 0;
@@ -617,6 +622,12 @@ export class Bot {
     this.creatureView = view;
     sim.setHostileRules(hostileRulesOf(this.options.story?.rules));
     this.syncStoryCamps();
+    const story = this.options.story;
+    if (story?.dark) {
+      lightDarkAreas(this, story);
+      sim.setDarkAreas(darkAreasOf(story));
+      sim.setTime(this.timeOfDay);
+    }
     sim.step(this.clockMs, [this.pose], view);
     return sim;
   }
@@ -641,6 +652,7 @@ export class Bot {
     const view = this.creatureView;
     if (!sim || !view) return;
     const players = [{ ...this.pose, id: SOLO_PLAYER, target: true }];
+    sim.setTime(this.timeOfDay);
     while (sim.nowMs + CREATURE_TICK_MS <= this.clockMs) {
       sim.tick(players, view);
       for (let i = 0; i < sim.strikes.count; i++) this.struck(sim.strikes.items[i].damage);
@@ -1579,7 +1591,12 @@ export class Bot {
       allowed,
     });
     if (found === null) return false;
-    this.walkPath(path);
+    if (this.options.story?.dark) {
+      this.startCreatures();
+      walkDark(this, path);
+    } else {
+      this.walkPath(path);
+    }
     return true;
   }
 

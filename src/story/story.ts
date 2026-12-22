@@ -1,5 +1,6 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
+import type { StoryDark } from './dark';
 import type { StoryCamp } from './camps';
 import type { StoryMark } from './mapItems';
 import type { StorySign } from './signs';
@@ -97,6 +98,8 @@ export interface Story {
   readonly chests?: readonly StoryChest[];
   /** Trial 1a: cells that hold another block while a condition holds (`appearing.ts`). */
   readonly appearing?: readonly StoryAppearing[];
+  /** Trial 1d: the areas Murklings live in (`dark.ts`); absent: there are none. */
+  readonly dark?: readonly StoryDark[];
   /** Trial 1a: the story's own body rules; every field absent: the adventure's. */
   readonly rules?: StoryRules;
   readonly book: StoryBook;

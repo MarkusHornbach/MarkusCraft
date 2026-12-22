@@ -232,6 +232,60 @@ export const TEST_HEARTH: Template = {
   },
 };
 
+/** Trial 1d: x of the dark hall's lights; between them 4, 7 and 9 dark cells on the middle line. */
+export const DARK_HALL_LIGHTS = [3, 18, 36, 56] as const;
+/** Its side niches (first and last x), one beside each dark run: room to wait in. */
+const DARK_HALL_NICHES = [
+  [10, 11],
+  [26, 28],
+  [45, 47],
+] as const;
+const DARK_HALL_X = 63;
+const DARK_HALL_Z = 25;
+
+/** One row of the dark hall at height `y`: walls, corridor (z 6–8), niches, window, chamber. */
+function darkHallRow(y: number, z: number): string {
+  let row = '';
+  for (let x = 0; x < DARK_HALL_X; x++) {
+    const corridor = z >= 6 && z <= 8 && x >= 1 && x <= DARK_HALL_X - 2;
+    const door = x === 0 && z === 7 && y <= 2;
+    const niche = z >= 1 && z <= 5 && DARK_HALL_NICHES.some(([a, b]) => x >= a && x <= b);
+    const chamber = z >= 10 && z <= 23 && x >= 1 && x <= 6;
+    const pane = z === 9 && x >= 2 && x <= 4 && y <= 2;
+    if (y === 0 || y === 4) row += '#';
+    else if (pane) row += 'G';
+    else if (y === 1 && z === 8 && DARK_HALL_LIGHTS.some((l) => l === x)) row += 'T';
+    else row += corridor || door || niche || chamber ? '.' : '#';
+  }
+  return row;
+}
+
+/**
+ * Trial 1d: a roofed hall with four torches, side niches beside the dark runs between them, and
+ * a window beside the first torch into a dark chamber nobody can enter.
+ */
+export const TEST_DARK_HALL: Template = {
+  id: 'test-dark-hall',
+  palette: { '#': Block.STONE_BRICKS, G: Block.GLASS, T: Block.TORCH, C: Block.CHEST, '.': 'air' },
+  layers: [0, 1, 2, 3, 4].map((y) =>
+    Array.from({ length: DARK_HALL_Z }, (_, z) => {
+      const row = darkHallRow(y, z);
+      // The supply chest beside the first light.
+      return y === 1 && z === 6 ? `${row.slice(0, 5)}C${row.slice(6)}` : row;
+    }),
+  ),
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    hall: { from: [1, 1, 1], to: [DARK_HALL_X - 2, 3, DARK_HALL_Z - 2] },
+    'light-1': { at: [DARK_HALL_LIGHTS[0], 1, 7] },
+    'light-2': { at: [DARK_HALL_LIGHTS[1], 1, 7] },
+    'light-3': { at: [DARK_HALL_LIGHTS[2], 1, 7] },
+    'light-4': { at: [DARK_HALL_LIGHTS[3], 1, 7] },
+    supply: { at: [5, 1, 6] },
+  },
+};
+
 /** Every test template (the round trip runs over all of them). */
 export const TEST_TEMPLATES: readonly Template[] = [
   TEST_YARD,
@@ -242,4 +296,5 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_PLATES,
   TEST_PAD,
   TEST_HEARTH,
+  TEST_DARK_HALL,
 ];

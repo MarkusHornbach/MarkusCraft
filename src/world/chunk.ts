@@ -13,6 +13,11 @@ export interface Chunk {
   light: Uint8Array | null;
   /** True once a mesh for the current block data has been handed to the renderer. */
   meshed: boolean;
+  /**
+   * Stamp of the last change of a block or a light value in the chunk (`World.stamp`): a
+   * reader that worked something out from both works it out again when it differs (Trial 1d).
+   */
+  changed: number;
 }
 
 const LAYER = CHUNK_SIZE * CHUNK_SIZE;
@@ -39,5 +44,5 @@ export function toLocalCoord(v: number): number {
 export function createChunk(cx: number, cz: number, blocks?: Uint8Array): Chunk {
   const data = blocks ?? new Uint8Array(CHUNK_VOLUME);
   if (data.length !== CHUNK_VOLUME) throw new Error('Chunk data has the wrong size');
-  return { cx, cz, blocks: data, light: null, meshed: false };
+  return { cx, cz, blocks: data, light: null, meshed: false, changed: 0 };
 }

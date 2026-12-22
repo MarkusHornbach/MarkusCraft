@@ -106,4 +106,4 @@ Chapter 6 uses the real creature sim (`src/hunting/CLAUDE.md`, "The bot"). The t
 (30–45) covers chapters 1–5; chapter 6 and loot trips have their own rows ("Hunting":
 `formatHunting`). Slow tests: ≥ 6 kills, recipes 22–24 in `BotRun.recipesCrafted`.
 
-In a story with a fed fire (Trial 1c) it eats and burns heartwood instead of waiting: `docs/trial-details.md`.
+In a story with dark areas (Trial 1d) it sprints from light to light (`dark.ts`). In a story with a fed fire (Trial 1c) it eats and burns heartwood instead of waiting: `docs/trial-details.md`.

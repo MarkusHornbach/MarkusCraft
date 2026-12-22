@@ -1141,3 +1141,46 @@ export const STORY3_STUCK_MS = 4000;
  * centre (blocks): farther than the longest weapon reaches.
  */
 export const GROUND_BACK_OFF = 5;
+
+// The Murkling (Trial 1d, storybook section 10): `src/enemies/darkPack.ts`.
+/** Safe light: block light, or by day sky light, of at least this. */
+export const SAFE_LIGHT = 8;
+/** Sky light counts as safe light while the time of day is below this (0 sunrise, 0.5 sunset). */
+export const SAFE_LIGHT_DAY_END = 0.5;
+export const MURKLING_WIDTH = 0.6;
+export const MURKLING_HEIGHT = 0.7;
+/** Two cuts of a stone sword (6), one of an iron sword (8). */
+export const MURKLING_HEALTH = 8;
+export const MURKLING_BITE = 3;
+/** Largest gap between the boxes at which a bite lands (blocks). */
+export const MURKLING_REACH = 1.5;
+/** … and the largest difference of the feet: a jump does not save. */
+export const MURKLING_STRIKE_DY = 2;
+export const MURKLING_WINDUP_MS = 300;
+export const MURKLING_COOLDOWN_MS = 700;
+/** Blocks per second: faster than a sprint (`SPRINT_SPEED` 5.6). */
+export const MURKLING_SPEED = 6.2;
+/** Its pace while it waits in the dark. */
+export const MURKLING_PROWL_SPEED = 1.8;
+/** Awake around a player at most. */
+export const MURKLING_AWAKE_MAX = 6;
+/** Biting by turns at most: in the wind-up or the rest after a bite. */
+export const MURKLING_BITERS = 2;
+/** The first bite falls this long after the step into the dark, then one each (ms). */
+export const MURKLING_BITE_EVERY_MS = 500;
+/** While nobody is in the dark it keeps at least this far from every lit standing cell (blocks). */
+export const MURKLING_LIGHT_GAP = 4;
+/** A killed one is back after this much simulation time (ms). */
+export const MURKLING_RESPAWN_MS = 20_000;
+/** It never appears nearer to a player than this (blocks). */
+export const MURKLING_APPEAR_MIN = 4;
+/** Those farther than this from every player come up nearer to one (blocks). */
+export const MURKLING_FOLLOW = 14;
+/** A Murkling this many cells deep in a new light, or deeper, is gone and comes up elsewhere. */
+export const MURKLING_FLEE_MAX = 8;
+/** The ones whose turn it is not wait at this gap from the player (blocks). */
+export const MURKLING_WAIT_GAP = 2.5;
+/** Cells of the box around a story's dark area at most (its grid is worked out at once). */
+export const DARK_GRID_MAX = 60_000;
+/** Dark areas of a story at most. */
+export const STORY_DARK_MAX = 16;

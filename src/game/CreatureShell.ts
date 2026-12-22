@@ -2,6 +2,7 @@
 // fixed-step loop alone and by the room while hosting; a guest draws the host's creatures.
 // Interpolated poses for the renderer, the F3 row and the test API.
 import type { PlacedStoryCamp } from '../story/camps';
+import type { PlacedDark } from '../enemies/darkPack';
 import type { HostileRules } from '../enemies/hostile';
 import {
   CREATURE_ROW_HURT,
@@ -641,6 +642,16 @@ export class CreatureShell {
   /** Kit 1b: the story camps that hold now; the sim keeps those that stay. */
   setStoryCamps(camps: readonly PlacedStoryCamp[]): void {
     this.sim?.setStoryCamps(camps);
+  }
+
+  /** Trial 1d: the dark areas of the open world's story (none: no Murkling anywhere). */
+  setDarkAreas(areas: readonly PlacedDark[]): void {
+    this.sim?.setDarkAreas(areas);
+  }
+
+  /** Trial 1d: the time of day, which decides whether sky light is safe light. */
+  setTime(timeOfDay: number): void {
+    this.sim?.setTime(timeOfDay);
   }
 
   /** Trial 1b: what the open world's story changes about hostile creatures. */

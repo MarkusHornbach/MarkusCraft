@@ -8,6 +8,11 @@ import {
   CRAG_RESPAWN_MS,
   CRAG_WALK_SPEED,
   CRAG_WIDTH,
+  MURKLING_HEALTH,
+  MURKLING_HEIGHT,
+  MURKLING_PROWL_SPEED,
+  MURKLING_RESPAWN_MS,
+  MURKLING_WIDTH,
   RING_WIDTH,
   SAFE_RADIUS,
   SNARL_GROUP_MAX,
@@ -46,8 +51,9 @@ export type Gait = 'hop' | 'walk';
 /**
  * `open` (Phase 9 part D): the common camp checks only, so it exists with every tree option.
  * `chamber` (Phase 9 part E): only guard camps hold it (`src/guards/guardCamps.ts`).
+ * `dark` (Trial 1d): only a story's dark areas hold it (`src/enemies/darkPack.ts`).
  */
-export type Habitat = 'meadow' | 'forestEdge' | 'open' | 'chamber';
+export type Habitat = 'meadow' | 'forestEdge' | 'open' | 'chamber' | 'dark';
 
 /** One species: plain data. Feel values, chosen conservatively (Phase 9A1 report). */
 export interface Species {
@@ -85,6 +91,7 @@ export const SpeciesId = {
   BRAMBLEBUCK: 2,
   SNARLSTUMP: 3,
   CRAGKEEPER: 4,
+  MURKLING: 5,
 } as const;
 
 const ALWAYS: SpawnCondition = { kind: 'always' };
@@ -171,6 +178,27 @@ export const SPECIES: readonly Species[] = [
     respawnMs: CRAG_RESPAWN_MS,
     health: CRAG_HEALTH_1,
   },
+  {
+    // Trial 1d (Story 3): lives in a story's named dark areas only, never in a camp; its
+    // behaviour is `DarkPack`'s, not the hostile brain's.
+    id: SpeciesId.MURKLING,
+    name: 'Murkling',
+    box: { width: MURKLING_WIDTH, height: MURKLING_HEIGHT },
+    gait: 'walk',
+    walkSpeed: MURKLING_PROWL_SPEED,
+    fleeSpeed: 0,
+    fleeRadius: 0,
+    calmRadius: 0,
+    leash: 8,
+    group: { min: 1, max: 1 },
+    habitat: 'dark',
+    hostile: true,
+    rings: { min: 1, max: Infinity },
+    condition: ALWAYS,
+    weight: 1,
+    respawnMs: MURKLING_RESPAWN_MS,
+    health: MURKLING_HEALTH,
+  },
 ];
 
 /** The species of an id in a table, or null for 0 and unknown ids (a newer build's). */
@@ -198,7 +226,8 @@ export function checkSpeciesTable(table: readonly Species[]): string[] {
     ids.add(s.id);
     if (s.hostile && s.rings.min < 1) problems.push(`${s.name}: hostile inside the safe zone`);
     if (s.rings.min > s.rings.max) problems.push(`${s.name}: empty rings`);
-    if (s.habitat === 'chamber' && !s.hostile) problems.push(`${s.name}: chamber not hostile`);
+    if ((s.habitat === 'chamber' || s.habitat === 'dark') && !s.hostile)
+      problems.push(`${s.name}: ${s.habitat} not hostile`);
     // A hostile species never flees (Phase 9 part D).
     if (!s.hostile && s.calmRadius <= s.fleeRadius)
       problems.push(`${s.name}: calm radius not beyond flee`);

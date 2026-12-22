@@ -112,4 +112,4 @@ which its chapter is open and its flag set; the Tasks tab and the tracker show "
 
 Moved to `docs/story-internals.md`.
 
-`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, body rules (Trial 1c): `docs/trial-details.md`.
+`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`.

@@ -214,6 +214,7 @@ import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/con
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
+import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
@@ -1372,6 +1373,7 @@ export class Game {
   private syncStoryCamps(): void {
     const story = this.story;
     this.creatures.setHostileRules(hostileRulesOf(story?.rules));
+    this.creatures.setDarkAreas(darkAreasOf(story));
     if (!story?.camps || !this.meta) {
       this.storyCampsHeld = [];
       return;
@@ -4055,6 +4057,7 @@ export class Game {
     }
     // Creatures move after the player (every third step, Phase 9 part A1).
     // Hostile creatures go for the player while health is on and it is alive (Phase 9D).
+    this.creatures.setTime(this.time);
     this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
     this.stepReadout();
     if (this.lab) {

@@ -194,6 +194,26 @@ function cragColor(
   }
 }
 
+// Murkling (Trial 1d): soot with a cold tint, pale eyes that show where nothing else does.
+const SOOT: Rgb = [34, 32, 42];
+const SOOT_DARK: Rgb = [20, 18, 26];
+const SOOT_DUST: Rgb = [52, 50, 62];
+const PALE_EYE: Rgb = [222, 236, 214];
+const MURK_MOUTH: Rgb = [12, 12, 18];
+
+/** The Murkling's texel: streaked soot, two tall pale eyes over a black mouth. */
+function murkColor(b: ModelBox, face: BoxFace, s: number, t: number, w: number, h: number): Rgb {
+  if (b.role === Role.HEAD && face === 'front') {
+    const inEye = s <= 1 || s >= w - 2;
+    if (inEye && t >= 1 && t <= 3) return PALE_EYE;
+    if (t === 4 && s >= 1 && s <= w - 2) return MURK_MOUTH;
+    return SOOT_DARK;
+  }
+  if (b.role === Role.CROWN) return t === 0 ? SOOT_DUST : SOOT_DARK;
+  if (face === 'bottom' || t >= h - 1) return SOOT_DARK;
+  return (s * 5 + t * 3) % 7 === 0 ? SOOT_DUST : SOOT;
+}
+
 /** Colour of one texel of a box's face; `s`, `t` from the face's top left as seen from outside. */
 function texelColor(
   species: number,
@@ -207,6 +227,7 @@ function texelColor(
 ): Rgb {
   if (species === SpeciesId.SNARLSTUMP) return stumpColor(tier, b, face, s, t, w, h);
   if (species === SpeciesId.CRAGKEEPER) return cragColor(tier, b, face, s, t, w, h);
+  if (species === SpeciesId.MURKLING) return murkColor(b, face, s, t, w, h);
   if (species === SpeciesId.TUFTHOP) {
     switch (b.role) {
       case Role.EAR:

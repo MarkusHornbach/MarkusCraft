@@ -10,6 +10,7 @@ import { Block } from '../world/blocks';
 import type { Story } from './story';
 import {
   TEST_ARCH,
+  TEST_DARK_HALL,
   TEST_ELL,
   TEST_HEARTH,
   TEST_PAD,
@@ -928,6 +929,63 @@ export const KIT_BODY: Story = {
   recipes: 'all',
 };
 
+/** A trigger that sets a flag at a light of the dark hall. */
+const atLight = (n: number) =>
+  ({ id: `light-${n}`, when: { inArea: `at-light-${n}` }, set: [`light-${n}.reached`] }) as const;
+
+/**
+ * Trial 1d's story of the dark (scenarios `murklings`, `murkling-window`): a hall with four
+ * lights, 4, 7 and 9 dark steps between them, and Story 3's body rules. Alone only.
+ */
+export const KIT_DARK: Story = {
+  id: 'kit-dark',
+  name: 'Test story: dark hall',
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  rooms: false,
+  time: 0.25,
+  start: { at: 'dark.light-1', yaw: -Math.PI / 2 },
+  placements: [
+    { id: 'dark', template: TEST_DARK_HALL, at: [8, 0, -7], rotation: 0, onSurface: true },
+  ],
+  areas: [
+    { id: 'hall', boxes: [{ marker: 'dark.hall' }] },
+    { id: 'at-light-2', boxes: [{ marker: 'dark.light-2', margin: 1 }] },
+    { id: 'at-light-3', boxes: [{ marker: 'dark.light-3', margin: 1 }] },
+    { id: 'at-light-4', boxes: [{ marker: 'dark.light-4', margin: 1 }] },
+  ],
+  dark: [{ id: 'hall', area: 'hall', count: 6 }],
+  chests: [
+    {
+      id: 'supply',
+      at: 'dark.supply',
+      items: [
+        { item: Item.STONE_SWORD, count: 1 },
+        { item: Item.COOKED_MEAT, count: 6 },
+      ],
+    },
+  ],
+  triggers: [
+    { id: 'supply', when: { hasItem: Item.COOKED_MEAT }, set: ['supply.taken'], once: true },
+    atLight(2),
+    atLight(3),
+    atLight(4),
+  ],
+  rules: STORY3_RULES,
+  book: {
+    chapters: [{ id: 1000, title: 'Test chapter: the dark hall' }],
+    tasks: [
+      flagTask(1000, 'Test task: take the supply', 'supply.taken', 10),
+      flagTask(1001, 'Test task: reach the second light', 'light-2.reached', 10),
+      flagTask(1002, 'Test task: reach the third light', 'light-3.reached', 10),
+      flagTask(1003, 'Test task: reach the last light', 'light-4.reached', 10),
+    ],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -942,4 +1000,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_SITES,
   KIT_PLATES,
   KIT_BODY,
+  KIT_DARK,
 ];

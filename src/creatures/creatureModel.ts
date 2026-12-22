@@ -7,11 +7,12 @@ export const CREATURE_TEXELS_PER_BLOCK = 16;
 /**
  * The creature atlas in texels: the animals in rows 0–63 (Phase 9A1), the Snarlstump's
  * tier 1 in rows 64–95 and its tier 2 in rows 96–127 (Phase 9D1), the Cragkeeper's tier 1
- * in rows 128–191 and its tier 2 in rows 192–255 (Phase 9E1); each appended below, so the
+ * in rows 128–191 and its tier 2 in rows 192–255 (Phase 9E1), the Murkling in rows 256–287
+ * (Trial 1d); each appended below, so the
  * texels above never move.
  */
 export const CREATURE_ATLAS_W = 64;
-export const CREATURE_ATLAS_H = 256;
+export const CREATURE_ATLAS_H = 288;
 /** Rows between the Snarlstump's tier 1 and tier 2 faces. */
 export const TIER_ATLAS_ROWS = 32;
 /** Rows between the Cragkeeper's tier 1 and tier 2 faces. */
@@ -247,11 +248,32 @@ const CRAGKEEPER: CreatureModel = {
   ],
 };
 
+/**
+ * Murkling (Trial 1d): a low hunched lump of soot on four stubs, three ragged tufts along its
+ * back and a wide flat face that is mostly two pale eyes. 11 texels tall (the box, 0.7 blocks).
+ */
+const MURKLING: CreatureModel = {
+  species: SpeciesId.MURKLING,
+  headPivot: [0, 5, 2],
+  boxes: [
+    box(Role.BODY, [-4, 2, -5], [4, 9, 3], [0, 2, 0], 0, 256),
+    box(Role.HEAD, [-3, 3, 1], [3, 9, 5], [0, 5, 2], 0, 264),
+    box(Role.CROWN, [-3, 9, -3], [-1, 11, -1], [-2, 9, -2], 32, 264),
+    box(Role.CROWN, [1, 9, -4], [3, 11, -2], [2, 9, -3], 32, 264),
+    box(Role.CROWN, [-1, 9, 0], [1, 11, 2], [0, 9, 1], 32, 264),
+    box(Role.LEG_FL, [2, 0, 1], [4, 2, 3], [3, 2, 2], 48, 256),
+    box(Role.LEG_FR, [-4, 0, 1], [-2, 2, 3], [-3, 2, 2], 48, 256),
+    box(Role.LEG_BL, [2, 0, -5], [4, 2, -3], [3, 2, -4], 48, 256),
+    box(Role.LEG_BR, [-4, 0, -5], [-2, 2, -3], [-3, 2, -4], 48, 256),
+  ],
+};
+
 export const CREATURE_MODELS: readonly CreatureModel[] = [
   TUFTHOP,
   BRAMBLEBUCK,
   SNARLSTUMP,
   CRAGKEEPER,
+  MURKLING,
 ];
 
 /** The model of a species, or null for an unknown id. */

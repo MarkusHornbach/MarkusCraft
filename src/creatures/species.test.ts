@@ -12,19 +12,21 @@ import {
 } from './species';
 
 describe('species table (Phase 9A1 AC1.1)', () => {
-  it('pins ids 1 to 4 and their names (Phase 9D1 AC1.1, Phase 9E1 AC1.1)', () => {
+  it('pins ids 1 to 5 and their names (Phase 9D1 AC1.1, Phase 9E1 AC1.1, Trial 1d)', () => {
     expect(SpeciesId).toEqual({
       NONE: 0,
       TUFTHOP: 1,
       BRAMBLEBUCK: 2,
       SNARLSTUMP: 3,
       CRAGKEEPER: 4,
+      MURKLING: 5,
     });
     expect(SPECIES.map((s) => [s.id, s.name])).toEqual([
       [1, 'Tufthop'],
       [2, 'Bramblebuck'],
       [3, 'Snarlstump'],
       [4, 'Cragkeeper'],
+      [5, 'Murkling'],
     ]);
   });
 
@@ -71,7 +73,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
       expect(typeof s.box.width).toBe('number');
       expect(typeof s.box.height).toBe('number');
       expect(['hop', 'walk']).toContain(s.gait);
-      expect(['meadow', 'forestEdge', 'open', 'chamber']).toContain(s.habitat);
+      expect(['meadow', 'forestEdge', 'open', 'chamber', 'dark']).toContain(s.habitat);
       expect(typeof s.hostile).toBe('boolean');
       expect(s.condition.kind).toBe('always');
       for (const key of ['walkSpeed', 'leash'] as const) expect(s[key]).toBeGreaterThan(0);
@@ -135,7 +137,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
 
   it('ignores unknown ids', () => {
     expect(speciesById(0)).toBeNull();
-    expect(speciesById(5)).toBeNull();
+    expect(speciesById(6)).toBeNull();
     expect(speciesById(-1)).toBeNull();
     expect(speciesById(Number.NaN)).toBeNull();
     expect(speciesById(1)?.name).toBe('Tufthop');
@@ -144,7 +146,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
   it('is a valid table', () => {
     expect(checkSpeciesTable(SPECIES)).toEqual([]);
     // Phase 9C1 (plan 6.2): Tufthop 4, Bramblebuck 10; 9D1: the Snarlstump's tier 1, 12.
-    expect(SPECIES.map((s) => s.health)).toEqual([4, 10, 27, 170]);
+    expect(SPECIES.map((s) => s.health)).toEqual([4, 10, 27, 170, 8]);
   });
 });
 

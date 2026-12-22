@@ -49,6 +49,8 @@ export class World implements StateReader {
    * may cache chunk lookups between changes (the creatures' view, Phase 9 part A1).
    */
   chunkEpoch = 0;
+  /** The last stamp given to `Chunk.changed`: never the same twice in one world. */
+  private changes = 0;
   /** Set by the chunk manager, which remeshes what light changed. */
   onLightChange: LightListener | null = null;
 
@@ -103,6 +105,7 @@ export class World implements StateReader {
     this.dropStrayStates(chunkKey(cx, cz), chunk.blocks);
     this.chunks.set(chunkKey(cx, cz), chunk);
     this.chunkEpoch++;
+    this.stamp(chunk);
     return chunk;
   }
 
@@ -123,6 +126,11 @@ export class World implements StateReader {
     this.chunks.set(chunkKey(chunk.cx, chunk.cz), chunk);
     this.lastChunk = null;
     this.chunkEpoch++;
+    this.stamp(chunk);
+  }
+
+  private stamp(chunk: Chunk): void {
+    chunk.changed = ++this.changes;
   }
 
   removeChunk(cx: number, cz: number): void {
@@ -198,6 +206,7 @@ export class World implements StateReader {
     }
     const old = chunk.blocks[index];
     chunk.blocks[index] = id;
+    this.stamp(chunk);
     if (!changesLight(old, id, this.lightTables)) return true;
     if (!this.allLit(cx, cz)) {
       this.relightAround(cx, cz);
@@ -290,6 +299,7 @@ export class World implements StateReader {
     const chunk = this.getChunk(cx, cz);
     if (!chunk || !this.canLight(cx, cz)) throw new Error(`Chunk ${cx},${cz} cannot be lit yet`);
     chunk.light = this.lightFromScratch(cx, cz);
+    this.stamp(chunk);
   }
 
   private lightFromScratch(cx: number, cz: number): Uint8Array {
@@ -309,6 +319,7 @@ export class World implements StateReader {
       for (let dx = -1; dx <= 1; dx++) {
         const chunk = this.getChunk(cx + dx, cz + dz);
         if (!chunk?.light) continue;
+        this.stamp(chunk);
         if (this.canLight(chunk.cx, chunk.cz)) {
           const fresh = this.lightFromScratch(chunk.cx, chunk.cz);
           const mask = lightDifference(chunk.light, fresh);
@@ -324,9 +335,14 @@ export class World implements StateReader {
 
   /** Reports the chunks named by a mask of `updateLight`, around chunk (cx, cz). */
   private reportLight(cx: number, cz: number, mask: number): void {
-    if (mask === 0 || !this.onLightChange) return;
+    if (mask === 0) return;
     for (let g = 0; g < 9; g++) {
-      if (mask & (1 << g)) this.onLightChange(cx + (g % 3) - 1, cz + Math.floor(g / 3) - 1, true);
+      if (!(mask & (1 << g))) continue;
+      const x = cx + (g % 3) - 1;
+      const z = cz + Math.floor(g / 3) - 1;
+      const chunk = this.getChunk(x, z);
+      if (chunk) this.stamp(chunk);
+      this.onLightChange?.(x, z, true);
     }
   }
 

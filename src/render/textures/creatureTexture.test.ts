@@ -19,11 +19,12 @@ import {
 } from './creatureTexture';
 
 /**
- * Re-pinned in Phase 9E1 (the Cragkeeper's two tiers, appended in rows 128–255); changes
+ * Re-pinned in Trial 1d (the Murkling, appended in rows 256–287); changes
  * only with an intended change of the looks. The animals' rows keep 9A1's checksum, rows
- * 0–127 9D1's.
+ * 0–127 9D1's, rows 0–255 9E1's.
  */
-const CREATURE_ATLAS_CHECKSUM = 2417277808;
+const CREATURE_ATLAS_CHECKSUM = 3731001604;
+const ROWS_256_CHECKSUM_9E1 = 2417277808;
 const ROWS_128_CHECKSUM_9D1 = 1128885222;
 const ANIMAL_ROWS_CHECKSUM_9A1 = 1453811774;
 
@@ -47,6 +48,26 @@ describe('creature texture (Phase 9A1 AC5.1)', () => {
     expect(creatureAtlasChecksum({ width: 64, height: 128, pixels: rows })).toBe(
       ROWS_128_CHECKSUM_9D1,
     );
+  });
+
+  it('Trial 1d: keeps rows 0–255 exactly as in 9E1', () => {
+    const rows = atlas.pixels.subarray(0, atlas.width * 256 * 4);
+    expect(creatureAtlasChecksum({ width: 64, height: 256, pixels: rows })).toBe(
+      ROWS_256_CHECKSUM_9E1,
+    );
+  });
+
+  it('Trial 1d: the Murkling is dark all over but for two pale eyes on its face', () => {
+    const bright = (side: 'front' | 'back' | 'left'): number => {
+      const view = creatureView(atlas, SpeciesId.MURKLING, side);
+      let n = 0;
+      for (let i = 0; i < view.length; i += 4) if (view[i + 3] === 255 && view[i] > 150) n++;
+      return n;
+    };
+    // Two eyes of 2 × 3 texels, four pixels a texel.
+    expect(bright('front')).toBe(2 * 6 * 4);
+    expect(bright('back')).toBe(0);
+    expect(bright('left')).toBe(0);
   });
 
   it('Phase 9E1: paints the two Cragkeeper tiers apart, with the seam in amber and red', () => {
