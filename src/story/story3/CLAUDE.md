@@ -17,6 +17,15 @@ plan: `docs/trial-1-plan.md` (parts 1a to 1h; its section 3 binds every part). S
 - The full story imports `site.ts`, `works.ts` and `rules.ts`; `trial.ts` holds only what the
   trial has alone.
 
+## By eye (1h)
+
+- **Keepers' lamps** (blocks 32 dark, 33 burning) are the gate's nine, the nine over the yard door, the lanterns and the
+  cups: each has a rim, so nine side by side are nine. Wardstone's band runs on and shows stripes.
+- **Dead plates speak:** the trigger `plate-silent`, the yard's slate and hint 3 say that no plate answers while a stump lives.
+- **`campsKeepOut: ['yard-zone']`** (`Story`): no natural animal camp has its centre in the Works.
+- **Look at it again** after a change: `node scripts/trialViews.mjs <dir> day|night [views]`; let an agent play:
+  `scripts/playerEyes.mjs` (both need `npm run preview`; `docs/trial-details.md`).
+
 ## Orientation
 
 The author's north is +x. Templates are drawn with the gate in the south (high z, layer rows

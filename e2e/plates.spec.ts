@@ -45,11 +45,11 @@ test('Trial 1a AC1.1 to AC1.3: the yard takes blocks on its plates only, a stone
   // By foot: the stone in the same place glows, and goes dark again.
   await standOn(page, yard('on-5'));
   await step(page, SOON);
-  expect(await at(page, yard('stone-5'))).toBe(Block.GLOWING_WARDSTONE);
+  expect(await at(page, yard('stone-5'))).toBe(Block.KEEPERS_LAMP_LIT);
   const [x, y, z] = yard('on-5');
   await standOn(page, [x + 1, y, z]);
   await step(page, SOON);
-  expect(await at(page, yard('stone-5'))).toBe(Block.WARDSTONE);
+  expect(await at(page, yard('stone-5'))).toBe(Block.KEEPERS_LAMP);
   // Beside the plate: protected.
   expect(await place(page, [x, y, z + 1])).toBe('protected');
 
@@ -57,10 +57,10 @@ test('Trial 1a AC1.1 to AC1.3: the yard takes blocks on its plates only, a stone
     if (!stood) continue;
     const on = yard(`on-${n}`);
     await standOn(page, [on[0] + 1, on[1], on[2]]);
-    expect(await at(page, yard('door'))).toBe(Block.WARDSTONE_BRICKS);
+    expect(await at(page, yard('door'))).toBe(Block.PLANKS);
     expect(await place(page, on)).toBe(true);
     await step(page, SOON);
-    expect(await at(page, yard(`stone-${n}`))).toBe(Block.GLOWING_WARDSTONE);
+    expect(await at(page, yard(`stone-${n}`))).toBe(Block.KEEPERS_LAMP_LIT);
   }
   expect((await getState(page)).flags).toContain('yard.open');
   expect(await at(page, yard('door'))).toBe(Block.AIR);

@@ -6,6 +6,7 @@ import {
   LEAVES_OPACITY,
   LIGHT_MAX,
   TORCH_LIGHT,
+  KEEPERS_LAMP_LIGHT,
   WARDSTONE_LIGHT,
   WATER_OPACITY,
 } from '../game/config';
@@ -49,6 +50,8 @@ export const Tile = {
   CAMPFIRE_FLAME: 34,
   PLATE: 35,
   SLATE: 36,
+  KEEPERS_LAMP: 37,
+  KEEPERS_LAMP_LIT: 38,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -91,6 +94,8 @@ export const Block = {
   CAMPFIRE: 29,
   PLATE: 30,
   SLATE: 31,
+  KEEPERS_LAMP: 32,
+  KEEPERS_LAMP_LIT: 33,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -377,6 +382,16 @@ export const BLOCKS: readonly BlockDef[] = [
   wardstone(Block.PLATE, 'plate', 'Stone plate', Tile.PLATE, 0),
   // Trial 1f: the other voice's sign: dark, with pale writing; it has a second page (`signs.ts`).
   wardstone(Block.SLATE, 'slate', 'Slate', Tile.SLATE, 0),
+  // Trial 1h: a keepers' lamp, dark and burning: each has a rim of its own, so nine side by side
+  // are nine (the wardstone's band runs on from block to block).
+  wardstone(Block.KEEPERS_LAMP, 'keepers_lamp', "Keepers' lamp", Tile.KEEPERS_LAMP, 0),
+  wardstone(
+    Block.KEEPERS_LAMP_LIT,
+    'keepers_lamp_lit',
+    "Burning keepers' lamp",
+    Tile.KEEPERS_LAMP_LIT,
+    KEEPERS_LAMP_LIGHT,
+  ),
 ];
 
 /** Kit 1c: whether a block is a sign (the `read` action's block). */

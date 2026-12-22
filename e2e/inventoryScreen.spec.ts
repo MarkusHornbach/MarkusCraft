@@ -261,6 +261,8 @@ test('Phase 3 AC8.4: the Creative screen shows every placeable block once; a blo
     'campfire',
     'plate',
     'slate',
+    'keepers_lamp',
+    'keepers_lamp_lit',
   ]);
   // Every palette slot shows an icon; nothing shows a count.
   await expect(page.locator('.palette-slot canvas')).toHaveCount(names.length);

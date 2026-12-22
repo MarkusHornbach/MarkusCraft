@@ -170,6 +170,8 @@ Blocks only a story can put into the world; no player and no tool breaks them:
 | Sign board                 | –     |
 | Stone plate                | –     |
 | Slate                      | –     |
+| Keepers' lamp              | –     |
+| Burning keepers' lamp      | 12    |
 
 <!-- /table -->
 

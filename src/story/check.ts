@@ -359,6 +359,10 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
+  for (const id of story.campsKeepOut ?? []) {
+    if (!areaIds.has(id)) errors.push(`campsKeepOut: unknown area "${id}"`);
+  }
+
   // The book (its ids, then `checkTables` with the story's unlocks).
   const tables = storyTables(story);
   const taskIds = new Set(story.book.tasks.map((t) => t.id));

@@ -443,6 +443,9 @@ Slate at the Waygate:
 Stone beside the Waygate's fire bowl: "Stump heart burns hot. One piece closes every wound. A good blade
 wants two for its grip. M."
 
+Slate in the yard, while a stump lives: "Nine plates. Two stumps walk among them, and I feel only their weight.
+While one of them walks, no plate answers."
+
 Slate in the yard, when a plate is pressed for the first time: "A foot on a plate. Or a stone. I
 cannot tell which. That is a secret; keep it."
 
@@ -785,7 +788,8 @@ stays, and every text can be read again.
   steps apart. At one corner of this square stands the same short post of iron. At the far side a door
   without a handle. Above the door nine small stones in a square, all dark; a small iron stone sits
   at the same corner.
-- The plates feel nothing while a stump of the yard lives.
+- The plates feel nothing while a stump of the yard lives. The first dead plate says it ("The plate does
+  not answer while the stumps walk."), and so does the yard's slate until both are beaten (Trial 1h).
 - Stepping on a plate: one of the nine stones above the door glows, the one in the same place of the
   square. Stepping off: it goes dark. The slate in the yard then says that a foot and a stone feel
   the same.
@@ -797,7 +801,7 @@ stays, and every text can be read again.
 
 **If stuck.** Hints: "A stone at the well speaks of a place everybody walked over." / "Look at the
 floor under the Waygate. Its iron post stands at the same corner as the yard's." / "Press each plate
-whose lamp glows in the gate's floor, and no other. A block on a plate is enough."
+whose lamp glows in the gate's floor, and no other. Beat both stumps first. A block on a plate is enough."
 
 **Solution.** The gate's floor is the count: a glowing lamp is a keeper who stood, a dark one stayed
 in bed. The iron posts mark the same corner of both squares, so the pattern can be laid over the

@@ -9,6 +9,7 @@ import { type SpawnPoint, findSpawn } from '../world/generation/spawn';
 import { type TerrainSource, getTerrain } from '../world/generation/terrain';
 import { type WorldGen, worldGenKey } from '../world/generation/worldOptions';
 import { TerrainV5 } from '../world/generation/terrainV5';
+import { type CellBox, inBox } from '../story/areas';
 import { groupCount, habitatFits } from './habitat';
 import { SPECIES, type Species, SpeciesId, ringOf, speciesById } from './species';
 
@@ -96,6 +97,8 @@ export class CampPlanner {
 
   /** False: no spawn or grid camps, only the sim's test camps (unit tests, the bench). */
   readonly natural: boolean;
+  /** Trial 1h: boxes no spawn or grid camp has its centre in (a story's `campsKeepOut`). */
+  private readonly keepOut: readonly CellBox[];
 
   constructor(
     terrain: TerrainSource,
@@ -104,6 +107,7 @@ export class CampPlanner {
     natural = true,
   ) {
     this.natural = natural;
+    this.keepOut = keepOutOf(terrain);
     this.seed = terrain.seed >>> 0;
     this.terrain = terrain;
     this.spawn = spawn;
@@ -134,13 +138,17 @@ export class CampPlanner {
         const a = offset + (i / n) * Math.PI * 2;
         const x = spawn.x + Math.round(Math.cos(a) * d);
         const z = spawn.z + Math.round(Math.sin(a) * d);
-        if (!habitatFits(this.terrain, x, z, 'meadow')) continue;
+        if (!habitatFits(this.terrain, x, z, 'meadow') || this.keptOut(x, z)) continue;
         const ring = ringOf(Math.hypot(x - spawn.x, z - spawn.z));
         const count = groupCount(species, hash2(this.seed ^ SALT_SPAWN_CAMP, x, z));
         return { id: SPAWN_CAMP_ID, x, z, species: species.id, ring, count, tier: 1 };
       }
     }
     return null;
+  }
+
+  private keptOut(x: number, z: number): boolean {
+    return this.keepOut.some((b) => inBox(b, x, b.from[1], z));
   }
 
   /** The camp of grid cell (cx, cz), or null. */
@@ -167,6 +175,7 @@ export class CampPlanner {
     if (rng() >= CAMP_CHANCE) return null;
     const x = cellX * CAMP_CELL + Math.floor(rng() * CAMP_CELL);
     const z = cellZ * CAMP_CELL + Math.floor(rng() * CAMP_CELL);
+    if (this.keptOut(x, z)) return null;
     const own = this.spawnCamp();
     if (own && Math.hypot(x - own.x, z - own.z) < SPAWN_CAMP_CLEARANCE) return null;
     const ring = ringOf(Math.hypot(x - this.spawn.x, z - this.spawn.z));
@@ -232,6 +241,14 @@ export class CampPlanner {
       }
     }
   }
+}
+
+/** The boxes of the areas a story keeps free of natural animal camps. */
+function keepOutOf(terrain: TerrainSource): readonly CellBox[] {
+  if (!(terrain instanceof TerrainV5)) return [];
+  const ids = terrain.story.campsKeepOut;
+  if (!ids) return [];
+  return terrain.layout.areas.filter((a) => ids.includes(a.id)).flatMap((a) => a.boxes);
 }
 
 /** Whether a camp's centre lies in the area (inclusive). */

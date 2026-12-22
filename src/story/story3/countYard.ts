@@ -37,8 +37,8 @@ function draw(): WorksPlan {
   k.box([NEAR + 1, FEET_Y, -SIDE + 1], [FAR - 1, WALL_TOP, SIDE - 1], '.');
   k.box([FAR, FEET_Y, -3], [FAR, PANEL_Y + 3, 3], 's');
   k.box([NEAR, FEET_Y, -1], [NEAR, FEET_Y + 3, 1], '.');
-  // The door without a handle.
-  k.box([FAR, FEET_Y, -1], [FAR, FEET_Y + 2, 1], 'W');
+  // The door without a handle: of wood, so nobody takes it for a piece of the wall.
+  k.box([FAR, FEET_Y, -1], [FAR, FEET_Y + 2, 1], 'p');
   k.box([STAIR_AHEAD[0], FEET_Y, -SIDE], [STAIR_AHEAD[1], FEET_Y + 2, -SIDE], '.');
   k.mark('walls', [NEAR, FLOOR_Y, -SIDE], [FAR, PANEL_Y + 4, SIDE], true)
     .mark('inner', [NEAR + 1, FEET_Y, -SIDE + 1], [FAR - 1, FEET_Y + 2, SIDE - 1])
@@ -47,7 +47,7 @@ function draw(): WorksPlan {
   for (const { place, row, col } of COUNT_PLACES) {
     const plate = plateCell(row, col);
     const stone = stoneCell(row, col);
-    k.set(plate, 'P').set(stone, 'w');
+    k.set(plate, 'P').set(stone, 'o');
     k.mark(`plate-${place}`, plate)
       .mark(`on-${place}`, [plate[0], FEET_Y, plate[2]])
       .mark(`stone-${place}`, stone);
@@ -59,6 +59,10 @@ function draw(): WorksPlan {
   // The well in the near right corner, the cut stone on its ring.
   k.box([NEAR + 1, FEET_Y, SIDE - 3], [NEAR + 3, FEET_Y, SIDE - 1], 's');
   k.set([NEAR + 2, FEET_Y, SIDE - 2], '.').set([NEAR + 2, FLOOR_Y, SIDE - 2], 'w');
+  // A roof on two posts: from the gate it is a well and no step.
+  k.box([NEAR + 1, FEET_Y + 1, SIDE - 2], [NEAR + 1, FEET_Y + 2, SIDE - 2], 'l');
+  k.box([NEAR + 3, FEET_Y + 1, SIDE - 2], [NEAR + 3, FEET_Y + 2, SIDE - 2], 'l');
+  k.box([NEAR + 1, FEET_Y + 3, SIDE - 3], [NEAR + 3, FEET_Y + 3, SIDE - 1], 'p');
   k.set(SIGN_CELLS['well-stone'], 'I');
   // The slate beside the door.
   k.set(SIGN_CELLS['yard-slate'], 'L');

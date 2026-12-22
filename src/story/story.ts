@@ -82,6 +82,8 @@ export interface Story {
   readonly seed: number;
   readonly base: StoryBase;
   readonly naturalCamps: boolean;
+  /** Trial 1h: areas (by id) no natural animal camp has its centre in; absent: anywhere. */
+  readonly campsKeepOut?: readonly string[];
   /** Camp 1b: false refuses `rest` and locks the campfire recipe in this story; default true. */
   readonly campfires?: boolean;
   /** Trial 1c: false: played alone only, "Playing together" is not offered; default true. */

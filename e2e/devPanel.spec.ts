@@ -538,7 +538,8 @@ test.describe('Lab 1b: touch and controller', () => {
     // two signs. Balance 1a four: "Single Snarlstump", "Single strong Snarlstump", "Strong
     // Cragkeeper camp", "Clear creatures". Story 2a one: "Give" Emberglass. Camp 1a one: "Give" Campfire.
     // Camp 1b one: the layer "respawn". Trial 1a one: "Give" the plate. Trial 1f one: "Give" the slate.
-    expect(targets.length).toBe(102);
+    // Trial 1h two: "Give" the lamps.
+    expect(targets.length).toBe(104);
     const focus = async () => (await getState(page)).ui.focus ?? '';
     for (const { label, selector } of targets) {
       await focusOn(page, pad, selector);

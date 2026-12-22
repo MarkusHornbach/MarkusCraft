@@ -181,7 +181,9 @@ describe('Trial 1b AC2.2: with nobody inside the ground is whole again', () => {
     const on = LAYOUT.markers.get('yard.on-5')?.from ?? [0, 0, 0];
     const stone = LAYOUT.markers.get('yard.stone-5')?.from ?? [0, 0, 0];
     r.session.noteStory({ feet: { x: on[0] + 0.5, y: on[1], z: on[2] + 0.5 }, time: 0.1 });
-    expect(world.getBlock(...stone)).toBe(Block.WARDSTONE);
+    expect(world.getBlock(...stone)).toBe(Block.KEEPERS_LAMP);
+    // Trial 1h: the game says why, once.
+    expect(r.session.flags.has('once.plate-silent')).toBe(true);
   });
 
   it('also when the player leaves in the very moment of the kill', () => {
@@ -210,10 +212,12 @@ describe('Trial 1b AC2.3: both dead at once', () => {
     const [a, b] = r.living();
     r.kill(a.id);
     expect(r.heartwood()).toBe(0);
-    expect(r.events).toEqual([]);
+    // Trial 1h: a foot on a plate in the fight; the game says why it is dead.
+    const silent = '+once.plate-silent';
+    expect(r.events.filter((e) => e !== silent)).toEqual([]);
     r.kill(b.id);
     expect(r.session.flags.has(BEATEN)).toBe(true);
-    expect(r.events).toEqual([`+${BEATEN}`]);
+    expect(r.events.filter((e) => e !== silent)).toEqual([`+${BEATEN}`]);
     expect(r.heartwood()).toBe(2);
     // The last one still falls over, then the camp is gone.
     expect(r.sim.count).toBeGreaterThan(0);

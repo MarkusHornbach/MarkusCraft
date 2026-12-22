@@ -26,7 +26,7 @@ import {
 
 describe('block registry (AC3.3)', () => {
   it('has complete properties for every id, in id order', () => {
-    expect(BLOCKS.length).toBe(32);
+    expect(BLOCKS.length).toBe(34);
     BLOCKS.forEach((def, index) => {
       expect(def.id).toBe(index);
       expect(def.name).toMatch(/^[a-z_]+$/);
@@ -94,6 +94,8 @@ describe('block registry (AC3.3)', () => {
       'campfire',
       'plate',
       'slate',
+      'keepers_lamp',
+      'keepers_lamp_lit',
     ]);
     expect(HOTBAR_BLOCKS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(isSolid(Block.AIR)).toBe(false);
@@ -145,6 +147,8 @@ describe('block registry (AC3.3)', () => {
       CAMPFIRE: 29,
       PLATE: 30,
       SLATE: 31,
+      KEEPERS_LAMP: 32,
+      KEEPERS_LAMP_LIT: 33,
     });
     expect(BLOCKS.map((b) => [b.id, b.name])).toEqual(
       Object.entries(Block).map(([key, id]) => [id, key.toLowerCase()]),
@@ -288,6 +292,16 @@ describe('block registry (AC3.3)', () => {
     expect(isSupport(Block.PLATE)).toBe(true);
   });
 
+  it("Trial 1h: adds the keepers' lamps as blocks 32 and 33: unbreakable cubes, one burning", () => {
+    const [dark, lit] = [Block.KEEPERS_LAMP, Block.KEEPERS_LAMP_LIT].map(getBlockDef);
+    expect([dark.id, dark.tiles?.top, dark.emission]).toEqual([32, 37, 0]);
+    expect([lit.id, lit.tiles?.top, lit.emission]).toEqual([33, 38, 12]);
+    for (const lamp of [dark, lit]) {
+      expect([lamp.solid, lamp.breakable, lamp.shape]).toEqual([true, false, 'cube']);
+      expect([isPlaceable(lamp.id), isSign(lamp.id)]).toEqual([true, false]);
+    }
+  });
+
   it('Trial 1f: adds the slate as block 31: an unbreakable cube on tile 36, a sign and an item', () => {
     const slate = getBlockDef(Block.SLATE);
     expect([slate.id, slate.label, slate.tiles?.top, slate.emission]).toEqual([31, 'Slate', 36, 0]);
@@ -367,6 +381,8 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
       campfire: [false, true, 'campfire', true],
       plate: [true, true, 'cube', false],
       slate: [true, true, 'cube', false],
+      keepers_lamp: [true, true, 'cube', false],
+      keepers_lamp_lit: [true, true, 'cube', false],
     });
     for (const def of BLOCKS) {
       expect(BLOCK_TARGETABLE[def.id]).toBe(def.targetable ? 1 : 0);
@@ -394,7 +410,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
     const placeable = BLOCKS.filter((b) => isPlaceable(b.id)).map((b) => b.id);
     expect(placeable).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
-      29, 30, 31,
+      29, 30, 31, 32, 33,
     ]);
   });
 
@@ -405,6 +421,6 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
     expect(supports).not.toContain('air');
     expect(supports).toContain('glass');
     expect(supports).toContain('leaves');
-    expect(supports.length).toBe(28);
+    expect(supports.length).toBe(30);
   });
 });

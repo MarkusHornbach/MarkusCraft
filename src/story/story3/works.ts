@@ -20,7 +20,7 @@ import { COUNT_YARD_PLACEMENT } from './countYard';
 import { KEEPERS_STAIR_PLACEMENT, WORKS_BODY_PLACEMENT } from './lampWalk';
 import { PLATE_FELT, SKETCH_READ } from './voices';
 import { STORY3_LOWFIRE, STORY3_TOR } from './site';
-import { WAYGATE_PLACEMENT } from './waygate';
+import { CROWN_PLACEMENT, WAYGATE_PLACEMENT } from './waygate';
 
 export { COUNT_PLACES, MORNING_COUNT } from './count';
 
@@ -29,6 +29,7 @@ export const WORKS_PLACEMENTS: readonly StoryPlacement[] = [
   COUNT_YARD_PLACEMENT,
   KEEPERS_STAIR_PLACEMENT,
   WORKS_BODY_PLACEMENT,
+  CROWN_PLACEMENT,
 ];
 
 /** The lamp cups: the walk's two, the window's, the Undercroft's two. They take a torch. */
@@ -105,6 +106,13 @@ export const WORKS_TRIGGERS: readonly Trigger[] = [
     set: [PLATE_FELT],
     once: true,
   },
+  // Trial 1h: silence would read as a wrong count.
+  {
+    id: 'plate-silent',
+    when: { all: [{ not: YARD_BEATEN }, { any: COUNT_PLACES.map(({ place }) => pressed(place)) }] },
+    once: true,
+    say: 'The plate does not answer while the stumps walk.',
+  },
   {
     id: 'sketch',
     when: { flag: SKETCH_READ },
@@ -136,7 +144,7 @@ export const WORKS_APPEARING: readonly StoryAppearing[] = [
   ...COUNT_PLACES.map(({ place }) => ({
     id: `stone-${place}`,
     at: `yard.stone-${place}`,
-    block: Block.GLOWING_WARDSTONE,
+    block: Block.KEEPERS_LAMP_LIT,
     when: { all: [YARD_BEATEN, pressed(place)] },
   })),
   { id: 'yard-door', at: 'yard.door', block: Block.AIR, when: { flag: YARD_OPEN } },

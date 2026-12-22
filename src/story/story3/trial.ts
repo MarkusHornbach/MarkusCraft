@@ -58,10 +58,12 @@ export const STORY_3_TRIAL: Story = {
   name: 'The Old Works (trial)',
   blurb: 'A short trial: a locked yard, two old voices and the dark under it.',
   listed: true,
-  version: 6,
+  version: 7,
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,
+  // Nothing hops among the plates: the spawn's own Tufthops would live in the yard.
+  campsKeepOut: ['yard-zone'],
   // Alone only, for now (plan, section 3): the body rules are not told to guests' screens.
   rooms: false,
   time: 0.05,
@@ -113,7 +115,7 @@ export const STORY_3_TRIAL: Story = {
         hints: [
           'A stone at the well speaks of a place everybody walked over.',
           "Look at the floor under the Waygate. Its iron post stands at the same corner as the yard's.",
-          "Press each plate whose lamp glows in the gate's floor, and no other. A block on a plate is enough.",
+          "Press each plate whose lamp glows in the gate's floor, and no other. Beat both stumps first. A block on a plate is enough.",
         ],
       },
       {

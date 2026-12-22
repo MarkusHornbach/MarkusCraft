@@ -1042,6 +1042,39 @@ function paintPlate(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/** The bowl of a dark keepers' lamp, and the heart of a burning one (Trial 1h). */
+const LAMP_BOWL: Rgb = [54, 54, 58];
+const LAMP_HEART: Rgb = [246, 255, 250];
+
+/**
+ * Trial 1h: a keepers' lamp: a dark joint all round, a rim of pale stone, a round bowl in the
+ * middle: empty and dark, or full of light. The joint keeps neighbours apart.
+ */
+function paintKeepersLamp(rng: Rng, lit: boolean): Uint8ClampedArray {
+  const px = createTile();
+  wardGround(rng, px);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const edge = Math.min(x, y, S - 1 - x, S - 1 - y);
+      const d = Math.hypot(x - 15.5, y - 15.5);
+      if (edge < 2) setPixel(px, x, y, PLATE_GAP);
+      else if (edge < 3) shadePixel(px, x, y, x + y < S ? 22 : -34);
+      else if (d < 10) {
+        if (lit) setPixel(px, x, y, mix(LAMP_HEART, WARD_GLOW, Math.min(1, d / 10)));
+        else {
+          setPixel(px, x, y, LAMP_BOWL);
+          // The bowl's far wall catches a little light.
+          shadePixel(px, x, y, Math.round((x + y - 31) * 1.2));
+        }
+      } else if (d < 11.5) setPixel(px, x, y, lit ? WARD_GLOW : WARD_GROOVE);
+      else if (lit) shadePixel(px, x, y, 10);
+      else shadePixel(px, x, y, -22);
+    }
+  }
+  if (!lit) speckle(px, rng, 20, 9);
+  return px;
+}
+
 /** Glowing wardstone: the wardstone with light in its carved diamonds and seams. */
 function paintGlowingWardstone(rng: Rng): Uint8ClampedArray {
   const px = createTile();
@@ -1240,6 +1273,8 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.CAMPFIRE_FLAME] = paintCampfireFlame;
   painters[Tile.PLATE] = paintPlate;
   painters[Tile.SLATE] = paintSlate;
+  painters[Tile.KEEPERS_LAMP] = (rng) => paintKeepersLamp(rng, false);
+  painters[Tile.KEEPERS_LAMP_LIT] = (rng) => paintKeepersLamp(rng, true);
   return painters;
 })();
 
