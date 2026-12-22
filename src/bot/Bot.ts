@@ -73,7 +73,7 @@ import { HOSTILE_ZONE } from '../enemies/tiers';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
 import { hostileRulesOf } from '../story/rules';
-import { SignIndex } from '../story/signs';
+import { SignIndex, type SignView } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { type BotDark, emptyDark, lightDarkAreas, walkDark } from './dark';
 import { darkAreasOf } from '../story/dark';
@@ -207,6 +207,8 @@ const WALK_ZONE_RADIUS = 160;
 const CLIMB_OUT_RADIUS = 4;
 /** Trial 1a: a pit dug for plate blocks is left within this many blocks. */
 const PIT_RADIUS = 6;
+/** Trial 1g: … and an open shaft or a treetop up to this many times as far to each side. */
+const ASIDE_TRIES = 2;
 
 export interface BotOptions {
   /** The loot run: fetch the spawn chest before task 1 and a far one at chapter 4. */
@@ -303,6 +305,8 @@ export class Bot {
   actions = 0;
   /** Story 1a: the `say` texts of fired triggers, in order. */
   readonly said: string[] = [];
+  /** Trial 1g: the sign read last, as the session showed it. */
+  signShown: SignView | null = null;
   /** Story 2a: the success events in bot time (plan 6.3, `src/bot/pacing.ts`). */
   readonly timeline: TimelineEvent[] = [];
   /** Story 2a: the open chapter's open task count at every change (story worlds). */
@@ -435,6 +439,10 @@ export class Bot {
           this.lastResult = result;
         },
         onProgress: (_progress, outcomes) => this.onOutcomes(outcomes),
+        // Trial 1g: what a read sign showed (a test player needs time for its text).
+        onSign: (_cell, view) => {
+          this.signShown = view;
+        },
         // Story 1a: the trigger notices in order (the bot does not read the screen).
         onFlags: (_flags, _changes, _fired, said) => {
           for (const text of said) {
@@ -473,10 +481,19 @@ export class Bot {
   /** Trial 1d: the bot's runs through the dark. */
   readonly darkRuns: BotDark = emptyDark();
 
+  /**
+   * Trial 1g: a player is slower than the bot, so its day goes by faster: seconds of the day per
+   * second of bot time, and the seconds skipped (a night slept through).
+   */
+  dayRate = 1;
+  dayShiftS = 0;
+  /** Trial 1g: whether it refuses a dark run it is too hurt for (a test player goes and may die). */
+  sparesItself = true;
+
   /** The time of day (Kit 1a, story worlds): the story's start time moved by bot time. */
   get timeOfDay(): number {
     const start = this.options.story?.time ?? 0;
-    return timeAfter(start, this.clockMs / 1000);
+    return timeAfter(start, (this.clockMs / 1000) * this.dayRate + this.dayShiftS);
   }
 
   /** The story step after a move or a wait (Kit 1a; nothing outside story worlds). */
@@ -1357,7 +1374,9 @@ export class Bot {
         around.push([px + dx, py + dy, pz + dz]);
       }
     }
+    // Trial 1g: beside a protected place only the cells outside it will do.
     const fitsHere = (c: Cell): boolean =>
+      !this.inProtected(c) &&
       !this.solid(c) &&
       this.block(c) !== Block.TORCH &&
       this.block(c) !== Block.WATER &&
@@ -1619,13 +1638,39 @@ export class Bot {
    * Before digging towards `target`: if the bot stands in protection, or the straight way
    * crosses it, it walks to the nearest standing cell outside every protected box.
    */
-  private leaveProtected(target: Cell | null): void {
+  leaveProtected(target: Cell | null): void {
     if (!this.session.anyProtection) return;
     const crosses = (c: Cell) => target !== null && this.crossesProtection(c, target);
     if (!this.inProtected(this.cell) && !crosses(this.cell)) return;
     const away = (x: number, y: number, z: number) =>
       !this.inProtected([x, y, z]) && !crosses([x, y, z]);
-    if (!this.walkOn(away)) this.fail(`no way out of the protected area`);
+    if (this.walkOn(away)) return;
+    // Trial 1g: from the bottom of its own pit it climbs out first.
+    if (this.climbOut() && this.walkOn(away)) return;
+    if (this.stepAside(() => this.walkOn(away))) return;
+    this.fail(`no way out of the protected area`);
+  }
+
+  /**
+   * Trial 1g: from an open shaft or a treetop, where no walk starts, straight to open ground
+   * beside it until `then` holds; false if it never does.
+   */
+  stepAside(then: () => boolean): boolean {
+    const [x, , z] = this.cell;
+    for (let i = 1; i <= ASIDE_TRIES && !this.inProtected(this.cell); i++) {
+      for (const [dx, dz] of [
+        [-i, 0],
+        [0, -i],
+        [0, i],
+        [i, 0],
+      ]) {
+        const top = this.surface(x + dx * PIT_RADIUS, z + dz * PIT_RADIUS);
+        if (this.inProtected(top) || this.crossesProtection(this.cell, top)) continue;
+        this.goTo(top, () => false, false);
+        if (then()) return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -1798,6 +1843,8 @@ export class Bot {
       if (!recipe) this.fail(`no ${station}`);
       this.craftOnce(recipe);
     }
+    // Trial 1g: a hunt may have led into a protected place, where nothing can be set down.
+    if (this.inProtected(this.cell)) this.leaveProtected(null);
     const cell = this.placeCell(block);
     this.placeAt(cell, block);
     this.placedStations.push(cell);

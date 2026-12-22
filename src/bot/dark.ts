@@ -66,7 +66,7 @@ export function walkDark(bot: Bot, path: readonly WalkCell[]): void {
     let end = i;
     while (end < path.length && dark(path[end])) end++;
     const steps = end - i;
-    if (!dark(path[i - 1])) prepare(bot, steps);
+    if (bot.sparesItself && !dark(path[i - 1])) prepare(bot, steps);
     // Through to the first lit cell.
     const run = path.slice(i - 1, Math.min(end + 1, path.length));
     bot.walkPath(run, Infinity, SPRINT_SPEED);

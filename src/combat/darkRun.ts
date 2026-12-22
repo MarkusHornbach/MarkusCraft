@@ -40,6 +40,11 @@ export interface DarkSpec {
 export interface StretchSpec extends Omit<DarkSpec, 'steps'> {
   readonly site: DarkSite;
   readonly index: number;
+  /**
+   * Trial 1g: the first way: only there, and the light at its end is a cup still dark, whose
+   * torch goes in from this many blocks away; absent: both ends are lit.
+   */
+  readonly lightsFrom?: number;
 }
 
 export interface DarkResult {
@@ -115,7 +120,7 @@ export function runStretch(spec: StretchSpec, seed: number, index: number): Dark
   const rng = mulberry32(deriveSeed(seed, index + 1));
   const sim = darkSim(site);
   // There and back are both played; the start inside the light and the wait vary.
-  const back = rng() < 0.5;
+  const back = rng() < 0.5 && spec.lightsFrom === undefined;
   const from = site.lights[back ? first + 1 : first];
   const to = site.lights[back ? first : first + 1];
   // Along x, or (Trial 1e) along z; `ahead` is the player's place on that line.
@@ -163,6 +168,7 @@ export function runStretch(spec: StretchSpec, seed: number, index: number): Dark
       day,
     );
   const reach = meleeOf(spec.weapon).reach;
+  const near = spec.lightsFrom ?? 0.5;
   let cell = NaN;
   let arrivedMs = -1;
   while (nowMs() < waitMs + RUN_LIMIT_MS) {
@@ -187,9 +193,9 @@ export function runStretch(spec: StretchSpec, seed: number, index: number): Dark
       }
     }
     // It stays in the next light a moment: a late bite would show.
-    if (Math.abs(goal - ahead()) < 0.5) {
+    if (Math.abs(goal - ahead()) < near) {
       if (arrivedMs < 0) arrivedMs = now;
-      if (now - arrivedMs > 1000) break;
+      if (now - arrivedMs > 1000 || spec.lightsFrom !== undefined) break;
       continue;
     }
     stepPlayer(p, input, movement, SIM_DT);

@@ -166,6 +166,15 @@ export class StoryBot {
     return this.bot.session.progress.done.includes(task);
   }
 
+  /** Trial 1g: the open chapter's next task, for a player who may have to begin it again. */
+  protected playNext(): void {
+    const chapter = openChapter(this.bot.session.progress, this.tables);
+    const task = this.tables.tasks.find((t) => t.chapter === chapter?.id && !this.done(t.id));
+    if (!task) return;
+    this.playTask(task, []);
+    this.noteDone();
+  }
+
   /** The open chapter's tasks in table order until the book is complete. */
   play(): void {
     // Story 1a: one story step at the start, as the game steps every frame (a start inside
@@ -202,7 +211,7 @@ export class StoryBot {
     }
   }
 
-  private playTask(task: Task, stack: readonly string[]): void {
+  protected playTask(task: Task, stack: readonly string[]): void {
     if (this.done(task.id)) return;
     // Story 2a: the bot knows the task it plays (which hostile species it may go near).
     const last = this.bot.beginTask(task.id);
@@ -370,7 +379,7 @@ export class StoryBot {
   }
 
   /** One of an item (Story 1a): from a story chest that holds it first, else `obtain`. */
-  private getItem(item: number): void {
+  protected getItem(item: number): void {
     if (this.bot.count(item) > 0) return;
     if (this.takeFromChest(item)) return;
     this.bot.obtain(item, 1);
@@ -421,7 +430,7 @@ export class StoryBot {
    * foot until within reach or `APPROACH_NEAR` away (else the way a walk back from there
    * takes, else the bot's digging way round unbreakable template cells), then on foot.
    */
-  private approach(
+  protected approach(
     [cx, cy, cz]: readonly [number, number, number],
     within: (x: number, y: number, z: number) => boolean,
   ): boolean {
@@ -438,7 +447,7 @@ export class StoryBot {
   }
 
   /** A standing cell's eye has `cell` within reach and the body is not in it. */
-  private nearCell([sx, sy, sz]: readonly [number, number, number]) {
+  protected nearCell([sx, sy, sz]: readonly [number, number, number]) {
     const near = REACH - 1;
     return (x: number, y: number, z: number): boolean =>
       !(x === sx && z === sz && (y === sy || y + 1 === sy)) &&
@@ -451,7 +460,7 @@ export class StoryBot {
    * what stands in the cell broken, then the block placed against a solid neighbour face.
    * A protected cell, no way on foot or no face to place against is unsolvable.
    */
-  private putBlock(at: CellRef, block: number): void {
+  protected putBlock(at: CellRef, block: number): void {
     const cell = refCell(at, layoutOf(this.story));
     const rule = describe({ blockAt: at, block });
     if (!cell) throw new UnsolvableRule(`unsolvable rule ${rule}: unknown marker`);
@@ -484,12 +493,12 @@ export class StoryBot {
   }
 
   /** Trial 1b: the index of the story camp with this id and a closed ground, or −1. */
-  private groundCamp(id: string): number {
+  protected groundCamp(id: string): number {
     return (this.story.camps ?? []).findIndex((c) => c.id === id && c.ground !== undefined);
   }
 
   /** Trial 1b: beats the camp of a closed ground, armed (a tool is no weapon). */
-  private beat(id: string): void {
+  protected beat(id: string): void {
     const flag = campBeatenFlag(id);
     if (this.flags.has(flag)) return;
     if (!WEAPONS.some((w) => this.bot.count(w) > 0)) {
@@ -528,7 +537,7 @@ export class StoryBot {
   }
 
   /** Trial 1c: the nearest fixed fire of the story's templates that still stands, or null. */
-  private nearestFire(): Cell | null {
+  protected nearestFire(): Cell | null {
     const [x, y, z] = this.bot.cell;
     let best: Cell | null = null;
     let bestD = Infinity;
@@ -560,7 +569,7 @@ export class StoryBot {
    * Trial 1a: puts a block on a plate. A block the bot has to fetch comes from outside the
    * protected ground, so all it may need are got in one trip.
    */
-  private pressPlate(marker: string): void {
+  protected pressPlate(marker: string): void {
     const cell = this.plateCell(marker);
     if (!cell) throw new UnsolvableRule(`unknown plate "${marker}"`);
     if (this.bot.solid(cell)) return;
@@ -604,21 +613,10 @@ export class StoryBot {
    * Trial 1e: before a way through a dark area whose cups are out: torches for all of them, whole
    * again, by day (an old shaft may be a light), then a torch into each cup, the nearest first.
    */
-  private lightTheWay(goal: (x: number, y: number, z: number) => boolean): void {
-    const { bot, story } = this;
-    if (!story.dark) return;
-    const boxes = darkAreasOf(story).flatMap((d) => d.ground);
-    const inDark = (x: number, y: number, z: number): boolean =>
-      boxes.some((b) => inBox(b, x, y, z));
-    const path = bot.wayTo(goal);
-    if (!path?.some((c) => inDark(c.x, c.y, c.z))) return;
-    const near = (cell: readonly [number, number, number]): number =>
-      path.findIndex((c) => this.nearCell(cell)(c.x, c.y, c.z));
-    const cups = this.areas
-      .flatMap((a) => (a.open ?? []).map((o) => o.at))
-      .filter((c) => inDark(...c) && bot.block([...c]) !== Block.TORCH && near(c) >= 0)
-      .sort((a, b) => near(a) - near(b));
-    if (cups.length === 0) return;
+  protected lightTheWay(goal: (x: number, y: number, z: number) => boolean): void {
+    const { bot } = this;
+    const cups = this.darkCups(goal);
+    if (!cups || cups.length === 0) return;
     if (bot.count(Block.TORCH) < cups.length) {
       bot.obtain(Block.TORCH, cups.length);
       bot.leavePit();
@@ -628,11 +626,28 @@ export class StoryBot {
     for (const cup of cups) this.putBlock(cup, Block.TORCH);
   }
 
+  /** The cups without a torch beside the dark part of a way, nearest first; null: no dark on it. */
+  protected darkCups(goal: (x: number, y: number, z: number) => boolean): CellRef[] | null {
+    const { bot, story } = this;
+    if (!story.dark) return null;
+    const boxes = darkAreasOf(story).flatMap((d) => d.ground);
+    const inDark = (x: number, y: number, z: number): boolean =>
+      boxes.some((b) => inBox(b, x, y, z));
+    const path = bot.wayTo(goal);
+    if (!path?.some((c) => inDark(c.x, c.y, c.z))) return null;
+    const near = (cell: readonly [number, number, number]): number =>
+      path.findIndex((c) => this.nearCell(cell)(c.x, c.y, c.z));
+    return this.areas
+      .flatMap((a) => (a.open ?? []).map((o) => o.at))
+      .filter((c) => inDark(...c) && bot.block([...c]) !== Block.TORCH && near(c) >= 0)
+      .sort((a, b) => near(a) - near(b));
+  }
+
   /**
    * Into an area: on foot first (Kit 1b: a walled yard is entered through its gate), else to
    * its nearest standing cell, digging on the way as the bot does (never a protected cell).
    */
-  private walkInto(id: string): void {
+  protected walkInto(id: string): void {
     const area = this.areas.find((a) => a.id === id);
     if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
     const inArea = (x: number, y: number, z: number): boolean =>
