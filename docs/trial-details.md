@@ -145,3 +145,11 @@ a second on the bot's own session and sim), `trialReport.ts` (tables); duel rows
   Always draw the reaction (`SKILLED` is a range).
 
 Tests: `src/bot/trialReport.test.ts`, `src/bot/trial.slow.test.ts` (four runs a player, the yard's duels).
+
+## Pictures and the player's eyes (1h)
+
+- **`scripts/trialViews.mjs`**: every place from the player's eyes, listed at its top in work cells (`[ahead, y, right]`); the cups before a
+  place are lit through real actions. Day is time 0.2, night 0.7.
+- **`scripts/playerEyes.mjs`**: `serve <pictures> <log> [lab] [calls]` keeps the game open, `do "<commands>"` acts and answers with the texts
+  on the screen and a picture; `do help` lists the commands. The log holds place, health, time, flags and bag of every call: read it after
+  the run, never show it to the player. Give a fresh agent only a small wrapper of `do` in an empty folder. `fight` aims by itself.

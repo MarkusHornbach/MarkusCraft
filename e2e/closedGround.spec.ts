@@ -39,6 +39,10 @@ test('Trial 1b AC2.2, AC2.3: one felled and out: both whole, the plates dead; bo
   await standOn(page, 'on-5');
   await step(page, 6);
   expect(await plateStone(page)).toBe(Block.KEEPERS_LAMP);
+  // Trial 1h: silence is explained.
+  await expect(page.locator('.pickup-notice')).toHaveText(
+    'The plate does not answer while the stumps walk.',
+  );
 
   await beatYard(page);
   const { slots } = (await getState(page)).inventory;

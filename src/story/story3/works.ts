@@ -106,6 +106,13 @@ export const WORKS_TRIGGERS: readonly Trigger[] = [
     set: [PLATE_FELT],
     once: true,
   },
+  // Trial 1h: silence would read as a wrong count.
+  {
+    id: 'plate-silent',
+    when: { all: [{ not: YARD_BEATEN }, { any: COUNT_PLACES.map(({ place }) => pressed(place)) }] },
+    once: true,
+    say: 'The plate does not answer while the stumps walk.',
+  },
   {
     id: 'sketch',
     when: { flag: SKETCH_READ },

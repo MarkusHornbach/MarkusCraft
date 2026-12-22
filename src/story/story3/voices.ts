@@ -64,7 +64,16 @@ export const WORKS_SIGNS: readonly StorySign[] = [
         'A foot on a plate. Or a stone. I cannot tell which. That is a secret; keep it.',
       ),
     },
-    { lines: linesOf('Nine plates. Nobody has stood on them for a long time.') },
+    {
+      if: { campBeaten: 'count-yard' },
+      lines: linesOf('Nine plates. Nobody has stood on them for a long time.'),
+    },
+    // Trial 1h: the fresh player laid the right count under living stumps and read silence as "wrong".
+    {
+      lines: linesOf(
+        'Nine plates. Two stumps walk among them, and I feel only their weight. While one of them walks, no plate answers.',
+      ),
+    },
   ]),
   sign(
     'well-stone',

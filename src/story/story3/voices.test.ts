@@ -110,7 +110,9 @@ describe('the two voices (Trial 1f)', () => {
   });
 
   it("answers the first foot on a plate on the yard's slate", () => {
-    expect(read('yard-slate').lines.join(' ')).toMatch(/^Nine plates/);
+    // Trial 1h: while a stump lives the plates are dead, and the slate says so.
+    expect(read('yard-slate').lines.join(' ')).toMatch(/no plate answers\.$/);
+    expect(read('yard-slate', ['camp.count-yard.beaten']).lines.join(' ')).toMatch(/Nobody has/);
     expect(read('yard-slate', [PLATE_FELT]).lines.join(' ')).toMatch(/^A foot on a plate/);
   });
 

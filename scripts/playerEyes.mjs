@@ -20,6 +20,7 @@ the screen (also those that came and went) and a new picture (960 x 540).
   key <name>                            press a key: 1 to 9 (what is in the hand), E inventory, M map, Escape closes
   mouse <x> <y> [right|shift]           click at a point of the picture (in menus only)
   point <x> <y>                         move the mouse there without a click (in menus only)
+  scroll <x> <y> up|down                turn the mouse wheel at a point of the picture (in menus only)
   wait <seconds>                        let time pass`;
 
 const [, , verb, ...rest] = process.argv;
@@ -182,6 +183,13 @@ async function serve() {
           if (args[2] === 'shift') await page.keyboard.up('Shift');
         }
         return pass(0.1, seen);
+      }
+      case 'scroll': {
+        const [x, y] = args.map(Number);
+        if (!(x >= 0 && x < 960 && y >= 0 && y < 540)) throw new Error('a point of the picture');
+        await page.mouse.move(x, y);
+        await page.mouse.wheel(0, args[2] === 'up' ? -150 : 150);
+        return pass(0.2, seen);
       }
       case 'wait':
         return pass(secondsOf(args[0]), seen);
