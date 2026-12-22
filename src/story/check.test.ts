@@ -8,7 +8,15 @@ import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
 import type { StoryRules } from './rules';
-import { KIT_ALL, KIT_BODY, KIT_FLAGS, KIT_GUIDE, KIT_PLATES, KIT_SITES } from './testStories';
+import {
+  KIT_ALL,
+  KIT_BODY,
+  KIT_DARK,
+  KIT_FLAGS,
+  KIT_GUIDE,
+  KIT_PLATES,
+  KIT_SITES,
+} from './testStories';
 import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
@@ -454,5 +462,35 @@ describe('Trial 1c: the body rules are checked', () => {
     ['no food at all', { foodMax: 0 }],
   ] as const)('refuses %s', (_name, patch) => {
     expect(withRules(patch as Partial<StoryRules>)).not.toBe('');
+  });
+});
+
+describe('checkStory: dark areas (Trial 1d)', () => {
+  const dark = (patch: object): string =>
+    checkStory({
+      ...KIT_DARK,
+      dark: [{ id: 'hall', area: 'hall', count: 6, ...patch }],
+    }).errors.join('\n');
+
+  it('accepts the dark hall and names every mistake', () => {
+    expect(checkStory(KIT_DARK)).toEqual({ ok: true, errors: [], warnings: [] });
+    expect(dark({ area: 'cellar' })).toContain('unknown area "cellar"');
+    expect(dark({ count: 0 })).toContain('count must be 1–6');
+    expect(dark({ count: 7 })).toContain('count must be 1–6');
+    expect(dark({ id: 'Bad id' })).toContain('bad dark area id');
+    const hall = { id: 'hall', area: 'hall', count: 6 };
+    const twice = checkStory({ ...KIT_DARK, dark: [hall, hall] });
+    expect(twice.errors.join()).toContain('listed twice');
+    const huge = checkStory({
+      ...KIT_DARK,
+      areas: [...KIT_DARK.areas, { id: 'huge', boxes: [{ from: [0, 1, 0], to: [99, 60, 99] }] }],
+      dark: [{ id: 'huge', area: 'huge', count: 6 }],
+    });
+    expect(huge.errors.join()).toContain('more than 60000 cells');
+  });
+
+  it('refuses a Murkling as a camp', () => {
+    const camps = [{ id: 'm', species: 5, count: 2, at: 'dark.light-1' }];
+    expect(checkStory({ ...KIT_DARK, camps }).errors.join()).toContain('dark areas only');
   });
 });

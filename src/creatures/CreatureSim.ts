@@ -28,6 +28,8 @@ import {
   thinkHostile,
 } from '../enemies/hostile';
 import { StrikeList } from '../enemies/strikes';
+import { DarkPack, type PlacedDark } from '../enemies/darkPack';
+import { isDay } from '../enemies/safeLight';
 import { toChunkCoord } from '../world/chunk';
 import { CreatureState, Creature, type PlayerPoint, planar, steer, think } from './brain';
 import { type Camp, CAMP_SLOTS, type CampPlanner, TEST_CAMP_BASE, creatureIdOf } from './camps';
@@ -46,7 +48,7 @@ import {
   standingNear,
   inGround,
 } from './ground';
-import { type Species, speciesById, ringOf } from './species';
+import { type Species, SpeciesId, speciesById, ringOf } from './species';
 import type { GuardSite } from '../guards/chamber';
 
 /** Seconds of one creature tick. */
@@ -102,6 +104,8 @@ interface CampEntry {
    * nothing comes back to it.
    */
   leaving: boolean;
+  /** Trial 1d: the pack of a story's dark area, which decides for its Murklings; else null. */
+  pack: DarkPack | null;
 }
 
 /** What `camps()` reports (F3, the test API). */
@@ -190,6 +194,10 @@ export class CreatureSim {
   private readonly testCamps: CampEntry[] = [];
   /** Kit 1b: the story camps placed now (`setStoryCamps`), in the order given. */
   private readonly storyCamps: CampEntry[] = [];
+  /** Trial 1d: the dark areas of the story (`setDarkAreas`). */
+  private readonly darkAreas: CampEntry[] = [];
+  /** Trial 1d: whether sky light is safe light now (`setTime`). */
+  private day = true;
   /** Respawn due times (sim ms) per creature id; session only. */
   private readonly due = new Map<number, number>();
   /** Respawns per creature id, for its random numbers. */
@@ -232,6 +240,7 @@ export class CreatureSim {
     if (lookUp) this.lookUp(players);
     this.resetGrounds(players);
     this.sleepCamps(players, world);
+    if (this.darkAreas.length > 0) this.updatePacks(players, world);
     // Camps wake at the think rate, and at once after a lookup (a new sim fills at once).
     if (lookUp || this.ticks % THINK_TICKS === 0) this.wakeCamps(players, world);
     for (let i = 0; i < this.count;) {
@@ -339,6 +348,8 @@ export class CreatureSim {
       c.vx = c.vz = 0;
       return true;
     }
+    // Trial 1d: a cut does not push or call a Murkling: it stays where the dark is.
+    if (this.packOf(c)) return true;
     if (c.species.hostile) {
       // Phase 9 part D: a hit makes the hitter the target; it never panics. Balance 1: only
       // the hit that starts the fight pushes (as an animal); a fighting creature stands. A
@@ -421,6 +432,85 @@ export class CreatureSim {
         const c = this.creatures[i];
         if (c.campId === e.camp.id && c.state !== CreatureState.DYING) c.health = c.fight.health;
       }
+    }
+  }
+
+  /** Trial 1d: the time of day, from whoever owns the clock (0 sunrise, 0.5 sunset). */
+  setTime(timeOfDay: number): void {
+    this.day = isDay(timeOfDay);
+  }
+
+  /** Trial 1d: the dark areas of the open world's story; the same list again changes nothing. */
+  setDarkAreas(areas: readonly PlacedDark[]): void {
+    const same =
+      areas.length === this.darkAreas.length &&
+      areas.every((a, i) => this.darkAreas[i].pack?.place === a);
+    if (same) return;
+    for (const e of this.darkAreas) this.sleep(e);
+    this.darkAreas.length = 0;
+    const s = speciesById(SpeciesId.MURKLING, this.planner.table);
+    if (!s) return;
+    for (const area of areas) {
+      const pack = new DarkPack(area);
+      const { grid } = pack;
+      const x = grid.x0 + (grid.sx >> 1);
+      const z = grid.z0 + (grid.sz >> 1);
+      const camp: Camp = {
+        id: area.id,
+        x,
+        z,
+        species: s.id,
+        ring: ringOf(planar(x - this.planner.spawn.x, z - this.planner.spawn.z)),
+        count: pack.count,
+        tier: 1,
+        floorY: grid.y0,
+      };
+      this.darkAreas.push({ ...this.entryOf(camp, s, true), pack });
+    }
+    this.lookupWanted = true;
+  }
+
+  /** Trial 1d: the packs of the dark areas (tests). */
+  darkPacks(): DarkPack[] {
+    return this.darkAreas.flatMap((e) => (e.pack ? [e.pack] : []));
+  }
+
+  /** The pack of a Murkling, or null for every other creature. */
+  private packOf(c: Creature): DarkPack | null {
+    return c.camp >= 0 ? (this.entries[c.camp]?.pack ?? null) : null;
+  }
+
+  /**
+   * Trial 1d: whether a hit from feet at `feet` cannot count: a Murkling is out of reach for
+   * whoever stands in safe light.
+   */
+  shelters(
+    c: Creature,
+    feet: { readonly x: number; readonly y: number; readonly z: number },
+  ): boolean {
+    return this.packOf(c)?.isSafe(feet) ?? false;
+  }
+
+  /** Trial 1d: whether feet at a point stand in a dark area's dark now (the bot's way). */
+  darkAt(feet: { readonly x: number; readonly y: number; readonly z: number }): boolean {
+    return this.entries.some((e) => e.awake && e.pack !== null && !e.pack.isSafe(feet));
+  }
+
+  /** Trial 1d: the packs look at the light and the players before any creature moves. */
+  private updatePacks(players: readonly PlayerPoint[], world: CreatureWorld): void {
+    const thinking = this.ticks % THINK_TICKS === 0;
+    for (const e of this.entries) {
+      if (e.pack === null || !e.awake) continue;
+      e.pack.update(
+        this.creatures,
+        this.count,
+        e.camp.id,
+        players,
+        world,
+        this.day,
+        this.nowMs,
+        thinking,
+      );
     }
   }
 
@@ -581,6 +671,7 @@ export class CreatureSim {
       test,
       lastWindupMs: -Infinity,
       leaving: false,
+      pack: null,
     };
   }
 
@@ -620,6 +711,7 @@ export class CreatureSim {
     }
     for (const e of this.testCamps) keep.add(e.camp.id);
     for (const e of this.storyCamps) keep.add(e.camp.id);
+    for (const e of this.darkAreas) keep.add(e.camp.id);
     // Entries that left the radius sleep and go; the order of the list stays fixed.
     for (const [id, e] of this.byId) {
       if (keep.has(id)) continue;
@@ -628,6 +720,7 @@ export class CreatureSim {
     }
     for (const e of this.testCamps) this.byId.set(e.camp.id, e);
     for (const e of this.storyCamps) this.byId.set(e.camp.id, e);
+    for (const e of this.darkAreas) this.byId.set(e.camp.id, e);
     this.entries.length = 0;
     for (const e of this.byId.values()) this.entries.push(e);
     this.entries.sort((a, b) => a.camp.id - b.camp.id);
@@ -640,8 +733,8 @@ export class CreatureSim {
   private sleepCamps(players: readonly PlayerPoint[], world: CreatureWorld): void {
     for (const e of this.entries) {
       if (!e.awake) continue;
-      const far = nearestDistance(e.camp, players) > CAMP_SLEEP_RADIUS;
-      if (far || !areaLoaded(world, e.camp.x, e.camp.z, e.species.leash)) this.sleep(e);
+      const far = entryDistance(e, players) > CAMP_SLEEP_RADIUS;
+      if (far || !entryLoaded(world, e)) this.sleep(e);
     }
   }
 
@@ -705,9 +798,9 @@ export class CreatureSim {
       if (e.awake) continue;
       if (this.hostileOff && e.species.hostile) continue;
       if (this.guardsOff && e.camp.guard) continue;
-      e.distance = nearestDistance(e.camp, players);
+      e.distance = entryDistance(e, players);
       if (e.distance > CAMP_WAKE_RADIUS) continue;
-      if (!areaLoaded(world, e.camp.x, e.camp.z, e.species.leash)) continue;
+      if (!entryLoaded(world, e)) continue;
       waking.push(e);
     }
     if (waking.length > 1) waking.sort(byDistance);
@@ -733,12 +826,18 @@ export class CreatureSim {
     }
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
-      if (e.awake && !e.leaving && e.active < e.camp.count) this.fill(e, i, world);
+      if (e.awake && !e.leaving && e.active < e.camp.count) this.fill(e, i, players, world);
     }
   }
 
   /** Brings the camp's missing creatures whose respawn time has passed. */
-  private fill(e: CampEntry, index: number, world: CreatureWorld): void {
+  private fill(
+    e: CampEntry,
+    index: number,
+    players: readonly PlayerPoint[],
+    world: CreatureWorld,
+  ): void {
+    if (e.pack && e.pack.wanted === 0) return;
     for (let slot = 0; slot < e.camp.count; slot++) {
       const id = creatureIdOf(e.camp.id, slot);
       if (this.isActive(id)) continue;
@@ -757,7 +856,10 @@ export class CreatureSim {
         c.pillarX = e.camp.guard.shaftX + 0.5;
         c.pillarZ = e.camp.guard.shaftZ + 0.5;
       }
-      if (!(e.camp.guard ? this.placeInChamber(c, e, world) : this.placeNear(c, e, world))) {
+      if (e.pack) {
+        c.ground = e.pack.place.ground;
+        if (!e.pack.appear(c, players)) continue;
+      } else if (!(e.camp.guard ? this.placeInChamber(c, e, world) : this.placeNear(c, e, world))) {
         continue;
       }
       this.due.delete(id);
@@ -858,6 +960,8 @@ export class CreatureSim {
       this.stats.killed++;
       return this.removeCreature(c);
     }
+    const pack = this.packOf(c);
+    if (pack) return this.tickMurkling(c, pack, players, world);
     c.panicking = c.panicUntilMs > this.nowMs;
     // Inside a block (one was placed into it): up, else back to the camp, else gone.
     if (boxHitsSolid(world, c.x, c.y, c.z, c.width, c.height) && !this.unstick(c, world)) {
@@ -906,6 +1010,25 @@ export class CreatureSim {
       this.stats.stuck++;
       return this.despawn(c);
     }
+    return true;
+  }
+
+  /** Trial 1d: its pack moves a Murkling; one that has no dark place left comes up elsewhere. */
+  private tickMurkling(
+    c: Creature,
+    pack: DarkPack,
+    players: readonly PlayerPoint[],
+    world: CreatureWorld,
+  ): boolean {
+    if (c.state === CreatureState.DYING) {
+      c.vx = c.vz = 0;
+      stepCreature(c, world, CREATURE_DT);
+      return true;
+    }
+    if (!pack.step(c, players, world, CREATURE_DT, this.nowMs, this.strikes, this.stats)) {
+      return this.despawn(c);
+    }
+    if (c.onGround) c.groundY = Math.floor(c.y + 1e-6);
     return true;
   }
 
@@ -982,7 +1105,10 @@ export class CreatureSim {
     const killed = c.state === CreatureState.DYING;
     // Trial 1b: in a closed ground the dead stay dead while a player is inside; a creature
     // lost in another way is back at once.
-    const wait = c.ground === null ? c.species.respawnMs : killed ? Infinity : 0;
+    // Trial 1d: a killed Murkling is back after its time, one the light drove out at once.
+    const inPack = this.packOf(c) !== null;
+    const wait =
+      c.ground === null || (inPack && killed) ? c.species.respawnMs : killed ? Infinity : 0;
     this.due.set(c.id, this.nowMs + wait);
     this.lives.set(c.id, (this.lives.get(c.id) ?? 0) + 1);
     this.dropAt(i);
@@ -1025,6 +1151,23 @@ function nearestDistance(camp: Camp, players: readonly PlayerPoint[]): number {
     if (d < best) best = d;
   }
   return best;
+}
+
+/** `nearestDistance`; to a dark area from its edge, not from its middle (Trial 1d). */
+function entryDistance(e: CampEntry, players: readonly PlayerPoint[]): number {
+  if (e.pack === null) return nearestDistance(e.camp, players);
+  let best = Infinity;
+  for (let i = 0; i < players.length; i++) {
+    const d = e.pack.distanceTo(players[i]);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Whether the chunks a camp needs are there; a dark area's also lit (Trial 1d). */
+function entryLoaded(world: CreatureWorld, e: CampEntry): boolean {
+  if (e.pack !== null) return e.pack.loaded(world);
+  return areaLoaded(world, e.camp.x, e.camp.z, e.species.leash);
 }
 
 /** Chunks a camp's creatures may roam that the world reads from the side (0 without). */

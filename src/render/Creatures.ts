@@ -130,6 +130,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec3 vLight;
   varying float vFogDepth;
   varying float vHurt;
+  varying float vFall;
   varying vec3 vLunge;
   varying vec3 vWorld;
   mat3 rotZ(float a) {
@@ -199,6 +200,7 @@ const VERTEX_SHADER = /* glsl */ `
     // Dying: a roll about the walking axis, about the feet (Phase 9 part C).
     p = rotZ(1.5708 * aFx.y) * p;
     vHurt = aFx.x;
+    vFall = aFx.y;
     vLunge = aLunge;
     // The tier's faces lie the species' tier rows lower in the atlas.
     vUv = vec2(uv.x, uv.y + aPose.x);
@@ -220,11 +222,13 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uFogNear;
   uniform float uFogFar;
   uniform float uSeam;
+  uniform float uEyes;
   varying vec2 vUv;
   varying float vShade;
   varying vec3 vLight;
   varying float vFogDepth;
   varying float vHurt;
+  varying float vFall;
   varying vec3 vLunge;
   varying vec3 vWorld;
   ${HELD_LIGHT_GLSL}
@@ -237,6 +241,9 @@ const FRAGMENT_SHADER = /* glsl */ `
     // and dims while dazed. It lights nothing around it.
     float seam = uSeam * step(0.45, texel.r - texel.b);
     color *= 1.0 + seam * (2.5 * vLunge.x + 1.5 * vLunge.y - 0.6 * vLunge.z);
+    // The Murkling's eyes (its only light texels) shine in the dark and go out as it falls.
+    float eye = uEyes * step(0.3, texel.r) * (1.0 - vFall);
+    color = max(color, texel.rgb * (0.85 * eye));
     // The hurt flash: towards red, keeping some of the texture.
     color = mix(color, vec3(0.75, 0.04, 0.02) * max(light.r, 0.3), 0.55 * vHurt);
     float fog = clamp((vFogDepth - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
@@ -322,6 +329,7 @@ export class Creatures {
           uHop: { value: speciesById(model.species)?.gait === 'hop' ? 1 : 0 },
           uHip: { value: hipOf(model).multiplyScalar(s) },
           uSeam: { value: model.species === SpeciesId.CRAGKEEPER ? 1 : 0 },
+          uEyes: { value: model.species === SpeciesId.MURKLING ? 1 : 0 },
         },
         defines: {
           LIGHT_GAMMA: LIGHT_GAMMA.toFixed(4),

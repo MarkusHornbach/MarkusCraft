@@ -7,6 +7,9 @@ import {
   STORY_APPEARING_MAX,
   STORY_AREAS_MAX,
   STORY_CAMPS_MAX,
+  STORY_DARK_MAX,
+  DARK_GRID_MAX,
+  MURKLING_AWAKE_MAX,
   STORY_CHESTS_MAX,
   CHEST_SLOTS,
   STORY_MARKS_MAX,
@@ -36,7 +39,8 @@ import { checkTables } from '../progress/check';
 import { FEATURES, LEVELS, PROGRESS_TABLES, type Unlock } from '../progress/tables';
 import { getRecipe } from '../items/recipes';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
-import { type CellBox, inBox } from './areas';
+import { type CellBox, inBox, normalBox } from './areas';
+import { gridCells } from '../enemies/darkGrid';
 import { layoutOf } from './baseLayout';
 import { inGround } from '../creatures/ground';
 import { type StoryCamp, campCell, groundOf } from './camps';
@@ -433,6 +437,7 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
   checkCamps(story, layout);
+  checkDark(story, layout);
   checkMarks(story, layout);
   checkSigns(story, layout);
   checkChests(story, layout);
@@ -712,6 +717,8 @@ export function checkStory(story: Story): StoryCheck {
       if (!Number.isInteger(camp.count) || camp.count < 1 || camp.count > CAMP_SLOTS) {
         errors.push(`${where}: count must be 1–${CAMP_SLOTS}`);
       }
+      if (camp.species === SpeciesId.MURKLING)
+        errors.push(`${where}: species 5 lives in dark areas only`);
       if (!campCell(camp, l)) errors.push(`${where}: unknown marker "${String(camp.at)}"`);
       checkGround(where, camp, l);
       if (!camp.while) continue;
@@ -723,6 +730,28 @@ export function checkStory(story: Story): StoryCheck {
       for (const kind of playerLeaves(camp.while)) {
         errors.push(`${where}: while reads a player leaf (${kind})`);
       }
+    }
+  }
+
+  // Trial 1d: a dark area names an area whose box fits the grid.
+  function checkDark(s: Story, l: StoryLayout): void {
+    const dark = s.dark ?? [];
+    if (dark.length > STORY_DARK_MAX) errors.push(`more than ${STORY_DARK_MAX} dark areas`);
+    const ids = new Set<string>();
+    for (const d of dark) {
+      const where = `dark area "${d.id}"`;
+      if (!isFlagName(d.id)) errors.push(`bad dark area id "${d.id}"`);
+      if (ids.has(d.id)) errors.push(`${where} is listed twice`);
+      ids.add(d.id);
+      if (!Number.isInteger(d.count) || d.count < 1 || d.count > MURKLING_AWAKE_MAX)
+        errors.push(`${where}: count must be 1–${MURKLING_AWAKE_MAX}`);
+      const area = l.areas.find((a) => a.id === d.area);
+      if (!area) {
+        errors.push(`${where}: unknown area "${d.area}"`);
+        continue;
+      }
+      if (area.boxes.length > 0 && gridCells(area.boxes.map(normalBox)) > DARK_GRID_MAX)
+        errors.push(`${where}: the box around its area has more than ${DARK_GRID_MAX} cells`);
     }
   }
 

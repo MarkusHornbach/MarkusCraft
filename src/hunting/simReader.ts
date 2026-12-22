@@ -19,6 +19,7 @@ export function simReader(sim: CreatureSim): CreatureReader {
         tier: c.tier,
         ground: c.ground,
         drops: sim.dropsOf(c),
+        shelters: (feet) => sim.shelters(c, feet),
       };
     },
   };

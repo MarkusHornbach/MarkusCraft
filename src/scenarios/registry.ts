@@ -808,6 +808,31 @@ export const SCENARIOS: readonly Scenario[] = [
     look: { x: -2, y: 0, z: 0 },
     inventory: [{ item: Item.COOKED_MEAT, count: 4 }],
   },
+  {
+    id: 'murklings',
+    name: 'Murklings in the dark',
+    line: 'Run from light to light, eat between, then light the way',
+    // Trial 1d: `kit-dark` at its first light: 4, 7 and 9 dark steps to the next ones.
+    story: 'kit-dark',
+    anchor: { marker: 'dark.light-1' },
+    look: { x: 10, y: 1, z: 0 },
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Block.TORCH, count: 4 },
+      { item: Item.COOKED_MEAT, count: 4 },
+    ],
+  },
+  {
+    id: 'murkling-window',
+    name: 'Murklings at a window',
+    line: 'Look through the glass: they wait where the light ends',
+    // Trial 1d: at the hall's window beside the first light, which nothing crosses.
+    story: 'kit-dark',
+    anchor: { marker: 'dark.light-1' },
+    look: { x: 0, y: 0, z: 10 },
+    inventory: [{ item: Block.TORCH, count: 2 }],
+  },
 ];
 
 /**

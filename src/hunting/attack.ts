@@ -141,6 +141,8 @@ export interface CreatureView {
   ground?: CreatureGround | null;
   /** Trial 1b: how many times a kill gives the drops (`CreatureSim.dropsOf`); absent: once. */
   drops?: number;
+  /** Trial 1d: whether a hit from these feet cannot count (a Murkling, from safe light). */
+  shelters?(feet: { readonly x: number; readonly y: number; readonly z: number }): boolean;
 }
 
 /**

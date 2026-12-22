@@ -18,6 +18,13 @@ import {
   CRAG_TELEGRAPH_MS_2,
   CRAG_WINDUP_MS_1,
   CRAG_WINDUP_MS_2,
+  MURKLING_BITE,
+  MURKLING_COOLDOWN_MS,
+  MURKLING_FOLLOW,
+  MURKLING_HEALTH,
+  MURKLING_SPEED,
+  MURKLING_STRIKE_DY,
+  MURKLING_WINDUP_MS,
 } from '../game/config';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { type Tier, type TierStats, tierStats } from '../enemies/tiers';
@@ -56,9 +63,23 @@ export const CRAG_STATS: Readonly<Record<Tier, TierStats>> = {
   },
 };
 
+/** The Murkling's (Trial 1d): one strength; `DarkPack` moves it. */
+export const MURKLING_STATS: TierStats = {
+  health: MURKLING_HEALTH,
+  chaseSpeed: MURKLING_SPEED,
+  aggroRadius: MURKLING_FOLLOW,
+  windupMs: MURKLING_WINDUP_MS,
+  damage: MURKLING_BITE,
+  cooldownMs: MURKLING_COOLDOWN_MS,
+  scale: 1,
+  strikeDy: MURKLING_STRIKE_DY,
+  lunge: null,
+};
+
 /** The fight values of a hostile species at a tier (anything but 2 reads as tier 1). */
 export function fightStats(species: number, tier: number): TierStats {
   if (species === SpeciesId.CRAGKEEPER) return CRAG_STATS[tier === 2 ? 2 : 1];
+  if (species === SpeciesId.MURKLING) return MURKLING_STATS;
   return tierStats(tier);
 }
 

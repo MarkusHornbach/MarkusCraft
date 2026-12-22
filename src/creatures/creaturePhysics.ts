@@ -9,6 +9,7 @@ import {
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { type Chunk, blockIndex, toChunkCoord, toLocalCoord } from '../world/chunk';
+import { LIGHT_OPEN_SKY } from '../world/light/lightRules';
 import type { World } from '../world/World';
 
 /** What creatures know of the world, at integer block coordinates. */
@@ -17,6 +18,13 @@ export interface CreatureWorld {
   isSolidAt(x: number, y: number, z: number): boolean;
   isWaterAt(x: number, y: number, z: number): boolean;
   isLoaded(cx: number, cz: number): boolean;
+  /**
+   * Trial 1d: the packed light of a cell (`packLight`), 0 where the chunk is not lit; and the
+   * stamp of a chunk's last change of blocks or light, −1 while it is not loaded and lit.
+   * Left out (a room's host): a world without dark areas.
+   */
+  lightAt?(x: number, y: number, z: number): number;
+  changedAt?(cx: number, cz: number): number;
   /**
    * A room's host (Phase 9A2): chunks of the area around (x, z) that it would read from
    * blocks generated on the side (`FarReader`), and how many of those its awake camps may
@@ -68,6 +76,15 @@ export function creatureWorldOf(world: World): CreatureWorld {
     isSolidAt: (x, y, z) => BLOCK_SOLID[blockAt(x, y, z, Block.BEDROCK)] === 1,
     isWaterAt: (x, y, z) => blockAt(x, y, z, Block.AIR) === Block.WATER,
     isLoaded: (cx, cz) => chunkOf(cx, cz) !== null,
+    lightAt: (x, y, z) => {
+      if (y >= WORLD_HEIGHT) return LIGHT_OPEN_SKY;
+      const light = y < 0 ? null : chunkOf(toChunkCoord(x), toChunkCoord(z))?.light;
+      return light ? light[blockIndex(toLocalCoord(x), y, toLocalCoord(z))] : 0;
+    },
+    changedAt: (cx, cz) => {
+      const chunk = chunkOf(cx, cz);
+      return chunk?.light ? chunk.changed : -1;
+    },
   };
 }
 
