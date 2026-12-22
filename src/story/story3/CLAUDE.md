@@ -19,6 +19,12 @@ north to south) and placed with rotation 90: template north → world +x, templa
 +z, template (x, z) → world (max x − z, min z + x). Walking in, +x is ahead and +z is right.
 The Works' floor blocks are at y 51, feet at 52. One orientation for every template.
 
+## The closed ground, the rules, the duels (1b)
+
+`docs/trial-details.md`: how a camp's `ground` works (the sim, the hits, the flag), `toolDamage` and
+`stuckMs`, the yard duels (`scripts/duelRun.ts --yard`), the bot's fight. The yard's camp keeps to the
+area `count-yard`; plates, stones and door wait for `{ campBeaten: 'count-yard' }`.
+
 ## The Count Yard (1a, rough)
 
 `MORNING_COUNT` (rows far to near) is the one source of the pattern: the gate's lamps

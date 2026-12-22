@@ -1,7 +1,7 @@
 # src/creatures/ — creatures, camps, species (Phase 9 part A)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
-`docs/phase-9a-plan.md`; decisions: `docs/phase-9a1-report.md`, `docs/phase-9a2-report.md`.
+`docs/phase-9a-plan.md`; reports 9a1, 9a2. `ground.ts` (Trial 1b): `docs/trial-details.md`.
 
 ## Files
 

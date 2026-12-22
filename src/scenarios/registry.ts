@@ -758,10 +758,11 @@ export const SCENARIOS: readonly Scenario[] = [
     id: 'closed-ground',
     name: 'A closed fighting ground',
     line: 'Fell one stump and step out: both are whole. Fell both: gone',
-    // Trial 1b: the yard's gateway with a sword; the plates answer once the camp is beaten.
+    // Trial 1b: before the yard's gateway, two steps outside the ground, with a sword; the plates answer once the camp is beaten.
     story: 'story-3-trial',
-    anchor: 'spawn',
-    look: { x: 20, y: 2, z: 0 },
+    anchor: { marker: 'yard.camp' },
+    stand: { x: -10, y: 0, z: 0 },
+    look: { x: 0, y: 1, z: 0 },
     inventory: [
       { item: Item.STONE_SWORD, count: 1 },
       { item: Item.STONE_PICKAXE, count: 1 },
