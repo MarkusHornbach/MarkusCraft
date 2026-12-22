@@ -1,12 +1,5 @@
 [
   {
-    "test": "e2e/mpMenus.spec.ts › Phase 6 AC7.14: reference screenshots of the join section and the room panel",
-    "since": "2026-12-21",
-    "class": "C",
-    "evidence": "nightly run 50866417382 (de3edf4, shard 8): room-panel.png 4964 pixels (0.11) differ against the 0.08 limit; passed in the four nightlies before it (50829866501, 50817383528, 50797584495, 50791022389) and locally; screenshot timing or layout of the room panel, no image kept by the suite",
-    "issue": 70
-  },
-  {
     "test": "e2e/mpFigure.spec.ts › Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt",
     "since": "2026-12-22",
     "class": "C",
