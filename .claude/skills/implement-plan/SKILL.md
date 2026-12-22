@@ -1,15 +1,15 @@
 ---
 name: implement-plan
-description: Start a new cloud session that implements one part of a committed MarkusCraft phase plan (docs/<name>-plan.md). The session takes over this session's branch (no new branch, no PR for the plan first), works and pushes on it, opens one PR from it into main when the part is done, watches CI and squash-merges the PR itself once CI result is green. Use when the owner asks to "implement the plan", "start the next part", "run part X of the plan in a new session", or similar. Arguments (optional): the plan file, the part, the model (default sonnet).
+description: Implement one part of a committed MarkusCraft phase plan (docs/<name>-plan.md). Always asks the owner interactively first, whether to hand this session's branch over to a new cloud session (default) or to implement in the current session on the current branch, and whether to use Sonnet (default) or Opus. The implementing session works and pushes on this branch (no new branch, no PR for the plan first), opens one PR from it into main when the part is done, watches CI and squash-merges the PR itself once CI result is green. Use when the owner asks to "implement the plan", "start the next part", "run part X of the plan", "in a new session" or "in this session", or similar. Arguments (optional): the plan file, the part.
 ---
 
-# Implement a plan part in a new session
+# Implement a plan part
 
 The owner plans a phase in an interactive session that commits the plan to that session's
-branch without opening a PR. This skill hands **that same branch** to a new autonomous
-session, which implements **one part** of the plan on it, opens the part's single PR
-from it (`CLAUDE.md`, hard rule 5), watches CI and merges the PR itself (squash) once every
-check is green (owner, 2026-12-20). No second branch is created, so no branch is left open.
+branch without opening a PR. This skill has **one part** of the plan implemented on **that same
+branch**, either by a new autonomous session that takes the branch over or by the current session;
+the owner chooses each time (step 2). The implementing session opens the part's single PR from it
+(`CLAUDE.md`, hard rule 5), watches CI and merges the PR itself (squash) once every check is green (owner, 2026-12-20). No second branch is created, so no branch is left open.
 
 ## 1. Work out what to start
 
@@ -21,18 +21,41 @@ question before you change or create anything.
 - **Part:** the part the plan says comes next. A part that starts "from `main` after <part> is
   merged" may only start once that PR is merged (check it with
   `gh api repos/{owner}/{repo}/pulls/<n>`).
-- **Handover branch:** this session's own branch (`git branch --show-current`, the one its
+- **Branch:** this session's own branch (`git branch --show-current`, the one its
   instructions name). Never `main`.
-- **Model:** `sonnet` unless the owner names another.
 
-## 2. Prepare the handover branch
+## 2. Ask the owner, every time
 
-1. `git fetch origin main <branch>`.
+Ask both questions with `AskUserQuestion`, one after the other (the second only after the first is
+answered), before you change or create anything. **Always ask**, also when the arguments, the plan or
+an earlier part of the conversation seem to answer them already, and again for every further part. An
+answer counts for this run only. The default is the first option, marked "(Recommended)".
+
+1. **Where should part <part> be implemented?**
+   - "New session (Recommended)": a new cloud session takes this branch over; this session stops pushing.
+   - "This session": no new session; the current session implements the part on the current branch.
+2. **Which model should implement it?**
+   - "Sonnet (Recommended)"
+   - "Opus"
+
+   If the plan recommends a model for this part, say so in that option's description, with the plan's
+   reason in a few words. The order and the default stay the same.
+
+If a question is dismissed or gets no answer, start nothing.
+
+The branch is prepared the same way for both (step 3). Then go on with step 4 (new session) or
+step 5 (this session).
+
+## 3. Prepare the branch
+
+1. `git fetch origin main`, then `git fetch origin <branch>` (it fails if GitHub deleted the branch
+   after a merge: then only the PR tells whether it was merged, and the push below creates it anew).
 2. **Earlier part merged** (`git merge-base --is-ancestor origin/<branch> origin/main`, or its PR
    is merged): restart the branch from the latest `main` (`git checkout -B <branch> origin/main`),
    put back any of this session's commits that `main` does not have yet (cherry-pick in order),
    and push with `git push --force-with-lease origin <branch>`. A force push is fine only because
-   the branch holds merged history; if it is refused, stop and tell the owner.
+   the branch holds merged history (a deleted branch needs a plain push); if it is
+   refused, stop and tell the owner.
 3. Otherwise (the first part: the plan is not on `main` yet) keep the branch as it is.
 4. The plan file is on the branch (`git cat-file -e origin/<branch>:<plan file>`), nothing that
    belongs to the hand-over is uncommitted or unpushed (`git status --short`,
@@ -41,7 +64,7 @@ question before you change or create anything.
 5. `git rev-parse origin/<branch>`: this is the **expected commit**.
 6. Read the plan's section on execution prompts, if it has one, and use its wording for the part.
 
-## 3. Create the session
+## 4. New session: create it
 
 **Spoilers.** Replace `<spoiler rule>` in the template: for a part that touches Story 1 or Story 2
 with "Keep the PR text, commit messages, test names and the report free of story spoilers. ";
@@ -53,7 +76,7 @@ Call `mcp__claude-code-remote__create_session` with:
 - `source_url`: `https://github.com/<owner>/<repo>` (from `git remote get-url origin`)
 - `source_revision`: the handover branch's name (pushed; never a short SHA)
 - `outcome_branch`: the handover branch's name, so the new session pushes to it
-- `model`: the model of step 1
+- `model`: `sonnet` or `opus`, as answered in step 2
 - `title`: `<Plan name> <part>: implementation` (spoiler-free for Story 1 and 2: "Spoilers" above)
 - `prompt`: the template below, filled in. Leave `permission_mode` and `effort` out unless the
   owner asked for them.
@@ -96,19 +119,36 @@ open and say why in your final message. After the merge, report the merge commit
 to `<branch>`.
 ```
 
-## 4. After the handover
+### After the handover
 
 - **This session no longer pushes to the branch** while the new session works on it. Further
-  edits wait until its PR is merged; then step 2 restarts the branch for the next part.
+  edits wait until its PR is merged; then step 3 restarts the branch for the next part.
 - Report, in plain words: the session's title and id (from the result), the model, the branch and
   expected commit, the part it implements, and that the session pushes to the same branch, opens
   the PR itself, watches CI and squash-merges it once everything is green. Do not poll the new session. If the owner asks how it is going,
   look once with `mcp__claude-code-remote__get_session` (its `status_bucket`) or `list_events`
   with `kinds: ["result"]`.
 
+## 5. This session: implement the part here
+
+Create no session and no other branch.
+
+1. **Model.** A session cannot change its own model. Look up the current one with
+   `mcp__claude-code-remote__get_session` (no `session_id`; `session_context.model`). If it is not the
+   answered model, ask the owner to switch it (`/model sonnet` or `/model opus`), end the turn, and check
+   again when they answer. Do not start on the wrong model unless the owner then says so.
+2. **Take the template of step 4 as your own instructions**, filled in the same way (spoiler rule
+   included), from "Execute `<plan file>`" to its end: this part only, no questions to the owner
+   from here on, open details into the report, one PR, watch CI, the same conditions for merging it
+   yourself (the owner's authorisation holds for this mode too, owner, 2026-12-22). Its first
+   paragraph falls away: step 3 of this skill has already prepared the branch.
+3. Tell the owner in one or two sentences that you start: the part, the branch, the commit, the model.
+4. After the merge, report the merge commit. The next part starts with this skill again.
+
 ## Notes
 
-- One part per session. The next part is started with this skill again once the earlier PR is
-  merged (the implementation session merges it itself when CI is green); the same branch is restarted from `main` and handed over again.
+- One part per run. The next part is started with this skill again once the earlier PR is
+  merged (the implementing session merges it itself when CI is green); the same
+  branch is restarted from `main`, and both questions of step 2 are asked again.
 - Never put the owner's addresses, home domain or secrets into the prompt (owner decisions in
   `CLAUDE.md`).

@@ -30,7 +30,7 @@ phases, each planned with the owner, then implemented autonomously ("Status").
    one part. All work of a part goes onto a single branch: the branch assigned to the cloud
    session if there is one, otherwise `phase-N-<name>`. When the part meets the Definition
    of Done, open exactly one pull request into `main`. Never push to `main` directly.
-   Merging is the owner's decision, except that a session started by the `implement-plan`
+   Merging is the owner's decision, except that a session working by the `implement-plan`
    skill squash-merges its own PR once `CI result` is green (owner, 2026-12-20; the conditions
    are in the skill's prompt).
 6. **Stay in scope.** Implement what the phase plan lists. Items under "Out of scope" are
