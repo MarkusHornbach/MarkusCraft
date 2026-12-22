@@ -104,4 +104,7 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   // Story 2b: the second chapter (its hold around the start; every place stamped).
   // Guide 1c: the hold is 21 wide (a 3-cell apron without base trees) and its first north window moved.
   'story-2': 4172536099,
+  // Trial 1a: the plate yard; Story 3's trial (the gate and the yard).
+  'kit-plates': 2808265415,
+  'story-3-trial': 4129931302,
 };

@@ -382,7 +382,13 @@ export class HostSession {
         ? blockAtCells({ triggers: config.triggers, signs: config.signs?.list }, layout)
         : [];
       this.storyBlocks = new StoryBlocks(options.world, layout, cells);
-      const env = { mode: () => this.o.mode, progress: () => this.book };
+      const storyBlocks = this.storyBlocks;
+      const env = {
+        mode: () => this.o.mode,
+        progress: () => this.book,
+        cell: (x: number, y: number, z: number) => storyBlocks.blockAt([x, y, z]),
+        placed: (x: number, y: number, z: number) => isEditedCell(options.world.edits, x, y, z),
+      };
       this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
     }
     for (const guest of options.guests ?? []) {
@@ -991,6 +997,7 @@ export class HostSession {
       // Decision 13: the story's book locks recipes; decision 5: protection for the actor.
       tables: this.tables,
       storyFlags: this.story?.flags,
+      rules: this.story?.rules,
       protectedAt: this.story?.protection(this.storyPlayer(member)),
       keepLeaf: this.keepLeaf,
       time: this.timeOfDay(now),
@@ -1179,7 +1186,12 @@ export class HostSession {
     if (this.closed || this.o.mode !== 'gathering') return;
     for (const member of this.members.values()) {
       if (member.record.health >= HEALTH_MAX) continue;
-      const next = regenerate(member.record, member.vitals, now);
+      const next = regenerate(
+        member.record,
+        member.vitals,
+        now,
+        this.story?.rules?.regenIntervalMs,
+      );
       member.vitals = next.vitals;
       if (next.record !== member.record) this.setRecord(member, next.record);
     }
@@ -1200,7 +1212,13 @@ export class HostSession {
   damage(id: number, damage: Damage): boolean {
     const member = this.members.get(id);
     if (!member || this.closed || this.o.mode !== 'gathering') return false;
-    const out = applyDamage(member.record, member.vitals, damage, this.o.clock());
+    const out = applyDamage(
+      member.record,
+      member.vitals,
+      damage,
+      this.o.clock(),
+      this.story?.rules?.regenIntervalMs,
+    );
     if (out.vitals.lastDamageMs !== member.vitals.lastDamageMs && this.resting.delete(id)) {
       this.restChanged();
     }

@@ -57,7 +57,8 @@ One language for triggers and map rules. The leaves:
 
 Combine with `{ all: [...] }`, `{ any: [...] }` and `{ not: ... }`. The map's leaves
 (`feature`, `tracked`, `playerRing`, `generator`, `inRoom`, `hasTarget`, `always`) exist
-too; `checkStory` refuses those a trigger cannot use. `blockAt` (Story 1a) only in triggers
+too; `checkStory` refuses those a trigger cannot use. `pressed` (Trial 1a) only in triggers, signs and
+appearing blocks; `blockAt` (Story 1a) only in triggers
 and signs: never in a camp's `while`, a mark's `reveal`, an area's `protect` or a map rule;
 a chunk that is not loaded never holds it.
 
@@ -188,6 +189,21 @@ that block: put a stone into a socket, break a seal. The cell is a `[x, y, z]` o
 takes the block from a story chest or makes it, walks within reach, breaks what is in the
 cell and places the block against a solid neighbour (a protected cell or one without a
 solid face beside it fails the run).
+
+## Plates, open cells and appearing blocks (Trial 1a)
+
+- **Plate:** put `Block.PLATE` into a template's floor with a marker on it. `{ pressed: 'yard.a' }` holds
+  while a solid block stands in the cell above or any player stands on it. `not` is allowed.
+- **Open cells:** `open: [{ at: 'yard.on-a', blocks: 'any' }]` on a protected area lets those blocks be
+  placed in that cell and taken again; `blocks` may be a list of ids. Everything else stays protected.
+- **Appearing blocks:** `appearing: [{ id, at, block, when }]` on the story: while `when` holds the cells
+  (a cell, a box or a marker) hold `block`, else what the template has there. `Block.AIR` opens a door.
+  Read a flag that stays for anything that must not shut again. World leaves only, and only cells that a
+  template writes inside a protected area; a solid block waits while a player stands there.
+- **Story rules:** `rules: { regenIntervalMs }` changes the body's numbers for that story alone.
+
+`KIT_PLATES` (lab scenario `plates`) shows all of it. Alone only for now: a room's host does not set
+appearing blocks yet (`docs/trial-1a-report.md`).
 
 ## Story chests (Story 1a)
 

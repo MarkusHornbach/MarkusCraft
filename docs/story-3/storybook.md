@@ -1299,7 +1299,7 @@ Done again by the author after the revision. Spots where the next wish was uncle
 - **The fed fire** (heartwood) and **the rule of death** are this storybook's proposals inside
   decision 3. They may prove too hard for a beginner; the trial section starts with them.
 - Whether designer's tools count against "at most two further mechanics" is the owner's call.
-- The site search has not run. It comes before any further text.
+- The site search has run: seed 1346 has all four needs (`docs/trial-1-plan.md`, section 2).
 - **The new numbers of review 2** (bites, six pieces of food, two heartwood at the court, the health one
   wakes with) work together. If the trial is too hard, loosen the food first, the bites last.
 - The minor findings of review 2 that were left as they are stand in `docs/story-3/review-2.md`.

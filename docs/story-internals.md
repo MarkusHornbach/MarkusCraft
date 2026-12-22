@@ -128,6 +128,21 @@ and the way into a far area (`walkInto`, search budget `APPROACH_CELLS_FAR`, zon
 away from within `ZONE_RADIUS_FAR`) also keep out of natural hostile zones (`walkOn` takes a
 zone radius). Without that the run stops at the Cragkeeper task and walks through camps.
 
+## Plates, open cells and appearing blocks (Trial 1a)
+
+`StoryRunner` keeps every player's feet of the last settle and answers `pressed` from them and from
+`StoryEnv.cell` (a solid block in the cell above; alone `storyCell`: the loaded block, else the
+edit, else the template's block, so distance never matters and nothing is generated; in a room
+`StoryBlocks`). After each settle `LocalSession` asks `StoryRunner.appear` and sets the changes
+through `setBlocks` (the pipeline's one door, `onBlocks`). `AppearingBlocks` compares each entry's
+condition with the last look: no change costs one condition and reads no block. The last look is not
+saved, so the first one after a load compares every cell. The cells become ordinary edits.
+`protectedAt(x, y, z, edit?)`: `edit` says what is to be placed or taken; an area that opens the cell for
+that block does not count, and `take` needs `StoryEnv.placed` (the cell is an edit).
+`Story.rules` (`src/story/rules.ts`): the sessions pass `regenIntervalMs` to `regenerate` and
+`applyDamage`. The bot (`pressPlate`, `freePlate` in `src/bot/story.ts`) uses what it carries, else
+fetches dirt outside the zone in one trip.
+
 ## Checks (moved from `src/story/CLAUDE.md`)
 
 **`checkStory`** (`check.test.ts` on every entry): ids and limits, areas inside the
@@ -137,4 +152,6 @@ be set, the book passes `checkTables` ("book: …"), no trigger without effect, 
 a `hunt` task needs a story camp of its species without natural camps; Story rooms a: no
 negated player leaf in a trigger, no player leaf in a camp's `while`, at most
 `SIGN_TEXTS_MAX` texts a sign; warnings (pinned empty) for
-flags set and never read.
+flags set and never read. Trial 1a: open cells (protected area, inside it, placeable, once),
+`pressed` (a plate after stamping, nothing solid above), appearing blocks (limits, template cells of
+protected areas, no cell twice, none in or under an open cell or on a plate, world leaves), rules.

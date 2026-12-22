@@ -18,7 +18,8 @@ import type { CreatureSim } from '../creatures/CreatureSim';
 import { isTargeted, simReader } from '../hunting/simReader';
 import { REST_MORNING_TIME } from '../game/config';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
-import { blockLookup } from '../story/blockLookup';
+import { blockLookup, storyCell } from '../story/blockLookup';
+import type { CellEdit } from '../story/areas';
 import type { SignView } from '../story/signs';
 import { isEditedCell } from '../world/leafDecay';
 import type { ConditionContext } from '../story/conditions';
@@ -175,7 +176,14 @@ export class LocalSession implements Session {
         },
         storyConfig.layout ?? null,
       );
-      const env = { mode: () => host.mode, progress: () => this.book };
+      const layout = storyConfig.layout ?? null;
+      const env = {
+        mode: () => host.mode,
+        progress: () => this.book,
+        cell: (x: number, y: number, z: number) => storyCell(host.world, layout, x, y, z),
+        placed: (x: number, y: number, z: number) =>
+          host.world.edits !== undefined && isEditedCell(host.world.edits, x, y, z),
+      };
       this.runner = new StoryRunner(storyConfig, env, blocks);
     }
   }
@@ -228,10 +236,11 @@ export class LocalSession implements Session {
 
   /**
    * Whether a cell is protected now (Kit 1b, plan 6.10): in an area whose `protect` holds
-   * for the local player and the current flags. False outside story worlds.
+   * for the local player and the current flags. False outside story worlds. With `edit`
+   * (Trial 1a) an open cell counts as free for it.
    */
-  protectedAt(x: number, y: number, z: number): boolean {
-    return this.runner?.protectedAt(x, y, z, this.player(this.host.pose())) ?? false;
+  protectedAt(x: number, y: number, z: number, edit?: CellEdit): boolean {
+    return this.runner?.protectedAt(x, y, z, this.player(this.host.pose()), edit) ?? false;
   }
 
   /**
@@ -246,7 +255,8 @@ export class LocalSession implements Session {
 
   /**
    * Runs the triggers until the flags settle: each change is a flag event for the book, and
-   * a task the book finishes may fire more triggers (`taskDone`). Bounded like a chain.
+   * a task the book finishes may fire more triggers (`taskDone`). Bounded like a chain. Then
+   * the story's appearing blocks follow (Trial 1a).
    */
   private settleStory(feet: { x: number; y: number; z: number }): void {
     this.runner?.settle(
@@ -256,6 +266,14 @@ export class LocalSession implements Session {
         this.stepFlags();
       },
     );
+    const appeared = this.runner?.appear(this.player(feet)) ?? [];
+    if (appeared.length > 0) this.setBlocks(appeared);
+  }
+
+  /** Sets blocks in the world, then tells the screen. */
+  private setBlocks(changes: readonly BlockChange[]): void {
+    for (const c of changes) this.host.world.setBlock(c.x, c.y, c.z, c.id);
+    this.listener.onBlocks(changes);
   }
 
   /**
@@ -363,7 +381,8 @@ export class LocalSession implements Session {
 
   noteTime(nowMs: number): void {
     if (this.host.mode !== 'gathering') return;
-    const next = regenerate(this.current, this.health, nowMs);
+    const interval = this.runner?.rules?.regenIntervalMs;
+    const next = regenerate(this.current, this.health, nowMs, interval);
     this.health = next.vitals;
     if (next.record === this.current) return;
     this.current = next.record;
@@ -376,7 +395,8 @@ export class LocalSession implements Session {
    */
   damage(damage: Damage): boolean {
     if (this.host.mode !== 'gathering') return false;
-    const out = applyDamage(this.current, this.health, damage, this.host.nowMs());
+    const interval = this.runner?.rules?.regenIntervalMs;
+    const out = applyDamage(this.current, this.health, damage, this.host.nowMs(), interval);
     this.health = out.vitals;
     if (out.record !== this.current) {
       this.current = out.record;
@@ -454,6 +474,7 @@ export class LocalSession implements Session {
       protectedAt: this.runner?.protection(this.player(pose)),
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
+      rules: this.runner?.rules,
       ...this.timeOfDay(),
       targeted: sim ? isTargeted(sim, SOLO_PLAYER) : false,
       campfires: this.runner ? this.runner.campfires : true,
@@ -462,10 +483,7 @@ export class LocalSession implements Session {
     // Events read the world before the action's blocks are set.
     const events = this.host.mode === 'gathering' ? eventsOf(decoded.action, result, ctx) : [];
     if (result.ok) {
-      for (const change of result.blocks) {
-        this.host.world.setBlock(change.x, change.y, change.z, change.id);
-      }
-      if (result.blocks.length > 0) this.listener.onBlocks(result.blocks);
+      if (result.blocks.length > 0) this.setBlocks(result.blocks);
       // States after the blocks: a placed chest's cell must be a chest by now.
       if (result.states) {
         for (const change of result.states) {

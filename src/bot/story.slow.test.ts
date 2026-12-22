@@ -1,11 +1,12 @@
 // Kit 1a AC1.14, Kit 1b AC2.12 and Story 1a AC1.7: the story bot plays the test stories' books with the real
 // story engine.
 import { describe, expect, it } from 'vitest';
+import { Block } from '../world/blocks';
 import { layoutOf } from '../story/baseLayout';
 import { compare } from '../story/templates/capture';
 import { storyCampsHolding } from '../story/camps';
 import { marksShown, protectedBoxes } from '../story/mapItems';
-import { KIT_ALL, KIT_PROGRESS, KIT_SIGNS, KIT_ZONES } from '../story/testStories';
+import { KIT_ALL, KIT_PLATES, KIT_PROGRESS, KIT_SIGNS, KIT_ZONES } from '../story/testStories';
 import { storyTables } from '../story/story';
 import { formatPacing, pacingOf } from './pacing';
 import { mapContext } from '../testing/mapContext';
@@ -44,6 +45,28 @@ describe('Kit 1b AC2.12: the story bot in a protected yard', () => {
     expect(compare(runner.bot, yard).count).toBe(0);
     // It mined: the stone came from outside the protected zone.
     expect(runner.bot.broken).toBeGreaterThan(0);
+  });
+});
+
+describe('Trial 1a AC1.6: the story bot solves plates', () => {
+  it('completes kit-plates: a plate pressed and freed again, the door open, light 0', () => {
+    const runner = new StoryBot(KIT_PLATES);
+    runner.play();
+    expect(runner.bot.session.progress.done).toEqual([1000, 1001]);
+    expect(runner.solved.pressed).toBe(2);
+    const door = layoutOf(KIT_PLATES).markers.get('yard.door');
+    expect(door && runner.bot.block([...door.from])).toBe(Block.AIR);
+    expect(runner.bot.world.verifyLight()).toBe(0);
+  });
+
+  it('opens the yard door of Story 3 with the morning count, light 0', () => {
+    const run = runStoryBot('story-3-trial');
+    expect(run.error).toBeNull();
+    expect(run.completed).toBe(true);
+    expect(run.flags).toContain('yard.open');
+    expect(run.solved.pressed).toBe(5);
+    expect(run.died).toBeNull();
+    expect(run.lightErrors).toBe(0);
   });
 });
 

@@ -449,6 +449,8 @@ export function checkLayers(
           errors.push(`layer "${layer.key}": bad area id "${r.inArea}"`);
         // Story 1a: the map has no block reader.
         if ('blockAt' in r) errors.push(`layer "${layer.key}": blockAt is not for map rules`);
+        // Trial 1a: nor any plates.
+        if ('pressed' in r) errors.push(`layer "${layer.key}": pressed is not for map rules`);
       });
     check(layer.reveal);
     if (layer.forced) check(layer.forced);

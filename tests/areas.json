@@ -234,6 +234,7 @@
       "area": "story",
       "paths": ["src/story/**"],
       "specs": [
+        "e2e/plates.spec.ts",
         "e2e/story.spec.ts",
         "e2e/story1.spec.ts",
         "e2e/story1Places.spec.ts",

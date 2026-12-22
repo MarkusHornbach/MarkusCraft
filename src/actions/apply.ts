@@ -59,6 +59,8 @@ import {
   isEmptyState,
 } from '../world/blockState';
 import { decayedLeaves } from '../world/leafDecay';
+import type { CellEdit } from '../story/areas';
+import type { StoryRules } from '../story/rules';
 import type { Action } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
 
@@ -141,9 +143,12 @@ export interface ActionContext {
   /**
    * Whether a cell lies in a protected area now (Kit 1b, plan 6.10): `break`, `startBreak`
    * and `place` there answer `protected`. Only the sessions build it (`pipeline.test.ts`);
-   * without it nothing is protected.
+   * without it nothing is protected. `edit` (Trial 1a) names the block placed or taken, which
+   * a named open cell of the area allows.
    */
-  protectedAt?: (x: number, y: number, z: number) => boolean;
+  protectedAt?: (x: number, y: number, z: number, edit?: CellEdit) => boolean;
+  /** Trial 1a: the story's own body rules; absent: the adventure's. */
+  rules?: StoryRules;
   /**
    * The flags of a story world (Guide 1a): the opened hints live in them. Absent in a world
    * without a story: `hint` is then refused `invalid`. Only the sessions build it.
@@ -242,9 +247,10 @@ function checkCell(ctx: ActionContext, x: number, y: number, z: number): RejectR
 function breakProtected(ctx: ActionContext, x: number, y: number, z: number): boolean {
   const at = ctx.protectedAt;
   if (!at) return false;
-  if (at(x, y, z)) return true;
+  if (at(x, y, z, { kind: 'take', block: ctx.world.getBlock(x, y, z) })) return true;
   if (y + 1 >= WORLD_HEIGHT) return false;
-  return BLOCK_NEEDS_SUPPORT[ctx.world.getBlock(x, y + 1, z)] === 1 && at(x, y + 1, z);
+  const above = ctx.world.getBlock(x, y + 1, z);
+  return BLOCK_NEEDS_SUPPORT[above] === 1 && at(x, y + 1, z, { kind: 'take', block: above });
 }
 
 /**
@@ -441,10 +447,11 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const { x, y, z } = action;
       const problem = checkCell(ctx, x, y, z);
       if (problem) return reject(problem);
-      if (ctx.protectedAt?.(x, y, z)) return reject('protected');
       const stack = ctx.record.slots[action.slot];
+      const block = stack ? (getItemDef(stack.item)?.block ?? null) : null;
+      const edit: CellEdit | undefined = block === null ? undefined : { kind: 'place', block };
+      if (ctx.protectedAt?.(x, y, z, edit)) return reject('protected');
       if (!stack || stack.count < 1) return reject('missing');
-      const block = getItemDef(stack.item)?.block ?? null;
       if (block === null) return reject('invalid');
       if (BLOCK_REPLACEABLE[ctx.world.getBlock(x, y, z)] !== 1) return reject('occupied');
       if (BLOCK_NEEDS_SUPPORT[block] === 1 && !isSupport(ctx.world.getBlock(x, y - 1, z))) {
@@ -642,6 +649,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
         ctx.vitals ?? FRESH_VITALS,
         { cause: action.cause, amount },
         nowMs,
+        ctx.rules?.regenIntervalMs,
       );
       return {
         ok: true,

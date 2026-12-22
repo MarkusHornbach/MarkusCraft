@@ -955,6 +955,9 @@ const WARD_LIGHT: Rgb = [222, 218, 204];
 const WARD_GROOVE: Rgb = [112, 108, 100];
 const WARD_GLOW: Rgb = [170, 236, 226];
 
+/** The gap round a plate (Trial 1a). */
+const PLATE_GAP: Rgb = [58, 56, 52];
+
 /** Pale wardstone ground: soft blotches, fine grain. */
 function wardGround(rng: Rng, px: Uint8ClampedArray): void {
   const tint = blotches(rng, 6);
@@ -1013,6 +1016,29 @@ function paintWardstoneBricks(rng: Rng): Uint8ClampedArray {
   }
   carveBand(px, 4, WARD_GROOVE);
   speckle(px, rng, 14, 10);
+  return px;
+}
+
+/**
+ * Trial 1a: a plate: a dark gap all round, a raised slab of pale stone with a lit upper-left
+ * and a shaded lower-right edge, and a worn hollow in the middle where feet stood.
+ */
+function paintPlate(rng: Rng): Uint8ClampedArray {
+  const px = createTile();
+  wardGround(rng, px);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const edge = Math.min(x, y, S - 1 - x, S - 1 - y);
+      if (edge < 2) setPixel(px, x, y, PLATE_GAP);
+      else if (edge < 4) shadePixel(px, x, y, x + y < S ? 22 : -34);
+      else {
+        const d = Math.hypot(x - 15.5, y - 15.5);
+        if (d < 9) shadePixel(px, x, y, -26 + Math.round(d * 1.6));
+        else if (d < 10.5) shadePixel(px, x, y, -40);
+      }
+    }
+  }
+  speckle(px, rng, 20, 9);
   return px;
 }
 
@@ -1196,6 +1222,7 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.EMBERGLASS] = paintEmberglass;
   painters[Tile.CAMPFIRE_STONE] = paintCampfireStone;
   painters[Tile.CAMPFIRE_FLAME] = paintCampfireFlame;
+  painters[Tile.PLATE] = paintPlate;
   return painters;
 })();
 

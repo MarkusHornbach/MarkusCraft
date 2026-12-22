@@ -30,7 +30,9 @@ export type SubGoal =
   | 'read'
   // Story 1a: a block placed into a cell; an item taken from a story chest.
   | 'blockAt'
-  | 'chest';
+  | 'chest'
+  // Trial 1a: a plate pressed by a block, or freed of the block and the bot itself.
+  | 'pressed';
 
 export interface StoryBotRun {
   readonly story: string;
@@ -73,6 +75,9 @@ const ENTRY_DIRS = [
   [0, 1],
   [0, -1],
 ] as const;
+
+/** Trial 1a: blocks fetched in one trip for plates (at most this many are pressed at once). */
+const PLATE_BLOCKS = 9;
 
 /** Waiting for a time of day goes in steps of this much bot time. */
 const WAIT_STEP_MS = 1000;
@@ -119,6 +124,7 @@ export class StoryBot {
     read: 0,
     blockAt: 0,
     chest: 0,
+    pressed: 0,
   };
 
   /** The story's areas with markers resolved (Kit 1b). */
@@ -260,7 +266,11 @@ export class StoryBot {
     if ('taskDone' in rule) return this.tables.tasks.some((t) => t.id === rule.taskDone);
     if ('all' in rule) return rule.all.every((r) => this.solvable(r, stack));
     if ('any' in rule) return rule.any.some((r) => this.solvable(r, stack));
-    if ('not' in rule) return 'flag' in rule.not && !this.flags.has(rule.not.flag);
+    if ('not' in rule) {
+      if ('pressed' in rule.not) return this.plateCell(rule.not.pressed) !== null;
+      return 'flag' in rule.not && !this.flags.has(rule.not.flag);
+    }
+    if ('pressed' in rule) return this.plateCell(rule.pressed) !== null;
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
     if ('blockAt' in rule) return refCell(rule.blockAt, layoutOf(this.story)) !== null;
@@ -278,6 +288,10 @@ export class StoryBot {
       this.solved.taskDone++;
     } else if ('all' in rule) {
       for (const r of rule.all) this.fulfil(r, stack);
+      // Trial 1a: a later part may have walked the bot over a plate that must stay free.
+      for (const r of rule.all) {
+        if ('not' in r && 'pressed' in r.not) this.freePlate(r.not.pressed);
+      }
       this.solved.all++;
     } else if ('any' in rule) {
       const first = rule.any.find((r) => this.solvable(r, stack));
@@ -286,6 +300,12 @@ export class StoryBot {
       this.solved.any++;
     } else if ('not' in rule && 'flag' in rule.not && !this.flags.has(rule.not.flag)) {
       this.solved.not++;
+    } else if ('not' in rule && 'pressed' in rule.not) {
+      this.freePlate(rule.not.pressed);
+      this.solved.not++;
+    } else if ('pressed' in rule) {
+      this.pressPlate(rule.pressed);
+      this.solved.pressed++;
     } else if ('hasItem' in rule) {
       this.getItem(rule.hasItem);
       this.solved.hasItem++;
@@ -410,7 +430,7 @@ export class StoryBot {
     const rule = describe({ blockAt: at, block });
     if (!cell) throw new UnsolvableRule(`unsolvable rule ${rule}: unknown marker`);
     if (this.bot.block(cell) === block) return;
-    if (this.bot.protectedCell(cell)) {
+    if (this.bot.refusesEdit([...cell], { kind: 'place', block })) {
       throw new UnsolvableRule(`unsolvable rule ${rule}: the cell is protected`);
     }
     const [cx, cy, cz] = cell;
@@ -432,6 +452,57 @@ export class StoryBot {
     }
     if (this.bot.block(cell) !== Block.AIR) this.bot.breakBlock([cx, cy, cz]);
     this.bot.placeAt([cx, cy, cz], block);
+  }
+
+  /** Trial 1a: the cell above a plate (null: unknown marker). */
+  private plateCell(marker: string): Cell | null {
+    const plate = layoutOf(this.story).markers.get(marker)?.from;
+    return plate ? [plate[0], plate[1] + 1, plate[2]] : null;
+  }
+
+  /** Trial 1a: the blocks a plate's cell takes: what the bot carries first, then dirt. */
+  private plateBlock(cell: Cell): number {
+    const takes = (block: number): boolean =>
+      BLOCK_SOLID[block] === 1 && !this.bot.refusesEdit(cell, { kind: 'place', block });
+    const carried = this.bot.session.record.slots.find((s) => s && s.item < 256 && takes(s.item));
+    if (carried) return carried.item;
+    if (takes(Block.DIRT)) return Block.DIRT;
+    throw new UnsolvableRule(`the plate under ${cell.join(',')} takes no block the bot can get`);
+  }
+
+  /**
+   * Trial 1a: puts a block on a plate. A block the bot has to fetch comes from outside the
+   * protected ground, so all it may need are got in one trip.
+   */
+  private pressPlate(marker: string): void {
+    const cell = this.plateCell(marker);
+    if (!cell) throw new UnsolvableRule(`unknown plate "${marker}"`);
+    if (this.bot.solid(cell)) return;
+    const block = this.plateBlock(cell);
+    if (this.bot.count(block) === 0) {
+      this.bot.obtain(block, PLATE_BLOCKS);
+      this.bot.leavePit();
+    }
+    if (!this.approach(cell, this.nearCell(cell))) {
+      throw new UnsolvableRule(`plate "${marker}": no way on foot within reach`);
+    }
+    this.bot.placeAt(cell, block);
+  }
+
+  /** Trial 1a: takes the block off a plate and steps off it. */
+  private freePlate(marker: string): void {
+    const cell = this.plateCell(marker);
+    if (!cell) throw new UnsolvableRule(`unknown plate "${marker}"`);
+    if (this.bot.solid(cell)) {
+      if (!this.approach(cell, this.nearCell(cell))) {
+        throw new UnsolvableRule(`plate "${marker}": no way on foot within reach`);
+      }
+      this.bot.breakBlock(cell);
+    }
+    const on = (c: Cell): boolean => this.bot.block([c[0], c[1] - 1, c[2]]) === Block.PLATE;
+    if (on(this.bot.cell) && !this.bot.walkOn((x, y, z) => !on([x, y, z]))) {
+      throw new UnsolvableRule(`plate "${marker}": no way off it`);
+    }
   }
 
   /** Waits (bot time moves the time of day) until it lies in [from, to). */

@@ -1,10 +1,11 @@
 // The story step shared by the local session and a room's host (Story rooms a): settles, reads, protection.
-import { STORY_TRIGGER_PASSES } from '../game/config';
+import { PLATE_FOOT_HEIGHT, STORY_TRIGGER_PASSES } from '../game/config';
 import { ringOf } from '../creatures/species';
 import { HINT_LEVELS, hintFlag, hintLevelsOpen } from '../progress/guide';
 import type { WorldProgress } from '../progress/progress';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
-import { AreaIndex, type ProtectionLookup } from '../story/areas';
+import { type AppearingChange, AppearingBlocks, type StoryAppearing } from '../story/appearing';
+import { AreaIndex, type CellEdit, type ProtectionLookup } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, storyCampsHolding } from '../story/camps';
 import {
@@ -13,10 +14,12 @@ import {
   type Condition,
   type ConditionContext,
   NO_AREAS,
+  type PlateLookup,
   STORY_GENERATOR,
   evalCondition,
 } from '../story/conditions';
 import { type StoryLayout, inPlacement } from '../story/layout';
+import type { StoryRules } from '../story/rules';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
 import {
@@ -27,6 +30,7 @@ import {
   loadedState,
   stepStory,
 } from '../story/triggers';
+import { isSolid } from '../world/blocks';
 import type { GameMode, PlayerRecord } from './playerRecord';
 
 /**
@@ -52,6 +56,10 @@ export interface SessionStory {
   readonly camps?: readonly StoryCamp[];
   /** Camp 1b: false refuses `rest` (a story without campfires); absent: allowed. */
   readonly campfires?: boolean;
+  /** Trial 1a: the story's appearing blocks (needs `layout`); absent: none. */
+  readonly appearing?: readonly StoryAppearing[];
+  /** Trial 1a: the story's own body rules; absent: the adventure's. */
+  readonly rules?: StoryRules;
   /**
    * Story rooms a: the whole story state to go on from (a room opening or closing hands it
    * across, decision 12); absent: `loadedState` of `flags` (after a load).
@@ -65,10 +73,19 @@ export interface StoryPlayer {
   readonly record: PlayerRecord;
 }
 
+const NO_CHANGES: readonly AppearingChange[] = Object.freeze([]);
+
 /** The session's side of a story context: the world's mode and its book now. */
 export interface StoryEnv {
   mode(): GameMode;
   progress(): WorldProgress;
+  /**
+   * Trial 1a: the block of a story cell, also in a chunk that is not loaded (null: unknown);
+   * absent: no plate is ever pressed by a block.
+   */
+  cell?(x: number, y: number, z: number): number | null;
+  /** Trial 1a: whether the cell's block was placed (an edit of the world); absent: never. */
+  placed?(x: number, y: number, z: number): boolean;
 }
 
 /** An accepted read's answer: the sign's view and variant (null: no entry), its flags. */
@@ -92,6 +109,7 @@ export function storyConditionContext(
   flags: ReadonlySet<string>,
   time: number,
   blocks?: BlockLookup,
+  plates?: PlateLookup,
 ): ConditionContext {
   const spawn = config?.spawn ?? { x: 0, z: 0 };
   const feet = player.feet;
@@ -111,12 +129,13 @@ export function storyConditionContext(
     time,
     areas: config?.areas ?? NO_AREAS,
     blocks,
+    plates,
   };
 }
 
 /**
  * Whether a cell is protected for a context (Kit 1b): in an area whose `protect` holds.
- * False without zones.
+ * False without zones. `edit` (Trial 1a): the edit asked for, which an open cell allows.
  */
 export function protectedFor(
   config: SessionStory | null,
@@ -124,10 +143,11 @@ export function protectedFor(
   x: number,
   y: number,
   z: number,
+  edit?: CellEdit,
 ): boolean {
   const zones = config?.zones;
   if (!zones || !zones.anyProtect) return false;
-  return zones.protectedAt(x, y, z, (rule: Condition) => evalCondition(rule, ctx));
+  return zones.protectedAt(x, y, z, (rule: Condition) => evalCondition(rule, ctx), edit);
 }
 
 /**
@@ -155,6 +175,8 @@ export function sessionStoryOf(
     layout,
     camps: story.camps ?? [],
     ...(story.campfires === false ? { campfires: false } : {}),
+    ...(story.appearing ? { appearing: story.appearing } : {}),
+    ...(story.rules ? { rules: story.rules } : {}),
   };
 }
 
@@ -167,6 +189,27 @@ export class StoryRunner {
   private current: StoryState;
   /** The time of day the next settle and every action are judged at. */
   time: number;
+  /** Trial 1a: every player's feet at the last settle, for the plates and appearing blocks. */
+  private standing: readonly StoryPlayer['feet'][] = [];
+  private readonly appearing: AppearingBlocks | null;
+
+  /**
+   * Trial 1a: a plate is pressed while a solid block stands in the cell above it or any
+   * player's feet are in that cell, on the ground (not in a jump over it).
+   */
+  private readonly plates: PlateLookup = {
+    pressed: (marker) => {
+      const plate = this.config.layout?.markers.get(marker)?.from;
+      if (!plate) return false;
+      const [x, y, z] = [plate[0], plate[1] + 1, plate[2]];
+      const above = this.env.cell?.(x, y, z) ?? null;
+      if (above !== null && isSolid(above)) return true;
+      return this.standing.some(
+        (f) =>
+          Math.floor(f.x) === x && Math.floor(f.z) === z && Math.abs(f.y - y) <= PLATE_FOOT_HEIGHT,
+      );
+    },
+  };
 
   constructor(
     readonly config: SessionStory,
@@ -176,6 +219,29 @@ export class StoryRunner {
     // After a load every trigger's previous value is false (plan 6.5); a room hands its own.
     this.current = config.state ?? loadedState(config.flags, config.triggers);
     this.time = config.time;
+    this.appearing =
+      config.appearing && config.appearing.length > 0 && config.layout
+        ? new AppearingBlocks(config.appearing, config.layout)
+        : null;
+  }
+
+  /** Trial 1a: the story's own body rules (none: the adventure's). */
+  get rules(): StoryRules | undefined {
+    return this.config.rules;
+  }
+
+  /**
+   * Trial 1a: the cells the story's appearing blocks change now, for the session to set after
+   * a settle. The first call after a load brings them all in line.
+   */
+  appear(player: StoryPlayer): readonly AppearingChange[] {
+    if (!this.appearing) return NO_CHANGES;
+    const ctx = this.context(player);
+    return this.appearing.changes(
+      (rule) => evalCondition(rule, ctx),
+      (x, y, z) => this.env.cell?.(x, y, z) ?? null,
+      this.standing,
+    );
   }
 
   get flags(): ReadonlySet<string> {
@@ -206,6 +272,7 @@ export class StoryRunner {
       flags,
       this.time,
       this.blocks,
+      this.plates,
     );
   }
 
@@ -219,7 +286,9 @@ export class StoryRunner {
   settle(players: () => readonly StoryPlayer[], onRound: (step: StoryStep) => void): void {
     const triggers = this.config.triggers;
     for (let round = 0; round < STORY_TRIGGER_PASSES; round++) {
-      const ctxs = players().map((p) => this.context(p));
+      const all = players();
+      this.standing = all.map((p) => p.feet);
+      const ctxs = all.map((p) => this.context(p));
       const step = stepStory(triggers, this.current, ctxs);
       this.current = step.state;
       if (step.changes.length === 0) return;
@@ -268,9 +337,15 @@ export class StoryRunner {
   }
 
   /** Whether a cell is protected now for a player (Kit 1b; decision 5: the actor's own). */
-  protectedAt(x: number, y: number, z: number, player: StoryPlayer): boolean {
+  protectedAt(x: number, y: number, z: number, player: StoryPlayer, edit?: CellEdit): boolean {
     if (!this.anyProtection) return false;
-    return protectedFor(this.config, this.context(player), x, y, z);
+    return this.refuses(this.context(player), x, y, z, edit);
+  }
+
+  /** Protection against an edit: only what was placed may be taken from an open cell. */
+  private refuses(ctx: ConditionContext, x: number, y: number, z: number, edit?: CellEdit) {
+    const allowed = edit?.kind === 'take' && !this.env.placed?.(x, y, z) ? undefined : edit;
+    return protectedFor(this.config, ctx, x, y, z, allowed);
   }
 
   /** Whether a cell lies in one of the story's template placements (Camp 1a: its leaves never decay). */
@@ -280,10 +355,12 @@ export class StoryRunner {
   }
 
   /** The `protectedAt` of an action: one condition context for the whole action. */
-  protection(actor: StoryPlayer): ((x: number, y: number, z: number) => boolean) | undefined {
+  protection(
+    actor: StoryPlayer,
+  ): ((x: number, y: number, z: number, edit?: CellEdit) => boolean) | undefined {
     if (!this.anyProtection) return undefined;
     const ctx = this.context(actor);
-    return (x, y, z) => protectedFor(this.config, ctx, x, y, z);
+    return (x, y, z, edit) => this.refuses(ctx, x, y, z, edit);
   }
 
   /**

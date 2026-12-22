@@ -168,6 +168,7 @@ Blocks only a story can put into the world; no player and no tool breaks them:
 | Glowing wardstone          | 10    |
 | Inscribed stone            | –     |
 | Sign board                 | –     |
+| Stone plate                | –     |
 
 <!-- /table -->
 
@@ -645,7 +646,7 @@ Decided by the owner (guide, "Decisions"). A storybook may use these. How they b
 | Darkness       | the dark itself never hurts. In places the story names, enemies are there only while the place is dark (light below 4), also underground; lighting it with placed torches drives them off. A torch in the hand shows the way but does not keep them off. |
 
 **Everything of the puzzle package can be used inside protected areas**, and the story can let named cells
-through for placing (a torch, a socket). A lever, a plate or light is a condition like those in section 13 and
+through for placing (a torch, a socket; built, Trial 1a). A lever, a plate or light is a condition like those in section 13 and
 can drive triggers, flags, doors and appearing blocks. **Let the solved state set a flag that stays**, or a
 second player, a later pull or a fallen torch shuts someone in.
 
@@ -656,14 +657,14 @@ as something the player has little of early on.
 
 **The puzzle package**
 
-| Element              | Working assumption                                                                                                                                                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Door                 | one wide, two high; opens by itself when its condition holds, or by hand with its key; never shuts on someone standing in it; cannot be broken; enemies do not pass it shut                     |
-| Key                  | an item from a story chest; opens its door for good and for everyone when used on it, and is used up. It cannot be thrown away. The story names it.                                             |
-| Lever                | a switch the player turns on and off; its state is a condition                                                                                                                                  |
-| Pressure plate       | pressed while a player, a creature or a block is on it; its state is a condition                                                                                                                |
-| Light as a condition | "this cell has at least light n"; only placed light and the sun count, not a torch in the hand                                                                                                  |
-| Appearing blocks     | a group of blocks that is there while a condition holds: a bridge, a wall, a stair. In a protected area only, so that nothing of the player is in the way; they wait while someone stands there |
+| Element              | Working assumption                                                                                                                                                                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Door                 | one wide, two high; opens by itself when its condition holds, or by hand with its key; never shuts on someone standing in it; cannot be broken; enemies do not pass it shut                                                       |
+| Key                  | an item from a story chest; opens its door for good and for everyone when used on it, and is used up. It cannot be thrown away. The story names it.                                                                               |
+| Lever                | a switch the player turns on and off; its state is a condition                                                                                                                                                                    |
+| Pressure plate       | **built (Trial 1a):** pressed while a player or a solid block is on it (not a creature); its state is a condition                                                                                                                 |
+| Light as a condition | "this cell has at least light n"; only placed light and the sun count, not a torch in the hand                                                                                                                                    |
+| Appearing blocks     | **built (Trial 1a), alone only:** a group of blocks that is there while a condition holds: a bridge, a wall, a stair. In a protected area only, so that nothing of the player is in the way; they wait while someone stands there |
 
 **At most two further mechanics**, each justified by the story. Name what it does for the player, why
 nothing in this file can do it, and the smallest version that works. Candidates: `docs/design/gaps.md`.

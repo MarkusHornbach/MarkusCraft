@@ -4,6 +4,8 @@ import type { StoryCamp } from './camps';
 import type { StoryMark } from './mapItems';
 import type { StorySign } from './signs';
 import type { StoryChest } from './chests';
+import type { StoryAppearing } from './appearing';
+import type { StoryRules } from './rules';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -21,6 +23,7 @@ import type { Trigger } from './triggers';
 import { TEST_STORIES } from './testStories';
 import { STORY_1 } from './story1/story1';
 import { STORY_2 } from './story2/story2';
+import { STORY_3_TRIAL } from './story3/trial';
 
 /** The frozen base generator a story's terrain comes from (plan 6.6, decision 2). */
 export interface StoryBase {
@@ -89,6 +92,10 @@ export interface Story {
   readonly signs?: readonly StorySign[];
   /** Story 1a: chests with fixed contents, derived like generated loot (`chests.ts`). */
   readonly chests?: readonly StoryChest[];
+  /** Trial 1a: cells that hold another block while a condition holds (`appearing.ts`). */
+  readonly appearing?: readonly StoryAppearing[];
+  /** Trial 1a: the story's own body rules; every field absent: the adventure's. */
+  readonly rules?: StoryRules;
   readonly book: StoryBook;
   /**
    * `'all'`: every recipe and feature open; `'adventureLevels'`: the adventure's levels;
@@ -98,7 +105,7 @@ export interface Story {
 }
 
 /** The stories of this build, in menu order: the test stories, then the chapters (Story 1b). */
-export const STORIES: readonly Story[] = [...TEST_STORIES, STORY_1, STORY_2];
+export const STORIES: readonly Story[] = [...TEST_STORIES, STORY_1, STORY_2, STORY_3_TRIAL];
 
 /** The stories of the public "Story" view (`listed`). */
 export function listedStories(): Story[] {

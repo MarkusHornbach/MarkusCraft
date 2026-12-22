@@ -24,8 +24,10 @@ describe('stories', () => {
       ['kit-progress', 1, null],
       ['kit-guide', 1, null],
       ['kit-sites', 1, null],
+      ['kit-plates', 1, null],
       ['story-1', 1, null],
       ['story-2', 2, 2],
+      ['story-3-trial', 1, null],
     ]);
   });
 

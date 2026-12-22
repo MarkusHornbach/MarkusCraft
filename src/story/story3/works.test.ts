@@ -1,0 +1,85 @@
+// Trial 1a: the Count Yard's data: the check, the morning count over all 512 patterns, the layout.
+import { describe, expect, it } from 'vitest';
+import { layoutOf } from '../baseLayout';
+import { checkStory } from '../check';
+import { evalCondition } from '../conditions';
+import { overlayBlockAt } from '../layout';
+import { mapContext } from '../../testing/mapContext';
+import { Block } from '../../world/blocks';
+import { STORY3_REGEN_INTERVAL_MS } from '../../game/config';
+import { STORY_3_TRIAL } from './trial';
+import { COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
+
+const layout = layoutOf(STORY_3_TRIAL);
+
+function cell(marker: string): readonly [number, number, number] {
+  const m = layout.markers.get(marker);
+  if (!m) throw new Error(marker);
+  return m.from;
+}
+
+/** A pattern turned by a quarter (rows far to near). */
+function turned(rows: readonly string[]): string[] {
+  return [0, 1, 2].map((r) => [2, 1, 0].map((c) => rows[c][r]).join(''));
+}
+
+describe('the Count Yard (Trial 1a)', () => {
+  it('passes the story check without a warning', () => {
+    expect(checkStory(STORY_3_TRIAL)).toEqual({ ok: true, errors: [], warnings: [] });
+    expect(STORY_3_TRIAL.listed).toBeUndefined();
+    expect(STORY_3_TRIAL.rules).toEqual({ regenIntervalMs: STORY3_REGEN_INTERVAL_MS });
+  });
+
+  it('Trial 1a AC1.3: of all 512 patterns exactly one holds, the one of the lamps', () => {
+    const open: number[] = [];
+    for (let bits = 0; bits < 512; bits++) {
+      const down = new Set(
+        COUNT_PLACES.filter(({ place }) => bits & (1 << (place - 1))).map(
+          ({ place }) => `yard.plate-${place}`,
+        ),
+      );
+      const ctx = { ...mapContext({}), plates: { pressed: (m: string) => down.has(m) } };
+      if (evalCondition(MORNING_COUNT_PRESSED, ctx)) open.push(bits);
+    }
+    const lamps = COUNT_PLACES.filter((p) => p.stood);
+    expect(lamps).toHaveLength(5);
+    expect(open).toEqual([lamps.reduce((sum, p) => sum | (1 << (p.place - 1)), 0)]);
+  });
+
+  it('looks different turned or mirrored, so the iron posts matter', () => {
+    const seen = new Set<string>();
+    let rows: string[] = [...MORNING_COUNT];
+    for (let i = 0; i < 4; i++) {
+      seen.add(rows.join('/'));
+      seen.add(rows.map((r) => [...r].reverse().join('')).join('/'));
+      rows = turned(rows);
+    }
+    expect(seen.size).toBe(8);
+  });
+
+  it('lays lamps, plates and stones out alike, seen on the way in (+x is ahead, +z right)', () => {
+    const lamps = layout.markers.get('gate.lamps');
+    if (!lamps) throw new Error('gate.lamps');
+    for (const { place, row, col, stood } of COUNT_PLACES) {
+      const lamp = [lamps.to[0] - row, lamps.from[1], lamps.from[2] + col] as const;
+      expect(overlayBlockAt(layout, ...lamp), `lamp ${place}`).toBe(
+        stood ? Block.GLOWING_WARDSTONE : Block.WARDSTONE,
+      );
+      const plate = cell(`yard.plate-${place}`);
+      const near = cell('yard.plate-7');
+      expect(overlayBlockAt(layout, ...plate)).toBe(Block.PLATE);
+      expect([plate[0] - near[0], plate[2] - near[2]]).toEqual([(2 - row) * 3, col * 3]);
+      const stone = cell(`yard.stone-${place}`);
+      const low = cell('yard.stone-7');
+      expect([stone[1] - low[1], stone[2] - low[2]]).toEqual([2 - row, col]);
+    }
+    // The posts: the near left corner of the lamps and of the plates, the panel's lower left.
+    const [px, py, pz] = cell('yard.plate-7');
+    expect(overlayBlockAt(layout, px - 1, py + 1, pz - 1)).toBe(Block.IRON_BLOCK);
+    const [lx, ly, lz] = lamps.from;
+    expect(overlayBlockAt(layout, lx - 1, ly + 1, lz - 1)).toBe(Block.IRON_BLOCK);
+    const [sx, sy, sz] = cell('yard.stone-7');
+    expect(overlayBlockAt(layout, sx, sy - 1, sz - 1)).toBe(Block.IRON_BLOCK);
+    expect(overlayBlockAt(layout, ...cell('yard.well'))).toBe(Block.INSCRIBED_STONE);
+  });
+});
