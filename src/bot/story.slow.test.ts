@@ -64,6 +64,9 @@ describe('Trial 1a AC1.6: the story bot solves plates', () => {
     expect(run.error).toBeNull();
     expect(run.completed).toBe(true);
     expect(run.flags).toContain('yard.open');
+    // Trial 1b AC: it beats the yard's camp first, with a sword it made.
+    expect(run.solved.campBeaten).toBe(1);
+    expect(run.flags).toContain('camp.count-yard.beaten');
     expect(run.solved.pressed).toBe(5);
     expect(run.died).toBeNull();
     expect(run.lightErrors).toBe(0);

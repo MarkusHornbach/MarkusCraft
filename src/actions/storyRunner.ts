@@ -7,7 +7,8 @@ import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { type AppearingChange, AppearingBlocks, type StoryAppearing } from '../story/appearing';
 import { AreaIndex, type CellEdit, type ProtectionLookup } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
-import { type PlacedStoryCamp, type StoryCamp, storyCampsHolding } from '../story/camps';
+import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
+import { campBeatenFlag } from '../story/flags';
 import {
   type AreaLookup,
   type BlockLookup,
@@ -317,6 +318,17 @@ export class StoryRunner {
     const level = hintLevelsOpen(this.current.flags, task) + 1;
     if (level > HINT_LEVELS) return null;
     return this.applyStep([hintFlag(task, level)], []);
+  }
+
+  /**
+   * Trial 1b: every creature of a closed ground's camp is dead at once (`CreatureSim.campDown`
+   * says its sim id): `camp.<id>.beaten`, written here and nowhere else; null if it is set
+   * already or the id is no such camp.
+   */
+  beatCamp(simId: number): StoryStep | null {
+    const camp = campOfId(this.config.camps ?? [], simId);
+    if (camp?.ground === undefined) return null;
+    return this.applyStep([campBeatenFlag(camp.id)], []);
   }
 
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */

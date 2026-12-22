@@ -10,6 +10,7 @@ import {
 } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
 import type { Camp } from '../creatures/camps';
+import { type CreatureGround, feetInGround } from '../creatures/ground';
 import { speciesById } from '../creatures/species';
 import { HOSTILE_ZONE } from '../enemies/tiers';
 import { distanceToBox } from '../hunting/attack';
@@ -202,7 +203,13 @@ export function fightOne(bot: Bot, species: number): void {
  * species within `FIGHT_RADIUS` is a foe, the nearest that is not winding up first; it ends
  * won when at least one died and none fights the bot any more.
  */
-function fightAt(bot: Bot, camp: Camp, species: number, name: string): 'won' | 'empty' | 'gaveUp' {
+function fightAt(
+  bot: Bot,
+  camp: Camp,
+  species: number,
+  name: string,
+  ground: CreatureGround | null = null,
+): 'won' | 'empty' | 'gaveUp' {
   const stats = fightEntry(bot.enemies, bot.task);
   const sim = bot.startCreatures();
   const near = (c: Creature): boolean =>
@@ -220,8 +227,11 @@ function fightAt(bot: Bot, camp: Camp, species: number, name: string): 'won' | '
   let kills = 0;
   const cx = camp.x + 0.5;
   const cz = camp.z + 0.5;
+  // Trial 1b: in a closed ground the whole fight stays inside it.
   const inArea = (x: number, z: number): boolean =>
-    Math.hypot(x - cx, z - cz) <= HOSTILE_CHASE_LEASH - FIGHT_LEASH_MARGIN;
+    ground
+      ? feetInGround(ground, { x, y: bot.pose.y, z })
+      : Math.hypot(x - cx, z - cz) <= HOSTILE_CHASE_LEASH - FIGHT_LEASH_MARGIN;
   const end = (result: 'won' | 'gaveUp'): 'won' | 'gaveUp' => {
     stats.fightMs += bot.clockMs - startMs;
     stats.campPulls += sim.stats.campPulls - pulls;
@@ -285,7 +295,7 @@ function fightAt(bot: Bot, camp: Camp, species: number, name: string): 'won' | '
         stepFrom(bot, move.x, move.z, null, inArea);
         break;
       case 'sideStep':
-        stepAlong(bot, move.dx, move.dz);
+        stepAlong(bot, move.dx, move.dz, ground ? inArea : null);
         break;
       case 'moveTo': {
         const f = foeAt(foes, move.x, move.z);
@@ -313,6 +323,31 @@ function fightAt(bot: Bot, camp: Camp, species: number, name: string): 'won' | '
       }
     }
   }
+}
+
+/**
+ * Trial 1b: beats a placed story camp with a closed ground: steps in and fights until all of
+ * it is dead at once (`beaten`); a fight broken off starts anew against a whole camp.
+ */
+export function beatCamp(bot: Bot, campId: number, beaten: () => boolean): void {
+  const camp = bot
+    .startCreatures()
+    .placedStoryCamps()
+    .find((c) => c.id === campId);
+  const ground = camp?.ground;
+  if (!camp || !ground) {
+    bot.fail(`story camp ${campId} is not there to beat`);
+    return;
+  }
+  const name = speciesById(camp.species)?.name ?? `species ${camp.species}`;
+  for (let attempt = 0; attempt < FIGHT_GIVE_UPS_MAX; attempt++) {
+    const inside = (x: number, y: number, z: number): boolean => feetInGround(ground, { x, y, z });
+    if (!inside(...bot.cell) && !bot.walkOn(inside)) bot.fail(`no way into the ${name}s' ground`);
+    bot.loadAround(camp.x, camp.z);
+    fightAt(bot, camp, camp.species, name, ground);
+    if (beaten()) return;
+  }
+  bot.fail(`the ${name}s' ground is not beaten`);
 }
 
 /**

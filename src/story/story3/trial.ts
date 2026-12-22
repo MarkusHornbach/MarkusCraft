@@ -15,7 +15,7 @@ import {
 export const STORY_3_TRIAL: Story = {
   id: 'story-3-trial',
   name: 'The Old Works (trial)',
-  version: 1,
+  version: 2,
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,

@@ -6,7 +6,7 @@ import { evalCondition } from '../conditions';
 import { overlayBlockAt } from '../layout';
 import { mapContext } from '../../testing/mapContext';
 import { Block } from '../../world/blocks';
-import { STORY3_REGEN_INTERVAL_MS } from '../../game/config';
+import { STORY3_REGEN_INTERVAL_MS, STORY3_STUCK_MS, STORY3_TOOL_DAMAGE } from '../../game/config';
 import { STORY_3_TRIAL } from './trial';
 import { COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
 
@@ -27,7 +27,11 @@ describe('the Count Yard (Trial 1a)', () => {
   it('passes the story check without a warning', () => {
     expect(checkStory(STORY_3_TRIAL)).toEqual({ ok: true, errors: [], warnings: [] });
     expect(STORY_3_TRIAL.listed).toBeUndefined();
-    expect(STORY_3_TRIAL.rules).toEqual({ regenIntervalMs: STORY3_REGEN_INTERVAL_MS });
+    expect(STORY_3_TRIAL.rules).toEqual({
+      regenIntervalMs: STORY3_REGEN_INTERVAL_MS,
+      toolDamage: STORY3_TOOL_DAMAGE,
+      stuckMs: STORY3_STUCK_MS,
+    });
   });
 
   it('Trial 1a AC1.3: of all 512 patterns exactly one holds, the one of the lamps', () => {

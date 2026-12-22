@@ -2,6 +2,7 @@
 // fixed-step loop alone and by the room while hosting; a guest draws the host's creatures.
 // Interpolated poses for the renderer, the F3 row and the test API.
 import type { PlacedStoryCamp } from '../story/camps';
+import type { HostileRules } from '../enemies/hostile';
 import {
   CREATURE_ROW_HURT,
   CreatureState,
@@ -640,6 +641,11 @@ export class CreatureShell {
   /** Kit 1b: the story camps that hold now; the sim keeps those that stay. */
   setStoryCamps(camps: readonly PlacedStoryCamp[]): void {
     this.sim?.setStoryCamps(camps);
+  }
+
+  /** Trial 1b: what the open world's story changes about hostile creatures. */
+  setHostileRules(rules: HostileRules | null): void {
+    this.sim?.setHostileRules(rules);
   }
 
   /** Drops the test camps and their creatures (the bench, after its scenario). */

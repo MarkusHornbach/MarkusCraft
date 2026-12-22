@@ -1,4 +1,5 @@
 // Camps: fixed spawn points of creature groups, derived from the seed at runtime (never saved).
+import type { CreatureGround } from './ground';
 import { CAMP_CELL, CAMP_CHANCE } from '../game/config';
 import { HostileGrid } from '../enemies/hostileCamps';
 import type { GuardSite } from '../guards/chamber';
@@ -60,6 +61,10 @@ export interface Camp {
    * its creatures stand on the chamber's floor, never on the surface above.
    */
   guard?: GuardSite;
+  /** Trial 1b: the closed ground of a story camp: its creatures never leave it. */
+  ground?: CreatureGround;
+  /** Trial 1b: a story camp at its own height: the feet cell its creatures are placed near. */
+  floorY?: number;
 }
 
 export function gridCampId(cellX: number, cellZ: number): number {

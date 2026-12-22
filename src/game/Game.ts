@@ -213,6 +213,7 @@ import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/con
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
+import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
 import {
@@ -1360,6 +1361,7 @@ export class Game {
   /** Kit 1b: the story's camps follow their conditions (on load and when flags change). */
   private syncStoryCamps(): void {
     const story = this.story;
+    this.creatures.setHostileRules(hostileRulesOf(story?.rules));
     if (!story?.camps || !this.meta) {
       this.storyCampsHeld = [];
       return;

@@ -71,10 +71,10 @@ import {
 import { HOSTILE_ZONE } from '../enemies/tiers';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { unavailableText } from '../progress/view';
+import { hostileRulesOf } from '../story/rules';
 import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { FixedCells } from './fixedCells';
-import { storyCampsHolding } from '../story/camps';
 import { AreaIndex, type CellEdit } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
 import { timeAfter } from '../world/dayNight';
@@ -454,6 +454,7 @@ export class Bot {
             time: options.story.time,
             signs: new SignIndex(options.story.signs ?? [], layoutOf(options.story)),
             layout: layoutOf(options.story),
+            camps: options.story.camps ?? [],
             ...(options.story.appearing ? { appearing: options.story.appearing } : {}),
             ...(options.story.rules ? { rules: options.story.rules } : {}),
           }
@@ -613,6 +614,7 @@ export class Bot {
     const view = creatureWorldOf(this.world);
     this.creatures = sim;
     this.creatureView = view;
+    sim.setHostileRules(hostileRulesOf(this.options.story?.rules));
     this.syncStoryCamps();
     sim.step(this.clockMs, [this.pose], view);
     return sim;
@@ -625,9 +627,7 @@ export class Bot {
   private syncStoryCamps(): void {
     const story = this.options.story;
     if (!story?.camps || !this.creatures) return;
-    this.creatures.setStoryCamps(
-      storyCampsHolding(story.camps, layoutOf(story), this.session.conditionContext()),
-    );
+    this.creatures.setStoryCamps(this.session.storyCamps() ?? []);
   }
 
   /**

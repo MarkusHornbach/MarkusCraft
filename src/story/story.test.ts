@@ -27,7 +27,7 @@ describe('stories', () => {
       ['kit-plates', 1, null],
       ['story-1', 1, null],
       ['story-2', 2, 2],
-      ['story-3-trial', 1, null],
+      ['story-3-trial', 2, null],
     ]);
   });
 

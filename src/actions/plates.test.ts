@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { REGEN_INTERVAL_MS, STORY3_REGEN_INTERVAL_MS } from '../game/config';
 import { layoutOf } from '../story/baseLayout';
+import { campBeatenFlag } from '../story/flags';
 import type { Story } from '../story/story';
 import { STORY_3_TRIAL } from '../story/story3/trial';
 import { COUNT_PLACES } from '../story/story3/works';
@@ -75,6 +76,9 @@ function rig(story: Story, options: { world?: World; load?: boolean; flags?: str
   return { world, session, cell, stand, step, place, take, at, pose, clock, load };
 }
 
+/** Trial 1b: the plates answer once the yard's camp is beaten. */
+const BEATEN = [campBeatenFlag('count-yard')];
+
 const beside = ([x, y, z]: At): At => [x - 1, y, z];
 
 describe('named cells (Trial 1a AC1.1)', () => {
@@ -110,7 +114,7 @@ describe('named cells (Trial 1a AC1.1)', () => {
 
 describe('plates and stones (Trial 1a AC1.2)', () => {
   it('a stone glows while its plate is pressed by a foot or a block, in the same story step', () => {
-    const r = rig(STORY_3_TRIAL);
+    const r = rig(STORY_3_TRIAL, { flags: BEATEN });
     for (const { place } of COUNT_PLACES) {
       const on = r.cell(`yard.on-${place}`);
       const stone = r.cell(`yard.stone-${place}`);
@@ -133,7 +137,7 @@ describe('plates and stones (Trial 1a AC1.2)', () => {
 
 describe('the yard door (Trial 1a AC1.3)', () => {
   it('opens on the count, stays open after stepping off and after saving and loading', () => {
-    const r = rig(STORY_3_TRIAL);
+    const r = rig(STORY_3_TRIAL, { flags: BEATEN });
     const door = r.cell('yard.door');
     for (const { place } of COUNT_PLACES) {
       const on = r.cell(`yard.on-${place}`);

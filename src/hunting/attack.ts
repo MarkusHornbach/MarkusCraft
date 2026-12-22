@@ -6,8 +6,10 @@ import {
   MELEE_TOOL,
   type MeleeValues,
 } from '../game/config';
+import type { CreatureGround } from '../creatures/ground';
+import type { StoryRules } from '../story/rules';
 import type { ItemStack } from '../actions/playerRecord';
-import { SpeciesId } from '../creatures/species';
+import { SpeciesId, speciesById } from '../creatures/species';
 import { Item, getItemDef } from '../items/items';
 
 /**
@@ -25,6 +27,16 @@ export function meleeOf(item: number | null): MeleeValues {
 /** The damage of a hit with the held item (null: the empty hand). */
 export function damageOf(item: number | null): number {
   return meleeOf(item).damage;
+}
+
+/**
+ * The damage of a hit with the held item on a species under a story's rules (Trial 1b): a tool
+ * hits a hostile creature for `rules.toolDamage` where the story sets it.
+ */
+export function hitDamageOf(item: number | null, species: number, rules?: StoryRules): number {
+  const melee = meleeOf(item);
+  if (rules?.toolDamage === undefined || melee !== MELEE_TOOL) return melee.damage;
+  return speciesById(species)?.hostile === true ? rules.toolDamage : melee.damage;
 }
 
 /** The farthest an eye may be from a creature's box for a hit with the item to count. */
@@ -125,6 +137,10 @@ export interface CreatureView {
   dying: boolean;
   /** Phase 9 part D: a hostile creature's tier (its drops); absent: 1. */
   tier?: number;
+  /** Trial 1b: the closed ground it keeps to: feet outside it cannot hit it; absent: none. */
+  ground?: CreatureGround | null;
+  /** Trial 1b: how many times a kill gives the drops (`CreatureSim.dropsOf`); absent: once. */
+  drops?: number;
 }
 
 /**

@@ -4,6 +4,7 @@ import { SIGN_TEXTS_MAX, STORY_SAY_MAX } from '../game/config';
 import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
+import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
 import { KIT_ALL, KIT_FLAGS, KIT_GUIDE, KIT_PLATES, KIT_SITES } from './testStories';
@@ -245,6 +246,38 @@ describe('checkStory', () => {
 
     expect(plates({ rules: { regenIntervalMs: 120_000 } })).toBe('');
     expect(plates({ rules: { regenIntervalMs: 0 } })).toContain('bad regenIntervalMs');
+    expect(plates({ rules: { toolDamage: 1, stuckMs: 4000 } })).toBe('');
+    expect(plates({ rules: { toolDamage: 0, stuckMs: 1.5 } })).toBe('bad toolDamage\nbad stuckMs');
+  });
+
+  it('Trial 1b checks closed grounds, a camp at its own height and campBeaten', () => {
+    const gate = layoutOf(KIT_PLATES).markers.get('yard.gate')?.from ?? [0, 0, 0];
+    const camp = {
+      id: 'pit',
+      species: SpeciesId.SNARLSTUMP,
+      count: 2,
+      at: 'yard.gate',
+      ground: 'yard-zone',
+      height: 'marker',
+    } as const;
+    const base = KIT_PLATES.triggers;
+    const won = { id: 'x', when: { campBeaten: 'pit' }, set: ['b.pressed'] } as const;
+    const errors = (patch: Partial<Story>): string =>
+      checkStory({ ...KIT_PLATES, camps: [camp], ...patch }).errors.join('\n');
+    expect(gate[1]).toBeGreaterThan(0);
+    expect(errors({ triggers: [...base, won] })).toBe('');
+    expect(errors({ camps: [{ ...camp, ground: 'nowhere' }] })).toContain('unknown ground');
+    expect(errors({ camps: [{ ...camp, at: [90, 54, 90] }] })).toContain('outside its ground');
+    expect(errors({ camps: [{ ...camp, species: SpeciesId.TUFTHOP }] })).toContain(
+      'a ground needs a hostile species',
+    );
+    expect(errors({ camps: [{ ...camp, id: 'p'.repeat(30) }] })).toContain('too long');
+    // Only a camp with a ground can be beaten, and nothing but the fight writes its flag.
+    expect(errors({ camps: [{ ...camp, ground: undefined }], triggers: [...base, won] })).toContain(
+      'no camp "pit" with a ground',
+    );
+    const forged = { id: 'y', when: { always: true }, set: ['camp.pit.beaten'] } as const;
+    expect(errors({ triggers: [...base, forged] })).toContain("is a beaten camp's");
   });
 
   it('Story rooms AC1.10 refuses a negated player leaf in a trigger, not in a sign or protect', () => {

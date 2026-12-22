@@ -64,6 +64,9 @@ describe('evalCondition', () => {
       [{ hasTarget: true }, false, fresh],
       [{ flag: 'gate.open' }, true, mapContext({ flags: new Set(['gate.open']) })],
       [{ flag: 'gate.open' }, false, mapContext({ flags: new Set(['gate']) })],
+      // Trial 1b: a beaten camp is its flag.
+      [{ campBeaten: 'pit' }, true, mapContext({ flags: new Set(['camp.pit.beaten']) })],
+      [{ campBeaten: 'pit' }, false, mapContext({ flags: new Set(['camp.pit']) })],
       [{ time: [0.2, 0.3] }, true, { ...fresh, time: 0.25 }],
       [{ time: [0.2, 0.3] }, false, { ...fresh, time: 0.3 }],
       [{ time: [0.6, 0.1] }, true, { ...fresh, time: 0.75 }],
@@ -144,5 +147,6 @@ describe('evalCondition', () => {
     eachCondition(rule, (r) => seen.push(r));
     expect(seen).toHaveLength(6);
     expect(flagsRead(rule)).toEqual(['a', 'b']);
+    expect(flagsRead({ not: { campBeaten: 'pit' } })).toEqual(['camp.pit.beaten']);
   });
 });

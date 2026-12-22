@@ -7,7 +7,10 @@ import { layoutOf } from '../story/baseLayout';
 import { type CellRef, type Condition, inTimeRange } from '../story/conditions';
 import { refCell } from '../story/layout';
 import { storyChestCell } from '../story/chests';
-import { onceFlag } from '../story/flags';
+import { campBeatenFlag, onceFlag } from '../story/flags';
+import { storyCampId } from '../story/camps';
+import { Item } from '../items/items';
+import { beatCamp } from './fight';
 import { type Story, storyById, storyTables } from '../story/story';
 import type { Trigger } from '../story/triggers';
 import { type StorySign, signCell } from '../story/signs';
@@ -32,7 +35,9 @@ export type SubGoal =
   | 'blockAt'
   | 'chest'
   // Trial 1a: a plate pressed by a block, or freed of the block and the bot itself.
-  | 'pressed';
+  | 'pressed'
+  // Trial 1b: the camp of a closed ground beaten, with a weapon made first.
+  | 'campBeaten';
 
 export interface StoryBotRun {
   readonly story: string;
@@ -75,6 +80,9 @@ const ENTRY_DIRS = [
   [0, 1],
   [0, -1],
 ] as const;
+
+/** Trial 1b: what the bot takes for a weapon (a sword or the spear). */
+const WEAPONS = [Item.IRON_SWORD, Item.STONE_SWORD, Item.ANTLER_SPEAR];
 
 /** Trial 1a: blocks fetched in one trip for plates (at most this many are pressed at once). */
 const PLATE_BLOCKS = 9;
@@ -125,6 +133,7 @@ export class StoryBot {
     blockAt: 0,
     chest: 0,
     pressed: 0,
+    campBeaten: 0,
   };
 
   /** The story's areas with markers resolved (Kit 1b). */
@@ -271,6 +280,7 @@ export class StoryBot {
       return 'flag' in rule.not && !this.flags.has(rule.not.flag);
     }
     if ('pressed' in rule) return this.plateCell(rule.pressed) !== null;
+    if ('campBeaten' in rule) return this.groundCamp(rule.campBeaten) >= 0;
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
     if ('blockAt' in rule) return refCell(rule.blockAt, layoutOf(this.story)) !== null;
@@ -306,6 +316,9 @@ export class StoryBot {
     } else if ('pressed' in rule) {
       this.pressPlate(rule.pressed);
       this.solved.pressed++;
+    } else if ('campBeaten' in rule) {
+      this.beat(rule.campBeaten);
+      this.solved.campBeaten++;
     } else if ('hasItem' in rule) {
       this.getItem(rule.hasItem);
       this.solved.hasItem++;
@@ -452,6 +465,23 @@ export class StoryBot {
     }
     if (this.bot.block(cell) !== Block.AIR) this.bot.breakBlock([cx, cy, cz]);
     this.bot.placeAt([cx, cy, cz], block);
+  }
+
+  /** Trial 1b: the index of the story camp with this id and a closed ground, or −1. */
+  private groundCamp(id: string): number {
+    return (this.story.camps ?? []).findIndex((c) => c.id === id && c.ground !== undefined);
+  }
+
+  /** Trial 1b: beats the camp of a closed ground, armed (a tool is no weapon). */
+  private beat(id: string): void {
+    const flag = campBeatenFlag(id);
+    if (this.flags.has(flag)) return;
+    if (!WEAPONS.some((w) => this.bot.count(w) > 0)) {
+      this.getItem(Item.STONE_SWORD);
+      // Out of the pit its stone came from, before anything walks.
+      this.bot.leavePit();
+    }
+    beatCamp(this.bot, storyCampId(this.groundCamp(id)), () => this.flags.has(flag));
   }
 
   /** Trial 1a: the cell above a plate (null: unknown marker). */

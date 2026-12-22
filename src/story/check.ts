@@ -35,7 +35,8 @@ import { getRecipe } from '../items/recipes';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
 import { type CellBox, inBox } from './areas';
 import { layoutOf } from './baseLayout';
-import { campColumn } from './camps';
+import { inGround } from '../creatures/ground';
+import { type StoryCamp, campCell, groundOf } from './camps';
 import { markCell } from './mapItems';
 import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
@@ -43,7 +44,7 @@ import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { signCell } from './signs';
 import { Block, BLOCKS, isPlaceable, isSign, isSolid } from '../world/blocks';
 import { TEMPLATE_NAME } from './templates/template';
-import { isFlagName, onceFlag } from './flags';
+import { campBeatenFlag, isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story } from './story';
 import type { Trigger } from './triggers';
 
@@ -358,6 +359,10 @@ export function checkStory(story: Story): StoryCheck {
     if (task.id < STORY_TASK_MIN) errors.push(`task ${task.id} is below ${STORY_TASK_MIN}`);
   }
   const settable = new Set(settableFlags(story));
+  // Trial 1b: written only when the camp is beaten.
+  const beatable = new Set(
+    (story.camps ?? []).filter((c) => c.ground !== undefined).map((c) => campBeatenFlag(c.id)),
+  );
   for (const task of story.book.tasks) {
     if (task.flag !== undefined && isGuideFlag(task.flag)) {
       errors.push(`task ${task.id}: flag "${task.flag}" is reserved (guide.)`);
@@ -403,6 +408,7 @@ export function checkStory(story: Story): StoryCheck {
     for (const f of [...(t.set ?? []), ...(t.clear ?? [])]) {
       if (!isFlagName(f)) errors.push(`trigger "${t.id}": bad flag name "${f}"`);
       if (isGuideFlag(f)) errors.push(`trigger "${t.id}": flag "${f}" is reserved (guide.)`);
+      if (beatable.has(f)) errors.push(`trigger "${t.id}": flag "${f}" is a beaten camp's`);
     }
     if ((t.set ?? []).length === 0 && (t.clear ?? []).length === 0 && !t.once) {
       errors.push(`trigger "${t.id}" changes no flag`);
@@ -560,8 +566,10 @@ export function checkStory(story: Story): StoryCheck {
 
   /** Trial 1a: the body rules' numbers. */
   function checkRules(rules: StoryRules): void {
-    const ms = rules.regenIntervalMs;
-    if (ms !== undefined && (!Number.isInteger(ms) || ms < 1)) errors.push('bad regenIntervalMs');
+    for (const key of ['regenIntervalMs', 'toolDamage', 'stuckMs'] as const) {
+      const n = rules[key];
+      if (n !== undefined && (!Number.isInteger(n) || n < 1)) errors.push(`bad ${key}`);
+    }
   }
 
   // Kit 1c: signs (plan 6.14): a sign block in the cell after stamping, text limits.
@@ -615,6 +623,7 @@ export function checkStory(story: Story): StoryCheck {
       for (const f of sign.sets ?? []) {
         if (!isFlagName(f)) errors.push(`${where}: bad flag name "${f}"`);
         if (isGuideFlag(f)) errors.push(`${where}: flag "${f}" is reserved (guide.)`);
+        if (beatable.has(f)) errors.push(`${where}: flag "${f}" is a beaten camp's`);
       }
     }
   }
@@ -671,7 +680,8 @@ export function checkStory(story: Story): StoryCheck {
       if (!Number.isInteger(camp.count) || camp.count < 1 || camp.count > CAMP_SLOTS) {
         errors.push(`${where}: count must be 1–${CAMP_SLOTS}`);
       }
-      if (!campColumn(camp, l)) errors.push(`${where}: unknown marker "${String(camp.at)}"`);
+      if (!campCell(camp, l)) errors.push(`${where}: unknown marker "${String(camp.at)}"`);
+      checkGround(where, camp, l);
       if (!camp.while) continue;
       checkRule(where, camp.while);
       eachCondition(camp.while, (r) => {
@@ -684,12 +694,36 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
+  // Trial 1b: a closed ground is an area around the camp's centre, for a hostile species.
+  function checkGround(where: string, camp: StoryCamp, l: StoryLayout): void {
+    if (camp.ground === undefined) return;
+    const ground = groundOf(camp, l);
+    if (!ground) {
+      errors.push(`${where}: unknown ground "${camp.ground}"`);
+      return;
+    }
+    if (speciesById(camp.species)?.hostile !== true) {
+      errors.push(`${where}: a ground needs a hostile species`);
+    }
+    if (!isFlagName(campBeatenFlag(camp.id))) errors.push(`${where}: id too long for its flag`);
+    const at = campCell(camp, l);
+    if (at && !inGround(ground, at.x, at.y, at.z)) {
+      errors.push(`${where}: stands outside its ground`);
+    }
+  }
+
   function checkRule(where: string, rule: Condition): void {
     eachCondition(rule, (r) => {
       if ('flag' in r) {
         read.add(r.flag);
         if (isGuideFlag(r.flag)) errors.push(`${where}: flag "${r.flag}" is reserved (guide.)`);
         if (!settable.has(r.flag)) errors.push(`${where}: unknown flag "${r.flag}" (never set)`);
+      }
+      if ('campBeaten' in r) {
+        read.add(campBeatenFlag(r.campBeaten));
+        if (!beatable.has(campBeatenFlag(r.campBeaten))) {
+          errors.push(`${where}: no camp "${r.campBeaten}" with a ground`);
+        }
       }
       if ('inArea' in r && !areaIds.has(r.inArea))
         errors.push(`${where}: unknown area "${r.inArea}"`);

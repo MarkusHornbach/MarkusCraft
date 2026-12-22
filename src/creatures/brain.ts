@@ -10,10 +10,9 @@ import {
   type CreatureWorld,
   NO_ENTRY,
   boxHitsSolid,
-  canEnter,
   isStandingCell,
-  standingIn,
 } from './creaturePhysics';
+import { type CreatureGround, canEnterGround, standingInGround } from './ground';
 import type { Species } from './species';
 import { detour, detourAround } from '../guards/chamber';
 
@@ -180,6 +179,8 @@ export class Creature implements CreatureBody {
   loseDistance = 0;
   /** The fight values of its species and tier (Phase 9 part E; set by `initHostile`). */
   fight: TierStats = TIER_STATS[1];
+  /** Trial 1b: the closed ground of its camp, which it never leaves; null: open land. */
+  ground: CreatureGround | null = null;
   /** A guard's chamber floor (feet y), or −1: it wanders only at that height (9E). */
   floorY = -1;
   /** A guard's chamber centre point (the log column's middle): it walks around it. */
@@ -243,6 +244,7 @@ export class Creature implements CreatureBody {
     this.loseDistance = 0;
     this.fight = TIER_STATS[1];
     this.floorY = -1;
+    this.ground = null;
     this.telegraphStartMs = this.dashStartMs = this.dashUntilMs = this.dashEndMs = -1;
     this.aimX = this.aimZ = 0;
     this.dashX = this.dashZ = this.dashDirX = this.dashDirZ = this.dashLength = 0;
@@ -305,7 +307,9 @@ function pickWanderTarget(c: Creature, world: CreatureWorld): boolean {
       // A guard (Phase 9 part E) wanders on its chamber's floor only, where its box fits.
       if (!isStandingCell(world, tx, c.floorY, tz, c.cells)) continue;
       if (boxHitsSolid(world, tx + 0.5, c.floorY, tz + 0.5, c.width, c.height)) continue;
-    } else if (standingIn(world, tx, tz, c.groundY + 3, c.groundY - 4, c.cells) === NO_ENTRY) {
+    } else if (
+      standingInGround(c.ground, world, tx, tz, c.groundY + 3, c.groundY - 4, c.cells) === NO_ENTRY
+    ) {
       continue;
     }
     c.targetX = tx + 0.5;
@@ -334,7 +338,7 @@ function chooseFlee(c: Creature, world: CreatureWorld, px: number, pz: number): 
     const sz = Math.floor(c.z + dz * 0.75);
     if (
       (sx !== fx || sz !== fz) &&
-      canEnter(world, fx, c.groundY, fz, sx, sz, c.cells) === NO_ENTRY
+      canEnterGround(c.ground, world, fx, c.groundY, fz, sx, sz, c.cells) === NO_ENTRY
     ) {
       continue;
     }
@@ -430,14 +434,16 @@ function steerKnock(c: Creature, world: CreatureWorld, dt: number): void {
   const fz = Math.floor(c.z);
   const nx = Math.floor(c.x + vx * dt * 2);
   const nz = Math.floor(c.z + vz * dt * 2);
-  if (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) vx = 0;
-  if (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) vz = 0;
+  if (nx !== fx && canEnterGround(c.ground, world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY)
+    vx = 0;
+  if (nz !== fz && canEnterGround(c.ground, world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY)
+    vz = 0;
   if (
     vx !== 0 &&
     vz !== 0 &&
     nx !== fx &&
     nz !== fz &&
-    canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
+    canEnterGround(c.ground, world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
   ) {
     if (Math.abs(vx) > Math.abs(vz)) vz = 0;
     else vx = 0;
@@ -461,9 +467,13 @@ function steerDash(c: Creature, world: CreatureWorld, dt: number): void {
     const nx = Math.floor(c.x + vx * dt);
     const nz = Math.floor(c.z + vz * dt);
     if (
-      (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) ||
-      (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) ||
-      (nx !== fx && nz !== fz && canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY)
+      (nx !== fx &&
+        canEnterGround(c.ground, world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) ||
+      (nz !== fz &&
+        canEnterGround(c.ground, world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) ||
+      (nx !== fx &&
+        nz !== fz &&
+        canEnterGround(c.ground, world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY)
     ) {
       vx = 0;
       vz = 0;
@@ -551,11 +561,17 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
     const nx = Math.floor(c.x + vx * dt * 2);
     const nz = Math.floor(c.z + vz * dt * 2);
     let blocked = false;
-    if (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) {
+    if (
+      nx !== fx &&
+      canEnterGround(c.ground, world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY
+    ) {
       vx = 0;
       blocked = true;
     }
-    if (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) {
+    if (
+      nz !== fz &&
+      canEnterGround(c.ground, world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY
+    ) {
       vz = 0;
       blocked = true;
     }
@@ -564,7 +580,7 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
       vz !== 0 &&
       nx !== fx &&
       nz !== fz &&
-      canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
+      canEnterGround(c.ground, world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
     ) {
       // Diagonal: keep the larger axis.
       if (Math.abs(vx) > Math.abs(vz)) vz = 0;
@@ -578,8 +594,16 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
     const fz = Math.floor(c.z);
     const nx = Math.floor(c.x + vx * dt * 2);
     const nz = Math.floor(c.z + vz * dt * 2);
-    if (nx !== fx && canEnter(world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY) vx = 0;
-    if (nz !== fz && canEnter(world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY) vz = 0;
+    if (
+      nx !== fx &&
+      canEnterGround(c.ground, world, fx, c.groundY, fz, nx, fz, c.cells) === NO_ENTRY
+    )
+      vx = 0;
+    if (
+      nz !== fz &&
+      canEnterGround(c.ground, world, fx, c.groundY, fz, fx, nz, c.cells) === NO_ENTRY
+    )
+      vz = 0;
     // Hostile species check the diagonal too: a fall off a ledge in a chase must not carry it
     // round a corner into a pit (Balance 1a; animals keep their 9A paths, report).
     if (
@@ -588,7 +612,7 @@ export function steer(c: Creature, world: CreatureWorld, dt: number): void {
       vz !== 0 &&
       nx !== fx &&
       nz !== fz &&
-      canEnter(world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
+      canEnterGround(c.ground, world, fx, c.groundY, fz, nx, nz, c.cells) === NO_ENTRY
     ) {
       if (Math.abs(vx) > Math.abs(vz)) vz = 0;
       else vx = 0;

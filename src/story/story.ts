@@ -6,6 +6,7 @@ import type { StorySign } from './signs';
 import type { StoryChest } from './chests';
 import type { StoryAppearing } from './appearing';
 import type { StoryRules } from './rules';
+import { campBeatenFlag } from './flags';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -143,7 +144,7 @@ export function adventureLevelUnlocks(): {
   };
 }
 
-/** The flags a story can set: its triggers' `set`, `once` flags and its signs' `sets`. */
+/** The flags a story can set: its triggers' `set`, `once` flags, its signs' `sets`, beaten camps. */
 export function settableFlags(story: Story): string[] {
   const out = new Set<string>();
   for (const t of story.triggers) {
@@ -151,6 +152,7 @@ export function settableFlags(story: Story): string[] {
     if (t.once) out.add(`once.${t.id}`);
   }
   for (const sign of story.signs ?? []) for (const f of sign.sets ?? []) out.add(f);
+  for (const camp of story.camps ?? []) if (camp.ground) out.add(campBeatenFlag(camp.id));
   return [...out].sort();
 }
 

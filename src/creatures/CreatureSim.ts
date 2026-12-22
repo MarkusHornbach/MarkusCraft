@@ -17,6 +17,7 @@ import {
   SIM_DT,
 } from '../game/config';
 import {
+  type HostileRules,
   type HostileStats,
   forgetPlayer,
   initHostile,
@@ -36,9 +37,15 @@ import {
   areaLoaded,
   boxHitsSolid,
   isStandingCell,
-  standingIn,
   stepCreature,
 } from './creaturePhysics';
+import {
+  type CreatureGround,
+  feetInGround,
+  standingInGround,
+  standingNear,
+  inGround,
+} from './ground';
 import { type Species, speciesById, ringOf } from './species';
 import type { GuardSite } from '../guards/chamber';
 
@@ -90,6 +97,11 @@ interface CampEntry {
   test: boolean;
   /** Balance 1: when the camp's last wind-up or telegraph started (`CAMP_WINDUP_GAP_MS`). */
   lastWindupMs: number;
+  /**
+   * Trial 1b: a beaten camp no longer placed, kept until its last creature has fallen over;
+   * nothing comes back to it.
+   */
+  leaving: boolean;
 }
 
 /** What `camps()` reports (F3, the test API). */
@@ -187,6 +199,8 @@ export class CreatureSim {
   private readonly campBuffer: Camp[] = [];
   private readonly waking: CampEntry[] = [];
   private nextTestId = 0;
+  /** Trial 1b: what the story changes about hostile creatures; null: the adventure's rules. */
+  private hostileRules: HostileRules | null = null;
 
   constructor(planner: CampPlanner, options: CreatureSimOptions = {}) {
     this.planner = planner;
@@ -216,6 +230,7 @@ export class CreatureSim {
     if (this.playersMoved(players)) this.lookupWanted = true;
     const lookUp = this.lookupWanted;
     if (lookUp) this.lookUp(players);
+    this.resetGrounds(players);
     this.sleepCamps(players, world);
     // Camps wake at the think rate, and at once after a lookup (a new sim fills at once).
     if (lookUp || this.ticks % THINK_TICKS === 0) this.wakeCamps(players, world);
@@ -251,6 +266,11 @@ export class CreatureSim {
     this.hostileOff = !on;
     if (!on) for (const e of this.entries) if (e.species.hostile) this.sleep(e);
     this.lookupWanted = true;
+  }
+
+  /** Trial 1b: the story's rules for hostile creatures (`hostileRulesOf`); null: none. */
+  setHostileRules(rules: HostileRules | null): void {
+    this.hostileRules = rules;
   }
 
   /** Whether hostile camps may wake. */
@@ -325,7 +345,7 @@ export class CreatureSim {
       // creature with a lunge (the Cragkeeper, 9E) is never pushed, in any state.
       const fighting = isFighting(c);
       const planted = fighting || c.fight.lunge !== null;
-      provoke(c, hit.by ?? 0, hit.fromX, hit.fromZ, this.nowMs, this.stats);
+      provoke(c, hit.by ?? 0, hit.fromX, hit.fromZ, this.nowMs, this.stats, this.hostileRules);
       if (!fighting) this.pullCamp(c);
       if (planted) return true;
     }
@@ -354,6 +374,54 @@ export class CreatureSim {
     c.dirX = dx;
     c.dirZ = dz;
     return true;
+  }
+
+  /**
+   * Trial 1b: the id of the creature's camp if it has a closed ground and every creature of it
+   * is dead now (falling over or gone); else null.
+   */
+  campDown(id: number): number | null {
+    const c = this.get(id);
+    const e = c ? this.byId.get(c.campId) : undefined;
+    return e?.camp.ground && this.allDown(e, -1) ? e.camp.id : null;
+  }
+
+  /**
+   * Trial 1b: how many times a kill of the creature gives its drops: 1; in a closed ground
+   * nothing until the kill that beats the camp, which gives them for every creature of it.
+   */
+  dropsOf(c: Creature): number {
+    const e = this.byId.get(c.campId);
+    if (!e?.camp.ground) return 1;
+    return this.allDown(e, c.id) ? e.camp.count : 0;
+  }
+
+  /** Whether every creature of a camp is dead, `except` (an id) counted as dead. */
+  private allDown(e: CampEntry, except: number): boolean {
+    for (let slot = 0; slot < e.camp.count; slot++) {
+      const id = creatureIdOf(e.camp.id, slot);
+      if (id === except) continue;
+      const c = this.get(id);
+      if (c ? c.state !== CreatureState.DYING : this.due.get(id) !== Infinity) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Trial 1b: a closed ground with no player (a target) inside: its living creatures are
+   * whole and its dead may stand again at once.
+   */
+  private resetGrounds(players: readonly PlayerPoint[]): void {
+    for (const e of this.storyCamps) {
+      const ground = e.camp.ground;
+      if (!ground || e.leaving || anyInside(ground, players)) continue;
+      for (let slot = 0; slot < e.camp.count; slot++)
+        this.due.delete(creatureIdOf(e.camp.id, slot));
+      for (let i = 0; i < this.count; i++) {
+        const c = this.creatures[i];
+        if (c.campId === e.camp.id && c.state !== CreatureState.DYING) c.health = c.fight.health;
+      }
+    }
   }
 
   /** When the creature's camp last started a wind-up (Balance 1; `-Infinity` for none). */
@@ -447,19 +515,23 @@ export class CreatureSim {
       z: number;
       count: number;
       tier: number;
+      ground?: CreatureGround;
+      floorY?: number;
     }[],
   ): void {
     const wanted = new Set(camps.map((c) => c.id));
     for (let i = this.storyCamps.length - 1; i >= 0; i--) {
       const e = this.storyCamps[i];
-      if (wanted.has(e.camp.id)) continue;
-      this.sleep(e);
-      for (let slot = 0; slot < CAMP_SLOTS; slot++) {
-        this.due.delete(creatureIdOf(e.camp.id, slot));
-        this.lives.delete(creatureIdOf(e.camp.id, slot));
+      if (wanted.has(e.camp.id)) {
+        e.leaving = false;
+        continue;
       }
-      this.storyCamps.splice(i, 1);
-      this.lookupWanted = true;
+      // Trial 1b: the creatures of a camp just beaten fall over first.
+      if (e.camp.ground && e.active > 0 && this.allDown(e, -1)) {
+        e.leaving = true;
+        continue;
+      }
+      this.dropStoryCamp(i);
     }
     for (const camp of camps) {
       if (this.storyCamps.some((e) => e.camp.id === camp.id)) continue;
@@ -474,17 +546,31 @@ export class CreatureSim {
         ring: ringOf(planar(camp.x - spawn.x, camp.z - spawn.z)),
         count: Math.max(1, Math.min(CAMP_SLOTS, Math.floor(camp.count))),
         tier: camp.tier === 2 ? 2 : 1,
+        ...(camp.ground ? { ground: camp.ground } : {}),
+        ...(camp.floorY !== undefined ? { floorY: camp.floorY } : {}),
       };
       this.storyCamps.push(this.entryOf(placed, s, true));
       this.lookupWanted = true;
     }
   }
 
+  /** Takes a story camp out, with its creatures and their respawn timers. */
+  private dropStoryCamp(index: number): void {
+    const e = this.storyCamps[index];
+    this.sleep(e);
+    for (let slot = 0; slot < CAMP_SLOTS; slot++) {
+      this.due.delete(creatureIdOf(e.camp.id, slot));
+      this.lives.delete(creatureIdOf(e.camp.id, slot));
+    }
+    this.storyCamps.splice(index, 1);
+    this.lookupWanted = true;
+  }
+
   private entryOf(camp: Camp, species: Species, test: boolean): CampEntry {
     // A guard camp's creatures stand on its chamber's floor, never on the surface (9E).
     const groundY = camp.guard
       ? camp.guard.floorY
-      : this.planner.terrain.heightAt(camp.x, camp.z) + 1;
+      : (camp.floorY ?? this.planner.terrain.heightAt(camp.x, camp.z) + 1);
     return {
       camp,
       species,
@@ -494,6 +580,7 @@ export class CreatureSim {
       distance: 0,
       test,
       lastWindupMs: -Infinity,
+      leaving: false,
     };
   }
 
@@ -646,7 +733,7 @@ export class CreatureSim {
     }
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
-      if (e.awake && e.active < e.camp.count) this.fill(e, i, world);
+      if (e.awake && !e.leaving && e.active < e.camp.count) this.fill(e, i, world);
     }
   }
 
@@ -664,6 +751,7 @@ export class CreatureSim {
       c.camp = index;
       c.homeX = e.camp.x + 0.5;
       c.homeZ = e.camp.z + 0.5;
+      c.ground = e.camp.ground ?? null;
       if (e.camp.guard) {
         c.floorY = e.camp.guard.floorY;
         c.pillarX = e.camp.guard.shaftX + 0.5;
@@ -728,7 +816,19 @@ export class CreatureSim {
       const x = e.camp.x + Math.floor(c.random() * (2 * SPAWN_REACH + 1)) - SPAWN_REACH;
       const z = e.camp.z + Math.floor(c.random() * (2 * SPAWN_REACH + 1)) - SPAWN_REACH;
       if (!world.isLoaded(toChunkCoord(x), toChunkCoord(z))) continue;
-      const y = standingIn(world, x, z, e.groundY + SEARCH_UP, e.groundY - SEARCH_DOWN, c.cells);
+      const { ground, floorY } = e.camp;
+      const y =
+        floorY === undefined
+          ? standingInGround(
+              ground ?? null,
+              world,
+              x,
+              z,
+              e.groundY + SEARCH_UP,
+              e.groundY - SEARCH_DOWN,
+              c.cells,
+            )
+          : standingNear(ground ?? null, world, x, z, floorY, SEARCH_UP, SEARCH_DOWN, c.cells);
       if (y === NO_ENTRY) continue;
       c.x = x + 0.5;
       c.y = y;
@@ -775,7 +875,17 @@ export class CreatureSim {
         if (isFighting(c)) this.pullCamp(c);
       }
       const camp = c.camp >= 0 ? (this.entries[c.camp] ?? null) : null;
-      stepHostile(c, players, this.nowMs, CREATURE_DT, this.strikes, this.stats, world, camp);
+      stepHostile(
+        c,
+        players,
+        this.nowMs,
+        CREATURE_DT,
+        this.strikes,
+        this.stats,
+        world,
+        camp,
+        this.hostileRules,
+      );
     } else if (thinking) {
       think(c, players, world, CREATURE_DT * THINK_TICKS);
     }
@@ -805,6 +915,7 @@ export class CreatureSim {
     const y = Math.floor(c.y + 1e-6);
     for (let up = 1; up <= LIFT_MAX; up++) {
       if (!isStandingCell(world, x, y + up, z, c.cells)) continue;
+      if (c.ground !== null && !inGround(c.ground, x, y + up, z)) continue;
       if (boxHitsSolid(world, x + 0.5, y + up, z + 0.5, c.width, c.height)) continue;
       this.snapTo(c, x + 0.5, y + up, z + 0.5);
       this.stats.lifted++;
@@ -828,7 +939,7 @@ export class CreatureSim {
       for (let dz = -r; dz <= r; dz++) {
         for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-          const y = standingIn(world, x0 + dx, z0 + dz, y0 + 2, y0 - 2, c.cells);
+          const y = standingInGround(c.ground, world, x0 + dx, z0 + dz, y0 + 2, y0 - 2, c.cells);
           if (y === NO_ENTRY) continue;
           this.snapTo(c, x0 + dx + 0.5, y, z0 + dz + 0.5);
           this.stats.rescued++;
@@ -868,9 +979,21 @@ export class CreatureSim {
   /** Removes with a respawn timer. */
   private removeAt(i: number): void {
     const c = this.creatures[i];
-    this.due.set(c.id, this.nowMs + c.species.respawnMs);
+    const killed = c.state === CreatureState.DYING;
+    // Trial 1b: in a closed ground the dead stay dead while a player is inside; a creature
+    // lost in another way is back at once.
+    const wait = c.ground === null ? c.species.respawnMs : killed ? Infinity : 0;
+    this.due.set(c.id, this.nowMs + wait);
     this.lives.set(c.id, (this.lives.get(c.id) ?? 0) + 1);
     this.dropAt(i);
+    this.endLeaving(c.campId);
+  }
+
+  /** Trial 1b: the last creature of a beaten camp is gone: the camp goes too. */
+  private endLeaving(campId: number): void {
+    const at = this.storyCamps.findIndex((e) => e.camp.id === campId && e.leaving);
+    if (at < 0 || this.storyCamps[at].active > 0) return;
+    this.dropStoryCamp(at);
   }
 
   /** Takes the creature out of the active part (no timer: its camp went to sleep). */
@@ -884,6 +1007,14 @@ export class CreatureSim {
     this.creatures[last] = c;
     this.count = last;
   }
+}
+
+/** Whether a player a creature may fight stands in a closed ground (Trial 1b). */
+function anyInside(ground: CreatureGround, players: readonly PlayerPoint[]): boolean {
+  for (let i = 0; i < players.length; i++) {
+    if (players[i].target === true && feetInGround(ground, players[i])) return true;
+  }
+  return false;
 }
 
 /** Horizontal distance from a camp's centre to the nearest player. */
