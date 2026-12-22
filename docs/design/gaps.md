@@ -90,8 +90,9 @@ missing and the **smallest** addition that closes the gap. State: December 2026.
 - **Smallest addition:**
   - Healing options per story: slower return, fire that heals when no enemy is near: Yes, M with the
     level health.
-  - Death: a new rule is needed. Proposal: the player wakes at the campfire with half health and keeps
-    everything. S, belongs to decision 3, **needs the owner's word**.
+  - Death: a new rule is needed. **The storybook sets it** (owner, 2026-12-22): it states what death costs and
+    why this fits the story; the balance role reviews it. Default until then: the player wakes at the
+    campfire with half health and keeps everything. S, belongs to decision 3.
   - Darkness: a story camp that is there only while its place is dark: M (at night alone it works today, by a
     flag). Read as part of decision 3
     ("dangerous for some enemies"), so not one of the two mechanics; a new creature would be.
@@ -155,10 +156,10 @@ None is proposed yet: the storybook must need it first. In the order of what the
 
 ## Contradictions and open points
 
-Found while checking the brief against the game. The first two need the owner before the engine work starts;
-the storybook can begin without them.
+Found while checking the brief against the game. The first is settled in the storybook; the second
+needs the owner before the engine work starts, the storybook can begin without it.
 
-1. **Death (G1).** Decision 3 is not complete without it.
+1. **Death (G1).** Decision 3 is not complete without it. The storybook must set the rule (owner, 2026-12-22).
 2. **What counts as a mechanic?** This list reads it as: something new the player must learn. Designer's
    tools (marked _Kit_) are free. If the owner counts them too, two are used up at once.
 3. **"Clearly shorter than planned" and "no fixed play time".** Both hold: the length is not a goal, but a
