@@ -23,8 +23,11 @@ function cellOf(story: Story, marker: string): At {
 }
 
 const at = (page: Page, [x, y, z]: At): Promise<number> => getBlock(page, x, y, z);
-const place = (page: Page, [x, y, z]: At): Promise<true | string> =>
-  submit(page, { kind: 'place', x, y, z, slot: 0 });
+/** The bar's slot with the planks (Trial 1f: the trial's start has tools in the first ones). */
+const planksSlot = async (page: Page): Promise<number> =>
+  (await getState(page)).inventory.slots.findIndex((s) => s?.item === Block.PLANKS);
+const place = async (page: Page, [x, y, z]: At): Promise<true | string> =>
+  submit(page, { kind: 'place', x, y, z, slot: await planksSlot(page) });
 const standOn = (page: Page, [x, y, z]: At): Promise<void> =>
   setPlayer(page, { x: x + 0.5, y, z: z + 0.5 });
 
@@ -37,7 +40,7 @@ test('Trial 1a AC1.1 to AC1.3: the yard takes blocks on its plates only, a stone
   // Trial 1b: the plates answer once the yard's camp is beaten.
   await give(page, Block.PLANKS, 9);
   await beatYard(page);
-  await submit(page, { kind: 'selectSlot', slot: 0 });
+  await submit(page, { kind: 'selectSlot', slot: await planksSlot(page) });
 
   // By foot: the stone in the same place glows, and goes dark again.
   await standOn(page, yard('on-5'));
