@@ -8,6 +8,7 @@ import { type CellRef, type Condition, inTimeRange } from '../story/conditions';
 import { campfireCells, refCell } from '../story/layout';
 import { FOODS, healOf } from '../hunting/food';
 import { storyChestCell } from '../story/chests';
+import { darkAreasOf } from '../story/dark';
 import { campBeatenFlag, onceFlag } from '../story/flags';
 import { storyCampId } from '../story/camps';
 import { Item } from '../items/items';
@@ -92,6 +93,9 @@ const PLATE_BLOCKS = 9;
 const FEED_BELOW_FULL = 7;
 /** … and the bot waits this long for the heal at most (s). */
 const FEED_WAIT_S = 20;
+
+/** Trial 1e: a dark area is entered before this time of day, so its shafts give light all the way. */
+const DARK_BY_DAY_UNTIL = 0.4;
 
 /** Waiting for a time of day goes in steps of this much bot time. */
 const WAIT_STEP_MS = 1000;
@@ -467,7 +471,10 @@ export class StoryBot {
     if (!faces.some((c) => this.bot.solid(c))) {
       throw new UnsolvableRule(`unsolvable rule ${rule}: no face to place against`);
     }
+    const carried = this.bot.count(block) > 0;
     this.getItem(block);
+    // Trial 1e: out of the pit its coal came from, before anything walks (older stories as before).
+    if (!carried && this.story.dark) this.bot.leavePit();
     const within = this.nearCell(cell);
     if (!this.approach(cell, within)) {
       throw new UnsolvableRule(`unsolvable rule ${rule}: no way on foot within reach`);
@@ -594,6 +601,34 @@ export class StoryBot {
   }
 
   /**
+   * Trial 1e: before a way through a dark area whose cups are out: torches for all of them, whole
+   * again, by day (an old shaft may be a light), then a torch into each cup, the nearest first.
+   */
+  private lightTheWay(goal: (x: number, y: number, z: number) => boolean): void {
+    const { bot, story } = this;
+    if (!story.dark) return;
+    const boxes = darkAreasOf(story).flatMap((d) => d.ground);
+    const inDark = (x: number, y: number, z: number): boolean =>
+      boxes.some((b) => inBox(b, x, y, z));
+    const path = bot.wayTo(goal);
+    if (!path?.some((c) => inDark(c.x, c.y, c.z))) return;
+    const near = (cell: readonly [number, number, number]): number =>
+      path.findIndex((c) => this.nearCell(cell)(c.x, c.y, c.z));
+    const cups = this.areas
+      .flatMap((a) => (a.open ?? []).map((o) => o.at))
+      .filter((c) => inDark(...c) && bot.block([...c]) !== Block.TORCH && near(c) >= 0)
+      .sort((a, b) => near(a) - near(b));
+    if (cups.length === 0) return;
+    if (bot.count(Block.TORCH) < cups.length) {
+      bot.obtain(Block.TORCH, cups.length);
+      bot.leavePit();
+    }
+    this.recover();
+    if (!inTimeRange(bot.timeOfDay, 0, DARK_BY_DAY_UNTIL)) this.waitFor(0, DARK_BY_DAY_UNTIL);
+    for (const cup of cups) this.putBlock(cup, Block.TORCH);
+  }
+
+  /**
    * Into an area: on foot first (Kit 1b: a walled yard is entered through its gate), else to
    * its nearest standing cell, digging on the way as the bot does (never a protected cell).
    */
@@ -602,6 +637,7 @@ export class StoryBot {
     if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
     const inArea = (x: number, y: number, z: number): boolean =>
       area.boxes.some((b) => inBox(b, x, y, z));
+    this.lightTheWay(inArea);
     if (this.bot.walkOn(inArea)) return;
     // Story 2b: a far area on foot too (digging straight through hills is no player's way).
     if (this.farWalk(inArea)) return;

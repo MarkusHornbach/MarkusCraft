@@ -663,13 +663,16 @@ describe('a closed ground in a room (Trial 1b)', () => {
     const { rig, gs } = await storyRoom(story, 2, { creatures: sim, hostChunks: 2 });
     const [g, other] = gs;
     const camp = marker(story, 'yard.camp');
+    // Without the meadow's Tufthops (Trial 1e).
+    const stumps = () =>
+      sim.creatures.slice(0, sim.count).filter((c) => c.species.id !== SpeciesId.TUFTHOP);
     const feet: [number, number, number] = [camp[0] + 0.5, camp[1], camp[2] + 0.5];
     give(rig, g, Item.IRON_SWORD);
     await stand(rig, g, feet);
     await rig.run(1000);
-    expect(sim.count).toBe(2);
+    expect(stumps()).toHaveLength(2);
     for (let i = 0; i < 120 && !rig.host.flags.has('camp.count-yard.beaten'); i++) {
-      const next = sim.creatures.slice(0, sim.count).find((c) => c.state !== CreatureState.DYING);
+      const next = stumps().find((c) => c.state !== CreatureState.DYING);
       if (!next) break;
       await stand(rig, g, [next.x, camp[1], next.z]);
       await act(rig, g, { kind: 'hit', creature: next.id });
@@ -677,7 +680,7 @@ describe('a closed ground in a room (Trial 1b)', () => {
     }
     expect(rig.host.flags.has('camp.count-yard.beaten')).toBe(true);
     await rig.run(3000);
-    expect(sim.count).toBe(0);
+    expect(stumps()).toHaveLength(0);
     for (const c of [g, other]) expect(c.client.flags.has('camp.count-yard.beaten')).toBe(true);
   });
 });

@@ -1566,14 +1566,14 @@ export class Bot {
   }
 
   /**
-   * Walks (`walkTo`, no block broken) along a way to the nearest standing cell `goal`
-   * accepts, never dropping more than `FALL_FREE_BLOCKS`; false if none within the search.
+   * The way on foot (`walkTo`, no block broken) to the nearest standing cell `goal` accepts,
+   * never dropping more than `FALL_FREE_BLOCKS`; null if none within the search.
    */
-  walkOn(
+  wayTo(
     goal: (x: number, y: number, z: number) => boolean,
     maxCells = 40_000,
     zoneRadius = WALK_ZONE_RADIUS,
-  ): boolean {
+  ): WalkCell[] | null {
     const [x, y, z] = this.cell;
     const path: WalkCell[] = [];
     const world = { block: (bx: number, by: number, bz: number) => this.block([bx, by, bz]) };
@@ -1590,7 +1590,17 @@ export class Bot {
       maxDrop: FALL_FREE_BLOCKS,
       allowed,
     });
-    if (found === null) return false;
+    return found === null ? null : path;
+  }
+
+  /** Walks along `wayTo`'s way; false if there is none. */
+  walkOn(
+    goal: (x: number, y: number, z: number) => boolean,
+    maxCells?: number,
+    zoneRadius?: number,
+  ): boolean {
+    const path = this.wayTo(goal, maxCells, zoneRadius);
+    if (!path) return false;
     if (this.options.story?.dark) {
       this.startCreatures();
       walkDark(this, path);
