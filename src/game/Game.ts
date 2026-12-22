@@ -2685,6 +2685,8 @@ export class Game {
       layout: layoutOf(story),
       camps: story.camps ?? [],
       ...(story.campfires === false ? { campfires: false } : {}),
+      ...(story.appearing ? { appearing: story.appearing } : {}),
+      ...(story.rules ? { rules: story.rules } : {}),
       ...(state ? { state } : {}),
     };
   }

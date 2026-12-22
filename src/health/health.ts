@@ -58,6 +58,7 @@ export function applyDamage(
   vitals: Vitals,
   damage: Damage,
   nowMs: number,
+  regenIntervalMs: number = REGEN_INTERVAL_MS,
 ): DamageOutcome {
   if (damage.amount <= 0 || nowMs < vitals.protectedUntilMs) {
     return { record, vitals, died: null };
@@ -81,7 +82,7 @@ export function applyDamage(
       ...vitals,
       lastDamageMs: nowMs,
       protectedUntilMs: vitals.protectedUntilMs,
-      regenDueMs: nowMs + REGEN_DELAY_MS + REGEN_INTERVAL_MS,
+      regenDueMs: nowMs + REGEN_DELAY_MS + regenIntervalMs,
     },
     died: null,
   };
@@ -97,20 +98,25 @@ export interface Regenerated {
  * up to `HEALTH_MAX`: the first point comes at delay + interval. Returns the same objects
  * when nothing changes, so a full player costs one comparison.
  */
-export function regenerate(record: PlayerRecord, vitals: Vitals, nowMs: number): Regenerated {
+export function regenerate(
+  record: PlayerRecord,
+  vitals: Vitals,
+  nowMs: number,
+  regenIntervalMs: number = REGEN_INTERVAL_MS,
+): Regenerated {
   if (record.health >= HEALTH_MAX) return { record, vitals };
   const due = vitals.regenDueMs;
   if (due === null) {
     // Loaded or joined below full: the timer starts now, as if hit long ago.
-    return { record, vitals: { ...vitals, regenDueMs: nowMs + REGEN_INTERVAL_MS } };
+    return { record, vitals: { ...vitals, regenDueMs: nowMs + regenIntervalMs } };
   }
   if (nowMs < due) return { record, vitals };
-  const points = 1 + Math.floor((nowMs - due) / REGEN_INTERVAL_MS);
+  const points = 1 + Math.floor((nowMs - due) / regenIntervalMs);
   const health = Math.min(HEALTH_MAX, record.health + points);
   return {
     // Regeneration changes only the health: a break in progress goes on.
     record: { ...record, health },
-    vitals: { ...vitals, regenDueMs: due + points * REGEN_INTERVAL_MS },
+    vitals: { ...vitals, regenDueMs: due + points * regenIntervalMs },
   };
 }
 

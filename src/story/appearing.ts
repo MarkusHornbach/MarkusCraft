@@ -1,0 +1,118 @@
+// Appearing blocks (Trial 1a): cells of a story that hold another block while a condition holds. Pure.
+import { playerIntersectsBlock } from '../player/physics';
+import { isSolid } from '../world/blocks';
+import type { CellBox } from './areas';
+import type { Condition } from './conditions';
+import { type StartAt, type StoryLayout, overlayBlockAt, refCell } from './layout';
+import type { Cell3 } from './templates/template';
+
+/**
+ * While `when` holds (world leaves only) the cells hold `block` (0 is air: a door that
+ * opens), else what the story's template has there. `at` is a cell, a box, or a marker (all
+ * its cells).
+ */
+export interface StoryAppearing {
+  readonly id: string;
+  readonly at: StartAt | CellBox;
+  readonly block: number;
+  readonly when: Condition;
+}
+
+/** The cells of an entry (y, z, x ascending), or null for an unknown marker. */
+export function appearingCells(entry: StoryAppearing, layout: StoryLayout): Cell3[] | null {
+  const at = entry.at;
+  let box: CellBox;
+  if (typeof at === 'string') {
+    const marker = layout.markers.get(at);
+    if (!marker) return null;
+    box = marker;
+  } else if ('from' in at) {
+    box = at;
+  } else {
+    const cell = refCell(at, layout);
+    return cell ? [cell] : null;
+  }
+  const lo = [0, 1, 2].map((k) => Math.min(box.from[k], box.to[k]));
+  const hi = [0, 1, 2].map((k) => Math.max(box.from[k], box.to[k]));
+  const out: Cell3[] = [];
+  for (let y = lo[1]; y <= hi[1]; y++)
+    for (let z = lo[2]; z <= hi[2]; z++) for (let x = lo[0]; x <= hi[0]; x++) out.push([x, y, z]);
+  return out;
+}
+
+/** A block to set (the shape of the action layer's `BlockChange`). */
+export interface AppearingChange {
+  x: number;
+  y: number;
+  z: number;
+  id: number;
+}
+
+interface Entry {
+  readonly when: Condition;
+  readonly block: number;
+  readonly cells: readonly Cell3[];
+  /** What the template has in each cell. */
+  readonly base: readonly number[];
+  /** The condition's value at the last look; null before the first (after a load). */
+  last: boolean | null;
+  /** A cell still waits for a player to leave it. */
+  waiting: boolean;
+}
+
+/**
+ * The appearing blocks of a running story. `changes` compares the conditions with the last
+ * look and lists the cells to set; the first look after a load brings every cell in line.
+ * Between changes a look costs one condition per entry and reads no block.
+ */
+export class AppearingBlocks {
+  private readonly entries: Entry[];
+
+  constructor(list: readonly StoryAppearing[], layout: StoryLayout) {
+    this.entries = list.map((a) => {
+      const cells = appearingCells(a, layout) ?? [];
+      return {
+        when: a.when,
+        block: a.block,
+        cells,
+        base: cells.map(([x, y, z]) => overlayBlockAt(layout, x, y, z) ?? 0),
+        last: null,
+        waiting: false,
+      };
+    });
+  }
+
+  /**
+   * The cells to set now. `read` gives the block a cell holds, also in a chunk that is not
+   * loaded. A solid block never appears in a cell one of `players` (feet) stands in: that
+   * cell waits for the next look.
+   */
+  changes(
+    holds: (rule: Condition) => boolean,
+    read: (x: number, y: number, z: number) => number | null,
+    players: readonly { readonly x: number; readonly y: number; readonly z: number }[],
+  ): AppearingChange[] {
+    const out: AppearingChange[] = [];
+    for (const e of this.entries) {
+      const on = holds(e.when);
+      if (on === e.last && !e.waiting) continue;
+      e.last = on;
+      e.waiting = false;
+      e.cells.forEach(([x, y, z], i) => {
+        const want = on ? e.block : e.base[i];
+        const have = read(x, y, z) ?? e.base[i];
+        if (have === want) return;
+        if (
+          isSolid(want) &&
+          !isSolid(have) &&
+          players.some((p) => playerIntersectsBlock(p, x, y, z))
+        ) {
+          e.waiting = true;
+          return;
+        }
+        out.push({ x, y, z, id: want });
+      });
+    }
+    return out;
+  }
+}

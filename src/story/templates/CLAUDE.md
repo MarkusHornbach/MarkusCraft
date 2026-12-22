@@ -45,7 +45,7 @@ overlay writes, so the radar agrees (AC2.7). Cost 1.04 × the base (limit 1.2).
 
 ## Protection and the margin rule
 
-`Area.protect` (a condition) makes `break`, `startBreak` and `place` answer `protected`
+`Area.protect` (a condition; `open` cells take blocks: Trial 1a) makes `break`, `startBreak` and `place` answer `protected`
 in its cells, also a break whose carried block above (`needsSupport`) is protected; the
 check follows `reach` and the cell checks (`src/actions/CLAUDE.md`). Only
 `LocalSession.protectedAt` (one condition context per action) answers it

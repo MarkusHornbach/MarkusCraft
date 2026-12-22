@@ -75,7 +75,7 @@ import { SignIndex } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
 import { FixedCells } from './fixedCells';
 import { storyCampsHolding } from '../story/camps';
-import { AreaIndex } from '../story/areas';
+import { AreaIndex, type CellEdit } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
 import { timeAfter } from '../world/dayNight';
 import type { OpenTasksSample, TimelineEvent } from './pacing';
@@ -201,6 +201,8 @@ const DETOUR_CLEAR = 6;
 const WALK_ZONE_RADIUS = 160;
 /** Story 2b: how far `climbOut` looks for a column to climb in. */
 const CLIMB_OUT_RADIUS = 4;
+/** Trial 1a: a pit dug for plate blocks is left within this many blocks. */
+const PIT_RADIUS = 6;
 
 export interface BotOptions {
   /** The loot run: fetch the spawn chest before task 1 and a far one at chapter 4. */
@@ -400,6 +402,9 @@ export class Bot {
       setBlock: world.setBlock.bind(world),
       getState: world.getState.bind(world),
       setState: world.setState.bind(world),
+      // Trial 1a: what was placed in an open cell may be taken again. Only for stories with
+      // open cells: the edits also keep placed leaves, which older runs never saw.
+      ...(options.story?.areas.some((a) => a.open) ? { edits: world.edits } : {}),
     };
     this.unlockTables = options.story ? storyTables(options.story) : PROGRESS_TABLES;
     // Story 2b: the unbreakable cells of the story's templates (`avoidFixed`).
@@ -449,6 +454,8 @@ export class Bot {
             time: options.story.time,
             signs: new SignIndex(options.story.signs ?? [], layoutOf(options.story)),
             layout: layoutOf(options.story),
+            ...(options.story.appearing ? { appearing: options.story.appearing } : {}),
+            ...(options.story.rules ? { rules: options.story.rules } : {}),
           }
         : null,
     );
@@ -935,6 +942,29 @@ export class Bot {
     this.noteStory();
   }
 
+  /**
+   * Trial 1a: after digging for blocks: down to the floor, then out of its own pit (onto the
+   * nearest higher column) if it cannot walk away.
+   */
+  leavePit(): void {
+    this.fall();
+    const [x, y, z] = this.cell;
+    if (this.walkOn((cx, _y, cz) => Math.hypot(cx - x, cz - z) > PIT_RADIUS, 2000)) return;
+    for (let r = 1; r <= PIT_RADIUS; r++) {
+      for (const [dx, dz] of [
+        [r, 0],
+        [-r, 0],
+        [0, r],
+        [0, -r],
+      ]) {
+        const top = this.surface(x + dx, z + dz);
+        if (top[1] <= y || this.inProtected(top)) continue;
+        this.goTo(top, () => false, false);
+        return;
+      }
+    }
+  }
+
   private fall(): void {
     const [x, start, z] = this.cell;
     let y = start;
@@ -1023,9 +1053,12 @@ export class Bot {
   /** Breaks a block that lies open and is within reach, with the best tool owned. */
   breakBlock(cell: Cell): void {
     // Kit 1b: never an edit the session would refuse (AC2.12).
-    if (this.protectedCell(cell)) this.fail(`block at ${cell.join(',')} is protected`);
-    this.noteSpawnDistance(cell[0], cell[2]);
     const block = this.block(cell);
+    // Trial 1a: a placed block in an open cell may be taken again.
+    if (this.refusesEdit(cell, { kind: 'take', block })) {
+      this.fail(`block at ${cell.join(',')} is protected`);
+    }
+    this.noteSpawnDistance(cell[0], cell[2]);
     if (!this.open(cell)) this.fail(`block at ${cell.join(',')} does not lie open`);
     if (!this.withinReach(cell)) this.fail(`block at ${cell.join(',')} is out of reach`);
     const tool = this.bestTool(block);
@@ -1199,7 +1232,9 @@ export class Bot {
 
   /** Places an item into a cell (Story 1a: also the story bot's `blockAt`). */
   placeAt(cell: Cell, item: number): void {
-    if (this.protectedCell(cell)) this.fail(`cell ${cell.join(',')} is protected`);
+    if (this.refusesEdit(cell, { kind: 'place', block: item })) {
+      this.fail(`cell ${cell.join(',')} is protected`);
+    }
     this.hold(item);
     const [x, y, z] = cell;
     this.submit({ kind: 'place', x, y, z, slot: this.session.record.selectedSlot });
@@ -1491,6 +1526,11 @@ export class Bot {
   /** Whether the story protects a cell now (false outside story worlds). */
   protectedCell([x, y, z]: Cell): boolean {
     return this.session.protectedAt(x, y, z);
+  }
+
+  /** Trial 1a: whether the story refuses an edit of a cell (an open cell takes some blocks). */
+  refusesEdit([x, y, z]: Cell, edit: CellEdit): boolean {
+    return this.session.protectedAt(x, y, z, edit);
   }
 
   /** Whether standing in a cell touches protection (the feet, the head or the floor). */

@@ -1,6 +1,6 @@
 // A story's layout (Kit 1b): its placed templates, markers in world cells, resolved areas and start.
 import { WORLD_HEIGHT } from '../game/config';
-import type { Area, CellBox } from './areas';
+import type { Area, CellBox, OpenCell } from './areas';
 import type { Rotation } from './templates/orient';
 import { type PlacedTemplate, placeTemplate, worldMarker } from './templates/stamp';
 import { type Cell3, KEEP, type Template, parseTemplate } from './templates/template';
@@ -28,8 +28,10 @@ export type AreaBox =
   CellBox | { readonly marker: string; readonly margin?: number; readonly top?: true };
 
 /** A story area as written in story data (boxes may name markers). */
-export interface StoryArea extends Omit<Area, 'boxes'> {
+export interface StoryArea extends Omit<Area, 'boxes' | 'open'> {
   readonly boxes: readonly AreaBox[];
+  /** Trial 1a: named cells of a protected area that take blocks (a marker: its lowest cell). */
+  readonly open?: readonly { readonly at: StartAt; readonly blocks: OpenCell['blocks'] }[];
 }
 
 /** Where a story starts: a feet cell, or a marker whose lowest cell is the feet cell. */
@@ -116,7 +118,15 @@ export function buildLayout(story: LayoutSource, heightAt: HeightAt): StoryLayou
         to: [m.to[0] + grow, box.top ? WORLD_HEIGHT - 1 : m.to[1], m.to[2] + grow],
       });
     }
-    return { ...area, boxes };
+    const { open: named, ...rest } = area;
+    if (!named) return { ...rest, boxes };
+    const open: OpenCell[] = [];
+    for (const o of named) {
+      const cell = typeof o.at === 'string' ? markers.get(o.at)?.from : o.at;
+      if (cell) open.push({ at: cell, blocks: o.blocks });
+      else errors.push(`area "${area.id}": unknown open cell "${String(o.at)}"`);
+    }
+    return { ...rest, boxes, open };
   });
   let start: Cell3 = [0, 0, 0];
   const at = story.start.at;

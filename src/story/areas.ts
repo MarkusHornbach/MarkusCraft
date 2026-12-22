@@ -15,14 +15,40 @@ export interface Area {
   readonly id: string;
   readonly boxes: readonly CellBox[];
   readonly protect?: Condition;
+  /** Trial 1a: cells of a protected area that take blocks all the same. */
+  readonly open?: readonly OpenCell[];
+}
+
+/**
+ * Trial 1a: a named cell: one of `blocks` (`'any'`: every block) may be placed there, and
+ * what was placed may be taken again.
+ */
+export interface OpenCell {
+  readonly at: readonly [number, number, number];
+  readonly blocks: 'any' | readonly number[];
+}
+
+/** An edit asked of a protected cell: a block to place there, or the placed one to take. */
+export interface CellEdit {
+  readonly kind: 'place' | 'take';
+  readonly block: number;
 }
 
 /** Protection of cells (Kit 1b): `holds` evaluates a condition with the current state. */
 export interface ProtectionLookup {
   /** Whether any area has a `protect` condition at all. */
   readonly anyProtect: boolean;
-  /** Whether cell (x, y, z) lies in an area whose `protect` condition holds now. */
-  protectedAt(x: number, y: number, z: number, holds: (rule: Condition) => boolean): boolean;
+  /**
+   * Whether cell (x, y, z) lies in an area whose `protect` condition holds now. With `edit`,
+   * an area that names the cell open for that block does not count.
+   */
+  protectedAt(
+    x: number,
+    y: number,
+    z: number,
+    holds: (rule: Condition) => boolean,
+    edit?: CellEdit,
+  ): boolean;
 }
 
 /** Side of an index column in cells: boxes are listed per 16 × 16 column they touch. */
@@ -67,12 +93,17 @@ export class AreaIndex implements AreaLookup, ProtectionLookup {
   private readonly byId = new Map<string, number>();
   private readonly columns = new Map<number, Entry[]>();
   private readonly scratch: Area[] = [];
+  /** The open cells of each area that has some: `x,y,z` → what may be placed. */
+  private readonly opened = new Map<number, Map<string, OpenCell['blocks']>>();
 
   constructor(areas: readonly Area[]) {
     this.areas = areas;
     this.anyProtect = areas.some((a) => a.protect !== undefined);
     areas.forEach((area, i) => {
       this.byId.set(area.id, i);
+      if (area.open) {
+        this.opened.set(i, new Map(area.open.map((o) => [o.at.join(','), o.blocks])));
+      }
       for (const raw of area.boxes) {
         const box = normal(raw);
         const cx0 = Math.floor(box.from[0] / COLUMN);
@@ -106,17 +137,31 @@ export class AreaIndex implements AreaLookup, ProtectionLookup {
 
   /**
    * Whether cell (x, y, z) is protected (plan 6.10): it lies in a box of an area with a
-   * `protect` condition that `holds`. Looks at one column's list; allocates nothing.
+   * `protect` condition that `holds` and does not open the cell for `edit`. Looks at one
+   * column's list; allocates nothing without `edit`.
    */
-  protectedAt(x: number, y: number, z: number, holds: (rule: Condition) => boolean): boolean {
+  protectedAt(
+    x: number,
+    y: number,
+    z: number,
+    holds: (rule: Condition) => boolean,
+    edit?: CellEdit,
+  ): boolean {
     if (!this.anyProtect) return false;
     const list = this.columns.get(columnKey(Math.floor(x / COLUMN), Math.floor(z / COLUMN)));
     if (!list) return false;
     for (const e of list) {
       const rule = this.areas[e.area].protect;
-      if (rule !== undefined && inBox(e.box, x, y, z) && holds(rule)) return true;
+      if (rule === undefined || !inBox(e.box, x, y, z) || !holds(rule)) continue;
+      if (edit && this.opens(e.area, x, y, z, edit.block)) continue;
+      return true;
     }
     return false;
+  }
+
+  private opens(area: number, x: number, y: number, z: number, block: number): boolean {
+    const blocks = this.opened.get(area)?.get(`${x},${y},${z}`);
+    return blocks !== undefined && (blocks === 'any' || blocks.includes(block));
   }
 
   /**

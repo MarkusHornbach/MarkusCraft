@@ -7,6 +7,7 @@ import {
   TEST_ARCH,
   TEST_ELL,
   TEST_PAD,
+  TEST_PLATES,
   TEST_SIGNS,
   TEST_SOCKET,
   TEST_YARD,
@@ -447,7 +448,6 @@ export const KIT_ALL: Story = {
   recipes: 'all',
 };
 
-/** Every test story, in menu order. */
 /** Story 1a: the den's centre column, chosen with `scripts/kitExtrasSite.ts`. */
 const KIT_EXTRAS_DEN_AT: readonly [number, number, number] = [30, 54, -16];
 
@@ -755,6 +755,90 @@ function flagTask(id: number, label: string, flag: string): Story['book']['tasks
   return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
 }
 
+/**
+ * Trial 1a's plate story (scenario `plates`): a walled, protected yard with two plates that
+ * take blocks (`b` dirt only), a stone that glows per plate, a block that appears in the yard
+ * while `b` is pressed, and a door that opens for good once `a` alone is pressed after `b` was.
+ */
+export const KIT_PLATES: Story = {
+  id: 'kit-plates',
+  name: 'Test story: plates',
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: [0, 54, 0], yaw: -Math.PI / 2 },
+  placements: [
+    { id: 'yard', template: TEST_PLATES, at: [8, 0, -3], rotation: 270, onSurface: true },
+  ],
+  areas: [
+    {
+      id: 'yard-zone',
+      boxes: [{ marker: 'yard.walls', margin: 5, top: true }],
+      protect: { always: true },
+      open: [
+        { at: 'yard.on-a', blocks: 'any' },
+        { at: 'yard.on-b', blocks: [Block.DIRT] },
+      ],
+    },
+  ],
+  triggers: [
+    { id: 'press-b', when: { pressed: 'yard.b' }, set: ['b.pressed'], once: true },
+    {
+      id: 'only-a',
+      when: {
+        all: [{ flag: 'b.pressed' }, { pressed: 'yard.a' }, { not: { pressed: 'yard.b' } }],
+      },
+      set: ['door.open'],
+      once: true,
+    },
+  ],
+  appearing: [
+    {
+      id: 'stone-a',
+      at: 'yard.stone-a',
+      block: Block.GLOWING_WARDSTONE,
+      when: { pressed: 'yard.a' },
+    },
+    {
+      id: 'stone-b',
+      at: 'yard.stone-b',
+      block: Block.GLOWING_WARDSTONE,
+      when: { pressed: 'yard.b' },
+    },
+    { id: 'block', at: 'yard.block', block: Block.STONE, when: { pressed: 'yard.b' } },
+    { id: 'door', at: 'yard.door', block: Block.AIR, when: { flag: 'door.open' } },
+  ],
+  book: {
+    chapters: [{ id: 1000, title: 'Test chapter: plates' }],
+    tasks: [
+      {
+        id: 1000,
+        chapter: 1000,
+        label: 'Test task: press plate B',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'b.pressed',
+      },
+      {
+        id: 1001,
+        chapter: 1000,
+        label: 'Test task: press plate A alone',
+        type: 'flag',
+        target: 0,
+        count: 1,
+        xp: 10,
+        flag: 'door.open',
+      },
+    ],
+  },
+  recipes: 'all',
+};
+
+/** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
   KIT_VERSIONS,
@@ -766,4 +850,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_PROGRESS,
   KIT_GUIDE,
   KIT_SITES,
+  KIT_PLATES,
 ];

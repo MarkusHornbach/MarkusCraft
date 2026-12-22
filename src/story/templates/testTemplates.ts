@@ -166,6 +166,45 @@ export const TEST_PAD: Template = {
   },
 };
 
+/**
+ * Trial 1a: a small walled yard with two plates (`a`, `b`; the cells above are `on-a`, `on-b`),
+ * a stone per plate over the door (`stone-a`, `stone-b`), the door in the south wall and a cell
+ * where a block appears (`block`); the gate in the north wall. 7 × 6 × 7.
+ */
+export const TEST_PLATES: Template = {
+  id: 'test-plates',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    _: Block.STONE,
+    P: Block.PLATE,
+    W: Block.WARDSTONE_BRICKS,
+    w: Block.WARDSTONE,
+    '.': 'air',
+  },
+  layers: [
+    ['#######', '#_____#', '#_____#', '#_P_P_#', '#_____#', '#_____#', '#######'],
+    ['###.###', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '###W###'],
+    ['###.###', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '###W###'],
+    ['#######', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '##w#w##'],
+    ['.......', '.......', '.......', '.......', '.......', '.......', '.......'],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    walls: { from: [0, 0, 0], to: [6, 3, 6], closed: true },
+    inner: { from: [1, 1, 1], to: [5, 2, 5] },
+    gate: { at: [3, 1, 0] },
+    a: { at: [2, 0, 3] },
+    b: { at: [4, 0, 3] },
+    'on-a': { at: [2, 1, 3] },
+    'on-b': { at: [4, 1, 3] },
+    'stone-a': { at: [2, 3, 6] },
+    'stone-b': { at: [4, 3, 6] },
+    door: { from: [3, 1, 6], to: [3, 2, 6] },
+    block: { at: [1, 1, 1] },
+  },
+};
+
 /** Every test template (the round trip runs over all of them). */
 export const TEST_TEMPLATES: readonly Template[] = [
   TEST_YARD,
@@ -173,5 +212,6 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_ARCH,
   TEST_SIGNS,
   TEST_SOCKET,
+  TEST_PLATES,
   TEST_PAD,
 ];

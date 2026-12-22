@@ -726,6 +726,33 @@ export const SCENARIOS: readonly Scenario[] = [
     book: { openChapter: 1000 },
     inventory: [{ item: Block.PLANKS, count: 6 }],
   },
+  {
+    id: 'plates',
+    name: 'Plates and named cells',
+    line: 'Stand on a plate, put dirt on it, then press plate A alone',
+    // Trial 1a: `kit-plates`' walled yard, in its gateway (the west wall) facing the door.
+    story: 'kit-plates',
+    anchor: { marker: 'yard.gate' },
+    look: { x: 6, y: 2, z: 0 },
+    inventory: [
+      { item: Block.DIRT, count: 8 },
+      { item: Block.PLANKS, count: 8 },
+    ],
+  },
+  {
+    id: 'trial-yard',
+    name: 'The Count Yard (rough)',
+    line: 'Which plates open the door? Two stumps walk the yard',
+    // Trial 1a: `story-3-trial` at its start before the gate; blocks for the plates.
+    story: 'story-3-trial',
+    anchor: 'spawn',
+    look: { x: 20, y: 2, z: 0 },
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.STONE, count: 9 },
+      { item: Item.COOKED_MEAT, count: 4 },
+    ],
+  },
 ];
 
 /**

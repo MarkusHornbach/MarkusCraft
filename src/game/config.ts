@@ -966,6 +966,7 @@ export const TEMPLATE_MAX_X = 64;
 export const TEMPLATE_MAX_Y = 48;
 export const TEMPLATE_MAX_Z = 64;
 export const TEMPLATE_PALETTE_MAX = 32;
+/** Trial 1a: 64 (the Count Yard names a plate, a cell above it and a stone, nine times each). */
 export const TEMPLATE_MARKERS_MAX = 32;
 /** Kit 1b: a story's placements at most. */
 export const STORY_PLACEMENTS_MAX = 64;
@@ -993,6 +994,9 @@ export const STORY_SIGNS_MAX = 64;
 export const SIGN_TITLE_MAX = 32;
 /** Story 1a: chests a story may name (each at most `CHEST_SLOTS` stacks). */
 export const STORY_CHESTS_MAX = 16;
+/** Trial 1a: appearing entries a story may name, and the cells of one entry at most. */
+export const STORY_APPEARING_MAX = 64;
+export const STORY_APPEARING_CELLS_MAX = 256;
 /** Story 1a: a trigger's notice (`say`) is at most this many characters, one line. */
 export const STORY_SAY_MAX = 80;
 /**
@@ -1109,3 +1113,10 @@ export const REST_MOVE_SLACK = 0.3;
 export const REST_MORNING_TIME = 0.02;
 /** The fade to dark and back when a rest skips the night (wall-clock ms). */
 export const REST_FADE_MS = 1200;
+
+// --- Story 3 (Trial 1, `docs/trial-1-plan.md`) ---------------------------------------------
+
+/** A plate is pressed by feet at most this far above it (blocks): standing, not jumping over. */
+export const PLATE_FOOT_HEIGHT = 0.05;
+/** Story 3 gives back one point of health per this many milliseconds (storybook section 10). */
+export const STORY3_REGEN_INTERVAL_MS = 120_000;

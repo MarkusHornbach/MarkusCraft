@@ -36,7 +36,9 @@ export type Condition =
   // Kit 1a: the world is a story world (generator 5).
   | { readonly storyWorld: true }
   // Story 1a: the block in a cell (or a marker's lowest cell) has this id.
-  | { readonly blockAt: CellRef; readonly block: number };
+  | { readonly blockAt: CellRef; readonly block: number }
+  // Trial 1a: the plate at this marker is pressed: by a solid block on it or by any player.
+  | { readonly pressed: string };
 
 /** A cell `[x, y, z]`, or a template marker's name (its lowest cell). */
 export type CellRef = readonly [number, number, number] | string;
@@ -47,6 +49,11 @@ export type CellRef = readonly [number, number, number] | string;
  */
 export interface BlockLookup {
   blockAt(at: CellRef): number | null;
+}
+
+/** Trial 1a: the plates a `pressed` leaf reads (the story runner knows blocks and players). */
+export interface PlateLookup {
+  pressed(marker: string): boolean;
 }
 
 /** The world's areas as a condition sees them (`src/story/areas.ts` builds one per story). */
@@ -93,6 +100,8 @@ export interface ConditionContext {
   readonly areas: AreaLookup;
   /** Story 1a: the world's blocks; absent (the map) a `blockAt` leaf never holds. */
   readonly blocks?: BlockLookup;
+  /** Trial 1a: the world's plates; absent (the map) a `pressed` leaf never holds. */
+  readonly plates?: PlateLookup;
 }
 
 /** Whether a `time` condition's range is valid: two times of day in [0, 1). */
@@ -160,6 +169,7 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
     const block = ctx.blocks?.blockAt(rule.blockAt) ?? null;
     return block !== null && block === rule.block;
   }
+  if ('pressed' in rule) return ctx.plates?.pressed(rule.pressed) ?? false;
   return ctx.inRoom;
 }
 

@@ -1,6 +1,10 @@
 // The static story check (Kit 1a): ids, limits, flags, areas, triggers and the story's book.
+import { appearingCells } from './appearing';
+import type { StoryRules } from './rules';
 import {
   FLAG_NAME_MAX,
+  STORY_APPEARING_CELLS_MAX,
+  STORY_APPEARING_MAX,
   STORY_AREAS_MAX,
   STORY_CAMPS_MAX,
   STORY_CHESTS_MAX,
@@ -37,7 +41,7 @@ import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { signCell } from './signs';
-import { Block, isPlaceable, isSign } from '../world/blocks';
+import { Block, BLOCKS, isPlaceable, isSign, isSolid } from '../world/blocks';
 import { TEMPLATE_NAME } from './templates/template';
 import { isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story } from './story';
@@ -423,6 +427,9 @@ export function checkStory(story: Story): StoryCheck {
   checkMarks(story, layout);
   checkSigns(story, layout);
   checkChests(story, layout);
+  checkOpenCells(layout);
+  checkAppearing(story, layout);
+  checkRules(story.rules ?? {});
   checkTriggerRules(story.triggers, errors);
   return finish();
 
@@ -465,7 +472,96 @@ export function checkStory(story: Story): StoryCheck {
   function noBlockAt(where: string, rule: Condition): void {
     eachCondition(rule, (r) => {
       if ('blockAt' in r) errors.push(`${where}: blockAt only in triggers and signs`);
+      if ('pressed' in r) errors.push(`${where}: pressed only in triggers, signs and appearing`);
     });
+  }
+
+  /** Trial 1a: named cells lie in their protected area, once each, with placeable blocks. */
+  function checkOpenCells(l: StoryLayout): void {
+    for (const area of l.areas) {
+      const seen = new Set<string>();
+      for (const o of area.open ?? []) {
+        const [x, y, z] = o.at;
+        const where = `area "${area.id}": open cell ${o.at.join(',')}`;
+        if (!area.protect) errors.push(`${where}: the area is not protected`);
+        if (!area.boxes.some((b) => inBox(b, x, y, z))) errors.push(`${where} lies outside it`);
+        if (seen.has(o.at.join(','))) errors.push(`${where} is listed twice`);
+        seen.add(o.at.join(','));
+        if (o.blocks === 'any') continue;
+        if (o.blocks.length === 0 || !o.blocks.every(isPlaceable)) {
+          errors.push(`${where}: needs placeable blocks`);
+        }
+      }
+    }
+  }
+
+  /**
+   * Trial 1a: appearing blocks: cells a template writes, in protected areas, no cell twice nor
+   * where a player may build (nor right below), never on a plate; world leaves only, and a
+   * `blockAt` leaf reads a template's cell that is not an appearing one itself.
+   */
+  function checkAppearing(s: Story, l: StoryLayout): void {
+    const list = s.appearing ?? [];
+    if (list.length > STORY_APPEARING_MAX)
+      errors.push(`more than ${STORY_APPEARING_MAX} appearing`);
+    const guarded = l.areas.filter((a) => a.protect !== undefined);
+    const open = new Set(guarded.flatMap((a) => (a.open ?? []).map((o) => o.at.join(','))));
+    const ids = new Set<string>();
+    const taken = new Map<string, string>();
+    for (const entry of list) {
+      const where = `appearing "${entry.id}"`;
+      if (!isFlagName(entry.id)) errors.push(`bad appearing id "${entry.id}"`);
+      if (ids.has(entry.id)) errors.push(`${where} is listed twice`);
+      ids.add(entry.id);
+      if (!BLOCKS[entry.block] || entry.block === Block.CHEST || entry.block === Block.WATER) {
+        errors.push(`${where}: cannot show block ${entry.block}`);
+      }
+      const cells = appearingCells(entry, l);
+      if (!cells) errors.push(`${where}: unknown marker "${String(entry.at)}"`);
+      if ((cells?.length ?? 0) > STORY_APPEARING_CELLS_MAX) {
+        errors.push(`${where}: more than ${STORY_APPEARING_CELLS_MAX} cells`);
+        continue;
+      }
+      for (const [x, y, z] of cells ?? []) {
+        const key = `${x},${y},${z}`;
+        const base = overlayBlockAt(l, x, y, z);
+        if (base === null || base === Block.CHEST) {
+          errors.push(`${where}: no template block to show again at ${key}`);
+        }
+        if (!guarded.some((a) => a.boxes.some((b) => inBox(b, x, y, z)))) {
+          errors.push(`${where}: ${key} is not in a protected area`);
+        }
+        if (taken.has(key)) errors.push(`${where}: ${key} also belongs to "${taken.get(key)}"`);
+        taken.set(key, entry.id);
+        if (open.has(key) || open.has(`${x},${y + 1},${z}`)) {
+          errors.push(`${where}: ${key} is in or under an open cell`);
+        }
+        if (overlayBlockAt(l, x, y - 1, z) === Block.PLATE) {
+          errors.push(`${where}: ${key} would press a plate`);
+        }
+      }
+    }
+    for (const entry of list) {
+      const where = `appearing "${entry.id}"`;
+      checkRule(where, entry.when);
+      for (const kind of playerLeaves(entry.when)) {
+        errors.push(`${where}: when reads a player leaf (${kind})`);
+      }
+      eachCondition(entry.when, (r) => {
+        const cell = 'blockAt' in r ? refCell(r.blockAt, l) : null;
+        if (!cell) return;
+        if (taken.has(cell.join(','))) errors.push(`${where}: blockAt reads an appearing cell`);
+        if (overlayBlockAt(l, cell[0], cell[1], cell[2]) === null) {
+          errors.push(`${where}: blockAt reads a cell outside every template`);
+        }
+      });
+    }
+  }
+
+  /** Trial 1a: the body rules' numbers. */
+  function checkRules(rules: StoryRules): void {
+    const ms = rules.regenIntervalMs;
+    if (ms !== undefined && (!Number.isInteger(ms) || ms < 1)) errors.push('bad regenIntervalMs');
   }
 
   // Kit 1c: signs (plan 6.14): a sign block in the cell after stamping, text limits.
@@ -610,6 +706,22 @@ export function checkStory(story: Story): StoryCheck {
       if ('time' in r && !isTimeRange(r.time)) errors.push(`${where}: bad time range`);
       if ('tracked' in r || 'inRoom' in r || 'hasTarget' in r) {
         errors.push(`${where}: a map-only condition`);
+      }
+      // Trial 1a: a plate block after stamping, with a free cell above it.
+      if ('pressed' in r) {
+        const plate = layout.markers.get(r.pressed)?.from;
+        if (!plate) {
+          errors.push(`${where}: pressed names an unknown marker "${r.pressed}"`);
+        } else {
+          const [x, y, z] = plate;
+          if (overlayBlockAt(layout, x, y, z) !== Block.PLATE) {
+            errors.push(`${where}: no plate at "${r.pressed}" after stamping`);
+          }
+          const above = overlayBlockAt(layout, x, y + 1, z);
+          if (above !== null && isSolid(above)) {
+            errors.push(`${where}: the plate "${r.pressed}" is covered`);
+          }
+        }
       }
       // Story 1a: a known cell or marker and a placeable block.
       if ('blockAt' in r) {

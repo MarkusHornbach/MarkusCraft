@@ -5,7 +5,7 @@ import { blockIndex, chunkKey, toChunkCoord, toLocalCoord } from '../world/chunk
 import { generateChunk } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { type BlockLookup, type CellRef, type Condition, eachCondition } from './conditions';
-import { type StoryLayout, refCell } from './layout';
+import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import type { StorySign } from './signs';
 import type { Trigger } from './triggers';
 
@@ -31,6 +31,36 @@ export function blockLookup(world: BlockSource, layout: StoryLayout | null): Blo
       return world.getBlock(x, y, z);
     },
   };
+}
+
+/** The block recorded as an edit of cell (x, y, z), or undefined. */
+export function editAt(
+  edits: ReadonlyMap<string, ReadonlyMap<number, number>>,
+  x: number,
+  y: number,
+  z: number,
+): number | undefined {
+  return edits
+    .get(chunkKey(toChunkCoord(x), toChunkCoord(z)))
+    ?.get(blockIndex(toLocalCoord(x), y, toLocalCoord(z)));
+}
+
+/**
+ * Trial 1a: a story cell's block whether its chunk is loaded or not, without generating: the
+ * loaded block, else the recorded edit, else what the story's template has; null elsewhere.
+ */
+export function storyCell(
+  world: BlockSource & { readonly edits?: ReadonlyMap<string, ReadonlyMap<number, number>> },
+  layout: StoryLayout | null,
+  x: number,
+  y: number,
+  z: number,
+): number | null {
+  if (!world.hasChunk || world.hasChunk(toChunkCoord(x), toChunkCoord(z))) {
+    return world.getBlock(x, y, z);
+  }
+  const edit = world.edits ? editAt(world.edits, x, y, z) : undefined;
+  return edit ?? (layout ? overlayBlockAt(layout, x, y, z) : null);
 }
 
 /** What `StoryBlocks` reads of a world: its loaded chunks, its recorded edits, its terrain. */

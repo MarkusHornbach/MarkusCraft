@@ -6,7 +6,7 @@ import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
-import { KIT_ALL, KIT_FLAGS, KIT_GUIDE, KIT_SITES } from './testStories';
+import { KIT_ALL, KIT_FLAGS, KIT_GUIDE, KIT_PLATES, KIT_SITES } from './testStories';
 import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
@@ -197,6 +197,54 @@ describe('checkStory', () => {
     expect(errorsOf(mark).join('\n')).toContain('mark "m": blockAt only in triggers and signs');
     const zone = variant({ areas: [{ ...KIT_FLAGS.areas[0], protect: rule }, KIT_FLAGS.areas[1]] });
     expect(errorsOf(zone).join('\n')).toContain('blockAt only in triggers and signs');
+  });
+
+  it('Trial 1a checks open cells, plates, appearing blocks and rules', () => {
+    const plates = (patch: Partial<Story>): string =>
+      errorsOf({ ...KIT_PLATES, ...patch }).join('\n');
+    const zone = KIT_PLATES.areas[0];
+    const open = (list: NonNullable<Story['areas'][number]['open']>): string =>
+      plates({ areas: [{ ...zone, open: list }] });
+    expect(plates({})).toBe('');
+    expect(open([{ at: [100, 60, 0], blocks: 'any' }])).toContain('lies outside it');
+    expect(open([{ at: 'yard.on-a', blocks: [] }])).toContain('needs placeable blocks');
+    expect(open([{ at: 'yard.nothing', blocks: 'any' }])).toContain('unknown open cell');
+    const twice = { at: 'yard.on-a', blocks: 'any' } as const;
+    expect(open([twice, twice])).toContain('is listed twice');
+    expect(plates({ areas: [{ ...zone, protect: undefined }] })).toContain('is not protected');
+
+    const trig = (when: Story['triggers'][number]['when']): string =>
+      plates({ triggers: [...KIT_PLATES.triggers, { id: 'x', when, set: ['b.pressed'] }] });
+    expect(trig({ pressed: 'yard.a' })).toBe('');
+    expect(trig({ not: { pressed: 'yard.a' } })).toBe('');
+    expect(trig({ pressed: 'yard.nothing' })).toContain('unknown marker "yard.nothing"');
+    expect(trig({ pressed: 'yard.gate' })).toContain('no plate at "yard.gate"');
+    const camp = { id: 'c', species: SpeciesId.TUFTHOP, count: 1, at: [0, 54, 0] } as const;
+    expect(plates({ camps: [{ ...camp, while: { pressed: 'yard.a' } }] })).toContain(
+      'pressed only in triggers, signs and appearing',
+    );
+
+    const more = (entry: Partial<NonNullable<Story['appearing']>[number]>): string =>
+      plates({
+        appearing: [
+          ...(KIT_PLATES.appearing ?? []),
+          { id: 'x', at: 'yard.gate', block: Block.STONE, when: { always: true }, ...entry },
+        ],
+      });
+    expect(more({})).toBe('');
+    expect(more({ id: 'door' })).toContain('is listed twice');
+    expect(more({ at: 'yard.nothing' })).toContain('unknown marker');
+    expect(more({ at: 'yard.door' })).toContain('also belongs to "door"');
+    expect(more({ at: [100, 60, 0] })).toContain('is not in a protected area');
+    expect(more({ at: 'yard.on-a' })).toContain('in or under an open cell');
+    expect(more({ block: Block.CHEST })).toContain('cannot show block');
+    expect(more({ when: { level: 2 } })).toContain('reads a player leaf (level)');
+    expect(more({ when: { blockAt: 'yard.stone-a', block: Block.STONE } })).toContain(
+      'reads an appearing cell',
+    );
+
+    expect(plates({ rules: { regenIntervalMs: 120_000 } })).toBe('');
+    expect(plates({ rules: { regenIntervalMs: 0 } })).toContain('bad regenIntervalMs');
   });
 
   it('Story rooms AC1.10 refuses a negated player leaf in a trigger, not in a sign or protect', () => {

@@ -36,6 +36,7 @@ describe('light rules', () => {
       sign_board: [15, 0],
       emberglass: [0, 14],
       campfire: [0, 13],
+      plate: [15, 0],
     });
   });
 

@@ -19,7 +19,8 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   `blockLookup.ts` (the `blockAt` reader over a world); Story 1b: `story1/` (the first chapter;
   its content is in `docs/story-1-content.md`, spoilers); Story 2b/2c: `story2/` (the second
   story, the whole book, listed since Polish 5; content `docs/story-2-content.md`, spoilers;
-  `guide.ts`: its chapter intros, task texts, hints and ending, Guide 1c)
+  `guide.ts`: its chapter intros, task texts, hints and ending, Guide 1c); Trial 1a: `story3/`
+  (its own `CLAUDE.md`)
 - Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the sessions' story
   step in `src/actions/storyRunner.ts`, `e2e/story.spec.ts`; Story rooms a: `StoryBlocks`
   in `blockLookup.ts`, rooms in `docs/story-internals.md`, "Story rooms".
@@ -37,6 +38,9 @@ context's optional `blocks` reader; none, or an unloaded chunk, never holds; ref
 rules, camps, marks and `protect`). The context carries `flags`, `time` and `areas` besides the map
 context's fields; outside story worlds flags and areas are empty. `checkLayers` checks flag
 names, time ranges and area ids in map rules as well.
+
+`pressed` (Trial 1a, a plate; refused where `blockAt` is), `StoryArea.open`, `Story.appearing`
+(`appearing.ts`), `Story.rules` (`rules.ts`): `docs/story-internals.md`, "Plates, open cells …".
 
 ## Flags
 
@@ -103,16 +107,8 @@ which its chapter is open and its flag set; the Tasks tab and the tracker show "
 
 **`checkStory`** (`check.test.ts` on every entry): its rules are in `docs/story-internals.md`, "Checks".
 
-## Story worlds
+## Story worlds, dev tools, the lab, the bot
 
-Moved to `docs/story-internals.md`, "Story worlds".
-
-## Dev tools and the lab
-
-Moved to `docs/story-internals.md`, "Dev tools and the lab".
-
-## The bot
-
-Moved to `docs/story-internals.md`, "The bot".
+Moved to `docs/story-internals.md`.
 
 `Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`.

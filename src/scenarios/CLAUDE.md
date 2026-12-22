@@ -32,7 +32,7 @@ start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` or `{ marker
 (points of the first chapter, names and lines spoiler-free); Story 2b/2c: `story2-a` … `story2-f`
 (points of the second story, with its book; spoiler-free), Guide 1c `story2-windows` and `story2-end` (`book.leaveLast`: every task but the last done); **`flags`**:
 set through the flag door (`labSetFlags`) after the camps, so a scenario starts at a point of
-the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src/story/CLAUDE.md`).
+the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src/story/CLAUDE.md`). Trial 1a: `plates` (`kit-plates`), `trial-yard` (`story-3-trial`).
 
 Camp 1a: `leaf-decay` (a tree three blocks ahead, a touching canopy behind it and a placed
 hedge; sites from `scripts/campSites.ts`) and `campfire` (night 0.7 on the arena floor).
