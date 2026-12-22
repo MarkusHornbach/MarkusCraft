@@ -50,3 +50,41 @@ printed by `npx vite-node scripts/duelRun.ts --yard`.
 
 A `campBeaten` goal (`src/bot/story.ts`): it makes a stone sword if it has no weapon, walks into the
 ground and fights with the common policy, never stepping out (`beatCamp` in `src/bot/fight.ts`).
+
+## The body rules (1c)
+
+Fields of `StoryRules` (`src/story/rules.ts`), each absent in the adventure, which then runs its old code path.
+They hold in Adventure mode only. The test story is `kit-body` (a protected hearth, a food and a fuel chest).
+
+**Full health.** `maxHealthOf(record, rules)` (`src/health/maxHealth.ts`) = 20 + `healthPerLevel` × (level − 1), at
+most `HEALTH_CAP` (32, the save's limit). It replaces `HEALTH_MAX` wherever "full" is meant: eating,
+regeneration, death, hearts, F3, the test tools, scenarios, the duels' styles and the bot. Levels are always the
+adventure's. `filledAtLevelUp` fills a record whose level rose (sessions, after every progress step). `HealthBar`
+draws a heart per four points; with more than five the class `wide` moves the row above the bar below 900 px width.
+
+**The fed fire.** `rest` with `fire.fuel` in the hand goes to `feed` (`src/actions/apply.ts`): one piece is taken and
+`Vitals.fed` starts; `regenerate` then hands out the missing points evenly over `healMs`, wherever the player
+goes. Any damage ends it. Nothing is taken at full health (`fire: 'full'`), while one burns (`'burning'`) or while a
+hostile targets the player (`'danger'`, the same test as a rest). Every use binds the waking place. Anything else in
+the hand: a rest as before. The hint is said once per world, at the first use with fuel carried or just
+burned (`StoryRunner.fireHint`, flag `fire.hint-said`).
+
+**Death.** `applyDamage` with `rules.death`: all food goes (`foodLost`), and the player wakes with
+`wakingHealth` = the lower of half of full (rounded down) and its health `historyMs` earlier, at least
+`minHealth`. The history (`Vitals.past`, `src/health/deathCost.ts`) is a list of changes, never saved; after a load or a
+death it starts anew and answers with its first mark until it is old enough, so dying twice never heals.
+`Game.respawn` shows `says.food` or `says.plain`, and `says.atFire` only if the player really stands at its fire.
+
+**Food.** `foodMax` counts all kinds together (`src/hunting/foodLimit.ts`). From a chest what is too much stays in it
+(`foodLeft`; a swap that would bring too much is refused `food`); a chest with too much food is not broken
+(`food`); a craft beyond the limit is refused; a kill's meat beyond it is lost. `give`, `labGive`: only up
+to the limit. A player who already carries more may still move and eat it.
+
+**Alone.** `Story.rooms: false`: the pause menu has no "Playing together", `Multiplayer.openRoom` refuses.
+
+**The bot.** `StoryBot.recover` before a fight, in a story with `rules.fire`: eats what is used up whole, then burns one
+heartwood at the nearest fixed fire if 7 or more points are missing; it never waits for its health, and does
+not retreat to heal.
+
+Tests: `src/health/bodyRules.test.ts`, `src/actions/bodyRules.test.ts` (every action kind against the food limit),
+`src/save/maxHealthSave.test.ts`, `src/game/lab.test.ts`, `src/bot/story.slow.test.ts`, `e2e/bodyRules.spec.ts`.

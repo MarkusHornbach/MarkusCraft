@@ -24,7 +24,7 @@ reused), `name` (≤ 24), `line` ("what to try", ≤ 70), `seed`, `gen` (2–4) 
 `onSurface` (stand on the surface at the anchor + stand's x, z; stand's y is added),
 `look` (a cell relative to the anchor, or `'chest'`), `blocks` (`{ at, block }` or boxes
 `{ from, to, block }`, in order, later over earlier), `book` (`{ openChapter }`),
-`inventory` (bar first), `health` (1–20), `camps` (`{ species, at, count }`, `at`
+`inventory` (bar first), `health` (1 to full), `camps` (`{ species, at, count }`, `at`
 relative to the stand cell), `time` (0 sunrise, 0.25 noon, default noon). Every lab world
 is Adventure. **`story`** (Kit 1a): a generator 5 world of that story (its seed, base and
 start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` or `{ marker }`):
@@ -32,7 +32,7 @@ start time; `seed`, `gen`, `options`, `book` absent; anchor `spawn` or `{ marker
 (points of the first chapter, names and lines spoiler-free); Story 2b/2c: `story2-a` … `story2-f`
 (points of the second story, with its book; spoiler-free), Guide 1c `story2-windows` and `story2-end` (`book.leaveLast`: every task but the last done); **`flags`**:
 set through the flag door (`labSetFlags`) after the camps, so a scenario starts at a point of
-the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src/story/CLAUDE.md`). Trial 1: `plates` (`kit-plates`), `trial-yard`, `closed-ground` (`story-3-trial`).
+the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src/story/CLAUDE.md`). Trial 1: `plates` (`kit-plates`), `trial-yard`, `closed-ground` (`story-3-trial`), `fed-fire`, `story-death`, `food-limit` (`kit-body`).
 
 Camp 1a: `leaf-decay` (a tree three blocks ahead, a touching canopy behind it and a placed
 hedge; sites from `scripts/campSites.ts`) and `campfire` (night 0.7 on the arena floor).

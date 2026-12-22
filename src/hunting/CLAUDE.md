@@ -99,6 +99,8 @@ guest, 11.8 kB/s from the host (AC9.5; limits 8, 20).
 **Cragkeepers** (9E1): salve moss (1 / 2 by tier; a food, heals 12, stack 16), the swords,
 chapter 8: `src/guards/CLAUDE.md`.
 
+A story's food limit (`foodLimit.ts`, Trial 1c): `docs/trial-details.md`, "The body rules".
+
 ## Test API
 
 `aimAt(id)`, `hit()`, `target()`, `eat()`, `creatures()` rows' `drawn`: `docs/testing.md`.

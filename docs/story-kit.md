@@ -202,6 +202,11 @@ solid face beside it fails the run).
   template writes inside a protected area; a solid block waits while a player stands there.
 - **Story rules:** `rules: { regenIntervalMs, toolDamage, stuckMs }` changes the body's and the fights'
   numbers for that story alone (`src/story/rules.ts`); an absent field is the adventure's value.
+- **Body rules (Trial 1c):** `healthPerLevel` (points more per level, full health at most 32), `fire: { fuel,
+healMs, hint }` (the item that feeds a campfire, the time to full, the one-time hint), `death: { historyMs,
+minHealth, says: { food, plain, atFire } }` (what a death costs and says), `foodMax` (pieces of food carried).
+  Texts are at most 80 characters. A fixed fire is a campfire block in a template inside a protected area.
+- **Alone only:** `rooms: false` on the story: no room can be opened. `KIT_BODY` (`kit-body`) shows both.
 
 `KIT_PLATES` (lab scenario `plates`) shows all of it. Alone only for now: a room's host does not set
 appearing blocks yet (`docs/trial-1a-report.md`).
