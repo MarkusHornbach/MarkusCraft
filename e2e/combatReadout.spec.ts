@@ -524,6 +524,15 @@ async function fightPicture(page: Page): Promise<void> {
   const { id } = await theSnarl(page);
   // `hitWith` without `whenIdle` (no frame comes while suspended; the chunks are loaded).
   await step(page, STEPS_PER_S);
+  // Health comes back every 2 s of simulation time, from whenever the page loaded: start right
+  // after a point, or the next one can fall between the loss and the picture (Trial 1c, seen
+  // in CI as "11 / 20").
+  const healthNow = async (): Promise<number> => (await getState(page)).health ?? 0;
+  const before = await healthNow();
+  for (let i = 0; i < 3 * STEPS_PER_S && (await healthNow()) === before; i++) await step(page, 1);
+  expect(await healthNow()).toBe(before + 1);
+  await page.evaluate(() => window.__mc.setHealth(13));
+  await step(page, 1);
   const c = (await snarls(page)).find((r) => r.id === id);
   if (!c) throw new Error('creature gone');
   await page.evaluate((p) => window.__mc.setPlayer(p), { x: c.x, y: c.y, z: c.z + 2 });

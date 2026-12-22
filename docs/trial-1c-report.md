@@ -75,6 +75,13 @@ brakes, perf and both quarantined tests (10 of 10) green, the suite with one red
 four-player soak) timed out at 246 s of its 240 s with no assertion failed; it took 213 s the night before and was
 already listed as too long. It is unrelated to this part and is in quarantine with that cause.
 
+## The first CI run
+
+One red test, `combatReadout` AC3.3 (`readout-fight`): the hearts said "11 / 20" instead of "10 / 20". The cause is in the
+test and older than this part: health comes back every 2 s of simulation time from whenever the page loaded, and
+about one start in ten put a point between the loss and the picture. Shifting the start by 48 steps gave exactly CI's
+result. The test now starts right after a point (both references unchanged, 20 of 20).
+
 ## Feel values chosen as constants
 
 All from the plan: `STORY3_HEALTH_PER_LEVEL` 2, `STORY3_FIRE_HEAL_MS` 15 000, `STORY3_DEATH_HISTORY_MS` 60 000,
