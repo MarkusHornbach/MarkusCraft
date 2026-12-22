@@ -58,7 +58,6 @@ export function walkDark(bot: Bot, path: readonly WalkCell[]): void {
   const dark = (c: WalkCell): boolean =>
     bot.creatures?.darkAt({ x: c.x + 0.5, y: c.y, z: c.z + 0.5 }) ?? false;
   for (let i = 1; i < path.length;) {
-    // The packs look at the light as they wake: a moment after coming near.
     if (!dark(path[i])) {
       bot.walkPath([path[i - 1], path[i]]);
       i++;

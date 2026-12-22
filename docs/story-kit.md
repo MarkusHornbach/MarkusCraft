@@ -211,6 +211,22 @@ minHealth, says: { food, plain, atFire } }` (what a death costs and says), `food
 `KIT_PLATES` (lab scenario `plates`) shows all of it. Alone only for now: a room's host does not set
 appearing blocks yet (`docs/trial-1a-report.md`).
 
+## Dark areas (Trial 1d)
+
+`dark: [{ id, area, count }]` on the story puts Murklings (species 5, one to six awake) into an area of the
+story: only into its cells below light 8, by day also sky light counts. Areas may name many boxes; the box around
+them holds at most `DARK_GRID_MAX` (60 000) cells. What to know when building one:
+
+- **They need room.** One waits at least 4 blocks from every lit cell. Two torches 12 cells apart leave 4 dark steps
+  between them and no place to wait: give such a stretch a side niche (from 5 deep), or it is safe.
+- **What it costs** (`npx vite-node scripts/darkRun.ts`): 4, 7, 9 dark steps at a sprint cost 3, 6, 9 health; walking one bite
+  more from 7 steps on.
+- **Glass** lets the player see them and lets neither side strike.
+- A light the player sets keeps its cells free for good: leave the ground unprotected or name `open` cells for torches.
+- `checkStory` refuses an unknown area, a count outside 1 to 6, too large a box, and a Murkling as a camp.
+
+`KIT_DARK` (`kit-dark`; lab `murklings`, `murkling-window`) shows all of it. Alone only for now.
+
 ## Story chests (Story 1a)
 
 ```ts

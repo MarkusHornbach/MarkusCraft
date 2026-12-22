@@ -1,14 +1,13 @@
 # src/creatures/ — creatures, camps, species (Phase 9 part A)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
-`docs/phase-9a-plan.md`; reports 9a1, 9a2. `ground.ts` (Trial 1b): `docs/trial-details.md`.
+`docs/phase-9a-plan.md`; reports 9a1, 9a2. `ground.ts`: `docs/trial-details.md`.
 
 ## Files
 
 - `species.ts`: `SPECIES` (append-only ids, pinned by `species.test.ts`: 1 Tufthop, 2
   Bramblebuck, 3 Snarlstump (hostile: `src/enemies/CLAUDE.md`), 4 Cragkeeper (habitat
-  `'chamber'`, guard camps: `src/guards/CLAUDE.md`); 0 none; `speciesById` ignores unknown
-  ids), `SpawnCondition` (one member, `always`; a new one is a union member and a `case` in `conditionHolds`), `ringOf`,
+  `'chamber'`: `src/guards/CLAUDE.md`), 5 Murkling (`'dark'`: `docs/trial-details.md`); 0 none), `SpawnCondition` (one member, `always`; a new one is a union member and a `case` in `conditionHolds`), `ringOf`,
   `checkSpeciesTable` (a hostile species needs `rings.min ≥ 1`)
 - `camps.ts`: `CampPlanner`, `campPlanner(seed, gen)` (cached), `campsIn`, `habitatFits`,
   ids; `checksum.ts`: `campChecksum`, `creatureChecksum`
@@ -81,7 +80,7 @@ time, session only); a camp refills slots whose time has passed; a new sim refil
 
 `creatureModel.ts`: boxes in texels (16 per block) with a role, a pivot and an atlas place;
 the creature looks along +z (its yaw 0). `creatureTexture.ts` paints every species (the
-Snarlstump in two tier rows) into one 64 × 128 atlas (`creatureTexture.test.ts` pins the checksum) and `creatureView` (the
+Snarlstump in two tier rows) into one 64 × 288 atlas (`creatureTexture.test.ts` pins the checksum) and `creatureView` (the
 sheet). `Creatures.ts`: one `InstancedMesh` per species, instance attributes gait (phase,
 amplitude from `creatureMotion`), head yaw and the feet cell's sky and block light, turned
 and lit in the vertex shader with the chunk shader's rule and uniforms: at most one draw

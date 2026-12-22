@@ -11,16 +11,16 @@ missing and the **smallest** addition that closes the gap. State: December 2026.
 
 ## The most important gaps
 
-| #   | Gap                                                                                                        | Why first                                                                   |
-| --- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| G1  | **Death costs nothing and heals fully.** With slow healing, dying becomes the cheapest cure                | it cancels decision 3 as soon as that is built                              |
-| G2  | Health per level, slow healing and the healing campfire do not exist; every fight number changes with them | decisions 2 and 3 rest on them; fights must be measured again               |
-| G3  | **No puzzle can be built today**: no lock, no switch, no reaction of the world except text                 | the storybook's puzzles all wait for the puzzle package                     |
-| G4  | **Darkness does nothing**, and story enemies stand only within 8 blocks of the natural surface             | "danger in the dark" and any dungeon with enemies are impossible            |
-| G5  | Protection forbids everything, also torches, fires and puzzle blocks                                       | puzzles need closed places in which the player still places the right thing |
-| G6  | Building tasks show every cell as a ghost block, build and hunt tasks always show their target             | the game gives away the solution                                            |
-| G7  | Radar is all or nothing                                                                                    | the map cannot grow with progress                                           |
-| G8  | XP only from tasks, first finds and first crafts                                                           | who explores or fights off the list does not grow                           |
+| #   | Gap                                                                                                                               | Why first                                                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| G1  | **Death costs nothing and heals fully.** With slow healing, dying becomes the cheapest cure                                       | it cancels decision 3 as soon as that is built                              |
+| G2  | Health per level, slow healing and the healing campfire do not exist; every fight number changes with them                        | decisions 2 and 3 rest on them; fights must be measured again               |
+| G3  | **No puzzle can be built today**: no lock, no switch, no reaction of the world except text                                        | the storybook's puzzles all wait for the puzzle package                     |
+| G4  | **Darkness does nothing** (closed by Trial 1d: `Story.dark`), and story enemies stand only within 8 blocks of the natural surface | "danger in the dark" and any dungeon with enemies are impossible            |
+| G5  | Protection forbids everything, also torches, fires and puzzle blocks                                                              | puzzles need closed places in which the player still places the right thing |
+| G6  | Building tasks show every cell as a ghost block, build and hunt tasks always show their target                                    | the game gives away the solution                                            |
+| G7  | Radar is all or nothing                                                                                                           | the map cannot grow with progress                                           |
+| G8  | XP only from tasks, first finds and first crafts                                                                                  | who explores or fights off the list does not grow                           |
 
 ## Guideline by guideline
 

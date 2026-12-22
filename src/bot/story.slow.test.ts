@@ -9,6 +9,7 @@ import { marksShown, protectedBoxes } from '../story/mapItems';
 import {
   KIT_ALL,
   KIT_BODY,
+  KIT_DARK,
   KIT_PLATES,
   KIT_PROGRESS,
   KIT_SIGNS,
@@ -309,5 +310,34 @@ describe('Trial 1c: the story bot under the body rules', () => {
     // Eating, the walk to the fire and its 15 seconds; not the story's slow regeneration.
     expect((bot.clockMs - before) / 1000).toBeLessThan(60);
     expect(bot.world.verifyLight()).toBe(0);
+  });
+});
+
+describe('Trial 1d: the story bot crosses the dark', () => {
+  it('plays kit-dark from light to light, eats before a run, and gets back', () => {
+    const runner = new StoryBot(KIT_DARK);
+    runner.play();
+    const { bot } = runner;
+    expect(bot.session.progress.done).toEqual([1000, 1001, 1002, 1003]);
+    expect(bot.darkRuns.steps).toEqual([4, 7, 9]);
+    // One, two and three bites; never near death.
+    expect(bot.creatures?.stats.strikes).toBe(6);
+    expect(bot.darkRuns.eats).toBeGreaterThan(0);
+    expect(bot.health.lowest).toBeGreaterThanOrEqual(BOT_MIN_HEALTH);
+    const x = bot.cell[0];
+    expect(bot.walkOn((cx) => cx <= x - 52)).toBe(true);
+    expect(bot.darkRuns.steps).toEqual([4, 7, 9, 9, 7, 4]);
+    expect(bot.world.verifyLight()).toBe(0);
+  });
+
+  it('does not start a run it cannot bear', () => {
+    const runner = new StoryBot(KIT_DARK);
+    runner.play();
+    const { bot } = runner;
+    const { record } = bot.session;
+    bot.session.replaceRecord({ ...record, slots: withoutFood(record.slots), health: 5 });
+    const x = bot.cell[0];
+    expect(() => bot.walkOn((cx) => cx <= x - 15)).toThrow(/too hurt for 9 dark steps/);
+    expect(bot.session.record.health).toBe(5);
   });
 });

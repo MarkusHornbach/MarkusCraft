@@ -318,9 +318,12 @@ Cragkeepers too; the shafts and their chests stay, and there is no meat but from
 - **What all enemies do not do:** they do not break blocks, open anything, climb more than one block,
   swim or shoot. Every enemy is slower than a walking player, so running away always works. A player
   on a pillar two blocks high is out of a Snarlstump's reach and can often still hit it. Night and
-  darkness change nothing about them.
+  darkness change nothing about them (the Murkling, below, lives by nothing else).
 - **Good for:** guarding a place the player wants; a camp on the short way with a longer safe way.
-- **Limits:** two enemy kinds. No ranged enemy, no patrol, no attack on a base, no ambush by
+- **Murkling** (built for Story 3, Trial 1d; no table, it is no camp): in dark areas the story names, 1 to 6 awake, 8
+  health, one bite of 3 every half second in the dark, none in light of 8 or more (by day also daylight). 4, 7, 9 dark
+  steps at a sprint cost 3, 6, 9. Placed torches drive it off. How to use it: `docs/story-kit.md`, "Dark areas".
+- **Limits:** three enemy kinds. No ranged enemy, no patrol, no attack on a base, no ambush by
   trigger except a camp that appears when a flag is set.
 
 ## 8. Fights: who wins
@@ -412,7 +415,7 @@ A day lasts 12 minutes, a night 6. A story chooses the start time; time then run
 - In a cave without light the player sees almost nothing (there is a brightness setting). Outside at
   night one can still find the way.
 - **Good for:** mood, the wish for torches, a lit window that shows through the haze at night, "follow the lights".
-- **Limits:** darkness is only a matter of sight. Nothing happens in the dark, and no story condition
+- **Limits:** darkness is a matter of sight, but in the dark areas a story names (Murklings, section on enemies). No story condition
   can ask for light. A torch can be placed on top of a solid block only, not on walls.
 
 ## 11. Campfire
@@ -637,13 +640,13 @@ Decided by the owner (guide, "Decisions"). A storybook may use these. How they b
 
 **Rules of Story 3**
 
-| Rule           | Working assumption for planning                                                                                                                                                                                                                          |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Level-up       | +2 points (half a heart) of full health per level: 20 at level 1, 32 at level 7; the new points are filled at once, the rest is not healed. Plus unlocks. Never damage.                                                                                  |
-| Health outside | returns 1 point per 2 minutes: about 5 points in a section of 10 minutes                                                                                                                                                                                 |
-| Campfire       | heals about 1 point per s within 3 blocks, everyone there, only when no enemy is after the player and 10 s after the last damage; it does not burn out                                                                                                   |
-| Death          | **the storybook must set what death costs** and say why (owner, 2026-12-22). Default until then: back at the campfire with half health, items kept                                                                                                       |
-| Darkness       | the dark itself never hurts. In places the story names, enemies are there only while the place is dark (light below 4), also underground; lighting it with placed torches drives them off. A torch in the hand shows the way but does not keep them off. |
+| Rule           | Working assumption for planning                                                                                                                                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Level-up       | +2 points (half a heart) of full health per level: 20 at level 1, 32 at level 7; the new points are filled at once, the rest is not healed. Plus unlocks. Never damage.                                                                                         |
+| Health outside | returns 1 point per 2 minutes: about 5 points in a section of 10 minutes                                                                                                                                                                                        |
+| Campfire       | heals about 1 point per s within 3 blocks, everyone there, only when no enemy is after the player and 10 s after the last damage; it does not burn out                                                                                                          |
+| Death          | **the storybook must set what death costs** and say why (owner, 2026-12-22). Default until then: back at the campfire with half health, items kept                                                                                                              |
+| Darkness       | the dark itself never hurts. In places the story names, enemies are there only while the place is dark (built: light below 8), also underground; lighting it with placed torches drives them off. A torch in the hand shows the way but does not keep them off. |
 
 **Everything of the puzzle package can be used inside protected areas**, and the story can let named cells
 through for placing (a torch, a socket; built, Trial 1a). A lever, a plate or light is a condition like those in section 13 and
@@ -681,7 +684,7 @@ Until it is decided, plan without them.
   Sand does not fall. No farming, no growing trees, no taming, no riding, no boats.
 - **Things:** no armour, no ranged weapon, no wear, no potions besides food, no books or notes to carry,
   no written signs by players, no item frames, no beds.
-- **Enemies:** only Snarlstump and Cragkeeper; none in caves, no waves, no
+- **Enemies:** only Snarlstump, Cragkeeper and Murkling (alone only); none in natural caves, no waves, no
   attack on a base, no boss with phases, no enemy that carries a story item.
 - **Story:** no locked chest, no item taken from or given to the player by a trigger, no moved player
   (teleport), no camera scene, no timer, no counting of items or enemies in a condition, no "this camp is beaten", no "this chest was opened", no task branches, no own item (but the key) or recipe, no XP outside of tasks, first finds and crafts.
