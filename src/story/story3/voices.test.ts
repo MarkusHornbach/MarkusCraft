@@ -126,12 +126,14 @@ describe('the start of the trial (Trial 1f)', () => {
   const tables = storyTables(story);
   const start = storyStartRecord(story);
 
-  it('is level 2 with 70 points, 22 health, two wooden tools and two pieces of meat', () => {
+  it('is level 2 with 70 points, 22 health and two wooden tools; the meat lies in the shed (1g)', () => {
     expect([start.xp, levelOf(start.xp, tables), start.health]).toEqual([70, 2, 22]);
     expect(start.slots.filter((s) => s !== null)).toEqual([
       { item: Item.WOODEN_PICKAXE, count: 1 },
       { item: Item.WOODEN_AXE, count: 1 },
-      { item: Item.COOKED_MEAT, count: 2 },
+    ]);
+    expect(story.chests?.map((c) => [c.at, c.items])).toEqual([
+      ['gate.larder', [{ item: Item.COOKED_MEAT, count: 2 }]],
     ]);
     expect(start.crafted).toHaveLength(5);
   });

@@ -57,13 +57,15 @@ function draw(): WorksPlan {
   k.box([-6, FEET_Y + 3, 3], [-1, FEET_Y + 3, 8], 'l');
   k.box([-4, FEET_Y, 3], [-3, FEET_Y + 1, 3], '.');
   k.box([-4, FEET_Y + 1, 8], [-3, FEET_Y + 1, 8], 'G').set([-6, FEET_Y + 1, 6], 'G');
-  k.set([-2, FEET_Y, 6], 'b');
+  // Trial 1g: the gatekeeper's chest beside it: who makes a blade here sees it.
+  k.set([-2, FEET_Y, 6], 'b').set([-2, FEET_Y, 5], 'C');
   return k
     .mark('all', [FRONT, FLOOR_Y, -SIDE], [DEEP, LANTERN_Y + 2, SIDE])
     .mark('lamps', [0, FLOOR_Y, -1], [DEEP, FLOOR_Y, 1])
     .mark('start', [-4, FEET_Y, 0])
     .mark('fire', [-4, FEET_Y, -5])
     .mark('bench', [-2, FEET_Y, 6])
+    .mark('larder', [-2, FEET_Y, 5])
     .mark('shed', [-5, FEET_Y, 4], [-2, FEET_Y + 2, 7]);
 }
 

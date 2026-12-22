@@ -389,7 +389,7 @@ export class StoryBot {
    * Story 1a: walks on foot within reach of a story chest that still holds the item (story
    * order), opens it, takes the item's stacks and closes it; false if none is reachable.
    */
-  private takeFromChest(item: number): boolean {
+  protected takeFromChest(item: number): boolean {
     const layout = layoutOf(this.story);
     for (const chest of this.story.chests ?? []) {
       const cell = storyChestCell(chest, layout);

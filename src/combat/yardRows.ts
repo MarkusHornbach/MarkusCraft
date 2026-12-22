@@ -70,4 +70,13 @@ export const TRIAL_ROWS: readonly BandRow[] = [
     ...WOKEN,
   }),
   players('T9', 'spear, careful, woken with 11, no food', Item.ANTLER_SPEAR, WOKEN),
+  players(
+    'T10',
+    "stone sword, careful, woken with 11, the shed's 2 cooked meat",
+    Item.STONE_SWORD,
+    {
+      ...WOKEN,
+      food: 2,
+    },
+  ),
 ];

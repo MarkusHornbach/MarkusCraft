@@ -17,7 +17,6 @@ import {
 } from '../game/config';
 import { openChapter } from '../progress/progress';
 import { BOT_TIME } from '../progress/tables';
-import { FOODS } from '../hunting/food';
 import { foodCount } from '../hunting/foodLimit';
 import { Item } from '../items/items';
 import { deriveSeed, mulberry32 } from '../util/rng';
@@ -52,8 +51,8 @@ interface Habits {
   readonly minds: boolean;
   /** Makes a stone sword after this many defeats in the yard. */
   readonly swordAfter: number;
-  /** Whether it still has the two pieces of cooked meat of the start. */
-  readonly startsWithFood: boolean;
+  /** Opens the shed's chest before the first fight; the others see it at the bench, after a defeat. */
+  readonly looksAround: boolean;
   /** Pieces of meat it hunts before the first fight and again after a defeat; cooked or raw. */
   readonly food: readonly [number, number];
   readonly foodAgain: readonly [number, number];
@@ -68,7 +67,7 @@ const CAREFUL: Habits = {
   noticeMs: 600,
   minds: true,
   swordAfter: 0,
-  startsWithFood: true,
+  looksAround: true,
   food: [0, 2],
   foodAgain: [1, 3],
   cooks: true,
@@ -81,6 +80,7 @@ const HABITS: Record<TrialPlayerId, Habits> = {
     ...CAREFUL,
     style: 'careless',
     minds: false,
+    looksAround: false,
     food: [0, 0],
     foodAgain: [0, 3],
     cooks: false,
@@ -89,7 +89,7 @@ const HABITS: Record<TrialPlayerId, Habits> = {
   unprepared: {
     ...CAREFUL,
     swordAfter: 1,
-    startsWithFood: false,
+    looksAround: false,
     food: [0, 0],
     foodAgain: [0, 3],
     cooks: false,
@@ -100,6 +100,7 @@ const HABITS: Record<TrialPlayerId, Habits> = {
     reactionMs: SKILLED.reactionMs,
     noticeMs: SKILLED.noticeMs,
     swordAfter: 3,
+    looksAround: false,
     food: [0, 0],
   },
 };
@@ -112,6 +113,8 @@ const READ_CHARS_PER_S = 15;
 const READ_OPEN_S = 2;
 /** Deaths after which a player gives up. */
 const DEATHS_MAX = 8;
+/** Of the players who come to the shed's bench after a defeat, so many open the chest beside it. */
+const LARDER_SEEN = 0.9;
 /** How far a player strays before it gathers (blocks). */
 const STRAY: readonly [number, number] = [3, 14];
 /** The middle of the ground it strays on: this far before the start, away from the gate (blocks). */
@@ -194,6 +197,7 @@ export class TrialPlayer extends StoryBot {
   private readonly factor: number;
   private rested = 0;
   private thought = false;
+  private lookedInShed = false;
   private arrivedByNight = false;
   /** The try that runs now, for the one who dies in it. */
   private trying: { place: 'yard' | 'dark'; begin: number; done: (died: boolean) => void } | null =
@@ -299,9 +303,8 @@ export class TrialPlayer extends StoryBot {
   }
 
   private playOn(): void {
-    const { bot, habits } = this;
+    const { bot } = this;
     bot.pass(0);
-    if (!habits.startsWithFood) this.dropFood();
     this.watch();
     this.readAll(['trial-slate', 'gate-slate', 'gate-stone', 'fire-stone', 'sketch-stone']);
     while (openChapter(bot.session.progress, this.tables)) {
@@ -436,12 +439,12 @@ export class TrialPlayer extends StoryBot {
     this.fetch(item, 1);
   }
 
-  private dropFood(): void {
-    const { bot } = this;
-    for (const food of FOODS) {
-      const slot = bot.session.record.slots.findIndex((s) => s?.item === food);
-      if (slot >= 0) bot.submit({ kind: 'discard', slot });
-    }
+  /** The meat in the shed: a careful player looks before the fight, the others when they craft a blade. */
+  private larder(defeats: number): void {
+    if (this.lookedInShed || !(this.habits.looksAround || defeats > 0)) return;
+    this.lookedInShed = true;
+    if (!this.habits.looksAround && this.rng() >= LARDER_SEEN) return;
+    this.as('gather', () => this.takeFromChest(Item.COOKED_MEAT));
   }
 
   /** Hunts for a meal, then eats what heals without waste. */
@@ -462,6 +465,7 @@ export class TrialPlayer extends StoryBot {
     if (beaten()) return;
     const defeats = this.defeats('yard');
     if (defeats >= habits.swordAfter) this.fetch(Item.STONE_SWORD, 1);
+    this.larder(defeats);
     this.feed(this.whole(defeats === 0 ? habits.food : habits.foodAgain));
     const camp = bot
       .startCreatures()

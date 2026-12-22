@@ -11,7 +11,7 @@ import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { TRIAL_NEWEST } from '../src/story/story3/voices';
 import { NEWEST_TITLE } from '../src/ui/SignPanel';
 import { Block } from '../src/world/blocks';
-import { faceCell } from './chests';
+import { chestSlot, faceCell, getChest } from './chests';
 import { expect, test } from './fixtures';
 import {
   clickCenter,
@@ -108,10 +108,11 @@ test('Trial 1f AC6.6, AC6.7: the "Story" entry and the link start the same trial
   await expect.poll(async () => (await ui(page)).screen).toBe('guide');
   const menu = await startOf(page);
   expect(menu.level).toBe(2);
+  // Trial 1g: no meat in the pocket, it lies in the shed.
   expect(menu.slots.slice(0, 3)).toEqual([
     { item: Item.WOODEN_PICKAXE, count: 1 },
     { item: Item.WOODEN_AXE, count: 1 },
-    { item: Item.COOKED_MEAT, count: 2 },
+    null,
   ]);
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await ui(page)).screen).toBe('play');
@@ -121,6 +122,21 @@ test('Trial 1f AC6.6, AC6.7: the "Story" entry and the link start the same trial
 
   await openLab(page, 'trial');
   expect(await startOf(page)).toEqual(menu);
+});
+
+test("Trial 1g: the shed's chest beside the bench holds the start's meat", async ({ page }) => {
+  await openLab(page, 'trial');
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await ui(page)).screen).toBe('play');
+  const [x, y, z] = cellOf('gate.larder');
+  await setPlayer(page, { x: x - 1.5, y, z: z + 0.5, mode: 'walk' });
+  await faceCell(page, { x: x - 2, y, z }, { x, y, z });
+  await clickCenter(page, 'right');
+  await step(page, 1);
+  await expect(page.locator('.chest-screen')).toBeVisible();
+  await expect(chestSlot(page, 'chest', 0)).toHaveAttribute('data-item', 'cooked_meat');
+  const held = await getChest(page, x, y, z);
+  expect(held?.filter((s) => s !== null)).toEqual([{ item: Item.COOKED_MEAT, count: 2 }]);
 });
 
 test("Trial 1f AC6.3: mouse: the button turns a slate's page; used again, the slate shows its other page (reference)", async ({

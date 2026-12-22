@@ -31,6 +31,9 @@ every place in them; `WorksPlan` turns them into template cells.
 
 - **Way:** gate and fire (ahead −7 to 2), yard (3 to 19), Lamp Walk over the cleft (27 to 50), down the tower at
   39 to 43, Undercroft, up into the bunkhouse (52 to 59). The keepers' stair leads from the cleft to the yard.
+- **The shed's chest** (`gate.larder`, 1g) holds the start's meat: carried into the first fight it is lost, and a
+  third of the pickaxe fights is won with it. Numbers: `docs/trial-1g-report.md`; measure again with
+  `npx vite-node scripts/trialRun.ts` after any change of the yard, the food or the dark.
 - **Spans** are five long because a running jump on the level clears less than four; the last gap is 7. They
   appear by the flags `walk.span-1`, `walk.span-2`, which a torch in the cup sets for good.
 - **Undercroft:** cup, 4 dark cells, sun, 4 dark cells, cup. A torch keeps 4 cells a side safe, the glazed

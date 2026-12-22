@@ -128,3 +128,20 @@ Before a dark area it lights every cup on the way (`lightTheWay` in `src/bot/sto
 
 Tests: `safeLight`, `darkPack` (`src/enemies/`), `src/combat/darkRun.slow.test.ts`, `src/creatures/simSpeed.perf.test.ts`,
 `src/story/check.test.ts`, `src/bot/story.slow.test.ts`, `e2e/murkling.spec.ts`.
+
+## The five test players (1g)
+
+`npx vite-node scripts/trialRun.ts` (`--runs 40`, `--seed`, `--players careful,night`, `--jobs 4`) plays the trial and prints
+Markdown tables. Bot code: `src/bot/trialPlayer.ts` (`TrialPlayer extends StoryBot`, `runTrial`), `liveFight.ts` (the yard at 60 steps
+a second on the bot's own session and sim), `trialReport.ts` (tables); duel rows: `TRIAL_ROWS` (`src/combat/yardRows.ts`).
+
+- **Players** (`HABITS`): careful, hasty, unprepared, night, skilled. What is drawn per run: the pace (1.4 to 2.5), where it strays
+  before it gathers, reactions, food hunted, time to think, the hour at the stair.
+- **Assumed, not measured:** reading 15 characters a second and 2 s a sign; 20 to 60 s for the puzzle (hasty 40 to 120); nine of ten
+  open the shed's chest after a defeat; a player gives up after eight deaths.
+- **The day goes by with the player's pace** (`Bot.dayRate`), so "caught by night" is in player time; other times are bot time.
+- **A death does not end the run:** it wakes at the gate and plays on (`wake`). `sparesItself = false`: it enters the dark too hurt.
+- **A fixed reaction lies:** the stumps fall into step with the player and one pickaxe row jumps between 2 and 100 % deaths.
+  Always draw the reaction (`SKILLED` is a range).
+
+Tests: `src/bot/trialReport.test.ts`, `src/bot/trial.slow.test.ts` (four runs a player, the yard's duels).

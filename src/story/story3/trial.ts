@@ -58,7 +58,7 @@ export const STORY_3_TRIAL: Story = {
   name: 'The Old Works (trial)',
   blurb: 'A short trial: a locked yard, two old voices and the dark under it.',
   listed: true,
-  version: 5,
+  version: 6,
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,
@@ -73,7 +73,6 @@ export const STORY_3_TRIAL: Story = {
     items: [
       { item: Item.WOODEN_PICKAXE, count: 1 },
       { item: Item.WOODEN_AXE, count: 1 },
-      { item: Item.COOKED_MEAT, count: 2 },
     ],
     crafted: RECIPES.filter((r) => START_CRAFTS.includes(r.name)).map((r) => r.id),
   },
@@ -81,6 +80,9 @@ export const STORY_3_TRIAL: Story = {
   areas: WORKS_AREAS,
   triggers: WORKS_TRIGGERS,
   appearing: WORKS_APPEARING,
+  // Trial 1g: the meat lies in the shed, not in the pocket, where a first defeat would take it:
+  // who comes back with a blade finds the meal that makes the second try a fair one.
+  chests: [{ id: 'larder', at: 'gate.larder', items: [{ item: Item.COOKED_MEAT, count: 2 }] }],
   // The yard's camp stays the first: its ids and the duels go by the index.
   camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS],
   dark: WORKS_DARK,
