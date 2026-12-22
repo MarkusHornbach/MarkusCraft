@@ -63,6 +63,8 @@ full bar or more: a player who ignores the notice at dusk most likely dies there
 ## Changed expectations of existing tests
 
 - **Lists:** `story.spec.ts` (1d's story, see below), `story.test.ts` (the trial's version 4), `terrainChecksum.ts` (its start chunk), `tests/areas.json` (the new spec).
+- **The lab's own check** (`e2e/labHelpers.ts`): a scenario of a story whose level-ups fill the health opens with the health of the level
+  its flags bring (22 here); every older scenario is checked as before.
 - **Set-up only, numbers unchanged:** `closedGround.test.ts` and `storyNet.test.ts` count the yard's camp without the meadow's Tufthops.
 
 ## The nightly at the start
