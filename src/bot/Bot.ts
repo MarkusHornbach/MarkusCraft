@@ -80,6 +80,7 @@ import { darkAreasOf } from '../story/dark';
 import { FixedCells } from './fixedCells';
 import { AreaIndex, type CellEdit } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
+import { storyStartRecord } from '../actions/storyStart';
 import { timeAfter } from '../world/dayNight';
 import type { OpenTasksSample, TimelineEvent } from './pacing';
 import { fightGuard, inGuardedShaft } from './guardFight';
@@ -425,7 +426,7 @@ export class Bot {
         nowMs: () => this.clockMs,
         creatures: () => this.creatures,
       },
-      createPlayerRecord('gathering'),
+      options.story ? storyStartRecord(options.story) : createPlayerRecord('gathering'),
       {
         onBlocks: () => {},
         onPlayer: () => {},
@@ -455,7 +456,11 @@ export class Bot {
             gen: gen.version,
             spawn: { x: spawn.x, z: spawn.z },
             time: options.story.time,
-            signs: new SignIndex(options.story.signs ?? [], layoutOf(options.story)),
+            signs: new SignIndex(
+              options.story.signs ?? [],
+              layoutOf(options.story),
+              options.story.newest,
+            ),
             layout: layoutOf(options.story),
             camps: options.story.camps ?? [],
             ...(options.story.appearing ? { appearing: options.story.appearing } : {}),

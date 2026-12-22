@@ -100,6 +100,12 @@ export interface Scenario {
    * loads, so the scenario starts at that point of the story; each must be settable.
    */
   readonly flags?: readonly string[];
+  /**
+   * Trial 1f (story scenarios only): the story as its menu entry starts it: the start's look,
+   * points, items and crafts, and the first chapter's page. `look`, `book`, `inventory` and
+   * `health` are then absent.
+   */
+  readonly asNew?: boolean;
 }
 
 /** A camp in world columns. */

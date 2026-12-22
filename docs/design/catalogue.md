@@ -169,6 +169,7 @@ Blocks only a story can put into the world; no player and no tool breaks them:
 | Inscribed stone            | –     |
 | Sign board                 | –     |
 | Stone plate                | –     |
+| Slate                      | –     |
 
 <!-- /table -->
 

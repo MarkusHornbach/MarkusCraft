@@ -38,7 +38,7 @@ function turned(rows: readonly string[]): string[] {
 describe('the Count Yard (Trial 1a)', () => {
   it('passes the story check without a warning', () => {
     expect(checkStory(STORY_3_TRIAL)).toEqual({ ok: true, errors: [], warnings: [] });
-    expect(STORY_3_TRIAL.listed).toBeUndefined();
+    expect(STORY_3_TRIAL.listed).toBe(true);
     expect(STORY_3_TRIAL.rules).toEqual({
       regenIntervalMs: STORY3_REGEN_INTERVAL_MS,
       toolDamage: STORY3_TOOL_DAMAGE,

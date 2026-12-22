@@ -3,6 +3,7 @@ import { Block } from '../../world/blocks';
 import { COUNT_PLACES } from './count';
 import { WORKS_PALETTE } from './palette';
 import { FEET_Y, WorksPlan } from './plan';
+import { SIGN_CELLS } from './signCells';
 
 const FLOOR_Y = FEET_Y - 1;
 /** The arch is three deep: steps 0 to 2. The forecourt lies before it. */
@@ -37,6 +38,11 @@ function draw(): WorksPlan {
   k.set([-1, FEET_Y, -2], 'i');
   // The fire bowl on the left: a square of stone in the ground, the fire in its middle.
   k.box([-5, FLOOR_Y, -6], [-3, FLOOR_Y, -4], 's').set([-4, FEET_Y, -5], 'F');
+  // The two voices: slates and stones in the arch, two on feet of their own.
+  k.set([-1, FEET_Y, 2], 'w').set(SIGN_CELLS['trial-slate'], 'L');
+  k.set(SIGN_CELLS['gate-slate'], 'L').set(SIGN_CELLS['gate-stone'], 'I');
+  k.set([-4, FEET_Y, -7], 's').set(SIGN_CELLS['fire-stone'], 'I');
+  k.set(SIGN_CELLS['sketch-stone'], 'I');
   // The gatekeeper's shed on the right, its door to the way, the bench inside.
   k.box([-6, FLOOR_Y, 3], [-1, FLOOR_Y, 8], 'p');
   k.box([-6, FEET_Y, 3], [-1, FEET_Y + 2, 8], 'p').box([-5, FEET_Y, 4], [-2, FEET_Y + 2, 7], '.');

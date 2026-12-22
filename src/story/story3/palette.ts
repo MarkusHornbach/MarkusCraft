@@ -13,6 +13,7 @@ export const WORKS_PALETTE = {
   P: Block.PLATE,
   i: Block.IRON_BLOCK,
   I: Block.INSCRIBED_STONE,
+  L: Block.SLATE,
   G: Block.GLASS,
   p: Block.PLANKS,
   l: Block.LOG,

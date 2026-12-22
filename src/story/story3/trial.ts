@@ -1,11 +1,14 @@
 // The trial section of Story 3 (`story-3-trial`, Trial 1): its start and its small book.
+import { Item } from '../../items/items';
 import { RECIPES } from '../../items/recipes';
 import type { Story, StoryUnlocks } from '../story';
 import { STORY3_RULES } from './rules';
 import { STORY3_BASE, STORY3_SEED } from './site';
+import { TRIAL_NEWEST, TRIAL_SLATE, WORKS_SIGNS } from './voices';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import {
   CLEFT_CROSSED,
+  SKETCH_MARKS,
   WORKS_APPEARING,
   WORKS_AREAS,
   WORKS_CAMPS,
@@ -41,14 +44,21 @@ const TRIAL_UNLOCKS: StoryUnlocks = {
   unlocks: OPENS.flatMap(([names, unlock]) =>
     RECIPES.filter((r) => names.includes(r.name)).map((r) => ({ recipe: r.id, unlock })),
   ),
-  features: [{ feature: 'radar', unlock: { level: 3 } }],
+  // From the start: Merrin's sketch at the gate puts its marks on a map the player has.
+  features: [{ feature: 'radar', unlock: { level: 1 } }],
 };
 
-/** "The Old Works by day", before the gate; unlisted until its texts are in (part 1f). */
+/** What the first sections would have brought: the bowl, the Brow, the first tools (storybook, section 7). */
+const START_XP = 70;
+const START_CRAFTS = ['planks', 'sticks', 'workbench', 'wooden_pickaxe', 'wooden_axe'];
+
+/** "The Old Works by day": from the gate to the bunkhouse. */
 export const STORY_3_TRIAL: Story = {
   id: 'story-3-trial',
   name: 'The Old Works (trial)',
-  version: 4,
+  blurb: 'A short trial: a locked yard, two old voices and the dark under it.',
+  listed: true,
+  version: 5,
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,
@@ -56,7 +66,17 @@ export const STORY_3_TRIAL: Story = {
   rooms: false,
   time: 0.05,
   // Looking along +x, through the gate into the yard.
-  start: { at: 'gate.start', yaw: -Math.PI / 2 },
+  start: {
+    at: 'gate.start',
+    yaw: -Math.PI / 2,
+    xp: START_XP,
+    items: [
+      { item: Item.WOODEN_PICKAXE, count: 1 },
+      { item: Item.WOODEN_AXE, count: 1 },
+      { item: Item.COOKED_MEAT, count: 2 },
+    ],
+    crafted: RECIPES.filter((r) => START_CRAFTS.includes(r.name)).map((r) => r.id),
+  },
   placements: [...WORKS_PLACEMENTS, ...OUTSIDE_PLACEMENTS],
   areas: WORKS_AREAS,
   triggers: WORKS_TRIGGERS,
@@ -64,9 +84,19 @@ export const STORY_3_TRIAL: Story = {
   // The yard's camp stays the first: its ids and the duels go by the index.
   camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS],
   dark: WORKS_DARK,
+  signs: [TRIAL_SLATE, ...WORKS_SIGNS],
+  newest: TRIAL_NEWEST,
+  marks: SKETCH_MARKS,
   rules: STORY3_RULES,
   book: {
-    chapters: [{ id: 1000, title: 'The Old Works' }],
+    chapters: [
+      {
+        id: 1000,
+        title: 'The Old Works',
+        intro:
+          "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here.",
+      },
+    ],
     tasks: [
       {
         id: 1000,
@@ -77,6 +107,12 @@ export const STORY_3_TRIAL: Story = {
         count: 1,
         xp: 50,
         flag: YARD_OPEN,
+        about: 'The door of the Count Yard is shut. The Writer has forgotten the morning count.',
+        hints: [
+          'A stone at the well speaks of a place everybody walked over.',
+          "Look at the floor under the Waygate. Its iron post stands at the same corner as the yard's.",
+          "Press each plate whose lamp glows in the gate's floor, and no other. A block on a plate is enough.",
+        ],
       },
       {
         id: 1001,
@@ -87,8 +123,16 @@ export const STORY_3_TRIAL: Story = {
         count: 1,
         xp: 40,
         flag: CLEFT_CROSSED,
+        about: 'The bridge is broken. The keepers went under the cleft.',
+        hints: [
+          'Light the two lamp cups on the walk, then take the stair.',
+          'Below, put a torch in each cup you reach. Run from light to light.',
+          'By day the old shaft gives a third light. At night, rest and wait.',
+        ],
       },
     ],
+    ending:
+      'Five beds are empty. Two voices have told you why, each in its own way. The trial ends here. Walk the Works again, and read what is written.',
   },
   recipes: TRIAL_UNLOCKS,
 };

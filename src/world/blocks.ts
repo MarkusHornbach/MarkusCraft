@@ -48,6 +48,7 @@ export const Tile = {
   CAMPFIRE_STONE: 33,
   CAMPFIRE_FLAME: 34,
   PLATE: 35,
+  SLATE: 36,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -89,6 +90,7 @@ export const Block = {
   EMBERGLASS: 28,
   CAMPFIRE: 29,
   PLATE: 30,
+  SLATE: 31,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -373,11 +375,13 @@ export const BLOCKS: readonly BlockDef[] = [
   // Trial 1a: a plate in the floor that feels a foot or a block (`pressed`,
   // `src/story/conditions.ts`); a full cube, unbreakable, an item like the wardstones.
   wardstone(Block.PLATE, 'plate', 'Stone plate', Tile.PLATE, 0),
+  // Trial 1f: the other voice's sign: dark, with pale writing; it has a second page (`signs.ts`).
+  wardstone(Block.SLATE, 'slate', 'Slate', Tile.SLATE, 0),
 ];
 
 /** Kit 1c: whether a block is a sign (the `read` action's block). */
 export function isSign(id: number): boolean {
-  return id === Block.INSCRIBED_STONE || id === Block.SIGN_BOARD;
+  return id === Block.INSCRIBED_STONE || id === Block.SIGN_BOARD || id === Block.SLATE;
 }
 
 export const RENDER_NONE = 0;

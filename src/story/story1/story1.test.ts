@@ -144,8 +144,8 @@ describe('the chapter story-1 (Story 1b)', () => {
     for (const text of texts()) expect(banned.test(text), text).toBe(false);
   });
 
-  it('Polish 5 AC2.1: only story-2 is listed; story-1 and the test stories are not', () => {
-    expect(listedStories().map((s) => s.id)).toEqual(['story-2']);
+  it('Polish 5 AC2.1: story-2 (and since Trial 1f the trial) is listed; story-1 and the test stories are not', () => {
+    expect(listedStories().map((s) => s.id)).toEqual(['story-2', 'story-3-trial']);
     expect(STORY_1.listed).toBe(false);
     for (const s of STORIES) if (s.id.startsWith('kit-')) expect(s.listed).toBeUndefined();
   });

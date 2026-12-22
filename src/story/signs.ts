@@ -1,6 +1,7 @@
 // Signs of a story (Kit 1c, plan 6.14): texts by cell, the first variant whose condition holds.
+import { Block } from '../world/blocks';
 import type { Condition } from './conditions';
-import { type StartAt, type StoryLayout, refCell } from './layout';
+import { type StartAt, type StoryLayout, overlayBlockAt, refCell } from './layout';
 
 /** One text of a sign: shown when `if` holds (absent: always). */
 export interface SignVariant {
@@ -25,6 +26,8 @@ export interface SignView {
   readonly id: string;
   readonly title: string | null;
   readonly lines: readonly string[];
+  /** Trial 1f: a slate's second page, "The newest word"; absent: the sign has one page. */
+  readonly newest?: readonly string[];
 }
 
 /** The text of a sign block without a story entry. */
@@ -41,11 +44,15 @@ export function signCell(
 /** The signs of a story by cell (`x,y,z`); a later sign on the same cell is ignored. */
 export class SignIndex {
   private readonly byCell = new Map<string, StorySign>();
+  /** Trial 1f: the signs that are slates (their block says so). */
+  private readonly slates = new Set<StorySign>();
 
   constructor(
     /** Every sign of the story, in story order (Story rooms a: the host's `blockAt` cells). */
     readonly list: readonly StorySign[],
     layout: StoryLayout,
+    /** Trial 1f: the second page of every slate (`Story.newest`); empty: slates have one page. */
+    private readonly newest: readonly SignVariant[] = [],
   ) {
     const signs = list;
     for (const sign of signs) {
@@ -53,12 +60,23 @@ export class SignIndex {
       if (!cell) continue;
       const key = `${cell[0]},${cell[1]},${cell[2]}`;
       if (!this.byCell.has(key)) this.byCell.set(key, sign);
+      if (overlayBlockAt(layout, ...cell) === Block.SLATE) this.slates.add(sign);
     }
   }
 
   /** The sign whose cell is (x, y, z), or null. */
   signAt(x: number, y: number, z: number): StorySign | null {
     return this.byCell.get(`${x},${y},${z}`) ?? null;
+  }
+
+  /**
+   * Trial 1f: a slate's view with its second page, the first newest word that holds; any
+   * other sign's view as it is.
+   */
+  withNewest(sign: StorySign, view: SignView, holds: (rule: Condition) => boolean): SignView {
+    if (!this.slates.has(sign)) return view;
+    const word = this.newest.find((t) => t.if === undefined || holds(t.if));
+    return word ? { ...view, newest: word.lines } : view;
   }
 }
 

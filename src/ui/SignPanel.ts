@@ -1,5 +1,17 @@
-// Sign panel (Kit 1c): a sign's title and lines over the running game, with "Close".
+// Sign panel (Kit 1c): a sign's title and lines over the running game, with "Close"; a slate's two pages (Trial 1f).
 import { type InputMode, button, element, onActivate } from './activate';
+
+/** Trial 1f: the title of a slate's second page. */
+export const NEWEST_TITLE = 'The newest word';
+/** Trial 1f: the button between a slate's two pages. */
+const TURN_LABEL = 'Turn the page';
+
+/** What the panel shows; `page` only for a slate (Trial 1f). */
+export interface SignPanelText {
+  title: string;
+  lines: string[];
+  page?: 1 | 2;
+}
 
 export interface SignPanelOptions {
   /** "Close", or a tap or click outside the panel. */
@@ -15,6 +27,11 @@ export class SignPanel {
   private armed = true;
   private shownTitle = '';
   private shownLines: readonly string[] = [];
+  private readonly turn: HTMLButtonElement;
+  /** Trial 1f: the text of the sign's place and a slate's second page (null: one page). */
+  private place: { title: string; lines: readonly string[] } = { title: '', lines: [] };
+  private newest: readonly string[] | null = null;
+  private page: 1 | 2 = 1;
 
   constructor(parent: HTMLElement, options: SignPanelOptions) {
     this.element = element('div', 'sign-screen hidden');
@@ -51,22 +68,49 @@ export class SignPanel {
     close.dataset.padDefault = '';
     close.dataset.padBack = '';
     onActivate(close, (via) => options.onClose(via));
-    panel.append(this.title, this.lines, close);
+    this.turn = button('menu-button sign-turn', TURN_LABEL);
+    onActivate(this.turn, () => this.turnPage());
+    const buttons = element('div', 'sign-buttons');
+    buttons.append(this.turn, close);
+    panel.append(this.title, this.lines, buttons);
     this.element.appendChild(panel);
     parent.appendChild(this.element);
   }
 
-  /** The sign's text: its title (or the block's name) and lines. */
-  show(title: string, lines: readonly string[]): void {
-    this.shownTitle = title;
-    this.shownLines = [...lines];
-    this.title.textContent = title;
-    this.lines.replaceChildren(...lines.map((line) => element('p', 'sign-line', line)));
+  /**
+   * The sign's text: its title (or the block's name) and lines. Trial 1f: a slate also has
+   * `newest`, its second page, on which it opens with `page` 2.
+   */
+  show(
+    title: string,
+    lines: readonly string[],
+    newest: readonly string[] | null = null,
+    page: 1 | 2 = 1,
+  ): void {
+    this.place = { title, lines };
+    this.newest = newest;
+    this.element.classList.toggle('slate', newest !== null);
+    this.turn.classList.toggle('hidden', newest === null);
+    this.showPage(newest === null ? 1 : page);
+  }
+
+  private turnPage(): void {
+    if (this.newest) this.showPage(this.page === 1 ? 2 : 1);
+  }
+
+  private showPage(page: 1 | 2): void {
+    this.page = page;
+    const second = page === 2 && this.newest !== null;
+    this.shownTitle = second ? NEWEST_TITLE : this.place.title;
+    this.shownLines = [...(second && this.newest ? this.newest : this.place.lines)];
+    this.title.textContent = this.shownTitle;
+    this.lines.replaceChildren(...this.shownLines.map((line) => element('p', 'sign-line', line)));
   }
 
   /** What the panel shows (test API). */
-  get text(): { title: string; lines: string[] } {
-    return { title: this.shownTitle, lines: [...this.shownLines] };
+  get text(): SignPanelText {
+    const page = this.newest === null ? {} : { page: this.page };
+    return { title: this.shownTitle, lines: [...this.shownLines], ...page };
   }
 
   get isVisible(): boolean {

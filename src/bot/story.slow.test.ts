@@ -136,6 +136,26 @@ describe('Trial 1a AC1.6: the story bot solves plates', () => {
   });
 });
 
+describe('Trial 1f: the whole trial', () => {
+  it('Trial 1f AC6.4, AC6.5: by day, no death, level 3 with the yard door; every slate and stone is reached', () => {
+    const runner = new StoryBot(STORY_3_TRIAL);
+    const { bot } = runner;
+    expect(bot.session.record.xp).toBe(70);
+    runner.play();
+    expect(bot.session.progress.done).toEqual([1000, 1001]);
+    expect(bot.health.died).toBeNull();
+    expect(bot.timeOfDay).toBeLessThan(0.5);
+    const door = bot.tasks.find((t) => t.id === 1000);
+    const level3 = bot.levelUps.find((l) => l.level === 3);
+    expect(level3?.atMs).toBe(door?.atMs);
+    // From the bunkhouse back to the gate, reading on the way: nothing is out of reach on foot.
+    for (const sign of [...(STORY_3_TRIAL.signs ?? [])].reverse()) runner.walkAndRead(sign);
+    expect(runner.solved.read).toBe(STORY_3_TRIAL.signs?.length);
+    expect(bot.said).toContain('You copy the old sketch.');
+    expect(bot.health.died).toBeNull();
+  });
+});
+
 describe('Kit 1c: the story bot reads signs', () => {
   it('completes kit-signs: sign A, then sign B, no refusal, light 0', () => {
     const run = runStoryBot('kit-signs');

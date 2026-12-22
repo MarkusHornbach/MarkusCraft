@@ -994,6 +994,8 @@ export const SIGN_TEXTS_MAX = 128;
 /** Kit 1c: signs a story may name, and a sign's title at most. */
 export const STORY_SIGNS_MAX = 64;
 export const SIGN_TITLE_MAX = 32;
+/** Trial 1f: a slate used again within this time of closing it opens on its other page (ms). */
+export const SLATE_TURN_MS = 10_000;
 /** Story 1a: chests a story may name (each at most `CHEST_SLOTS` stacks). */
 export const STORY_CHESTS_MAX = 16;
 /** Trial 1a: appearing entries a story may name, and the cells of one entry at most. */

@@ -1148,6 +1148,22 @@ function paintInscribedStone(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/** Trial 1f: slate: a thin, dark, split plate with pale writing on it, unframed (it is not cut). */
+function paintSlate(rng: Rng): Uint8ClampedArray {
+  const px = baseCoat(rng, [44, 49, 58], [66, 72, 84], 6);
+  // The stone splits in layers: a few long, faint steps across it.
+  for (const y of [3, 12, 22, 29]) {
+    const x0 = Math.floor(rng() * 8);
+    const x1 = S - Math.floor(rng() * 8);
+    for (let x = x0; x < x1; x++) {
+      shadePixel(px, x, y, 14);
+      shadePixel(px, x, y + 1, -14);
+    }
+  }
+  scriptRows(px, rng, 5, S - 5, [7, 11, 16, 20, 25], 136);
+  return px;
+}
+
 /** Sign board: a dark wooden frame around three pale boards with painted script. */
 function paintSignBoard(rng: Rng): Uint8ClampedArray {
   const px = createTile();
@@ -1223,6 +1239,7 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.CAMPFIRE_STONE] = paintCampfireStone;
   painters[Tile.CAMPFIRE_FLAME] = paintCampfireFlame;
   painters[Tile.PLATE] = paintPlate;
+  painters[Tile.SLATE] = paintSlate;
   return painters;
 })();
 

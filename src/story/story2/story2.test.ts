@@ -161,11 +161,11 @@ describe('the chapter story-2 (Story 2b)', () => {
     for (const text of texts()) expect(banned.test(text), text).toBe(false);
   });
 
-  it('Polish 5 AC2.1: story-2 is listed with its blurb; the menu lists it only', () => {
+  it('Polish 5 AC2.1: story-2 is listed with its blurb; the menu lists it first', () => {
     expect(STORY_2.listed).toBe(true);
     expect(STORY_2.blurb).toBe('A longer tale full of exploring, building and a few fights.');
     expect((STORY_2.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
-    expect(listedStories().map((s) => s.id)).toEqual(['story-2']);
+    expect(listedStories().map((s) => s.id)).toEqual(['story-2', 'story-3-trial']);
   });
 });
 

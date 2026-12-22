@@ -47,6 +47,7 @@ describe('item table (Phase 3 AC6.4)', () => {
       emberglass: 28,
       campfire: 29,
       plate: 30,
+      slate: 31,
       coal: 256,
       stick: 257,
       iron_ingot: 258,
@@ -116,7 +117,7 @@ describe('item table (Phase 3 AC6.4)', () => {
     // Part B3a2: the chest joins the Creative palette; Phase 9C1: the tuft block after it;
     // Phase 9D1: the heartwood block after that.
     expect(PALETTE_ITEMS).toEqual(BLOCK_ITEMS);
-    expect(PALETTE_ITEMS.slice(-10)).toEqual([
+    expect(PALETTE_ITEMS.slice(-11)).toEqual([
       Block.TUFT_BLOCK,
       Block.HEARTWOOD_BLOCK,
       // Kit 1b AC2.4: the wardstones, unbreakable but items.
@@ -132,6 +133,8 @@ describe('item table (Phase 3 AC6.4)', () => {
       Block.CAMPFIRE,
       // Trial 1a: the plate, unbreakable but an item like the wardstones.
       Block.PLATE,
+      // Trial 1f: the slate, a sign like the two before.
+      Block.SLATE,
     ]);
     expect(isItem(Block.CHEST)).toBe(true);
     expect(isItem(Block.AIR)).toBe(false);

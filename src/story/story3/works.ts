@@ -13,10 +13,13 @@ import type { StoryCamp } from '../camps';
 import type { Condition } from '../conditions';
 import type { StoryDark } from '../dark';
 import type { StoryArea, StoryPlacement } from '../layout';
+import type { StoryMark } from '../mapItems';
 import type { Trigger } from '../triggers';
 import { COUNT_PLACES } from './count';
 import { COUNT_YARD_PLACEMENT } from './countYard';
 import { KEEPERS_STAIR_PLACEMENT, WORKS_BODY_PLACEMENT } from './lampWalk';
+import { PLATE_FELT, SKETCH_READ } from './voices';
+import { STORY3_LOWFIRE, STORY3_TOR } from './site';
 import { WAYGATE_PLACEMENT } from './waygate';
 
 export { COUNT_PLACES, MORNING_COUNT } from './count';
@@ -96,6 +99,18 @@ export const WORKS_TRIGGERS: readonly Trigger[] = [
     set: [YARD_OPEN],
     once: true,
   },
+  {
+    id: 'plate-felt',
+    when: { all: [YARD_BEATEN, { any: COUNT_PLACES.map(({ place }) => pressed(place)) }] },
+    set: [PLATE_FELT],
+    once: true,
+  },
+  {
+    id: 'sketch',
+    when: { flag: SKETCH_READ },
+    once: true,
+    say: 'You copy the old sketch.',
+  },
   ...SPAN_FLAGS.map((flag, i): Trigger => ({
     id: `walk-span-${i + 1}`,
     when: { blockAt: LAMP_CUPS[i], block: Block.TORCH },
@@ -144,3 +159,12 @@ export const WORKS_CAMPS: readonly StoryCamp[] = [
     height: 'marker',
   },
 ];
+
+/** What Merrin's sketch puts on the map. */
+export const SKETCH_MARKS: readonly StoryMark[] = (
+  [
+    ['lowfire', STORY3_LOWFIRE],
+    ['old-works', 'gate.start'],
+    ['karn-tor', STORY3_TOR],
+  ] as const
+).map(([id, at]) => ({ id, at, symbol: 'flag', reveal: { flag: SKETCH_READ } }));

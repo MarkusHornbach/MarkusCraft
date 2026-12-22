@@ -3,7 +3,7 @@ import { checkTables } from '../progress/check';
 import type { StoryDark } from './dark';
 import type { StoryCamp } from './camps';
 import type { StoryMark } from './mapItems';
-import type { StorySign } from './signs';
+import type { SignVariant, StorySign } from './signs';
 import type { StoryChest } from './chests';
 import type { StoryAppearing } from './appearing';
 import type { StoryRules } from './rules';
@@ -40,6 +40,12 @@ export interface StoryBase {
 export interface StoryStart {
   readonly at: StartAt;
   readonly yaw: number;
+  /** Trial 1f: the experience points a new player starts with; absent: none. */
+  readonly xp?: number;
+  /** Trial 1f: what a new player carries, the bar first; absent: nothing. */
+  readonly items?: readonly { readonly item: number; readonly count: number }[];
+  /** Trial 1f: recipes a new player has made already (their first-craft points are in `xp`). */
+  readonly crafted?: readonly number[];
 }
 
 /** A story's own task book: `ProgressTables` shape, task ids ≥ `STORY_TASK_MIN`. */
@@ -94,6 +100,11 @@ export interface Story {
   readonly marks?: readonly StoryMark[];
   /** Kit 1c: sign texts by cell, and the flags reading a sign sets (`signs.ts`). */
   readonly signs?: readonly StorySign[];
+  /**
+   * Trial 1f: the second page of every slate (`Block.SLATE`), one list for all of them: the
+   * first text whose condition holds; the last one has none.
+   */
+  readonly newest?: readonly SignVariant[];
   /** Story 1a: chests with fixed contents, derived like generated loot (`chests.ts`). */
   readonly chests?: readonly StoryChest[];
   /** Trial 1a: cells that hold another block while a condition holds (`appearing.ts`). */
