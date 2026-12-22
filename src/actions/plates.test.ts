@@ -119,17 +119,17 @@ describe('plates and stones (Trial 1a AC1.2)', () => {
       const on = r.cell(`yard.on-${place}`);
       const stone = r.cell(`yard.stone-${place}`);
       r.stand(beside(on));
-      expect(r.at(stone)).toBe(Block.WARDSTONE);
+      expect(r.at(stone)).toBe(Block.KEEPERS_LAMP);
       r.stand(on);
-      expect(r.at(stone)).toBe(Block.GLOWING_WARDSTONE);
+      expect(r.at(stone)).toBe(Block.KEEPERS_LAMP_LIT);
       // In a jump over it the plate is free.
       r.stand(on, 0.5);
-      expect(r.at(stone)).toBe(Block.WARDSTONE);
+      expect(r.at(stone)).toBe(Block.KEEPERS_LAMP);
       r.stand(beside(on));
       r.place(on);
-      expect(r.at(stone)).toBe(Block.GLOWING_WARDSTONE);
+      expect(r.at(stone)).toBe(Block.KEEPERS_LAMP_LIT);
       r.take(on);
-      expect(r.at(stone)).toBe(Block.WARDSTONE);
+      expect(r.at(stone)).toBe(Block.KEEPERS_LAMP);
     }
     expect(r.world.verifyLight()).toBe(0);
   });
@@ -145,7 +145,7 @@ describe('the yard door (Trial 1a AC1.3)', () => {
       expect(r.place(on)).toBe('ok');
     }
     // All nine: shut. Without the four who stayed in bed: open.
-    expect(r.at(door)).toBe(Block.WARDSTONE_BRICKS);
+    expect(r.at(door)).toBe(Block.PLANKS);
     for (const { place, stood } of COUNT_PLACES) {
       if (stood) continue;
       const on = r.cell(`yard.on-${place}`);

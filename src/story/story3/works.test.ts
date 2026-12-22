@@ -1,5 +1,7 @@
 // Trial 1a: the Count Yard's data: the check, the morning count over all 512 patterns, the layout.
 import { describe, expect, it } from 'vitest';
+import { type Camp, SPAWN_CAMP_ID, campPlanner } from '../../creatures/camps';
+import { inBox } from '../areas';
 import { layoutOf } from '../baseLayout';
 import { checkStory } from '../check';
 import { evalCondition } from '../conditions';
@@ -19,6 +21,7 @@ import {
   STORY3_TOOL_DAMAGE,
 } from '../../game/config';
 import { Item } from '../../items/items';
+import { STORY3_SEED } from './site';
 import { STORY_3_TRIAL } from './trial';
 import { CLEFT_CROSSED, COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
 
@@ -64,6 +67,26 @@ describe('the Count Yard (Trial 1a)', () => {
     expect(STORY_3_TRIAL.rooms).toBe(false);
   });
 
+  it('Trial 1h: no natural animal camp has its centre in the Works, and the check knows the area', () => {
+    const planner = campPlanner(STORY3_SEED, {
+      version: 5,
+      story: STORY_3_TRIAL.id,
+      base: STORY_3_TRIAL.base,
+    });
+    const zone = layout.areas.find((a) => a.id === 'yard-zone');
+    const [x, , z] = layout.start;
+    const camps: Camp[] = [];
+    planner.campsIn(x - 200, z - 200, x + 200, z + 200, camps);
+    expect(camps.some((c) => c.id === SPAWN_CAMP_ID)).toBe(true);
+    for (const c of camps)
+      expect(
+        zone?.boxes.some((b) => inBox(b, c.x, b.from[1], c.z)),
+        `${c.x}, ${c.z}`,
+      ).toBe(false);
+    const wrong = checkStory({ ...STORY_3_TRIAL, campsKeepOut: ['nowhere'] });
+    expect(wrong.errors).toEqual(['campsKeepOut: unknown area "nowhere"']);
+  });
+
   it('Trial 1a AC1.3: of all 512 patterns exactly one holds, the one of the lamps', () => {
     const open: number[] = [];
     for (let bits = 0; bits < 512; bits++) {
@@ -97,7 +120,7 @@ describe('the Count Yard (Trial 1a)', () => {
     for (const { place, row, col, stood } of COUNT_PLACES) {
       const lamp = [lamps.to[0] - row, lamps.from[1], lamps.from[2] + col] as const;
       expect(overlayBlockAt(layout, ...lamp), `lamp ${place}`).toBe(
-        stood ? Block.GLOWING_WARDSTONE : Block.WARDSTONE,
+        stood ? Block.KEEPERS_LAMP_LIT : Block.KEEPERS_LAMP,
       );
       const plate = cell(`yard.plate-${place}`);
       const near = cell('yard.plate-7');

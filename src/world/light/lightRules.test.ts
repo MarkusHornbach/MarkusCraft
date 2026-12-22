@@ -38,6 +38,8 @@ describe('light rules', () => {
       campfire: [0, 13],
       plate: [15, 0],
       slate: [15, 0],
+      keepers_lamp: [15, 0],
+      keepers_lamp_lit: [15, 12],
     });
   });
 

@@ -104,6 +104,8 @@ export const HELD_LIGHT_HAND_HEIGHT = 1.1;
 export const HELD_LIGHTS_MAX = 4;
 /** Kit 1b: the glowing wardstone's block light, so a boundary shows at night. */
 export const WARDSTONE_LIGHT = 10;
+/** Trial 1h: a burning keepers' lamp: it lights the place it stands in by night. */
+export const KEEPERS_LAMP_LIGHT = 12;
 /** Story 2a: the block light of Emberglass (a torch's, so a wall of it lights a room). */
 export const EMBERGLASS_LIGHT = 14;
 /** Camp 1a: the block light of a campfire (a torch's 14 less one; it reaches 12 cells further). */

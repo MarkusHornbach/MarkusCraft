@@ -27,12 +27,12 @@ function draw(): WorksPlan {
   for (const r of [-4, 4]) {
     k.box([0, FEET_Y + 6, r - 1], [DEEP, LANTERN_Y - 2, r + 1], 's');
     k.box([0, LANTERN_Y - 1, r - 1], [DEEP, LANTERN_Y - 1, r + 1], 'W');
-    k.box([0, LANTERN_Y, r - 1], [DEEP, LANTERN_Y + 1, r + 1], 'g');
+    k.box([0, LANTERN_Y, r - 1], [DEEP, LANTERN_Y + 1, r + 1], 'O');
     k.box([0, LANTERN_Y + 2, r - 1], [DEEP, LANTERN_Y + 2, r + 1], 'W');
   }
   // The keepers' lamps in the arch's floor: the far row of the square lies farthest in.
   for (const { row, col, stood } of COUNT_PLACES) {
-    k.set([DEEP - row, FLOOR_Y, col - 1], stood ? 'g' : 'w');
+    k.set([DEEP - row, FLOOR_Y, col - 1], stood ? 'O' : 'o');
   }
   // The same iron post at the same corner as in the yard: near, left.
   k.set([-1, FEET_Y, -2], 'i');
@@ -57,6 +57,8 @@ function draw(): WorksPlan {
   k.box([-6, FEET_Y + 3, 3], [-1, FEET_Y + 3, 8], 'l');
   k.box([-4, FEET_Y, 3], [-3, FEET_Y + 1, 3], '.');
   k.box([-4, FEET_Y + 1, 8], [-3, FEET_Y + 1, 8], 'G').set([-6, FEET_Y + 1, 6], 'G');
+  // Its lamp in the roof burns: bench and chest are found at night too.
+  k.set([-3, FEET_Y + 3, 6], 'O');
   // Trial 1g: the gatekeeper's chest beside it: who makes a blade here sees it.
   k.set([-2, FEET_Y, 6], 'b').set([-2, FEET_Y, 5], 'C');
   return k
@@ -72,3 +74,8 @@ function draw(): WorksPlan {
 const plan = draw();
 export const S3_WAYGATE = plan.template(WORKS_PALETTE, Block.STONE_BRICKS);
 export const WAYGATE_PLACEMENT = plan.placement(S3_WAYGATE);
+
+/** Trial 1h: the crown of a tree whose trunk the shed took: without this it hangs in the air. */
+const crown = new WorksPlan('crown', [-10, FEET_Y + 3, 2], [FRONT - 1, FEET_Y + 7, 8], '.');
+export const S3_CROWN = crown.template(WORKS_PALETTE);
+export const CROWN_PLACEMENT = crown.placement(S3_CROWN);

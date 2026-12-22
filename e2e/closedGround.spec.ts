@@ -38,7 +38,7 @@ test('Trial 1b AC2.2, AC2.3: one felled and out: both whole, the plates dead; bo
   expect((await getState(page)).flags).not.toContain(YARD_FLAG);
   await standOn(page, 'on-5');
   await step(page, 6);
-  expect(await plateStone(page)).toBe(Block.WARDSTONE);
+  expect(await plateStone(page)).toBe(Block.KEEPERS_LAMP);
 
   await beatYard(page);
   const { slots } = (await getState(page)).inventory;
@@ -46,7 +46,7 @@ test('Trial 1b AC2.2, AC2.3: one felled and out: both whole, the plates dead; bo
   expect(wood).toBe(2);
   await standOn(page, 'on-5');
   await step(page, 6);
-  expect(await plateStone(page)).toBe(Block.GLOWING_WARDSTONE);
+  expect(await plateStone(page)).toBe(Block.KEEPERS_LAMP_LIT);
 
   await page.evaluate(() => window.__mc.save());
   await openGame(page, OPTIONS);

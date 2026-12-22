@@ -44,7 +44,7 @@ const STAIR_TOP_AHEAD = 15;
 
 /** A lamp cup: a foot of old stone, the open cell for the fire above it. */
 function cup(k: WorksPlan, name: string, foot: WorkCell): void {
-  k.set(foot, 'w').mark(name, [foot[0], foot[1] + 1, foot[2]]);
+  k.set(foot, 'o').mark(name, [foot[0], foot[1] + 1, foot[2]]);
 }
 
 function groundAndWalls(k: WorksPlan): void {
@@ -222,7 +222,9 @@ function bunkhouse(k: WorksPlan): void {
   // Windows to the cleft and the yard, and the shut door.
   for (const r of [10, 13, 16, 19]) k.box([51, FEET_Y + 1, r], [51, FEET_Y + 2, r + 1], 'G');
   k.box([56, FEET_Y + 1, 8], [57, FEET_Y + 2, 8], 'G');
-  k.box([53, FEET_Y, 8], [54, FEET_Y + 2, 8], 'W');
+  k.box([53, FEET_Y, 8], [54, FEET_Y + 2, 8], 'p');
+  // Two panes in the roof: day falls on the stair, so its top is no black hole, and on the stones.
+  k.box([58, top, 14], [59, top, 15], 'G').box([58, top, 20], [59, top, 21], 'G');
   // Six beds: five with the cover on the floor, one made.
   const beds: [WorkCell, WorkCell, WorkCell | null][] = [
     [[52, FEET_Y, 9], [53, FEET_Y, 9], null],
@@ -258,7 +260,7 @@ function bunkhouse(k: WorksPlan): void {
   }
   // The table and, over it, the lamp that went out.
   k.box([55, FEET_Y, 17], [55, FEET_Y, 19], 'p');
-  k.set([55, top - 1, 18], 'w');
+  k.set([55, top - 1, 18], 'o');
   // The two voices on feet of stone, never in the outer walls: they would be read from outside.
   for (const [id, ch] of [
     ['bunk-stone', 'I'],

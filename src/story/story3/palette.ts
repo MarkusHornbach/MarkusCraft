@@ -10,6 +10,8 @@ export const WORKS_PALETTE = {
   W: Block.WARDSTONE_BRICKS,
   w: Block.WARDSTONE,
   g: Block.GLOWING_WARDSTONE,
+  o: Block.KEEPERS_LAMP,
+  O: Block.KEEPERS_LAMP_LIT,
   P: Block.PLATE,
   i: Block.IRON_BLOCK,
   I: Block.INSCRIBED_STONE,

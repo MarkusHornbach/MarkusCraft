@@ -181,7 +181,7 @@ describe('Trial 1b AC2.2: with nobody inside the ground is whole again', () => {
     const on = LAYOUT.markers.get('yard.on-5')?.from ?? [0, 0, 0];
     const stone = LAYOUT.markers.get('yard.stone-5')?.from ?? [0, 0, 0];
     r.session.noteStory({ feet: { x: on[0] + 0.5, y: on[1], z: on[2] + 0.5 }, time: 0.1 });
-    expect(world.getBlock(...stone)).toBe(Block.WARDSTONE);
+    expect(world.getBlock(...stone)).toBe(Block.KEEPERS_LAMP);
   });
 
   it('also when the player leaves in the very moment of the kill', () => {
