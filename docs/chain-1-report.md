@@ -35,7 +35,9 @@ the host still draws, and its memory is what the test measures.
 `repeat.yml` with one shard was red although every test passed: `download-artifact` unpacks a single match without its folder. Fixed in
 `scripts/ci/repeatSummary.mjs`.
 
-**10 of 10:** RUNS
+**10 of 10:** run 51382669869 on `6c9fbe1` (all of `helpLanguage`, and the three tests with four or five pages): 16 tests, 160 runs, no
+failure. The run before it (51379237765, `6678760`) had 4 failures, all in the walks "book" and "pad"; the room tests were 10 of 10 there
+already. On CI's runners the soak takes 47 to 57 s (120 s and more before), AC7.10 14 s. `german.spec.ts` × 2: green (51379242566).
 
 ## Part 2: the chain
 
