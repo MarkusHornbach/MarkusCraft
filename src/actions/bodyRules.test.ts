@@ -100,6 +100,8 @@ const WAYS: Record<Action['kind'], readonly Action[]> = {
     { kind: 'moveStack', from: 0, to: 1 },
   ],
   discard: [{ kind: 'discard', slot: 0 }],
+  moveSome: [{ kind: 'moveSome', from: 0, to: 9, item: COOKED, count: 2 }],
+  discardSome: [{ kind: 'discardSome', slot: 0, item: COOKED, count: 1 }],
   setBarSlot: [{ kind: 'setBarSlot', slot: 0, block: COOKED }],
   craft: [{ kind: 'craft', recipe: cookId }],
   track: [{ kind: 'track', task: null }],
@@ -112,6 +114,18 @@ const WAYS: Record<Action['kind'], readonly Action[]> = {
       to,
       toChest: false,
       item: from === 1 ? RAW : COOKED,
+    })),
+  ),
+  chestMoveSome: [1, 4, 7].flatMap((count) =>
+    [0, 1, 9].map((to): Action => ({
+      kind: 'chestMoveSome',
+      ...CHEST,
+      from: 2,
+      fromChest: true,
+      to,
+      toChest: false,
+      item: COOKED,
+      count,
     })),
   ),
   quickMove: [

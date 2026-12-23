@@ -42,7 +42,7 @@ function sourceFiles(dir: string): string[] {
  * ("Give", "Heal") in `src/game/lab.ts` (Lab 1b), reachable from lab worlds only.
  */
 const INVENTORY_CALL =
-  /\b(addItems|addItemsInOrder|removeItems|takeItems|takeIngredients|moveStack|transferStack|emptySlot|setSlot)\s*\(/g;
+  /\b(addItems|addItemsInOrder|removeItems|takeItems|takeIngredients|moveSome|moveStack|transferStack|emptySlot|setSlot)\s*\(/g;
 const INVENTORY_ALLOWED: Record<string, number> = {
   // `give` adds items for tests.
   'src/game/Game.ts': 1,

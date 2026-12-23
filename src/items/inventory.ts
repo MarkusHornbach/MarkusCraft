@@ -152,6 +152,44 @@ export function transferStack(
   return { source: nextSource, target: nextTarget };
 }
 
+/** Why a chosen number of items cannot go onto a slot (Language 1a). */
+export type SomeProblem = 'occupied' | 'full';
+
+/**
+ * How many of `count` items a slot takes (Language 1a): all of them when it is empty, what
+ * the stack size leaves on the same item; another item or a full stack takes none and says
+ * why. The action layer and the screens ask the same question here.
+ */
+export function roomForSome(
+  there: ItemStack | null | undefined,
+  item: number,
+  count: number,
+): number | SomeProblem {
+  if (!there) return Math.min(count, stackSizeOf(item));
+  if (there.item !== item) return 'occupied';
+  const room = stackSizeOf(item) - there.count;
+  return room > 0 ? Math.min(count, room) : 'full';
+}
+
+/**
+ * Moves `count` items of `source[from]` to `target[to]`, which has the room (`roomForSome`);
+ * the two lists may be the same one, then both results are. Never swaps.
+ */
+export function moveSome(
+  source: Slots,
+  from: number,
+  target: Slots,
+  to: number,
+  count: number,
+): TransferResult {
+  const left = removeItems(source, from, count);
+  const item = source[from]?.item;
+  if (!left || item === undefined) return { source, target };
+  const base = source === target ? left : target;
+  const next = setSlot(base, to, { item, count: (base[to]?.count ?? 0) + count });
+  return { source: source === target ? next : left, target: next };
+}
+
 /**
  * `addItems` over the slots named by `order`, in that order: stacks of the item first,
  * then empty slots (the quick move of a chest screen). Other slots are not touched.

@@ -1,6 +1,11 @@
 // Progress events: what one accepted action, or the player's position, means for the book.
 import { type ActionContext, type ActionResult, heldItem } from '../actions/apply';
-import type { Action, ChestMoveAction, QuickMoveAction } from '../actions/actions';
+import type {
+  Action,
+  ChestMoveAction,
+  ChestMoveSomeAction,
+  QuickMoveAction,
+} from '../actions/actions';
 import { dropOf } from '../items/hardness';
 import { getRecipe } from '../items/recipes';
 
@@ -51,12 +56,13 @@ export function eventsOf(
       return block === undefined ? NONE : [{ kind: 'place', block }];
     }
     case 'chestMove':
+    case 'chestMoveSome':
     case 'quickMove': {
       // Only items that leave the player's slots for the chest count; taking out never
       // subtracts, and moves inside the chest are no stores.
       if (ctxBefore.mode !== 'gathering') return NONE;
       const intoChest =
-        action.kind === 'chestMove' ? !action.fromChest && action.toChest : !action.fromChest;
+        action.kind === 'quickMove' ? !action.fromChest : !action.fromChest && action.toChest;
       if (!intoChest) return NONE;
       const count = storedCount(action, result, ctxBefore);
       return count > 0 ? [{ kind: 'store', item: action.item, count }] : NONE;
@@ -74,7 +80,7 @@ export function eventsOf(
 
 /** How many of the action's item the chest gained: its count after minus its count before. */
 function storedCount(
-  action: ChestMoveAction | QuickMoveAction,
+  action: ChestMoveAction | ChestMoveSomeAction | QuickMoveAction,
   result: ActionResult & { ok: true },
   ctxBefore: ActionContext,
 ): number {
