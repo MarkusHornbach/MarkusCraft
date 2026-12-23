@@ -34,7 +34,7 @@ for (const kind of HOMES) {
   for (const waker of WAKERS) {
     const r = homeReadout(home, waker, seed, runs, values);
     console.log(
-      `| ${kind} | ${home.torches.length} | ${waker} | ${r.bitten} | ${r.medianLost} | ${r.maxLost} | ` +
+      `| ${kind} | ${home.torches.length - (home.gone ? 1 : 0)} | ${waker} | ${r.bitten} | ${r.medianLost} | ${r.maxLost} | ` +
         `${Math.round(r.deaths * 100)} % | ${r.medianRestS.toFixed(0)} s | ${r.maxRestS.toFixed(0)} s | ${r.unslept} |`,
     );
   }

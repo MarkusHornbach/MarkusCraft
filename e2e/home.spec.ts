@@ -150,3 +150,28 @@ test('Story 3 H4 AC4.7: the first sleep at home ends at midnight; a log, and the
   expect(await flags(page)).toContain('home.held');
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 });
+
+test('Story 3 H4: one long press sleeps once and feeds once, never more', async ({ page }) => {
+  await page.goto('/?test=1&lab=home-midnight');
+  await untilReady(page);
+  await whenIdle(page);
+  await step(page, 8 * SECOND);
+  await page.keyboard.press('5');
+  await step(page, 2);
+  const hold = async (): Promise<void> => {
+    await page.mouse.move(480, 270);
+    await page.mouse.down({ button: 'right' });
+    await step(page, 2 * SECOND);
+    await page.mouse.up({ button: 'right' });
+    await step(page, 2);
+  };
+  // The log is in the hand from the start: the sleep ends at midnight and it is not fed yet.
+  await hold();
+  expect((await getState(page)).time).toBeCloseTo(0.753, 2);
+  expect(await flags(page)).toContain('midnight.cold');
+  // The press that feeds does not sleep on.
+  await hold();
+  expect(await flags(page)).not.toContain('midnight.cold');
+  expect((await getState(page)).time).toBeCloseTo(0.76, 1);
+  expect(await flags(page)).not.toContain('home.held');
+});

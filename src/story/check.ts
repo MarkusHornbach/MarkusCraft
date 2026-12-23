@@ -697,7 +697,6 @@ export function checkStory(story: Story): StoryCheck {
    */
   function checkMidnight(sleep: SleepRules, text: (name: string, value: Text) => void): void {
     const { midnight, home, says } = sleep;
-    const cold = (c: Condition): boolean => 'flag' in c && c.flag === MIDNIGHT_COLD_FLAG;
     if ((says.midnight === undefined) !== (midnight === undefined) || !says.midnight !== !says.cold)
       errors.push('sleep: midnight and its two notices go together');
     if (says.midnight) text('sleep.says.midnight', says.midnight);
@@ -706,11 +705,13 @@ export function checkStory(story: Story): StoryCheck {
     checkRule('sleep midnight', midnight.when);
     read.add(MIDNIGHT_DONE_FLAG);
     if (home === undefined) errors.push('sleep: midnight needs a home');
-    if (!(story.feeds ?? []).some((f) => cold(f.when) && f.clears?.includes(MIDNIGHT_COLD_FLAG)))
+    if (
+      !(story.feeds ?? []).some((f) => heldByCold(f.when) && f.clears?.includes(MIDNIGHT_COLD_FLAG))
+    )
       errors.push('sleep: midnight needs a feed that lights the bowl');
     const goesOut = (story.appearing ?? []).some((a) => {
-      if (a.block === Block.CAMPFIRE) return 'not' in a.when && cold(a.when.not);
-      if (a.block !== Block.AIR || !cold(a.when) || !layout) return false;
+      if (a.block === Block.CAMPFIRE) return endedByCold(a.when);
+      if (a.block !== Block.AIR || !heldByCold(a.when) || !layout) return false;
       return (appearingCells(a, layout) ?? []).some(
         ([x, y, z]) => overlayBlockAt(layout, x, y, z) === Block.CAMPFIRE,
       );
@@ -1022,4 +1023,19 @@ export function checkStory(story: Story): StoryCheck {
     }
     return { ok: errors.length === 0, errors, warnings };
   }
+}
+
+/** Whether a condition holds whenever the bowl is cold since midnight, whatever else is so (Story 3 H4). */
+function heldByCold(c: Condition): boolean {
+  if ('flag' in c) return c.flag === MIDNIGHT_COLD_FLAG;
+  if ('any' in c) return c.any.some(heldByCold);
+  if ('all' in c) return c.all.length > 0 && c.all.every(heldByCold);
+  return 'not' in c && endedByCold(c.not);
+}
+
+/** Whether a condition never holds while the bowl is cold. */
+function endedByCold(c: Condition): boolean {
+  if ('all' in c) return c.all.some(endedByCold);
+  if ('any' in c) return c.any.every(endedByCold);
+  return 'not' in c && heldByCold(c.not);
 }

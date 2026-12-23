@@ -556,6 +556,19 @@ describe('Story 3 H3: homes, roofs and sleep are checked', () => {
   });
 
   const [feed] = KIT_HOME.feeds ?? [];
+  it('Story 3 H4: a bowl that also waits for its first log passes, written either way', () => {
+    const unfed: Condition = { not: { flag: 'home.done' } };
+    const out: Condition = { any: [{ flag: 'midnight.cold' }, unfed] };
+    for (const entry of [
+      { block: Block.AIR, when: out },
+      { block: Block.CAMPFIRE, when: { all: [{ flag: 'home.done' }, { not: out }] } },
+    ]) {
+      const appearing = [{ id: 'fire', at: 'home.bowl', ...entry }];
+      const feeds = [{ ...feed, when: out }];
+      expect(errorsOf({ ...KIT_HOME, appearing, feeds })).toEqual([]);
+    }
+  });
+
   it.each([
     ['no log lights the bowl', { feeds: [] }, 'needs a feed'],
     ['the fire never goes out', { appearing: [] }, 'needs a fire that goes out'],
@@ -564,6 +577,20 @@ describe('Story 3 H3: homes, roofs and sleep are checked', () => {
     ['a feed into a wall', { feeds: [{ ...feed, at: 'home.hearth' }] }, 'not free'],
     ['a feed of no block', { feeds: [{ ...feed, block: 256 }] }, 'placeable block'],
     ['a feed that changes nothing', { feeds: [{ ...feed, clears: [] }] }, 'changes no flag'],
+    [
+      'the fire goes out only sometimes',
+      {
+        appearing: [
+          {
+            id: 'f',
+            at: 'home.bowl',
+            block: Block.AIR,
+            when: { all: [{ flag: 'midnight.cold' }, { flag: 'home.done' }] },
+          },
+        ],
+      },
+      'needs a fire that goes out',
+    ],
   ])('Story 3 H4: refuses a story where %s', (_name, patch, words) => {
     expect(errorsOf({ ...KIT_HOME, ...patch }).join()).toContain(words);
   });

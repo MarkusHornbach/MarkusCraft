@@ -492,7 +492,11 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const stack = ctx.record.slots[action.slot];
       const block = stack ? (getItemDef(stack.item)?.block ?? null) : null;
       if (stack && block !== null && ctx.feeds?.(x, y, z, block)) {
-        const slots = removeItems(ctx.record.slots, action.slot, 1);
+        // As below: Creative blocks are never used up.
+        const slots =
+          ctx.mode === 'gathering'
+            ? removeItems(ctx.record.slots, action.slot, 1)
+            : ctx.record.slots;
         if (!slots) return reject('missing');
         const player = { ...ctx.record, slots, breaking: null };
         return { ok: true, blocks: [], player, notices: [], fed: { x, y, z, block } };

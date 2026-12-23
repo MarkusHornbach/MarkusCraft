@@ -807,6 +807,11 @@ export class Game {
   private suppressCraftClick = false;
   /** Seconds a mouse button has been held since the last break/place action. */
   private repeatTimer = 0;
+  /**
+   * Story 3 H4: the held place input rested at a fire or fed a bowl: it does nothing more until
+   * the next press, else one long press sleeps, feeds and sleeps again.
+   */
+  private fireUsed = false;
   /** Player position before the latest simulation step, for render interpolation. */
   private readonly previous = { x: 0, y: 0, z: 0 };
   private time: number;
@@ -4599,7 +4604,8 @@ export class Game {
     if (timed) this.continueBreak();
     const breaking = !timed && this.input.isHeld('break');
     const placing = this.input.isHeld('place');
-    if (!breaking && !placing) {
+    if (!placing) this.fireUsed = false;
+    if (!breaking && (!placing || this.fireUsed)) {
       this.repeatTimer = 0;
       return;
     }
@@ -5131,16 +5137,20 @@ export class Game {
     }
     // Camp 1b: the place input on a campfire uses it (binds the respawn point, rests at night).
     if (this.world.getBlock(t.x, t.y, t.z) === Block.CAMPFIRE) {
+      this.fireUsed = true;
       if (!this.overlayOpen) this.session.submit({ kind: 'rest', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.
-    if (isFood(heldItem(this.session.record))) return;
+    const held = heldItem(this.session.record);
+    if (isFood(held)) return;
+    const [x, y, z] = [t.x + t.face[0], t.y + t.face[1], t.z + t.face[2]] as const;
+    if (held === Block.LOG && this.takesLog([x, y, z])) this.fireUsed = true;
     this.session.submit({
       kind: 'place',
-      x: t.x + t.face[0],
-      y: t.y + t.face[1],
-      z: t.z + t.face[2],
+      x,
+      y,
+      z,
       slot: this.session.record.selectedSlot,
     });
     this.updateTarget();
@@ -5197,6 +5207,7 @@ export class Game {
         break;
       case 'place':
         this.repeatTimer = 0;
+        this.fireUsed = false;
         this.placeAtTarget();
         break;
       case 'selectSlot':

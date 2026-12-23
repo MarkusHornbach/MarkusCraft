@@ -216,12 +216,15 @@ describe('AC4.2: what else lights the bowl, the switch, and the hours', () => {
     [0.95, REST_MORNING_TIME, false],
   ])('a rest begun at %f ends at %f', (from, to, cold) => {
     const p = play();
+    p.at(from);
+    const flags = [...p.session.flags];
     p.rest(from);
     expect(p.times).toEqual([to]);
     expect(p.fire()).toBe(!cold);
     expect(p.session.flags.has('midnight.done')).toBe(cold);
     expect(p.session.flags.has('home.held')).toBe(false);
-    // Too late for it: midnight waits for the next night.
+    // Too late for it: no flag at all, midnight waits for the next night.
+    if (!cold) expect([...p.session.flags]).toEqual(flags);
     if (!cold) {
       p.rest(0.6);
       expect(p.times).toEqual([to, MIDNIGHT_TIME]);

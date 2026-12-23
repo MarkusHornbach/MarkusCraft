@@ -457,7 +457,7 @@ export class StoryRunner {
       beds.some((b) => b.home && evalCondition(midnight.when, b.ctx));
     const end = due ? restUntil(this.time) : null;
     const atMidnight = end?.kind === 'midnight';
-    const tellPart = !atMidnight && !this.current.flags.has(SLEEP_PART_FLAG);
+    const tellPart = !end && !this.current.flags.has(SLEEP_PART_FLAG);
     const slept = beds.map(({ player, ctx, home }): Slept => {
       const full = home && sleep.full !== undefined && evalCondition(sleep.full, ctx);
       if (home && !end)
