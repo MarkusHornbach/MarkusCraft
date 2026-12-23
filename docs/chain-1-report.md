@@ -112,7 +112,12 @@ The issue was for `0be3ac6` (green), one commit behind `main`. Run 51376184529 w
 
 ## Known issues
 
-None.
+None open. The nightly after the merge (run 51391929130) had one red test, `helpLanguage` AC7.4
+"world": the split page showed "Needs a pickaxe", the German page did not. As the pointer is locked
+the browser may send one mouse move, which turns the view from the chest to the stone floor, on each
+page by chance (seen on 2 of 6 local rounds). The notice is now in the test's list of texts that come
+and go, next to the crosshair's hint. With the views forced apart the test failed 6 of 6 times before
+and passed 6 of 6 after.
 
 ## Feel values, performance
 
