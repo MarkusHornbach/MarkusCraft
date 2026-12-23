@@ -61,14 +61,12 @@ export const STORY_3_TRIAL: Story = {
     de: 'Eine kurze Probe: ein verschlossener Hof, zwei alte Stimmen und das Dunkel darunter.',
   },
   listed: true,
-  version: 7,
+  version: 8,
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,
   // Nothing hops among the plates: the spawn's own Tufthops would live in the yard.
   campsKeepOut: ['yard-zone'],
-  // Alone only, for now (plan, section 3): the body rules are not told to guests' screens.
-  rooms: false,
   time: 0.05,
   // Looking along +x, through the gate into the yard.
   start: {

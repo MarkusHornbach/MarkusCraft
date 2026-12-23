@@ -1,11 +1,13 @@
 // Story 3 H1: the trial's yard for two pages in a room: the door the guest opens is open on both
-// screens, and both read the newest word. The rules' netRig tests: `src/net/trialNet.test.ts`.
+// screens, and both read the newest word. H2: the dark, with only the guest in it. The rules' netRig tests: `src/net/trialNet.test.ts`.
 import type { Page } from '@playwright/test';
 import { layoutOf } from '../src/story/baseLayout';
 import { signCell } from '../src/story/signs';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { TRIAL_NEWEST } from '../src/story/story3/voices';
 import { COUNT_PLACES, YARD_OPEN } from '../src/story/story3/works';
+import { SpeciesId } from '../src/creatures/species';
+import { MURKLING_BITE } from '../src/game/config';
 import { Block } from '../src/world/blocks';
 import { getBlock, getState, setPlayer, submit, whenIdle } from './game';
 import {
@@ -17,6 +19,7 @@ import {
   roomWith,
   settleRoom,
   stepRoom,
+  stepRoomUntil,
   test,
   tickRoom,
 } from './multiplayer';
@@ -116,4 +119,67 @@ test("Story 3 H1 AC1.7: in a room of the trial the guest's last plate opens the 
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await getState(page)).ui.sign).toBeUndefined();
   }
+});
+
+/** The first cell of a marker of the Works. */
+function worksCell(name: string): At {
+  const m = layoutOf(STORY_3_TRIAL).markers.get(`works.${name}`);
+  if (!m) throw new Error(name);
+  return m.from;
+}
+
+const murklings = (page: Page) =>
+  page.evaluate(
+    (id) => window.__mc.creatures().filter((c) => c.species === id && c.state !== 'dying'),
+    SpeciesId.MURKLING,
+  );
+
+test("Story 3 H2 AC2.7: a guest alone in the Undercroft sees eyes and is bitten; the host sees the guest's cup burn", async ({
+  players,
+}) => {
+  const { page: host } = await openTestPlayer(players, {
+    query: { story: 'story-3-trial', ...FIGHTS },
+  });
+  const { page: guest } = await openTestPlayer(players, { query: { name: 'Anna', ...FIGHTS } });
+  await joinRoom(guest, await hostRoom(host));
+  const room = roomWith(guest);
+  const cup = worksCell('under-cup-1');
+  const sun = worksCell('sun');
+  // The host 200 blocks away: its own world has none of these chunks.
+  await setPlayer(host, { x: sun[0] - 200, y: 100, z: sun[2], mode: 'fly' });
+  await whenIdle(host);
+  await stand(guest, sun);
+  await stepRoomUntil(room, async () => (await murklings(guest)).length >= 4, 900, 'eyes');
+  const full = (await getState(guest)).health ?? 0;
+  const hostFull = (await getState(host)).health;
+
+  // Beside the empty cup it is dark.
+  await stand(guest, [cup[0], cup[1], cup[2] + 1]);
+  await stepRoomUntil(
+    room,
+    async () => ((await getState(guest)).health ?? full) <= full - MURKLING_BITE,
+    300,
+    'a bite',
+  );
+  expect((await getState(host)).health).toBe(hostFull);
+
+  const anna = (await netOf(host)).players.find((p) => p.name === 'Anna');
+  if (!anna) throw new Error('the guest is not in the room');
+  await host.evaluate(([item, id]) => window.__mc.give(item, 1, id), [Block.TORCH, anna.id]);
+  await settleRoom(room);
+  const slot = (await getState(guest)).inventory.slots.findIndex((s) => s?.item === Block.TORCH);
+  await submit(guest, { kind: 'place', x: cup[0], y: cup[1], z: cup[2], slot });
+  await stepRoom(room, 120);
+  const { health } = await getState(guest);
+  await stepRoom(room, 180);
+  expect((await getState(guest)).health ?? 0).toBeGreaterThanOrEqual(health ?? 0);
+
+  // The host comes: the cup burns, and the Murklings are the same ones.
+  const before = (await murklings(guest)).map((c) => c.id).sort();
+  await stand(host, sun);
+  await stepRoom(room, 60);
+  expect(await getBlock(host, ...cup)).toBe(Block.TORCH);
+  expect((await murklings(host)).map((c) => c.id)).toEqual(expect.arrayContaining(before));
+  for (const page of [host, guest])
+    expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 });

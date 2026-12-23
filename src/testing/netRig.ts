@@ -15,7 +15,7 @@ import type { Connection, Network, StatsEntry } from '../net/transport';
 import type { NetPose, Welcome } from '../net/protocol';
 import type { GuestEntry, WorldEdits } from '../save/saveFormat';
 import type { WorldStates } from '../world/blockState';
-import type { ChestViewers } from '../actions/Session';
+import type { ChestViewers, SessionListener } from '../actions/Session';
 import type { StateChange } from '../world/blockState';
 import { playerKeyFromBytes, roomPeerId } from '../net/roomCode';
 import type { CreatureSim } from '../creatures/CreatureSim';
@@ -140,6 +140,10 @@ export interface RigOptions {
   storyState?: StoryState;
   /** Story 3 H1: the host world's saved edits and block states. */
   saved?: { edits: WorldEdits; states: WorldStates };
+  /** Story 3 H2: the host's world, made by the caller (a bot's; its chunks stay as they are). */
+  world?: World;
+  /** Story 3 H2: the host's screen (a bot): told what the rig notes, after it. */
+  hostScreen?: SessionListener;
 }
 
 /**
@@ -247,9 +251,10 @@ export class Rig {
     const gen: WorldGen = story
       ? { version: 5, story: story.id, base: story.base }
       : (options.gen ?? CLASSIC_GEN);
-    this.world = new World(seed, gen, options.saved?.edits, options.saved?.states);
+    this.world = options.world ?? new World(seed, gen, options.saved?.edits, options.saved?.states);
     const spawn = findSpawn(getTerrain(seed, gen));
-    const r = options.hostChunks ?? 2;
+    const r = options.hostChunks ?? (options.world ? -1 : 2);
+    const screen = options.hostScreen;
     for (let cz = -r; cz <= r; cz++) {
       for (let cx = -r; cx <= r; cx++) {
         this.world.generate(
@@ -287,19 +292,32 @@ export class Rig {
         onBlocks: () => {},
         onPlayer: (record) => {
           this.hostRecord = record;
+          screen?.onPlayer(record);
         },
-        onResult: (action, result) => this.hostAnswers.push({ action, result }),
+        onResult: (action, result) => {
+          this.hostAnswers.push({ action, result });
+          screen?.onResult(action, result);
+        },
         onProgress: (progress, outcomes) => {
           this.hostProgress = progress;
           this.hostOutcomes.push(...outcomes);
+          screen?.onProgress?.(progress, outcomes);
         },
         onPeer: (event) => this.hostPeers.push(event),
         onViewers: (viewers) => this.hostViewers.push(viewers),
-        onDeath: (cause) => this.hostDeaths.push(cause),
+        onDeath: (cause) => {
+          this.hostDeaths.push(cause);
+          screen?.onDeath?.(cause);
+        },
         onTell: (codes) => this.hostTells.push([...codes]),
-        onFlags: (flags, changes, fired, said) =>
-          this.hostFlagReports.push(flagReport(flags, changes, fired, said)),
-        onSign: (cell, view) => this.hostSigns.push({ cell: { ...cell }, view }),
+        onFlags: (flags, changes, fired, said) => {
+          this.hostFlagReports.push(flagReport(flags, changes, fired, said));
+          screen?.onFlags?.(flags, changes, fired, said);
+        },
+        onSign: (cell, view) => {
+          this.hostSigns.push({ cell: { ...cell }, view });
+          screen?.onSign?.(cell, view);
+        },
       },
     });
     this.hostSignaling = this.net.signaling();
@@ -455,6 +473,15 @@ export class Rig {
       if (frames) this.host.update(this.net.nowMs);
       for (const g of this.guests) g.client.update(this.net.nowMs);
       await flush();
+    }
+  }
+
+  /** The same without a pause for promises, up to a time: for a bot, whose play is synchronous. */
+  runNow(untilMs: number): void {
+    while (this.net.nowMs < untilMs) {
+      this.net.advance(Math.min(10, untilMs - this.net.nowMs));
+      this.host.update(this.net.nowMs);
+      for (const g of this.guests) g.client.update(this.net.nowMs);
     }
   }
 

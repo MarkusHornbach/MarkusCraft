@@ -80,7 +80,8 @@ death it starts anew and answers with its first mark until it is old enough, so 
 (`food`); a craft beyond the limit is refused; a kill's meat beyond it is lost. `give`, `labGive`: only up
 to the limit. A player who already carries more may still move and eat it.
 
-**Alone.** `Story.rooms: false`: the pause menu has no "Playing together", `Multiplayer.openRoom` refuses (not in test mode, Story 3 H1).
+**Alone.** `Story.rooms: false`: the pause menu has no "Playing together", `Multiplayer.openRoom` refuses (not in test mode, Story 3 H1). The
+trial itself is open for rooms since Story 3 H2; `kit-body` and `kit-dark` keep the switch.
 
 **The bot.** `StoryBot.recover` before a fight, in a story with `rules.fire`: eats what is used up whole, then burns one
 heartwood at the nearest fixed fire if 7 or more points are missing; it never waits for its health, and does
@@ -115,6 +116,8 @@ change of blocks or stored light), or day turns to night. A chunk that is not lo
   too small to be a home, it is gone and comes up elsewhere.
 - _Hits:_ no push and no call to its mates. A hit from safe light is refused `reach` (`CreatureView.shelters`).
 - _Killed:_ back after 20 s.
+
+**In a room.** The host runs the pack, also where only a guest is: `docs/story-3-details.md`, "The dark in rooms (H2)".
 
 **In the game.** `CreatureShell.setDarkAreas`, `setTime`; the areas come from `darkAreasOf(story)` (`src/story/dark.ts`). The
 eyes glow by `uEyes` in `src/render/Creatures.ts`.

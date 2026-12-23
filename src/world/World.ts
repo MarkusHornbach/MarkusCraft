@@ -1,5 +1,5 @@
 // World: the set of loaded chunks, block access in world coordinates, and the edit log.
-import { CHUNK_SIZE, WORLD_HEIGHT } from '../game/config';
+import { CHUNK_SIZE, LIGHT_MAX, WORLD_HEIGHT } from '../game/config';
 import { BLOCK_SOLID, Block } from './blocks';
 import { type Chunk, blockIndex, chunkKey, createChunk, toChunkCoord, toLocalCoord } from './chunk';
 import {
@@ -176,8 +176,16 @@ export class World implements StateReader {
    * Sets a block and records the edit. Works for unloaded chunks too (the edit is applied
    * when the chunk is generated). The stored light is brought up to date and the chunks it
    * changed in are reported to `onLightChange`. Returns false outside the vertical range.
+   * With `later` no light is worked out: it is told the lit chunks to `light` again, the nearest
+   * first (Story 3 H2, the host's side world).
    */
-  setBlock(x: number, y: number, z: number, id: number): boolean {
+  setBlock(
+    x: number,
+    y: number,
+    z: number,
+    id: number,
+    later: ((cx: number, cz: number) => void) | null = null,
+  ): boolean {
     if (y < 0 || y >= WORLD_HEIGHT) return false;
     const cx = toChunkCoord(x);
     const cz = toChunkCoord(z);
@@ -208,6 +216,10 @@ export class World implements StateReader {
     chunk.blocks[index] = id;
     this.stamp(chunk);
     if (!changesLight(old, id, this.lightTables)) return true;
+    if (later) {
+      this.nameStale(x, z, later);
+      return true;
+    }
     if (!this.allLit(cx, cz)) {
       this.relightAround(cx, cz);
       return true;
@@ -302,6 +314,15 @@ export class World implements StateReader {
     this.stamp(chunk);
   }
 
+  /** Takes the light of a chunk that lost a neighbour: it cannot follow edits any more. */
+  unlight(cx: number, cz: number): void {
+    const chunk = this.getChunk(cx, cz);
+    if (!chunk?.light) return;
+    chunk.light = null;
+    this.stamp(chunk);
+    this.onLightChange?.(cx, cz, false);
+  }
+
   private lightFromScratch(cx: number, cz: number): Uint8Array {
     return lightChunk(
       (dx, dz) => this.getChunk(cx + dx, cz + dz)?.blocks ?? null,
@@ -331,6 +352,25 @@ export class World implements StateReader {
         }
       }
     }
+  }
+
+  /** The lit chunks whose light an edit at (x, z) can change, the nearest first. */
+  private nameStale(x: number, z: number, later: (cx: number, cz: number) => void): void {
+    const cx = toChunkCoord(x);
+    const cz = toChunkCoord(z);
+    const lx = toLocalCoord(x);
+    const lz = toLocalCoord(z);
+    const gap = (d: number, l: number): number => (d < 0 ? l + 1 : d > 0 ? CHUNK_SIZE - l : 0);
+    const stale: [far: number, cx: number, cz: number][] = [];
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const far = gap(dx, lx) + gap(dz, lz);
+        if (far > LIGHT_MAX || !this.getChunk(cx + dx, cz + dz)?.light) continue;
+        stale.push([far, cx + dx, cz + dz]);
+      }
+    }
+    stale.sort((a, b) => a[0] - b[0]);
+    for (const [, sx, sz] of stale) later(sx, sz);
   }
 
   /** Reports the chunks named by a mask of `updateLight`, around chunk (cx, cz). */

@@ -37,3 +37,30 @@ who hit any creature of the camp since the camp was. At the kill the host gives 
 **Tests and tools.** Test story `kit-room` (`KIT_ROOM`: markers `room.store`, `room.spare`, `room.plate`, `room.on`, `room.door`, `room.gate`; flag `door.open`);
 lab scenario `keepsake`. In test mode (`test=1`) `openRoom` ignores `rooms: false`; menus never offer such a room.
 `trialNet.test.ts`, `tellNet.test.ts`, `keepsakeNet.test.ts`, `shareNet.test.ts` in `src/net/`, `e2e/mpTrial.spec.ts`.
+
+## The dark in rooms (H2)
+
+**Where the light comes from.** Murklings live by the stored light of their area. Where the host stands, its own world has it. Where only a
+guest stands, the host keeps a second lit `World` (`SideWorld`, `src/net/sideWorld.ts`): the same seed, generator and `edits`, only the
+chunks of dark areas with a guest within `SIDE_WORLD_RADIUS` (horizontally) and one ring around them. Before each creature tick it generates or
+lights **at most one chunk**; an area whose last guest left is dropped after `SIDE_WORLD_DROP_MS`; while
+a guest is near it stays, also when the host joins it. Without such a guest it holds nothing. It is never
+saved and never drawn. The trial's two areas need about 34 ticks (1.7 s) until the pack wakes.
+
+**Edits.** `HostSession.noteEdit` tells the `FarReader` and the side world of every change, whoever made it. Its light is right after any edits
+(`side.world.verifyLight()` is 0) a few ticks later: where the quick update cannot do it, `World.setBlock(…, later)` names the stale chunks
+and each is lit again in a tick of its own, the edit's own chunk first.
+
+**One source per area.** `CreatureWorld.darkView(area)` gives a pack its world: the host's own if that has all the area's chunks lit, else the side
+world, never a mix. The stamps of both are told apart by their last bit, so a change of source is a change like any other: the grid is
+worked out again, the creatures stay. `HostCreatureWorld` reads blocks from the host's chunk, else the side world's, else the `FarReader`. A pack that
+falls asleep forgets its stamp (`DarkPack.asleep`).
+
+**Time** is the room's clock (`sim.setTime` in `HostSession.stepCreatures`).
+
+**Bites on a guest** wait `STRIKE_GRACE_MS` like every strike; then they land only if the guest's latest pose stands in the dark
+(`HeldStrike.bite`). Distance does not save, only light, as alone. The guest runs no pack; it draws rows as for every creature.
+
+**The bot in a room.** `hostingBot(story)` (`src/testing/roomBot.ts`): the story bot as the host; guests join its `rig` before `runner.play()`.
+
+**Tests.** `src/net/darkNet.test.ts`, `src/net/trialRoom.slow.test.ts`, `e2e/mpTrial.spec.ts`. `creatures.side.jobs` counts chunks made or lit.

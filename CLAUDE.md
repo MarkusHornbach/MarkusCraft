@@ -125,8 +125,8 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   stored light of every lit chunk equals what the slow reference (`lightCheck.ts`) works
   out from the blocks. `World.verifyLight()` counts the cells that differ; tests of
   anything that touches blocks or chunks end with it being 0. If fast code and reference
-  disagree, the reference decides. Stored light is written only by `World.light` and
-  `World.setBlock`. Details: `src/world/CLAUDE.md`.
+  disagree, the reference decides. Stored light is written only by `World.light`,
+  `World.setBlock` and `World.unlight`. Details: `src/world/CLAUDE.md`.
 - **Determinism.** No `Math.random()` and no `Date.now()` in `world/`, `player/`, `util/`
   or texture generation. Randomness comes from the seeded RNG; time comes in as a parameter.
   The same seed must always produce the same world and the same textures.
@@ -320,10 +320,10 @@ hold:
 Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part                | Plan                          | Report                      | Before changing                                                        |
-| ------------------- | ----------------------------- | --------------------------- | ---------------------------------------------------------------------- |
-| Chain 1             | –                             | `docs/chain-1-report.md`    | the skill `implement-plan`, `unseen` players, the deferred rule        |
-| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` | H1: rooms, `tell`, keepsakes, shared drops (`docs/story-3-details.md`) |
+| Part                | Plan                          | Report                              | Before changing                                                                               |
+| ------------------- | ----------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| Chain 1             | –                             | `docs/chain-1-report.md`            | the skill `implement-plan`, `unseen` players, the deferred rule                               |
+| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md`, `-h2-` | H1: rooms, `tell`, keepsakes, shared drops; H2: the dark in rooms (`docs/story-3-details.md`) |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open

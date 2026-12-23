@@ -89,7 +89,7 @@ equals what the slow reference (`lightCheck.ts`) works out from the blocks.
 or chunks end with it being 0. If fast code and reference disagree, the reference
 decides. Stored light is written only by `World.light` (the lighting job, `lightChunk`)
 and `World.setBlock` (`updateLight`, or `lightChunk` again where a chunk around the edit
-is not lit); `pipeline.test.ts` guards that.
+is not lit); `World.unlight` takes it away (Story 3 H2). `pipeline.test.ts` guards that.
 
 The torch emits 14 (`TORCH_LIGHT`), and so does Emberglass (block 28, a cutout cube of
 opacity 0, `EMBERGLASS_LIGHT`, Story 2a); tests of other emitters pass `TEST_LIGHT`

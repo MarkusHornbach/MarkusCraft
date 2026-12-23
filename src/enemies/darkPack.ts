@@ -107,8 +107,19 @@ export class DarkPack {
     return planar(ax, az);
   }
 
+  /** Where the area's blocks and light are read (a room's host has two worlds, Story 3 H2). */
+  private source(world: CreatureWorld): CreatureWorld {
+    return world.darkView?.(this.place.id) ?? world;
+  }
+
+  /** Its camp went to sleep: whatever changes until it wakes, the grid is worked out again. */
+  asleep(): void {
+    this.stamp = -1;
+  }
+
   /** The newest stamp of the area's chunks, or −1 while one is not loaded and lit. */
-  private stampOf(world: CreatureWorld): number {
+  private stampOf(from: CreatureWorld): number {
+    const world = this.source(from);
     if (!world.changedAt || !world.lightAt) return -1;
     const g = this.grid;
     let newest = 0;
@@ -173,7 +184,7 @@ export class DarkPack {
     if (rebuilt) {
       this.stamp = stamp;
       this.day = day;
-      this.grid.rebuild(world, day);
+      this.grid.rebuild(this.source(world), day);
       this.ready = this.grid.homeCount > 0;
       this.rebuilds++;
     }

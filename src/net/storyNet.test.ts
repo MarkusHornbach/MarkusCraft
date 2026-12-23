@@ -664,9 +664,9 @@ describe('a closed ground in a room (Trial 1b)', () => {
     const { rig, gs } = await storyRoom(story, 2, { creatures: sim, hostChunks: 2 });
     const [g, other] = gs;
     const camp = marker(story, 'yard.camp');
-    // Without the meadow's Tufthops (Trial 1e).
+    // Without the meadow's Tufthops (Trial 1e) and the ledge's Murklings (Story 3 H2).
     const stumps = () =>
-      sim.creatures.slice(0, sim.count).filter((c) => c.species.id !== SpeciesId.TUFTHOP);
+      sim.creatures.slice(0, sim.count).filter((c) => c.species.id === SpeciesId.SNARLSTUMP);
     const feet: [number, number, number] = [camp[0] + 0.5, camp[1], camp[2] + 0.5];
     give(rig, g, Item.IRON_SWORD);
     await stand(rig, g, feet);
