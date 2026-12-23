@@ -1,9 +1,15 @@
 ---
 name: implement-plan
-description: Implement one part of a committed MarkusCraft phase plan (docs/<name>-plan.md). Always asks the owner interactively first, whether to hand this session's branch over to a new cloud session (default) or to implement in the current session on the current branch, and whether to use Sonnet (default) or Opus. The implementing session works and pushes on this branch (no new branch, no PR for the plan first), opens one PR from it into main when the part is done, watches CI and squash-merges the PR itself once CI result is green. Use when the owner asks to "implement the plan", "start the next part", "run part X of the plan", "in a new session" or "in this session", or similar. Arguments (optional): the plan file, the part.
+description: Implement one part of a committed MarkusCraft phase plan (docs/<name>-plan.md), or all its packages as a chain. For one part it always asks the owner interactively first, whether to hand this session's branch over to a new cloud session (default) or to implement in the current session on the current branch, and whether to use Sonnet (default) or Opus. The implementing session works and pushes on this branch (no new branch, no PR for the plan first), opens one PR from it into main when the part is done, watches CI and squash-merges the PR itself once CI result is green. Use when the owner asks to "implement the plan", "start the next part", "run part X of the plan", "in a new session" or "in this session", or similar. Also chain mode: "start the chain", "run all packages of the plan", "resume the chain": the owner starts once and every package of the plan gets its own new session, one after the other, until the plan is finished or a stop rule applies. Arguments (optional): the plan file, the part, or "chain" / "resume".
 ---
 
-# Implement a plan part
+# Implement a plan part, or a chain of packages
+
+**Two modes.** This file is the mode for **one part**, with two questions. **Chain mode** (all
+packages of a plan, one question at the start, a session per package) is in
+`.claude/skills/implement-plan/chain.md`: if the owner asks for the chain, or to resume it, read
+that file and follow it instead of the steps below. While a chain runs (the issue "Chain status",
+label `chain`, says `running`), start no part of its plan here.
 
 The owner plans a phase in an interactive session that commits the plan to that session's
 branch without opening a PR. This skill has **one part** of the plan implemented on **that same
@@ -34,6 +40,10 @@ answer counts for this run only. The default is the first option, marked "(Recom
 1. **Where should part <part> be implemented?**
    - "New session (Recommended)": a new cloud session takes this branch over; this session stops pushing.
    - "This session": no new session; the current session implements the part on the current branch.
+   - Only if the plan has a table "Packages" (`docs/packages.md`) with more than one package left:
+     "Chain: all packages", its description naming the packages in order with their models and that
+     the sessions merge by themselves. If chosen, do not ask question 2; go on with
+     `.claude/skills/implement-plan/chain.md`, section 1.
 2. **Which model should implement it?**
    - "Sonnet (Recommended)"
    - "Opus"
@@ -106,7 +116,8 @@ rule 5). Merge it as soon as all of the following hold, without asking:
   pending or failed;
 - the PR is mergeable (`mergeable: true`, no conflicts) and has no review that requests changes
   and no unresolved review thread;
-- every acceptance criterion of the part is met and the report is committed.
+- every acceptance criterion of the part is met and the report is committed;
+- the tests the gate deferred ran once and are green (`docs/test-tiers.md`, "The deferred rule").
 Merge with `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f
 sha=<head commit>` (the PR title as the commit title, its number appended). If CI is red, wait
 for the whole run, collect every failing test (the `report` job's summary, the deferred list of

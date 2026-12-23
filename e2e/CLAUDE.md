@@ -115,6 +115,8 @@ code alphabet (no I, O, 0, 1).
 Open heavy pages (`openTestPlayer` generates a world) before a room opens: on a busy CI
 runner a load seconds long can starve a guest past the heartbeat, which then rejoins with a
 new id (`docs/fix-mp-list-report.md`).
+In a test with four or more pages, a player whose picture is never looked at is opened with
+`unseen: true` (it rasterizes nothing; the page loads up to four times faster).
 
 ## Multiplayer tests and the one room time
 
