@@ -925,6 +925,7 @@ export class Multiplayer {
       onDeath: (cause) => listener.onDeath?.(cause),
       onFlags: (flags, changes, fired, said) => listener.onFlags?.(flags, changes, fired, said),
       onSign: (cell, view) => listener.onSign?.(cell, view),
+      onTell: (codes) => listener.onTell?.(codes),
     };
   }
 

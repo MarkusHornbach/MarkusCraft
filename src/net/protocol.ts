@@ -23,6 +23,7 @@ import {
   SIGN_TEXTS_MAX,
   STACK_SIZE,
   STORY_SAID_MAX,
+  TELL_CODES_MAX,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
 } from '../game/config';
@@ -249,6 +250,15 @@ export interface FlagsMessage {
   said: string[];
 }
 
+/**
+ * Story 3 H1: words for the one guest it is sent to: codes of `src/story/tells.ts`, shown by
+ * its screen in its own language. Codes this build does not know are ignored.
+ */
+export interface TellMessage {
+  t: 'tell';
+  codes: string[];
+}
+
 /** A task the last change finished, and the name of the player whose action did it. */
 export interface TaskDoneBy {
   task: number;
@@ -315,6 +325,7 @@ export type HostMessage =
   /** The world's task book changed (Phase 8 part A2), with the tasks that change finished. */
   | { t: 'progress'; progress: WorldProgress; done: TaskDoneBy[] }
   | FlagsMessage
+  | TellMessage
   | { t: 'blocks'; by: number; changes: number[] }
   | ChestMessage
   /** Who has a chest open (Phase 8 part B3a); `ids` empty: the chest was broken. */
@@ -920,6 +931,11 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
         const said = arr(m, 'said', STORY_SAID_MAX);
         if (!said.every(isFlagName)) fail('said');
         return { t: 'flags', set, clear, said: said as string[] };
+      }
+      case 'tell': {
+        const codes = arr(m, 'codes', TELL_CODES_MAX);
+        if (codes.length === 0 || !codes.every(isFlagName)) fail('codes');
+        return { t: 'tell', codes: codes as string[] };
       }
       case 'blocks': {
         const changes = arr(m, 'changes', MAX_MESSAGE_BYTES);

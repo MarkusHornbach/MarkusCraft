@@ -38,6 +38,18 @@ function freeToStand(reader: StandReader, x: number, y: number, z: number): bool
 }
 
 /**
+ * Where a player bound to the campfire in `cell` wakes: beside it if it still stands and has
+ * room; null (also without a binding): at the world start.
+ */
+export function campfireStand(
+  cell: readonly [number, number, number] | null,
+  reader: StandReader,
+): Stand | null {
+  if (!cell || reader.getBlock(cell[0], cell[1], cell[2]) !== Block.CAMPFIRE) return null;
+  return respawnStand(cell, reader);
+}
+
+/**
  * The first free standing cell beside the campfire in `cell`, in a fixed order; null if none
  * is free (the caller falls back to the world start).
  */

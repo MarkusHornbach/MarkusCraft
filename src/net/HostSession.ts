@@ -28,6 +28,7 @@ import { StoryBlocks, blockAtCells, storyCell } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
 import { hostileRulesOf } from '../story/rules';
 import { storyById } from '../story/story';
+import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
 import { type StoryState, type StoryStep, flagChanges } from '../story/triggers';
 import type { StoryRef } from '../save/saveFormat';
 import {
@@ -47,11 +48,13 @@ import {
   POSE_SEND_HZ,
   START_POSE_RADIUS,
   STORY_SAID_MAX,
+  TELL_CODES_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { REST_MORNING_TIME } from '../game/config';
 import { type RestSpot, isNight, movedAway } from '../health/rest';
 import { isTargeted } from '../hunting/simReader';
+import { campfireStand } from '../health/respawn';
 import { withoutBinding } from '../actions/respawnBinding';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
 import { timeAfter, wrapTime } from '../world/dayNight';
@@ -1049,9 +1052,12 @@ export class HostSession {
     this.runProgress(member, events, changed);
     // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
     let read: StoryRead | null = null;
+    let hint = false;
     if (beaten !== null) this.hostBeaten(member, beaten);
     if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
     else if (result.ok && action.kind === 'hint') this.hostHint(member, action.task);
+    else if (result.ok && action.kind === 'rest')
+      hint = this.hostFireHint(member, result.fire === 'fed');
     else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
       this.o.listener.onResult(action, result);
@@ -1077,6 +1083,13 @@ export class HostSession {
       });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
+    }
+    if (result.ok) {
+      this.tell(member, [
+        ...tellsOfResult(result),
+        ...(hint ? (['fire.hint'] as const) : []),
+        ...(result.death ? this.deathTells(member, result.death.foodLost === true) : []),
+      ]);
     }
     // The player's own screen learnt it from the result; the others get the notice.
     if (result.ok && result.death) this.announceDeath(member, result.death.cause, false);
@@ -1223,8 +1236,9 @@ export class HostSession {
     if (out.record !== member.record) this.setRecord(member, out.record);
     if (!out.died) return false;
     // No result tells this player: its screen learns the death like the others.
-    if (member === this.self) this.o.listener.onDeath?.(out.died, out.foodLost === true);
+    if (member === this.self) this.o.listener.onDeath?.(out.died);
     this.announceDeath(member, out.died, true);
+    this.tell(member, this.deathTells(member, out.foodLost === true));
     return true;
   }
 
@@ -1462,6 +1476,38 @@ export class HostSession {
     if (step) this.storyRound(batch, step);
     this.runSettle(batch);
     this.endStory(batch);
+  }
+
+  /**
+   * An accepted `rest`, then the settle: whether this use of a fire is the first with fuel
+   * carried (Trial 1c), so that its hint is told to this player.
+   */
+  private hostFireHint(member: Member, fed: boolean): boolean {
+    const batch = this.beginStory(member);
+    if (!this.story || !batch) return false;
+    const step = this.story.fireHint(member.record, fed);
+    if (step) this.storyRound(batch, step);
+    this.runSettle(batch);
+    this.endStory(batch);
+    return step !== null;
+  }
+
+  /** What a death cost the player, for its waking (Trial 1c). */
+  private deathTells(member: Member, foodLost: boolean): TellCode[] {
+    const rules = this.story?.rules;
+    if (!rules?.death) return [];
+    return tellsOfDeath(
+      rules,
+      foodLost,
+      campfireStand(member.record.respawn, this.reader) !== null,
+    );
+  }
+
+  /** Words for one player alone (Story 3 H1): its own screen, or one `tell` to the guest. */
+  private tell(member: Member, codes: readonly TellCode[]): void {
+    if (codes.length === 0) return;
+    if (member === this.self) this.o.listener.onTell?.(codes);
+    else this.send(member, { t: 'tell', codes: codes.slice(0, TELL_CODES_MAX) });
   }
 
   /** Trial 1b: a closed ground's camp was beaten: its flag goes out like any flag change. */

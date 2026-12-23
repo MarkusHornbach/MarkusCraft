@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayerRecord } from '../actions/playerRecord';
-import { FLAGS_MAX, MAX_MESSAGE_BYTES, SIGN_TEXTS_MAX, STORY_SAID_MAX } from '../game/config';
+import {
+  FLAGS_MAX,
+  MAX_MESSAGE_BYTES,
+  SIGN_TEXTS_MAX,
+  STORY_SAID_MAX,
+  TELL_CODES_MAX,
+} from '../game/config';
 import { mulberry32 } from '../util/rng';
 import {
   compactPose,
@@ -141,6 +147,8 @@ const HOST: HostMessage[] = [
   // Story rooms a 6.4: the sign's variant, the protected refusal, the flags message.
   { t: 'result', seq: 12, ok: true, notices: [], sign: 1 },
   { t: 'result', seq: 13, ok: true, notices: [], sign: -1 },
+  // Story 3 H1: words for one guest.
+  { t: 'tell', codes: ['woke.food', 'woke.fire'] },
   { t: 'result', seq: 14, ok: false, reason: 'protected' },
   { t: 'result', seq: 15, ok: false, reason: 'done' },
   { t: 'flags', set: ['gate.open', 'once.open-gate'], clear: ['a'], said: ['fill-socket'] },
@@ -552,6 +560,15 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(refused({ t: 'action', seq: 1, action: { kind: 'hint', task: 1000, x: 1 } })).toBe(
       false,
     );
+  });
+
+  it('Story 3 H1: refuses malformed words for one guest', () => {
+    const taken = (codes: unknown) => decodeHostMessage(JSON.stringify({ t: 'tell', codes })).ok;
+    expect(taken(['fire.fed'])).toBe(true);
+    expect(taken(['of-a.newer-build'])).toBe(true);
+    expect(taken(Array.from({ length: TELL_CODES_MAX }, () => 'a'))).toBe(true);
+    expect(taken(Array.from({ length: TELL_CODES_MAX + 1 }, () => 'a'))).toBe(false);
+    for (const bad of [[], [1], ['A text'], 'fire.fed', undefined]) expect(taken(bad)).toBe(false);
   });
 
   it('10 000 seeded random strings are refused without throwing', () => {

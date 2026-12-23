@@ -13,6 +13,7 @@ import {
 import type { GameMode } from '../actions/playerRecord';
 import { signView } from '../story/signs';
 import { storyById } from '../story/story';
+import { isTellCode } from '../story/tells';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { type FlagChange, flagChanges } from '../story/triggers';
 import {
@@ -647,6 +648,11 @@ export class ClientSession implements Session {
         this.flagsReceived++;
         this.adoptFlags(m.set, m.clear, m.said);
         break;
+      case 'tell': {
+        const codes = m.codes.filter(isTellCode);
+        if (codes.length > 0) this.o.listener.onTell?.(codes);
+        break;
+      }
       case 'record': {
         const before = this.current;
         this.current = this.breakClock.view(m.record);

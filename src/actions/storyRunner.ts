@@ -33,7 +33,6 @@ import {
 } from '../story/triggers';
 import { isSolid } from '../world/blocks';
 import type { GameMode, PlayerRecord } from './playerRecord';
-import type { HelpText } from '../text/text';
 
 /**
  * What a session needs to run a story (Kit 1a): its triggers and areas, its book's tables,
@@ -337,14 +336,13 @@ export class StoryRunner {
 
   /**
    * Trial 1c: a fire was used by a player who carries (or just burned) the story's fuel: the
-   * hint to say with its flag's step, once in a world; null otherwise.
+   * flag's step of its hint (`fire.hint` is told to that player), once in a world; else null.
    */
-  fireHint(record: PlayerRecord, fed: boolean): { step: StoryStep; text: HelpText } | null {
+  fireHint(record: PlayerRecord, fed: boolean): StoryStep | null {
     const fire = this.config.rules?.fire;
     if (!fire || this.current.flags.has(FIRE_HINT_FLAG)) return null;
     if (!fed && !record.slots.some((s) => s?.item === fire.fuel)) return null;
-    const step = this.applyStep([FIRE_HINT_FLAG], []);
-    return step && { step, text: fire.hint };
+    return this.applyStep([FIRE_HINT_FLAG], []);
   }
 
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */

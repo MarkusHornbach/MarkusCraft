@@ -90,6 +90,8 @@ export interface RigGuest {
   viewers: ChestViewers[];
   /** Deaths the host told this guest of itself (`died` with its own id, Phase 9B2). */
   deaths: DamageCause[];
+  /** Story 3 H1: the words told to this player alone, one list per report. */
+  tells: string[][];
   /** Records the guest's screen was told (Phase 9B2: health). */
   records: PlayerRecord[];
   /** Story rooms a: the flag reports and sign views the guest's screen was told. */
@@ -220,6 +222,8 @@ export class Rig {
   readonly hostViewers: ChestViewers[] = [];
   /** Deaths the host's screen was told of without a result (`onDeath`, Phase 9B2). */
   readonly hostDeaths: DamageCause[] = [];
+  /** Story 3 H1: the words told to the host's own player alone. */
+  readonly hostTells: string[][] = [];
   /** Story rooms a: the flag reports and sign views the host's screen was told. */
   readonly hostFlagReports: FlagReport[] = [];
   readonly hostSigns: SignReport[] = [];
@@ -289,6 +293,7 @@ export class Rig {
         onPeer: (event) => this.hostPeers.push(event),
         onViewers: (viewers) => this.hostViewers.push(viewers),
         onDeath: (cause) => this.hostDeaths.push(cause),
+        onTell: (codes) => this.hostTells.push([...codes]),
         onFlags: (flags, changes, fired, said) =>
           this.hostFlagReports.push(flagReport(flags, changes, fired, said)),
         onSign: (cell, view) => this.hostSigns.push({ cell: { ...cell }, view }),
@@ -341,6 +346,7 @@ export class Rig {
       states: [],
       viewers: [],
       deaths: [],
+      tells: [],
       records: [],
       flagReports: [],
       signs: [],
@@ -383,6 +389,7 @@ export class Rig {
         onViewers: (viewers) => guest.viewers.push(viewers),
         onPlayer: (record) => guest.records.push(record),
         onDeath: (cause) => guest.deaths.push(cause),
+        onTell: (codes) => guest.tells.push([...codes]),
         onFlags: (flags, changes, fired, said) => {
           guest.flagReports.push(flagReport(flags, changes, fired, said));
           guest.order.push('flags');

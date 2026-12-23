@@ -34,6 +34,8 @@ import {
   storyConditionContext,
 } from './storyRunner';
 import type { HelpText } from '../text/text';
+import { campfireStand } from '../health/respawn';
+import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
 
 export type { SessionStory } from './storyRunner';
 
@@ -70,9 +72,13 @@ export interface SessionListener {
   /**
    * The local player died without an answer to its own action telling it (Phase 9 part
    * B2: damage the session applied itself, 9D's creature hits); the record is as it wakes.
-   * `foodLost` (Trial 1c): the death took food it carried.
    */
-  onDeath?(cause: DamageCause, foodLost?: boolean): void;
+  onDeath?(cause: DamageCause): void;
+  /**
+   * Story 3 H1: words for this player alone, as codes of `src/story/tells.ts`: after the
+   * `onResult` or `onDeath` they belong to.
+   */
+  onTell?(codes: readonly TellCode[]): void;
   /**
    * The world's flags changed (Kit 1a, story worlds): the whole set, what changed and the
    * triggers that fired (none when the lab's flag door set them) and (Story 1a) the `say`
@@ -127,6 +133,8 @@ export interface LocalHost {
     /** Camp 1a: the recorded edits (placed blocks keep their leaves); tests may leave them out. */
     readonly edits?: ReadonlyMap<string, ReadonlyMap<number, number>>;
     setState?(x: number, y: number, z: number, state: BlockState | null): boolean;
+    /** A block also of a chunk that is not loaded (Story 3 H1: the bound campfire at a death). */
+    peekBlock?(x: number, y: number, z: number, cache: Map<string, Uint8Array>): number;
   };
   mode: GameMode;
   /** Pose of the local player. */
@@ -316,13 +324,30 @@ export class LocalSession implements Session {
     this.stepFlags();
   }
 
-  /** Trial 1c: the hint of the first fire used with fuel carried, once in a world. */
-  private sayFireHint(fed: boolean): void {
-    const hint = this.runner?.fireHint(this.current, fed);
-    if (!hint) return;
-    const { step, text } = hint;
-    this.listener.onFlags?.(step.state.flags, step.changes, [], [text]);
+  /** Trial 1c: the first fire used with fuel carried in this world: its hint is due. */
+  private fireHint(fed: boolean): boolean {
+    const step = this.runner?.fireHint(this.current, fed);
+    if (!step) return false;
+    this.listener.onFlags?.(step.state.flags, step.changes, [], []);
     this.stepFlags();
+    return true;
+  }
+
+  /** What a death cost, for its waking (Trial 1c); the player's respawn point is kept in it. */
+  private deathTells(foodLost: boolean): TellCode[] {
+    const { world } = this.host;
+    const cache = new Map<string, Uint8Array>();
+    const reader = {
+      getBlock: (x: number, y: number, z: number) =>
+        world.peekBlock?.(x, y, z, cache) ?? world.getBlock(x, y, z),
+    };
+    const rules = this.runner?.rules;
+    if (!rules?.death) return [];
+    return tellsOfDeath(rules, foodLost, campfireStand(this.current.respawn, reader) !== null);
+  }
+
+  private tell(codes: readonly TellCode[]): void {
+    if (codes.length > 0) this.listener.onTell?.(codes);
   }
 
   /** A record with new XP (Trial 1c: full health at a level-up, where the story says so). */
@@ -435,7 +460,10 @@ export class LocalSession implements Session {
       this.current = out.record;
       this.listener.onPlayer(out.record);
     }
-    if (out.died) this.listener.onDeath?.(out.died, out.foodLost === true);
+    if (out.died) {
+      this.listener.onDeath?.(out.died);
+      this.tell(this.deathTells(out.foodLost === true));
+    }
     return out.died !== null;
   }
 
@@ -548,9 +576,16 @@ export class LocalSession implements Session {
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
     if (result.ok && decoded.action.kind === 'hint') this.openHint(decoded.action.task);
     if (beaten !== null) this.beatCamp(beaten);
-    if (result.ok && decoded.action.kind === 'rest') this.sayFireHint(result.fire === 'fed');
+    const hint =
+      result.ok && decoded.action.kind === 'rest' && this.fireHint(result.fire === 'fed');
     // Kit 1a: the triggers look at the world after every accepted action.
     if (result.ok && this.runner) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);
+    if (!result.ok) return;
+    this.tell([
+      ...tellsOfResult(result),
+      ...(hint ? (['fire.hint'] as const) : []),
+      ...(result.death ? this.deathTells(result.death.foodLost === true) : []),
+    ]);
   }
 }
