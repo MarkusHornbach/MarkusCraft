@@ -56,7 +56,9 @@ The planning session's run for `main` (`f5cc65c`, run 51292361691): green, 730 t
 
 ## The deferred tests
 
-The gate defers most of the related browser tests to the nightly. They run once on this branch through `repeat.yml` before the merge.
+The gate ran 130 browser tests and deferred 301 to the nightly (the plan had measured 99; `Game.ts` and `config.ts` select more areas).
+All 301 ran once on this branch through `repeat.yml`, in two halves (runs 51303531187 and 51303534692): green. They ran next to the gate, not
+after it, on the same commit. The eight slow unit files the gate defers ran in the session: green.
 
 ## Feel values chosen as constants
 
