@@ -17,18 +17,18 @@ Plan: `docs/language-1-plan.md`, sections 5 to 7. Branch `claude/laughing-euler-
 
 ## Acceptance criteria
 
-| AC    | Result | Where                                                                                                                       |
-| ----- | ------ | --------------------------------------------------------------------------------------------------------------------------- |
-| AC2.1 | met    | `src/text/text.test.ts` (`@ts-expect-error`)                                                                                |
-| AC2.2 | met    | the same file                                                                                                               |
-| AC2.3 | met    | `e2e/german.spec.ts`, two tests                                                                                             |
-| AC2.4 | met    | the same file, `src/text/text.test.ts`; no reference changed                                                                |
-| AC2.5 | met    | `expectFits` in `e2e/german.ts`                                                                                             |
-| AC3.1 | met    | `e2e/german.spec.ts`, three walks; equal texts must be on the list `SAME`                                                   |
-| AC3.2 | met    | the same walks: menus and world by mouse and touch, the later screens (chapters 1 to 8, map, controller, Creative) by mouse |
-| AC3.3 | met    | `e2e/mpLanguage.spec.ts`                                                                                                    |
-| AC3.4 | met    | `e2e/german.spec.ts`; left out: ids, creation and play time                                                                 |
-| AC3.5 | met    | `e2e/german.spec.ts`: every row as high as on the English page                                                              |
+| AC    | Result | Where                                                                                                                           |
+| ----- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| AC2.1 | met    | `src/text/text.test.ts` (`@ts-expect-error`)                                                                                    |
+| AC2.2 | met    | the same file                                                                                                                   |
+| AC2.3 | met    | `e2e/german.spec.ts`, two tests                                                                                                 |
+| AC2.4 | met    | the same file, `src/text/text.test.ts`; no reference changed                                                                    |
+| AC2.5 | met    | `expectFits` in `e2e/german.ts`                                                                                                 |
+| AC3.1 | met    | `e2e/german.spec.ts`, three walks; equal texts must be on the list `SAME`                                                       |
+| AC3.2 | met    | the same walks: menus and world by mouse and touch, the later screens (chapters 1 to 8, map, controller, Creative) at 960 × 540 |
+| AC3.3 | met    | `e2e/mpLanguage.spec.ts`                                                                                                        |
+| AC3.4 | met    | `e2e/german.spec.ts`; left out: ids, creation and play time                                                                     |
+| AC3.5 | met    | `e2e/german.spec.ts`: every row as high as on the English page                                                                  |
 
 ## Decisions and deviations
 

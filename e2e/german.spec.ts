@@ -46,8 +46,13 @@ const SAME = new Set([
   ...['MarkusCraft', 'Probe', 'Language / Sprache', 'ABC123', 'English', 'Deutsch'],
   ...LOOKS.map((look) => look.name),
   ...['W A S D', 'F', 'C', 'E', 'M', 'Z', 'F3', 'Esc'],
+  // The lettering on a controller, and the test lab's own buttons (a developer tool).
+  ...['A', 'B', 'Y', 'LB', 'RB', 'LT', 'RT', 'Start', 'Select'],
+  ...['Test lab: Splitting stacks', 'Restart scenario', 'Dev tools', 'Back to test lab'],
   ...['Name', 'Normal', 'Code', 'Pause', 'Sand', 'Version', '2 Chunks'],
 ]);
+/** The build's commit: letters or not, as it happens. */
+const BUILD = / \[[^\]]*net-build\]$/;
 /** The stories' names and blurbs are translated in part 1c. */
 const PART_1C = /\[world-tale-(name|blurb)\]$/;
 /** Numbers, codes, builds and addresses: no letters that make a word. */
@@ -91,7 +96,8 @@ for (const walk of ['menus', 'world', 'late'] as const) {
     for (const [screen, texts] of german) {
       for (const text of texts) {
         const words = text.replace(/ \[[^\]]*\]$/, '');
-        if (NO_WORDS.test(words) || SAME.has(words) || PART_1C.test(text)) continue;
+        if (NO_WORDS.test(words) || SAME.has(words) || BUILD.test(text) || PART_1C.test(text))
+          continue;
         if (english.get(screen)?.includes(text)) left.push(`${screen}: ${text}`);
       }
     }

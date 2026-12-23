@@ -94,6 +94,7 @@ export async function walkWorld(page: Page, lang: Lang, touch: boolean, visit: V
   };
   await storeSettings(page);
   if (touch) await withoutFullscreen(page);
+  else await installFakePads(page);
   await page.goto(`/?lab=split&lang=${lang}`);
   await untilReady(page);
   await press('.pause-screen .play-button');
@@ -136,6 +137,12 @@ export async function walkWorld(page: Page, lang: Lang, touch: boolean, visit: V
   await page.locator('.sign-title').waitFor({ state: 'visible' });
   await visit('sign');
   await press('.sign-close');
+  if (touch) return;
+  const pad = new Pad(page);
+  await pad.connect();
+  await pad.tap(BUTTON.START);
+  await page.locator('.pause-screen .controls-list').waitFor({ state: 'visible' });
+  await visit('pause menu with a controller');
 }
 
 /**
@@ -178,9 +185,6 @@ export async function walkLate(page: Page, lang: Lang, _touch: boolean, visit: V
   await visit('inventory with a controller');
   await pad.tap(BUTTON.B);
   await shows('play');
-  await pad.tap(BUTTON.START);
-  await page.locator('.pause-screen .controls-list').waitFor({ state: 'visible' });
-  await visit('pause menu with a controller');
 
   await openGame(page, { lang });
   await page.keyboard.press('KeyE');
