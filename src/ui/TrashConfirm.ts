@@ -56,9 +56,13 @@ export class TrashConfirm {
     parent.appendChild(this.element);
   }
 
-  /** "Throw away 12 Stone?" (the count only above one). */
-  show(label: string, count: number): void {
-    this.question.textContent = `Throw away ${count > 1 ? `${count} ` : ''}${label}?`;
+  /**
+   * "Throw away 12 Stone?" (the count only above one, or when it was chosen: a part of a
+   * stack, Language 1a).
+   */
+  show(label: string, count: number, chosen = false): void {
+    const number = count > 1 || chosen ? `${count} ` : '';
+    this.question.textContent = `Throw away ${number}${label}?`;
   }
 
   get text(): string {

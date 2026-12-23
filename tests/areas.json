@@ -462,6 +462,20 @@
       "rank": 1
     },
     {
+      "area": "ui-split",
+      "paths": [
+        "src/ui/SplitPicker.ts",
+        "src/ui/SplitChoice.ts",
+        "src/ui/ChestScreen.ts",
+        "src/ui/InventoryScreen.ts",
+        "src/items/inventory.ts",
+        "src/actions/actions.ts",
+        "src/actions/apply.ts"
+      ],
+      "specs": ["e2e/split.spec.ts", "e2e/splitTouch.spec.ts", "e2e/mpSplit.spec.ts"],
+      "rank": 1
+    },
+    {
       "area": "ui-chest",
       "paths": ["src/ui/ChestScreen.ts"],
       "specs": [

@@ -6,6 +6,7 @@ import { CHEST_SLOTS, HOTBAR_SLOTS, INVENTORY_SLOTS, QUICK_MOVE_MS } from '../ga
 import { getItemDef, itemLabel } from '../items/items';
 import { type InputMode, button, element, onActivate } from './activate';
 import { InfoLine } from './InfoLine';
+import { SplitChoice } from './SplitChoice';
 import { createItemIcon } from './itemIcon';
 import { QuestLine } from './TaskTracker';
 
@@ -20,6 +21,11 @@ export interface ChestScreenOptions {
   tiles: Uint8ClampedArray[];
   /** The picked slot onto another one; `item` is what the screen showed in `from`. */
   onMove: (from: ChestSlotRef, to: ChestSlotRef, item: number) => void;
+  /** The chosen part of the picked stack onto another slot (Language 1a). */
+  onMoveSome: (from: ChestSlotRef, to: ChestSlotRef, item: number, count: number) => void;
+  /** "Split" was pressed; and: its picked slot is gone while the picker is open. */
+  onSplit: (choice: SplitChoice) => void;
+  onSplitDrop: () => void;
   /** A stack to the other side (a double activation, or the controller's X). */
   onQuickMove: (from: ChestSlotRef, item: number) => void;
   onTakeAll: () => void;
@@ -46,6 +52,7 @@ export class ChestScreen {
   private readonly grid: HTMLElement;
   /** The pointed-at slot's item with its facts (Phase 9 part E1). */
   private readonly info: InfoLine;
+  private readonly split: SplitChoice;
   private readonly chestNodes: HTMLButtonElement[] = [];
   private readonly playerNodes: HTMLButtonElement[] = [];
   private readonly chestShown: Shown[] = new Array<Shown>(CHEST_SLOTS).fill(null);
@@ -85,6 +92,18 @@ export class ChestScreen {
     const panel = element('div', 'chest-panel');
     this.element.appendChild(panel);
 
+    this.info = new InfoLine(panel);
+    this.split = new SplitChoice('menu-button chest-split', {
+      info: this.info,
+      nowMs: options.nowMs,
+      onAsk: (choice) => {
+        // The source chosen again after this puts it down: no quick move.
+        this.lastPick = null;
+        options.onSplit(choice);
+      },
+      onDrop: options.onSplitDrop,
+    });
+
     const header = element('div', 'chest-header');
     const title = element('h2', 'chest-title', 'Chest');
     this.viewers = element('span', 'chest-viewers', '');
@@ -96,7 +115,7 @@ export class ChestScreen {
     close.dataset.padBack = '';
     onActivate(close, (via) => options.onClose(via));
     const buttons = element('div', 'chest-buttons');
-    buttons.append(takeAll, close);
+    buttons.append(this.split.button, takeAll, close);
     header.append(title, this.quest.element, this.viewers, buttons);
     panel.appendChild(header);
 
@@ -119,7 +138,6 @@ export class ChestScreen {
     const bar = element('div', 'chest-grid chest-bar');
     bar.append(...this.playerNodes.slice(0, HOTBAR_SLOTS));
     panel.appendChild(bar);
-    this.info = new InfoLine(panel);
     panel.appendChild(this.info.element);
 
     panel.appendChild(element('div', 'chest-hint', HINT));
@@ -177,9 +195,13 @@ export class ChestScreen {
       return;
     }
     const stack = this.shownAt(picked);
+    const amount = this.split.amount;
+    // A slot that cannot take the chosen part says why; the amount stays chosen.
+    if (this.split.refuses(this.shownAt(ref))) return;
     this.setPicked(null);
     this.lastPick = null;
-    if (stack) this.options.onMove(picked, ref, stack.item);
+    if (stack && amount !== null) this.options.onMoveSome(picked, ref, stack.item, amount);
+    else if (stack) this.options.onMove(picked, ref, stack.item);
   }
 
   /** The controller's X on a focused slot: its stack to the other side. */
@@ -198,6 +220,8 @@ export class ChestScreen {
     this.gameMode = mode;
     this.element.dataset.mode = mode;
     this.grid.hidden = mode !== 'gathering';
+    // Creative counts mean nothing: there is no part of a stack.
+    this.split.button.hidden = mode !== 'gathering';
     this.quest.setReserved(mode === 'gathering');
   }
 
@@ -212,7 +236,7 @@ export class ChestScreen {
       const stack = slots[index] ?? null;
       const ref = { chest: true, slot: index };
       if (sameStack(this.chestShown[index], stack)) continue;
-      if (this.picked?.chest && this.picked.slot === index) this.setPicked(null);
+      if (this.picked?.chest && this.picked.slot === index) this.dropChanged();
       this.chestShown[index] = stack ? { ...stack } : null;
       this.paint(ref, stack);
     }
@@ -225,10 +249,16 @@ export class ChestScreen {
       node.classList.toggle('selected', index === selected);
       const stack = slots[index] ?? null;
       if (sameStack(this.playerShown[index], stack)) continue;
-      if (this.picked && !this.picked.chest && this.picked.slot === index) this.setPicked(null);
+      if (this.picked && !this.picked.chest && this.picked.slot === index) this.dropChanged();
       this.playerShown[index] = stack ? { ...stack } : null;
       this.paint({ chest: false, slot: index }, stack);
     }
+  }
+
+  /** The picked slot's stack changed (another player, a pickup): it is put down. */
+  private dropChanged(): void {
+    this.split.noteChange();
+    this.setPicked(null);
   }
 
   private paint(ref: ChestSlotRef, stack: Shown): void {
@@ -269,7 +299,14 @@ export class ChestScreen {
   private setPicked(ref: ChestSlotRef | null): void {
     if (this.picked) this.nodeAt(this.picked)?.classList.remove('picked');
     this.picked = ref;
-    if (ref) this.nodeAt(ref)?.classList.add('picked');
+    const node = ref ? (this.nodeAt(ref) ?? null) : null;
+    node?.classList.add('picked');
+    this.split.follow(node, ref ? this.shownAt(ref) : null);
+  }
+
+  /** Each step of the open screen. */
+  tick(): void {
+    this.info.tick(this.options.nowMs());
   }
 
   /** The info line's text (test API `infoLine()`). */

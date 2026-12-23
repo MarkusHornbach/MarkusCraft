@@ -73,6 +73,8 @@ import { type ChestHintInput, Hud, type UseVerb } from '../ui/Hud';
 import { ChestScreen } from '../ui/ChestScreen';
 import { SignPanel } from '../ui/SignPanel';
 import { GuidePanel } from '../ui/GuidePanel';
+import { SplitPicker } from '../ui/SplitPicker';
+import type { SplitChoice } from '../ui/SplitChoice';
 import { TrashConfirm } from '../ui/TrashConfirm';
 import {
   type GuideTarget,
@@ -568,7 +570,16 @@ export class Game {
   private readonly guidePanel: GuidePanel;
   private readonly trashConfirm: TrashConfirm;
   /** Guide 1a: the slot the bin's question is about, as the screen showed it. */
-  private trashOpen: { slot: number; item: number; count: number } | null = null;
+  private trashOpen: {
+    slot: number;
+    item: number;
+    count: number;
+    /** Language 1a: the chosen part of the stack; null: all of it. */
+    amount: number | null;
+  } | null = null;
+  /** Language 1a: the amount picker, and the screen's choice it asks for. */
+  private readonly splitPicker: SplitPicker;
+  private splitOpen: SplitChoice | null = null;
   /** Guide 1a: the page the guide panel shows, or null. */
   private guideOpen: GuideTarget | null = null;
   /** Opened from the quest book (over the open inventory), not by a chapter opening. */
@@ -824,7 +835,12 @@ export class Game {
     this.inventoryScreen = new InventoryScreen(this.root, {
       tiles: this.renderer.atlas.tiles,
       onMove: (from, to) => this.session.submit({ kind: 'moveStack', from, to }),
-      onDiscard: (slot) => this.askTrash(slot),
+      onMoveSome: (from, to, item, count) =>
+        this.session.submit({ kind: 'moveSome', from, to, item, count }),
+      onSplit: (choice) => this.openSplit(choice),
+      onSplitDrop: () => this.hideSplit(),
+      nowMs: () => this.nowMs(),
+      onDiscard: (slot, amount) => this.askTrash(slot, amount),
       onPalette: (item, barSlot) =>
         this.session.submit({
           kind: 'setBarSlot',
@@ -879,6 +895,22 @@ export class Game {
           item,
         });
       },
+      onMoveSome: (from, to, item, count) => {
+        const c = this.chestOpen;
+        if (!c) return;
+        this.session.submit({
+          kind: 'chestMoveSome',
+          ...c,
+          from: from.slot,
+          fromChest: from.chest,
+          to: to.slot,
+          toChest: to.chest,
+          item,
+          count,
+        });
+      },
+      onSplit: (choice) => this.openSplit(choice),
+      onSplitDrop: () => this.hideSplit(),
       onQuickMove: (from, item) => {
         const c = this.chestOpen;
         if (c) {
@@ -903,6 +935,10 @@ export class Game {
     this.trashConfirm = new TrashConfirm(this.root, {
       onConfirm: () => this.confirmTrash(),
       onKeep: () => this.closeTrash(),
+    });
+    this.splitPicker = new SplitPicker(this.root, {
+      onChoose: (amount) => this.chooseSplit(amount),
+      onBack: () => this.hideSplit(),
     });
     // Above the inventory and chest screens (it comes later in the document), below the menus.
     this.progressNotice = new ProgressNotice(this.root);
@@ -951,6 +987,9 @@ export class Game {
         // The dev tools panel of a lab world (Lab 1b); elsewhere F4 does nothing.
         if (this.labTools.open) this.closeDevTools();
         else this.openDevTools();
+      } else if (this.splitOpen) {
+        // Language 1a: Esc goes back; Enter acts on the focused button by itself.
+        if (e.code === 'Escape') this.hideSplit();
       } else if (this.trashOpen) {
         // Guide 1a: Esc keeps the items; Enter acts on the focused button by itself.
         if (e.code === 'Escape') this.closeTrash();
@@ -2346,10 +2385,10 @@ export class Game {
    */
   private loadScenario(scenario: Scenario): void {
     if (this.meta) this.closeWorld();
-    const { lab, meta, edits } = labWorld(scenario);
+    const { lab, meta, edits, states } = labWorld(scenario);
     // Trial 1f: the story from its start, with its first page, as from the menu.
     if (scenario.asNew) this.freshWorldId = meta.id;
-    this.loadWorld(meta, edits, new Map(), lab);
+    this.loadWorld(meta, edits, states, lab);
     for (const c of lab.resolved.camps) {
       this.creatures.spawnCamp(c.species, c.x, c.z, c.count, c.tier);
     }
@@ -3371,24 +3410,70 @@ export class Game {
     this.syncFocus();
   }
 
+  // --- the amount picker (Language 1a) ---------------------------------------------------
+
+  /** "Split" on the inventory or the chest screen: asks how many of the picked stack move. */
+  private openSplit(choice: SplitChoice): void {
+    const stack = choice.stack;
+    if (!stack || this.splitOpen) return;
+    this.splitOpen = choice;
+    choice.setAsking(true);
+    this.splitPicker.show(itemLabel(stack.item), stack.count);
+    this.splitPicker.setVisible(true);
+    this.syncFocus();
+  }
+
+  /** "Choose slot": the amount goes onto the picked slot; the next slot is its target. */
+  private chooseSplit(amount: number): void {
+    const choice = this.splitOpen;
+    this.hideSplit();
+    choice?.setAmount(amount);
+  }
+
+  /** Closes the picker; the controller's focus goes back to the picked slot. */
+  private hideSplit(): void {
+    const choice = this.splitOpen;
+    if (!choice) return;
+    this.splitOpen = null;
+    choice.setAsking(false);
+    this.splitPicker.setVisible(false);
+    const root = this.focusScreen();
+    if (root && choice.source && root.contains(choice.source)) {
+      this.focus.returnTo(root, choice.source);
+    }
+    this.syncFocus();
+  }
+
+  /** B and Start go back; the rest is the focus system (A clicks, or holds − and +). */
+  private onSplitPadFrame(frame: PadFrame, elapsedMs: number): void {
+    if (frame.pressed.includes(PadButton.B) || frame.pressed.includes(PadButton.START)) {
+      this.hideSplit();
+      return;
+    }
+    this.focus.handle(frame, elapsedMs);
+  }
+
   // --- the bin's question (Guide 1a) -----------------------------------------------------
 
   /** The bin was pressed with slot `slot` picked: ask before anything is thrown away. */
-  private askTrash(slot: number): void {
+  private askTrash(slot: number, amount: number | null): void {
     const stack = this.session.record.slots[slot];
     if (!stack || this.trashOpen) return;
-    this.trashConfirm.show(itemLabel(stack.item), stack.count);
-    this.trashOpen = { slot, item: stack.item, count: stack.count };
+    this.trashConfirm.show(itemLabel(stack.item), amount ?? stack.count, amount !== null);
+    this.trashOpen = { slot, item: stack.item, count: stack.count, amount };
     this.trashConfirm.setVisible(true);
     this.syncFocus();
   }
 
-  /** "Throw away": the `discard` action, if the slot still holds what the question named. */
+  /** "Throw away": the `discard` (or `discardSome`) action, if the slot still holds what the question named. */
   private confirmTrash(): void {
     const ask = this.trashOpen;
     if (!ask) return;
     this.hideTrash();
-    if (this.trashStillHolds(ask)) this.session.submit({ kind: 'discard', slot: ask.slot });
+    if (!this.trashStillHolds(ask)) return;
+    const { slot, item, amount } = ask;
+    if (amount === null) this.session.submit({ kind: 'discard', slot });
+    else this.session.submit({ kind: 'discardSome', slot, item, count: amount });
   }
 
   private closeTrash(): void {
@@ -4131,6 +4216,9 @@ export class Game {
     this.stepHealth();
     if (!this.death) this.repeatHeldAction();
     this.continueCrafting();
+    if (this.splitOpen) this.splitPicker.step(SIM_DT);
+    if (this.chestOpen) this.chestScreen.tick();
+    else if (this.inventoryOpen) this.inventoryScreen.tick();
     this.checkChestOpen();
     this.checkSignOpen();
     if (this.guideQueued) this.tryOpenQueuedGuide();
@@ -5015,6 +5103,10 @@ export class Game {
       }
       return;
     }
+    if (this.splitOpen) {
+      this.onSplitPadFrame(frame, elapsedMs);
+      return;
+    }
     if (this.chestOpen) {
       this.onChestPadFrame(frame, elapsedMs);
       return;
@@ -5120,6 +5212,7 @@ export class Game {
   private focusScreen(): HTMLElement | null {
     if (this.bench) return null;
     // The inventory and the chest also in test mode, which has no menus.
+    if (this.splitOpen) return this.splitPicker.element;
     if (this.chestOpen) return this.chestScreen.element;
     if (this.trashOpen) return this.trashConfirm.element;
     if (this.guideOpen) return this.guidePanel.element;
@@ -5146,6 +5239,7 @@ export class Game {
    */
   private onBrowserBack(): void {
     if (this.bench) this.interruptBench('cancel');
+    else if (this.splitOpen) this.hideSplit();
     else if (this.chestOpen) this.chestBack();
     else if (this.trashOpen) this.closeTrash();
     else if (this.guideOpen) this.closeGuide();
@@ -5624,27 +5718,32 @@ export class Game {
       },
       touch: this.mode === 'touch',
       ui: {
-        screen: this.chestOpen
-          ? 'chest'
-          : this.trashOpen
-            ? 'trash'
-            : this.guideOpen
-              ? 'guide'
-              : this.signOpen
-                ? 'sign'
-                : this.inventoryOpen
-                  ? 'inventory'
-                  : this.labTools.open
-                    ? 'devtools'
-                    : this.pauseScreen
-                      ? this.screen
-                      : 'play',
+        screen: this.splitOpen
+          ? 'split'
+          : this.chestOpen
+            ? 'chest'
+            : this.trashOpen
+              ? 'trash'
+              : this.guideOpen
+                ? 'guide'
+                : this.signOpen
+                  ? 'sign'
+                  : this.inventoryOpen
+                    ? 'inventory'
+                    : this.labTools.open
+                      ? 'devtools'
+                      : this.pauseScreen
+                        ? this.screen
+                        : 'play',
         tab: this.inventoryOpen ? this.inventoryScreen.currentTab : null,
         ...(this.chestOpen
           ? { chest: { ...this.chestOpen, viewers: this.chestScreen.viewerNames } }
           : {}),
         ...(this.signOpen ? { sign: { ...this.signOpen, ...this.signPanel.text } } : {}),
         ...(this.guideOpen ? { guide: this.guidePanel.content } : {}),
+        ...(this.splitOpen?.stack
+          ? { split: { ...this.splitOpen.stack, amount: this.splitPicker.amount } }
+          : {}),
         ...(this.trashOpen ? { trash: { ...this.trashOpen, text: this.trashConfirm.text } } : {}),
         ...(this.focus.description !== null ? { focus: this.focus.description } : {}),
         ...this.previewState(),

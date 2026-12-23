@@ -3139,7 +3139,8 @@ button.tasks-page[hidden] {
 /* Over the running game like the chest screen; a click on the backdrop closes it. */
 .sign-screen,
 .guide-screen,
-.trash-screen {
+.trash-screen,
+.split-screen {
   position: absolute;
   inset: 0;
   display: flex;
@@ -3150,14 +3151,16 @@ button.tasks-page[hidden] {
 
 .sign-screen.hidden,
 .guide-screen.hidden,
-.trash-screen.hidden {
+.trash-screen.hidden,
+.split-screen.hidden {
   display: none;
 }
 
 /* A pale board with a dark wooden rim, wide enough for 48 characters a line. */
 .sign-panel,
 .guide-panel,
-.trash-panel {
+.trash-panel,
+.split-panel {
   margin: auto;
   width: min(560px, calc(100% - 24px));
   padding: 14px 20px 12px;
@@ -3173,7 +3176,8 @@ button.tasks-page[hidden] {
 
 .sign-title,
 .guide-title,
-.trash-question {
+.trash-question,
+.split-title {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
@@ -3223,14 +3227,16 @@ button.tasks-page[hidden] {
 @media (max-height: 480px) {
   .sign-panel,
   .guide-panel,
-  .trash-panel {
+  .trash-panel,
+  .split-panel {
     padding: 8px 16px 6px;
     gap: 4px;
   }
 
   .sign-title,
   .guide-title,
-  .trash-question {
+  .trash-question,
+  .split-title {
     font-size: 16px;
   }
 
@@ -3256,7 +3262,8 @@ button.tasks-page[hidden] {
 
 /* ---- Trash question (Guide 1a): over the inventory, above the guide panel ---- */
 
-.trash-screen {
+.trash-screen,
+.split-screen {
   z-index: 45;
 }
 
@@ -3381,8 +3388,10 @@ button.tasks-page[hidden] {
   color: #ffd27a;
 }
 
+/* Empty it leaves its room to the quest line; the buttons stay where they are. */
 .chest-viewers[hidden] {
   display: block;
+  flex: 0 0 0;
   visibility: hidden;
 }
 
@@ -4193,5 +4202,105 @@ button.tasks-page[hidden] {
     height: 14px;
     font-size: 11px;
     line-height: 14px;
+  }
+}
+
+/* ---- Splitting a stack (Language 1a) ---- */
+
+/* The empty column beside the 27 slots, right above the bin, as wide as a slot. */
+.inventory-grid-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.inventory-grid-row[hidden] {
+  display: none;
+}
+
+.inventory-items .inv-split {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* The chosen amount on the picked slot, over its icon; the count keeps its corner. */
+.slot-amount {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  min-width: 16px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 6px 0 6px 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  color: #14210c;
+  background: #a8e690;
+  pointer-events: none;
+}
+
+/* Three buttons and the quest line share the header: the panel is wider than its slots. */
+.chest-panel {
+  min-width: min(588px, 100%);
+}
+
+.chest-screen .chest-grid {
+  justify-content: center;
+}
+
+.split-panel {
+  width: min(360px, calc(100% - 24px));
+}
+
+.split-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.split-row .menu-button {
+  flex: 1 1 0;
+}
+
+.split-row .split-step {
+  flex: 0 0 64px;
+  font-size: 20px;
+  line-height: 20px;
+}
+
+.split-count {
+  flex: 1 1 auto;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.split-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+@media (max-height: 480px) {
+  .chest-panel {
+    min-width: min(560px, 100%);
+  }
+
+  .split-panel {
+    gap: 8px;
+  }
+
+  .chest-header .menu-button {
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 14px;
   }
 }

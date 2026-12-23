@@ -1,4 +1,5 @@
 // The test lab's scenarios in card order (Lab 1a). Adding one needs no UI code.
+import { STACK_SIZE } from '../game/config';
 import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
@@ -899,6 +900,39 @@ export const SCENARIOS: readonly Scenario[] = [
     anchor: { marker: 'dark.light-1' },
     look: { x: 0, y: 0, z: 10 },
     inventory: [{ item: Block.TORCH, count: 2 }],
+  },
+  {
+    id: 'split',
+    name: 'Splitting stacks',
+    line: 'Open the chest, pick a stack, press Split and choose where it goes',
+    // Language 1a: full stacks in a chest ahead; two free slots and two started stacks carried.
+    seed: ARENA_SEED,
+    gen: 4,
+    options: { terrain: 'flat', trees: 'few' },
+    anchor: 'spawn',
+    look: { x: 2, y: 0, z: 0 },
+    blocks: [
+      { from: { x: -6, y: -1, z: -6 }, to: { x: 6, y: -1, z: 6 }, block: Block.STONE },
+      { from: { x: -6, y: 0, z: -6 }, to: { x: 6, y: ARENA_AIR, z: 6 }, block: Block.AIR },
+      { at: { x: 2, y: 0, z: 0 }, block: Block.CHEST },
+    ],
+    chests: [
+      {
+        at: { x: 2, y: 0, z: 0 },
+        stacks: [
+          { item: Block.STONE, count: STACK_SIZE },
+          { item: Block.PLANKS, count: STACK_SIZE },
+          { item: Block.LOG, count: STACK_SIZE },
+          { item: Item.COAL, count: STACK_SIZE },
+          { item: Block.TORCH, count: 7 },
+        ],
+      },
+    ],
+    inventory: [
+      { item: Block.STONE, count: 20 },
+      { item: Block.PLANKS, count: 90 },
+      ...Array.from({ length: 32 }, () => ({ item: Block.DIRT, count: STACK_SIZE })),
+    ],
   },
 ];
 
