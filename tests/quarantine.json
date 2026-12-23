@@ -1,16 +1,1 @@
-[
-  {
-    "test": "e2e/mpFigure.spec.ts › Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt",
-    "since": "2026-12-22",
-    "class": "C",
-    "evidence": "nightly run 51040861552 (3d19ae1, a docs-only commit): timed out at 246 s of its 240 s limit; it was already listed under \"Too long\" (four software-rendered pages on one runner), no assertion failed",
-    "issue": 70
-  },
-  {
-    "test": "e2e/mpHarden.spec.ts › Phase 6 AC14.3: soak: four players, 50 actions each, one leaves and rejoins; one world, little heap",
-    "since": "2026-12-22",
-    "class": "C",
-    "evidence": "nightly run 51073286913 (8b99301, shard 10): timed out at 246 s of its 240 s limit in the middle of its actions, no assertion failed; 213 s in the night before (51062087471) and listed under \"Too long\" since: four software-rendered pages on one runner",
-    "issue": 70
-  }
-]
+[]

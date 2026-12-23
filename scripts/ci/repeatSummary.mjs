@@ -145,7 +145,16 @@ function readJsonText(text) {
   }
 }
 
-// Reads `results/repeat-<i>/repeat.json` and `jobs.json`; writes `repeat-results.json` and
+/**
+ * Where shard `i`'s report lies. `download-artifact` unpacks a pattern's only match straight
+ * into its folder, so a run with one shard has no `repeat-1/` (Chain 1).
+ * @param {number} i @param {number} shards
+ */
+export function reportPath(i, shards) {
+  return shards === 1 ? 'results/repeat.json' : `results/repeat-${i}/repeat.json`;
+}
+
+// Reads the shards' reports (`reportPath`) and `jobs.json`; writes `repeat-results.json` and
 // the job summary. Exits 1 when a test failed or a shard has no report.
 function main() {
   const matrix = readJsonText(process.env.SHARD_MATRIX);
@@ -155,7 +164,7 @@ function main() {
   const rows = new Map();
   const missing = [];
   for (let i = 1; i <= shards; i++) {
-    const path = `results/repeat-${i}/repeat.json`;
+    const path = reportPath(i, shards);
     const report = existsSync(path) ? readJson(path) : null;
     if (!report) {
       missing.push(i);
