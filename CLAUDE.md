@@ -138,7 +138,7 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 - **Comments** explain why, not what. Every module starts with a one-line purpose comment.
 - **Hot paths** (meshing, generation, physics) avoid per-block allocations; use typed arrays.
 - **In-game text** is English and German (Language 1). Every new or changed text a player
-  sees, a story's too, is written in both in the same PR, as a `Text` shown through `t` (`src/text/`); how, names
+  sees, a story's too, is written in both in the same PR, as a `UiText` shown by `t` or a `HelpText` (signs, tasks, notices, hints, item names) shown by `tHelp` (`src/text/`); how, names
   and words: `docs/language-details.md`; stories: `docs/story-kit.md`, "Texts in two languages". Developer tools, code, comments and docs are English.
 
 ## Where the rules are
@@ -172,7 +172,7 @@ deviations" of the reports whose status row names it:
 - `src/story/story3/CLAUDE.md`: Story 3 (Trial 1): its modules, orientation, texts;
   `docs/trial-details.md`: closed grounds, fight rules, body rules, yard duels, the Murkling
 - `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
-- `docs/language-details.md`: `src/text/`, `t`, `Shown`, `lang=`, German names and words, the German walk
+- `docs/language-details.md`: `src/text/`, the two groups, `Shown`, `lang=`, `help=`, German names and words, the German walk
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -310,22 +310,15 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part        | Plan                      | Report                       | Before changing                                              |
-| ----------- | ------------------------- | ---------------------------- | ------------------------------------------------------------ |
-| Trial 1a    | `docs/trial-1-plan.md`    | `docs/trial-1a-report.md`    | plates, open cells, appearing blocks, `src/story/story3/`    |
-| Trial 1b    | `docs/trial-1-plan.md`    | `docs/trial-1b-report.md`    | closed grounds, `HostileRules`, `toolDamage`, yard duels     |
-| Trial 1c    | `docs/trial-1-plan.md`    | `docs/trial-1c-report.md`    | full health, fed fire, death, food limit, `rooms: false`     |
-| Trial 1d    | `docs/trial-1-plan.md`    | `docs/trial-1d-report.md`    | the Murkling, `Story.dark`, `safeLight`, `Chunk.changed`     |
-| Trial 1e    | `docs/trial-1-plan.md`    | `docs/trial-1e-report.md`    | the Old Works' places, `WorksPlan`, `lightTheWay`            |
-| Trial 1f    | `docs/trial-1-plan.md`    | `docs/trial-1f-report.md`    | slates, second page, `start.xp`, `asNew`, the trial's texts  |
-| Trial 1g    | `docs/trial-1-plan.md`    | `docs/trial-1g-report.md`    | test players, the shed's chest, food against the pickaxe     |
-| Trial 1h    | `docs/trial-1-plan.md`    | `docs/trial-1h-report.md`    | keepers' lamps, `campsKeepOut`, `trialViews`, `playerEyes`   |
-| Language 1a | `docs/language-1-plan.md` | `docs/language-1a-report.md` | `moveSome` and its kin, the amount picker, `Scenario.chests` |
-| Language 1b | `docs/language-1-plan.md` | `docs/language-1b-report.md` | any text on a screen, `src/text/`, labels in tables          |
-| Language 1c | `docs/language-1-plan.md` | `docs/language-1c-report.md` | a story's texts, `storyTexts`, how a page finds its language |
+| Part        | Plan                      | Report                       | Before changing                                                           |
+| ----------- | ------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
+| Language 1a | `docs/language-1-plan.md` | `docs/language-1a-report.md` | `moveSome` and its kin, the amount picker, `Scenario.chests`              |
+| Language 1b | `docs/language-1-plan.md` | `docs/language-1b-report.md` | any text on a screen, `src/text/`, labels in tables                       |
+| Language 1c | `docs/language-1-plan.md` | `docs/language-1c-report.md` | a story's texts, `storyTexts`, how a page finds its language              |
+| Language 1d | `docs/language-1-plan.md` | `docs/language-1d-report.md` | a text's group (`UiText`, `HelpText`), `help=`, both rows of the settings |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -337,7 +330,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
   approved after review 2 (`docs/story-3/review-2.md`: decisions, minors left open). World: seed 1346.
   **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Language 1** (`docs/language-1-plan.md`): built (splitting stacks; game and stories in German, by the setting or the browser's language).
+  **Language 1** (`docs/language-1-plan.md`): built (splitting stacks; game and stories in German, by the setting or the browser's language; signs and help in a language of their own).
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
