@@ -56,7 +56,7 @@ The planning session's run for `main` (`f5cc65c`, run 51292361691): green, 730 t
 
 ## The deferred tests
 
-DEFERRED
+The gate defers most of the related browser tests to the nightly. They run once on this branch through `repeat.yml` before the merge.
 
 ## Feel values chosen as constants
 
