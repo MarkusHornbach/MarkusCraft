@@ -101,7 +101,10 @@ export async function expectFits(page: Page, screen: string): Promise<void> {
 export function visibleTexts(page: Page): Promise<Seen[]> {
   return page.evaluate(() => {
     const seen: Seen[] = [];
-    const shows = (el: Element): boolean => el.checkVisibility({ checkVisibilityCSS: true });
+    // Who else is at the signaling server right now, other tests' pages too: not this page's words.
+    const others = '.net-other, .room-row';
+    const shows = (el: Element): boolean =>
+      !el.closest(others) && el.checkVisibility({ checkVisibilityCSS: true });
     const add = (text: string | null, el: Element, kind: Seen['kind']): void => {
       if (text && text.trim() !== '') {
         seen.push({ text: text.trim(), where: String(el.className) || el.tagName, kind });

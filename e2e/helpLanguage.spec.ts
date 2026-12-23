@@ -111,9 +111,8 @@ function fleeting(language: Lang): string[] {
   ]);
 }
 
-/** Random, or changing with the build, the moment and who else is at the signaling server. */
-const LEFT_OUT =
-  /^(net-code|net-other-code|net-connect-button|room-row.*|room-join.*|build-label|world-row-date)$/;
+/** Random, or changing with the build and the moment. */
+const LEFT_OUT = /^(net-code|build-label|world-row-date)$/;
 
 /** Words only: counts, distances and the look drawn by chance differ between two visits. */
 function wordsOf(text: string): string {
