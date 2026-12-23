@@ -39,7 +39,7 @@ Plan: `docs/language-1-plan.md`, sections 7 (1c) and 8. Branch `claude/stoic-lam
 
 - **Steps 1 to 3 are one commit:** once the types change, the kit and the stories only compile together (as in 1b).
 - **The row in the settings** no longer writes `lang` into the address: the stored choice decides. An address that already names a language gets the new one.
-- **On a phone the row is hidden inside a world:** it is locked there anyway, and with it "Copy link to this world" no longer fit 360 px.
+- **By touch the row is hidden inside a world:** it is locked there anyway, and with it "Copy link to this world" no longer fit a phone's 360 px.
 - **Any German counts** (`de`, `de-AT`, `de-CH`), by the browser's first language only.
 - **A story world is saved under its English name;** the world list shows the translated one, so a world looks right after a change of language. A
   world the player names keeps its name.
@@ -94,7 +94,14 @@ For `main` (`8366bcf`, run 51327420470, dispatched by this session): green. The 
 
 ## The deferred tests
 
-DEFERREDHERE
+The gate deferred 327 browser tests (70 spec files, run whole) and 8 slow unit files.
+
+- **Unit files:** run in the session, all green (56 tests). The bots' runs of Stories 1 and 2 first failed because the tests compared
+  the notices with the two-language text; they now read its English side.
+- **Browser tests:** `repeat.yml` run 51333822403 on `a331d94`: 359 green, 2 red, both from the new row: the controller's pause reference,
+  and "Copy link to this world" pushed out of a phone's view. Run 51337210039 repeated the settings' spec files and added
+  `touchLayout.spec.ts`, which the gate does not select for this change: 1 red, the row on a tablet's pause menu. All three are mended.
+- **On the final code** one more run holds the mended spec files and all spec files that no run had covered; the pull request links it.
 
 ## Feel values chosen as constants
 
