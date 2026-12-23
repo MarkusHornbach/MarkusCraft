@@ -22,6 +22,16 @@ expect it to be worth the effort? If a passage fails this, no number saves it.
 8. Agents plan and review. The owner plays a trial section of 20 to 30 minutes before the rest is built.
 9. No spoiler rules for Story 3.
 
+**After the trial** (owner, 2026-12-23):
+
+10. **Rhythm:** after a guided part comes a longer open stretch of exploring, mining and building. The player always has a
+    goal to work towards.
+11. The home grows in stages through the whole story, as tasks. Every stage gives a real advantage; how it is built stays
+    free: ask for a result, never for a blueprint.
+12. The map shows only what fits the progress: ore when the player can use it. Guided places may narrow or open it.
+13. What is needed to survive never stands on one sign alone: a notice, the book or the world says it too.
+14. Sleeping through a night at a fire heals: half anywhere, fully in the finished home. By day only the fed fire heals.
+
 A storybook is the complete written design of a story: tale, places, sections, every text, puzzles, fights and
 rewards. What it must contain is listed in `docs/design/review-sheet.md`. A first estimate of its length is
 part of it, as information only.
@@ -41,7 +51,8 @@ Every section of play (10 to 20 minutes) runs through six steps. Write them down
    is the next desire.
 
 The loops overlap: while one runs, the next desire is already in sight. After a hard section comes a
-calm one (building, wandering, a view), never three hard ones or three easy ones in a row.
+calm one (building, wandering, a view), never three hard ones or three easy ones in a row. The same holds for guided and open
+parts: name for each section which it is.
 
 ## The principles
 

@@ -22,6 +22,21 @@ missing and the **smallest** addition that closes the gap. State: December 2026.
 | G7  | Radar is all or nothing                                                                                                           | the map cannot grow with progress                                           |
 | G8  | XP only from tasks, first finds and first crafts                                                                                  | who explores or fights off the list does not grow                           |
 
+**After Trial 1** (December 2026): G1, G2 and G4 are closed for Story 3. G5 is closed (open cells). G3 is closed in part: plate, appearing blocks and closed
+fighting grounds exist; lever, key, a door that shuts again and light as a condition do not. G6 holds for build and hunt tasks only; Story 3 uses
+flag tasks. G7 and G8 are open. The text below is the state before the trial.
+
+**New gaps from the revision of Story 3** (`docs/story-3/revision-3.md`); sizes and uses: storybook, section 10.
+
+| #   | Gap                                                                           | Smallest addition                                                                 | Size     | Covered?                    |
+| --- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------- | --------------------------- |
+| G9  | The world does not notice a home: no roof, no "a chest stands here", no store | three conditions: covered columns, a block kind in an area, food in a chest there | S–M each | Kit                         |
+| G10 | Sleep only skips the night                                                    | half of full health at any fire, all of it where a condition holds                | S        | Yes (owner, 2026-12-23)     |
+| G11 | A death does not say why; two notices at once hide each other                 | a lesson by cause, notices one after the other                                    | S–M      | Yes (owner, 2026-12-23)     |
+| G12 | Unbreakable blocks from a chest are lost when set wrongly                     | a set keepers' lamp can be taken up again                                         | S        | Kit                         |
+| G13 | Long ways home in the last third                                              | the fire road between old bowls                                                   | M        | Mechanic: the second of two |
+| G14 | No test player that skips the signs                                           | the skimmer                                                                       | M        | Kit                         |
+
 ## Guideline by guideline
 
 ### Exploring an open, varied world

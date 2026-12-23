@@ -16,7 +16,7 @@ Without these parts it goes back unread:
 6. A table along the way: level, full health, weapon, food, expected fights with strength and number.
 7. Chests and rewards with their use at that moment.
 8. Every element that is not in the catalogue, with its reason.
-9. For each co-op element its solo replacement.
+9. For each co-op element its solo replacement; for each fact needed to survive, two sources, one of them no sign.
 10. The trial section: 20 to 30 minutes, marked.
 
 ## Rules for every role
@@ -51,6 +51,7 @@ in between.
 4. Is this effort, or only work?
 5. What would make me stop playing here?
 6. What does this place or task ask of me that no earlier one asked?
+   And: am I led here, or free? After a led part, how long until I may do what I like?
 
 At the end:
 
