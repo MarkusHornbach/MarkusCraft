@@ -72,7 +72,7 @@ area `count-yard`; plates, stones and door wait for `{ campBeaten: 'count-yard' 
 
 `STORY3_RULES` (`rules.ts`): full health 20 + 2 a level, filled at a level-up; heartwood in the hand feeds
 a campfire block (full in 15 s, a hit ends it); a death takes the food and half the health, or more; six
-pieces of food; the story is played alone (`rooms: false`). How each works, and the neutral test story
+pieces of food. Rooms are open (Story 3 H2). How each works, and the neutral test story
 `kit-body`: `docs/trial-details.md`, "The body rules". A fixed bowl is a `CAMPFIRE` block in a template
 inside a protected area; the bot finds them by `campfireCells(layout)`.
 

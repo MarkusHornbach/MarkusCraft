@@ -254,8 +254,7 @@ minHealth, says: { food, plain, atFire } }` (what a death costs and says), `food
   Texts are at most 80 characters. A fixed fire is a campfire block in a template inside a protected area.
 - **Alone only:** `rooms: false` on the story: no room can be opened. `KIT_BODY` (`kit-body`) shows both.
 
-`KIT_PLATES` (lab scenario `plates`) shows all of it. Alone only for now: a room's host does not set
-appearing blocks yet (`docs/trial-1a-report.md`).
+`KIT_PLATES` (lab scenario `plates`) shows all of it. In a room: "Stories in rooms".
 
 ## Dark areas (Trial 1d)
 
@@ -271,7 +270,7 @@ them holds at most `DARK_GRID_MAX` (60 000) cells. What to know when building on
 - A light the player sets keeps its cells free for good: leave the ground unprotected or name `open` cells for torches.
 - `checkStory` refuses an unknown area, a count outside 1 to 6, too large a box, and a Murkling as a camp.
 
-`KIT_DARK` (`kit-dark`; lab `murklings`, `murkling-window`) shows all of it. Alone only for now.
+`KIT_DARK` (`kit-dark`; lab `murklings`, `murkling-window`) shows all of it (played alone). In a room: "Stories in rooms".
 
 ## Story chests (Story 1a)
 
@@ -403,6 +402,7 @@ story needs a change for it, but write with these rules in mind:
 | `keepsakes`                                                            | a guest who leaves gives them back into their chest                                            |
 | `appearing`                                                            | the same on every screen; waits while anyone stands in the cell                                |
 | `rules.shareDrops`                                                     | everyone who hit a hostile creature gets its drops; absent: the last hit                       |
+| `dark`                                                                 | the same Murklings for everyone, also where only a guest is; by the room's time of day         |
 | Camp `while`                                                           | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
 | Mark `reveal`                                                          | each screen with its own player                                                                |
 | Flag task                                                              | the shared book; the finishing player's name in the notice                                     |

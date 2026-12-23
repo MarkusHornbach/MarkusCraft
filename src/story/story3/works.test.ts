@@ -72,7 +72,9 @@ describe('the Count Yard (Trial 1a)', () => {
       },
       foodMax: STORY3_FOOD_MAX,
     });
-    expect(STORY_3_TRIAL.rooms).toBe(false);
+    // Story 3 H2: two may play it.
+    expect(STORY_3_TRIAL.rooms ?? true).toBe(true);
+    expect(STORY_3_TRIAL.version).toBe(8);
   });
 
   it('Trial 1h: no natural animal camp has its centre in the Works, and the check knows the area', () => {

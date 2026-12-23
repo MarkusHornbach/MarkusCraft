@@ -3,7 +3,7 @@
 import type { Action } from '../actions/actions';
 import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
-import { LocalSession, SOLO_PLAYER } from '../actions/Session';
+import { LocalSession, SOLO_PLAYER, type SessionListener } from '../actions/Session';
 import {
   type MeleeValues,
   EAT_MS,
@@ -224,6 +224,40 @@ export interface BotOptions {
    * book, and bot time moves the time of day (`src/bot/story.ts`).
    */
   story?: Story;
+  /**
+   * Story 3 H2: the bot plays as the host of a room (`src/testing/roomBot.ts`): the room is opened
+   * on the bot's world and reports to `listener`.
+   */
+  room?: (bot: Bot, listener: SessionListener) => BotRoom;
+}
+
+/** What the bot asks of its session, alone or in a room. */
+export type BotSession = Pick<
+  LocalSession,
+  | 'record'
+  | 'progress'
+  | 'flags'
+  | 'vitals'
+  | 'anyProtection'
+  | 'submit'
+  | 'damage'
+  | 'notePose'
+  | 'noteTime'
+  | 'noteStory'
+  | 'protectedAt'
+  | 'storyCamps'
+  | 'changeFlags'
+  | 'replaceRecord'
+  | 'replaceProgress'
+>;
+
+/**
+ * The room a bot hosts. It steps its own creatures and time: `session.noteTime` runs it up to the
+ * bot's clock, and strikes reach the record without the bot's doing.
+ */
+export interface BotRoom {
+  readonly session: BotSession;
+  readonly creatures: CreatureSim;
 }
 
 /** A nearest place: in range (`dy` known) or beyond it (`dy` null), relative to the feet. */
@@ -300,7 +334,8 @@ class BotError extends Error {}
 
 export class Bot {
   readonly world: World;
-  readonly session: LocalSession;
+  readonly session: BotSession;
+  private readonly inRoom: boolean;
   pose: { x: number; y: number; z: number };
   clockMs = 0;
   actions = 0;
@@ -423,6 +458,40 @@ export class Bot {
         : null;
     // Kit 1b: the story's areas with markers resolved; they are its zones too.
     const storyIndex = options.story ? new AreaIndex(layoutOf(options.story).areas) : null;
+    const listener: SessionListener = {
+      onBlocks: () => {},
+      onPlayer: () => {},
+      onResult: (_action, result) => {
+        this.actions++;
+        this.lastResult = result;
+      },
+      onProgress: (_progress, outcomes) => this.onOutcomes(outcomes),
+      // Trial 1g: what a read sign showed (a test player needs time for its text).
+      onSign: (_cell, view) => {
+        this.signShown = view;
+      },
+      // Story 1a: the trigger notices in order (the bot does not read the screen).
+      onFlags: (_flags, _changes, _fired, said) => {
+        for (const text of said.map(english)) {
+          this.said.push(text);
+          this.timeline.push({ ms: this.clockMs, kind: 'said', detail: text });
+        }
+        this.syncStoryCamps();
+      },
+      // In a room the creatures' strikes are dealt by the host.
+      onDeath: (cause) => {
+        if (!this.inRoom) return;
+        this.health.died = cause;
+        this.health.lowest = 0;
+      },
+    };
+    const room = options.room?.(this, listener);
+    this.inRoom = room !== undefined;
+    if (room) {
+      this.creatures = room.creatures;
+      this.session = room.session;
+      return;
+    }
     this.session = new LocalSession(
       {
         world: reader,
@@ -432,27 +501,7 @@ export class Bot {
         creatures: () => this.creatures,
       },
       options.story ? storyStartRecord(options.story) : createPlayerRecord('gathering'),
-      {
-        onBlocks: () => {},
-        onPlayer: () => {},
-        onResult: (_action, result) => {
-          this.actions++;
-          this.lastResult = result;
-        },
-        onProgress: (_progress, outcomes) => this.onOutcomes(outcomes),
-        // Trial 1g: what a read sign showed (a test player needs time for its text).
-        onSign: (_cell, view) => {
-          this.signShown = view;
-        },
-        // Story 1a: the trigger notices in order (the bot does not read the screen).
-        onFlags: (_flags, _changes, _fired, said) => {
-          for (const text of said.map(english)) {
-            this.said.push(text);
-            this.timeline.push({ ms: this.clockMs, kind: 'said', detail: text });
-          }
-          this.syncStoryCamps();
-        },
-      },
+      listener,
       undefined,
       undefined,
       options.story
@@ -661,7 +710,7 @@ export class Bot {
    */
   private syncStoryCamps(): void {
     const story = this.options.story;
-    if (!story?.camps || !this.creatures) return;
+    if (!story?.camps || !this.creatures || this.inRoom) return;
     this.creatures.setStoryCamps(this.session.storyCamps() ?? []);
   }
 
@@ -671,6 +720,12 @@ export class Bot {
    * session; a death ends the run.
    */
   advanceCreatures(): void {
+    if (this.inRoom) {
+      this.session.noteTime(this.clockMs);
+      if (this.health.died !== null) this.fail(`died: ${this.health.died}`);
+      this.health.lowest = Math.min(this.health.lowest, this.session.record.health);
+      return;
+    }
     const sim = this.creatures;
     const view = this.creatureView;
     if (!sim || !view) return;

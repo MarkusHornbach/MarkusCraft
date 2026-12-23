@@ -1,0 +1,91 @@
+// Test helper (unit tests only): the story bot as the host of a room over the memory transport (Story 3 H2).
+import { storyStartRecord } from '../actions/storyStart';
+import type { Bot, BotRoom } from '../bot/Bot';
+import { lightDarkAreas } from '../bot/dark';
+import { StoryBot } from '../bot/story';
+import { campPlanner } from '../creatures/camps';
+import { CreatureSim } from '../creatures/CreatureSim';
+import { hostileRulesOf } from '../story/rules';
+import type { Story } from '../story/story';
+import { Rig, type RigOptions } from './netRig';
+
+export interface HostingBot {
+  runner: StoryBot;
+  rig: Rig;
+}
+
+/**
+ * A story bot whose session is the host's door of an open room. Guests join `rig` before
+ * `runner.play()`; each step of the bot's clock runs the room and its guests.
+ */
+export async function hostingBot(story: Story, options: RigOptions = {}): Promise<HostingBot> {
+  const held: { rig?: Rig } = {};
+  const runner = new StoryBot(story, (bot, listener): BotRoom => {
+    const creatures = new CreatureSim(campPlanner(bot.seed, bot.gen));
+    creatures.setHostileRules(hostileRulesOf(story.rules));
+    if (story.dark) lightDarkAreas(bot, story);
+    const rig = new Rig({
+      mode: 'gathering',
+      timeouts: false,
+      time: story.time,
+      ...options,
+      story,
+      world: bot.world,
+      creatures,
+      hostRecord: storyStartRecord(story),
+      hostScreen: listener,
+    });
+    held.rig = rig;
+    return { creatures, session: doorOf(rig, bot) };
+  });
+  const { rig } = held;
+  if (!rig) throw new Error('The bot opened no room');
+  await rig.open();
+  return { runner, rig };
+}
+
+function doorOf(rig: Rig, bot: Bot): BotRoom['session'] {
+  const { host } = rig;
+  const { local } = host;
+  /** The room as it is at the bot's clock, with the bot where it stands. */
+  const catchUp = (): void => {
+    rig.hostPose = { ...bot.pose, yaw: 0, pitch: 0 };
+    rig.runNow(bot.clockMs);
+  };
+  return {
+    get record() {
+      return local.record;
+    },
+    get progress() {
+      return host.progress;
+    },
+    get flags() {
+      return host.flags;
+    },
+    get vitals() {
+      return host.hostVitals;
+    },
+    get anyProtection() {
+      return local.anyProtection;
+    },
+    submit: (action) => {
+      catchUp();
+      local.submit(action);
+    },
+    damage: (damage) => host.damage(host.selfId, damage),
+    notePose: (y) => local.notePose(y),
+    noteTime: catchUp,
+    noteStory: (pose) => {
+      catchUp();
+      local.noteStory(pose);
+    },
+    protectedAt: (x, y, z, edit) => local.protectedAt(x, y, z, edit),
+    // The room places them itself.
+    storyCamps: () => null,
+    changeFlags: () => {
+      throw new Error('A room has no flag door');
+    },
+    replaceRecord: (record) => local.replaceRecord(record),
+    replaceProgress: (progress) => local.replaceProgress(progress),
+  };
+}

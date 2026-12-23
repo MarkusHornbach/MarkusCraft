@@ -18,7 +18,7 @@ import type { Trigger } from '../story/triggers';
 import { type StorySign, signCell } from '../story/signs';
 import { PLAYER_EYE_HEIGHT, REACH } from '../game/config';
 import { BLOCK_SOLID, Block, getBlockDef } from '../world/blocks';
-import { Bot, type Cell } from './Bot';
+import { Bot, type BotOptions, type Cell } from './Bot';
 import type { OpenTasksSample, TaskKind, TaskPacing, TimelineEvent } from './pacing';
 import { english } from '../text/text';
 
@@ -153,8 +153,15 @@ export class StoryBot {
   /** The story's areas with markers resolved (Kit 1b). */
   readonly areas: readonly Area[];
 
-  constructor(readonly story: Story) {
-    this.bot = new Bot(story.seed, { version: 5, story: story.id, base: story.base }, { story });
+  constructor(
+    readonly story: Story,
+    room?: BotOptions['room'],
+  ) {
+    this.bot = new Bot(
+      story.seed,
+      { version: 5, story: story.id, base: story.base },
+      { story, ...(room ? { room } : {}) },
+    );
     this.tables = storyTables(story);
     this.areas = layoutOf(story).areas;
   }
