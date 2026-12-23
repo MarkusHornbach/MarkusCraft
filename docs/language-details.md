@@ -14,7 +14,7 @@ the settings say so or, without a choice, if the browser's first language is Ger
 - **One language per page.** `src/main.ts` calls `setLanguage` once, before anything is built; it throws if `t` ran before, which catches a text
   fixed while a module loads (keep a `Text` in a constant, never `t(...)`). `chooseLanguage` (`src/text/choice.ts`): `?lang=de|en`, never
   stored; then `Settings.language`; then `navigator.languages[0]` starting with `de`; a test page (`test=1`) is English unless it names a
-  language. The row "Language / Sprache" of the settings is disabled inside a world; a change reloads the page.
+  language. The row "Language / Sprache" of the settings is disabled inside a world (on a phone: hidden); a change reloads the page.
 - **Only screens hold words.** Saves, actions, the room protocol, flags and `data-` attributes carry ids or `name`s.
 - **The door:** in `src/ui/` and `src/game/` a text reaches the document only through `element`, `button`, `setText`, `setTitle`, `setLabel`,
   `setPlaceholder` (`src/ui/activate.ts`), which take `Shown`; ESLint forbids the direct ways. The English developer screens (`BenchScreen`,

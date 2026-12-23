@@ -39,6 +39,7 @@ Plan: `docs/language-1-plan.md`, sections 7 (1c) and 8. Branch `claude/stoic-lam
 
 - **Steps 1 to 3 are one commit:** once the types change, the kit and the stories only compile together (as in 1b).
 - **The row in the settings** no longer writes `lang` into the address: the stored choice decides. An address that already names a language gets the new one.
+- **On a phone the row is hidden inside a world:** it is locked there anyway, and with it "Copy link to this world" no longer fit 360 px.
 - **Any German counts** (`de`, `de-AT`, `de-CH`), by the browser's first language only.
 - **A story world is saved under its English name;** the world list shows the translated one, so a world looks right after a change of language. A
   world the player names keeps its name.

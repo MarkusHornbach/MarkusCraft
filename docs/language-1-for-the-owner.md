@@ -5,7 +5,7 @@ The game and its stories are in English and German. Nothing here blocks further 
 ## How to switch
 
 - A device whose browser is set to German starts in German, any other in English.
-- **Settings, "Language / Sprache"** changes it; the page reloads. The choice stays on that device. Inside a world the row is grey: go back to
+- **Settings, "Language / Sprache"** changes it; the page reloads. The choice stays on that device. Inside a world the row is grey (on a phone it is not there): go back to
   the worlds first.
 - `?lang=de` or `?lang=en` in the address is for one visit and wins over the setting.
 - Worlds are the same in both languages. In a shared world each player reads their own.

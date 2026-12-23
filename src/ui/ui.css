@@ -679,6 +679,13 @@ canvas {
   background: rgba(127, 209, 90, 0.22);
 }
 
+/* On a phone the row, which is locked inside a world, makes room for the world's link there. */
+@media (max-height: 480px) {
+  .touch-mode .in-world .language-row {
+    display: none;
+  }
+}
+
 .seed-line {
   font-size: 13px;
   margin-bottom: 5px;
