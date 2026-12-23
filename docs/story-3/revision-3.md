@@ -1,7 +1,8 @@
 # Story 3, revision 3: after the trial
 
 What changed in `docs/story-3/storybook.md` after the owner had played Trial 1, why, and what was rejected. December 2026, on `main` at
-`8366bcf`. Documents only. **Not reviewed:** an independent review follows in a session of its own. Spoilers: all of it.
+`8366bcf`. Documents only. **Reviewed since:** `docs/story-3/review-3.md`; where the two differ,
+the review and the storybook hold. Spoilers: all of it.
 
 ## In short
 
@@ -117,6 +118,8 @@ Undercroft must then be measured again with `scripts/trialRun.ts`.
 Door. "Old bowl", "small door", "inner door", "fire road", "small ones" are translated.
 
 ## Proposed line for `CLAUDE.md`
+
+**Replaced** by the line in `docs/story-3/review-3.md`.
 
 Not written there, because another session is working in that file. For the section "Status", in place of the sentence on Story 3:
 

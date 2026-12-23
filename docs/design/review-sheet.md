@@ -127,6 +127,9 @@ Numbers that rest on rules not yet built are marked "assumed".
 **Form of the result**, per role: verdict; the three weakest spots; findings as a table (number, severity,
 passage, what happens to the player, proposal); the notes asked for by the role.
 
+**Learned in review 3:** the balance role needs leave to run `npx vite-node`: try one run in its folder first, else it only reads. The
+puzzle solver judges building tasks and nights by "is it clear what is wanted, and how do I know it is enough?", not by "was it a riddle?".
+
 ## Testing the reviewers first
 
 Before the first storybook, the roles review Story 2 (`docs/story-2-content.md`, with the texts of

@@ -32,6 +32,12 @@ expect it to be worth the effort? If a passage fails this, no number saves it.
 13. What is needed to survive never stands on one sign alone: a notice, the book or the world says it too.
 14. Sleeping through a night at a fire heals: half anywhere, fully in the finished home. By day only the fed fire heals.
 
+**After review 3** (owner, 2026-12-23; `docs/story-3/review-3.md`):
+
+15. Home is the old house at the shore and no other place. The player is told with the first chest.
+16. A long open stretch holds one danger that nobody has to meet, so that sleep, food and heartwood have a use.
+17. The first half of Story 3 is built for two players from the start.
+
 A storybook is the complete written design of a story: tale, places, sections, every text, puzzles, fights and
 rewards. What it must contain is listed in `docs/design/review-sheet.md`. A first estimate of its length is
 part of it, as information only.

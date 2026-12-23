@@ -36,6 +36,10 @@ flag tasks. G7 and G8 are open. The text below is the state before the trial.
 | G12 | Unbreakable blocks from a chest are lost when set wrongly                     | a set keepers' lamp can be taken up again                                         | S        | Kit                         |
 | G13 | Long ways home in the last third                                              | the fire road between old bowls                                                   | M        | Mechanic: the second of two |
 | G14 | No test player that skips the signs                                           | the skimmer                                                                       | M        | Kit                         |
+| G15 | A dark place is there from the start and by day, also on roofs and trees      | dark places on a flag, by night only, only where one can walk to                  | M        | Kit                         |
+| G16 | A sleep always lasts until morning                                            | one sleep that ends at midnight, and the bowl goes out                            | S–M      | Kit                         |
+| G17 | A recipe locked by the story names a level that cannot be reached             | "later in the story"                                                              | S        | Kit                         |
+| G18 | Rooms lack most of what Story 3 is made of (list: storybook, section 10)      | all of it: the first half is built for two (owner, review 3)                      | L        | Kit                         |
 
 ## Guideline by guideline
 
