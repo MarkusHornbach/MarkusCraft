@@ -85,6 +85,9 @@ No hot path is touched; nothing was measured.
 - **The split walks did not use the test font**: `browser.newContext` pages need `useTestFont`
   (`e2e/fixtures.ts`), or a layout check measures the machine's own font.
 - **The walk waits for the network test's room list answer** before it reads that screen.
+- **After a language choice the tests wait for the reload and the list of worlds**
+  (`chooseLanguage`, `e2e/german.ts`): the form shows first and its "Settings" button is hidden
+  when the list arrives. The older AC2.3 test had the same gap.
 
 ## Known issues
 
