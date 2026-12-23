@@ -64,6 +64,7 @@ export default tseslint.config(
       'src/world/**',
       'src/player/**',
       'src/util/**',
+      'src/text/**',
       'src/actions/**',
       'src/items/**',
       'src/progress/**',

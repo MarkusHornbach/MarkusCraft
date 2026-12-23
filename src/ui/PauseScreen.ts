@@ -20,6 +20,10 @@ import { type InputMode, button, element, onActivate } from './activate';
 import { CONTROLS, PAD_CONTROLS, TOUCH_CONTROLS } from './controlLines';
 import { drawGlyph } from './padGlyphs';
 import type { NumberSetting, Settings } from './settings';
+import { LANGUAGES, type Language, currentLanguage, raw } from '../text/text';
+
+/** Each language by its own name, so a wrong choice can be undone. */
+const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', de: 'Deutsch' };
 
 /** The names of "Radar circle size" by value. */
 const RADAR_SIZE_NAMES = ['Small', 'Medium', 'Large'];
@@ -51,6 +55,10 @@ export interface PauseScreenOptions {
   onRestart: (via: InputMode | null) => void;
   /** "Dev tools" in a lab world (Lab 1b), inside the click: back to play with the panel. */
   onDevTools: (via: InputMode | null) => void;
+  /** Language 1b: the row "Language / Sprache" is offered; without it there is none. */
+  offerLanguage?: boolean;
+  /** Another language was chosen: the page reloads in it. */
+  onLanguage?: (language: Language) => void;
 }
 
 interface SliderHandle {
@@ -85,6 +93,8 @@ export class PauseScreen {
    */
   private readonly devToolsRow: HTMLElement;
   private readonly devToolsSwitch: HTMLInputElement;
+  /** The two buttons of "Language / Sprache"; they work on the settings page only. */
+  private readonly languageButtons: HTMLButtonElement[] = [];
   private readonly invertSwitch: HTMLInputElement;
   /** A controller was used during this visit: its two settings rows are shown. */
   private padSeen = false;
@@ -167,6 +177,7 @@ export class PauseScreen {
     this.settingsSection = settings;
     settings.appendChild(element('h2', 'pause-heading', 'Settings'));
     const change = (): void => options.onSettingsChange({ ...this.settings });
+    if (options.offerLanguage) settings.appendChild(this.languageRow(options));
     const renderDistance = this.slider({
       id: 'setting-render-distance',
       label: 'Render distance',
@@ -442,6 +453,8 @@ export class PauseScreen {
       this.worldSection.remove();
       this.buttonRow.insertBefore(this.netTestButton, this.backButton.nextSibling);
     }
+    // Every screen is built in one language: only the world menu's settings change it.
+    for (const b of this.languageButtons) b.disabled = pause;
     this.placeFullscreenButton();
     this.renderControls();
   }
@@ -705,6 +718,32 @@ export class PauseScreen {
     input.setAttribute('aria-label', label);
     row.appendChild(input);
     return { row, input };
+  }
+
+  /** "Language / Sprache: English | Deutsch", like the choice rows of the "New world" form. */
+  private languageRow(options: PauseScreenOptions): HTMLElement {
+    const label = raw('Language / Sprache');
+    const row = element('div', 'setting-row language-row');
+    row.appendChild(element('span', 'setting-label', label));
+    const group = element('div', 'language-choice');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', label);
+    for (const language of LANGUAGES) {
+      const chosen = language === currentLanguage();
+      const choice = button('menu-button language-button', raw(LANGUAGE_NAMES[language]));
+      choice.classList.toggle('selected', chosen);
+      choice.dataset.language = language;
+      choice.lang = language;
+      choice.setAttribute('role', 'radio');
+      choice.setAttribute('aria-checked', String(chosen));
+      choice.addEventListener('click', () => {
+        if (!chosen) options.onLanguage?.(language);
+      });
+      this.languageButtons.push(choice);
+      group.appendChild(choice);
+    }
+    row.appendChild(group);
+    return row;
   }
 
   private slider(config: {

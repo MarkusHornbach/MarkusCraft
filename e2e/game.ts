@@ -31,6 +31,8 @@ export interface OpenOptions {
   health?: 'on' | 'off';
   /** `story=` (Kit 1a): the test world is a new world of this story. */
   story?: string;
+  /** `lang=` (Language 1b): the page's language; without it English and no row. */
+  lang?: 'de' | 'en';
 }
 
 export function gameUrl(options: OpenOptions = {}): string {
@@ -51,6 +53,7 @@ export function gameUrl(options: OpenOptions = {}): string {
   if (options.radar) query.set('radar', '1');
   if (options.health !== undefined) query.set('health', options.health);
   if (options.story !== undefined) query.set('story', options.story);
+  if (options.lang !== undefined) query.set('lang', options.lang);
   return `/?${query.toString()}`;
 }
 

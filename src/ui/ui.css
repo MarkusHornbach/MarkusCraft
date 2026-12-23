@@ -657,6 +657,28 @@ canvas {
   color: #ffffff;
 }
 
+.language-row {
+  grid-template-columns: 136px 1fr;
+}
+
+.language-choice {
+  display: flex;
+  gap: 8px;
+}
+
+.language-button {
+  flex: 1;
+  padding: 3px 10px;
+  font-size: 13px;
+  border: 2px solid transparent;
+  box-shadow: none;
+}
+
+.language-button.selected {
+  border-color: #7fd15a;
+  background: rgba(127, 209, 90, 0.22);
+}
+
 .seed-line {
   font-size: 13px;
   margin-bottom: 5px;

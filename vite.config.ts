@@ -44,6 +44,7 @@ export default defineConfig({
         'src/world/**',
         'src/player/**',
         'src/util/**',
+        'src/text/**',
         'src/actions/**',
         'src/items/**',
         'src/progress/**',

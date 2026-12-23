@@ -400,6 +400,12 @@
       "rank": 2
     },
     {
+      "area": "text",
+      "paths": ["src/text/**", "src/ui/**", "src/testing/language.ts", "e2e/german.ts"],
+      "specs": ["e2e/german.spec.ts"],
+      "rank": 1
+    },
+    {
       "area": "ui-world",
       "paths": [
         "src/ui/WorldMenu.ts",

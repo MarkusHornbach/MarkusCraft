@@ -86,6 +86,8 @@ import {
   newChapterText,
   trackedNotice,
 } from '../progress/guide';
+import { chooseLanguage, withLanguage } from '../text/choice';
+import type { Language } from '../text/text';
 import { InventoryScreen } from '../ui/InventoryScreen';
 import { type InputMode, PauseScreen, SAVE_FAILED_TEXT } from '../ui/PauseScreen';
 import {
@@ -1040,6 +1042,8 @@ export class Game {
         onNetTest: () => void this.openNetTest(),
         onRestart: (via) => this.restartScenario(via),
         onDevTools: (via) => this.openDevToolsFromPause(via),
+        offerLanguage: chooseLanguage(window.location.search, null).offered,
+        onLanguage: (language) => this.changeLanguage(language),
       });
       document.addEventListener('fullscreenchange', () => {
         this.orientationQuietUntil = performance.now() + FULLSCREEN_SETTLE_MS;
@@ -4010,6 +4014,12 @@ export class Game {
     this.useSettings(settings);
     this.worldMenu?.setDevTools(settings.devTools);
     saveSettings(browserStorage(), settings);
+  }
+
+  /** Language 1b: every screen is built in one language, so the page starts again in the other. */
+  private changeLanguage(language: Language): void {
+    this.applySettings({ ...this.settings, language });
+    window.location.replace(withLanguage(window.location.href, language));
   }
 
   private useSettings(settings: Settings): void {
