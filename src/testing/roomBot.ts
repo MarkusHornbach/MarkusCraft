@@ -79,13 +79,18 @@ function doorOf(rig: Rig, bot: Bot): BotRoom['session'] {
       catchUp();
       local.noteStory(pose);
     },
-    protectedAt: (x, y, z, edit) => local.protectedAt(x, y, z, edit),
+    protectedAt(x, y, z, edit) {
+      return local.protectedAt(x, y, z, edit);
+    },
     // The room places them itself.
     storyCamps: () => null,
-    changeFlags: () => {
-      throw new Error('A room has no flag door');
-    },
-    replaceRecord: (record) => local.replaceRecord(record),
-    replaceProgress: (progress) => local.replaceProgress(progress),
+    // Test doors of a player alone; a room's test uses the rig.
+    changeFlags: notInRoom,
+    replaceRecord: notInRoom,
+    replaceProgress: notInRoom,
   };
+}
+
+function notInRoom(): never {
+  throw new Error('Not in a room');
 }
