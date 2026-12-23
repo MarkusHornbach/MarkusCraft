@@ -176,12 +176,12 @@ export class CreatureSim {
    * tick; the sim's owner hands them to its session's `damage` after the tick.
    */
   readonly strikes = new StrikeList();
+  /** The world of the last step (`darkNearFire` asks between steps). */
+  private world: CreatureWorld | null = null;
   /**
    * No hostile camp wakes while this is set, and awake ones sleep (a room before 9D2:
    * `HostSession` sets it while it holds the sim).
    */
-  /** The world of the last step (`darkNearFire` asks between steps). */
-  private world: CreatureWorld | null = null;
   private hostileOff = false;
   /**
    * No guard camp wakes while this is set, and awake ones sleep (a room before 9E2:
