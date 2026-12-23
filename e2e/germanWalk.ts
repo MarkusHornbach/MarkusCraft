@@ -178,6 +178,9 @@ export async function walkLate(page: Page, lang: Lang, _touch: boolean, visit: V
   await visit('inventory with a controller');
   await pad.tap(BUTTON.B);
   await shows('play');
+  await pad.tap(BUTTON.START);
+  await page.locator('.pause-screen .controls-list').waitFor({ state: 'visible' });
+  await visit('pause menu with a controller');
 
   await openGame(page, { lang });
   await page.keyboard.press('KeyE');

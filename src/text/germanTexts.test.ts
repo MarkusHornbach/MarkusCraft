@@ -25,7 +25,7 @@ describe('German texts', () => {
 
   it('says what happened in the task book', () => {
     inGerman(() => {
-      expect(noticeTexts([{ kind: 'taskDone', task: 1, by: 'Anna' }], 'me')).toEqual([
+      expect(noticeTexts([{ kind: 'taskDone', task: 1, actor: 'ben', by: 'Anna' }], 'me')).toEqual([
         expect.stringMatching(/^Aufgabe erledigt: 32 Stämme abbauen \(Anna\) · \+10 EP$/),
       ]);
       expect(lockedText(5)).toBe('Gesperrt: Stufe 2');

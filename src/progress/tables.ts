@@ -324,7 +324,7 @@ export const TASKS: readonly Task[] = [
   task(
     25,
     6,
-    { en: 'Make 8 cooked meat', de: '8 gebratenes Fleisch herstellen' },
+    { en: 'Make 8 cooked meat', de: '8 Stück Fleisch braten' },
     'craft',
     Item.COOKED_MEAT,
     8,

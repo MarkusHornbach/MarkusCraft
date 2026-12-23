@@ -75,7 +75,7 @@ const BELOW: TextFn<[n: number]> = { en: (n) => `${n} below`, de: (n) => `${n} t
 const ABOVE: TextFn<[n: number]> = { en: (n) => `${n} above`, de: (n) => `${n} höher` };
 const NONE_WITHIN: TextFn<[radius: number]> = {
   en: (radius) => `none within ${radius}`,
-  de: (radius) => `keine bis ${radius}`,
+  de: (radius) => `nichts bis ${radius}`,
 };
 /** Only the chest row has guarded entries (Phase 9 part E1). */
 const GUARDED: TextFn<[kind: Text]> = {

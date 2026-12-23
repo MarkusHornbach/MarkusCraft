@@ -65,6 +65,8 @@ links them to a change, in the gate (`docs/test-tiers.md`, "Unit test passes").
 - `look=<0–8>` and `previewgl=0` (the preview gets no WebGL), Phase 6 part D.
 - `join=<code>` (in test mode: join at once; otherwise the world menu's "Join world CODE")
   and `name=<text>`; `signal` and `stun` (`src/game/CLAUDE.md`); `pistore=1|0` and `pisite=<name>` (worlds on the Pi, `docs/storage-details.md`; `npm run storage` serves them locally).
+- `lang=de|en` (Language 1b): the page's language, with and without `test=1`; it also shows the language
+  row in the settings. Without it English (`docs/language-details.md`).
 - `lab=<id>` (Lab 1a): opens a test lab scenario. Without `test=1` at once, in the pause
   menu (no gesture yet; an unknown id: the world menu with "No test scenario named
   '<id>'."); with `test=1` it replaces the test world, step-driven (`seed`, `gen`,
