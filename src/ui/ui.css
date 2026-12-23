@@ -1310,7 +1310,7 @@ canvas {
 
 .world-mode-button {
   flex: 1;
-  padding: 6px 10px;
+  padding: 6px 2px;
   border: 2px solid transparent;
   box-shadow: none;
 }
@@ -1386,6 +1386,12 @@ canvas {
 .touch-mode .world-row {
   min-width: 48px;
   min-height: 48px;
+}
+
+/* The buttons of a row share its width, but none gets narrower than its text: "Normal" (four
+   choices) ran out of its button on a phone. */
+.touch-mode .world-mode-button {
+  min-width: max-content;
 }
 
 .touch-mode .world-input {

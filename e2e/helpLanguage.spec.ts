@@ -9,7 +9,7 @@ import { STORY_2 } from '../src/story/story2/story2';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { inLanguages } from '../src/testing/language';
 import type { UiText } from '../src/text/text';
-import { expect, test } from './fixtures';
+import { expect, test, useTestFont } from './fixtures';
 import { createWorld, openMenu, pauseWithMouse } from './game';
 import { type Seen, expectFits, savedWorld, visibleTexts } from './german';
 import {
@@ -183,6 +183,7 @@ async function walkSplit(
   const textsOf = async (speech: Speech): Promise<Seen[]> => {
     const context = await browser.newContext(options);
     const page = await context.newPage();
+    await useTestFont(page);
     const seen: Seen[] = [];
     await WALKS[walk](page, speech, touch, async (screen) => {
       seen.push(...(await visibleTexts(page)));

@@ -75,6 +75,10 @@ export async function walkMenus(page: Page, lang: Speech, touch: boolean, visit:
   await expect
     .poll(async () => (await getState(page)).net.test?.signaling, { timeout: 20_000 })
     .toBe('open');
+  // The server's answer about the room list comes a moment later.
+  await expect
+    .poll(async () => (await getState(page)).net.test?.discovery ?? null, { timeout: 20_000 })
+    .not.toBeNull();
   await visit('network test');
   await press('.net-test-screen .net-back-button');
   await press('.pause-screen .back-button');

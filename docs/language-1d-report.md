@@ -75,6 +75,17 @@ None.
 
 No hot path is touched; nothing was measured.
 
+### Found by the deferred tests
+
+- **"Normal" ran out of its button (Trees row, touch, 640 × 360), also on `main`.** The touch rule
+  `min-width: 48px` let a button get narrower than its text. The new walk was the first to
+  measure the English menu at that size. Now `.world-mode-button` has less padding and, in
+  touch mode, never gets narrower than its text. This changes the default page by a few pixels;
+  no reference had to be regenerated.
+- **The split walks did not use the test font**: `browser.newContext` pages need `useTestFont`
+  (`e2e/fixtures.ts`), or a layout check measures the machine's own font.
+- **The walk waits for the network test's room list answer** before it reads that screen.
+
 ## Known issues
 
 - A screen reader gets the interface's language for the whole page (`<html lang>`), so it reads German signs on an English page with an English voice.
