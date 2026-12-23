@@ -48,7 +48,7 @@ import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
 import { type DamageCause, deathText, fallDamage } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
-import { respawnStand } from '../health/respawn';
+import { campfireStand } from '../health/respawn';
 import { Renderer } from '../render/Renderer';
 import {
   type LoadedWorld,
@@ -222,6 +222,8 @@ import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
+import { NOT_HURT, type TellCode, tellOf } from '../story/tells';
+import { keepsakePlaces } from '../actions/keepsakes';
 import { storyStartRecord } from '../actions/storyStart';
 import {
   type TargetCell,
@@ -281,7 +283,6 @@ import { type LabWorld, labSetFlags, labWorld } from './lab';
 import { LabTools } from './LabTools';
 import { BACK, CLOSE, INVENTORY_FULL, CRAFT, NO_MULTIPLAYER } from '../text/common';
 import {
-  type HelpFn,
   type HelpLines,
   type HelpText,
   type Shown,
@@ -365,10 +366,6 @@ type GameSession = Session & {
 };
 
 const ZOOM: UiText = { en: 'Zoom', de: 'Zoom' };
-const FOOD_LIMIT: HelpFn<[max: number]> = {
-  en: (max) => `You can carry only ${max} pieces of food`,
-  de: (max) => `Du kannst nur ${max} Stück Essen tragen`,
-};
 
 /** A problem the world menu tells the player about. */
 class MenuProblem extends Error {
@@ -428,8 +425,6 @@ const TEXT_CHEST_NOT_EMPTY: HelpText = {
   en: 'Empty the chest first',
   de: 'Leere zuerst die Truhe',
 };
-/** Eating at full health (Phase 9 part C). */
-const TEXT_NOT_HURT: HelpText = { en: 'You are not hurt', de: 'Du bist nicht verletzt' };
 /** The campfire's messages (Camp 1b). */
 const TEXT_RESPAWN_SET: HelpText = { en: 'Respawn point set', de: 'Aufwachpunkt gesetzt' };
 const TEXT_RESPAWN_GONE: HelpText = {
@@ -437,16 +432,6 @@ const TEXT_RESPAWN_GONE: HelpText = {
   de: 'Dein Aufwachpunkt ist weg',
 };
 const TEXT_REST_DANGER: HelpText = { en: "You can't rest now", de: 'Du kannst jetzt nicht ruhen' };
-/** Feeding a fire with an enemy after the player, and a second piece while one heals (Trial 1c). */
-const TEXT_FIRE_DANGER: HelpText = {
-  en: 'Not with an enemy near',
-  de: 'Nicht, solange ein Gegner in der Nähe ist',
-};
-const TEXT_FIRE_BURNING: HelpText = {
-  en: 'The fire already heals you',
-  de: 'Das Feuer heilt dich schon',
-};
-const TEXT_FIRE_FED: HelpText = { en: 'The fire heals you', de: 'Das Feuer heilt dich' };
 const TEXT_RESTED: HelpText = {
   en: 'You rested until morning',
   de: 'Du hast bis zum Morgen geruht',
@@ -542,7 +527,7 @@ export class Game {
   /** The eye was in water in the last step: the breath bar shows. */
   private headUnder = false;
   /** The death overlay: the cause and the simulation time of the respawn. */
-  private death: { cause: DamageCause; untilMs: number; foodLost: boolean } | null = null;
+  private death: { cause: DamageCause; untilMs: number; tells: readonly TellCode[] } | null = null;
   /** Balance 1a: hits that landed in this lab world (the fight readout). */
   private labHits = 0;
   /** A `hurt` for the void waits for its answer; the player is held where it is. */
@@ -1446,10 +1431,17 @@ export class Game {
     // A load never notifies "New on the map"; the dev tools' map section starts empty.
     this.mapSeen = null;
     this.mapDev = NO_DEV;
-    this.session = this.createSession(meta.player);
+    const session = this.createSession(meta.player);
+    this.session = session;
     this.lastHealth = meta.player.health;
     if (updated) this.progressQueue.push(tHelp(TEXT_STORY_UPDATED));
     this.autosave = this.createAutosave();
+    // Story 3 H1: a page closed with its room open saved the guests with what they carried.
+    const guests = session.sweepGuests(meta.guests);
+    if (guests !== meta.guests) {
+      this.meta = meta = { ...meta, guests, player: session.record };
+      this.markMetaDirty();
+    }
     this.hud.setSlots(meta.player.slots);
     this.hud.setSelected(this.selectedSlot, false);
     this.hideInventory();
@@ -2148,7 +2140,8 @@ export class Game {
       {
         world: () => this.world,
         worldName: () => this.meta?.name ?? null,
-        roomsAllowed: () => this.story?.rooms !== false,
+        // Story 3 H1: a spec may open the trial to others before its menus offer it.
+        roomsAllowed: () => this.params.test || this.story?.rooms !== false,
         mode: () => this.gameMode,
         record: () => this.session.record,
         pose: () => {
@@ -2187,6 +2180,7 @@ export class Game {
           onResult: (action, result) => this.onActionResult(action, result),
           onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
           onDeath: (cause) => this.startDeath(cause),
+          onTell: (codes) => this.onTell(codes),
           onFlags: (flags, _changes, fired, said) => this.onFlagsChanged(flags, fired, said),
           onSign: (cell, view) => this.openSignPanel(cell, view),
         },
@@ -2818,7 +2812,8 @@ export class Game {
         onPlayer: (changed) => this.onPlayerChanged(changed),
         onResult: (action, result) => this.onActionResult(action, result),
         onProgress: (progress, outcomes) => this.onProgressChanged(progress, outcomes),
-        onDeath: (cause, foodLost) => this.startDeath(cause, foodLost),
+        onDeath: (cause) => this.startDeath(cause),
+        onTell: (codes) => this.onTell(codes),
         onFlags: (flags, _changes, fired, said) => this.onFlagsChanged(flags, fired, said),
         onSign: (cell, view) => this.openSignPanel(cell, view),
         onTime: (time) => this.onNightSkipped(time),
@@ -2851,6 +2846,7 @@ export class Game {
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
+      ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
     };
   }
@@ -3789,7 +3785,8 @@ export class Game {
       this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
     }
     if (action.kind === 'rest') this.onRestResult(result);
-    if (result.ok ? result.foodLeft === true : result.reason === 'food') this.sayFoodLimit();
+    // Food that stayed behind of an accepted action is told by the session (`food.left`).
+    if (!result.ok && result.reason === 'food') this.onTell(['food.left']);
     // Balance 1a: the arena's readout counts the hits that landed.
     if (action.kind === 'hit' && result.ok) this.labHits++;
     if (action.kind === 'hit' && result.ok && result.creature) this.noteOwnHit(result.creature);
@@ -3829,26 +3826,32 @@ export class Game {
       if (result.reason === 'locked') this.sayCamp(tHelp(TEXT_REST_LOCKED));
       return;
     }
-    // Trial 1c: the story's fuel in the hand: the fire was fed, or says why not.
-    if (result.fire === 'fed') this.sayCamp(tHelp(TEXT_FIRE_FED));
-    else if (result.fire === 'full') this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
-    else if (result.fire === 'burning') this.sayCamp(tHelp(TEXT_FIRE_BURNING));
-    else if (result.fire === 'danger') this.sayCamp(tHelp(TEXT_FIRE_DANGER));
-    else if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
+    // Trial 1c: with the story's fuel in the hand the session tells what the fire did.
+    if (result.fire) return;
+    if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
     // A rest that went on says so itself (the night skip, or the room's rest line).
     else if (result.player !== null && result.rest !== 'resting')
       this.sayCamp(tHelp(TEXT_RESPAWN_SET));
   }
 
   /**
-   * Trial 1c: food stayed behind because the player carries all the story allows: on the
-   * message line, over an open chest or inventory on the progress notice.
+   * Words of the session for this player alone (`src/story/tells.ts`): on the message line
+   * (over an open chest or inventory on the progress notice), on the notice line, or kept for
+   * the waking of the death they belong to.
    */
-  private sayFoodLimit(): void {
-    const text = tHelp(FOOD_LIMIT, this.story?.rules?.foodMax ?? 0);
-    if (!this.overlayOpen) this.sayCamp(text);
-    else if (this.progressShown?.text !== text && !this.progressQueue.includes(text)) {
-      this.progressQueue.push(text);
+  private onTell(codes: readonly TellCode[]): void {
+    const waking = codes.filter((code) => tellOf(code).place === 'waking');
+    if (waking.length > 0 && this.death) this.death.tells = waking;
+    for (const code of codes) {
+      const { place, text } = tellOf(code);
+      const words = place === 'waking' ? undefined : text(this.story?.rules);
+      if (!words) continue;
+      const shown = tHelp(words);
+      if (place === 'notice') this.padNotice.show(shown, this.nowMs(), STORY_NOTICE_MS);
+      else if (!this.overlayOpen) this.sayCamp(shown);
+      else if (this.progressShown?.text !== shown && !this.progressQueue.includes(shown)) {
+        this.progressQueue.push(shown);
+      }
     }
   }
 
@@ -4682,7 +4685,7 @@ export class Game {
               : now <= this.lockedUntilMs
                 ? this.lockedText
                 : now <= this.notHurtUntilMs
-                  ? tHelp(TEXT_NOT_HURT)
+                  ? tHelp(NOT_HURT)
                   : now <= this.campUntilMs
                     ? this.campText
                     : this.toolHint(),
@@ -4792,7 +4795,7 @@ export class Game {
       this.flashHurt();
     }
     if (result.ok && result.death) {
-      this.startDeath(result.death.cause, result.death.foodLost === true);
+      this.startDeath(result.death.cause);
     }
     // A void the session did not answer with a death (protection): the old safety net;
     // invulnerable in a lab world (Lab 1b), back to the scenario's start.
@@ -4803,7 +4806,7 @@ export class Game {
   }
 
   /** The death state (plan 6.6): screens close, input stops, the overlay names the cause. */
-  private startDeath(cause: DamageCause, foodLost = false): void {
+  private startDeath(cause: DamageCause): void {
     // A page without health has no overlay to end (a room's host may still decide one).
     if (this.death || !this.healthActive()) return;
     this.flashHurt();
@@ -4817,7 +4820,7 @@ export class Game {
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.vz = 0;
-    this.death = { cause, untilMs: this.nowMs() + DEATH_OVERLAY_MS, foodLost };
+    this.death = { cause, untilMs: this.nowMs() + DEATH_OVERLAY_MS, tells: [] };
     this.hurtEffects.setDeath(deathText(cause));
   }
 
@@ -4829,8 +4832,7 @@ export class Game {
 
   /** The overlay is over: the player stands at the world spawn with full breath. */
   private respawn(): void {
-    const says = this.story?.rules?.death?.says;
-    const lost = this.death?.foodLost === true;
+    const tells = this.death?.tells ?? [];
     this.death = null;
     this.hurtEffects.setDeath(null);
     // Camp 1b: beside the bound campfire if it still stands and has room, else the world start.
@@ -4839,8 +4841,11 @@ export class Game {
     this.breath.reset();
     this.headUnder = false;
     // Trial 1c: what the death cost, in the story's words.
-    if (!says) return;
-    const lines = [lost ? says.food : says.plain, ...(atFire ? [says.atFire] : [])];
+    const lines = tells
+      // The fire may have gone while the overlay stood.
+      .filter((code) => atFire || code !== 'woke.fire')
+      .flatMap((code) => tellOf(code).text(this.story?.rules) ?? []);
+    if (lines.length === 0) return;
     const text = raw(lines.map((line) => tHelp(line)).join(' '));
     this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
   }
@@ -4857,8 +4862,7 @@ export class Game {
     const reader = {
       getBlock: (x: number, y: number, z: number) => this.world.peekBlock(x, y, z, cache),
     };
-    if (reader.getBlock(cell[0], cell[1], cell[2]) !== Block.CAMPFIRE) return false;
-    const stand = respawnStand(cell, reader);
+    const stand = campfireStand(cell, reader);
     if (!stand) return false;
     this.setPlayer(stand);
     return true;

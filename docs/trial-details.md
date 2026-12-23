@@ -80,7 +80,7 @@ death it starts anew and answers with its first mark until it is old enough, so 
 (`food`); a craft beyond the limit is refused; a kill's meat beyond it is lost. `give`, `labGive`: only up
 to the limit. A player who already carries more may still move and eat it.
 
-**Alone.** `Story.rooms: false`: the pause menu has no "Playing together", `Multiplayer.openRoom` refuses.
+**Alone.** `Story.rooms: false`: the pause menu has no "Playing together", `Multiplayer.openRoom` refuses (not in test mode, Story 3 H1).
 
 **The bot.** `StoryBot.recover` before a fight, in a story with `rules.fire`: eats what is used up whole, then burns one
 heartwood at the nearest fixed fire if 7 or more points are missing; it never waits for its health, and does

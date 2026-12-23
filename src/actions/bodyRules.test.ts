@@ -306,6 +306,7 @@ describe('Trial 1c: a story world played alone', () => {
       results: [] as ActionResult[],
       says: [] as string[],
       deaths: [] as unknown[],
+      tells: [] as string[],
     };
     const session: LocalSession = new LocalSession(
       { world, mode: 'gathering', pose: () => stand, nowMs: () => log.now },
@@ -315,7 +316,8 @@ describe('Trial 1c: a story world played alone', () => {
         onPlayer: () => {},
         onResult: (_a, r) => log.results.push(r),
         onFlags: (_f, _c, _t, texts) => log.says.push(...(texts ?? []).map(english)),
-        onDeath: (cause, foodLost) => log.deaths.push([cause, foodLost]),
+        onDeath: (cause) => log.deaths.push(cause),
+        onTell: (codes) => log.tells.push(...codes),
       },
       undefined,
       undefined,
@@ -364,14 +366,14 @@ describe('Trial 1c: a story world played alone', () => {
   });
 
   it('says the hint at the first use with fuel carried, once in a world', () => {
-    const hint = KIT_BODY.rules?.fire?.hint.en;
     const none = rig({});
     none.fire();
-    expect(none.log.says).toEqual([]);
+    expect(none.log.tells).toEqual([]);
     const r = rig({ 0: stack(Block.TORCH, 1), 3: stack(Item.HEARTWOOD, 1) });
     r.fire();
     r.fire();
-    expect(r.log.says).toEqual([hint]);
+    expect(r.log.tells).toEqual(['fire.hint']);
+    expect(r.log.says).toEqual([]);
     expect(r.session.record.slots[3]?.count).toBe(1);
     expect([...r.session.flags]).toContain(FIRE_HINT_FLAG);
   });
@@ -385,5 +387,21 @@ describe('Trial 1c: a story world played alone', () => {
     expect(death?.ok && death.death).toEqual({ cause: 'fall', foodLost: true });
     expect(r.session.record.health).toBe(12);
     expect(foodCount(r.session.record.slots)).toBe(0);
+    expect(r.log.tells).toEqual(['woke.food']);
+    // Bound to the fire, without food, by damage of the session itself (a creature's hit).
+    r.fire();
+    r.pass(20_000);
+    r.session.damage({ cause: 'creature', amount: 40 });
+    expect(r.log.deaths).toEqual(['creature']);
+    expect(r.log.tells.slice(1)).toEqual(['woke.plain', 'woke.fire']);
+  });
+
+  it('H1: the fire and the chest tell their words with the same codes as in a room', () => {
+    const r = rig({ 0: stack(Item.HEARTWOOD, 5) }, { health: 3 });
+    r.fire();
+    r.fire();
+    r.pass(STORY3_FIRE_HEAL_MS);
+    r.fire();
+    expect(r.log.tells).toEqual(['fire.fed', 'fire.hint', 'fire.burning', 'fire.full']);
   });
 });

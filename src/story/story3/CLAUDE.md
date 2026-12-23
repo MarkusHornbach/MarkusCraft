@@ -1,7 +1,8 @@
 # src/story/story3/ — Story 3 (Trial 1)
 
 Pure data (root `CLAUDE.md`, "Architecture invariants"). Design: `docs/story-3/storybook.md`;
-plan: `docs/trial-1-plan.md` (parts 1a to 1h; its section 3 binds every part). Spoilers are allowed.
+plan: `docs/trial-1-plan.md` (parts 1a to 1h; its section 3 binds every part).
+The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-details.md`. Spoilers are allowed.
 
 ## Files
 

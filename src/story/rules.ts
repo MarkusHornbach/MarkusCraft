@@ -44,6 +44,12 @@ export interface StoryRules {
   readonly death?: DeathRules;
   /** Trial 1c: pieces of food a player carries at most, all kinds together (default: no limit). */
   readonly foodMax?: number;
+  /**
+   * Story 3 H1, in rooms: everyone who hit a hostile creature gets its full drops, on a closed
+   * ground everyone who hit any creature of the camp since it was last whole (default: only
+   * the player of the last hit).
+   */
+  readonly shareDrops?: boolean;
 }
 
 /** The part of the rules the creature simulation follows; null: the adventure's. */

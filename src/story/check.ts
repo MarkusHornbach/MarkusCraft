@@ -25,6 +25,7 @@ import {
   SIGN_TEXT_MAX,
   SIGN_TEXTS_MAX,
   SIGN_TITLE_MAX,
+  STORY_NEWEST_MAX,
   STORY_SIGNS_MAX,
   STORY_TASK_MIN,
   STORY_TRIGGERS_MAX,
@@ -453,6 +454,7 @@ export function checkStory(story: Story): StoryCheck {
   checkNewest(story);
   checkStart(story.start);
   checkChests(story, layout);
+  checkKeepsakes(story);
   checkOpenCells(layout);
   checkAppearing(story, layout);
   checkRules(story.rules ?? {});
@@ -639,6 +641,7 @@ export function checkStory(story: Story): StoryCheck {
   // Trial 1f: the slates' second page: texts within a sign's limits, the last for every case.
   function checkNewest(s: Story): void {
     if (s.newest === undefined) return;
+    if (s.newest.length > STORY_NEWEST_MAX) errors.push(`more than ${STORY_NEWEST_MAX} newest`);
     s.newest.forEach((text, i) => checkText(`newest word ${i}`, text));
     const last = s.newest[s.newest.length - 1];
     if (!last) errors.push('newest has no text');
@@ -740,6 +743,20 @@ export function checkStory(story: Story): StoryCheck {
         } else if (!Number.isInteger(count) || count < 1 || count > stackSizeOf(item)) {
           errors.push(`${where}: ${count} of item ${item} is not one stack`);
         }
+      }
+    }
+  }
+
+  // Story 3 H1: keepsakes: known items, chests of the story with room for all of them.
+  function checkKeepsakes(s: Story): void {
+    const keepsakes = s.keepsakes ?? [];
+    for (const { item, chest } of keepsakes) {
+      if (!getItemDef(item)) errors.push(`keepsake: unknown item ${item}`);
+      if (!s.chests?.some((c) => c.id === chest)) {
+        errors.push(`keepsake ${item}: unknown chest "${chest}"`);
+      }
+      if (keepsakes.filter((k) => k.chest === chest).length > CHEST_SLOTS) {
+        errors.push(`chest "${chest}": more than ${CHEST_SLOTS} keepsakes`);
       }
     }
   }

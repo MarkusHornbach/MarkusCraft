@@ -46,6 +46,8 @@ describe('the Count Yard (Trial 1a)', () => {
       regenIntervalMs: STORY3_REGEN_INTERVAL_MS,
       toolDamage: STORY3_TOOL_DAMAGE,
       stuckMs: STORY3_STUCK_MS,
+      // Story 3 H1: in rooms everyone who struck gets the heartwood.
+      shareDrops: true,
       // Trial 1c: the body rules.
       healthPerLevel: STORY3_HEALTH_PER_LEVEL,
       fire: {

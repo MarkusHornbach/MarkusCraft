@@ -72,7 +72,7 @@ describe('the two voices (Trial 1f)', () => {
     const inventory = carried.map((item) => ({ item, count: 1 }));
     const ctx = { ...mapContext({ flags: new Set(flags) }), inventory };
     const holds = (rule: Parameters<typeof evalCondition>[0]) => evalCondition(rule, ctx);
-    return index.withNewest(sign, signText(sign, holds), holds);
+    return index.withNewest(signText(sign, holds), index.newestIndex(sign, holds));
   };
 
   it('writes the Writer on slates and Merrin, who signs, on stone', () => {

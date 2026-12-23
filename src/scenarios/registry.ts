@@ -755,6 +755,16 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    id: 'keepsake',
+    name: 'The room with a keepsake',
+    line: 'Take the lamp, step on the plate; a guest leaves the lamp behind',
+    // Story 3 H1: `kit-room`, in its gateway facing the plate and the door.
+    story: 'kit-room',
+    anchor: { marker: 'room.gate' },
+    look: { x: 6, y: 1, z: 0 },
+    inventory: [{ item: Block.DIRT, count: 8 }],
+  },
+  {
     id: 'trial',
     name: 'The Old Works (trial)',
     line: 'The whole trial from its start, as the Story entry opens it',

@@ -995,6 +995,8 @@ export const SIGN_TEXT_MAX = 280;
  * `result.sign` names the variant by its index (−1 to this − 1).
  */
 export const SIGN_TEXTS_MAX = 128;
+/** Story 3 H1: newest words a story may have; a room's `result.newest` names one by its index. */
+export const STORY_NEWEST_MAX = 256;
 /** Kit 1c: signs a story may name, and a sign's title at most. */
 export const STORY_SIGNS_MAX = 64;
 export const SIGN_TITLE_MAX = 32;
@@ -1012,6 +1014,8 @@ export const STORY_SAY_MAX = 80;
  * screen shows only the last anyway).
  */
 export const STORY_SAID_MAX = 16;
+/** Story 3 H1: at most this many codes in one `tell` of a room (words for one guest). */
+export const TELL_CODES_MAX = 4;
 /**
  * Story 1b: how long a trigger's notice stays on the notice line (simulation time): a
  * sentence needs longer than an item notice's `NOTICE_MS` (a conservative feel value).

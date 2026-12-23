@@ -2,7 +2,7 @@
 // with `applyAction` against the acting player, the relay of blocks and poses, and the
 // time of day. Pure: a later Node host can run it with any `Connection`.
 import { type Action, type HurtAction, decodeAction } from '../actions/actions';
-import { type BlockChange, applyAction, heldItem } from '../actions/apply';
+import { type BlockChange, applyAction, heldItem, takeDrops } from '../actions/apply';
 import {
   EMPTY_PROGRESS,
   type ProgressOutcome,
@@ -17,6 +17,8 @@ import {
   type SessionListener,
   type StoryPose,
 } from '../actions/Session';
+import { storyStartRecord } from '../actions/storyStart';
+import { sweepKeepsakes } from '../actions/keepsakes';
 import {
   type SessionStory,
   type StoryPlayer,
@@ -24,10 +26,13 @@ import {
   StoryRunner,
 } from '../actions/storyRunner';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
-import { StoryBlocks, blockAtCells } from '../story/blockLookup';
+import type { CellEdit } from '../story/areas';
+import { StoryBlocks, blockAtCells, storyCell } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
+import { layoutOf } from '../story/baseLayout';
 import { hostileRulesOf } from '../story/rules';
 import { storyById } from '../story/story';
+import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
 import { type StoryState, type StoryStep, flagChanges } from '../story/triggers';
 import type { StoryRef } from '../save/saveFormat';
 import {
@@ -47,11 +52,13 @@ import {
   POSE_SEND_HZ,
   START_POSE_RADIUS,
   STORY_SAID_MAX,
+  TELL_CODES_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { REST_MORNING_TIME } from '../game/config';
 import { type RestSpot, isNight, movedAway } from '../health/rest';
 import { isTargeted } from '../hunting/simReader';
+import { campfireStand } from '../health/respawn';
 import { withoutBinding } from '../actions/respawnBinding';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
 import { timeAfter, wrapTime } from '../world/dayNight';
@@ -91,6 +98,8 @@ import type { Connection } from './transport';
 import type { HelpText } from '../text/text';
 
 const NO_EVENTS: readonly ProgressEvent[] = Object.freeze([]);
+/** The author of blocks no player set (`blocks.by`): the ids of players start at 1. */
+const NOBODY = 0;
 const NO_FLAGS: ReadonlySet<string> = new Set<string>();
 
 /**
@@ -385,18 +394,14 @@ export class HostSession {
         ? blockAtCells({ triggers: config.triggers, signs: config.signs?.list }, layout)
         : [];
       this.storyBlocks = new StoryBlocks(options.world, layout, cells);
-      const storyBlocks = this.storyBlocks;
       const env = {
         mode: () => this.o.mode,
         progress: () => this.book,
-        cell: (x: number, y: number, z: number) => storyBlocks.blockAt([x, y, z]),
+        // As alone: no chunk is generated for a door or a plate far from the host.
+        cell: (x: number, y: number, z: number) => storyCell(options.world, layout, x, y, z),
         placed: (x: number, y: number, z: number) => isEditedCell(options.world.edits, x, y, z),
       };
       this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
-    }
-    for (const guest of options.guests ?? []) {
-      // The host's own key is the host, never one of its guests.
-      if (guest.key !== options.hostKey) this.departed.set(guest.key, guest);
     }
     this.self = {
       id: 1,
@@ -438,6 +443,11 @@ export class HostSession {
       : null;
     this.memberList.push(this.self);
     this.local = new HostLocalSession(this);
+    for (const guest of options.guests ?? []) {
+      const swept = this.swept(guest);
+      // The host's own key is the host, never one of its guests.
+      if (guest.key !== options.hostKey) this.departed.set(guest.key, swept);
+    }
     // The room's sim holds the camps of the state it opens with (the shell may have none yet).
     this.syncStoryCamps();
   }
@@ -556,6 +566,24 @@ export class HostSession {
     };
   }
 
+  /**
+   * Story 3 H1: the entry of a guest who is not in the room, without the story's keepsakes:
+   * they go back into their chests, before anything is saved.
+   */
+  private swept(entry: GuestEntry): GuestEntry {
+    const places = this.o.story?.config.keepsakes;
+    if (!places) return entry;
+    const layout = this.o.story?.config.layout ?? null;
+    const { world } = this.o;
+    const sweep = sweepKeepsakes(places, entry.record, this.self.record, (x, y, z) =>
+      world.stateFor(storyCell(world, layout, x, y, z) ?? Block.AIR, x, y, z),
+    );
+    if (!sweep) return entry;
+    this.applyStates(sweep.states);
+    if (sweep.host !== this.self.record) this.replaceHostRecord(sweep.host);
+    return { ...entry, record: sweep.record };
+  }
+
   private wallNow(): number {
     return (this.o.wallClock ?? this.o.clock)();
   }
@@ -656,7 +684,7 @@ export class HostSession {
     }
     for (const member of [...this.members.values()]) {
       if (member === this.self) continue;
-      this.departed.set(member.key, this.entryOf(member, now));
+      this.departed.set(member.key, this.swept(this.entryOf(member, now)));
       this.members.delete(member.id);
       this.dropFromList(member);
     }
@@ -803,8 +831,11 @@ export class HostSession {
     // A returning guest comes back where it left, with its items; a new one next to the host.
     const known = this.departed.get(key);
     this.departed.delete(key);
-    const pose = known ? wrapPose(known.pose) : startPoseNear(this.reader, this.self.pose);
-    const record = known ? known.record : createPlayerRecord(this.o.mode);
+    const start = known ? null : this.guestStart();
+    const pose = known
+      ? wrapPose(known.pose)
+      : startPoseNear(this.reader, start?.pose ?? this.self.pose);
+    const record = known?.record ?? start?.record ?? createPlayerRecord(this.o.mode);
     const moveMode: MoveMode = known && this.o.mode === 'creative' ? known.moveMode : 'walk';
     const member: Member = {
       id: this.nextId++,
@@ -892,6 +923,20 @@ export class HostSession {
     this.o.listener.onPeer({ kind: 'joined', id: member.id, name, slot });
   }
 
+  /**
+   * Story 3 H1: a story whose start gives a new player points, items or crafts gives them to
+   * a guest who joins for the first time, at its start; null: a fresh guest next to the host.
+   */
+  private guestStart(): { record: PlayerRecord; pose: NetPose } | null {
+    const gen = this.o.world.gen;
+    const story = gen.version === 5 ? storyById(gen.story) : null;
+    if (!story || this.o.mode !== 'gathering') return null;
+    const { xp, items, crafted, yaw } = story.start;
+    if (xp === undefined && items === undefined && crafted === undefined) return null;
+    const [x, y, z] = layoutOf(story).start;
+    return { record: storyStartRecord(story), pose: { x: x + 0.5, y, z: z + 0.5, yaw, pitch: 0 } };
+  }
+
   /** The world's story as the save records it (generator 5), else null. */
   private storyRef(): StoryRef | null {
     const gen = this.o.world.gen;
@@ -914,7 +959,7 @@ export class HostSession {
     if (open) this.sendViewers(open);
     if (member.conn) this.byConn.delete(member.conn);
     // A guest that comes back gets its items and its place again (saved with the world).
-    this.departed.set(member.key, this.entryOf(member, this.wallNow()));
+    this.departed.set(member.key, this.swept(this.entryOf(member, this.wallNow())));
     for (const other of this.members.values()) {
       if (other.conn) this.send(other, { t: 'left', id: member.id, reason });
     }
@@ -1016,10 +1061,7 @@ export class HostSession {
     let hit = false;
     let beaten: number | null = null;
     if (result.ok) {
-      for (const c of result.blocks) {
-        this.o.world.setBlock(c.x, c.y, c.z, c.id);
-        this.reader.noteEdit(c.x, c.y, c.z, c.id);
-      }
+      this.setBlocks(result.blocks);
       if (result.blocks.length > 0) {
         if (member !== this.self) this.roster.noteEdit(member.id);
         this.sendBlocks(result.blocks, member.id);
@@ -1037,7 +1079,10 @@ export class HostSession {
         const { id, damage, killed, fromX, fromZ } = result.creature;
         this.creatures.sim.applyHit(id, { damage, killed, fromX, fromZ, by: member.id });
         this.creatures.noteHit(id);
-        if (killed) beaten = this.creatures.sim.campDown(id);
+        if (killed) {
+          this.shareDrops(member, id, changed);
+          beaten = this.creatures.sim.campDown(id);
+        }
         hit = true;
       }
       if (result.player) {
@@ -1050,9 +1095,12 @@ export class HostSession {
     this.runProgress(member, events, changed);
     // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
     let read: StoryRead | null = null;
+    let hint = false;
     if (beaten !== null) this.hostBeaten(member, beaten);
     if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
     else if (result.ok && action.kind === 'hint') this.hostHint(member, action.task);
+    else if (result.ok && action.kind === 'rest')
+      hint = this.hostFireHint(member, result.fire === 'fed');
     else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
       this.o.listener.onResult(action, result);
@@ -1065,6 +1113,7 @@ export class HostSession {
       if (c) this.readoutBytes += `,"hit":${JSON.stringify(hitField.hit)}`.length;
       // Decision 6: the reader's variant, not the text.
       const signField = read && read.index !== null ? { sign: read.index } : {};
+      const newestField = typeof read?.newest === 'number' ? { newest: read.newest } : {};
       this.send(member, {
         t: 'result',
         seq,
@@ -1074,14 +1123,51 @@ export class HostSession {
         ...lost,
         ...hitField,
         ...signField,
+        ...newestField,
         ...(result.rest === 'danger' ? { rest: 'danger' as const } : {}),
       });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
     }
+    if (result.ok) {
+      this.tell(member, [
+        ...tellsOfResult(result),
+        ...(hint ? (['fire.hint'] as const) : []),
+        ...(result.death ? this.deathTells(member, result.death.foodLost === true) : []),
+      ]);
+    }
     // The player's own screen learnt it from the result; the others get the notice.
     if (result.ok && result.death) this.announceDeath(member, result.death.cause, false);
     if (hit) this.sendCreatures(now);
+  }
+
+  /**
+   * Story 3 H1 (`StoryRules.shareDrops`): the drops of a hostile creature the actor just killed
+   * for everyone else who hit it, the dead too. Each is told, as the killer is by its result.
+   */
+  private shareDrops(actor: Member, id: number, changed: Set<Member>): void {
+    const rules = this.story?.rules;
+    const sim = this.creatures?.sim;
+    const c = sim?.get(id);
+    if (!rules?.shareDrops || !sim || !c?.species.hostile || this.o.mode !== 'gathering') return;
+    const dead = { species: c.species.id, tier: c.tier };
+    for (const striker of sim.strikersOf(id)) {
+      const member = this.members.get(striker);
+      if (!member || member === actor) continue;
+      const { slots, lost, foodLeft } = takeDrops(
+        member.record.slots,
+        dead,
+        sim.dropsOf(c),
+        rules.foodMax,
+      );
+      const got = slots !== member.record.slots;
+      if (lost) this.tell(member, ['drops.lost']);
+      else if (foodLeft) this.tell(member, ['food.left']);
+      else if (got) this.tell(member, ['drops.shared']);
+      if (!got) continue;
+      member.record = { ...member.record, slots };
+      changed.add(member);
+    }
   }
 
   // --- the campfire (Camp 1b) ----------------------------------------------------------
@@ -1224,8 +1310,9 @@ export class HostSession {
     if (out.record !== member.record) this.setRecord(member, out.record);
     if (!out.died) return false;
     // No result tells this player: its screen learns the death like the others.
-    if (member === this.self) this.o.listener.onDeath?.(out.died, out.foodLost === true);
+    if (member === this.self) this.o.listener.onDeath?.(out.died);
     this.announceDeath(member, out.died, true);
+    this.tell(member, this.deathTells(member, out.foodLost === true));
     return true;
   }
 
@@ -1417,10 +1504,10 @@ export class HostSession {
   }
 
   /** Whether a cell is protected for the host's own player now (its screen's notice). */
-  hostProtectedAt(x: number, y: number, z: number): boolean {
+  hostProtectedAt(x: number, y: number, z: number, edit?: CellEdit): boolean {
     if (!this.story?.anyProtection) return false;
     this.refreshHostPose();
-    return this.story.protectedAt(x, y, z, this.storyPlayer(this.self));
+    return this.story.protectedAt(x, y, z, this.storyPlayer(this.self), edit);
   }
 
   get anyProtection(): boolean {
@@ -1463,6 +1550,38 @@ export class HostSession {
     if (step) this.storyRound(batch, step);
     this.runSettle(batch);
     this.endStory(batch);
+  }
+
+  /**
+   * An accepted `rest`, then the settle: whether this use of a fire is the first with fuel
+   * carried (Trial 1c), so that its hint is told to this player.
+   */
+  private hostFireHint(member: Member, fed: boolean): boolean {
+    const batch = this.beginStory(member);
+    if (!this.story || !batch) return false;
+    const step = this.story.fireHint(member.record, fed);
+    if (step) this.storyRound(batch, step);
+    this.runSettle(batch);
+    this.endStory(batch);
+    return step !== null;
+  }
+
+  /** What a death cost the player, for its waking (Trial 1c). */
+  private deathTells(member: Member, foodLost: boolean): TellCode[] {
+    const rules = this.story?.rules;
+    if (!rules?.death) return [];
+    return tellsOfDeath(
+      rules,
+      foodLost,
+      campfireStand(member.record.respawn, this.reader) !== null,
+    );
+  }
+
+  /** Words for one player alone (Story 3 H1): its own screen, or one `tell` to the guest. */
+  private tell(member: Member, codes: readonly TellCode[]): void {
+    if (codes.length === 0) return;
+    if (member === this.self) this.o.listener.onTell?.(codes);
+    else this.send(member, { t: 'tell', codes: codes.slice(0, TELL_CODES_MAX) });
   }
 
   /** Trial 1b: a closed ground's camp was beaten: its flag goes out like any flag change. */
@@ -1516,8 +1635,8 @@ export class HostSession {
 
   /**
    * Reports a settle (decision 8): the host's screen, then exactly one `flags` to every
-   * guest, the story camps (decision 10), then the book (one `progress` at most) and the
-   * records. A settle that changed no flag sends nothing.
+   * guest, the story camps (decision 10), the appearing blocks, then the book (one `progress`
+   * at most) and the records. A settle that changed nothing sends nothing.
    */
   private endStory(batch: StoryBatch): void {
     const story = this.story;
@@ -1533,7 +1652,21 @@ export class HostSession {
       }
       this.syncStoryCamps();
     }
+    this.appear(batch.actor);
     this.reportProgress(batch.actor, batch.book, batch.outcomes, batch.changed);
+  }
+
+  /**
+   * Story 3 H1: the story's appearing blocks follow the settle just made, as alone: ordinary
+   * edits of the host's world, told as an ordinary `blocks` (by nobody: no figure swings its
+   * arm). A cell a player of the room stands in waits for a later settle.
+   */
+  private appear(actor: Member): void {
+    const changes = this.story?.appear(this.storyPlayer(actor)) ?? [];
+    if (changes.length === 0) return;
+    this.setBlocks(changes);
+    this.sendBlocks(changes, NOBODY);
+    this.o.listener.onBlocks(changes);
   }
 
   /** Decision 10: the room's sim holds the camps whose condition holds now. */
@@ -1609,6 +1742,14 @@ export class HostSession {
   /** Leaf decay (Camp 1a): placed leaves and story placements never decay. */
   private readonly keepLeaf = (x: number, y: number, z: number): boolean =>
     isEditedCell(this.o.world.edits, x, y, z) || (this.story?.inPlacement(x, y, z) ?? false);
+
+  /** Sets blocks in the host's world; its reader's cached chunks follow. */
+  private setBlocks(changes: readonly BlockChange[]): void {
+    for (const c of changes) {
+      this.o.world.setBlock(c.x, c.y, c.z, c.id);
+      this.reader.noteEdit(c.x, c.y, c.z, c.id);
+    }
+  }
 
   private sendBlocks(changes: readonly BlockChange[], by: number = this.self.id): void {
     if (changes.length === 0) return;
@@ -1821,8 +1962,8 @@ export class HostLocalSession implements Session {
   }
 
   /** Whether a cell is protected for the host's own player now (its screen's notice). */
-  protectedAt(x: number, y: number, z: number): boolean {
-    return this.host.hostProtectedAt(x, y, z);
+  protectedAt(x: number, y: number, z: number, edit?: CellEdit): boolean {
+    return this.host.hostProtectedAt(x, y, z, edit);
   }
 
   get anyProtection(): boolean {

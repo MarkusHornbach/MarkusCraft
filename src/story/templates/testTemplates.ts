@@ -232,6 +232,40 @@ export const TEST_HEARTH: Template = {
   },
 };
 
+/**
+ * Story 3 H1: a small walled room with two chests (`store`, `spare`), a plate (`plate`, the
+ * cell above is `on`) and a door in the south wall; the gate in the north wall. 7 × 5 × 7.
+ */
+export const TEST_ROOM: Template = {
+  id: 'test-room',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    _: Block.STONE,
+    P: Block.PLATE,
+    W: Block.WARDSTONE_BRICKS,
+    C: Block.CHEST,
+    '.': 'air',
+  },
+  layers: [
+    ['#######', '#_____#', '#_____#', '#__P__#', '#_____#', '#_____#', '#######'],
+    ['###.###', '#C...C#', '#.....#', '#.....#', '#.....#', '#.....#', '###W###'],
+    ['###.###', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '###W###'],
+    ['#######', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#######'],
+    ['.......', '.......', '.......', '.......', '.......', '.......', '.......'],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    walls: { from: [0, 0, 0], to: [6, 3, 6], closed: true },
+    gate: { at: [3, 1, 0] },
+    store: { at: [1, 1, 1] },
+    spare: { at: [5, 1, 1] },
+    plate: { at: [3, 0, 3] },
+    on: { at: [3, 1, 3] },
+    door: { from: [3, 1, 6], to: [3, 2, 6] },
+  },
+};
+
 /** Trial 1d: x of the dark hall's lights; between them 4, 7 and 9 dark cells on the middle line. */
 export const DARK_HALL_LIGHTS = [3, 18, 36, 56] as const;
 /** Its side niches (first and last x), one beside each dark run: room to wait in. */
@@ -296,5 +330,6 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_PLATES,
   TEST_PAD,
   TEST_HEARTH,
+  TEST_ROOM,
   TEST_DARK_HALL,
 ];

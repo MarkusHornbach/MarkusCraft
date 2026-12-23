@@ -13,6 +13,7 @@ import {
   TEST_DARK_HALL,
   TEST_ELL,
   TEST_HEARTH,
+  TEST_ROOM,
   TEST_PAD,
   TEST_PLATES,
   TEST_SIGNS,
@@ -1005,6 +1006,50 @@ export const KIT_DARK: Story = {
   recipes: 'all',
 };
 
+/**
+ * Story 3 H1: a room with a door and a plate for two players, and a keepers' lamp that stays in
+ * the world: it lies in the store and goes back there when a guest leaves with it.
+ */
+export const KIT_ROOM: Story = {
+  id: 'kit-room',
+  name: enOnlyText('Test story: room'),
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: [0, 54, 0], yaw: -Math.PI / 2 },
+  placements: [{ id: 'room', template: TEST_ROOM, at: [8, 0, -3], rotation: 270, onSurface: true }],
+  areas: [
+    {
+      id: 'room-zone',
+      boxes: [{ marker: 'room.walls', margin: 5, top: true }],
+      protect: { always: true },
+    },
+  ],
+  chests: [
+    {
+      id: 'store',
+      at: 'room.store',
+      items: [
+        { item: Block.KEEPERS_LAMP, count: 1 },
+        { item: Block.TORCH, count: 4 },
+      ],
+    },
+    { id: 'spare', at: 'room.spare', items: [{ item: Item.COOKED_MEAT, count: 4 }] },
+  ],
+  keepsakes: [{ item: Block.KEEPERS_LAMP, chest: 'store' }],
+  triggers: [
+    { id: 'plate-pressed', when: { pressed: 'room.plate' }, set: ['door.open'], once: true },
+  ],
+  appearing: [{ id: 'door', at: 'room.door', block: Block.AIR, when: { flag: 'door.open' } }],
+  book: {
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: room') }],
+    tasks: [flagTask(1000, 'Test task: open the door', 'door.open')],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -1020,4 +1065,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_PLATES,
   KIT_BODY,
   KIT_DARK,
+  KIT_ROOM,
 ];

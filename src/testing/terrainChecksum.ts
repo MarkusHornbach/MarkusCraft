@@ -112,4 +112,6 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-body': 3777179314,
   // Trial 1d: the dark hall.
   'kit-dark': 2643034713,
+  // Story 3 H1: the room with two chests.
+  'kit-room': 1388964228,
 };

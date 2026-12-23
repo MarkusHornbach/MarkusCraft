@@ -32,8 +32,8 @@ import {
   stepStory,
 } from '../story/triggers';
 import { isSolid } from '../world/blocks';
+import { type KeepsakePlace, keepsakePlaces } from './keepsakes';
 import type { GameMode, PlayerRecord } from './playerRecord';
-import type { HelpText } from '../text/text';
 
 /**
  * What a session needs to run a story (Kit 1a): its triggers and areas, its book's tables,
@@ -62,6 +62,8 @@ export interface SessionStory {
   readonly appearing?: readonly StoryAppearing[];
   /** Trial 1a: the story's own body rules; absent: the adventure's. */
   readonly rules?: StoryRules;
+  /** Story 3 H1: the story's keepsakes with their chests' cells; absent: none. */
+  readonly keepsakes?: readonly KeepsakePlace[];
   /**
    * Story rooms a: the whole story state to go on from (a room opening or closing hands it
    * across, decision 12); absent: `loadedState` of `flags` (after a load).
@@ -95,6 +97,8 @@ export interface StoryRead {
   readonly view: SignView | null;
   /** The variant index (−1: "Nothing is written here."); null for a sign without an entry. */
   readonly index: number | null;
+  /** The newest word on a slate's second page (index into `Story.newest`); null or absent: no such page. */
+  readonly newest?: number | null;
   /** The sign's `sets` as a flag step; null if they changed nothing. */
   readonly step: StoryStep | null;
 }
@@ -137,7 +141,8 @@ export function storyConditionContext(
 
 /**
  * Whether a cell is protected for a context (Kit 1b): in an area whose `protect` holds.
- * False without zones. `edit` (Trial 1a): the edit asked for, which an open cell allows.
+ * False without zones. `edit` (Trial 1a): the edit asked for, which an open cell allows; only
+ * what was `placed` may be taken from one.
  */
 export function protectedFor(
   config: SessionStory | null,
@@ -146,10 +151,12 @@ export function protectedFor(
   y: number,
   z: number,
   edit?: CellEdit,
+  placed?: (x: number, y: number, z: number) => boolean,
 ): boolean {
   const zones = config?.zones;
   if (!zones || !zones.anyProtect) return false;
-  return zones.protectedAt(x, y, z, (rule: Condition) => evalCondition(rule, ctx), edit);
+  const allowed = edit?.kind === 'take' && !placed?.(x, y, z) ? undefined : edit;
+  return zones.protectedAt(x, y, z, (rule: Condition) => evalCondition(rule, ctx), allowed);
 }
 
 /**
@@ -179,6 +186,7 @@ export function sessionStoryOf(
     ...(story.campfires === false ? { campfires: false } : {}),
     ...(story.appearing ? { appearing: story.appearing } : {}),
     ...(story.rules ? { rules: story.rules } : {}),
+    ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
   };
 }
 
@@ -309,9 +317,10 @@ export class StoryRunner {
     const ctx = this.context(reader);
     const holds = (rule: Condition): boolean => evalCondition(rule, ctx);
     const index = signVariant(sign, holds);
-    const view = signs.withNewest(sign, signView(sign, index), holds);
+    const newest = signs.newestIndex(sign, holds);
+    const view = signs.withNewest(signView(sign, index), newest);
     const step = this.applyStep(sign.sets ?? [], []);
-    return { view, index, step };
+    return { view, index, newest, step };
   }
 
   /**
@@ -337,14 +346,13 @@ export class StoryRunner {
 
   /**
    * Trial 1c: a fire was used by a player who carries (or just burned) the story's fuel: the
-   * hint to say with its flag's step, once in a world; null otherwise.
+   * flag's step of its hint (`fire.hint` is told to that player), once in a world; else null.
    */
-  fireHint(record: PlayerRecord, fed: boolean): { step: StoryStep; text: HelpText } | null {
+  fireHint(record: PlayerRecord, fed: boolean): StoryStep | null {
     const fire = this.config.rules?.fire;
     if (!fire || this.current.flags.has(FIRE_HINT_FLAG)) return null;
     if (!fed && !record.slots.some((s) => s?.item === fire.fuel)) return null;
-    const step = this.applyStep([FIRE_HINT_FLAG], []);
-    return step && { step, text: fire.hint };
+    return this.applyStep([FIRE_HINT_FLAG], []);
   }
 
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */
@@ -370,10 +378,8 @@ export class StoryRunner {
     return this.refuses(this.context(player), x, y, z, edit);
   }
 
-  /** Protection against an edit: only what was placed may be taken from an open cell. */
   private refuses(ctx: ConditionContext, x: number, y: number, z: number, edit?: CellEdit) {
-    const allowed = edit?.kind === 'take' && !this.env.placed?.(x, y, z) ? undefined : edit;
-    return protectedFor(this.config, ctx, x, y, z, allowed);
+    return protectedFor(this.config, ctx, x, y, z, edit, this.env.placed);
   }
 
   /** Whether a cell lies in one of the story's template placements (Camp 1a: its leaves never decay). */
