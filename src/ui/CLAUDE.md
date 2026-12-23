@@ -11,7 +11,8 @@ Shell (DOM). Screens change the world and items only through actions
   `DebugOverlay.ts`, `settings.ts`, `ui.css`, `activate.ts` (button helpers)
 - `HealthBar.ts`, `HurtEffects.ts`: hearts, breath, flash, overlay (`src/health/CLAUDE.md`)
 - `InventoryScreen.ts` (27 slots or the Creative palette, bar, bin, tabs), `ChestScreen.ts`
-  (a chest's slots, the inventory and the bar), `RecipeList.ts`
+  (a chest's slots, the inventory and the bar), `SplitChoice.ts`, `SplitPicker.ts` (splitting a
+  stack, Language 1a: `docs/ui-details.md`), `RecipeList.ts`
   (the "Crafting" tab: one row per recipe), `TasksTab.ts` (the "Tasks" tab), `MapTab.ts`,
   `RadarCircle.ts`, `radarDraw.ts` (the radar: `src/radar/CLAUDE.md`),
   `ProgressNotice.ts` (the progress notice)

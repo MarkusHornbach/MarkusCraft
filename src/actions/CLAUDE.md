@@ -58,7 +58,8 @@ time 0: `Game` submits `break` in the step in which the `startBreak` was accepte
 
 `chestMove`, `quickMove`, `takeAll`, `openChest`, `closeChest`, block states in a result, breaking a chest:
 `docs/action-details.md`. `item` is the item the screen showed: another item or an empty slot answers
-`missing`. Every accepted move stores the chest explicitly.
+`missing`. Every accepted move stores the chest explicitly. `moveSome`, `chestMoveSome`, `discardSome`
+(Language 1a: a chosen number of items; never swap): the same file.
 
 ## Progress (Phase 8 part A)
 

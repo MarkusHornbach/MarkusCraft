@@ -19,3 +19,16 @@ empty one. **Breaking a chest:** Adventure needs room for the chest and all its 
 together (`startBreak` and `break`, `full`, HUD "No room for the chest's items"), then adds
 them with one notice per item kind and removes the state; Creative answers `notEmpty`
 ("Empty the chest first") while it holds items. The support rule is unchanged.
+
+## A chosen number of items (Language 1a)
+
+`moveSome { from, to, item, count }`, `chestMoveSome { x, y, z, from, fromChest, to, toChest,
+item, count }` and `discardSome { slot, item, count }`: Adventure only (Creative `mode`).
+`count` is a whole number from 1 to `STACK_SIZE` (99), else `invalid`; the same source and
+target is `invalid`. The source must still hold `item` and at least `count`, else `missing`.
+The target must be empty or hold the same item: another item is `occupied` (never a swap), a
+full stack `full`. If fewer than `count` fit, what fits moves and the rest stays. The chest
+form follows the chest's cell rules and a world's food limit (`limits.food`: what may be
+carried moves, `food` if nothing), and counts for "store" tasks like `chestMove`. The older
+actions are unchanged. Pure rules: `roomForSome`, `moveSome` (`src/items/inventory.ts`);
+tests: `src/actions/splitStack.test.ts`, `src/net/splitNet.test.ts`.
