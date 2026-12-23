@@ -1,6 +1,6 @@
 // The static story check (Kit 1a): ids, limits, flags, areas, triggers and the story's book.
 import { appearingCells } from './appearing';
-import type { StoryRules } from './rules';
+import type { SleepRules, StoryRules } from './rules';
 import {
   FLAG_NAME_MAX,
   STORY_APPEARING_CELLS_MAX,
@@ -8,6 +8,7 @@ import {
   STORY_AREAS_MAX,
   STORY_CAMPS_MAX,
   STORY_DARK_MAX,
+  STORY_ROOF_UP_MAX,
   DARK_GRID_MAX,
   MURKLING_AWAKE_MAX,
   STORY_CHESTS_MAX,
@@ -501,6 +502,8 @@ export function checkStory(story: Story): StoryCheck {
     eachCondition(rule, (r) => {
       if ('blockAt' in r) errors.push(`${where}: blockAt only in triggers and signs`);
       if ('pressed' in r) errors.push(`${where}: pressed only in triggers, signs and appearing`);
+      for (const kind of ['covered', 'blockIn'])
+        if (kind in r) errors.push(`${where}: ${kind} only where the session looks`);
     });
   }
 
@@ -621,6 +624,28 @@ export function checkStory(story: Story): StoryCheck {
       text('death.says.plain', plain);
       text('death.says.atFire', atFire);
     }
+    if (rules.sleep) checkSleep(rules.sleep, text);
+  }
+
+  // Story 3 H3: a part of health, a home that exists, marks of a night there.
+  function checkSleep(sleep: SleepRules, text: (name: string, value: Text) => void): void {
+    if (!(sleep.part >= 0 && sleep.part <= 1)) errors.push('bad sleep.part');
+    if (sleep.home !== undefined && !areaIds.has(sleep.home))
+      errors.push(`sleep: unknown area "${sleep.home}"`);
+    if (sleep.home === undefined && (sleep.full || sleep.marks))
+      errors.push('sleep: full and marks need a home');
+    if (sleep.full) checkRule('sleep full', sleep.full);
+    if ((sleep.full === undefined) !== (sleep.says.full === undefined))
+      errors.push('sleep: full and its notice go together');
+    for (const mark of sleep.marks ?? []) {
+      checkRule('sleep mark', mark.when);
+      if (mark.sets.length === 0) errors.push('sleep mark: sets nothing');
+      for (const f of mark.sets)
+        if (!isFlagName(f) || isGuideFlag(f)) errors.push(`sleep mark: bad flag "${f}"`);
+    }
+    text('sleep.says.part', sleep.says.part);
+    text('sleep.says.dark', sleep.says.dark);
+    if (sleep.says.full) text('sleep.says.full', sleep.says.full);
   }
 
   /** A sign's text or a newest word: its lines within the limits, its condition. */
@@ -783,14 +808,19 @@ export function checkStory(story: Story): StoryCheck {
       if (!campCell(camp, l)) errors.push(`${where}: unknown marker "${String(camp.at)}"`);
       checkGround(where, camp, l);
       if (!camp.while) continue;
-      checkRule(where, camp.while);
-      eachCondition(camp.while, (r) => {
-        if ('time' in r || 'inArea' in r) errors.push(`${where}: time and inArea are not watched`);
-      });
-      noBlockAt(where, camp.while);
-      for (const kind of playerLeaves(camp.while)) {
-        errors.push(`${where}: while reads a player leaf (${kind})`);
-      }
+      checkWorldRule(where, 'while', camp.while);
+    }
+  }
+
+  /** A rule of the world (camps, dark areas): looked at on load and when flags change. */
+  function checkWorldRule(where: string, name: string, rule: Condition): void {
+    checkRule(where, rule);
+    eachCondition(rule, (r) => {
+      if ('time' in r || 'inArea' in r) errors.push(`${where}: time and inArea are not watched`);
+    });
+    noBlockAt(where, rule);
+    for (const kind of playerLeaves(rule)) {
+      errors.push(`${where}: ${name} reads a player leaf (${kind})`);
     }
   }
 
@@ -806,6 +836,7 @@ export function checkStory(story: Story): StoryCheck {
       ids.add(d.id);
       if (!Number.isInteger(d.count) || d.count < 1 || d.count > MURKLING_AWAKE_MAX)
         errors.push(`${where}: count must be 1–${MURKLING_AWAKE_MAX}`);
+      if (d.when) checkWorldRule(where, 'when', d.when);
       const area = l.areas.find((a) => a.id === d.area);
       if (!area) {
         errors.push(`${where}: unknown area "${d.area}"`);
@@ -878,6 +909,21 @@ export function checkStory(story: Story): StoryCheck {
             errors.push(`${where}: the plate "${r.pressed}" is covered`);
           }
         }
+      }
+      // Story 3 H3: cells of a known marker, and blocks somebody can place in a known area.
+      if ('covered' in r) {
+        const cells = layout.markers.get(r.covered);
+        const n = cells ? [0, 1, 2].reduce((v, k) => v * (cells.to[k] - cells.from[k] + 1), 1) : 0;
+        if (!cells) errors.push(`${where}: covered names an unknown marker "${r.covered}"`);
+        else if (!Number.isInteger(r.atLeast) || r.atLeast < 1 || r.atLeast > n)
+          errors.push(`${where}: covered needs atLeast 1–${n}`);
+        if (!Number.isInteger(r.up) || r.up < 1 || r.up > STORY_ROOF_UP_MAX)
+          errors.push(`${where}: covered needs up 1–${STORY_ROOF_UP_MAX}`);
+      }
+      if ('blockIn' in r) {
+        if (!areaIds.has(r.blockIn)) errors.push(`${where}: unknown area "${r.blockIn}"`);
+        if (!Number.isInteger(r.block) || !isPlaceable(r.block))
+          errors.push(`${where}: blockIn needs a placeable block, not ${r.block}`);
       }
       // Story 1a: a known cell or marker and a placeable block.
       if ('blockAt' in r) {

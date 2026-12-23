@@ -14,6 +14,7 @@ import {
   TEST_ELL,
   TEST_HEARTH,
   TEST_ROOM,
+  TEST_HOME,
   TEST_PAD,
   TEST_PLATES,
   TEST_SIGNS,
@@ -22,7 +23,8 @@ import {
 } from './templates/testTemplates';
 import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
-import { STORY3_RULES } from './story3/rules';
+import type { Condition } from './conditions';
+import { STORY3_RULES, STORY3_SLEEP } from './story3/rules';
 import { enOnlyLines, enOnlyText } from '../text/text';
 
 const FLAT_FEW = { terrain: 'flat', trees: 'few' } as const;
@@ -923,6 +925,8 @@ export const KIT_BODY: Story = {
   ],
   rules: {
     ...STORY3_RULES,
+    // The body alone: `kit-home` has the nights.
+    sleep: undefined,
     fire: {
       fuel: Item.HEARTWOOD,
       healMs: STORY3_FIRE_HEAL_MS,
@@ -1050,6 +1054,99 @@ export const KIT_ROOM: Story = {
   recipes: 'all',
 };
 
+/** Story 3 H3: the ruin is a home: a roof (27 of its 30 cells), a furnace and a chest. */
+const HOME_DONE: Condition = {
+  all: [
+    { covered: 'home.floor', atLeast: 27, up: 8 },
+    { blockIn: 'home', block: Block.FURNACE },
+    { blockIn: 'home', block: Block.CHEST },
+  ],
+};
+
+/**
+ * Story 3 H3: a ruin on flat ground that becomes a home, and Murklings round it by night once the
+ * lamp was taken: sleep, roofs and the dark outdoors, the tools of Story 3's shore.
+ */
+export const KIT_HOME: Story = {
+  id: 'kit-home',
+  name: enOnlyText('Test story: home'),
+  version: 1,
+  // The flattest 61 × 61 blocks near a start: one step of height.
+  seed: 5,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: 'home.stand', yaw: 0 },
+  placements: [
+    { id: 'home', template: TEST_HOME, at: [-15, 0, -83], rotation: 0, onSurface: true },
+  ],
+  areas: [
+    // 12 blocks around the bowl (-12, 57, -72), 8 below to 24 above.
+    { id: 'home', boxes: [{ from: [-24, 49, -84], to: [0, 81, -60] }] },
+    { id: 'night', boxes: [{ from: [-42, 53, -102], to: [18, 68, -42] }] },
+  ],
+  chests: [
+    {
+      id: 'store',
+      at: 'home.store',
+      items: [
+        { item: Block.STONE, count: 40 },
+        { item: Block.TORCH, count: 12 },
+        { item: Block.FURNACE, count: 1 },
+        { item: Block.CHEST, count: 1 },
+        { item: Block.KEEPERS_LAMP, count: 1 },
+      ],
+    },
+  ],
+  triggers: [
+    {
+      id: 'lamp-taken',
+      when: { hasItem: Block.KEEPERS_LAMP },
+      set: ['home.haunted'],
+      once: true,
+    },
+    { id: 'home-done', when: HOME_DONE, set: ['home.done'], once: true },
+  ],
+  dark: [
+    {
+      id: 'night',
+      area: 'night',
+      count: 6,
+      when: { flag: 'home.haunted' },
+      night: true,
+      onFoot: true,
+    },
+  ],
+  rules: {
+    ...STORY3_RULES,
+    sleep: {
+      ...STORY3_SLEEP,
+      home: 'home',
+      full: HOME_DONE,
+      marks: [{ when: HOME_DONE, sets: ['home.slept'] }],
+      says: {
+        ...STORY3_SLEEP.says,
+        part: {
+          en: 'Sleep gives half your health back. A finished home gives all.',
+          de: 'Schlaf gibt dir die Hälfte deiner Gesundheit zurück. Ein fertiges Zuhause gibt alles.',
+        },
+        full: {
+          en: 'You slept at home. You wake up whole.',
+          de: 'Du hast zu Hause geschlafen. Du wachst ganz gesund auf.',
+        },
+      },
+    },
+  },
+  book: {
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: home') }],
+    tasks: [
+      flagTask(1000, 'Test task: finish the home', 'home.done'),
+      flagTask(1001, 'Test task: sleep at home', 'home.slept'),
+    ],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -1066,4 +1163,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_BODY,
   KIT_DARK,
   KIT_ROOM,
+  KIT_HOME,
 ];

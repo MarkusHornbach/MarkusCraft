@@ -249,7 +249,7 @@ export type BotSession = Pick<
   | 'changeFlags'
   | 'replaceRecord'
   | 'replaceProgress'
->;
+> & { readonly conditionContext?: LocalSession['conditionContext'] };
 
 /**
  * The room a bot hosts. It steps its own creatures and time: `session.noteTime` runs it up to the
@@ -697,7 +697,7 @@ export class Bot {
     const story = this.options.story;
     if (story?.dark) {
       lightDarkAreas(this, story);
-      sim.setDarkAreas(darkAreasOf(story));
+      sim.setDarkAreas(darkAreasOf(story, this.session.conditionContext?.()));
       sim.setTime(this.timeOfDay);
     }
     sim.step(this.clockMs, [this.pose], view);
@@ -710,7 +710,11 @@ export class Bot {
    */
   private syncStoryCamps(): void {
     const story = this.options.story;
-    if (!story?.camps || !this.creatures || this.inRoom) return;
+    if (!story || !this.creatures || this.inRoom) return;
+    if (story.dark?.some((d) => d.when)) {
+      this.creatures.setDarkAreas(darkAreasOf(story, this.session.conditionContext?.()));
+    }
+    if (!story.camps) return;
     this.creatures.setStoryCamps(this.session.storyCamps() ?? []);
   }
 

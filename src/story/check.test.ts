@@ -7,13 +7,15 @@ import { Block } from '../world/blocks';
 import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
-import type { StoryRules } from './rules';
+import type { Condition } from './conditions';
+import type { SleepRules, StoryRules } from './rules';
 import {
   KIT_ALL,
   KIT_BODY,
   KIT_DARK,
   KIT_FLAGS,
   KIT_GUIDE,
+  KIT_HOME,
   KIT_PLATES,
   KIT_SITES,
 } from './testStories';
@@ -494,8 +496,56 @@ describe('checkStory: dark areas (Trial 1d)', () => {
     expect(huge.errors.join()).toContain('more than 60000 cells');
   });
 
+  it('Story 3 H3: `when` reads the world alone, as a camp does', () => {
+    expect(dark({ when: { flag: 'supply.taken' }, night: true, onFoot: true })).toBe('');
+    expect(dark({ when: { flag: 'never.set' } })).toContain('unknown flag');
+    expect(dark({ when: { hasItem: Item.COAL } })).toContain('player leaf');
+    expect(dark({ when: { time: [0.5, 0] } })).toContain('not watched');
+    expect(dark({ when: { blockIn: 'hall', block: Block.CHEST } })).toContain('blockIn only');
+  });
+
   it('refuses a Murkling as a camp', () => {
     const camps = [{ id: 'm', species: 5, count: 2, at: 'dark.light-1' }];
     expect(checkStory({ ...KIT_DARK, camps }).errors.join()).toContain('dark areas only');
+  });
+});
+
+describe('Story 3 H3: homes, roofs and sleep are checked', () => {
+  it('passes kit-home without a warning', () => {
+    expect(checkStory(KIT_HOME)).toEqual({ ok: true, errors: [], warnings: [] });
+  });
+
+  const when = (rule: Condition): string =>
+    checkStory({
+      ...KIT_HOME,
+      triggers: [...KIT_HOME.triggers, { id: 'x', when: rule, set: ['home.done'] }],
+    }).errors.join('\n');
+
+  it('covered and blockIn: known places, numbers in range, not where nobody looks', () => {
+    expect(when({ covered: 'home.floor', atLeast: 30, up: 1 })).toBe('');
+    expect(when({ covered: 'home.attic', atLeast: 1, up: 8 })).toContain('unknown marker');
+    expect(when({ covered: 'home.floor', atLeast: 31, up: 8 })).toContain('atLeast 1–30');
+    expect(when({ covered: 'home.floor', atLeast: 0, up: 8 })).toContain('atLeast 1–30');
+    expect(when({ covered: 'home.floor', atLeast: 9, up: 17 })).toContain('up 1–16');
+    expect(when({ blockIn: 'attic', block: Block.CHEST })).toContain('unknown area');
+    expect(when({ blockIn: 'home', block: Block.WATER })).toContain('placeable');
+    const rule = { covered: 'home.floor', atLeast: 9, up: 8 } as const;
+    const zone = checkStory({
+      ...KIT_HOME,
+      areas: KIT_HOME.areas.map((a) => ({ ...a, protect: rule })),
+    });
+    expect(zone.errors.join()).toContain('covered only where the session looks');
+  });
+
+  it.each([
+    ['a part above all', { part: 1.5 }],
+    ['an unknown home', { home: 'attic' }],
+    ['full without a home', { home: undefined }],
+    ['full without its words', { says: { ...KIT_HOME.rules?.sleep?.says, full: undefined } }],
+    ['a mark that sets nothing', { marks: [{ when: { always: true }, sets: [] }] }],
+    ['a bad flag', { marks: [{ when: { always: true }, sets: ['Bad flag'] }] }],
+  ])('sleep refuses %s', (_name, patch) => {
+    const sleep = { ...KIT_HOME.rules?.sleep, ...patch } as SleepRules;
+    expect(errorsOf({ ...KIT_HOME, rules: { ...KIT_HOME.rules, sleep } })).not.toEqual([]);
   });
 });

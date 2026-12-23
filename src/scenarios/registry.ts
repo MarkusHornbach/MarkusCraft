@@ -765,6 +765,46 @@ export const SCENARIOS: readonly Scenario[] = [
     inventory: [{ item: Block.DIRT, count: 8 }],
   },
   {
+    id: 'home-roof',
+    name: 'The last hole in a roof',
+    line: 'Put stone in the hole, use the bowl: you wake up whole',
+    // Story 3 H3: `kit-home` by night in the ruin's room, hurt: furnace and chest stand, the
+    // roof covers 26 cells of 30 and needs one more of the row over the player.
+    story: 'kit-home',
+    anchor: { marker: 'home.ridge' },
+    stand: { x: 0, y: -3, z: 0 },
+    // Up at the edge of the hole.
+    look: { x: 0, y: 2, z: -1 },
+    blocks: [
+      { from: { x: -2, y: 0, z: -3 }, to: { x: 2, y: 0, z: -1 }, block: Block.PLANKS },
+      { at: { x: -2, y: 0, z: 0 }, block: Block.PLANKS },
+      { at: { x: 2, y: -3, z: -5 }, block: Block.FURNACE },
+      { at: { x: 2, y: -3, z: -4 }, block: Block.CHEST },
+    ],
+    time: 0.6,
+    health: 6,
+    inventory: [
+      { item: Block.STONE, count: 8 },
+      { item: Block.TORCH, count: 8 },
+    ],
+  },
+  {
+    id: 'home-night',
+    name: 'Small feet by the bowl',
+    line: 'Use the bowl: too dark. Set torches round it, then sleep',
+    // Story 3 H3: `kit-home` by night after the lamp was taken: Murklings on open ground.
+    story: 'kit-home',
+    anchor: { marker: 'home.stand' },
+    look: { x: 0, y: 0, z: 2 },
+    time: 0.6,
+    health: 12,
+    flags: ['home.haunted'],
+    inventory: [
+      { item: Block.TORCH, count: 12 },
+      { item: Block.STONE, count: 32 },
+    ],
+  },
+  {
     id: 'trial',
     name: 'The Old Works (trial)',
     line: 'The whole trial from its start, as the Story entry opens it',

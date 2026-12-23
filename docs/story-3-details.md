@@ -64,3 +64,39 @@ falls asleep forgets its stamp (`DarkPack.asleep`).
 **The bot in a room.** `hostingBot(story)` (`src/testing/roomBot.ts`): the story bot as the host; guests join its `rig` before `runner.play()`.
 
 **Tests.** `src/net/darkNet.test.ts`, `src/net/trialRoom.slow.test.ts`, `e2e/mpTrial.spec.ts`. `creatures.side.jobs` counts chunks made or lit.
+
+## Home, sleep and the dark outdoors (H3)
+
+**The grid by parts.** `DarkGrid` (`src/enemies/darkGrid.ts`) has two buffers: the one in use and the next. `note(world)` compares the
+stamps of the chunks the box lies in; only the changed ones' columns are read again. `work(world, day, budget)` goes on with the next
+grid (read, on foot, homes, pockets, ways home, ways out) for at most `DARK_GRID_BUDGET` cells a tick, then swaps. A change during the
+work waits: the grid in work is finished and used, then the next one starts (a chunk not read yet joins at once). Until the first grid is whole, and while a new one is made, a pack asks the **world** whether a cell
+is dark (`DarkPack.darkCell`), so a new torch protects at once. Counters for tests: `cellsRead`, `spent`, `spentMax`, `whole`.
+
+**Dark outdoors.** `StoryDark.when` (world leaves), `night` (only at night), `onFoot` (only cells that can be walked to from the edge of
+the box: no roof, tree or closed room). `darkAreasOf(story, ctx)` leaves out areas whose `when` does not hold; `setDarkAreas`
+keeps the packs that stay. By day a `night` area reads nothing and has no creature; its creatures go at once in the morning.
+
+**Places** (`src/story/places.ts`, one `StoryPlaces` per `StoryRunner`):
+
+- `{ covered: '<marker>', atLeast, up }`: so many of the marker's cells have a solid block among the `up` cells above them. Kept until an
+  edit in that box (`noteEdits`).
+- `{ blockIn: '<area>', block }`: a block of that kind that a player placed stands in the area. Counted from `World.edits`, so
+  a template's own blocks and the cells of `appearing` never count and unloaded chunks do not matter.
+
+Both are for triggers, signs, appearing blocks and sleep rules; `checkStory` and `checkLayers` refuse them elsewhere.
+
+**Sleep.** `StoryRules.sleep: { part, home?, full?, marks?, says }`. When a rest reaches the morning, `StoryRunner.sleep(sleepers)` is asked
+**before** the clock moves: each sleeper gets `part` of full health (rounded down), or all of it at a fire in `home` while `full` holds;
+`marks` set flags after a night at a home fire. The sessions apply it (`wake`) and tell each player their own word (`sleep.part`, once in a world by the
+flag `sleep.part-said`; `sleep.full`, every time). Without the rule a night heals nothing, as in the adventure.
+
+**The refusal.** `result.rest` is `'dark'` when the story has `sleep` and a cell where a Murkling can stand is within `SLEEP_DARK_STEPS` walked
+steps of the fire (`CreatureSim.darkNearFire` → `DarkPack.nearFire`; the fire may lie outside the area's box), or the grid of an active area there is not whole. `'danger'` goes first. The
+fire is bound all the same, the notice `sleep.dark` says why. It asks for places, not for creatures. Where a small render
+distance never loads the whole area, any dark cell of it within those steps refuses; the chunks round the fire must be lit. In an `onFoot` area a block just set under a player
+is nobody's ground until the next grid is whole (a few ticks).
+
+**Test story `kit-home`** (seed 5; `src/testing/homeSite.ts`): markers `home.floor`, `home.ridge`, `home.store`, `home.bowl`, `home.stand`;
+flags `home.haunted` (the lamp is taken), `home.done`, `home.slept`. Lab: `home-roof`, `home-night`. Tests: `places.test.ts`, `homeNight.test.ts`
+in `src/story/`, `src/net/sleepNet.test.ts`, `src/enemies/darkGrid.test.ts`, `e2e/home.spec.ts`.

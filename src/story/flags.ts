@@ -22,6 +22,9 @@ export function campBeatenFlag(campId: string): string {
 /** Set at the first use of a fire with the fuel carried: its hint was said (Trial 1c). */
 export const FIRE_HINT_FLAG = 'fire.hint-said';
 
+/** Set at the first sleep that gave a part only; its notice was said (Story 3 H3). */
+export const SLEEP_PART_FLAG = 'sleep.part-said';
+
 /**
  * A world's flags as stored (`WorldMeta.flags`): sorted, distinct, valid names, at most
  * `FLAGS_MAX`. Null if the list does not check out.

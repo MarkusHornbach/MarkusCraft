@@ -266,6 +266,110 @@ export const TEST_ROOM: Template = {
   },
 };
 
+/**
+ * Story 3 H3: a ruin with a room of 5 × 6 (`floor`) and a third of its roof, a door in its south
+ * wall, a chest in it (`store`) and a fire bowl before it (`bowl`). 7 × 5 × 13.
+ */
+export const TEST_HOME: Template = {
+  id: 'test-home',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    '=': Block.PLANKS,
+    _: Block.STONE,
+    F: Block.CAMPFIRE,
+    C: Block.CHEST,
+    '.': 'air',
+    '~': 'keep',
+  },
+  layers: [
+    [
+      '#######',
+      '#_____#',
+      '#_____#',
+      '#_____#',
+      '#_____#',
+      '#_____#',
+      '#_____#',
+      '###_###',
+      '~~___~~',
+      '~~___~~',
+      '~~___~~',
+      '~~___~~',
+      '~~~~~~~',
+    ],
+    [
+      '#######',
+      '#C....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '###.###',
+      '.......',
+      '.......',
+      '.......',
+      '...F...',
+      '.......',
+    ],
+    [
+      '#######',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '###.###',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+    ],
+    [
+      '#######',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#######',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+    ],
+    [
+      '#######',
+      '#=====#',
+      '#=====#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#.....#',
+      '#######',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+    ],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    floor: { from: [1, 1, 1], to: [5, 1, 6] },
+    // The cell of the roof over the door's side, the last one a player closes.
+    ridge: { at: [3, 4, 6] },
+    store: { at: [1, 1, 1] },
+    bowl: { at: [3, 1, 11] },
+    stand: { at: [3, 1, 9] },
+  },
+};
+
 /** Trial 1d: x of the dark hall's lights; between them 4, 7 and 9 dark cells on the middle line. */
 export const DARK_HALL_LIGHTS = [3, 18, 36, 56] as const;
 /** Its side niches (first and last x), one beside each dark run: room to wait in. */
@@ -331,5 +435,6 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_PAD,
   TEST_HEARTH,
   TEST_ROOM,
+  TEST_HOME,
   TEST_DARK_HALL,
 ];

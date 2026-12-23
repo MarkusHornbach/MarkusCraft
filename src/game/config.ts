@@ -1218,7 +1218,17 @@ export const MURKLING_FOLLOW = 14;
 export const MURKLING_FLEE_MAX = 8;
 /** The ones whose turn it is not wait at this gap from the player (blocks). */
 export const MURKLING_WAIT_GAP = 2.5;
-/** Cells of the box around a story's dark area at most (its grid is worked out at once). */
+/** Cells of the box around a story's dark area at most (its two grids are kept in memory). */
 export const DARK_GRID_MAX = 60_000;
+/** Story 3 H3: cells of a dark area read or worked on in one creature tick at most. */
+export const DARK_GRID_BUDGET = 8_000;
+/** Story 3 H3, `onFoot`: a piece of land with fewer standing cells at the edge of the box is a tree. */
+export const DARK_EDGE_MIN = 12;
+/** Story 3 H3: the part of full health a night's sleep gives in Story 3. */
+export const STORY3_SLEEP_PART = 0.5;
+/** Story 3 H3: a fire lets nobody sleep with a Murkling's place within so many walked steps. */
+export const SLEEP_DARK_STEPS = 12;
+/** Story 3 H3: a `covered` condition looks at most this many cells up. */
+export const STORY_ROOF_UP_MAX = 16;
 /** Dark areas of a story at most. */
 export const STORY_DARK_MAX = 16;

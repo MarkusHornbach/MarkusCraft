@@ -3,7 +3,7 @@ import { createPlayerRecord, type GameMode } from '../actions/playerRecord';
 import type { WorldProgress } from '../progress/progress';
 import { PROGRESS_TABLES, TASKS, type Task } from '../progress/tables';
 import type { MapContext } from '../radar/layers/rules';
-import { NO_AREAS, NO_FLAGS } from '../story/conditions';
+import { NO_AREAS, NO_FLAGS, type PlaceLookup } from '../story/conditions';
 
 /** The tasks before `id` in book order (and, with `through`, that one too) as done. */
 export function doneBefore(id: number, through = false): number[] {
@@ -27,6 +27,7 @@ export function mapContext(patch: {
   inRoom?: boolean;
   items?: number[];
   flags?: ReadonlySet<string>;
+  places?: PlaceLookup;
 }): MapContext {
   const mode = patch.mode ?? 'gathering';
   const progress: WorldProgress = { done: patch.done ?? [], counts: [] };
@@ -47,6 +48,7 @@ export function mapContext(patch: {
     flags: patch.flags ?? NO_FLAGS,
     time: 0.25,
     areas: NO_AREAS,
+    ...(patch.places ? { places: patch.places } : {}),
   };
   return ctx;
 }

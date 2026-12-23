@@ -170,6 +170,11 @@ export interface ActionContext {
   time?: number;
   /** Whether a hostile creature targets the acting player (Camp 1b): no rest then. */
   targeted?: boolean;
+  /**
+   * Story 3 H3: whether a Murkling could stand too near a fire for a sleep; only the sessions
+   * build it, in a story with `sleep` rules. Asked at most once per `rest`.
+   */
+  darkNear?: (x: number, y: number, z: number) => boolean;
   /** Whether the world's story allows campfires (Camp 1b); absent or true: yes. */
   campfires?: boolean;
 }
@@ -696,7 +701,8 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
         const danger =
           ctx.mode === 'gathering' &&
           inDanger(ctx.vitals ?? FRESH_VITALS, nowMs, ctx.targeted === true);
-        rest = danger ? 'danger' : 'resting';
+        const dark = !danger && ctx.mode === 'gathering' && ctx.darkNear?.(x, y, z) === true;
+        rest = danger ? 'danger' : dark ? 'dark' : 'resting';
       }
       return { ok: true, blocks: [], player, notices: [], rest };
     }

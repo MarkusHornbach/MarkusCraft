@@ -30,8 +30,11 @@ export function movedAway(spot: RestSpot, now: RestSpot): boolean {
   return dx * dx + dy * dy + dz * dz > REST_MOVE_SLACK * REST_MOVE_SLACK;
 }
 
-/** What a `rest` decided: it only bound the point (day), started a rest, or was refused. */
-export type RestOutcome = 'day' | 'resting' | 'danger';
+/**
+ * What a `rest` decided: it only bound the point (day), started a rest, or was refused: an enemy
+ * is near, or (Story 3 H3) a Murkling could stand near the fire.
+ */
+export type RestOutcome = 'day' | 'resting' | 'danger' | 'dark';
 
 /**
  * What the use of a campfire with a story's fuel in the hand did (Trial 1c): a piece burned, or

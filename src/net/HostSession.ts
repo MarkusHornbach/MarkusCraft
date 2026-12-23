@@ -56,7 +56,7 @@ import {
   TELL_CODES_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
-import { REST_MORNING_TIME } from '../game/config';
+import { REST_MORNING_TIME, SLEEP_DARK_STEPS } from '../game/config';
 import { type RestSpot, isNight, movedAway } from '../health/rest';
 import { isTargeted } from '../hunting/simReader';
 import { campfireStand } from '../health/respawn';
@@ -401,6 +401,7 @@ export class HostSession {
         // As alone: no chunk is generated for a door or a plate far from the host.
         cell: (x: number, y: number, z: number) => storyCell(options.world, layout, x, y, z),
         placed: (x: number, y: number, z: number) => isEditedCell(options.world.edits, x, y, z),
+        edits: () => options.world.edits,
       };
       this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
     }
@@ -449,8 +450,6 @@ export class HostSession {
       // The host's own key is the host, never one of its guests.
       if (guest.key !== options.hostKey) this.departed.set(guest.key, swept);
     }
-    // Story 3 H2: the dark areas, lit on the side where only a guest is.
-    this.creatures?.setDarkAreas(darkAreasOf(this.worldStory()));
     // The room's sim holds the camps of the state it opens with (the shell may have none yet).
     this.syncStoryCamps();
   }
@@ -666,6 +665,7 @@ export class HostSession {
    */
   broadcastBlocks(changes: readonly BlockChange[]): void {
     for (const c of changes) this.noteEdit(c);
+    this.story?.noteEdits(changes);
     this.sendBlocks(changes);
   }
 
@@ -1058,6 +1058,10 @@ export class HostSession {
       keepLeaf: this.keepLeaf,
       time: this.timeOfDay(now),
       targeted: this.creatures ? isTargeted(this.creatures.sim, member.id) : false,
+      darkNear: this.story?.rules?.sleep
+        ? (x: number, y: number, z: number) =>
+            this.creatures?.sim.darkNearFire(x, y, z, SLEEP_DARK_STEPS) ?? false
+        : undefined,
       campfires: this.story ? this.story.campfires : true,
     };
     // Camp 1b: any other action ends a rest.
@@ -1132,7 +1136,7 @@ export class HostSession {
         ...hitField,
         ...signField,
         ...newestField,
-        ...(result.rest === 'danger' ? { rest: 'danger' as const } : {}),
+        ...(result.rest === 'danger' || result.rest === 'dark' ? { rest: result.rest } : {}),
       });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
@@ -1240,11 +1244,15 @@ export class HostSession {
     if (ids.length > 0 && ids.length === total) {
       this.resting.clear();
       this.restAnnounced = [];
+      const sleepers = [...this.members.values()];
+      if (this.story) this.story.time = this.timeOfDay();
+      const night = this.story?.sleep(sleepers.map((m) => this.storyPlayer(m))) ?? null;
       this.setTime(REST_MORNING_TIME);
       for (const member of this.members.values()) {
         this.send(member, { t: 'rest', resting: [], time: REST_MORNING_TIME });
       }
       this.o.listener.onPeer({ kind: 'rest', resting: [], total, skipped: true });
+      if (night) this.wake(sleepers, night);
       return;
     }
     if (
@@ -1256,6 +1264,26 @@ export class HostSession {
     this.restAnnounced = ids;
     for (const member of this.members.values()) this.send(member, { t: 'rest', resting: ids });
     this.o.listener.onPeer({ kind: 'rest', resting: ids, total, skipped: false });
+  }
+
+  /** Story 3 H3: what the night gave each player: health, the flags for all, its own words. */
+  private wake(
+    sleepers: readonly Member[],
+    { slept, step }: NonNullable<ReturnType<StoryRunner['sleep']>>,
+  ): void {
+    sleepers.forEach((member, i) => {
+      if (slept[i].record !== member.record) this.setRecord(member, slept[i].record);
+    });
+    const batch = this.beginStory(this.self);
+    if (batch && step) {
+      // The step is applied already: it is told as one change.
+      const set = new Set(step.changes.map((c) => c.flag));
+      batch.before = new Set([...batch.before].filter((f) => !set.has(f)));
+      this.storyRound(batch, step);
+      this.runSettle(batch);
+      this.endStory(batch);
+    }
+    sleepers.forEach((member, i) => this.tell(member, slept[i].tells));
   }
 
   /** The ids of the players who rest now (tests, the pause menu's list). */
@@ -1680,6 +1708,10 @@ export class HostSession {
   /** Decision 10: the room's sim holds the camps whose condition holds now. */
   private syncStoryCamps(): void {
     if (!this.story || !this.creatures) return;
+    // Story 3 H2 and H3: the dark areas that are there now, lit on the side for a guest.
+    this.creatures.setDarkAreas(
+      darkAreasOf(this.worldStory(), this.story.context(this.storyPlayer(this.self))),
+    );
     this.creatures.sim.setHostileRules(hostileRulesOf(this.story.rules));
     const camps = this.story.campsHolding(this.storyPlayer(this.self));
     if (camps) this.creatures.sim.setStoryCamps(camps);
@@ -1757,6 +1789,7 @@ export class HostSession {
       this.o.world.setBlock(c.x, c.y, c.z, c.id);
       this.noteEdit(c);
     }
+    this.story?.noteEdits(changes);
   }
 
   /** The copies of the host's chunks follow a block: the reader's, the lit side world's (H2). */

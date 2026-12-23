@@ -100,7 +100,7 @@ or more; used by the Murkling and nothing else. A torch in the hand is on screen
 
 **The grid.** `DarkGrid` (`darkGrid.ts`): flat arrays over the box around the area: standing cells, lit ones, homes (dark and
 4 blocks from every lit cell), pockets (connected dark cells with a home), the ways home, out of the light and to the
-hunted players. It is worked out again only when `Chunk.changed` of a chunk it lies in moved (`World` stamps every
+hunted players. It is worked out again, by changed chunks and within a budget a tick (`docs/story-3-details.md`, H3), only when `Chunk.changed` of a chunk it lies in moved (`World` stamps every
 change of blocks or stored light), or day turns to night. A chunk that is not loaded and lit: the pack sleeps.
 
 **The pack.** `DarkPack` (`darkPack.ts`), one per area, owned by a `CampEntry` of `CreatureSim` (camp ids from

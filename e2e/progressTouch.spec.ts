@@ -148,6 +148,8 @@ test('Phase 8 AC5.5 (touch): the notice never covers a touch button or the bar, 
   await page.locator('.touch-bag').tap();
   await expect(page.locator('.inventory-screen')).toBeVisible();
   await expect(notice).toBeVisible();
+  // The next drawn frame moves it down there; before that it still stands at the top.
+  await expect(notice).toHaveClass(/over-inventory/);
   const [over] = await boxes(page, '.progress-notice');
   for (const other of await boxes(page, '.inventory-tab, .inventory-close')) {
     expect(overlap(over, other), other.name).toBe(false);

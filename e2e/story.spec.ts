@@ -111,6 +111,7 @@ test('AC1.9, Story rooms AC2.2: "New story world", a flag kept by the store, the
     // Trial 1d: the Murklings' story.
     'Test story: dark hall',
     'Test story: room',
+    'Test story: home',
     // Story 1b: the developer list shows every story, the listed chapter too.
     'Beacon of Hollin Vale',
     // Story 2b: the second story, unlisted (the public view is unchanged).
