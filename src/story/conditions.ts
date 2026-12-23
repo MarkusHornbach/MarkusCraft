@@ -41,7 +41,11 @@ export type Condition =
   // Trial 1a: the plate at this marker is pressed: by a solid block on it or by any player.
   | { readonly pressed: string }
   // Trial 1b: the camp of this id (one with a closed ground) was beaten.
-  | { readonly campBeaten: string };
+  | { readonly campBeaten: string }
+  // Story 3 H3: at least `atLeast` cells of the marker have a solid block among the `up` above.
+  | { readonly covered: string; readonly atLeast: number; readonly up: number }
+  // Story 3 H3: somebody placed a block of this id in the area, and it stands.
+  | { readonly blockIn: string; readonly block: number };
 
 /** A cell `[x, y, z]`, or a template marker's name (its lowest cell). */
 export type CellRef = readonly [number, number, number] | string;
@@ -57,6 +61,14 @@ export interface BlockLookup {
 /** Trial 1a: the plates a `pressed` leaf reads (the story runner knows blocks and players). */
 export interface PlateLookup {
   pressed(marker: string): boolean;
+}
+
+/** Story 3 H3: what `covered` and `blockIn` leaves read (`src/story/places.ts`). */
+export interface PlaceLookup {
+  /** Cells of a marker with a solid block among the `up` cells above them. */
+  coveredCells(marker: string, up: number): number;
+  /** Whether a placed block of this id stands in the area. */
+  blockIn(area: string, block: number): boolean;
 }
 
 /** The world's areas as a condition sees them (`src/story/areas.ts` builds one per story). */
@@ -105,6 +117,8 @@ export interface ConditionContext {
   readonly blocks?: BlockLookup;
   /** Trial 1a: the world's plates; absent (the map) a `pressed` leaf never holds. */
   readonly plates?: PlateLookup;
+  /** Story 3 H3: roofs and placed blocks; absent (the map) such a leaf never holds. */
+  readonly places?: PlaceLookup;
 }
 
 /** Whether a `time` condition's range is valid: two times of day in [0, 1). */
@@ -172,6 +186,9 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
     const block = ctx.blocks?.blockAt(rule.blockAt) ?? null;
     return block !== null && block === rule.block;
   }
+  if ('covered' in rule)
+    return (ctx.places?.coveredCells(rule.covered, rule.up) ?? 0) >= rule.atLeast;
+  if ('blockIn' in rule) return ctx.places?.blockIn(rule.blockIn, rule.block) ?? false;
   if ('campBeaten' in rule) return ctx.flags.has(campBeatenFlag(rule.campBeaten));
   if ('pressed' in rule) return ctx.plates?.pressed(rule.pressed) ?? false;
   return ctx.inRoom;

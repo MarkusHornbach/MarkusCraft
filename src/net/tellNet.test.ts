@@ -9,8 +9,7 @@ import { STORY3_FIRE_HEAL_MS } from '../game/config';
 import { Item } from '../items/items';
 import { layoutOf } from '../story/baseLayout';
 import { FIRE_HINT_FLAG } from '../story/flags';
-import { STORY3_RULES } from '../story/story3/rules';
-import { KIT_BODY } from '../story/testStories';
+import { KIT_BODY, KIT_HOME } from '../story/testStories';
 import { TELLS, tellOf } from '../story/tells';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
@@ -158,7 +157,8 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
   });
 
   it('H1 every code has its words in both languages for Story 3', () => {
-    const rules = STORY3_RULES;
+    // The full story's: with a home (the trial has none).
+    const rules = KIT_HOME.rules;
     for (const code of Object.keys(TELLS) as (keyof typeof TELLS)[]) {
       const text = tellOf(code).text(rules);
       expect(text?.en, code).toBeTruthy();

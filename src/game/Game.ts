@@ -352,6 +352,8 @@ type GameSession = Session & {
   notePose?: (y: number) => void;
   /** Story worlds alone and as a room's host (Kit 1a): the story step of a simulation step. */
   noteStory?: (pose: StoryPose) => void;
+  /** Story worlds alone (Story 3 H3): the test tool set blocks past the session. */
+  noteEdits?: (cells: readonly { x: number; y: number; z: number }[]) => void;
   /** Story worlds (Kit 1b; rooms: for the screen only): whether a cell is protected now. */
   protectedAt?: (x: number, y: number, z: number) => boolean;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
@@ -1499,7 +1501,7 @@ export class Game {
   private syncStoryCamps(): void {
     const story = this.story;
     this.creatures.setHostileRules(hostileRulesOf(story?.rules));
-    this.creatures.setDarkAreas(darkAreasOf(story));
+    this.creatures.setDarkAreas(darkAreasOf(story, story?.dark ? this.mapContext() : null));
     if (!story?.camps || !this.meta) {
       this.storyCampsHeld = [];
       return;
@@ -3827,7 +3829,7 @@ export class Game {
       return;
     }
     // Trial 1c: with the story's fuel in the hand the session tells what the fire did.
-    if (result.fire) return;
+    if (result.fire || result.rest === 'dark') return;
     if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
     // A rest that went on says so itself (the night skip, or the room's rest line).
     else if (result.player !== null && result.rest !== 'resting')
@@ -5644,6 +5646,7 @@ export class Game {
     this.radar.noteBlocks([{ x, y, z, id }]);
     this.inventoryScreen.map.noteBlocks([{ x, z }]);
     this.mp.host?.broadcastBlocks([{ x, y, z, id }]);
+    (this.session as GameSession).noteEdits?.([{ x, y, z }]);
   }
 
   /**

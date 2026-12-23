@@ -1,5 +1,5 @@
 // What a session tells one player in words (Story 3 H1): the table of codes, the same alone and in a room. Pure.
-import type { FireOutcome } from '../health/rest';
+import type { FireOutcome, RestOutcome } from '../health/rest';
 import { INVENTORY_FULL } from '../text/common';
 import type { HelpFn, HelpText } from '../text/text';
 import type { StoryRules } from './rules';
@@ -49,6 +49,10 @@ export const TELLS = {
   }),
   /** The first fire used in a world with the fuel carried. */
   'fire.hint': { place: 'notice', text: (r) => r?.fire?.hint },
+  /** Story 3 H3: a night gave a part of full health (once in a world), or all; or no sleep. */
+  'sleep.part': { place: 'notice', text: (r) => r?.sleep?.says.part },
+  'sleep.full': { place: 'notice', text: (r) => r?.sleep?.says.full },
+  'sleep.dark': { place: 'notice', text: (r) => r?.sleep?.says.dark },
   /** Food stayed behind (in a chest, or a kill's): the player carries all the story allows. */
   'food.left': {
     place: 'message',
@@ -76,13 +80,15 @@ export function tellOf(code: TellCode): Tell {
   return TELLS[code];
 }
 
-/** What the player is told of its accepted action: the fire it used, food that stayed behind. */
+/** What the player is told of its accepted action: the fire it used, why it cannot sleep, food that stayed behind. */
 export function tellsOfResult(result: {
   readonly fire?: FireOutcome;
+  readonly rest?: RestOutcome;
   readonly foodLeft?: true;
 }): TellCode[] {
   return [
     ...(result.fire ? [`fire.${result.fire}` as const] : []),
+    ...(result.rest === 'dark' ? (['sleep.dark'] as const) : []),
     ...(result.foodLeft ? (['food.left'] as const) : []),
   ];
 }

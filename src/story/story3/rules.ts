@@ -6,11 +6,27 @@ import {
   STORY3_FOOD_MAX,
   STORY3_HEALTH_PER_LEVEL,
   STORY3_REGEN_INTERVAL_MS,
+  STORY3_SLEEP_PART,
   STORY3_STUCK_MS,
   STORY3_TOOL_DAMAGE,
 } from '../../game/config';
 import { Item } from '../../items/items';
-import type { StoryRules } from '../rules';
+import type { SleepRules, StoryRules } from '../rules';
+
+/** Sleep alone never makes whole: a night by the fire is half of it (the full story adds a home). */
+export const STORY3_SLEEP: SleepRules = {
+  part: STORY3_SLEEP_PART,
+  says: {
+    part: {
+      en: 'Sleep gives half your health back.',
+      de: 'Schlaf gibt dir die Hälfte deiner Gesundheit zurück.',
+    },
+    dark: {
+      en: 'Small feet are too near. Light the dark corners, or build a wall.',
+      de: 'Kleine Füße sind zu nah. Mach die dunklen Ecken hell oder bau eine Mauer.',
+    },
+  },
+};
 
 export const STORY3_RULES: StoryRules = {
   // Waiting does not heal: a point in two minutes.
@@ -46,4 +62,5 @@ export const STORY3_RULES: StoryRules = {
   foodMax: STORY3_FOOD_MAX,
   // Heartwood is for everyone who fought for it.
   shareDrops: true,
+  sleep: STORY3_SLEEP,
 };

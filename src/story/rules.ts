@@ -1,6 +1,7 @@
 // Story rules (Trial 1): the numbers a story sets for the player's body, as plain data.
 import type { HostileRules } from '../enemies/hostile';
 import type { HelpText } from '../text/text';
+import type { Condition } from './conditions';
 
 /** Trial 1c: a campfire heals only when it is fed. */
 export interface FireRules {
@@ -20,6 +21,22 @@ export interface DeathRules {
   readonly minHealth: number;
   /** The notices at waking: food was lost, none was carried, and (added) at the bound campfire. */
   readonly says: { readonly food: HelpText; readonly plain: HelpText; readonly atFire: HelpText };
+}
+
+/**
+ * Story 3 H3: a rest that reaches the morning heals, each player by the fire it is bound to.
+ * With it, nobody sleeps where a Murkling can stand near the fire (`SLEEP_DARK_STEPS`).
+ */
+export interface SleepRules {
+  /** The part of full health a night gives (0–1, rounded down). */
+  readonly part: number;
+  /** The home: a night at a fire in this area fills health while `full` holds. */
+  readonly home?: string;
+  readonly full?: Condition;
+  /** Flags set by a night slept at home while a condition holds. */
+  readonly marks?: readonly { readonly when: Condition; readonly sets: readonly string[] }[];
+  /** Notices: the first night that gave a part (once in a world), each full one, the refusal. */
+  readonly says: { readonly part: HelpText; readonly full?: HelpText; readonly dark: HelpText };
 }
 
 /**
@@ -50,6 +67,8 @@ export interface StoryRules {
    * the player of the last hit).
    */
   readonly shareDrops?: boolean;
+  /** Story 3 H3: what a night's sleep gives (default: nothing but the morning). */
+  readonly sleep?: SleepRules;
 }
 
 /** The part of the rules the creature simulation follows; null: the adventure's. */

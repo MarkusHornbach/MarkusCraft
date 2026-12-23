@@ -182,6 +182,7 @@ export function settableFlags(story: Story): string[] {
     if (t.once) out.add(`once.${t.id}`);
   }
   for (const sign of story.signs ?? []) for (const f of sign.sets ?? []) out.add(f);
+  for (const mark of story.rules?.sleep?.marks ?? []) for (const f of mark.sets) out.add(f);
   for (const camp of story.camps ?? []) if (camp.ground) out.add(campBeatenFlag(camp.id));
   return [...out].sort();
 }

@@ -312,8 +312,8 @@ export type ResultMessage =
       sign?: number;
       /** Story 3 H1: with `sign`, a slate's second page: the index into `Story.newest`. */
       newest?: number;
-      /** Camp 1b: an accepted `rest` that was refused into danger (no rest started). */
-      rest?: 'danger';
+      /** Camp 1b: an accepted `rest` that was refused (no rest started): danger, or (Story 3 H3) the dark. */
+      rest?: 'danger' | 'dark';
     }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
@@ -894,8 +894,8 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           const rest =
             m.rest === undefined
               ? {}
-              : m.rest === 'danger'
-                ? { rest: 'danger' as const }
+              : m.rest === 'danger' || m.rest === 'dark'
+                ? { rest: m.rest as 'danger' | 'dark' }
                 : fail('rest');
           if (m.death === undefined)
             return {

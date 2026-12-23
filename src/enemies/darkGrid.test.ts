@@ -4,6 +4,7 @@ import type { CreatureWorld } from '../creatures/creaturePhysics';
 import { DARK_GRID_BUDGET } from '../game/config';
 import { darkAreasOf } from '../story/dark';
 import { STORY_3_TRIAL } from '../story/story3/trial';
+import { HOME_DARK, homeMarker, homeSite } from '../testing/homeSite';
 import { undercroftSite } from '../testing/worksSite';
 import { mulberry32 } from '../util/rng';
 import { Block } from '../world/blocks';
@@ -79,5 +80,35 @@ describe('Story 3 H3: the dark grid by parts', () => {
     const whole = new DarkGrid(area.ground);
     whole.rebuild(site.view, false);
     expect(answers(g)).toEqual(answers(whole));
+  });
+
+  it('AC3.5: after 300 random edits on open ground by night it equals the whole one', () => {
+    const site = homeSite();
+    const g = new DarkGrid(HOME_DARK.ground, true);
+    settle(g, site.view, false);
+    compare(site, g, true, 300);
+  });
+
+  it('AC3.6: one block at home reads its chunks alone, within the budget and 15 ticks', () => {
+    const { world, view } = homeSite();
+    const g = new DarkGrid(HOME_DARK.ground, true);
+    expect(settle(g, view, false)).toBeLessThanOrEqual(TICKS_MAX);
+    const [x, y, z] = homeMarker('stand').from;
+    const rng = mulberry32(9);
+    for (const id of [Block.TORCH, Block.STONE, Block.AIR]) {
+      const before = [...world.allChunks()].map((c) => [c.cx, c.cz, view.changedAt?.(c.cx, c.cz)]);
+      const read = g.cellsRead;
+      world.setBlock(x + Math.floor(rng() * 3), y, z, id);
+      const changed = before.filter(([cx = 0, cz = 0, at]) => view.changedAt?.(cx, cz) !== at);
+      settle(g, view, false);
+      expect(changed.length).toBeGreaterThan(0);
+      expect(g.cellsRead - read).toBeGreaterThan(0);
+      expect(g.cellsRead - read).toBeLessThanOrEqual(changed.length * 16 * 16 * g.sy);
+    }
+    // Nothing changed: nothing is read or worked on.
+    const read = g.cellsRead;
+    g.note(view);
+    expect(g.work(view, false)).toBe(false);
+    expect([g.spent, g.cellsRead]).toEqual([0, read]);
   });
 });

@@ -19,7 +19,7 @@ import { filledAtLevelUp } from '../health/maxHealth';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import type { CreatureSim } from '../creatures/CreatureSim';
 import { isTargeted, simReader } from '../hunting/simReader';
-import { REST_MORNING_TIME } from '../game/config';
+import { REST_MORNING_TIME, SLEEP_DARK_STEPS } from '../game/config';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
 import { blockLookup, storyCell } from '../story/blockLookup';
 import type { CellEdit } from '../story/areas';
@@ -200,6 +200,7 @@ export class LocalSession implements Session {
         cell: (x: number, y: number, z: number) => storyCell(host.world, layout, x, y, z),
         placed: (x: number, y: number, z: number) =>
           host.world.edits !== undefined && isEditedCell(host.world.edits, x, y, z),
+        edits: () => host.world.edits,
       };
       this.runner = new StoryRunner(storyConfig, env, blocks);
     }
@@ -322,9 +323,15 @@ export class LocalSession implements Session {
     if (appeared.length > 0) this.setBlocks(appeared);
   }
 
+  /** Blocks of the world changed (Story 3 H3; the test tool sets them past the session). */
+  noteEdits(cells: readonly { x: number; y: number; z: number }[]): void {
+    this.runner?.noteEdits(cells);
+  }
+
   /** Sets blocks in the world, then tells the screen. */
   private setBlocks(changes: readonly BlockChange[]): void {
     for (const c of changes) this.host.world.setBlock(c.x, c.y, c.z, c.id);
+    this.noteEdits(changes);
     this.listener.onBlocks(changes);
   }
 
@@ -365,6 +372,20 @@ export class LocalSession implements Session {
     this.listener.onFlags?.(step.state.flags, step.changes, [], []);
     this.stepFlags();
     return true;
+  }
+
+  /** Story 3 H3: what the night gave: health, flags, and the words to say. */
+  private wake({ slept, step }: NonNullable<ReturnType<StoryRunner['sleep']>>) {
+    const [{ record, tells }] = slept;
+    if (record !== this.current) {
+      this.current = record;
+      this.listener.onPlayer(record);
+    }
+    if (step) {
+      this.listener.onFlags?.(step.state.flags, step.changes, [], []);
+      this.stepFlags();
+    }
+    return tells;
   }
 
   /** What a death cost, for its waking (Trial 1c); the player's respawn point is kept in it. */
@@ -571,6 +592,10 @@ export class LocalSession implements Session {
       rules: this.runner?.rules,
       ...this.timeOfDay(),
       targeted: sim ? isTargeted(sim, SOLO_PLAYER) : false,
+      darkNear:
+        sim && this.runner?.rules?.sleep
+          ? (x: number, y: number, z: number) => sim.darkNearFire(x, y, z, SLEEP_DARK_STEPS)
+          : undefined,
       campfires: this.runner ? this.runner.campfires : true,
     };
     const result = applyAction(ctx, decoded.action, this.host.nowMs());
@@ -595,11 +620,14 @@ export class LocalSession implements Session {
     }
     if (result.ok && result.campfires) this.clearRespawn(result.campfires);
     // Camp 1b: alone, the one player resting is every player: the night is skipped at once.
+    let slept: readonly TellCode[] = [];
     if (result.ok && result.rest === 'resting') {
+      const night = this.runner?.sleep([this.player(pose)]) ?? null;
       this.dayTime = REST_MORNING_TIME;
       // The story step that follows judges the new time at once.
       if (this.runner) this.runner.time = REST_MORNING_TIME;
       this.listener.onTime?.(REST_MORNING_TIME);
+      if (night) slept = this.wake(night);
     }
     for (const event of events) this.step(event);
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
@@ -613,6 +641,7 @@ export class LocalSession implements Session {
     if (!result.ok) return;
     this.tell([
       ...tellsOfResult(result),
+      ...slept,
       ...(hint ? (['fire.hint'] as const) : []),
       ...(result.death ? this.deathTells(result.death.foodLost === true) : []),
     ]);

@@ -122,7 +122,7 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
   // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third,
   // Polish 3's `readout` the fourth; Trial 1c's `fed-fire` and `story-death`.
-  'src/scenarios/registry.ts': 7,
+  'src/scenarios/registry.ts': 9,
   'src/scenarios/resolve.ts': 1,
 };
 
@@ -240,7 +240,7 @@ describe('single pipeline for hits (Phase 9 part C)', () => {
 
   it('Phase 9C1 AC3.2: health is healed only by `heal` in `src/health/`, from `src/actions/`', () => {
     const found = countCalls(/\bheal\(/g, (file) => file.startsWith('src/health/'));
-    expect(found).toEqual({ 'src/actions/apply.ts': 1 });
+    expect(found).toEqual({ 'src/actions/apply.ts': 1, 'src/actions/storyRunner.ts': 1 });
   });
 });
 

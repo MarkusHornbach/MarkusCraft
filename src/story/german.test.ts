@@ -16,7 +16,7 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   it('AC4.1, AC5.1: every text is there in German, fits its limit and follows the writing rule', () => {
     expect(listedStories().map((s) => [s.id, storyTexts(s).length])).toEqual([
       ['story-2', 240],
-      ['story-3-trial', 50],
+      ['story-3-trial', 52],
     ]);
     for (const story of listedStories()) {
       expect(errorsOf(story), story.id).toEqual([]);
@@ -28,7 +28,9 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   });
 
   it('AC4.1: Story 1 and the test stories are English on purpose, every text of them', () => {
-    const unlisted = STORIES.filter((s) => s.listed !== true && s.id !== 'kit-dark');
+    const unlisted = STORIES.filter(
+      (s) => s.listed !== true && s.id !== 'kit-dark' && s.id !== 'kit-home',
+    );
     expect(unlisted.map((s) => s.id)).toContain('story-1');
     for (const story of unlisted) {
       const german = storyTexts(story).filter(({ text }) => text.enOnly !== true);

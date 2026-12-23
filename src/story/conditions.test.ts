@@ -29,6 +29,12 @@ const blocks = blockLookup(
   },
 );
 
+/** Story 3 H3: three cells of a hut have a roof; a chest stands at home. */
+const places = {
+  coveredCells: (marker: string) => (marker === 'hut.floor' ? 3 : 0),
+  blockIn: (area: string, block: number) => area === 'home' && block === Block.CHEST,
+};
+
 const box: AreaLookup = {
   has: (id) => id === 'a',
   contains: (id, x, y, z) => id === 'a' && x >= 0 && x <= 2 && y >= 70 && y <= 71 && z === 0,
@@ -67,6 +73,11 @@ describe('evalCondition', () => {
       // Trial 1b: a beaten camp is its flag.
       [{ campBeaten: 'pit' }, true, mapContext({ flags: new Set(['camp.pit.beaten']) })],
       [{ campBeaten: 'pit' }, false, mapContext({ flags: new Set(['camp.pit']) })],
+      [{ covered: 'hut.floor', atLeast: 3, up: 8 }, true, mapContext({ places })],
+      [{ covered: 'hut.floor', atLeast: 4, up: 8 }, false, mapContext({ places })],
+      [{ covered: 'hut.floor', atLeast: 1, up: 8 }, false, mapContext({})],
+      [{ blockIn: 'home', block: Block.CHEST }, true, mapContext({ places })],
+      [{ blockIn: 'home', block: Block.FURNACE }, false, mapContext({ places })],
       [{ time: [0.2, 0.3] }, true, { ...fresh, time: 0.25 }],
       [{ time: [0.2, 0.3] }, false, { ...fresh, time: 0.3 }],
       [{ time: [0.6, 0.1] }, true, { ...fresh, time: 0.75 }],

@@ -17,10 +17,12 @@ import {
   STORY3_FOOD_MAX,
   STORY3_HEALTH_PER_LEVEL,
   STORY3_REGEN_INTERVAL_MS,
+  STORY3_SLEEP_PART,
   STORY3_STUCK_MS,
   STORY3_TOOL_DAMAGE,
 } from '../../game/config';
 import { Item } from '../../items/items';
+import { STORY3_SLEEP } from './rules';
 import { STORY3_SEED } from './site';
 import { STORY_3_TRIAL } from './trial';
 import { CLEFT_CROSSED, COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
@@ -48,6 +50,8 @@ describe('the Count Yard (Trial 1a)', () => {
       stuckMs: STORY3_STUCK_MS,
       // Story 3 H1: in rooms everyone who struck gets the heartwood.
       shareDrops: true,
+      // Story 3 H3: a night by the fire gives half.
+      sleep: { part: STORY3_SLEEP_PART, says: STORY3_SLEEP.says },
       // Trial 1c: the body rules.
       healthPerLevel: STORY3_HEALTH_PER_LEVEL,
       fire: {

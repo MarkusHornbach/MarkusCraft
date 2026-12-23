@@ -61,6 +61,10 @@ export function storyTexts(story: Story): StoryText[] {
   add('rules death food', death?.says.food, say);
   add('rules death plain', death?.says.plain, say);
   add('rules death atFire', death?.says.atFire, say);
+  const sleep = story.rules?.sleep;
+  add('rules sleep part', sleep?.says.part, say);
+  add('rules sleep full', sleep?.says.full, say);
+  add('rules sleep dark', sleep?.says.dark, say);
   for (const chapter of story.book.chapters) {
     add(`chapter ${chapter.id} title`, chapter.title, STORY_TITLE_MAX_DE);
     add(`chapter ${chapter.id} intro`, chapter.intro, germanMax(GUIDE_LONG_MAX));

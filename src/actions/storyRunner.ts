@@ -8,21 +8,26 @@ import { type AppearingChange, AppearingBlocks, type StoryAppearing } from '../s
 import { AreaIndex, type CellEdit, type ProtectionLookup } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
-import { FIRE_HINT_FLAG, campBeatenFlag } from '../story/flags';
+import { FIRE_HINT_FLAG, SLEEP_PART_FLAG, campBeatenFlag } from '../story/flags';
 import {
   type AreaLookup,
   type BlockLookup,
   type Condition,
   type ConditionContext,
   NO_AREAS,
+  type PlaceLookup,
   type PlateLookup,
   STORY_GENERATOR,
   evalCondition,
 } from '../story/conditions';
 import { type StoryLayout, inPlacement } from '../story/layout';
+import { StoryPlaces } from '../story/places';
 import type { StoryRules } from '../story/rules';
+import { heal } from '../health/health';
+import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
+import type { TellCode } from '../story/tells';
 import {
   type StoryState,
   type StoryStep,
@@ -90,6 +95,14 @@ export interface StoryEnv {
   cell?(x: number, y: number, z: number): number | null;
   /** Trial 1a: whether the cell's block was placed (an edit of the world); absent: never. */
   placed?(x: number, y: number, z: number): boolean;
+  /** Story 3 H3: the world's recorded edits, by chunk; absent: nothing was ever placed. */
+  edits?(): ReadonlyMap<string, ReadonlyMap<number, number>> | undefined;
+}
+
+/** What a night gave one player (Story 3 H3). */
+export interface Slept {
+  readonly record: PlayerRecord;
+  readonly tells: readonly TellCode[];
 }
 
 /** An accepted read's answer: the sign's view and variant (null: no entry), its flags. */
@@ -116,6 +129,7 @@ export function storyConditionContext(
   time: number,
   blocks?: BlockLookup,
   plates?: PlateLookup,
+  places?: PlaceLookup,
 ): ConditionContext {
   const spawn = config?.spawn ?? { x: 0, z: 0 };
   const feet = player.feet;
@@ -136,6 +150,7 @@ export function storyConditionContext(
     areas: config?.areas ?? NO_AREAS,
     blocks,
     plates,
+    places,
   };
 }
 
@@ -202,6 +217,8 @@ export class StoryRunner {
   /** Trial 1a: every player's feet at the last settle, for the plates and appearing blocks. */
   private standing: readonly StoryPlayer['feet'][] = [];
   private readonly appearing: AppearingBlocks | null;
+  /** Story 3 H3: the answers of `covered` and `blockIn`. */
+  private readonly places: StoryPlaces | null;
 
   /**
    * Trial 1a: a plate is pressed while a solid block stands in the cell above it or any
@@ -233,6 +250,18 @@ export class StoryRunner {
       config.appearing && config.appearing.length > 0 && config.layout
         ? new AppearingBlocks(config.appearing, config.layout)
         : null;
+    this.places = config.layout
+      ? new StoryPlaces(
+          config.layout,
+          (x, y, z) => env.cell?.(x, y, z) ?? null,
+          () => env.edits?.(),
+        )
+      : null;
+  }
+
+  /** Story 3 H3: the session set blocks: what `covered` and `blockIn` found may be stale. */
+  noteEdits(cells: readonly { readonly x: number; readonly y: number; readonly z: number }[]) {
+    this.places?.noteEdits(cells);
   }
 
   /** Trial 1a: the story's own body rules (none: the adventure's). */
@@ -283,6 +312,7 @@ export class StoryRunner {
       this.time,
       this.blocks,
       this.plates,
+      this.places ?? undefined,
     );
   }
 
@@ -353,6 +383,36 @@ export class StoryRunner {
     if (!fire || this.current.flags.has(FIRE_HINT_FLAG)) return null;
     if (!fed && !record.slots.some((s) => s?.item === fire.fuel)) return null;
     return this.applyStep([FIRE_HINT_FLAG], []);
+  }
+
+  /**
+   * Story 3 H3: the night was slept through by `sleepers`: each one's record as it wakes, by the
+   * fire it is bound to, with what it is told, and the flags as a step. Asked before the clock
+   * jumps. Null in a story without `sleep` rules and in Creative.
+   */
+  sleep(sleepers: readonly StoryPlayer[]): { slept: Slept[]; step: StoryStep | null } | null {
+    const sleep = this.config.rules?.sleep;
+    if (!sleep || this.env.mode() !== 'gathering') return null;
+    const sets = new Set<string>();
+    const tellPart = !this.current.flags.has(SLEEP_PART_FLAG);
+    const slept = sleepers.map((player): Slept => {
+      const ctx = this.context(player);
+      const at = player.record.respawn;
+      const home =
+        sleep.home !== undefined &&
+        at !== null &&
+        this.config.areas.contains(sleep.home, at[0], at[1], at[2]);
+      const full = home && sleep.full !== undefined && evalCondition(sleep.full, ctx);
+      if (home)
+        for (const mark of sleep.marks ?? [])
+          if (evalCondition(mark.when, ctx)) for (const f of mark.sets) sets.add(f);
+      const max = maxHealthOf(player.record, this.config.rules);
+      const record = heal(player.record, full ? max : max * sleep.part, this.config.rules);
+      if (full) return { record, tells: ['sleep.full'] };
+      if (tellPart) sets.add(SLEEP_PART_FLAG);
+      return { record, tells: tellPart ? ['sleep.part'] : [] };
+    });
+    return { slept, step: this.applyStep([...sets], []) };
   }
 
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */

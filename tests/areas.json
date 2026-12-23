@@ -238,6 +238,7 @@
         "e2e/closedGround.spec.ts",
         "e2e/bodyRules.spec.ts",
         "e2e/murkling.spec.ts",
+        "e2e/home.spec.ts",
         "e2e/oldWorks.spec.ts",
         "e2e/trial.spec.ts",
         "e2e/story.spec.ts",
@@ -514,7 +515,8 @@
         "e2e/health.spec.ts",
         "e2e/combatReadout.spec.ts",
         "e2e/bodyRules.spec.ts",
-        "e2e/murkling.spec.ts"
+        "e2e/murkling.spec.ts",
+        "e2e/home.spec.ts"
       ],
       "rank": 1
     },
