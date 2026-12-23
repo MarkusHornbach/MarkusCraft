@@ -22,11 +22,11 @@ import {
   type PlayerPoint,
   planar,
 } from '../creatures/brain';
-import { type CreatureWorld, stepCreature } from '../creatures/creaturePhysics';
+import { type CreatureWorld, isStandingCell, stepCreature } from '../creatures/creaturePhysics';
 import { type CreatureGround, feetInGround } from '../creatures/ground';
-import { toChunkCoord } from '../world/chunk';
 import { DarkGrid, NO_WAY } from './darkGrid';
 import { type HostileStats, boxGap } from './hostile';
+import { safeLight } from './safeLight';
 import type { StrikeList } from './strikes';
 
 /** A dark area as the sim gets it (`darkAreasOf`, `src/story/dark.ts`). */
@@ -34,6 +34,10 @@ export interface PlacedDark {
   readonly id: number;
   readonly ground: CreatureGround;
   readonly count: number;
+  /** Story 3 H3: awake by night only; by day nothing of it is read. */
+  readonly night?: boolean;
+  /** Story 3 H3: only cells one can walk to from the edge of the box (`DarkGrid`). */
+  readonly onFoot?: boolean;
 }
 
 /** Players one pack follows at most (a room has four). */
@@ -74,7 +78,8 @@ export class DarkPack {
   /** Whether the grid is worked out and at least one home exists (else the area is empty). */
   private ready = false;
   private day = true;
-  private stamp = -1;
+  /** The area's world at the last update: asked itself while the grid is behind it. */
+  private view: CreatureWorld | null = null;
   private readonly prey: Prey[] = [];
   private preyCount = 0;
   private hunted = 0;
@@ -89,7 +94,7 @@ export class DarkPack {
   moved = 0;
 
   constructor(readonly place: PlacedDark) {
-    this.grid = new DarkGrid(place.ground);
+    this.grid = new DarkGrid(place.ground, place.onFoot === true);
     this.count = Math.max(1, Math.min(MURKLING_AWAKE_MAX, Math.floor(place.count)));
     for (let i = 0; i < PLAYERS_MAX; i++) {
       this.prey.push({ id: -1, cell: NO_WAY, dueMs: 0, biters: 0, winding: 0, point: null });
@@ -114,28 +119,28 @@ export class DarkPack {
 
   /** Its camp went to sleep: whatever changes until it wakes, the grid is worked out again. */
   asleep(): void {
-    this.stamp = -1;
+    this.ready = false;
+    this.view = null;
+    this.grid.forget();
   }
 
-  /** The newest stamp of the area's chunks, or −1 while one is not loaded and lit. */
-  private stampOf(from: CreatureWorld): number {
-    const world = this.source(from);
-    if (!world.changedAt || !world.lightAt) return -1;
-    const g = this.grid;
-    let newest = 0;
-    for (let cz = toChunkCoord(g.z0); cz <= toChunkCoord(g.z0 + g.sz - 1); cz++) {
-      for (let cx = toChunkCoord(g.x0); cx <= toChunkCoord(g.x0 + g.sx - 1); cx++) {
-        const at = world.changedAt(cx, cz);
-        if (at < 0) return -1;
-        if (at > newest) newest = at;
-      }
-    }
-    return newest;
+  /** Story 3 H3: whether it may be awake at this time of day. */
+  isOut(day: boolean): boolean {
+    return !(this.place.night === true && day);
   }
 
   /** Whether the whole area is loaded and lit: only then the pack is awake. */
   loaded(world: CreatureWorld): boolean {
-    return this.stampOf(world) >= 0;
+    return this.grid.loaded(this.source(world));
+  }
+
+  /**
+   * Story 3 H3: whether nobody may sleep at a fire: a place of a Murkling's within `steps`
+   * walked steps of it, or the grid not whole yet. False for a fire outside the area's box.
+   */
+  nearFire(x: number, y: number, z: number, steps: number): boolean {
+    if (this.grid.index(x, y, z) < 0) return false;
+    return !this.grid.whole || this.grid.darkWithin(x, y, z, steps);
   }
 
   /** Creatures the area can hold now: none without room for the distance from the light. */
@@ -151,8 +156,25 @@ export class DarkPack {
   /** The dark standing cell a player stands on or jumps over, or `NO_WAY`. */
   private preyCell(p: { readonly x: number; readonly y: number; readonly z: number }): number {
     if (!this.ready || !feetInGround(this.place.ground, p)) return NO_WAY;
+    if (!this.grid.whole && this.view) return this.darkCell(p, this.view);
     const i = this.grid.under(p.x, p.y, p.z, JUMP_CELLS);
     return i === NO_WAY || this.grid.isLit(i) ? NO_WAY : i;
+  }
+
+  /** `preyCell` from the world itself: a torch just set protects before the grid knows it. */
+  private darkCell(
+    p: { readonly x: number; readonly y: number; readonly z: number },
+    world: CreatureWorld,
+  ): number {
+    const x = Math.floor(p.x);
+    const z = Math.floor(p.z);
+    const top = Math.floor(p.y + 1e-6);
+    for (let y = top; y >= top - JUMP_CELLS; y--) {
+      const i = this.grid.index(x, y, z);
+      if (i < 0 || !isStandingCell(world, x, y, z, 1)) continue;
+      return safeLight(world.lightAt?.(x, y, z) ?? 0, this.day) ? NO_WAY : i;
+    }
+    return NO_WAY;
   }
 
   private preyOf(id: number): Prey | null {
@@ -174,17 +196,15 @@ export class DarkPack {
     nowMs: number,
     thinking: boolean,
   ): void {
-    const stamp = this.stampOf(world);
-    if (stamp < 0) {
-      this.ready = false;
-      this.stamp = -1;
+    const from = this.source(world);
+    if (!this.grid.note(from)) {
+      this.asleep();
       return;
     }
-    const rebuilt = stamp !== this.stamp || day !== this.day;
+    this.view = from;
+    this.day = day;
+    const rebuilt = this.grid.work(from, day);
     if (rebuilt) {
-      this.stamp = stamp;
-      this.day = day;
-      this.grid.rebuild(this.source(world), day);
       this.ready = this.grid.homeCount > 0;
       this.rebuilds++;
     }

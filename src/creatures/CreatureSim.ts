@@ -108,6 +108,8 @@ interface CampEntry {
   readonly strikers: Set<number>;
   /** Trial 1d: the pack of a story's dark area, which decides for its Murklings; else null. */
   pack: DarkPack | null;
+  /** Story 3 H3: only a cap keeps the area's pack asleep: its grid is worked out all the same. */
+  waiting: boolean;
 }
 
 /** What `camps()` reports (F3, the test API). */
@@ -264,6 +266,7 @@ export class CreatureSim {
     this.count = 0;
     for (const e of this.entries) {
       e.awake = false;
+      e.waiting = false;
       e.active = 0;
       e.pack?.asleep();
     }
@@ -498,11 +501,18 @@ export class CreatureSim {
       areas.length === this.darkAreas.length &&
       areas.every((a, i) => this.darkAreas[i].pack?.place === a);
     if (same) return;
-    for (const e of this.darkAreas) this.sleep(e);
+    // An area that stays keeps its pack as it is (Story 3 H3: areas come and go with flags).
+    const before = this.darkAreas.slice();
+    for (const e of before) if (!areas.some((a) => e.pack?.place === a)) this.sleep(e);
     this.darkAreas.length = 0;
     const s = speciesById(SpeciesId.MURKLING, this.planner.table);
     if (!s) return;
     for (const area of areas) {
+      const kept = before.find((e) => e.pack?.place === area);
+      if (kept) {
+        this.darkAreas.push(kept);
+        continue;
+      }
       const pack = new DarkPack(area);
       const { grid } = pack;
       const x = grid.x0 + (grid.sx >> 1);
@@ -548,11 +558,25 @@ export class CreatureSim {
     return this.entries.some((e) => e.awake && e.pack !== null && !e.pack.isSafe(feet));
   }
 
+  /**
+   * Story 3 H3: whether nobody may sleep at a fire (a block): a dark area awake now has a place
+   * for a Murkling within `steps` walked steps of it, or does not know its cells yet.
+   */
+  darkNearFire(x: number, y: number, z: number, steps: number): boolean {
+    if (this.hostileOff) return false;
+    return this.darkAreas.some((e) => this.isOut(e) && e.pack?.nearFire(x, y, z, steps) === true);
+  }
+
+  /** Story 3 H3: a dark area of the night has nobody and reads nothing by day. */
+  private isOut(e: CampEntry): boolean {
+    return e.pack?.isOut(this.day) ?? true;
+  }
+
   /** Trial 1d: the packs look at the light and the players before any creature moves. */
   private updatePacks(players: readonly PlayerPoint[], world: CreatureWorld): void {
     const thinking = this.ticks % THINK_TICKS === 0;
     for (const e of this.entries) {
-      if (e.pack === null || !e.awake) continue;
+      if (e.pack === null || !(e.awake || e.waiting) || !this.isOut(e)) continue;
       e.pack.update(
         this.creatures,
         this.count,
@@ -725,6 +749,7 @@ export class CreatureSim {
       leaving: false,
       strikers: new Set(),
       pack: null,
+      waiting: false,
     };
   }
 
@@ -787,13 +812,14 @@ export class CreatureSim {
     for (const e of this.entries) {
       if (!e.awake) continue;
       const far = entryDistance(e, players) > CAMP_SLEEP_RADIUS;
-      if (far || !entryLoaded(world, e)) this.sleep(e);
+      if (far || !this.isOut(e) || !entryLoaded(world, e)) this.sleep(e);
     }
   }
 
   private sleep(e: CampEntry): void {
-    if (!e.awake && e.active === 0) return;
+    if (!e.awake && e.active === 0 && !e.waiting) return;
     e.awake = false;
+    e.waiting = false;
     e.pack?.asleep();
     for (let i = this.count - 1; i >= 0; i--) {
       if (this.creatures[i].campId === e.camp.id) this.dropAt(i);
@@ -853,8 +879,11 @@ export class CreatureSim {
       if (this.hostileOff && e.species.hostile) continue;
       if (this.guardsOff && e.camp.guard) continue;
       e.distance = entryDistance(e, players);
-      if (e.distance > CAMP_WAKE_RADIUS) continue;
-      if (!entryLoaded(world, e)) continue;
+      if (e.distance > CAMP_WAKE_RADIUS || !this.isOut(e) || !entryLoaded(world, e)) {
+        if (e.waiting) this.sleep(e);
+        continue;
+      }
+      e.waiting = e.pack !== null;
       waking.push(e);
     }
     if (waking.length > 1) waking.sort(byDistance);
@@ -873,6 +902,7 @@ export class CreatureSim {
       const cost = farCost(world, e);
       if (cost > 0 && far + cost > (world.wakeBudget ?? Infinity)) continue;
       e.awake = true;
+      e.waiting = false;
       reserved += e.camp.count;
       if (e.species.hostile) hostile += e.camp.count;
       if (e.camp.guard) guards += e.camp.count;
