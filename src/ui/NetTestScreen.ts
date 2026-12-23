@@ -24,11 +24,11 @@ import {
 import { type Connection, type Network, SignalError, type Signaling } from '../net/transport';
 import { button, element, setLabel, setText } from './activate';
 import { BACK, NO_MULTIPLAYER } from '../text/common';
-import { type Shown, type Text, type TextFn, comma, raw, t } from '../text/text';
+import { type Shown, type UiFn, type UiText, comma, raw, t } from '../text/text';
 
 const NONE = raw('–');
-const UNREACHABLE: Text = { en: 'Unreachable', de: 'Nicht erreichbar' };
-const CONNECT_TO: TextFn<[code: string]> = {
+const UNREACHABLE: UiText = { en: 'Unreachable', de: 'Nicht erreichbar' };
+const CONNECT_TO: UiFn<[code: string]> = {
   en: (code) => `Connect to ${code}`,
   de: (code) => `Verbinden mit ${code}`,
 };

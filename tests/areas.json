@@ -408,7 +408,7 @@
         "e2e/german.ts",
         "e2e/germanWalk.ts"
       ],
-      "specs": ["e2e/german.spec.ts", "e2e/mpLanguage.spec.ts"],
+      "specs": ["e2e/german.spec.ts", "e2e/helpLanguage.spec.ts", "e2e/mpLanguage.spec.ts"],
       "rank": 1
     },
     {

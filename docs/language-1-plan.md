@@ -1,7 +1,7 @@
 # Language 1 – plan: splitting stacks, then German and English
 
-Planned 2026-12-23 with the owner (interactive planning session), on `main` at `f5cc65c`. Three parts, 1a to 1c,
-each one autonomous session with one pull request into `main` (hard rule 5). Binding for them (hard rules 3 and 6).
+Planned 2026-12-23 with the owner (interactive planning session), on `main` at `f5cc65c`. Three parts, 1a to 1c (1d was added
+afterwards, section 7), each one autonomous session with one pull request into `main` (hard rule 5). Binding for them (hard rules 3 and 6).
 Where something is open, choose the simplest option consistent with this plan and record it in the part's report.
 
 ## 1. Goal
@@ -272,6 +272,47 @@ second look by a fresh reader (a subagent that gets only the German texts and th
 - **AC6.1** First start with a German, an Austrian and a French browser gives German, German, English; a stored choice wins; `test=1` is English.
 - **AC6.2** `npm run typecheck` fails when any German text is removed. **AC6.3** A page with `?lang=de` shows no text of the English list on any player screen.
 - **AC6.4** The rule in `CLAUDE.md` and `docs/story-kit.md` is final; `docs/language-1-for-the-owner.md` says what to look at while playing.
+
+### Part 1d: a separate language for signs and help
+
+Added 2026-12-23 at the owner's request, after 1c. One session, one pull request. **Model:** Opus.
+
+**Goal:** the language of everything that guides the player during play can be set apart from the rest. The owner wants signs and help in
+German with an English interface. All four combinations work.
+
+**The owner's decision:** names of items and blocks follow the language of signs and help everywhere (inventory, recipes, chest, item facts), so a
+hint and the recipe list always use the same word.
+
+**The two groups:**
+
+| Group          | Texts                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Signs and help | signs and slates with both pages, chapter pages and endings, tasks (label, description, hints, tracked line), notices during play (story, death, dusk, refused actions), hints at the crosshair, names and facts of items and blocks |
+| Interface      | start screen, settings, buttons, tabs, headings, pause menu, controls lists, rooms, map labels                                                                                                                                       |
+
+- A sentence is never mixed from both languages, except for names of items and blocks inside an interface text.
+- Single cases may be put into the other group with a reason in the report.
+
+**How:** the group is part of a text's type, chosen where the text is defined (`UiText` or `HelpText`), and each group has its own function that
+shows it. The setting is `null` until chosen, which means "Same as language".
+
+**Steps:** 1. types, the two languages of a page, every text in its group. 2. The setting and `help=`. 3. Browser tests. 4. Docs, report.
+
+**Acceptance criteria:**
+
+- **AC7.1** A text of one group shown by the other group's function does not compile (`@ts-expect-error` test); a text defined without a group is
+  refused by the linter.
+- **AC7.2** The settings of the world menu have a row "Signs and help / Schilder und Hilfe" below the language row: "Same as language" (default), English,
+  Deutsch. A choice reloads the page and is kept on the device; it cannot be changed inside a world.
+- **AC7.3** `help=de|en` in the address wins for that visit and is never stored; a test page without it has one language, whatever is stored.
+- **AC7.4** Browser: interface English, help German, through the player screens at 640 × 360 by touch and 960 × 540 by mouse: every text is in the
+  language of its group, item names inside interface texts are German, and `expectFits` passes. A short walk of the opposite combination.
+- **AC7.5** A save written with split languages is byte-equal to an English one, apart from times and ids.
+- **AC7.6** One room, two players with different combinations: the same finished task, refused action and chest show in each player's own languages.
+- **AC7.7** With the default nothing differs: no existing expectation or reference changes, except where a picture shows the new row itself.
+- **AC7.8** `docs/language-details.md` and `docs/story-kit.md` say how an author chooses the group.
+
+**Out of scope:** changing either language inside a world; a separate language for names.
 
 ## 8. Test strategy
 

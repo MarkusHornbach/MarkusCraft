@@ -6,10 +6,10 @@ import { SPLIT_NOTICE_MS } from '../game/config';
 import { type SomeProblem, roomForSome } from '../items/inventory';
 import { button, element, onActivate, setText } from './activate';
 import type { InfoLine } from './InfoLine';
-import { type Text, raw, t } from '../text/text';
+import { type HelpText, raw, t, tHelp } from '../text/text';
 
-const TEXT_CHANGED: Text = { en: 'The stack has changed', de: 'Der Stapel hat sich geändert' };
-const PROBLEMS: Record<SomeProblem, Text> = {
+const TEXT_CHANGED: HelpText = { en: 'The stack has changed', de: 'Der Stapel hat sich geändert' };
+const PROBLEMS: Record<SomeProblem, HelpText> = {
   occupied: { en: 'Another item is in that slot', de: 'Auf diesem Platz liegt etwas anderes' },
   full: { en: 'That stack is full', de: 'Dieser Stapel ist voll' },
 };
@@ -56,7 +56,7 @@ export class SplitChoice {
   /** The picked slot's stack changed: says so if a part of it was being chosen or placed. */
   noteChange(): void {
     if (!this.active) return;
-    this.options.info.say(t(TEXT_CHANGED), this.options.nowMs() + SPLIT_NOTICE_MS);
+    this.options.info.say(tHelp(TEXT_CHANGED), this.options.nowMs() + SPLIT_NOTICE_MS);
   }
 
   /** A part of the stack is being chosen, or is chosen and waits for its target. */
@@ -99,7 +99,7 @@ export class SplitChoice {
     if (this.chosen === null || !this.held) return false;
     const room = roomForSome(there, this.held.item, this.chosen);
     if (typeof room === 'number') return false;
-    this.options.info.say(t(PROBLEMS[room]), this.options.nowMs() + SPLIT_NOTICE_MS);
+    this.options.info.say(tHelp(PROBLEMS[room]), this.options.nowMs() + SPLIT_NOTICE_MS);
     return true;
   }
 }

@@ -33,6 +33,8 @@ export interface OpenOptions {
   story?: string;
   /** `lang=` (Language 1b): the page's language; without it English and no row. */
   lang?: 'de' | 'en';
+  /** `help=` (Language 1d): the language of signs and help; without it the page's. */
+  help?: 'de' | 'en';
 }
 
 export function gameUrl(options: OpenOptions = {}): string {
@@ -54,6 +56,7 @@ export function gameUrl(options: OpenOptions = {}): string {
   if (options.health !== undefined) query.set('health', options.health);
   if (options.story !== undefined) query.set('story', options.story);
   if (options.lang !== undefined) query.set('lang', options.lang);
+  if (options.help !== undefined) query.set('help', options.help);
   return `/?${query.toString()}`;
 }
 

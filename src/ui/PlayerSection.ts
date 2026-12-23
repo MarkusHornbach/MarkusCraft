@@ -5,14 +5,14 @@ import { FigurePreview } from '../render/FigurePreview';
 import { button, element, setLabel, setPlaceholder, setText } from './activate';
 import { headIconCanvas } from './figureIcons';
 import { NAME, YOUR_NAME } from '../text/common';
-import { type TextFn, raw, t } from '../text/text';
+import { type UiFn, raw, t } from '../text/text';
 
 /** Size of the preview in CSS pixels. */
 const PREVIEW_W = 140;
 const PREVIEW_H = 180;
 
 /** A look button for a screen reader. */
-const LOOK_LABEL: TextFn<[name: string]> = {
+const LOOK_LABEL: UiFn<[name: string]> = {
   en: (name) => `Look: ${name}`,
   de: (name) => `Aussehen: ${name}`,
 };

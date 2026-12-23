@@ -4,8 +4,8 @@ import { LOOKS } from '../src/player/looks';
 import { STORY_2 } from '../src/story/story2/story2';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { expect, test } from './fixtures';
-import { createWorld, getState, openGame, openMenu, pauseWithMouse, submit } from './game';
-import { expectFits, expectRowsFit, expectStoryFits, visibleTexts } from './german';
+import { createWorld, getState, openGame, openMenu, pauseWithMouse } from './game';
+import { expectFits, expectRowsFit, expectStoryFits, savedWorld, visibleTexts } from './german';
 import {
   type Lang,
   type Visit,
@@ -68,7 +68,15 @@ test("AC6.1: a first start takes the browser's language: German, Austrian, Frenc
  * and words that German and English share.
  */
 const SAME = new Set([
-  ...['MarkusCraft', 'Probe', 'Language / Sprache', 'ABC123', 'English', 'Deutsch'],
+  ...[
+    'MarkusCraft',
+    'Probe',
+    'Language / Sprache',
+    'Signs and help / Schilder und Hilfe',
+    'ABC123',
+    'English',
+    'Deutsch',
+  ],
   ...LOOKS.map((look) => look.name),
   ...['W A S D', 'F', 'C', 'E', 'M', 'Z', 'F3', 'Esc'],
   // The lettering on a controller, and the test lab's own buttons (a developer tool).
@@ -223,45 +231,6 @@ test('the font draws every German letter and mark', async ({ page }) => {
   });
   expect(missing).toEqual([]);
 });
-
-/** What a page stored, without what differs between any two worlds: ids and times. */
-async function savedWorld(page: Page, lang: Lang): Promise<string> {
-  await openGame(page, { mode: 'gathering', progress: 'fresh', save: true, world: 'Same', lang });
-  const s = await page.evaluate(() => {
-    const mc = window.__mc;
-    mc.clearInventory();
-    mc.give(5, 40);
-    const p = mc.getState().player;
-    const at = { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 3, z: Math.floor(p.z) };
-    mc.setBlock(at.x, at.y, at.z, 20);
-    return at;
-  });
-  expect(await submit(page, { kind: 'craft', recipe: 1 })).toBe(true);
-  expect(await submit(page, { kind: 'craft', recipe: 3 })).toBe(true);
-  expect(await submit(page, { kind: 'openChest', ...s })).toBe(true);
-  await page.evaluate(() => window.__mc.saveNow());
-  return page.evaluate(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        const open = indexedDB.open('markuscraft');
-        open.onerror = () => reject(new Error('open failed'));
-        open.onsuccess = () => {
-          const tx = open.result.transaction(['worlds', 'chunks']);
-          const worlds = tx.objectStore('worlds').getAll();
-          const chunks = tx.objectStore('chunks').getAll();
-          tx.oncomplete = () => {
-            open.result.close();
-            const leaveOut = ['id', 'worldId', 'key', 'createdMs', 'playedMs'];
-            resolve(
-              JSON.stringify([worlds.result, chunks.result], (key, value: unknown) =>
-                leaveOut.includes(key) ? undefined : value,
-              ),
-            );
-          };
-        };
-      }),
-  );
-}
 
 test('AC3.4: a German page saves the same bytes as an English page', async ({ browser }) => {
   const [english, german] = await Promise.all(

@@ -4,9 +4,9 @@
 import { PLAYER_COLORS } from '../render/figureModel';
 import { button, element, setLabel } from './activate';
 import { headIconCanvas } from './figureIcons';
-import { type Shown, type Text, raw, t } from '../text/text';
+import { type Shown, type UiText, raw, t } from '../text/text';
 
-export const TEXT_PHONE_HOST: Text = {
+export const TEXT_PHONE_HOST: UiText = {
   en: 'The world closes for everyone if this screen locks or you switch apps. A computer is the more reliable host.',
   de: 'Die Welt schließt sich für alle, wenn dieser Bildschirm sperrt oder du die App wechselst. Ein Computer ist der bessere Gastgeber.',
 };

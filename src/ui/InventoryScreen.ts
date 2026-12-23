@@ -24,11 +24,11 @@ import type { GuideBookView, GuideTarget } from '../progress/guide';
 import { TasksTab } from './TasksTab';
 import { QuestLine } from './TaskTracker';
 import { CLOSE, INVENTORY, MAP, TASKS } from '../text/common';
-import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
+import { type HelpText, type Shown, type UiFn, type UiText, raw, t, tHelp } from '../text/text';
 
 /** The pages of the screen. Creative has them all; Crafting and Tasks only say why not. */
 export type InventoryTab = 'items' | 'crafting' | 'tasks' | 'map';
-const TABS: readonly { tab: InventoryTab; label: Text }[] = [
+const TABS: readonly { tab: InventoryTab; label: UiText }[] = [
   { tab: 'items', label: { en: 'Items', de: 'Gegenstände' } },
   { tab: 'crafting', label: { en: 'Crafting', de: 'Herstellen' } },
   { tab: 'tasks', label: TASKS },
@@ -65,8 +65,8 @@ export interface InventoryScreenOptions {
   onPage: (target: GuideTarget) => void;
 }
 
-const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Platz ${n}` };
-const HINTS: Record<GameMode, Text> = {
+const SLOT: UiFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Platz ${n}` };
+const HINTS: Record<GameMode, HelpText> = {
   gathering: {
     en: 'Choose a slot, then another slot to move its items there. The bin throws them away.',
     de: 'Wähle einen Platz, dann einen zweiten, um den Inhalt dorthin zu legen. Der Mülleimer wirft ihn weg.',
@@ -76,17 +76,17 @@ const HINTS: Record<GameMode, Text> = {
     de: 'Wähle einen Block, um ihn auf den gewählten Platz der Leiste zu legen.',
   },
 };
-const TITLES: Record<GameMode, Text> = {
+const TITLES: Record<GameMode, UiText> = {
   gathering: INVENTORY,
   creative: { en: 'Blocks', de: 'Blöcke' },
 };
 /** The first tab's label: Creative's first page is its palette. */
-const ITEMS_LABELS: Record<GameMode, Text> = {
+const ITEMS_LABELS: Record<GameMode, UiText> = {
   gathering: { en: 'Items', de: 'Gegenstände' },
   creative: { en: 'Blocks', de: 'Blöcke' },
 };
 /** What Creative's Crafting and Tasks tabs show instead of the list. */
-const CREATIVE_NOTES: Partial<Record<InventoryTab, Text>> = {
+const CREATIVE_NOTES: Partial<Record<InventoryTab, HelpText>> = {
   crafting: {
     en: 'No crafting in Creative: every block is in the palette.',
     de: 'In Kreativ gibt es kein Herstellen: Alle Blöcke sind in der Auswahl.',
@@ -332,7 +332,7 @@ export class InventoryScreen {
     this.element.dataset.mode = mode;
     this.quest.setReserved(mode === 'gathering');
     setText(this.title, t(TITLES[mode]));
-    setText(this.hint, t(HINTS[mode]));
+    setText(this.hint, tHelp(HINTS[mode]));
     this.grid.hidden = mode !== 'gathering';
     // Creative counts mean nothing: there is no part of a stack to split off.
     this.gridRow.hidden = mode !== 'gathering';
@@ -373,7 +373,7 @@ export class InventoryScreen {
     this.recipes.element.hidden = this.tab !== 'crafting' || note !== undefined;
     this.tasks.element.hidden = this.tab !== 'tasks' || note !== undefined;
     this.creativeNote.hidden = note === undefined;
-    setText(this.creativeNote, note ? t(note) : '');
+    setText(this.creativeNote, note ? tHelp(note) : '');
     this.map.element.hidden = this.tab !== 'map';
     // The list keeps its scroll position while a world is open.
     if (this.tab === 'crafting' && this.visible && !note) this.recipes.restoreScroll();

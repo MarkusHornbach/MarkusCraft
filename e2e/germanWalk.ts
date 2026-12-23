@@ -30,18 +30,26 @@ export type Visit = (screen: string) => Promise<void>;
 
 export type Lang = 'en' | 'de';
 
+/** One language, or the interface in one and signs and help in another (Language 1d). */
+export type Speech = Lang | { readonly lang: Lang; readonly help: Lang };
+
+/** The address parameters of a page in these languages. */
+export function langs(speech: Speech): { lang: Lang; help?: Lang } {
+  return typeof speech === 'string' ? { lang: speech } : speech;
+}
+
 const TABS = ['items', 'crafting', 'tasks', 'map'] as const;
 const SETTINGS = '.world-settings-button:visible, .world-form-settings-button:visible';
 const SIGN = Block.INSCRIBED_STONE;
 const IRON_PICKAXE = Item.IRON_PICKAXE;
 const WOODEN_AXE = 5;
 
-function menuQuery(lang: Lang): string {
-  return `?${new URLSearchParams({ signal: SIGNAL_URL, stun: 'none', lang }).toString()}`;
+function menuQuery(speech: Speech): string {
+  return `?${new URLSearchParams({ signal: SIGNAL_URL, stun: 'none', ...langs(speech) }).toString()}`;
 }
 
 /** Start screen, "New world" form, join section, stories, settings, network test, delete. */
-export async function walkMenus(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+export async function walkMenus(page: Page, lang: Speech, touch: boolean, visit: Visit) {
   const press = async (selector: string): Promise<void> => {
     const node = page.locator(selector).first();
     await (touch ? node.tap() : node.click());
@@ -67,6 +75,10 @@ export async function walkMenus(page: Page, lang: Lang, touch: boolean, visit: V
   await expect
     .poll(async () => (await getState(page)).net.test?.signaling, { timeout: 20_000 })
     .toBe('open');
+  // The server's answer about the room list comes a moment later.
+  await expect
+    .poll(async () => (await getState(page)).net.test?.discovery ?? null, { timeout: 20_000 })
+    .not.toBeNull();
   await visit('network test');
   await press('.net-test-screen .net-back-button');
   await press('.pause-screen .back-button');
@@ -91,7 +103,7 @@ export async function walkMenus(page: Page, lang: Lang, touch: boolean, visit: V
  * The lab world `split` (a chest, full stacks, a fresh task book) as a player meets it: the
  * HUD, the inventory with its tabs, the picker, the bin's question, a chest, an empty sign.
  */
-export async function walkWorld(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+export async function walkWorld(page: Page, lang: Speech, touch: boolean, visit: Visit) {
   const press = async (selector: string): Promise<void> => {
     const node = page.locator(selector).first();
     await (touch ? node.tap() : node.click());
@@ -99,7 +111,7 @@ export async function walkWorld(page: Page, lang: Lang, touch: boolean, visit: V
   await storeSettings(page);
   if (touch) await withoutFullscreen(page);
   else await installFakePads(page);
-  await page.goto(`/?lab=split&lang=${lang}`);
+  await page.goto(`/?${new URLSearchParams({ lab: 'split', ...langs(lang) }).toString()}`);
   await untilReady(page);
   await press('.pause-screen .play-button');
   await untilPlaying(page);
@@ -153,11 +165,11 @@ export async function walkWorld(page: Page, lang: Lang, touch: boolean, visit: V
  * A world far along, in test mode: a refused craft, each chapter's tasks, the map with its
  * legend.
  */
-export async function walkBook(page: Page, lang: Lang, _touch: boolean, visit: Visit) {
+export async function walkBook(page: Page, lang: Speech, _touch: boolean, visit: Visit) {
   const tab = (name: string) => page.locator(`.inventory-tab[data-tab="${name}"]`).click();
   const shows = (name: string) =>
     expect.poll(async () => (await getState(page)).ui.screen).toBe(name);
-  await openGame(page, { mode: 'gathering', progress: 'fresh', health: 'on', lang });
+  await openGame(page, { mode: 'gathering', progress: 'fresh', health: 'on', ...langs(lang) });
   await page.evaluate(() => window.__mc.clearInventory());
   await give(page, IRON_PICKAXE, 1);
   expect(await submit(page, { kind: 'craft', recipe: WOODEN_AXE })).toBe('locked');
@@ -179,12 +191,12 @@ export async function walkBook(page: Page, lang: Lang, _touch: boolean, visit: V
 }
 
 /** The controller's hints on a world and its inventory, then Creative's palette and notes. */
-export async function walkPad(page: Page, lang: Lang, _touch: boolean, visit: Visit) {
+export async function walkPad(page: Page, lang: Speech, _touch: boolean, visit: Visit) {
   const tab = (name: string) => page.locator(`.inventory-tab[data-tab="${name}"]`).click();
   const shows = (name: string) =>
     expect.poll(async () => (await getState(page)).ui.screen).toBe(name);
   await installFakePads(page);
-  await openGame(page, { mode: 'gathering', progress: 'fresh', health: 'on', lang });
+  await openGame(page, { mode: 'gathering', progress: 'fresh', health: 'on', ...langs(lang) });
   const pad = new Pad(page);
   await pad.connect();
   await visit('playing with a controller');
@@ -195,7 +207,7 @@ export async function walkPad(page: Page, lang: Lang, _touch: boolean, visit: Vi
   await pad.tap(BUTTON.B);
   await shows('play');
 
-  await openGame(page, { lang });
+  await openGame(page, langs(lang));
   await page.keyboard.press('KeyE');
   await shows('inventory');
   for (const name of ['items', 'crafting', 'tasks']) {
@@ -205,10 +217,10 @@ export async function walkPad(page: Page, lang: Lang, _touch: boolean, visit: Vi
 }
 
 /** Opens a story's lab world as a player does (a test page has a fixed size, no phone's). */
-async function openStory(page: Page, id: string, lang: Lang, touch: boolean): Promise<void> {
+async function openStory(page: Page, id: string, lang: Speech, touch: boolean): Promise<void> {
   await storeSettings(page);
   if (touch) await withoutFullscreen(page);
-  await page.goto(`/?lab=${id}&lang=${lang}`);
+  await page.goto(`/?${new URLSearchParams({ lab: id, ...langs(lang) }).toString()}`);
   await untilReady(page);
   const play = page.locator('.pause-screen .play-button');
   await (touch ? play.tap() : play.click());
@@ -239,7 +251,7 @@ async function walkTasks(page: Page, name: string, visit: Visit): Promise<void> 
  * Story 3's trial as a player meets it: the first page, the quest book, a slate's two pages,
  * a cut stone and the notice after a death; it ends in the open quest book.
  */
-export async function walkTrial(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+export async function walkTrial(page: Page, lang: Speech, touch: boolean, visit: Visit) {
   await openStory(page, 'trial', lang, touch);
   await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
   await visit('trial, first page');
@@ -268,7 +280,7 @@ export async function walkTrial(page: Page, lang: Lang, touch: boolean, visit: V
 }
 
 /** Story 2: the quest book's first chapter (its other pages: `expectStoryFits`). */
-export async function walkStory2(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+export async function walkStory2(page: Page, lang: Speech, touch: boolean, visit: Visit) {
   await openStory(page, 'story2-a', lang, touch);
   await openBag(page, touch);
   await walkTasks(page, 'story 2', visit);

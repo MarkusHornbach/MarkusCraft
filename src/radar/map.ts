@@ -3,7 +3,7 @@ import { CHUNK_SIZE, SEA_LEVEL, WORLD_HEIGHT } from '../game/config';
 import { Block } from '../world/blocks';
 import type { MapLayer } from './layers/catalogue';
 import type { RadarBeyond, RadarEntry, RadarHint } from './scan';
-import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
+import { type Shown, type UiFn, type UiText, raw, t } from '../text/text';
 
 /** Map colour per top block (0xRRGGBB), generated here; other blocks use `MAP_UNKNOWN`. */
 export const MAP_COLOURS: ReadonlyMap<number, number> = new Map([
@@ -69,20 +69,20 @@ export function topBlockOf(blocks: Uint8Array, lx: number, lz: number): number {
   return -1;
 }
 
-const FAR: Text = { en: 'far', de: 'weit weg' };
-const SAME_HEIGHT: Text = { en: 'level', de: 'gleiche Höhe' };
-const BELOW: TextFn<[n: number]> = { en: (n) => `${n} below`, de: (n) => `${n} tiefer` };
-const ABOVE: TextFn<[n: number]> = { en: (n) => `${n} above`, de: (n) => `${n} höher` };
-const NONE_WITHIN: TextFn<[radius: number]> = {
+const FAR: UiText = { en: 'far', de: 'weit weg' };
+const SAME_HEIGHT: UiText = { en: 'level', de: 'gleiche Höhe' };
+const BELOW: UiFn<[n: number]> = { en: (n) => `${n} below`, de: (n) => `${n} tiefer` };
+const ABOVE: UiFn<[n: number]> = { en: (n) => `${n} above`, de: (n) => `${n} höher` };
+const NONE_WITHIN: UiFn<[radius: number]> = {
   en: (radius) => `none within ${radius}`,
   de: (radius) => `nichts bis ${radius}`,
 };
 /** Only the chest row has guarded entries (Phase 9 part E1). */
-const GUARDED: TextFn<[kind: Text]> = {
+const GUARDED: UiFn<[kind: UiText]> = {
   en: (kind) => `Guarded ${kind.en.toLowerCase()}`,
   de: (kind) => `Bewachte ${kind.de}`,
 };
-const BLOCKS: TextFn<[n: number]> = {
+const BLOCKS: UiFn<[n: number]> = {
   en: (n) => (n === 1 ? '1 block' : `${n} blocks`),
   de: (n) => (n === 1 ? '1 Block' : `${n} Blöcke`),
 };

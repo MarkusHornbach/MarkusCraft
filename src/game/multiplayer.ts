@@ -35,41 +35,41 @@ import { isLookChoice, resolveLook } from '../player/looks';
 import { roomDeathText } from '../health/health';
 import { type Vitals, shiftVitals } from '../health/vitals';
 import { NO_MULTIPLAYER } from '../text/common';
-import { type Shown, type Text, type TextFn, t } from '../text/text';
+import { type Shown, type UiFn, type UiText, t } from '../text/text';
 
 /** Texts of everything that can go wrong when joining, as the world menu shows them. */
 /** Why a world could not be opened to others, in the page's language. */
 export class RoomProblem extends Error {
   readonly shown: Shown;
 
-  constructor(text: Text, options?: ErrorOptions) {
+  constructor(text: UiText, options?: ErrorOptions) {
     const shown = t(text);
     super(shown, options);
     this.shown = shown;
   }
 }
 
-const ALREADY_IN_ROOM: Text = { en: 'Already in a room', de: 'Schon in einem Raum' };
-const PEER_NOTICES: Record<'joined' | 'left' | 'resting', TextFn<[name: string]>> = {
+const ALREADY_IN_ROOM: UiText = { en: 'Already in a room', de: 'Schon in einem Raum' };
+const PEER_NOTICES: Record<'joined' | 'left' | 'resting', UiFn<[name: string]>> = {
   joined: { en: (name) => `${name} joined`, de: (name) => `${name} ist dabei` },
   left: { en: (name) => `${name} left`, de: (name) => `${name} ist gegangen` },
   resting: { en: (name) => `${name} is resting`, de: (name) => `${name} ruht` },
 };
-const REST_LINE: TextFn<[resting: number, all: number]> = {
+const REST_LINE: UiFn<[resting: number, all: number]> = {
   en: (resting, all) => `Resting – ${resting} of ${all} players`,
   de: (resting, all) => `Du ruhst – ${resting} von ${all} Spielern`,
 };
 
-const TEXT_HOST_CLOSED: Text = {
+const TEXT_HOST_CLOSED: UiText = {
   en: 'The host closed the world.',
   de: 'Der Gastgeber hat die Welt geschlossen.',
 };
-const TEXT_HOST_LOST: Text = {
+const TEXT_HOST_LOST: UiText = {
   en: 'Lost the connection to the host.',
   de: 'Die Verbindung zum Gastgeber ist abgebrochen.',
 };
 
-export const JOIN_TEXT: Record<JoinFailure | 'unavailable', Text> = {
+export const JOIN_TEXT: Record<JoinFailure | 'unavailable', UiText> = {
   'not-found': { en: 'Room not found', de: 'Raum nicht gefunden' },
   full: { en: 'Room is full', de: 'Der Raum ist voll' },
   build: {
@@ -94,11 +94,11 @@ export const JOIN_TEXT: Record<JoinFailure | 'unavailable', Text> = {
   unavailable: NO_MULTIPLAYER,
 };
 
-export const TEXT_RECONNECTING: Text = {
+export const TEXT_RECONNECTING: UiText = {
   en: 'Connection lost. Reconnecting…',
   de: 'Verbindung verloren. Neuer Versuch …',
 };
-export const TEXT_RECONNECTED: Text = { en: 'Connected again', de: 'Wieder verbunden' };
+export const TEXT_RECONNECTED: UiText = { en: 'Connected again', de: 'Wieder verbunden' };
 
 /** The guest's goodbye and the host's are given this long before the connections close. */
 const CLOSE_DELAY_MS = 300;

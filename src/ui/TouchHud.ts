@@ -2,10 +2,10 @@
 import type { StickView, TouchButton } from '../input/TouchTracker';
 import { setLabel, setText } from './activate';
 import { INVENTORY } from '../text/common';
-import { type Text, t } from '../text/text';
+import { type UiText, t } from '../text/text';
 
 /** Buttons in document order. Positions come from the style sheet. */
-const BUTTONS: readonly { button: TouchButton; label: Text }[] = [
+const BUTTONS: readonly { button: TouchButton; label: UiText }[] = [
   { button: 'menu', label: { en: 'Menu', de: 'Menü' } },
   { button: 'bag', label: INVENTORY },
   { button: 'fly', label: { en: 'Fly', de: 'Fliegen' } },

@@ -42,10 +42,15 @@ A story is one plain object in `STORIES` (`src/story/story.ts`). Start from
 
 ## Texts in two languages (Language 1c)
 
-Every text a player reads is a `Text`: `{ en: '…', de: '…' }`, both written together; a sign's lines are `TextLines`,
+Every text a player reads is `{ en: '…', de: '…' }`, both written together; a sign's lines are `HelpLines`,
 `{ en: ['…'], de: ['…'] }`. That covers name, blurb, sign titles and lines, `newest`, `say`, the rules' `hint` and `says`, chapter titles and
 intros, task labels, `about`, hints and the ending. `storyTexts(story)` (`src/story/texts.ts`) lists them all.
 
+- **Its group is given by the field** (Language 1d): a player may read signs and help in one language and the interface in the other. All
+  texts of a story are signs and help (`HelpText`), except `name` and `blurb`, which stand on the start screen (`UiText`). The
+  type checker refuses the wrong one, so an author writes `{ en, de }` into the field; a text kept in a constant says
+  `const X: HelpText = …`. So never name a button or tab by its word in a story's text ("press Split"): it may be in the other
+  language. Item names are safe: they follow signs and help everywhere.
 - **A listed story needs its German.** The type checker refuses a missing side, `checkStory` a blank or too long one or `enOnlyText`.
   Test stories and Story 1 say `enOnlyText('…')`, `enOnlyLines(['…'])`: English on a German page too.
 - **Names** stay English, words are translated; the table and its rule: `docs/language-details.md`, "Names and words".

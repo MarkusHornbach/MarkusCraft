@@ -24,7 +24,7 @@ import {
   S2_SKIFF,
   S2_STONE_RING,
 } from './templates';
-import type { Text } from '../../text/text';
+import type { HelpText } from '../../text/text';
 import { linesOf } from '../signs';
 
 /** The seed `scripts/story2Site.ts` chose (generator 4, balanced terrain, normal trees). */
@@ -35,14 +35,20 @@ const HINT_LINE_DE = 'Hinweise stehen im Aufgabenbuch.';
 
 type BookTask = Story['book']['tasks'][number];
 
-function flagTask(id: number, chapter: number, label: Text, flag: string, xp: number): BookTask {
+function flagTask(
+  id: number,
+  chapter: number,
+  label: HelpText,
+  flag: string,
+  xp: number,
+): BookTask {
   return { id, chapter, label, type: 'flag', target: 0, count: 1, xp, flag };
 }
 
 function task(
   id: number,
   chapter: number,
-  label: Text,
+  label: HelpText,
   type: 'mine' | 'craft' | 'hunt' | 'store' | 'place',
   target: number,
   count: number,

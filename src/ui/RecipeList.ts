@@ -5,7 +5,7 @@ import { RECIPES, type Recipe, type RecipeStatus, type Station } from '../items/
 import { button, element, setLabel, setText, setTitle } from './activate';
 import { createItemIcon } from './itemIcon';
 import { INVENTORY_FULL, CRAFT } from '../text/common';
-import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
+import { type HelpText, type Shown, type UiFn, raw, t, tHelp } from '../text/text';
 
 export interface RecipeListOptions {
   /** The painted tile images, for the block icons. */
@@ -18,11 +18,11 @@ export interface RecipeListOptions {
   onCraftClick: (recipe: number) => void;
 }
 
-const STATION_TEXT: Record<Station, Text> = {
+const STATION_TEXT: Record<Station, HelpText> = {
   workbench: { en: 'Needs a workbench nearby', de: 'Werkbank in der Nähe nötig' },
   furnace: { en: 'Needs a furnace nearby', de: 'Ofen in der Nähe nötig' },
 };
-const CRAFT_ITEM: TextFn<[item: string]> = {
+const CRAFT_ITEM: UiFn<[item: string]> = {
   en: (item) => `Craft ${item}`,
   de: (item) => `Herstellen: ${item}`,
 };
@@ -144,7 +144,7 @@ export class RecipeList {
     action.append(craft, note);
 
     // Out of the grid flow: the row's height, columns and order do not change.
-    const tag = element('span', 'recipe-task-tag', t({ en: 'Task', de: 'Aufgabe' }));
+    const tag = element('span', 'recipe-task-tag', tHelp({ en: 'Task', de: 'Aufgabe' }));
     tag.hidden = true;
     root.append(result, name, list, action, tag);
     return { recipe, root, ingredients, craft, note, progress, fill, tag, shown: '' };
@@ -185,9 +185,9 @@ export class RecipeList {
       lock !== null
         ? lock
         : status.stationMissing && station
-          ? t(STATION_TEXT[station])
+          ? tHelp(STATION_TEXT[station])
           : status.full
-            ? t(INVENTORY_FULL)
+            ? tHelp(INVENTORY_FULL)
             : '';
     setText(row.note, note);
     row.note.hidden = note === '';

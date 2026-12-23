@@ -4,7 +4,7 @@ import type { GuideBookView, GuideTarget } from '../progress/guide';
 import type { BookView, TaskRowView } from '../progress/view';
 import { button, element, setLabel, setText } from './activate';
 import { TASKS, LEVEL } from '../text/common';
-import { raw, t } from '../text/text';
+import { raw, t, tHelp } from '../text/text';
 
 /** One row of the open chapter, kept while its task and its done state stay the same. */
 interface Row {
@@ -75,7 +75,7 @@ export class TasksTab {
     });
     this.detail = element('div', 'tasks-detail');
     this.detail.hidden = true;
-    this.endingButton = button('tasks-ending tasks-page', t({ en: 'Ending', de: 'Das Ende' }));
+    this.endingButton = button('tasks-ending tasks-page', tHelp({ en: 'Ending', de: 'Das Ende' }));
     this.endingButton.hidden = true;
     this.endingButton.addEventListener('click', () => this.guide?.onPage({ kind: 'ending' }));
     this.element.append(
@@ -99,7 +99,7 @@ export class TasksTab {
     this.tracked = tracked;
     this.guideView = guideView?.enabled ? guideView : null;
     const guided = this.guideView;
-    setText(this.level, t(LEVEL, view.level));
+    setText(this.level, tHelp(LEVEL, view.level));
     this.xpFill.style.width = `${Math.round(view.xpFraction * 100)}%`;
     setText(this.xpText, view.xpText);
     setText(this.next, view.nextText ?? '');
@@ -139,7 +139,7 @@ export class TasksTab {
       const isTracked = task.id === tracked;
       row.element.classList.toggle('tracked', isTracked);
       row.element.classList.toggle('selected', guided !== null && task.id === this.selected);
-      setText(row.mark, isTracked ? t({ en: 'Tracked', de: 'Verfolgt' }) : '');
+      setText(row.mark, isTracked ? tHelp({ en: 'Tracked', de: 'Verfolgt' }) : '');
       if (!task.done || guided) row.element.setAttribute('aria-pressed', String(isTracked));
       rows.set(task.id, row);
     }

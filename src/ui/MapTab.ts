@@ -50,7 +50,7 @@ import {
   hatchCanvas,
 } from './radarDraw';
 import { MAP, RING_BORDERS } from '../text/common';
-import { type Shown, type TextFn, raw, t } from '../text/text';
+import { type Shown, type UiFn, raw, t } from '../text/text';
 
 /** One chunk of the background: 16 × 16 pixels, and the chunk it was made from. */
 interface Tile {
@@ -663,11 +663,11 @@ function zonesText(label: Shown, overlays: MapOverlays): Shown {
 }
 
 /** The borders row: "Ring borders · Ring 2 · 29 blocks" (the next border outward). */
-const BOXES: TextFn<[n: number]> = {
+const BOXES: UiFn<[n: number]> = {
   en: (n) => (n === 1 ? '1 box' : `${n} boxes`),
   de: (n) => (n === 1 ? '1 Fläche' : `${n} Flächen`),
 };
-const ALWAYS_SHOWN: TextFn<[row: string]> = {
+const ALWAYS_SHOWN: UiFn<[row: string]> = {
   en: (row) => `${row} · always shown`,
   de: (row) => `${row} · immer sichtbar`,
 };

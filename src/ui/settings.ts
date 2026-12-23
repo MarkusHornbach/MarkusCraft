@@ -68,12 +68,21 @@ export interface Settings {
   mapLayers: Record<string, boolean>;
   /** "Language / Sprache" (Language 1b); null until the player chose one. */
   language: Language | null;
+  /** "Signs and help / Schilder und Hilfe" (Language 1d); null: "Same as language". */
+  helpLanguage: Language | null;
 }
 
 /** The settings that are numbers (each has a slider). */
 export type NumberSetting = Exclude<
   keyof Settings,
-  'padInvertY' | 'collideLeaves' | 'radar' | 'devTools' | 'mapZoom' | 'mapLayers' | 'language'
+  | 'padInvertY'
+  | 'collideLeaves'
+  | 'radar'
+  | 'devTools'
+  | 'mapZoom'
+  | 'mapLayers'
+  | 'language'
+  | 'helpLanguage'
 >;
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -93,6 +102,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   mapSymbolSize: MAP_SYMBOL_SIZE_DEFAULT,
   mapLayers: {},
   language: null,
+  helpLanguage: null,
 };
 
 /** A zoom or size index: a whole number in 0..`count`-1, else the fallback. */
@@ -175,6 +185,7 @@ export function validateSettings(raw: unknown): Settings {
     ),
     mapLayers: layerToggles(source.mapLayers),
     language: languageOf(source.language),
+    helpLanguage: languageOf(source.helpLanguage),
   };
 }
 
@@ -217,6 +228,7 @@ export function saveSettings(storage: SettingsStorage | null, settings: Settings
       mapSymbolSize,
       mapLayers,
       language,
+      helpLanguage,
       ...rest
     } = validateSettings(settings);
     // The settings added after Phase 1 are only written once they were changed, so the
@@ -237,6 +249,7 @@ export function saveSettings(storage: SettingsStorage | null, settings: Settings
     if (mapSymbolSize !== DEFAULT_SETTINGS.mapSymbolSize) stored.mapSymbolSize = mapSymbolSize;
     if (Object.keys(mapLayers).length > 0) stored.mapLayers = mapLayers;
     if (language !== null) stored.language = language;
+    if (helpLanguage !== null) stored.helpLanguage = helpLanguage;
     storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(stored));
   } catch {
     // Storage can be full or blocked (private mode); the game works without it.

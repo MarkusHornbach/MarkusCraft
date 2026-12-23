@@ -2,12 +2,15 @@
 import { type Page, expect } from '@playwright/test';
 import type { Story } from '../src/story/story';
 import type { Text } from '../src/text/text';
+import { openGame, submit } from './game';
+import { type Speech, langs } from './germanWalk';
 import { NEWEST_TITLE } from '../src/ui/SignPanel';
 
-/** One visible text of the page: the words, and the element's class for the report. */
+/** One visible text of the page: the words, the element's class, and where the words stand. */
 export interface Seen {
   text: string;
   where: string;
+  kind: 'text' | 'title' | 'aria-label' | 'placeholder';
 }
 
 /**
@@ -98,22 +101,25 @@ export async function expectFits(page: Page, screen: string): Promise<void> {
 export function visibleTexts(page: Page): Promise<Seen[]> {
   return page.evaluate(() => {
     const seen: Seen[] = [];
-    const shows = (el: Element): boolean => el.checkVisibility({ checkVisibilityCSS: true });
-    const add = (text: string | null, el: Element): void => {
+    // Who else is at the signaling server right now, other tests' pages too: not this page's words.
+    const others = '.net-other, .room-row';
+    const shows = (el: Element): boolean =>
+      !el.closest(others) && el.checkVisibility({ checkVisibilityCSS: true });
+    const add = (text: string | null, el: Element, kind: Seen['kind']): void => {
       if (text && text.trim() !== '') {
-        seen.push({ text: text.trim(), where: String(el.className) || el.tagName });
+        seen.push({ text: text.trim(), where: String(el.className) || el.tagName, kind });
       }
     };
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement;
-      if (parent && shows(parent)) add(node.textContent, parent);
+      if (parent && shows(parent)) add(node.textContent, parent, 'text');
     }
     for (const el of document.querySelectorAll('[title], [aria-label], [placeholder]')) {
       if (!shows(el)) continue;
-      add(el.getAttribute('title'), el);
-      add(el.getAttribute('aria-label'), el);
-      add(el.getAttribute('placeholder'), el);
+      for (const kind of ['title', 'aria-label', 'placeholder'] as const) {
+        add(el.getAttribute(kind), el, kind);
+      }
     }
     return seen;
   });
@@ -245,4 +251,49 @@ export async function expectRowsFit(page: Page, story: Story): Promise<void> {
     return found;
   }, piecesOf(story).rows);
   expect.soft(problems, story.id).toEqual([]);
+}
+
+/** What a page stored, without what differs between any two worlds: ids and times. */
+export async function savedWorld(page: Page, speech: Speech): Promise<string> {
+  await openGame(page, {
+    mode: 'gathering',
+    progress: 'fresh',
+    save: true,
+    world: 'Same',
+    ...langs(speech),
+  });
+  const s = await page.evaluate(() => {
+    const mc = window.__mc;
+    mc.clearInventory();
+    mc.give(5, 40);
+    const p = mc.getState().player;
+    const at = { x: Math.floor(p.x) + 1, y: Math.floor(p.y) + 3, z: Math.floor(p.z) };
+    mc.setBlock(at.x, at.y, at.z, 20);
+    return at;
+  });
+  expect(await submit(page, { kind: 'craft', recipe: 1 })).toBe(true);
+  expect(await submit(page, { kind: 'craft', recipe: 3 })).toBe(true);
+  expect(await submit(page, { kind: 'openChest', ...s })).toBe(true);
+  await page.evaluate(() => window.__mc.saveNow());
+  return page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open('markuscraft');
+        open.onerror = () => reject(new Error('open failed'));
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['worlds', 'chunks']);
+          const worlds = tx.objectStore('worlds').getAll();
+          const chunks = tx.objectStore('chunks').getAll();
+          tx.oncomplete = () => {
+            open.result.close();
+            const leaveOut = ['id', 'worldId', 'key', 'createdMs', 'playedMs'];
+            resolve(
+              JSON.stringify([worlds.result, chunks.result], (key, value: unknown) =>
+                leaveOut.includes(key) ? undefined : value,
+              ),
+            );
+          };
+        };
+      }),
+  );
 }

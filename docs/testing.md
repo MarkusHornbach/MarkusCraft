@@ -67,6 +67,8 @@ links them to a change, in the gate (`docs/test-tiers.md`, "Unit test passes").
   and `name=<text>`; `signal` and `stun` (`src/game/CLAUDE.md`); `pistore=1|0` and `pisite=<name>` (worlds on the Pi, `docs/storage-details.md`; `npm run storage` serves them locally).
 - `lang=de|en` (Language 1b): the page's language, with and without `test=1`, for this visit only. Without it a test
   page is English, any other page takes the stored choice, then the browser's language (`docs/language-details.md`).
+- `help=de|en` (Language 1d): the language of signs and help, for this visit only; without it a test page has one
+  language, any other page takes the stored choice, then the page's language. `openGame` takes `lang` and `help`.
 - `lab=<id>` (Lab 1a): opens a test lab scenario. Without `test=1` at once, in the pause
   menu (no gesture yet; an unknown id: the world menu with "No test scenario named
   '<id>'."); with `test=1` it replaces the test world, step-driven (`seed`, `gen`,

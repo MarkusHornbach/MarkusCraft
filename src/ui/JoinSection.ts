@@ -12,7 +12,7 @@ import {
   type InputMode,
 } from './activate';
 import { NAME, YOUR_NAME, NO_MULTIPLAYER, MODE_LABELS } from '../text/common';
-import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
+import { type Shown, type UiFn, type UiText, raw, t } from '../text/text';
 
 /** One open world as the room list shows it. */
 export interface RoomRowView {
@@ -32,24 +32,24 @@ export type RoomListView =
   | { kind: 'unreachable' }
   | { kind: 'unavailable' };
 
-export const TEXT_NO_ROOMS: Text = {
+export const TEXT_NO_ROOMS: UiText = {
   en: 'No open worlds right now.',
   de: 'Gerade keine offenen Welten.',
 };
-export const TEXT_DISCOVERY_OFF: Text = {
+export const TEXT_DISCOVERY_OFF: UiText = {
   en: 'No room list on this server. Use a room code.',
   de: 'Dieser Server hat keine Raumliste. Nimm einen Raumcode.',
 };
-export const TEXT_LIST_UNREACHABLE: Text = {
+export const TEXT_LIST_UNREACHABLE: UiText = {
   en: 'Could not reach the connection service. Is this device on the home network?',
   de: 'Der Verbindungsdienst ist nicht erreichbar. Ist dieses Gerät im Heimnetz?',
 };
-const JOIN: Text = { en: 'Join', de: 'Mitspielen' };
-const JOIN_WORLD: TextFn<[name: string]> = {
+const JOIN: UiText = { en: 'Join', de: 'Mitspielen' };
+const JOIN_WORLD: UiFn<[name: string]> = {
   en: (name) => `Join ${name}`,
   de: (name) => `Mitspielen: ${name}`,
 };
-const JOIN_LINK: TextFn<[code: string]> = {
+const JOIN_LINK: UiFn<[code: string]> = {
   en: (code) => `Join world ${code}`,
   de: (code) => `Mitspielen in Welt ${code}`,
 };

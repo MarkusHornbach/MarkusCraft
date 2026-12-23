@@ -2,7 +2,7 @@
 import type { FrameView, HealthTone } from '../combat/targetFrame';
 import { TARGET_FRAME_NOTICE_GAP } from '../game/config';
 import { setText } from './activate';
-import { raw, t } from '../text/text';
+import { raw, tHelp } from '../text/text';
 
 export class TargetFrameUi {
   readonly element: HTMLElement;
@@ -67,7 +67,9 @@ export class TargetFrameUi {
       this.fill.style.width = `${Math.round(share * 1000) / 10}%`;
       setText(
         this.count,
-        view.defeated ? t({ en: 'Defeated', de: 'Besiegt' }) : raw(`${view.health} / ${view.max}`),
+        view.defeated
+          ? tHelp({ en: 'Defeated', de: 'Besiegt' })
+          : raw(`${view.health} / ${view.max}`),
       );
     }
     if (view.tone !== this.shownTone) {

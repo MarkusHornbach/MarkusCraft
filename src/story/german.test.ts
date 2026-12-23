@@ -1,7 +1,7 @@
 // Language 1c: the stories in German: complete, within the limits, by the writing rule, with the same numbers and directions.
 import { describe, expect, it } from 'vitest';
 import { SIGN_TEXT_MAX, STORY_SAY_MAX, germanMax } from '../game/config';
-import { type Text, enOnlyText } from '../text/text';
+import { type HelpLines, type HelpText, type Language, enOnlyText } from '../text/text';
 import { checkStory } from './check';
 import { plainTextIssues } from './plainText';
 import { linesOf } from './signs';
@@ -37,14 +37,14 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   });
 
   it('AC4.4: checkStory refuses a listed story whose German is missing, blank or too long', () => {
-    const say = (text: Text): string[] => {
+    const say = (text: HelpText): string[] => {
       const [first, ...rest] = STORY_3_TRIAL.triggers;
       return errorsOf({ ...STORY_3_TRIAL, triggers: [{ ...first, say: text }, ...rest] });
     };
     expect(say({ en: 'It moves.', de: 'Es bewegt sich.' })).toEqual([]);
     const where = `trigger ${STORY_3_TRIAL.triggers[0].id} say: German`;
     expect(say(enOnlyText('It moves.'))).toEqual([`${where} is missing (English only)`]);
-    expect(say({ en: 'It moves.' } as Text)).toEqual([`${where} is not a text`]);
+    expect(say({ en: 'It moves.' } as HelpText)).toEqual([`${where} is not a text`]);
     expect(say({ en: 'It moves.', de: ' ' })).toEqual([`${where} is blank`]);
     const max = germanMax(STORY_SAY_MAX);
     expect(say({ en: 'It moves.', de: 'x'.repeat(max) })).toEqual([]);
@@ -59,7 +59,8 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   it('AC4.4: the same for a sign: its length and its lines', () => {
     const sign = (de: readonly string[]): string => {
       const [first, ...rest] = STORY_3_TRIAL.signs ?? [];
-      const signs = [{ ...first, texts: [{ lines: { en: ['A.'], de } }] }, ...rest];
+      const lines: HelpLines = { en: ['A.'], de };
+      const signs = [{ ...first, texts: [{ lines }] }, ...rest];
       return errorsOf({ ...STORY_3_TRIAL, signs }).join('\n');
     };
     expect(sign(['Ein Schild.'])).toBe('');
@@ -77,14 +78,14 @@ describe('the German texts of the listed stories (Language 1c)', () => {
 });
 
 /** Number words from two on ("one" is also "a" in German), by language. */
-const NUMBERS = {
+const NUMBERS: Record<Language, string[]> = {
   en: ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
   de: ['zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'],
 };
-const COMPASS = {
+const COMPASS: Record<Language, Record<string, string>> = {
   en: { north: 'N', south: 'S', east: 'E', west: 'W' },
   de: { nord: 'N', nörd: 'N', süd: 'S', ost: 'E', öst: 'E', west: 'W' },
-} as const;
+};
 
 /** The numbers a text names, sorted: digits, words, "twice" and "sechsmal". */
 function numbersOf(text: string, language: 'en' | 'de'): number[] {

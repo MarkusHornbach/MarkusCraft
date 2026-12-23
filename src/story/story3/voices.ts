@@ -1,7 +1,7 @@
 // The two voices of the Old Works (Trial 1f): the Writer's slates, Merrin's stones, the slates' second page. Texts only.
 import { Block } from '../../world/blocks';
 import { type SignVariant, type StorySign, linesOf } from '../signs';
-import type { Text, TextLines } from '../../text/text';
+import type { HelpLines, HelpText } from '../../text/text';
 import { workCellAt } from './plan';
 import { SIGN_CELLS, type SignId } from './signCells';
 
@@ -11,13 +11,18 @@ export const PLATE_FELT = 'yard.plate-felt';
 export const SKETCH_READ = 'sketch.read';
 
 /** One text, broken into lines in each language. */
-function lines(text: Text): TextLines {
+function lines(text: HelpText): HelpLines {
   return { en: linesOf(text.en), de: linesOf(text.de) };
 }
 
-const always = (text: Text): readonly SignVariant[] => [{ lines: lines(text) }];
+const always = (text: HelpText): readonly SignVariant[] => [{ lines: lines(text) }];
 
-function sign(id: SignId, title: Text, texts: readonly SignVariant[], sets?: string): StorySign {
+function sign(
+  id: SignId,
+  title: HelpText,
+  texts: readonly SignVariant[],
+  sets?: string,
+): StorySign {
   return { id, at: workCellAt(SIGN_CELLS[id]), title, texts, ...(sets ? { sets: [sets] } : {}) };
 }
 

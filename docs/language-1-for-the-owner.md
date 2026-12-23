@@ -7,6 +7,8 @@ The game and its stories are in English and German. Nothing here blocks further 
 - A device whose browser is set to German starts in German, any other in English.
 - **Settings, "Language / Sprache"** changes it; the page reloads. The choice stays on that device. Inside a world the row is grey (on a phone or tablet it is not there): go back to
   the worlds first.
+- **Settings, "Signs and help / Schilder und Hilfe"** sets signs, tasks, hints, notices and item names apart from the rest. For German signs with an
+  English interface: first row "English", second row "Deutsch". "Same as language" is the default.
 - `?lang=de` or `?lang=en` in the address is for one visit and wins over the setting.
 - Worlds are the same in both languages. In a shared world each player reads their own.
 

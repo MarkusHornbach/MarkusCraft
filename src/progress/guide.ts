@@ -4,16 +4,16 @@ import { GUIDE_PANEL_CALM_MS } from '../game/config';
 import { firstSentence } from './guideText';
 import { type ProgressOutcome, type WorldProgress, openChapter } from './progress';
 import { PROGRESS_TABLES, type ProgressTables, type Task } from './tables';
-import { type Shown, type TextFn, raw, t } from '../text/text';
+import { type HelpFn, type Shown, raw, tHelp } from '../text/text';
 
 /** The number of hint levels of a task. */
 export const HINT_LEVELS = 3;
 
-const NEW_CHAPTER: TextFn<[title: string]> = {
+const NEW_CHAPTER: HelpFn<[title: string]> = {
   en: (title) => `New chapter: ${title}`,
   de: (title) => `Neues Kapitel: ${title}`,
 };
-const HINT_BUTTON: TextFn<[level: number]> = {
+const HINT_BUTTON: HelpFn<[level: number]> = {
   en: (level) => `Hint (${level} of ${HINT_LEVELS})`,
   de: (level) => `Hinweis (${level} von ${HINT_LEVELS})`,
 };
@@ -100,7 +100,7 @@ export function guideContent(
   if (target.kind === 'ending') {
     return tables.ending === undefined
       ? null
-      : { title: storyName, text: t(tables.ending), tasks: [] };
+      : { title: storyName, text: tHelp(tables.ending), tasks: [] };
   }
   const chapter = tables.chapters.find((c) => c.id === target.chapter);
   if (!chapter || chapter.intro === undefined) return null;
@@ -108,17 +108,17 @@ export function guideContent(
     .filter((t) => t.chapter === chapter.id)
     .map((task) =>
       withAbout && task.about !== undefined
-        ? { label: t(task.label), about: t(task.about) }
-        : { label: t(task.label) },
+        ? { label: tHelp(task.label), about: tHelp(task.about) }
+        : { label: tHelp(task.label) },
     );
-  return { title: t(chapter.title), text: t(chapter.intro), tasks };
+  return { title: tHelp(chapter.title), text: tHelp(chapter.intro), tasks };
 }
 
 /** The notice line when the notice has to wait for calm: "New chapter: <title>". */
 export function newChapterText(target: GuideTarget, tables: ProgressTables): Shown | null {
   if (target.kind !== 'chapter') return null;
   const chapter = tables.chapters.find((c) => c.id === target.chapter);
-  return chapter ? t(NEW_CHAPTER, t(chapter.title)) : null;
+  return chapter ? tHelp(NEW_CHAPTER, tHelp(chapter.title)) : null;
 }
 
 /**
@@ -132,9 +132,9 @@ export function guideCalm(nowMs: number, lastHurtMs: number | null, aggroed: boo
 
 /** The tracked task's notice: "<title> – <first sentence of about>", or the title alone. */
 export function trackedNoticeText(task: Task): Shown {
-  const label = t(task.label);
+  const label = tHelp(task.label);
   if (task.about === undefined) return label;
-  return raw(`${label} – ${firstSentence(t(task.about))}`);
+  return raw(`${label} – ${firstSentence(tHelp(task.about))}`);
 }
 
 /**
@@ -149,7 +149,7 @@ export function trackedNotice(before: number | null | undefined, now: Task | nul
 
 /** The label of the hint button: "Hint (1 of 3)" for the next level, null once all are open. */
 export function hintButtonText(open: number): Shown | null {
-  return open >= HINT_LEVELS ? null : t(HINT_BUTTON, open + 1);
+  return open >= HINT_LEVELS ? null : tHelp(HINT_BUTTON, open + 1);
 }
 
 /** One task of the open chapter as the quest book's detail area shows it. */
@@ -197,7 +197,7 @@ export function guideBookView(
     .filter((c) =>
       tables.tasks.filter((t) => t.chapter === c.id).every((t) => progress.done.includes(t.id)),
     )
-    .map((c) => ({ id: c.id, title: t(c.title), page: c.intro !== undefined }));
+    .map((c) => ({ id: c.id, title: tHelp(c.title), page: c.intro !== undefined }));
   const tasks = open
     ? tables.tasks
         .filter((t) => t.chapter === open.id)
@@ -205,9 +205,9 @@ export function guideBookView(
           const levels = task.hints ? hintLevelsOpen(flags, task.id) : 0;
           return {
             id: task.id,
-            title: t(task.label),
-            about: task.about === undefined ? null : t(task.about),
-            hints: task.hints ? task.hints.slice(0, levels).map((line) => t(line)) : [],
+            title: tHelp(task.label),
+            about: task.about === undefined ? null : tHelp(task.about),
+            hints: task.hints ? task.hints.slice(0, levels).map((line) => tHelp(line)) : [],
             button: task.hints ? hintButtonText(levels) : null,
             count: counts.get(task.id) ?? null,
           };

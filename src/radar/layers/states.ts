@@ -6,7 +6,7 @@ import type { ProgressOutcome } from '../../progress/progress';
 import type { Task } from '../../progress/tables';
 import { MAP_LAYERS, type LayerView, type MapLayer } from './catalogue';
 import { evalRule, type MapContext } from './rules';
-import { type Shown, type TextFn, t } from '../../text/text';
+import { type Shown, type UiFn, t } from '../../text/text';
 
 /** `hidden`: no legend row, not drawn; `revealed`: a toggle; `forced`: drawn always. */
 export type LayerStateKind = 'hidden' | 'revealed' | 'forced';
@@ -164,7 +164,7 @@ export function newOnMapText(
   return t(NEW_ON_MAP, labels.join(', '));
 }
 
-const NEW_ON_MAP: TextFn<[names: string]> = {
+const NEW_ON_MAP: UiFn<[names: string]> = {
   en: (names) => `New on the map: ${names}`,
   de: (names) => `Neu auf der Karte: ${names}`,
 };

@@ -8,7 +8,7 @@ import { drawGlyph } from './padGlyphs';
 import { HealthBar } from './HealthBar';
 import { TaskTracker } from './TaskTracker';
 import { setText, setTitle } from './activate';
-import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
+import { type HelpFn, type HelpText, type Shown, raw, tHelp } from '../text/text';
 
 /** How the crosshair hint on a chest says "open" (Phase 8 part B3b): by the input in use. */
 export type ChestHintInput = 'mouse' | 'touch' | 'pad';
@@ -19,14 +19,14 @@ export type ChestHintInput = 'mouse' | 'touch' | 'pad';
  */
 export type UseVerb = 'open' | 'read' | 'rest' | 'feed';
 
-const VERBS: Record<UseVerb, Text> = {
+const VERBS: Record<UseVerb, HelpText> = {
   open: { en: 'Open', de: 'Öffnen' },
   read: { en: 'Read', de: 'Lesen' },
   rest: { en: 'Rest', de: 'Ruhen' },
   feed: { en: 'Feed the fire', de: 'Feuer füttern' },
 };
 /** Mouse and touch name the input; the controller shows its glyph beside the verb. */
-const USE_HINT: Record<ChestHintInput, TextFn<[verb: Text]>> = {
+const USE_HINT: Record<ChestHintInput, HelpFn<[verb: HelpText]>> = {
   mouse: { en: (verb) => `Right click: ${verb.en}`, de: (verb) => `Rechtsklick: ${verb.de}` },
   touch: { en: (verb) => `Place: ${verb.en}`, de: (verb) => `Setzen: ${verb.de}` },
   pad: { en: (verb) => verb.en, de: (verb) => verb.de },
@@ -34,7 +34,7 @@ const USE_HINT: Record<ChestHintInput, TextFn<[verb: Text]>> = {
 
 /** The crosshair hint's text for an input and a verb ("Right click: Read"). */
 export function useHintText(input: ChestHintInput, verb: UseVerb): Shown {
-  return t(USE_HINT[input], VERBS[verb]);
+  return tHelp(USE_HINT[input], VERBS[verb]);
 }
 
 /** How long the selected block's name stays visible after a change. */

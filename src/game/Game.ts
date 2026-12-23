@@ -86,7 +86,7 @@ import {
   newChapterText,
   trackedNotice,
 } from '../progress/guide';
-import { withLanguage } from '../text/choice';
+import { type LanguageChoice, chooseHelp, withLanguage } from '../text/choice';
 import { InventoryScreen } from '../ui/InventoryScreen';
 import { type InputMode, PauseScreen, SAVE_FAILED_TEXT } from '../ui/PauseScreen';
 import {
@@ -281,15 +281,16 @@ import { type LabWorld, labSetFlags, labWorld } from './lab';
 import { LabTools } from './LabTools';
 import { BACK, CLOSE, INVENTORY_FULL, CRAFT, NO_MULTIPLAYER } from '../text/common';
 import {
-  type Language,
+  type HelpFn,
+  type HelpLines,
+  type HelpText,
   type Shown,
-  type Text,
-  type TextFn,
-  type TextLines,
+  type UiText,
   enOnly,
   english,
   raw,
   t,
+  tHelp,
   tLines,
 } from '../text/text';
 
@@ -363,37 +364,37 @@ type GameSession = Session & {
   readonly storyState?: StoryState | null;
 };
 
-const ZOOM: Text = { en: 'Zoom', de: 'Zoom' };
-const FOOD_LIMIT: TextFn<[max: number]> = {
+const ZOOM: UiText = { en: 'Zoom', de: 'Zoom' };
+const FOOD_LIMIT: HelpFn<[max: number]> = {
   en: (max) => `You can carry only ${max} pieces of food`,
   de: (max) => `Du kannst nur ${max} Stück Essen tragen`,
 };
 
 /** A problem the world menu tells the player about. */
 class MenuProblem extends Error {
-  constructor(readonly text: Text) {
+  constructor(readonly text: UiText) {
     super(text.en);
   }
 }
 
-const TEXT_OTHER_TAB: Text = {
+const TEXT_OTHER_TAB: UiText = {
   en: 'This world is open in another tab.',
   de: 'Diese Welt ist schon in einem anderen Tab offen.',
 };
-const TEXT_NOT_OPENED: Text = {
+const TEXT_NOT_OPENED: UiText = {
   en: 'This world could not be opened.',
   de: 'Diese Welt ließ sich nicht öffnen.',
 };
 /** Storage 1b: texts of the Pi worlds. */
-const TEXT_PI_LIST_FAILED: Text = {
+const TEXT_PI_LIST_FAILED: UiText = {
   en: 'Worlds on the Pi cannot be shown right now.',
   de: 'Die Welten auf dem Pi können gerade nicht gezeigt werden.',
 };
-const TEXT_OPEN_ELSEWHERE: Text = {
+const TEXT_OPEN_ELSEWHERE: UiText = {
   en: 'This world is open on another device. Try again in a minute or two if it was closed there.',
   de: 'Diese Welt ist auf einem anderen Gerät offen. Wurde sie dort geschlossen, versuche es in ein bis zwei Minuten noch einmal.',
 };
-const TEXT_PI_UNREACHABLE: Text = {
+const TEXT_PI_UNREACHABLE: UiText = {
   en: 'The Pi cannot be reached.',
   de: 'Der Pi ist nicht erreichbar.',
 };
@@ -406,45 +407,51 @@ const GUIDE_FIGHT_STATES: ReadonlySet<string> = new Set([
   'lunge',
   'dazed',
 ]);
-const TEXT_NOT_CREATED: Text = {
+const TEXT_NOT_CREATED: UiText = {
   en: 'The world could not be created. Free up storage space.',
   de: 'Die Welt ließ sich nicht erstellen. Bitte Speicherplatz frei machen.',
 };
-const TEXT_NO_STORAGE: Text = {
+const TEXT_NO_STORAGE: UiText = {
   en: 'Worlds cannot be saved in this browser window.',
   de: 'In diesem Browserfenster können keine Welten gespeichert werden.',
 };
 /** A story world saved with an older version of its story (Kit 1a). */
-const TEXT_STORY_UPDATED: Text = {
+const TEXT_STORY_UPDATED: HelpText = {
   en: 'This story was updated',
   de: 'Diese Geschichte wurde geändert',
 };
-const TEXT_CHEST_FULL: Text = {
+const TEXT_CHEST_FULL: HelpText = {
   en: "No room for the chest's items",
   de: 'Kein Platz für den Inhalt der Truhe',
 };
-const TEXT_CHEST_NOT_EMPTY: Text = { en: 'Empty the chest first', de: 'Leere zuerst die Truhe' };
+const TEXT_CHEST_NOT_EMPTY: HelpText = {
+  en: 'Empty the chest first',
+  de: 'Leere zuerst die Truhe',
+};
 /** Eating at full health (Phase 9 part C). */
-const TEXT_NOT_HURT: Text = { en: 'You are not hurt', de: 'Du bist nicht verletzt' };
+const TEXT_NOT_HURT: HelpText = { en: 'You are not hurt', de: 'Du bist nicht verletzt' };
 /** The campfire's messages (Camp 1b). */
-const TEXT_RESPAWN_SET: Text = { en: 'Respawn point set', de: 'Aufwachpunkt gesetzt' };
-const TEXT_RESPAWN_GONE: Text = {
+const TEXT_RESPAWN_SET: HelpText = { en: 'Respawn point set', de: 'Aufwachpunkt gesetzt' };
+const TEXT_RESPAWN_GONE: HelpText = {
   en: 'Your respawn point is gone',
   de: 'Dein Aufwachpunkt ist weg',
 };
-const TEXT_REST_DANGER: Text = { en: "You can't rest now", de: 'Du kannst jetzt nicht ruhen' };
+const TEXT_REST_DANGER: HelpText = { en: "You can't rest now", de: 'Du kannst jetzt nicht ruhen' };
 /** Feeding a fire with an enemy after the player, and a second piece while one heals (Trial 1c). */
-const TEXT_FIRE_DANGER: Text = {
+const TEXT_FIRE_DANGER: HelpText = {
   en: 'Not with an enemy near',
   de: 'Nicht, solange ein Gegner in der Nähe ist',
 };
-const TEXT_FIRE_BURNING: Text = {
+const TEXT_FIRE_BURNING: HelpText = {
   en: 'The fire already heals you',
   de: 'Das Feuer heilt dich schon',
 };
-const TEXT_FIRE_FED: Text = { en: 'The fire heals you', de: 'Das Feuer heilt dich' };
-const TEXT_RESTED: Text = { en: 'You rested until morning', de: 'Du hast bis zum Morgen geruht' };
-const TEXT_REST_LOCKED: Text = { en: 'Not in this story', de: 'Nicht in dieser Geschichte' };
+const TEXT_FIRE_FED: HelpText = { en: 'The fire heals you', de: 'Das Feuer heilt dich' };
+const TEXT_RESTED: HelpText = {
+  en: 'You rested until morning',
+  de: 'Du hast bis zum Morgen geruht',
+};
+const TEXT_REST_LOCKED: HelpText = { en: 'Not in this story', de: 'Nicht in dieser Geschichte' };
 /** The hint bar of the chest screen (Phase 8 part B3a2). */
 function chestHints(): PadHint[] {
   return [
@@ -453,21 +460,21 @@ function chestHints(): PadHint[] {
     { glyphs: ['Y'], text: t(CLOSE) },
   ];
 }
-const TEXT_NEEDS_PICKAXE: Text = { en: 'Needs a pickaxe', de: 'Braucht eine Spitzhacke' };
-const TEXT_NEEDS_SUPPORT: Text = {
+const TEXT_NEEDS_PICKAXE: HelpText = { en: 'Needs a pickaxe', de: 'Braucht eine Spitzhacke' };
+const TEXT_NEEDS_SUPPORT: HelpText = {
   en: 'Needs a block underneath',
   de: 'Braucht einen Block darunter',
 };
 /** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
-const TEXT_PROTECTED: Text = { en: 'This place is protected', de: 'Dieser Ort ist geschützt' };
-const TEXT_PROTECTED_AREA: Text = { en: 'Protected area', de: 'Geschütztes Gebiet' };
-const TEXT_NEEDS_STONE_PICKAXE: Text = {
+const TEXT_PROTECTED: HelpText = { en: 'This place is protected', de: 'Dieser Ort ist geschützt' };
+const TEXT_PROTECTED_AREA: HelpText = { en: 'Protected area', de: 'Geschütztes Gebiet' };
+const TEXT_NEEDS_STONE_PICKAXE: HelpText = {
   en: 'Needs a stone pickaxe',
   de: 'Braucht eine Steinspitzhacke',
 };
-const TEXT_PAD_CONNECTED: Text = { en: 'Controller connected', de: 'Controller verbunden' };
-const TEXT_PAD_DISCONNECTED: Text = { en: 'Controller disconnected', de: 'Controller getrennt' };
-const TEXT_PAD_UNSUPPORTED: Text = {
+const TEXT_PAD_CONNECTED: UiText = { en: 'Controller connected', de: 'Controller verbunden' };
+const TEXT_PAD_DISCONNECTED: UiText = { en: 'Controller disconnected', de: 'Controller getrennt' };
+const TEXT_PAD_UNSUPPORTED: UiText = {
   en: 'This controller is not supported',
   de: 'Dieser Controller geht hier nicht',
 };
@@ -625,12 +632,12 @@ export class Game {
   private readonly signPanel: SignPanel;
   private signOpen: { x: number; y: number; z: number } | null = null;
   /** Trial 1f: the place text of the open slate, and the slate closed last with its page. */
-  private slateRead: TextLines | null = null;
+  private slateRead: HelpLines | null = null;
   private slateClosed: {
     x: number;
     y: number;
     z: number;
-    lines: TextLines;
+    lines: HelpLines;
     page: 1 | 2;
     atMs: number;
   } | null = null;
@@ -793,7 +800,7 @@ export class Game {
   /** "Inventory full" shows until this action time. */
   private fullUntilMs = -1;
   /** What the "full" message says: the inventory, or a chest's items (Phase 8 part B3a). */
-  private fullText = t(INVENTORY_FULL);
+  private fullText = tHelp(INVENTORY_FULL);
   /** Until when "Empty the chest first" shows, after a refused Creative break. */
   private notEmptyUntilMs = -1;
   /** Until when "Needs a block underneath" shows, after a refused torch. */
@@ -1109,7 +1116,8 @@ export class Game {
         onNetTest: () => void this.openNetTest(),
         onRestart: (via) => this.restartScenario(via),
         onDevTools: (via) => this.openDevToolsFromPause(via),
-        onLanguage: (language) => this.changeLanguage(language),
+        helpLanguage: chooseHelp(window.location.search, this.settings.helpLanguage),
+        onLanguage: (choice) => this.changeLanguage(choice),
       });
       document.addEventListener('fullscreenchange', () => {
         this.orientationQuietUntil = performance.now() + FULLSCREEN_SETTLE_MS;
@@ -1440,7 +1448,7 @@ export class Game {
     this.mapDev = NO_DEV;
     this.session = this.createSession(meta.player);
     this.lastHealth = meta.player.health;
-    if (updated) this.progressQueue.push(t(TEXT_STORY_UPDATED));
+    if (updated) this.progressQueue.push(tHelp(TEXT_STORY_UPDATED));
     this.autosave = this.createAutosave();
     this.hud.setSlots(meta.player.slots);
     this.hud.setSelected(this.selectedSlot, false);
@@ -2857,7 +2865,7 @@ export class Game {
     const inside =
       session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
     if (inside && !this.inProtected) {
-      this.padNotice.show(t(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
+      this.padNotice.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
     }
     this.inProtected = inside;
   }
@@ -2869,14 +2877,14 @@ export class Game {
   private onFlagsChanged(
     flags: ReadonlySet<string>,
     fired: readonly string[],
-    said: readonly Text[],
+    said: readonly HelpText[],
   ): void {
     this.flags = flags;
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
     const say = said[said.length - 1];
     if (say !== undefined) {
-      const text = t(say);
+      const text = tHelp(say);
       this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
       if (this.signOpen) this.signSay = text;
     }
@@ -2972,7 +2980,7 @@ export class Game {
       const direction = place ? directionText(this.player, place) : null;
       line = {
         id: task.id,
-        label: t(task.label),
+        label: tHelp(task.label),
         count: trackerExtras(base, count, direction),
       };
       this.trackerCountShown = line.count;
@@ -3132,7 +3140,8 @@ export class Game {
     const hit = record.health < this.lastHealth;
     this.lastHealth = record.health;
     // Camp 1b: a binding that ends under the player (its campfire was broken, by anyone).
-    if (this.lastRespawn !== null && record.respawn === null) this.sayCamp(t(TEXT_RESPAWN_GONE));
+    if (this.lastRespawn !== null && record.respawn === null)
+      this.sayCamp(tHelp(TEXT_RESPAWN_GONE));
     this.lastRespawn = record.respawn;
     // A slot that changed under the question: nothing is thrown away.
     if (this.trashOpen && !this.trashStillHolds(this.trashOpen)) this.hideTrash();
@@ -3440,9 +3449,9 @@ export class Game {
    */
   private openSignPanel(cell: { x: number; y: number; z: number }, view: SignView | null): void {
     if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
-    const name = t(getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label);
+    const name = tHelp(getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label);
     this.signPanel.show(
-      view?.title == null ? name : t(view.title),
+      view?.title == null ? name : tHelp(view.title),
       tLines(view?.lines ?? SIGN_NOTHING),
       view?.newest ? tLines(view.newest) : null,
       this.slatePage(cell, view),
@@ -3771,7 +3780,7 @@ export class Game {
       const chest = this.world.getBlock(action.x, action.y, action.z) === Block.CHEST;
       if (result.reason === 'full') {
         this.fullUntilMs = this.nowMs() + NOTICE_MS;
-        this.fullText = chest ? t(TEXT_CHEST_FULL) : t(INVENTORY_FULL);
+        this.fullText = chest ? tHelp(TEXT_CHEST_FULL) : tHelp(INVENTORY_FULL);
       }
       if (result.reason === 'notEmpty') this.notEmptyUntilMs = this.nowMs() + NOTICE_MS;
     }
@@ -3787,7 +3796,7 @@ export class Game {
     // A kill whose drops did not all fit (Phase 9 part C): the rest is lost.
     if (action.kind === 'hit' && result.ok && result.lost) {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
-      this.fullText = t(INVENTORY_FULL);
+      this.fullText = tHelp(INVENTORY_FULL);
     }
     if (
       (action.kind === 'place' || action.kind === 'startBreak' || action.kind === 'break') &&
@@ -3817,17 +3826,18 @@ export class Game {
   /** Camp 1b: what using a campfire says. A rest that skips the night says it in `onTime`. */
   private onRestResult(result: ActionResult): void {
     if (!result.ok) {
-      if (result.reason === 'locked') this.sayCamp(t(TEXT_REST_LOCKED));
+      if (result.reason === 'locked') this.sayCamp(tHelp(TEXT_REST_LOCKED));
       return;
     }
     // Trial 1c: the story's fuel in the hand: the fire was fed, or says why not.
-    if (result.fire === 'fed') this.sayCamp(t(TEXT_FIRE_FED));
+    if (result.fire === 'fed') this.sayCamp(tHelp(TEXT_FIRE_FED));
     else if (result.fire === 'full') this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
-    else if (result.fire === 'burning') this.sayCamp(t(TEXT_FIRE_BURNING));
-    else if (result.fire === 'danger') this.sayCamp(t(TEXT_FIRE_DANGER));
-    else if (result.rest === 'danger') this.sayCamp(t(TEXT_REST_DANGER));
+    else if (result.fire === 'burning') this.sayCamp(tHelp(TEXT_FIRE_BURNING));
+    else if (result.fire === 'danger') this.sayCamp(tHelp(TEXT_FIRE_DANGER));
+    else if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
     // A rest that went on says so itself (the night skip, or the room's rest line).
-    else if (result.player !== null && result.rest !== 'resting') this.sayCamp(t(TEXT_RESPAWN_SET));
+    else if (result.player !== null && result.rest !== 'resting')
+      this.sayCamp(tHelp(TEXT_RESPAWN_SET));
   }
 
   /**
@@ -3835,7 +3845,7 @@ export class Game {
    * message line, over an open chest or inventory on the progress notice.
    */
   private sayFoodLimit(): void {
-    const text = t(FOOD_LIMIT, this.story?.rules?.foodMax ?? 0);
+    const text = tHelp(FOOD_LIMIT, this.story?.rules?.foodMax ?? 0);
     if (!this.overlayOpen) this.sayCamp(text);
     else if (this.progressShown?.text !== text && !this.progressQueue.includes(text)) {
       this.progressQueue.push(text);
@@ -3851,7 +3861,7 @@ export class Game {
   private onNightSkipped(time: number): void {
     this.time = wrapTime(time);
     this.hurtEffects.fade(REST_FADE_MS);
-    this.sayCamp(t(TEXT_RESTED));
+    this.sayCamp(tHelp(TEXT_RESTED));
     this.markMetaDirty();
   }
 
@@ -4106,9 +4116,9 @@ export class Game {
   }
 
   /** Language 1b: every screen is built in one language, so the page starts again in the other. */
-  private changeLanguage(language: Language): void {
-    this.applySettings({ ...this.settings, language });
-    const href = withLanguage(window.location.href, language);
+  private changeLanguage(choice: LanguageChoice): void {
+    this.applySettings({ ...this.settings, ...choice });
+    const href = withLanguage(window.location.href, choice);
     // The same address is loaded again by `reload` alone (a `replace` to an address with a `#` is not).
     if (href === window.location.href) window.location.reload();
     else window.location.replace(href);
@@ -4664,15 +4674,15 @@ export class Game {
       now <= this.fullUntilMs
         ? this.fullText
         : now <= this.notEmptyUntilMs
-          ? t(TEXT_CHEST_NOT_EMPTY)
+          ? tHelp(TEXT_CHEST_NOT_EMPTY)
           : now <= this.protectedUntilMs
-            ? t(TEXT_PROTECTED)
+            ? tHelp(TEXT_PROTECTED)
             : now <= this.supportUntilMs
-              ? t(TEXT_NEEDS_SUPPORT)
+              ? tHelp(TEXT_NEEDS_SUPPORT)
               : now <= this.lockedUntilMs
                 ? this.lockedText
                 : now <= this.notHurtUntilMs
-                  ? t(TEXT_NOT_HURT)
+                  ? tHelp(TEXT_NOT_HURT)
                   : now <= this.campUntilMs
                     ? this.campText
                     : this.toolHint(),
@@ -4831,7 +4841,7 @@ export class Game {
     // Trial 1c: what the death cost, in the story's words.
     if (!says) return;
     const lines = [lost ? says.food : says.plain, ...(atFire ? [says.atFire] : [])];
-    const text = raw(lines.map((line) => t(line)).join(' '));
+    const text = raw(lines.map((line) => tHelp(line)).join(' '));
     this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
   }
 
@@ -4944,7 +4954,7 @@ export class Game {
     if (!target || this.gameMode !== 'gathering') return null;
     const needed = missingTool(target.id, heldItem(this.session.record));
     if (!needed) return null;
-    return needed.tier > 1 ? t(TEXT_NEEDS_STONE_PICKAXE) : t(TEXT_NEEDS_PICKAXE);
+    return needed.tier > 1 ? tHelp(TEXT_NEEDS_STONE_PICKAXE) : tHelp(TEXT_NEEDS_PICKAXE);
   }
 
   /**
@@ -5743,7 +5753,7 @@ export class Game {
       notice: this.progressNoticeText(),
       ghosts: this.renderer.ghosts.cells.map((c) => ({ ...c })),
       tracked: tracked
-        ? { id: tracked.id, text: `${t(tracked.label)}  ${this.trackerCountShown}` }
+        ? { id: tracked.id, text: `${tHelp(tracked.label)}  ${this.trackerCountShown}` }
         : null,
       // Read for the test API; the record field is set only by the action layer.
       track: this.session.record.track,

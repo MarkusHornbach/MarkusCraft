@@ -1,7 +1,7 @@
 // Controller glyphs drawn on canvases: neutral letters and plain shapes, light on dark, in
 // no vendor's colours or style.
 import { setLabel, setText } from './activate';
-import { type Shown, type Text, enOnly, raw, t } from '../text/text';
+import { type Shown, type UiText, enOnly, raw, t } from '../text/text';
 
 export type GlyphName =
   | 'A'
@@ -52,7 +52,7 @@ export const GLYPH_NAMES: readonly GlyphName[] = [
 ];
 
 /** How a screen reader names a glyph; the others by the letters on the button. */
-const LABELS: Partial<Record<GlyphName, Text>> = {
+const LABELS: Partial<Record<GlyphName, UiText>> = {
   LS: { en: 'Left stick', de: 'Linker Stick' },
   RS: { en: 'Right stick', de: 'Rechter Stick' },
   'LS-click': { en: 'Left stick click', de: 'Linker Stick gedrückt' },

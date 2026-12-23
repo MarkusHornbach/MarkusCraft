@@ -3,7 +3,7 @@ import { MELEE_TOOL } from '../game/config';
 import { getBlockDef } from '../world/blocks';
 import { gatedBlocks } from './hardness';
 import { type ToolDef, getItemDef, itemLabel } from './items';
-import { type Shown, type Text, type TextFn, comma, raw, t } from '../text/text';
+import { type HelpFn, type Shown, type Text, comma, raw, tHelp } from '../text/text';
 
 /** Joins names as "a", "a and b", "a, b and c"; `and` in the sentence's language. */
 function joinNames(names: readonly string[], and: string): string {
@@ -11,11 +11,11 @@ function joinNames(names: readonly string[], and: string): string {
   return `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
 }
 
-const FASTER: TextFn<[times: number]> = {
+const FASTER: HelpFn<[times: number]> = {
   en: (times) => `${times}× faster`,
   de: (times) => `${times}× schneller`,
 };
-const MINES: TextFn<[names: readonly Text[]]> = {
+const MINES: HelpFn<[names: readonly Text[]]> = {
   en: (names) =>
     `Mines ${joinNames(
       names.map((n) => n.en.toLowerCase()),
@@ -28,15 +28,15 @@ const MINES: TextFn<[names: readonly Text[]]> = {
       'und',
     )} ab`,
 };
-const DAMAGE: TextFn<[points: number]> = {
+const DAMAGE: HelpFn<[points: number]> = {
   en: (points) => `Damage ${points}`,
   de: (points) => `Schaden ${points}`,
 };
-const REACH: TextFn<[blocks: number]> = {
+const REACH: HelpFn<[blocks: number]> = {
   en: (blocks) => `Reach ${blocks}`,
   de: (blocks) => `Reichweite ${comma(blocks)}`,
 };
-const HEALS: TextFn<[points: number]> = {
+const HEALS: HelpFn<[points: number]> = {
   en: (points) => `Heals ${points}`,
   de: (points) => `Heilt ${points}`,
 };
@@ -53,7 +53,7 @@ function minesText(tool: ToolDef): Shown | null {
   const names = gated
     .filter(([, gate]) => gate.tier === top)
     .map(([block]) => getBlockDef(block).label);
-  return t(MINES, names);
+  return tHelp(MINES, names);
 }
 
 /**
@@ -65,13 +65,13 @@ export function itemFacts(item: number): Shown[] {
   if (!def) return [];
   const facts: Shown[] = [];
   if (def.tool) {
-    facts.push(t(FASTER, 2 ** def.tool.tier));
+    facts.push(tHelp(FASTER, 2 ** def.tool.tier));
     const mines = minesText(def.tool);
     if (mines) facts.push(mines);
-    facts.push(t(DAMAGE, MELEE_TOOL.damage));
+    facts.push(tHelp(DAMAGE, MELEE_TOOL.damage));
   }
-  if (def.weapon) facts.push(t(DAMAGE, def.weapon.damage), t(REACH, def.weapon.reach));
-  if (def.food) facts.push(t(HEALS, def.food.heal));
+  if (def.weapon) facts.push(tHelp(DAMAGE, def.weapon.damage), tHelp(REACH, def.weapon.reach));
+  if (def.food) facts.push(tHelp(HEALS, def.food.heal));
   return facts;
 }
 

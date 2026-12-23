@@ -661,6 +661,23 @@ canvas {
   grid-template-columns: 136px 1fr;
 }
 
+/* Language 1d: inside a world only the first row shows (locked). */
+.help-language-row[hidden] {
+  display: none;
+}
+
+/* Three choices and a long label: the label above, so no button breaks its words. */
+.help-language-row.setting-row,
+.touch-mode .help-language-row.setting-row:not(.switch-row) {
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
+
+.help-language-row .language-button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
 .language-choice {
   display: flex;
   gap: 8px;
@@ -1293,7 +1310,7 @@ canvas {
 
 .world-mode-button {
   flex: 1;
-  padding: 6px 10px;
+  padding: 6px 2px;
   border: 2px solid transparent;
   box-shadow: none;
 }
@@ -1369,6 +1386,12 @@ canvas {
 .touch-mode .world-row {
   min-width: 48px;
   min-height: 48px;
+}
+
+/* The buttons of a row share its width, but none gets narrower than its text: "Normal" (four
+   choices) ran out of its button on a phone. */
+.touch-mode .world-mode-button {
+  min-width: max-content;
 }
 
 .touch-mode .world-input {
@@ -4355,4 +4378,10 @@ button.tasks-page[hidden] {
    grows); the Map tab hides it on a phone too. */
 :lang(de) .inventory-title {
   display: none;
+}
+
+/* Language 1d: the same for signs and help, whatever the interface's language. Three lines of
+   a task's name must fit a recipe row. */
+[data-help='de'] .recipe-lock {
+  line-height: 1.1;
 }
