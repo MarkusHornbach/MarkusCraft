@@ -326,9 +326,9 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
   `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
   (`docs/storage-1b-report.md`, "For the Pi side").
-  **Story 3:** designed first as a complete storybook, reviewed, then built (`docs/design/`;
-  no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
-  approved after review 2 (`docs/story-3/review-2.md`: decisions, minors left open). World: seed 1346.
+  **Story 3:** storybook `docs/story-3/storybook.md`, revised after the trial and reviewed (`docs/story-3/review-3.md`: decisions,
+  measured fights; no spoiler rule for it, owner 2026-12-22). Built in two halves: shore to key (play sections 1 to 9, for two players from the
+  start), then the Delve to the end. World: seed 1346. Next: the first half, `docs/story-3-half-1-plan.md`, packages H1 to H13 as a chain.
   **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
   **Language 1** (`docs/language-1-plan.md`): built (splitting stacks; game and stories in German, by the setting or the browser's language; signs and help in a language of their own).
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
