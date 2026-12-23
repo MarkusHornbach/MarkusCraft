@@ -23,6 +23,7 @@ import {
   CreatureState,
   type PlayerPoint,
 } from '../creatures/brain';
+import type { PlacedDark } from '../enemies/darkPack';
 import { boxGap } from '../enemies/hostile';
 import { maxHealthOf } from '../guards/stats';
 import { SOLO_PLAYER } from '../actions/Session';
@@ -30,12 +31,14 @@ import type { Damage } from '../health/health';
 import type { CreatureReader } from '../hunting/attack';
 import { PositionHistory } from '../hunting/history';
 import { simReader } from '../hunting/simReader';
+import { SpeciesId } from '../creatures/species';
 import { CREATURE_TICK_MS, type CreatureSim } from '../creatures/CreatureSim';
 import type { CreatureWorld } from '../creatures/creaturePhysics';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { blockIndex, toChunkCoord, toLocalCoord } from '../world/chunk';
 import type { World } from '../world/World';
 import type { FarReader } from './authority';
+import { SideWorld } from './sideWorld';
 import {
   CREATURE_NUMBERS,
   CREATURE_POS_UNIT,
@@ -78,6 +81,11 @@ interface HeldStrike {
   damage: number;
   /** A dash's end (Phase 9 part E2): it misses beyond `CRAG_LUNGE_HIT_GAP`, else the slam's reach. */
   lunge: boolean;
+  /**
+   * A Murkling's bite (Story 3 H2): it lands on a guest whose latest pose stands in the dark, near
+   * or not: as alone, only the light saves.
+   */
+  bite: boolean;
   /** The host's clock of the slam's tick, and when the strike is decided. */
   atMs: number;
   dueMs: number;
@@ -104,17 +112,19 @@ const SLOT_MASK = (1 << SLOT_BITS) - 1;
 /**
  * What the host's creatures know of the world. A chunk counts as loaded if the host has it
  * or it lies within a guest's render distance; blocks of a chunk the host has not loaded
- * come from `FarReader` (generated on the side, with the recorded edits).
+ * come from `FarReader` (generated on the side, with the recorded edits), or from the lit side
+ * world where that holds the chunk (Story 3 H2).
  */
 export class HostCreatureWorld implements CreatureWorld {
   readonly wakeBudget = AUTHORITY_CACHE_CHUNKS - CREATURE_FAR_RESERVE;
   private readonly keysX = new Int32Array(SLOTS);
   private readonly keysZ = new Int32Array(SLOTS);
-  /** 0 empty, 1 the host's chunk, 2 a side copy. */
+  /** 0 empty, 1 the host's chunk, 2 a copy of the reader's, 3 the side world's chunk. */
   private readonly kinds = new Uint8Array(SLOTS);
   private readonly blocks: (Uint8Array | null)[] = new Array<Uint8Array | null>(SLOTS).fill(null);
   private worldEpoch = -1;
   private readerEpoch = -1;
+  private sideEpoch = -1;
   /** Guests' chunks and render distances: cx, cz, view per guest. */
   private readonly guests = new Int32Array(64 * 3);
   private guestCount = 0;
@@ -122,7 +132,12 @@ export class HostCreatureWorld implements CreatureWorld {
   constructor(
     private readonly world: World,
     private readonly reader: FarReader,
+    private readonly side: SideWorld = new SideWorld(world),
   ) {}
+
+  darkView(area: number): CreatureWorld {
+    return this.side.viewOf(area);
+  }
 
   /** The guests' positions and render distances, before a tick. */
   setGuests(members: Iterable<CreatureMember>): void {
@@ -156,7 +171,7 @@ export class HostCreatureWorld implements CreatureWorld {
     const cz1 = Math.floor((z + reach) / CHUNK_SIZE);
     let n = 0;
     for (let cz = cz0; cz <= cz1; cz++) {
-      for (let cx = cx0; cx <= cx1; cx++) if (!this.hostHas(cx, cz)) n++;
+      for (let cx = cx0; cx <= cx1; cx++) if (this.kinds[this.slotOf(cx, cz)] === 2) n++;
     }
     return n;
   }
@@ -171,18 +186,24 @@ export class HostCreatureWorld implements CreatureWorld {
   }
 
   private slotOf(cx: number, cz: number): number {
-    if (this.worldEpoch !== this.world.chunkEpoch || this.readerEpoch !== this.reader.epoch) {
+    if (
+      this.worldEpoch !== this.world.chunkEpoch ||
+      this.readerEpoch !== this.reader.epoch ||
+      this.sideEpoch !== this.side.world.chunkEpoch
+    ) {
       this.kinds.fill(0);
       this.blocks.fill(null);
       this.worldEpoch = this.world.chunkEpoch;
       this.readerEpoch = this.reader.epoch;
+      this.sideEpoch = this.side.world.chunkEpoch;
     }
     const slot = (cx & SLOT_MASK) | ((cz & SLOT_MASK) << SLOT_BITS);
     if (this.kinds[slot] !== 0 && this.keysX[slot] === cx && this.keysZ[slot] === cz) return slot;
-    const chunk = this.world.getChunk(cx, cz);
+    const own = this.world.getChunk(cx, cz);
+    const chunk = own ?? this.side.getChunk(cx, cz);
     this.keysX[slot] = cx;
     this.keysZ[slot] = cz;
-    this.kinds[slot] = chunk ? 1 : 2;
+    this.kinds[slot] = own ? 1 : chunk ? 3 : 2;
     this.blocks[slot] = chunk ? chunk.blocks : null;
     return slot;
   }
@@ -240,6 +261,8 @@ interface Sent {
 export class HostCreatures {
   readonly sim: CreatureSim;
   readonly view: HostCreatureWorld;
+  /** Story 3 H2: the lit chunks of dark areas only guests are near. */
+  readonly side: SideWorld;
   /** Recent positions, for guests' hits (Phase 9 part C2). */
   readonly history: PositionHistory;
   /** The host's own hits: the current position decides, as alone. */
@@ -265,6 +288,7 @@ export class HostCreatures {
   readonly strikeStats: RoomStrikeStats = { dealt: 0, dodged: 0 };
   /** Who is a guest (pose windows) and who the host's own player, by id, for this tick. */
   private readonly guestIds = new Set<number>();
+  private readonly guestPoses: NetPose[] = [];
   /** Each pool creature's state at the last send check (early wind-up rows). */
   private readonly lastStates = new Map<Creature, number>();
   /** Creatures whose wind-up or slam must reach the guests at once. */
@@ -280,12 +304,19 @@ export class HostCreatures {
     private readonly target: StrikeTarget | null = null,
   ) {
     this.sim = sim;
-    this.view = new HostCreatureWorld(world, reader);
+    this.side = new SideWorld(world);
+    this.view = new HostCreatureWorld(world, reader, this.side);
     this.history = new PositionHistory(sim);
     this.reader = simReader(sim);
     this.rewindReader = this.history.reader();
     // Story 3 H1: what the single player hit counts for the host.
     sim.renameStrikers((id) => (id === SOLO_PLAYER ? HOST_PLAYER : null));
+  }
+
+  /** Story 3 H2: the dark areas of the room's story. */
+  setDarkAreas(areas: readonly PlacedDark[]): void {
+    this.side.setAreas(areas);
+    this.sim.setDarkAreas(areas);
   }
 
   /** The room closed: strikes still held are dropped (the screen's sim goes on alone). */
@@ -316,6 +347,7 @@ export class HostCreatures {
     this.setPlayers(members);
     this.view.setGuests(members);
     while (nowMs - this.lastTickMs >= CREATURE_TICK_MS && ticks < CREATURE_CATCH_UP_TICKS) {
+      this.side.tick(this.lastTickMs + CREATURE_TICK_MS, this.guestPoses);
       this.sim.tick(this.players, this.view);
       this.history.record();
       this.lastTickMs += CREATURE_TICK_MS;
@@ -344,6 +376,7 @@ export class HostCreatures {
           player: s.player,
           damage: s.damage,
           lunge: c?.state === CreatureState.DAZED,
+          bite: c?.species.id === SpeciesId.MURKLING,
           atMs,
           dueMs: atMs + STRIKE_GRACE_MS,
           missed: false,
@@ -378,7 +411,7 @@ export class HostCreatures {
    */
   notePose(player: number, pose: NetPose, nowMs: number): void {
     for (const h of this.held) {
-      if (h.player !== player || h.missed || nowMs > h.dueMs) continue;
+      if (h.player !== player || h.missed || h.bite || nowMs > h.dueMs) continue;
       const c = this.sim.get(h.creature);
       if (!c) continue;
       const reach = h.lunge ? CRAG_LUNGE_HIT_GAP : SNARL_STRIKE_REACH;
@@ -403,9 +436,15 @@ export class HostCreatures {
       if (k < 0) return;
       const h = held[k];
       held.splice(k, 1);
-      if (h.missed) this.strikeStats.dodged++;
+      if (h.missed || (h.bite && !this.inDark(h.player))) this.strikeStats.dodged++;
       else this.deal(h.player, h.damage);
     }
+  }
+
+  /** Whether a guest's latest pose stands in the dark of a dark area. */
+  private inDark(player: number): boolean {
+    const p = this.players.find((q) => q.id === player);
+    return p !== undefined && this.sim.darkAt(p);
   }
 
   /** Strikes on guests waiting for their window (tests). */
@@ -452,6 +491,7 @@ export class HostCreatures {
       players.push({ x: 0, y: 0, z: 0, id: 0, target: false });
     players.length = members.length;
     this.guestIds.clear();
+    this.guestPoses.length = 0;
     for (let i = 0; i < members.length; i++) {
       const m = members[i];
       const p = players[i];
@@ -460,7 +500,9 @@ export class HostCreatures {
       p.z = m.pose.z;
       p.id = m.id;
       p.target = m.target;
-      if (m.view !== null) this.guestIds.add(m.id);
+      if (m.view === null) continue;
+      this.guestIds.add(m.id);
+      this.guestPoses.push(m.pose);
     }
   }
 

@@ -265,6 +265,7 @@ export class CreatureSim {
     for (const e of this.entries) {
       e.awake = false;
       e.active = 0;
+      e.pack?.asleep();
     }
     this.lookupWanted = true;
   }
@@ -793,6 +794,7 @@ export class CreatureSim {
   private sleep(e: CampEntry): void {
     if (!e.awake && e.active === 0) return;
     e.awake = false;
+    e.pack?.asleep();
     for (let i = this.count - 1; i >= 0; i--) {
       if (this.creatures[i].campId === e.camp.id) this.dropAt(i);
     }

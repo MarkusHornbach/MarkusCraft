@@ -31,7 +31,8 @@ import { StoryBlocks, blockAtCells, storyCell } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
 import { layoutOf } from '../story/baseLayout';
 import { hostileRulesOf } from '../story/rules';
-import { storyById } from '../story/story';
+import { type Story, storyById } from '../story/story';
+import { darkAreasOf } from '../story/dark';
 import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
 import { type StoryState, type StoryStep, flagChanges } from '../story/triggers';
 import type { StoryRef } from '../save/saveFormat';
@@ -448,6 +449,8 @@ export class HostSession {
       // The host's own key is the host, never one of its guests.
       if (guest.key !== options.hostKey) this.departed.set(guest.key, swept);
     }
+    // Story 3 H2: the dark areas, lit on the side where only a guest is.
+    this.creatures?.setDarkAreas(darkAreasOf(this.worldStory()));
     // The room's sim holds the camps of the state it opens with (the shell may have none yet).
     this.syncStoryCamps();
   }
@@ -662,7 +665,7 @@ export class HostSession {
    * them like a host edit.
    */
   broadcastBlocks(changes: readonly BlockChange[]): void {
-    for (const c of changes) this.reader.noteEdit(c.x, c.y, c.z, c.id);
+    for (const c of changes) this.noteEdit(c);
     this.sendBlocks(changes);
   }
 
@@ -928,13 +931,18 @@ export class HostSession {
    * a guest who joins for the first time, at its start; null: a fresh guest next to the host.
    */
   private guestStart(): { record: PlayerRecord; pose: NetPose } | null {
-    const gen = this.o.world.gen;
-    const story = gen.version === 5 ? storyById(gen.story) : null;
+    const story = this.worldStory();
     if (!story || this.o.mode !== 'gathering') return null;
     const { xp, items, crafted, yaw } = story.start;
     if (xp === undefined && items === undefined && crafted === undefined) return null;
     const [x, y, z] = layoutOf(story).start;
     return { record: storyStartRecord(story), pose: { x: x + 0.5, y, z: z + 0.5, yaw, pitch: 0 } };
+  }
+
+  /** The story of a story world (generator 5), else null. */
+  private worldStory(): Story | null {
+    const gen = this.o.world.gen;
+    return gen.version === 5 ? (storyById(gen.story) ?? null) : null;
   }
 
   /** The world's story as the save records it (generator 5), else null. */
@@ -1743,12 +1751,18 @@ export class HostSession {
   private readonly keepLeaf = (x: number, y: number, z: number): boolean =>
     isEditedCell(this.o.world.edits, x, y, z) || (this.story?.inPlacement(x, y, z) ?? false);
 
-  /** Sets blocks in the host's world; its reader's cached chunks follow. */
+  /** Sets blocks in the host's world; the copies of its chunks follow. */
   private setBlocks(changes: readonly BlockChange[]): void {
     for (const c of changes) {
       this.o.world.setBlock(c.x, c.y, c.z, c.id);
-      this.reader.noteEdit(c.x, c.y, c.z, c.id);
+      this.noteEdit(c);
     }
+  }
+
+  /** The copies of the host's chunks follow a block: the reader's, the lit side world's (H2). */
+  private noteEdit({ x, y, z, id }: BlockChange): void {
+    this.reader.noteEdit(x, y, z, id);
+    this.creatures?.side.noteEdit(x, y, z, id);
   }
 
   private sendBlocks(changes: readonly BlockChange[], by: number = this.self.id): void {
@@ -1865,6 +1879,7 @@ export class HostSession {
       const screen = m === this.self ? (this.o.hostTarget?.() ?? true) : true;
       m.target = adventure && screen && now >= m.deadUntilMs;
     }
+    creatures.sim.setTime(this.timeOfDay(now));
     creatures.advance(now, this.memberList);
     // A wind-up or a slam goes to the guests at once (the early wind-up).
     if (creatures.urgent.size > 0) {

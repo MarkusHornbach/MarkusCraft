@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
  * - `src/game/Game.ts`: the test API's direct `setBlock` tool, nothing else.
  * - `src/net/HostSession.ts`: the host applies the result of `applyAction` (Phase 6).
  * - `src/net/ClientSession.ts`: a guest applies the blocks the host reports.
+ * - `src/net/sideWorld.ts`: the host's lit copy of far chunks follows its world (Story 3 H2).
  * The world loader needs no call: `World.loadEdits` writes its own edit log.
  * Do not extend this list for game or UI code; build an action and submit it instead.
  */
@@ -17,6 +18,7 @@ const ALLOWED: Record<string, number> = {
   'src/game/Game.ts': 1,
   'src/net/HostSession.ts': 1,
   'src/net/ClientSession.ts': 1,
+  'src/net/sideWorld.ts': 1,
 };
 
 /** Calls of a method named `setBlock`; definitions (`setBlock(x: number, …`) do not count. */

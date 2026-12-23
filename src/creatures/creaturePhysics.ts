@@ -21,10 +21,15 @@ export interface CreatureWorld {
   /**
    * Trial 1d: the packed light of a cell (`packLight`), 0 where the chunk is not lit; and the
    * stamp of a chunk's last change of blocks or light, −1 while it is not loaded and lit.
-   * Left out (a room's host): a world without dark areas.
+   * Left out: a world without dark areas, or (a room's host) one that has them in `darkView`.
    */
   lightAt?(x: number, y: number, z: number): number;
   changedAt?(cx: number, cz: number): number;
+  /**
+   * Story 3 H2, a room's host: the one world a dark area (its id) is read from this tick, its own
+   * or the side world, with `lightAt` and `changedAt`. A change of world changes the stamps.
+   */
+  darkView?(area: number): CreatureWorld;
   /**
    * A room's host (Phase 9A2): chunks of the area around (x, z) that it would read from
    * blocks generated on the side (`FarReader`), and how many of those its awake camps may

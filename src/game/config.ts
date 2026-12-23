@@ -805,6 +805,12 @@ export const HOSTILE_CAP = 16;
  * the host's clock; a pose of the guest out of reach arriving meanwhile makes it miss.
  */
 export const STRIKE_GRACE_MS = 150;
+/**
+ * Story 3 H2: a guest this near to a dark area (blocks, horizontally) has the host light its
+ * chunks on the side when its own world does not hold them; they go this long after it left (ms).
+ */
+export const SIDE_WORLD_RADIUS = 48;
+export const SIDE_WORLD_DROP_MS = 20_000;
 /** A guest's drawn creature glides to its planted place over this long when a wind-up arrives. */
 export const CREATURE_EARLY_GLIDE_MS = 100;
 /** Hostile camps: one candidate per square cell of this edge, at this chance. */
