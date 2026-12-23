@@ -37,10 +37,12 @@ The owner says "resume the chain", with the answer to the issue's question.
 1. Read the issue: the stopped package, its branch, its pull request, the question. Ask only if the
    answer is missing. Then compare the issue with GitHub and correct the row first:
    - its pull request is **merged and not reverted** (a session died between merge and hand-over):
-     the row becomes `merged`, and "the package" below is the next one that waits;
+     the row becomes `merged`, and "the package" below is the next one that waits. None waits: do the
+     paragraph "The last package" of section 6 yourself, and you are done;
    - its branch has an **open pull request the issue does not name**: enter the number;
    - its pull request was **reverted**: keep "#<n> (reverted by #<m>)" in the cell and give the row a
-     new branch name, `claude/<plan>-<package>-2`.
+     new branch name, `claude/<plan>-<package>-2`. Its session first reverts the revert on that branch,
+     then repairs the package. (Check every `merged` row for a revert, not only the stopped one.)
 2. **State `running`, but nothing moves** (a session died): look at the package's session with
    `get_session`. Still working: tell the owner, start nothing. Otherwise archive it
    (`archive_session`), so that it cannot wake up, and go on as after a stop. A row that is `handed
@@ -48,16 +50,18 @@ over` without an id: look with `list_sessions` for a session with the package's 
 3. If the answer changes the plan's scope, it belongs in the plan: commit it to the package's branch
    (section "Changes to the original scope").
 4. Write the question and the answer into the issue ("Answers"), state `running`, the package
-   `handed over`, its session cell empty. Create its session with section 6, step 2 on, and stay
-   until it has claimed its row. It continues on the package's branch if that exists; merged
-   packages are never repeated.
+   `handed over`, its session cell "–", "Stopped" back to "–". Create its session with the call and
+   the prompt of section 6, step 2, and stay until it has claimed its row (step 3 there). It
+   continues on the row's branch if that is on the remote, else on a new one (section 6's name).
+   Merged packages are never repeated.
 
 The question of section 1 is not asked again. A new starter session also resets the nesting depth.
 
 ## 3. A package session: before any work
 
-1. `git fetch origin`; read `CLAUDE.md`, this file, the plan's section for the package, and the
-   reports of the packages before it. Your package is the one the prompt names; build no other.
+1. `git fetch origin`; read `CLAUDE.md`, this file, the plan's section for the package (on the
+   package's branch if it exists: an answer of the owner may have changed it), and the reports of the
+   packages before it. Your package is the one the prompt names; build no other.
 2. **No doubles.** End at once, changing nothing, if one of these holds:
    - the issue's state is not `running`, or the row of your package is `merged` or `stopped`;
    - the row names another session's id;
@@ -82,8 +86,8 @@ The question of section 1 is not asked again. A new starter session also resets 
    Set the issue's "Last update" after each step.
 2. Write the report (`docs/<…>-report.md`), run `npm run affected` once.
 3. **The review** (section 5), before the pull request opens.
-4. Write "opening" into the row's pull request cell, open the one pull request, replace it with the
-   number, and wait with a live poller (`docs/architecture.md`, "Waiting for CI in
+4. Write "opening" into the row's pull request cell, open the one pull request, replace the word with
+   the number (a note "reverted by" in the cell stays), and wait with a live poller (`docs/architecture.md`, "Waiting for CI in
    a cloud session").
 5. `CI result` green: **the deferred rule** (`docs/test-tiers.md`): what the gate deferred runs once.
 6. **Two rounds.** A round is one push of fixes after a finished red run, of the gate or of the
@@ -126,7 +130,7 @@ you can show. If you find nothing, say what you checked.
 After the merge:
 
 1. Issue: your row `merged` with the pull request, "For the Pi side" (section 7), "Last update".
-2. **Another package waits:** set its row to `handed over`, then call
+2. **Another package waits:** set its row to `handed over` and its session cell to "–", then call
    `mcp__claude-code-remote__create_session` with `source_url`, `source_revision` `main` (or the
    branch that already exists), `outcome_branch` `claude/<plan>-<package>` (the first package and a
    resumed one: their branch), `model` from the plan's table, `title` `<Plan> <package>
@@ -218,7 +222,8 @@ notify the owner with `PushNotification` if the tool is there; end. Do not start
 different package instead.
 
 **Rule 2: a merged package broke `main`.** First bring `main` back: one pull request that reverts
-that package, merged when `CI result` is green. Its row becomes `stopped`, with "#<n> (reverted by #<m>)" in the pull request cell; that is the one the owner resumes. If you are a later package, your
-own row goes back to `waiting` and keeps its branch and pull request. Packages merged in between stay
+that package's code and tests but keeps `docs/` (the plan and the report are still needed), merged
+when `CI result` is green. Write the row before that merge. Its row becomes `stopped`, with "#<n> (reverted by #<m>)" in the pull request cell; that is the one the owner resumes. If you are a later package, your
+own row goes back to `waiting`, its session cell to "–"; branch and pull request stay. Packages merged in between stay
 if the gate is green without the reverted one; otherwise revert them too, newest first, and set
 their rows to `waiting` in the same way.

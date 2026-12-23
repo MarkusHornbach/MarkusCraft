@@ -56,7 +56,9 @@ With the real issue (#130), two packages that build nothing and a second session
 - The second session for R1 found R1's id in the row and ended without a change.
 - They named four unclear places in `chain.md` (time of the claim, "Now" outside a package, the start check of the last package, messages to
   the creator); all are fixed.
-- RESUME
+- **Stop and resume:** the issue was set to `stopped` with a question; a session in the owner's role got "Resume the chain. The answer is: blue."
+  It wrote the answer into the issue and created R3, which found the answer there, claimed its row and finished. Its remarks on section 2
+  are worked in.
 
 **Not tried**, because it needs a real package or the owner: the one question at the start, a real merge inside a chain, and the stop rules after
 red runs. The parts themselves (merging by the session, waiting for CI, the deferred tests) are in use since Trial 1 and Language 1.
@@ -87,6 +89,10 @@ By a sub-agent with fresh context that got the brief and the diff, with the prom
 | 8   | note       | Fixes made after the review were not reviewed                                                                         | Fixed: the reviewer sees rounds that change `src/` or an assertion                                |
 | 9   | note       | The nesting warning could be skipped                                                                                  | Fixed                                                                                             |
 
+**Second look** at the fixes: no blocker left; three gaps and two notes in rare cases, all fixed: old session ids and "reverted" notes in a row (A), a
+revert that would have removed the plan (B), a last package that dies after its merge (C), a plan changed by an answer but read from `main` (D), a
+session that dies during a revert (E). No assertion is lost by `skipDrawing`; pictures the walk saves in a local run show a blank world.
+
 ## Decisions and deviations
 
 - **The rules of the chain are a file of their own,** which every session reads from `main`. The prompt a session gets is nine lines, so nothing is
@@ -100,7 +106,7 @@ By a sub-agent with fresh context that got the brief and the diff, with the prom
 
 ## The nightly at the start
 
-The issue was for `0be3ac6` (green), one commit behind `main`. Run 51376184529 was dispatched for `93cd413`: NIGHTLY
+The issue was for `0be3ac6` (green), one commit behind `main`. Run 51376184529 was dispatched for `93cd413`: green in every tier (778 tests), both quarantined tests 10 of 10 on that night's runners.
 
 ## Known issues
 
