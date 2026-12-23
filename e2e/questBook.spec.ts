@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { layoutOf } from '../src/story/baseLayout';
 import { KIT_GUIDE } from '../src/story/testStories';
+import { english } from '../src/text/text';
 import { expect, test } from './fixtures';
 import { getState, openGame, setPlayer, step, submit, surfaceY, whenIdle } from './game';
 
@@ -42,9 +43,9 @@ test('Guide 1a AC4.1: a row selects its task; the detail shows title and descrip
   const boxes = await rows.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
   // A done row only selects: its detail shows, the tracked task stays.
   await rows.nth(0).click();
-  await expect(page.locator('.tasks-detail-title')).toHaveText(TASKS[0].label);
+  await expect(page.locator('.tasks-detail-title')).toHaveText(english(TASKS[0].label));
   await expect(page.locator('.tasks-detail-about')).toHaveText(TASKS[0].about ?? '');
-  await expect(page.locator('.task-row.tracked')).toContainText(TASKS[1].label);
+  await expect(page.locator('.task-row.tracked')).toContainText(english(TASKS[1].label));
   expect(
     await rows.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top)),
   ).toEqual(boxes);
@@ -54,9 +55,9 @@ test('Guide 1a AC4.1: a row selects its task; the detail shows title and descrip
   await step(page, 2);
   await page.keyboard.press('Escape'); // the chapter panel
   await openTasks(page);
-  await expect(page.locator('.task-row.tracked')).toContainText(TASKS[2].label);
+  await expect(page.locator('.task-row.tracked')).toContainText(english(TASKS[2].label));
   await page.locator('.tasks-rows .task-row').nth(1).click();
-  await expect(page.locator('.task-row.tracked')).toContainText(TASKS[3].label);
+  await expect(page.locator('.task-row.tracked')).toContainText(english(TASKS[3].label));
   await expect(page.locator('.tasks-detail-about')).toHaveText(TASKS[3].about ?? '');
 });
 

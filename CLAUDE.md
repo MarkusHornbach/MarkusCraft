@@ -71,7 +71,7 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - pure: `src/world/`, `src/actions/`, `src/items/`, `src/save/`, `src/net/`,
   `src/player/`, `src/bench/`, `src/util/`, `src/progress/`, `src/bot/`, `src/radar/`,
   `src/creatures/`, `src/health/`, `src/hunting/`, `src/enemies/`, `src/scenarios/`,
-  `src/guards/`, `src/story/`, `src/combat/`
+  `src/guards/`, `src/story/`, `src/combat/`, `src/text/`
 - shell: `src/game/` (`Game.ts`, `config.ts`), `src/input/`, `src/render/` (with
   `textures/`), `src/ui/`; `src/testing/` (test helpers)
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
@@ -84,7 +84,7 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 ## Architecture invariants
 
 - **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/`, `scenarios/`, `story/` and `combat/` must not import `three` or `peerjs`, touch the DOM or use
+  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/`, `scenarios/`, `story/`, `combat/` and `text/` must not import `three` or `peerjs`, touch the DOM or use
   `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
   `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
   covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
@@ -138,8 +138,8 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 - **Comments** explain why, not what. Every module starts with a one-line purpose comment.
 - **Hot paths** (meshing, generation, physics) avoid per-block allocations; use typed arrays.
 - **In-game text** is English and German (Language 1). From its part 1b on, every new or changed text
-  a player sees is written in both in the same PR; names, words and the writing rules:
-  `docs/language-1-plan.md`, sections 5 to 7. Developer tools, code, comments and docs are English.
+  a player sees is written in both in the same PR, as a `Text` shown through `t` (`src/text/`); how, names
+  and words: `docs/language-details.md`. Developer tools, code, comments and docs are English.
 
 ## Where the rules are
 
@@ -172,6 +172,7 @@ deviations" of the reports whose status row names it:
 - `src/story/story3/CLAUDE.md`: Story 3 (Trial 1): its modules, orientation, texts;
   `docs/trial-details.md`: closed grounds, fight rules, body rules, yard duels, the Murkling
 - `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
+- `docs/language-details.md`: `src/text/`, `t`, `Shown`, `lang=`, German names and words, the German walk
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -323,6 +324,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Trial 1g    | `docs/trial-1-plan.md`    | `docs/trial-1g-report.md`    | test players, the shed's chest, food against the pickaxe     |
 | Trial 1h    | `docs/trial-1-plan.md`    | `docs/trial-1h-report.md`    | keepers' lamps, `campsKeepOut`, `trialViews`, `playerEyes`   |
 | Language 1a | `docs/language-1-plan.md` | `docs/language-1a-report.md` | `moveSome` and its kin, the amount picker, `Scenario.chests` |
+| Language 1b | `docs/language-1-plan.md` | `docs/language-1b-report.md` | any text on a screen, `src/text/`, labels in tables          |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -334,7 +336,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
   approved after review 2 (`docs/story-3/review-2.md`: decisions, minors left open). World: seed 1346.
   **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Language 1** (`docs/language-1-plan.md`): 1a (splitting stacks) built, 1b and 1c (German and English) planned; Story 3 is built further only after it.
+  **Language 1** (`docs/language-1-plan.md`): 1a (splitting stacks) and 1b (the game in German, only with `?lang=de`) built, 1c (the stories, German switched on) planned; Story 3 is built further only after it.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

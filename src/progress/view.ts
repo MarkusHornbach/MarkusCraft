@@ -23,13 +23,62 @@ import {
   type ProgressTables,
   type Task,
 } from './tables';
+import { LEVEL, UNLOCK_TASK } from '../text/common';
+import { type Shown, type Text, type TextFn, raw, t, tableText } from '../text/text';
+
+const XP_OF: TextFn<[xp: number, next: number]> = {
+  en: (xp, next) => `${xp} / ${next} XP`,
+  de: (xp, next) => `${xp} / ${next} EP`,
+};
+const NEXT_LEVEL: TextFn<[names: string]> = {
+  en: (names) => `Next level: ${names}`,
+  de: (names) => `Nächste Stufe: ${names}`,
+};
+const CHAPTER_TITLE: TextFn<[number: number, title: string]> = {
+  en: (number, title) => `Chapter ${number} · ${title}`,
+  de: (number, title) => `Kapitel ${number} · ${title}`,
+};
+const MORE_CHAPTERS: TextFn<[n: number]> = {
+  en: (n) => (n === 1 ? '1 more chapter' : `${n} more chapters`),
+  de: (n) => `Noch ${n} Kapitel`,
+};
+const TASK_DONE: TextFn<[task: string, xp: number]> = {
+  en: (task, xp) => `Task done: ${task} · +${xp} XP`,
+  de: (task, xp) => `Aufgabe erledigt: ${task} · +${xp} EP`,
+};
+const CHAPTER_DONE: TextFn<[title: string]> = {
+  en: (title) => `Chapter done: ${title}`,
+  de: (title) => `Kapitel geschafft: ${title}`,
+};
+const LEVEL_UNLOCKED: TextFn<[level: number, names: string]> = {
+  en: (level, names) => `Level ${level} · Unlocked: ${names}`,
+  de: (level, names) => `Stufe ${level} · Freigeschaltet: ${names}`,
+};
+const UNLOCKED: TextFn<[names: string]> = {
+  en: (names) => `Unlocked: ${names}`,
+  de: (names) => `Freigeschaltet: ${names}`,
+};
+const FIRST_FIND: TextFn<[block: string, xp: number]> = {
+  en: (block, xp) => `First find: ${block} · +${xp} XP`,
+  de: (block, xp) => `Erster Fund: ${block} · +${xp} EP`,
+};
+const LOCKED: TextFn<[by: string]> = {
+  en: (by) => `Locked: ${by}`,
+  de: (by) => `Gesperrt: ${by}`,
+};
+
+/** A task's label by its id; an id the book lacks reads "task 7" (a newer table). */
+function taskName(id: number, tables: ProgressTables): Shown {
+  const task = tables.tasks.find((one) => one.id === id);
+  return task ? tableText(task.label) : raw(`#${id}`);
+}
 
 /** One row of the open chapter on the Tasks tab. */
 export interface TaskRowView {
   id: number;
-  label: string;
+  label: Shown;
   /** "3 / 8", "–" for a reach task not done, "✓" when done. */
-  status: string;
+  status: Shown;
   done: boolean;
 }
 
@@ -37,40 +86,42 @@ export interface TaskRowView {
 export interface BookView {
   level: number;
   /** "120 / 150 XP", or "Max level". */
-  xpText: string;
+  xpText: Shown;
   /** How full the XP bar is within the level (0..1; 1 at the maximum level). */
   xpFraction: number;
   /** "Next level: Stone axe, Stone shovel, Furnace"; null at the maximum level. */
-  nextText: string | null;
+  nextText: Shown | null;
   /** Titles of the finished chapters, in book order. */
-  finished: string[];
+  finished: Shown[];
   /** "Chapter 3 · Stone and fire"; null when the book is complete. */
-  chapterTitle: string | null;
+  chapterTitle: Shown | null;
   tasks: TaskRowView[];
   /** "2 more chapters", "1 more chapter", "All tasks done." or null (the last chapter). */
-  footer: string | null;
+  footer: Shown | null;
 }
 
 /** The names of the results of some recipes ("Stone axe, Stone shovel, Furnace"). */
-export function recipeNames(recipes: readonly number[]): string {
-  return recipes
-    .map((id) => {
-      const recipe = getRecipe(id);
-      return recipe ? itemLabel(recipe.result.item) : `#${id}`;
-    })
-    .join(', ');
+export function recipeNames(recipes: readonly number[]): Shown {
+  const names = recipes.map((id) => {
+    const recipe = getRecipe(id);
+    return recipe ? itemLabel(recipe.result.item) : `#${id}`;
+  });
+  return raw(names.join(', '));
 }
 
 /** The line of a task the world cannot give (Phase 9 part E1). */
-export const NEEDS_LOOT_WORLD = 'Needs a world with loot chests';
+export const NEEDS_LOOT_WORLD: Text = {
+  en: 'Needs a world with loot chests',
+  de: 'Nur mit Beute',
+};
 
 /**
  * Why a task can never count in a world of generator `gen`, or null: defeating a
  * Cragkeeper needs guard camps, which only worlds with loot chests (generator 4) have.
  */
-export function unavailableText(task: Task, gen: number): string | null {
+export function unavailableText(task: Task, gen: number): Shown | null {
   if (task.type === 'hunt' && task.target === SpeciesId.CRAGKEEPER && !generatorHasGuards(gen)) {
-    return NEEDS_LOOT_WORLD;
+    return t(NEEDS_LOOT_WORLD);
   }
   return null;
 }
@@ -89,21 +140,23 @@ export function bookView(
   const start = levelStartXp(xp, tables);
   const chapter = openChapter(progress, tables);
   const finished = chapters
-    .filter((c) => tasksOf(c.id, tables).every((t) => progress.done.includes(t.id)))
-    .map((c) => c.title);
+    .filter((c) => tasksOf(c.id, tables).every((task) => progress.done.includes(task.id)))
+    .map((c) => tableText(c.title));
   const index = chapter ? chapters.findIndex((c) => c.id === chapter.id) : chapters.length;
   const later = chapter ? chapters.length - index - 1 : 0;
   const nextRecipes = next === null ? [] : recipesOfLevel(level + 1, tables);
   return {
     level,
-    xpText: next === null ? 'Max level' : `${xp} / ${next} XP`,
+    xpText: next === null ? t({ en: 'Max level', de: 'Höchste Stufe' }) : t(XP_OF, xp, next),
     xpFraction: next === null ? 1 : Math.max(0, Math.min(1, (xp - start) / (next - start))),
     nextText:
       next === null
         ? null
-        : `Next level: ${nextRecipes.length > 0 ? recipeNames(nextRecipes) : 'nothing new'}`,
+        : nextRecipes.length > 0
+          ? t(NEXT_LEVEL, recipeNames(nextRecipes))
+          : t({ en: 'Next level: nothing new', de: 'Nächste Stufe: nichts Neues' }),
     finished,
-    chapterTitle: chapter ? `Chapter ${index + 1} · ${chapter.title}` : null,
+    chapterTitle: chapter ? t(CHAPTER_TITLE, index + 1, tableText(chapter.title)) : null,
     tasks: chapter
       ? tasksOf(chapter.id, tables).map((task) => {
           const done = progress.done.includes(task.id);
@@ -111,16 +164,16 @@ export function bookView(
           const reach =
             task.type === 'reachBelow' || task.type === 'reachAbove' || task.type === 'flag';
           const status = done
-            ? '✓'
+            ? raw('✓')
             : (unavailableText(task, gen) ??
-              (reach ? '–' : `${countOf(progress, task)} / ${task.count}`));
-          return { id: task.id, label: task.label, status, done };
+              raw(reach ? '–' : `${countOf(progress, task)} / ${task.count}`));
+          return { id: task.id, label: tableText(task.label), status, done };
         })
       : [],
     footer: !chapter
-      ? 'All tasks done.'
+      ? t({ en: 'All tasks done.', de: 'Alle Aufgaben erledigt.' })
       : later > 0
-        ? `${later} more chapter${later === 1 ? '' : 's'}`
+        ? t(MORE_CHAPTERS, later)
         : null,
   };
 }
@@ -155,17 +208,17 @@ export function trackedTask(
  * The count part of the tracker's line: "12 / 32", or "–" for a reach or flag task; in a world
  * that cannot give the task, why not.
  */
-export function trackerCount(task: Task, progress: WorldProgress, gen = 4): string {
+export function trackerCount(task: Task, progress: WorldProgress, gen = 4): Shown {
   const unavailable = unavailableText(task, gen);
   if (unavailable !== null) return unavailable;
   // A reach task and a story's flag task (Kit 1a) are done or not: no count.
   const single = task.type === 'reachBelow' || task.type === 'reachAbove' || task.type === 'flag';
-  return single ? '–' : `${countOf(progress, task)} / ${task.count}`;
+  return raw(single ? '–' : `${countOf(progress, task)} / ${task.count}`);
 }
 
 /** The tracker's line: "Mine 32 logs  12 / 32", "Reach depth 30  –". */
-export function trackerText(task: Task, progress: WorldProgress, gen = 4): string {
-  return `${task.label}  ${trackerCount(task, progress, gen)}`;
+export function trackerText(task: Task, progress: WorldProgress, gen = 4): Shown {
+  return raw(`${tableText(task.label)}  ${trackerCount(task, progress, gen)}`);
 }
 
 /** The F3 row "Progress": "Chapter 3 · Task 2/4 done · Level 4 · 160/240 XP". */
@@ -194,37 +247,37 @@ export function noticeTexts(
   outcomes: readonly ProgressOutcome[],
   self: string,
   tables: ProgressTables = PROGRESS_TABLES,
-): string[] {
-  const getTask = (id: number) => tables.tasks.find((t) => t.id === id);
-  const texts: string[] = [];
+): Shown[] {
+  const getTask = (id: number) => tables.tasks.find((task) => task.id === id);
+  const texts: Shown[] = [];
   for (const outcome of outcomes) {
     switch (outcome.kind) {
       case 'taskDone': {
         const task = getTask(outcome.task);
         const by = outcome.by === undefined ? '' : ` (${outcome.by})`;
-        if (task) texts.push(`Task done: ${task.label}${by} · +${task.xp} XP`);
+        if (task) texts.push(t(TASK_DONE, `${tableText(task.label)}${by}`, task.xp));
         break;
       }
       case 'chapterDone': {
         const chapter = tables.chapters.find((c) => c.id === outcome.chapter);
-        if (chapter) texts.push(`Chapter done: ${chapter.title}`);
+        if (chapter) texts.push(t(CHAPTER_DONE, tableText(chapter.title)));
         break;
       }
       case 'levelUp':
         if (outcome.player !== self) break;
         texts.push(
           outcome.recipes.length > 0 || (outcome.features?.length ?? 0) > 0
-            ? `Level ${outcome.level} · Unlocked: ${unlockNames(outcome.recipes, outcome.features)}`
-            : `Level ${outcome.level}`,
+            ? t(LEVEL_UNLOCKED, outcome.level, unlockNames(outcome.recipes, outcome.features))
+            : t(LEVEL, outcome.level),
         );
         break;
       case 'unlocked':
-        texts.push(`Unlocked: ${unlockNames(outcome.recipes, outcome.features)}`);
+        texts.push(t(UNLOCKED, unlockNames(outcome.recipes, outcome.features)));
         break;
       case 'firstFind': {
         if (outcome.player !== self) break;
         const xp = tables.firstFindXp.get(outcome.block) ?? 0;
-        texts.push(`First find: ${getBlockDef(outcome.block).label} · +${xp} XP`);
+        texts.push(t(FIRST_FIND, t(getBlockDef(outcome.block).label), xp));
         break;
       }
       case 'xp':
@@ -236,27 +289,22 @@ export function noticeTexts(
 
 /** Recipes, then features: "Torch, Radar". */
 function unlockNames(recipes: readonly number[], features: readonly Feature[] = []): string {
-  const names = recipes.length > 0 ? [recipeNames(recipes)] : [];
-  for (const feature of features) names.push(FEATURE_LABELS[feature]);
+  const names: string[] = recipes.length > 0 ? [recipeNames(recipes)] : [];
+  for (const feature of features) names.push(t(FEATURE_LABELS[feature]));
   return names.join(', ');
 }
 
 /** What opens a feature, as its locked screen says it: "Task: Climb to height 64", "Level 3". */
-export function featureLockText(
-  feature: Feature,
-  tables: ProgressTables = PROGRESS_TABLES,
-): string {
+export function featureLockText(feature: Feature, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = tables.featureUnlocks.find((u) => u.feature === feature)?.unlock;
-  if (!unlock) return 'Locked';
-  if ('level' in unlock) return `Level ${unlock.level}`;
-  const task = tables.tasks.find((t) => t.id === unlock.task);
-  return `Task: ${task?.label ?? `#${unlock.task}`}`;
+  if (!unlock) return t({ en: 'Locked', de: 'Gesperrt' });
+  if ('level' in unlock) return t(LEVEL, unlock.level);
+  return t(UNLOCK_TASK, taskName(unlock.task, tables));
 }
 
 /** The HUD text of a `locked` refusal: "Locked: Level 3", "Locked: Make 2 coal". */
-export function lockedText(recipe: number, tables: ProgressTables = PROGRESS_TABLES): string {
+export function lockedText(recipe: number, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = tables.recipeUnlocks.find((u) => u.recipe === recipe)?.unlock ?? { level: 1 };
-  if ('level' in unlock) return `Locked: Level ${unlock.level}`;
-  const task = tables.tasks.find((t) => t.id === unlock.task);
-  return `Locked: ${task?.label ?? `task ${unlock.task}`}`;
+  if ('level' in unlock) return t(LOCKED, t(LEVEL, unlock.level));
+  return t(LOCKED, taskName(unlock.task, tables));
 }

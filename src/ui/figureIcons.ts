@@ -8,6 +8,8 @@ import {
   figureView,
   headIcon,
 } from '../render/textures/figureTexture';
+import { setText } from './activate';
+import { raw } from '../text/text';
 
 /** Texels of the head's front. */
 const HEAD_TEXELS = 7;
@@ -60,7 +62,7 @@ export function figureSheet(): HTMLElement {
       cell.appendChild(pixelCanvas(view, FIGURE_VIEW_W, FIGURE_VIEW_H, 3));
     }
     const name = document.createElement('span');
-    name.textContent = look.name;
+    setText(name, raw(look.name));
     cell.appendChild(name);
     sheet.appendChild(cell);
   });

@@ -5,6 +5,7 @@ import { SPECIES } from '../creatures/species';
 import { HUNT_DROPS } from '../hunting/attack';
 import { Item } from '../items/items';
 import { Block } from '../world/blocks';
+import type { Text } from '../text/text';
 
 /** What a task counts (plan 5.1). A new type is one union member and one `case` in the step. */
 export type TaskType =
@@ -31,7 +32,7 @@ export const TASK_TYPES: readonly TaskType[] = [
 export interface Chapter {
   /** Stable id, written into saves through its tasks. Append-only, never reused. */
   readonly id: number;
-  readonly title: string;
+  readonly title: Text | string;
   /** Guide 1a: the chapter's introduction (≤ `GUIDE_LONG_MAX`; table data, never saved). */
   readonly intro?: string;
 }
@@ -41,7 +42,7 @@ export interface Task {
   readonly id: number;
   readonly chapter: number;
   /** The text shown ("Mine 4 logs"). */
-  readonly label: string;
+  readonly label: Text | string;
   readonly type: TaskType;
   /**
    * `mine`, `craft`, `store`: an item id; `place`: a block id; `reachBelow` / `reachAbove`:
@@ -91,7 +92,9 @@ export type Unlock = { readonly level: number } | { readonly task: number };
 export type Feature = 'radar';
 export const FEATURES: readonly Feature[] = ['radar'];
 /** The feature's name on screen ("Unlocked: Radar"). */
-export const FEATURE_LABELS: Readonly<Record<Feature, string>> = { radar: 'Radar' };
+export const FEATURE_LABELS: Readonly<Record<Feature, Text>> = {
+  radar: { en: 'Radar', de: 'Radar' },
+};
 
 export interface FeatureUnlock {
   readonly feature: Feature;
@@ -180,20 +183,20 @@ export interface ProgressTables {
 }
 
 export const CHAPTERS: readonly Chapter[] = [
-  { id: 1, title: 'First wood' },
-  { id: 2, title: 'Tools' },
-  { id: 3, title: 'Stone and fire' },
-  { id: 4, title: 'Into the dark' },
-  { id: 5, title: 'Iron' },
-  { id: 6, title: 'Hunting' },
-  { id: 7, title: 'First fights' },
-  { id: 8, title: 'Guarded shafts' },
+  { id: 1, title: { en: 'First wood', de: 'Erstes Holz' } },
+  { id: 2, title: { en: 'Tools', de: 'Werkzeuge' } },
+  { id: 3, title: { en: 'Stone and fire', de: 'Stein und Feuer' } },
+  { id: 4, title: { en: 'Into the dark', de: 'Ins Dunkle' } },
+  { id: 5, title: { en: 'Iron', de: 'Eisen' } },
+  { id: 6, title: { en: 'Hunting', de: 'Jagd' } },
+  { id: 7, title: { en: 'First fights', de: 'Erste Kämpfe' } },
+  { id: 8, title: { en: 'Guarded shafts', de: 'Bewachte Schächte' } },
 ];
 
 function task(
   id: number,
   chapter: number,
-  label: string,
+  label: Text,
   type: TaskType,
   target: number,
   count: number,
@@ -204,43 +207,174 @@ function task(
 
 /** The task book in book order. Counts and XP are tuned with the bot; ids and types stay. */
 export const TASKS: readonly Task[] = [
-  task(1, 1, 'Mine 32 logs', 'mine', Block.LOG, 32, 10),
-  task(2, 1, 'Make 64 planks', 'craft', Block.PLANKS, 64, 10),
-  task(3, 1, 'Make a workbench', 'craft', Block.WORKBENCH, 1, 10),
-  task(4, 1, 'Place a workbench', 'place', Block.WORKBENCH, 1, 10),
-  task(5, 2, 'Make a wooden pickaxe', 'craft', Item.WOODEN_PICKAXE, 1, 15),
-  task(6, 2, 'Mine 64 stone', 'mine', Block.STONE, 64, 15),
-  task(7, 2, 'Make a stone pickaxe', 'craft', Item.STONE_PICKAXE, 1, 15),
-  task(8, 2, 'Climb to height 64', 'reachAbove', 64, 1, 15),
-  task(9, 3, 'Make a furnace', 'craft', Block.FURNACE, 1, 20),
-  task(10, 3, 'Place a furnace', 'place', Block.FURNACE, 1, 20),
-  task(11, 3, 'Make 16 coal', 'craft', Item.COAL, 16, 20),
-  task(12, 3, 'Mine 32 coal', 'mine', Item.COAL, 32, 20),
+  task(1, 1, { en: 'Mine 32 logs', de: '32 Stämme abbauen' }, 'mine', Block.LOG, 32, 10),
+  task(2, 1, { en: 'Make 64 planks', de: '64 Bretter herstellen' }, 'craft', Block.PLANKS, 64, 10),
+  task(
+    3,
+    1,
+    { en: 'Make a workbench', de: 'Eine Werkbank herstellen' },
+    'craft',
+    Block.WORKBENCH,
+    1,
+    10,
+  ),
+  task(
+    4,
+    1,
+    { en: 'Place a workbench', de: 'Eine Werkbank aufstellen' },
+    'place',
+    Block.WORKBENCH,
+    1,
+    10,
+  ),
+  task(
+    5,
+    2,
+    { en: 'Make a wooden pickaxe', de: 'Eine Holzspitzhacke herstellen' },
+    'craft',
+    Item.WOODEN_PICKAXE,
+    1,
+    15,
+  ),
+  task(6, 2, { en: 'Mine 64 stone', de: '64 Stein abbauen' }, 'mine', Block.STONE, 64, 15),
+  task(
+    7,
+    2,
+    { en: 'Make a stone pickaxe', de: 'Eine Steinspitzhacke herstellen' },
+    'craft',
+    Item.STONE_PICKAXE,
+    1,
+    15,
+  ),
+  task(8, 2, { en: 'Climb to height 64', de: 'Auf Höhe 64 steigen' }, 'reachAbove', 64, 1, 15),
+  task(9, 3, { en: 'Make a furnace', de: 'Einen Ofen herstellen' }, 'craft', Block.FURNACE, 1, 20),
+  task(
+    10,
+    3,
+    { en: 'Place a furnace', de: 'Einen Ofen aufstellen' },
+    'place',
+    Block.FURNACE,
+    1,
+    20,
+  ),
+  task(11, 3, { en: 'Make 16 coal', de: '16 Kohle herstellen' }, 'craft', Item.COAL, 16, 20),
+  task(12, 3, { en: 'Mine 32 coal', de: '32 Kohle abbauen' }, 'mine', Item.COAL, 32, 20),
   // Phase 8 part B3a2; book 2 marks it done in worlds that had finished tasks 9–12.
-  task(21, 3, 'Store 32 stone in a chest', 'store', Block.STONE, 32, 20),
-  task(13, 4, 'Make 32 torches', 'craft', Block.TORCH, 32, 25),
-  task(14, 4, 'Reach depth 30', 'reachBelow', 30, 1, 25),
-  task(15, 4, 'Place 32 torches', 'place', Block.TORCH, 32, 25),
-  task(16, 4, 'Mine 20 iron ore', 'mine', Block.IRON_ORE, 20, 25),
-  task(17, 5, 'Make 20 iron ingots', 'craft', Item.IRON_INGOT, 20, 30),
-  task(18, 5, 'Make an iron pickaxe', 'craft', Item.IRON_PICKAXE, 1, 30),
-  task(19, 5, 'Make 24 glass', 'craft', Block.GLASS, 24, 30),
-  task(20, 5, 'Place 64 stone bricks', 'place', Block.STONE_BRICKS, 64, 30),
+  task(
+    21,
+    3,
+    { en: 'Store 32 stone in a chest', de: '32 Stein in eine Truhe legen' },
+    'store',
+    Block.STONE,
+    32,
+    20,
+  ),
+  task(13, 4, { en: 'Make 32 torches', de: '32 Fackeln herstellen' }, 'craft', Block.TORCH, 32, 25),
+  task(14, 4, { en: 'Reach depth 30', de: 'Tiefe 30 erreichen' }, 'reachBelow', 30, 1, 25),
+  task(15, 4, { en: 'Place 32 torches', de: '32 Fackeln setzen' }, 'place', Block.TORCH, 32, 25),
+  task(
+    16,
+    4,
+    { en: 'Mine 20 iron ore', de: '20 Eisenerz abbauen' },
+    'mine',
+    Block.IRON_ORE,
+    20,
+    25,
+  ),
+  task(
+    17,
+    5,
+    { en: 'Make 20 iron ingots', de: '20 Eisenbarren herstellen' },
+    'craft',
+    Item.IRON_INGOT,
+    20,
+    30,
+  ),
+  task(
+    18,
+    5,
+    { en: 'Make an iron pickaxe', de: 'Eine Eisenspitzhacke herstellen' },
+    'craft',
+    Item.IRON_PICKAXE,
+    1,
+    30,
+  ),
+  task(19, 5, { en: 'Make 24 glass', de: '24 Glas herstellen' }, 'craft', Block.GLASS, 24, 30),
+  task(
+    20,
+    5,
+    { en: 'Place 64 stone bricks', de: '64 Steinziegel setzen' },
+    'place',
+    Block.STONE_BRICKS,
+    64,
+    30,
+  ),
   // Phase 9 part C: after the last level, so nothing is unlocked by its XP.
-  task(22, 6, 'Hunt 4 Tufthops', 'hunt', 1, 4, 35),
-  task(23, 6, 'Hunt 2 Bramblebucks', 'hunt', 2, 2, 35),
-  task(24, 6, 'Make an antler spear', 'craft', Item.ANTLER_SPEAR, 1, 35),
-  task(25, 6, 'Make 8 cooked meat', 'craft', Item.COOKED_MEAT, 8, 35),
-  task(26, 6, 'Make 4 tuft blocks', 'craft', Block.TUFT_BLOCK, 4, 35),
+  task(22, 6, { en: 'Hunt 4 Tufthops', de: '4 Tufthops jagen' }, 'hunt', 1, 4, 35),
+  task(23, 6, { en: 'Hunt 2 Bramblebucks', de: '2 Bramblebucks jagen' }, 'hunt', 2, 2, 35),
+  task(
+    24,
+    6,
+    { en: 'Make an antler spear', de: 'Einen Geweihspeer herstellen' },
+    'craft',
+    Item.ANTLER_SPEAR,
+    1,
+    35,
+  ),
+  task(
+    25,
+    6,
+    { en: 'Make 8 cooked meat', de: '8 Stück Fleisch braten' },
+    'craft',
+    Item.COOKED_MEAT,
+    8,
+    35,
+  ),
+  task(
+    26,
+    6,
+    { en: 'Make 4 tuft blocks', de: '4 Flaumblöcke herstellen' },
+    'craft',
+    Block.TUFT_BLOCK,
+    4,
+    35,
+  ),
   // Phase 9 part D: `hunt` counts kills of species 3 (the Snarlstump), whatever the tier.
   {
-    ...task(27, 7, 'Defeat 3 Snarlstumps', 'hunt', 3, 3, 40),
+    ...task(27, 7, { en: 'Defeat 3 Snarlstumps', de: '3 Snarlstumps besiegen' }, 'hunt', 3, 3, 40),
     mapTarget: { kind: 'hostileCamp', filter: { elementRing: 1 } },
   },
-  task(28, 7, 'Make a heartwood block', 'craft', Block.HEARTWOOD_BLOCK, 1, 40),
+  task(
+    28,
+    7,
+    { en: 'Make a heartwood block', de: 'Einen Herzholzblock herstellen' },
+    'craft',
+    Block.HEARTWOOD_BLOCK,
+    1,
+    40,
+  ),
   // Phase 9 part E: task 30 counts kills of species 4 (the Cragkeeper), whatever the tier.
-  task(29, 8, 'Make an iron sword', 'craft', Item.IRON_SWORD, 1, 40),
-  { ...task(30, 8, 'Defeat a Cragkeeper', 'hunt', 4, 1, 60), mapTarget: { kind: 'guardCamp' } },
+  task(
+    29,
+    8,
+    { en: 'Make an iron sword', de: 'Ein Eisenschwert herstellen' },
+    'craft',
+    Item.IRON_SWORD,
+    1,
+    40,
+  ),
+  {
+    ...task(
+      30,
+      8,
+      { en: 'Defeat a Cragkeeper', de: 'Einen Cragkeeper besiegen' },
+      'hunt',
+      4,
+      1,
+      60,
+    ),
+    mapTarget: { kind: 'guardCamp' },
+  },
 ];
 
 /** Total XP at which each level starts: level 1 at 0; the last entry is the maximum level. */

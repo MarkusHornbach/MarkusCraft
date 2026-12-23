@@ -2,7 +2,9 @@
 // and the task book. The open tasks are buttons that choose the tracked task (Polish 2).
 import type { GuideBookView, GuideTarget } from '../progress/guide';
 import type { BookView, TaskRowView } from '../progress/view';
-import { button, element } from './activate';
+import { button, element, setLabel, setText } from './activate';
+import { TASKS, LEVEL } from '../text/common';
+import { raw, t } from '../text/text';
 
 /** One row of the open chapter, kept while its task and its done state stay the same. */
 interface Row {
@@ -51,7 +53,7 @@ export class TasksTab {
   ) {
     this.element = element('div', 'tasks-tab');
     this.element.setAttribute('role', 'region');
-    this.element.setAttribute('aria-label', 'Tasks');
+    setLabel(this.element, t(TASKS));
     const head = element('div', 'tasks-level-row');
     this.level = element('span', 'tasks-level', '');
     const bar = element('span', 'tasks-xp-bar');
@@ -73,7 +75,7 @@ export class TasksTab {
     });
     this.detail = element('div', 'tasks-detail');
     this.detail.hidden = true;
-    this.endingButton = button('tasks-ending tasks-page', 'Ending');
+    this.endingButton = button('tasks-ending tasks-page', t({ en: 'Ending', de: 'Das Ende' }));
     this.endingButton.hidden = true;
     this.endingButton.addEventListener('click', () => this.guide?.onPage({ kind: 'ending' }));
     this.element.append(
@@ -97,16 +99,16 @@ export class TasksTab {
     this.tracked = tracked;
     this.guideView = guideView?.enabled ? guideView : null;
     const guided = this.guideView;
-    this.level.textContent = `Level ${view.level}`;
+    setText(this.level, t(LEVEL, view.level));
     this.xpFill.style.width = `${Math.round(view.xpFraction * 100)}%`;
-    this.xpText.textContent = view.xpText;
-    this.next.textContent = view.nextText ?? '';
+    setText(this.xpText, view.xpText);
+    setText(this.next, view.nextText ?? '');
     this.next.hidden = view.nextText === null;
     this.finished.replaceChildren(
       ...view.finished.map((title, i) => {
         const page = guided?.finished[i];
-        if (!page?.page) return element('div', 'tasks-finished-chapter', `✓ ${title}`);
-        const line = button('tasks-finished-chapter tasks-page', `✓ ${title}`);
+        if (!page?.page) return element('div', 'tasks-finished-chapter', raw(`✓ ${title}`));
+        const line = button('tasks-finished-chapter tasks-page', raw(`✓ ${title}`));
         line.dataset.chapter = String(page.id);
         line.addEventListener('click', () =>
           this.guide?.onPage({ kind: 'chapter', chapter: page.id, finished: true }),
@@ -115,9 +117,9 @@ export class TasksTab {
       }),
     );
     const asButton = guided?.open != null && view.chapterTitle !== null;
-    this.chapter.textContent = asButton ? '' : (view.chapterTitle ?? '');
+    setText(this.chapter, asButton ? '' : (view.chapterTitle ?? ''));
     this.chapter.hidden = view.chapterTitle === null || asButton;
-    this.chapterButton.textContent = asButton ? (view.chapterTitle ?? '') : '';
+    setText(this.chapterButton, asButton ? (view.chapterTitle ?? '') : '');
     // The buttons exist in the document only while they are used (the Adventure has none).
     if (asButton) this.chapter.after(this.chapterButton);
     else this.chapterButton.remove();
@@ -132,12 +134,12 @@ export class TasksTab {
         known && known.done === task.done && known.guided === (guided !== null)
           ? known
           : this.makeRow(task, guided !== null);
-      if (row.label.textContent !== task.label) row.label.textContent = task.label;
-      if (row.status.textContent !== task.status) row.status.textContent = task.status;
+      if (row.label.textContent !== task.label) setText(row.label, task.label);
+      if (row.status.textContent !== task.status) setText(row.status, task.status);
       const isTracked = task.id === tracked;
       row.element.classList.toggle('tracked', isTracked);
       row.element.classList.toggle('selected', guided !== null && task.id === this.selected);
-      row.mark.textContent = isTracked ? 'Tracked' : '';
+      setText(row.mark, isTracked ? t({ en: 'Tracked', de: 'Verfolgt' }) : '');
       if (!task.done || guided) row.element.setAttribute('aria-pressed', String(isTracked));
       rows.set(task.id, row);
     }
@@ -147,7 +149,7 @@ export class TasksTab {
       elements.every((node, index) => this.rows.children[index] === node);
     if (!same) this.rows.replaceChildren(...elements);
     this.rowsById = rows;
-    this.footer.textContent = view.footer ?? '';
+    setText(this.footer, view.footer ?? '');
     this.footer.hidden = view.footer === null;
     this.showDetail();
   }
@@ -164,7 +166,7 @@ export class TasksTab {
       element(
         'div',
         'tasks-detail-title',
-        task.count ? `${task.title} · ${task.count}` : task.title,
+        task.count ? raw(`${task.title} · ${task.count}`) : task.title,
       ),
     ];
     if (task.about !== null) parts.push(element('div', 'tasks-detail-about', task.about));
@@ -175,7 +177,7 @@ export class TasksTab {
       parts.push(hint);
     }
     task.hints.forEach((text, i) => {
-      parts.push(element('div', 'tasks-hint', `${i + 1}. ${text}`));
+      parts.push(element('div', 'tasks-hint', raw(`${i + 1}. ${text}`)));
     });
     this.detail.dataset.task = String(task.id);
     this.detail.replaceChildren(...parts);
@@ -190,7 +192,7 @@ export class TasksTab {
       : button(task.done ? 'task-row done' : 'task-row', '');
     node.dataset.task = String(task.id);
     if (!plain) {
-      node.setAttribute('aria-label', task.label);
+      setLabel(node, task.label);
       node.addEventListener('click', () => {
         if (guided) {
           this.selected = task.id;

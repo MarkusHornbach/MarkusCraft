@@ -1,9 +1,11 @@
 // The hint bar at the bottom of a screen while the controller is in use: "[A] Select [B] Back".
 import { type GlyphName, drawGlyph } from './padGlyphs';
+import { setText } from './activate';
+import type { Shown } from '../text/text';
 
 export interface PadHint {
   glyphs: readonly GlyphName[];
-  text: string;
+  text: Shown;
 }
 
 export class PadHints {
@@ -38,7 +40,7 @@ export class PadHints {
       for (const glyph of hint.glyphs) item.appendChild(drawGlyph(glyph, 22));
       const text = document.createElement('span');
       text.className = 'pad-hint-text';
-      text.textContent = hint.text;
+      setText(text, hint.text);
       item.appendChild(text);
       this.element.appendChild(item);
     }

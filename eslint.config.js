@@ -24,6 +24,33 @@ export default tseslint.config(
     },
   },
   {
+    // Language 1b: a text reaches the document only as `Shown`, through the helpers of
+    // `ui/activate.ts` (`ui/devElements.ts` for the English developer tools).
+    files: ['src/ui/**/*.ts', 'src/game/**/*.ts'],
+    ignores: ['src/ui/activate.ts', '**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ExportDefaultDeclaration', message: 'Use named exports only.' },
+        {
+          selector:
+            'AssignmentExpression[left.property.name=/^(textContent|innerText|innerHTML|placeholder)$/]',
+          message: 'Use setText or setPlaceholder of ui/activate.ts with a text in both languages.',
+        },
+        {
+          selector:
+            "AssignmentExpression[left.property.name='title'][right.type=/^(Literal|TemplateLiteral)$/][right.value!='']",
+          message: 'Use setTitle of ui/activate.ts with a text in both languages.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='setAttribute'][arguments.0.value=/^(aria-label|title|placeholder)$/]",
+          message: 'Use setLabel or setTitle of ui/activate.ts with a text in both languages.',
+        },
+      ],
+    },
+  },
+  {
     // Config files of the tools require a default export.
     files: ['*.config.ts', '*.config.js'],
     rules: { 'no-restricted-syntax': 'off' },
@@ -64,6 +91,7 @@ export default tseslint.config(
       'src/world/**',
       'src/player/**',
       'src/util/**',
+      'src/text/**',
       'src/actions/**',
       'src/items/**',
       'src/progress/**',

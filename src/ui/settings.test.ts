@@ -39,6 +39,7 @@ describe('settings', () => {
       circleZoom: 1,
       mapSymbolSize: 1,
       mapLayers: {},
+      language: null,
     });
     expect(SETTINGS_STORAGE_KEY).toBe('markuscraft.settings.v1');
   });
@@ -60,6 +61,7 @@ describe('settings', () => {
       circleZoom: 1,
       mapSymbolSize: 1,
       mapLayers: {},
+      language: null,
     });
     expect(validateSettings({ renderDistance: 99, mouseSensitivity: 0, fov: 10 })).toEqual({
       renderDistance: 16,
@@ -77,6 +79,7 @@ describe('settings', () => {
       circleZoom: 1,
       mapSymbolSize: 1,
       mapLayers: {},
+      language: null,
     });
     expect(validateSettings({ touchSensitivity: 2 }).touchSensitivity).toBe(2);
     expect(validateSettings({ touchSensitivity: 9 }).touchSensitivity).toBe(3);
@@ -114,6 +117,7 @@ describe('settings', () => {
       circleZoom: 1,
       mapSymbolSize: 1,
       mapLayers: {},
+      language: null,
     };
     saveSettings(storage, chosen);
     expect(hasStoredSettings(storage)).toBe(true);
@@ -132,6 +136,16 @@ describe('settings', () => {
       touchSensitivity: 2.5,
     });
     expect(loadSettings(storage).touchSensitivity).toBe(2.5);
+  });
+
+  it('AC2.3 the language is written once it was chosen, and an unknown one is none', () => {
+    const storage = fakeStorage();
+    saveSettings(storage, { ...DEFAULT_SETTINGS });
+    expect(storage.data.get(SETTINGS_STORAGE_KEY)).not.toContain('language');
+    saveSettings(storage, { ...DEFAULT_SETTINGS, language: 'de' });
+    expect(loadSettings(storage).language).toBe('de');
+    storage.data.set(SETTINGS_STORAGE_KEY, '{"language":"fr"}');
+    expect(loadSettings(storage).language).toBeNull();
   });
 
   it('Phase 4 AC4.1: Brightness defaults when missing or broken and is clamped to 0–1', () => {
@@ -165,6 +179,7 @@ describe('settings', () => {
       circleZoom: 1,
       mapSymbolSize: 1,
       mapLayers: {},
+      language: null,
     });
     // Writing them back without a change of Brightness gives the same text.
     saveSettings(storage, loadSettings(storage));

@@ -30,7 +30,7 @@ describe('block registry (AC3.3)', () => {
     BLOCKS.forEach((def, index) => {
       expect(def.id).toBe(index);
       expect(def.name).toMatch(/^[a-z_]+$/);
-      expect(def.label.length).toBeGreaterThan(0);
+      expect(def.label.en.length).toBeGreaterThan(0);
       expect(typeof def.solid).toBe('boolean');
       expect(['none', 'opaque', 'cutout', 'translucent']).toContain(def.render);
       expect(typeof def.breakable).toBe('boolean');
@@ -182,7 +182,7 @@ describe('block registry (AC3.3)', () => {
     const chest = getBlockDef(Block.CHEST);
     expect(chest.id).toBe(20);
     expect(chest.name).toBe('chest');
-    expect(chest.label).toBe('Chest');
+    expect(chest.label.en).toBe('Chest');
     expect(chest.solid).toBe(true);
     expect(chest.breakable).toBe(true);
     expect(chest.shape).toBe('cube');
@@ -196,7 +196,7 @@ describe('block registry (AC3.3)', () => {
   it('Phase 9C1 AC3.1: adds the tuft block as block 21, an opaque breakable cube', () => {
     const tuft = getBlockDef(Block.TUFT_BLOCK);
     expect(tuft.id).toBe(21);
-    expect(tuft.label).toBe('Tuft block');
+    expect(tuft.label.en).toBe('Tuft block');
     expect([tuft.solid, tuft.breakable, tuft.shape, tuft.emission]).toEqual([
       true,
       true,
@@ -211,7 +211,7 @@ describe('block registry (AC3.3)', () => {
   it('Phase 9D1 AC4.1: adds the heartwood block as block 22, an opaque breakable cube on tile 26', () => {
     const heart = getBlockDef(Block.HEARTWOOD_BLOCK);
     expect(heart.id).toBe(22);
-    expect(heart.label).toBe('Heartwood block');
+    expect(heart.label.en).toBe('Heartwood block');
     expect([heart.solid, heart.breakable, heart.shape, heart.emission, heart.needsSupport]).toEqual(
       [true, true, 'cube', 0, false],
     );
@@ -224,7 +224,7 @@ describe('block registry (AC3.3)', () => {
     const ids = [Block.WARDSTONE, Block.WARDSTONE_BRICKS, Block.GLOWING_WARDSTONE];
     expect(ids).toEqual([23, 24, 25]);
     expect([Tile.WARDSTONE, Tile.WARDSTONE_BRICKS, Tile.GLOWING_WARDSTONE]).toEqual([27, 28, 29]);
-    expect(ids.map((id) => getBlockDef(id).label)).toEqual([
+    expect(ids.map((id) => getBlockDef(id).label.en)).toEqual([
       'Wardstone',
       'Wardstone bricks',
       'Glowing wardstone',
@@ -250,7 +250,7 @@ describe('block registry (AC3.3)', () => {
     const ids = [Block.INSCRIBED_STONE, Block.SIGN_BOARD];
     expect(ids).toEqual([26, 27]);
     expect([Tile.INSCRIBED_STONE, Tile.SIGN_BOARD]).toEqual([30, 31]);
-    expect(ids.map((id) => getBlockDef(id).label)).toEqual(['Inscribed stone', 'Sign board']);
+    expect(ids.map((id) => getBlockDef(id).label.en)).toEqual(['Inscribed stone', 'Sign board']);
     for (const id of ids) {
       const def = getBlockDef(id);
       expect([def.solid, def.breakable, def.shape, def.emission]).toEqual([true, false, 'cube', 0]);
@@ -264,7 +264,7 @@ describe('block registry (AC3.3)', () => {
   it('Story 2a AC1.7: adds Emberglass as block 28, a breakable cutout cube that lights 14', () => {
     const ember = getBlockDef(Block.EMBERGLASS);
     expect(ember.id).toBe(28);
-    expect(ember.label).toBe('Emberglass');
+    expect(ember.label.en).toBe('Emberglass');
     expect(Tile.EMBERGLASS).toBe(32);
     expect(ember.tiles).toEqual({ top: 32, side: 32, bottom: 32 });
     expect([ember.solid, ember.breakable, ember.shape, ember.opacity, ember.emission]).toEqual([
@@ -281,7 +281,7 @@ describe('block registry (AC3.3)', () => {
 
   it('Trial 1a: adds the plate as block 30: an unbreakable cube on tile 35 that is an item', () => {
     const plate = getBlockDef(Block.PLATE);
-    expect([plate.id, plate.label, plate.tiles?.top, plate.emission]).toEqual([
+    expect([plate.id, plate.label.en, plate.tiles?.top, plate.emission]).toEqual([
       30,
       'Stone plate',
       35,
@@ -304,7 +304,12 @@ describe('block registry (AC3.3)', () => {
 
   it('Trial 1f: adds the slate as block 31: an unbreakable cube on tile 36, a sign and an item', () => {
     const slate = getBlockDef(Block.SLATE);
-    expect([slate.id, slate.label, slate.tiles?.top, slate.emission]).toEqual([31, 'Slate', 36, 0]);
+    expect([slate.id, slate.label.en, slate.tiles?.top, slate.emission]).toEqual([
+      31,
+      'Slate',
+      36,
+      0,
+    ]);
     expect([slate.solid, slate.breakable, slate.shape]).toEqual([true, false, 'cube']);
     expect(isPlaceable(Block.SLATE)).toBe(true);
     expect(isSign(Block.SLATE)).toBe(true);
@@ -313,7 +318,7 @@ describe('block registry (AC3.3)', () => {
   it('Camp 1a AC1.7: adds the campfire as block 29, a breakable cutout that lights 13', () => {
     const fire = getBlockDef(Block.CAMPFIRE);
     expect(fire.id).toBe(29);
-    expect(fire.label).toBe('Campfire');
+    expect(fire.label.en).toBe('Campfire');
     expect(Tile.CAMPFIRE_STONE).toBe(33);
     expect(Tile.CAMPFIRE_FLAME).toBe(34);
     expect(fire.tiles).toEqual({ top: 34, side: 33, bottom: 33 });
@@ -396,7 +401,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
   it('describes the torch as block 19 with tile 22, opacity 0 and emission 14', () => {
     const torch = getBlockDef(Block.TORCH);
     expect(torch.id).toBe(19);
-    expect(torch.label).toBe('Torch');
+    expect(torch.label.en).toBe('Torch');
     expect(torch.tiles).toEqual({ top: Tile.TORCH, side: Tile.TORCH, bottom: Tile.TORCH });
     expect(Tile.TORCH).toBe(22);
     expect([torch.opacity, torch.emission]).toEqual([0, 14]);

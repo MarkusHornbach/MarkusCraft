@@ -23,12 +23,19 @@ import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue
 import { zoneRadiusAt } from '../radar/layers/zones';
 import { Declutter } from '../radar/layers/declutter';
 import type { LayerState } from '../radar/layers/states';
-import { legendText, mapColour, shadeColour, surfaceShade, topBlockOf } from '../radar/map';
+import {
+  blocksText,
+  legendText,
+  mapColour,
+  shadeColour,
+  surfaceShade,
+  topBlockOf,
+} from '../radar/map';
 import { hintLabel, type RadarScan } from '../radar/scan';
 import type { Chunk } from '../world/chunk';
 import { chunkKey } from '../world/chunk';
 import type { World } from '../world/World';
-import { button, element } from './activate';
+import { button, element, setLabel, setText } from './activate';
 import {
   css,
   zoneFill,
@@ -42,6 +49,8 @@ import {
   fitCanvas,
   hatchCanvas,
 } from './radarDraw';
+import { MAP, RING_BORDERS } from '../text/common';
+import { type Shown, type TextFn, raw, t } from '../text/text';
 
 /** One chunk of the background: 16 × 16 pixels, and the chunk it was made from. */
 interface Tile {
@@ -143,9 +152,11 @@ export class MapTab {
   constructor(parent: HTMLElement) {
     this.element = element('div', 'map-tab');
     this.element.setAttribute('role', 'region');
-    this.element.setAttribute('aria-label', 'Map');
+    setLabel(this.element, t(MAP));
     this.locked = element('div', 'map-locked');
-    this.locked.appendChild(element('div', 'map-locked-title', 'Map · Locked'));
+    this.locked.appendChild(
+      element('div', 'map-locked-title', t({ en: 'Map · Locked', de: 'Karte · Gesperrt' })),
+    );
     this.lockText = element('div', 'map-locked-text', '');
     this.locked.appendChild(this.lockText);
     this.body = element('div', 'map-body');
@@ -162,11 +173,11 @@ export class MapTab {
     );
     this.legend = element('div', 'map-legend');
     const zoomRow = element('div', 'map-zoom');
-    this.zoomOut = button('map-zoom-button', '−');
-    this.zoomOut.setAttribute('aria-label', 'Zoom out');
+    this.zoomOut = button('map-zoom-button', raw('−'));
+    setLabel(this.zoomOut, t({ en: 'Zoom out', de: 'Herauszoomen' }));
     this.zoomOut.dataset.zoom = 'out';
-    this.zoomIn = button('map-zoom-button', '+');
-    this.zoomIn.setAttribute('aria-label', 'Zoom in');
+    this.zoomIn = button('map-zoom-button', raw('+'));
+    setLabel(this.zoomIn, t({ en: 'Zoom in', de: 'Hineinzoomen' }));
     this.zoomIn.dataset.zoom = 'in';
     this.zoomText = element('span', 'map-zoom-text', '');
     this.zoomOut.addEventListener('click', () => this.onZoom?.(1));
@@ -180,7 +191,7 @@ export class MapTab {
       row.setAttribute('aria-pressed', 'true');
       const symbol = document.createElement('canvas');
       symbol.className = 'map-legend-symbol';
-      const text = element('span', 'map-legend-text', layer.label);
+      const text = element('span', 'map-legend-text', t(layer.label));
       row.append(symbol, text);
       row.addEventListener('click', () => this.onToggle?.(layer.key));
       list.appendChild(row);
@@ -195,18 +206,18 @@ export class MapTab {
   }
 
   /** Locked: the lock text and no canvas. */
-  setLocked(locked: boolean, text: string): void {
+  setLocked(locked: boolean, text: Shown): void {
     this.isLocked = locked;
     this.locked.hidden = !locked;
     this.body.hidden = locked;
-    if (this.lockText.textContent !== text) this.lockText.textContent = text;
+    if (this.lockText.textContent !== text) setText(this.lockText, text);
   }
 
   /** The zoom buttons and the radius text ("96 blocks"). */
   setZoom(index: number): void {
     this.zoomIndex = index;
-    const text = `${MAP_ZOOM_RADII[index]} blocks`;
-    if (this.zoomText.textContent !== text) this.zoomText.textContent = text;
+    const text = blocksText(MAP_ZOOM_RADII[index]);
+    if (this.zoomText.textContent !== text) setText(this.zoomText, text);
     this.zoomOut.disabled = index >= MAP_ZOOM_RADII.length - 1;
     this.zoomIn.disabled = index <= 0;
   }
@@ -560,14 +571,14 @@ export class MapTab {
         r.layer.source === 'places'
           ? Math.max(RADAR_PLACE_FAR_RADIUS, MAP_ZOOM_RADII[view.zoom])
           : MAP_ORE_RANGE;
-      let text =
+      let text: Shown =
         r.layer.source === 'rings'
           ? bordersText(view.overlays)
           : r.layer.source === 'zones'
-            ? zonesText(r.layer.label, view.overlays)
+            ? zonesText(t(r.layer.label), view.overlays)
             : legendText(r.layer, nearest, beyond, far);
-      if (forced) text += ' · always shown';
-      if (r.text.textContent !== text) r.text.textContent = text;
+      if (forced) text = t(ALWAYS_SHOWN, text);
+      if (r.text.textContent !== text) setText(r.text, text);
       const pressed = String(on);
       if (r.row.getAttribute('aria-pressed') !== pressed)
         r.row.setAttribute('aria-pressed', pressed);
@@ -645,19 +656,27 @@ function tileOf(chunk: Chunk): HTMLCanvasElement {
 }
 
 /** Kit 1b, the protected areas' row: "Protected areas · 2 boxes" (the label alone while off). */
-function zonesText(label: string, overlays: MapOverlays): string {
+function zonesText(label: Shown, overlays: MapOverlays): Shown {
   const n = overlays.zones.length;
   if (n === 0) return label;
-  return `${label} · ${n === 1 ? '1 box' : `${n} boxes`}`;
+  return raw(`${label} · ${t(BOXES, n)}`);
 }
 
 /** The borders row: "Ring borders · Ring 2 · 29 blocks" (the next border outward). */
-function bordersText(overlays: MapOverlays): string {
+const BOXES: TextFn<[n: number]> = {
+  en: (n) => (n === 1 ? '1 box' : `${n} boxes`),
+  de: (n) => (n === 1 ? '1 Fläche' : `${n} Flächen`),
+};
+const ALWAYS_SHOWN: TextFn<[row: string]> = {
+  en: (row) => `${row} · always shown`,
+  de: (row) => `${row} · immer sichtbar`,
+};
+
+function bordersText(overlays: MapOverlays): Shown {
   const next = overlays.borders[overlays.borders.length - 1];
-  if (!next) return 'Ring borders';
+  if (!next) return t(RING_BORDERS);
   const d = borderRadius(next.k) - Math.hypot(overlays.spawn.dx, overlays.spawn.dz);
-  const n = Math.max(0, Math.round(d));
-  return `Ring borders · ${borderLabel(next.k)} · ${n === 1 ? '1 block' : `${n} blocks`}`;
+  return raw(`${t(RING_BORDERS)} · ${borderLabel(next.k)} · ${blocksText(Math.max(0, d))}`);
 }
 
 function gapOf(node: HTMLElement): number {

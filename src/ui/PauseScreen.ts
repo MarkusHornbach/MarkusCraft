@@ -16,23 +16,74 @@ import {
   TOUCH_SENSITIVITY_MIN,
 } from '../game/config';
 import type { GameMode } from '../actions/playerRecord';
-import { type InputMode, button, element, onActivate } from './activate';
+import { button, element, onActivate, setLabel, setText, type InputMode } from './activate';
 import { CONTROLS, PAD_CONTROLS, TOUCH_CONTROLS } from './controlLines';
 import { drawGlyph } from './padGlyphs';
 import type { NumberSetting, Settings } from './settings';
+import { SETTINGS, DEBUG_OVERLAY } from '../text/common';
+import {
+  type Language,
+  type Shown,
+  type Text,
+  type TextFn,
+  LANGUAGES,
+  comma,
+  currentLanguage,
+  enOnly,
+  raw,
+  t,
+} from '../text/text';
+
+/** Each language by its own name, so a wrong choice can be undone. */
+const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', de: 'Deutsch' };
 
 /** The names of "Radar circle size" by value. */
-const RADAR_SIZE_NAMES = ['Small', 'Medium', 'Large'];
+const RADAR_SIZE_NAMES: readonly Text[] = [
+  { en: 'Small', de: 'Klein' },
+  { en: 'Medium', de: 'Mittel' },
+  { en: 'Large', de: 'Groß' },
+];
+
+function sizeName(size: number): Shown {
+  const name = RADAR_SIZE_NAMES[size];
+  return name ? t(name) : '';
+}
+
+const CHUNKS: TextFn<[n: number]> = { en: (n) => `${n} chunks`, de: (n) => `${n} Chunks` };
+const BLOCKS: TextFn<[n: number | string]> = { en: (n) => `${n} blocks`, de: (n) => `${n} Blöcke` };
+const COPY_LINK: Text = {
+  en: 'Copy link to this world',
+  de: 'Link zu dieser Welt kopieren',
+};
+const FULLSCREEN: Text = { en: 'Fullscreen', de: 'Vollbild' };
+const BACK_TO_WORLDS: Text = { en: 'Back to worlds', de: 'Zurück zu den Welten' };
+/** The play button by input, before the first start and after it. */
+export const PLAY_LABELS: Record<InputMode | 'pad', Text> = {
+  mouse: { en: 'Click to play', de: 'Klicken zum Spielen' },
+  touch: { en: 'Tap to play', de: 'Tippen zum Spielen' },
+  pad: { en: 'Press A to play', de: 'A drücken zum Spielen' },
+};
+const CONTINUE_LABELS: Record<InputMode | 'pad', Text> = {
+  mouse: { en: 'Click to continue', de: 'Klicken zum Weiterspielen' },
+  touch: { en: 'Tap to continue', de: 'Tippen zum Weiterspielen' },
+  pad: { en: 'Press A to continue', de: 'A drücken zum Weiterspielen' },
+};
 
 export type { InputMode } from './activate';
 
 /** `pause`: a world is open and paused. `settings`: opened from the world menu. */
 export type PauseKind = 'pause' | 'settings';
 
-export const SAVE_FAILED_TEXT = 'Saving failed. Free up storage space.';
+export const SAVE_FAILED_TEXT: Text = {
+  en: 'Saving failed. Free up storage space.',
+  de: 'Speichern fehlgeschlagen. Bitte Speicherplatz frei machen.',
+};
 
 /** Shown while a controller is connected that has not been used yet. */
-export const PAD_WAITING_TEXT = 'Press a button on the controller to use it';
+export const PAD_WAITING_TEXT: Text = {
+  en: 'Press a button on the controller to use it',
+  de: 'Zum Benutzen eine Taste am Controller drücken',
+};
 
 export interface PauseScreenOptions {
   settings: Settings;
@@ -51,6 +102,16 @@ export interface PauseScreenOptions {
   onRestart: (via: InputMode | null) => void;
   /** "Dev tools" in a lab world (Lab 1b), inside the click: back to play with the panel. */
   onDevTools: (via: InputMode | null) => void;
+  /** Language 1b: the row "Language / Sprache" is offered; without it there is none. */
+  offerLanguage?: boolean;
+  /** Another language was chosen: the page reloads in it. */
+  onLanguage?: (language: Language) => void;
+}
+
+/** "1.5×", "1,5×" in German. */
+function times(value: number): Shown {
+  const text = `${value.toFixed(1)}×`;
+  return t({ en: text, de: comma(text) });
 }
 
 interface SliderHandle {
@@ -85,6 +146,8 @@ export class PauseScreen {
    */
   private readonly devToolsRow: HTMLElement;
   private readonly devToolsSwitch: HTMLInputElement;
+  /** The two buttons of "Language / Sprache"; they work on the settings page only. */
+  private readonly languageButtons: HTMLButtonElement[] = [];
   private readonly invertSwitch: HTMLInputElement;
   /** A controller was used during this visit: its two settings rows are shown. */
   private padSeen = false;
@@ -132,18 +195,21 @@ export class PauseScreen {
     const panel = element('div', 'pause-panel');
     this.element.appendChild(panel);
 
-    this.title = element('h1', 'pause-title', 'MarkusCraft');
+    this.title = element('h1', 'pause-title', raw('MarkusCraft'));
     panel.appendChild(this.title);
     this.buttonRow = element('div', 'pause-buttons');
     this.playButton = button('play-button', '');
     onActivate(this.playButton, (via) => options.onPlay(via));
     this.backButton = button('menu-button back-button', '');
     this.backButton.addEventListener('click', () => options.onBack());
-    this.netTestButton = button('menu-button net-test-button', 'Network test');
+    this.netTestButton = button(
+      'menu-button net-test-button',
+      t({ en: 'Network test', de: 'Netzwerktest' }),
+    );
     this.netTestButton.addEventListener('click', () => options.onNetTest());
-    this.restartButton = button('menu-button restart-button', 'Restart scenario');
+    this.restartButton = button('menu-button restart-button', enOnly('Restart scenario'));
     onActivate(this.restartButton, (via) => options.onRestart(via));
-    this.devToolsButton = button('menu-button dev-tools-button', 'Dev tools');
+    this.devToolsButton = button('menu-button dev-tools-button', enOnly('Dev tools'));
     onActivate(this.devToolsButton, (via) => options.onDevTools(via));
     this.buttonRow.append(this.playButton, this.backButton);
     panel.appendChild(this.buttonRow);
@@ -154,7 +220,7 @@ export class PauseScreen {
     panel.appendChild(columns);
 
     const controls = element('section', 'pause-section');
-    controls.appendChild(element('h2', 'pause-heading', 'Controls'));
+    controls.appendChild(element('h2', 'pause-heading', t({ en: 'Controls', de: 'Steuerung' })));
     this.controlsList = element('dl', 'controls-list');
     controls.appendChild(this.controlsList);
     columns.appendChild(controls);
@@ -165,16 +231,17 @@ export class PauseScreen {
 
     const settings = element('section', 'pause-section');
     this.settingsSection = settings;
-    settings.appendChild(element('h2', 'pause-heading', 'Settings'));
+    settings.appendChild(element('h2', 'pause-heading', t(SETTINGS)));
     const change = (): void => options.onSettingsChange({ ...this.settings });
+    if (options.offerLanguage) settings.appendChild(this.languageRow(options));
     const renderDistance = this.slider({
       id: 'setting-render-distance',
-      label: 'Render distance',
+      label: t({ en: 'Render distance', de: 'Sichtweite' }),
       min: RENDER_DISTANCE_MIN,
       max: RENDER_DISTANCE_MAX,
       step: 1,
       value: this.settings.renderDistance,
-      format: (v) => `${v} chunks`,
+      format: (v) => t(CHUNKS, v),
       apply: (v) => {
         this.settings.renderDistance = v;
         change();
@@ -182,12 +249,12 @@ export class PauseScreen {
     });
     const mouseSensitivity = this.slider({
       id: 'setting-sensitivity',
-      label: 'Mouse sensitivity',
+      label: t({ en: 'Mouse sensitivity', de: 'Mausgefühl' }),
       min: MOUSE_SENSITIVITY_MIN,
       max: MOUSE_SENSITIVITY_MAX,
       step: 0.1,
       value: this.settings.mouseSensitivity,
-      format: (v) => `${v.toFixed(1)}×`,
+      format: (v) => times(v),
       apply: (v) => {
         this.settings.mouseSensitivity = v;
         change();
@@ -195,12 +262,12 @@ export class PauseScreen {
     });
     const touchSensitivity = this.slider({
       id: 'setting-touch-sensitivity',
-      label: 'Touch sensitivity',
+      label: t({ en: 'Touch sensitivity', de: 'Touchgefühl' }),
       min: TOUCH_SENSITIVITY_MIN,
       max: TOUCH_SENSITIVITY_MAX,
       step: 0.1,
       value: this.settings.touchSensitivity,
-      format: (v) => `${v.toFixed(1)}×`,
+      format: (v) => times(v),
       apply: (v) => {
         this.settings.touchSensitivity = v;
         change();
@@ -208,12 +275,12 @@ export class PauseScreen {
     });
     const fov = this.slider({
       id: 'setting-fov',
-      label: 'Field of view',
+      label: t({ en: 'Field of view', de: 'Blickfeld' }),
       min: FOV_MIN,
       max: FOV_MAX,
       step: 1,
       value: this.settings.fov,
-      format: (v) => `${v}°`,
+      format: (v) => raw(`${v}°`),
       apply: (v) => {
         this.settings.fov = v;
         change();
@@ -221,12 +288,12 @@ export class PauseScreen {
     });
     const brightness = this.slider({
       id: 'setting-brightness',
-      label: 'Brightness',
+      label: t({ en: 'Brightness', de: 'Helligkeit' }),
       min: 0,
       max: 1,
       step: 0.05,
       value: this.settings.brightness,
-      format: (v) => `${Math.round(v * 100)} %`,
+      format: (v) => raw(`${Math.round(v * 100)} %`),
       apply: (v) => {
         this.settings.brightness = v;
         change();
@@ -234,12 +301,12 @@ export class PauseScreen {
     });
     const padSensitivity = this.slider({
       id: 'setting-pad-sensitivity',
-      label: 'Controller sensitivity',
+      label: t({ en: 'Controller sensitivity', de: 'Controllergefühl' }),
       min: PAD_SENSITIVITY_MIN,
       max: PAD_SENSITIVITY_MAX,
       step: 0.1,
       value: this.settings.padSensitivity,
-      format: (v) => `${v.toFixed(1)}×`,
+      format: (v) => times(v),
       apply: (v) => {
         this.settings.padSensitivity = v;
         change();
@@ -248,12 +315,12 @@ export class PauseScreen {
     // After Phase 8 part B2b (the owner's finding: the radar was too small).
     const radarSize = this.slider({
       id: 'setting-radar-size',
-      label: 'Radar circle size',
+      label: t({ en: 'Radar circle size', de: 'Radargröße' }),
       min: 0,
       max: RADAR_SIZE_MAX,
       step: 1,
       value: this.settings.radarSize,
-      format: (v) => RADAR_SIZE_NAMES[v] ?? '',
+      format: (v) => sizeName(v),
       apply: (v) => {
         this.settings.radarSize = v;
         change();
@@ -262,12 +329,12 @@ export class PauseScreen {
     // Map 1a: the circle's zoom (touch has no key for it) and the symbols of circle and map.
     const circleZoom = this.slider({
       id: 'setting-circle-zoom',
-      label: 'Radar circle zoom',
+      label: t({ en: 'Radar circle zoom', de: 'Radarzoom' }),
       min: 0,
       max: CIRCLE_ZOOM_RADII.length - 1,
       step: 1,
       value: this.settings.circleZoom,
-      format: (v) => `${CIRCLE_ZOOM_RADII[v] ?? ''} blocks`,
+      format: (v) => t(BLOCKS, CIRCLE_ZOOM_RADII[v] ?? ''),
       apply: (v) => {
         this.settings.circleZoom = v;
         change();
@@ -275,12 +342,12 @@ export class PauseScreen {
     });
     const mapSymbolSize = this.slider({
       id: 'setting-map-symbol-size',
-      label: 'Map symbol size',
+      label: t({ en: 'Map symbol size', de: 'Kartensymbole' }),
       min: 0,
       max: MAP_SYMBOL_PX.length - 1,
       step: 1,
       value: this.settings.mapSymbolSize,
-      format: (v) => RADAR_SIZE_NAMES[v] ?? '',
+      format: (v) => sizeName(v),
       apply: (v) => {
         this.settings.mapSymbolSize = v;
         change();
@@ -305,7 +372,10 @@ export class PauseScreen {
       brightness.row,
     );
 
-    const invert = this.switchRow('setting-pad-invert', 'Invert controller look');
+    const invert = this.switchRow(
+      'setting-pad-invert',
+      t({ en: 'Invert controller look', de: 'Controllerblick umkehren' }),
+    );
     this.invertRow = invert.row;
     this.invertSwitch = invert.input;
     this.invertSwitch.checked = this.settings.padInvertY;
@@ -315,7 +385,10 @@ export class PauseScreen {
     });
 
     // Phase 7 part A: movement only; leaves stay visible, targetable and breakable.
-    const leaves = this.switchRow('setting-collide-leaves', 'Collide with leaves');
+    const leaves = this.switchRow(
+      'setting-collide-leaves',
+      t({ en: 'Collide with leaves', de: 'Laub ist fest' }),
+    );
     this.leavesRow = leaves.row;
     // On phones "Collide with leaves" and "Radar circle" share a line (CSS `.half-switch`).
     this.leavesRow.classList.add('half-switch');
@@ -328,7 +401,7 @@ export class PauseScreen {
     settings.appendChild(this.leavesRow);
 
     // Phase 8 part B1: the circle only; the Map tab stays available when it is off.
-    const radar = this.switchRow('setting-radar', 'Radar circle');
+    const radar = this.switchRow('setting-radar', t({ en: 'Radar circle', de: 'Radarkreis' }));
     this.radarRow = radar.row;
     this.radarRow.classList.add('half-switch');
     this.radarSwitch = radar.input;
@@ -346,7 +419,7 @@ export class PauseScreen {
     settings.append(...this.mapRows);
 
     // Touch devices have no F3 key; this switch replaces it.
-    const debug = this.switchRow('setting-debug', 'Debug overlay');
+    const debug = this.switchRow('setting-debug', t(DEBUG_OVERLAY));
     const debugRow = debug.row;
     this.debugSwitch = debug.input;
     this.debugSwitch.addEventListener('change', () =>
@@ -356,7 +429,10 @@ export class PauseScreen {
     this.touchOnly.push(debugRow);
 
     // Lab 1a: the world menu offers "Test lab" while it is on.
-    const devTools = this.switchRow('setting-dev-tools', 'Developer tools');
+    const devTools = this.switchRow(
+      'setting-dev-tools',
+      t({ en: 'Developer tools', de: 'Entwicklertools' }),
+    );
     this.devToolsRow = devTools.row;
     this.devToolsSwitch = devTools.input;
     this.devToolsSwitch.checked = this.settings.devTools;
@@ -368,9 +444,9 @@ export class PauseScreen {
     right.appendChild(settings);
 
     const world = element('section', 'pause-section');
-    world.appendChild(element('h2', 'pause-heading', 'World'));
+    world.appendChild(element('h2', 'pause-heading', t({ en: 'World', de: 'Welt' })));
     const seedLine = element('div', 'seed-line');
-    seedLine.appendChild(element('span', 'seed-label', 'Seed: '));
+    seedLine.appendChild(element('span', 'seed-label', t({ en: 'Seed: ', de: 'Startwert: ' })));
     this.seedValue = element('span', 'seed-value', '');
     seedLine.appendChild(this.seedValue);
     // Whether the world is written to the store: "Saved", "Saving…" or the failure.
@@ -382,14 +458,14 @@ export class PauseScreen {
     link.type = 'text';
     link.readOnly = true;
     this.seedLink = link;
-    link.setAttribute('aria-label', 'Link to this world');
+    setLabel(link, t({ en: 'Link to this world', de: 'Link zu dieser Welt' }));
     world.appendChild(link);
-    const copy = button('copy-link-button', 'Copy link to this world');
+    const copy = button('copy-link-button', t(COPY_LINK));
     copy.addEventListener('click', () => {
       void this.copyLink(link, copy);
     });
     world.appendChild(copy);
-    this.fullscreenButton = button('fullscreen-button', 'Fullscreen');
+    this.fullscreenButton = button('fullscreen-button', t(FULLSCREEN));
     this.fullscreenButton.addEventListener('click', () => {
       if (document.fullscreenElement) options.onFullscreenExit();
       void this.toggleFullscreen();
@@ -409,7 +485,7 @@ export class PauseScreen {
     const pause = kind === 'pause';
     // A world's pause menu (Map 1a: phones leave the map rows to the settings page).
     this.element.classList.toggle('in-world', pause);
-    this.backButton.textContent = this.backLabel();
+    setText(this.backButton, this.backLabel());
     // Where the controller's focus starts and what B does (plan 5.6).
     this.mark(this.playButton, pause, pause);
     this.mark(this.backButton, false, !pause);
@@ -442,14 +518,18 @@ export class PauseScreen {
       this.worldSection.remove();
       this.buttonRow.insertBefore(this.netTestButton, this.backButton.nextSibling);
     }
+    // Every screen is built in one language: only the world menu's settings change it.
+    for (const b of this.languageButtons) b.disabled = pause;
     this.placeFullscreenButton();
     this.renderControls();
   }
 
-  private backLabel(): string {
-    if (this.kind !== 'pause') return 'Back to worlds';
-    if (this.lab !== null) return 'Back to test lab';
-    return this.guest ? 'Leave world' : 'Save and back to worlds';
+  private backLabel(): Shown {
+    if (this.kind !== 'pause') return t(BACK_TO_WORLDS);
+    if (this.lab !== null) return enOnly('Back to test lab');
+    return this.guest
+      ? t({ en: 'Leave world', de: 'Welt verlassen' })
+      : t({ en: 'Save and back to worlds', de: 'Speichern und zu den Welten' });
   }
 
   /**
@@ -474,7 +554,7 @@ export class PauseScreen {
    */
   setLab(name: string | null): void {
     this.lab = name;
-    this.title.textContent = name ?? 'MarkusCraft';
+    setText(this.title, raw(name ?? 'MarkusCraft'));
     this.title.classList.toggle('lab-title', name !== null);
     this.worldSection.hidden = this.guest || name !== null || this.story;
     this.setKind(this.kind);
@@ -500,20 +580,20 @@ export class PauseScreen {
   /** A guest's world is left, not saved; its seed link would open another world. */
   setGuest(guest: boolean): void {
     this.guest = guest;
-    this.backButton.textContent = this.backLabel();
+    setText(this.backButton, this.backLabel());
     this.worldSection.hidden = guest || this.lab !== null || this.story;
   }
 
   /** The world the pause menu is about: its seed and the link that recreates it. */
   setWorld(seed: number): void {
-    this.seedValue.textContent = String(seed);
+    setText(this.seedValue, raw(seed));
     this.seedLink.value = worldLink(seed);
     this.resumed = false;
     this.updatePlayLabel();
   }
 
-  setSaveState(text: string): void {
-    if (this.saveState.textContent !== text) this.saveState.textContent = text;
+  setSaveState(text: Shown): void {
+    if (this.saveState.textContent !== text) setText(this.saveState, text);
   }
 
   /** The fullscreen button lives in the world section, or next to "Back" without one. */
@@ -540,7 +620,7 @@ export class PauseScreen {
     this.controlsList.replaceChildren();
     // The settings page is about no world: it lists everything.
     const gathering = this.gameMode === 'gathering' && this.kind === 'pause';
-    const pick = (action: string, inGathering: string | null | undefined): string | null =>
+    const pick = (action: Text, inGathering: Text | null | undefined): Text | null =>
       gathering && inGathering !== undefined ? inGathering : action;
     if (this.padActive) {
       for (const [glyphs, action, inGathering] of PAD_CONTROLS) {
@@ -549,25 +629,25 @@ export class PauseScreen {
         const term = element('dt', 'control-input control-glyphs');
         for (const glyph of glyphs) term.appendChild(drawGlyph(glyph, 22));
         this.controlsList.appendChild(term);
-        this.controlsList.appendChild(element('dd', 'control-action', text));
+        this.controlsList.appendChild(element('dd', 'control-action', t(text)));
       }
     } else {
       const lines = this.mode === 'touch' ? TOUCH_CONTROLS : CONTROLS;
       for (const [input, action, inGathering] of lines) {
         const text = pick(action, inGathering);
         if (text === null) continue;
-        this.controlsList.appendChild(element('dt', 'control-input', input));
-        this.controlsList.appendChild(element('dd', 'control-action', text));
+        this.controlsList.appendChild(element('dt', 'control-input', t(input)));
+        this.controlsList.appendChild(element('dd', 'control-action', t(text)));
       }
       // A lab world's dev tools (Lab 1b) have a key in mouse mode.
       if (this.mode === 'mouse' && this.lab !== null && this.kind === 'pause') {
-        this.controlsList.appendChild(element('dt', 'control-input', 'F4'));
-        this.controlsList.appendChild(element('dd', 'control-action', 'Dev tools'));
+        this.controlsList.appendChild(element('dt', 'control-input', raw('F4')));
+        this.controlsList.appendChild(element('dd', 'control-action', enOnly('Dev tools')));
       }
     }
     if (this.padWaiting && !this.padActive) {
-      this.controlsList.appendChild(element('dt', 'control-input', 'Controller'));
-      this.controlsList.appendChild(element('dd', 'control-action', PAD_WAITING_TEXT));
+      this.controlsList.appendChild(element('dt', 'control-input', raw('Controller')));
+      this.controlsList.appendChild(element('dd', 'control-action', t(PAD_WAITING_TEXT)));
     }
   }
 
@@ -650,13 +730,13 @@ export class PauseScreen {
   }
 
   private updatePlayLabel(): void {
-    const verb = this.padActive ? 'Press A' : this.mode === 'touch' ? 'Tap' : 'Click';
-    this.playButton.textContent = `${verb} to ${this.resumed ? 'continue' : 'play'}`;
+    const labels = this.resumed ? CONTINUE_LABELS : PLAY_LABELS;
+    setText(this.playButton, t(labels[this.padActive ? 'pad' : this.mode]));
   }
 
   /** Shows a short message under the play button (empty string clears it). */
-  setHint(text: string): void {
-    this.hint.textContent = text;
+  setHint(text: Shown): void {
+    setText(this.hint, text);
   }
 
   get hintText(): string {
@@ -670,51 +750,85 @@ export class PauseScreen {
       else await document.documentElement.requestFullscreen();
     } catch {
       // Some browsers (e.g. on phones of other makers) have no fullscreen for pages.
-      this.setHint('Fullscreen is not available in this browser.');
+      this.setHint(
+        t({
+          en: 'Fullscreen is not available in this browser.',
+          de: 'Vollbild gibt es in diesem Browser nicht.',
+        }),
+      );
     }
   }
 
   private updateFullscreenLabel(): void {
-    this.fullscreenButton.textContent = document.fullscreenElement
-      ? 'Exit fullscreen'
-      : 'Fullscreen';
+    setText(
+      this.fullscreenButton,
+      document.fullscreenElement
+        ? t({ en: 'Exit fullscreen', de: 'Vollbild beenden' })
+        : t(FULLSCREEN),
+    );
   }
 
   private async copyLink(link: HTMLInputElement, button: HTMLButtonElement): Promise<void> {
     try {
       await navigator.clipboard.writeText(link.value);
-      button.textContent = 'Link copied';
+      setText(button, t({ en: 'Link copied', de: 'Link kopiert' }));
     } catch {
       // Clipboard access can be denied; select the text so Ctrl+C works.
       link.focus();
       link.select();
-      button.textContent = 'Press Ctrl+C to copy';
+      setText(button, t({ en: 'Press Ctrl+C to copy', de: 'Zum Kopieren Strg+C drücken' }));
     }
     window.setTimeout(() => {
-      button.textContent = 'Copy link to this world';
+      setText(button, t(COPY_LINK));
     }, 2000);
   }
 
-  private switchRow(id: string, label: string): { row: HTMLElement; input: HTMLInputElement } {
+  private switchRow(id: string, label: Shown): { row: HTMLElement; input: HTMLInputElement } {
     const row = element('label', 'setting-row switch-row');
     row.htmlFor = id;
     row.appendChild(element('span', 'setting-label', label));
     const input = element('input', 'setting-switch');
     input.type = 'checkbox';
     input.id = id;
-    input.setAttribute('aria-label', label);
+    setLabel(input, label);
     row.appendChild(input);
     return { row, input };
   }
 
+  /** "Language / Sprache: English | Deutsch", like the choice rows of the "New world" form. */
+  private languageRow(options: PauseScreenOptions): HTMLElement {
+    const label = raw('Language / Sprache');
+    const row = element('div', 'setting-row language-row');
+    row.appendChild(element('span', 'setting-label', label));
+    const group = element('div', 'language-choice');
+    group.setAttribute('role', 'radiogroup');
+    setLabel(group, label);
+    for (const language of LANGUAGES) {
+      const chosen = language === currentLanguage();
+      const choice = button('menu-button language-button', raw(LANGUAGE_NAMES[language]));
+      choice.classList.toggle('selected', chosen);
+      choice.dataset.language = language;
+      choice.lang = language;
+      choice.setAttribute('role', 'radio');
+      choice.setAttribute('aria-checked', String(chosen));
+      choice.addEventListener('click', () => {
+        if (!chosen) options.onLanguage?.(language);
+      });
+      this.languageButtons.push(choice);
+      group.appendChild(choice);
+    }
+    row.appendChild(group);
+    return row;
+  }
+
   private slider(config: {
     id: string;
-    label: string;
+    label: Shown;
     min: number;
     max: number;
     step: number;
     value: number;
-    format: (value: number) => string;
+    format: (value: number) => Shown;
     apply: (value: number) => void;
   }): SliderHandle {
     const row = element('label', 'setting-row');
@@ -723,7 +837,7 @@ export class PauseScreen {
     const input = element('input', 'setting-input');
     input.type = 'range';
     input.id = config.id;
-    input.setAttribute('aria-label', config.label);
+    setLabel(input, config.label);
     input.min = String(config.min);
     input.max = String(config.max);
     input.step = String(config.step);
@@ -731,7 +845,7 @@ export class PauseScreen {
     const value = element('span', 'setting-value', config.format(config.value));
     input.addEventListener('input', () => {
       const v = Number(input.value);
-      value.textContent = config.format(v);
+      setText(value, config.format(v));
       config.apply(v);
     });
     row.append(input, value);
@@ -739,7 +853,7 @@ export class PauseScreen {
       row,
       set: (v) => {
         input.value = String(v);
-        value.textContent = config.format(v);
+        setText(value, config.format(v));
       },
     };
   }

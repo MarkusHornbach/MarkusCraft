@@ -30,7 +30,7 @@ describe('item facts (Phase 9E1 AC4.2)', () => {
         expect(itemLine(item.id), item.name).toBe(expected);
       } else {
         expect(itemFacts(item.id), item.name).toEqual([]);
-        expect(itemLine(item.id)).toBe(item.label);
+        expect(itemLine(item.id)).toBe(item.label.en);
       }
     }
     // Every listed item exists.

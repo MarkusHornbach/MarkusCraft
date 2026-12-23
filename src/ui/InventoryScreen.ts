@@ -5,7 +5,15 @@ import type { GameMode, ItemStack } from '../actions/playerRecord';
 import { HOTBAR_SLOTS, INVENTORY_SLOTS } from '../game/config';
 import { PALETTE_ITEMS, getItemDef, itemLabel } from '../items/items';
 import type { RecipeStatus } from '../items/recipes';
-import { type InputMode, button, element, onActivate } from './activate';
+import {
+  button,
+  element,
+  onActivate,
+  setLabel,
+  setText,
+  setTitle,
+  type InputMode,
+} from './activate';
 import { InfoLine } from './InfoLine';
 import { SplitChoice } from './SplitChoice';
 import { createItemIcon } from './itemIcon';
@@ -15,14 +23,16 @@ import { MapTab } from './MapTab';
 import type { GuideBookView, GuideTarget } from '../progress/guide';
 import { TasksTab } from './TasksTab';
 import { QuestLine } from './TaskTracker';
+import { CLOSE, INVENTORY, MAP, TASKS } from '../text/common';
+import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
 
 /** The pages of the screen. Creative has them all; Crafting and Tasks only say why not. */
 export type InventoryTab = 'items' | 'crafting' | 'tasks' | 'map';
-const TABS: readonly { tab: InventoryTab; label: string }[] = [
-  { tab: 'items', label: 'Items' },
-  { tab: 'crafting', label: 'Crafting' },
-  { tab: 'tasks', label: 'Tasks' },
-  { tab: 'map', label: 'Map' },
+const TABS: readonly { tab: InventoryTab; label: Text }[] = [
+  { tab: 'items', label: { en: 'Items', de: 'Gegenstände' } },
+  { tab: 'crafting', label: { en: 'Crafting', de: 'Herstellen' } },
+  { tab: 'tasks', label: TASKS },
+  { tab: 'map', label: MAP },
 ];
 
 export interface InventoryScreenOptions {
@@ -55,17 +65,36 @@ export interface InventoryScreenOptions {
   onPage: (target: GuideTarget) => void;
 }
 
-const HINTS: Record<GameMode, string> = {
-  gathering: 'Choose a slot, then another slot to move its items there. The bin throws them away.',
-  creative: 'Choose a block to put it into the selected slot of the bar.',
+const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Platz ${n}` };
+const HINTS: Record<GameMode, Text> = {
+  gathering: {
+    en: 'Choose a slot, then another slot to move its items there. The bin throws them away.',
+    de: 'Wähle einen Platz, dann einen zweiten, um den Inhalt dorthin zu legen. Der Mülleimer wirft ihn weg.',
+  },
+  creative: {
+    en: 'Choose a block to put it into the selected slot of the bar.',
+    de: 'Wähle einen Block, um ihn auf den gewählten Platz der Leiste zu legen.',
+  },
 };
-const TITLES: Record<GameMode, string> = { gathering: 'Inventory', creative: 'Blocks' };
+const TITLES: Record<GameMode, Text> = {
+  gathering: INVENTORY,
+  creative: { en: 'Blocks', de: 'Blöcke' },
+};
 /** The first tab's label: Creative's first page is its palette. */
-const ITEMS_LABELS: Record<GameMode, string> = { gathering: 'Items', creative: 'Blocks' };
+const ITEMS_LABELS: Record<GameMode, Text> = {
+  gathering: { en: 'Items', de: 'Gegenstände' },
+  creative: { en: 'Blocks', de: 'Blöcke' },
+};
 /** What Creative's Crafting and Tasks tabs show instead of the list. */
-const CREATIVE_NOTES: Partial<Record<InventoryTab, string>> = {
-  crafting: 'No crafting in Creative: every block is in the palette.',
-  tasks: 'Tasks belong to Adventure worlds.',
+const CREATIVE_NOTES: Partial<Record<InventoryTab, Text>> = {
+  crafting: {
+    en: 'No crafting in Creative: every block is in the palette.',
+    de: 'In Kreativ gibt es kein Herstellen: Alle Blöcke sind in der Auswahl.',
+  },
+  tasks: {
+    en: 'Tasks belong to Adventure worlds.',
+    de: 'Aufgaben gibt es nur in Abenteuer-Welten.',
+  },
 };
 
 /** Draws a bin with plain shapes: a lid with a handle and a ribbed body. */
@@ -127,7 +156,7 @@ export class InventoryScreen {
   private readonly tasks: TasksTab;
   /** Creative's Crafting and Tasks page: one line of text, nothing focusable. */
   private readonly creativeNote: HTMLElement;
-  /** The "Map" tab (Phase 8 part B1); `Game` hands it to the radar while it is open. */
+  /** The Map tab (Phase 8 part B1); `Game` hands it to the radar while it is open. */
   readonly map: MapTab;
   private tab: InventoryTab = 'items';
   private gameMode: GameMode = 'creative';
@@ -171,12 +200,13 @@ export class InventoryScreen {
     this.title = element('h2', 'inventory-title', '');
     this.tabBar = element('div', 'inventory-tabs');
     this.tabBar.setAttribute('role', 'tablist');
-    for (const { tab, label } of TABS) {
+    for (const { tab, label: text } of TABS) {
+      const label = t(text);
       const choice = button('menu-button inventory-tab', label);
       choice.dataset.tab = tab;
       choice.setAttribute('role', 'tab');
       // The name stays the label when a count follows it ("Crafting 3").
-      choice.setAttribute('aria-label', label);
+      setLabel(choice, label);
       choice.addEventListener('click', () => {
         if (this.tab === tab) return;
         this.setTab(tab);
@@ -190,7 +220,7 @@ export class InventoryScreen {
     this.craftCount = element('span', 'tab-count', '');
     this.craftCount.hidden = true;
     this.tabButtons.get('crafting')?.appendChild(this.craftCount);
-    const close = button('menu-button inventory-close', 'Close');
+    const close = button('menu-button inventory-close', t(CLOSE));
     // The controller's B clicks it when no slot is picked (`back`).
     close.dataset.padBack = '';
     onActivate(close, (via) => options.onClose(via));
@@ -210,7 +240,7 @@ export class InventoryScreen {
       slot.dataset.index = String(index);
       slot.dataset.item = '';
       slot.dataset.itemId = '';
-      slot.setAttribute('aria-label', `Slot ${index + 1}`);
+      setLabel(slot, t(SLOT, index + 1));
       slot.addEventListener('click', () => {
         if (this.picked === null) {
           // Only a slot with something in it can be picked up.
@@ -245,8 +275,8 @@ export class InventoryScreen {
       const choice = button('inv-slot palette-slot', '');
       choice.dataset.item = getItemDef(item)?.name ?? '';
       choice.dataset.itemId = String(item);
-      choice.title = itemLabel(item);
-      choice.setAttribute('aria-label', itemLabel(item));
+      setTitle(choice, itemLabel(item));
+      setLabel(choice, itemLabel(item));
       choice.appendChild(createItemIcon(item, this.tiles));
       choice.addEventListener('click', () => {
         const target = this.picked !== null && this.picked < HOTBAR_SLOTS ? this.picked : null;
@@ -261,8 +291,8 @@ export class InventoryScreen {
     const bar = element('div', 'inventory-bar');
     bar.append(...this.slots.slice(0, HOTBAR_SLOTS));
     this.bin = button('inv-slot inv-bin', '');
-    this.bin.setAttribute('aria-label', 'Bin');
-    this.bin.title = 'Bin';
+    setLabel(this.bin, t({ en: 'Bin', de: 'Mülleimer' }));
+    setTitle(this.bin, t({ en: 'Bin', de: 'Mülleimer' }));
     this.bin.appendChild(binSymbol());
     this.bin.addEventListener('click', () => {
       if (this.picked === null) return;
@@ -301,16 +331,16 @@ export class InventoryScreen {
     this.gameMode = mode;
     this.element.dataset.mode = mode;
     this.quest.setReserved(mode === 'gathering');
-    this.title.textContent = TITLES[mode];
-    this.hint.textContent = HINTS[mode];
+    setText(this.title, t(TITLES[mode]));
+    setText(this.hint, t(HINTS[mode]));
     this.grid.hidden = mode !== 'gathering';
     // Creative counts mean nothing: there is no part of a stack to split off.
     this.gridRow.hidden = mode !== 'gathering';
     this.palette.hidden = mode !== 'creative';
     const items = this.tabButtons.get('items');
     if (items) {
-      items.textContent = ITEMS_LABELS[mode];
-      items.setAttribute('aria-label', ITEMS_LABELS[mode]);
+      setText(items, t(ITEMS_LABELS[mode]));
+      setLabel(items, t(ITEMS_LABELS[mode]));
     }
     // Creative never crafts: no count on its tab.
     if (mode !== 'gathering') this.craftCount.hidden = true;
@@ -343,7 +373,7 @@ export class InventoryScreen {
     this.recipes.element.hidden = this.tab !== 'crafting' || note !== undefined;
     this.tasks.element.hidden = this.tab !== 'tasks' || note !== undefined;
     this.creativeNote.hidden = note === undefined;
-    this.creativeNote.textContent = note ?? '';
+    setText(this.creativeNote, note ? t(note) : '');
     this.map.element.hidden = this.tab !== 'map';
     // The list keeps its scroll position while a world is open.
     if (this.tab === 'crafting' && this.visible && !note) this.recipes.restoreScroll();
@@ -379,17 +409,17 @@ export class InventoryScreen {
    * `locks` names what unlocks each locked recipe ("Level 3"); locked rows are never
    * craftable.
    */
-  setRecipes(statuses: readonly RecipeStatus[], locks: ReadonlyMap<number, string>): void {
+  setRecipes(statuses: readonly RecipeStatus[], locks: ReadonlyMap<number, Shown>): void {
     this.recipes.update(statuses, locks);
     const count = statuses.filter((status) => status.craftable).length;
-    const text = count > 0 ? String(count) : '';
-    if (this.craftCount.textContent !== text) this.craftCount.textContent = text;
+    const text = count > 0 ? raw(count) : '';
+    if (this.craftCount.textContent !== text) setText(this.craftCount, text);
     this.craftCount.hidden = count === 0;
   }
 
   /** The tracked quest's line on top, and the recipe row of its craft target (Polish 4b). */
   setQuest(
-    task: { id: number; label: string; count: string } | null,
+    task: { id: number; label: Shown; count: Shown } | null,
     craftTarget: number | null,
   ): void {
     this.quest.show(task);
@@ -420,15 +450,15 @@ export class InventoryScreen {
       node.replaceChildren();
       node.dataset.item = stack ? (getItemDef(stack.item)?.name ?? 'unknown') : '';
       node.dataset.itemId = stack ? String(stack.item) : '';
-      node.title = stack ? itemLabel(stack.item) : '';
-      node.setAttribute(
-        'aria-label',
-        stack ? `Slot ${index + 1}: ${itemLabel(stack.item)}` : `Slot ${index + 1}`,
+      setTitle(node, stack ? itemLabel(stack.item) : '');
+      setLabel(
+        node,
+        stack ? raw(`${t(SLOT, index + 1)}: ${itemLabel(stack.item)}`) : t(SLOT, index + 1),
       );
       if (!stack) return;
       node.appendChild(createItemIcon(stack.item, this.tiles));
       // Creative blocks are never used up: no numbers there.
-      if (stack.count > 1) node.appendChild(element('span', 'slot-count', String(stack.count)));
+      if (stack.count > 1) node.appendChild(element('span', 'slot-count', raw(stack.count)));
     });
     this.info.refresh();
     if (this.picked === null) return;

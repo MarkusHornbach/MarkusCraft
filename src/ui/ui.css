@@ -657,6 +657,28 @@ canvas {
   color: #ffffff;
 }
 
+.language-row {
+  grid-template-columns: 136px 1fr;
+}
+
+.language-choice {
+  display: flex;
+  gap: 8px;
+}
+
+.language-button {
+  flex: 1;
+  padding: 3px 10px;
+  font-size: 13px;
+  border: 2px solid transparent;
+  box-shadow: none;
+}
+
+.language-button.selected {
+  border-color: #7fd15a;
+  background: rgba(127, 209, 90, 0.22);
+}
+
 .seed-line {
   font-size: 13px;
   margin-bottom: 5px;
@@ -4303,4 +4325,29 @@ button.tasks-page[hidden] {
     padding-right: 10px;
     font-size: 14px;
   }
+}
+
+/* Language 1b: German words are longer; English keeps every size. */
+:lang(de) .world-field-label {
+  width: 70px;
+}
+
+:lang(de) .inventory-tab {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+:lang(de) .world-row-info {
+  gap: 6px;
+  font-size: 12px;
+}
+
+:lang(de) .net-info {
+  grid-template-columns: 144px 1fr;
+}
+
+/* Beside four German tabs and "Schließen" the panel has no room for the title (it never
+   grows); the Map tab hides it on a phone too. */
+:lang(de) .inventory-title {
+  display: none;
 }

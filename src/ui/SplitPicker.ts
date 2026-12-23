@@ -1,7 +1,9 @@
 // The amount picker (Language 1a): how many items of the picked stack move. A small dialog
 // over the inventory or the chest screen: −, +, "1", "Half", "All", then "Choose slot".
 import { CRAFT_HOLD_DELAY_MS, CRAFT_REPEAT_MS } from '../game/config';
-import { type InputMode, button, element, onActivate } from './activate';
+import { button, element, onActivate, setLabel, setText, type InputMode } from './activate';
+import { BACK } from '../text/common';
+import { type Shown, type TextFn, raw, t } from '../text/text';
 
 export interface SplitPickerOptions {
   /** "Choose slot", with the amount shown. */
@@ -11,6 +13,11 @@ export interface SplitPickerOptions {
 }
 
 type Sign = 1 | -1;
+
+const AMOUNT: TextFn<[chosen: number, all: number]> = {
+  en: (chosen, all) => `${chosen} of ${all}`,
+  de: (chosen, all) => `${chosen} von ${all}`,
+};
 
 export class SplitPicker {
   readonly element: HTMLElement;
@@ -60,22 +67,22 @@ export class SplitPicker {
     row.append(this.stepButton(-1), this.count, this.stepButton(1));
 
     const presets = element('div', 'split-row');
-    const preset = (name: string, text: string, amount: () => number): HTMLButtonElement => {
+    const preset = (name: string, text: Shown, amount: () => number): HTMLButtonElement => {
       const node = button(`menu-button split-${name}`, text);
       onActivate(node, () => this.set(amount()));
       return node;
     };
     presets.append(
-      preset('one', '1', () => 1),
-      preset('half', 'Half', () => Math.ceil(this.total / 2)),
-      preset('all', 'All', () => this.total),
+      preset('one', raw('1'), () => 1),
+      preset('half', t({ en: 'Half', de: 'Hälfte' }), () => Math.ceil(this.total / 2)),
+      preset('all', t({ en: 'All', de: 'Alle' }), () => this.total),
     );
 
     const actions = element('div', 'split-actions');
-    const back = button('menu-button split-back', 'Back');
+    const back = button('menu-button split-back', t(BACK));
     back.dataset.padBack = '';
     onActivate(back, (via) => options.onBack(via));
-    this.choose = button('menu-button split-choose', 'Choose slot');
+    this.choose = button('menu-button split-choose', t({ en: 'Choose slot', de: 'Platz wählen' }));
     this.choose.dataset.padDefault = '';
     onActivate(this.choose, () => options.onChoose(this.value));
     actions.append(back, this.choose);
@@ -94,9 +101,9 @@ export class SplitPicker {
   private stepButton(sign: Sign): HTMLButtonElement {
     const node = button(
       `menu-button split-step split-${sign < 0 ? 'less' : 'more'}`,
-      sign < 0 ? '−' : '+',
+      raw(sign < 0 ? '−' : '+'),
     );
-    node.setAttribute('aria-label', sign < 0 ? 'Less' : 'More');
+    setLabel(node, sign < 0 ? t({ en: 'Less', de: 'Weniger' }) : t({ en: 'More', de: 'Mehr' }));
     const press = (): void => {
       this.suppressClick = false;
       this.hold = { sign, seconds: 0, repeats: 0 };
@@ -136,12 +143,12 @@ export class SplitPicker {
 
   private set(amount: number): void {
     this.value = Math.max(1, Math.min(this.total, amount));
-    this.count.textContent = `${this.value} of ${this.total}`;
+    setText(this.count, t(AMOUNT, this.value, this.total));
   }
 
   /** Asks about a stack; the amount starts at half of it, rounded up. */
-  show(label: string, total: number): void {
-    this.title.textContent = label;
+  show(label: Shown, total: number): void {
+    setText(this.title, label);
     this.total = total;
     this.set(Math.ceil(total / 2));
   }

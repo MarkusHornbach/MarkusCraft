@@ -7,6 +7,7 @@ import { type Place, getTerrain } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { type BotRun, HUNT_CHAPTER, RADAR_CHECK_TASKS, playerMinutes } from './Bot';
 import type { ChapterEnemies } from './fight';
+import { english } from '../text/text';
 
 /** Balance targets (plan 5.10), in estimated player minutes (median over the runs). */
 export const TARGETS = {
@@ -59,13 +60,13 @@ export function buildReport(runs: readonly BotRun[]): BotReport {
     playerMinutes(run.tasks.find((t) => t.id === id)?.ms ?? 0);
   const tasks = TASKS.map((t) =>
     row(
-      `${t.id} ${t.label}`,
+      `${t.id} ${english(t.label)}`,
       done.map((r) => minutesOf(r, t.id)),
     ),
   );
   const chapters = CHAPTERS.map((c) =>
     row(
-      `${c.id} ${c.title}`,
+      `${c.id} ${english(c.title)}`,
       done.map((r) =>
         TASKS.filter((t) => t.chapter === c.id).reduce((sum, t) => sum + minutesOf(r, t.id), 0),
       ),
@@ -285,7 +286,7 @@ export function darkBreakRows(
     const stat = (values: number[]) => ({ median: median(values), max: Math.max(...values) });
     rows.push({
       task: task.id,
-      label: `${task.id} ${task.label}`,
+      label: `${task.id} ${english(task.label)}`,
       all: stat(all),
       ores: stat(ores),
     });
@@ -329,7 +330,7 @@ export function formatRadar(runs: readonly BotRun[]): string {
   for (const task of RADAR_CHECK_TASKS) {
     const checks = runs.flatMap((r) => r.radar.filter((c) => c.task === task));
     const found = checks.filter((c) => c.radar !== null);
-    const label = TASKS.find((t) => t.id === task)?.label ?? `#${task}`;
+    const label = english(TASKS.find((t) => t.id === task)?.label ?? `#${task}`);
     const agree = checks.every((c) => JSON.stringify(c.radar) === JSON.stringify(c.bruteForce));
     lines.push(
       `| ${task} ${label} | ${checks[0]?.kind ?? '–'} | ${checks.length} | ${round(median(found.map((c) => c.radar?.dist ?? 0)))} | ${median(found.map((c) => c.radar?.dy ?? 0))} | ${agree ? 'yes' : 'NO'} |`,

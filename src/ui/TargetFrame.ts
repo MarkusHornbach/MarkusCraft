@@ -1,6 +1,8 @@
 // The target frame at the top centre (Polish 3): a creature's name, health bar and "120 / 170"; writes the page only on a change.
 import type { FrameView, HealthTone } from '../combat/targetFrame';
 import { TARGET_FRAME_NOTICE_GAP } from '../game/config';
+import { setText } from './activate';
+import { raw, t } from '../text/text';
 
 export class TargetFrameUi {
   readonly element: HTMLElement;
@@ -49,8 +51,8 @@ export class TargetFrameUi {
     if (view.name !== this.shownName || view.id !== this.shownId) {
       this.shownId = view.id;
       if (view.name !== this.shownName) {
-        this.shownName = view.name;
-        this.name.textContent = view.name;
+        this.shownName = raw(view.name);
+        setText(this.name, raw(view.name));
       }
     }
     if (
@@ -63,7 +65,10 @@ export class TargetFrameUi {
       this.shownDefeated = view.defeated;
       const share = view.max > 0 ? view.health / view.max : 0;
       this.fill.style.width = `${Math.round(share * 1000) / 10}%`;
-      this.count.textContent = view.defeated ? 'Defeated' : `${view.health} / ${view.max}`;
+      setText(
+        this.count,
+        view.defeated ? t({ en: 'Defeated', de: 'Besiegt' }) : raw(`${view.health} / ${view.max}`),
+      );
     }
     if (view.tone !== this.shownTone) {
       this.shownTone = view.tone;

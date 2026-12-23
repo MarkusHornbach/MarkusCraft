@@ -280,7 +280,7 @@ describe('Lab 1a AC2.4: the book', () => {
 
   it('opens Hunting in hunting and unlocks the radar in caves', () => {
     const hunting = resolveScenario(scenarioById('hunting') as Scenario);
-    expect(openChapter(hunting.progress)?.title).toBe('Hunting');
+    expect(openChapter(hunting.progress)?.title).toMatchObject({ en: 'Hunting' });
     const caves = resolveScenario(scenarioById('caves') as Scenario);
     expect(featureUnlocked('radar', caves.record, caves.progress)).toBe(true);
     const fall = resolveScenario(scenarioById('fall') as Scenario);

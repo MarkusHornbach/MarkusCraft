@@ -1,5 +1,7 @@
 // The task tracker (Polish 2): one line in the HUD's top-left corner, "Mine 32 logs  12 / 32".
 // Part of the HUD, so it hides with it. It takes no pointer and no focus.
+import { setText } from './activate';
+import { type Shown, raw } from '../text/text';
 export class TaskTracker {
   readonly element: HTMLElement;
   private readonly label: HTMLElement;
@@ -20,16 +22,16 @@ export class TaskTracker {
   }
 
   /** The task to show (its id, label and count text); null hides the tracker. */
-  show(task: { id: number; label: string; count: string } | null): void {
+  show(task: { id: number; label: Shown; count: Shown } | null): void {
     if (task === null) {
       if (!this.element.hidden) this.element.hidden = true;
       return;
     }
     const id = String(task.id);
     if (this.element.dataset.task !== id) this.element.dataset.task = id;
-    if (this.label.textContent !== task.label) this.label.textContent = task.label;
-    const count = `  ${task.count}`;
-    if (this.count.textContent !== count) this.count.textContent = count;
+    if (this.label.textContent !== task.label) setText(this.label, task.label);
+    const count = raw(`  ${task.count}`);
+    if (this.count.textContent !== count) setText(this.count, count);
     if (this.element.hidden) this.element.hidden = false;
   }
 
@@ -66,17 +68,17 @@ export class QuestLine {
   }
 
   /** The task to show; null leaves the line empty (the height stays). */
-  show(task: { id: number; label: string; count: string } | null): void {
+  show(task: { id: number; label: Shown; count: Shown } | null): void {
     if (task === null) {
       if (this.element.dataset.task !== undefined) delete this.element.dataset.task;
-      if (this.label.textContent !== '') this.label.textContent = '';
-      if (this.count.textContent !== '') this.count.textContent = '';
+      if (this.label.textContent !== '') setText(this.label, '');
+      if (this.count.textContent !== '') setText(this.count, '');
       return;
     }
     const id = String(task.id);
     if (this.element.dataset.task !== id) this.element.dataset.task = id;
-    if (this.label.textContent !== task.label) this.label.textContent = task.label;
-    const count = `  ${task.count}`;
-    if (this.count.textContent !== count) this.count.textContent = count;
+    if (this.label.textContent !== task.label) setText(this.label, task.label);
+    const count = raw(`  ${task.count}`);
+    if (this.count.textContent !== count) setText(this.count, count);
   }
 }

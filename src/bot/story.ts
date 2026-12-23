@@ -20,6 +20,7 @@ import { PLAYER_EYE_HEIGHT, REACH } from '../game/config';
 import { BLOCK_SOLID, Block, getBlockDef } from '../world/blocks';
 import { Bot, type Cell } from './Bot';
 import type { OpenTasksSample, TaskKind, TaskPacing, TimelineEvent } from './pacing';
+import { english } from '../text/text';
 
 /** The sub-goals the solver fulfils (plan 6.17); the run counts each kind it solved. */
 export type SubGoal =
@@ -218,7 +219,8 @@ export class StoryBot {
     const before = { ...this.solved };
     if (task.type === 'flag') {
       this.solveFlag(task.flag ?? '', stack);
-      if (!this.done(task.id)) this.bot.fail(`task "${task.label}" is not done by its flag`);
+      if (!this.done(task.id))
+        this.bot.fail(`task "${english(task.label)}" is not done by its flag`);
     } else {
       this.bot.runTask(task);
     }

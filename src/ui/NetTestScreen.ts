@@ -19,11 +19,19 @@ import {
   testCodeOf,
   testPeerId,
   verdict,
+  verdictOf,
 } from '../net/netTest';
 import { type Connection, type Network, SignalError, type Signaling } from '../net/transport';
-import { button, element } from './activate';
+import { button, element, setLabel, setText } from './activate';
+import { BACK, NO_MULTIPLAYER } from '../text/common';
+import { type Shown, type Text, type TextFn, comma, raw, t } from '../text/text';
 
-export const NET_UNAVAILABLE_TEXT = 'Multiplayer is not available in this build.';
+const NONE = raw('–');
+const UNREACHABLE: Text = { en: 'Unreachable', de: 'Nicht erreichbar' };
+const CONNECT_TO: TextFn<[code: string]> = {
+  en: (code) => `Connect to ${code}`,
+  de: (code) => `Verbinden mit ${code}`,
+};
 /** How often a new code is tried when the id is taken. */
 const CODE_ATTEMPTS = 5;
 /** The statistics are read this often until the candidate pair is known. */
@@ -55,6 +63,10 @@ export interface NetTestState {
   mbPerS: number | null;
   remoteBrowser: string | null;
   verdict: string;
+}
+
+function decimal(value: string, unit: string): Shown {
+  return t({ en: `${value} ${unit}`, de: `${comma(value)} ${unit}` });
 }
 
 interface InfoRow {
@@ -100,46 +112,56 @@ export class NetTestScreen {
     this.element = element('div', 'net-test-screen hidden');
     const panel = element('div', 'net-test-panel');
     this.element.appendChild(panel);
-    panel.appendChild(element('h1', 'net-test-title', 'Network test'));
+    panel.appendChild(
+      element('h1', 'net-test-title', t({ en: 'Network test', de: 'Netzwerktest' })),
+    );
 
     const info = element('dl', 'net-info');
-    const row = (list: HTMLElement, label: string, name: string): InfoRow => {
+    const row = (list: HTMLElement, label: Shown, name: string): InfoRow => {
       list.appendChild(element('dt', 'net-label', label));
-      const value = element('dd', `net-value net-${name}`, '–');
+      const value = element('dd', `net-value net-${name}`, NONE);
       list.appendChild(value);
       return { value };
     };
-    const buildRow = row(info, 'Build', 'build');
-    buildRow.value.textContent = options.build;
+    const buildRow = row(info, t({ en: 'Build', de: 'Version' }), 'build');
+    setText(buildRow.value, raw(options.build));
     this.rows = {
-      multiplayer: row(info, 'Multiplayer', 'multiplayer'),
-      signalHost: row(info, 'Signaling host', 'signal-host'),
-      ice: row(info, 'ICE servers', 'ice'),
-      signaling: row(info, 'Signaling', 'signaling'),
-      discovery: row(info, 'Discovery', 'discovery'),
-      code: row(info, 'Your test code', 'code'),
+      multiplayer: row(info, t({ en: 'Multiplayer', de: 'Mehrspieler' }), 'multiplayer'),
+      signalHost: row(info, t({ en: 'Signaling host', de: 'Verbindungsserver' }), 'signal-host'),
+      ice: row(info, t({ en: 'ICE servers', de: 'ICE-Server' }), 'ice'),
+      signaling: row(info, t({ en: 'Signaling', de: 'Verbindung zum Server' }), 'signaling'),
+      discovery: row(info, t({ en: 'Discovery', de: 'Raumliste' }), 'discovery'),
+      code: row(info, t({ en: 'Your test code', de: 'Dein Testcode' }), 'code'),
     };
     panel.appendChild(info);
 
-    this.unavailable = element('div', 'net-unavailable', NET_UNAVAILABLE_TEXT);
+    this.unavailable = element('div', 'net-unavailable', t(NO_MULTIPLAYER));
     this.unavailable.setAttribute('role', 'status');
     panel.appendChild(this.unavailable);
 
     this.body = element('div', 'net-body');
     const othersSection = element('section', 'net-section');
-    othersSection.appendChild(element('h2', 'pause-heading', 'Others testing now'));
+    othersSection.appendChild(
+      element(
+        'h2',
+        'pause-heading',
+        t({ en: 'Others testing now', de: 'Andere, die gerade testen' }),
+      ),
+    );
     this.othersList = element('div', 'net-others');
     othersSection.appendChild(this.othersList);
     this.body.appendChild(othersSection);
 
     const resultSection = element('section', 'net-section');
-    resultSection.appendChild(element('h2', 'pause-heading', 'Connection'));
+    resultSection.appendChild(
+      element('h2', 'pause-heading', t({ en: 'Connection', de: 'Verbindung' })),
+    );
     const resultList = element('dl', 'net-info');
     this.results = {
-      pair: row(resultList, 'Candidate pair', 'pair'),
-      rtt: row(resultList, 'Round trip', 'rtt'),
-      throughput: row(resultList, 'Throughput', 'throughput'),
-      remote: row(resultList, 'Other device', 'remote'),
+      pair: row(resultList, t({ en: 'Candidate pair', de: 'Kandidatenpaar' }), 'pair'),
+      rtt: row(resultList, t({ en: 'Round trip', de: 'Laufzeit' }), 'rtt'),
+      throughput: row(resultList, t({ en: 'Throughput', de: 'Durchsatz' }), 'throughput'),
+      remote: row(resultList, t({ en: 'Other device', de: 'Anderes Gerät' }), 'remote'),
     };
     resultSection.appendChild(resultList);
     this.verdictLine = element('div', 'net-verdict');
@@ -155,9 +177,12 @@ export class NetTestScreen {
       this.useStun = !this.useStun;
       this.restart();
     });
-    const copy = button('menu-button net-copy-button', 'Copy result');
+    const copy = button(
+      'menu-button net-copy-button',
+      t({ en: 'Copy result', de: 'Ergebnis kopieren' }),
+    );
     copy.addEventListener('click', () => this.copy());
-    const back = button('menu-button net-back-button', 'Back');
+    const back = button('menu-button net-back-button', t(BACK));
     back.dataset.padDefault = '';
     back.dataset.padBack = '';
     back.addEventListener('click', () => options.onBack());
@@ -174,7 +199,7 @@ export class NetTestScreen {
   open(): void {
     this.visible = true;
     this.element.classList.remove('hidden');
-    this.status.textContent = '';
+    setText(this.status, '');
     this.start();
   }
 
@@ -423,15 +448,18 @@ export class NetTestScreen {
     }
   }
 
-  private verdictText(): string {
-    if (!this.options.config.signal) return '';
+  private verdictText(): Shown {
+    return this.options.config.signal ? verdict(this.verdictInput()) : '';
+  }
+
+  private verdictInput(): VerdictInput {
     const signal = this.signal === 'off' ? 'connecting' : this.signal;
-    return verdict({
+    return {
       signal,
       discovery: this.discovery,
       connect: this.connectState,
       run: this.run?.view ?? null,
-    });
+    };
   }
 
   private render(): void {
@@ -440,41 +468,58 @@ export class NetTestScreen {
     this.unavailable.hidden = available;
     this.body.hidden = !available;
     this.stunButton.hidden = !available;
-    const set = (row: InfoRow, text: string): void => {
-      if (row.value.textContent !== text) row.value.textContent = text;
+    const set = (row: InfoRow, text: Shown): void => {
+      if (row.value.textContent !== text) setText(row.value, text);
     };
-    set(this.rows.multiplayer, available ? 'Available' : 'Not available in this build');
-    set(this.rows.signalHost, config.signal?.host ?? '–');
+    set(
+      this.rows.multiplayer,
+      available
+        ? t({ en: 'Available', de: 'Verfügbar' })
+        : t({ en: 'Not available in this build', de: 'In dieser Version nicht' }),
+    );
+    set(this.rows.signalHost, config.signal ? raw(config.signal.host) : NONE);
     const ice = this.iceServers();
     set(
       this.rows.ice,
       ice.length > 0
-        ? ice.map((s) => s.urls).join(', ')
+        ? raw(ice.map((s) => s.urls).join(', '))
         : this.useStun
-          ? 'None'
-          : 'None (STUN off)',
+          ? t({ en: 'None', de: 'Keine' })
+          : t({ en: 'None (STUN off)', de: 'Keine (STUN aus)' }),
     );
-    const signalText: Record<NetTestState['signaling'], string> = {
-      off: '–',
-      connecting: 'Connecting…',
-      open: 'Connected',
-      unreachable: 'Unreachable',
-      lost: 'Lost, reconnecting…',
+    const signalText: Record<NetTestState['signaling'], Shown> = {
+      off: NONE,
+      connecting: t({ en: 'Connecting…', de: 'Verbinde …' }),
+      open: t({ en: 'Connected', de: 'Verbunden' }),
+      unreachable: t(UNREACHABLE),
+      lost: t({ en: 'Lost, reconnecting…', de: 'Abgebrochen, neuer Versuch …' }),
     };
-    set(this.rows.signaling, available ? signalText[this.signal] : '–');
-    const discoveryText = { on: 'On', off: 'Off', unreachable: 'Unreachable' };
-    set(this.rows.discovery, this.discovery ? discoveryText[this.discovery] : '–');
-    set(this.rows.code, this.code ?? '–');
-    this.stunButton.textContent = `Use STUN: ${this.useStun ? 'on' : 'off'}`;
+    set(this.rows.signaling, available ? signalText[this.signal] : NONE);
+    const discoveryText = {
+      on: t({ en: 'On', de: 'An' }),
+      off: t({ en: 'Off', de: 'Aus' }),
+      unreachable: t(UNREACHABLE),
+    };
+    set(this.rows.discovery, this.discovery ? discoveryText[this.discovery] : NONE);
+    set(this.rows.code, this.code === null ? NONE : raw(this.code));
+    setText(
+      this.stunButton,
+      this.useStun
+        ? t({ en: 'Use STUN: on', de: 'STUN benutzen: an' })
+        : t({ en: 'Use STUN: off', de: 'STUN benutzen: aus' }),
+    );
     this.stunButton.setAttribute('aria-checked', String(this.useStun));
     this.renderOthers();
     const run = this.run?.view ?? null;
-    set(this.results.pair, this.pair ? pairText(this.pair) : '–');
-    set(this.results.rtt, run?.rttMs != null ? `${run.rttMs.toFixed(1)} ms` : '–');
-    set(this.results.throughput, run?.mbPerS != null ? `${run.mbPerS.toFixed(2)} MB/s` : '–');
-    set(this.results.remote, run?.remoteBrowser ?? '–');
+    set(this.results.pair, this.pair ? raw(pairText(this.pair)) : NONE);
+    set(this.results.rtt, run?.rttMs != null ? decimal(run.rttMs.toFixed(1), 'ms') : NONE);
+    set(
+      this.results.throughput,
+      run?.mbPerS != null ? decimal(run.mbPerS.toFixed(2), 'MB/s') : NONE,
+    );
+    set(this.results.remote, run?.remoteBrowser ? raw(run.remoteBrowser) : NONE);
     const text = this.verdictText();
-    if (this.verdictLine.textContent !== text) this.verdictLine.textContent = text;
+    if (this.verdictLine.textContent !== text) setText(this.verdictLine, text);
     this.verdictLine.dataset.ok = String(run?.phase === 'done');
   }
 
@@ -484,16 +529,34 @@ export class NetTestScreen {
     this.othersList.dataset.key = key;
     const rows: HTMLElement[] = [];
     if (this.discovery === 'off') {
-      rows.push(element('div', 'net-empty', 'Not listed: discovery is off on this server.'));
+      rows.push(
+        element(
+          'div',
+          'net-empty',
+          t({
+            en: 'Not listed: discovery is off on this server.',
+            de: 'Nicht aufgeführt: Dieser Server hat keine Raumliste.',
+          }),
+        ),
+      );
     } else if (this.others.length === 0) {
-      rows.push(element('div', 'net-empty', 'Nobody else right now.'));
+      rows.push(
+        element(
+          'div',
+          'net-empty',
+          t({ en: 'Nobody else right now.', de: 'Gerade niemand sonst.' }),
+        ),
+      );
     }
     for (const code of this.others) {
       const row = element('div', 'net-other');
       row.dataset.code = code;
-      row.appendChild(element('span', 'net-other-code', code));
-      const connect = button('menu-button net-connect-button', 'Connect');
-      connect.setAttribute('aria-label', `Connect to ${code}`);
+      row.appendChild(element('span', 'net-other-code', raw(code)));
+      const connect = button(
+        'menu-button net-connect-button',
+        t({ en: 'Connect', de: 'Verbinden' }),
+      );
+      setLabel(connect, t(CONNECT_TO, code));
       connect.disabled = this.connectState === 'connecting';
       connect.addEventListener('click', () => void this.connectTo(code));
       row.appendChild(connect);
@@ -513,14 +576,20 @@ export class NetTestScreen {
       pair: this.pair,
       rttMs: run?.rttMs ?? null,
       mbPerS: run?.mbPerS ?? null,
-      verdict: this.verdictText(),
+      verdict: verdictOf(this.verdictInput())?.en ?? '',
     });
     const refused = (): void => {
-      this.status.textContent = 'Copying is not allowed here.';
+      setText(
+        this.status,
+        t({
+          en: 'Copying is not allowed here.',
+          de: 'Kopieren ist hier nicht erlaubt.',
+        }),
+      );
     };
     try {
       navigator.clipboard.writeText(text).then(() => {
-        this.status.textContent = 'Copied';
+        setText(this.status, t({ en: 'Copied', de: 'Kopiert' }));
       }, refused);
     } catch {
       refused();

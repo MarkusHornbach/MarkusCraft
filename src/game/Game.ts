@@ -86,6 +86,7 @@ import {
   newChapterText,
   trackedNotice,
 } from '../progress/guide';
+import { chooseLanguage, withLanguage } from '../text/choice';
 import { InventoryScreen } from '../ui/InventoryScreen';
 import { type InputMode, PauseScreen, SAVE_FAILED_TEXT } from '../ui/PauseScreen';
 import {
@@ -102,8 +103,8 @@ import type { NetTestScreen } from '../ui/NetTestScreen';
 import type { Network } from '../net/transport';
 import type { Welcome } from '../net/protocol';
 import { worldHash } from '../net/snapshot';
-import { Multiplayer } from './multiplayer';
-import { JoinSection, type RoomListView, TEXT_UNAVAILABLE } from '../ui/JoinSection';
+import { Multiplayer, RoomProblem } from './multiplayer';
+import { JoinSection, type RoomListView } from '../ui/JoinSection';
 import { RoomPanel } from '../ui/RoomPanel';
 import { PlayerSection } from '../ui/PlayerSection';
 import { lookById, lookForKey } from '../player/looks';
@@ -278,6 +279,17 @@ import type { GameParams } from './urlParams';
 import { type ReleaseLock, acquireWorldLock } from './worldLock';
 import { type LabWorld, labSetFlags, labWorld } from './lab';
 import { LabTools } from './LabTools';
+import { BACK, CLOSE, INVENTORY_FULL, CRAFT, NO_MULTIPLAYER } from '../text/common';
+import {
+  type Language,
+  type Shown,
+  type Text,
+  type TextFn,
+  enOnly,
+  raw,
+  t,
+  tableText,
+} from '../text/text';
 
 /** If the browser has not captured the mouse this long after a request, the game pauses. */
 const POINTER_LOCK_WAIT_MS = 1000;
@@ -349,16 +361,40 @@ type GameSession = Session & {
   readonly storyState?: StoryState | null;
 };
 
-/** A problem the world menu tells the player about. */
-class MenuProblem extends Error {}
+const ZOOM: Text = { en: 'Zoom', de: 'Zoom' };
+const FOOD_LIMIT: TextFn<[max: number]> = {
+  en: (max) => `You can carry only ${max} pieces of food`,
+  de: (max) => `Du kannst nur ${max} Stück Essen tragen`,
+};
 
-const TEXT_OTHER_TAB = 'This world is open in another tab.';
-const TEXT_NOT_OPENED = 'This world could not be opened.';
+/** A problem the world menu tells the player about. */
+class MenuProblem extends Error {
+  constructor(readonly text: Text) {
+    super(text.en);
+  }
+}
+
+const TEXT_OTHER_TAB: Text = {
+  en: 'This world is open in another tab.',
+  de: 'Diese Welt ist schon in einem anderen Tab offen.',
+};
+const TEXT_NOT_OPENED: Text = {
+  en: 'This world could not be opened.',
+  de: 'Diese Welt ließ sich nicht öffnen.',
+};
 /** Storage 1b: texts of the Pi worlds. */
-const TEXT_PI_LIST_FAILED = 'Worlds on the Pi cannot be shown right now.';
-const TEXT_OPEN_ELSEWHERE =
-  'This world is open on another device. Try again in a minute or two if it was closed there.';
-const TEXT_PI_UNREACHABLE = 'The Pi cannot be reached.';
+const TEXT_PI_LIST_FAILED: Text = {
+  en: 'Worlds on the Pi cannot be shown right now.',
+  de: 'Die Welten auf dem Pi können gerade nicht gezeigt werden.',
+};
+const TEXT_OPEN_ELSEWHERE: Text = {
+  en: 'This world is open on another device. Try again in a minute or two if it was closed there.',
+  de: 'Diese Welt ist auf einem anderen Gerät offen. Wurde sie dort geschlossen, versuche es in ein bis zwei Minuten noch einmal.',
+};
+const TEXT_PI_UNREACHABLE: Text = {
+  en: 'The Pi cannot be reached.',
+  de: 'Der Pi ist nicht erreichbar.',
+};
 /** Guide 1a: the creature states that count as a fight (names of `STATE_NAMES`). */
 const GUIDE_FIGHT_STATES: ReadonlySet<string> = new Set([
   'chase',
@@ -368,40 +404,71 @@ const GUIDE_FIGHT_STATES: ReadonlySet<string> = new Set([
   'lunge',
   'dazed',
 ]);
-const TEXT_NOT_CREATED = 'The world could not be created. Free up storage space.';
-const TEXT_NO_STORAGE = 'Worlds cannot be saved in this browser window.';
+const TEXT_NOT_CREATED: Text = {
+  en: 'The world could not be created. Free up storage space.',
+  de: 'Die Welt ließ sich nicht erstellen. Bitte Speicherplatz frei machen.',
+};
+const TEXT_NO_STORAGE: Text = {
+  en: 'Worlds cannot be saved in this browser window.',
+  de: 'In diesem Browserfenster können keine Welten gespeichert werden.',
+};
 /** A story world saved with an older version of its story (Kit 1a). */
-const TEXT_STORY_UPDATED = 'This story was updated';
-const TEXT_INVENTORY_FULL = 'Inventory full';
-const TEXT_CHEST_FULL = "No room for the chest's items";
-const TEXT_CHEST_NOT_EMPTY = 'Empty the chest first';
+const TEXT_STORY_UPDATED: Text = {
+  en: 'This story was updated',
+  de: 'Diese Geschichte wurde geändert',
+};
+const TEXT_CHEST_FULL: Text = {
+  en: "No room for the chest's items",
+  de: 'Kein Platz für den Inhalt der Truhe',
+};
+const TEXT_CHEST_NOT_EMPTY: Text = { en: 'Empty the chest first', de: 'Leere zuerst die Truhe' };
 /** Eating at full health (Phase 9 part C). */
-const TEXT_NOT_HURT = 'You are not hurt';
+const TEXT_NOT_HURT: Text = { en: 'You are not hurt', de: 'Du bist nicht verletzt' };
 /** The campfire's messages (Camp 1b). */
-const TEXT_RESPAWN_SET = 'Respawn point set';
-const TEXT_RESPAWN_GONE = 'Your respawn point is gone';
-const TEXT_REST_DANGER = "You can't rest now";
+const TEXT_RESPAWN_SET: Text = { en: 'Respawn point set', de: 'Aufwachpunkt gesetzt' };
+const TEXT_RESPAWN_GONE: Text = {
+  en: 'Your respawn point is gone',
+  de: 'Dein Aufwachpunkt ist weg',
+};
+const TEXT_REST_DANGER: Text = { en: "You can't rest now", de: 'Du kannst jetzt nicht ruhen' };
 /** Feeding a fire with an enemy after the player, and a second piece while one heals (Trial 1c). */
-const TEXT_FIRE_DANGER = 'Not with an enemy near';
-const TEXT_FIRE_BURNING = 'The fire already heals you';
-const TEXT_FIRE_FED = 'The fire heals you';
-const TEXT_RESTED = 'You rested until morning';
-const TEXT_REST_LOCKED = 'Not in this story';
+const TEXT_FIRE_DANGER: Text = {
+  en: 'Not with an enemy near',
+  de: 'Nicht, solange ein Gegner in der Nähe ist',
+};
+const TEXT_FIRE_BURNING: Text = {
+  en: 'The fire already heals you',
+  de: 'Das Feuer heilt dich schon',
+};
+const TEXT_FIRE_FED: Text = { en: 'The fire heals you', de: 'Das Feuer heilt dich' };
+const TEXT_RESTED: Text = { en: 'You rested until morning', de: 'Du hast bis zum Morgen geruht' };
+const TEXT_REST_LOCKED: Text = { en: 'Not in this story', de: 'Nicht in dieser Geschichte' };
 /** The hint bar of the chest screen (Phase 8 part B3a2). */
-const CHEST_HINTS: PadHint[] = [
-  { glyphs: ['A'], text: 'Move' },
-  { glyphs: ['X'], text: 'Quick move' },
-  { glyphs: ['Y'], text: 'Close' },
-];
-const TEXT_NEEDS_PICKAXE = 'Needs a pickaxe';
-const TEXT_NEEDS_SUPPORT = 'Needs a block underneath';
+function chestHints(): PadHint[] {
+  return [
+    { glyphs: ['A'], text: t({ en: 'Move', de: 'Bewegen' }) },
+    { glyphs: ['X'], text: t({ en: 'Quick move', de: 'Schnell bewegen' }) },
+    { glyphs: ['Y'], text: t(CLOSE) },
+  ];
+}
+const TEXT_NEEDS_PICKAXE: Text = { en: 'Needs a pickaxe', de: 'Braucht eine Spitzhacke' };
+const TEXT_NEEDS_SUPPORT: Text = {
+  en: 'Needs a block underneath',
+  de: 'Braucht einen Block darunter',
+};
 /** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
-const TEXT_PROTECTED = 'This place is protected';
-const TEXT_PROTECTED_AREA = 'Protected area';
-const TEXT_NEEDS_STONE_PICKAXE = 'Needs a stone pickaxe';
-const TEXT_PAD_CONNECTED = 'Controller connected';
-const TEXT_PAD_DISCONNECTED = 'Controller disconnected';
-const TEXT_PAD_UNSUPPORTED = 'This controller is not supported';
+const TEXT_PROTECTED: Text = { en: 'This place is protected', de: 'Dieser Ort ist geschützt' };
+const TEXT_PROTECTED_AREA: Text = { en: 'Protected area', de: 'Geschütztes Gebiet' };
+const TEXT_NEEDS_STONE_PICKAXE: Text = {
+  en: 'Needs a stone pickaxe',
+  de: 'Braucht eine Steinspitzhacke',
+};
+const TEXT_PAD_CONNECTED: Text = { en: 'Controller connected', de: 'Controller verbunden' };
+const TEXT_PAD_DISCONNECTED: Text = { en: 'Controller disconnected', de: 'Controller getrennt' };
+const TEXT_PAD_UNSUPPORTED: Text = {
+  en: 'This controller is not supported',
+  de: 'Dieser Controller geht hier nicht',
+};
 
 /** A timed break as the screen shows it: the cell and how far it has come (0..1). */
 interface BreakView {
@@ -556,17 +623,17 @@ export class Game {
   private readonly signPanel: SignPanel;
   private signOpen: { x: number; y: number; z: number } | null = null;
   /** Trial 1f: the place text of the open slate, and the slate closed last with its page. */
-  private slateRead: readonly string[] | null = null;
+  private slateRead: readonly (Text | string)[] | null = null;
   private slateClosed: {
     x: number;
     y: number;
     z: number;
-    lines: readonly string[];
+    lines: readonly (Text | string)[];
     page: 1 | 2;
     atMs: number;
   } | null = null;
   /** Trial 1f: the last notice of the story while a sign covered the notice line. */
-  private signSay: string | null = null;
+  private signSay: Shown | null = null;
   private readonly guidePanel: GuidePanel;
   private readonly trashConfirm: TrashConfirm;
   /** Guide 1a: the slot the bin's question is about, as the screen showed it. */
@@ -589,7 +656,7 @@ export class Game {
   /** Simulation time of the last damage the player took, or null. */
   private lastHurtMs: number | null = null;
   /** The count part of the tracker's line as shown now (the test API reads it). */
-  private trackerCountShown = '';
+  private trackerCountShown: Shown = '';
   /** Guide 1b: the story camps that hold now (any role), for the hunt target. */
   private storyCampsHeld: readonly PlacedStoryCamp[] = [];
   /** Guide 1b: the empty sockets of a task's site, worked out once per simulation step. */
@@ -634,14 +701,14 @@ export class Game {
   /** A controller notice in play ("Controller connected") and the action time it stays until. */
   private readonly padNotice = new TimedNotice();
   /** Progress notices waiting their turn, and the one shown until its time (Phase 8). */
-  private progressQueue: string[] = [];
-  private progressShown: { text: string; untilMs: number } | null = null;
+  private progressQueue: Shown[] = [];
+  private progressShown: { text: Shown; untilMs: number } | null = null;
   private readonly progressNotice: ProgressNotice;
   /** The HUD's "Locked: Level 3" after a refused craft, until this action time. */
   private lockedUntilMs = -1;
-  private lockedText = '';
+  private lockedText: Shown = '';
   /** The controller notice last shown, which a menu clears once the controller is used. */
-  private menuPadNotice: string | null = null;
+  private menuPadNotice: Shown | null = null;
   /** Smoothed frames per second for the debug overlay. */
   private fps = 0;
   private readonly perf = new PerfStats();
@@ -666,7 +733,7 @@ export class Game {
   private playerSection: PlayerSection | null = null;
   private roomPanel: RoomPanel | null = null;
   /** The line of the room panel ("Opening…", an error, "Link copied"). */
-  private roomMessage = '';
+  private roomMessage: Shown = '';
   /** When the room list was last asked for, and whether an answer is pending. */
   private roomListAt = -Infinity;
   private roomListPending = false;
@@ -710,7 +777,7 @@ export class Game {
   /** The respawn point of the last record shown (Camp 1b). */
   private lastRespawn: PlayerRecord['respawn'] = null;
   /** The campfire's message (Camp 1b) and until when it shows. */
-  private campText = '';
+  private campText: Shown = '';
   private campUntilMs = -1;
   /** Gathering: the session confirmed the break that the held button is working on. */
   private breakActive = false;
@@ -724,7 +791,7 @@ export class Game {
   /** "Inventory full" shows until this action time. */
   private fullUntilMs = -1;
   /** What the "full" message says: the inventory, or a chest's items (Phase 8 part B3a). */
-  private fullText = TEXT_INVENTORY_FULL;
+  private fullText = t(INVENTORY_FULL);
   /** Until when "Empty the chest first" shows, after a refused Creative break. */
   private notEmptyUntilMs = -1;
   /** Until when "Needs a block underneath" shows, after a refused torch. */
@@ -798,11 +865,11 @@ export class Game {
       onFrame: (frame, target, elapsedMs) => this.onPadFrame(frame, target, elapsedMs),
       onUse: () => this.setPadActive(true),
       onConnect: () => {
-        this.showPadNotice(TEXT_PAD_CONNECTED);
+        this.showPadNotice(t(TEXT_PAD_CONNECTED));
         this.pauseScreen?.setPadWaiting(!this.padSeen);
       },
       onDisconnect: () => this.onPadDisconnect(),
-      onUnsupported: () => this.showPadNotice(TEXT_PAD_UNSUPPORTED),
+      onUnsupported: () => this.showPadNotice(t(TEXT_PAD_UNSUPPORTED)),
     });
     this.gamepad.setLook(this.settings.padSensitivity, this.settings.padInvertY);
     this.focus = new FocusManager({
@@ -813,7 +880,7 @@ export class Game {
         root === this.inventoryScreen.element
           ? this.inventoryHints(element)
           : root === this.chestScreen.element
-            ? [...CHEST_HINTS]
+            ? [...chestHints()]
             : null,
     });
 
@@ -1040,6 +1107,8 @@ export class Game {
         onNetTest: () => void this.openNetTest(),
         onRestart: (via) => this.restartScenario(via),
         onDevTools: (via) => this.openDevToolsFromPause(via),
+        offerLanguage: chooseLanguage(window.location.search, null).offered,
+        onLanguage: (language) => this.changeLanguage(language),
       });
       document.addEventListener('fullscreenchange', () => {
         this.orientationQuietUntil = performance.now() + FULLSCREEN_SETTLE_MS;
@@ -1370,7 +1439,7 @@ export class Game {
     this.mapDev = NO_DEV;
     this.session = this.createSession(meta.player);
     this.lastHealth = meta.player.health;
-    if (updated) this.progressQueue.push(TEXT_STORY_UPDATED);
+    if (updated) this.progressQueue.push(t(TEXT_STORY_UPDATED));
     this.autosave = this.createAutosave();
     this.hud.setSlots(meta.player.slots);
     this.hud.setSelected(this.selectedSlot, false);
@@ -1536,7 +1605,7 @@ export class Game {
       device = await IdbStore.open();
     } catch {
       // Private windows of some browsers have no IndexedDB: play without saving.
-      this.worldMenu?.setMessage(TEXT_NO_STORAGE);
+      this.worldMenu?.setMessage(t(TEXT_NO_STORAGE));
     }
     this.piStore = this.piConfig ? this.createPiStore(this.piConfig) : null;
     this.routed = new RoutedStore(device, this.piStore);
@@ -1563,13 +1632,13 @@ export class Game {
       if (this.routed) {
         const { entries, piFailed } = await this.routed.listLocated();
         this.worldMenu?.setWorlds(entries);
-        if (piFailed) this.worldMenu?.setMessage(TEXT_PI_LIST_FAILED);
+        if (piFailed) this.worldMenu?.setMessage(t(TEXT_PI_LIST_FAILED));
       } else {
         this.worldMenu?.setWorlds(await this.store.list());
       }
     } catch {
       this.worldMenu?.setWorlds([]);
-      this.worldMenu?.setMessage(TEXT_NO_STORAGE);
+      this.worldMenu?.setMessage(t(TEXT_NO_STORAGE));
     }
   }
 
@@ -1669,8 +1738,13 @@ export class Game {
   }
 
   /** What is wrong with saving the open world, as one text; null when nothing is. */
-  private currentSaveProblem(): string | null {
-    return saveProblem(this.autosave.lastFailure, this.keeper?.state ?? null, SAVE_FAILED_TEXT);
+  private currentSaveProblem(): Shown | null {
+    const problem = saveProblem(
+      this.autosave.lastFailure,
+      this.keeper?.state ?? null,
+      SAVE_FAILED_TEXT,
+    );
+    return problem === null ? null : t(problem);
   }
 
   private async newWorldAt(location: WorldLocation, meta: WorldMeta): Promise<void> {
@@ -1792,7 +1866,7 @@ export class Game {
       this.dropUnwantedLock();
       this.endPiWorld();
       await this.refreshWorldList();
-      this.worldMenu?.setMessage(error instanceof MenuProblem ? error.message : TEXT_NOT_OPENED);
+      this.worldMenu?.setMessage(t(error instanceof MenuProblem ? error.text : TEXT_NOT_OPENED));
     } finally {
       this.setMenuBusy(false);
     }
@@ -1829,7 +1903,7 @@ export class Game {
       await this.saveNow();
       // An unsaved world is not closed: the pause menu shows why.
       if (this.autosave.lastError !== null) {
-        this.pauseScreen?.setHint(this.currentSaveProblem() ?? SAVE_FAILED_TEXT);
+        this.pauseScreen?.setHint(this.currentSaveProblem() ?? t(SAVE_FAILED_TEXT));
         return;
       }
       this.closeWorld();
@@ -1868,14 +1942,14 @@ export class Game {
       try {
         release = await this.lockWorld(id);
       } catch (error) {
-        this.worldMenu?.setMessage(error instanceof MenuProblem ? error.message : TEXT_NOT_OPENED);
+        this.worldMenu?.setMessage(t(error instanceof MenuProblem ? error.text : TEXT_NOT_OPENED));
         return;
       }
       try {
         await this.store.delete(id);
         this.worldMenu?.setMessage('');
       } catch {
-        this.worldMenu?.setMessage(TEXT_NOT_OPENED);
+        this.worldMenu?.setMessage(t(TEXT_NOT_OPENED));
       } finally {
         release();
         void this.piStore?.unlock(id);
@@ -1923,7 +1997,12 @@ export class Game {
           onBack: () => this.showScreen('settings'),
         });
       } catch {
-        this.pauseScreen?.setHint('The network test could not be loaded.');
+        this.pauseScreen?.setHint(
+          t({
+            en: 'The network test could not be loaded.',
+            de: 'Der Netzwerktest ließ sich nicht laden.',
+          }),
+        );
         return;
       } finally {
         this.netTestLoading = false;
@@ -2193,7 +2272,7 @@ export class Game {
   }
 
   /** A guest's room is over (left, closed by the host, lost): back to the world list. */
-  private leaveGuestWorld(text: string): void {
+  private leaveGuestWorld(text: Shown): void {
     if (!this.pauseScreen) {
       // Test mode has no menus: a fresh world in memory, as at the start.
       this.loadWorld(
@@ -2248,7 +2327,7 @@ export class Game {
         self,
         resting: this.mp.isResting(id),
       })),
-      disabledReason: this.netConfig.signal === null ? TEXT_UNAVAILABLE : null,
+      disabledReason: this.netConfig.signal === null ? t(NO_MULTIPLAYER) : null,
       touch: this.mode === 'touch',
       message: this.roomMessage,
     });
@@ -2257,13 +2336,16 @@ export class Game {
   /** "Open to others" in the pause menu. */
   private async openRoomFromMenu(): Promise<void> {
     if (this.mp.role !== 'off' || !this.meta || this.story?.rooms === false) return;
-    this.roomMessage = 'Opening…';
+    this.roomMessage = t({ en: 'Opening…', de: 'Wird geöffnet …' });
     this.updateRoomPanel();
     try {
       await this.mp.openRoom();
       this.roomMessage = '';
     } catch (error) {
-      this.roomMessage = error instanceof Error ? error.message : 'The world could not be opened.';
+      this.roomMessage =
+        error instanceof RoomProblem
+          ? error.shown
+          : t({ en: 'The world could not be opened.', de: 'Die Welt ließ sich nicht öffnen.' });
     }
     this.updateRoomPanel();
   }
@@ -2284,10 +2366,10 @@ export class Game {
     const link = this.joinLink();
     try {
       await navigator.clipboard.writeText(link);
-      this.roomMessage = 'Link copied';
+      this.roomMessage = t({ en: 'Link copied', de: 'Link kopiert' });
     } catch {
       // Clipboard access can be denied: the link is shown to copy by hand.
-      this.roomMessage = link;
+      this.roomMessage = raw(link);
     }
     this.updateRoomPanel();
   }
@@ -2301,7 +2383,7 @@ export class Game {
     if (this.menuBusy || this.mp.role !== 'off') return;
     this.setMenuBusy(true);
     this.worldMenu?.setMessage('');
-    this.joinSection?.setStatus('Connecting…');
+    this.joinSection?.setStatus(t({ en: 'Connecting…', de: 'Verbinde …' }));
     if (via) this.setPadActive(false);
     if (via && via !== this.mode && !this.params.touch) this.setMode(via);
     if (this.mode === 'touch') this.enterFullscreen();
@@ -2434,7 +2516,7 @@ export class Game {
   private openLabFromUrl(id: string): void {
     const scenario = labScenario(id);
     if (!scenario) {
-      this.worldMenu?.setMessage(`No test scenario named '${id}'.`);
+      this.worldMenu?.setMessage(enOnly(`No test scenario named '${id}'.`));
       return;
     }
     this.loadScenario(scenario);
@@ -2774,7 +2856,7 @@ export class Game {
     const inside =
       session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
     if (inside && !this.inProtected) {
-      this.padNotice.show(TEXT_PROTECTED_AREA, this.nowMs(), NOTICE_MS);
+      this.padNotice.show(t(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
     }
     this.inProtected = inside;
   }
@@ -2786,15 +2868,16 @@ export class Game {
   private onFlagsChanged(
     flags: ReadonlySet<string>,
     fired: readonly string[],
-    said: readonly string[],
+    said: readonly (Text | string)[],
   ): void {
     this.flags = flags;
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
     const say = said[said.length - 1];
     if (say !== undefined) {
-      this.padNotice.show(say, this.nowMs(), STORY_NOTICE_MS);
-      if (this.signOpen) this.signSay = say;
+      const text = tableText(say);
+      this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
+      if (this.signOpen) this.signSay = text;
     }
     for (const id of fired) this.storyFired.set(id, this.simSteps);
     // A guest's world is never saved; the room's host holds its camps (decision 10).
@@ -2836,7 +2919,7 @@ export class Game {
     this.progress = progress;
     this.markMetaDirty();
     this.mapSeen = { progress, record: this.session.record };
-    let line: string | null = null;
+    let line: Shown | null = null;
     if (before && this.gameMode === 'gathering') {
       const after = this.mapContext();
       const was = { ...after, progress: before.progress, record: before.record };
@@ -2846,7 +2929,7 @@ export class Game {
   }
 
   /** Shows what changed in the task book: notices, the Tasks tab, unlocked rows. */
-  private showProgress(outcomes: readonly ProgressOutcome[], mapLine: string | null = null): void {
+  private showProgress(outcomes: readonly ProgressOutcome[], mapLine: Shown | null = null): void {
     this.progressQueue.push(...noticeTexts(outcomes, LOCAL_PLAYER_ID, this.tables));
     // Map 1a: one more line of the same notice when the step revealed a map layer.
     if (mapLine !== null) this.progressQueue.push(mapLine);
@@ -2878,7 +2961,7 @@ export class Game {
 
   /** The tracker's line: count (a build task's cells, Guide 1b) and direction to the place. */
   private showTrackerLine(task: Task | null): void {
-    let line: { id: number; label: string; count: string } | null = null;
+    let line: { id: number; label: Shown; count: Shown } | null = null;
     this.trackerCountShown = '';
     if (task) {
       const base = trackerCount(task, this.progress, this.world.gen.version);
@@ -2886,7 +2969,11 @@ export class Game {
       const count = site ? siteCount(site, this.world) : null;
       const place = this.trackedPlace(task);
       const direction = place ? directionText(this.player, place) : null;
-      line = { id: task.id, label: task.label, count: trackerExtras(base, count, direction) };
+      line = {
+        id: task.id,
+        label: tableText(task.label),
+        count: trackerExtras(base, count, direction),
+      };
       this.trackerCountShown = line.count;
     }
     this.hud.setTracker(line);
@@ -2932,8 +3019,8 @@ export class Game {
   }
 
   /** The count texts of the open chapter's build tasks, by task id. */
-  private siteCounts(): Map<number, string> {
-    const out = new Map<number, string>();
+  private siteCounts(): Map<number, Shown> {
+    const out = new Map<number, Shown>();
     const story = this.story;
     if (!story || this.gameMode !== 'gathering') return out;
     for (const t of this.tables.tasks) {
@@ -2990,7 +3077,7 @@ export class Game {
   }
 
   /** The count texts as the quest book shows them now (remembered to see a change). */
-  private bookCounts(): Map<number, string> {
+  private bookCounts(): Map<number, Shown> {
     const counts = this.siteCounts();
     this.bookCountsKey = [...counts].join('|');
     return counts;
@@ -3044,7 +3131,7 @@ export class Game {
     const hit = record.health < this.lastHealth;
     this.lastHealth = record.health;
     // Camp 1b: a binding that ends under the player (its campfire was broken, by anyone).
-    if (this.lastRespawn !== null && record.respawn === null) this.sayCamp(TEXT_RESPAWN_GONE);
+    if (this.lastRespawn !== null && record.respawn === null) this.sayCamp(t(TEXT_RESPAWN_GONE));
     this.lastRespawn = record.respawn;
     // A slot that changed under the question: nothing is thrown away.
     if (this.trashOpen && !this.trashStillHolds(this.trashOpen)) this.hideTrash();
@@ -3071,8 +3158,8 @@ export class Game {
   }
 
   /** What unlocks each locked recipe, as the list says it ("Level 3", "Task: Make 2 coal"). */
-  private recipeLocks(): Map<number, string> {
-    const locks = new Map<number, string>();
+  private recipeLocks(): Map<number, Shown> {
+    const locks = new Map<number, Shown>();
     if (this.gameMode !== 'gathering') return locks;
     for (const recipe of RECIPES) {
       if (this.recipeLocked(recipe.id)) locks.set(recipe.id, unlockText(recipe.id, this.tables));
@@ -3352,11 +3439,11 @@ export class Game {
    */
   private openSignPanel(cell: { x: number; y: number; z: number }, view: SignView | null): void {
     if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
-    const name = getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label;
+    const name = t(getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label);
     this.signPanel.show(
-      view?.title ?? name,
-      view ? view.lines : [SIGN_NOTHING],
-      view?.newest ?? null,
+      view?.title == null ? name : tableText(view.title),
+      view ? view.lines.map(tableText) : [t(SIGN_NOTHING)],
+      view?.newest?.map(tableText) ?? null,
       this.slatePage(cell, view),
     );
     this.signOpen = { x: cell.x, y: cell.y, z: cell.z };
@@ -3683,7 +3770,7 @@ export class Game {
       const chest = this.world.getBlock(action.x, action.y, action.z) === Block.CHEST;
       if (result.reason === 'full') {
         this.fullUntilMs = this.nowMs() + NOTICE_MS;
-        this.fullText = chest ? TEXT_CHEST_FULL : TEXT_INVENTORY_FULL;
+        this.fullText = chest ? t(TEXT_CHEST_FULL) : t(INVENTORY_FULL);
       }
       if (result.reason === 'notEmpty') this.notEmptyUntilMs = this.nowMs() + NOTICE_MS;
     }
@@ -3699,7 +3786,7 @@ export class Game {
     // A kill whose drops did not all fit (Phase 9 part C): the rest is lost.
     if (action.kind === 'hit' && result.ok && result.lost) {
       this.fullUntilMs = this.nowMs() + NOTICE_MS;
-      this.fullText = TEXT_INVENTORY_FULL;
+      this.fullText = t(INVENTORY_FULL);
     }
     if (
       (action.kind === 'place' || action.kind === 'startBreak' || action.kind === 'break') &&
@@ -3729,17 +3816,17 @@ export class Game {
   /** Camp 1b: what using a campfire says. A rest that skips the night says it in `onTime`. */
   private onRestResult(result: ActionResult): void {
     if (!result.ok) {
-      if (result.reason === 'locked') this.sayCamp(TEXT_REST_LOCKED);
+      if (result.reason === 'locked') this.sayCamp(t(TEXT_REST_LOCKED));
       return;
     }
     // Trial 1c: the story's fuel in the hand: the fire was fed, or says why not.
-    if (result.fire === 'fed') this.sayCamp(TEXT_FIRE_FED);
+    if (result.fire === 'fed') this.sayCamp(t(TEXT_FIRE_FED));
     else if (result.fire === 'full') this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
-    else if (result.fire === 'burning') this.sayCamp(TEXT_FIRE_BURNING);
-    else if (result.fire === 'danger') this.sayCamp(TEXT_FIRE_DANGER);
-    else if (result.rest === 'danger') this.sayCamp(TEXT_REST_DANGER);
+    else if (result.fire === 'burning') this.sayCamp(t(TEXT_FIRE_BURNING));
+    else if (result.fire === 'danger') this.sayCamp(t(TEXT_FIRE_DANGER));
+    else if (result.rest === 'danger') this.sayCamp(t(TEXT_REST_DANGER));
     // A rest that went on says so itself (the night skip, or the room's rest line).
-    else if (result.player !== null && result.rest !== 'resting') this.sayCamp(TEXT_RESPAWN_SET);
+    else if (result.player !== null && result.rest !== 'resting') this.sayCamp(t(TEXT_RESPAWN_SET));
   }
 
   /**
@@ -3747,14 +3834,14 @@ export class Game {
    * message line, over an open chest or inventory on the progress notice.
    */
   private sayFoodLimit(): void {
-    const text = `You can carry only ${this.story?.rules?.foodMax ?? 0} pieces of food`;
+    const text = t(FOOD_LIMIT, this.story?.rules?.foodMax ?? 0);
     if (!this.overlayOpen) this.sayCamp(text);
     else if (this.progressShown?.text !== text && !this.progressQueue.includes(text)) {
       this.progressQueue.push(text);
     }
   }
 
-  private sayCamp(text: string): void {
+  private sayCamp(text: Shown): void {
     this.campText = text;
     this.campUntilMs = this.nowMs() + NOTICE_MS;
   }
@@ -3763,7 +3850,7 @@ export class Game {
   private onNightSkipped(time: number): void {
     this.time = wrapTime(time);
     this.hurtEffects.fade(REST_FADE_MS);
-    this.sayCamp(TEXT_RESTED);
+    this.sayCamp(t(TEXT_RESTED));
     this.markMetaDirty();
   }
 
@@ -3842,7 +3929,7 @@ export class Game {
     this.renderer.setCamera({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
     if (!this.renderer.projectToScreen(at.x, at.y + at.height, at.z, place)) return;
     const kind = hit.killed ? 'kill' : 'hit';
-    const text = `-${hit.damage}`;
+    const text = raw(`-${hit.damage}`);
     const slot = this.floatNumbers.add(text, kind, place.x, place.y, now);
     this.floatNumbersUi.start(slot, text, kind, place.x, place.y);
   }
@@ -3976,7 +4063,12 @@ export class Game {
 
   private onPointerLockError(): void {
     // Browsers refuse to lock again for a moment after Esc; a second click works.
-    this.pauseScreen?.setHint('The browser did not capture the mouse yet. Please click again.');
+    this.pauseScreen?.setHint(
+      t({
+        en: 'The browser did not capture the mouse yet. Please click again.',
+        de: 'Der Browser hat die Maus noch nicht gefangen. Bitte klicke noch einmal.',
+      }),
+    );
     this.pauseWithoutPointerLock();
   }
 
@@ -4010,6 +4102,12 @@ export class Game {
     this.useSettings(settings);
     this.worldMenu?.setDevTools(settings.devTools);
     saveSettings(browserStorage(), settings);
+  }
+
+  /** Language 1b: every screen is built in one language, so the page starts again in the other. */
+  private changeLanguage(language: Language): void {
+    this.applySettings({ ...this.settings, language });
+    window.location.replace(withLanguage(window.location.href, language));
   }
 
   private useSettings(settings: Settings): void {
@@ -4154,7 +4252,10 @@ export class Game {
     if (this.screen === 'pause') {
       this.updateRoomPanel();
       this.pauseScreen?.setSaveState(
-        this.currentSaveProblem() ?? (this.autosave.dirty ? 'Saving…' : 'Saved'),
+        this.currentSaveProblem() ??
+          (this.autosave.dirty
+            ? t({ en: 'Saving…', de: 'Speichert …' })
+            : t({ en: 'Saved', de: 'Gespeichert' })),
       );
     }
     this.hud.setSaveWarning(this.meta ? this.currentSaveProblem() : null);
@@ -4522,7 +4623,7 @@ export class Game {
   /** What the use input does to a campfire: rest, or (Trial 1c) feed it with the fuel in hand. */
   private campfireVerb(): UseVerb {
     const fuel = this.story?.rules?.fire?.fuel;
-    return fuel !== undefined && heldItem(this.session.record) === fuel ? 'Feed the fire' : 'Rest';
+    return fuel !== undefined && heldItem(this.session.record) === fuel ? 'feed' : 'rest';
   }
 
   /** Break progress, pickup notice and hints of the HUD. */
@@ -4541,29 +4642,33 @@ export class Game {
       aimed === Block.CAMPFIRE
         ? this.campfireVerb()
         : aimed !== undefined && isSign(aimed)
-          ? 'Read'
-          : 'Open',
+          ? 'read'
+          : 'open',
     );
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
     const padNotice = this.padNotice.at(now);
     this.hud.setNetNotices(this.mp.currentNotices());
     this.hud.setNotice(
-      padNotice !== null ? padNotice : pickup ? `+${pickup.count} ${itemLabel(pickup.item)}` : null,
+      padNotice !== null
+        ? padNotice
+        : pickup
+          ? raw(`+${pickup.count} ${itemLabel(pickup.item)}`)
+          : null,
     );
     this.hud.setMessage(
       now <= this.fullUntilMs
         ? this.fullText
         : now <= this.notEmptyUntilMs
-          ? TEXT_CHEST_NOT_EMPTY
+          ? t(TEXT_CHEST_NOT_EMPTY)
           : now <= this.protectedUntilMs
-            ? TEXT_PROTECTED
+            ? t(TEXT_PROTECTED)
             : now <= this.supportUntilMs
-              ? TEXT_NEEDS_SUPPORT
+              ? t(TEXT_NEEDS_SUPPORT)
               : now <= this.lockedUntilMs
                 ? this.lockedText
                 : now <= this.notHurtUntilMs
-                  ? TEXT_NOT_HURT
+                  ? t(TEXT_NOT_HURT)
                   : now <= this.campUntilMs
                     ? this.campText
                     : this.toolHint(),
@@ -4721,7 +4826,8 @@ export class Game {
     this.headUnder = false;
     // Trial 1c: what the death cost, in the story's words.
     if (!says) return;
-    const text = `${lost ? says.food : says.plain}${atFire ? ` ${says.atFire}` : ''}`;
+    const lines = [lost ? says.food : says.plain, ...(atFire ? [says.atFire] : [])];
+    const text = raw(lines.map(tableText).join(' '));
     this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
   }
 
@@ -4782,12 +4888,13 @@ export class Game {
     const now = this.nowMs();
     const before = this.hudHealth;
     this.hudHealth = points;
-    if (before !== null && points < before) this.showHealthChange(`-${before - points}`, 'loss');
+    if (before !== null && points < before)
+      this.showHealthChange(raw(`-${before - points}`), 'loss');
     else if (before !== null && points > before) this.lastRise = { from: before, atMs: now };
     if (now > this.healthChangeUntilMs) this.hud.health.hideChange();
   }
 
-  private showHealthChange(text: string, kind: 'loss' | 'heal'): void {
+  private showHealthChange(text: Shown, kind: 'loss' | 'heal'): void {
     this.healthChangeUntilMs = this.nowMs() + HEALTH_CHANGE_MS - 1e-6;
     this.hud.health.showChange(text, kind);
   }
@@ -4803,7 +4910,7 @@ export class Game {
     const base = recent ? rise.from : this.hudHealth;
     if (base === null) return;
     const gained = Math.min(healOf(item), this.fullHealth() - base);
-    if (gained > 0) this.showHealthChange(`+${gained}`, 'heal');
+    if (gained > 0) this.showHealthChange(raw(`+${gained}`), 'heal');
   }
 
   /**
@@ -4828,12 +4935,12 @@ export class Game {
    * Gathering: "Needs a pickaxe" while the targeted block would yield nothing with the
    * item in the hand. It shows before and during breaking.
    */
-  private toolHint(): string | null {
-    const t = this.target;
-    if (!t || this.gameMode !== 'gathering') return null;
-    const needed = missingTool(t.id, heldItem(this.session.record));
+  private toolHint(): Shown | null {
+    const target = this.target;
+    if (!target || this.gameMode !== 'gathering') return null;
+    const needed = missingTool(target.id, heldItem(this.session.record));
     if (!needed) return null;
-    return needed.tier > 1 ? TEXT_NEEDS_STONE_PICKAXE : TEXT_NEEDS_PICKAXE;
+    return needed.tier > 1 ? t(TEXT_NEEDS_STONE_PICKAXE) : t(TEXT_NEEDS_PICKAXE);
   }
 
   /**
@@ -5189,22 +5296,24 @@ export class Game {
 
   /** The hint bar of the inventory: what A does on the focused element, B, Y, the tabs. */
   private inventoryHints(element: HTMLElement): PadHint[] {
-    let select = 'Select';
-    if (element.classList.contains('recipe-craft')) select = 'Craft';
-    else if (element.classList.contains('task-row')) select = 'Track';
-    else if (element.classList.contains('inv-slot')) select = 'Pick / Put';
-    else if (element.classList.contains('map-legend-row')) select = 'Show / hide';
-    else if (element.classList.contains('map-zoom-button')) select = 'Zoom';
+    let select = t({ en: 'Select', de: 'Wählen' });
+    if (element.classList.contains('recipe-craft')) select = t(CRAFT);
+    else if (element.classList.contains('task-row')) select = t({ en: 'Track', de: 'Verfolgen' });
+    else if (element.classList.contains('inv-slot'))
+      select = t({ en: 'Pick / Put', de: 'Nehmen / Legen' });
+    else if (element.classList.contains('map-legend-row'))
+      select = t({ en: 'Show / hide', de: 'Zeigen / verbergen' });
+    else if (element.classList.contains('map-zoom-button')) select = t(ZOOM);
     const hints: PadHint[] = [
       { glyphs: ['A'], text: select },
-      { glyphs: ['B'], text: 'Back' },
-      { glyphs: ['Y'], text: 'Close' },
+      { glyphs: ['B'], text: t(BACK) },
+      { glyphs: ['Y'], text: t(CLOSE) },
     ];
     // Map 1a: on the Map tab the D-pad's up and down zoom.
     if (this.inventoryScreen.currentTab === 'map') {
-      hints.push({ glyphs: ['dpad-vertical'], text: 'Zoom' });
+      hints.push({ glyphs: ['dpad-vertical'], text: t(ZOOM) });
     }
-    hints.push({ glyphs: ['LB', 'RB'], text: 'Tabs' });
+    hints.push({ glyphs: ['LB', 'RB'], text: t({ en: 'Tabs', de: 'Reiter' }) });
     return hints;
   }
 
@@ -5297,7 +5406,7 @@ export class Game {
     this.pauseScreen?.setPadWaiting(false);
     // A player who loses the controller mid-walk must not walk on blind.
     if (this.pauseScreen && this.meta && !this.paused && !this.bench) this.setPaused(true);
-    this.showPadNotice(TEXT_PAD_DISCONNECTED);
+    this.showPadNotice(t(TEXT_PAD_DISCONNECTED));
   }
 
   /**
@@ -5305,7 +5414,7 @@ export class Game {
    * game time, like a pickup), otherwise in the message line of the menu, where it stays
    * until the controller is used or another message replaces it.
    */
-  private showPadNotice(text: string): void {
+  private showPadNotice(text: Shown): void {
     this.menuPadNotice = text;
     if (!this.pauseScreen || this.screen === 'play') {
       this.padNotice.show(text, this.nowMs(), NOTICE_MS);
@@ -5630,7 +5739,7 @@ export class Game {
       notice: this.progressNoticeText(),
       ghosts: this.renderer.ghosts.cells.map((c) => ({ ...c })),
       tracked: tracked
-        ? { id: tracked.id, text: `${tracked.label}  ${this.trackerCountShown}` }
+        ? { id: tracked.id, text: `${tableText(tracked.label)}  ${this.trackerCountShown}` }
         : null,
       // Read for the test API; the record field is set only by the action layer.
       track: this.session.record.track,
@@ -6061,7 +6170,13 @@ export class Game {
       lastFight: () => this.labTools.lastFight(),
       healthChange: () => this.hud.health.changeShown,
       showGuidePanel: (content) => {
-        this.guidePanel.show(content);
+        this.guidePanel.show({
+          title: raw(content.title),
+          text: raw(content.text),
+          tasks: content.tasks.map(({ label, about }) =>
+            about === undefined ? { label: raw(label) } : { label: raw(label), about: raw(about) },
+          ),
+        });
         this.guideOpen = { kind: 'ending' };
         this.guideFromBook = false;
         this.guidePanel.setVisible(true);
@@ -6070,7 +6185,7 @@ export class Game {
         this.syncFocus();
       },
       queueNotice: (text: string) => {
-        this.progressQueue.push(text);
+        this.progressQueue.push(raw(text));
         this.advanceProgressNotice();
       },
       targetFrame: () => this.targetFrameUi.shown,

@@ -2,8 +2,10 @@
 // reports what was pressed, the game turns that into `craft` actions.
 import { getItemDef, itemLabel } from '../items/items';
 import { RECIPES, type Recipe, type RecipeStatus, type Station } from '../items/recipes';
-import { button, element } from './activate';
+import { button, element, setLabel, setText, setTitle } from './activate';
 import { createItemIcon } from './itemIcon';
+import { INVENTORY_FULL, CRAFT } from '../text/common';
+import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
 
 export interface RecipeListOptions {
   /** The painted tile images, for the block icons. */
@@ -16,11 +18,14 @@ export interface RecipeListOptions {
   onCraftClick: (recipe: number) => void;
 }
 
-const STATION_TEXT: Record<Station, string> = {
-  workbench: 'Needs a workbench nearby',
-  furnace: 'Needs a furnace nearby',
+const STATION_TEXT: Record<Station, Text> = {
+  workbench: { en: 'Needs a workbench nearby', de: 'Werkbank in der Nähe nötig' },
+  furnace: { en: 'Needs a furnace nearby', de: 'Ofen in der Nähe nötig' },
 };
-const FULL_TEXT = 'Inventory full';
+const CRAFT_ITEM: TextFn<[item: string]> = {
+  en: (item) => `Craft ${item}`,
+  de: (item) => `Herstellen: ${item}`,
+};
 /** From this many ingredients a row's ingredient boxes are compact (`.many`). */
 const COMPACT_INGREDIENTS = 3;
 
@@ -93,7 +98,7 @@ export class RecipeList {
     const result = element('span', 'recipe-result');
     result.appendChild(createItemIcon(recipe.result.item, options.tiles));
     if (recipe.result.count > 1) {
-      result.appendChild(element('span', 'recipe-result-count', String(recipe.result.count)));
+      result.appendChild(element('span', 'recipe-result-count', raw(recipe.result.count)));
     }
     const name = element('span', 'recipe-name', itemLabel(recipe.result.item));
 
@@ -103,7 +108,7 @@ export class RecipeList {
     const ingredients = recipe.ingredients.map((ingredient) => {
       const box = element('span', 'recipe-ingredient');
       box.dataset.item = getItemDef(ingredient.item)?.name ?? '';
-      box.title = itemLabel(ingredient.item);
+      setTitle(box, itemLabel(ingredient.item));
       box.appendChild(createItemIcon(ingredient.item, options.tiles));
       const text = element('span', 'recipe-count', '');
       box.appendChild(text);
@@ -112,8 +117,8 @@ export class RecipeList {
     });
 
     const action = element('span', 'recipe-action');
-    const craft = button('menu-button recipe-craft', 'Craft');
-    craft.setAttribute('aria-label', `Craft ${itemLabel(recipe.result.item)}`);
+    const craft = button('menu-button recipe-craft', t(CRAFT));
+    setLabel(craft, t(CRAFT_ITEM, itemLabel(recipe.result.item)));
     craft.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       this.pressed = true;
@@ -139,7 +144,7 @@ export class RecipeList {
     action.append(craft, note);
 
     // Out of the grid flow: the row's height, columns and order do not change.
-    const tag = element('span', 'recipe-task-tag', 'Task');
+    const tag = element('span', 'recipe-task-tag', t({ en: 'Task', de: 'Aufgabe' }));
     tag.hidden = true;
     root.append(result, name, list, action, tag);
     return { recipe, root, ingredients, craft, note, progress, fill, tag, shown: '' };
@@ -149,7 +154,7 @@ export class RecipeList {
    * Shows what the player has of every ingredient and which recipes can be made. The rows
    * never move: they stay in table order whatever the statuses say.
    */
-  update(statuses: readonly RecipeStatus[], locks: ReadonlyMap<number, string>): void {
+  update(statuses: readonly RecipeStatus[], locks: ReadonlyMap<number, Shown>): void {
     for (const status of statuses) {
       const row = this.rows.get(status.id);
       if (!row) continue;
@@ -162,7 +167,7 @@ export class RecipeList {
     }
   }
 
-  private showStatus(row: Row, status: RecipeStatus, lock: string | null): void {
+  private showStatus(row: Row, status: RecipeStatus, lock: Shown | null): void {
     // A locked row (Adventure, Phase 8) is dimmed and says what unlocks it instead of
     // offering "Craft"; the ingredients show as on any other row.
     row.root.classList.toggle('locked', lock !== null);
@@ -173,18 +178,18 @@ export class RecipeList {
       const { box, text } = row.ingredients[index];
       box.classList.toggle('short', ingredient.have < ingredient.need);
       const slash = row.recipe.ingredients.length >= COMPACT_INGREDIENTS ? '\u2009/\u2009' : ' / ';
-      text.textContent = `${ingredient.have}${slash}${ingredient.need}`;
+      setText(text, raw(`${ingredient.have}${slash}${ingredient.need}`));
     });
     const station = row.recipe.station;
     const note =
       lock !== null
         ? lock
         : status.stationMissing && station
-          ? STATION_TEXT[station]
+          ? t(STATION_TEXT[station])
           : status.full
-            ? FULL_TEXT
+            ? t(INVENTORY_FULL)
             : '';
-    row.note.textContent = note;
+    setText(row.note, note);
     row.note.hidden = note === '';
     row.note.classList.toggle('recipe-lock', lock !== null);
     row.craft.dataset.ready = String(status.craftable && lock === null);

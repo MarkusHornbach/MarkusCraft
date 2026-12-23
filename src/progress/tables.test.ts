@@ -13,6 +13,7 @@ import {
   levelIn,
   unlockOf,
 } from './tables';
+import { english } from '../text/text';
 
 /** id → [chapter, type, target]. Ids are written into saves: never renumber, only append. */
 const PINNED_TASKS: Record<number, [number, string, number]> = {
@@ -101,7 +102,7 @@ function covers(tasks: typeof TASKS): boolean {
 
 describe('progress tables (Phase 8 AC1.1)', () => {
   it('pins chapter ids and titles in book order', () => {
-    expect(CHAPTERS.map((c) => [c.id, c.title])).toEqual([
+    expect(CHAPTERS.map((c) => [c.id, english(c.title)])).toEqual([
       [1, 'First wood'],
       [2, 'Tools'],
       [3, 'Stone and fire'],
@@ -153,7 +154,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
     expect(levelIn(LEVELS, 49)).toBe(1);
     expect(levelIn(LEVELS, 50)).toBe(2);
     expect(levelIn(LEVELS, 10_000)).toBe(7);
-    expect(getTask(12)?.label).toBe('Mine 32 coal');
+    expect(getTask(12)?.label).toMatchObject({ en: 'Mine 32 coal' });
     expect(getTask(99)).toBeUndefined();
     expect(unlockOf(999)).toEqual({ level: 1 });
   });

@@ -9,6 +9,8 @@ import {
   fillEdge,
   heartQuarters,
 } from '../health/heartFill';
+import { setText } from './activate';
+import { type Shown, raw } from '../text/text';
 
 /** CSS size of one heart; the canvas has twice the pixels for sharp edges. */
 const HEART_CSS = 16;
@@ -89,7 +91,7 @@ export class HealthBar {
   private shownHealth = -1;
   private shownMax = 0;
   /** The change label shown now (text and kind), or null while hidden. */
-  private shownChange: { text: string; kind: HealthChangeKind } | null = null;
+  private shownChange: { text: Shown; kind: HealthChangeKind } | null = null;
   /** The breath step shown (0–20), or -1 while hidden. */
   private shownBreath = -2;
   private shownVisible: boolean | null = null;
@@ -161,14 +163,14 @@ export class HealthBar {
       drawHeart(this.hearts[i], q);
     }
     this.row.dataset.health = String(points);
-    this.count.textContent = `${points} / ${max}`;
+    setText(this.count, raw(`${points} / ${max}`));
     this.row.classList.toggle('low', points <= LOW_HEALTH);
   }
 
   /** The change label: "-5" (red) or "+6" (green); a new one restarts its rise and fade. */
-  showChange(text: string, kind: HealthChangeKind): void {
+  showChange(text: Shown, kind: HealthChangeKind): void {
     this.shownChange = { text, kind };
-    this.change.textContent = text;
+    setText(this.change, text);
     this.change.className = `health-change visible ${kind}`;
     // Reading the layout restarts the animation when a change follows a change.
     void this.change.offsetWidth;

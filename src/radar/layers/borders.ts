@@ -1,6 +1,7 @@
 // Ring borders and the circle's warning edge (Map 1b, plan 6.11): the circles around the spawn
 // where one ring ends, which of them the map shows, and where a border's label goes.
 import { MAP_BORDER_WARN, RING_WIDTH, SAFE_RADIUS } from '../../game/config';
+import { type Shown, raw } from '../../text/text';
 
 /** A ring border: border k is the outer edge of ring k ("Ring k + 1" begins there). */
 export interface RingBorder {
@@ -15,8 +16,9 @@ export function borderRadius(k: number): number {
 }
 
 /** The label of border k: "Ring 1" for the safe zone's edge, then "Ring 2", … */
-export function borderLabel(k: number): string {
-  return `Ring ${k + 1}`;
+export function borderLabel(k: number): Shown {
+  // The word is the same in both languages.
+  return raw(`Ring ${k + 1}`);
 }
 
 /**

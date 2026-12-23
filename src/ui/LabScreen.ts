@@ -1,6 +1,7 @@
 // The "Test lab" screen (Lab 1a): one card per lab scenario, built from the registry alone.
 import type { Scenario } from '../scenarios/types';
-import { type InputMode, button, element, onActivate } from './activate';
+import { onActivate, type InputMode } from './activate';
+import { button, element, setLabel } from './devElements';
 
 export interface LabScreenOptions {
   /** A card was activated: open its scenario, inside the click or tap (pointer lock). */
@@ -28,7 +29,7 @@ export class LabScreen {
     scenarios.forEach((scenario, i) => {
       const card = button('lab-card', '');
       card.dataset.scenario = scenario.id;
-      card.setAttribute('aria-label', scenario.name);
+      setLabel(card, scenario.name);
       card.append(
         element('span', 'lab-card-name', scenario.name),
         element('span', 'lab-card-line', scenario.line),

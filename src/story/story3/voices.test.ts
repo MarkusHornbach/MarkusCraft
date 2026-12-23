@@ -17,6 +17,7 @@ import { storyTables } from '../story';
 import { STORY3_RULES } from './rules';
 import { STORY_3_TRIAL } from './trial';
 import { PLATE_FELT, SKETCH_READ, linesOf } from './voices';
+import { english } from '../../text/text';
 
 const story = STORY_3_TRIAL;
 const layout = layoutOf(story);
@@ -32,7 +33,7 @@ function texts(): [string, string][] {
   (story.newest ?? []).forEach((t, i) => out.push([`newest ${i}`, t.lines.join(' ')]));
   for (const c of story.book.chapters) out.push([`chapter ${c.id}`, c.intro ?? '']);
   for (const t of story.book.tasks) {
-    out.push([`task ${t.id}`, t.label], [`about ${t.id}`, t.about ?? '']);
+    out.push([`task ${t.id}`, english(t.label)], [`about ${t.id}`, t.about ?? '']);
     (t.hints ?? []).forEach((h, i) => out.push([`hint ${t.id}.${i}`, h]));
   }
   for (const t of story.triggers) if (t.say) out.push([`say ${t.id}`, t.say]);

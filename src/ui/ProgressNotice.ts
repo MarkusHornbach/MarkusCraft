@@ -1,5 +1,7 @@
 // The progress notice ("Task done: Mine 4 logs · +10 XP"): one line in the top centre,
 // above the HUD and the open inventory screen. It takes no pointer and no focus.
+import { setText } from './activate';
+import type { Shown } from '../text/text';
 export class ProgressNotice {
   readonly element: HTMLElement;
   /** Polish 3: the shown notice's lower edge in the viewport (measured per change), or null. */
@@ -17,7 +19,7 @@ export class ProgressNotice {
    * The line to show; null hides the notice. Over the open inventory a short screen has no
    * room above the panel: the notice moves to the bottom edge there (CSS), off the tabs.
    */
-  show(text: string | null, overInventory = false): boolean {
+  show(text: Shown | null, overInventory = false): boolean {
     let changed = this.element.classList.contains('over-inventory') !== overInventory;
     if (changed) this.element.classList.toggle('over-inventory', overInventory);
     if (text === null) {
@@ -27,7 +29,7 @@ export class ProgressNotice {
       }
     } else {
       if (this.element.textContent !== text) {
-        this.element.textContent = text;
+        setText(this.element, text);
         changed = true;
       }
       if (this.element.hidden) {

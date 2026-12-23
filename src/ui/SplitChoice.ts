@@ -4,13 +4,14 @@
 import type { ItemStack } from '../actions/playerRecord';
 import { SPLIT_NOTICE_MS } from '../game/config';
 import { type SomeProblem, roomForSome } from '../items/inventory';
-import { button, element, onActivate } from './activate';
+import { button, element, onActivate, setText } from './activate';
 import type { InfoLine } from './InfoLine';
+import { type Text, raw, t } from '../text/text';
 
-const TEXT_CHANGED = 'The stack has changed';
-const PROBLEMS: Record<SomeProblem, string> = {
-  occupied: 'Another item is in that slot',
-  full: 'That stack is full',
+const TEXT_CHANGED: Text = { en: 'The stack has changed', de: 'Der Stapel hat sich geändert' };
+const PROBLEMS: Record<SomeProblem, Text> = {
+  occupied: { en: 'Another item is in that slot', de: 'Auf diesem Platz liegt etwas anderes' },
+  full: { en: 'That stack is full', de: 'Dieser Stapel ist voll' },
 };
 
 export interface SplitChoiceOptions {
@@ -35,7 +36,7 @@ export class SplitChoice {
 
   constructor(className: string, options: SplitChoiceOptions) {
     this.options = options;
-    this.button = button(className, 'Split');
+    this.button = button(className, t({ en: 'Split', de: 'Teilen' }));
     this.button.disabled = true;
     onActivate(this.button, () => {
       if (this.held && this.held.count >= 2) options.onAsk(this);
@@ -55,7 +56,7 @@ export class SplitChoice {
   /** The picked slot's stack changed: says so if a part of it was being chosen or placed. */
   noteChange(): void {
     if (!this.active) return;
-    this.options.info.say(TEXT_CHANGED, this.options.nowMs() + SPLIT_NOTICE_MS);
+    this.options.info.say(t(TEXT_CHANGED), this.options.nowMs() + SPLIT_NOTICE_MS);
   }
 
   /** A part of the stack is being chosen, or is chosen and waits for its target. */
@@ -88,7 +89,7 @@ export class SplitChoice {
     this.chosen = amount;
     if (amount === null || !this.node) this.badge.remove();
     else {
-      this.badge.textContent = String(amount);
+      setText(this.badge, raw(amount));
       this.node.appendChild(this.badge);
     }
   }
@@ -98,7 +99,7 @@ export class SplitChoice {
     if (this.chosen === null || !this.held) return false;
     const room = roomForSome(there, this.held.item, this.chosen);
     if (typeof room === 'number') return false;
-    this.options.info.say(PROBLEMS[room], this.options.nowMs() + SPLIT_NOTICE_MS);
+    this.options.info.say(t(PROBLEMS[room]), this.options.nowMs() + SPLIT_NOTICE_MS);
     return true;
   }
 }

@@ -37,7 +37,7 @@ describe('sign texts (Kit 1c AC3.2)', () => {
       texts: [{ if: { flag: 'x' }, lines: ['A'] }],
     };
     expect(signText(sign, holdsWith([]))).toEqual({ id: 's', title: null, lines: [SIGN_NOTHING] });
-    expect(SIGN_NOTHING).toBe('Nothing is written here.');
+    expect(SIGN_NOTHING.en).toBe('Nothing is written here.');
   });
 
   it('Kit 1c AC3.2 finds signs by cell, markers resolved; the blank board has no entry', () => {

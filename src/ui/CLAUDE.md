@@ -1,7 +1,8 @@
 # src/ui/ — HUD, menus, inventory, recipe list, settings
 
 Shell (DOM). Screens change the world and items only through actions
-(`src/actions/CLAUDE.md`). In-game text: English and German (root `CLAUDE.md`).
+(`src/actions/CLAUDE.md`). In-game text: English and German, through
+`t` and the helpers of `activate.ts`; developer screens: `devElements.ts` (`docs/language-details.md`).
 
 ## Files
 

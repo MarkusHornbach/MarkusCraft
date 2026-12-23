@@ -20,7 +20,7 @@ const GENS: WorldGen[] = [
 
 describe('animal camp layers', () => {
   it('Map 1b AC9.1 lists the planner natural camps within the radius (seed 1337, generators 1–4)', () => {
-    expect(CAMP_LAYERS.map((l) => [l.key, l.label, l.species])).toEqual([
+    expect(CAMP_LAYERS.map((l) => [l.key, l.label.en, l.species])).toEqual([
       ['animal1', 'Tufthop camp', SpeciesId.TUFTHOP],
       ['animal2', 'Bramblebuck camp', SpeciesId.BRAMBLEBUCK],
     ]);

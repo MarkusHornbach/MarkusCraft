@@ -10,6 +10,7 @@ import {
   WARDSTONE_LIGHT,
   WATER_OPACITY,
 } from '../game/config';
+import type { Text } from '../text/text';
 
 /** Texture tiles. The painters live in `render/textures/tiles.ts`, keyed by these ids. */
 export const Tile = {
@@ -115,7 +116,7 @@ export interface BlockDef {
   /** Lower-case key, stable for code and tests. */
   name: string;
   /** Name shown in the user interface. */
-  label: string;
+  label: Text;
   /** Solid blocks collide with the player (physics). */
   solid: boolean;
   /** Targetable blocks stop the crosshair: they can be broken and placed against. */
@@ -150,7 +151,7 @@ export interface BlockDef {
 function wardstone(
   id: number,
   name: string,
-  label: string,
+  label: Text,
   tile: TileId,
   emission: number,
 ): BlockDef {
@@ -169,7 +170,7 @@ function uniform(tile: TileId): BlockTiles {
 function solidBlock(
   id: number,
   name: string,
-  label: string,
+  label: Text,
   tiles: BlockTiles,
   slot: number | null,
   render: RenderKind = 'opaque',
@@ -201,7 +202,7 @@ export const BLOCKS: readonly BlockDef[] = [
   {
     id: Block.AIR,
     name: 'air',
-    label: 'Air',
+    label: { en: 'Air', de: 'Luft' },
     solid: false,
     targetable: false,
     shape: 'cube',
@@ -219,34 +220,51 @@ export const BLOCKS: readonly BlockDef[] = [
   solidBlock(
     Block.GRASS,
     'grass',
-    'Grass',
+    { en: 'Grass', de: 'Gras' },
     { top: Tile.GRASS_TOP, side: Tile.GRASS_SIDE, bottom: Tile.DIRT },
     1,
   ),
-  solidBlock(Block.DIRT, 'dirt', 'Dirt', uniform(Tile.DIRT), 2),
-  solidBlock(Block.STONE, 'stone', 'Stone', uniform(Tile.STONE), 3),
-  solidBlock(Block.SAND, 'sand', 'Sand', uniform(Tile.SAND), 4),
+  solidBlock(Block.DIRT, 'dirt', { en: 'Dirt', de: 'Erde' }, uniform(Tile.DIRT), 2),
+  solidBlock(Block.STONE, 'stone', { en: 'Stone', de: 'Stein' }, uniform(Tile.STONE), 3),
+  solidBlock(Block.SAND, 'sand', { en: 'Sand', de: 'Sand' }, uniform(Tile.SAND), 4),
   solidBlock(
     Block.LOG,
     'log',
-    'Log',
+    { en: 'Log', de: 'Stamm' },
     { top: Tile.LOG_END, side: Tile.LOG_BARK, bottom: Tile.LOG_END },
     5,
   ),
   {
-    ...solidBlock(Block.LEAVES, 'leaves', 'Leaves', uniform(Tile.LEAVES), 6, 'cutout', true),
+    ...solidBlock(
+      Block.LEAVES,
+      'leaves',
+      { en: 'Leaves', de: 'Laub' },
+      uniform(Tile.LEAVES),
+      6,
+      'cutout',
+      true,
+    ),
     opacity: LEAVES_OPACITY,
   },
-  solidBlock(Block.PLANKS, 'planks', 'Planks', uniform(Tile.PLANKS), 7),
-  solidBlock(Block.BRICKS, 'bricks', 'Bricks', uniform(Tile.BRICKS), 8),
+  solidBlock(Block.PLANKS, 'planks', { en: 'Planks', de: 'Bretter' }, uniform(Tile.PLANKS), 7),
+  solidBlock(Block.BRICKS, 'bricks', { en: 'Bricks', de: 'Ziegel' }, uniform(Tile.BRICKS), 8),
   {
-    ...solidBlock(Block.GLASS, 'glass', 'Glass', uniform(Tile.GLASS), 9, 'cutout', false, true),
+    ...solidBlock(
+      Block.GLASS,
+      'glass',
+      { en: 'Glass', de: 'Glas' },
+      uniform(Tile.GLASS),
+      9,
+      'cutout',
+      false,
+      true,
+    ),
     opacity: 0,
   },
   {
     id: Block.WATER,
     name: 'water',
-    label: 'Water',
+    label: { en: 'Water', de: 'Wasser' },
     solid: false,
     targetable: false,
     shape: 'cube',
@@ -262,33 +280,63 @@ export const BLOCKS: readonly BlockDef[] = [
     emission: 0,
   },
   {
-    ...solidBlock(Block.BEDROCK, 'bedrock', 'Bedrock', uniform(Tile.BEDROCK), null),
+    ...solidBlock(
+      Block.BEDROCK,
+      'bedrock',
+      { en: 'Bedrock', de: 'Grundgestein' },
+      uniform(Tile.BEDROCK),
+      null,
+    ),
     breakable: false,
   },
-  solidBlock(Block.COAL_ORE, 'coal_ore', 'Coal ore', uniform(Tile.COAL_ORE), null),
-  solidBlock(Block.IRON_ORE, 'iron_ore', 'Iron ore', uniform(Tile.IRON_ORE), null),
-  solidBlock(Block.CLAY, 'clay', 'Clay', uniform(Tile.CLAY), null),
+  solidBlock(
+    Block.COAL_ORE,
+    'coal_ore',
+    { en: 'Coal ore', de: 'Kohleerz' },
+    uniform(Tile.COAL_ORE),
+    null,
+  ),
+  solidBlock(
+    Block.IRON_ORE,
+    'iron_ore',
+    { en: 'Iron ore', de: 'Eisenerz' },
+    uniform(Tile.IRON_ORE),
+    null,
+  ),
+  solidBlock(Block.CLAY, 'clay', { en: 'Clay', de: 'Ton' }, uniform(Tile.CLAY), null),
   solidBlock(
     Block.WORKBENCH,
     'workbench',
-    'Workbench',
+    { en: 'Workbench', de: 'Werkbank' },
     { top: Tile.WORKBENCH_TOP, side: Tile.WORKBENCH_SIDE, bottom: Tile.PLANKS },
     null,
   ),
   solidBlock(
     Block.FURNACE,
     'furnace',
-    'Furnace',
+    { en: 'Furnace', de: 'Ofen' },
     { top: Tile.FURNACE_TOP, side: Tile.FURNACE_SIDE, bottom: Tile.FURNACE_TOP },
     null,
   ),
-  solidBlock(Block.STONE_BRICKS, 'stone_bricks', 'Stone bricks', uniform(Tile.STONE_BRICKS), null),
-  solidBlock(Block.IRON_BLOCK, 'iron_block', 'Iron block', uniform(Tile.IRON_BLOCK), null),
+  solidBlock(
+    Block.STONE_BRICKS,
+    'stone_bricks',
+    { en: 'Stone bricks', de: 'Steinziegel' },
+    uniform(Tile.STONE_BRICKS),
+    null,
+  ),
+  solidBlock(
+    Block.IRON_BLOCK,
+    'iron_block',
+    { en: 'Iron block', de: 'Eisenblock' },
+    uniform(Tile.IRON_BLOCK),
+    null,
+  ),
   {
     // The first block that is not a cube: no collision, lit by itself, stands on the floor.
     id: Block.TORCH,
     name: 'torch',
-    label: 'Torch',
+    label: { en: 'Torch', de: 'Fackel' },
     solid: false,
     targetable: true,
     shape: 'torch',
@@ -307,47 +355,59 @@ export const BLOCKS: readonly BlockDef[] = [
   solidBlock(
     Block.CHEST,
     'chest',
-    'Chest',
+    { en: 'Chest', de: 'Truhe' },
     { top: Tile.CHEST_TOP, side: Tile.CHEST_SIDE, bottom: Tile.CHEST_TOP },
     null,
   ),
   // Phase 9 part C: 4 tufts of a hunted Tufthop make one; soft, decorative.
-  solidBlock(Block.TUFT_BLOCK, 'tuft_block', 'Tuft block', uniform(Tile.TUFT_BLOCK), null),
+  solidBlock(
+    Block.TUFT_BLOCK,
+    'tuft_block',
+    { en: 'Tuft block', de: 'Flaumblock' },
+    uniform(Tile.TUFT_BLOCK),
+    null,
+  ),
   // Phase 9 part D: 4 heartwood of defeated Snarlstumps make one; breaks like planks.
   solidBlock(
     Block.HEARTWOOD_BLOCK,
     'heartwood_block',
-    'Heartwood block',
+    { en: 'Heartwood block', de: 'Herzholzblock' },
     uniform(Tile.HEARTWOOD_BLOCK),
     null,
   ),
   // Kit 1b: boundary stones of story worlds, unbreakable like bedrock yet items (placeable
   // from the Creative palette and the dev tools; no recipe).
-  wardstone(Block.WARDSTONE, 'wardstone', 'Wardstone', Tile.WARDSTONE, 0),
+  wardstone(Block.WARDSTONE, 'wardstone', { en: 'Wardstone', de: 'Wachstein' }, Tile.WARDSTONE, 0),
   wardstone(
     Block.WARDSTONE_BRICKS,
     'wardstone_bricks',
-    'Wardstone bricks',
+    { en: 'Wardstone bricks', de: 'Wachsteinziegel' },
     Tile.WARDSTONE_BRICKS,
     0,
   ),
   wardstone(
     Block.GLOWING_WARDSTONE,
     'glowing_wardstone',
-    'Glowing wardstone',
+    { en: 'Glowing wardstone', de: 'Leuchtender Wachstein' },
     Tile.GLOWING_WARDSTONE,
     WARDSTONE_LIGHT,
   ),
   // Kit 1c: signs, read with the use input; unbreakable, since a story finds a sign's text
   // by its cell (`src/story/signs.ts`).
-  wardstone(Block.INSCRIBED_STONE, 'inscribed_stone', 'Inscribed stone', Tile.INSCRIBED_STONE, 0),
-  wardstone(Block.SIGN_BOARD, 'sign_board', 'Sign board', Tile.SIGN_BOARD, 0),
+  wardstone(
+    Block.INSCRIBED_STONE,
+    'inscribed_stone',
+    { en: 'Inscribed stone', de: 'Beschriebener Stein' },
+    Tile.INSCRIBED_STONE,
+    0,
+  ),
+  wardstone(Block.SIGN_BOARD, 'sign_board', { en: 'Sign board', de: 'Schild' }, Tile.SIGN_BOARD, 0),
   // Story 2a: a lit glass block, the late building reward; breaks and yields like glass.
   {
     ...solidBlock(
       Block.EMBERGLASS,
       'emberglass',
-      'Emberglass',
+      { en: 'Emberglass', de: 'Glutglas' },
       uniform(Tile.EMBERGLASS),
       null,
       'cutout',
@@ -361,7 +421,7 @@ export const BLOCKS: readonly BlockDef[] = [
   {
     id: Block.CAMPFIRE,
     name: 'campfire',
-    label: 'Campfire',
+    label: { en: 'Campfire', de: 'Lagerfeuer' },
     solid: false,
     targetable: true,
     shape: 'campfire',
@@ -379,16 +439,22 @@ export const BLOCKS: readonly BlockDef[] = [
   },
   // Trial 1a: a plate in the floor that feels a foot or a block (`pressed`,
   // `src/story/conditions.ts`); a full cube, unbreakable, an item like the wardstones.
-  wardstone(Block.PLATE, 'plate', 'Stone plate', Tile.PLATE, 0),
+  wardstone(Block.PLATE, 'plate', { en: 'Stone plate', de: 'Steinplatte' }, Tile.PLATE, 0),
   // Trial 1f: the other voice's sign: dark, with pale writing; it has a second page (`signs.ts`).
-  wardstone(Block.SLATE, 'slate', 'Slate', Tile.SLATE, 0),
+  wardstone(Block.SLATE, 'slate', { en: 'Slate', de: 'Schiefertafel' }, Tile.SLATE, 0),
   // Trial 1h: a keepers' lamp, dark and burning: each has a rim of its own, so nine side by side
   // are nine (the wardstone's band runs on from block to block).
-  wardstone(Block.KEEPERS_LAMP, 'keepers_lamp', "Keepers' lamp", Tile.KEEPERS_LAMP, 0),
+  wardstone(
+    Block.KEEPERS_LAMP,
+    'keepers_lamp',
+    { en: "Keepers' lamp", de: 'Hüterlampe' },
+    Tile.KEEPERS_LAMP,
+    0,
+  ),
   wardstone(
     Block.KEEPERS_LAMP_LIT,
     'keepers_lamp_lit',
-    "Burning keepers' lamp",
+    { en: "Burning keepers' lamp", de: 'Brennende Hüterlampe' },
     Tile.KEEPERS_LAMP_LIT,
     KEEPERS_LAMP_LIGHT,
   ),

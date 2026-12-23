@@ -14,7 +14,7 @@ describe('goal bot on generator 3', () => {
     expect(run.error).toBeNull();
     // Phase 9E1 AC9.3: a world without guard camps ends the book at task 30, which says why.
     expect(run.completed).toBe(false);
-    expect(run.stoppedAt).toEqual({ task: 30, text: NEEDS_LOOT_WORLD });
+    expect(run.stoppedAt).toEqual({ task: 30, text: NEEDS_LOOT_WORLD.en });
     expect(run.tasks.map((t) => t.id).sort((a, b) => a - b)).toEqual(
       TASKS.filter((t) => t.id !== 30)
         .map((t) => t.id)

@@ -7,26 +7,34 @@ import { createItemIcon } from './itemIcon';
 import { drawGlyph } from './padGlyphs';
 import { HealthBar } from './HealthBar';
 import { TaskTracker } from './TaskTracker';
+import { setText, setTitle } from './activate';
+import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
 
 /** How the crosshair hint on a chest says "open" (Phase 8 part B3b): by the input in use. */
 export type ChestHintInput = 'mouse' | 'touch' | 'pad';
-
-export const CHEST_HINT_TEXT: Readonly<Record<ChestHintInput, string>> = {
-  mouse: 'Right click: Open',
-  touch: 'Place: Open',
-  pad: 'Open',
-};
 
 /**
  * Kit 1c: what the use input does to the aimed block, by the input in use: open (a chest)
  * or read (a sign), or rest (a campfire, Camp 1b).
  */
-export type UseVerb = 'Open' | 'Read' | 'Rest' | 'Feed the fire';
+export type UseVerb = 'open' | 'read' | 'rest' | 'feed';
+
+const VERBS: Record<UseVerb, Text> = {
+  open: { en: 'Open', de: 'Öffnen' },
+  read: { en: 'Read', de: 'Lesen' },
+  rest: { en: 'Rest', de: 'Ruhen' },
+  feed: { en: 'Feed the fire', de: 'Feuer füttern' },
+};
+/** Mouse and touch name the input; the controller shows its glyph beside the verb. */
+const USE_HINT: Record<ChestHintInput, TextFn<[verb: Text]>> = {
+  mouse: { en: (verb) => `Right click: ${verb.en}`, de: (verb) => `Rechtsklick: ${verb.de}` },
+  touch: { en: (verb) => `Place: ${verb.en}`, de: (verb) => `Setzen: ${verb.de}` },
+  pad: { en: (verb) => verb.en, de: (verb) => verb.de },
+};
 
 /** The crosshair hint's text for an input and a verb ("Right click: Read"). */
-export function useHintText(input: ChestHintInput, verb: UseVerb): string {
-  if (verb === 'Open') return CHEST_HINT_TEXT[input];
-  return input === 'mouse' ? `Right click: ${verb}` : input === 'touch' ? `Place: ${verb}` : verb;
+export function useHintText(input: ChestHintInput, verb: UseVerb): Shown {
+  return t(USE_HINT[input], VERBS[verb]);
 }
 
 /** How long the selected block's name stays visible after a change. */
@@ -54,7 +62,7 @@ export class Hud {
   private readonly chestHintText: HTMLElement;
   private chestHintGlyph: HTMLCanvasElement | null = null;
   private chestHintShown: ChestHintInput | null = null;
-  private chestHintVerb: UseVerb = 'Open';
+  private chestHintVerb: UseVerb = 'open';
   /** Multiplayer notices ("Anna joined"), stacked at the top left. */
   private readonly netNotices: HTMLElement;
   /** The top-left column: the task tracker, then the multiplayer notices below it. */
@@ -155,7 +163,7 @@ export class Hud {
       slot.dataset.item = '';
       const key = document.createElement('span');
       key.className = 'hotbar-key';
-      key.textContent = String(index + 1);
+      setText(key, raw(index + 1));
       slot.appendChild(key);
       bar.appendChild(slot);
       this.slots.push(slot);
@@ -179,13 +187,13 @@ export class Hud {
       element.querySelector('canvas')?.remove();
       element.querySelector('.slot-count')?.remove();
       element.dataset.item = stack ? (getItemDef(stack.item)?.name ?? 'unknown') : '';
-      element.title = stack ? itemLabel(stack.item) : '';
+      setTitle(element, stack ? itemLabel(stack.item) : '');
       if (!stack) return;
       element.insertBefore(createItemIcon(stack.item, this.tiles), element.firstChild);
       if (stack.count > 1) {
         const count = document.createElement('span');
         count.className = 'slot-count';
-        count.textContent = String(stack.count);
+        setText(count, raw(stack.count));
         element.appendChild(count);
       }
     });
@@ -207,11 +215,11 @@ export class Hud {
     window.clearTimeout(this.labelTimer);
     if (!stack) {
       // An empty slot has no name to show.
-      this.label.textContent = '';
+      setText(this.label, '');
       this.label.classList.remove('visible');
       return;
     }
-    this.label.textContent = itemLine(stack.item);
+    setText(this.label, itemLine(stack.item));
     this.label.classList.add('visible');
     if (this.keepLabel) return;
     this.labelTimer = window.setTimeout(
@@ -256,12 +264,12 @@ export class Hud {
   }
 
   /** The pickup notice above the bar; null hides it. */
-  setNotice(text: string | null): void {
+  setNotice(text: Shown | null): void {
     this.setText(this.notice, text);
   }
 
   /** The multiplayer notices, oldest first; an empty list shows none. */
-  setNetNotices(texts: readonly string[]): void {
+  setNetNotices(texts: readonly Shown[]): void {
     const key = texts.join('\n');
     if (key === this.netShown) return;
     this.netShown = key;
@@ -269,7 +277,7 @@ export class Hud {
       ...texts.map((text) => {
         const line = document.createElement('div');
         line.className = 'net-notice';
-        line.textContent = text;
+        setText(line, text);
         return line;
       }),
     );
@@ -279,20 +287,20 @@ export class Hud {
    * The task tracker (Polish 2); null hides it. While it shows, the multiplayer notices
    * lie below it, and on touch the column starts below the menu button (CSS).
    */
-  setTracker(task: { id: number; label: string; count: string } | null): void {
+  setTracker(task: { id: number; label: Shown; count: Shown } | null): void {
     this.tracker.show(task);
     this.corner.classList.toggle('tracking', task !== null);
   }
 
   /** The chest hint under the crosshair for an input; null hides it. */
-  setChestHint(input: ChestHintInput | null, verb: UseVerb = 'Open'): void {
+  setChestHint(input: ChestHintInput | null, verb: UseVerb = 'open'): void {
     if (input === this.chestHintShown && verb === this.chestHintVerb) return;
     this.chestHintShown = input;
     this.chestHintVerb = verb;
     this.chestHint.classList.toggle('visible', input !== null);
     if (input === null) return;
     this.chestHint.dataset.input = input;
-    this.chestHintText.textContent = useHintText(input, verb);
+    setText(this.chestHintText, useHintText(input, verb));
     if (input === 'pad') {
       this.chestHintGlyph ??= drawGlyph('LT', 16);
       this.chestHint.insertBefore(this.chestHintGlyph, this.chestHintText);
@@ -302,18 +310,18 @@ export class Hud {
   }
 
   /** The hint under the crosshair; null hides it. */
-  setMessage(text: string | null): void {
+  setMessage(text: Shown | null): void {
     this.setText(this.message, text);
   }
 
   /** The save problem line; null hides it. */
-  setSaveWarning(text: string | null): void {
+  setSaveWarning(text: Shown | null): void {
     this.setText(this.saveWarning, text);
   }
 
-  private setText(node: HTMLElement, text: string | null): void {
+  private setText(node: HTMLElement, text: Shown | null): void {
     node.classList.toggle('visible', text !== null);
-    if (text !== null && node.textContent !== text) node.textContent = text;
+    if (text !== null && node.textContent !== text) setText(node, text);
   }
 
   setUnderwater(underwater: boolean): void {
