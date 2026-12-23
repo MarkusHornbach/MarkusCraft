@@ -4,9 +4,19 @@ import { GUIDE_PANEL_CALM_MS } from '../game/config';
 import { firstSentence } from './guideText';
 import { type ProgressOutcome, type WorldProgress, openChapter } from './progress';
 import { PROGRESS_TABLES, type ProgressTables, type Task } from './tables';
+import { type Shown, type TextFn, raw, t, tableText } from '../text/text';
 
 /** The number of hint levels of a task. */
 export const HINT_LEVELS = 3;
+
+const NEW_CHAPTER: TextFn<[title: string]> = {
+  en: (title) => `New chapter: ${title}`,
+  de: (title) => `Neues Kapitel: ${title}`,
+};
+const HINT_BUTTON: TextFn<[level: number]> = {
+  en: (level) => `Hint (${level} of ${HINT_LEVELS})`,
+  de: (level) => `Hinweis (${level} von ${HINT_LEVELS})`,
+};
 
 /** The world flag that says hint `level` (1–3) of `task` is open. Written only by the hint path. */
 export function hintFlag(task: number, level: number): string {
@@ -66,14 +76,14 @@ export function guideAtStart(
 }
 
 export interface GuideTaskLine {
-  readonly label: string;
+  readonly label: Shown;
   /** Only for a finished chapter's page. */
-  readonly about?: string;
+  readonly about?: Shown;
 }
 
 export interface GuideContent {
-  readonly title: string;
-  readonly text: string;
+  readonly title: Shown;
+  readonly text: Shown;
   readonly tasks: readonly GuideTaskLine[];
 }
 
@@ -90,23 +100,25 @@ export function guideContent(
   if (target.kind === 'ending') {
     return tables.ending === undefined
       ? null
-      : { title: storyName, text: tables.ending, tasks: [] };
+      : { title: tableText(storyName), text: tableText(tables.ending), tasks: [] };
   }
   const chapter = tables.chapters.find((c) => c.id === target.chapter);
   if (!chapter || chapter.intro === undefined) return null;
   const tasks = tables.tasks
     .filter((t) => t.chapter === chapter.id)
-    .map((t) =>
-      withAbout && t.about !== undefined ? { label: t.label, about: t.about } : { label: t.label },
+    .map((task) =>
+      withAbout && task.about !== undefined
+        ? { label: tableText(task.label), about: tableText(task.about) }
+        : { label: tableText(task.label) },
     );
-  return { title: chapter.title, text: chapter.intro, tasks };
+  return { title: tableText(chapter.title), text: tableText(chapter.intro), tasks };
 }
 
 /** The notice line when the notice has to wait for calm: "New chapter: <title>". */
-export function newChapterText(target: GuideTarget, tables: ProgressTables): string | null {
+export function newChapterText(target: GuideTarget, tables: ProgressTables): Shown | null {
   if (target.kind !== 'chapter') return null;
   const chapter = tables.chapters.find((c) => c.id === target.chapter);
-  return chapter ? `New chapter: ${chapter.title}` : null;
+  return chapter ? t(NEW_CHAPTER, tableText(chapter.title)) : null;
 }
 
 /**
@@ -119,8 +131,10 @@ export function guideCalm(nowMs: number, lastHurtMs: number | null, aggroed: boo
 }
 
 /** The tracked task's notice: "<title> – <first sentence of about>", or the title alone. */
-export function trackedNoticeText(task: Task): string {
-  return task.about === undefined ? task.label : `${task.label} – ${firstSentence(task.about)}`;
+export function trackedNoticeText(task: Task): Shown {
+  const label = tableText(task.label);
+  if (task.about === undefined) return label;
+  return raw(`${label} – ${firstSentence(tableText(task.about))}`);
 }
 
 /**
@@ -128,27 +142,27 @@ export function trackedNoticeText(task: Task): string {
  * nothing was shown yet, as right after a load: no notice). Null when the task did not change,
  * so a count that moves never speaks again.
  */
-export function trackedNotice(before: number | null | undefined, now: Task | null): string | null {
+export function trackedNotice(before: number | null | undefined, now: Task | null): Shown | null {
   if (before === undefined || now === null || now.id === before) return null;
   return trackedNoticeText(now);
 }
 
 /** The label of the hint button: "Hint (1 of 3)" for the next level, null once all are open. */
-export function hintButtonText(open: number): string | null {
-  return open >= HINT_LEVELS ? null : `Hint (${open + 1} of ${HINT_LEVELS})`;
+export function hintButtonText(open: number): Shown | null {
+  return open >= HINT_LEVELS ? null : t(HINT_BUTTON, open + 1);
 }
 
 /** One task of the open chapter as the quest book's detail area shows it. */
 export interface GuideTaskView {
   readonly id: number;
-  readonly title: string;
-  readonly about: string | null;
+  readonly title: Shown;
+  readonly about: Shown | null;
   /** The opened hint texts, level 1 first. */
-  readonly hints: readonly string[];
+  readonly hints: readonly Shown[];
   /** The hint button's label, or null (no hints, or all open). */
-  readonly button: string | null;
+  readonly button: Shown | null;
   /** Guide 1b: a build task's count, "Planks 3 / 6", or null. */
-  readonly count: string | null;
+  readonly count: Shown | null;
 }
 
 /** What the quest book adds to the Tasks tab (chapter pages, details, hints). */
@@ -160,7 +174,7 @@ export interface GuideBookView {
   /** The finished chapters with an intro, in the order of the tab's folded lines. */
   readonly finished: readonly {
     readonly id: number;
-    readonly title: string;
+    readonly title: Shown;
     readonly page: boolean;
   }[];
   /** The book is complete and has an ending. */
@@ -168,14 +182,14 @@ export interface GuideBookView {
   readonly tasks: readonly GuideTaskView[];
 }
 
-const NO_COUNTS: ReadonlyMap<number, string> = new Map();
+const NO_COUNTS: ReadonlyMap<number, Shown> = new Map();
 
 /** The quest book's guidance view for a book, the world's progress and flags. */
 export function guideBookView(
   progress: WorldProgress,
   tables: ProgressTables,
   flags: ReadonlySet<string>,
-  counts: ReadonlyMap<number, string> = NO_COUNTS,
+  counts: ReadonlyMap<number, Shown> = NO_COUNTS,
 ): GuideBookView {
   const enabled = hasGuideTexts(tables) || tables.tasks.some((t) => t.about !== undefined);
   const open = openChapter(progress, tables);
@@ -183,19 +197,19 @@ export function guideBookView(
     .filter((c) =>
       tables.tasks.filter((t) => t.chapter === c.id).every((t) => progress.done.includes(t.id)),
     )
-    .map((c) => ({ id: c.id, title: c.title, page: c.intro !== undefined }));
+    .map((c) => ({ id: c.id, title: tableText(c.title), page: c.intro !== undefined }));
   const tasks = open
     ? tables.tasks
         .filter((t) => t.chapter === open.id)
-        .map((t) => {
-          const levels = t.hints ? hintLevelsOpen(flags, t.id) : 0;
+        .map((task) => {
+          const levels = task.hints ? hintLevelsOpen(flags, task.id) : 0;
           return {
-            id: t.id,
-            title: t.label,
-            about: t.about ?? null,
-            hints: t.hints ? t.hints.slice(0, levels) : [],
-            button: t.hints ? hintButtonText(levels) : null,
-            count: counts.get(t.id) ?? null,
+            id: task.id,
+            title: tableText(task.label),
+            about: task.about === undefined ? null : tableText(task.about),
+            hints: task.hints ? task.hints.slice(0, levels).map(tableText) : [],
+            button: task.hints ? hintButtonText(levels) : null,
+            count: counts.get(task.id) ?? null,
           };
         })
     : [];

@@ -22,6 +22,7 @@ import {
   type Unlock,
   levelIn,
 } from './tables';
+import { english } from '../text/text';
 
 /** XP and level at the end of one chapter, as the fixed point reaches them. */
 export interface ChapterXp {
@@ -53,7 +54,7 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
   const taskIds = new Set<number>();
   const perChapter = new Map<number, number>();
   for (const task of tables.tasks) {
-    const name = `task ${task.id} "${task.label}"`;
+    const name = `task ${task.id} "${english(task.label)}"`;
     if (taskIds.has(task.id)) errors.push(`${name}: id is used twice`);
     taskIds.add(task.id);
     if (!chapterIds.has(task.chapter)) errors.push(`${name}: unknown chapter ${task.chapter}`);
@@ -113,11 +114,11 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
   for (const chapter of tables.chapters) {
     if (chapter.intro !== undefined) {
       const bad = guideTextProblem(chapter.intro, GUIDE_LONG_MAX);
-      if (bad) errors.push(`chapter ${chapter.id} "${chapter.title}": intro ${bad}`);
+      if (bad) errors.push(`chapter ${chapter.id} "${english(chapter.title)}": intro ${bad}`);
     }
     const n = perChapter.get(chapter.id) ?? 0;
     if (n < 1 || n > MAX_TASKS_PER_CHAPTER) {
-      errors.push(`chapter ${chapter.id} "${chapter.title}" has ${n} tasks (1–6)`);
+      errors.push(`chapter ${chapter.id} "${english(chapter.title)}" has ${n} tasks (1–6)`);
     }
   }
   if (tables.ending !== undefined) {
@@ -332,7 +333,7 @@ function checkReachability(
     if (!possible) return null;
     const needed = sources.filter((b) => dark.has(b));
     return (needed.length > 0 ? needed : [...dark])
-      .map((b) => getBlockDef(b).label.toLowerCase())
+      .map((b) => getBlockDef(b).label.en.toLowerCase())
       .join(', ');
   };
 
@@ -396,7 +397,7 @@ function checkReachability(
         const light = needsLight(task);
         const why = light === null ? '' : `: needs light (${light}), no light source before it`;
         errors.push(
-          `chapter ${chapter.id} "${chapter.title}" cannot be finished: task ${task.id} "${task.label}"${why}`,
+          `chapter ${chapter.id} "${english(chapter.title)}" cannot be finished: task ${task.id} "${english(task.label)}"${why}`,
         );
       }
       featureErrors(errors, stuck);

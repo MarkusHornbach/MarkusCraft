@@ -1,6 +1,6 @@
 // The dev tools panel of lab worlds (Lab 1b): give, heal, invulnerable, camps, time, jumps,
 // the map's overrides (Map 1a) and a story's flags and triggers (Kit 1a).
-import { ITEMS, itemLabel } from '../items/items';
+import { ITEMS } from '../items/items';
 import { MAP_LAYERS } from '../radar/layers/catalogue';
 import type { MapDev } from '../radar/layers/states';
 import {
@@ -16,7 +16,7 @@ import {
 } from '../scenarios/devTools';
 import type { StoryDevView } from '../story/devView';
 import { formatFight, type FightSummary } from '../combat/readout';
-import { button, element } from './activate';
+import { button, element, setLabel, setText, setTitle } from './devElements';
 import { createItemIcon } from './itemIcon';
 
 export interface DevPanelOptions {
@@ -93,12 +93,12 @@ export class DevPanel {
     ITEMS.forEach((item, i) => {
       const b = button('dev-button dev-item', '');
       b.dataset.item = String(item.id);
-      b.setAttribute('aria-label', `Give ${item.label}`);
+      setLabel(b, `Give ${item.label.en}`);
       // A long name may be cut in its grid cell: the full one shows on hover.
-      b.title = item.label;
+      setTitle(b, item.label.en);
       const icon = createItemIcon(item.id, tiles);
       icon.className = 'dev-item-icon';
-      b.append(icon, element('span', 'dev-item-name', itemLabel(item.id)));
+      b.append(icon, element('span', 'dev-item-name', item.label.en));
       // The controller's focus starts on the first "Give" button.
       if (i === 0) b.dataset.padDefault = '';
       b.addEventListener('click', () => options.onGive(item.id));
@@ -141,7 +141,7 @@ export class DevPanel {
     const jumps = this.section(panel, 'Jump', 'dev-jumps');
     DEV_JUMPS.forEach((jump, i) => {
       const b = button('dev-button dev-jump', '');
-      b.setAttribute('aria-label', `Jump: ${jump.label}`);
+      setLabel(b, `Jump: ${jump.label}`);
       const line = element('span', 'dev-jump-line');
       b.append(element('span', 'dev-jump-name', jump.label), line);
       b.addEventListener('click', () => options.onJump(i));
@@ -164,7 +164,7 @@ export class DevPanel {
     const rings = this.section(panel, 'Ring', 'dev-map-rings');
     DEV_MAP_RINGS.forEach((r, i) => {
       const b = button('dev-button dev-map-ring', r.label);
-      b.setAttribute('aria-label', `Ring: ${r.label}`);
+      setLabel(b, `Ring: ${r.label}`);
       b.addEventListener('click', () => options.onRing(i));
       rings.appendChild(b);
       this.ringButtons.push(b);
@@ -172,7 +172,7 @@ export class DevPanel {
     const focus = this.section(panel, 'Focus', 'dev-map-focus');
     DEV_MAP_FOCUS.forEach((f, i) => {
       const b = button('dev-button dev-map-focus-button', f.label);
-      b.setAttribute('aria-label', `Focus: ${f.label}`);
+      setLabel(b, `Focus: ${f.label}`);
       b.addEventListener('click', () => options.onFocus(i));
       focus.appendChild(b);
       this.focusButtons.push(b);
@@ -222,14 +222,14 @@ export class DevPanel {
     const text = formatFight(fight);
     if (text === this.fightText) return;
     this.fightText = text;
-    this.fightLine.textContent = text;
+    setText(this.fightLine, text);
   }
 
   setInvulnerable(on: boolean): void {
     this.invulnerableOn = on;
     this.invulnerable.setAttribute('aria-checked', String(on));
     this.invulnerable.classList.toggle('on', on);
-    this.invulnerable.textContent = on ? 'Invulnerable: on' : 'Invulnerable: off';
+    setText(this.invulnerable, on ? 'Invulnerable: on' : 'Invulnerable: off');
   }
 
   /** The "Zone outlines" switch (Kit 1b). */
@@ -237,7 +237,7 @@ export class DevPanel {
     this.zoneOutlinesOn = on;
     this.zoneOutlines.setAttribute('aria-checked', String(on));
     this.zoneOutlines.classList.toggle('on', on);
-    this.zoneOutlines.textContent = on ? 'Zone outlines: on' : 'Zone outlines: off';
+    setText(this.zoneOutlines, on ? 'Zone outlines: on' : 'Zone outlines: off');
   }
 
   /** Shows the map overrides (the buttons' texts and which one is chosen). */
@@ -245,11 +245,11 @@ export class DevPanel {
     this.mapDev = dev;
     this.revealAll.setAttribute('aria-checked', String(dev.revealAll));
     this.revealAll.classList.toggle('on', dev.revealAll);
-    this.revealAll.textContent = dev.revealAll ? 'Reveal all: on' : 'Reveal all: off';
+    setText(this.revealAll, dev.revealAll ? 'Reveal all: on' : 'Reveal all: off');
     MAP_LAYERS.forEach((layer, i) => {
       const mode = devLayerMode(dev, layer.key);
       const b = this.layerButtons[i];
-      b.textContent = `${layer.label}: ${devLayerModeLabel(mode)}`;
+      setText(b, `${layer.label.en}: ${devLayerModeLabel(mode)}`);
       b.classList.toggle('on', mode !== 'auto');
     });
     DEV_MAP_RINGS.forEach((r, i) => {
@@ -296,13 +296,13 @@ export class DevPanel {
     view.flags.forEach((f, i) => {
       const b = this.flagRow.children[i] as HTMLButtonElement;
       const text = `${f.name}: ${f.set ? 'set' : 'clear'}`;
-      if (b.textContent !== text) b.textContent = text;
+      if (b.textContent !== text) setText(b, text);
       b.setAttribute('aria-checked', String(f.set));
       b.classList.toggle('on', f.set);
     });
     view.triggers.forEach((t, i) => {
       const line = this.triggerList.children[i] as HTMLElement;
-      if (line.textContent !== t.text) line.textContent = t.text;
+      if (line.textContent !== t.text) setText(line, t.text);
       line.classList.toggle('on', t.now);
     });
   }
@@ -312,13 +312,13 @@ export class DevPanel {
     this.jumps.forEach(({ button: b, line }, i) => {
       const on = available[i] ?? false;
       b.disabled = !on;
-      line.textContent = on ? '' : NONE_NEARBY;
+      setText(line, on ? '' : NONE_NEARBY);
     });
   }
 
   /** The panel's line ("Inventory full", "No land ahead"); empty hides it. */
   setMessage(text: string): void {
-    this.message.textContent = text;
+    setText(this.message, text);
     this.message.hidden = text === '';
   }
 

@@ -18,6 +18,7 @@ import {
 import { EMPTY_PROGRESS, completeProgress, noticeTextsFor } from './guideTestHelpers';
 import { PROGRESS_TABLES } from './tables';
 import { noticeTexts } from './view';
+import { english } from '../text/text';
 
 const T = storyTables(KIT_GUIDE);
 
@@ -97,7 +98,7 @@ describe('Guide 1a AC3: the tracked task notice', () => {
 
   it('a task without about shows its title alone (the Adventure)', () => {
     const task = PROGRESS_TABLES.tasks[0];
-    expect(trackedNoticeText(task)).toBe(task.label);
+    expect(trackedNoticeText(task)).toBe(english(task.label));
     // Every other Adventure notice is unchanged: no new line comes from `noticeTexts`.
     const outcomes = [{ kind: 'chapterDone', chapter: 1 } as const];
     expect(noticeTexts(outcomes, 'me', PROGRESS_TABLES)).toEqual(noticeTextsFor(outcomes));

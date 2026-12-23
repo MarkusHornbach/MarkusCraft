@@ -13,6 +13,7 @@ import type { FireRules, StoryRules } from '../story/rules';
 import { healthAt, noteHealth, wakingHealth } from './deathCost';
 import { maxHealthOf } from './maxHealth';
 import { type FedFire, type Vitals, withoutFire } from './vitals';
+import { type Shown, type Text, type TextFn, t } from '../text/text';
 
 /**
  * Why a player was hurt. Append-only: the strings travel in actions and messages, so a
@@ -185,19 +186,26 @@ export function heal(record: PlayerRecord, points: number, rules?: StoryRules): 
   return health === record.health ? record : { ...record, health };
 }
 
-const DEATH_TEXTS: Record<DamageCause, string> = {
-  fall: 'fell too far',
-  drown: 'ran out of air',
-  void: 'fell out of the world',
-  creature: 'lost a fight',
+const DEATH_TEXTS: Record<DamageCause, Text> = {
+  fall: { en: 'You fell too far', de: 'Du bist zu tief gefallen' },
+  drown: { en: 'You ran out of air', de: 'Dir ist die Luft ausgegangen' },
+  void: { en: 'You fell out of the world', de: 'Du bist aus der Welt gefallen' },
+  creature: { en: 'You lost a fight', de: 'Du hast einen Kampf verloren' },
+};
+const ROOM_DEATH_TEXTS: Record<DamageCause | 'other', TextFn<[name: string]>> = {
+  fall: { en: (n) => `${n} fell too far`, de: (n) => `${n} ist zu tief gefallen` },
+  drown: { en: (n) => `${n} ran out of air`, de: (n) => `${n} ist die Luft ausgegangen` },
+  void: { en: (n) => `${n} fell out of the world`, de: (n) => `${n} ist aus der Welt gefallen` },
+  creature: { en: (n) => `${n} lost a fight`, de: (n) => `${n} hat einen Kampf verloren` },
+  other: { en: (n) => `${n} died`, de: (n) => `${n} ist gestorben` },
 };
 
 /** The death overlay's line: "You fell too far". */
-export function deathText(cause: DamageCause): string {
-  return `You ${DEATH_TEXTS[cause]}`;
+export function deathText(cause: DamageCause): Shown {
+  return t(DEATH_TEXTS[cause]);
 }
 
 /** The room notice: "Anna fell too far"; a cause of a newer build gives "Anna died". */
-export function roomDeathText(name: string, cause: string): string {
-  return isDamageCause(cause) ? `${name} ${DEATH_TEXTS[cause]}` : `${name} died`;
+export function roomDeathText(name: string, cause: string): Shown {
+  return t(ROOM_DEATH_TEXTS[isDamageCause(cause) ? cause : 'other'], name);
 }

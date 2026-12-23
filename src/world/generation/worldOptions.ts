@@ -1,4 +1,5 @@
 // World options (Phase 7 part A): terrain shape and tree level of a world, and its generator.
+import { type Text, t } from '../../text/text';
 
 /**
  * The strings are written into saves and room messages. Like block ids they are
@@ -31,30 +32,30 @@ export type BaseGen = { version: 2 | 3 | 4; options: WorldOptions };
 export const DEFAULT_WORLD_OPTIONS: WorldOptions = { terrain: 'balanced', trees: 'few' };
 export const CLASSIC_GEN: WorldGen = { version: 1 };
 
-export const TERRAIN_LABELS: Record<TerrainShape, string> = {
-  flat: 'Flat',
-  balanced: 'Balanced',
-  hilly: 'Hilly',
+export const TERRAIN_LABELS: Record<TerrainShape, Text> = {
+  flat: { en: 'Flat', de: 'Flach' },
+  balanced: { en: 'Balanced', de: 'Ausgewogen' },
+  hilly: { en: 'Hilly', de: 'Hügelig' },
 };
-export const TREE_LABELS: Record<TreeDensity, string> = {
-  none: 'No trees',
-  few: 'Few trees',
-  normal: 'Normal trees',
-  many: 'Many trees',
+export const TREE_LABELS: Record<TreeDensity, Text> = {
+  none: { en: 'No trees', de: 'Keine Bäume' },
+  few: { en: 'Few trees', de: 'Wenig Bäume' },
+  normal: { en: 'Normal trees', de: 'Normal viele Bäume' },
+  many: { en: 'Many trees', de: 'Viele Bäume' },
 };
 /** Short labels of the form's buttons. */
-export const TREE_BUTTON_LABELS: Record<TreeDensity, string> = {
-  none: 'None',
-  few: 'Few',
-  normal: 'Normal',
-  many: 'Many',
+export const TREE_BUTTON_LABELS: Record<TreeDensity, Text> = {
+  none: { en: 'None', de: 'Keine' },
+  few: { en: 'Few', de: 'Wenig' },
+  normal: { en: 'Normal', de: 'Normal' },
+  many: { en: 'Many', de: 'Viele' },
 };
 /** How the world list names a generator 1 world. */
-export const CLASSIC_LABEL = 'Classic';
+export const CLASSIC_LABEL: Text = { en: 'Classic', de: 'Klassisch' };
 /** Added to the world list's text of a generator 3 and 4 world. */
-export const CAVES_LABEL = 'Caves';
+export const CAVES_LABEL: Text = { en: 'Caves', de: 'Höhlen' };
 /** Added after "Caves" to the world list's text of a generator 4 world. */
-export const LOOT_LABEL = 'Loot';
+export const LOOT_LABEL: Text = { en: 'Loot', de: 'Beute' };
 
 export function isTerrainShape(value: unknown): value is TerrainShape {
   return typeof value === 'string' && (TERRAIN_SHAPES as readonly string[]).includes(value);
@@ -138,12 +139,12 @@ export function worldGenKey(gen: WorldGen): string {
  * version 3, "… · Caves · Loot" for version 4, or "Classic" for version 1.
  */
 export function describeWorldGen(gen: WorldGen): string {
-  if (gen.version === 1) return CLASSIC_LABEL;
+  if (gen.version === 1) return t(CLASSIC_LABEL);
   // A story world's line names its story (the world menu); this is its base's text.
   if (gen.version === 5) return describeWorldGen(gen.base);
-  const text = `${TERRAIN_LABELS[gen.options.terrain]} · ${TREE_LABELS[gen.options.trees]}`;
-  if (gen.version === 3) return `${text} · ${CAVES_LABEL}`;
-  if (gen.version === 4) return `${text} · ${CAVES_LABEL} · ${LOOT_LABEL}`;
+  const text = `${t(TERRAIN_LABELS[gen.options.terrain])} · ${t(TREE_LABELS[gen.options.trees])}`;
+  if (gen.version === 3) return `${text} · ${t(CAVES_LABEL)}`;
+  if (gen.version === 4) return `${text} · ${t(CAVES_LABEL)} · ${t(LOOT_LABEL)}`;
   return text;
 }
 

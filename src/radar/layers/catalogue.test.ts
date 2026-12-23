@@ -53,7 +53,7 @@ describe('checkLayers', () => {
   it('gives layers, ore kinds and ranges', () => {
     expect(ORE_LAYERS.map((l) => l.key)).toEqual(['coal', 'iron']);
     expect(PLACE_LAYERS.map((l) => l.key)).toEqual(['shaft', 'cave', 'chest', 'camp']);
-    expect(layerByKey('iron')?.label).toBe('Iron');
+    expect(layerByKey('iron')?.label.en).toBe('Iron');
     expect(layerByKey('gold')).toBeUndefined();
     expect(oreKindOf(ORE_LAYERS[1]).block).toBe(ORE_LAYERS[1].block);
     expect(() => oreKindOf(PLACE_LAYERS[0])).toThrow();

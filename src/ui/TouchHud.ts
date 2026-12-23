@@ -1,15 +1,18 @@
 // TouchHud: the on-screen touch controls (stick display and buttons) and the rotate hint.
 import type { StickView, TouchButton } from '../input/TouchTracker';
+import { setLabel, setText } from './activate';
+import { INVENTORY } from '../text/common';
+import { type Text, t } from '../text/text';
 
 /** Buttons in document order. Positions come from the style sheet. */
-const BUTTONS: readonly { button: TouchButton; label: string }[] = [
-  { button: 'menu', label: 'Menu' },
-  { button: 'bag', label: 'Inventory' },
-  { button: 'fly', label: 'Fly' },
-  { button: 'up', label: 'Up' },
-  { button: 'down', label: 'Down' },
-  { button: 'break', label: 'Break' },
-  { button: 'place', label: 'Place' },
+const BUTTONS: readonly { button: TouchButton; label: Text }[] = [
+  { button: 'menu', label: { en: 'Menu', de: 'Menü' } },
+  { button: 'bag', label: INVENTORY },
+  { button: 'fly', label: { en: 'Fly', de: 'Fliegen' } },
+  { button: 'up', label: { en: 'Up', de: 'Hoch' } },
+  { button: 'down', label: { en: 'Down', de: 'Runter' } },
+  { button: 'break', label: { en: 'Break', de: 'Abbauen' } },
+  { button: 'place', label: { en: 'Place', de: 'Setzen' } },
 ];
 
 /** Drawing size of a symbol in canvas pixels; the style sheet scales it to the button. */
@@ -114,7 +117,7 @@ export class TouchHud {
       node.className = `touch-button touch-${button}`;
       node.dataset.touch = button;
       node.setAttribute('role', 'button');
-      node.setAttribute('aria-label', label);
+      setLabel(node, t(label));
       const symbol = document.createElement('canvas');
       symbol.className = 'touch-symbol';
       symbol.width = SYMBOL_PIXELS;
@@ -135,7 +138,13 @@ export class TouchHud {
     const device = document.createElement('div');
     device.className = 'rotate-device';
     const text = document.createElement('div');
-    text.textContent = 'Please rotate your device to landscape.';
+    setText(
+      text,
+      t({
+        en: 'Please rotate your device to landscape.',
+        de: 'Bitte drehe dein Gerät ins Querformat.',
+      }),
+    );
     this.rotateOverlay.append(device, text);
     parent.appendChild(this.rotateOverlay);
   }

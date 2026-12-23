@@ -1,5 +1,7 @@
 // Controller glyphs drawn on canvases: neutral letters and plain shapes, light on dark, in
 // no vendor's colours or style.
+import { setLabel, setText } from './activate';
+import { type Shown, type Text, enOnly, raw, t } from '../text/text';
 
 export type GlyphName =
   | 'A'
@@ -49,30 +51,27 @@ export const GLYPH_NAMES: readonly GlyphName[] = [
   'select',
 ];
 
-/** How a screen reader names each glyph. */
-const LABELS: Record<GlyphName, string> = {
-  A: 'A',
-  B: 'B',
-  X: 'X',
-  Y: 'Y',
-  LB: 'LB',
-  RB: 'RB',
-  LT: 'LT',
-  RT: 'RT',
-  LS: 'Left stick',
-  RS: 'Right stick',
-  'LS-click': 'Left stick click',
-  'RS-click': 'Right stick click',
-  dpad: 'D-pad',
-  'dpad-up': 'D-pad up',
-  'dpad-down': 'D-pad down',
-  'dpad-left': 'D-pad left',
-  'dpad-right': 'D-pad right',
-  'dpad-horizontal': 'D-pad left and right',
-  'dpad-vertical': 'D-pad up and down',
-  start: 'Start',
-  select: 'Select',
+/** How a screen reader names a glyph; the others by the letters on the button. */
+const LABELS: Partial<Record<GlyphName, Text>> = {
+  LS: { en: 'Left stick', de: 'Linker Stick' },
+  RS: { en: 'Right stick', de: 'Rechter Stick' },
+  'LS-click': { en: 'Left stick click', de: 'Linker Stick gedrückt' },
+  'RS-click': { en: 'Right stick click', de: 'Rechter Stick gedrückt' },
+  dpad: { en: 'D-pad', de: 'Steuerkreuz' },
+  'dpad-up': { en: 'D-pad up', de: 'Steuerkreuz hoch' },
+  'dpad-down': { en: 'D-pad down', de: 'Steuerkreuz runter' },
+  'dpad-left': { en: 'D-pad left', de: 'Steuerkreuz links' },
+  'dpad-right': { en: 'D-pad right', de: 'Steuerkreuz rechts' },
+  'dpad-horizontal': { en: 'D-pad left and right', de: 'Steuerkreuz links und rechts' },
+  'dpad-vertical': { en: 'D-pad up and down', de: 'Steuerkreuz hoch und runter' },
+  start: { en: 'Start', de: 'Start' },
+  select: { en: 'Select', de: 'Select' },
 };
+
+function glyphLabel(name: GlyphName): Shown {
+  const label = LABELS[name];
+  return label ? t(label) : raw(name);
+}
 
 const FILL = '#1b2230';
 const LINE = '#eef2f6';
@@ -254,7 +253,7 @@ export function drawGlyph(name: GlyphName, size = 22): HTMLCanvasElement {
   canvas.style.width = `${width}px`;
   canvas.style.height = `${size}px`;
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', LABELS[name]);
+  setLabel(canvas, glyphLabel(name));
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
   ctx.scale(ratio, ratio);
@@ -278,7 +277,7 @@ export function glyphSheet(): HTMLElement {
     cell.className = 'pad-glyph-cell';
     cell.appendChild(drawGlyph(name, 40));
     const text = document.createElement('span');
-    text.textContent = name;
+    setText(text, enOnly(name));
     cell.appendChild(text);
     sheet.appendChild(cell);
   }

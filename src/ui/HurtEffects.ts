@@ -1,4 +1,6 @@
 // The hurt flash at the screen's edges, the death overlay (Phase 9 part B1) and the rest fade (Camp 1b).
+import { setText } from './activate';
+import type { Shown } from '../text/text';
 
 export class HurtEffects {
   private readonly flashElement: HTMLElement;
@@ -7,7 +9,7 @@ export class HurtEffects {
   private readonly restFade: HTMLElement;
   private flashTimer: number | undefined;
   private fadeTimer: number | undefined;
-  private shownText: string | null = null;
+  private shownText: Shown | null = null;
 
   /** Both lie over the game and the HUD; the menus that come later in the document lie above. */
   constructor(parent: HTMLElement) {
@@ -61,11 +63,11 @@ export class HurtEffects {
   }
 
   /** The death overlay with its cause, or null to hide it. */
-  setDeath(text: string | null): void {
+  setDeath(text: Shown | null): void {
     if (text === this.shownText) return;
     this.shownText = text;
     this.overlay.classList.toggle('visible', text !== null);
-    this.text.textContent = text ?? '';
+    setText(this.text, text ?? '');
   }
 
   get deathText(): string | null {

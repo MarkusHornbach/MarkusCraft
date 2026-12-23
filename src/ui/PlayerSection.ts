@@ -2,12 +2,20 @@
 // figure and the look picker (Automatic and the eight looks in a 3 × 3 grid).
 import { LOOKS, LOOK_AUTOMATIC, lookById } from '../player/looks';
 import { FigurePreview } from '../render/FigurePreview';
-import { button, element } from './activate';
+import { button, element, setLabel, setPlaceholder, setText } from './activate';
 import { headIconCanvas } from './figureIcons';
+import { NAME, YOUR_NAME } from '../text/common';
+import { type TextFn, raw, t } from '../text/text';
 
 /** Size of the preview in CSS pixels. */
 const PREVIEW_W = 140;
 const PREVIEW_H = 180;
+
+/** A look button for a screen reader. */
+const LOOK_LABEL: TextFn<[name: string]> = {
+  en: (name) => `Look: ${name}`,
+  de: (name) => `Aussehen: ${name}`,
+};
 
 export interface PlayerSectionOptions {
   name: string;
@@ -44,18 +52,20 @@ export class PlayerSection {
     this.choice = options.choice;
     this.automatic = options.automatic;
     this.element = element('section', 'pause-section player-section');
-    this.element.appendChild(element('h2', 'pause-heading', 'Your player'));
+    this.element.appendChild(
+      element('h2', 'pause-heading', t({ en: 'Your player', de: 'Deine Figur' })),
+    );
 
     const nameRow = element('label', 'world-field player-name-field');
     nameRow.htmlFor = 'player-section-name';
-    nameRow.appendChild(element('span', 'world-field-label', 'Name'));
+    nameRow.appendChild(element('span', 'world-field-label', t(NAME)));
     this.nameInput = element('input', 'world-input');
     this.nameInput.type = 'text';
     this.nameInput.id = 'player-section-name';
     this.nameInput.maxLength = 32;
     this.nameInput.autocomplete = 'off';
     this.nameInput.spellcheck = false;
-    this.nameInput.placeholder = 'Your name';
+    setPlaceholder(this.nameInput, t(YOUR_NAME));
     this.nameInput.value = options.name;
     this.nameInput.addEventListener('input', () => options.onName(this.nameInput.value));
     this.nameInput.addEventListener('change', () => options.onNameCommit());
@@ -73,7 +83,7 @@ export class PlayerSection {
 
     const grid = element('div', 'look-grid');
     grid.setAttribute('role', 'group');
-    grid.setAttribute('aria-label', 'Look');
+    setLabel(grid, t({ en: 'Look', de: 'Aussehen' }));
     for (const choice of [LOOK_AUTOMATIC, ...LOOKS.map((l) => l.id)]) {
       const b = button('look-button', '');
       b.dataset.look = String(choice);
@@ -144,7 +154,7 @@ export class PlayerSection {
 
   private render(): void {
     const look = lookById(this.look);
-    this.lookName.textContent = look.name;
+    setText(this.lookName, raw(look.name));
     if (!this.preview) {
       // Without WebGL (or before it starts) the preview is the head icon.
       const icon = headIconCanvas(look.id, 12);
@@ -154,10 +164,15 @@ export class PlayerSection {
     for (const b of this.buttons) {
       const choice = Number(b.dataset.look);
       const shows = choice === LOOK_AUTOMATIC ? this.automatic : choice;
-      const name = choice === LOOK_AUTOMATIC ? 'Automatic' : lookById(choice).name;
-      const label =
-        choice === LOOK_AUTOMATIC ? `Look: Automatic (${lookById(shows).name})` : `Look: ${name}`;
-      b.setAttribute('aria-label', label);
+      const name =
+        choice === LOOK_AUTOMATIC
+          ? t({ en: 'Automatic', de: 'Automatisch' })
+          : raw(lookById(choice).name);
+      const label = t(
+        LOOK_LABEL,
+        choice === LOOK_AUTOMATIC ? `${name} (${lookById(shows).name})` : name,
+      );
+      setLabel(b, label);
       b.setAttribute('aria-pressed', String(choice === this.choice));
       b.classList.toggle('chosen', choice === this.choice);
       b.replaceChildren(headIconCanvas(shows, 4), element('span', 'look-button-name', name));

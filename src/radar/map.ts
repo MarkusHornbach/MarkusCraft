@@ -3,6 +3,7 @@ import { CHUNK_SIZE, SEA_LEVEL, WORLD_HEIGHT } from '../game/config';
 import { Block } from '../world/blocks';
 import type { MapLayer } from './layers/catalogue';
 import type { RadarBeyond, RadarEntry, RadarHint } from './scan';
+import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
 
 /** Map colour per top block (0xRRGGBB), generated here; other blocks use `MAP_UNKNOWN`. */
 export const MAP_COLOURS: ReadonlyMap<number, number> = new Map([
@@ -68,13 +69,35 @@ export function topBlockOf(blocks: Uint8Array, lx: number, lz: number): number {
   return -1;
 }
 
+const FAR: Text = { en: 'far', de: 'weit weg' };
+const SAME_HEIGHT: Text = { en: 'level', de: 'gleiche Höhe' };
+const BELOW: TextFn<[n: number]> = { en: (n) => `${n} below`, de: (n) => `${n} tiefer` };
+const ABOVE: TextFn<[n: number]> = { en: (n) => `${n} above`, de: (n) => `${n} höher` };
+const NONE_WITHIN: TextFn<[radius: number]> = {
+  en: (radius) => `none within ${radius}`,
+  de: (radius) => `keine bis ${radius}`,
+};
+/** Only the chest row has guarded entries (Phase 9 part E1). */
+const GUARDED: TextFn<[kind: Text]> = {
+  en: (kind) => `Guarded ${kind.en.toLowerCase()}`,
+  de: (kind) => `Bewachte ${kind.de}`,
+};
+const BLOCKS: TextFn<[n: number]> = {
+  en: (n) => (n === 1 ? '1 block' : `${n} blocks`),
+  de: (n) => (n === 1 ? '1 Block' : `${n} Blöcke`),
+};
+
 /** The legend's hint words: "2 below", "2 above", "level"; coarse "below"; none "far". */
-export function hintText(hint: RadarHint): string {
-  if (hint === 'none') return 'far';
+export function hintText(hint: RadarHint): Shown {
+  if (hint === 'none') return t(FAR);
   if ('coarse' in hint)
-    return hint.coarse === 'up' ? 'above' : hint.coarse === 'down' ? 'below' : 'level';
-  if (hint.exact === 0) return 'level';
-  return `${Math.abs(hint.exact)} ${hint.exact < 0 ? 'below' : 'above'}`;
+    return hint.coarse === 'up'
+      ? t({ en: 'above', de: 'weiter oben' })
+      : hint.coarse === 'down'
+        ? t({ en: 'below', de: 'weiter unten' })
+        : t(SAME_HEIGHT);
+  if (hint.exact === 0) return t(SAME_HEIGHT);
+  return t(hint.exact < 0 ? BELOW : ABOVE, Math.abs(hint.exact));
 }
 
 /**
@@ -86,19 +109,19 @@ export function legendText(
   nearest: RadarEntry | null,
   beyond: RadarBeyond | null,
   farRadius: number,
-): string {
+): Shown {
   // The chest row names a guarded chest when the nearest one is (Phase 9 part E1).
-  const label = (nearest ?? beyond)?.guarded ? `Guarded ${kind.label.toLowerCase()}` : kind.label;
+  const label = (nearest ?? beyond)?.guarded ? t(GUARDED, kind.label) : t(kind.label);
   // Map 1b: the map context's elements (the spawn, a target, players) have no depth hint.
   const plain = kind.source !== 'veins' && kind.source !== 'places';
   if (plain && (nearest ?? beyond))
-    return `${label} · ${blocksText((nearest ?? beyond)?.dist ?? 0)}`;
-  if (nearest) return `${label} · ${blocksText(nearest.dist)} · ${hintText(nearest.hint)}`;
-  if (beyond) return `${label} · ${blocksText(beyond.dist)} · far`;
-  return `${kind.label} · none within ${farRadius}`;
+    return raw(`${label} · ${blocksText((nearest ?? beyond)?.dist ?? 0)}`);
+  if (nearest) return raw(`${label} · ${blocksText(nearest.dist)} · ${hintText(nearest.hint)}`);
+  if (beyond) return raw(`${label} · ${blocksText(beyond.dist)} · ${t(FAR)}`);
+  return raw(`${t(kind.label)} · ${t(NONE_WITHIN, farRadius)}`);
 }
 
-function blocksText(dist: number): string {
-  const n = Math.round(dist);
-  return n === 1 ? '1 block' : `${n} blocks`;
+/** "7 blocks", "1 block". */
+export function blocksText(dist: number): Shown {
+  return t(BLOCKS, Math.round(dist));
 }

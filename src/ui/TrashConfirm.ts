@@ -1,5 +1,7 @@
 // The bin's question (Guide 1a): "Throw away 12 Stone?" with "Throw away" and "Keep".
-import { type InputMode, button, element, onActivate } from './activate';
+import { button, element, onActivate, setText, type InputMode } from './activate';
+import { KEEP } from '../text/common';
+import { type Shown, type TextFn, t } from '../text/text';
 
 export interface TrashConfirmOptions {
   /** "Throw away". */
@@ -7,6 +9,11 @@ export interface TrashConfirmOptions {
   /** "Keep", a click outside the dialog (Esc and the pad's B click "Keep"). */
   onKeep: (via: InputMode | null) => void;
 }
+
+const QUESTION: TextFn<[what: string]> = {
+  en: (what) => `Throw away ${what}?`,
+  de: (what) => `${what} wegwerfen?`,
+};
 
 export class TrashConfirm {
   readonly element: HTMLElement;
@@ -43,8 +50,8 @@ export class TrashConfirm {
     panel.setAttribute('role', 'alertdialog');
     this.question = element('h2', 'trash-question', '');
     const row = element('div', 'trash-buttons');
-    const confirm = button('menu-button trash-confirm', 'Throw away');
-    this.keep = button('menu-button trash-keep', 'Keep');
+    const confirm = button('menu-button trash-confirm', t({ en: 'Throw away', de: 'Wegwerfen' }));
+    this.keep = button('menu-button trash-keep', t(KEEP));
     // "Keep" has the focus; the controller's B clicks it too.
     this.keep.dataset.padDefault = '';
     this.keep.dataset.padBack = '';
@@ -60,9 +67,9 @@ export class TrashConfirm {
    * "Throw away 12 Stone?" (the count only above one, or when it was chosen: a part of a
    * stack, Language 1a).
    */
-  show(label: string, count: number, chosen = false): void {
+  show(label: Shown, count: number, chosen = false): void {
     const number = count > 1 || chosen ? `${count} ` : '';
-    this.question.textContent = `Throw away ${number}${label}?`;
+    setText(this.question, t(QUESTION, `${number}${label}`));
   }
 
   get text(): string {

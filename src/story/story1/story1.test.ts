@@ -13,6 +13,7 @@ import { checkStory } from '../check';
 import { type Condition, eachCondition } from '../conditions';
 import { listedStories, STORIES, storyById } from '../story';
 import { STORY_1 } from './story1';
+import { english } from '../../text/text';
 
 /** Labels at most (the adventure's longest is 25; the tracker cuts with an ellipsis). */
 
@@ -38,8 +39,8 @@ function texts(): string[] {
     for (const v of s.texts) out.push(...v.lines);
   }
   for (const t of STORY_1.triggers) if (t.say) out.push(t.say);
-  for (const c of STORY_1.book.chapters) out.push(c.title);
-  for (const t of STORY_1.book.tasks) out.push(t.label);
+  for (const c of STORY_1.book.chapters) out.push(english(c.title));
+  for (const t of STORY_1.book.tasks) out.push(english(t.label));
   return out;
 }
 
@@ -107,8 +108,8 @@ describe('the chapter story-1 (Story 1b)', () => {
 
   it('Story 1b AC2.4: every text within the limits, English letters and punctuation only', () => {
     // The tracker shares the top line with the notice: no label longer than the adventure's.
-    const longestLabel = Math.max(...PROGRESS_TABLES.tasks.map((t) => t.label.length));
-    const longestTitle = Math.max(...PROGRESS_TABLES.chapters.map((c) => c.title.length));
+    const longestLabel = Math.max(...PROGRESS_TABLES.tasks.map((t) => english(t.label).length));
+    const longestTitle = Math.max(...PROGRESS_TABLES.chapters.map((c) => english(c.title).length));
     for (const s of STORY_1.signs ?? []) {
       expect((s.title ?? '').length, s.id).toBeLessThanOrEqual(SIGN_TITLE_MAX);
       for (const v of s.texts) {
@@ -121,9 +122,9 @@ describe('the chapter story-1 (Story 1b)', () => {
       if (t.say) expect(t.say.length, t.id).toBeLessThanOrEqual(STORY_SAY_MAX);
     }
     for (const t of STORY_1.book.tasks)
-      expect(t.label.length, t.label).toBeLessThanOrEqual(longestLabel);
+      expect(english(t.label).length, english(t.label)).toBeLessThanOrEqual(longestLabel);
     for (const c of STORY_1.book.chapters)
-      expect(c.title.length, c.title).toBeLessThanOrEqual(longestTitle);
+      expect(english(c.title).length, english(c.title)).toBeLessThanOrEqual(longestTitle);
     expect((STORY_1.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
     for (const text of texts()) expect(text, text).toMatch(/^[A-Za-z0-9 .,'!?:;-]*$/);
   });

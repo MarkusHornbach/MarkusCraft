@@ -144,8 +144,18 @@ describe('newlyRevealed', () => {
 describe('progressMapLine', () => {
   // A test table variant: a layer revealed by task 9 and one by chapter 4.
   const layers: MapLayer[] = [
-    { ...MAP_LAYERS[2], key: 'shaft', label: 'Shaft', reveal: { taskDone: 9 } },
-    { ...MAP_LAYERS[3], key: 'cave', label: 'Cave', reveal: { chapterReached: 4 } },
+    {
+      ...MAP_LAYERS[2],
+      key: 'shaft',
+      label: { en: 'Shaft', de: 'Schacht' },
+      reveal: { taskDone: 9 },
+    },
+    {
+      ...MAP_LAYERS[3],
+      key: 'cave',
+      label: { en: 'Cave', de: 'Höhle' },
+      reveal: { chapterReached: 4 },
+    },
     MAP_LAYERS[0],
   ];
   const at = (done: number[], patch: { ring?: number; tracked?: number } = {}) =>
@@ -210,7 +220,7 @@ describe('Camp 1b respawn layer', () => {
   it('is frozen as one row: priority 1, limits 1 / 1, both views, on by default', () => {
     const layer = MAP_LAYERS.find((l) => l.key === 'respawn');
     expect(layer).toMatchObject({
-      label: 'Your campfire',
+      label: { en: 'Your campfire' },
       source: 'respawn',
       priority: 1,
       limits: { circle: 1, map: 1 },

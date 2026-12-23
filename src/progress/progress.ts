@@ -11,6 +11,8 @@ import {
   type Unlock,
   levelIn,
 } from './tables';
+import { LEVEL, UNLOCK_TASK } from '../text/common';
+import { type Shown, t, tableText } from '../text/text';
 
 /** The count of an open task that is above 0. */
 export interface TaskCount {
@@ -115,11 +117,11 @@ export function recipeUnlocked(
 }
 
 /** What unlocks a recipe, as the screen says it: "Level 3", "Task: Make 2 coal". */
-export function unlockText(recipe: number, tables: ProgressTables = PROGRESS_TABLES): string {
+export function unlockText(recipe: number, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = unlockIn(tables, recipe);
-  if ('level' in unlock) return `Level ${unlock.level}`;
-  const task = tables.tasks.find((t) => t.id === unlock.task);
-  return `Task: ${task?.label ?? `#${unlock.task}`}`;
+  if ('level' in unlock) return t(LEVEL, unlock.level);
+  const task = tables.tasks.find((one) => one.id === unlock.task);
+  return t(UNLOCK_TASK, task ? tableText(task.label) : `#${unlock.task}`);
 }
 
 /**

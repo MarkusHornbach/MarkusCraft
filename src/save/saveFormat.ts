@@ -166,11 +166,11 @@ export function normalizeName(text: string, fallback: string = DEFAULT_WORLD_NAM
 }
 
 /** "My world", then "My world 2", "My world 3", …: the first name not taken yet. */
-export function nextWorldName(taken: readonly string[]): string {
+export function nextWorldName(taken: readonly string[], base: string = DEFAULT_WORLD_NAME): string {
   const used = new Set(taken);
-  if (!used.has(DEFAULT_WORLD_NAME)) return DEFAULT_WORLD_NAME;
+  if (!used.has(base)) return base;
   for (let n = 2; ; n++) {
-    const name = `${DEFAULT_WORLD_NAME} ${n}`;
+    const name = `${base} ${n}`;
     if (!used.has(name)) return name;
   }
 }

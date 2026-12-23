@@ -10,7 +10,8 @@ import {
   tableRow,
 } from '../bench/benchReport';
 import { THROTTLED_TEXT, scenarioLight, workersText } from '../bench/verdict';
-import { type InputMode, button, element, onActivate } from './activate';
+import { onActivate, type InputMode } from './activate';
+import { button, element, setLabel, setText } from './devElements';
 
 export interface BenchScreenOptions {
   /** "Start", "Start again" or "Run again": begins a run inside the click or tap. */
@@ -101,7 +102,7 @@ export class BenchScreen {
     this.text = element('textarea', 'bench-text');
     this.text.readOnly = true;
     this.text.hidden = true;
-    this.text.setAttribute('aria-label', 'Result text');
+    setLabel(this.text, 'Result text');
     result.append(this.tableWrap, this.text);
     this.status = element('div', 'bench-status');
     this.status.setAttribute('role', 'status');
@@ -163,7 +164,7 @@ export class BenchScreen {
 
   /** The start page; `hasLast` offers the stored result of an earlier run. */
   showStart(hasLast: boolean, quick: boolean): void {
-    this.startTitle.textContent = quick ? 'Performance test (quick)' : 'Performance test';
+    setText(this.startTitle, quick ? 'Performance test (quick)' : 'Performance test');
     this.lastButton.hidden = !hasLast;
     this.show('start');
   }
@@ -171,18 +172,18 @@ export class BenchScreen {
   /** The line during a run, e.g. "Performance test – scenario 3 of 9: flying". */
   showRunning(text: string): void {
     // The line changes only between scenarios: a run must not measure its own display.
-    if (this.progress.textContent !== text) this.progress.textContent = text;
+    if (this.progress.textContent !== text) setText(this.progress, text);
     if (this.element.dataset.view !== 'running') this.show('running');
   }
 
   showInterrupted(reason: string): void {
-    this.reason.textContent = reason;
+    setText(this.reason, reason);
     this.show('interrupted');
   }
 
   showResult(result: BenchResult): void {
     this.resultText = issueText(result);
-    this.workers.textContent = workersText(result.workers);
+    setText(this.workers, workersText(result.workers));
     this.workers.dataset.verdict = result.workers;
     const notes = [readyText(result), ...envLines(result).slice(0, 1)];
     if (result.throttled) notes.unshift(THROTTLED_TEXT);
@@ -196,10 +197,10 @@ export class BenchScreen {
         if (column === 2) {
           // The light: a coloured spot with its letter, so it reads without colour.
           const light = element('span', `bench-light bench-light-${scenarioLight(scenario)}`);
-          light.textContent = cell;
+          setText(light, cell);
           td.appendChild(light);
         } else {
-          td.textContent = cell;
+          setText(td, cell);
         }
         row.appendChild(td);
       });
@@ -207,7 +208,7 @@ export class BenchScreen {
     }
     this.text.value = this.resultText;
     this.issueLink.href = issueUrl(result);
-    this.status.textContent = '';
+    setText(this.status, '');
     this.showText(false);
     this.show('result');
   }
@@ -216,20 +217,20 @@ export class BenchScreen {
   private showText(visible: boolean): void {
     this.text.hidden = !visible;
     this.tableWrap.hidden = visible;
-    this.textButton.textContent = visible ? 'Show table' : 'Show text';
+    setText(this.textButton, visible ? 'Show table' : 'Show text');
   }
 
   private copy(): void {
     const refused = (): void => {
       // No clipboard here: the text can still be selected by hand.
-      this.status.textContent = 'Copying is not allowed here. Select the text below.';
+      setText(this.status, 'Copying is not allowed here. Select the text below.');
       this.showText(true);
       this.text.focus();
       this.text.select();
     };
     try {
       navigator.clipboard.writeText(this.resultText).then(() => {
-        this.status.textContent = 'Copied';
+        setText(this.status, 'Copied');
       }, refused);
     } catch {
       refused();

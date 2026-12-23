@@ -11,6 +11,7 @@ import {
   STONE_SWORD_MELEE,
 } from '../game/config';
 import { BLOCKS, isPlaceable } from '../world/blocks';
+import { type Shown, type Text, t } from '../text/text';
 
 /** Items that are not blocks start here; block ids stay below. */
 export const FIRST_ITEM_ID = 256;
@@ -76,7 +77,7 @@ export interface ItemDef {
   /** Lower-case key, stable for code and tests. */
   name: string;
   /** Name shown in the user interface. */
-  label: string;
+  label: Text;
   /** How many of this item one slot holds. */
   stackSize: number;
   /** The block this item places, or null for items that cannot be placed. */
@@ -89,6 +90,7 @@ export interface ItemDef {
   weapon: WeaponDef | null;
 }
 
+const UNKNOWN_ITEM: Text = { en: 'Unknown item', de: 'Unbekannter Gegenstand' };
 const TABLE = new Map<number, ItemDef>();
 // Every block a player can hold is an item with the block's id, name and label.
 for (const def of BLOCKS) {
@@ -105,7 +107,7 @@ for (const def of BLOCKS) {
   });
 }
 
-function material(id: number, name: string, label: string): void {
+function material(id: number, name: string, label: Text): void {
   TABLE.set(id, {
     id,
     name,
@@ -118,7 +120,7 @@ function material(id: number, name: string, label: string): void {
   });
 }
 
-function food(id: number, name: string, label: string, heal: number, stack = STACK_SIZE): void {
+function food(id: number, name: string, label: Text, heal: number, stack = STACK_SIZE): void {
   TABLE.set(id, {
     id,
     name,
@@ -132,7 +134,7 @@ function food(id: number, name: string, label: string, heal: number, stack = STA
 }
 
 /** Weapons do not stack and cannot be placed, like tools. */
-function weapon(id: number, name: string, label: string, melee: MeleeValues): void {
+function weapon(id: number, name: string, label: Text, melee: MeleeValues): void {
   TABLE.set(id, {
     id,
     name,
@@ -146,7 +148,7 @@ function weapon(id: number, name: string, label: string, melee: MeleeValues): vo
 }
 
 /** Tools do not stack: one per slot. */
-function tool(id: number, name: string, label: string, cls: ToolClass, tier: ToolTier): void {
+function tool(id: number, name: string, label: Text, cls: ToolClass, tier: ToolTier): void {
   TABLE.set(id, {
     id,
     name,
@@ -159,27 +161,61 @@ function tool(id: number, name: string, label: string, cls: ToolClass, tier: Too
   });
 }
 
-material(Item.COAL, 'coal', 'Coal');
-material(Item.STICK, 'stick', 'Stick');
-material(Item.IRON_INGOT, 'iron_ingot', 'Iron ingot');
-tool(Item.WOODEN_PICKAXE, 'wooden_pickaxe', 'Wooden pickaxe', 'pickaxe', 1);
-tool(Item.WOODEN_AXE, 'wooden_axe', 'Wooden axe', 'axe', 1);
-tool(Item.WOODEN_SHOVEL, 'wooden_shovel', 'Wooden shovel', 'shovel', 1);
-tool(Item.STONE_PICKAXE, 'stone_pickaxe', 'Stone pickaxe', 'pickaxe', 2);
-tool(Item.STONE_AXE, 'stone_axe', 'Stone axe', 'axe', 2);
-tool(Item.STONE_SHOVEL, 'stone_shovel', 'Stone shovel', 'shovel', 2);
-tool(Item.IRON_PICKAXE, 'iron_pickaxe', 'Iron pickaxe', 'pickaxe', 3);
-tool(Item.IRON_AXE, 'iron_axe', 'Iron axe', 'axe', 3);
-tool(Item.IRON_SHOVEL, 'iron_shovel', 'Iron shovel', 'shovel', 3);
-food(Item.RAW_MEAT, 'raw_meat', 'Raw meat', RAW_MEAT_HEAL);
-food(Item.COOKED_MEAT, 'cooked_meat', 'Cooked meat', COOKED_MEAT_HEAL);
-material(Item.ANTLER, 'antler', 'Antler');
-material(Item.TUFT, 'tuft', 'Tuft');
-weapon(Item.ANTLER_SPEAR, 'antler_spear', 'Antler spear', SPEAR_MELEE);
-material(Item.HEARTWOOD, 'heartwood', 'Heartwood');
-weapon(Item.STONE_SWORD, 'stone_sword', 'Stone sword', STONE_SWORD_MELEE);
-weapon(Item.IRON_SWORD, 'iron_sword', 'Iron sword', IRON_SWORD_MELEE);
-food(Item.SALVE_MOSS, 'salve_moss', 'Salve moss', SALVE_MOSS_HEAL, SALVE_MOSS_STACK);
+material(Item.COAL, 'coal', { en: 'Coal', de: 'Kohle' });
+material(Item.STICK, 'stick', { en: 'Stick', de: 'Stock' });
+material(Item.IRON_INGOT, 'iron_ingot', { en: 'Iron ingot', de: 'Eisenbarren' });
+tool(
+  Item.WOODEN_PICKAXE,
+  'wooden_pickaxe',
+  { en: 'Wooden pickaxe', de: 'Holzspitzhacke' },
+  'pickaxe',
+  1,
+);
+tool(Item.WOODEN_AXE, 'wooden_axe', { en: 'Wooden axe', de: 'Holzaxt' }, 'axe', 1);
+tool(Item.WOODEN_SHOVEL, 'wooden_shovel', { en: 'Wooden shovel', de: 'Holzschaufel' }, 'shovel', 1);
+tool(
+  Item.STONE_PICKAXE,
+  'stone_pickaxe',
+  { en: 'Stone pickaxe', de: 'Steinspitzhacke' },
+  'pickaxe',
+  2,
+);
+tool(Item.STONE_AXE, 'stone_axe', { en: 'Stone axe', de: 'Steinaxt' }, 'axe', 2);
+tool(Item.STONE_SHOVEL, 'stone_shovel', { en: 'Stone shovel', de: 'Steinschaufel' }, 'shovel', 2);
+tool(
+  Item.IRON_PICKAXE,
+  'iron_pickaxe',
+  { en: 'Iron pickaxe', de: 'Eisenspitzhacke' },
+  'pickaxe',
+  3,
+);
+tool(Item.IRON_AXE, 'iron_axe', { en: 'Iron axe', de: 'Eisenaxt' }, 'axe', 3);
+tool(Item.IRON_SHOVEL, 'iron_shovel', { en: 'Iron shovel', de: 'Eisenschaufel' }, 'shovel', 3);
+food(Item.RAW_MEAT, 'raw_meat', { en: 'Raw meat', de: 'Rohes Fleisch' }, RAW_MEAT_HEAL);
+food(
+  Item.COOKED_MEAT,
+  'cooked_meat',
+  { en: 'Cooked meat', de: 'Gebratenes Fleisch' },
+  COOKED_MEAT_HEAL,
+);
+material(Item.ANTLER, 'antler', { en: 'Antler', de: 'Geweih' });
+material(Item.TUFT, 'tuft', { en: 'Tuft', de: 'Flaum' });
+weapon(Item.ANTLER_SPEAR, 'antler_spear', { en: 'Antler spear', de: 'Geweihspeer' }, SPEAR_MELEE);
+material(Item.HEARTWOOD, 'heartwood', { en: 'Heartwood', de: 'Herzholz' });
+weapon(
+  Item.STONE_SWORD,
+  'stone_sword',
+  { en: 'Stone sword', de: 'Steinschwert' },
+  STONE_SWORD_MELEE,
+);
+weapon(Item.IRON_SWORD, 'iron_sword', { en: 'Iron sword', de: 'Eisenschwert' }, IRON_SWORD_MELEE);
+food(
+  Item.SALVE_MOSS,
+  'salve_moss',
+  { en: 'Salve moss', de: 'Heilmoos' },
+  SALVE_MOSS_HEAL,
+  SALVE_MOSS_STACK,
+);
 
 /** All items in id order: the blocks first, then the other items. */
 export const ITEMS: readonly ItemDef[] = [...TABLE.values()].sort((a, b) => a.id - b.id);
@@ -201,8 +237,13 @@ export function isItem(id: number): boolean {
 }
 
 /** The name for the user interface; an id this build does not know reads "Unknown item". */
-export function itemLabel(id: number): string {
-  return TABLE.get(id)?.label ?? 'Unknown item';
+export function itemLabel(id: number): Shown {
+  return t(itemText(id));
+}
+
+/** The same in both languages, for sentences around it and for the developer tools. */
+export function itemText(id: number): Text {
+  return TABLE.get(id)?.label ?? UNKNOWN_ITEM;
 }
 
 export function stackSizeOf(id: number): number {

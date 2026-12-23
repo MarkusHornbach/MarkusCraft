@@ -153,11 +153,11 @@ describe('item table (Phase 3 AC6.4)', () => {
       // Tools and weapons do not stack; salve moss up to 16 (9E); everything else up to 99.
       const stack = item.tool || item.weapon ? 1 : item.id === Item.SALVE_MOSS ? 16 : STACK_SIZE;
       expect(item.stackSize).toBe(stack);
-      expect(item.label.length).toBeGreaterThan(0);
+      expect(item.label.en.length).toBeGreaterThan(0);
     }
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     expect(new Set(ITEMS.map((i) => i.name)).size).toBe(ITEMS.length);
-    expect(getItemDef(Item.COAL)?.label).toBe('Coal');
+    expect(getItemDef(Item.COAL)?.label.en).toBe('Coal');
   });
 
   it('has pickaxe, axe and shovel in wood, stone and iron (plan 5.6)', () => {
@@ -180,9 +180,9 @@ describe('item table (Phase 3 AC6.4)', () => {
       expect(stackSizeOf(item.id)).toBe(1);
       expect(toolOf(item.id)).toEqual(item.tool);
     }
-    expect(getItemDef(Item.IRON_PICKAXE)?.label).toBe('Iron pickaxe');
-    expect(getItemDef(Item.STICK)?.label).toBe('Stick');
-    expect(getItemDef(Item.IRON_INGOT)?.label).toBe('Iron ingot');
+    expect(getItemDef(Item.IRON_PICKAXE)?.label.en).toBe('Iron pickaxe');
+    expect(getItemDef(Item.STICK)?.label.en).toBe('Stick');
+    expect(getItemDef(Item.IRON_INGOT)?.label.en).toBe('Iron ingot');
     expect(toolOf(Item.COAL)).toBeNull();
     expect(toolOf(Block.STONE)).toBeNull();
     expect(toolOf(null)).toBeNull();
@@ -192,7 +192,7 @@ describe('item table (Phase 3 AC6.4)', () => {
 
   it('Phase 9C1 AC3.1: has two foods, two materials and the spear, a weapon that is no tool', () => {
     const hunted = ITEMS.filter((item) => item.id >= Item.RAW_MEAT);
-    expect(hunted.map((i) => [i.id, i.label, i.food, i.weapon, i.block, i.tool])).toEqual([
+    expect(hunted.map((i) => [i.id, i.label.en, i.food, i.weapon, i.block, i.tool])).toEqual([
       [268, 'Raw meat', { heal: 2 }, null, null, null],
       [269, 'Cooked meat', { heal: 6 }, null, null, null],
       [270, 'Antler', null, null, null, null],

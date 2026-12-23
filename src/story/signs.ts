@@ -2,6 +2,7 @@
 import { Block } from '../world/blocks';
 import type { Condition } from './conditions';
 import { type StartAt, type StoryLayout, overlayBlockAt, refCell } from './layout';
+import type { Text } from '../text/text';
 
 /** One text of a sign: shown when `if` holds (absent: always). */
 export interface SignVariant {
@@ -25,13 +26,13 @@ export interface StorySign {
 export interface SignView {
   readonly id: string;
   readonly title: string | null;
-  readonly lines: readonly string[];
+  readonly lines: readonly (Text | string)[];
   /** Trial 1f: a slate's second page, "The newest word"; absent: the sign has one page. */
   readonly newest?: readonly string[];
 }
 
 /** The text of a sign block without a story entry. */
-export const SIGN_NOTHING = 'Nothing is written here.';
+export const SIGN_NOTHING: Text = { en: 'Nothing is written here.', de: 'Hier steht nichts.' };
 
 /** A sign's cell, or null for an unknown marker (`checkStory` refuses it). */
 export function signCell(

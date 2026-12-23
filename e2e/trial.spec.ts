@@ -159,7 +159,7 @@ test("Trial 1f AC6.3: mouse: the button turns a slate's page; used again, the sl
     lines: WITH_TORCH.lines,
     page: 2,
   });
-  await expect(page.locator('.sign-title')).toHaveText(NEWEST_TITLE);
+  await expect(page.locator('.sign-title')).toHaveText(NEWEST_TITLE.en);
   await page.mouse.move(4, 4);
   await whenIdle(page);
   await expect(page).toHaveScreenshot('slate-newest.png');

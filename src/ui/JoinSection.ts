@@ -2,7 +2,17 @@
 // from the room list, a room code field and the line that tells how joining goes.
 import type { GameMode } from '../actions/playerRecord';
 import { NET_MAX_PLAYERS } from '../game/config';
-import { type InputMode, button, element, onActivate } from './activate';
+import {
+  button,
+  element,
+  onActivate,
+  setLabel,
+  setPlaceholder,
+  setText,
+  type InputMode,
+} from './activate';
+import { NAME, YOUR_NAME, NO_MULTIPLAYER, MODE_LABELS } from '../text/common';
+import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
 
 /** One open world as the room list shows it. */
 export interface RoomRowView {
@@ -22,13 +32,27 @@ export type RoomListView =
   | { kind: 'unreachable' }
   | { kind: 'unavailable' };
 
-export const TEXT_NO_ROOMS = 'No open worlds right now.';
-export const TEXT_DISCOVERY_OFF = 'No room list on this server. Use a room code.';
-export const TEXT_LIST_UNREACHABLE =
-  'Could not reach the connection service. Is this device on the home network?';
-export const TEXT_UNAVAILABLE = 'Multiplayer is not available in this build.';
-
-const MODE_TEXT: Record<GameMode, string> = { creative: 'Creative', gathering: 'Adventure' };
+export const TEXT_NO_ROOMS: Text = {
+  en: 'No open worlds right now.',
+  de: 'Gerade keine offenen Welten.',
+};
+export const TEXT_DISCOVERY_OFF: Text = {
+  en: 'No room list on this server. Use a room code.',
+  de: 'Dieser Server hat keine Raumliste. Nimm einen Raumcode.',
+};
+export const TEXT_LIST_UNREACHABLE: Text = {
+  en: 'Could not reach the connection service. Is this device on the home network?',
+  de: 'Der Verbindungsdienst ist nicht erreichbar. Ist dieses Gerät im Heimnetz?',
+};
+const JOIN: Text = { en: 'Join', de: 'Mitspielen' };
+const JOIN_WORLD: TextFn<[name: string]> = {
+  en: (name) => `Join ${name}`,
+  de: (name) => `Mitspielen: ${name}`,
+};
+const JOIN_LINK: TextFn<[code: string]> = {
+  en: (code) => `Join world ${code}`,
+  de: (code) => `Mitspielen in Welt ${code}`,
+};
 
 export interface JoinSectionOptions {
   name: string;
@@ -78,7 +102,7 @@ export class JoinSection {
     this.element.appendChild(this.linkButton);
 
     // Menu 1b: everything but the join link and the status line folds away.
-    this.toggle = button('menu-button join-toggle', 'Join a world');
+    this.toggle = button('menu-button join-toggle', t({ en: 'Join a world', de: 'Mitspielen' }));
     this.toggle.setAttribute('aria-expanded', 'false');
     this.toggle.setAttribute('aria-controls', 'join-body');
     this.toggle.addEventListener('click', () => {
@@ -93,26 +117,32 @@ export class JoinSection {
 
     const nameRow = element('label', 'world-field join-name-field');
     nameRow.htmlFor = 'player-name';
-    nameRow.appendChild(element('span', 'world-field-label', 'Name'));
+    nameRow.appendChild(element('span', 'world-field-label', t(NAME)));
     this.nameInput = element('input', 'world-input');
     this.nameInput.type = 'text';
     this.nameInput.id = 'player-name';
     this.nameInput.maxLength = 32;
     this.nameInput.autocomplete = 'off';
     this.nameInput.spellcheck = false;
-    this.nameInput.placeholder = 'Your name';
+    setPlaceholder(this.nameInput, t(YOUR_NAME));
     this.nameInput.value = options.name;
     this.nameInput.addEventListener('input', () => options.onName(this.nameInput.value));
     nameRow.appendChild(this.nameInput);
     this.body.appendChild(nameRow);
 
-    this.body.appendChild(element('h3', 'join-subheading', 'Open worlds at home'));
+    this.body.appendChild(
+      element(
+        'h3',
+        'join-subheading',
+        t({ en: 'Open worlds at home', de: 'Offene Welten im Heimnetz' }),
+      ),
+    );
     this.list = element('div', 'room-list');
-    this.list.setAttribute('aria-label', 'Open worlds at home');
+    setLabel(this.list, t({ en: 'Open worlds at home', de: 'Offene Welten im Heimnetz' }));
     this.body.appendChild(this.list);
 
     const codeRow = element('form', 'world-field join-code-field');
-    const codeLabel = element('label', 'world-field-label', 'Code');
+    const codeLabel = element('label', 'world-field-label', t({ en: 'Code', de: 'Code' }));
     codeLabel.htmlFor = 'room-code';
     codeRow.appendChild(codeLabel);
     this.codeInput = element('input', 'world-input');
@@ -122,9 +152,9 @@ export class JoinSection {
     this.codeInput.autocomplete = 'off';
     this.codeInput.spellcheck = false;
     this.codeInput.setAttribute('autocapitalize', 'characters');
-    this.codeInput.placeholder = 'ABC123';
+    setPlaceholder(this.codeInput, raw('ABC123'));
     codeRow.appendChild(this.codeInput);
-    const join = button('menu-button join-code-button', 'Join');
+    const join = button('menu-button join-code-button', t(JOIN));
     onActivate(join, (via) => options.onJoin(this.codeInput.value, via));
     codeRow.appendChild(join);
     codeRow.addEventListener('submit', (e) => {
@@ -150,15 +180,21 @@ export class JoinSection {
     const rows: HTMLElement[] = [];
     if (view.kind === 'rooms') {
       for (const room of view.rooms) rows.push(this.row(room));
-      if (view.rooms.length === 0) rows.push(element('div', 'room-list-empty', TEXT_NO_ROOMS));
+      if (view.rooms.length === 0) rows.push(element('div', 'room-list-empty', t(TEXT_NO_ROOMS)));
     } else if (view.kind === 'off') {
-      rows.push(element('div', 'room-list-empty', TEXT_DISCOVERY_OFF));
+      rows.push(element('div', 'room-list-empty', t(TEXT_DISCOVERY_OFF)));
     } else if (view.kind === 'unreachable') {
-      rows.push(element('div', 'room-list-empty', TEXT_LIST_UNREACHABLE));
+      rows.push(element('div', 'room-list-empty', t(TEXT_LIST_UNREACHABLE)));
     } else if (view.kind === 'unavailable') {
-      rows.push(element('div', 'room-list-empty', TEXT_UNAVAILABLE));
+      rows.push(element('div', 'room-list-empty', t(NO_MULTIPLAYER)));
     } else {
-      rows.push(element('div', 'room-list-empty', 'Looking for open worlds…'));
+      rows.push(
+        element(
+          'div',
+          'room-list-empty',
+          t({ en: 'Looking for open worlds…', de: 'Suche offene Welten …' }),
+        ),
+      );
     }
     this.list.replaceChildren(...rows);
     // Open worlds at home open the section once, unless the user has touched it.
@@ -171,18 +207,20 @@ export class JoinSection {
     const row = element('div', 'room-row');
     row.dataset.code = room.code;
     const text = element('div', 'room-row-text');
-    text.appendChild(element('span', 'room-row-world', room.worldName));
+    text.appendChild(element('span', 'room-row-world', raw(room.worldName)));
     text.appendChild(
       element(
         'span',
         'room-row-details',
-        `${room.hostName} · ${MODE_TEXT[room.mode]} · ${room.players}/${Math.min(room.max, NET_MAX_PLAYERS)}`,
+        raw(
+          `${room.hostName} · ${t(MODE_LABELS[room.mode])} · ${room.players}/${Math.min(room.max, NET_MAX_PLAYERS)}`,
+        ),
       ),
     );
     row.appendChild(text);
     if (room.players < room.max) {
-      const join = button('menu-button room-join-button', 'Join');
-      join.setAttribute('aria-label', `Join ${room.worldName}`);
+      const join = button('menu-button room-join-button', t(JOIN));
+      setLabel(join, t(JOIN_WORLD, room.worldName));
       onActivate(join, (via) => this.onJoin(room.code, via));
       row.appendChild(join);
     }
@@ -190,8 +228,8 @@ export class JoinSection {
   }
 
   /** The line under the code field: progress or why joining failed. */
-  setStatus(text: string): void {
-    this.status.textContent = text;
+  setStatus(text: Shown): void {
+    setText(this.status, text);
   }
 
   get statusText(): string {
@@ -202,6 +240,6 @@ export class JoinSection {
   setLink(code: string | null): void {
     this.linkCode = code;
     this.linkButton.hidden = code === null;
-    this.linkButton.textContent = code ? `Join world ${code}` : '';
+    setText(this.linkButton, code ? t(JOIN_LINK, code) : '');
   }
 }

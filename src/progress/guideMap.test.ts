@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Block } from '../world/blocks';
 import { directionText, siteCountText, trackerExtras } from './guideMap';
+import { raw } from '../text/text';
 
 const feet = { x: 100.5, z: 100.5 };
 
@@ -28,8 +29,8 @@ describe('tracker extras', () => {
   it('shows a count, the direction, or the base', () => {
     const count = { filled: 3, total: 6, block: Block.PLANKS };
     expect(siteCountText(count)).toMatch(/ 3 \/ 6$/);
-    expect(trackerExtras('–', null, null)).toBe('–');
-    expect(trackerExtras('–', null, 'NE 240')).toBe('– · NE 240');
-    expect(trackerExtras('–', count, 'NE 240')).toMatch(/^· .* 3 \/ 6 · NE 240$/);
+    expect(trackerExtras(raw('–'), null, null)).toBe('–');
+    expect(trackerExtras(raw('–'), null, raw('NE 240'))).toBe('– · NE 240');
+    expect(trackerExtras(raw('–'), count, raw('NE 240'))).toMatch(/^· .* 3 \/ 6 · NE 240$/);
   });
 });

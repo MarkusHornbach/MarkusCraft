@@ -1,6 +1,8 @@
 // The floating hit numbers on screen (Polish 3): a fixed pool of labels, written at their start and their end only.
 import type { FloatKind } from '../combat/floatNumbers';
 import { FLOAT_NUMBERS_MAX } from '../game/config';
+import { setText } from './activate';
+import type { Shown } from '../text/text';
 
 export class FloatNumbersUi {
   readonly element: HTMLElement;
@@ -20,10 +22,10 @@ export class FloatNumbersUi {
   }
 
   /** Starts label `slot` at a screen point (CSS pixels); the CSS animation rises and fades it. */
-  start(slot: number, text: string, kind: FloatKind, x: number, y: number): void {
+  start(slot: number, text: Shown, kind: FloatKind, x: number, y: number): void {
     const label = this.labels[slot];
     label.className = 'float-number';
-    label.textContent = text;
+    setText(label, text);
     label.style.left = `${Math.round(x)}px`;
     label.style.top = `${Math.round(y)}px`;
     // Reading the layout restarts the animation when a slot is reused at once.

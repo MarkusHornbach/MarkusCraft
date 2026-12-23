@@ -8,6 +8,8 @@ import {
   creatureView,
   paintCreatureAtlas,
 } from '../render/textures/creatureTexture';
+import { setText } from './activate';
+import { raw } from '../text/text';
 
 const SCALE = 3;
 
@@ -39,7 +41,7 @@ export function creatureSheet(): HTMLElement {
     for (const side of VIEW_SIDES)
       row.appendChild(viewCanvas(creatureView(atlas, species.id, side)));
     const name = document.createElement('span');
-    name.textContent = species.name;
+    setText(name, raw(species.name));
     row.appendChild(name);
     sheet.appendChild(row);
   }

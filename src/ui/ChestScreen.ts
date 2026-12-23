@@ -4,11 +4,21 @@
 import type { GameMode, ItemStack } from '../actions/playerRecord';
 import { CHEST_SLOTS, HOTBAR_SLOTS, INVENTORY_SLOTS, QUICK_MOVE_MS } from '../game/config';
 import { getItemDef, itemLabel } from '../items/items';
-import { type InputMode, button, element, onActivate } from './activate';
+import {
+  button,
+  element,
+  onActivate,
+  setLabel,
+  setText,
+  setTitle,
+  type InputMode,
+} from './activate';
 import { InfoLine } from './InfoLine';
 import { SplitChoice } from './SplitChoice';
 import { createItemIcon } from './itemIcon';
 import { QuestLine } from './TaskTracker';
+import { CLOSE } from '../text/common';
+import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
 
 /** A slot of the screen: one of the chest's, or one of the player's (both 0-based). */
 export interface ChestSlotRef {
@@ -34,12 +44,23 @@ export interface ChestScreenOptions {
   nowMs: () => number;
 }
 
-const HINT =
-  'Choose a slot, then another slot to move its items there. Choose a slot twice quickly to move its items to the other side.';
+const HINT: Text = {
+  en: 'Choose a slot, then another slot to move its items there. Choose a slot twice quickly to move its items to the other side.',
+  de: 'Wähle ein Feld, dann ein zweites, um den Inhalt dorthin zu legen. Wähle ein Feld zweimal schnell, um den Inhalt auf die andere Seite zu legen.',
+};
+const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Feld ${n}` };
+const CHEST_SLOT: TextFn<[slot: number]> = {
+  en: (n) => `Chest slot ${n}`,
+  de: (n) => `Truhenfeld ${n}`,
+};
+const ALSO_OPEN: TextFn<[names: string]> = {
+  en: (names) => `Also open: ${names}`,
+  de: (names) => `Auch offen: ${names}`,
+};
 
-type Shown = ItemStack | null;
+type Stack = ItemStack | null;
 
-function sameStack(a: Shown | undefined, b: Shown | undefined): boolean {
+function sameStack(a: Stack | undefined, b: Stack | undefined): boolean {
   return (a?.item ?? 0) === (b?.item ?? 0) && (a?.count ?? 0) === (b?.count ?? 0);
 }
 
@@ -55,8 +76,8 @@ export class ChestScreen {
   private readonly split: SplitChoice;
   private readonly chestNodes: HTMLButtonElement[] = [];
   private readonly playerNodes: HTMLButtonElement[] = [];
-  private readonly chestShown: Shown[] = new Array<Shown>(CHEST_SLOTS).fill(null);
-  private readonly playerShown: Shown[] = new Array<Shown>(INVENTORY_SLOTS).fill(null);
+  private readonly chestShown: Stack[] = new Array<Stack>(CHEST_SLOTS).fill(null);
+  private readonly playerShown: Stack[] = new Array<Stack>(INVENTORY_SLOTS).fill(null);
   private picked: ChestSlotRef | null = null;
   /** The last activation that picked a slot, for the double activation (quick move). */
   private lastPick: { ref: ChestSlotRef; atMs: number } | null = null;
@@ -105,12 +126,12 @@ export class ChestScreen {
     });
 
     const header = element('div', 'chest-header');
-    const title = element('h2', 'chest-title', 'Chest');
+    const title = element('h2', 'chest-title', t({ en: 'Chest', de: 'Truhe' }));
     this.viewers = element('span', 'chest-viewers', '');
     this.viewers.hidden = true;
-    const takeAll = button('menu-button chest-take-all', 'Take all');
+    const takeAll = button('menu-button chest-take-all', t({ en: 'Take all', de: 'Alles nehmen' }));
     onActivate(takeAll, () => options.onTakeAll());
-    const close = button('menu-button chest-close', 'Close');
+    const close = button('menu-button chest-close', t(CLOSE));
     // The controller's B clicks it when no slot is picked.
     close.dataset.padBack = '';
     onActivate(close, (via) => options.onClose(via));
@@ -140,7 +161,7 @@ export class ChestScreen {
     panel.appendChild(bar);
     panel.appendChild(this.info.element);
 
-    panel.appendChild(element('div', 'chest-hint', HINT));
+    panel.appendChild(element('div', 'chest-hint', t(HINT)));
     parent.appendChild(this.element);
     this.setGameMode(this.gameMode);
   }
@@ -151,17 +172,17 @@ export class ChestScreen {
     node.dataset.index = String(ref.slot);
     node.dataset.item = '';
     node.dataset.itemId = '';
-    node.setAttribute('aria-label', this.labelOf(ref, null));
+    setLabel(node, this.labelOf(ref, null));
     node.addEventListener('click', () => this.activate(ref));
     return node;
   }
 
-  private labelOf(ref: ChestSlotRef, stack: Shown): string {
-    const name = `${ref.chest ? 'Chest slot' : 'Slot'} ${ref.slot + 1}`;
-    return stack ? `${name}: ${itemLabel(stack.item)}` : name;
+  private labelOf(ref: ChestSlotRef, stack: Stack): Shown {
+    const name = t(ref.chest ? CHEST_SLOT : SLOT, ref.slot + 1);
+    return stack ? raw(`${name}: ${itemLabel(stack.item)}`) : name;
   }
 
-  private shownAt(ref: ChestSlotRef): Shown {
+  private shownAt(ref: ChestSlotRef): Stack {
     return (ref.chest ? this.chestShown : this.playerShown)[ref.slot] ?? null;
   }
 
@@ -226,12 +247,12 @@ export class ChestScreen {
   }
 
   /** The tracked quest's line (Polish 4b). */
-  setQuest(task: { id: number; label: string; count: string } | null): void {
+  setQuest(task: { id: number; label: Shown; count: Shown } | null): void {
     this.quest.show(task);
   }
 
   /** The chest's slots as the session reports them; a picked chest slot that changed goes down. */
-  setChest(slots: readonly Shown[]): void {
+  setChest(slots: readonly Stack[]): void {
     for (let index = 0; index < CHEST_SLOTS; index++) {
       const stack = slots[index] ?? null;
       const ref = { chest: true, slot: index };
@@ -243,7 +264,7 @@ export class ChestScreen {
   }
 
   /** The player's confirmed slots; `selected` is the selected bar slot (0-based). */
-  setSlots(slots: readonly Shown[], selected: number): void {
+  setSlots(slots: readonly Stack[], selected: number): void {
     for (let index = 0; index < INVENTORY_SLOTS; index++) {
       const node = this.playerNodes[index];
       node.classList.toggle('selected', index === selected);
@@ -261,18 +282,18 @@ export class ChestScreen {
     this.setPicked(null);
   }
 
-  private paint(ref: ChestSlotRef, stack: Shown): void {
+  private paint(ref: ChestSlotRef, stack: Stack): void {
     const node = this.nodeAt(ref);
     if (!node) return;
     node.replaceChildren();
     node.dataset.item = stack ? (getItemDef(stack.item)?.name ?? 'unknown') : '';
     node.dataset.itemId = stack ? String(stack.item) : '';
     this.info.refresh();
-    node.title = stack ? itemLabel(stack.item) : '';
-    node.setAttribute('aria-label', this.labelOf(ref, stack));
+    setTitle(node, stack ? itemLabel(stack.item) : '');
+    setLabel(node, this.labelOf(ref, stack));
     if (!stack) return;
     node.appendChild(createItemIcon(stack.item, this.options.tiles));
-    if (stack.count > 1) node.appendChild(element('span', 'slot-count', String(stack.count)));
+    if (stack.count > 1) node.appendChild(element('span', 'slot-count', raw(stack.count)));
   }
 
   /** The names of the "Also open" line (test API). */
@@ -283,8 +304,8 @@ export class ChestScreen {
   /** "Also open: Anna, Ben" in a room; nothing when nobody else has the chest open. */
   setViewers(names: readonly string[]): void {
     this.viewerList = [...names];
-    const text = names.length > 0 ? `Also open: ${names.join(', ')}` : '';
-    if (this.viewers.textContent !== text) this.viewers.textContent = text;
+    const text = names.length > 0 ? t(ALSO_OPEN, names.join(', ')) : '';
+    if (this.viewers.textContent !== text) setText(this.viewers, text);
     this.viewers.hidden = names.length === 0;
   }
 

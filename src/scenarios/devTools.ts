@@ -321,7 +321,10 @@ export const DEV_MAP_RINGS: readonly { label: string; ring: number | null }[] = 
 export const DEV_MAP_FOCUS: readonly { label: string; focus: string | null }[] = [
   { label: 'Auto', focus: null },
   { label: 'None', focus: 'none' },
-  ...MAP_LAYERS.filter((l) => l.focus !== undefined).map((l) => ({ label: l.label, focus: l.key })),
+  ...MAP_LAYERS.filter((l) => l.focus !== undefined).map((l) => ({
+    label: l.label.en,
+    focus: l.key,
+  })),
 ];
 
 /** A layer's override as the panel shows it. */

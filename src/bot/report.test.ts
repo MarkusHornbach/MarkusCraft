@@ -20,6 +20,7 @@ import { Block } from '../world/blocks';
 import { emptyHunting } from './hunt';
 import { emptyEnemies, fightEntry } from './fight';
 import { fightFailures, guardFailures } from './fightChecks';
+import { english } from '../text/text';
 
 /** A run whose tasks each took `minutes` of estimated player time (bot time / 2.5). */
 function run(minutes: number, completed = true): BotRun {
@@ -33,7 +34,7 @@ function run(minutes: number, completed = true): BotRun {
     guardTier: null,
     tasks: TASKS.map((t, i) => ({
       id: t.id,
-      label: t.label,
+      label: english(t.label),
       chapter: t.chapter,
       ms,
       atMs: ms * (i + 1),

@@ -10,6 +10,7 @@ import { upgradeBook } from './book';
 import { checkTables } from './check';
 import { openChapter, stepProgress } from './progress';
 import { PROGRESS_TABLES, type ProgressTables, TASKS } from './tables';
+import { english } from '../text/text';
 
 const me = { id: 'me', record: createPlayerRecord('gathering') };
 
@@ -61,7 +62,7 @@ describe('the task type hunt (Phase 9C1 AC4.1)', () => {
 
   it('chapter 6 of the shipped book: tasks 22–26, 35 XP each', () => {
     const chapter6 = TASKS.filter((t) => t.chapter === 6);
-    expect(chapter6.map((t) => [t.id, t.label, t.type, t.target, t.count, t.xp])).toEqual([
+    expect(chapter6.map((t) => [t.id, english(t.label), t.type, t.target, t.count, t.xp])).toEqual([
       [22, 'Hunt 4 Tufthops', 'hunt', SpeciesId.TUFTHOP, 4, 35],
       [23, 'Hunt 2 Bramblebucks', 'hunt', SpeciesId.BRAMBLEBUCK, 2, 35],
       [24, 'Make an antler spear', 'craft', Item.ANTLER_SPEAR, 1, 35],
@@ -94,7 +95,7 @@ describe('the task type hunt (Phase 9C1 AC4.1)', () => {
       { ...TASKS[0], id: 40, chapter: 6, type: 'hunt' as const, target: 99 },
     ];
     const result = checkTables({ ...PROGRESS_TABLES, tasks });
-    expect(result.errors).toContain(`task 40 "${TASKS[0].label}": unknown species 99`);
+    expect(result.errors).toContain(`task 40 "${english(TASKS[0].label)}": unknown species 99`);
   });
 });
 

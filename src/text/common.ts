@@ -1,5 +1,5 @@
 // Words that several screens share. Pure.
-import type { Text } from './text';
+import type { Text, TextFn } from './text';
 
 export const BACK: Text = { en: 'Back', de: 'Zurück' };
 export const CLOSE: Text = { en: 'Close', de: 'Schließen' };
@@ -21,4 +21,14 @@ export const NO_MULTIPLAYER: Text = {
 export const MODE_LABELS: Readonly<Record<'creative' | 'gathering', Text>> = {
   creative: { en: 'Creative', de: 'Kreativ' },
   gathering: { en: 'Adventure', de: 'Abenteuer' },
+};
+export const RING_BORDERS: Text = { en: 'Ring borders', de: 'Ringgrenzen' };
+export const LEVEL: TextFn<[level: number]> = {
+  en: (level) => `Level ${level}`,
+  de: (level) => `Stufe ${level}`,
+};
+/** What unlocks something: a task by its label. */
+export const UNLOCK_TASK: TextFn<[task: string]> = {
+  en: (task) => `Task: ${task}`,
+  de: (task) => `Aufgabe: ${task}`,
 };

@@ -1,7 +1,7 @@
 // The dev tools of lab worlds (Lab 1b): the panel and what its buttons do to the game.
 import type { PlayerRecord } from '../actions/playerRecord';
 import { DEV_CAMP_NEAR } from './config';
-import { itemLabel } from '../items/items';
+import { itemText } from '../items/items';
 import type { MapDev } from '../radar/layers/states';
 import {
   type BlockReader,
@@ -33,8 +33,7 @@ import { getTerrain } from '../world/generation/terrain';
 import type { StoryRules } from '../story/rules';
 import type { World } from '../world/World';
 import { type LabWorld, labGive, labHeal, labReader, labSetFlag } from './lab';
-
-const TEXT_INVENTORY_FULL = 'Inventory full';
+import { INVENTORY_FULL } from '../text/common';
 
 /** The session of a lab world as the tools see it (a `LocalSession`). */
 export interface LabSession {
@@ -211,7 +210,7 @@ export class LabTools {
   private give(item: number): void {
     if (!this.host.lab()) return;
     const all = labGive(this.host.session(), item, this.host.rules());
-    this.say(all ? `Given: ${giveCount(item)} ${itemLabel(item)}` : TEXT_INVENTORY_FULL);
+    this.say(all ? `Given: ${giveCount(item)} ${itemText(item).en}` : INVENTORY_FULL.en);
   }
 
   private healFully(): void {

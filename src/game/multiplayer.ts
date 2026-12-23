@@ -34,25 +34,71 @@ import { type PlayerIdentity, loadIdentity, saveIdentity } from './playerIdentit
 import { isLookChoice, resolveLook } from '../player/looks';
 import { roomDeathText } from '../health/health';
 import { type Vitals, shiftVitals } from '../health/vitals';
+import { NO_MULTIPLAYER } from '../text/common';
+import { type Shown, type Text, type TextFn, t } from '../text/text';
 
 /** Texts of everything that can go wrong when joining, as the world menu shows them. */
-export const JOIN_TEXT: Record<JoinFailure | 'unavailable', string> = {
-  'not-found': 'Room not found',
-  full: 'Room is full',
-  build: 'Different game version. Reload the page on both devices.',
-  unreachable: 'Could not reach the connection service. Is this device on the home network?',
-  duplicate: 'You are already in this world in another tab.',
-  closed: 'The host closed the world.',
-  terrain: "This browser generates the world differently from the host's. Try another browser.",
-  timeout: 'The host did not answer.',
-  lost: 'Lost the connection to the host.',
-  unavailable: 'Multiplayer is not available in this build.',
+/** Why a world could not be opened to others, in the page's language. */
+export class RoomProblem extends Error {
+  readonly shown: Shown;
+
+  constructor(text: Text, options?: ErrorOptions) {
+    const shown = t(text);
+    super(shown, options);
+    this.shown = shown;
+  }
+}
+
+const ALREADY_IN_ROOM: Text = { en: 'Already in a room', de: 'Schon in einem Raum' };
+const PEER_NOTICES: Record<'joined' | 'left' | 'resting', TextFn<[name: string]>> = {
+  joined: { en: (name) => `${name} joined`, de: (name) => `${name} ist dabei` },
+  left: { en: (name) => `${name} left`, de: (name) => `${name} ist gegangen` },
+  resting: { en: (name) => `${name} is resting`, de: (name) => `${name} ruht` },
+};
+const REST_LINE: TextFn<[resting: number, all: number]> = {
+  en: (resting, all) => `Resting – ${resting} of ${all} players`,
+  de: (resting, all) => `Du ruhst – ${resting} von ${all} Spielern`,
 };
 
-export const TEXT_HOST_CLOSED = 'The host closed the world.';
-export const TEXT_HOST_LOST = 'Lost the connection to the host.';
-export const TEXT_RECONNECTING = 'Connection lost. Reconnecting…';
-export const TEXT_RECONNECTED = 'Connected again';
+const TEXT_HOST_CLOSED: Text = {
+  en: 'The host closed the world.',
+  de: 'Der Gastgeber hat die Welt geschlossen.',
+};
+const TEXT_HOST_LOST: Text = {
+  en: 'Lost the connection to the host.',
+  de: 'Die Verbindung zum Gastgeber ist abgebrochen.',
+};
+
+export const JOIN_TEXT: Record<JoinFailure | 'unavailable', Text> = {
+  'not-found': { en: 'Room not found', de: 'Raum nicht gefunden' },
+  full: { en: 'Room is full', de: 'Der Raum ist voll' },
+  build: {
+    en: 'Different game version. Reload the page on both devices.',
+    de: 'Andere Spielversion. Bitte die Seite auf beiden Geräten neu laden.',
+  },
+  unreachable: {
+    en: 'Could not reach the connection service. Is this device on the home network?',
+    de: 'Der Verbindungsdienst ist nicht erreichbar. Ist dieses Gerät im Heimnetz?',
+  },
+  duplicate: {
+    en: 'You are already in this world in another tab.',
+    de: 'Du bist in dieser Welt schon in einem anderen Tab.',
+  },
+  closed: TEXT_HOST_CLOSED,
+  terrain: {
+    en: "This browser generates the world differently from the host's. Try another browser.",
+    de: 'Dieser Browser erzeugt die Welt anders als der des Gastgebers. Probiere einen anderen Browser.',
+  },
+  timeout: { en: 'The host did not answer.', de: 'Der Gastgeber hat nicht geantwortet.' },
+  lost: TEXT_HOST_LOST,
+  unavailable: NO_MULTIPLAYER,
+};
+
+export const TEXT_RECONNECTING: Text = {
+  en: 'Connection lost. Reconnecting…',
+  de: 'Verbindung verloren. Neuer Versuch …',
+};
+export const TEXT_RECONNECTED: Text = { en: 'Connected again', de: 'Wieder verbunden' };
 
 /** The guest's goodbye and the host's are given this long before the connections close. */
 const CLOSE_DELAY_MS = 300;
@@ -112,7 +158,7 @@ export interface MultiplayerGame {
   /** The player's vitals in single-player, on `actionClock` (a room takes them over). */
   vitals(): Vitals;
   /** A guest's room ended: back to the world list with the text. */
-  guestEnded(text: string): void;
+  guestEnded(text: Shown): void;
   /** The role changed (menus, pause behaviour). */
   roleChanged(): void;
   /** The network of this build (loads `peerjs`), or throws when there is none. */
@@ -210,7 +256,7 @@ export class Multiplayer {
   host: HostSession | null = null;
   client: ClientSession | null = null;
   roomCode: string | null = null;
-  lastError: string | null = null;
+  lastError: Shown | null = null;
   /** Fix Join 1: joins tried again on this page after a closed connection (`getState`). */
   joinRetries = 0;
   identity: PlayerIdentity;
@@ -218,10 +264,10 @@ export class Multiplayer {
   private signaling: Signaling | null = null;
   /** The room list's own registration, kept while the world menu asks again and again. */
   private lister: Signaling | null = null;
-  private notices: { text: string; untilMs: number }[] = [];
+  private notices: { text: Shown; untilMs: number }[] = [];
   /** Camp 1b: the players who rest now, and the resting player's own line. */
   private restingNow: number[] = [];
-  private restLine: string | null = null;
+  private restLine: Shown | null = null;
   private timer = 0;
   private wake: WakeLockSentinel | null = null;
   private wakeWanted = false;
@@ -331,13 +377,13 @@ export class Multiplayer {
 
   // --- notices -----------------------------------------------------------------------
 
-  notice(text: string): void {
+  notice(text: Shown): void {
     this.notices.push({ text, untilMs: performance.now() + NET_NOTICE_MS });
     while (this.notices.length > NET_NOTICES_MAX) this.notices.shift();
   }
 
   /** The notices that are still shown. */
-  currentNotices(): string[] {
+  currentNotices(): Shown[] {
     const now = performance.now();
     this.notices = this.notices.filter((n) => n.untilMs > now);
     const texts = this.notices.map((n) => n.text);
@@ -361,10 +407,10 @@ export class Multiplayer {
     for (const id of event.resting) {
       if (id === self || before.includes(id)) continue;
       const name = names.get(id);
-      if (name !== undefined) this.notice(`${name} is resting`);
+      if (name !== undefined) this.notice(t(PEER_NOTICES.resting, name));
     }
     const mine = self !== null && event.resting.includes(self);
-    this.restLine = mine ? `Resting – ${event.resting.length} of ${event.total} players` : null;
+    this.restLine = mine ? t(REST_LINE, event.resting.length, event.total) : null;
     this.game.roleChanged();
   }
 
@@ -388,21 +434,26 @@ export class Multiplayer {
       this.onRest(event);
       return;
     }
-    this.notice(event.kind === 'joined' ? `${event.name} joined` : `${event.name} left`);
+    this.notice(t(PEER_NOTICES[event.kind === 'joined' ? 'joined' : 'left'], event.name));
   }
 
   // --- hosting -------------------------------------------------------------------------
 
   /** Opens the open world to others; resolves with the room code. */
   async openRoom(options: HostOptions = {}): Promise<string> {
-    if (this.role !== 'off') throw new Error('Already in a room');
+    if (this.role !== 'off') throw new RoomProblem(ALREADY_IN_ROOM);
     const fullName = this.game.worldName();
-    if (fullName === null) throw new Error('No world is open');
+    if (fullName === null)
+      throw new RoomProblem({ en: 'No world is open', de: 'Keine Welt ist offen' });
     // Trial 1c: a story played alone only (`Story.rooms`).
-    if (!this.game.roomsAllowed()) throw new Error('This story is played alone');
+    if (!this.game.roomsAllowed())
+      throw new RoomProblem({
+        en: 'This story is played alone',
+        de: 'Diese Geschichte spielt man allein',
+      });
     // A lab world's name ("Test lab: …", test API only) can pass the protocol's limit.
     const worldName = fullName.slice(0, WORLD_NAME_MAX);
-    if (!this.game.available) throw new Error(JOIN_TEXT.unavailable);
+    if (!this.game.available) throw new RoomProblem(JOIN_TEXT.unavailable);
     const sessions = await loadSessions();
     const meter = new sessions.TrafficMeter(() => performance.now());
     const network = this.linked(sessions.countedNetwork(await this.game.loadNetwork(), meter));
@@ -419,13 +470,13 @@ export class Multiplayer {
       } catch (error) {
         if (!(error instanceof SignalError) || error.reason !== 'taken' || options.code) {
           signaling.close();
-          throw new Error(JOIN_TEXT.unreachable, { cause: error });
+          throw new RoomProblem(JOIN_TEXT.unreachable, { cause: error });
         }
       }
     }
     if (code === null) {
       signaling.close();
-      throw new Error(JOIN_TEXT.unreachable);
+      throw new RoomProblem(JOIN_TEXT.unreachable);
     }
     const world = this.game.world();
     // From now on this device is known by its key: it is kept.
@@ -479,14 +530,14 @@ export class Multiplayer {
 
   /** Joins a room; resolves when the world is open, rejects with the text of the reason. */
   async join(codeText: string, options: JoinOptions = {}): Promise<void> {
-    if (this.role !== 'off') throw new Error('Already in a room');
+    if (this.role !== 'off') throw new RoomProblem(ALREADY_IN_ROOM);
     const code = normalizeRoomCode(codeText);
     if (!code) {
-      this.lastError = JOIN_TEXT['not-found'];
+      this.lastError = t(JOIN_TEXT['not-found']);
       throw new Error(this.lastError);
     }
     if (!this.game.available) {
-      this.lastError = JOIN_TEXT.unavailable;
+      this.lastError = t(JOIN_TEXT.unavailable);
       throw new Error(this.lastError);
     }
     if (options.name !== undefined) this.setName(options.name);
@@ -500,7 +551,7 @@ export class Multiplayer {
       if (options.dropLinks && this.linkCounter) base = droppingNetwork(base, options.dropLinks);
       network = this.linked(sessions.countedNetwork(base, meter));
     } catch (error) {
-      this.lastError = JOIN_TEXT.unreachable;
+      this.lastError = t(JOIN_TEXT.unreachable);
       throw new Error(this.lastError, { cause: error });
     }
     const { ClientSession, JoinError } = sessions;
@@ -529,7 +580,7 @@ export class Multiplayer {
         onPeer: (e) => this.onPeer(e),
         onStatus: (status) => {
           if (this.client !== client) return;
-          if (status === 'reconnecting') this.notice(TEXT_RECONNECTING);
+          if (status === 'reconnecting') this.notice(t(TEXT_RECONNECTING));
           this.game.roleChanged();
         },
         onEnd: (reason) => this.guestEnded(client, reason),
@@ -552,7 +603,7 @@ export class Multiplayer {
         this.game.roleChanged();
       }
       const reason = error instanceof JoinError ? error.reason : 'unreachable';
-      this.lastError = JOIN_TEXT[reason];
+      this.lastError = t(JOIN_TEXT[reason]);
       throw new Error(this.lastError, { cause: error });
     }
     this.countJoinRetries(client);
@@ -572,7 +623,7 @@ export class Multiplayer {
   private guestEnded(client: ClientSession, reason: EndReason): void {
     if (this.client !== client) return;
     this.stop();
-    this.lastError = reason === 'closed' ? TEXT_HOST_CLOSED : TEXT_HOST_LOST;
+    this.lastError = t(reason === 'closed' ? TEXT_HOST_CLOSED : TEXT_HOST_LOST);
     this.game.guestEnded(this.lastError);
   }
 

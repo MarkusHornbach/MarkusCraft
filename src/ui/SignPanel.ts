@@ -1,10 +1,12 @@
 // Sign panel (Kit 1c): a sign's title and lines over the running game, with "Close"; a slate's two pages (Trial 1f).
-import { type InputMode, button, element, onActivate } from './activate';
+import { button, element, onActivate, setText, type InputMode } from './activate';
+import { CLOSE } from '../text/common';
+import { type Shown, type Text, t } from '../text/text';
 
 /** Trial 1f: the title of a slate's second page. */
-export const NEWEST_TITLE = 'The newest word';
+export const NEWEST_TITLE: Text = { en: 'The newest word', de: 'Das neueste Wort' };
 /** Trial 1f: the button between a slate's two pages. */
-const TURN_LABEL = 'Turn the page';
+const TURN_LABEL: Text = { en: 'Turn the page', de: 'Umblättern' };
 
 /** What the panel shows; `page` only for a slate (Trial 1f). */
 export interface SignPanelText {
@@ -25,12 +27,12 @@ export class SignPanel {
   private visible = false;
   /** Whether a click may act: false from opening until the next press on the screen. */
   private armed = true;
-  private shownTitle = '';
-  private shownLines: readonly string[] = [];
+  private shownTitle: Shown = '';
+  private shownLines: readonly Shown[] = [];
   private readonly turn: HTMLButtonElement;
   /** Trial 1f: the text of the sign's place and a slate's second page (null: one page). */
-  private place: { title: string; lines: readonly string[] } = { title: '', lines: [] };
-  private newest: readonly string[] | null = null;
+  private place: { title: Shown; lines: readonly Shown[] } = { title: '', lines: [] };
+  private newest: readonly Shown[] | null = null;
   private page: 1 | 2 = 1;
 
   constructor(parent: HTMLElement, options: SignPanelOptions) {
@@ -63,12 +65,12 @@ export class SignPanel {
     panel.setAttribute('role', 'dialog');
     this.title = element('h2', 'sign-title', '');
     this.lines = element('div', 'sign-lines');
-    const close = button('menu-button sign-close', 'Close');
+    const close = button('menu-button sign-close', t(CLOSE));
     // The controller's focus starts on it, and B clicks it.
     close.dataset.padDefault = '';
     close.dataset.padBack = '';
     onActivate(close, (via) => options.onClose(via));
-    this.turn = button('menu-button sign-turn', TURN_LABEL);
+    this.turn = button('menu-button sign-turn', t(TURN_LABEL));
     onActivate(this.turn, () => this.turnPage());
     const buttons = element('div', 'sign-buttons');
     buttons.append(this.turn, close);
@@ -82,9 +84,9 @@ export class SignPanel {
    * `newest`, its second page, on which it opens with `page` 2.
    */
   show(
-    title: string,
-    lines: readonly string[],
-    newest: readonly string[] | null = null,
+    title: Shown,
+    lines: readonly Shown[],
+    newest: readonly Shown[] | null = null,
     page: 1 | 2 = 1,
   ): void {
     this.place = { title, lines };
@@ -101,9 +103,9 @@ export class SignPanel {
   private showPage(page: 1 | 2): void {
     this.page = page;
     const second = page === 2 && this.newest !== null;
-    this.shownTitle = second ? NEWEST_TITLE : this.place.title;
+    this.shownTitle = second ? t(NEWEST_TITLE) : this.place.title;
     this.shownLines = [...(second && this.newest ? this.newest : this.place.lines)];
-    this.title.textContent = this.shownTitle;
+    setText(this.title, this.shownTitle);
     this.lines.replaceChildren(...this.shownLines.map((line) => element('p', 'sign-line', line)));
   }
 

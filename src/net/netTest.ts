@@ -9,6 +9,7 @@ import {
 } from '../game/config';
 import { codeFromBytes, peerPrefix } from './roomCode';
 import type { Connection, StatsEntry } from './transport';
+import { type Shown, type Text, t } from '../text/text';
 
 export { codeFromBytes, peerPrefix };
 
@@ -360,26 +361,55 @@ export interface VerdictInput {
   run: RunView | null;
 }
 
-export const VERDICT_OK = 'Direct connection OK';
-export const VERDICT_SIGNAL = 'Signaling server unreachable. Is this device on the home network?';
-export const VERDICT_SIGNAL_LOST = 'Lost the connection to the signaling server.';
-export const VERDICT_ICE =
-  'No ICE candidate pair within 15 s: the devices cannot reach each other.';
-export const VERDICT_GONE = 'The other device is no longer testing.';
-export const VERDICT_CLOSED = 'The connection closed before the test was done.';
-export const VERDICT_DISCOVERY = 'Discovery off: other devices are not listed on this server.';
+export const VERDICT_OK: Text = { en: 'Direct connection OK', de: 'Direkte Verbindung klappt' };
+export const VERDICT_SIGNAL: Text = {
+  en: 'Signaling server unreachable. Is this device on the home network?',
+  de: 'Der Verbindungsserver ist nicht erreichbar. Ist dieses Gerät im Heimnetz?',
+};
+export const VERDICT_SIGNAL_LOST: Text = {
+  en: 'Lost the connection to the signaling server.',
+  de: 'Die Verbindung zum Verbindungsserver ist abgebrochen.',
+};
+export const VERDICT_ICE: Text = {
+  en: 'No ICE candidate pair within 15 s: the devices cannot reach each other.',
+  de: 'Kein ICE-Kandidatenpaar in 15 s: Die Geräte erreichen einander nicht.',
+};
+export const VERDICT_GONE: Text = {
+  en: 'The other device is no longer testing.',
+  de: 'Das andere Gerät testet nicht mehr.',
+};
+export const VERDICT_CLOSED: Text = {
+  en: 'The connection closed before the test was done.',
+  de: 'Die Verbindung wurde getrennt, bevor der Test fertig war.',
+};
+export const VERDICT_DISCOVERY: Text = {
+  en: 'Discovery off: other devices are not listed on this server.',
+  de: 'Raumliste aus: Andere Geräte stehen auf diesem Server nicht in der Liste.',
+};
 
 /** The one-line verdict of the network test, or '' while there is nothing to say yet. */
-export function verdict(input: VerdictInput): string {
+export function verdict(input: VerdictInput): Shown {
+  const text = verdictOf(input);
+  return text ? t(text) : '';
+}
+
+/** The same in both languages: "Copy result" stays English. */
+export function verdictOf(input: VerdictInput): Text | null {
   if (input.signal === 'unreachable') return VERDICT_SIGNAL;
   if (input.run?.phase === 'done') return VERDICT_OK;
-  if (input.run?.phase === 'failed') return `Test failed: ${input.run.error ?? 'unknown'}.`;
+  if (input.run?.phase === 'failed') {
+    const why = input.run.error;
+    return {
+      en: `Test failed: ${why ?? 'unknown'}.`,
+      de: `Test fehlgeschlagen: ${why === 'timeout' ? 'Zeit abgelaufen' : (why ?? 'unbekannt')}.`,
+    };
+  }
   if (input.connect === 'timeout') return VERDICT_ICE;
   if (input.connect === 'not-found') return VERDICT_GONE;
   if (input.connect === 'closed') return VERDICT_CLOSED;
   if (input.signal === 'lost') return VERDICT_SIGNAL_LOST;
   if (input.discovery === 'off') return VERDICT_DISCOVERY;
-  return '';
+  return null;
 }
 
 export interface ResultFields {

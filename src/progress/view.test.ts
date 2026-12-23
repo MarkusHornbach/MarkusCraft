@@ -197,7 +197,7 @@ describe('older worlds (Phase 9E1 AC5.1)', () => {
     expect(now.tasks.map((t) => t.status)).toEqual(['0 / 1', '0 / 1']);
     const crag = getTask(30);
     if (!crag) throw new Error('no task 30');
-    expect(unavailableText(crag, 2)).toBe(NEEDS_LOOT_WORLD);
+    expect(unavailableText(crag, 2)).toBe(NEEDS_LOOT_WORLD.en);
     expect(unavailableText(crag, 4)).toBeNull();
     expect(trackerText(crag, progress, 3)).toBe(
       'Defeat a Cragkeeper  Needs a world with loot chests',

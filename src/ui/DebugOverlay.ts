@@ -1,5 +1,6 @@
 // Debug overlay (F3): live numbers about the player, the world, the renderer and the room.
 import type { NetDebug } from '../game/multiplayer';
+import { setText } from './devElements';
 
 export interface DebugInfo {
   fps: number;
@@ -188,7 +189,7 @@ export class DebugOverlay {
       const line = document.createElement('div');
       const label = document.createElement('span');
       label.className = 'debug-label';
-      label.textContent = `${LABELS[row]}: `;
+      setText(label, `${LABELS[row]}: `);
       const value = document.createElement('span');
       value.dataset.debug = row;
       line.append(label, value);
@@ -291,7 +292,7 @@ export class DebugOverlay {
   private set(row: Row, text: string): void {
     const element = this.values.get(row);
     // Skipping unchanged text avoids needless DOM work every frame.
-    if (element && element.textContent !== text) element.textContent = text;
+    if (element && element.textContent !== text) setText(element, text);
   }
 }
 

@@ -84,6 +84,7 @@ import { storyStartRecord } from '../actions/storyStart';
 import { timeAfter } from '../world/dayNight';
 import type { OpenTasksSample, TimelineEvent } from './pacing';
 import { fightGuard, inGuardedShaft } from './guardFight';
+import { english } from '../text/text';
 
 export type Cell = readonly [number, number, number];
 
@@ -511,7 +512,7 @@ export class Bot {
         );
         this.tasks.push({
           id: outcome.task,
-          label: task?.label ?? '',
+          label: task ? english(task.label) : '',
           chapter: task?.chapter ?? 0,
           ms: this.clockMs - this.lastDoneMs,
           atMs: this.clockMs,
@@ -1960,14 +1961,14 @@ export class Bot {
   /** One task by its type's skill (plan 5.10). A new task type needs one new case here. */
   runTask(task: Task): void {
     for (let guard = 0; !this.taskDone(task); guard++) {
-      if (guard > 200) this.fail(`task "${task.label}" does not finish`);
+      if (guard > 200) this.fail(`task "${english(task.label)}" does not finish`);
       switch (task.type) {
         case 'mine':
           this.mineOne(task.target);
           break;
         case 'craft': {
           const recipe = this.recipeFor(task.target);
-          if (!recipe) this.fail(`"${task.label}": the recipe is locked`);
+          if (!recipe) this.fail(`"${english(task.label)}": the recipe is locked`);
           this.craftOnce(recipe);
           break;
         }
@@ -2027,7 +2028,7 @@ export class Bot {
       try {
         this.runTask(task);
       } catch (e) {
-        if (e instanceof BotError) throw new BotError(`"${task.label}": ${e.message}`);
+        if (e instanceof BotError) throw new BotError(`"${english(task.label)}": ${e.message}`);
         throw e;
       }
     }

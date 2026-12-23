@@ -266,10 +266,10 @@ describe('texts', () => {
       error: null,
     };
     expect(verdict({ signal: 'unreachable', discovery: null, connect: null, run: null })).toBe(
-      VERDICT_SIGNAL,
+      VERDICT_SIGNAL.en,
     );
     expect(verdict({ signal: 'open', discovery: 'off', connect: 'open', run: done })).toBe(
-      VERDICT_OK,
+      VERDICT_OK.en,
     );
     expect(
       verdict({
@@ -280,7 +280,7 @@ describe('texts', () => {
       }),
     ).toBe('Test failed: timeout.');
     expect(verdict({ signal: 'open', discovery: 'on', connect: 'timeout', run: null })).toBe(
-      VERDICT_ICE,
+      VERDICT_ICE.en,
     );
     expect(verdict({ signal: 'open', discovery: 'on', connect: 'not-found', run: null })).toContain(
       'no longer',
@@ -292,7 +292,7 @@ describe('texts', () => {
       'Lost',
     );
     expect(verdict({ signal: 'open', discovery: 'off', connect: null, run: null })).toBe(
-      VERDICT_DISCOVERY,
+      VERDICT_DISCOVERY.en,
     );
     expect(verdict({ signal: 'connecting', discovery: null, connect: null, run: null })).toBe('');
   });
@@ -312,7 +312,7 @@ describe('texts', () => {
       },
       rttMs: 3.25,
       mbPerS: 4.5,
-      verdict: VERDICT_OK,
+      verdict: VERDICT_OK.en,
     });
     expect(text).toContain('Build: abc1234');
     expect(text).toContain('Other device: Chrome 140 on Android');

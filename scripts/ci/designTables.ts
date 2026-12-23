@@ -15,7 +15,7 @@ import { BLOCK_EMISSION, BLOCKS, Block, isPlaceable } from '../../src/world/bloc
 import { ORE_KINDS } from '../../src/world/generation/ores';
 import { LOOT_TABLES } from '../../src/world/loot';
 
-const label = (id: number): string => getItemDef(id)?.label ?? `item ${id}`;
+const label = (id: number): string => getItemDef(id)?.label.en ?? `item ${id}`;
 const stacks = (list: readonly { item: number; count: number }[]): string =>
   list.map((s) => `${s.count} ${label(s.item)}`).join(' + ');
 const seconds = (ms: number): string => String(Math.round(ms / 10) / 100);
@@ -39,7 +39,7 @@ function blocksTable(): string {
     const gate = gatedBlocks().find(([id]) => id === b.id)?.[1];
     const best = dropOf(b.id, Item.IRON_PICKAXE);
     return [
-      b.label,
+      b.label.en,
       time(null),
       cls ?? '–',
       faster,
@@ -56,7 +56,7 @@ function blocksTable(): string {
 
 function fixedBlocksTable(): string {
   const rows = BLOCKS.filter((b) => !b.breakable && isPlaceable(b.id)).map((b) => [
-    b.label,
+    b.label.en,
     BLOCK_EMISSION[b.id] || '–',
   ]);
   return table(['Unbreakable building block', 'Light'], rows);
@@ -97,7 +97,7 @@ function weaponsTable(): string {
 }
 
 function foodTable(): string {
-  const rows = ITEMS.flatMap((i) => (i.food ? [[i.label, i.food.heal, i.stackSize]] : []));
+  const rows = ITEMS.flatMap((i) => (i.food ? [[i.label.en, i.food.heal, i.stackSize]] : []));
   return table(['Food', 'Heals (points)', 'Stack'], rows);
 }
 

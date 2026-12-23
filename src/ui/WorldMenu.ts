@@ -1,6 +1,6 @@
 // World menu: the start screen. Lists the saved worlds, creates and deletes them.
 import type { GameMode } from '../actions/playerRecord';
-import { WORLD_NAME_MAX } from '../game/config';
+import { DEFAULT_WORLD_NAME, WORLD_NAME_MAX } from '../game/config';
 import { type WorldListEntry, type WorldMeta, metaGen, nextWorldName } from '../save/saveFormat';
 import type { WorldLocation } from '../save/routedStore';
 import { STORIES, listedStories, storyById } from '../story/story';
@@ -15,7 +15,27 @@ import {
   type WorldOptions,
   describeWorldGen,
 } from '../world/generation/worldOptions';
-import { type InputMode, button, element, onActivate } from './activate';
+import { PLAY_LABELS } from './PauseScreen';
+import {
+  button,
+  element,
+  onActivate,
+  setLabel,
+  setPlaceholder,
+  setText,
+  type InputMode,
+} from './activate';
+import { BACK, KEEP, NAME, SETTINGS, MODE_LABELS } from '../text/common';
+import {
+  type Shown,
+  type Text,
+  type TextFn,
+  currentLanguage,
+  enOnly,
+  raw,
+  t,
+  tableText,
+} from '../text/text';
 
 export interface WorldMenuOptions {
   mode: InputMode;
@@ -48,7 +68,10 @@ export interface WorldMenuOptions {
 export type View = 'list' | 'form' | 'confirm' | 'stories' | 'restart' | 'story';
 
 /** A story world's line: "Story · Test story: flags" (Kit 1a). */
-export const STORY_UPDATED_TEXT = 'Story updated – restart needed';
+export const STORY_UPDATED_TEXT: Text = {
+  en: 'Story updated – restart needed',
+  de: 'Geschichte geändert – Neustart nötig',
+};
 
 /**
  * Whether a stored story world was made with a version of its story below the story's
@@ -60,26 +83,58 @@ export function needsRestart(meta: WorldMeta): boolean {
   return story?.resetBelow !== undefined && meta.story.version < story.resetBelow;
 }
 
-// The id `gathering` is shown as "Adventure" (Phase 8).
-const MODE_LABELS: Record<GameMode, string> = { creative: 'Creative', gathering: 'Adventure' };
 /** The modes in the order of the form; the first one is preselected. */
 const FORM_MODES: readonly GameMode[] = ['gathering', 'creative'];
-const MODE_HINTS: Record<GameMode, string> = {
-  gathering: 'Adventure: gather, craft and follow the task book.',
-  creative: 'All blocks, instant breaking, flying.',
+const MODE_HINTS: Record<GameMode, Text> = {
+  gathering: {
+    en: 'Adventure: gather, craft and follow the task book.',
+    de: 'Abenteuer: sammeln, herstellen, dem Aufgabenbuch folgen.',
+  },
+  creative: {
+    en: 'All blocks, instant breaking, flying.',
+    de: 'Alle Blöcke, sofort abbauen, fliegen.',
+  },
 };
 /** Shown under the Trees row while Gathering rules out "None" (Phase 7 part A). */
-export const NO_TREES_HINT = 'No trees only in Creative: Adventure needs wood.';
-const LOCATION_LABELS: Record<WorldLocation, string> = { device: 'This device', pi: 'Pi' };
+export const NO_TREES_HINT: Text = {
+  en: 'No trees only in Creative: Adventure needs wood.',
+  de: '„Keine“ nur in Kreativ: Abenteuer braucht Holz.',
+};
+const LOCATION_LABELS: Record<WorldLocation, Text> = {
+  device: { en: 'This device', de: 'Dieses Gerät' },
+  pi: { en: 'Pi', de: 'Pi' },
+};
 /** The "Saved on" choices in the order of the rows; the Pi is preselected when it is offered. */
 const LOCATIONS: readonly WorldLocation[] = ['device', 'pi'];
 
 /** A listed world and, when the Pi is offered, where it is stored. */
 export type ListedWorld = WorldListEntry & { location?: WorldLocation };
-export const STORAGE_NOTE = 'Worlds are saved in this browser, on this device only.';
+export const STORAGE_NOTE: Text = {
+  en: 'Worlds are saved in this browser, on this device only.',
+  de: 'Welten werden in diesem Browser gespeichert, nur auf diesem Gerät.',
+};
 
-function playedDate(ms: number): string {
-  return new Date(ms).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+/** The name a new world is offered with; it is only a proposal in the field. */
+const MY_WORLD: Text = { en: DEFAULT_WORLD_NAME, de: 'Meine Welt' };
+/** A story world's line: "Story · Test story: flags" (Kit 1a). */
+const STORY_LINE: TextFn<[name: string]> = {
+  en: (name) => `Story · ${name}`,
+  de: (name) => `Geschichte · ${name}`,
+};
+
+function entryName(entry: WorldListEntry): Shown {
+  const name = entry.status === 'ok' ? entry.meta.name : entry.name;
+  return name === null ? t({ en: 'Unnamed world', de: 'Welt ohne Namen' }) : raw(name);
+}
+
+function playedDate(ms: number): Shown {
+  return raw(
+    new Date(ms).toLocaleDateString(currentLanguage(), {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }),
+  );
 }
 
 export class WorldMenu {
@@ -148,13 +203,13 @@ export class WorldMenu {
     const panel = element('div', 'world-panel');
     this.panel = panel;
     this.element.appendChild(panel);
-    panel.appendChild(element('h1', 'pause-title', 'MarkusCraft'));
+    panel.appendChild(element('h1', 'pause-title', raw('MarkusCraft')));
 
     // --- list of worlds ---
     this.listView = element('div', 'world-view world-list-view');
     this.list = element('div', 'world-list');
     this.list.setAttribute('role', 'listbox');
-    this.list.setAttribute('aria-label', 'Worlds');
+    setLabel(this.list, t({ en: 'Worlds', de: 'Welten' }));
     this.listView.appendChild(this.list);
     this.playButton = button('play-button world-play-button', '');
     // The controller's focus starts here and on the default of each view (plan 5.6).
@@ -170,23 +225,29 @@ export class WorldMenu {
     playRow.appendChild(this.playButton);
     this.listView.appendChild(playRow);
     const row = element('div', 'world-buttons');
-    const newButton = button('menu-button world-new-button', 'New world');
+    const newButton = button(
+      'menu-button world-new-button',
+      t({ en: 'New world', de: 'Neue Welt' }),
+    );
     newButton.addEventListener('click', () => this.showForm());
-    this.deleteButton = button('menu-button danger world-delete-button', 'Delete');
+    this.deleteButton = button(
+      'menu-button danger world-delete-button',
+      t({ en: 'Delete', de: 'Löschen' }),
+    );
     this.deleteButton.addEventListener('click', () => this.setView('confirm'));
     playRow.appendChild(this.deleteButton);
-    const settings = button('menu-button world-settings-button', 'Settings');
+    const settings = button('menu-button world-settings-button', t(SETTINGS));
     settings.addEventListener('click', () => options.onSettings());
     row.append(newButton, settings);
     this.listRow = row;
     this.settingsButton = settings;
     this.devBlock = element('div', 'world-dev');
-    this.devBlock.appendChild(element('div', 'world-dev-label', 'Developer tools'));
-    this.labButton = button('menu-button world-lab-button', 'Test lab');
+    this.devBlock.appendChild(element('div', 'world-dev-label', enOnly('Developer tools')));
+    this.labButton = button('menu-button world-lab-button', enOnly('Test lab'));
     this.labButton.addEventListener('click', () => {
       if (!this.busy) options.onLab();
     });
-    this.storyButton = button('menu-button world-story-button', 'New story world');
+    this.storyButton = button('menu-button world-story-button', enOnly('New story world'));
     this.storyButton.addEventListener('click', () => {
       if (!this.busy) this.setView('stories');
     });
@@ -197,21 +258,25 @@ export class WorldMenu {
     // --- the public "Story" view (Story 1b): listed stories only ---
     const listed = listedStories();
     this.publicStoryButton = listed.length
-      ? button('menu-button world-tales-button', 'Story')
+      ? button('menu-button world-tales-button', t({ en: 'Story', de: 'Geschichte' }))
       : null;
     this.publicStoryButton?.addEventListener('click', () => {
       if (!this.busy) this.setView('story');
     });
     this.storyView = element('div', 'world-view world-tales');
-    this.storyView.appendChild(element('h2', 'pause-heading', 'Story'));
+    this.storyView.appendChild(
+      element('h2', 'pause-heading', t({ en: 'Story', de: 'Geschichte' })),
+    );
     this.addLocationRow(this.storyView);
     const cards = element('div', 'world-tale-list');
     listed.forEach((story, i) => {
       const card = element('div', 'world-tale');
       card.dataset.story = story.id;
-      card.appendChild(element('div', 'world-tale-name', story.name));
-      card.appendChild(element('div', 'world-tale-blurb', story.blurb ?? ''));
-      const start = button('play-button world-tale-start', 'Start');
+      card.appendChild(element('div', 'world-tale-name', tableText(story.name)));
+      card.appendChild(
+        element('div', 'world-tale-blurb', story.blurb === undefined ? '' : tableText(story.blurb)),
+      );
+      const start = button('play-button world-tale-start', t({ en: 'Start', de: 'Starten' }));
       start.dataset.story = story.id;
       if (i === 0) start.dataset.padDefault = '';
       onActivate(start, (via) => {
@@ -222,7 +287,7 @@ export class WorldMenu {
     });
     this.storyView.appendChild(cards);
     const talesRow = element('div', 'world-buttons');
-    const talesBack = button('menu-button world-tales-back', 'Back');
+    const talesBack = button('menu-button world-tales-back', t(BACK));
     talesBack.dataset.padBack = '';
     talesBack.addEventListener('click', () => this.setView(this.entries.length ? 'list' : 'form'));
     talesRow.appendChild(talesBack);
@@ -231,11 +296,11 @@ export class WorldMenu {
 
     // --- new story world (Kit 1a) ---
     this.storiesView = element('div', 'world-view world-stories');
-    this.storiesView.appendChild(element('h2', 'pause-heading', 'New story world'));
+    this.storiesView.appendChild(element('h2', 'pause-heading', enOnly('New story world')));
     this.addLocationRow(this.storiesView);
     const storyList = element('div', 'world-buttons world-story-list');
     STORIES.forEach((story, i) => {
-      const choice = button('menu-button world-story-choice', story.name);
+      const choice = button('menu-button world-story-choice', tableText(story.name));
       choice.dataset.story = story.id;
       if (i === 0) choice.dataset.padDefault = '';
       onActivate(choice, (via) => {
@@ -245,7 +310,7 @@ export class WorldMenu {
     });
     this.storiesView.appendChild(storyList);
     const storiesRow = element('div', 'world-buttons');
-    const storiesBack = button('menu-button world-stories-back', 'Back');
+    const storiesBack = button('menu-button world-stories-back', t(BACK));
     storiesBack.dataset.padBack = '';
     storiesBack.addEventListener('click', () =>
       this.setView(this.entries.length ? 'list' : 'form'),
@@ -256,13 +321,21 @@ export class WorldMenu {
 
     // --- new world ---
     this.formView = element('form', 'world-view world-form');
-    this.formView.appendChild(element('h2', 'pause-heading', 'New world'));
-    this.nameInput = this.field('world-name', 'Name', WORLD_NAME_MAX * 2);
-    this.seedInput = this.field('world-seed', 'Seed', 40);
-    this.seedInput.placeholder = 'Random';
+    this.formView.appendChild(
+      element('h2', 'pause-heading', t({ en: 'New world', de: 'Neue Welt' })),
+    );
+    this.nameInput = this.field('world-name', t(NAME), WORLD_NAME_MAX * 2);
+    this.seedInput = this.field('world-seed', t({ en: 'Seed', de: 'Startwert' }), 40);
+    setPlaceholder(this.seedInput, t({ en: 'Random', de: 'Zufall' }));
     // The game mode: fixed once the world exists.
-    this.choiceRow('world-mode-field', 'Mode', 'Game mode', FORM_MODES, MODE_LABELS, 'mode', (m) =>
-      this.setGameMode(m),
+    this.choiceRow(
+      'world-mode-field',
+      t({ en: 'Mode', de: 'Modus' }),
+      t({ en: 'Game mode', de: 'Spielmodus' }),
+      FORM_MODES,
+      MODE_LABELS,
+      'mode',
+      (m) => this.setGameMode(m),
     ).forEach((b, m) => this.modeButtons.set(m, b));
     this.modeHint = element('div', 'world-mode-hint');
     this.formView.appendChild(this.modeHint);
@@ -270,8 +343,8 @@ export class WorldMenu {
     // The world options (Phase 7 part A): fixed once the world exists, like the mode.
     this.choiceRow(
       'world-terrain-field',
-      'Terrain',
-      'Terrain',
+      t({ en: 'Terrain', de: 'Gelände' }),
+      t({ en: 'Terrain', de: 'Gelände' }),
       TERRAIN_SHAPES,
       TERRAIN_LABELS,
       'terrain',
@@ -279,8 +352,8 @@ export class WorldMenu {
     ).forEach((b, t) => this.terrainButtons.set(t, b));
     this.choiceRow(
       'world-trees-field',
-      'Trees',
-      'Trees',
+      t({ en: 'Trees', de: 'Bäume' }),
+      t({ en: 'Trees', de: 'Bäume' }),
       TREE_DENSITIES,
       TREE_BUTTON_LABELS,
       'trees',
@@ -291,7 +364,10 @@ export class WorldMenu {
     this.setGameMode(this.gameMode);
     this.setTerrain(this.terrain);
     const formRow = element('div', 'world-buttons');
-    const create = button('play-button world-create-button', 'Create and play');
+    const create = button(
+      'play-button world-create-button',
+      t({ en: 'Create and play', de: 'Erstellen und spielen' }),
+    );
     create.dataset.padDefault = '';
     onActivate(create, (via) => {
       if (this.busy) return;
@@ -304,10 +380,10 @@ export class WorldMenu {
         this.location,
       );
     });
-    this.backButton = button('menu-button world-back-button', 'Back');
+    this.backButton = button('menu-button world-back-button', t(BACK));
     this.backButton.dataset.padBack = '';
     this.backButton.addEventListener('click', () => this.setView('list'));
-    const formSettings = button('menu-button world-form-settings-button', 'Settings');
+    const formSettings = button('menu-button world-form-settings-button', t(SETTINGS));
     formSettings.addEventListener('click', () => options.onSettings());
     formRow.append(create, this.backButton, formSettings);
     this.formRow = formRow;
@@ -332,16 +408,23 @@ export class WorldMenu {
     this.confirmText = element('div', 'world-confirm-name');
     this.confirmView.appendChild(this.confirmText);
     this.confirmView.appendChild(
-      element('div', 'world-confirm-question', 'Delete this world for ever?'),
+      element(
+        'div',
+        'world-confirm-question',
+        t({ en: 'Delete this world for ever?', de: 'Diese Welt für immer löschen?' }),
+      ),
     );
     const confirmRow = element('div', 'world-buttons');
-    const confirmDelete = button('menu-button danger world-confirm-delete', 'Delete');
+    const confirmDelete = button(
+      'menu-button danger world-confirm-delete',
+      t({ en: 'Delete', de: 'Löschen' }),
+    );
     confirmDelete.addEventListener('click', () => {
       const entry = this.selected();
       this.setView('list');
       if (entry && !this.busy) options.onDelete(entry.id);
     });
-    const keep = button('menu-button world-confirm-keep', 'Keep');
+    const keep = button('menu-button world-confirm-keep', t(KEEP));
     keep.dataset.padDefault = '';
     keep.dataset.padBack = '';
     keep.addEventListener('click', () => this.setView('list'));
@@ -357,17 +440,23 @@ export class WorldMenu {
       element(
         'div',
         'world-restart-question',
-        'The story was updated. Restart this world from the beginning?',
+        t({
+          en: 'The story was updated. Restart this world from the beginning?',
+          de: 'Die Geschichte wurde geändert. Diese Welt von vorn beginnen?',
+        }),
       ),
     );
     const restartRow = element('div', 'world-buttons');
-    const restart = button('menu-button danger world-restart-confirm', 'Restart');
+    const restart = button(
+      'menu-button danger world-restart-confirm',
+      t({ en: 'Restart', de: 'Neu starten' }),
+    );
     onActivate(restart, (via) => {
       const entry = this.selected();
       this.setView('list');
       if (entry && !this.busy) options.onRestart(entry.id, via);
     });
-    const keepWorld = button('menu-button world-restart-keep', 'Keep');
+    const keepWorld = button('menu-button world-restart-keep', t(KEEP));
     keepWorld.dataset.padDefault = '';
     keepWorld.dataset.padBack = '';
     keepWorld.addEventListener('click', () => this.setView('list'));
@@ -378,7 +467,7 @@ export class WorldMenu {
     this.message = element('div', 'world-message');
     this.message.setAttribute('role', 'status');
     panel.appendChild(this.message);
-    this.note = this.piOffered ? null : element('div', 'world-note', STORAGE_NOTE);
+    this.note = this.piOffered ? null : element('div', 'world-note', t(STORAGE_NOTE));
     if (this.note) panel.appendChild(this.note);
 
     parent.appendChild(this.element);
@@ -387,12 +476,12 @@ export class WorldMenu {
   }
 
   private benchButton(options: WorldMenuOptions): HTMLButtonElement {
-    const bench = button('menu-button world-bench-button', 'Performance test');
+    const bench = button('menu-button world-bench-button', enOnly('Performance test'));
     bench.addEventListener('click', () => options.onBench());
     return bench;
   }
 
-  private field(id: string, label: string, maxLength: number): HTMLInputElement {
+  private field(id: string, label: Shown, maxLength: number): HTMLInputElement {
     const row = element('label', 'world-field');
     row.htmlFor = id;
     row.appendChild(element('span', 'world-field-label', label));
@@ -414,10 +503,10 @@ export class WorldMenu {
    */
   private choiceRow<T extends string>(
     className: string,
-    label: string,
-    groupLabel: string,
+    label: Shown,
+    groupLabel: Shown,
     values: readonly T[],
-    labels: Record<T, string>,
+    labels: Record<T, Text>,
     key: string,
     choose: (value: T) => void,
     parent: HTMLElement = this.formView,
@@ -426,10 +515,10 @@ export class WorldMenu {
     row.appendChild(element('span', 'world-field-label', label));
     const group = element('div', 'world-mode-choice');
     group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', groupLabel);
+    setLabel(group, groupLabel);
     const buttons = new Map<T, HTMLButtonElement>();
     for (const value of values) {
-      const choice = button('menu-button world-mode-button', labels[value]);
+      const choice = button('menu-button world-mode-button', t(labels[value]));
       choice.dataset[key] = value;
       choice.setAttribute('role', 'radio');
       choice.addEventListener('click', () => choose(value));
@@ -446,8 +535,8 @@ export class WorldMenu {
     if (!this.piOffered) return;
     const buttons = this.choiceRow(
       'world-location-field',
-      'Saved on',
-      'Saved on',
+      t({ en: 'Saved on', de: 'Gespeichert auf' }),
+      t({ en: 'Saved on', de: 'Gespeichert auf' }),
       LOCATIONS,
       LOCATION_LABELS,
       'location',
@@ -473,12 +562,12 @@ export class WorldMenu {
   private setGameMode(gameMode: GameMode): void {
     this.gameMode = gameMode;
     WorldMenu.markChoice(this.modeButtons, gameMode);
-    this.modeHint.textContent = MODE_HINTS[gameMode];
+    setText(this.modeHint, t(MODE_HINTS[gameMode]));
     // Every tool of Gathering starts with a log: a world without trees is Creative only.
     const gathering = gameMode === 'gathering';
     const none = this.treeButtons.get('none');
     if (none) none.disabled = gathering;
-    this.treesHint.textContent = gathering ? NO_TREES_HINT : '';
+    setText(this.treesHint, gathering ? t(NO_TREES_HINT) : '');
     this.treesHint.hidden = !gathering;
     this.setTrees(gathering && this.trees === 'none' ? 'few' : this.trees);
   }
@@ -527,29 +616,32 @@ export class WorldMenu {
       row.dataset.status = entry.status;
       row.setAttribute('role', 'option');
       const ok = entry.status === 'ok';
-      row.appendChild(
-        element('span', 'world-row-name', ok ? entry.meta.name : (entry.name ?? 'Unnamed world')),
-      );
+      row.appendChild(element('span', 'world-row-name', entryName(entry)));
       const info = element('span', 'world-row-info', '');
       if (this.piOffered && entry.location) {
-        info.appendChild(element('span', 'world-location', LOCATION_LABELS[entry.location]));
+        info.appendChild(element('span', 'world-location', t(LOCATION_LABELS[entry.location])));
       }
       if (ok && entry.meta.story) {
         // A story world (Kit 1a): "Story · Test story: flags".
-        const name = storyById(entry.meta.story.id)?.name ?? entry.meta.story.id;
-        info.appendChild(element('span', 'world-row-mode', `Story · ${name}`));
+        const name = tableText(storyById(entry.meta.story.id)?.name ?? entry.meta.story.id);
+        info.appendChild(element('span', 'world-row-mode', t(STORY_LINE, name)));
         if (needsRestart(entry.meta)) {
-          info.appendChild(element('span', 'world-row-problem', STORY_UPDATED_TEXT));
+          info.appendChild(element('span', 'world-row-problem', t(STORY_UPDATED_TEXT)));
         } else {
           info.appendChild(element('span', 'world-row-date', playedDate(entry.meta.playedMs)));
         }
       } else if (ok) {
         // "Gathering · Balanced · Few trees", or "Creative · Classic" for generator 1.
-        const what = `${MODE_LABELS[entry.meta.mode]} · ${describeWorldGen(metaGen(entry.meta))}`;
+        const what = raw(
+          `${t(MODE_LABELS[entry.meta.mode])} · ${describeWorldGen(metaGen(entry.meta))}`,
+        );
         info.appendChild(element('span', 'world-row-mode', what));
         info.appendChild(element('span', 'world-row-date', playedDate(entry.meta.playedMs)));
       } else {
-        const text = entry.status === 'newer' ? 'Saved by a newer version' : 'Damaged';
+        const text =
+          entry.status === 'newer'
+            ? t({ en: 'Saved by a newer version', de: 'Von einer neueren Version gespeichert' })
+            : t({ en: 'Damaged', de: 'Beschädigt' });
         info.appendChild(element('span', 'world-row-problem', text));
       }
       row.appendChild(info);
@@ -573,9 +665,8 @@ export class WorldMenu {
     this.playButton.disabled = entry?.status !== 'ok';
     this.deleteButton.disabled = !entry;
     if (entry) {
-      this.confirmText.textContent =
-        entry.status === 'ok' ? entry.meta.name : (entry.name ?? 'Unnamed world');
-      this.restartText.textContent = this.confirmText.textContent;
+      setText(this.confirmText, entryName(entry));
+      setText(this.restartText, entryName(entry));
     }
     this.updatePlayLabel();
   }
@@ -583,7 +674,7 @@ export class WorldMenu {
   /** Opens the "New world" form with the next free default name and the given seed text. */
   showForm(seedText = ''): void {
     const names = this.entries.map((e) => (e.status === 'ok' ? e.meta.name : (e.name ?? '')));
-    this.nameInput.value = nextWorldName(names);
+    this.nameInput.value = nextWorldName(names, t(MY_WORLD));
     this.seedInput.value = seedText;
     this.terrain = DEFAULT_WORLD_OPTIONS.terrain;
     this.trees = DEFAULT_WORLD_OPTIONS.trees;
@@ -634,11 +725,15 @@ export class WorldMenu {
   }
 
   private updatePlayLabel(): void {
-    const verb = this.padActive ? 'Press A' : this.mode === 'touch' ? 'Tap' : 'Click';
     const entry = this.selected();
     // A story world that must restart offers "Restart" instead (Kit 1a).
     const restart = entry?.status === 'ok' && needsRestart(entry.meta);
-    this.playButton.textContent = restart ? 'Restart' : `${verb} to play`;
+    setText(
+      this.playButton,
+      restart
+        ? t({ en: 'Restart', de: 'Neu starten' })
+        : t(PLAY_LABELS[this.padActive ? 'pad' : this.mode]),
+    );
   }
 
   /** "Developer tools": the list view's "Test lab" button is in the document only while on. */
@@ -668,8 +763,8 @@ export class WorldMenu {
   }
 
   /** A line under the buttons, e.g. why a world could not be opened. Empty clears it. */
-  setMessage(text: string): void {
-    this.message.textContent = text;
+  setMessage(text: Shown): void {
+    setText(this.message, text);
   }
 
   get messageText(): string {

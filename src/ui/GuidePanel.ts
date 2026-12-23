@@ -1,6 +1,8 @@
 // Guide panel (Guide 1a): a chapter's introduction or a book's ending over the running game.
 import type { GuideContent } from '../progress/guide';
-import { type InputMode, button, element, onActivate } from './activate';
+import { button, element, onActivate, setText, type InputMode } from './activate';
+import { CLOSE } from '../text/common';
+import { t } from '../text/text';
 
 export interface GuidePanelOptions {
   /** "Close", or a tap or click outside the panel. */
@@ -46,7 +48,7 @@ export class GuidePanel {
     this.title = element('h2', 'guide-title', '');
     this.text = element('p', 'guide-text', '');
     this.list = element('ul', 'guide-tasks');
-    const close = button('menu-button guide-close', 'Close');
+    const close = button('menu-button guide-close', t(CLOSE));
     close.dataset.padDefault = '';
     close.dataset.padBack = '';
     onActivate(close, (via) => options.onClose(via));
@@ -57,8 +59,8 @@ export class GuidePanel {
 
   show(content: GuideContent): void {
     this.shown = content;
-    this.title.textContent = content.title;
-    this.text.textContent = content.text;
+    setText(this.title, content.title);
+    setText(this.text, content.text);
     this.list.replaceChildren(
       ...content.tasks.map((task) => {
         const item = element('li', 'guide-task');

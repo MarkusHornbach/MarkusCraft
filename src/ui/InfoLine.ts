@@ -1,6 +1,7 @@
 // The info line under a screen's slots (Phase 9 part E1): the pointed-at item's line.
 import { itemLine } from '../items/itemFacts';
-import { element } from './activate';
+import { element, setText } from './activate';
+import type { Shown } from '../text/text';
 
 /** Slot buttons carry `data-item-id`: the item id, or '' when the slot is empty. */
 const SLOT = '[data-item-id]';
@@ -16,7 +17,7 @@ export class InfoLine {
   private hovered: HTMLElement | null = null;
   private focused: HTMLElement | null = null;
   private touched: HTMLElement | null = null;
-  private said: { text: string; untilMs: number } | null = null;
+  private said: { text: Shown; untilMs: number } | null = null;
 
   /** `root` holds the slots; its events decide which slot the line names. */
   constructor(root: HTMLElement) {
@@ -56,7 +57,7 @@ export class InfoLine {
   }
 
   /** Says something else until `untilMs` (simulation time) or the next press (Language 1a). */
-  say(text: string, untilMs: number): void {
+  say(text: Shown, untilMs: number): void {
     this.said = { text, untilMs };
     this.refresh();
   }
@@ -84,7 +85,7 @@ export class InfoLine {
     );
     const id = slot?.dataset.itemId ?? '';
     const text = this.said?.text ?? (id === '' ? '' : itemLine(Number(id)));
-    if (this.element.textContent !== text) this.element.textContent = text;
+    if (this.element.textContent !== text) setText(this.element, text);
   }
 }
 

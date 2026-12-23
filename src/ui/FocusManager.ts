@@ -6,6 +6,8 @@ import { PAD_SCROLL_PX_PER_S } from '../game/config';
 import { type Direction, type FocusRect, nearestFocus, nextFocus } from '../input/focusMove';
 import { PadButton, type PadFrame } from '../input/padMapping';
 import { type PadHint, PadHints } from './PadHints';
+import { BACK } from '../text/common';
+import { t } from '../text/text';
 
 /** What the controller can focus. Text fields never: one could open the on-screen keyboard. */
 const FOCUSABLE = 'button, input[type=range], input[type=checkbox], [data-pad-focus]';
@@ -369,10 +371,11 @@ export class FocusManager {
     const root = this.root;
     const own = root && this.options.hintsFor?.(root, element);
     if (own) return own;
-    const hints: PadHint[] = [{ glyphs: ['A'], text: 'Select' }];
+    const hints: PadHint[] = [{ glyphs: ['A'], text: t({ en: 'Select', de: 'Wählen' }) }];
     const back = root && [...root.querySelectorAll('[data-pad-back]')].some(isFocusable);
-    if (back) hints.push({ glyphs: ['B'], text: 'Back' });
-    if (isRange(element)) hints.push({ glyphs: ['dpad-horizontal'], text: 'Change' });
+    if (back) hints.push({ glyphs: ['B'], text: t(BACK) });
+    if (isRange(element))
+      hints.push({ glyphs: ['dpad-horizontal'], text: t({ en: 'Change', de: 'Ändern' }) });
     return hints;
   }
 }

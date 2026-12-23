@@ -17,6 +17,8 @@ import { ORE_KINDS, type OreKind } from '../../world/generation/ores';
 import { eachRule, type ElementFilter, type MapRule } from './rules';
 import { isFlagName } from '../../story/flags';
 import { isTimeRange } from '../../story/conditions';
+import { RING_BORDERS } from '../../text/common';
+import type { Text } from '../../text/text';
 
 /** Symbols differ by shape, so colour is never the only difference. */
 export type LayerShape =
@@ -90,7 +92,7 @@ export interface MapLayer {
   /** The species of a `camps` layer (Map 1b); absent otherwise. */
   readonly species?: number;
   /** The legend text ("Coal"). */
-  readonly label: string;
+  readonly label: Text;
   readonly symbol: LayerSymbol;
   /** The overlap rule: lower wins (marker 0, player 1, place / camp 2, resource 3). */
   readonly priority: number;
@@ -139,7 +141,7 @@ function animalLayers(): MapLayer[] {
     source: 'camps' as const,
     block: -1,
     species: s.id,
-    label: `${s.name} camp`,
+    label: { en: `${s.name} camp`, de: `${s.name}-Lager` },
     symbol: ANIMAL_SYMBOLS[s.id] ?? PAW,
     priority: 2,
     limits: { circle: RADAR_CIRCLE_CAMPS, map: RADAR_MAP_CAMPS },
@@ -157,7 +159,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'resource',
     source: 'veins',
     block: Block.COAL_ORE,
-    label: 'Coal',
+    label: { en: 'Coal', de: 'Kohle' },
     symbol: { shape: 'dot', colour: 0x2a2a2a, rim: 0xe0e0e0 },
     priority: 3,
     limits: ORE_LIMITS,
@@ -172,7 +174,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'resource',
     source: 'veins',
     block: Block.IRON_ORE,
-    label: 'Iron',
+    label: { en: 'Iron', de: 'Eisen' },
     symbol: { shape: 'diamond', colour: 0xd9a46c, rim: 0x3b2614 },
     priority: 3,
     limits: ORE_LIMITS,
@@ -187,7 +189,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'place',
     source: 'places',
     block: -1,
-    label: 'Shaft',
+    label: { en: 'Shaft', de: 'Schacht' },
     symbol: { shape: 'square', colour: 0xc8a070, rim: 0x2a1a0c },
     priority: 2,
     limits: PLACE_LIMITS,
@@ -201,7 +203,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'place',
     source: 'places',
     block: -1,
-    label: 'Cave',
+    label: { en: 'Cave', de: 'Höhle' },
     symbol: { shape: 'triangle', colour: 0xd0d4da, rim: 0x1c2026 },
     priority: 2,
     limits: PLACE_LIMITS,
@@ -217,7 +219,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'place',
     source: 'places',
     block: -1,
-    label: 'Chest',
+    label: { en: 'Chest', de: 'Truhe' },
     symbol: { shape: 'chest', colour: 0xf0a020, rim: 0x2a1600 },
     priority: 2,
     limits: PLACE_LIMITS,
@@ -232,7 +234,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'place',
     source: 'places',
     block: -1,
-    label: 'Camp',
+    label: { en: 'Camp', de: 'Lager' },
     symbol: { shape: 'camp', colour: 0xd83a2a, rim: 0x1a0806 },
     priority: 2,
     limits: PLACE_LIMITS,
@@ -249,7 +251,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'player',
     source: 'players',
     block: -1,
-    label: 'Players',
+    label: { en: 'Players', de: 'Spieler' },
     symbol: { shape: 'player', colour: 0xf0f0f0, rim: 0x101010 },
     priority: 1,
     limits: { circle: 3, map: 3 },
@@ -264,7 +266,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'marker',
     source: 'spawn',
     block: -1,
-    label: 'Spawn',
+    label: { en: 'Spawn', de: 'Startpunkt' },
     symbol: { shape: 'flag', colour: 0xf4f4f4, rim: 0x1a1a1a },
     priority: 2,
     limits: { circle: 1, map: 1 },
@@ -279,7 +281,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'marker',
     source: 'respawn',
     block: -1,
-    label: 'Your campfire',
+    label: { en: 'Your campfire', de: 'Dein Lagerfeuer' },
     symbol: { shape: 'flame', colour: 0xff9a2a, rim: 0x3a1500 },
     priority: 1,
     limits: { circle: 1, map: 1 },
@@ -295,7 +297,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'overlay',
     source: 'rings',
     block: -1,
-    label: 'Ring borders',
+    label: RING_BORDERS,
     symbol: { shape: 'border', colour: 0xf0b030, rim: 0xe0402a },
     priority: 9,
     limits: { circle: 0, map: 0 },
@@ -310,7 +312,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'marker',
     source: 'target',
     block: -1,
-    label: 'Target',
+    label: { en: 'Target', de: 'Ziel' },
     symbol: { shape: 'target', colour: 0xffd27f, rim: 0x2a1c00 },
     priority: 0,
     limits: { circle: 1, map: 1 },
@@ -327,7 +329,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'overlay',
     source: 'zones',
     block: -1,
-    label: 'Protected areas',
+    label: { en: 'Protected areas', de: 'Schutzgebiete' },
     symbol: { shape: 'zone', colour: 0xe0402a, rim: 0x2a0806 },
     priority: 9,
     limits: { circle: 0, map: 0 },
@@ -342,7 +344,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'marker',
     source: 'marks',
     block: -1,
-    label: 'Story marks',
+    label: { en: 'Story marks', de: 'Orte der Geschichte' },
     symbol: { shape: 'pennant', colour: 0xb070f0, rim: 0x1c0830 },
     priority: 2,
     limits: { circle: RADAR_CIRCLE_CAMPS, map: RADAR_MAP_CAMPS },
@@ -357,7 +359,7 @@ export const MAP_LAYERS: readonly MapLayer[] = [
     category: 'player',
     source: 'self',
     block: -1,
-    label: 'You',
+    label: { en: 'You', de: 'Du' },
     symbol: { shape: 'player', colour: 0xffffff, rim: 0x000000 },
     priority: 1,
     limits: { circle: 0, map: 0 },
