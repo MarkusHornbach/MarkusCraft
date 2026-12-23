@@ -109,3 +109,4 @@ One independent review of the whole diff before the pull request: no blocker, tw
 5. **Note: AC2.4 is no `*.brake.test.ts`.** Kept: it counts jobs, not time, so it can run in every ordinary pass.
 6. **Blocker, found in the review of the fixes: an edit after one of the trial's two areas was dropped threw in the host's tick** (the queue tried to light a
    chunk without all its neighbours). Fixed: a kept chunk that lost a neighbour loses its light (`World.unlight`); new test with the reviewer's steps.
+7. **Note: `src/world/CLAUDE.md` did not name `World.unlight`.** Fixed.
