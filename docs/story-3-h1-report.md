@@ -72,7 +72,8 @@ stands still, so the death that follows never ends. Forcing one refusal gives ex
 ## The tests of this session
 
 `npm run affected`: 47 browser tests, 33 slow unit files and the solo file, green. The eight slow unit files the gate leaves to the nightly (the bot's
-runs of Story 1, Story 2 and the trial, the yard's and the dark's fights) ran here: green. The browser tests the gate defers: linked in the pull request.
+runs of Story 1, Story 2 and the trial, the yard's and the dark's fights) ran here: green. The browser tests the gate deferred (398, run 51407673572): one red, and
+rightly so: `e2e/story.spec.ts` "AC1.9 …" pins the developers' list of stories, which has "Test story: room" now. Its line is added.
 
 ## Feel values chosen as constants
 
