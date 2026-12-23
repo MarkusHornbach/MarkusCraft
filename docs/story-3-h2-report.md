@@ -57,6 +57,7 @@ bite, about half of them had one on its way that the light at the end saved them
 - **Tests changed:** `storyNet.test.ts` counts the yard's Snarlstumps by their species, as the ledge's Murklings are in its room now. `works.test.ts`,
   `german.test.ts` and `story.test.ts` pin version 8; `pipeline.test.ts` allows `sideWorld.ts` its one `setBlock`. The tests of Story 1, Story 2 and Adventure are untouched.
 - **One commit of this branch (`e5023df`) was pushed with `npm run check` red** (the version pins and the pipeline guard); the next one, `72e53e3`, repaired it.
+- **`e2e/trial.spec.ts`** expected the trial to offer no room; it expects the button now (found by the deferred tests, run 51425212271).
 - **No lab scenario:** the package adds no game element.
 - **`docs/story-kit.md`** said plates and dark areas are for playing alone; both work in rooms now.
 

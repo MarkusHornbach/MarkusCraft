@@ -96,7 +96,7 @@ async function startOf(page: Page) {
   };
 }
 
-test('Trial 1f AC6.6, AC6.7: the "Story" entry and the link start the same trial; it offers no room', async ({
+test('Trial 1f AC6.6, AC6.7: the "Story" entry and the link start the same trial; it can be opened for others', async ({
   page,
 }) => {
   await openMenu(page);
@@ -119,7 +119,8 @@ test('Trial 1f AC6.6, AC6.7: the "Story" entry and the link start the same trial
   await expect.poll(async () => (await ui(page)).screen).toBe('play');
   await pauseWithMouse(page);
   await expect(page.locator('.pause-screen')).toBeVisible();
-  await expect(page.locator('.room-panel, .room-open-button')).toHaveCount(0);
+  // Story 3 H2: two may play it.
+  await expect(page.locator('.room-open-button')).toBeVisible();
 
   await openLab(page, 'trial');
   expect(await startOf(page)).toEqual(menu);
