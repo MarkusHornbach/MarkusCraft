@@ -118,6 +118,7 @@ The fire is an `appearing` block that reads the flags. `checkStory`: the cells l
   burning bowl) or daybreak (in `settle`) clears the flag.
 - **Held back:** `midnightHold(nowMs)` → `CreatureSim.setMidnight` → `DarkPack.setHold`, for dark areas that touch `home`. For `MIDNIGHT_GRACE_MS` nobody hunts and none stands within
   `MIDNIGHT_GRACE_GAP` of a player; at most `MIDNIGHT_AWAKE` are awake until the bowl burns. The grace is not saved, the flags are.
+- **One press, one use:** after a rest or a fed log the held place input does nothing more (`Game.fireUsed`).
 - **The switch:** `MIDNIGHT_ON` false: no flag of it is ever set, the first night counts. `SessionStory.midnight` takes other values (tests, `homeRun`).
 - `checkStory`: a home, both notices, a feed that clears `midnight.cold`, a fire that goes out with it; nothing else may set these flags.
 
