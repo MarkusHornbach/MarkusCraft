@@ -4,10 +4,9 @@ The complete written design of Story 3, before anything is built. Bound by `docs
 what exists is in `docs/design/catalogue.md`; the concept and why it was chosen:
 `docs/story-3/concepts.md`. This file holds no coordinates, no story data and no templates.
 
-- **State:** the version before this one was approved after review 2 (`docs/story-3/review-2.md`). After the
-  owner had played the trial it was **revised** (`docs/story-3/revision-3.md`: what changed, why, what was
-  rejected). **The revision is not reviewed yet.** Play sections 4 and 5 are built (`docs/trial-1-plan.md`) and stay as
-  they are, texts included; nothing else is built.
+- **State:** approved after review 2, revised after the owner's trial (`docs/story-3/revision-3.md`), then reviewed again and
+  corrected (`docs/story-3/review-3.md`: findings, the owner's decisions, every correction). Play sections 4 and 5 are built
+  (`docs/trial-1-plan.md`) and stay as they are, texts included; nothing else is built.
 - **Numbering:** "play section" means a section of play in chapter 3 of this file. Play sections 6 to 14 have new
   numbers; the table of old and new stands in `docs/story-3/revision-3.md`.
 - **Spoilers:** all of it. There is no spoiler rule for Story 3 (guide, decision 9).
@@ -18,8 +17,8 @@ what exists is in `docs/design/catalogue.md`; the concept and why it was chosen:
 - **Names.** Every place, person and creature name here is invented for this game. Tufthop,
   Bramblebuck, Snarlstump and Cragkeeper are the game's own. The keeper Merrin was called Maren in the
   concept and in review 1; Story 1 has a keeper of that name.
-- **Expected length**, as information only: four and a half to six hours for a first play; the first half
-  (section 15) about two and a half to three and a half.
+- **Expected length**, as information only: four to six hours for a first play; the first half
+  (section 15) two hours for a player who goes straight on, about three for one who explores and builds.
 
 ## 1. Overview
 
@@ -36,7 +35,7 @@ what exists is in `docs/design/catalogue.md`; the concept and why it was chosen:
    back. She says the Writer was shut in on purpose, and that it writes well.
 4. The inner door of the Works opens only for a keeper: somebody with a roof and a keeper's lamp. The player becomes
    one. Merrin hid the key to the Tor "for eyes only", where the Writer cannot feel. The player finds
-   it, defends the home for a night, forges iron, crosses the dark Quiet Hall below the Tor, where things live that cannot bear
+   it, keeps the home bright for a night, forges iron, crosses the dark Quiet Hall below the Tor, where things live that cannot bear
    light, and passes a door that opens only to somebody who stands in the dark.
 5. Behind it are two levers and two voices. One lever lifts the bars: the Writer goes free and
    carries Merrin, who barred the door from inside and no longer answers, up into the sun. The other
@@ -71,7 +70,7 @@ the player reads names a compass direction; places are named by what is seen ("w
 | **The Stone Seat**   | 75 east of the Brow                | none: a tower on its own stone foot                | free         |
 | **The Old Oak**      | 75 west of the Brow                | none: the building brings the oak and a paved yard | free         |
 | **The Old Works**    | gate 80 north of the Brow          | ground 60 wide with at most 4 of height difference | fixed        |
-| **The Old Cut**      | 50 behind the Works' back wall     | none: the building brings the pit and its crane    | free         |
+| **The Old Cut**      | about 50 behind the Works          | none: the building brings the pit and its crane    | free         |
 | **The Eight Stones** | 60 behind the Works' back door     | none: a paved path leads to it and keeps the view  | free         |
 | **The Delve**        | 60 beside the Works                | none: a wheel tower over a shaft, 12 high          | free         |
 | **The Thorn Heart**  | 150 to 250 from Lowfire, in a wood | none: the grove brings its trees                   | free         |
@@ -136,12 +135,12 @@ order, any pace; the goal is known, the way is the player's.
 | 3 The Old Oak      | open, for choice | the box under the tree                                   | 10 to 15     |
 | 4 The Count Yard   | guided           | the yard door                                            | 15           |
 | 5 The Undercroft   | guided           | the far side                                             | 15           |
-| 6 A keeper's house | **open, long**   | a lamp from the pit, a roof at the shore: the inner door | 35 to 50     |
+| 6 A keeper's house | **open, long**   | a lamp from the pit, a roof at the shore: the inner door | 30 to 60     |
 | 7 The Lever House  | guided, short    | the vault                                                | 15           |
 | 8 Eyes only        | half open        | the key                                                  | 15           |
-| 9 Small feet       | **open**         | a home that holds at night. **The first half ends here** | 20 to 30     |
+| 9 Small feet       | **open**         | a home that holds at night. **The first half ends here** | 10 to 25     |
 | 10 The Delve       | guided           | iron, the sword                                          | 30           |
-| 11 Before the Tor  | **open, long**   | full stores, the fire road, the Thorn Heart, the bridge  | 30 to 50     |
+| 11 Before the Tor  | **open, long**   | full stores, the fire road, the bridge, the Thorn Heart  | 30 to 50     |
 | 12 The Gate Court  | guided           | the gate; then **a short open breath**                   | 15 + 5 to 15 |
 | 13 The Quiet Hall  | guided           | the Dusk Door                                            | 25           |
 | 14 Two levers      | the end          | to decide; then the valley is open again                 | 10           |
@@ -155,7 +154,7 @@ cook, and return when they like. It is as long as the player wants, and it needs
 
 Calm waking and a first uneasy night; an open morning with a first own corner; (the oak, for who wants it: lost, then
 won); the Old Works with a fight and the first riddle; a short dark that bites; a house with five empty beds; **a long
-calm stretch under the open sky: a pit, a roof, a lamp**; the turn of the tale in a vault; a search with the eyes; the
+calm stretch under the open sky: a pit, a roof, a lamp, and one danger for who looks for it**; the turn of the tale in a vault; a search with the eyes; the
 first night that comes for the home, and a quiet morning after it. Then iron behind a longer dark; a long stretch of the
 player's own plans; a fight that cannot be walked round; one more evening at home; the Quiet Hall as the peak; then no
 fight at all, only two levers.
@@ -195,8 +194,8 @@ apart leave 9 steps of dark, cups 15 apart leave 4.
   2; the three of the Gate Court drop 2 in all). So a full heal by day is a fight won earlier, and each piece is a
   choice: burn it now, or keep it (the iron sword needs two).
 - **Sleep heals too** (owner, after the trial). Who sleeps through the night at **any** fire gets half of their full
-  health back (12 of 24). Who sleeps at Lowfire's bowl while the old house has a **roof**, and a furnace and a chest
-  stand there, wakes with **full** health. Sleep needs a night, so it comes once in 18 minutes at most; it is refused
+  health back (12 of 24). Who sleeps **at home** wakes with **full** health: at Lowfire's bowl, or at a campfire of their own on the home
+  ground (also inside the house), while the old house has a **roof**, and a furnace and a chest stand there. Sleep needs a night, so it comes once in 18 minutes at most; it is refused
   while an enemy is near. By day a fire without heartwood only becomes the place to wake.
 - **Death.** The player wakes at the fire they last used, or at Lowfire, **without any food and with
   half of their full health, or with the health they had 60 s before they died if that was lower**, but
@@ -211,15 +210,20 @@ apart leave 9 steps of dark, cups 15 apart leave 4.
   punished, and dying is never the cheapest cure: who is hurt at night can simply sleep, and keeps the food.
 - **Why it fits the story.** The Writer pulls the player back: "I pulled you back. It cost what you
   carried to eat. I cannot make something from nothing." Each death is one more thing owed.
-- Notice at waking: "The Writer pulled you back. Your food is gone." With no food carried: "The Writer
+- Notice at the first loss of food: "The Writer pulled you back. Carried food is lost; in a chest it is safe." Later:
+  "The Writer pulled you back. Your food is gone." With no food carried: "The Writer
   pulled you back." After either end: "You wake at your fire."
 - Notice at the first use of a fire with heartwood carried: "Heartwood burns hot: one piece heals you
   here."
 - **More about heartwood**, since the trial left it to one stone that calls it "stump heart": a notice at the first
   piece won, "Heartwood! Hold it and use it on a fire. One piece heals you fully."; and at a fire the hint at the
-  crosshair says "Burn heartwood" instead of "Rest" while a piece is in the hand.
-- Notice at the first sleep away from home: "Sleep gives half your health back. Under your own roof it gives all." In
-  the finished home, each time: "You slept under your own roof. You wake up whole."
+  crosshair says "Burn heartwood" instead of "Rest" while a piece is in the hand. Who has had the first of these does not get the older
+  notice at the fire as well.
+- Notice at the first sleep away from home: "Sleep gives half your health back. A finished home gives all." In
+  the finished home, each time: "You slept at home. You wake up whole."
+- **Where one wakes** is said before the first death: at the first use of each new kind of fire (bowl, campfire) the notice
+  "You will wake here if you die." And at the Waygate's bowl, when a player comes near it for the first time and has not used it: "An old fire bowl. Use it,
+  and you wake here." Without it a defeat in the yard costs the whole way from the shore.
 - A camp is beaten for good only when all of it lies dead at once. After a death all are back.
 - A campfire can be picked up and carried. By day that gains nothing, because the fuel is what heals; at night it is half a heal, once.
 - No fire can be set in a closed place. The campfire recipe opens at level 4.
@@ -230,7 +234,8 @@ the rule of death stay as built. What was missing was the lesson, not mercy.
 ### After a death: one lesson
 
 After the notice at waking a second one names what killed the player and what to do. It says a rule of the world, never
-a riddle's answer. For each cause the list is walked down, one line per death, then from the start again.
+a riddle's answer. For each cause the list is walked down, one line per death. **Each line is said at most twice**, then the
+game is silent about it: who still dies there has chosen to.
 
 | What killed the player                        | The notice                                                          |
 | --------------------------------------------- | ------------------------------------------------------------------- |
@@ -244,8 +249,8 @@ a riddle's answer. For each cause the list is walked down, one line per death, t
 | a fall                                        | "That was too deep. Four blocks down are safe, more will hurt."     |
 | water                                         | "You ran out of air. Come up sooner."                               |
 
-- **Once, after the first loss of food:** "Food in a chest stays safe when you die." (The owner did not know it.)
-- Notices follow each other and never cover each other: waking, lesson, chest.
+- **Never more than two notices after a death:** waking, then the lesson. That food in a chest is safe is part of the first waking notice.
+- Notices follow each other and never cover each other.
 
 ### Nothing needed to survive stands on one sign alone
 
@@ -255,13 +260,15 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
 | ---------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
 | A tool is no weapon                      | stone at the oak, stone at the gate | the lesson after a defeat                                        |
 | Heartwood heals at a fire, from the hand | stone at the Waygate's bowl         | notice at the first piece; "Burn heartwood" at the crosshair     |
-| Food in a chest is safe                  | slate at Lowfire                    | the book's task for the chest; notice after the first loss       |
+| Food in a chest is safe                  | slate at Lowfire                    | the book's task for the chest; the first waking notice           |
+| Where one wakes after a death            | none                                | notice at the first use of a fire; felt at the first death       |
+| Only the old house at the shore is home  | slate at Lowfire, inner door        | the book's tasks for the chest and for the house                 |
 | Sleep heals, at home fully               | newest word when the roof is closed | notice at the first sleep; the book's task for the house         |
 | Murklings cannot bite in the light       | stone at the stair; window slate    | seen through the window; the lesson; the book's hints            |
 | The Undercroft needs the day             | stone at the stair                  | notice at dusk; the lesson; the book's third hint                |
 | Fire stands only in the cups             | stones at stair, gallery, fire room | the game refuses any other cell; the book's hints                |
 | A closed fight is won in one go          | stone at the court                  | they stand again before the player's eyes; the lesson; the hints |
-| Home is not safe at night any more       | newest word                         | notice at the first dusk; refused sleep says why; the book       |
+| Home is not safe at night any more       | newest word                         | notice at the first dusk; refused sleep says how; the book       |
 | Iron kills a Murkling at one cut         | Merrin's cellar stone               | the introduction of chapter 8; felt with stone in the Undercroft |
 
 ## 2. Regions and places
@@ -274,8 +281,8 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
 - **Play.** The calm place: wood from lone trees, Tufthops on the meadow, sand and clay at the water,
   stone under the grass. **The player's home, which grows through the whole story** (section 6): the _home ground_ is
   everything within 12 blocks of the bowl.
-- **Danger.** None by day. At night two Snarlstumps walk at the edge of the wood, 60 blocks away. **Once
-  the Works' back door is open,** Murklings come at night to every dark spot within 30 blocks of the
+- **Danger.** None by day. At night two Snarlstumps walk at the edge of the wood, 60 blocks away. **From the first dusk
+  after the key was found,** Murklings come at night to every dark spot within 30 blocks of the
   bowl (play section 9).
 - **Secret.** The boat's locker under the sand (a chest: 6 planks, 2 cooked meat, 2 coal, 1 wooden
   axe) and its name board: "LARK". What the name means, a stone in the Old Cut tells.
@@ -296,7 +303,7 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
   stone before it, a door of roots in its trunk. Deeper in, a clearing with Bramblebucks, and far in,
   the Thorn Heart: six giant trees round a clearing.
 - **Play.** Hunting (antlers for the spear, the best meat) and fights. Heartwood: fuel and sword grip.
-- **Danger.** Three tier 1 Snarlstumps keep the oak's yard. Three of tier 2 hold the Thorn Heart.
+- **Danger.** Three tier 1 Snarlstumps keep the oak's yard. Three of tier 2 hold the Thorn Heart, from the first half on (owner, review 3).
 - **Secret.** The Thorn Heart's chest: 2 salve moss and 4 heartwood.
 - **Why return.** Meat before every long trip. The night walkers, for who wants heartwood: a fight
   for a heal.
@@ -325,8 +332,9 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
   wall, a stair of blocks, planks from ledge to ledge) and digs through the fallen wall from any side, also from above.
 - **Danger.** The depth: a fall from the rim costs 10. No enemy. **Secret.** Merrin's stone about the three who left.
 - **Why return.** Coal for torches, meat and glass, close to the Works.
-- **In this world** there is room for it at about [205, 30]: open ground without a cave or a shaft below, 50 from the
-  Works' back wall, 215 from Lowfire (measured for this revision).
+- **In this world** its place is chosen only when the far yard is drawn (review 3): the built yard is 9 deep, too small for play section 7, and
+  grows backwards. The pit's rim must lie at least 12 behind the new wall, outside the closed margin. Measured: level ground without a cave or
+  water lies round [237 to 241, 8 to 24], also if the yard grows by 15.
 
 ### The Eight Stones
 
@@ -387,7 +395,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
 | 4   |                  | Make the ruin a home          | 15  | home stage 2: roof, furnace, chest and lamp                      | the inner door                     |
 | 5   | The Lever House  | Open the vault                | 35  | the vault is open                                                |                                    |
 | 6   | Eyes only        | Find the key                  | 45  | the player carries the Tor key                                   | iron ingot, iron tools, sword      |
-| 7   | Small feet       | Sleep through a night at home | 10  | home stage 3: a rest at Lowfire's bowl after the vault opened    |                                    |
+| 7   | Small feet       | Sleep through a night at home | 10  | home stage 3: slept at home until morning, with the key carried  |                                    |
 |     |                  | _the first half ends here_    |     |                                                                  |                                    |
 | 8   | Iron             | Forge an iron sword           | 40  | an iron sword was made                                           |                                    |
 | 9   | Before the Tor   | Fill your stores              | 5   | home stage 4: six pieces of food lie in a chest at home          | the fire road                      |
@@ -411,6 +419,8 @@ stages are tasks of the book (section 6); they give few points, because each bri
 - _The house first:_ a roof, a furnace and a chest can be ready on the second day, and sleep there heals fully from then
   on. The lamps can be taken from the pit before the Works are seen. Both count when chapter 4 opens; only the door waits
   for all of it. Building early is rewarded, never lost.
+- _A night slept at home before the key is found_ heals, but is not stage 3: the small ones come only after it, and chapter 7 cannot be done
+  before chapter 6. So the first half never ends in the cellar.
 - _The Works without a chest at home:_ the yard door opens and torches with it, but chapter 3 waits. The newest word says
   so: "Your bowl burns, but your things lie nowhere. Make a chest and a bench at the shore."
 - _Iron without the Delve:_ from any deep cave, or as ingots from a natural shaft chest. The sword
@@ -418,19 +428,19 @@ stages are tasks of the book (section 6); they give few points, because each bri
 
 **Introductions.**
 
-| Ch. | Introduction                                                                                                                                                     |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | "Sand, a cold fire bowl, a slate with fresh words. Somebody knows you are here."                                                                                 |
-| 2   | "The Writer cannot come to you. It asks you to come to it, when you are strong enough. Look around first."                                                       |
-| 3   | "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here."                                                    |
-| 4   | "The door behind the five beds opens for keepers only. You have a fire, a chest and a ruin at the shore. That is a beginning. The land is open: take your time." |
-| 5   | "The inner door is open. The last keepers worked behind it, and the vault is there."                                                                             |
-| 6   | "The vault holds no key. Somebody moved it and hid it from the Writer. Not from you."                                                                            |
-| 7   | "You have what the Writer wants. At home, something else is waking. It comes at night, and it does not like your lamp."                                          |
-| 8   | "Stone needs two cuts where iron needs one. In the dark there is no time for two."                                                                               |
-| 9   | "You carry iron. The way to Karn Tor is long, and nobody waits for you there with food. Go when you are ready, not before."                                      |
-| 10  | "You carry the key. Below the gate is a hall where no lamp has burned for years."                                                                                |
-| 11  | "Two voices have told you what to do. Now nobody says anything."                                                                                                 |
+| Ch. | Introduction                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | "Sand, a cold fire bowl, a slate with fresh words. Somebody knows you are here."                                                                       |
+| 2   | "The Writer cannot come to you. It asks you to come to it, when you are strong enough. Look around first."                                             |
+| 3   | "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here."                                          |
+| 4   | "The door behind the five beds opens for keepers only. It asks for a roof and a lamp at the old house by the shore. The land is open: take your time." |
+| 5   | "The inner door is open. The last keepers worked behind it, and the vault is there."                                                                   |
+| 6   | "The vault holds no key. Somebody moved it and hid it from the Writer. Not from you."                                                                  |
+| 7   | "You have what the Writer wants. At home, something else is waking. It comes at night, and it does not like your lamp."                                |
+| 8   | "Stone needs two cuts where iron needs one. In the dark there is no time for two."                                                                     |
+| 9   | "You carry iron. The way to Karn Tor is long, and nobody waits for you there with food. Go when you are ready, not before."                            |
+| 10  | "You carry the key. Below the gate is a hall where no lamp has burned for years."                                                                      |
+| 11  | "Two voices have told you what to do. Now nobody says anything."                                                                                       |
 
 - **Blurb:** "Somebody writes to you. You have never seen them."
 - **Ending of the book** (both choices): "You stood at the last door and chose. Nobody told you how.
@@ -442,7 +452,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
   know who writes, and wants a fire before dark, because the slate says so.
 - **In the way.** Empty hands; no wood at the bowl; the nearest trees are a few lone ones along the
   shore, the many are in the wood.
-- **Does.** Breaks logs by hand, puts a log into the bowl (the fire appears), finds the boat, perhaps
+- **Does.** Breaks logs by hand, puts a log into the bowl (the fire appears above it), finds the boat, perhaps
   its locker. Rests at the fire: morning. **Instead:** walks off into the dusk. At the wood's edge two
   Snarlstumps stand at night; a player with empty hands meets them, runs or dies, and wakes at the
   bowl with half health at most: the rule of death, learned where it costs least.
@@ -497,10 +507,10 @@ Slate on the Brow:
 Slate at Lowfire, once a chest stands there:
 
 > Something heavy stands on my stones now. A box? Good. When I pull you back, the food you carry
-> is lost. Food in a box stays. Keepers slept here once. The house had a roof then.
+> is lost. Food in a box stays. Keepers slept here once. The house had a roof then. The old doors of this valley still know it.
 
 Task **Make a place for your things**: "Set up a workbench and a chest near the bowl. Food in a chest stays safe when you
-die." Hints: "Four planks make a workbench, eight planks make a chest." / "One log gives four planks. Three logs are enough." /
+die. This old house is the one that counts as your home." Hints: "Four planks make a workbench, eight planks make a chest." / "One log gives four planks. Three logs are enough." /
 "Put both down near the fire bowl at the shore, not farther than twelve steps."
 
 Task **Look over the valley**: "The Writer says: climb the hill behind Lowfire and look." Hints:
@@ -529,8 +539,8 @@ and look." / "Lights mean old keepers' places."
 - **Pace.** Tension; the walk on is calm.
 
 Newest word, once the player carries a torch: "You carry fire on a stick. The lamps of the Works
-need it, and so will you. Was something standing around the box? I am sorry. I told you I do not feel
-them."
+need it, and so will you." Only when the oak's camp is beaten it goes on: "Was something standing around the box? I am sorry. I told
+you I do not feel them."
 
 ### The Stone Seat (any time, not in the book)
 
@@ -637,15 +647,18 @@ Run from light to light." / "By day the old shaft gives a third light. At night,
   1. Puts a torch into the lamp cup beside the **small door**: it opens to the outside and stays open. From now on nobody has to
      go through the Undercroft again. Outside: open grass, and a crane against the sky.
   2. Goes to **the Old Cut**. Finds a way down 14 blocks; takes coal from the walls; digs through the fallen stones
-     to the glow. A chest: 3 burning keepers' lamps, 2 cooked meat.
+     to the glow: one burning keepers' lamp on the ground, taken up by hand, and beside it a chest with two more and 2 cooked
+     meat. So the first lamp teaches that a set lamp can be taken again.
   3. Goes home, by any way: over the Brow, past the Stone Seat, through the wood. **Makes the ruin a home: stage 2.** At least 27
      of the 30 cells of the old floor have a solid block somewhere above them, up to eight high; a furnace and a chest
      stand on the home ground; one keepers' lamp burns there. Any material, any shape, any height, an upper floor or not.
   4. Sleeps under the new roof and wakes up whole: the first full heal without a fight.
   - **Instead, and all of it now worth it:** the oak, if it was left out (heartwood; torches exist now); the Stone Seat and its
     sketch; caves and the unguarded shaft, which the map shows from now on; glass for windows, bricks from the shore's
-    clay; a second and third lamp, set where the player likes; a hunt for Bramblebucks.
-- **Costs and gives.** Half an hour or more of the player's own time. Gives full sleep at home, three lamps that never go out, coal,
+    clay; a second and third lamp, set where the player likes; a hunt for Bramblebucks; and **the Thorn Heart**, the one danger of this
+    stretch (owner, review 3): three of tier 2 round a chest. It gives the full sleep, the cooked meat, the heartwood and the campfire of
+    level 4 a use now. A careful player with a stone sword and full health wins it, a careless one does not (section 5); it can wait for iron.
+- **Costs and gives.** Half an hour or more of the player's own time. Gives full sleep at home, three lamps that can stand in a wall or a roof, coal,
   and the inner door. Level 4 with the first lamp: 26 health and the campfire, a place to wake that the player carries.
 - **State.** Level 3 to 4, 24 to 26 health, stone sword or spear, 2 to 5 heartwood.
 - **Map.** Caves and shafts from the bunkhouse on; a mark for the Old Cut when the stone at the inner door was read.
@@ -671,8 +684,9 @@ Stone at the inner door:
 Newest word, once the player stood in the bunkhouse:
 
 > You are behind my cleft. The next door does not listen to me. It wants a keeper, with a roof and a lamp. At the
-> shore you have walls. Behind the wall I feel three
-> lamps, deep in the ground. The keepers had a crane there.
+> shore you have walls. Behind the Works I feel three lamps, deep in the ground.
+
+Notice at the first lamp: "A keeper's lamp. Set it down, take it up again: it is never lost."
 
 Notice when the small door opens: "The small door is open. It stays open." Notice in front of the shut inner door: "This door
 opens for a keeper only."
@@ -684,27 +698,31 @@ Stone in the lamp store:
 > Nine lamps for nine keepers. Three of us went over the water in the Lark, to bring help. Their lamps wait here. If you
 > came from over the water, take them. M.
 
-Slate at Lowfire, when most of the old house's roof is closed (once; the newest word too): "It is darker over your bed now. A
-roof? Good. I like roofs. I have had one for a long time. Sleep under it. It will do more for you than a fire alone."
+Slate at Lowfire, when the old house's roof is closed (once; the newest word too): "It is darker in the old house now. A
+roof? Good. I like roofs. I have had one for a long time. Sleep at your fire beside it. It will do more for you now." Not before it is closed:
+an early "good" would stop the player one block short.
+
+Newest word, after the first full sleep at home, if the Thorn Heart's camp still lives: "Deep in the wood something
+of the keepers lies on my stones. I do not know what stands around it. You know how that goes."
 
 Newest word, when stage 2 is done: "A keeper's lamp burns on your stones. I had stopped counting. The door behind the beds is
-open. Not for me. For you." Notice at the same moment: "Far away, in the Old Works, a door opens."
+open. Not for me. For you." If the house was done before the bunkhouse was seen, the third and fourth sentence are: "Behind my cleft a door is open now." Notice at the same moment: "Far away, in the Old Works, a door opens."
 
 Task **Find a keeper's lamp**: "Get a keeper's lamp from the Old Cut, the pit with the crane. It is behind the Works. The
 inner door opens for keepers only." Hints:
 "Light the lamp by the small door in the bunkhouse. It leads outside. Look for a crane." / "Dig steps into the wall of the pit,
 or build a stair. Four blocks down are a safe fall." / "Something glows between the fallen stones at the bottom. Dig there."
 
-Task **Make the ruin a home**: "Close the roof of the old house at the shore. Sleep under it heals you fully. It also needs a
-furnace, a chest and a keeper's lamp." Hints: "Any block makes a roof. Look up inside the old house: where you see the sky, a block
+Task **Make the ruin a home**: "Close the roof of the old house at the shore. Set a furnace, a chest and a keeper's lamp in it or near the bowl. Then a night's
+sleep there heals you fully." Hints: "Any block makes a roof. Look up inside the old house: where you see the sky, a block
 is missing." / "Furnace, chest and lamp may stand in the house or near the fire bowl." / "The door in the Works opens by
 itself. Go back through the small door of the bunkhouse." While the task is open, a stage half done answers: the slate at
 Lowfire lists what is missing ("I miss: a roof. A lamp.").
 
 _Design note._ Why a door that asks for a home and not a second riddle: the player has just solved one, and the owner wants the
 home to matter. Why it is not a list of work: 17 blocks close the roof, one trip fills the furnace, and each part gives something
-by itself. Why the lamp: it brings the trip down the pit, it is seen from far at night, and the light at home becomes a thing
-of one's own before it is needed as a wall. What the first keepers' door "knows": the house, the
+by itself. Why the lamp: it brings the trip down the pit, and it is the door's sign for a keeper. It is not brighter than a torch (12 against 14:
+safe for 4 steps, a torch for 6) and no text says so; what it can do is stand in a wall, a floor or a roof. What the first keepers' door "knows": the house, the
 bowls and the doors stand on the same old stones as the slates. A lamp that the player set can be taken up again by hand and
 cannot be thrown away, so none is ever lost.
 
@@ -749,7 +767,8 @@ Task **Open the vault**: "Five levers, five works. The vault wants the truth." H
 - **Does.** Solves **Merrin's eye**. A player who walked round the Works before has seen the ring
   already and found it closed; now they know why to go back, and a stone there says that it has changed.
 - **Costs and gives.** A search of ten minutes in open land. Gives the **Tor key**, Merrin's longest
-  stone, and with the task the recipes for iron. Level 5: 28 health.
+  stone, **4 emberglass** from the same chest (lamps as bright as a torch, for walls and roofs: of use the same evening), and with the task the recipes
+  for iron. Level 5: 28 health.
 - **State.** Level 4 to 5, 26 to 28 health.
 - **Map.** Marks for the Eight Stones and for the Delve appear with the key, and with them iron. **Pace.** Calm. The
   first evening at home follows, and it is not calm.
@@ -759,6 +778,11 @@ Stone in the cellar, beside the chest with the key:
 > You have eyes, so you are not it. Here is the key. I ask you not to use it. If you must: the Hall
 > below is dark and they are quick. Stone needs two cuts, iron one. Iron lies under the wheel tower.
 > A sword's grip is heartwood: the stumps carry it.
+
+**In the first half alone** the last four sentences are: "If you must, not now: the Hall below is dark, they are quick, and stone needs two cuts." Nobody
+is sent to iron that is not there yet.
+
+Small stone on the chest: "My glass burns like a torch and sits in any wall. They go where people sleep. M."
 
 Second stone in the cellar:
 
@@ -772,43 +796,55 @@ Task **Find the key**: "Merrin hid the key to the Tor Gate 'for eyes only'." Hin
 
 ### Section 9: Small feet (the first half ends here)
 
-- **Wants, and what for.** To keep what they built: a bed that heals. The player comes home with the key and wants the sleep that heals.
-- **In the way.** Since the vault opened, the Works' back door stands open, and what lived below comes out. Within 30 blocks of
-  Lowfire's bowl Murklings stand at night in every cell without safe light. They dig nothing, open
-  nothing and climb one block. The bowl lets nobody rest while one of them is within 12 steps of it with
+- **Wants, and what for.** To keep what they built: a bed that heals. The player comes home with the key, and the evening is not calm.
+- **In the way.** What lived below the Works came out by the back door. From the first dusk after the key was found, Murklings stand within 30 blocks of
+  Lowfire's bowl at night in every cell without safe light that can be reached on foot from open ground: never on a roof or a tree, never in a
+  closed room. They dig nothing, open
+  nothing and climb one block. No fire at home lets anybody rest while one of them is within 12 steps of it with
   no wall between (the bowl's own light keeps them only 9 steps off, so it is not enough alone). **What stage 2 gave is
   taken away by night, and stage 3 wins it back.**
-- **Preparation.** One day: torches, stone, the second and third lamp, a look at home with other eyes: where is it dark?
-- **Does.** Makes the place safe **in any way they like**: lights in every corner, a wall round the yard, the bowl drawn into the
+- **Preparation.** What is left of the day: torches, stone, Merrin's four emberglass, the second and third lamp, a look at home with other eyes: where is it dark?
+- **Does.** Makes the place safe **in any way they like**: lights in every corner, a wall round the yard, a campfire of their own inside the
   house. When it is dark the player sees pale eyes at the edge of their light. A gap is found by the small ones, not by a
-  list. Then uses the bowl: it lets them sleep, or says why not. **That sleep is home stage 3.** In the morning the slate
-  has a new word. **Instead:** sleeps at the gate's bowl and does it tomorrow; stands in the light with a sword and waits, which
-  wins nothing.
-- **If it fails.** A bite, a torch set in haste, another try the same night. Who dies wakes at the bowl, inside its light, with
-  half health and no food carried; the chest is safe. Nobody can be caught in a circle of deaths: the bowl's light is safe
-  ground, and the day comes in six minutes at most.
+  list. Then uses the fire: it lets them sleep, or says why not. **Instead:** sleeps at the gate's bowl and does it tomorrow; stands in the light
+  with a sword and waits, which wins nothing.
+- **Midnight** (owner, review 3; once only). The first sleep they are allowed at home does not last. The screen comes back, it is the middle of the night, and
+  the bowl is cold and dark, as on the first day. Now it shows what the home is worth without it:
+  - lights that reach the bowl from all sides: a calm walk to the wood, pale eyes far off;
+  - a closed ring with a dark middle: dark, but nothing gets in;
+  - a gap, for example four torches at the four sides: a few seconds, then small feet from there. Into the light, or quickly to the bowl.
+
+  A log in the bowl, the very first act of the story, and it burns. Nobody rests at home before that. The next sleep lasts until the morning: **that is home
+  stage 3.** It never happens again.
+
+- **If it fails.** A bite, a torch set in haste, another try the same night. Who dies wakes at their fire with
+  half health and no food carried; **the bowl burns again after a death**, also without a log, so its light is safe
+  ground and nobody can be caught in a circle of deaths. The chest is safe. At daybreak it burns again too; the night then still wants to be slept.
 - **Costs and gives.** An evening. Gives a home that holds, the full sleep back, and the feeling of having been right with the
   lamp. The first half ends with a quiet morning: the player has a key, a home, and two voices.
 - **State.** Level 5, 28 health, full in the morning; stone sword; 6 pieces of food and more in the chest; heartwood 2 or more.
 - **Map.** Nothing new. **Pace.** Open and calm by day, uneasy at night, very calm in the morning.
+- **Every later night** asks nothing new: lights stay, and a safe home stays safe. That is wanted: it is a prize, not a duty.
 
-Newest word, at the first evening after the vault opened: "Small feet run over your house stones at
-night. They came through my back door. I cannot call them. They stand where it is dark. Make it bright,
-or build a wall."
+Newest word, from that first dusk on: "Small feet run over your house stones tonight. They came through my back door. I cannot shut it, and I cannot
+call them. They stand where it is dark."
 
 Notice at the same moment, once: "It gets dark. Something small is moving near your home."
 
-Notice when the bowl refuses a rest: "Small feet are too near. Light the dark corners, or build a wall."
+Notice when a fire at home refuses a rest: "Small feet are too near. Light the dark corners, or build a wall."
+
+Notice at midnight: "It is midnight, and the fire bowl is cold." Notice when a fire at home is used before the bowl burns: "The fire bowl is cold. Feed it
+first."
 
 Newest word on the morning after:
 
-> I counted small feet all night. None of them crossed your light. Merrin lit her lamps like that, every evening, for
+> I counted small feet all night. None of them stayed in your light. Merrin lit her lamps like that, every evening, for
 > years. Then she took my key and went away. Now you have it. You have a roof, too. So had she.
 
-Task **Sleep through a night at home**: "Sleep one night at the fire bowl by your house. Small
+Task **Sleep through a night at home**: "Sleep at the fire by your house until morning. Small
 ones came out of the Works. At night they stand in every dark corner there." Hints: "They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?" /
-"The fire keeps them nine steps away. It must be twelve, or a wall must stand between." / "Set eight torches in a ring, eight steps
-from the fire bowl. Then use the bowl."
+"The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log." / "Set eight torches in a ring, eight steps
+from the fire bowl, and one beside it. Then use the bowl."
 
 ### Section 10: The Delve
 
@@ -858,7 +894,7 @@ takes two ingots and two heartwood." / "Heartwood falls from Snarlstumps. Do not
   on the home ground. What for: after a death in the court or the Hall the next try starts from a full bag, not from a hunt.
   The Writer answers with the **fire road**: from now on the old bowls carry the player from one to another. Then, in any order and as
   much as they like:
-  - the **Thorn Heart** with the new sword: salve moss and heartwood for the Hall;
+  - the **Thorn Heart** with the new sword, if it was left: salve moss and heartwood for the Hall;
   - **emberglass** (level 6): lamps for walls and roofs, for the home that is attacked every night;
   - more iron from the Delve: a better pickaxe, an iron block for the pride of it;
   - the night walkers for two heartwood; a natural shaft with a rich chest;
@@ -879,9 +915,6 @@ Newest word, when stage 4 is done:
 
 Notice at the same moment: "The fire bowls are joined. Use one to travel to another."
 
-Newest word, once (it points at the Thorn Heart without naming a way): "Deep in the wood something
-of the keepers lies on my stones. I do not know what stands around it. You know how that goes."
-
 Task **Fill your stores**: "Put six pieces of food into one chest at home. That is a full bag, for the day when you
 wake without food. The way to Karn Tor is long." Hints: "Tufthops live near the shore, Bramblebucks at the edge of the wood." / "Raw meat counts too, but
 cooked meat heals three times as much." / "All six pieces must lie in one chest, near the fire bowl."
@@ -891,7 +924,8 @@ cooked meat heals three times as much." / "All six pieces must lie in one chest,
 Between the last two lamp posts a cleft crosses the road: 9 wide, 12 deep, 31 long, with the stumps of a
 bridge on both sides. It is open land. The player crosses as they like: a bridge of any form, a stair
 down and up, a tunnel, or a walk round its end of about a minute. A fall hurts (8 points); fallen
-stones at one end lead out. What the player builds here stays, and it is on the way home after the end.
+stones at one end lead out. What the player builds here stays, and it is on the way home after the end. The cleft is in
+the land from the first half on (review 3), so nothing built there is ever swallowed later.
 
 Stone at the edge: "The bridge fell when I was young. Each of us crossed in our own way. M."
 
@@ -1012,8 +1046,8 @@ Task **Decide**: "Two levers. Nobody will tell you which."
   > I carried her up, stone by stone, as I promised. She is in the light now. Thank you. I will not
   > write again. Outside I have no need of words.
 
-  That is the newest word on every slate from now on. Murklings are now everywhere in the valley at night,
-  not only at Lowfire: wherever it is dark around the story's places. The lamp posts stay dead. The fire road stays open.
+  That is the newest word on every slate from now on. Murklings now come at night to five places, not only to Lowfire: also to the Brow, the Works' gate,
+  the Eight Stones and the foot of the Tor, wherever it is dark there. (A dark place is a box of at most 61 × 61 × 16; the whole road cannot be one.) The lamp posts stay dead. The fire road stays open.
 
 - **Left lever (seal).** Stone fills the chamber; the window goes black. The same stair grows up to the
   Tor's crown. Every lamp post of the Tor road burns, and the player walks home along them; the lamps
@@ -1160,16 +1194,16 @@ Losses are _assumed_ from today's table (catalogue section 8) and must be measur
 new rules. "Badly prepared" = a tool in the hand, no food. "Well prepared" = the weapon named, two or
 more cooked meat, stepping back from the wind-up.
 
-| Fight                          | Purpose                                       | Enemy                  | Badly prepared                                    | Well prepared                                                                                | What the player must change after a defeat     | Winning opens                       |
-| ------------------------------ | --------------------------------------------- | ---------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- |
-| Night walkers (off the path)   | makes the first warning true; later: fuel     | 2 tier 1, night only   | death or flight                                   | stone sword: loses 4 to 8                                                                    | come armed, or stay away                       | 2 heartwood each night              |
-| The Old Oak (off the path)     | the lesson: a tool is no weapon               | 3 tier 1, closed yard  | dies, or runs with nothing                        | sword: 6 to 12 of 22; spear: 9 to 18                                                         | make a weapon; cook meat                       | the root door: the box; 3 heartwood |
-| The Count Yard                 | the same lesson for who skipped the oak       | 2 tier 1, closed yard  | likely death                                      | loses 4 to 8 of 22                                                                           | make a weapon                                  | the plates in peace; 2 heartwood    |
-| The Undercroft                 | light as a wall, first test                   | Murklings              | by night, or without torches: bitten out          | stone sword, by day: loses 3 to 6 of 24                                                      | come by day; light each cup                    | the far yard                        |
-| The Long Gallery               | makes iron wanted, then felt                  | Murklings              | no food: turns back at the second cup             | in with stone: 18 to 27 of 28, eats; out: 9 to 18                                            | bring meat; burn a heartwood first             | iron; the sword                     |
-| The Gate Court                 | the test of the sword; cannot be walked round | 3 tier 2, closed court | stone sword, no food: about 18 of 30, often death | iron and food: about 8 to 10 of 30                                                           | forge iron; eat behind the inner walls         | the lock; 2 heartwood               |
-| The Quiet Hall                 | the peak: is the supply enough?               | Murklings              | middle rows, no food: dead in the second half     | aisles 24, middle rows 36 of 32, the door 6 more; less by fighting; eats three to five times | take the aisle; bring salve; use the rest room | the Dusk Door                       |
-| The Thorn Heart (off the path) | a goal of the player's own                    | 3 tier 2, open ground  | as the Gate Court                                 | as the Gate Court                                                                            | as above                                       | salve moss, 4 + 6 heartwood         |
+| Fight                          | Purpose                                       | Enemy                  | Badly prepared                                                   | Well prepared                                                                                | What the player must change after a defeat     | Winning opens                       |
+| ------------------------------ | --------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- |
+| Night walkers (off the path)   | makes the first warning true; later: fuel     | 2 tier 1, night only   | death or flight                                                  | stone sword: loses 4 to 8                                                                    | come armed, or stay away                       | 2 heartwood each night              |
+| The Old Oak (off the path)     | the lesson: a tool is no weapon               | 3 tier 1, closed yard  | dies, or runs with nothing                                       | sword: 14 of 22, 14 % deaths, careless 37 % (measured)                                       | make a weapon; cook meat                       | the root door: the box; 3 heartwood |
+| The Count Yard                 | the same lesson for who skipped the oak       | 2 tier 1, closed yard  | likely death                                                     | loses 4 to 8 of 22                                                                           | make a weapon                                  | the plates in peace; 2 heartwood    |
+| The Undercroft                 | light as a wall, first test                   | Murklings              | by night, or without torches: bitten out                         | stone sword, by day: loses 3 to 6 of 24                                                      | come by day; light each cup                    | the far yard                        |
+| The Long Gallery               | makes iron wanted, then felt                  | Murklings              | no food: turns back at the second cup                            | in with stone: 18 to 27 of 28, eats; out: 9 to 18                                            | bring meat; burn a heartwood first             | iron; the sword                     |
+| The Gate Court                 | the test of the sword; cannot be walked round | 3 tier 2, closed court | stone sword, careless: dies; careful: 20 of 30, 0 to 16 % deaths | iron: 16 of 30, careless 20, no deaths from full health (measured)                           | forge iron; eat behind the inner walls         | the lock; 2 heartwood               |
+| The Quiet Hall                 | the peak: is the supply enough?               | Murklings              | middle rows, no food: dead in the second half                    | aisles 24, middle rows 36 of 32, the door 6 more; less by fighting; eats three to five times | take the aisle; bring salve; use the rest room | the Dusk Door                       |
+| The Thorn Heart (off the path) | a danger to seek, from play section 6 on      | 3 tier 2, open ground  | stone sword, careless: always dies                               | stone sword, careful, 26 health: 14, 2 to 6 % deaths; iron: 10 of 30 (measured)              | as above                                       | salve moss, 4 + 6 heartwood         |
 
 **What the fights do together.** The story has two that must be fought (the Count Yard, the Gate
 Court) and three darks that must be crossed (Undercroft, Hall; the gallery for who wants the Delve's
@@ -1199,6 +1233,9 @@ Hall: the second try needs a weapon, meat, iron, or another row.
 - **Unchanged after the trial** (owner): all numbers of stumps and Murklings. What the new rules shift: a night's sleep makes
   later fights start nearer to full health, so the columns "well prepared" hold more often. To be measured again:
   the gallery, the court and the Hall, each from full health, and the yard after a night at the gate's bowl.
+- **Measured for review 3** (100 to 300 runs each, tables there): from full health with six pieces of food the gallery (in and out), the court and the Hall
+  are all passed without one heartwood; from half health without food the gallery is always lost, the court and the Hall at least every second time. So sleep and stores decide these fights, and heartwood is
+  what a player burns who will not wait for the night.
 - **Too easy for two?** If the trial shows it, camps get one more enemy per further player.
 
 ## 6. Building and crafting
@@ -1212,8 +1249,8 @@ No task of the book counts materials. Each crafted thing answers something the p
 | Furnace, cooked meat | raw meat heals 2, cooked 6; death took the food; fire heals only for heartwood      |
 | Torches              | the lamp cups of the walk and the Undercroft, right behind the yard door            |
 | Chest                | six pieces of food are all one can carry; death takes them; in a chest food is safe |
-| Roof                 | the way out of the Undercroft ends hurt; a night under the roof heals fully         |
-| Keeper's lamp        | the inner door; later the first light at home that never has to be renewed          |
+| Roof                 | the way out of the Undercroft ends hurt; a night at the finished home heals fully   |
+| Keeper's lamp        | the inner door; a lamp that can stand in a wall or a roof, before there is glass    |
 | Campfire             | a place to wake at the Delve and before the court, far from the old bowls           |
 | Iron sword           | a Murkling needs two cuts of stone and one of iron: felt in the Undercroft          |
 | Emberglass (level 6) | a lamp block for walls, where a torch cannot stand; the home at night               |
@@ -1226,7 +1263,7 @@ bowl) and over the old floor.
 | ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | 1 A place for things     | 2, before the first fight | a workbench and a chest stand there (the fire burns since chapter 1)                                                      | food that death cannot take; the map shows Tufthops                                                    |
 | 2 A keeper's house       | 6, after the Undercroft   | roof: 27 of the 30 cells of the old floor have a solid block above them; a furnace and a chest; one burning keepers' lamp | **a night's sleep heals fully** (roof, furnace, chest); with the lamp: the inner door of the Works     |
-| 3 Safe against the night | 9, after the vault        | one night slept at the bowl while the small ones are about: the world itself is the test                                  | the full sleep is back, every night; the home works round the clock                                    |
+| 3 Safe against the night | 9, after the key          | slept at home until morning while the small ones are about, over the midnight when the bowl goes cold                     | the full sleep is back, every night; the home works round the clock                                    |
 | 4 Stores and forge       | 11, with iron             | six pieces of food in one chest                                                                                           | the next try starts from a full bag; **the fire road**; iron tools and emberglass from the own furnace |
 | 5 After the end          | after 14                  | nothing is asked                                                                                                          | open: the lit home is the one safe place in a dark valley; sealed: lamp posts burn, quiet nights       |
 
@@ -1235,7 +1272,8 @@ bowl) and over the old floor.
 - **"Bright enough" is not a check of its own.** A number of lit cells would be a form to fill in. The small ones find a dark corner
   better, and they show it.
 - **A house elsewhere** is allowed and useful (walls, chests, a campfire: half the health at night). Only the old house speaks to the
-  door and heals fully. The price of a check the game can really do; said openly in the task's text.
+  door and heals fully (owner, review 3: shore only, but told early). The slate and the book's task say it with the first chest, before anybody
+  has built much. On the home ground everything counts, a campfire inside the house too.
 - **Tearing down the old walls** is allowed. Only what lies above the old floor counts.
 - **Forge and stores** were two of the owner's words. The forge is not checked: the furnace of stage 2 is the forge, and the sword may as well be
   made in the ore hall.
@@ -1250,7 +1288,7 @@ bowl) and over the old floor.
 - **Lowfire by night** (stage 3). Every dark corner near home is a place where Murklings
   stand. Light, walls, a roof: how the player makes it safe is free, and the world answers the same night.
 - **The broken road.** Any way over, through or round the cleft; it stays.
-- **After the open ending.** The same in the whole valley: "keep your lamps lit".
+- **After the open ending.** The same at five places of the valley: "keep your lamps lit".
 
 ## 7. Progress plan
 
@@ -1361,8 +1399,8 @@ What a player finds who leaves the main path:
 
 **After the end.**
 
-- _Opened:_ the whole valley has nights now. Murklings stand in the dark around Lowfire, the Brow, the
-  Works and the Tor road; the player's lamps are the wall, and Merrin's emberglass is the first of them. A cairn stands
+- _Opened:_ the valley has nights now. Murklings stand in the dark around Lowfire, the Brow, the
+  Works' gate, the Eight Stones and the foot of the Tor; the player's lamps are the wall, and Merrin's emberglass is the first of them. A cairn stands
   in the sun on the Tor. The Hall can be walked to the end, the chamber stands open.
   This is home stage 5: the player's house is the one place that was already safe. The fire road stays.
 - _Sealed:_ the fire road ends, and the way home is walked. The nights are free again, also at Lowfire. The lamp road burns from the Tor down to the Works, and the posts at Lowfire burn. No
@@ -1370,7 +1408,7 @@ What a player finds who leaves the main path:
 
 ## 9. Two players
 
-Everything works alone. What changes by two, and the solo form of each shared element:
+**The first half is built for two from the start** (owner, review 3); what the engine lacks for it: section 10. Everything works alone. What changes by two, and the solo form of each shared element:
 
 | Element           | By two                                                                                              | Alone                            |
 | ----------------- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
@@ -1381,6 +1419,7 @@ Everything works alone. What changes by two, and the solo form of each shared el
 | The Dusk Door     | one takes the torch out, both run                                                                   | take the torch out and run       |
 | The last choice   | the first lever pulled counts for both; they agree first                                            | the player's own                 |
 | The home          | one roof, one chest, one lamp for all; each sleeps for their own health; it is night until all rest | the player's own                 |
+| Midnight          | all wake at once, wherever they sleep; one holds the gap, one brings the log                        | the log, or first a torch        |
 | The fire road     | each travels alone, and only from a bowl with no enemy near                                         | the same                         |
 | Death             | each loses only their own food; a friend can share meat                                             | food in a chest                  |
 
@@ -1393,8 +1432,8 @@ Everything works alone. What changes by two, and the solo form of each shared el
   has one flame for all).
 - A friend who walks ahead alone needs the host's game to know the light where the friend stands
   (section 10, engine work).
-- The key is used up at the gate and opens it for all. If its carrier leaves the room for good, it
-  lies in its chest in the cellar again (a designer's tool; the chest cannot be broken).
+- The key is used up at the gate and opens it for all. **Whoever leaves the room carries neither key nor keepers' lamps away:** they lie in their
+  chests again (a designer's tool, needed in the first half; the chests cannot be broken).
 
 ## 10. New mechanics needed
 
@@ -1444,7 +1483,7 @@ food keeps its worth.
   away is no answer; getting to the next light is. When a light is set, those caught in it flee.
 - **Where.** The window (shown, safe), the Undercroft (tested, short), the Long Gallery (long, and the
   iron sword felt on the way out), the Quiet Hall (the peak), the Dusk Door (the twist: giving up
-  light), Lowfire at night once the vault is open, the whole valley after the open ending.
+  light), Lowfire at night once the key is found, five places after the open ending.
 - **Why the story needs it.** The Writer is "what is left when the lamps go out"; the last third is
   about light as the only wall. A Snarlstump that is merely absent in light would fight at the edge of
   a torch like anywhere else. Only an enemy that light itself stops makes each lit cup a gain and each
@@ -1478,56 +1517,66 @@ free. Whether they count is the owner's call; this list is the place to cut.
 
 Sizes as in `docs/design/gaps.md`: S = hours, M = one session, L = several. "Half" = needed for the first or the second half.
 
-| Tool                                                                               | Used for                            | Half | Size | Without it                                                                              |
-| ---------------------------------------------------------------------------------- | ----------------------------------- | ---- | ---- | --------------------------------------------------------------------------------------- |
-| Condition "at least n of these columns are covered"                                | the roof                            | 1    | S–M  | stage 2 asks for no roof: the home loses its core                                       |
-| Condition "a block of this kind stands in this area"                               | bench, chest, furnace, lamp at home | 1    | S–M  | exact cells: a blueprint                                                                |
-| Sleep heals half, or fully where a condition holds                                 | every fire; home stage 2            | 1    | S    | needed (owner)                                                                          |
-| Condition "a player slept at this fire"                                            | home stage 3                        | 1    | S    | the stage has no end                                                                    |
-| Rest refused near a Murkling with no wall between, and saying so                   | home stage 3                        | 1    | S–M  | home by night asks nothing                                                              |
-| Murklings on open land by night, daylight that ends at night                       | home, later the valley              | 1    | M    | needed. The box round home may hold 60 000 cells: 61 × 61 × 16, so no more than 16 high |
-| A set keepers' lamp can be taken up by hand, and cannot be thrown away             | the three lamps                     | 1    | S    | a lamp set wrongly is lost: the story could stop                                        |
-| Lessons after a death; notices that wait for each other                            | section 1                           | 1    | S–M  | needed (owner)                                                                          |
-| Heartwood: notice at the first piece, "Burn heartwood" at the crosshair            | section 1                           | 1    | S    | the rule stays on one stone                                                             |
-| Map layers opened one by one by the story, and narrowed inside an area             | "The map" below                     | 1    | M    | the whole radar at once: against the owner's rule                                       |
-| Three mark symbols (house, riddle, mine)                                           | the map                             | 1    | S    | one symbol for all                                                                      |
-| Lever (stays, springs back)                                                        | Lever House; later rest room, end   | 1    | S–M  | needed                                                                                  |
-| Key as an item that cannot be thrown away; its door                                | cellar; Tor Gate                    | 1    | M    | needed; the door only in the second half                                                |
-| No natural enemy camps in named boxes                                              | the land round the story's places   | 1    | S    | the tool for animals exists already                                                     |
-| A test player that knows levers, the search, the home and the night; one who skims | section 15                          | 1    | L    | large; the first half cannot be tested by numbers                                       |
-| Condition "a chest in this area holds n pieces of food"                            | home stage 4                        | 2    | S–M  | today's task kind "store" with cooked meat                                              |
-| The fire road                                                                      | above                               | 2    | M    | the way is walked                                                                       |
-| Light as a condition; a door that shuts again and asks "a player is here"          | Dusk Door                           | 2    | M    | needed                                                                                  |
-| The story puts out a lamp cup                                                      | the Hall's one flame                | 2    | S    | the Hall repeats the gallery                                                            |
-| A lost key returns to its chest                                                    | rooms: the carrier leaves           | 2    | S    | needed for rooms                                                                        |
-| One more enemy per further player in a camp                                        | only if two find fights easy        | –    | S    | fights are easy for two                                                                 |
+| Tool                                                                                                           | Used for                            | Half | Size | Without it                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Condition "at least n of these columns are covered"                                                            | the roof                            | 1    | S–M  | stage 2 asks for no roof: the home loses its core                                                                                                                                  |
+| Condition "a block of this kind stands in this area"                                                           | bench, chest, furnace, lamp at home | 1    | S–M  | exact cells: a blueprint                                                                                                                                                           |
+| Sleep heals half, or fully where a condition holds                                                             | every fire; home stage 2            | 1    | S    | needed (owner)                                                                                                                                                                     |
+| Condition "slept at a fire on the home ground until morning"                                                   | home stage 3                        | 1    | S    | the stage has no end                                                                                                                                                               |
+| A sleep that ends at midnight, once; the bowl goes out and wants a log again                                   | midnight                            | 1    | S–M  | the first half ends with a click                                                                                                                                                   |
+| Recipe list: "later in the story" instead of a level                                                           | iron in the first half              | 1    | S    | it would say "Level 7"                                                                                                                                                             |
+| Rest refused near a Murkling with no wall between, and saying so                                               | home stage 3                        | 1    | S–M  | home by night asks nothing                                                                                                                                                         |
+| Murklings on open land, only by night and only while a flag holds, only where one can walk to from open ground | home, later four more places        | 1    | M    | needed: today a dark place is there from the start, by day too, and a roof or a tree would be one. The box round home may hold 60 000 cells: 61 × 61 × 16, so no more than 16 high |
+| A set keepers' lamp can be taken up by hand, and cannot be thrown away                                         | the three lamps                     | 1    | S    | a lamp set wrongly is lost: the story could stop                                                                                                                                   |
+| Lessons after a death; notices that wait for each other                                                        | section 1                           | 1    | S–M  | needed (owner)                                                                                                                                                                     |
+| Heartwood: notice at the first piece, "Burn heartwood" at the crosshair                                        | section 1                           | 1    | S    | the rule stays on one stone                                                                                                                                                        |
+| Map layers opened one by one, narrowed inside an area; outlines only when seen                                 | "The map" below                     | 1    | M    | the whole radar at once: against the owner's rule                                                                                                                                  |
+| Three mark symbols (house, riddle, mine)                                                                       | the map                             | 1    | S    | one symbol for all                                                                                                                                                                 |
+| Lever (stays, springs back)                                                                                    | Lever House; later rest room, end   | 1    | S–M  | needed                                                                                                                                                                             |
+| Key as an item that cannot be thrown away; its door                                                            | cellar; Tor Gate                    | 1    | M    | needed; the door only in the second half                                                                                                                                           |
+| No natural enemy camps in named boxes                                                                          | the land round the story's places   | 1    | S    | the tool for animals exists already                                                                                                                                                |
+| A test player that knows levers, the search, the home and the night; one who skims                             | section 15                          | 1    | L    | large; the first half cannot be tested by numbers                                                                                                                                  |
+| Condition "a chest in this area holds n pieces of food"                                                        | home stage 4                        | 2    | S–M  | today's task kind "store" with cooked meat                                                                                                                                         |
+| The fire road                                                                                                  | above                               | 2    | M    | the way is walked                                                                                                                                                                  |
+| Light as a condition; a door that shuts again and asks "a player is here"                                      | Dusk Door                           | 2    | M    | needed                                                                                                                                                                             |
+| The story puts out a lamp cup                                                                                  | the Hall's one flame                | 2    | S    | the Hall repeats the gallery                                                                                                                                                       |
+| Key and keepers' lamps of a player who leaves return to their chests                                           | rooms                               | 1    | S    | by two, one who leaves could stop the story                                                                                                                                        |
+| One more enemy per further player in a camp                                                                    | only if two find fights easy        | –    | S    | fights are easy for two                                                                                                                                                            |
 
-The first half needs about ten small tools and three of a session's size, besides its places and texts; the plan cuts them into
-parts. **First to cut:** the three mark symbols, then the roof's count (one marked cell over the fire place instead of 27 of 30).
+The first half needs about fourteen small tools, three of a session's size, the test players and the work for rooms, besides its places and texts; the
+plan cuts them into parts. **First to cut:** the three mark symbols, then the roof's count (one marked cell over the fire place instead of 27 of 30).
 
-**Engine work for rooms** (no tool and nothing to learn, about one session): the host's game must know the
-light in the story's few dark places also where only a guest stands. Today it has none there. Needed
-before the story is played by two; for the trial only if two play it.
+**Engine work for rooms** (nothing to learn; **needed for the first half**, owner, review 3; several sessions). Collected from the trial's reports:
 
-Closed places show their outline on the map, also the Eight Stones and the Hall; the story accepts
-that. The named dark places are plain areas and show nothing. Glass lets light through and no
+| What a room lacks today                                                              | Without it                                |
+| ------------------------------------------------------------------------------------ | ----------------------------------------- |
+| the host sets no appearing blocks                                                    | no door, span, bowl fire or stair appears |
+| the host knows no light where only a guest stands, and starts no dark places         | no Murkling wakes                         |
+| a guest is not told what a death took, what a fire did, that food stayed, the lesson | the rules work, but nobody explains them  |
+| a guest sees one page of a slate, not the newest word                                | half of the Writer is missing             |
+| a guest's screen does not know open cells and the start of the story                 | "Protected area" at every cup             |
+| key and lamps leave with their carrier                                               | the story can stop                        |
+| heartwood goes to whoever strikes last; may one piece heal two?                      | the plan's question; one piece heals one  |
+
+Closed places show their outline on the map only after the player has stood near them; the eighth stone and the cellar never do, else
+the map would solve puzzle 3. The named dark places are plain areas and show nothing. Glass lets light through and no
 player: the window over the Undercroft and every shaft rest on it (to be confirmed when built).
 
 ### The map, and from when
 
 The owner's rule: **the map shows only what fits the progress.** Ore appears when the player can use it, iron not before it is needed.
 
-| From                                   | The map shows                                                              | Earned by                                          | Used for                    |
-| -------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------- |
-| the start                              | the player, their fire, closed places as outlines                          |                                                    |                             |
-| home stage 1                           | **Tufthops and Bramblebucks** (layer)                                      | the first own place                                | hunting again after a death |
-| a sketch stone (Stone Seat or Waygate) | marks for Lowfire, the Old Works, Karn Tor                                 | finding and reading Merrin's sketch                | not getting lost            |
-| the first camp beaten                  | enemy camps near the player (layer)                                        | the first fight won                                | going there, or around      |
-| the yard door                          | **coal** (layer)                                                           | torches can be made now                            | torches, meat, later glass  |
-| the bunkhouse                          | **caves and shafts** (layer)                                               | the open stretch begins                            | exploring                   |
-| the stone at the inner door            | a mark for the Old Cut                                                     | Merrin names it                                    | the lamps                   |
-| the key found                          | marks for the Eight Stones and the Delve; **iron**, filled chests (layers) | Merrin's stone names them; iron can be smelted now | the sword                   |
-| the Delve's ore hall reached           | nothing new: from here on it shows all it can                              |                                                    |                             |
+| From                                   | The map shows                                                               | Earned by                                          | Used for                    |
+| -------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------- |
+| the start                              | the player, their fire; a closed place's outline once it was seen from near |                                                    |                             |
+| home stage 1                           | **Tufthops and Bramblebucks** (layer)                                       | the first own place                                | hunting again after a death |
+| a sketch stone (Stone Seat or Waygate) | marks for Lowfire, the Old Works, Karn Tor                                  | finding and reading Merrin's sketch                | not getting lost            |
+| the first camp beaten                  | enemy camps near the player (layer)                                         | the first fight won                                | going there, or around      |
+| the yard door                          | **coal** (layer)                                                            | torches can be made now                            | torches, meat, later glass  |
+| the bunkhouse                          | **caves and shafts** (layer)                                                | the open stretch begins                            | exploring                   |
+| the stone at the inner door            | a mark for the Old Cut                                                      | Merrin names it                                    | the lamps                   |
+| the key found                          | marks for the Eight Stones and the Delve; **iron**, filled chests (layers)  | Merrin's stone names them; iron can be smelted now | the sword                   |
+| the Delve's ore hall reached           | nothing new: from here on it shows all it can                               |                                                    |                             |
 
 - **Guided places narrow the map.** Inside the Undercroft, the Long Gallery and the Hall it shows only that place's own outline: no
   ore, no caves, no animals. Outside again, everything is back.
@@ -1619,7 +1668,7 @@ fight that must be met, two darks and one night; the new open stretches add none
 **Second weakest: the home stands in one place.** Building is free in form but not in place: only the old house heals fully and opens the
 door. A player who wants to live on a hill gets half. A freer check would need the game to understand what a house is.
 
-**Third: length.** The open stretches add an hour and a half or more. If the first half feels long, cut in play section 6, not in 9.
+**Third: from the finished roof to the key nothing that must be done costs health.** Calm on purpose; the Thorn Heart is there for who wants more.
 
 **Rules of the guide.** _Rhythm:_ the table in section 1; no two guided sections follow each other without an open one but 4 and 5
 (built, liked) and 13 and 14 (reason in section 1). _Any order:_ section 3, "In another order", and section 8. _Never stuck:_
@@ -1656,27 +1705,28 @@ Done again by the author after the revision. Spots where the next wish was uncle
 10. **At the shut inner door** the player may take it for a riddle. Repair: its stone says plainly what it wants, a notice says for whom
     it opens, and the book opens chapter 4 with the same words.
 11. **On the first night of the small ones** a player who built in the dark parts of the shore is surprised by the refusal. Repair: the notice
-    names both ways, light and wall.
+    names both ways, light and wall. At midnight the notice names the bowl, and the act is the story's first.
 12. **With the key in hand** the player may run on to the Tor and forget the home. Allowed; the court's stone and the closed fight send them
     back, and chapter 7 waits in the book.
 13. **After the right lever,** the promise must be seen kept: the cairn stands where the way out ends.
 
-## 14. Open points for the review and the owner
+## 14. Open points
 
 - The texts carry the story. The new ones are drafts; those of play sections 4 and 5 are final.
 - Murklings, stumps, health per level, food and death were measured in the trial and stay. **New and only assumed:** the half sleep, the
-  full sleep at home, the eight torches of play section 9, the times of the open stretches.
+  full sleep at home, midnight, the times of the open stretches.
+- **For the plan of the second half** (review 3, all from the balance role): the Hall's side aisle is cheaper everywhere, so the row is no real choice; who digs past
+  the gallery never feels the iron sword; a careful player wins the court with stone. And: from full health with a full bag no heartwood is needed.
 - **If it proves too easy** (sleep, stores and the fire road together), take from the sleep first: a third instead of half. If it proves too
   hard, loosen the food first, the bites last.
 - The site search has run: seed 1346 has all four needs (`docs/trial-1-plan.md`, section 2), and room for the Old Cut.
-- The minor findings of review 2 that were left as they are stand in `docs/story-3/review-2.md`.
-- This revision has not been reviewed.
+- Minor findings left as they are: `docs/story-3/review-2.md` and `docs/story-3/review-3.md`.
 
 ## 15. The two halves
 
 **The first half: from the shore to the key,** play sections 1 to 9, chapters 1 to 7. It contains the shore with the house, the Brow, the
-Stone Seat, the Old Oak, the Old Works whole, the Old Cut, the Eight Stones. **The second half: from the Delve to the end,** play sections 10
-to 14, chapters 8 to 11, with the Thorn Heart and the broken road.
+Stone Seat, the Old Oak, the Old Works whole, the Old Cut, the Eight Stones and the Thorn Heart. **The second half: from the Delve to the end,** play sections 10
+to 14, chapters 8 to 11.
 
 **Why it ends after the night and not at the key.** The key is a question ("what now?"), and a half that stops there stops in the
 middle of a step. The night at home answers what the first half was about: the player came with nothing, and now something that
@@ -1690,20 +1740,19 @@ fears light goes round their house and does not get in. The owner's words "to th
 - Afterwards everything stays open: the oak, the Stone Seat, caves, the house.
 - Every question asked is answered or carried on purpose: _open_ stay only "who is right?" and "what lies under the Tor?".
 
-**What stands in the first half for places of the second** (all in closed ground, so that nobody builds there):
+**What stands in the first half for places of the second** (the first two in closed ground, so that nobody builds there):
 
-| Place           | In the first half                                                  | Its slate, first half only                                                                                             |
-| --------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| The Delve       | the wheel tower stands; stones fill the shaft's mouth; no bowl yet | "The Delve. Old stones fill its mouth. I lift one each night, as I lifted you. It is slow. Go home and sleep."         |
-| Karn Tor        | the lamp posts and the court's wall; stones fill the court         | "My gate is under these stones. I lift one each night. You have the key, or you will. I have waited longer than this." |
-| The Thorn Heart | nothing; a wood like any other                                     |                                                                                                                        |
-| The broken road | the land as it is: the cleft comes with the second half            |                                                                                                                        |
+| Place           | In the first half                                                  | Its slate, first half only                                                                                              |
+| --------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| The Delve       | the wheel tower stands; stones fill the shaft's mouth; no bowl yet | "The Delve. Old stones fill its mouth. They are too heavy for me yet. You were lighter. Do not wait here."              |
+| Karn Tor        | the lamp posts and the court's wall; stones fill the court         | "My gate is under these stones. I cannot lift them yet. You have the key, or you will. I have waited longer than this." |
+| The broken road | the cleft and the stumps of its bridge stand already, open land    | the stone at the edge, as in play section 11                                                                            |
 
 - **Iron waits.** Iron recipes, the iron layer, filled chests on the map and the Delve's mark open with the key in the full story, in the first half
-  alone not at all; the recipe list says "later in the story" and no level. Merrin's cellar stone keeps its words: they are true, and the
-  tower shows why not yet.
-- **When the second half comes,** the stones are gone in a world that goes on: the Writer has kept its word. Saved worlds should go on (tasks and
-  flags are only added). What a player has built where the Hall, the crown or the cleft will stand is the plan's question; **if it cannot be
+  alone not at all; the recipe list says "later in the story" and no level. Merrin's cellar stone does not name the iron yet (play section 8).
+- **When the second half comes,** the stones are gone in a world that goes on. No slate promises a day: a promise that does not move would be a lie, and
+  the Writer never lies. Saved worlds should go on (tasks and
+  flags are only added). What a player has built where the Hall or the crown will stand is the plan's question; **if it cannot be
   solved safely, the second half also gets a start of its own** with the state of section 7, row 10, as the trial had.
 
 **How it will be tested,** in this order, before the owner plays:
@@ -1729,6 +1778,7 @@ In the order of the risk, as the author expects it. "Stuck" = ten minutes withou
 | 2   | The inner door (6)                    | taken for a riddle; the player searches the bunkhouse, or goes back into the dark | its stone; the notice; chapter 4's text; hint 1 names the small door and the crane                 |
 | 3   | The roof (6)                          | "closed" by eye, but some cells are open; or a new house was built elsewhere      | the slate lists what is missing; hint 1: look up inside; the task names the old house              |
 | 4   | The first night of the small ones (9) | the bowl refuses rest and the player does not see from where                      | the refusal names light and wall; eyes in the dark; hint 3 gives a ring that always works          |
+| 4b  | Midnight (9)                          | no log at hand, the wood lies in the dark                                         | any log, also one from the house; a death or the day lights the bowl again; hint 2                 |
 | 5   | The yard's count (4)                  | the lamps in the gate's floor are not seen as the pattern                         | as built in the trial: the well's stone, the three hints                                           |
 | 6   | The sword before the yard (4)         | "a tool is no weapon" is understood, the sword is not found in the list           | the lesson names it with the workbench                                                             |
 | 7   | The fallen wall in the pit (6)        | the glow is not seen by day, or no way down is found                              | the stone at the edge; hints 2 and 3; digging from above works                                     |

@@ -494,6 +494,9 @@ What a natural chest holds (weights: how often an entry is drawn):
 
 <!-- /table -->
 
+Also (`src/game/config.ts`): at most 64 groups of appearing blocks with 256 cells each; at most 16 dark areas, the box round each at
+most 60 000 cells (61 × 61 × 16).
+
 ### Templates: buildings and dungeons
 
 A template is a building of any blocks in section 3, designed cell by cell and placed at a chosen
