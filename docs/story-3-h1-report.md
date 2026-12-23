@@ -59,10 +59,15 @@ story room test: 10.4 kB/s, of it 0.02 kB/s story. A `tell` has 33 to 45 bytes, 
 
 ## The nightly at the start
 
-`main` (`8c25cf7`), run 51391929130: one red test, `e2e/helpLanguage.spec.ts` "AC7.4: English with German help, mouse 960 × 540 (world)"; the
-rest green. It fails here every time too. The line it names ("Braucht eine Spitzhacke", the hint of a hard block in view) is in the right
-language: the hint comes and goes, and the English and German pages the test compares with had not shown it. The test's list of such
-texts (`fleeting`) lacks it. No regression of the game and not this package's area: quarantined with that cause.
+`main` (`8c25cf7`), run 51391929130: one red test, `e2e/helpLanguage.spec.ts` "AC7.4: English with German help, mouse 960 × 540 (world)", again
+in the repeat of run 51394375472; the rest green. No regression of the game: the hint "Braucht eine Spitzhacke" comes and goes, and the test's
+list of such texts lacked it. This branch had it in quarantine for a while; pull request #132 repaired the test on `main` meanwhile, so the entry is
+gone again. The nightly for that commit (`3a2491a`): run 51403977867.
+
+## The tests of this session
+
+`npm run affected`: 47 browser tests, 33 slow unit files and the solo file, green. The eight slow unit files the gate leaves to the nightly (the bot's
+runs of Story 1, Story 2 and the trial, the yard's and the dark's fights) ran here: green. The browser tests the gate defers: linked in the pull request.
 
 ## Feel values chosen as constants
 
@@ -103,4 +108,4 @@ One independent review of the whole diff before the pull request: no blocker, on
 4. **Note: no caller in the game passes the kind of edit to `protectedAt`.** Kept: the plan asks for the method; the screen uses it only for "Protected area",
    and the host decides every action.
 5. **Note: a leftover comment in `Game.ts`.** Removed.
-6. **Note: the quarantine of `helpLanguage` is not H1's work.** Kept: `docs/test-tiers.md`, "Session rule"; cause and runs are in the entry.
+6. **Note: the quarantine of `helpLanguage` is not H1's work.** Gone: #132 repaired the test.

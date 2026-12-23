@@ -1,9 +1,1 @@
-[
-  {
-    "test": "e2e/helpLanguage.spec.ts › AC7.4: English with German help, mouse 960 × 540 (world)",
-    "since": "2026-12-23",
-    "class": "B",
-    "evidence": "nightly run 51391929130 (8c25cf7, main) and its repeat in run 51394375472, 2 of 2: \"Braucht eine Spitzhacke\" (the hint of a hard block in view, in the right language) comes and goes, the two pages it is compared with had not shown it; the test's list `fleeting` lacks it",
-    "issue": 70
-  }
-]
+[]
