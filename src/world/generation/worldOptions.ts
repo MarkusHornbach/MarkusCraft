@@ -1,5 +1,5 @@
 // World options (Phase 7 part A): terrain shape and tree level of a world, and its generator.
-import { type Text, t } from '../../text/text';
+import { type UiText, t } from '../../text/text';
 
 /**
  * The strings are written into saves and room messages. Like block ids they are
@@ -32,30 +32,30 @@ export type BaseGen = { version: 2 | 3 | 4; options: WorldOptions };
 export const DEFAULT_WORLD_OPTIONS: WorldOptions = { terrain: 'balanced', trees: 'few' };
 export const CLASSIC_GEN: WorldGen = { version: 1 };
 
-export const TERRAIN_LABELS: Record<TerrainShape, Text> = {
+export const TERRAIN_LABELS: Record<TerrainShape, UiText> = {
   flat: { en: 'Flat', de: 'Flach' },
   balanced: { en: 'Balanced', de: 'Mittel' },
   hilly: { en: 'Hilly', de: 'Hügelig' },
 };
-export const TREE_LABELS: Record<TreeDensity, Text> = {
+export const TREE_LABELS: Record<TreeDensity, UiText> = {
   none: { en: 'No trees', de: 'Keine Bäume' },
   few: { en: 'Few trees', de: 'Wenig Bäume' },
   normal: { en: 'Normal trees', de: 'Normal viele Bäume' },
   many: { en: 'Many trees', de: 'Viele Bäume' },
 };
 /** Short labels of the form's buttons. */
-export const TREE_BUTTON_LABELS: Record<TreeDensity, Text> = {
+export const TREE_BUTTON_LABELS: Record<TreeDensity, UiText> = {
   none: { en: 'None', de: 'Keine' },
   few: { en: 'Few', de: 'Wenig' },
   normal: { en: 'Normal', de: 'Normal' },
   many: { en: 'Many', de: 'Viele' },
 };
 /** How the world list names a generator 1 world. */
-export const CLASSIC_LABEL: Text = { en: 'Classic', de: 'Klassisch' };
+export const CLASSIC_LABEL: UiText = { en: 'Classic', de: 'Klassisch' };
 /** Added to the world list's text of a generator 3 and 4 world. */
-export const CAVES_LABEL: Text = { en: 'Caves', de: 'Höhlen' };
+export const CAVES_LABEL: UiText = { en: 'Caves', de: 'Höhlen' };
 /** Added after "Caves" to the world list's text of a generator 4 world. */
-export const LOOT_LABEL: Text = { en: 'Loot', de: 'Beute' };
+export const LOOT_LABEL: UiText = { en: 'Loot', de: 'Beute' };
 
 export function isTerrainShape(value: unknown): value is TerrainShape {
   return typeof value === 'string' && (TERRAIN_SHAPES as readonly string[]).includes(value);

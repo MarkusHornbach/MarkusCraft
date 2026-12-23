@@ -1,4 +1,4 @@
-// Which language a page has: the address, the stored choice, the device's language. Pure.
+// Which languages a page has: the address, the stored choices, the device's language. Pure.
 import { type Language, LANGUAGES } from './text';
 
 /** A language id from storage or the address; anything else is null. */
@@ -29,12 +29,33 @@ export function chooseLanguage(
 }
 
 /**
- * The address of the same page after a choice in the settings: the stored choice decides, so
- * only an address that names a language itself has to name the new one.
+ * The choice for signs and help (Language 1d); null is "Same as language". `help=de|en` in the
+ * address decides and is never stored; then the stored choice. A test page knows only the
+ * address, so it has one language unless it names two.
  */
-export function withLanguage(href: string, language: Language): string {
+export function chooseHelp(search: string, stored: Language | null): Language | null {
+  const query = new URLSearchParams(search);
+  return languageOf(query.get('help')) ?? (query.get('test') === '1' ? null : stored);
+}
+
+/** The two choices of the settings; `helpLanguage` null: "Same as language". */
+export interface LanguageChoice {
+  readonly language?: Language;
+  readonly helpLanguage?: Language | null;
+}
+
+/**
+ * The address of the same page after a choice in the settings: the stored choice decides, so
+ * only an address that names a language itself has to name the new one ("Same as language":
+ * none).
+ */
+export function withLanguage(href: string, choice: LanguageChoice): string {
   const url = new URL(href);
-  if (!url.searchParams.has('lang')) return href;
-  url.searchParams.set('lang', language);
-  return url.href;
+  const { language, helpLanguage } = choice;
+  const setsLanguage = language !== undefined && url.searchParams.has('lang');
+  const setsHelp = helpLanguage !== undefined && url.searchParams.has('help');
+  if (setsLanguage) url.searchParams.set('lang', language);
+  if (setsHelp && helpLanguage === null) url.searchParams.delete('help');
+  else if (setsHelp && helpLanguage) url.searchParams.set('help', helpLanguage);
+  return setsLanguage || setsHelp ? url.href : href;
 }

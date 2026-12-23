@@ -5,7 +5,7 @@ import { SPECIES } from '../creatures/species';
 import { HUNT_DROPS } from '../hunting/attack';
 import { Item } from '../items/items';
 import { Block } from '../world/blocks';
-import type { Text } from '../text/text';
+import type { HelpText } from '../text/text';
 
 /** What a task counts (plan 5.1). A new type is one union member and one `case` in the step. */
 export type TaskType =
@@ -32,9 +32,9 @@ export const TASK_TYPES: readonly TaskType[] = [
 export interface Chapter {
   /** Stable id, written into saves through its tasks. Append-only, never reused. */
   readonly id: number;
-  readonly title: Text;
+  readonly title: HelpText;
   /** Guide 1a: the chapter's introduction (≤ `GUIDE_LONG_MAX`; table data, never saved). */
-  readonly intro?: Text;
+  readonly intro?: HelpText;
 }
 
 export interface Task {
@@ -42,7 +42,7 @@ export interface Task {
   readonly id: number;
   readonly chapter: number;
   /** The text shown ("Mine 4 logs"). */
-  readonly label: Text;
+  readonly label: HelpText;
   readonly type: TaskType;
   /**
    * `mine`, `craft`, `store`: an item id; `place`: a block id; `reachBelow` / `reachAbove`:
@@ -57,9 +57,9 @@ export interface Task {
   /** Kit 1a: the flag a `flag` task waits for (its `target` is 0, its count 1). */
   readonly flag?: string;
   /** Guide 1a: the description (≤ `GUIDE_ABOUT_MAX`, first sentence ≤ `GUIDE_NOTICE_MAX`). */
-  readonly about?: Text;
+  readonly about?: HelpText;
   /** Guide 1a: three hint levels, rough to exact (each ≤ `GUIDE_HINT_MAX`); needs `about`. */
-  readonly hints?: readonly [Text, Text, Text];
+  readonly hints?: readonly [HelpText, HelpText, HelpText];
 }
 
 /** The kinds of task target the map can find (Map 1b, `src/radar/layers/targets.ts`). */
@@ -92,7 +92,7 @@ export type Unlock = { readonly level: number } | { readonly task: number };
 export type Feature = 'radar';
 export const FEATURES: readonly Feature[] = ['radar'];
 /** The feature's name on screen ("Unlocked: Radar"). */
-export const FEATURE_LABELS: Readonly<Record<Feature, Text>> = {
+export const FEATURE_LABELS: Readonly<Record<Feature, HelpText>> = {
   radar: { en: 'Radar', de: 'Radar' },
 };
 
@@ -179,7 +179,7 @@ export interface ProgressTables {
    */
   readonly partialUnlocks?: true;
   /** Guide 1a (a story's book): the text shown when the book is complete (≤ `GUIDE_LONG_MAX`). */
-  readonly ending?: Text;
+  readonly ending?: HelpText;
 }
 
 export const CHAPTERS: readonly Chapter[] = [
@@ -196,7 +196,7 @@ export const CHAPTERS: readonly Chapter[] = [
 function task(
   id: number,
   chapter: number,
-  label: Text,
+  label: HelpText,
   type: TaskType,
   target: number,
   count: number,

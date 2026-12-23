@@ -28,8 +28,8 @@ import {
 import { BACK, KEEP, NAME, SETTINGS, MODE_LABELS } from '../text/common';
 import {
   type Shown,
-  type Text,
-  type TextFn,
+  type UiFn,
+  type UiText,
   currentLanguage,
   enOnly,
   english,
@@ -68,7 +68,7 @@ export interface WorldMenuOptions {
 export type View = 'list' | 'form' | 'confirm' | 'stories' | 'restart' | 'story';
 
 /** A story world's line: "Story · Test story: flags" (Kit 1a). */
-export const STORY_UPDATED_TEXT: Text = {
+export const STORY_UPDATED_TEXT: UiText = {
   en: 'Story updated – restart needed',
   de: 'Geschichte geändert – Neustart nötig',
 };
@@ -85,7 +85,7 @@ export function needsRestart(meta: WorldMeta): boolean {
 
 /** The modes in the order of the form; the first one is preselected. */
 const FORM_MODES: readonly GameMode[] = ['gathering', 'creative'];
-const MODE_HINTS: Record<GameMode, Text> = {
+const MODE_HINTS: Record<GameMode, UiText> = {
   gathering: {
     en: 'Adventure: gather, craft and follow the task book.',
     de: 'Abenteuer: sammeln, herstellen, dem Aufgabenbuch folgen.',
@@ -96,11 +96,11 @@ const MODE_HINTS: Record<GameMode, Text> = {
   },
 };
 /** Shown under the Trees row while Gathering rules out "None" (Phase 7 part A). */
-export const NO_TREES_HINT: Text = {
+export const NO_TREES_HINT: UiText = {
   en: 'No trees only in Creative: Adventure needs wood.',
   de: '„Keine“ nur in Kreativ: Abenteuer braucht Holz.',
 };
-const LOCATION_LABELS: Record<WorldLocation, Text> = {
+const LOCATION_LABELS: Record<WorldLocation, UiText> = {
   device: { en: 'This device', de: 'Dieses Gerät' },
   pi: { en: 'Pi', de: 'Pi' },
 };
@@ -109,15 +109,15 @@ const LOCATIONS: readonly WorldLocation[] = ['device', 'pi'];
 
 /** A listed world and, when the Pi is offered, where it is stored. */
 export type ListedWorld = WorldListEntry & { location?: WorldLocation };
-export const STORAGE_NOTE: Text = {
+export const STORAGE_NOTE: UiText = {
   en: 'Worlds are saved in this browser, on this device only.',
   de: 'Welten werden in diesem Browser gespeichert, nur auf diesem Gerät.',
 };
 
 /** The name a new world is offered with; it is only a proposal in the field. */
-const MY_WORLD: Text = { en: DEFAULT_WORLD_NAME, de: 'Meine Welt' };
+const MY_WORLD: UiText = { en: DEFAULT_WORLD_NAME, de: 'Meine Welt' };
 /** A story world's line: "Story · Test story: flags" (Kit 1a). */
-const STORY_LINE: TextFn<[name: string]> = {
+const STORY_LINE: UiFn<[name: string]> = {
   en: (name) => `Story · ${name}`,
   de: (name) => `Geschichte · ${name}`,
 };
@@ -509,7 +509,7 @@ export class WorldMenu {
     label: Shown,
     groupLabel: Shown,
     values: readonly T[],
-    labels: Record<T, Text>,
+    labels: Record<T, UiText>,
     key: string,
     choose: (value: T) => void,
     parent: HTMLElement = this.formView,

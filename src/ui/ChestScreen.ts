@@ -4,6 +4,7 @@
 import type { GameMode, ItemStack } from '../actions/playerRecord';
 import { CHEST_SLOTS, HOTBAR_SLOTS, INVENTORY_SLOTS, QUICK_MOVE_MS } from '../game/config';
 import { getItemDef, itemLabel } from '../items/items';
+import { Block } from '../world/blocks';
 import {
   button,
   element,
@@ -18,7 +19,7 @@ import { SplitChoice } from './SplitChoice';
 import { createItemIcon } from './itemIcon';
 import { QuestLine } from './TaskTracker';
 import { CLOSE } from '../text/common';
-import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
+import { type HelpText, type Shown, type UiFn, raw, t, tHelp } from '../text/text';
 
 /** A slot of the screen: one of the chest's, or one of the player's (both 0-based). */
 export interface ChestSlotRef {
@@ -44,16 +45,16 @@ export interface ChestScreenOptions {
   nowMs: () => number;
 }
 
-const HINT: Text = {
+const HINT: HelpText = {
   en: 'Choose a slot, then another slot to move its items there. Choose a slot twice quickly to move its items to the other side.',
   de: 'Wähle einen Platz, dann einen zweiten, um den Inhalt dorthin zu legen. Wähle einen Platz zweimal schnell, um den Inhalt auf die andere Seite zu legen.',
 };
-const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Platz ${n}` };
-const CHEST_SLOT: TextFn<[slot: number]> = {
+const SLOT: UiFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Platz ${n}` };
+const CHEST_SLOT: UiFn<[slot: number]> = {
   en: (n) => `Chest slot ${n}`,
   de: (n) => `Truhenplatz ${n}`,
 };
-const ALSO_OPEN: TextFn<[names: string]> = {
+const ALSO_OPEN: UiFn<[names: string]> = {
   en: (names) => `Also open: ${names}`,
   de: (names) => `Auch offen: ${names}`,
 };
@@ -126,7 +127,7 @@ export class ChestScreen {
     });
 
     const header = element('div', 'chest-header');
-    const title = element('h2', 'chest-title', t({ en: 'Chest', de: 'Truhe' }));
+    const title = element('h2', 'chest-title', itemLabel(Block.CHEST));
     this.viewers = element('span', 'chest-viewers', '');
     this.viewers.hidden = true;
     const takeAll = button('menu-button chest-take-all', t({ en: 'Take all', de: 'Alles nehmen' }));
@@ -161,7 +162,7 @@ export class ChestScreen {
     panel.appendChild(bar);
     panel.appendChild(this.info.element);
 
-    panel.appendChild(element('div', 'chest-hint', t(HINT)));
+    panel.appendChild(element('div', 'chest-hint', tHelp(HINT)));
     parent.appendChild(this.element);
     this.setGameMode(this.gameMode);
   }

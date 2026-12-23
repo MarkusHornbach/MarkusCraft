@@ -24,45 +24,45 @@ import {
   type Task,
 } from './tables';
 import { LEVEL, UNLOCK_TASK } from '../text/common';
-import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
+import { type HelpFn, type HelpText, type Shown, raw, tHelp } from '../text/text';
 
-const XP_OF: TextFn<[xp: number, next: number]> = {
+const XP_OF: HelpFn<[xp: number, next: number]> = {
   en: (xp, next) => `${xp} / ${next} XP`,
   de: (xp, next) => `${xp} / ${next} EP`,
 };
-const NEXT_LEVEL: TextFn<[names: string]> = {
+const NEXT_LEVEL: HelpFn<[names: string]> = {
   en: (names) => `Next level: ${names}`,
   de: (names) => `Nächste Stufe: ${names}`,
 };
-const CHAPTER_TITLE: TextFn<[number: number, title: string]> = {
+const CHAPTER_TITLE: HelpFn<[number: number, title: string]> = {
   en: (number, title) => `Chapter ${number} · ${title}`,
   de: (number, title) => `Kapitel ${number} · ${title}`,
 };
-const MORE_CHAPTERS: TextFn<[n: number]> = {
+const MORE_CHAPTERS: HelpFn<[n: number]> = {
   en: (n) => (n === 1 ? '1 more chapter' : `${n} more chapters`),
   de: (n) => `Noch ${n} Kapitel`,
 };
-const TASK_DONE: TextFn<[task: string, xp: number]> = {
+const TASK_DONE: HelpFn<[task: string, xp: number]> = {
   en: (task, xp) => `Task done: ${task} · +${xp} XP`,
   de: (task, xp) => `Aufgabe erledigt: ${task} · +${xp} EP`,
 };
-const CHAPTER_DONE: TextFn<[title: string]> = {
+const CHAPTER_DONE: HelpFn<[title: string]> = {
   en: (title) => `Chapter done: ${title}`,
   de: (title) => `Kapitel geschafft: ${title}`,
 };
-const LEVEL_UNLOCKED: TextFn<[level: number, names: string]> = {
+const LEVEL_UNLOCKED: HelpFn<[level: number, names: string]> = {
   en: (level, names) => `Level ${level} · Unlocked: ${names}`,
   de: (level, names) => `Stufe ${level} · Freigeschaltet: ${names}`,
 };
-const UNLOCKED: TextFn<[names: string]> = {
+const UNLOCKED: HelpFn<[names: string]> = {
   en: (names) => `Unlocked: ${names}`,
   de: (names) => `Freigeschaltet: ${names}`,
 };
-const FIRST_FIND: TextFn<[block: string, xp: number]> = {
+const FIRST_FIND: HelpFn<[block: string, xp: number]> = {
   en: (block, xp) => `First find: ${block} · +${xp} XP`,
   de: (block, xp) => `Erster Fund: ${block} · +${xp} EP`,
 };
-const LOCKED: TextFn<[by: string]> = {
+const LOCKED: HelpFn<[by: string]> = {
   en: (by) => `Locked: ${by}`,
   de: (by) => `Gesperrt: ${by}`,
 };
@@ -70,7 +70,7 @@ const LOCKED: TextFn<[by: string]> = {
 /** A task's label by its id; an id the book lacks reads "task 7" (a newer table). */
 function taskName(id: number, tables: ProgressTables): Shown {
   const task = tables.tasks.find((one) => one.id === id);
-  return task ? t(task.label) : raw(`#${id}`);
+  return task ? tHelp(task.label) : raw(`#${id}`);
 }
 
 /** One row of the open chapter on the Tasks tab. */
@@ -110,7 +110,7 @@ export function recipeNames(recipes: readonly number[]): Shown {
 }
 
 /** The line of a task the world cannot give (Phase 9 part E1). */
-export const NEEDS_LOOT_WORLD: Text = {
+export const NEEDS_LOOT_WORLD: HelpText = {
   en: 'Needs a world with loot chests',
   de: 'Nur mit Beute',
 };
@@ -121,7 +121,7 @@ export const NEEDS_LOOT_WORLD: Text = {
  */
 export function unavailableText(task: Task, gen: number): Shown | null {
   if (task.type === 'hunt' && task.target === SpeciesId.CRAGKEEPER && !generatorHasGuards(gen)) {
-    return t(NEEDS_LOOT_WORLD);
+    return tHelp(NEEDS_LOOT_WORLD);
   }
   return null;
 }
@@ -141,22 +141,23 @@ export function bookView(
   const chapter = openChapter(progress, tables);
   const finished = chapters
     .filter((c) => tasksOf(c.id, tables).every((task) => progress.done.includes(task.id)))
-    .map((c) => t(c.title));
+    .map((c) => tHelp(c.title));
   const index = chapter ? chapters.findIndex((c) => c.id === chapter.id) : chapters.length;
   const later = chapter ? chapters.length - index - 1 : 0;
   const nextRecipes = next === null ? [] : recipesOfLevel(level + 1, tables);
   return {
     level,
-    xpText: next === null ? t({ en: 'Max level', de: 'Höchste Stufe' }) : t(XP_OF, xp, next),
+    xpText:
+      next === null ? tHelp({ en: 'Max level', de: 'Höchste Stufe' }) : tHelp(XP_OF, xp, next),
     xpFraction: next === null ? 1 : Math.max(0, Math.min(1, (xp - start) / (next - start))),
     nextText:
       next === null
         ? null
         : nextRecipes.length > 0
-          ? t(NEXT_LEVEL, recipeNames(nextRecipes))
-          : t({ en: 'Next level: nothing new', de: 'Nächste Stufe: nichts Neues' }),
+          ? tHelp(NEXT_LEVEL, recipeNames(nextRecipes))
+          : tHelp({ en: 'Next level: nothing new', de: 'Nächste Stufe: nichts Neues' }),
     finished,
-    chapterTitle: chapter ? t(CHAPTER_TITLE, index + 1, t(chapter.title)) : null,
+    chapterTitle: chapter ? tHelp(CHAPTER_TITLE, index + 1, tHelp(chapter.title)) : null,
     tasks: chapter
       ? tasksOf(chapter.id, tables).map((task) => {
           const done = progress.done.includes(task.id);
@@ -167,13 +168,13 @@ export function bookView(
             ? raw('✓')
             : (unavailableText(task, gen) ??
               raw(reach ? '–' : `${countOf(progress, task)} / ${task.count}`));
-          return { id: task.id, label: t(task.label), status, done };
+          return { id: task.id, label: tHelp(task.label), status, done };
         })
       : [],
     footer: !chapter
-      ? t({ en: 'All tasks done.', de: 'Alle Aufgaben erledigt.' })
+      ? tHelp({ en: 'All tasks done.', de: 'Alle Aufgaben erledigt.' })
       : later > 0
-        ? t(MORE_CHAPTERS, later)
+        ? tHelp(MORE_CHAPTERS, later)
         : null,
   };
 }
@@ -218,7 +219,7 @@ export function trackerCount(task: Task, progress: WorldProgress, gen = 4): Show
 
 /** The tracker's line: "Mine 32 logs  12 / 32", "Reach depth 30  –". */
 export function trackerText(task: Task, progress: WorldProgress, gen = 4): Shown {
-  return raw(`${t(task.label)}  ${trackerCount(task, progress, gen)}`);
+  return raw(`${tHelp(task.label)}  ${trackerCount(task, progress, gen)}`);
 }
 
 /** The F3 row "Progress": "Chapter 3 · Task 2/4 done · Level 4 · 160/240 XP". */
@@ -255,29 +256,29 @@ export function noticeTexts(
       case 'taskDone': {
         const task = getTask(outcome.task);
         const by = outcome.by === undefined ? '' : ` (${outcome.by})`;
-        if (task) texts.push(t(TASK_DONE, `${t(task.label)}${by}`, task.xp));
+        if (task) texts.push(tHelp(TASK_DONE, `${tHelp(task.label)}${by}`, task.xp));
         break;
       }
       case 'chapterDone': {
         const chapter = tables.chapters.find((c) => c.id === outcome.chapter);
-        if (chapter) texts.push(t(CHAPTER_DONE, t(chapter.title)));
+        if (chapter) texts.push(tHelp(CHAPTER_DONE, tHelp(chapter.title)));
         break;
       }
       case 'levelUp':
         if (outcome.player !== self) break;
         texts.push(
           outcome.recipes.length > 0 || (outcome.features?.length ?? 0) > 0
-            ? t(LEVEL_UNLOCKED, outcome.level, unlockNames(outcome.recipes, outcome.features))
-            : t(LEVEL, outcome.level),
+            ? tHelp(LEVEL_UNLOCKED, outcome.level, unlockNames(outcome.recipes, outcome.features))
+            : tHelp(LEVEL, outcome.level),
         );
         break;
       case 'unlocked':
-        texts.push(t(UNLOCKED, unlockNames(outcome.recipes, outcome.features)));
+        texts.push(tHelp(UNLOCKED, unlockNames(outcome.recipes, outcome.features)));
         break;
       case 'firstFind': {
         if (outcome.player !== self) break;
         const xp = tables.firstFindXp.get(outcome.block) ?? 0;
-        texts.push(t(FIRST_FIND, t(getBlockDef(outcome.block).label), xp));
+        texts.push(tHelp(FIRST_FIND, tHelp(getBlockDef(outcome.block).label), xp));
         break;
       }
       case 'xp':
@@ -290,21 +291,21 @@ export function noticeTexts(
 /** Recipes, then features: "Torch, Radar". */
 function unlockNames(recipes: readonly number[], features: readonly Feature[] = []): string {
   const names: string[] = recipes.length > 0 ? [recipeNames(recipes)] : [];
-  for (const feature of features) names.push(t(FEATURE_LABELS[feature]));
+  for (const feature of features) names.push(tHelp(FEATURE_LABELS[feature]));
   return names.join(', ');
 }
 
 /** What opens a feature, as its locked screen says it: "Task: Climb to height 64", "Level 3". */
 export function featureLockText(feature: Feature, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = tables.featureUnlocks.find((u) => u.feature === feature)?.unlock;
-  if (!unlock) return t({ en: 'Locked', de: 'Gesperrt' });
-  if ('level' in unlock) return t(LEVEL, unlock.level);
-  return t(UNLOCK_TASK, taskName(unlock.task, tables));
+  if (!unlock) return tHelp({ en: 'Locked', de: 'Gesperrt' });
+  if ('level' in unlock) return tHelp(LEVEL, unlock.level);
+  return tHelp(UNLOCK_TASK, taskName(unlock.task, tables));
 }
 
 /** The HUD text of a `locked` refusal: "Locked: Level 3", "Locked: Make 2 coal". */
 export function lockedText(recipe: number, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = tables.recipeUnlocks.find((u) => u.recipe === recipe)?.unlock ?? { level: 1 };
-  if ('level' in unlock) return t(LOCKED, t(LEVEL, unlock.level));
-  return t(LOCKED, taskName(unlock.task, tables));
+  if ('level' in unlock) return tHelp(LOCKED, tHelp(LEVEL, unlock.level));
+  return tHelp(LOCKED, taskName(unlock.task, tables));
 }

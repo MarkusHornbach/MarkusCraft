@@ -3,12 +3,12 @@ import { SIGN_LINE_CHARS, SIGN_LINES_MAX } from '../game/config';
 import { Block } from '../world/blocks';
 import type { Condition } from './conditions';
 import { type StartAt, type StoryLayout, overlayBlockAt, refCell } from './layout';
-import type { Text, TextLines } from '../text/text';
+import type { HelpLines, HelpText } from '../text/text';
 
 /** One text of a sign: shown when `if` holds (absent: always). */
 export interface SignVariant {
   readonly if?: Condition;
-  readonly lines: TextLines;
+  readonly lines: HelpLines;
 }
 
 /**
@@ -18,7 +18,7 @@ export interface SignVariant {
 export interface StorySign {
   readonly id: string;
   readonly at: StartAt;
-  readonly title?: Text;
+  readonly title?: HelpText;
   readonly texts: readonly SignVariant[];
   readonly sets?: readonly string[];
 }
@@ -26,10 +26,10 @@ export interface StorySign {
 /** What the sign panel shows: a title (null: the block's name) and the lines. */
 export interface SignView {
   readonly id: string;
-  readonly title: Text | null;
-  readonly lines: TextLines;
+  readonly title: HelpText | null;
+  readonly lines: HelpLines;
   /** Trial 1f: a slate's second page, "The newest word"; absent: the sign has one page. */
-  readonly newest?: TextLines;
+  readonly newest?: HelpLines;
 }
 
 /** A text broken into a sign's lines, at spaces. */
@@ -49,7 +49,7 @@ export function linesOf(text: string): readonly string[] {
 }
 
 /** The text of a sign block without a story entry. */
-export const SIGN_NOTHING: TextLines = {
+export const SIGN_NOTHING: HelpLines = {
   en: ['Nothing is written here.'],
   de: ['Hier steht nichts.'],
 };

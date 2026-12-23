@@ -6,7 +6,7 @@ import {
   TARGET_TONE_MID,
 } from '../game/config';
 import { speciesById } from '../creatures/species';
-import { type TextFn, t } from '../text/text';
+import { type HelpFn, tHelp } from '../text/text';
 
 /** The bar's colour by the share of health left. */
 export type HealthTone = 'green' | 'yellow' | 'red';
@@ -35,7 +35,7 @@ export interface FrameView {
 export type FrameLookup = (id: number, out: FrameSource) => boolean;
 
 /** The species' name, "Strong " before it at tier 2 of a hostile species. */
-const STRONG: TextFn<[name: string]> = {
+const STRONG: HelpFn<[name: string]> = {
   en: (name) => `Strong ${name}`,
   // Every hostile species is a masculine word in German (Language 1, section 5).
   de: (name) => `Starker ${name}`,
@@ -43,8 +43,8 @@ const STRONG: TextFn<[name: string]> = {
 
 export function frameName(species: number, tier: number): string {
   const s = speciesById(species);
-  if (!s) return t({ en: 'Unknown creature', de: 'Unbekanntes Wesen' });
-  return s.hostile && tier === 2 ? t(STRONG, s.name) : s.name;
+  if (!s) return tHelp({ en: 'Unknown creature', de: 'Unbekanntes Wesen' });
+  return s.hostile && tier === 2 ? tHelp(STRONG, s.name) : s.name;
 }
 
 /** Above `TARGET_TONE_MID` green, above `TARGET_TONE_LOW` yellow, else red. */

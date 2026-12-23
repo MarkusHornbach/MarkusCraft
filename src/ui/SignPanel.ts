@@ -1,12 +1,12 @@
 // Sign panel (Kit 1c): a sign's title and lines over the running game, with "Close"; a slate's two pages (Trial 1f).
 import { button, element, onActivate, setText, type InputMode } from './activate';
 import { CLOSE } from '../text/common';
-import { type Shown, type Text, t } from '../text/text';
+import { type HelpText, type Shown, type UiText, t, tHelp } from '../text/text';
 
 /** Trial 1f: the title of a slate's second page. */
-export const NEWEST_TITLE: Text = { en: 'The newest word', de: 'Das neueste Wort' };
+export const NEWEST_TITLE: HelpText = { en: 'The newest word', de: 'Das neueste Wort' };
 /** Trial 1f: the button between a slate's two pages. */
-const TURN_LABEL: Text = { en: 'Turn the page', de: 'Umblättern' };
+const TURN_LABEL: UiText = { en: 'Turn the page', de: 'Umblättern' };
 
 /** What the panel shows; `page` only for a slate (Trial 1f). */
 export interface SignPanelText {
@@ -103,7 +103,7 @@ export class SignPanel {
   private showPage(page: 1 | 2): void {
     this.page = page;
     const second = page === 2 && this.newest !== null;
-    this.shownTitle = second ? t(NEWEST_TITLE) : this.place.title;
+    this.shownTitle = second ? tHelp(NEWEST_TITLE) : this.place.title;
     this.shownLines = [...(second && this.newest ? this.newest : this.place.lines)];
     setText(this.title, this.shownTitle);
     this.lines.replaceChildren(...this.shownLines.map((line) => element('p', 'sign-line', line)));

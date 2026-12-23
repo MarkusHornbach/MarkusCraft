@@ -9,7 +9,7 @@ import {
 } from '../game/config';
 import { codeFromBytes, peerPrefix } from './roomCode';
 import type { Connection, StatsEntry } from './transport';
-import { type Shown, type Text, t } from '../text/text';
+import { type Shown, type UiText, t } from '../text/text';
 
 export { codeFromBytes, peerPrefix };
 
@@ -361,28 +361,28 @@ export interface VerdictInput {
   run: RunView | null;
 }
 
-export const VERDICT_OK: Text = { en: 'Direct connection OK', de: 'Direkte Verbindung klappt' };
-export const VERDICT_SIGNAL: Text = {
+export const VERDICT_OK: UiText = { en: 'Direct connection OK', de: 'Direkte Verbindung klappt' };
+export const VERDICT_SIGNAL: UiText = {
   en: 'Signaling server unreachable. Is this device on the home network?',
   de: 'Der Verbindungsserver ist nicht erreichbar. Ist dieses Gerät im Heimnetz?',
 };
-export const VERDICT_SIGNAL_LOST: Text = {
+export const VERDICT_SIGNAL_LOST: UiText = {
   en: 'Lost the connection to the signaling server.',
   de: 'Die Verbindung zum Verbindungsserver ist abgebrochen.',
 };
-export const VERDICT_ICE: Text = {
+export const VERDICT_ICE: UiText = {
   en: 'No ICE candidate pair within 15 s: the devices cannot reach each other.',
   de: 'Kein ICE-Kandidatenpaar in 15 s: Die Geräte erreichen einander nicht.',
 };
-export const VERDICT_GONE: Text = {
+export const VERDICT_GONE: UiText = {
   en: 'The other device is no longer testing.',
   de: 'Das andere Gerät testet nicht mehr.',
 };
-export const VERDICT_CLOSED: Text = {
+export const VERDICT_CLOSED: UiText = {
   en: 'The connection closed before the test was done.',
   de: 'Die Verbindung wurde getrennt, bevor der Test fertig war.',
 };
-export const VERDICT_DISCOVERY: Text = {
+export const VERDICT_DISCOVERY: UiText = {
   en: 'Discovery off: other devices are not listed on this server.',
   de: 'Raumliste aus: Andere Geräte stehen auf diesem Server nicht in der Liste.',
 };
@@ -394,7 +394,7 @@ export function verdict(input: VerdictInput): Shown {
 }
 
 /** The same in both languages: "Copy result" stays English. */
-export function verdictOf(input: VerdictInput): Text | null {
+export function verdictOf(input: VerdictInput): UiText | null {
   if (input.signal === 'unreachable') return VERDICT_SIGNAL;
   if (input.run?.phase === 'done') return VERDICT_OK;
   if (input.run?.phase === 'failed') {

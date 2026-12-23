@@ -10,7 +10,7 @@ import {
   WARDSTONE_LIGHT,
   WATER_OPACITY,
 } from '../game/config';
-import type { Text } from '../text/text';
+import type { HelpText } from '../text/text';
 
 /** Texture tiles. The painters live in `render/textures/tiles.ts`, keyed by these ids. */
 export const Tile = {
@@ -116,7 +116,7 @@ export interface BlockDef {
   /** Lower-case key, stable for code and tests. */
   name: string;
   /** Name shown in the user interface. */
-  label: Text;
+  label: HelpText;
   /** Solid blocks collide with the player (physics). */
   solid: boolean;
   /** Targetable blocks stop the crosshair: they can be broken and placed against. */
@@ -151,7 +151,7 @@ export interface BlockDef {
 function wardstone(
   id: number,
   name: string,
-  label: Text,
+  label: HelpText,
   tile: TileId,
   emission: number,
 ): BlockDef {
@@ -170,7 +170,7 @@ function uniform(tile: TileId): BlockTiles {
 function solidBlock(
   id: number,
   name: string,
-  label: Text,
+  label: HelpText,
   tiles: BlockTiles,
   slot: number | null,
   render: RenderKind = 'opaque',

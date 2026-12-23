@@ -40,6 +40,7 @@ describe('settings', () => {
       mapSymbolSize: 1,
       mapLayers: {},
       language: null,
+      helpLanguage: null,
     });
     expect(SETTINGS_STORAGE_KEY).toBe('markuscraft.settings.v1');
   });
@@ -62,6 +63,7 @@ describe('settings', () => {
       mapSymbolSize: 1,
       mapLayers: {},
       language: null,
+      helpLanguage: null,
     });
     expect(validateSettings({ renderDistance: 99, mouseSensitivity: 0, fov: 10 })).toEqual({
       renderDistance: 16,
@@ -80,6 +82,7 @@ describe('settings', () => {
       mapSymbolSize: 1,
       mapLayers: {},
       language: null,
+      helpLanguage: null,
     });
     expect(validateSettings({ touchSensitivity: 2 }).touchSensitivity).toBe(2);
     expect(validateSettings({ touchSensitivity: 9 }).touchSensitivity).toBe(3);
@@ -118,6 +121,7 @@ describe('settings', () => {
       mapSymbolSize: 1,
       mapLayers: {},
       language: null,
+      helpLanguage: null,
     };
     saveSettings(storage, chosen);
     expect(hasStoredSettings(storage)).toBe(true);
@@ -136,6 +140,16 @@ describe('settings', () => {
       touchSensitivity: 2.5,
     });
     expect(loadSettings(storage).touchSensitivity).toBe(2.5);
+  });
+
+  it('AC7.2 the language of signs and help is written once it was chosen', () => {
+    const storage = fakeStorage();
+    saveSettings(storage, { ...DEFAULT_SETTINGS, language: 'en' });
+    expect(storage.data.get(SETTINGS_STORAGE_KEY)).not.toContain('helpLanguage');
+    saveSettings(storage, { ...DEFAULT_SETTINGS, helpLanguage: 'de' });
+    expect(loadSettings(storage)).toEqual({ ...DEFAULT_SETTINGS, helpLanguage: 'de' });
+    storage.data.set(SETTINGS_STORAGE_KEY, '{"helpLanguage":"fr"}');
+    expect(loadSettings(storage).helpLanguage).toBeNull();
   });
 
   it('AC2.3 the language is written once it was chosen, and an unknown one is none', () => {
@@ -180,6 +194,7 @@ describe('settings', () => {
       mapSymbolSize: 1,
       mapLayers: {},
       language: null,
+      helpLanguage: null,
     });
     // Writing them back without a change of Brightness gives the same text.
     saveSettings(storage, loadSettings(storage));

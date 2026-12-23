@@ -1,8 +1,8 @@
 // Story 2's guidance texts (Guide 1c): chapter intros, task descriptions, three hint levels, the ending. Data only.
 import type { Chapter, Task } from '../../progress/tables';
-import type { Text } from '../../text/text';
+import type { HelpText } from '../../text/text';
 
-type Hints = readonly [Text, Text, Text];
+type Hints = readonly [HelpText, HelpText, HelpText];
 
 /** Polish 4b's start-sign hints, moved unchanged for the tasks Guide 1c did not rewrite. */
 const MOVED_HINTS: Readonly<Record<number, Hints>> = {
@@ -433,7 +433,7 @@ const NEW_HINTS: Readonly<Record<number, Hints>> = {
 export const TASK_HINTS: Readonly<Record<number, Hints>> = { ...MOVED_HINTS, ...NEW_HINTS };
 
 /** Every task's description (at most 200 characters, its first sentence at most 90). */
-export const TASK_ABOUT: Readonly<Record<number, Text>> = {
+export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   1000: {
     en: 'Read the ledger on the post in the hold. It tells you what to do first.',
     de: 'Lies die Chronik auf dem Pfosten in der Burg. Sie sagt dir, was du zuerst tun sollst.',
@@ -581,7 +581,7 @@ export const TASK_ABOUT: Readonly<Record<number, Text>> = {
 };
 
 /** Every chapter's introduction (at most 400 characters). */
-export const CHAPTER_INTROS: Readonly<Record<number, Text>> = {
+export const CHAPTER_INTROS: Readonly<Record<number, HelpText>> = {
   1000: {
     en: 'Fernhold is your hold now, but it is run down. Make it fit to work in. Read the ledger, gather wood and stone, and set up a bench. Then you can go out to the first Light.',
     de: 'Fernhold ist jetzt deine Burg, aber sie ist verfallen. Richte sie her, damit du dort arbeiten kannst. Lies die Chronik, sammle Holz und Stein und stell eine Werkbank auf. Dann kannst du zum ersten Light hinausgehen.',
@@ -609,7 +609,7 @@ export const CHAPTER_INTROS: Readonly<Record<number, Text>> = {
 };
 
 /** The ending of the book, shown when the last task is done. */
-export const BOOK_ENDING: Text = {
+export const BOOK_ENDING: HelpText = {
   en: 'Every Light of Wenmoor burns again. The road is lit from end to end, and Fernhold is a home for travellers. Thank you, Warden. The moor is yours to roam.',
   de: 'Alle Lights von Wenmoor brennen wieder. Die Straße ist von einem Ende zum anderen hell. Fernhold ist ein Zuhause für Reisende. Danke, Warden. Das Moor steht dir offen.',
 };
@@ -618,7 +618,7 @@ export const BOOK_ENDING: Text = {
 export function withGuide(book: { chapters: readonly Chapter[]; tasks: readonly Task[] }): {
   chapters: Chapter[];
   tasks: Task[];
-  ending: Text;
+  ending: HelpText;
 } {
   return {
     chapters: book.chapters.map((c) => ({ ...c, intro: CHAPTER_INTROS[c.id] })),

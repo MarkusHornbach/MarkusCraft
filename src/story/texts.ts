@@ -15,7 +15,7 @@ import {
   germanMax,
 } from '../game/config';
 import { firstSentence, guideTextProblem } from '../progress/guideText';
-import type { Text, TextLines } from '../text/text';
+import { type HelpLines, type HelpText, type Text } from '../text/text';
 import type { SignVariant } from './signs';
 import type { Story } from './story';
 
@@ -24,7 +24,7 @@ export interface StoryText {
   readonly where: string;
   readonly text: Text;
   /** A sign's text (its `text` is the lines joined). */
-  readonly lines?: TextLines;
+  readonly lines?: HelpLines;
   /** At most this many characters in German. */
   readonly maxDe: number;
   /** A description: its first sentence is also a notice. */
@@ -32,8 +32,8 @@ export interface StoryText {
 }
 
 /** A sign's text as one string per language. */
-function joined(lines: TextLines): Text {
-  const text = { en: lines.en.join(' '), de: lines.de.join(' ') };
+function joined(lines: HelpLines): HelpText {
+  const text: HelpText = { en: lines.en.join(' '), de: lines.de.join(' ') };
   return lines.enOnly ? { ...text, enOnly: true } : text;
 }
 

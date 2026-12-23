@@ -22,7 +22,7 @@ import { Block } from '../world/blocks';
 import type { WorldOptions } from '../world/generation/worldOptions';
 import type { StartAt, StoryArea, StoryPlacement } from './layout';
 import type { Trigger } from './triggers';
-import type { Text } from '../text/text';
+import type { HelpText, UiText } from '../text/text';
 import { TEST_STORIES } from './testStories';
 import { STORY_1 } from './story1/story1';
 import { STORY_2 } from './story2/story2';
@@ -54,7 +54,7 @@ export interface StoryBook {
   readonly chapters: readonly Chapter[];
   readonly tasks: readonly Task[];
   /** Guide 1a: shown in the chapter panel once the book is complete (≤ `GUIDE_LONG_MAX`). */
-  readonly ending?: Text;
+  readonly ending?: HelpText;
 }
 
 /**
@@ -73,9 +73,9 @@ export interface StoryUnlocks {
  */
 export interface Story {
   readonly id: string;
-  readonly name: Text;
+  readonly name: UiText;
   /** Story 1b: a spoiler-free line for the menu's Story view (≤ `STORY_BLURB_MAX`). */
-  readonly blurb?: Text;
+  readonly blurb?: UiText;
   /** Story 1b: shown in the public "Story" view; test stories stay behind Developer tools. */
   readonly listed?: boolean;
   readonly version: number;

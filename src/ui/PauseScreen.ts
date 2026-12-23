@@ -20,12 +20,13 @@ import { button, element, onActivate, setLabel, setText, type InputMode } from '
 import { CONTROLS, PAD_CONTROLS, TOUCH_CONTROLS } from './controlLines';
 import { drawGlyph } from './padGlyphs';
 import type { NumberSetting, Settings } from './settings';
+import type { LanguageChoice } from '../text/choice';
 import { SETTINGS, DEBUG_OVERLAY } from '../text/common';
 import {
   type Language,
   type Shown,
-  type Text,
-  type TextFn,
+  type UiFn,
+  type UiText,
   LANGUAGES,
   comma,
   currentLanguage,
@@ -36,9 +37,10 @@ import {
 
 /** Each language by its own name, so a wrong choice can be undone. */
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', de: 'Deutsch' };
+const SAME_LANGUAGE: UiText = { en: 'Same as language', de: 'Wie Sprache' };
 
 /** The names of "Radar circle size" by value. */
-const RADAR_SIZE_NAMES: readonly Text[] = [
+const RADAR_SIZE_NAMES: readonly UiText[] = [
   { en: 'Small', de: 'Klein' },
   { en: 'Medium', de: 'Mittel' },
   { en: 'Large', de: 'Groß' },
@@ -49,21 +51,21 @@ function sizeName(size: number): Shown {
   return name ? t(name) : '';
 }
 
-const CHUNKS: TextFn<[n: number]> = { en: (n) => `${n} chunks`, de: (n) => `${n} Chunks` };
-const BLOCKS: TextFn<[n: number | string]> = { en: (n) => `${n} blocks`, de: (n) => `${n} Blöcke` };
-const COPY_LINK: Text = {
+const CHUNKS: UiFn<[n: number]> = { en: (n) => `${n} chunks`, de: (n) => `${n} Chunks` };
+const BLOCKS: UiFn<[n: number | string]> = { en: (n) => `${n} blocks`, de: (n) => `${n} Blöcke` };
+const COPY_LINK: UiText = {
   en: 'Copy link to this world',
   de: 'Link zu dieser Welt kopieren',
 };
-const FULLSCREEN: Text = { en: 'Fullscreen', de: 'Vollbild' };
-const BACK_TO_WORLDS: Text = { en: 'Back to worlds', de: 'Zurück zu den Welten' };
+const FULLSCREEN: UiText = { en: 'Fullscreen', de: 'Vollbild' };
+const BACK_TO_WORLDS: UiText = { en: 'Back to worlds', de: 'Zurück zu den Welten' };
 /** The play button by input, before the first start and after it. */
-export const PLAY_LABELS: Record<InputMode | 'pad', Text> = {
+export const PLAY_LABELS: Record<InputMode | 'pad', UiText> = {
   mouse: { en: 'Click to play', de: 'Klicken zum Spielen' },
   touch: { en: 'Tap to play', de: 'Tippen zum Spielen' },
   pad: { en: 'Press A to play', de: 'A drücken zum Spielen' },
 };
-const CONTINUE_LABELS: Record<InputMode | 'pad', Text> = {
+const CONTINUE_LABELS: Record<InputMode | 'pad', UiText> = {
   mouse: { en: 'Click to continue', de: 'Klicken zum Weiterspielen' },
   touch: { en: 'Tap to continue', de: 'Tippen zum Weiterspielen' },
   pad: { en: 'Press A to continue', de: 'A drücken zum Weiterspielen' },
@@ -74,13 +76,13 @@ export type { InputMode } from './activate';
 /** `pause`: a world is open and paused. `settings`: opened from the world menu. */
 export type PauseKind = 'pause' | 'settings';
 
-export const SAVE_FAILED_TEXT: Text = {
+export const SAVE_FAILED_TEXT: UiText = {
   en: 'Saving failed. Free up storage space.',
   de: 'Speichern fehlgeschlagen. Bitte Speicherplatz frei machen.',
 };
 
 /** Shown while a controller is connected that has not been used yet. */
-export const PAD_WAITING_TEXT: Text = {
+export const PAD_WAITING_TEXT: UiText = {
   en: 'Press a button on the controller to use it',
   de: 'Zum Benutzen eine Taste am Controller drücken',
 };
@@ -103,7 +105,9 @@ export interface PauseScreenOptions {
   /** "Dev tools" in a lab world (Lab 1b), inside the click: back to play with the panel. */
   onDevTools: (via: InputMode | null) => void;
   /** Another language was chosen: the page reloads in it. */
-  onLanguage: (language: Language) => void;
+  onLanguage: (choice: LanguageChoice) => void;
+  /** The page's choice for signs and help (Language 1d); null: "Same as language". */
+  helpLanguage: Language | null;
 }
 
 /** "1.5×", "1,5×" in German. */
@@ -146,6 +150,8 @@ export class PauseScreen {
   private readonly devToolsSwitch: HTMLInputElement;
   /** The two buttons of "Language / Sprache"; they work on the settings page only. */
   private readonly languageButtons: HTMLButtonElement[] = [];
+  /** "Signs and help / Schilder und Hilfe" (Language 1d): on the settings page only. */
+  private readonly helpRow: HTMLElement;
   private readonly invertSwitch: HTMLInputElement;
   /** A controller was used during this visit: its two settings rows are shown. */
   private padSeen = false;
@@ -231,7 +237,25 @@ export class PauseScreen {
     this.settingsSection = settings;
     settings.appendChild(element('h2', 'pause-heading', t(SETTINGS)));
     const change = (): void => options.onSettingsChange({ ...this.settings });
-    settings.appendChild(this.languageRow(options));
+    settings.appendChild(
+      this.languageRow(
+        'language-row',
+        raw('Language / Sprache'),
+        LANGUAGES,
+        currentLanguage(),
+        (language) => {
+          if (language !== null) options.onLanguage({ language });
+        },
+      ),
+    );
+    this.helpRow = this.languageRow(
+      'help-language-row',
+      raw('Signs and help / Schilder und Hilfe'),
+      [null, ...LANGUAGES],
+      options.helpLanguage,
+      (helpLanguage) => options.onLanguage({ helpLanguage }),
+    );
+    settings.appendChild(this.helpRow);
     const renderDistance = this.slider({
       id: 'setting-render-distance',
       label: t({ en: 'Render distance', de: 'Sichtweite' }),
@@ -518,6 +542,7 @@ export class PauseScreen {
     }
     // Every screen is built in one language: only the world menu's settings change it.
     for (const b of this.languageButtons) b.disabled = pause;
+    this.helpRow.hidden = pause;
     this.placeFullscreenButton();
     this.renderControls();
   }
@@ -618,7 +643,7 @@ export class PauseScreen {
     this.controlsList.replaceChildren();
     // The settings page is about no world: it lists everything.
     const gathering = this.gameMode === 'gathering' && this.kind === 'pause';
-    const pick = (action: Text, inGathering: Text | null | undefined): Text | null =>
+    const pick = (action: UiText, inGathering: UiText | null | undefined): UiText | null =>
       gathering && inGathering !== undefined ? inGathering : action;
     if (this.padActive) {
       for (const [glyphs, action, inGathering] of PAD_CONTROLS) {
@@ -793,24 +818,33 @@ export class PauseScreen {
     return { row, input };
   }
 
-  /** "Language / Sprache: English | Deutsch", like the choice rows of the "New world" form. */
-  private languageRow(options: PauseScreenOptions): HTMLElement {
-    const label = raw('Language / Sprache');
-    const row = element('div', 'setting-row language-row');
+  /**
+   * A row that chooses a language, "Language / Sprache: English | Deutsch", like the choice rows
+   * of the "New world" form; null is "Same as language".
+   */
+  private languageRow(
+    className: string,
+    label: Shown,
+    choices: readonly (Language | null)[],
+    current: Language | null,
+    onChoose: (choice: Language | null) => void,
+  ): HTMLElement {
+    const row = element('div', `setting-row ${className}`);
     row.appendChild(element('span', 'setting-label', label));
     const group = element('div', 'language-choice');
     group.setAttribute('role', 'radiogroup');
     setLabel(group, label);
-    for (const language of LANGUAGES) {
-      const chosen = language === currentLanguage();
-      const choice = button('menu-button language-button', raw(LANGUAGE_NAMES[language]));
+    for (const language of choices) {
+      const chosen = language === current;
+      const name = language === null ? t(SAME_LANGUAGE) : raw(LANGUAGE_NAMES[language]);
+      const choice = button('menu-button language-button', name);
       choice.classList.toggle('selected', chosen);
-      choice.dataset.language = language;
-      choice.lang = language;
+      choice.dataset.language = language ?? 'same';
+      if (language !== null) choice.lang = language;
       choice.setAttribute('role', 'radio');
       choice.setAttribute('aria-checked', String(chosen));
       choice.addEventListener('click', () => {
-        if (!chosen) options.onLanguage(language);
+        if (!chosen) onChoose(language);
       });
       this.languageButtons.push(choice);
       group.appendChild(choice);

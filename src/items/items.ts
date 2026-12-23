@@ -11,7 +11,7 @@ import {
   STONE_SWORD_MELEE,
 } from '../game/config';
 import { BLOCKS, isPlaceable } from '../world/blocks';
-import { type Shown, type Text, t } from '../text/text';
+import { type HelpText, type Shown, tHelp } from '../text/text';
 
 /** Items that are not blocks start here; block ids stay below. */
 export const FIRST_ITEM_ID = 256;
@@ -77,7 +77,7 @@ export interface ItemDef {
   /** Lower-case key, stable for code and tests. */
   name: string;
   /** Name shown in the user interface. */
-  label: Text;
+  label: HelpText;
   /** How many of this item one slot holds. */
   stackSize: number;
   /** The block this item places, or null for items that cannot be placed. */
@@ -90,7 +90,7 @@ export interface ItemDef {
   weapon: WeaponDef | null;
 }
 
-const UNKNOWN_ITEM: Text = { en: 'Unknown item', de: 'Unbekannter Gegenstand' };
+const UNKNOWN_ITEM: HelpText = { en: 'Unknown item', de: 'Unbekannter Gegenstand' };
 const TABLE = new Map<number, ItemDef>();
 // Every block a player can hold is an item with the block's id, name and label.
 for (const def of BLOCKS) {
@@ -107,7 +107,7 @@ for (const def of BLOCKS) {
   });
 }
 
-function material(id: number, name: string, label: Text): void {
+function material(id: number, name: string, label: HelpText): void {
   TABLE.set(id, {
     id,
     name,
@@ -120,7 +120,7 @@ function material(id: number, name: string, label: Text): void {
   });
 }
 
-function food(id: number, name: string, label: Text, heal: number, stack = STACK_SIZE): void {
+function food(id: number, name: string, label: HelpText, heal: number, stack = STACK_SIZE): void {
   TABLE.set(id, {
     id,
     name,
@@ -134,7 +134,7 @@ function food(id: number, name: string, label: Text, heal: number, stack = STACK
 }
 
 /** Weapons do not stack and cannot be placed, like tools. */
-function weapon(id: number, name: string, label: Text, melee: MeleeValues): void {
+function weapon(id: number, name: string, label: HelpText, melee: MeleeValues): void {
   TABLE.set(id, {
     id,
     name,
@@ -148,7 +148,7 @@ function weapon(id: number, name: string, label: Text, melee: MeleeValues): void
 }
 
 /** Tools do not stack: one per slot. */
-function tool(id: number, name: string, label: Text, cls: ToolClass, tier: ToolTier): void {
+function tool(id: number, name: string, label: HelpText, cls: ToolClass, tier: ToolTier): void {
   TABLE.set(id, {
     id,
     name,
@@ -238,11 +238,11 @@ export function isItem(id: number): boolean {
 
 /** The name for the user interface; an id this build does not know reads "Unknown item". */
 export function itemLabel(id: number): Shown {
-  return t(itemText(id));
+  return tHelp(itemText(id));
 }
 
 /** The same in both languages, for sentences around it and for the developer tools. */
-export function itemText(id: number): Text {
+export function itemText(id: number): HelpText {
   return TABLE.get(id)?.label ?? UNKNOWN_ITEM;
 }
 

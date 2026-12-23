@@ -3,7 +3,7 @@
 import { CRAFT_HOLD_DELAY_MS, CRAFT_REPEAT_MS } from '../game/config';
 import { button, element, onActivate, setLabel, setText, type InputMode } from './activate';
 import { BACK } from '../text/common';
-import { type Shown, type TextFn, raw, t } from '../text/text';
+import { type Shown, type UiFn, raw, t } from '../text/text';
 
 export interface SplitPickerOptions {
   /** "Choose slot", with the amount shown. */
@@ -14,7 +14,7 @@ export interface SplitPickerOptions {
 
 type Sign = 1 | -1;
 
-const AMOUNT: TextFn<[chosen: number, all: number]> = {
+const AMOUNT: UiFn<[chosen: number, all: number]> = {
   en: (chosen, all) => `${chosen} of ${all}`,
   de: (chosen, all) => `${chosen} von ${all}`,
 };

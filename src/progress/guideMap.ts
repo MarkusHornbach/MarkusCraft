@@ -2,9 +2,9 @@
 import { GUIDE_NEAR } from '../game/config';
 import { getBlockDef } from '../world/blocks';
 import type { SiteCount } from '../story/buildSites';
-import { type Shown, type Text, raw, t } from '../text/text';
+import { type HelpText, type Shown, raw, tHelp } from '../text/text';
 
-const DIRECTIONS: readonly Text[] = [
+const DIRECTIONS: readonly HelpText[] = [
   { en: 'N', de: 'N' },
   { en: 'NE', de: 'NO' },
   { en: 'E', de: 'O' },
@@ -27,12 +27,12 @@ export function directionText(
   const bearing = Math.atan2(dx, -dz);
   const index = ((Math.round(bearing / (Math.PI / 4)) % 8) + 8) % 8;
   const shown = dist > 50 ? Math.round(dist / 10) * 10 : Math.round(dist);
-  return raw(`${t(DIRECTIONS[index])} ${shown}`);
+  return raw(`${tHelp(DIRECTIONS[index])} ${shown}`);
 }
 
 /** "Planks 3 / 6": the block's name and the filled cells of a site. */
 export function siteCountText(count: SiteCount): Shown {
-  const name = t(getBlockDef(count.block).label);
+  const name = tHelp(getBlockDef(count.block).label);
   return raw(`${name} ${count.filled} / ${count.total}`);
 }
 

@@ -1,7 +1,7 @@
 // The bin's question (Guide 1a): "Throw away 12 Stone?" with "Throw away" and "Keep".
 import { button, element, onActivate, setText, type InputMode } from './activate';
 import { KEEP } from '../text/common';
-import { type Shown, type TextFn, t } from '../text/text';
+import { type Shown, type UiFn, t } from '../text/text';
 
 export interface TrashConfirmOptions {
   /** "Throw away". */
@@ -10,7 +10,7 @@ export interface TrashConfirmOptions {
   onKeep: (via: InputMode | null) => void;
 }
 
-const QUESTION: TextFn<[what: string]> = {
+const QUESTION: UiFn<[what: string]> = {
   en: (what) => `Throw away ${what}?`,
   de: (what) => `${what} wegwerfen?`,
 };

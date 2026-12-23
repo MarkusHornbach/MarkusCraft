@@ -2,12 +2,12 @@
 import { Game } from './game/Game';
 import { parseParams } from './game/urlParams';
 import { isWebGL2Available } from './render/Renderer';
-import { chooseLanguage } from './text/choice';
-import { type Text, setLanguage, t } from './text/text';
+import { chooseHelp, chooseLanguage } from './text/choice';
+import { type UiText, setLanguage, t } from './text/text';
 import { browserStorage, loadSettings } from './ui/settings';
 import './ui/ui.css';
 
-const NO_WEBGL: Text = {
+const NO_WEBGL: UiText = {
   en:
     'MarkusCraft needs WebGL2, which this browser or device does not provide. ' +
     'Please try a current version of Chrome, Edge or Firefox.',
@@ -24,13 +24,14 @@ function main(): void {
   const container = document.getElementById('app');
   if (!container) throw new Error('Missing #app element');
   // Before anything is built: every screen writes its texts once.
-  const language = chooseLanguage(
-    window.location.search,
-    loadSettings(browserStorage()).language,
-    navigator.languages,
-  );
-  setLanguage(language);
+  const { search } = window.location;
+  const stored = loadSettings(browserStorage());
+  const language = chooseLanguage(search, stored.language, navigator.languages);
+  const help = chooseHelp(search, stored.helpLanguage) ?? language;
+  setLanguage(language, help);
+  // For `:lang(de)` and `[data-help='de']` at the end of `ui.css`.
   document.documentElement.lang = language;
+  document.documentElement.dataset.help = help;
   if (!isWebGL2Available()) {
     const message = document.createElement('div');
     message.className = 'fatal-message';

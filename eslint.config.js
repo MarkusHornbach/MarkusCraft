@@ -4,6 +4,22 @@ import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
+/**
+ * Language 1d: a text says its group where it is defined. `t({ … })` and `tHelp({ … })` say it
+ * too; a constant without a type would fit both.
+ */
+const EN_AND_DE = ":has(> Property[key.name='en']):has(> Property[key.name='de'])";
+const UNTYPED = 'VariableDeclarator[id.typeAnnotation=undefined] > ';
+const TEXT_WITHOUT_GROUP = {
+  selector: [
+    `${UNTYPED}ObjectExpression${EN_AND_DE}`,
+    `${UNTYPED}:matches(ObjectExpression, ArrayExpression, TSAsExpression) ` +
+      `ObjectExpression${EN_AND_DE}:not(CallExpression > ObjectExpression)`,
+  ].join(', '),
+  message:
+    'Give a text its group: UiText or HelpText (UiFn, HelpFn). See docs/language-details.md.',
+};
+
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'test-results/', 'playwright-report/', 'node_modules/'] },
   js.configs.recommended,
@@ -20,6 +36,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         { selector: 'ExportDefaultDeclaration', message: 'Use named exports only.' },
+        TEXT_WITHOUT_GROUP,
       ],
     },
   },
@@ -32,6 +49,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         { selector: 'ExportDefaultDeclaration', message: 'Use named exports only.' },
+        TEXT_WITHOUT_GROUP,
         {
           selector:
             'AssignmentExpression[left.property.name=/^(textContent|innerText|innerHTML|placeholder)$/]',

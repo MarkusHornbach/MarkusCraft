@@ -18,7 +18,7 @@ import { eachRule, type ElementFilter, type MapRule } from './rules';
 import { isFlagName } from '../../story/flags';
 import { isTimeRange } from '../../story/conditions';
 import { RING_BORDERS } from '../../text/common';
-import type { Text } from '../../text/text';
+import type { UiText } from '../../text/text';
 
 /** Symbols differ by shape, so colour is never the only difference. */
 export type LayerShape =
@@ -92,7 +92,7 @@ export interface MapLayer {
   /** The species of a `camps` layer (Map 1b); absent otherwise. */
   readonly species?: number;
   /** The legend text ("Coal"). */
-  readonly label: Text;
+  readonly label: UiText;
   readonly symbol: LayerSymbol;
   /** The overlap rule: lower wins (marker 0, player 1, place / camp 2, resource 3). */
   readonly priority: number;

@@ -1,13 +1,13 @@
 // The pause screen's controls lists as plain tables, so the specs count their rows from them.
 import type { GlyphName } from './padGlyphs';
 import { INVENTORY, MAP, DEBUG_OVERLAY } from '../text/common';
-import type { Text } from '../text/text';
+import type { UiText } from '../text/text';
 
 /**
  * Key, what it does, and optionally what it does in a Gathering world, where nobody
  * flies: another text, or null if the line is left out.
  */
-export type ControlLine = readonly [Text, Text, (Text | null)?];
+export type ControlLine = readonly [UiText, UiText, (UiText | null)?];
 
 export const CONTROLS: readonly ControlLine[] = [
   [
@@ -99,7 +99,7 @@ export const TOUCH_CONTROLS: readonly ControlLine[] = [
 ];
 
 /** The controller's lines: glyphs, what they do, and the text in Gathering (as above). */
-export type PadControlLine = readonly [readonly GlyphName[], Text, (Text | null)?];
+export type PadControlLine = readonly [readonly GlyphName[], UiText, (UiText | null)?];
 
 export const PAD_CONTROLS: readonly PadControlLine[] = [
   [['LS'], { en: 'Move', de: 'Gehen' }],
