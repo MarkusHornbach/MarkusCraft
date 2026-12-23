@@ -49,6 +49,7 @@ import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
 import { type DamageCause, deathText, fallDamage } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { campfireStand } from '../health/respawn';
+import { isNight } from '../health/rest';
 import { Renderer } from '../render/Renderer';
 import {
   type LoadedWorld,
@@ -213,7 +214,9 @@ import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/s
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex, type CellBox } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
+import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
+import { feedCells } from '../story/feeds';
 import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
@@ -2847,10 +2850,22 @@ export class Game {
       camps: story.camps ?? [],
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
+      ...(story.feeds ? { feeds: story.feeds } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
       ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
     };
+  }
+
+  /** Story 3 H4: whether a cell takes something in this story (`Story.feeds`), now or later. */
+  private isFeedCell([x, y, z]: readonly [number, number, number]): boolean {
+    const story = this.story;
+    if (!story?.feeds) return false;
+    const layout = layoutOf(story);
+    return story.feeds.some((feed) => {
+      const cells = feedCells(feed, layout);
+      return cells !== null && inBox(cells, x, y, z);
+    });
   }
 
   /**
@@ -2860,8 +2875,9 @@ export class Game {
   private noteProtectedArea(): void {
     const session = this.session as GameSession;
     const p = this.player;
-    const inside =
-      session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
+    const cell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)] as const;
+    // Story 3 H4: the cells a bowl is fed in are no area: the notice would hide its own.
+    const inside = !this.isFeedCell(cell) && (session.protectedAt?.(...cell) ?? false);
     if (inside && !this.inProtected) {
       this.padNotice.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
     }
@@ -3829,7 +3845,7 @@ export class Game {
       return;
     }
     // Trial 1c: with the story's fuel in the hand the session tells what the fire did.
-    if (result.fire || result.rest === 'dark') return;
+    if (result.fire || result.rest === 'dark' || result.rest === 'cold') return;
     if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
     // A rest that went on says so itself (the night skip, or the room's rest line).
     else if (result.player !== null && result.rest !== 'resting')
@@ -3866,7 +3882,8 @@ export class Game {
   private onNightSkipped(time: number): void {
     this.time = wrapTime(time);
     this.hurtEffects.fade(REST_FADE_MS);
-    this.sayCamp(tHelp(TEXT_RESTED));
+    // Story 3 H4: the sleep that ended at midnight has a notice of its own.
+    if (!isNight(this.time)) this.sayCamp(tHelp(TEXT_RESTED));
     this.markMetaDirty();
   }
 

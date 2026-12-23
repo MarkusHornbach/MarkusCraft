@@ -544,8 +544,27 @@ describe('Story 3 H3: homes, roofs and sleep are checked', () => {
     ['full without its words', { says: { ...KIT_HOME.rules?.sleep?.says, full: undefined } }],
     ['a mark that sets nothing', { marks: [{ when: { always: true }, sets: [] }] }],
     ['a bad flag', { marks: [{ when: { always: true }, sets: ['Bad flag'] }] }],
+    ['midnight without its words', { says: { ...KIT_HOME.rules?.sleep?.says, cold: undefined } }],
+    ['the words without a midnight', { midnight: undefined }],
+    [
+      'a mark that sets a flag of midnight',
+      { marks: [{ when: { always: true }, sets: ['midnight.done'] }] },
+    ],
   ])('sleep refuses %s', (_name, patch) => {
     const sleep = { ...KIT_HOME.rules?.sleep, ...patch } as SleepRules;
     expect(errorsOf({ ...KIT_HOME, rules: { ...KIT_HOME.rules, sleep } })).not.toEqual([]);
+  });
+
+  const [feed] = KIT_HOME.feeds ?? [];
+  it.each([
+    ['no log lights the bowl', { feeds: [] }, 'needs a feed'],
+    ['the fire never goes out', { appearing: [] }, 'needs a fire that goes out'],
+    ['a feed at an unknown place', { feeds: [{ ...feed, at: 'home.attic' }] }, 'unknown marker'],
+    ['a feed anybody may build on', { feeds: [{ ...feed, at: 'home.stand' }] }, 'protected area'],
+    ['a feed into a wall', { feeds: [{ ...feed, at: 'home.hearth' }] }, 'not free'],
+    ['a feed of no block', { feeds: [{ ...feed, block: 256 }] }, 'placeable block'],
+    ['a feed that changes nothing', { feeds: [{ ...feed, clears: [] }] }, 'changes no flag'],
+  ])('Story 3 H4: refuses a story where %s', (_name, patch, words) => {
+    expect(errorsOf({ ...KIT_HOME, ...patch }).join()).toContain(words);
   });
 });

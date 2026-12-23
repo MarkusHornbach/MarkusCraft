@@ -1,5 +1,6 @@
 // The multiplayer protocol (Phase 6 part B): message types, encoding and a validating
 // decoder for each direction. Decoding never throws.
+import { type RestRefusal, isRefusal } from '../health/rest';
 import { type Action, COORD_LIMIT, decodeAction } from '../actions/actions';
 import type { Notice, RejectReason } from '../actions/apply';
 import { GAME_MODES, type GameMode, type PlayerRecord } from '../actions/playerRecord';
@@ -312,8 +313,8 @@ export type ResultMessage =
       sign?: number;
       /** Story 3 H1: with `sign`, a slate's second page: the index into `Story.newest`. */
       newest?: number;
-      /** Camp 1b: an accepted `rest` that was refused (no rest started): danger, or (Story 3 H3) the dark. */
-      rest?: 'danger' | 'dark';
+      /** Camp 1b: an accepted `rest` that was refused (no rest started), and why. */
+      rest?: RestRefusal;
     }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
@@ -892,11 +893,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           const newest =
             m.newest === undefined ? {} : { newest: int(m, 'newest', 0, STORY_NEWEST_MAX - 1) };
           const rest =
-            m.rest === undefined
-              ? {}
-              : m.rest === 'danger' || m.rest === 'dark'
-                ? { rest: m.rest as 'danger' | 'dark' }
-                : fail('rest');
+            m.rest === undefined ? {} : isRefusal(m.rest) ? { rest: m.rest } : fail('rest');
           if (m.death === undefined)
             return {
               t: 'result',

@@ -46,6 +46,7 @@ import { type CellBox, inBox, normalBox } from './areas';
 import { gridCells } from '../enemies/darkGrid';
 import { layoutOf } from './baseLayout';
 import { inGround } from '../creatures/ground';
+import { feedCells } from './feeds';
 import { type StoryCamp, campCell, groundOf } from './camps';
 import { markCell } from './mapItems';
 import { siteOf } from './buildSites';
@@ -55,7 +56,13 @@ import { type SignVariant, signCell } from './signs';
 import { Block, BLOCKS, isPlaceable, isSign, isSolid } from '../world/blocks';
 import type { Text } from '../text/text';
 import { TEMPLATE_NAME } from './templates/template';
-import { campBeatenFlag, isFlagName, onceFlag } from './flags';
+import {
+  MIDNIGHT_COLD_FLAG,
+  MIDNIGHT_DONE_FLAG,
+  campBeatenFlag,
+  isFlagName,
+  onceFlag,
+} from './flags';
 import { settableFlags, storyTables, type Story, type StoryStart } from './story';
 import type { Trigger } from './triggers';
 import { germanProblems } from './texts';
@@ -241,6 +248,12 @@ function checkMargins(layout: StoryLayout, errors: string[]): void {
       );
     }
   }
+}
+
+function eachCell(box: CellBox, see: (x: number, y: number, z: number) => void): void {
+  const { from, to } = normalBox(box);
+  for (let y = from[1]; y <= to[1]; y++)
+    for (let z = from[2]; z <= to[2]; z++) for (let x = from[0]; x <= to[0]; x++) see(x, y, z);
 }
 
 /** Whether every cell of `need` lies in one of `boxes`. */
@@ -458,6 +471,7 @@ export function checkStory(story: Story): StoryCheck {
   checkKeepsakes(story);
   checkOpenCells(layout);
   checkAppearing(story, layout);
+  checkFeeds(story, layout);
   checkRules(story.rules ?? {});
   checkTriggerRules(story.triggers, errors);
   return finish();
@@ -589,6 +603,34 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
+  /**
+   * Story 3 H4: a feed's cells lie in a protected area (so they take nothing else) and are free
+   * after stamping; its flags are ordinary ones.
+   */
+  function checkFeeds(s: Story, l: StoryLayout): void {
+    const guarded = l.areas.filter((a) => a.protect !== undefined).flatMap((a) => a.boxes);
+    for (const feed of s.feeds ?? []) {
+      const where = `feed "${feed.at}"`;
+      if (!isPlaceable(feed.block)) errors.push(`${where}: needs a placeable block`);
+      checkRule(where, feed.when);
+      const flags = [...(feed.sets ?? []), ...(feed.clears ?? [])];
+      if (flags.length === 0) errors.push(`${where} changes no flag`);
+      for (const f of flags)
+        if (!isFlagName(f) || isGuideFlag(f)) errors.push(`${where}: bad flag "${f}"`);
+      const cells = feedCells(feed, l);
+      if (!cells) {
+        errors.push(`${where}: unknown marker`);
+        continue;
+      }
+      if (!covered(cells, guarded)) errors.push(`${where}: not all in a protected area`);
+      eachCell(cells, (x, y, z) => {
+        const block = overlayBlockAt(l, x, y, z);
+        if (block !== Block.AIR && block !== Block.CAMPFIRE)
+          errors.push(`${where}: ${x},${y},${z} is not free`);
+      });
+    }
+  }
+
   /** Trial 1a: the body rules' numbers. */
   function checkRules(rules: StoryRules): void {
     const count = (name: string, n: number | undefined): void => {
@@ -643,9 +685,44 @@ export function checkStory(story: Story): StoryCheck {
       for (const f of mark.sets)
         if (!isFlagName(f) || isGuideFlag(f)) errors.push(`sleep mark: bad flag "${f}"`);
     }
+    checkMidnight(sleep, text);
     text('sleep.says.part', sleep.says.part);
     text('sleep.says.dark', sleep.says.dark);
     if (sleep.says.full) text('sleep.says.full', sleep.says.full);
+  }
+
+  /**
+   * Story 3 H4: a sleep that ends at midnight needs a home, its two notices, a log that lights the
+   * bowl again and a fire that goes out; nothing but the rule sets its flags.
+   */
+  function checkMidnight(sleep: SleepRules, text: (name: string, value: Text) => void): void {
+    const { midnight, home, says } = sleep;
+    const cold = (c: Condition): boolean => 'flag' in c && c.flag === MIDNIGHT_COLD_FLAG;
+    if ((says.midnight === undefined) !== (midnight === undefined) || !says.midnight !== !says.cold)
+      errors.push('sleep: midnight and its two notices go together');
+    if (says.midnight) text('sleep.says.midnight', says.midnight);
+    if (says.cold) text('sleep.says.cold', says.cold);
+    if (!midnight) return;
+    checkRule('sleep midnight', midnight.when);
+    read.add(MIDNIGHT_DONE_FLAG);
+    if (home === undefined) errors.push('sleep: midnight needs a home');
+    if (!(story.feeds ?? []).some((f) => cold(f.when) && f.clears?.includes(MIDNIGHT_COLD_FLAG)))
+      errors.push('sleep: midnight needs a feed that lights the bowl');
+    const goesOut = (story.appearing ?? []).some((a) => {
+      if (a.block === Block.CAMPFIRE) return 'not' in a.when && cold(a.when.not);
+      if (a.block !== Block.AIR || !cold(a.when) || !layout) return false;
+      return (appearingCells(a, layout) ?? []).some(
+        ([x, y, z]) => overlayBlockAt(layout, x, y, z) === Block.CAMPFIRE,
+      );
+    });
+    if (!goesOut) errors.push('sleep: midnight needs a fire that goes out while the bowl is cold');
+    const own = [MIDNIGHT_DONE_FLAG, MIDNIGHT_COLD_FLAG];
+    const others = [
+      ...(story.triggers ?? []).flatMap((t) => [...(t.set ?? []), ...(t.clear ?? [])]),
+      ...(sleep.marks ?? []).flatMap((m) => m.sets),
+      ...(story.feeds ?? []).flatMap((f) => f.sets ?? []),
+    ];
+    for (const f of own) if (others.includes(f)) errors.push(`only the sleep sets "${f}"`);
   }
 
   /** A sign's text or a newest word: its lines within the limits, its condition. */

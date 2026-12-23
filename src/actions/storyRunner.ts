@@ -1,5 +1,5 @@
 // The story step shared by the local session and a room's host (Story rooms a): settles, reads, protection.
-import { PLATE_FOOT_HEIGHT, STORY_TRIGGER_PASSES } from '../game/config';
+import { PLATE_FOOT_HEIGHT, REST_MORNING_TIME, STORY_TRIGGER_PASSES } from '../game/config';
 import { ringOf } from '../creatures/species';
 import { HINT_LEVELS, hintFlag, hintLevelsOpen } from '../progress/guide';
 import type { WorldProgress } from '../progress/progress';
@@ -10,10 +10,16 @@ import {
   type StoryAppearing,
   appearingCells,
 } from '../story/appearing';
-import { AreaIndex, type CellEdit, type ProtectionLookup } from '../story/areas';
+import { AreaIndex, type CellEdit, type ProtectionLookup, normalBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
-import { FIRE_HINT_FLAG, SLEEP_PART_FLAG, campBeatenFlag } from '../story/flags';
+import {
+  FIRE_HINT_FLAG,
+  MIDNIGHT_COLD_FLAG,
+  MIDNIGHT_DONE_FLAG,
+  SLEEP_PART_FLAG,
+  campBeatenFlag,
+} from '../story/flags';
 import {
   type AreaLookup,
   type BlockLookup,
@@ -25,9 +31,13 @@ import {
   STORY_GENERATOR,
   evalCondition,
 } from '../story/conditions';
+import { type StoryFeed, feedAt } from '../story/feeds';
 import { type StoryLayout, inPlacement } from '../story/layout';
 import { StoryPlaces } from '../story/places';
 import type { StoryRules } from '../story/rules';
+import { MIDNIGHT, type MidnightHold, type MidnightValues, restUntil } from '../story/midnight';
+import type { CreatureGround } from '../creatures/ground';
+import { isNight } from '../health/rest';
 import { heal } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
@@ -70,8 +80,12 @@ export interface SessionStory {
   readonly campfires?: boolean;
   /** Trial 1a: the story's appearing blocks (needs `layout`); absent: none. */
   readonly appearing?: readonly StoryAppearing[];
+  /** Story 3 H4: the cells that take a block (needs `layout`); absent: none. */
+  readonly feeds?: readonly StoryFeed[];
   /** Trial 1a: the story's own body rules; absent: the adventure's. */
   readonly rules?: StoryRules;
+  /** Story 3 H4: other values for the sleep that ends at midnight (tests, `homeRun`). */
+  readonly midnight?: MidnightValues;
   /** Story 3 H1: the story's keepsakes with their chests' cells; absent: none. */
   readonly keepsakes?: readonly KeepsakePlace[];
   /**
@@ -104,10 +118,25 @@ export interface StoryEnv {
   edits?(): ReadonlyMap<string, ReadonlyMap<number, number>> | undefined;
 }
 
+/** A block given to a cell that takes it (Story 3 H4). */
+export interface FedCell {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly block: number;
+}
+
 /** What a night gave one player (Story 3 H3). */
 export interface Slept {
   readonly record: PlayerRecord;
   readonly tells: readonly TellCode[];
+}
+
+/** What a sleep brought everybody, and when they wake (a time of day). */
+export interface Night {
+  readonly slept: readonly Slept[];
+  readonly step: StoryStep | null;
+  readonly time: number;
 }
 
 /** An accepted read's answer: the sign's view and variant (null: no entry), its flags. */
@@ -205,6 +234,7 @@ export function sessionStoryOf(
     camps: story.camps ?? [],
     ...(story.campfires === false ? { campfires: false } : {}),
     ...(story.appearing ? { appearing: story.appearing } : {}),
+    ...(story.feeds ? { feeds: story.feeds } : {}),
     ...(story.rules ? { rules: story.rules } : {}),
     ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
   };
@@ -224,6 +254,11 @@ export class StoryRunner {
   private readonly appearing: AppearingBlocks | null;
   /** Story 3 H3: the answers of `covered` and `blockIn`. */
   private readonly places: StoryPlaces | null;
+  /** Story 3 H4: until when nothing comes near after the waking at midnight (session clock; not saved). */
+  private calmUntilMs = -Infinity;
+  private held: MidnightHold | null = null;
+  private readonly midnight: MidnightValues;
+  private readonly home: CreatureGround;
 
   /**
    * Trial 1a: a plate is pressed while a solid block stands in the cell above it or any
@@ -251,6 +286,10 @@ export class StoryRunner {
     // After a load every trigger's previous value is false (plan 6.5); a room hands its own.
     this.current = config.state ?? loadedState(config.flags, config.triggers);
     this.time = config.time;
+    this.midnight = config.midnight ?? MIDNIGHT;
+    this.home = (
+      config.layout?.areas.find((a) => a.id === config.rules?.sleep?.home)?.boxes ?? []
+    ).map(normalBox);
     this.appearing =
       config.appearing && config.appearing.length > 0 && config.layout
         ? new AppearingBlocks(config.appearing, config.layout)
@@ -332,6 +371,9 @@ export class StoryRunner {
    */
   settle(players: () => readonly StoryPlayer[], onRound: (step: StoryStep) => void): void {
     const triggers = this.config.triggers;
+    // Story 3 H4: at daybreak the bowl burns again by itself.
+    const day = this.cold && !isNight(this.time) ? this.warmBowl() : null;
+    if (day) onRound(day);
     for (let round = 0; round < STORY_TRIGGER_PASSES; round++) {
       const all = players();
       this.standing = all.map((p) => p.feet);
@@ -393,33 +435,102 @@ export class StoryRunner {
   }
 
   /**
-   * Story 3 H3: the night was slept through by `sleepers`: each one's record as it wakes, by the
-   * fire it is bound to, with what it is told, and the flags as a step. Asked before the clock
-   * jumps. Null in a story without `sleep` rules and in Creative.
+   * Story 3 H3: `sleepers`, everybody, sleep now: each one's record as it wakes, by the fire it is
+   * bound to, with what it is told, the flags as a step, and the time of day they wake at. Asked
+   * before the clock jumps, at `nowMs` of the session's clock. Null in a story without `sleep`
+   * rules and in Creative.
    */
-  sleep(sleepers: readonly StoryPlayer[]): { slept: Slept[]; step: StoryStep | null } | null {
+  sleep(sleepers: readonly StoryPlayer[], nowMs: number): Night | null {
     const sleep = this.config.rules?.sleep;
     if (!sleep || this.env.mode() !== 'gathering') return null;
     const sets = new Set<string>();
-    const tellPart = !this.current.flags.has(SLEEP_PART_FLAG);
-    const slept = sleepers.map((player): Slept => {
-      const ctx = this.context(player);
+    const beds = sleepers.map((player) => {
       const at = player.record.respawn;
-      const home =
-        sleep.home !== undefined &&
-        at !== null &&
-        this.config.areas.contains(sleep.home, at[0], at[1], at[2]);
+      return { player, ctx: this.context(player), home: at !== null && this.atHome(at) };
+    });
+    // Story 3 H4: the first sleep at home may end at midnight; until then no night counts.
+    const { midnight } = sleep;
+    const due =
+      midnight !== undefined &&
+      this.midnight.on &&
+      !this.current.flags.has(MIDNIGHT_DONE_FLAG) &&
+      beds.some((b) => b.home && evalCondition(midnight.when, b.ctx));
+    const end = due ? restUntil(this.time) : null;
+    const atMidnight = end?.kind === 'midnight';
+    const tellPart = !atMidnight && !this.current.flags.has(SLEEP_PART_FLAG);
+    const slept = beds.map(({ player, ctx, home }): Slept => {
       const full = home && sleep.full !== undefined && evalCondition(sleep.full, ctx);
-      if (home)
+      if (home && !end)
         for (const mark of sleep.marks ?? [])
           if (evalCondition(mark.when, ctx)) for (const f of mark.sets) sets.add(f);
       const max = maxHealthOf(player.record, this.config.rules);
       const record = heal(player.record, full ? max : max * sleep.part, this.config.rules);
+      if (atMidnight) return { record, tells: ['sleep.midnight'] };
       if (full) return { record, tells: ['sleep.full'] };
       if (tellPart) sets.add(SLEEP_PART_FLAG);
       return { record, tells: tellPart ? ['sleep.part'] : [] };
     });
-    return { slept, step: this.applyStep([...sets], []) };
+    if (atMidnight) {
+      sets.add(MIDNIGHT_DONE_FLAG).add(MIDNIGHT_COLD_FLAG);
+      this.calmUntilMs = nowMs + this.midnight.graceMs;
+    }
+    return {
+      slept,
+      step: this.applyStep([...sets], []),
+      time: end?.until ?? REST_MORNING_TIME,
+    };
+  }
+
+  private atHome([x, y, z]: readonly [number, number, number]): boolean {
+    const home = this.config.rules?.sleep?.home;
+    return home !== undefined && this.config.areas.contains(home, x, y, z);
+  }
+
+  /** Story 3 H4: whether the home's bowl is out since midnight. */
+  private get cold(): boolean {
+    return this.current.flags.has(MIDNIGHT_COLD_FLAG);
+  }
+
+  /** Story 3 H4: whether a fire lets nobody rest because the home's bowl is cold. */
+  readonly coldFire = (x: number, y: number, z: number): boolean =>
+    this.cold && this.atHome([x, y, z]);
+
+  /** Story 3 H4: somebody died: the bowl burns again, before anybody wakes; null: it does already. */
+  warmBowl(): StoryStep | null {
+    return this.cold ? this.applyStep([], [MIDNIGHT_COLD_FLAG]) : null;
+  }
+
+  /**
+   * Story 3 H4: what the Murklings at home are held to now (`CreatureSim.setMidnight`): fewer until
+   * the bowl burns, and none near in the first moments. Null: nothing.
+   */
+  midnightHold(nowMs: number): MidnightHold | null {
+    const calm = nowMs < this.calmUntilMs;
+    if (!this.cold && !calm) return null;
+    if (this.held?.calm !== calm || this.held.awake < Infinity !== this.cold)
+      this.held = { home: this.home, calm, awake: this.cold ? this.midnight.awake : Infinity };
+    return this.held;
+  }
+
+  /** Story 3 H4: the `feeds` of an action: whether a cell takes a block now; none in most stories. */
+  feeding(
+    actor: StoryPlayer,
+  ): ((x: number, y: number, z: number, block: number) => boolean) | undefined {
+    if (!this.config.feeds) return undefined;
+    return (x, y, z, block) => this.feedOf({ x, y, z, block }, actor) !== null;
+  }
+
+  /** An accepted `place` that fed a cell (Story 3 H4): its flags, written as a sign's `sets`. */
+  feed(cell: FedCell, actor: StoryPlayer): StoryStep | null {
+    const feed = this.feedOf(cell, actor);
+    return feed ? this.applyStep(feed.sets ?? [], feed.clears ?? []) : null;
+  }
+
+  private feedOf(cell: FedCell, actor: StoryPlayer): StoryFeed | null {
+    const { feeds, layout } = this.config;
+    if (!feeds || !layout) return null;
+    const ctx = this.context(actor);
+    return feedAt(feeds, layout, cell, cell.block, (rule) => evalCondition(rule, ctx));
   }
 
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */

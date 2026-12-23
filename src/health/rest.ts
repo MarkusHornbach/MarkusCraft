@@ -32,9 +32,16 @@ export function movedAway(spot: RestSpot, now: RestSpot): boolean {
 
 /**
  * What a `rest` decided: it only bound the point (day), started a rest, or was refused: an enemy
- * is near, or (Story 3 H3) a Murkling could stand near the fire.
+ * is near, or (Story 3 H3) a Murkling could stand near the fire, or (H4) the home's bowl is cold.
  */
-export type RestOutcome = 'day' | 'resting' | 'danger' | 'dark';
+export type RestOutcome = 'day' | 'resting' | 'danger' | 'dark' | 'cold';
+
+/** The outcomes that let nobody rest: a guest's screen learns them (`result.rest`). */
+export type RestRefusal = Exclude<RestOutcome, 'day' | 'resting'>;
+
+export function isRefusal(rest: unknown): rest is RestRefusal {
+  return rest === 'danger' || rest === 'dark' || rest === 'cold';
+}
 
 /**
  * What the use of a campfire with a story's fuel in the hand did (Trial 1c): a piece burned, or

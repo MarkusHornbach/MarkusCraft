@@ -24,6 +24,7 @@ import {
 import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
 import type { Condition } from './conditions';
+import { MIDNIGHT_COLD_FLAG } from './flags';
 import { STORY3_RULES, STORY3_SLEEP } from './story3/rules';
 import { enOnlyLines, enOnlyText } from '../text/text';
 
@@ -1070,7 +1071,7 @@ const HOME_DONE: Condition = {
 export const KIT_HOME: Story = {
   id: 'kit-home',
   name: enOnlyText('Test story: home'),
-  version: 1,
+  version: 2,
   // The flattest 61 × 61 blocks near a start: one step of height.
   seed: 5,
   base: { version: 2, options: FLAT_FEW },
@@ -1083,6 +1084,7 @@ export const KIT_HOME: Story = {
   areas: [
     // 12 blocks around the bowl (-12, 57, -72), 8 below to 24 above.
     { id: 'home', boxes: [{ from: [-24, 49, -84], to: [0, 81, -60] }] },
+    { id: 'bowl', boxes: [{ marker: 'home.hearth' }], protect: { always: true } },
     { id: 'night', boxes: [{ from: [-42, 53, -102], to: [18, 68, -42] }] },
   ],
   chests: [
@@ -1106,6 +1108,27 @@ export const KIT_HOME: Story = {
       once: true,
     },
     { id: 'home-done', when: HOME_DONE, set: ['home.done'], once: true },
+    {
+      id: 'first-dusk',
+      when: { all: [{ flag: 'home.haunted' }, { time: [0.5, 0] }] },
+      once: true,
+      say: {
+        en: 'It gets dark. Something small is moving near your home.',
+        de: 'Es wird dunkel. Bei deinem Zuhause bewegt sich etwas Kleines.',
+      },
+    },
+  ],
+  // H4: the bowl goes out at midnight; a log beside the fire, or where it was, lights it again.
+  appearing: [
+    { id: 'cold-bowl', at: 'home.bowl', block: Block.AIR, when: { flag: MIDNIGHT_COLD_FLAG } },
+  ],
+  feeds: [
+    {
+      at: 'home.log',
+      block: Block.LOG,
+      when: { flag: MIDNIGHT_COLD_FLAG },
+      clears: [MIDNIGHT_COLD_FLAG],
+    },
   ],
   dark: [
     {
@@ -1123,7 +1146,11 @@ export const KIT_HOME: Story = {
       ...STORY3_SLEEP,
       home: 'home',
       full: HOME_DONE,
-      marks: [{ when: HOME_DONE, sets: ['home.slept'] }],
+      midnight: { when: { flag: 'home.haunted' } },
+      marks: [
+        { when: HOME_DONE, sets: ['home.slept'] },
+        { when: { flag: 'home.haunted' }, sets: ['home.held'] },
+      ],
       says: {
         ...STORY3_SLEEP.says,
         part: {
@@ -1134,6 +1161,14 @@ export const KIT_HOME: Story = {
           en: 'You slept at home. You wake up whole.',
           de: 'Du hast zu Hause geschlafen. Du wachst ganz gesund auf.',
         },
+        midnight: {
+          en: 'It is midnight, and the fire bowl is cold.',
+          de: 'Es ist Mitternacht, und die Feuerschale ist kalt.',
+        },
+        cold: {
+          en: 'The fire bowl is cold. Feed it first.',
+          de: 'Die Feuerschale ist kalt. Leg zuerst Holz hinein.',
+        },
       },
     },
   },
@@ -1142,6 +1177,29 @@ export const KIT_HOME: Story = {
     tasks: [
       flagTask(1000, 'Test task: finish the home', 'home.done'),
       flagTask(1001, 'Test task: sleep at home', 'home.slept'),
+      // The storybook's task of section 9, in its words.
+      {
+        ...flagTask(1002, '', 'home.held'),
+        label: { en: 'Sleep through a night at home', de: 'Eine Nacht zu Hause durchschlafen' },
+        about: {
+          en: 'Sleep at the fire by your house until morning. Small ones came out of the Works. At night they stand in every dark corner there.',
+          de: 'Schlaf am Feuer bei deinem Haus bis zum Morgen. Kleine Wesen kamen aus den Works. Nachts stehen sie dort in jeder dunklen Ecke.',
+        },
+        hints: [
+          {
+            en: 'They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?',
+            de: 'Sie fürchten Licht und kommen durch keine Mauer. Geh am Abend um dein Zuhause: Wo ist es dunkel?',
+          },
+          {
+            en: 'The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log.',
+            de: 'Das Feuer hält sie neun Schritte fern. Es müssen zwölf sein, oder eine Mauer muss dazwischen stehen. Wird die Schale kalt, leg einen Stamm hinein.',
+          },
+          {
+            en: 'Set eight torches in a ring, eight steps from the fire bowl, and one beside it. Then use the bowl.',
+            de: 'Stell acht Fackeln in einen Ring, acht Schritte von der Feuerschale, und eine daneben. Dann benutze die Schale.',
+          },
+        ],
+      },
     ],
   },
   recipes: 'all',

@@ -27,6 +27,17 @@ export function inGround(ground: CreatureGround, x: number, y: number, z: number
   return false;
 }
 
+/** Whether two grounds share a cell. Allocates nothing. */
+export function groundsMeet(a: CreatureGround, b: CreatureGround): boolean {
+  for (const p of a)
+    for (const q of b) {
+      if (p.from[0] > q.to[0] || p.to[0] < q.from[0]) continue;
+      if (p.from[1] > q.to[1] || p.to[1] < q.from[1]) continue;
+      if (p.from[2] <= q.to[2] && p.to[2] >= q.from[2]) return true;
+    }
+  return false;
+}
+
 /** Whether feet at (x, y, z) stand in a cell of the ground. */
 export function feetInGround(
   ground: CreatureGround,

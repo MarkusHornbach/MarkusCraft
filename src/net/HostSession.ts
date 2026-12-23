@@ -20,6 +20,8 @@ import {
 import { storyStartRecord } from '../actions/storyStart';
 import { sweepKeepsakes } from '../actions/keepsakes';
 import {
+  type FedCell,
+  type Night,
   type SessionStory,
   type StoryPlayer,
   type StoryRead,
@@ -57,7 +59,7 @@ import {
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { REST_MORNING_TIME, SLEEP_DARK_STEPS } from '../game/config';
-import { type RestSpot, isNight, movedAway } from '../health/rest';
+import { type RestSpot, isNight, isRefusal, movedAway } from '../health/rest';
 import { isTargeted } from '../hunting/simReader';
 import { campfireStand } from '../health/respawn';
 import { withoutBinding } from '../actions/respawnBinding';
@@ -128,9 +130,9 @@ export type PeerEvent =
   | { kind: 'died'; id: number; name: string; cause: string }
   /**
    * Camp 1b: the set of resting players changed (`resting`: ids, everyone counted in `total`),
-   * or a rest skipped the night (`skipped`, the set is then empty).
+   * or a rest skipped the night (`skipped`: the set is then empty, `time` the new time of day).
    */
-  | { kind: 'rest'; resting: number[]; total: number; skipped: boolean };
+  | { kind: 'rest'; resting: number[]; total: number; skipped: boolean; time?: number };
 
 /** The flags of a player's pose: flying, and holding break on a block. */
 export interface PoseFlags {
@@ -1055,6 +1057,8 @@ export class HostSession {
       storyFlags: this.story?.flags,
       rules: this.story?.rules,
       protectedAt: this.story?.protection(this.storyPlayer(member)),
+      feeds: this.story?.feeding(this.storyPlayer(member)),
+      coldFire: this.story?.coldFire,
       keepLeaf: this.keepLeaf,
       time: this.timeOfDay(now),
       targeted: this.creatures ? isTargeted(this.creatures.sim, member.id) : false,
@@ -1109,10 +1113,12 @@ export class HostSession {
     let read: StoryRead | null = null;
     let hint = false;
     if (beaten !== null) this.hostBeaten(member, beaten);
+    if (result.ok && result.death) this.storyStep(member, (story) => story.warmBowl());
     if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
     else if (result.ok && action.kind === 'hint') this.hostHint(member, action.task);
     else if (result.ok && action.kind === 'rest')
       hint = this.hostFireHint(member, result.fire === 'fed');
+    else if (result.ok && result.fed) this.hostFeed(member, result.fed);
     else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
       this.o.listener.onResult(action, result);
@@ -1136,7 +1142,7 @@ export class HostSession {
         ...hitField,
         ...signField,
         ...newestField,
-        ...(result.rest === 'danger' || result.rest === 'dark' ? { rest: result.rest } : {}),
+        ...(result.rest && isRefusal(result.rest) ? { rest: result.rest } : {}),
       });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
@@ -1246,12 +1252,14 @@ export class HostSession {
       this.restAnnounced = [];
       const sleepers = [...this.members.values()];
       if (this.story) this.story.time = this.timeOfDay();
-      const night = this.story?.sleep(sleepers.map((m) => this.storyPlayer(m))) ?? null;
-      this.setTime(REST_MORNING_TIME);
+      const players = sleepers.map((m) => this.storyPlayer(m));
+      const night = this.story?.sleep(players, this.o.clock()) ?? null;
+      const time = night?.time ?? REST_MORNING_TIME;
+      this.setTime(time);
       for (const member of this.members.values()) {
-        this.send(member, { t: 'rest', resting: [], time: REST_MORNING_TIME });
+        this.send(member, { t: 'rest', resting: [], time });
       }
-      this.o.listener.onPeer({ kind: 'rest', resting: [], total, skipped: true });
+      this.o.listener.onPeer({ kind: 'rest', resting: [], total, skipped: true, time });
       if (night) this.wake(sleepers, night);
       return;
     }
@@ -1267,10 +1275,7 @@ export class HostSession {
   }
 
   /** Story 3 H3: what the night gave each player: health, the flags for all, its own words. */
-  private wake(
-    sleepers: readonly Member[],
-    { slept, step }: NonNullable<ReturnType<StoryRunner['sleep']>>,
-  ): void {
+  private wake(sleepers: readonly Member[], { slept, step }: Night): void {
     sleepers.forEach((member, i) => {
       if (slept[i].record !== member.record) this.setRecord(member, slept[i].record);
     });
@@ -1345,6 +1350,8 @@ export class HostSession {
     member.vitals = out.vitals;
     if (out.record !== member.record) this.setRecord(member, out.record);
     if (!out.died) return false;
+    // Story 3 H4: a cold bowl burns before the player wakes at it.
+    this.storyStep(member, (story) => story.warmBowl());
     // No result tells this player: its screen learns the death like the others.
     if (member === this.self) this.o.listener.onDeath?.(out.died);
     this.announceDeath(member, out.died, true);
@@ -1600,6 +1607,21 @@ export class HostSession {
     this.runSettle(batch);
     this.endStory(batch);
     return step !== null;
+  }
+
+  /** Story 3 H4: a block fed to a cell of the story: its flags go out like any flag change. */
+  private hostFeed(member: Member, cell: FedCell): void {
+    this.storyStep(member, (story) => story.feed(cell, this.storyPlayer(member)));
+  }
+
+  /** One flag step of the runner outside its triggers, then the settle, reported once. */
+  private storyStep(member: Member, change: (story: StoryRunner) => StoryStep | null): void {
+    const batch = this.beginStory(member);
+    if (!this.story || !batch) return;
+    const step = change(this.story);
+    if (step) this.storyRound(batch, step);
+    this.runSettle(batch);
+    this.endStory(batch);
   }
 
   /** What a death cost the player, for its waking (Trial 1c). */
@@ -1913,6 +1935,8 @@ export class HostSession {
       m.target = adventure && screen && now >= m.deadUntilMs;
     }
     creatures.sim.setTime(this.timeOfDay(now));
+    if (this.story?.rules?.sleep?.midnight)
+      creatures.sim.setMidnight(this.story.midnightHold(this.o.clock()));
     creatures.advance(now, this.memberList);
     // A wind-up or a slam goes to the guests at once (the early wind-up).
     if (creatures.urgent.size > 0) {

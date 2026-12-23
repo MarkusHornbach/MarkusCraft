@@ -35,8 +35,23 @@ export interface SleepRules {
   readonly full?: Condition;
   /** Flags set by a night slept at home while a condition holds. */
   readonly marks?: readonly { readonly when: Condition; readonly sets: readonly string[] }[];
-  /** Notices: the first night that gave a part (once in a world), each full one, the refusal. */
-  readonly says: { readonly part: HelpText; readonly full?: HelpText; readonly dark: HelpText };
+  /**
+   * Story 3 H4: the first rest at a home fire while `when` holds ends at midnight with the bowl
+   * cold, once in a world (`MidnightRules`, `src/story/midnight.ts`). Until the bowl burns again
+   * nobody rests at home. `marks` wait for a night after it.
+   */
+  readonly midnight?: { readonly when: Condition };
+  /**
+   * Notices: the first night that gave a part (once in a world), each full one, the refusal; and
+   * with `midnight` that waking, and the refusal while the bowl is cold.
+   */
+  readonly says: {
+    readonly part: HelpText;
+    readonly full?: HelpText;
+    readonly dark: HelpText;
+    readonly midnight?: HelpText;
+    readonly cold?: HelpText;
+  };
 }
 
 /**

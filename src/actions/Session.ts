@@ -27,9 +27,11 @@ import type { SignView } from '../story/signs';
 import { isEditedCell } from '../world/leafDecay';
 import type { PlacedStoryCamp } from '../story/camps';
 import type { ConditionContext } from '../story/conditions';
-import type { FlagChange, StoryState } from '../story/triggers';
+import type { FlagChange, StoryState, StoryStep } from '../story/triggers';
 import { sweepKeepsakes } from './keepsakes';
 import {
+  type FedCell,
+  type Night,
   type SessionStory,
   type StoryPlayer,
   StoryRunner,
@@ -321,6 +323,8 @@ export class LocalSession implements Session {
     );
     const appeared = this.runner?.appear(this.player(feet)) ?? [];
     if (appeared.length > 0) this.setBlocks(appeared);
+    if (this.runner?.rules?.sleep?.midnight)
+      this.host.creatures?.()?.setMidnight(this.runner.midnightHold(this.host.nowMs()));
   }
 
   /** Blocks of the world changed (Story 3 H3; the test tool sets them past the session). */
@@ -365,6 +369,18 @@ export class LocalSession implements Session {
     this.stepFlags();
   }
 
+  /** Story 3 H4: a block fed to a cell of the story: its flags, reported like a sign's. */
+  private feed(cell: FedCell): void {
+    this.flagStep(this.runner?.feed(cell, this.player(this.host.pose())) ?? null);
+  }
+
+  /** Reports flags the runner changed outside a settle; the book sees them. */
+  private flagStep(step: StoryStep | null): void {
+    if (!step) return;
+    this.listener.onFlags?.(step.state.flags, step.changes, [], []);
+    this.stepFlags();
+  }
+
   /** Trial 1c: the first fire used with fuel carried in this world: its hint is due. */
   private fireHint(fed: boolean): boolean {
     const step = this.runner?.fireHint(this.current, fed);
@@ -375,7 +391,7 @@ export class LocalSession implements Session {
   }
 
   /** Story 3 H3: what the night gave: health, flags, and the words to say. */
-  private wake({ slept, step }: NonNullable<ReturnType<StoryRunner['sleep']>>) {
+  private wake({ slept, step }: Night) {
     const [{ record, tells }] = slept;
     if (record !== this.current) {
       this.current = record;
@@ -517,6 +533,10 @@ export class LocalSession implements Session {
     }
     if (out.died) {
       this.listener.onDeath?.(out.died);
+      // Story 3 H4: the bowl burns before the player wakes at it.
+      const step = this.runner?.warmBowl() ?? null;
+      this.flagStep(step);
+      if (step) this.settleStory(this.host.pose());
       this.tell(this.deathTells(out.foodLost === true));
     }
     return out.died !== null;
@@ -587,6 +607,8 @@ export class LocalSession implements Session {
       creatures: sim ? simReader(sim) : undefined,
       tables: this.tables,
       protectedAt: this.runner?.protection(this.player(pose)),
+      feeds: this.runner?.feeding(this.player(pose)),
+      coldFire: this.runner?.coldFire,
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
       rules: this.runner?.rules,
@@ -622,16 +644,20 @@ export class LocalSession implements Session {
     // Camp 1b: alone, the one player resting is every player: the night is skipped at once.
     let slept: readonly TellCode[] = [];
     if (result.ok && result.rest === 'resting') {
-      const night = this.runner?.sleep([this.player(pose)]) ?? null;
-      this.dayTime = REST_MORNING_TIME;
       // The story step that follows judges the new time at once.
-      if (this.runner) this.runner.time = REST_MORNING_TIME;
-      this.listener.onTime?.(REST_MORNING_TIME);
+      if (this.runner) this.runner.time = ctx.time ?? this.runner.time;
+      const night = this.runner?.sleep([this.player(pose)], this.host.nowMs()) ?? null;
+      const time = night?.time ?? REST_MORNING_TIME;
+      this.dayTime = time;
+      if (this.runner) this.runner.time = time;
+      this.listener.onTime?.(time);
       if (night) slept = this.wake(night);
     }
     for (const event of events) this.step(event);
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
     if (result.ok && decoded.action.kind === 'hint') this.openHint(decoded.action.task);
+    if (result.ok && result.fed) this.feed(result.fed);
+    if (result.ok && result.death) this.flagStep(this.runner?.warmBowl() ?? null);
     if (beaten !== null) this.beatCamp(beaten);
     const hint =
       result.ok && decoded.action.kind === 'rest' && this.fireHint(result.fire === 'fed');

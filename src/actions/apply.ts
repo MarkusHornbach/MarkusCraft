@@ -153,6 +153,11 @@ export interface ActionContext {
    * a named open cell of the area allows.
    */
   protectedAt?: (x: number, y: number, z: number, edit?: CellEdit) => boolean;
+  /**
+   * Story 3 H4: whether a cell of the story takes this block now and uses it up (a log for a fire
+   * bowl). Only the sessions build it; asked before `protectedAt`.
+   */
+  feeds?: (x: number, y: number, z: number, block: number) => boolean;
   /** Trial 1a: the story's own body rules; absent: the adventure's. */
   rules?: StoryRules;
   /**
@@ -175,6 +180,8 @@ export interface ActionContext {
    * build it, in a story with `sleep` rules. Asked at most once per `rest`.
    */
   darkNear?: (x: number, y: number, z: number) => boolean;
+  /** Story 3 H4: whether no fire here lets anybody rest: the home's bowl is cold since midnight. */
+  coldFire?: (x: number, y: number, z: number) => boolean;
   /** Whether the world's story allows campfires (Camp 1b); absent or true: yes. */
   campfires?: boolean;
 }
@@ -227,6 +234,8 @@ export type ActionResult =
       rest?: RestOutcome;
       /** `rest` with a story's fuel in the hand (Trial 1c): what feeding the fire did. */
       fire?: FireOutcome;
+      /** `place` (Story 3 H4): the block was not set but fed to the story's cell. */
+      fed?: { x: number; y: number; z: number; block: number };
       /** `break` (Camp 1b): cells whose campfire this break removed (bindings to them end). */
       campfires?: [number, number, number][];
     }
@@ -482,6 +491,12 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       if (problem) return reject(problem);
       const stack = ctx.record.slots[action.slot];
       const block = stack ? (getItemDef(stack.item)?.block ?? null) : null;
+      if (stack && block !== null && ctx.feeds?.(x, y, z, block)) {
+        const slots = removeItems(ctx.record.slots, action.slot, 1);
+        if (!slots) return reject('missing');
+        const player = { ...ctx.record, slots, breaking: null };
+        return { ok: true, blocks: [], player, notices: [], fed: { x, y, z, block } };
+      }
       const edit: CellEdit | undefined = block === null ? undefined : { kind: 'place', block };
       if (ctx.protectedAt?.(x, y, z, edit)) return reject('protected');
       if (!stack || stack.count < 1) return reject('missing');
@@ -698,11 +713,15 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       let rest: RestOutcome = 'day';
       if (ctx.time !== undefined && isNight(ctx.time)) {
         // Creative has no health and no danger.
+        // Story 3 H4: what has to be done comes first, whatever else is in the way.
+        const cold = ctx.coldFire?.(x, y, z) === true;
         const danger =
+          !cold &&
           ctx.mode === 'gathering' &&
           inDanger(ctx.vitals ?? FRESH_VITALS, nowMs, ctx.targeted === true);
-        const dark = !danger && ctx.mode === 'gathering' && ctx.darkNear?.(x, y, z) === true;
-        rest = danger ? 'danger' : dark ? 'dark' : 'resting';
+        const dark =
+          !cold && !danger && ctx.mode === 'gathering' && ctx.darkNear?.(x, y, z) === true;
+        rest = cold ? 'cold' : danger ? 'danger' : dark ? 'dark' : 'resting';
       }
       return { ok: true, blocks: [], player, notices: [], rest };
     }
