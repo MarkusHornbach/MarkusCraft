@@ -833,6 +833,35 @@ function feed(ctx: ActionContext, bound: PlayerRecord | null, nowMs: number): Ac
 }
 
 /**
+ * A killed creature's drops, `times` over, into a player's slots: the killer's, and in a room
+ * of a story with `shareDrops` everyone else's who hit it (Story 3 H1). What does not fit is
+ * lost, since nothing lies on the ground.
+ */
+export function takeDrops(
+  from: PlayerRecord['slots'],
+  creature: { readonly species: number; readonly tier?: number },
+  times: number,
+  foodMax: number | undefined,
+): { slots: PlayerRecord['slots']; notices: Notice[]; lost: boolean; foodLeft: boolean } {
+  let slots = from;
+  const notices: Notice[] = [];
+  let lost = false;
+  let foodLeft = false;
+  if (times === 0) return { slots, notices, lost, foodLeft };
+  for (const drop of huntDropsOf(creature.species, creature.tier)) {
+    const count = drop.count * times;
+    // Trial 1c: food beyond the limit is lost too.
+    const take = allowedCount(slots, drop.item, count, foodMax);
+    if (take < count) foodLeft = true;
+    const added = addItems(slots, drop.item, take);
+    if (added.left > 0) lost = true;
+    if (added.left < take) noteItem(notices, drop.item, take - added.left);
+    slots = added.slots;
+  }
+  return { slots, notices, lost, foodLeft };
+}
+
+/**
  * `hit` (Phase 9 part C): the creature must be there and not dying (`gone`), its box within
  * reach of the eye (`reach`), the last hit at least the cooldown minus the slack ago
  * (`early`). Adventure: the held item's damage, the drops into the inventory on a kill
@@ -876,23 +905,13 @@ function applyHit(ctx: ActionContext, id: number, nowMs: number): ActionResult {
   }
   const damage = hitDamageOf(held, target.species, ctx.rules);
   const killed = damage >= target.health;
-  let slots = ctx.record.slots;
-  const notices: Notice[] = [];
-  let lost = false;
-  let foodLeft = false;
-  if (killed) {
-    for (const drop of huntDropsOf(target.species, target.tier)) {
-      const count = drop.count * (target.drops ?? 1);
-      if (count === 0) continue;
-      // Trial 1c: food beyond the limit is lost, since nothing lies on the ground.
-      const take = allowedCount(slots, drop.item, count, foodMaxOf(ctx));
-      if (take < count) foodLeft = true;
-      const added = addItems(slots, drop.item, take);
-      if (added.left > 0) lost = true;
-      if (added.left < take) noteItem(notices, drop.item, take - added.left);
-      slots = added.slots;
-    }
-  }
+  const times = killed ? (target.drops ?? 1) : 0;
+  const { slots, notices, lost, foodLeft } = takeDrops(
+    ctx.record.slots,
+    target,
+    times,
+    foodMaxOf(ctx),
+  );
   // A hit ends a break in progress, like any other use of the hand.
   const player: PlayerRecord = { ...ctx.record, slots, breaking: null };
   return {

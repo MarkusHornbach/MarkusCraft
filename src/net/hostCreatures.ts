@@ -25,6 +25,7 @@ import {
 } from '../creatures/brain';
 import { boxGap } from '../enemies/hostile';
 import { maxHealthOf } from '../guards/stats';
+import { SOLO_PLAYER } from '../actions/Session';
 import type { Damage } from '../health/health';
 import type { CreatureReader } from '../hunting/attack';
 import { PositionHistory } from '../hunting/history';
@@ -91,6 +92,9 @@ export interface RoomStrikeStats {
   /** Strikes on guests that a pose in the grace window turned into a miss. */
   dodged: number;
 }
+
+/** The host's own player id in its room (`HostSession`). */
+export const HOST_PLAYER = 1;
 
 /** Slots of the view's chunk cache (direct-mapped on the low bits of cx, cz). */
 const SLOT_BITS = 3;
@@ -280,11 +284,14 @@ export class HostCreatures {
     this.history = new PositionHistory(sim);
     this.reader = simReader(sim);
     this.rewindReader = this.history.reader();
+    // Story 3 H1: what the single player hit counts for the host.
+    sim.renameStrikers((id) => (id === SOLO_PLAYER ? HOST_PLAYER : null));
   }
 
   /** The room closed: strikes still held are dropped (the screen's sim goes on alone). */
   release(): void {
     this.held.length = 0;
+    this.sim.renameStrikers((id) => (id === HOST_PLAYER ? SOLO_PLAYER : null));
   }
 
   /**
@@ -614,6 +621,7 @@ export class HostCreatures {
   forget(id: number): void {
     this.interest.delete(id);
     this.lastSent.delete(id);
+    this.sim.renameStrikers((striker) => (striker === id ? null : striker));
   }
 
   /** Creature ids a guest holds now (tests). */

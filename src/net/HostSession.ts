@@ -2,7 +2,7 @@
 // with `applyAction` against the acting player, the relay of blocks and poses, and the
 // time of day. Pure: a later Node host can run it with any `Connection`.
 import { type Action, type HurtAction, decodeAction } from '../actions/actions';
-import { type BlockChange, applyAction, heldItem } from '../actions/apply';
+import { type BlockChange, applyAction, heldItem, takeDrops } from '../actions/apply';
 import {
   EMPTY_PROGRESS,
   type ProgressOutcome,
@@ -1079,7 +1079,10 @@ export class HostSession {
         const { id, damage, killed, fromX, fromZ } = result.creature;
         this.creatures.sim.applyHit(id, { damage, killed, fromX, fromZ, by: member.id });
         this.creatures.noteHit(id);
-        if (killed) beaten = this.creatures.sim.campDown(id);
+        if (killed) {
+          this.shareDrops(member, id, changed);
+          beaten = this.creatures.sim.campDown(id);
+        }
         hit = true;
       }
       if (result.player) {
@@ -1136,6 +1139,26 @@ export class HostSession {
     // The player's own screen learnt it from the result; the others get the notice.
     if (result.ok && result.death) this.announceDeath(member, result.death.cause, false);
     if (hit) this.sendCreatures(now);
+  }
+
+  /**
+   * Story 3 H1 (`StoryRules.shareDrops`): the drops of a hostile creature the actor just killed
+   * for everyone else who hit it, the dead too.
+   */
+  private shareDrops(actor: Member, id: number, changed: Set<Member>): void {
+    const rules = this.story?.rules;
+    const sim = this.creatures?.sim;
+    const c = sim?.get(id);
+    if (!rules?.shareDrops || !sim || !c?.species.hostile || this.o.mode !== 'gathering') return;
+    const dead = { species: c.species.id, tier: c.tier };
+    for (const striker of sim.strikersOf(id)) {
+      const member = this.members.get(striker);
+      if (!member || member === actor) continue;
+      const { slots } = takeDrops(member.record.slots, dead, sim.dropsOf(c), rules.foodMax);
+      if (slots === member.record.slots) continue;
+      member.record = { ...member.record, slots };
+      changed.add(member);
+    }
   }
 
   // --- the campfire (Camp 1b) ----------------------------------------------------------

@@ -104,6 +104,8 @@ interface CampEntry {
    * nothing comes back to it.
    */
   leaving: boolean;
+  /** Story 3 H1: closed grounds: who hit any creature of the camp since it was last whole. */
+  readonly strikers: Set<number>;
   /** Trial 1d: the pack of a story's dark area, which decides for its Murklings; else null. */
   pack: DarkPack | null;
 }
@@ -339,6 +341,7 @@ export class CreatureSim {
   applyHit(id: number, hit: CreatureHit): boolean {
     const c = this.get(id);
     if (!c || c.state === CreatureState.DYING) return false;
+    this.noteStriker(c, hit.by ?? 0);
     c.health = hit.killed ? 0 : Math.max(1, c.health - hit.damage);
     c.hurtUntilMs = this.nowMs + CREATURE_HURT_FLASH_MS;
     if (hit.killed) {
@@ -405,6 +408,54 @@ export class CreatureSim {
     const e = this.byId.get(c.campId);
     if (!e?.camp.ground) return 1;
     return this.allDown(e, c.id) ? e.camp.count : 0;
+  }
+
+  /**
+   * Story 3 H1: before a hit counts: who hit it, or on a closed ground any creature of its
+   * camp. Whoever hit something that is whole again since has hit nothing (it gave up, its
+   * ground stood empty, another creature took its place).
+   */
+  private noteStriker(c: Creature, by: number): void {
+    const e = this.byId.get(c.campId);
+    const grounded = e?.camp.ground !== undefined;
+    const strikers = e && grounded ? e.strikers : c.strikers;
+    if (grounded && e ? this.isWhole(e) : c.health >= c.fight.health) strikers.clear();
+    strikers.add(by);
+  }
+
+  /** Whether no creature of a closed ground's camp is dead or wounded. */
+  private isWhole(e: CampEntry): boolean {
+    for (let slot = 0; slot < e.camp.count; slot++) {
+      const id = creatureIdOf(e.camp.id, slot);
+      const c = this.get(id);
+      if (!c && this.due.get(id) === Infinity) return false;
+      if (c && c.health < c.fight.health) return false;
+    }
+    return true;
+  }
+
+  /** Story 3 H1: the player ids that share a creature's drops (`StoryRules.shareDrops`). */
+  strikersOf(id: number): number[] {
+    const c = this.get(id);
+    const e = c ? this.byId.get(c.campId) : undefined;
+    return [...((e?.camp.ground ? e.strikers : c?.strikers) ?? [])];
+  }
+
+  /**
+   * Story 3 H1: other player ids from now on (a room opens or closes, a player leaves); null
+   * drops the id.
+   */
+  renameStrikers(rename: (id: number) => number | null): void {
+    const renamed = (strikers: Set<number>): void => {
+      const ids = [...strikers];
+      strikers.clear();
+      for (const id of ids) {
+        const next = rename(id);
+        if (next !== null) strikers.add(next);
+      }
+    };
+    for (const e of new Set([...this.byId.values(), ...this.storyCamps])) renamed(e.strikers);
+    for (let i = 0; i < this.count; i++) renamed(this.creatures[i].strikers);
   }
 
   /** Whether every creature of a camp is dead, `except` (an id) counted as dead. */
@@ -671,6 +722,7 @@ export class CreatureSim {
       test,
       lastWindupMs: -Infinity,
       leaving: false,
+      strikers: new Set(),
       pack: null,
     };
   }

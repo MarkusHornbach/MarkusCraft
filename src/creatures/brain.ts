@@ -146,6 +146,11 @@ export class Creature implements CreatureBody {
   snapped = false;
   /** Health (Phase 9 part C); a new creature has its species' health. */
   health = 0;
+  /**
+   * Story 3 H1: the player ids that hit it since it was last whole (`CreatureSim.strikersOf`
+   * reads them; a camp on a closed ground keeps its own).
+   */
+  readonly strikers = new Set<number>();
   /** Sim time (ms) until which the hit tint shows. */
   hurtUntilMs = -1;
   /** Sim time (ms) at which a dying creature is removed. */

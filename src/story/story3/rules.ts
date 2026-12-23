@@ -44,4 +44,6 @@ export const STORY3_RULES: StoryRules = {
     },
   },
   foodMax: STORY3_FOOD_MAX,
+  // Heartwood is for everyone who fought for it.
+  shareDrops: true,
 };

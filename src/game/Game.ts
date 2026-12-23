@@ -2141,7 +2141,8 @@ export class Game {
       {
         world: () => this.world,
         worldName: () => this.meta?.name ?? null,
-        roomsAllowed: () => this.story?.rooms !== false,
+        // Story 3 H1: a spec may open the trial to others before its menus offer it.
+        roomsAllowed: () => this.params.test || this.story?.rooms !== false,
         mode: () => this.gameMode,
         record: () => this.session.record,
         pose: () => {

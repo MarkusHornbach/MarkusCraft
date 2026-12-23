@@ -252,7 +252,8 @@
         "e2e/guideSites.spec.ts",
         "e2e/signs.spec.ts",
         "e2e/kitAll.spec.ts",
-        "e2e/mpStory.spec.ts"
+        "e2e/mpStory.spec.ts",
+        "e2e/mpTrial.spec.ts"
       ],
       "rank": 1
     },

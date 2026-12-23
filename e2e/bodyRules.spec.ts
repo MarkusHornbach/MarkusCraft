@@ -140,7 +140,7 @@ test('Trial 1c: a story played alone offers no room in its pause menu and opens 
   await pauseWithMouse(page);
   await expect(page.locator('.pause-screen')).toBeVisible();
   await expect(page.locator('.room-panel, .room-open-button')).toHaveCount(0);
-  await openGame(page, { story: 'kit-body' });
+  // Outside test mode only: a spec may open such a story to others (Story 3 H1).
   const refused = await page.evaluate(() =>
     window.__mc.net.host({ code: 'BEN567' }).then(
       () => 'opened',
