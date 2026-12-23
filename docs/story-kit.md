@@ -72,20 +72,22 @@ intros, task labels, `about`, hints and the ending. `storyTexts(story)` (`src/st
 
 One language for triggers and map rules. The leaves:
 
-| Leaf                                                                                        | Holds when                                                           |
-| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `{ flag: 'a.entered' }`                                                                     | the flag is set in this world                                        |
-| `{ inArea: 'area-a' }`                                                                      | the player's feet cell lies in one of the area's boxes               |
-| `{ time: [0.45, 0.6] }`                                                                     | the time of day is in `[from, to)`; `[0.9, 0.1]` wraps past midnight |
-| `{ hasItem: 6 }`                                                                            | an item with this id is in the bar or the inventory                  |
-| `{ taskDone: 1002 }`                                                                        | the book has this task done                                          |
-| `{ blockAt: 'altar.socket', block: 25 }`                                                    | the block in that cell (a marker's lowest cell) has this id          |
-| `{ huntReached: 2 }`                                                                        | the book has a hunt task of this species whose chapter is reached    |
-| `{ chapterReached: 1001 }`, `{ level: 3 }`, `{ mode: 'gathering' }`, `{ storyWorld: true }` | as named                                                             |
+| Leaf                                                                                        | Holds when                                                                                   |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `{ flag: 'a.entered' }`                                                                     | the flag is set in this world                                                                |
+| `{ inArea: 'area-a' }`                                                                      | the player's feet cell lies in one of the area's boxes                                       |
+| `{ time: [0.45, 0.6] }`                                                                     | the time of day is in `[from, to)`; `[0.9, 0.1]` wraps past midnight                         |
+| `{ hasItem: 6 }`                                                                            | an item with this id is in the bar or the inventory                                          |
+| `{ taskDone: 1002 }`                                                                        | the book has this task done                                                                  |
+| `{ blockAt: 'altar.socket', block: 25 }`                                                    | the block in that cell (a marker's lowest cell) has this id                                  |
+| `{ covered: 'hut.floor', atLeast: 27, up: 8 }`                                              | so many of the marker's cells have a solid block among the `up` cells above                  |
+| `{ blockIn: 'home', block: 9 }`                                                             | a player placed such a block in the area and it still stands (templates' blocks never count) |
+| `{ huntReached: 2 }`                                                                        | the book has a hunt task of this species whose chapter is reached                            |
+| `{ chapterReached: 1001 }`, `{ level: 3 }`, `{ mode: 'gathering' }`, `{ storyWorld: true }` | as named                                                                                     |
 
 Combine with `{ all: [...] }`, `{ any: [...] }` and `{ not: ... }`. The map's leaves
 (`feature`, `tracked`, `playerRing`, `generator`, `inRoom`, `hasTarget`, `always`) exist
-too; `checkStory` refuses those a trigger cannot use. `pressed` (Trial 1a) only in triggers, signs and
+too; `checkStory` refuses those a trigger cannot use. `pressed` (Trial 1a), `covered` and `blockIn` (Story 3 H3) only in triggers, signs and
 appearing blocks; `blockAt` (Story 1a) only in triggers
 and signs: never in a camp's `while`, a mark's `reveal`, an area's `protect` or a map rule;
 a chunk that is not loaded never holds it.
@@ -252,6 +254,9 @@ solid face beside it fails the run).
 healMs, hint }` (the item that feeds a campfire, the time to full, the one-time hint), `death: { historyMs,
 minHealth, says: { food, plain, atFire } }` (what a death costs and says), `foodMax` (pieces of food carried).
   Texts are at most 80 characters. A fixed fire is a campfire block in a template inside a protected area.
+- **Sleep (Story 3 H3):** `sleep: { part, home, full, marks, says: { part, full, dark } }`: a night by a fire gives `part` of full health
+  (0.5 = half); at a fire in the area `home` while `full` holds it fills. `marks: [{ when, sets }]` set flags after a night at home. Where a
+  Murkling could stand within 12 steps of the fire nobody sleeps (`says.dark`). `KIT_HOME` (`kit-home`) shows it.
 - **Alone only:** `rooms: false` on the story: no room can be opened. `KIT_BODY` (`kit-body`) shows both.
 
 `KIT_PLATES` (lab scenario `plates`) shows all of it. In a room: "Stories in rooms".
@@ -268,6 +273,8 @@ them holds at most `DARK_GRID_MAX` (60 000) cells. What to know when building on
   more from 7 steps on.
 - **Glass** lets the player see them and lets neither side strike.
 - A light the player sets keeps its cells free for good: leave the ground unprotected or name `open` cells for torches.
+- **Outdoors (Story 3 H3):** `night: true` (only at night), `onFoot: true` (only ground one can walk to from the edge of the box: never a roof,
+  a tree or a closed room; use both on open land), `when: { flag: … }` (only while it holds; world leaves, no `time`).
 - `checkStory` refuses an unknown area, a count outside 1 to 6, too large a box, and a Murkling as a camp.
 
 `KIT_DARK` (`kit-dark`; lab `murklings`, `murkling-window`) shows all of it (played alone). In a room: "Stories in rooms".
@@ -390,22 +397,23 @@ A story world can be opened to others like any world ("Playing together" in its 
 menu); up to four players play it. The host runs the story, guests show what it sends. No
 story needs a change for it, but write with these rules in mind:
 
-| Element                                                                | In a room                                                                                      |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Trigger `when`                                                         | holds when it holds for at least one player (each player whole); fires on that edge            |
-| `inArea`, `hasItem`, `level`, `feature`, `playerRing`                  | that player's own; never under `not` in a trigger (`checkStory`)                               |
-| `flag`, `time`, `taskDone`, `chapterReached`, `huntReached`, `blockAt` | the world's (the room's time of day, the shared book, any chunk)                               |
-| `say`                                                                  | shown once on every screen                                                                     |
-| `protect`                                                              | for the player who acts; each screen shows its own zones                                       |
-| Sign text                                                              | for the reader, with the flags before the read; only the reader sees the panel; `sets` for all |
-| Story chest                                                            | one chest for everyone: whoever takes first                                                    |
-| `keepsakes`                                                            | a guest who leaves gives them back into their chest                                            |
-| `appearing`                                                            | the same on every screen; waits while anyone stands in the cell                                |
-| `rules.shareDrops`                                                     | everyone who hit a hostile creature gets its drops; absent: the last hit                       |
-| `dark`                                                                 | the same Murklings for everyone, also where only a guest is; by the room's time of day         |
-| Camp `while`                                                           | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
-| Mark `reveal`                                                          | each screen with its own player                                                                |
-| Flag task                                                              | the shared book; the finishing player's name in the notice                                     |
+| Element                                                                                      | In a room                                                                                      |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Trigger `when`                                                                               | holds when it holds for at least one player (each player whole); fires on that edge            |
+| `inArea`, `hasItem`, `level`, `feature`, `playerRing`                                        | that player's own; never under `not` in a trigger (`checkStory`)                               |
+| `flag`, `time`, `taskDone`, `chapterReached`, `huntReached`, `blockAt`, `covered`, `blockIn` | the world's (the room's time of day, the shared book, any chunk)                               |
+| `say`                                                                                        | shown once on every screen                                                                     |
+| `protect`                                                                                    | for the player who acts; each screen shows its own zones                                       |
+| Sign text                                                                                    | for the reader, with the flags before the read; only the reader sees the panel; `sets` for all |
+| Story chest                                                                                  | one chest for everyone: whoever takes first                                                    |
+| `keepsakes`                                                                                  | a guest who leaves gives them back into their chest                                            |
+| `appearing`                                                                                  | the same on every screen; waits while anyone stands in the cell                                |
+| `rules.shareDrops`                                                                           | everyone who hit a hostile creature gets its drops; absent: the last hit                       |
+| `rules.sleep`                                                                                | everyone must rest; each gets what their own fire gives                                        |
+| `dark`                                                                                       | the same Murklings for everyone, also where only a guest is; by the room's time of day         |
+| Camp `while`                                                                                 | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
+| Mark `reveal`                                                                                | each screen with its own player                                                                |
+| Flag task                                                                                    | the shared book; the finishing player's name in the notice                                     |
 
 So `all: [inArea, hasItem]` means one player in the area holding the item; a trigger that
 set a flag for one player has set it for everyone. **`blockAt` differs alone and in a

@@ -61,7 +61,7 @@ export const STORY_3_TRIAL: Story = {
     de: 'Eine kurze Probe: ein verschlossener Hof, zwei alte Stimmen und das Dunkel darunter.',
   },
   listed: true,
-  version: 8,
+  version: 9,
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,

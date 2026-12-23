@@ -76,7 +76,7 @@ describe('the German texts of the listed stories (Language 1c)', () => {
 
   it('AC4.5: a translation is no new version', () => {
     // 8: rooms (Story 3 H2).
-    expect([STORY_2.version, STORY_2.resetBelow, STORY_3_TRIAL.version]).toEqual([2, 2, 8]);
+    expect([STORY_2.version, STORY_2.resetBelow, STORY_3_TRIAL.version]).toEqual([2, 2, 9]);
   });
 });
 

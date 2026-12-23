@@ -161,3 +161,5 @@ flags set and never read. Trial 1a: open cells (protected area, inside it, place
 protected areas, no cell twice, none in or under an open cell or on a plate, world leaves), rules.
 Trial 1b: a `ground` is a known area round the camp's cell, for a hostile species, its flag a valid name
 that no trigger or sign writes; `campBeaten` names a camp with a ground, refused in map rules.
+Story 3 H3: `covered` (known marker, `atLeast` up to its cells, `up` up to `STORY_ROOF_UP_MAX`) and `blockIn` (known area, placeable block)
+only where `pressed` may stand and in sleep rules; a dark area's `when` has world leaves without `time`; `sleep`: `part` 0–1, `full` needs `home` and its words, marks set valid flags.
