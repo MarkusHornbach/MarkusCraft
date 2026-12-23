@@ -4,7 +4,12 @@ import { ringOf } from '../creatures/species';
 import { HINT_LEVELS, hintFlag, hintLevelsOpen } from '../progress/guide';
 import type { WorldProgress } from '../progress/progress';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
-import { type AppearingChange, AppearingBlocks, type StoryAppearing } from '../story/appearing';
+import {
+  type AppearingChange,
+  AppearingBlocks,
+  type StoryAppearing,
+  appearingCells,
+} from '../story/appearing';
 import { AreaIndex, type CellEdit, type ProtectionLookup } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
@@ -250,11 +255,13 @@ export class StoryRunner {
       config.appearing && config.appearing.length > 0 && config.layout
         ? new AppearingBlocks(config.appearing, config.layout)
         : null;
-    this.places = config.layout
+    const layout = config.layout;
+    this.places = layout
       ? new StoryPlaces(
-          config.layout,
+          layout,
           (x, y, z) => env.cell?.(x, y, z) ?? null,
           () => env.edits?.(),
+          (config.appearing ?? []).flatMap((a) => appearingCells(a, layout) ?? []),
         )
       : null;
   }

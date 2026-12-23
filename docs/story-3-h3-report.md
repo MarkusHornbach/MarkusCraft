@@ -23,17 +23,17 @@ How it works: `docs/story-3-details.md`, "Home, sleep and the dark outdoors (H3)
 
 ## Acceptance criteria
 
-| AC    | Result | Where                                                                                                                      |
-| ----- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
-| AC3.1 | met    | `src/story/places.test.ts`                                                                                                 |
-| AC3.2 | met    | the same file: 500 random edits against a list of what was placed                                                          |
-| AC3.3 | met    | `src/net/sleepNet.test.ts`: the whole table, alone, host and guest; also broken off and by day                             |
-| AC3.4 | met    | `src/story/homeNight.test.ts`, all five cases                                                                              |
-| AC3.5 | met    | `src/enemies/darkGrid.test.ts`, 300 edits in each of the two places                                                        |
-| AC3.6 | met    | the same file (chunks read, budget, ticks) and `homeNight.test.ts` (by day nothing read, no rebuild); numbers below        |
-| AC3.7 | met    | `homeNight.test.ts`: ten nights of a minute, the player walking about, the ruin roofed and shut; all six Murklings in play |
-| AC3.8 | met    | `e2e/home.spec.ts`; picture `home-night.png`, looked at                                                                    |
-| AC3.9 | met    | below                                                                                                                      |
+| AC    | Result | Where                                                                                                                              |
+| ----- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| AC3.1 | met    | `src/story/places.test.ts`                                                                                                         |
+| AC3.2 | met    | the same file: 500 random edits against a list of what was placed                                                                  |
+| AC3.3 | met    | `src/net/sleepNet.test.ts`: the whole table, alone, host and guest; also broken off and by day                                     |
+| AC3.4 | met    | `src/story/homeNight.test.ts`, all five cases                                                                                      |
+| AC3.5 | met    | `src/enemies/darkGrid.test.ts`, 300 edits in each of the two places                                                                |
+| AC3.6 | met    | the same file (chunks read, budget, ticks) and `homeNight.test.ts` (by day nothing read, no rebuild); numbers below                |
+| AC3.7 | met    | `homeNight.slow.test.ts`: ten whole nights, the player walking about, the ruin roofed and shut; two of them in `homeNight.test.ts` |
+| AC3.8 | met    | `e2e/home.spec.ts`; picture `home-night.png`, looked at                                                                            |
+| AC3.9 | met    | below                                                                                                                              |
 
 **The stutter** (`kit-home`, box of 59 536 cells, this container):
 
@@ -68,6 +68,11 @@ the yard 100 % won by everyone. One run of the night player (no. 19) does not fi
 constants. Cause: a race in the test. The notice moves to the lower edge with the next drawn frame after the inventory opens; the test measured it before that frame. It waits
 for the notice's state (`over-inventory`) now and then measures the same as before. No quarantine.
 
+## The tests of this session
+
+`npm run affected`: 33 slow unit files, the solo file and 63 browser tests, green. It ran before the review's fixes; after them `npm run check`, the tests they
+touch, `homeNight.slow.test.ts` and `e2e/home.spec.ts` ran again, and the gate runs the final state.
+
 ## Feel values chosen as constants
 
 All from the plan: `STORY3_SLEEP_PART` 0.5, `SLEEP_DARK_STEPS` 12, `DARK_GRID_BUDGET` 8 000. Mine: `STORY_ROOF_UP_MAX` 16 (a limit for story writers).
@@ -90,3 +95,18 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 - **`blockIn` sees only what differs from the template or the land.** A block a player takes away and puts back in its old place does not count.
 - **Any new way to change blocks** must tell the story runner (`noteEdits`), as `setBlocks` and `broadcastBlocks` do, else `covered` keeps its old count.
 - **Tests:** `homeSite()`, `homeMarker(name)`, `homeBlocks()`, `HOME_DARK` in `src/testing/homeSite.ts`.
+
+## Review
+
+One independent review of the whole diff before the pull request: no blocker, one "should fix", six notes. The fixes are in the commit "story: what the review of H3 found".
+
+1. **Should fix: a fire one block outside the dark box was never refused,** though Murklings stood a step away. Fixed: the walk goes over the world's own blocks and asks the grid only for
+   the places (`DarkPack.nearFire`); new test with a fire on the last column, one and six beyond, 13 beyond, and walled in.
+2. **Note: the budget's test holds by construction, and sorting and copying are not counted.** Kept: what the test does prove is that a change is whole within 15 ticks at that budget and
+   that only changed chunks are read. The time was measured instead: 1.7 ms a tick after a torch, 7.4 ms in the reviewer's worst tick (the very first grid).
+3. **Note: while a grid was being made, a roof counted as dark ground for a few ticks.** Fixed; new test.
+4. **Note: AC3.7 ran nights of one minute.** Fixed: whole nights (6 minutes), ten in the slow pass, two in the ordinary one.
+5. **Note: AC3.5 compares at every tenth edit.** Kept: every comparison builds the grid whole; the criterion asks for the end.
+6. **Note: a chest or furnace that the story lets appear would count for `blockIn`.** Fixed: cells of `appearing` do not count; new test.
+7. **Note: a wrong sentence in `docs/story-3-details.md`** on a change during the work. Fixed.
+8. **Scope: the wait in `e2e/progressTouch.spec.ts`** belongs to the red nightly (above).

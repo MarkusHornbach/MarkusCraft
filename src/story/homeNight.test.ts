@@ -1,29 +1,12 @@
 // Story 3 H3: Murklings outdoors by night, and where nobody can sleep for them.
 import { describe, expect, it } from 'vitest';
-import type { PlayerPoint } from '../creatures/brain';
-import { CampPlanner, campPlanner } from '../creatures/camps';
-import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
 import { MURKLING_AWAKE_MAX, SLEEP_DARK_STEPS } from '../game/config';
-import { HOME_DARK, homeMarker, homeSite } from '../testing/homeSite';
-import { mulberry32 } from '../util/rng';
+import { DAY, NIGHT, beside, ground, nightsOutside, simOf } from '../testing/homeNights';
+import { homeMarker, homeSite } from '../testing/homeSite';
 import { Block } from '../world/blocks';
 import type { World } from '../world/World';
 
 const [BX, BY, BZ] = homeMarker('bowl').from;
-const NIGHT = 0.7;
-const DAY = 0.2;
-
-function simOf(world: World, time = NIGHT): CreatureSim {
-  const natural = campPlanner(world.seed, world.gen);
-  const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn, undefined, false));
-  sim.setTime(time);
-  sim.setDarkAreas([HOME_DARK]);
-  return sim;
-}
-const beside: PlayerPoint = { x: BX + 1.5, y: BY, z: BZ + 0.5, id: 1, target: true };
-
-/** The feet cell on the ground of a column. */
-const ground = (world: World, x: number, z: number): number => world.surfaceY(x, z) + 1;
 
 /** Whether nobody may sleep at the bowl once the grid is whole. */
 function refused(site: ReturnType<typeof homeSite>): boolean {
@@ -80,6 +63,45 @@ describe('sleep near the dark (AC3.4)', () => {
     expect(refused(open)).toBe(false);
   });
 
+  it('a fire outside the box asks for the same places: on the last column, one beyond, far off', () => {
+    const { world, view } = homeSite();
+    const sim = simOf(world);
+    for (let i = 0; i < 30; i++) sim.tick([beside], view);
+    expect(sim.darkPacks()[0].grid.whole).toBe(true);
+    const { x0, sx } = sim.darkPacks()[0].grid;
+    const east = x0 + sx - 1;
+    const at = (x: number): boolean =>
+      sim.darkNearFire(x, ground(world, x, BZ), BZ, SLEEP_DARK_STEPS);
+    expect([at(east), at(east + 1), at(east + 6)]).toEqual([true, true, true]);
+    expect(at(east + SLEEP_DARK_STEPS + 1)).toBe(false);
+    // Walled in on every side the same fire is out of their reach.
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dz = -1; dz <= 1; dz++)
+        for (let y = -1; y <= 3; y++)
+          if (dx !== 0 || dz !== 0)
+            world.setBlock(east + 4 + dx, ground(world, east + 4, BZ) + y, BZ + dz, Block.STONE);
+    for (let i = 0; i < 30; i++) sim.tick([beside], view);
+    expect(at(east + 4)).toBe(false);
+  });
+
+  it('a roof stays safe while the grid is worked out again', () => {
+    const { world, view } = homeSite();
+    const sim = simOf(world);
+    for (let i = 0; i < 30; i++) sim.tick([beside], view);
+    const { from } = homeMarker('floor');
+    const y = homeMarker('ridge').from[1] + 1;
+    const [x, , z] = from;
+    world.setBlock(x, y - 1, z, Block.PLANKS);
+    for (let i = 0; i < 30; i++) sim.tick([beside], view);
+    const [pack] = sim.darkPacks();
+    const spot = { x: x + 0.5, y, z: z + 0.5 };
+    expect(pack.isSafe(spot)).toBe(true);
+    world.setBlock(BX + 8, BY + 4, BZ + 8, Block.STONE);
+    sim.tick([beside], view);
+    expect(pack.grid.whole).toBe(false);
+    expect(pack.isSafe(spot)).toBe(true);
+  });
+
   it('by day, outside the box and with no enemies nobody is refused', () => {
     const { world, view } = homeSite();
     const sim = simOf(world);
@@ -111,41 +133,7 @@ describe('the night outdoors', () => {
     expect(sim.count).toBe(0);
   });
 
-  it('AC3.7: ten nights: never on a roof, a tree or in a closed room', () => {
-    const { world, view } = homeSite();
-    const { from, to } = homeMarker('floor');
-    const roof = homeMarker('ridge').from[1];
-    // The ruin gets its whole roof, and stone in its door: a dark room nobody can enter.
-    for (let z = from[2]; z <= to[2]; z++)
-      for (let x = from[0]; x <= to[0]; x++) world.setBlock(x, roof, z, Block.PLANKS);
-    for (let y = BY; y <= BY + 1; y++) world.setBlock(BX, y, to[2] + 1, Block.STONE);
-    const sim = simOf(world);
-    const rng = mulberry32(7);
-    const seen = new Set<number>();
-    for (let night = 0; night < 10; night++) {
-      sim.setTime(NIGHT);
-      let p = beside;
-      for (let i = 0; i < 60_000 / CREATURE_TICK_MS; i++) {
-        if (i % 200 === 0) {
-          const x = BX - 25 + Math.floor(rng() * 50);
-          const z = BZ - 25 + Math.floor(rng() * 50);
-          p = { ...beside, x: x + 0.5, y: ground(world, x, z), z: z + 0.5 };
-        }
-        sim.tick([p], view);
-        for (let k = 0; k < sim.count; k++) {
-          const c = sim.creatures[k];
-          const [x, y, z] = [Math.floor(c.x), Math.floor(c.y + 1e-6), Math.floor(c.z)];
-          seen.add(c.id);
-          const under = world.getBlock(x, y - 1, z);
-          expect([Block.LEAVES, Block.LOG, Block.STONE_BRICKS, Block.PLANKS]).not.toContain(under);
-          const inside =
-            x >= from[0] && x <= to[0] && z >= from[2] && z <= to[2] && y >= from[1] && y <= roof;
-          expect(inside).toBe(false);
-        }
-      }
-      sim.setTime(DAY);
-      sim.tick([beside], view);
-    }
-    expect(seen.size).toBe(MURKLING_AWAKE_MAX);
+  it('AC3.7: two nights: never on a roof, a tree or in a closed room (ten: `homeNight.slow`)', () => {
+    expect(nightsOutside(2)).toEqual({ wrong: [], creatures: MURKLING_AWAKE_MAX });
   });
 });

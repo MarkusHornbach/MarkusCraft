@@ -70,7 +70,7 @@ falls asleep forgets its stamp (`DarkPack.asleep`).
 **The grid by parts.** `DarkGrid` (`src/enemies/darkGrid.ts`) has two buffers: the one in use and the next. `note(world)` compares the
 stamps of the chunks the box lies in; only the changed ones' columns are read again. `work(world, day, budget)` goes on with the next
 grid (read, on foot, homes, pockets, ways home, ways out) for at most `DARK_GRID_BUDGET` cells a tick, then swaps. A change during the
-work starts the later parts over. Until the first grid is whole, and while a new one is made, a pack asks the **world** whether a cell
+work waits: the grid in work is finished and used, then the next one starts (a chunk not read yet joins at once). Until the first grid is whole, and while a new one is made, a pack asks the **world** whether a cell
 is dark (`DarkPack.darkCell`), so a new torch protects at once. Counters for tests: `cellsRead`, `spent`, `spentMax`, `whole`.
 
 **Dark outdoors.** `StoryDark.when` (world leaves), `night` (only at night), `onFoot` (only cells that can be walked to from the edge of
@@ -82,7 +82,7 @@ keeps the packs that stay. By day a `night` area reads nothing and has no creatu
 - `{ covered: '<marker>', atLeast, up }`: so many of the marker's cells have a solid block among the `up` cells above them. Kept until an
   edit in that box (`noteEdits`).
 - `{ blockIn: '<area>', block }`: a block of that kind that a player placed stands in the area. Counted from `World.edits`, so
-  a template's own blocks never count and unloaded chunks do not matter.
+  a template's own blocks and the cells of `appearing` never count and unloaded chunks do not matter.
 
 Both are for triggers, signs, appearing blocks and sleep rules; `checkStory` and `checkLayers` refuse them elsewhere.
 
@@ -92,7 +92,7 @@ Both are for triggers, signs, appearing blocks and sleep rules; `checkStory` and
 flag `sleep.part-said`; `sleep.full`, every time). Without the rule a night heals nothing, as in the adventure.
 
 **The refusal.** `result.rest` is `'dark'` when the story has `sleep` and a cell where a Murkling can stand is within `SLEEP_DARK_STEPS` walked
-steps of the fire (`CreatureSim.darkNearFire` → `DarkGrid.darkWithin`), or the grid of an active area there is not whole. `'danger'` goes first. The
+steps of the fire (`CreatureSim.darkNearFire` → `DarkPack.nearFire`; the fire may lie outside the area's box), or the grid of an active area there is not whole. `'danger'` goes first. The
 fire is bound all the same, the notice `sleep.dark` says why. It asks for places, not for creatures.
 
 **Test story `kit-home`** (seed 5; `src/testing/homeSite.ts`): markers `home.floor`, `home.ridge`, `home.store`, `home.bowl`, `home.stand`;

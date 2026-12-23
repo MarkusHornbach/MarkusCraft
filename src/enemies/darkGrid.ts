@@ -46,14 +46,6 @@ export function gridCells(ground: CreatureGround): number {
   return n;
 }
 
-/** The four cells beside a block. */
-const BESIDE = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-
 /** Everything known of the area at one time. The grid has two: one in use, one being built. */
 interface Cells {
   readonly flags: Uint8Array;
@@ -683,34 +675,6 @@ export class DarkGrid {
     }
     this.known = true;
     this.phase = Phase.IDLE;
-  }
-
-  /**
-   * Whether a cell where a Murkling can stand (dark, with a dark way to a home) lies within
-   * `steps` walked steps of the block (x, y, z), a fire, through light or dark.
-   */
-  darkWithin(x: number, y: number, z: number, steps: number): boolean {
-    const { flags, pocket } = this.live;
-    const met = new Set<number>();
-    let edge: number[] = [];
-    const go = (j: number, to: number[]): void => {
-      if (j < 0 || met.has(j)) return;
-      met.add(j);
-      to.push(j);
-    };
-    // The first step is the one off the fire.
-    for (const [dx, dz] of BESIDE)
-      for (let dy = -1; dy <= 1; dy++) {
-        const j = this.index(x + dx, y + dy, z + dz);
-        if (j >= 0 && flags[j] & FITS) go(j, edge);
-      }
-    for (let n = 1; n <= steps && edge.length > 0; n++) {
-      if (edge.some((i) => pocket[i] !== NO_WAY)) return true;
-      const next: number[] = [];
-      for (const i of edge) for (let d = 0; d < 4; d++) go(this.step(i, d, flags, FITS), next);
-      edge = next;
-    }
-    return false;
   }
 
   // --- the hunt --------------------------------------------------------------------------

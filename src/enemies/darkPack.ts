@@ -29,6 +29,16 @@ import { type HostileStats, boxGap } from './hostile';
 import { safeLight } from './safeLight';
 import type { StrikeList } from './strikes';
 
+type Cell = readonly [x: number, y: number, z: number];
+
+/** The four cells beside one. */
+const BESIDE = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
 /** A dark area as the sim gets it (`darkAreasOf`, `src/story/dark.ts`). */
 export interface PlacedDark {
   readonly id: number;
@@ -80,6 +90,8 @@ export class DarkPack {
   private day = true;
   /** The area's world at the last update: asked itself while the grid is behind it. */
   private view: CreatureWorld | null = null;
+  /** The blocks beyond the area too (a room's host reads them from several places). */
+  private land: CreatureWorld | null = null;
   private readonly prey: Prey[] = [];
   private preyCount = 0;
   private hunted = 0;
@@ -121,6 +133,7 @@ export class DarkPack {
   asleep(): void {
     this.ready = false;
     this.view = null;
+    this.land = null;
     this.grid.forget();
   }
 
@@ -136,11 +149,50 @@ export class DarkPack {
 
   /**
    * Story 3 H3: whether nobody may sleep at a fire: a place of a Murkling's within `steps`
-   * walked steps of it, or the grid not whole yet. False for a fire outside the area's box.
+   * walked steps of it, or the grid not whole yet. The fire may lie outside the area's box.
    */
   nearFire(x: number, y: number, z: number, steps: number): boolean {
-    if (this.grid.index(x, y, z) < 0) return false;
-    return !this.grid.whole || this.grid.darkWithin(x, y, z, steps);
+    const g = this.grid;
+    if (x < g.x0 - steps || x >= g.x0 + g.sx + steps) return false;
+    if (y < g.y0 - steps || y >= g.y0 + g.sy + steps) return false;
+    if (z < g.z0 - steps || z >= g.z0 + g.sz + steps) return false;
+    return !g.whole || this.land === null || this.darkWithin(x, y, z, steps, this.land);
+  }
+
+  /** The walk from a fire (a block), through light or dark, by the steps a Murkling can take. */
+  private darkWithin(
+    fx: number,
+    fy: number,
+    fz: number,
+    steps: number,
+    land: CreatureWorld,
+  ): boolean {
+    const met = new Set<string>();
+    let edge: Cell[] = [];
+    const go = (x: number, y: number, z: number, to: Cell[]): boolean => {
+      if (!isStandingCell(land, x, y, z, 1)) return false;
+      const key = `${x},${y},${z}`;
+      if (!met.has(key)) to.push([x, y, z]);
+      met.add(key);
+      return true;
+    };
+    // The first step is the one off the fire.
+    for (const [dx, dz] of BESIDE)
+      for (let dy = -1; dy <= 1; dy++) go(fx + dx, fy + dy, fz + dz, edge);
+    for (let n = 1; n <= steps && edge.length > 0; n++) {
+      const next: Cell[] = [];
+      for (const [x, y, z] of edge) {
+        const i = this.grid.cellAt(x, y, z);
+        if (i !== NO_WAY && this.grid.pocketOf(i) !== NO_WAY) return true;
+        for (const [dx, dz] of BESIDE) {
+          if (go(x + dx, y, z + dz, next)) continue;
+          if (!land.isSolidAt(x, y + 1, z) && go(x + dx, y + 1, z + dz, next)) continue;
+          if (!land.isSolidAt(x + dx, y, z + dz)) go(x + dx, y - 1, z + dz, next);
+        }
+      }
+      edge = next;
+    }
+    return false;
   }
 
   /** Creatures the area can hold now: none without room for the distance from the light. */
@@ -172,6 +224,8 @@ export class DarkPack {
     for (let y = top; y >= top - JUMP_CELLS; y--) {
       const i = this.grid.index(x, y, z);
       if (i < 0 || !isStandingCell(world, x, y, z, 1)) continue;
+      // Roofs and closed rooms are nobody's ground, as the grid in use knows.
+      if (this.place.onFoot === true && this.grid.cellAt(x, y, z) === NO_WAY) return NO_WAY;
       return safeLight(world.lightAt?.(x, y, z) ?? 0, this.day) ? NO_WAY : i;
     }
     return NO_WAY;
@@ -202,6 +256,7 @@ export class DarkPack {
       return;
     }
     this.view = from;
+    this.land = world;
     this.day = day;
     const rebuilt = this.grid.work(from, day);
     if (rebuilt) {

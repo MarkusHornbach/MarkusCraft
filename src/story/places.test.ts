@@ -86,6 +86,21 @@ describe('blockIn (AC3.2)', () => {
     expect(places.blockIn('home', Block.CHEST)).toBe(false);
   });
 
+  it("what the story itself lets appear is nobody's work", () => {
+    const [x, y, z] = homeMarker('stand').from;
+    const own = new StoryPlaces(
+      layout,
+      () => null,
+      () => world.edits,
+      [[x, y, z]],
+    );
+    world.setBlock(x, y, z, Block.FURNACE);
+    expect(own.blockIn('home', Block.FURNACE)).toBe(false);
+    world.setBlock(x + 1, y, z, Block.FURNACE);
+    own.noteEdits([{ x: x + 1, y, z }]);
+    expect(own.blockIn('home', Block.FURNACE)).toBe(true);
+  });
+
   it('equals a full scan of what was placed after 500 edits, also with the chunks unloaded', () => {
     const rng = mulberry32(3);
     const pick = (a: number, b: number): number => a + Math.floor(rng() * (b - a + 1));

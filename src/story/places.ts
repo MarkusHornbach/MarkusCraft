@@ -5,6 +5,7 @@ import { chunkKey, toChunkCoord } from '../world/chunk';
 import { type CellBox, inBox, normalBox } from './areas';
 import type { PlaceLookup } from './conditions';
 import type { StoryLayout } from './layout';
+import type { Cell3 } from './templates/template';
 
 /** The edits of a world by chunk: block ids by index in the chunk. */
 type Edits = ReadonlyMap<string, ReadonlyMap<number, number>>;
@@ -31,13 +32,18 @@ export class StoryPlaces implements PlaceLookup {
   scans = 0;
   private readonly roofs = new Map<string, Roof>();
   private readonly homes = new Map<string, Home>();
+  private readonly own: ReadonlySet<string>;
 
   constructor(
     private readonly layout: StoryLayout,
     /** The block of a cell, also in a chunk that is not loaded; null: unknown. */
     private readonly cell: (x: number, y: number, z: number) => number | null,
     private readonly edits: () => Edits | undefined,
-  ) {}
+    /** Cells the story itself fills (`appearing`): no player placed what stands there. */
+    own: readonly Cell3[] = [],
+  ) {
+    this.own = new Set(own.map(String));
+  }
 
   coveredCells(marker: string, up: number): number {
     const key = `${marker} ${up}`;
@@ -103,7 +109,7 @@ export class StoryPlaces implements PlaceLookup {
             const x = cx * CHUNK_SIZE + (i % CHUNK_SIZE);
             const z = cz * CHUNK_SIZE + (Math.floor(i / CHUNK_SIZE) % CHUNK_SIZE);
             const y = Math.floor(i / (CHUNK_SIZE * CHUNK_SIZE));
-            if (inBox(b, x, y, z)) out.add(id);
+            if (inBox(b, x, y, z) && !this.own.has(`${x},${y},${z}`)) out.add(id);
           }
         }
       }
