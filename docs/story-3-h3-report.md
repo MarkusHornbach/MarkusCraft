@@ -73,6 +73,10 @@ for the notice's state (`over-inventory`) now and then measures the same as befo
 `npm run affected`: 33 slow unit files, the solo file and 63 browser tests, green. It ran before the review's fixes; after them `npm run check`, the tests they
 touch, `homeNight.slow.test.ts` and `e2e/home.spec.ts` ran again, and the gate runs the final state.
 
+The nine slow unit files that `affected` leaves to the nightly (the bot's runs of Story 1, Story 2 and the trial among them) ran here after the review's fixes: 57 tests, green.
+`CI result` was green in the first run (51440448473). The deferred tests (run 51442047041) found one failure: `e2e/story.spec.ts` lists the test stories by name and
+missed `kit-home`. Fixed, one round.
+
 ## Feel values chosen as constants
 
 All from the plan: `STORY3_SLEEP_PART` 0.5, `SLEEP_DARK_STEPS` 12, `DARK_GRID_BUDGET` 8 000. Mine: `STORY_ROOF_UP_MAX` 16 (a limit for story writers).
