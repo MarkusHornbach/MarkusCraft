@@ -1118,7 +1118,7 @@ export const KIT_HOME: Story = {
       },
     },
   ],
-  // H4: the bowl goes out at midnight; a log beside the fire, or where it was, lights it again.
+  // H4: the bowl goes out at midnight; a log anywhere on it lights it again.
   appearing: [
     { id: 'cold-bowl', at: 'home.bowl', block: Block.AIR, when: { flag: MIDNIGHT_COLD_FLAG } },
   ],

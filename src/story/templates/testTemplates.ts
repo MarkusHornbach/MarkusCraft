@@ -269,7 +269,7 @@ export const TEST_ROOM: Template = {
 /**
  * Story 3 H3: a ruin with a room of 5 × 6 (`floor`) and a third of its roof, a door in its south
  * wall, a chest in it (`store`) and a fire bowl before it (`bowl`): a square of stone in the
- * ground, the fire on one of its two cells of earth, a log goes in at either (H4). 7 × 5 × 13.
+ * ground, the fire on one of its two cells of earth, a log goes in anywhere on it (H4). 7 × 5 × 13.
  */
 export const TEST_HOME: Template = {
   id: 'test-home',
@@ -368,10 +368,10 @@ export const TEST_HOME: Template = {
     ridge: { at: [3, 4, 6] },
     store: { at: [1, 1, 1] },
     bowl: { at: [3, 1, 11] },
-    // Where a log goes in: the cell beside the fire, or the fire's own while it is out.
-    log: { from: [2, 1, 11], to: [3, 1, 11] },
-    // The bowl's own cells: nobody builds or digs there.
-    hearth: { from: [2, 0, 11], to: [3, 1, 11] },
+    // Where a log goes in: over the whole bowl, so that nobody has to hit one cell of it.
+    log: { from: [1, 1, 10], to: [4, 1, 12] },
+    // The bowl itself and the air on it: nobody builds or digs there.
+    hearth: { from: [1, 0, 10], to: [4, 1, 12] },
     stand: { at: [3, 1, 9] },
   },
 };

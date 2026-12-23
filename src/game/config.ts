@@ -1235,11 +1235,11 @@ export const MIDNIGHT_TIME = 0.75;
 /** … and one begun from here on lasts till morning: midnight waits for the next night. */
 export const MIDNIGHT_LAST = 0.9;
 /** After that waking no Murkling hunts or comes near for so long (ms) … */
-export const MIDNIGHT_GRACE_MS = 10_000;
+export const MIDNIGHT_GRACE_MS = 20_000;
 /** … that is nearer to a player than this (blocks). */
 export const MIDNIGHT_GRACE_GAP = 12;
 /** Murklings awake at home at most until the bowl burns again. */
-export const MIDNIGHT_AWAKE = 3;
+export const MIDNIGHT_AWAKE = 2;
 /** Story 3 H3: a `covered` condition looks at most this many cells up. */
 export const STORY_ROOF_UP_MAX = 16;
 /** Dark areas of a story at most. */

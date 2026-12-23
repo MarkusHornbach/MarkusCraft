@@ -105,3 +105,44 @@ test('Story 3 H3 AC3.8: by night small eyes stand in the dark and nobody sleeps 
   await whenIdle(page);
   await expect(page).toHaveScreenshot('home-night.png');
 });
+
+test('Story 3 H4 AC4.7: the first sleep at home ends at midnight; a log, and the night goes on', async ({
+  page,
+}) => {
+  await page.goto('/?test=1&lab=home-midnight');
+  await untilReady(page);
+  await whenIdle(page);
+  // Dusk: the small ones are about, and it is said once.
+  await step(page, 8 * SECOND);
+  await expect(page.locator('.pickup-notice')).toHaveText(
+    KIT_HOME.triggers.find((t) => t.id === 'first-dusk')?.say?.en ?? '',
+  );
+  const bowl = (): Promise<number> =>
+    page.evaluate(([x, y, z]) => window.__mc.getBlock(x, y, z), [BX, BY, BZ] as const);
+  await clickCenter(page, 'right');
+  await step(page, 2);
+  let state = await getState(page);
+  expect(state.time).toBeCloseTo(0.75, 2);
+  expect(state.health).toBe(20);
+  expect(await flags(page)).toEqual(expect.arrayContaining(['midnight.cold', 'midnight.done']));
+  expect(await bowl()).toBe(Block.AIR);
+  await expect(page.locator('.pickup-notice')).toHaveText(says?.midnight?.en ?? '');
+
+  // The same look, a log in the hand: used up, and the bowl burns.
+  await page.keyboard.press('5');
+  await step(page, 2);
+  await clickCenter(page, 'right');
+  await step(page, 2);
+  expect(await bowl()).toBe(Block.CAMPFIRE);
+  expect(await flags(page)).not.toContain('midnight.cold');
+  state = await getState(page);
+  expect(state.inventory.slots.find((s) => s?.item === Block.LOG)?.count).toBe(2);
+
+  await step(page, 2 * SECOND);
+  await clickCenter(page, 'right');
+  await step(page, 2);
+  state = await getState(page);
+  expect(state.time).toBeLessThan(0.1);
+  expect(await flags(page)).toContain('home.held');
+  expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
+});
