@@ -7,6 +7,7 @@ import { PALETTE_ITEMS, getItemDef, itemLabel } from '../items/items';
 import type { RecipeStatus } from '../items/recipes';
 import { type InputMode, button, element, onActivate } from './activate';
 import { InfoLine } from './InfoLine';
+import { SplitChoice } from './SplitChoice';
 import { createItemIcon } from './itemIcon';
 import type { BookView } from '../progress/view';
 import { RecipeList } from './RecipeList';
@@ -29,8 +30,15 @@ export interface InventoryScreenOptions {
   tiles: Uint8ClampedArray[];
   /** Move, merge or swap: the picked slot onto another slot (both 0-based). */
   onMove: (from: number, to: number) => void;
-  /** The picked slot was dropped on the bin. */
-  onDiscard: (slot: number) => void;
+  /** The chosen part of the picked stack onto another slot (Language 1a). */
+  onMoveSome: (from: number, to: number, item: number, count: number) => void;
+  /** "Split" was pressed; and: its picked slot is gone while the picker is open. */
+  onSplit: (choice: SplitChoice) => void;
+  onSplitDrop: () => void;
+  /** The clock of the info line's sentences (simulation time, ms). */
+  nowMs: () => number;
+  /** The picked slot was dropped on the bin: the chosen part of it, or all (null). */
+  onDiscard: (slot: number, amount: number | null) => void;
   /** Creative: a block of the palette for a bar slot; null means the selected slot. */
   onPalette: (item: number, barSlot: number | null) => void;
   onClose: (via: InputMode | null) => void;
@@ -98,6 +106,9 @@ export class InventoryScreen {
   /** The pointed-at slot's item with its facts (Phase 9 part E1). */
   private readonly info: InfoLine;
   private readonly grid: HTMLElement;
+  /** The 27 slots with the "Split" button in the column above the bin (Adventure). */
+  private readonly gridRow: HTMLElement;
+  private readonly split: SplitChoice;
   private readonly palette: HTMLElement;
   private readonly bin: HTMLButtonElement;
   /** The buttons of the 36 slots by slot index. */
@@ -186,6 +197,13 @@ export class InventoryScreen {
     header.append(this.title, this.tabBar, close);
     panel.appendChild(header);
     this.itemsPage = element('div', 'inventory-items');
+    this.info = new InfoLine(this.itemsPage);
+    this.split = new SplitChoice('menu-button inv-split', {
+      info: this.info,
+      nowMs: options.nowMs,
+      onAsk: options.onSplit,
+      onDrop: options.onSplitDrop,
+    });
 
     for (let index = 0; index < INVENTORY_SLOTS; index++) {
       const slot = button('inv-slot', '');
@@ -201,8 +219,13 @@ export class InventoryScreen {
           this.setPicked(null);
         } else {
           const from = this.picked;
+          const amount = this.split.amount;
+          const item = this.shown[from]?.item ?? 0;
+          // A slot that cannot take the chosen part says why; the amount stays chosen.
+          if (this.split.refuses(this.shown[index] ?? null)) return;
           this.setPicked(null);
-          options.onMove(from, index);
+          if (amount === null) options.onMove(from, index);
+          else options.onMoveSome(from, index, item, amount);
         }
       });
       this.slots.push(slot);
@@ -212,7 +235,9 @@ export class InventoryScreen {
     // The 27 slots behind the bar, three rows of nine.
     this.grid = element('div', 'inventory-grid');
     this.grid.append(...this.slots.slice(HOTBAR_SLOTS));
-    this.itemsPage.appendChild(this.grid);
+    this.gridRow = element('div', 'inventory-grid-row');
+    this.gridRow.append(this.grid, this.split.button);
+    this.itemsPage.appendChild(this.gridRow);
 
     // Creative: every block that can be placed, once.
     this.palette = element('div', 'inventory-palette');
@@ -242,12 +267,12 @@ export class InventoryScreen {
     this.bin.addEventListener('click', () => {
       if (this.picked === null) return;
       const slot = this.picked;
+      const amount = this.split.amount;
       this.setPicked(null);
-      options.onDiscard(slot);
+      options.onDiscard(slot, amount);
     });
     barRow.append(bar, this.bin);
     this.itemsPage.appendChild(barRow);
-    this.info = new InfoLine(this.itemsPage);
     this.itemsPage.appendChild(this.info.element);
 
     this.hint = element('div', 'inventory-hint', '');
@@ -279,6 +304,8 @@ export class InventoryScreen {
     this.title.textContent = TITLES[mode];
     this.hint.textContent = HINTS[mode];
     this.grid.hidden = mode !== 'gathering';
+    // Creative counts mean nothing: there is no part of a stack to split off.
+    this.gridRow.hidden = mode !== 'gathering';
     this.palette.hidden = mode !== 'creative';
     const items = this.tabButtons.get('items');
     if (items) {
@@ -388,6 +415,7 @@ export class InventoryScreen {
       const stack = slots[index] ?? null;
       const before = this.shown[index];
       if (before?.item === stack?.item && before?.count === stack?.count) return;
+      if (this.picked === index) this.split.noteChange();
       this.shown[index] = stack ? { ...stack } : null;
       node.replaceChildren();
       node.dataset.item = stack ? (getItemDef(stack.item)?.name ?? 'unknown') : '';
@@ -403,14 +431,28 @@ export class InventoryScreen {
       if (stack.count > 1) node.appendChild(element('span', 'slot-count', String(stack.count)));
     });
     this.info.refresh();
-    // The picked slot may have been emptied by something else.
-    if (this.picked !== null && !this.shown[this.picked]) this.setPicked(null);
+    if (this.picked === null) return;
+    const now = this.shown[this.picked];
+    const was = this.split.stack;
+    // Emptied by something else, or a part of it was chosen: put down. Else it stays picked.
+    const changed = was?.item !== now?.item || was?.count !== now?.count;
+    if (!now || (changed && this.split.active)) this.setPicked(null);
+    else if (changed) this.setPicked(this.picked);
   }
 
   private setPicked(index: number | null): void {
     this.picked = index;
     this.slots.forEach((node, i) => node.classList.toggle('picked', i === index));
     this.bin.classList.toggle('ready', index !== null);
+    this.split.follow(
+      index === null ? null : this.slots[index],
+      index === null ? null : this.shown[index],
+    );
+  }
+
+  /** Each step of the open screen. */
+  tick(): void {
+    this.info.tick(this.options.nowMs());
   }
 
   /** The info line's text (test API `infoLine()`). */

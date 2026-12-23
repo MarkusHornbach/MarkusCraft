@@ -1,5 +1,5 @@
 // Actions: every change to the world or to a player's items, as plain serialisable data.
-import { HOTBAR_SLOTS, INVENTORY_SLOTS, VOID_Y, WORLD_HEIGHT } from '../game/config';
+import { HOTBAR_SLOTS, INVENTORY_SLOTS, STACK_SIZE, VOID_Y, WORLD_HEIGHT } from '../game/config';
 import { isDamageCause } from '../health/health';
 
 /** Selects a bar slot (0-based). */
@@ -46,6 +46,26 @@ export interface DiscardAction {
   slot: number;
 }
 
+/**
+ * Adventure: moves `count` items of one inventory slot to another (Language 1a): into an empty
+ * slot or onto the same item, never a swap. `item` is what the screen showed in `from`.
+ */
+export interface MoveSomeAction {
+  kind: 'moveSome';
+  from: number;
+  to: number;
+  item: number;
+  count: number;
+}
+
+/** Adventure: throws away `count` items of an inventory slot (Language 1a). */
+export interface DiscardSomeAction {
+  kind: 'discardSome';
+  slot: number;
+  item: number;
+  count: number;
+}
+
 /** Creative only: puts a block into a bar slot (the palette). */
 export interface SetBarSlotAction {
   kind: 'setBarSlot';
@@ -83,6 +103,20 @@ export interface ChestMoveAction {
   to: number;
   toChest: boolean;
   item: number;
+}
+
+/** Adventure: `moveSome` inside a chest, inside the player's slots or between the two (Language 1a). */
+export interface ChestMoveSomeAction {
+  kind: 'chestMoveSome';
+  x: number;
+  y: number;
+  z: number;
+  from: number;
+  fromChest: boolean;
+  to: number;
+  toChest: boolean;
+  item: number;
+  count: number;
 }
 
 /** Moves a stack to the other side: onto stacks of its item first, then into free slots. */
@@ -187,10 +221,13 @@ export type Action =
   | StartBreakAction
   | MoveStackAction
   | DiscardAction
+  | MoveSomeAction
+  | DiscardSomeAction
   | SetBarSlotAction
   | CraftAction
   | TrackAction
   | ChestMoveAction
+  | ChestMoveSomeAction
   | QuickMoveAction
   | TakeAllAction
   | OpenChestAction
@@ -220,6 +257,10 @@ const isSlot: Check = (value) =>
 const isItemId: Check = (value) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 0xffff;
 
+/** A chosen number of items; whether the slot holds that many is a rule of `applyAction`. */
+const isStackCount: Check = (value) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= STACK_SIZE;
+
 const isBool: Check = (value) => typeof value === 'boolean';
 
 /** Creature ids are non-negative integers below 2⁵³ (`CreatureSim`'s ids). */
@@ -245,6 +286,8 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   startBreak: { x: isCoord, y: isCoord, z: isCoord },
   moveStack: { from: isSlot, to: isSlot },
   discard: { slot: isSlot },
+  moveSome: { from: isSlot, to: isSlot, item: isItemId, count: isStackCount },
+  discardSome: { slot: isSlot, item: isItemId, count: isStackCount },
   setBarSlot: { slot: isBarSlot, item: isItemId },
   craft: { recipe: isRecipeId },
   track: { task: isTrackTask },
@@ -258,6 +301,17 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
     to: isSlot,
     toChest: isBool,
     item: isItemId,
+  },
+  chestMoveSome: {
+    x: isCoord,
+    y: isCoord,
+    z: isCoord,
+    from: isSlot,
+    fromChest: isBool,
+    to: isSlot,
+    toChest: isBool,
+    item: isItemId,
+    count: isStackCount,
   },
   quickMove: {
     x: isCoord,

@@ -35,8 +35,10 @@ import {
   addItemsInOrder,
   emptySlot,
   fitsAll,
+  moveSome,
   moveStack,
   removeItems,
+  roomForSome,
   setSlot,
   transferStack,
 } from '../items/inventory';
@@ -64,7 +66,7 @@ import { decayedLeaves } from '../world/leafDecay';
 import { feetInGround } from '../creatures/ground';
 import type { CellEdit } from '../story/areas';
 import type { StoryRules } from '../story/rules';
-import type { Action, ChestMoveAction } from './actions';
+import type { Action, ChestMoveAction, ChestMoveSomeAction } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
 
 /**
@@ -521,6 +523,27 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       if (!ctx.record.slots[action.slot]) return reject('missing');
       return changed(ctx.record, emptySlot(ctx.record.slots, action.slot));
     }
+    case 'moveSome': {
+      // Creative counts mean nothing: there is no part of a stack.
+      if (ctx.mode !== 'gathering') return reject('mode');
+      const { from, to, item, count } = action;
+      if (!slotExists(ctx, from, false) || !slotExists(ctx, to, false) || from === to) {
+        return reject('invalid');
+      }
+      const mine = ctx.record.slots;
+      if (!holdsSome(mine[from], item, count)) return reject('missing');
+      const moving = roomForSome(mine[to], item, count);
+      if (typeof moving === 'string') return reject(moving);
+      return changed(ctx.record, moveSome(mine, from, mine, to, moving).target);
+    }
+    case 'discardSome': {
+      if (ctx.mode !== 'gathering') return reject('mode');
+      const { slot, item, count } = action;
+      if (!slotExists(ctx, slot, false)) return reject('invalid');
+      if (!holdsSome(ctx.record.slots[slot], item, count)) return reject('missing');
+      const slots = removeItems(ctx.record.slots, slot, count);
+      return slots ? changed(ctx.record, slots) : reject('missing');
+    }
     case 'setBarSlot': {
       if (ctx.mode !== 'creative') return reject('mode');
       if ((getItemDef(action.item)?.block ?? null) === null) return reject('invalid');
@@ -587,6 +610,8 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
         ? takeSomeFood(ctx, action, chest.slots, source[from] as ItemStack)
         : reject('food');
     }
+    case 'chestMoveSome':
+      return chestMoveSome(ctx, action);
     case 'quickMove': {
       const { x, y, z, slot, fromChest } = action;
       const chest = chestAt(ctx, x, y, z);
@@ -725,6 +750,38 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       return { ok: true, blocks: [], player, notices: [] };
     }
   }
+}
+
+/** Whether a slot holds at least `count` of the item the screen showed (Language 1a). */
+function holdsSome(stack: ItemStack | null | undefined, item: number, count: number): boolean {
+  return stack?.item === item && stack.count >= count;
+}
+
+/**
+ * `chestMoveSome` (Language 1a): a chosen number of items, on either side or across; never a
+ * swap. The check that the source still holds that many is what keeps two players at one chest
+ * from doubling items. Food beyond a story's limit stays in the chest (Trial 1c).
+ */
+function chestMoveSome(ctx: ActionContext, action: ChestMoveSomeAction): ActionResult {
+  if (ctx.mode !== 'gathering') return reject('mode');
+  const { x, y, z, from, fromChest, to, toChest, item, count } = action;
+  const chest = chestAt(ctx, x, y, z);
+  if (typeof chest === 'string') return reject(chest);
+  if (!slotExists(ctx, from, fromChest) || !slotExists(ctx, to, toChest)) return reject('invalid');
+  if (fromChest === toChest && from === to) return reject('invalid');
+  const mine = ctx.record.slots;
+  const source = fromChest ? chest.slots : mine;
+  const target = toChest ? chest.slots : mine;
+  if (!holdsSome(source[from], item, count)) return reject('missing');
+  const room = roomForSome(target[to], item, count);
+  if (typeof room === 'string') return reject(room);
+  const allowed = fromChest && !toChest ? allowedCount(mine, item, count, foodMaxOf(ctx)) : count;
+  if (allowed === 0) return reject('food');
+  const moved = moveSome(source, from, target, to, Math.min(room, allowed));
+  const chestAfter = fromChest ? moved.source : toChest ? moved.target : chest.slots;
+  const mineAfter = fromChest ? (toChest ? null : moved.target) : moved.source;
+  const result = chestChanged(ctx, x, y, z, chestAfter, mineAfter);
+  return allowed < count ? { ...result, foodLeft: true } : result;
 }
 
 /**

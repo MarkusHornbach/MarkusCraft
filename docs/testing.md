@@ -172,7 +172,7 @@ lines, page? }` (left out while closed; `page` 1 or 2 only on a slate, Trial 1f:
   furnace, reference `emberglass-night.png`).
 - Guide 1b: `progress.ghosts` (the ghost cells drawn), the tracker's text carries the count and direction; lab `?lab=guide-sites`.
 - Guide 1a: `ui.screen` may be `guide` (the chapter panel or the ending; `ui.guide` is `{ title,
-text, tasks }`) and `trash` (the bin's question; `ui.trash` is `{ slot, item, count, text }`);
+text, tasks }`) and `trash` (the bin's question; `ui.trash` is `{ slot, item, count, amount?, text }`, `amount` only for a chosen part);
   `showGuidePanel(content)` shows the panel with any content (layout tests). Scenario
   `guide-quest` (`kit-guide`: one plank ends chapter one). Specs: `e2e/guidePanel.spec.ts`
   (panel, notices, calm, new world, 640 × 360 reference `guide-panel-touch.png`),
@@ -186,6 +186,11 @@ viewers }` (the names of the "Also open" line; left out while closed, like `focu
   `e2e/chestPad.spec.ts` (controller), `e2e/mpChestScreen.spec.ts` (a room), with the set-up
   helpers in `e2e/chests.ts`. References `chest-screen`, `chest-screen-touch`,
   `pad-chest-screen` and `chest-block` (in `e2e/chest.spec.ts`).
+- Language 1a (splitting stacks): `ui.screen` may be `split`; `ui.split` is `{ item, count,
+amount }` while the picker is open. Scenario `split`; specs `e2e/split.spec.ts` (mouse,
+  controller), `e2e/splitTouch.spec.ts` (touch, 640 × 360 with German words), `e2e/mpSplit.spec.ts`
+  (a room), helpers `e2e/splitHelpers.ts`; references `split-picker-touch`, `split-chest-touch`,
+  `split-inventory-touch`.
 - Phase 8 part B3b (loot): `lootSites()` gives a generator 4 world's spawn shaft chest
   (`spawn: { chest, stand }`, `stand` a free chamber cell diagonal to it) and the nearest
   grid shaft's chest within 256 (`grid`), or null for older generators; `getChest` reads

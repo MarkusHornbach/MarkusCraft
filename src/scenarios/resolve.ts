@@ -15,6 +15,8 @@ import {
   type WorldGen,
   type WorldOptions,
 } from '../world/generation/worldOptions';
+import { type WorldStates, emptyChest } from '../world/blockState';
+import { blockIndex, chunkKey, toChunkCoord, toLocalCoord } from '../world/chunk';
 import { ScenarioBlocks } from './blocks';
 import { storyById, storyTables, type Story } from '../story/story';
 import { storyStartRecord } from '../actions/storyStart';
@@ -154,6 +156,20 @@ function slotsOf(inventory: Scenario['inventory']): (ItemStack | null)[] {
   return slots;
 }
 
+/** The block states of the scenario's chests (Language 1a): chunk key → cell index → slots. */
+function chestStates(anchor: SiteCell, chests: Scenario['chests']): WorldStates {
+  const states: WorldStates = new Map();
+  for (const { at, stacks } of chests ?? []) {
+    const [x, y, z] = [anchor.x + at.x, anchor.y + at.y, anchor.z + at.z];
+    const slots = emptyChest().slots.map((_, i) => (stacks[i] ? { ...stacks[i] } : null));
+    const key = chunkKey(toChunkCoord(x), toChunkCoord(z));
+    const cells = states.get(key) ?? new Map();
+    cells.set(blockIndex(toLocalCoord(x), y, toLocalCoord(z)), { kind: 'chest', slots });
+    states.set(key, cells);
+  }
+  return states;
+}
+
 /**
  * The world load of a scenario: pure and deterministic. Throws for a scenario whose
  * anchor its generator does not have (the registry test runs every entry).
@@ -220,6 +236,7 @@ export function resolveScenario(scenario: Scenario): ResolvedScenario {
     },
     progress: book?.progress ?? EMPTY_PROGRESS,
     edits: blocks.edits,
+    states: chestStates(anchor, scenario.chests),
     camps: (scenario.camps ?? []).map((c) => ({
       species: c.species,
       x: stand.x + c.at.x,

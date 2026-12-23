@@ -12,6 +12,12 @@ else closes (also the browser's Back), X quick moves the focused slot
 Hints: "A Move · X Quick move · Y Close"; the screen's text line hides while the pad is
 active. The place trigger opens a chest under the crosshair, like right click.
 
+**The amount picker** (Language 1a, both screens): the D-pad reaches "Split" and every button
+of the picker, whose default focus is "Choose slot"; A presses, a held A on − or + repeats, B,
+Start and the browser's Back are "Back". Afterwards the focus is on the
+source slot (`FocusManager.returnTo`), so the target is a short way. B puts a waiting amount
+down before it closes the screen; X stays the quick move.
+
 ## The controller on the inventory (Phase 5 part B)
 
 Marks only: `data-pad-default` on the selected bar slot (Gathering), the first palette

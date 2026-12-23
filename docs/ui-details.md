@@ -22,6 +22,26 @@ to 480 px high 38 px (icons 28, the hint line hidden): 640 × 360 needs no scrol
 slots of both screens show `itemLine` (`src/items/CLAUDE.md`) of the slot under the
 pointer, else the focus, else the last touched; up to 480 px high the line is 14 px.
 
+## Splitting a stack (Language 1a)
+
+Adventure only. "Split" stands before "Take all" in the chest's header (`.chest-split`) and
+above the bin in the inventory (`.inv-split`, in a column that was empty); it can be pressed
+while a stack of two or more is picked. `SplitChoice.ts` (one per screen) holds the button,
+the badge `.slot-amount` and what is chosen. `SplitPicker.ts` (`ui.screen` `split`, one in
+`Game`, over the screen): the item's name, "50 of 99", −, +, "1", "Half", "All", "Back" and
+"Choose slot". It starts at half, rounded up, and stops at 1 and at the whole stack; a held −
+or + repeats like "Craft" (`CRAFT_HOLD_DELAY_MS`, `CRAFT_REPEAT_MS`, simulation time). After
+"Choose slot" the source stays picked with the amount as badge, and the next slot or the bin
+is the target: one split, one target. The source again, B or Esc puts it down. A target that
+cannot take it is refused on the screen ("Another item is in that slot", "That stack is full")
+and the amount stays; nothing is sent. If the source's stack changes while the picker is open
+or an amount waits, both are dropped with "The stack has changed" (a whole picked stack is
+treated as before). These lines stand in the info line for `SPLIT_NOTICE_MS` (`InfoLine.say`)
+or until the next press. The bin asks with the amount ("Throw away 5 Stone?").
+
+The chest panel is wider than its slots (588 px, 560 px on screens up to 480 px high) so that
+three buttons, in German too, and the quest line fit the header.
+
 ## The recipe list keeps table order
 
 (`listRecipes`, polishing session 1): rows never move, all rows have one fixed height (48

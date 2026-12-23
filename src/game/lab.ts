@@ -10,6 +10,7 @@ import { type BlockReader, giveCount } from '../scenarios/devTools';
 import { resolveScenario, scenarioStory } from '../scenarios/resolve';
 import type { ResolvedScenario, Scenario } from '../scenarios/types';
 import type { StoryRules } from '../story/rules';
+import type { WorldStates } from '../world/blockState';
 import type { World } from '../world/World';
 import { toChunkCoord } from '../world/chunk';
 
@@ -32,6 +33,7 @@ export function labWorld(scenario: Scenario): {
   lab: LabWorld;
   meta: WorldMeta;
   edits: Map<string, Map<number, number>>;
+  states: WorldStates;
 } {
   const resolved = resolveScenario(scenario);
   const story = scenarioStory(scenario);
@@ -57,9 +59,10 @@ export function labWorld(scenario: Scenario): {
     story: story ? { id: story.id, version: story.version, base: story.base } : null,
     flags: [],
   };
-  // The resolved edits stay as they were: the world gets its own copy.
+  // The resolved edits and states stay as they were: the world gets its own copy.
   const edits = new Map([...resolved.edits].map(([k, v]) => [k, new Map(v)]));
-  return { lab: { scenario, resolved }, meta, edits };
+  const states: WorldStates = new Map([...resolved.states].map(([k, v]) => [k, new Map(v)]));
+  return { lab: { scenario, resolved }, meta, edits, states };
 }
 
 /** The record door of the dev tools (Lab 1b): a lab world's `LocalSession`. */

@@ -56,21 +56,10 @@ time 0: `Game` submits `break` in the step in which the `startBreak` was accepte
 
 ## Chests (Phase 8 part B3a)
 
-`ActionContext.states` reads block states (the world, or the host's `FarReader`); an
-accepted result may carry `states: StateChange[]`, which the sessions set after the blocks
-and report through `onStates`. Actions (both modes; the cell's rules, then the block must be
-a chest, else `invalid`): `chestMove { x, y, z, from, fromChest, to, toChest, item }`
-(move, merge, swap as `moveStack`, inside a side or across; Creative swaps equal items),
-`quickMove { x, y, z, slot, fromChest, item }` (onto stacks of the item first, then free
-slots: chest in slot order, player 9–35 then the bar, Creative the bar; `full` if nothing
-moved), `takeAll { x, y, z }` (`missing` if empty, `full` if nothing moved), `openChest`
-and `closeChest {}` (change nothing; a room tracks viewers). `item` is the item the screen
-showed: another item or an empty slot answers `missing`. Creative player slots are 0–8
-(9–35 `invalid`). Every accepted move stores the chest explicitly; placing a chest stores an
-empty one. **Breaking a chest:** Adventure needs room for the chest and all its contents
-together (`startBreak` and `break`, `full`, HUD "No room for the chest's items"), then adds
-them with one notice per item kind and removes the state; Creative answers `notEmpty`
-("Empty the chest first") while it holds items. The support rule is unchanged.
+`chestMove`, `quickMove`, `takeAll`, `openChest`, `closeChest`, block states in a result, breaking a chest:
+`docs/action-details.md`. `item` is the item the screen showed: another item or an empty slot answers
+`missing`. Every accepted move stores the chest explicitly. `moveSome`, `chestMoveSome`, `discardSome`
+(Language 1a: a chosen number of items; never swap): the same file.
 
 ## Progress (Phase 8 part A)
 

@@ -146,6 +146,11 @@ export class FocusManager {
     return false;
   }
 
+  /** The focus of `root` when it is on top again: this element, not the one it was left on. */
+  returnTo(root: HTMLElement, element: HTMLElement): void {
+    this.memory.set(root, { element, view: this.markedDefault(root) });
+  }
+
   /** One frame of the controller on a screen. */
   handle(frame: PadFrame, elapsedMs: number): void {
     this.update();

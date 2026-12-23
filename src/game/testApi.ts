@@ -73,6 +73,7 @@ export interface GameState {
       | 'sign'
       | 'guide'
       | 'trash'
+      | 'split'
       | 'bench'
       | 'nettest'
       | 'lab'
@@ -94,7 +95,9 @@ export interface GameState {
       tasks: { label: string; about?: string }[];
     };
     /** Guide 1a: the bin's question: the slot, what it holds and the question's text. */
-    trash?: { slot: number; item: number; count: number; text: string };
+    trash?: { slot: number; item: number; count: number; amount: number | null; text: string };
+    /** Language 1a: the amount picker: the stack it asks about and the amount shown. */
+    split?: { item: number; count: number; amount: number };
     /** The open page of the inventory screen, or null while it is closed. */
     tab: 'items' | 'crafting' | 'tasks' | 'map' | null;
     /**

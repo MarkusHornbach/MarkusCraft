@@ -37,6 +37,9 @@ the story (each must be settable: `scenarioFlagErrors`); dev tools "Story" (`src
 Camp 1a: `leaf-decay` (a tree three blocks ahead, a touching canopy behind it and a placed
 hedge; sites from `scripts/campSites.ts`) and `campfire` (night 0.7 on the arena floor).
 
+Language 1a: `split`, and **`chests`** (`{ at, stacks }`: what a chest placed by `blocks` holds;
+`ResolvedScenario.states`).
+
 **Anchors** (computed by the world code, frozen like the generators):
 `spawn` (the spawn's feet cell), `lootChest` (`lootSites().spawn.stand`, generator 4),
 `caveMouth` (`caveSites().entrance.mouth`: a cell above the carved floor, so scenarios

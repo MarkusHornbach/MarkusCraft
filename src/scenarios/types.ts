@@ -1,6 +1,7 @@
 // Lab scenarios (Lab 1a): the plain data a scenario is made of and what it resolves to.
 import type { PlayerRecord } from '../actions/playerRecord';
 import type { WorldProgress } from '../progress/progress';
+import type { WorldStates } from '../world/blockState';
 import type { WorldOptions } from '../world/generation/worldOptions';
 
 /**
@@ -80,6 +81,11 @@ export interface Scenario {
   readonly look?: Offset | 'chest';
   /** Placed in order, later ones over earlier ones. */
   readonly blocks?: readonly BlockPlacement[];
+  /** Language 1a: what a placed chest holds, from its first slot on (relative to the anchor). */
+  readonly chests?: readonly {
+    readonly at: Offset;
+    readonly stacks: readonly { readonly item: number; readonly count: number }[];
+  }[];
   /** Every task of chapters 1 to n − 1 done; default a fresh book. */
   readonly book?: {
     readonly openChapter: number;
@@ -140,5 +146,7 @@ export interface ResolvedScenario {
   readonly progress: WorldProgress;
   /** The placed blocks as the edit map `World` and `loadWorld` take (chunk key → index → id). */
   readonly edits: Map<string, Map<number, number>>;
+  /** Language 1a: the contents of the scenario's chests, as `World` and `loadWorld` take them. */
+  readonly states: WorldStates;
   readonly camps: readonly ResolvedCamp[];
 }

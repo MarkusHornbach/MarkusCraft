@@ -211,6 +211,8 @@ export const HOTBAR_SLOTS = 9;
 export const BREAK_TOLERANCE_MS = 100;
 /** A pickup notice ("+1 Stone") and the "Inventory full" hint stay this long. */
 export const NOTICE_MS = 1500;
+/** Why a chosen part of a stack cannot be put down, on the info line (Language 1a). */
+export const SPLIT_NOTICE_MS = 3000;
 /** How long one progress notice ("Task done: …") shows, in simulation time (Phase 8). */
 export const PROGRESS_NOTICE_MS = 3000;
 

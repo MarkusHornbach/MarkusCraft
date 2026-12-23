@@ -3,7 +3,9 @@ import { storyStartRecord } from '../actions/storyStart';
 import { STORY_3_TRIAL } from '../story/story3/trial';
 import { describe, expect, it } from 'vitest';
 import {
+  CHEST_SLOTS,
   GUARD_TRIP_RADIUS,
+  STACK_SIZE,
   HEALTH_MAX,
   SNARL_AGGRO_RADIUS_1,
   SNARL_AGGRO_RADIUS_2,
@@ -15,6 +17,7 @@ import { Item, getItemDef, isItem } from '../items/items';
 import { featureUnlocked, levelOf, openChapter } from '../progress/progress';
 import { PROGRESS_TABLES } from '../progress/tables';
 import { BLOCKS, Block } from '../world/blocks';
+import { World } from '../world/World';
 import { getTerrain } from '../world/generation/terrain';
 import { isKnownGeneratorVersion, type WorldGen } from '../world/generation/worldOptions';
 import { storyById, storyTables } from '../story/story';
@@ -80,6 +83,13 @@ describe('Lab 1a AC2.1: the registry', () => {
         expect(stack.count).toBeLessThanOrEqual(getItemDef(stack.item)?.stackSize ?? 0);
       }
       expect((s.inventory ?? []).length).toBeLessThanOrEqual(36);
+      for (const chest of s.chests ?? []) {
+        expect(chest.stacks.length, `${s.id} chest`).toBeLessThanOrEqual(CHEST_SLOTS);
+        for (const stack of chest.stacks) {
+          expect(stack.count).toBeGreaterThanOrEqual(1);
+          expect(stack.count).toBeLessThanOrEqual(getItemDef(stack.item)?.stackSize ?? 0);
+        }
+      }
       for (const c of s.camps ?? []) {
         expect(speciesById(c.species), `${s.id} species`).not.toBeNull();
         expect(c.count).toBeGreaterThanOrEqual(1);
@@ -222,6 +232,28 @@ describe('Lab 1a AC2.3: camps and blocks stay near', () => {
       }
     });
   }
+});
+
+describe('Language 1a: a scenario with filled chests', () => {
+  it('split: full stacks in the chest ahead, two free slots in the inventory', () => {
+    const s = scenarioById('split') as Scenario;
+    const r = resolveScenario(s);
+    const world = new World(r.seed, scenarioGen(s), r.edits, r.states);
+    const at = { x: r.stand.x + 2, y: r.stand.y, z: r.stand.z };
+    world.generate(Math.floor(at.x / 16), Math.floor(at.z / 16));
+    expect(world.getBlock(at.x, at.y, at.z)).toBe(Block.CHEST);
+    const slots = world.getState(at.x, at.y, at.z)?.slots ?? [];
+    expect(slots.slice(0, 2)).toEqual([
+      { item: Block.STONE, count: STACK_SIZE },
+      { item: Block.PLANKS, count: STACK_SIZE },
+    ]);
+    expect(slots).toHaveLength(CHEST_SLOTS);
+    expect(r.record.slots.filter((x) => x === null)).toHaveLength(2);
+    // Every other scenario fills none.
+    for (const other of SCENARIOS) {
+      if (!other.chests) expect(resolveScenario(other).states.size, other.id).toBe(0);
+    }
+  });
 });
 
 describe('Lab 1a AC2.4: the book', () => {

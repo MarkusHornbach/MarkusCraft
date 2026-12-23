@@ -42,7 +42,7 @@ function sourceFiles(dir: string): string[] {
  * ("Give", "Heal") in `src/game/lab.ts` (Lab 1b), reachable from lab worlds only.
  */
 const INVENTORY_CALL =
-  /\b(addItems|addItemsInOrder|removeItems|takeItems|takeIngredients|moveStack|transferStack|emptySlot|setSlot)\s*\(/g;
+  /\b(addItems|addItemsInOrder|removeItems|takeItems|takeIngredients|moveSome|moveStack|transferStack|emptySlot|setSlot)\s*\(/g;
 const INVENTORY_ALLOWED: Record<string, number> = {
   // `give` adds items for tests.
   'src/game/Game.ts': 1,
@@ -298,6 +298,8 @@ const CHEST_BUILT_ALLOWED: Record<string, number> = {
   'src/world/loot.ts': 1,
   // Story chests' derived contents (Story 1a), like generator 4's loot.
   'src/story/chests.ts': 1,
+  // The filled chests of lab scenarios (Language 1a).
+  'src/scenarios/resolve.ts': 1,
 };
 
 describe('single pipeline for block state (Phase 8B3a 6.2, 6.3)', () => {
