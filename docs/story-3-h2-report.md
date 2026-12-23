@@ -67,7 +67,8 @@ bite, about half of them had one on its way that the light at the end saved them
 ## The tests of this session
 
 The nine slow unit files the gate leaves to the nightly (the bot's runs of Story 1, Story 2 and the trial, the room run, the yard's and the dark's fights)
-ran here: 57 tests, green. AFFECTED
+ran here: 57 tests, green. `npm run affected`: 63 browser tests, 33 slow unit files and the solo file, green
+(before the last fix, `World.unlight`, which came after it with its own unit test; the gate runs the final state).
 
 ## Feel values chosen as constants
 
