@@ -93,6 +93,22 @@ No hot path is touched; nothing was measured.
 
 - A screen reader gets the interface's language for the whole page (`<html lang>`), so it reads German signs on an English page with an English voice.
 
+### Open test failures for a fixing session
+
+PR #129 was merged at the owner's request with these open (repeat run 51361743661 on `7e4b991`).
+None is a fault of the game.
+
+1. `e2e/helpLanguage.spec.ts` AC7.2, AC7.3: clicked "Settings" before the list of worlds arrived.
+   **Fixed by `chooseLanguage`** on the branch that carries this note; 10 of 10 local runs passed,
+   not yet run in CI.
+2. `e2e/helpLanguage.spec.ts` AC7.4, mouse 960 × 540 (menus), **open**: "Playing together" and
+   "Open to others" were reported as wrong. They are right (interface, English); the English page it
+   was compared with never showed them at a stop, probably because the room section comes late.
+   Proposal: let `walkMenus` (`e2e/germanWalk.ts`) wait for that section before the stop, not
+   add the texts to `fleeting`.
+3. The quarantined `e2e/mpFigure.spec.ts` AC12.4 and `e2e/mpHarden.spec.ts` AC14.3 (soak), **open**:
+   they time out at 4 minutes in the nightly 51341638216. Split them or make them faster.
+
 ## Suggestions for the next phase
 
 None.
