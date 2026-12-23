@@ -1,5 +1,6 @@
 // What a session tells one player in words (Story 3 H1): the table of codes, the same alone and in a room. Pure.
 import type { FireOutcome } from '../health/rest';
+import { INVENTORY_FULL } from '../text/common';
 import type { HelpFn, HelpText } from '../text/text';
 import type { StoryRules } from './rules';
 
@@ -56,6 +57,12 @@ export const TELLS = {
       return { en: FOOD_LIMIT.en(max), de: FOOD_LIMIT.de(max) };
     },
   },
+  /** Another player landed the last blow (`shareDrops`): the drops came, or did not all fit. */
+  'drops.shared': always('message', {
+    en: 'You fought too: you get the same drops',
+    de: 'Du hast mitgekämpft: Du bekommst die gleiche Beute',
+  }),
+  'drops.lost': always('message', INVENTORY_FULL),
 } as const satisfies Record<string, Tell>;
 
 export type TellCode = keyof typeof TELLS;

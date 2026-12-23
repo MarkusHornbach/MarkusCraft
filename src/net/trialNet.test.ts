@@ -251,7 +251,12 @@ describe('appearing blocks in a room (Story 3 H1)', () => {
     );
     alone.noteStory({ feet: { x: plate[0] + 0.5, y: plate[1], z: plate[2] + 0.5 }, time: 0.25 });
     expect(set).toEqual([]);
+    // The door's own chunks: built shut by the template, open by the saved edits.
+    for (const [x, , z] of door) loaded.generate(Math.floor(x / 16), Math.floor(z / 16));
     expect(blocksAt(loaded, door)).toEqual(open);
+    const fresh = new World(rig.world.seed, rig.world.gen);
+    for (const [x, , z] of door) fresh.generate(Math.floor(x / 16), Math.floor(z / 16));
+    expect(blocksAt(fresh, door)).not.toEqual(open);
     expect(rig.world.verifyLight()).toBe(0);
   });
 

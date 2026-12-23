@@ -106,6 +106,31 @@ describe('shared drops in a room (Story 3 H1 AC1.6)', () => {
     expect(heartwood(rig.host.hostRecord)).toBe(2);
     expect(rig.hostRecord).toEqual(rig.host.hostRecord);
     expect(heartwood(idle.client.record)).toBe(0);
+    // Who did not land the last blow is told; the killer has its own notice.
+    expect(a.tells).toEqual([['drops.shared']]);
+    expect(rig.hostTells.filter((codes) => codes[0].startsWith('drops.'))).toEqual([
+      ['drops.shared'],
+    ]);
+    expect(b.tells.flat()).not.toContain('drops.lost');
+    expect(idle.tells).toEqual([]);
+  });
+
+  it('H1 a striker with a full bag is told that the drops did not fit', async () => {
+    const at = layoutOf(KIT_BODY).markers.get('hearth.stand')?.from ?? expect.fail();
+    const { rig, sim, gs, hit, kill } = await fight(KIT_BODY, 'hearth.stand', 1, (s) => {
+      s.spawnCamp(SpeciesId.SNARLSTUMP, at[0] + 1, at[2], 1, 1);
+    });
+    const [a] = gs;
+    const door = rig.host.guestRecordDoor(a.client.selfId ?? 0) ?? expect.fail();
+    const record = armed(createPlayerRecord('gathering'));
+    const slots = record.slots.map((s) => s ?? { item: Item.COAL, count: 99 });
+    door.replaceRecord({ ...record, slots });
+    const [c] = living(sim);
+    await hit(a, c.id);
+    await kill('host', c.id);
+    await rig.run(200);
+    expect(heartwood(a.client.record)).toBe(0);
+    expect(a.tells).toEqual([['drops.lost']]);
   });
 
   it('H1 AC1.6 a blow at a camp that was whole again since counts for nothing', async () => {

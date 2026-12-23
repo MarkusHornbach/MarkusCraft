@@ -51,7 +51,8 @@ story room test: 10.4 kB/s, of it 0.02 kB/s story. A `tell` has 33 to 45 bytes, 
   the guest keeps it.
 - **Strikers are counted in the simulation,** by player id. A single player's hits count for the host when the room opens, and back.
   Who leaves the room is off the list.
-- **The other strikers get their heartwood without a line on screen.** The plan lists the codes of H1 and this is not one of them.
+- **Two codes more than the plan lists:** `drops.shared` ("You fought too: you get the same drops") and `drops.lost` ("Inventory full") tell
+  the other strikers what the killer learns from its result (review, finding 1).
 - **`e2e/bodyRules.spec.ts`:** its check that a story played alone opens no room moved out of test mode, where the plan now allows it.
 - **`works.test.ts`** pins `shareDrops: true` in the trial's rules; **`pipeline.test.ts`** is unchanged.
 - **Not told to guests, as before:** "Respawn point set" after binding a campfire. No code of the plan covers it.
@@ -69,7 +70,7 @@ None. New limits: `TELL_CODES_MAX` 4, `STORY_NEWEST_MAX` 256.
 
 ## Performance
 
-The host asks for appearing blocks once per settle, over the story's list (the trial: 11 entries at most read their cells). No per-frame path changed.
+The host asks for appearing blocks once per settle, over the story's list (the trial has 12). No per-frame path changed.
 
 ## Known issues
 
@@ -90,3 +91,16 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 - **H2:** take `rooms: false` out of `src/story/story3/trial.ts`; `works.test.ts` and `bodyRules.spec.ts` (on `kit-body`) assert the present state.
 
 ## Review
+
+One independent review of the whole diff before the pull request: no blocker, one "should fix", five notes.
+
+1. **Should fix: shared heartwood came, or was lost, without a word.** Fixed: the codes `drops.shared` and `drops.lost`, told by
+   `HostSession.shareDrops`; two tests in `shareNet.test.ts`.
+2. **Note: a short loss of the connection costs the share of a fight still going on.** Kept: a member who left is off the list until its next hit, and
+   one more hit before the camp falls puts it back. Remembering it would need the striker lists to outlive the room's player ids.
+3. **Note: the load check of AC1.1 read chunks that were not there.** Fixed: the door's chunks are generated first, and the test shows
+   that without the saved edits the door is shut.
+4. **Note: no caller in the game passes the kind of edit to `protectedAt`.** Kept: the plan asks for the method; the screen uses it only for "Protected area",
+   and the host decides every action.
+5. **Note: a leftover comment in `Game.ts`.** Removed.
+6. **Note: the quarantine of `helpLanguage` is not H1's work.** Kept: `docs/test-tiers.md`, "Session rule"; cause and runs are in the entry.

@@ -1143,7 +1143,7 @@ export class HostSession {
 
   /**
    * Story 3 H1 (`StoryRules.shareDrops`): the drops of a hostile creature the actor just killed
-   * for everyone else who hit it, the dead too.
+   * for everyone else who hit it, the dead too. Each is told, as the killer is by its result.
    */
   private shareDrops(actor: Member, id: number, changed: Set<Member>): void {
     const rules = this.story?.rules;
@@ -1154,8 +1154,17 @@ export class HostSession {
     for (const striker of sim.strikersOf(id)) {
       const member = this.members.get(striker);
       if (!member || member === actor) continue;
-      const { slots } = takeDrops(member.record.slots, dead, sim.dropsOf(c), rules.foodMax);
-      if (slots === member.record.slots) continue;
+      const { slots, lost, foodLeft } = takeDrops(
+        member.record.slots,
+        dead,
+        sim.dropsOf(c),
+        rules.foodMax,
+      );
+      const got = slots !== member.record.slots;
+      if (lost) this.tell(member, ['drops.lost']);
+      else if (foodLeft) this.tell(member, ['food.left']);
+      else if (got) this.tell(member, ['drops.shared']);
+      if (!got) continue;
       member.record = { ...member.record, slots };
       changed.add(member);
     }

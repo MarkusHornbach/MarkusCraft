@@ -425,7 +425,6 @@ const TEXT_CHEST_NOT_EMPTY: HelpText = {
   en: 'Empty the chest first',
   de: 'Leere zuerst die Truhe',
 };
-/** Eating at full health (Phase 9 part C). */
 /** The campfire's messages (Camp 1b). */
 const TEXT_RESPAWN_SET: HelpText = { en: 'Respawn point set', de: 'Aufwachpunkt gesetzt' };
 const TEXT_RESPAWN_GONE: HelpText = {

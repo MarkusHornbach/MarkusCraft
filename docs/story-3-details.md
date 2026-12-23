@@ -32,7 +32,7 @@ fit there is lost. A chest that is gone: the host's bag takes the thing. The hos
 
 **Shared drops.** `StoryRules.shareDrops`: `CreatureSim` notes who hit a creature since it was last whole (`strikersOf`), on a closed ground
 who hit any creature of the camp since the camp was. At the kill the host gives everyone else on that list the killer's amount
-(`HostSession.shareDrops`, `takeDrops`), the dead too. Who left the room is off the list. Animals and stories without the rule: the last hit.
+(`HostSession.shareDrops`, `takeDrops`), the dead too. They are told: `drops.shared`, `drops.lost`. Who left the room is off the list. Animals and stories without the rule: the last hit.
 
 **Tests and tools.** Test story `kit-room` (`KIT_ROOM`: markers `room.store`, `room.spare`, `room.plate`, `room.on`, `room.door`, `room.gate`; flag `door.open`);
 lab scenario `keepsake`. In test mode (`test=1`) `openRoom` ignores `rooms: false`; menus never offer such a room.
