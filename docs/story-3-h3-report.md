@@ -59,6 +59,7 @@ the yard 100 % won by everyone. One run of the night player (no. 19) does not fi
 - **`kit-home` has seed 5:** the ground there is flat to one block. Its chest also holds a second chest for the home.
 - **The trial's version is 9:** its rules changed. Pins in `works.test.ts` and `german.test.ts`. Adjusted for the new entries: `pipeline.test.ts` (one more place that
   heals, one scenario with set health), `story.test.ts`, `tellNet.test.ts`. The tests of Story 1, Story 2 and Adventure are untouched.
+- **One commit of this branch was pushed with `npm run check` red** (the version pin in `story.test.ts`, after "story: the trial's half sleep"); the next one repaired it.
 - **AC3.4 lies close:** in `kit-home` the ruin's own dark room is within 12 steps of the bowl; the torch north of the bowl lights it.
 
 ## The nightly at the start
