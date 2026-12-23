@@ -46,7 +46,8 @@ Plan: `docs/language-1-plan.md`, sections 7 (1c) and 8. Branch `claude/stoic-lam
 - **`enOnly` stands in nine files** (`src/text/enOnly.test.ts`): Story 1, the test stories, their table helper, the module itself, the developer screens' helper, and
   single developer texts in `Game.ts`, `PauseScreen.ts`, `WorldMenu.ts` and `padGlyphs.ts`.
 - **Twelve overridden English hints** of Story 2 that no player could see were deleted instead of translated.
-- **English is unchanged.** Tests that pin a story text now read its English side.
+- **English is unchanged,** apart from the new row: the two references of the pause screen (`pause-screen.png`, `pad-pause.png`) are new for it. Tests that
+  pin a story text now read its English side; `e2e/german.spec.ts` lost 1b's test that no row shows.
 - **The German spec** takes about 4.2 test-minutes in the container (plan: 4), pictures for the session included; CI takes none of those.
 - **The walk of Story 2** starts at its quest book; its first page and ending are covered by `expectStoryFits`.
 
