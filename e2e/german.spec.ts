@@ -5,7 +5,14 @@ import { STORY_2 } from '../src/story/story2/story2';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { expect, test } from './fixtures';
 import { createWorld, getState, openGame, openMenu, pauseWithMouse } from './game';
-import { expectFits, expectRowsFit, expectStoryFits, savedWorld, visibleTexts } from './german';
+import {
+  expectFits,
+  expectRowsFit,
+  expectStoryFits,
+  savedWorld,
+  visibleTexts,
+  chooseLanguage,
+} from './german';
 import {
   type Lang,
   type Visit,
@@ -29,7 +36,7 @@ test('AC2.3, AC6.1: the language row reloads the page into the other language an
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.locator(SETTINGS).click();
   await expect(page.locator(`${row} .selected`)).toHaveText('English');
-  await page.locator(`${row} [data-language="de"]`).click();
+  await chooseLanguage(page, row, 'de');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   // Kept by the settings alone: the address names no language.
   expect(new URL(page.url()).searchParams.get('lang')).toBeNull();
@@ -39,7 +46,7 @@ test('AC2.3, AC6.1: the language row reloads the page into the other language an
   await openMenu(page, '?lang=en');
   await page.locator(SETTINGS).click();
   await expect(page.locator(`${row} .selected`)).toHaveText('English');
-  await page.locator(`${row} [data-language="de"]`).click();
+  await chooseLanguage(page, row, 'de');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   expect(new URL(page.url()).searchParams.get('lang')).toBe('de');
   // A world is played in one language.

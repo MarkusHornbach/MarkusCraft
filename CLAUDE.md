@@ -30,9 +30,9 @@ phases, each planned with the owner, then implemented autonomously ("Status").
    one part. All work of a part goes onto a single branch: the branch assigned to the cloud
    session if there is one, otherwise `phase-N-<name>`. When the part meets the Definition
    of Done, open exactly one pull request into `main`. Never push to `main` directly.
-   Merging is the owner's decision, except that a session working by the `implement-plan`
-   skill squash-merges its own PR once `CI result` is green (owner, 2026-12-20; the conditions
-   are in the skill's prompt).
+   The owner no longer reviews PRs: a session working by the `implement-plan` skill squash-merges
+   its own PR under the skill's conditions, in chain mode after an independent review by a
+   sub-agent (owner, 2026-12-20, 2026-12-23). Any other PR waits for the owner's word.
 6. **Stay in scope.** Implement what the phase plan lists. Items under "Out of scope" are
    not to be built, even if they seem easy.
 7. **Planning sessions may challenge the brief.** The owner's starting prompt for a phase
@@ -41,6 +41,9 @@ phases, each planned with the owner, then implemented autonomously ("Status").
    owner's explicit agreement before it enters the plan, and is recorded in the plan's
    section "Changes to the original scope" with its reason. Implementation sessions stay
    bound to the approved plan (rules 3 and 6).
+8. **Package size.** A package (part) is one coherent result that tests or the bot can play
+   through, about five to eight steps, never sized by the gate; balance and looking at pictures
+   are packages of their own. Before cutting a plan read `docs/packages.md`.
 
 ## Tech stack
 
@@ -184,6 +187,8 @@ deviations" of the reports whose status row names it:
 - `src/game/CLAUDE.md`: screens, multiplayer configuration, identity
 - `e2e/CLAUDE.md`: writing browser specs
 - `docs/test-tiers.md`: test tiers (gate, nightly), the gate, the selection, quarantine, no second try, passes
+- `docs/packages.md`: cutting a plan into packages; `.claude/skills/implement-plan/chain.md`: running
+  them one after the other (issue "Chain status", label `chain`)
 - `docs/architecture.md`: data flow, rules spanning areas, CI jobs, files of `src/util/`,
   `src/testing/`, `scripts/`, `scripts/ci/`
 - `docs/testing.md`: test API, URL parameters, references, bench by hand
@@ -230,7 +235,7 @@ state, `MC_CONTAINER_GPU_STALL=1` in this container, looking at screenshots: `e2
 
 Read the issue "Nightly status" (label `nightly`) first (`docs/test-tiers.md`, "Session rule").
 Its SHA is not `main`'s head: dispatch `nightly.yml` on `main` and go on; read the result when
-it arrives, before your own PR merges. Red: classify each failure; a real regression gets its
+it arrives, before your own PR merges (in a chain: also `chain.md`, section 3). Red: classify each failure; a real regression gets its
 own small fix PR before the task, an unstable or unrelated test goes to quarantine with a named
 cause. Issue older than 2 days after the last `main` commit: re-enable the schedule. The report
 names what you found.
@@ -269,6 +274,7 @@ hold:
 2. `npm run check` and `npm run build` pass locally with zero warnings, and `npm run affected`
    passes locally.
 3. `CI result` is green on the part's pull request (the gate: the core plus the selected areas),
+   the tests the gate deferred ran once and are green (`docs/test-tiers.md`, "The deferred rule"),
    and no test of the part's areas is red in the latest nightly.
 4. New logic has unit tests; every user-visible feature has at least one Playwright test.
    From Lab 1a on, a part that adds a game element (block, item, recipe, creature, task,
@@ -281,7 +287,8 @@ hold:
    Tests for real devices were added only under the testing principle ("Tests on real
    devices"); tests that became pointless were moved out of the open lists.
 9. Hard rule 1 has been checked: no third-party assets or protected names anywhere.
-10. One pull request into `main` is open, describing the result and linking the report.
+10. One pull request into `main` is open, describing the result and linking the report (merged
+    where rule 5 allows it; in a chain every review finding is settled in the report).
 11. Docs hygiene holds: `CLAUDE.md` describes the current state, the finished part is one
     row in the status table, its details are in the nested file or docs of its area, and
     the docs budget check passes.
@@ -310,15 +317,12 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part        | Plan                      | Report                       | Before changing                                                           |
-| ----------- | ------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
-| Language 1a | `docs/language-1-plan.md` | `docs/language-1a-report.md` | `moveSome` and its kin, the amount picker, `Scenario.chests`              |
-| Language 1b | `docs/language-1-plan.md` | `docs/language-1b-report.md` | any text on a screen, `src/text/`, labels in tables                       |
-| Language 1c | `docs/language-1-plan.md` | `docs/language-1c-report.md` | a story's texts, `storyTexts`, how a page finds its language              |
-| Language 1d | `docs/language-1-plan.md` | `docs/language-1d-report.md` | a text's group (`UiText`, `HelpText`), `help=`, both rows of the settings |
+| Part    | Plan | Report                   | Before changing                                                 |
+| ------- | ---- | ------------------------ | --------------------------------------------------------------- |
+| Chain 1 | –    | `docs/chain-1-report.md` | the skill `implement-plan`, `unseen` players, the deferred rule |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open

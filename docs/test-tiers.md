@@ -185,6 +185,33 @@ run is its own concurrency group. Sizing: shards ≈ tests × repeat × 30 s / 4
 gh api -X POST repos/{owner}/{repo}/actions/workflows/repeat.yml/dispatches -f ref=<branch> -f 'inputs[tests]=room' -f 'inputs[repeat]=20' -f 'inputs[shards]=16'
 ```
 
+## The deferred rule
+
+The gate has a cap of 8 shards; what does not fit is deferred to the nightly. **Before a merge those
+tests run once on the branch** (Chain 1; first used in Language 1), so the cap never decides how
+large a part or package is:
+
+1. Wait until `CI result` is green on the head commit. Take the artifact `gate-plan` of that run
+   (its `deferred` list; the summary of `select` only counts per file).
+2. Dispatch them, with the script's shard count:
+
+   ```bash
+   gh api repos/{owner}/{repo}/actions/artifacts/<id of gate-plan>/zip > plan.zip
+   unzip -o plan.zip gate-plan.json
+   node scripts/ci/deferred.mjs gate-plan.json <branch> <head SHA> > dispatch.json
+   gh api -X POST repos/{owner}/{repo}/actions/workflows/repeat.yml/dispatches --input dispatch.json
+   ```
+
+   Exit code 3 with "Nothing was deferred" means there is nothing to run. Delete the three files.
+
+3. All green, or the pull request is not merged. A failure is fixed on the branch like one of the
+   gate (or quarantined, if it is unrelated and that is shown). After the fix the failed tests run
+   again, and the whole list only if the fix changed the game (`src/`).
+4. The report or the pull request links the run. Never use `nightly.yml` for this: its last job
+   writes the nightly issue.
+
+`@nightly` tests are never in the list; they run in the next nightly on `main`.
+
 ## No second try
 
 There are no retries: `playwright.config.ts` has `retries: 0` everywhere, `repeat.yml` runs
@@ -242,3 +269,7 @@ At its start every session reads the issue "Nightly status" (`gh api
    so in the report.
 4. The report names the nightly state the session found.
 5. If the quarantine is over its limits, the oldest entry's fix PR is the first task.
+6. **In a chain** (`.claude/skills/implement-plan/chain.md`) every merge moves `main`, so each package
+   session dispatches the nightly at its start, and the last one again after its merge. A red
+   result that an earlier package of the chain caused gets one fix PR; if that does not solve it,
+   the chain stops.

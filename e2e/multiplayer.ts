@@ -9,6 +9,7 @@ import {
 } from '@playwright/test';
 import { ALLOWED_CONSOLE, useTestFont } from './fixtures';
 import { openMenu } from './game';
+import { skipDrawing } from './unseen';
 
 /** The local signaling server that Playwright starts (`scripts/signalServer.mjs`). */
 export const SIGNAL_URL = 'http://127.0.0.1:9000/';
@@ -26,6 +27,11 @@ export interface PlayerOptions {
   permissions?: string[];
   /** Console messages this page may log (each needs a reason at the call). */
   allowConsole?: RegExp[];
+  /**
+   * The page rasterizes nothing (`skipDrawing`): for a player whose picture the test never
+   * looks at, in a test with many pages.
+   */
+  unseen?: boolean;
 }
 
 export interface Player {
@@ -45,6 +51,7 @@ export class Players {
       permissions: options.permissions ?? [],
     });
     const page = await context.newPage();
+    if (options.unseen) await skipDrawing(page);
     await useTestFont(page);
     const problems: string[] = [];
     const allowed = [...ALLOWED_CONSOLE, ...(options.allowConsole ?? [])];
