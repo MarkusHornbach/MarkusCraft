@@ -9,6 +9,7 @@ import { overlayBlockAt } from './layout';
 import { SIGN_NOTHING, SignIndex, type StorySign, signCell, signText } from './signs';
 import { settableFlags, type Story } from './story';
 import { KIT_SIGNS } from './testStories';
+import { enOnlyLines, enOnlyText } from '../text/text';
 
 function holdsWith(flags: string[]): (rule: Condition) => boolean {
   return (rule) => 'flag' in rule && flags.includes(rule.flag);
@@ -24,20 +25,22 @@ describe('sign texts (Kit 1c AC3.2)', () => {
   it('Kit 1c AC3.2 shows the first variant whose condition holds', () => {
     expect(signText(SIGN_B, holdsWith([]))).toEqual({
       id: 'sign-b',
-      title: 'Test sign B',
-      lines: ['Test text: read sign A first.'],
+      title: enOnlyText('Test sign B'),
+      lines: enOnlyLines(['Test text: read sign A first.']),
     });
-    expect(signText(SIGN_B, holdsWith(['a.read'])).lines).toEqual(['Test text: sign A was read.']);
+    expect(signText(SIGN_B, holdsWith(['a.read'])).lines.en).toEqual([
+      'Test text: sign A was read.',
+    ]);
   });
 
   it('Kit 1c AC3.2 a sign none of whose variants holds reads "Nothing is written here."', () => {
     const sign: StorySign = {
       id: 's',
       at: [0, 0, 0],
-      texts: [{ if: { flag: 'x' }, lines: ['A'] }],
+      texts: [{ if: { flag: 'x' }, lines: enOnlyLines(['A']) }],
     };
-    expect(signText(sign, holdsWith([]))).toEqual({ id: 's', title: null, lines: [SIGN_NOTHING] });
-    expect(SIGN_NOTHING.en).toBe('Nothing is written here.');
+    expect(signText(sign, holdsWith([]))).toEqual({ id: 's', title: null, lines: SIGN_NOTHING });
+    expect(SIGN_NOTHING.en).toEqual(['Nothing is written here.']);
   });
 
   it('Kit 1c AC3.2 finds signs by cell, markers resolved; the blank board has no entry', () => {
@@ -76,25 +79,31 @@ describe('checkStory on signs (Kit 1c AC3.2)', () => {
 
   it('Kit 1c AC3.2 checks the text limits', () => {
     const long = 'x'.repeat(SIGN_LINE_CHARS + 1);
-    expect(errors(variant([{ ...SIGN_B, texts: [{ lines: [long] }] }]))).toContain(
+    expect(errors(variant([{ ...SIGN_B, texts: [{ lines: enOnlyLines([long]) }] }]))).toContain(
       `a line longer than ${SIGN_LINE_CHARS}`,
     );
     const many = Array.from({ length: SIGN_LINES_MAX + 1 }, () => 'line');
-    expect(errors(variant([{ ...SIGN_B, texts: [{ lines: many }] }]))).toContain(
+    expect(errors(variant([{ ...SIGN_B, texts: [{ lines: enOnlyLines(many) }] }]))).toContain(
       `1–${SIGN_LINES_MAX} lines`,
     );
     const full = Array.from({ length: SIGN_LINES_MAX }, () => 'y'.repeat(SIGN_LINE_CHARS));
     expect(SIGN_LINES_MAX * SIGN_LINE_CHARS).toBeGreaterThan(SIGN_TEXT_MAX);
-    expect(errors(variant([{ ...SIGN_B, texts: [{ lines: full }] }]))).toContain(
+    expect(errors(variant([{ ...SIGN_B, texts: [{ lines: enOnlyLines(full) }] }]))).toContain(
       `more than ${SIGN_TEXT_MAX} characters`,
     );
     expect(errors(variant([{ ...SIGN_B, texts: [] }]))).toContain('has no text');
-    expect(errors(variant([{ ...SIGN_B, title: '' }]))).toContain('bad title');
+    expect(errors(variant([{ ...SIGN_B, title: enOnlyText('') }]))).toContain('bad title');
   });
 
   it("Kit 1c AC3.2 checks a variant's condition and the flags a sign sets", () => {
     const unknown = variant([
-      { ...SIGN_B, texts: [{ if: { flag: 'nobody.sets' }, lines: ['A'] }, { lines: ['B'] }] },
+      {
+        ...SIGN_B,
+        texts: [
+          { if: { flag: 'nobody.sets' }, lines: enOnlyLines(['A']) },
+          { lines: enOnlyLines(['B']) },
+        ],
+      },
     ]);
     expect(errors(unknown)).toContain('unknown flag "nobody.sets"');
     expect(errors(variant([{ ...SIGN_B, sets: ['Bad Flag'] }]))).toContain('bad flag name');
@@ -103,7 +112,7 @@ describe('checkStory on signs (Kit 1c AC3.2)', () => {
   it('Kit 1c AC3.2 warns when the last variant has a condition', () => {
     const story = variant([
       KIT_SIGNS.signs?.[0] as StorySign,
-      { ...SIGN_B, texts: [{ if: { flag: 'a.read' }, lines: ['A'] }] },
+      { ...SIGN_B, texts: [{ if: { flag: 'a.read' }, lines: enOnlyLines(['A']) }] },
     ]);
     expect(checkStory(story).warnings).toContain('sign "sign-b": the last text has a condition');
   });
@@ -111,7 +120,10 @@ describe('checkStory on signs (Kit 1c AC3.2)', () => {
 
 describe("a slate's second page (Trial 1f)", () => {
   const layout = layoutOf(KIT_SIGNS);
-  const newest = [{ if: { flag: 'a.read' }, lines: ['Newer'] }, { lines: ['New'] }] as const;
+  const newest = [
+    { if: { flag: 'a.read' }, lines: enOnlyLines(['Newer']) },
+    { lines: enOnlyLines(['New']) },
+  ] as const;
   const errors = (story: Story) => checkStory(story).errors.join('\n');
 
   it('Trial 1f: a stone or a board has none, whatever the story lists', () => {
@@ -124,9 +136,12 @@ describe("a slate's second page (Trial 1f)", () => {
     expect(errors({ ...KIT_SIGNS, newest })).toBe('');
     expect(errors({ ...KIT_SIGNS, newest: [newest[0]] })).toContain('has a condition');
     expect(errors({ ...KIT_SIGNS, newest: [] })).toContain('newest has no text');
-    const long = [{ lines: ['x'.repeat(SIGN_LINE_CHARS + 1)] }];
+    const long = [{ lines: enOnlyLines(['x'.repeat(SIGN_LINE_CHARS + 1)]) }];
     expect(errors({ ...KIT_SIGNS, newest: long })).toContain('newest word 0: a line longer');
-    const unknown = [{ if: { flag: 'nobody.sets' }, lines: ['A'] }, { lines: ['B'] }];
+    const unknown = [
+      { if: { flag: 'nobody.sets' }, lines: enOnlyLines(['A']) },
+      { lines: enOnlyLines(['B']) },
+    ];
     expect(errors({ ...KIT_SIGNS, newest: unknown })).toContain('unknown flag "nobody.sets"');
   });
 

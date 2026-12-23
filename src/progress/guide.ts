@@ -4,7 +4,7 @@ import { GUIDE_PANEL_CALM_MS } from '../game/config';
 import { firstSentence } from './guideText';
 import { type ProgressOutcome, type WorldProgress, openChapter } from './progress';
 import { PROGRESS_TABLES, type ProgressTables, type Task } from './tables';
-import { type Shown, type TextFn, raw, t, tableText } from '../text/text';
+import { type Shown, type TextFn, raw, t } from '../text/text';
 
 /** The number of hint levels of a task. */
 export const HINT_LEVELS = 3;
@@ -94,13 +94,13 @@ export interface GuideContent {
 export function guideContent(
   target: GuideTarget,
   tables: ProgressTables,
-  storyName: string,
+  storyName: Shown,
   withAbout = false,
 ): GuideContent | null {
   if (target.kind === 'ending') {
     return tables.ending === undefined
       ? null
-      : { title: tableText(storyName), text: tableText(tables.ending), tasks: [] };
+      : { title: storyName, text: t(tables.ending), tasks: [] };
   }
   const chapter = tables.chapters.find((c) => c.id === target.chapter);
   if (!chapter || chapter.intro === undefined) return null;
@@ -108,17 +108,17 @@ export function guideContent(
     .filter((t) => t.chapter === chapter.id)
     .map((task) =>
       withAbout && task.about !== undefined
-        ? { label: tableText(task.label), about: tableText(task.about) }
-        : { label: tableText(task.label) },
+        ? { label: t(task.label), about: t(task.about) }
+        : { label: t(task.label) },
     );
-  return { title: tableText(chapter.title), text: tableText(chapter.intro), tasks };
+  return { title: t(chapter.title), text: t(chapter.intro), tasks };
 }
 
 /** The notice line when the notice has to wait for calm: "New chapter: <title>". */
 export function newChapterText(target: GuideTarget, tables: ProgressTables): Shown | null {
   if (target.kind !== 'chapter') return null;
   const chapter = tables.chapters.find((c) => c.id === target.chapter);
-  return chapter ? t(NEW_CHAPTER, tableText(chapter.title)) : null;
+  return chapter ? t(NEW_CHAPTER, t(chapter.title)) : null;
 }
 
 /**
@@ -132,9 +132,9 @@ export function guideCalm(nowMs: number, lastHurtMs: number | null, aggroed: boo
 
 /** The tracked task's notice: "<title> – <first sentence of about>", or the title alone. */
 export function trackedNoticeText(task: Task): Shown {
-  const label = tableText(task.label);
+  const label = t(task.label);
   if (task.about === undefined) return label;
-  return raw(`${label} – ${firstSentence(tableText(task.about))}`);
+  return raw(`${label} – ${firstSentence(t(task.about))}`);
 }
 
 /**
@@ -197,7 +197,7 @@ export function guideBookView(
     .filter((c) =>
       tables.tasks.filter((t) => t.chapter === c.id).every((t) => progress.done.includes(t.id)),
     )
-    .map((c) => ({ id: c.id, title: tableText(c.title), page: c.intro !== undefined }));
+    .map((c) => ({ id: c.id, title: t(c.title), page: c.intro !== undefined }));
   const tasks = open
     ? tables.tasks
         .filter((t) => t.chapter === open.id)
@@ -205,9 +205,9 @@ export function guideBookView(
           const levels = task.hints ? hintLevelsOpen(flags, task.id) : 0;
           return {
             id: task.id,
-            title: tableText(task.label),
-            about: task.about === undefined ? null : tableText(task.about),
-            hints: task.hints ? task.hints.slice(0, levels).map(tableText) : [],
+            title: t(task.label),
+            about: task.about === undefined ? null : t(task.about),
+            hints: task.hints ? task.hints.slice(0, levels).map((line) => t(line)) : [],
             button: task.hints ? hintButtonText(levels) : null,
             count: counts.get(task.id) ?? null,
           };

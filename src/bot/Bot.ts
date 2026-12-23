@@ -446,7 +446,7 @@ export class Bot {
         },
         // Story 1a: the trigger notices in order (the bot does not read the screen).
         onFlags: (_flags, _changes, _fired, said) => {
-          for (const text of said) {
+          for (const text of said.map(english)) {
             this.said.push(text);
             this.timeline.push({ ms: this.clockMs, kind: 'said', detail: text });
           }

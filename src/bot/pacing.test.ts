@@ -10,17 +10,18 @@ import {
   pacingChecks,
   pacingOf,
 } from './pacing';
+import { enOnlyText } from '../text/text';
 
 function task(id: number, chapter: number, type: Task['type'] = 'flag', target = 0): Task {
-  return { id, chapter, label: `Test task ${id}`, type, target, count: 1, xp: 10 };
+  return { id, chapter, label: enOnlyText(`Test task ${id}`), type, target, count: 1, xp: 10 };
 }
 
 /** Two chapters of three tasks; a hostile hunt in the second. */
 const TABLES: ProgressTables = {
   ...PROGRESS_TABLES,
   chapters: [
-    { id: 1, title: 'One' },
-    { id: 2, title: 'Two' },
+    { id: 1, title: enOnlyText('One') },
+    { id: 2, title: enOnlyText('Two') },
   ],
   tasks: [
     task(1000, 1),

@@ -24,9 +24,10 @@ function main(): void {
   const container = document.getElementById('app');
   if (!container) throw new Error('Missing #app element');
   // Before anything is built: every screen writes its texts once.
-  const { language } = chooseLanguage(
+  const language = chooseLanguage(
     window.location.search,
     loadSettings(browserStorage()).language,
+    navigator.languages,
   );
   setLanguage(language);
   document.documentElement.lang = language;

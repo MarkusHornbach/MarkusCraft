@@ -330,7 +330,7 @@ export function formatRadar(runs: readonly BotRun[]): string {
   for (const task of RADAR_CHECK_TASKS) {
     const checks = runs.flatMap((r) => r.radar.filter((c) => c.task === task));
     const found = checks.filter((c) => c.radar !== null);
-    const label = english(TASKS.find((t) => t.id === task)?.label ?? `#${task}`);
+    const label = TASKS.find((t) => t.id === task)?.label.en ?? `#${task}`;
     const agree = checks.every((c) => JSON.stringify(c.radar) === JSON.stringify(c.bruteForce));
     lines.push(
       `| ${task} ${label} | ${checks[0]?.kind ?? '–'} | ${checks.length} | ${round(median(found.map((c) => c.radar?.dist ?? 0)))} | ${median(found.map((c) => c.radar?.dy ?? 0))} | ${agree ? 'yes' : 'NO'} |`,

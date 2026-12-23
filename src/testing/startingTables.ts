@@ -1,6 +1,7 @@
 // Test helper: the progress tables with the plan's starting values (Phase 8 plan 5.1), so
 // that engine tests do not change when the shipped tables are tuned.
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
+import { enOnlyText } from '../text/text';
 
 /** Counts of the plan's starting table, by task id; labels follow them. */
 const STARTING_COUNTS: Record<number, [string, number]> = {
@@ -22,7 +23,7 @@ export const STARTING_TABLES: ProgressTables = {
   ...PROGRESS_TABLES,
   tasks: PROGRESS_TABLES.tasks.map((task) => {
     const start = STARTING_COUNTS[task.id];
-    return start ? { ...task, label: start[0], count: start[1] } : task;
+    return start ? { ...task, label: enOnlyText(start[0]), count: start[1] } : task;
   }),
   levels: [0, 30, 80, 150, 240, 350, 480],
 };

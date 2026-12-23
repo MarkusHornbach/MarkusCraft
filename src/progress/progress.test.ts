@@ -22,7 +22,6 @@ import {
   unlockText,
 } from './progress';
 import { STARTING_TABLES as T } from '../testing/startingTables';
-import { english } from '../text/text';
 
 /** The plan's starting values: these tests do not follow the tuning of the shipped tables. */
 const TASKS = T.tasks;
@@ -294,7 +293,7 @@ describe('levels and unlocks', () => {
     expect(recipeUnlocked(20, fresh(), { done: [12], counts: [] }, T)).toBe(false);
     expect(recipeUnlocked(20, fresh(), { done: [11], counts: [] }, T)).toBe(true);
     expect(unlockText(8, T)).toBe('Level 3');
-    expect(unlockText(20, T)).toBe(`Task: ${english(getTask(11)?.label ?? '')}`);
+    expect(unlockText(20, T)).toBe(`Task: ${getTask(11)?.label.en}`);
   });
 
   it('a recipe crafted once stays unlocked (Fix Adventure 1 AC1.2)', () => {

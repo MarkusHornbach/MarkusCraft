@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STORY_TRIGGER_PASSES } from '../game/config';
 import { mapContext } from '../testing/mapContext';
 import { applyFlags, loadedState, stepStory, type StoryState, type Trigger } from './triggers';
+import { english, enOnlyText } from '../text/text';
 
 const ctx = mapContext({});
 
@@ -96,13 +97,13 @@ describe('stepStory', () => {
 
   it('Story 1a AC1.2 reports say only when its trigger fires and changes a flag', () => {
     const triggers: Trigger[] = [
-      { id: 't', when: { inRoom: true }, set: ['a'], say: 'Something moved.' },
-      { id: 'u', when: { inRoom: true }, set: ['a'], say: 'Never shown.' },
+      { id: 't', when: { inRoom: true }, set: ['a'], say: enOnlyText('Something moved.') },
+      { id: 'u', when: { inRoom: true }, set: ['a'], say: enOnlyText('Never shown.') },
     ];
     let step = stepStory(triggers, loadedState([], triggers), { ...ctx, inRoom: true });
     // u fires too but changes nothing: only t speaks.
     expect(step.fired).toEqual(['t', 'u']);
-    expect(step.said).toEqual(['Something moved.']);
+    expect(step.said.map(english)).toEqual(['Something moved.']);
     // A load with the flag set: both fire again, neither changes a flag, nothing is said.
     step = stepStory(triggers, loadedState(['a'], triggers), { ...ctx, inRoom: true });
     expect(step.fired).toEqual(['t', 'u']);

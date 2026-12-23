@@ -33,6 +33,7 @@ import {
 } from '../story/triggers';
 import { isSolid } from '../world/blocks';
 import type { GameMode, PlayerRecord } from './playerRecord';
+import type { Text } from '../text/text';
 
 /**
  * What a session needs to run a story (Kit 1a): its triggers and areas, its book's tables,
@@ -338,7 +339,7 @@ export class StoryRunner {
    * Trial 1c: a fire was used by a player who carries (or just burned) the story's fuel: the
    * hint to say with its flag's step, once in a world; null otherwise.
    */
-  fireHint(record: PlayerRecord, fed: boolean): { step: StoryStep; text: string } | null {
+  fireHint(record: PlayerRecord, fed: boolean): { step: StoryStep; text: Text } | null {
     const fire = this.config.rules?.fire;
     if (!fire || this.current.flags.has(FIRE_HINT_FLAG)) return null;
     if (!fed && !record.slots.some((s) => s?.item === fire.fuel)) return null;

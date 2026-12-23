@@ -13,7 +13,7 @@ import {
   levelIn,
   unlockOf,
 } from './tables';
-import { english } from '../text/text';
+import { english, enOnlyText } from '../text/text';
 
 /** id → [chapter, type, target]. Ids are written into saves: never renumber, only append. */
 const PINNED_TASKS: Record<number, [number, string, number]> = {
@@ -135,7 +135,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
   });
 
   it('a task added at the end passes the pin; a renumbered one fails it', () => {
-    const appended = [...TASKS, { ...TASKS[0], id: 31, chapter: 8, label: 'New' }];
+    const appended = [...TASKS, { ...TASKS[0], id: 31, chapter: 8, label: enOnlyText('New') }];
     expect(covers(appended)).toBe(true);
     const renumbered = TASKS.map((t) =>
       t.id === 2 ? { ...t, id: 3 } : t.id === 3 ? { ...t, id: 2 } : t,

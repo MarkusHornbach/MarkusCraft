@@ -21,12 +21,12 @@ import { english } from '../../text/text';
 
 /** Every text a player reads: name, blurb, sign titles and lines, notices, labels. */
 function texts(): string[] {
-  const out = [STORY_2.name, STORY_2.blurb ?? ''];
+  const out = [STORY_2.name.en, STORY_2.blurb?.en ?? ''];
   for (const s of STORY_2.signs ?? []) {
-    out.push(s.title ?? '');
-    for (const v of s.texts) out.push(...v.lines);
+    out.push(s.title?.en ?? '');
+    for (const v of s.texts) out.push(...v.lines.en);
   }
-  for (const t of STORY_2.triggers) if (t.say) out.push(t.say);
+  for (const t of STORY_2.triggers) if (t.say) out.push(t.say.en);
   for (const c of STORY_2.book.chapters) out.push(english(c.title));
   for (const t of STORY_2.book.tasks) out.push(english(t.label));
   return out;
@@ -128,21 +128,22 @@ describe('the chapter story-2 (Story 2b)', () => {
     const longestLabel = Math.max(...PROGRESS_TABLES.tasks.map((t) => english(t.label).length));
     const longestTitle = Math.max(...PROGRESS_TABLES.chapters.map((c) => english(c.title).length));
     for (const s of STORY_2.signs ?? []) {
-      expect((s.title ?? '').length, s.id).toBeLessThanOrEqual(SIGN_TITLE_MAX);
+      expect((s.title?.en ?? '').length, s.id).toBeLessThanOrEqual(SIGN_TITLE_MAX);
       for (const v of s.texts) {
-        expect(v.lines.length, s.id).toBeLessThanOrEqual(SIGN_LINES_MAX);
-        expect(v.lines.join('\n').length, s.id).toBeLessThanOrEqual(SIGN_TEXT_MAX);
-        for (const line of v.lines) expect(line.length, line).toBeLessThanOrEqual(SIGN_LINE_CHARS);
+        expect(v.lines.en.length, s.id).toBeLessThanOrEqual(SIGN_LINES_MAX);
+        expect(v.lines.en.join('\n').length, s.id).toBeLessThanOrEqual(SIGN_TEXT_MAX);
+        for (const line of v.lines.en)
+          expect(line.length, line).toBeLessThanOrEqual(SIGN_LINE_CHARS);
       }
     }
     for (const t of STORY_2.triggers) {
-      if (t.say) expect(t.say.length, t.id).toBeLessThanOrEqual(STORY_SAY_MAX);
+      if (t.say) expect(t.say.en.length, t.id).toBeLessThanOrEqual(STORY_SAY_MAX);
     }
     for (const t of STORY_2.book.tasks)
       expect(english(t.label).length, english(t.label)).toBeLessThanOrEqual(longestLabel);
     for (const c of STORY_2.book.chapters)
       expect(english(c.title).length, english(c.title)).toBeLessThanOrEqual(longestTitle);
-    expect((STORY_2.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
+    expect((STORY_2.blurb?.en ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
     for (const text of texts()) expect(text, text).toMatch(/^[A-Za-z0-9 .,'!?:;-]*$/);
   });
 
@@ -164,8 +165,8 @@ describe('the chapter story-2 (Story 2b)', () => {
 
   it('Polish 5 AC2.1: story-2 is listed with its blurb; the menu lists it first', () => {
     expect(STORY_2.listed).toBe(true);
-    expect(STORY_2.blurb).toBe('A longer tale full of exploring, building and a few fights.');
-    expect((STORY_2.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
+    expect(STORY_2.blurb?.en).toBe('A longer tale full of exploring, building and a few fights.');
+    expect((STORY_2.blurb?.en ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
     expect(listedStories().map((s) => s.id)).toEqual(['story-2', 'story-3-trial']);
   });
 });

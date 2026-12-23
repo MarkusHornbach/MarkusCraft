@@ -51,15 +51,21 @@ describe('the Count Yard (Trial 1a)', () => {
       fire: {
         fuel: Item.HEARTWOOD,
         healMs: STORY3_FIRE_HEAL_MS,
-        hint: 'Heartwood burns hot: one piece heals you here.',
+        hint: {
+          en: 'Heartwood burns hot: one piece heals you here.',
+          de: 'Herzholz brennt heiß: Ein Stück heilt dich hier.',
+        },
       },
       death: {
         historyMs: STORY3_DEATH_HISTORY_MS,
         minHealth: STORY3_DEATH_MIN_HEALTH,
         says: {
-          food: 'The Writer pulled you back. Your food is gone.',
-          plain: 'The Writer pulled you back.',
-          atFire: 'You wake at your fire.',
+          food: {
+            en: 'The Writer pulled you back. Your food is gone.',
+            de: 'Der Writer hat dich zurückgeholt. Dein Essen ist weg.',
+          },
+          plain: { en: 'The Writer pulled you back.', de: 'Der Writer hat dich zurückgeholt.' },
+          atFire: { en: 'You wake at your fire.', de: 'Du wachst an deinem Feuer auf.' },
         },
       },
       foodMax: STORY3_FOOD_MAX,

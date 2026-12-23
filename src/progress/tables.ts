@@ -32,9 +32,9 @@ export const TASK_TYPES: readonly TaskType[] = [
 export interface Chapter {
   /** Stable id, written into saves through its tasks. Append-only, never reused. */
   readonly id: number;
-  readonly title: Text | string;
+  readonly title: Text;
   /** Guide 1a: the chapter's introduction (≤ `GUIDE_LONG_MAX`; table data, never saved). */
-  readonly intro?: string;
+  readonly intro?: Text;
 }
 
 export interface Task {
@@ -42,7 +42,7 @@ export interface Task {
   readonly id: number;
   readonly chapter: number;
   /** The text shown ("Mine 4 logs"). */
-  readonly label: Text | string;
+  readonly label: Text;
   readonly type: TaskType;
   /**
    * `mine`, `craft`, `store`: an item id; `place`: a block id; `reachBelow` / `reachAbove`:
@@ -57,9 +57,9 @@ export interface Task {
   /** Kit 1a: the flag a `flag` task waits for (its `target` is 0, its count 1). */
   readonly flag?: string;
   /** Guide 1a: the description (≤ `GUIDE_ABOUT_MAX`, first sentence ≤ `GUIDE_NOTICE_MAX`). */
-  readonly about?: string;
+  readonly about?: Text;
   /** Guide 1a: three hint levels, rough to exact (each ≤ `GUIDE_HINT_MAX`); needs `about`. */
-  readonly hints?: readonly [string, string, string];
+  readonly hints?: readonly [Text, Text, Text];
 }
 
 /** The kinds of task target the map can find (Map 1b, `src/radar/layers/targets.ts`). */
@@ -179,7 +179,7 @@ export interface ProgressTables {
    */
   readonly partialUnlocks?: true;
   /** Guide 1a (a story's book): the text shown when the book is complete (≤ `GUIDE_LONG_MAX`). */
-  readonly ending?: string;
+  readonly ending?: Text;
 }
 
 export const CHAPTERS: readonly Chapter[] = [

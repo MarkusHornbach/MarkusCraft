@@ -87,11 +87,11 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
         }
         break;
     }
-    // Guide 1a: the guidance texts.
+    // Guide 1a: the guidance texts (English; a listed story's German: `src/story/texts.ts`).
     if (task.about !== undefined) {
-      const bad = guideTextProblem(task.about, GUIDE_ABOUT_MAX);
+      const bad = guideTextProblem(task.about.en, GUIDE_ABOUT_MAX);
       if (bad) errors.push(`${name}: about ${bad}`);
-      else if (firstSentence(task.about).length > GUIDE_NOTICE_MAX) {
+      else if (firstSentence(task.about.en).length > GUIDE_NOTICE_MAX) {
         errors.push(`${name}: the first sentence of about is over ${GUIDE_NOTICE_MAX} characters`);
       }
     }
@@ -101,7 +101,7 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
         errors.push(`${name}: hints must be three texts`);
       } else {
         task.hints.forEach((h, i) => {
-          const bad = guideTextProblem(h, GUIDE_HINT_MAX);
+          const bad = guideTextProblem(h.en, GUIDE_HINT_MAX);
           if (bad) errors.push(`${name}: hint ${i + 1} ${bad}`);
         });
       }
@@ -113,7 +113,7 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
   }
   for (const chapter of tables.chapters) {
     if (chapter.intro !== undefined) {
-      const bad = guideTextProblem(chapter.intro, GUIDE_LONG_MAX);
+      const bad = guideTextProblem(chapter.intro.en, GUIDE_LONG_MAX);
       if (bad) errors.push(`chapter ${chapter.id} "${english(chapter.title)}": intro ${bad}`);
     }
     const n = perChapter.get(chapter.id) ?? 0;
@@ -122,7 +122,7 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
     }
   }
   if (tables.ending !== undefined) {
-    const bad = guideTextProblem(tables.ending, GUIDE_LONG_MAX);
+    const bad = guideTextProblem(tables.ending.en, GUIDE_LONG_MAX);
     if (bad) errors.push(`ending ${bad}`);
   }
   if (tables.levels.length === 0 || tables.levels[0] !== 0)

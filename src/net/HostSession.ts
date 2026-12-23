@@ -88,6 +88,7 @@ import {
 import { normalizePlayerName, uniqueName } from './roomCode';
 import { splitSnapshot } from './snapshot';
 import type { Connection } from './transport';
+import type { Text } from '../text/text';
 
 const NO_EVENTS: readonly ProgressEvent[] = Object.freeze([]);
 const NO_FLAGS: ReadonlySet<string> = new Set<string>();
@@ -101,7 +102,7 @@ interface StoryBatch {
   actor: Member;
   before: ReadonlySet<string>;
   fired: string[];
-  said: string[];
+  said: Text[];
   saidIds: string[];
   outcomes: ProgressOutcome[];
   book: WorldProgress;

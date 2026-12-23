@@ -21,6 +21,7 @@ import {
   submit,
   untilPlaying,
 } from './game';
+import { english } from '../src/text/text';
 
 // A long chapter under software rendering: worlds open twice, chunks load at five places.
 test.describe.configure({ timeout: 300_000 });
@@ -35,9 +36,9 @@ const blocks = new ScenarioBlocks(STORY_1.seed, {
 });
 const world = { block: (x: number, y: number, z: number) => blocks.get(x, y, z) };
 const SNARLSTUMP = 3;
-const SAID = Object.fromEntries(STORY_1.triggers.map((t) => [t.id, t.say ?? '']));
+const SAID = Object.fromEntries(STORY_1.triggers.map((t) => [t.id, t.say?.en ?? '']));
 /** The stored world the menu creates, reopened step-driven (`save=1`, by its name). */
-const URL = gameUrl({ save: true, world: STORY_1.name, animals: 'on', health: 'on' });
+const URL = gameUrl({ save: true, world: english(STORY_1.name), animals: 'on', health: 'on' });
 
 function at(marker: string): Cell {
   const c = refCell(marker, layout);
@@ -128,7 +129,7 @@ test('Story 1b AC2.8, Polish 5 AC2.3: the chapter from "New story world" to its 
   await page.goto(URL);
   await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
   let s = await getState(page);
-  expect(s.world?.name).toBe(STORY_1.name);
+  expect(s.world?.name).toBe(english(STORY_1.name));
   expect(s.flags).toEqual([]);
   expect(s.progress?.chapter).toBe(1000);
 

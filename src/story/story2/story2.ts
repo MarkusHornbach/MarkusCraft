@@ -24,20 +24,25 @@ import {
   S2_SKIFF,
   S2_STONE_RING,
 } from './templates';
+import type { Text } from '../../text/text';
+import { linesOf } from '../signs';
 
 /** The seed `scripts/story2Site.ts` chose (generator 4, balanced terrain, normal trees). */
 export const STORY2_SEED = 14;
 
+/** The ledger's last line in German. */
+const HINT_LINE_DE = 'Öffne das Aufgabenbuch für Hinweise.';
+
 type BookTask = Story['book']['tasks'][number];
 
-function flagTask(id: number, chapter: number, label: string, flag: string, xp: number): BookTask {
+function flagTask(id: number, chapter: number, label: Text, flag: string, xp: number): BookTask {
   return { id, chapter, label, type: 'flag', target: 0, count: 1, xp, flag };
 }
 
 function task(
   id: number,
   chapter: number,
-  label: string,
+  label: Text,
   type: 'mine' | 'craft' | 'hunt' | 'store' | 'place',
   target: number,
   count: number,
@@ -61,8 +66,11 @@ const notYet = (flag: string): Condition => ({ not: { flag } });
 /** The second chapter of the story mode (plan `docs/story-2-plan.md`); 2b: chapters 1–3, 2c: 4–6. */
 const STORY_2_BASE: Story = {
   id: 'story-2',
-  name: 'The Lights of Wenmoor',
-  blurb: 'A longer tale full of exploring, building and a few fights.',
+  name: { en: 'The Lights of Wenmoor', de: 'Die Lights von Wenmoor' },
+  blurb: {
+    en: 'A longer tale full of exploring, building and a few fights.',
+    de: 'Eine längere Geschichte mit viel Entdecken, Bauen und ein paar Kämpfen.',
+  },
   listed: true,
   version: 2,
   // Guide 1c: the hold and its windows changed, so a world of version 1 must restart.
@@ -126,105 +134,138 @@ const STORY_2_BASE: Story = {
       when: { blockAt: 'hold.bench', block: Block.WORKBENCH },
       set: ['hold.bench'],
       once: true,
-      say: 'Fernhold has a working bench again.',
+      say: { en: 'Fernhold has a working bench again.', de: 'Fernhold hat wieder eine Werkbank.' },
     },
     {
       id: 'meadow-found',
       when: { inArea: 'meadow-ring' },
       set: ['meadow.found'],
       once: true,
-      say: 'The Meadow Light stands cold and broken.',
+      say: {
+        en: 'The Meadow Light stands cold and broken.',
+        de: 'Das Meadow Light steht kalt und zerbrochen da.',
+      },
     },
     {
       id: 'meadow-stair',
       when: built('meadow', 'stair', MEADOW_STAIR.length, Block.STONE),
       set: ['meadow.stair'],
       once: true,
-      say: 'The stair holds. The hearth-stone waits.',
+      say: {
+        en: 'The stair holds. The hearth-stone waits.',
+        de: 'Die Treppe hält. Der Herdstein wartet.',
+      },
     },
     {
       id: 'meadow-lit',
       when: { all: [{ flag: 'meadow.stair' }, { blockAt: 'meadow.cup', block: Block.LOG }] },
       set: ['meadow.lit'],
       once: true,
-      say: 'The Meadow Light burns. One of three.',
+      say: {
+        en: 'The Meadow Light burns. One of three.',
+        de: 'Das Meadow Light brennt. Eins von drei.',
+      },
     },
     {
       id: 'hearth',
       when: { blockAt: 'hold.hearth', block: Block.FURNACE },
       set: ['hold.hearth'],
       once: true,
-      say: "Warmth returns to Fernhold's hearth.",
+      say: {
+        en: "Warmth returns to Fernhold's hearth.",
+        de: 'In den Herd von Fernhold kehrt Wärme zurück.',
+      },
     },
     {
       id: 'adit-found',
       when: { inArea: 'adit-hall' },
       set: ['adit.found'],
       once: true,
-      say: 'Old picks lie rusting beside the ore.',
+      say: {
+        en: 'Old picks lie rusting beside the ore.',
+        de: 'Alte Spitzhacken rosten neben dem Erz.',
+      },
     },
     {
       id: 'cleft-bridge',
       when: built('cleft', 'span', CLEFT_SPAN.length, Block.PLANKS),
       set: ['cleft.bridged'],
       once: true,
-      say: 'The planks hold. The ridge path is open.',
+      say: {
+        en: 'The planks hold. The ridge path is open.',
+        de: 'Die Bretter halten. Der Weg zum Bergrücken ist frei.',
+      },
     },
     {
       id: 'ridge-clear',
       when: { taskDone: 1020 },
       set: ['ridge.cleared'],
       once: true,
-      say: 'The ridge falls quiet.',
+      say: { en: 'The ridge falls quiet.', de: 'Auf dem Bergrücken wird es still.' },
     },
     {
       id: 'ridge-lit',
       when: { all: [{ flag: 'ridge.cleared' }, { blockAt: 'ridge.cup', block: Block.TORCH }] },
       set: ['ridge.lit'],
       once: true,
-      say: 'The Ridge Light burns. Two of three.',
+      say: {
+        en: 'The Ridge Light burns. Two of three.',
+        de: 'Das Ridge Light brennt. Zwei von drei.',
+      },
     },
     {
       id: 'wall',
       when: built('hold', 'wall', HOLD_WALL.length, Block.STONE_BRICKS),
       set: ['hold.wall'],
       once: true,
-      say: "Fernhold's south wall stands again.",
+      say: {
+        en: "Fernhold's south wall stands again.",
+        de: 'Die Südwand von Fernhold steht wieder.',
+      },
     },
     {
       id: 'windows',
       when: built('hold', 'win', HOLD_WINDOWS.length, Block.GLASS),
       set: ['hold.windows'],
       once: true,
-      say: "Light falls through Fernhold's windows.",
+      say: {
+        en: "Light falls through Fernhold's windows.",
+        de: 'Licht fällt durch die Fenster von Fernhold.',
+      },
     },
     {
       id: 'grove-clear',
       when: { taskDone: 1026 },
       set: ['grove.cleared'],
       once: true,
-      say: 'The Thorn Grove is still at last.',
+      say: { en: 'The Thorn Grove is still at last.', de: 'Im Thorn Grove ist es endlich still.' },
     },
     {
       id: 'far-clear',
       when: { taskDone: 1032 },
       set: ['far.cleared'],
       once: true,
-      say: 'The road to the Far Light is clear.',
+      say: { en: 'The road to the Far Light is clear.', de: 'Der Weg zum Far Light ist frei.' },
     },
     {
       id: 'crown',
       when: built('hold', 'crown', HOLD_CROWN.length, Block.EMBERGLASS),
       set: ['hold.crown'],
       once: true,
-      say: "Fernhold's crown glows over the moor.",
+      say: {
+        en: "Fernhold's crown glows over the moor.",
+        de: 'Die Krone von Fernhold leuchtet über dem Moor.',
+      },
     },
     {
       id: 'far-lit',
       when: { all: [{ flag: 'far.cleared' }, { blockAt: 'far.cup', block: Block.EMBERGLASS }] },
       set: ['far.lit'],
       once: true,
-      say: 'The Far Light burns. The road is lit.',
+      say: {
+        en: 'The Far Light burns. The road is lit.',
+        de: 'Das Far Light brennt. Die Straße ist hell.',
+      },
     },
     {
       id: 'road-open',
@@ -237,82 +278,136 @@ const STORY_2_BASE: Story = {
     {
       id: 'ledger',
       at: 'hold.ledger',
-      title: "Warden's ledger",
+      title: { en: "Warden's ledger", de: 'Das Buch des Warden' },
       texts: [
         {
           if: { flag: 'road.open' },
-          lines: [
-            'Every Light of Wenmoor burns again,',
-            'and the road runs lit from end to end.',
-            'Travellers will rest at Fernhold tonight.',
-            'The Road Council thanks you, Warden.',
-            'The moor is yours to roam as you like.',
-          ],
+          lines: {
+            en: [
+              'Every Light of Wenmoor burns again,',
+              'and the road runs lit from end to end.',
+              'Travellers will rest at Fernhold tonight.',
+              'The Road Council thanks you, Warden.',
+              'The moor is yours to roam as you like.',
+            ],
+            de: linesOf(
+              'Alle Lights von Wenmoor brennen wieder. Die Straße ist von einem Ende zum anderen hell. Reisende werden heute Nacht in Fernhold ruhen. Der Road Council dankt dir, Warden. Das Moor gehört dir: Streif umher, wie du willst.',
+            ),
+          },
         },
         {
           if: { chapterReached: 1005 },
-          lines: [
-            'Last, the Far Light on the high crag.',
-            'It will burn only with emberglass.',
-            'A Cragkeeper sits in a shaft near the road;',
-            'your map knows where. Crown Fernhold with',
-            'emberglass, then kindle the Far Light.',
-            'Open the quest book for hints.',
-          ],
+          lines: {
+            en: [
+              'Last, the Far Light on the high crag.',
+              'It will burn only with emberglass.',
+              'A Cragkeeper sits in a shaft near the road;',
+              'your map knows where. Crown Fernhold with',
+              'emberglass, then kindle the Far Light.',
+              'Open the quest book for hints.',
+            ],
+            de: [
+              ...linesOf(
+                'Zuletzt das Far Light auf dem hohen Felsen. Es brennt nur mit Glutglas. In einem Schacht nahe der Straße sitzt ein Cragkeeper. Deine Karte weiß, wo. Kröne Fernhold mit Glutglas, dann entzünde das Far Light.',
+              ),
+              HINT_LINE_DE,
+            ],
+          },
         },
         {
           if: { chapterReached: 1004 },
-          lines: [
-            'Glass for the windows: sand lies by water.',
-            'Bramblebucks roam the edges of the woods.',
-            'The Thorn Grove hides heartwood, but its',
-            'wardens are old and strong. Heartwood and',
-            "iron make a warden's sword.",
-            'Open the quest book for hints.',
-          ],
+          lines: {
+            en: [
+              'Glass for the windows: sand lies by water.',
+              'Bramblebucks roam the edges of the woods.',
+              'The Thorn Grove hides heartwood, but its',
+              'wardens are old and strong. Heartwood and',
+              "iron make a warden's sword.",
+              'Open the quest book for hints.',
+            ],
+            de: [
+              ...linesOf(
+                'Glas für die Fenster: Sand liegt am Wasser. Bramblebucks streifen an den Waldrändern umher. Der Thorn Grove birgt Herzholz, aber seine Wächter sind alt und stark. Aus Herzholz und Eisen wird das Schwert eines Warden.',
+              ),
+              HINT_LINE_DE,
+            ],
+          },
         },
         {
           if: { chapterReached: 1003 },
-          lines: [
-            'The Ridge Light stands past the Cleft.',
-            'Lay planks across it; the old bridge fell.',
-            'A pack holds the ridge: go armed.',
-            "Iron tools first, and wall in the hold's",
-            'south side while you are at it.',
-            'Open the quest book for hints.',
-          ],
+          lines: {
+            en: [
+              'The Ridge Light stands past the Cleft.',
+              'Lay planks across it; the old bridge fell.',
+              'A pack holds the ridge: go armed.',
+              "Iron tools first, and wall in the hold's",
+              'south side while you are at it.',
+              'Open the quest book for hints.',
+            ],
+            de: [
+              ...linesOf(
+                'Das Ridge Light steht hinter dem Cleft. Leg Bretter darüber, denn die alte Brücke ist gefallen. Ein Rudel hält den Bergrücken: Geh bewaffnet. Mach zuerst Eisenwerkzeuge. Schließ dabei auch die Südseite der Burg.',
+              ),
+              HINT_LINE_DE,
+            ],
+          },
         },
         {
           if: { chapterReached: 1002 },
-          lines: [
-            'A Light wants fire, and fire a furnace.',
-            "Set one in the hold's hearth, then make",
-            'coal and torches. The old adit in the hills',
-            'still holds iron, if you dare the dark.',
-            'Open the quest book for hints.',
-          ],
+          lines: {
+            en: [
+              'A Light wants fire, and fire a furnace.',
+              "Set one in the hold's hearth, then make",
+              'coal and torches. The old adit in the hills',
+              'still holds iron, if you dare the dark.',
+              'Open the quest book for hints.',
+            ],
+            de: [
+              ...linesOf(
+                'Ein Light will Feuer und Feuer will einen Ofen. Setz einen in den Herd der Burg. Mach dann Kohle und Fackeln. Im alten Stollen in den Hügeln liegt noch Eisen, wenn du das Dunkel wagst.',
+              ),
+              HINT_LINE_DE,
+            ],
+          },
         },
         {
           if: { chapterReached: 1001 },
-          lines: [
-            'The Meadow Light needs its stair mended',
-            'and a log laid on its hearth-stone.',
-            'Tufthops graze the meadow. A shepherd once',
-            'hid his things in the roots of a lone tree',
-            'not far from the Light.',
-            'Open the quest book for hints.',
-          ],
+          lines: {
+            en: [
+              'The Meadow Light needs its stair mended',
+              'and a log laid on its hearth-stone.',
+              'Tufthops graze the meadow. A shepherd once',
+              'hid his things in the roots of a lone tree',
+              'not far from the Light.',
+              'Open the quest book for hints.',
+            ],
+            de: [
+              ...linesOf(
+                'Das Meadow Light braucht eine heile Treppe und einen Stamm auf seinem Herdstein. Auf der Wiese grasen Tufthops. Ein Schäfer versteckte einst seine Sachen in den Wurzeln eines einsamen Baums. Der Baum steht nicht weit vom Light.',
+              ),
+              HINT_LINE_DE,
+            ],
+          },
         },
         {
-          lines: [
-            'Warden, Fernhold is yours, such as it is.',
-            'The Lights of Wenmoor have been cold for',
-            'years, and the old road with them.',
-            'Make the hold fit to work in: a bench first.',
-            'Then go out to the Meadow Light; your map',
-            'shows where it stands. - The Road Council',
-            'Open the quest book for hints.',
-          ],
+          lines: {
+            en: [
+              'Warden, Fernhold is yours, such as it is.',
+              'The Lights of Wenmoor have been cold for',
+              'years, and the old road with them.',
+              'Make the hold fit to work in: a bench first.',
+              'Then go out to the Meadow Light; your map',
+              'shows where it stands. - The Road Council',
+              'Open the quest book for hints.',
+            ],
+            de: [
+              ...linesOf(
+                'Warden, Fernhold gehört nun dir. Es ist, wie es ist. Die Lights von Wenmoor sind seit Jahren kalt und mit ihnen die alte Straße. Mach die Burg bereit zum Arbeiten: zuerst eine Werkbank. Geh dann zum Meadow Light. Deine Karte zeigt es.',
+              ),
+              '- Der Road Council',
+              HINT_LINE_DE,
+            ],
+          },
         },
       ],
       sets: ['ledger.read'],
@@ -320,101 +415,188 @@ const STORY_2_BASE: Story = {
     {
       id: 'meadow-stone',
       at: 'meadow.stone',
-      title: 'The Meadow Light',
+      title: { en: 'The Meadow Light', de: 'Das Meadow Light' },
       texts: [
-        { if: { flag: 'meadow.lit' }, lines: ['The Meadow Light burns. One of three.'] },
-        { if: { flag: 'meadow.stair' }, lines: ['Lay a log on the hearth-stone above.'] },
         {
-          lines: [
-            'Here the road began, and here the first',
-            'Light was lit. Its stair has fallen:',
-            'mend it with stone, then lay a log on',
-            'the hearth-stone at the top.',
-          ],
+          if: { flag: 'meadow.lit' },
+          lines: {
+            en: ['The Meadow Light burns. One of three.'],
+            de: linesOf('Das Meadow Light brennt. Eins von drei.'),
+          },
+        },
+        {
+          if: { flag: 'meadow.stair' },
+          lines: {
+            en: ['Lay a log on the hearth-stone above.'],
+            de: linesOf('Leg oben einen Stamm auf den Herdstein.'),
+          },
+        },
+        {
+          lines: {
+            en: [
+              'Here the road began, and here the first',
+              'Light was lit. Its stair has fallen:',
+              'mend it with stone, then lay a log on',
+              'the hearth-stone at the top.',
+            ],
+            de: linesOf(
+              'Hier begann die Straße und hier brannte das erste Light. Seine Treppe ist eingestürzt: Repariere sie mit Stein. Leg dann oben einen Stamm auf den Herdstein.',
+            ),
+          },
         },
       ],
     },
     {
       id: 'adit-note',
       at: 'adit.note',
-      title: "Miner's slate",
+      title: { en: "Miner's slate", de: 'Tafel eines Bergmanns' },
       texts: [
         {
-          lines: [
-            'Good iron in these walls. Mind the side',
-            'drift: it fell in on us. Our coal and a',
-            'spear are still behind it. Dig, if you',
-            'have the light.',
-          ],
+          lines: {
+            en: [
+              'Good iron in these walls. Mind the side',
+              'drift: it fell in on us. Our coal and a',
+              'spear are still behind it. Dig, if you',
+              'have the light.',
+            ],
+            de: linesOf(
+              'Gutes Eisen in diesen Wänden. Vorsicht im Seitengang: Er ist über uns eingestürzt. Unsere Kohle und ein Speer liegen noch dahinter. Grab, wenn du Licht hast.',
+            ),
+          },
         },
       ],
     },
     {
       id: 'cleft-post',
       at: 'cleft.post',
-      title: 'Cleft marker',
+      title: { en: 'Cleft marker', de: 'Wegpfosten am Cleft' },
       texts: [
-        { if: { flag: 'cleft.bridged' }, lines: ['The bridge holds. The Ridge Light is near.'] },
         {
-          lines: [
-            'The old bridge fell into the Cleft.',
-            'Seven planks will span it again.',
-            'A stair climbs out at the far end,',
-            'and the fallen left things at the bottom.',
-          ],
+          if: { flag: 'cleft.bridged' },
+          lines: {
+            en: ['The bridge holds. The Ridge Light is near.'],
+            de: linesOf('Die Brücke hält. Das Ridge Light ist nah.'),
+          },
+        },
+        {
+          lines: {
+            en: [
+              'The old bridge fell into the Cleft.',
+              'Seven planks will span it again.',
+              'A stair climbs out at the far end,',
+              'and the fallen left things at the bottom.',
+            ],
+            de: linesOf(
+              'Die alte Brücke fiel in den Cleft. Sieben Bretter überspannen ihn wieder. Am anderen Ende führt eine Treppe hinaus. Unten ließen die Gefallenen Dinge zurück.',
+            ),
+          },
         },
       ],
     },
     {
       id: 'ridge-stone',
       at: 'ridge.stone',
-      title: 'The Ridge Light',
+      title: { en: 'The Ridge Light', de: 'Das Ridge Light' },
       texts: [
-        { if: { flag: 'ridge.lit' }, lines: ['Two Lights burn. The Far Light remains.'] },
-        { if: { flag: 'ridge.cleared' }, lines: ['Set a torch in the cup on the pillar.'] },
         {
-          lines: [
-            'The pack will not let fire burn here.',
-            'Drive them off, then set a torch in the cup.',
-          ],
+          if: { flag: 'ridge.lit' },
+          lines: {
+            en: ['Two Lights burn. The Far Light remains.'],
+            de: linesOf('Zwei Lights brennen. Das Far Light fehlt noch.'),
+          },
+        },
+        {
+          if: { flag: 'ridge.cleared' },
+          lines: {
+            en: ['Set a torch in the cup on the pillar.'],
+            de: linesOf('Stell eine Fackel in die Schale auf der Säule.'),
+          },
+        },
+        {
+          lines: {
+            en: [
+              'The pack will not let fire burn here.',
+              'Drive them off, then set a torch in the cup.',
+            ],
+            de: linesOf(
+              'Das Rudel duldet hier kein Feuer. Vertreibe es, dann stell eine Fackel in die Schale.',
+            ),
+          },
         },
       ],
     },
     {
       id: 'grove-stone',
       at: 'grove.stone',
-      title: 'Thorn Grove',
+      title: { en: 'Thorn Grove', de: 'Thorn Grove' },
       texts: [
         {
           if: { flag: 'grove.cleared' },
-          lines: ["The wardens are gone. The heart-tree's", 'hollow keeps what they guarded.'],
+          lines: {
+            en: ["The wardens are gone. The heart-tree's", 'hollow keeps what they guarded.'],
+            de: linesOf(
+              'Die Wächter sind fort. Der hohle Herzbaum bewahrt, was sie gehütet haben.',
+            ),
+          },
         },
         {
-          lines: ['The old wardens keep this grove.', 'Come with a good blade and a full belly.'],
+          lines: {
+            en: ['The old wardens keep this grove.', 'Come with a good blade and a full belly.'],
+            de: linesOf(
+              'Die alten Wächter hüten diesen Hain. Komm mit guter Klinge und vollem Bauch.',
+            ),
+          },
         },
       ],
     },
     {
       id: 'far-stone',
       at: 'far.stone',
-      title: 'The Far Light',
+      title: { en: 'The Far Light', de: 'Das Far Light' },
       texts: [
-        { if: { flag: 'far.lit' }, lines: ['Go home, Warden. The road is lit.'] },
-        { if: { flag: 'far.cleared' }, lines: ['Emberglass in the cup, and it will burn.'] },
         {
-          lines: [
-            "The road's last Light. A pack still roams",
-            'its slopes; the cup stays cold till they go.',
-            'Under this crag the wardens kept a store.',
-          ],
+          if: { flag: 'far.lit' },
+          lines: {
+            en: ['Go home, Warden. The road is lit.'],
+            de: linesOf('Geh heim, Warden. Die Straße ist hell.'),
+          },
+        },
+        {
+          if: { flag: 'far.cleared' },
+          lines: {
+            en: ['Emberglass in the cup, and it will burn.'],
+            de: linesOf('Setz Glutglas in die Schale und es wird brennen.'),
+          },
+        },
+        {
+          lines: {
+            en: [
+              "The road's last Light. A pack still roams",
+              'its slopes; the cup stays cold till they go.',
+              'Under this crag the wardens kept a store.',
+            ],
+            de: linesOf(
+              'Das letzte Light der Straße. An seinen Hängen streift noch ein Rudel. Die Schale bleibt kalt, bis es fort ist. Unter diesem Felsen hielten die Wächter einen Vorrat.',
+            ),
+          },
         },
       ],
     },
     {
       id: 'ring-stone',
       at: 'ring.stone',
-      title: 'Standing stones',
-      texts: [{ lines: ["We buried the road's toll beneath the ring.", '- the old roadmen'] }],
+      title: { en: 'Standing stones', de: 'Stehende Steine' },
+      texts: [
+        {
+          lines: {
+            en: ["We buried the road's toll beneath the ring.", '- the old roadmen'],
+            de: [
+              ...linesOf('Wir vergruben den Zoll der Straße unter dem Ring.'),
+              '- die alten Straßenleute',
+            ],
+          },
+        },
+      ],
     },
   ],
   chests: [
@@ -543,54 +725,300 @@ const STORY_2_BASE: Story = {
   ],
   book: {
     chapters: [
-      { id: 1000, title: 'Fernhold' },
-      { id: 1001, title: 'Meadow Light' },
-      { id: 1002, title: 'Fire and iron' },
-      { id: 1003, title: 'Ridge Light' },
-      { id: 1004, title: 'Thorn Grove' },
-      { id: 1005, title: 'The Far Light' },
+      { id: 1000, title: { en: 'Fernhold', de: 'Fernhold' } },
+      { id: 1001, title: { en: 'Meadow Light', de: 'Meadow Light' } },
+      { id: 1002, title: { en: 'Fire and iron', de: 'Feuer und Eisen' } },
+      { id: 1003, title: { en: 'Ridge Light', de: 'Ridge Light' } },
+      { id: 1004, title: { en: 'Thorn Grove', de: 'Thorn Grove' } },
+      { id: 1005, title: { en: 'The Far Light', de: 'Das Far Light' } },
     ],
     tasks: [
-      flagTask(1000, 1000, "Read the warden's ledger", 'ledger.read', 5),
-      task(1001, 1000, 'Mine 32 logs', 'mine', Block.LOG, 32, 5),
-      flagTask(1002, 1000, 'Set a bench in the hold', 'hold.bench', 10),
-      task(1003, 1000, 'Make a wooden pickaxe', 'craft', Item.WOODEN_PICKAXE, 1, 5),
-      task(1004, 1000, 'Mine 48 stone', 'mine', Block.STONE, 48, 10),
+      flagTask(
+        1000,
+        1000,
+        { en: "Read the warden's ledger", de: 'Das Buch des Warden lesen' },
+        'ledger.read',
+        5,
+      ),
+      task(1001, 1000, { en: 'Mine 32 logs', de: '32 Stämme abbauen' }, 'mine', Block.LOG, 32, 5),
+      flagTask(
+        1002,
+        1000,
+        { en: 'Set a bench in the hold', de: 'Werkbank in die Burg setzen' },
+        'hold.bench',
+        10,
+      ),
+      task(
+        1003,
+        1000,
+        { en: 'Make a wooden pickaxe', de: 'Eine Holzspitzhacke herstellen' },
+        'craft',
+        Item.WOODEN_PICKAXE,
+        1,
+        5,
+      ),
+      task(
+        1004,
+        1000,
+        { en: 'Mine 48 stone', de: '48 Stein abbauen' },
+        'mine',
+        Block.STONE,
+        48,
+        10,
+      ),
       // Story 2b tuning (content section 12, step 3): the sixth task of chapter 1000.
-      task(1035, 1000, 'Store 16 stone', 'store', Block.STONE, 16, 5),
-      task(1005, 1001, 'Make a stone pickaxe', 'craft', Item.STONE_PICKAXE, 1, 8),
-      flagTask(1006, 1001, 'Find the Meadow Light', 'meadow.found', 12),
-      task(1007, 1001, 'Hunt 3 Tufthops', 'hunt', SpeciesId.TUFTHOP, 3, 8),
-      flagTask(1008, 1001, "Mend the Light's stair", 'meadow.stair', 14),
-      task(1009, 1001, 'Make a stone sword', 'craft', Item.STONE_SWORD, 1, 8),
-      flagTask(1010, 1001, 'Kindle the Meadow Light', 'meadow.lit', 12),
-      task(1011, 1002, 'Make a furnace', 'craft', Block.FURNACE, 1, 15),
-      flagTask(1012, 1002, 'Set a furnace in the hold', 'hold.hearth', 15),
-      task(1013, 1002, 'Make 16 coal', 'craft', Item.COAL, 16, 15),
-      flagTask(1014, 1002, 'Find the old adit', 'adit.found', 15),
-      task(1015, 1002, 'Make 24 torches', 'craft', Block.TORCH, 24, 15),
-      task(1016, 1002, 'Mine 20 iron ore', 'mine', Block.IRON_ORE, 20, 17),
-      task(1017, 1003, 'Make 12 iron ingots', 'craft', Item.IRON_INGOT, 12, 10),
-      task(1018, 1003, 'Make an iron pickaxe', 'craft', Item.IRON_PICKAXE, 1, 10),
-      flagTask(1019, 1003, 'Bridge the Cleft', 'cleft.bridged', 12),
-      task(1020, 1003, 'Drive off the ridge pack', 'hunt', SpeciesId.SNARLSTUMP, 3, 15),
-      flagTask(1021, 1003, 'Kindle the Ridge Light', 'ridge.lit', 12),
-      flagTask(1022, 1003, 'Wall in the hold', 'hold.wall', 12),
-      task(1023, 1004, 'Hunt 2 Bramblebucks', 'hunt', SpeciesId.BRAMBLEBUCK, 2, 10),
-      task(1024, 1004, 'Make 16 glass', 'craft', Block.GLASS, 16, 10),
-      flagTask(1025, 1004, "Glaze the hold's windows", 'hold.windows', 12),
-      task(1026, 1004, 'Clear the Thorn Grove', 'hunt', SpeciesId.SNARLSTUMP, 2, 20),
-      task(1027, 1004, 'Make an iron sword', 'craft', Item.IRON_SWORD, 1, 12),
-      task(1028, 1004, 'Store 6 cooked meat', 'store', Item.COOKED_MEAT, 6, 10),
+      task(
+        1035,
+        1000,
+        { en: 'Store 16 stone', de: '16 Stein in eine Truhe legen' },
+        'store',
+        Block.STONE,
+        16,
+        5,
+      ),
+      task(
+        1005,
+        1001,
+        { en: 'Make a stone pickaxe', de: 'Eine Steinspitzhacke herstellen' },
+        'craft',
+        Item.STONE_PICKAXE,
+        1,
+        8,
+      ),
+      flagTask(
+        1006,
+        1001,
+        { en: 'Find the Meadow Light', de: 'Das Meadow Light finden' },
+        'meadow.found',
+        12,
+      ),
+      task(
+        1007,
+        1001,
+        { en: 'Hunt 3 Tufthops', de: '3 Tufthops jagen' },
+        'hunt',
+        SpeciesId.TUFTHOP,
+        3,
+        8,
+      ),
+      flagTask(
+        1008,
+        1001,
+        { en: "Mend the Light's stair", de: 'Treppe des Light reparieren' },
+        'meadow.stair',
+        14,
+      ),
+      task(
+        1009,
+        1001,
+        { en: 'Make a stone sword', de: 'Ein Steinschwert herstellen' },
+        'craft',
+        Item.STONE_SWORD,
+        1,
+        8,
+      ),
+      flagTask(
+        1010,
+        1001,
+        { en: 'Kindle the Meadow Light', de: 'Das Meadow Light entzünden' },
+        'meadow.lit',
+        12,
+      ),
+      task(
+        1011,
+        1002,
+        { en: 'Make a furnace', de: 'Einen Ofen herstellen' },
+        'craft',
+        Block.FURNACE,
+        1,
+        15,
+      ),
+      flagTask(
+        1012,
+        1002,
+        { en: 'Set a furnace in the hold', de: 'Einen Ofen in die Burg setzen' },
+        'hold.hearth',
+        15,
+      ),
+      task(
+        1013,
+        1002,
+        { en: 'Make 16 coal', de: '16 Kohle herstellen' },
+        'craft',
+        Item.COAL,
+        16,
+        15,
+      ),
+      flagTask(
+        1014,
+        1002,
+        { en: 'Find the old adit', de: 'Den alten Stollen finden' },
+        'adit.found',
+        15,
+      ),
+      task(
+        1015,
+        1002,
+        { en: 'Make 24 torches', de: '24 Fackeln herstellen' },
+        'craft',
+        Block.TORCH,
+        24,
+        15,
+      ),
+      task(
+        1016,
+        1002,
+        { en: 'Mine 20 iron ore', de: '20 Eisenerz abbauen' },
+        'mine',
+        Block.IRON_ORE,
+        20,
+        17,
+      ),
+      task(
+        1017,
+        1003,
+        { en: 'Make 12 iron ingots', de: '12 Eisenbarren herstellen' },
+        'craft',
+        Item.IRON_INGOT,
+        12,
+        10,
+      ),
+      task(
+        1018,
+        1003,
+        { en: 'Make an iron pickaxe', de: 'Eine Eisenspitzhacke herstellen' },
+        'craft',
+        Item.IRON_PICKAXE,
+        1,
+        10,
+      ),
+      flagTask(
+        1019,
+        1003,
+        { en: 'Bridge the Cleft', de: 'Den Cleft überbrücken' },
+        'cleft.bridged',
+        12,
+      ),
+      task(
+        1020,
+        1003,
+        { en: 'Drive off the ridge pack', de: 'Das Rudel vertreiben' },
+        'hunt',
+        SpeciesId.SNARLSTUMP,
+        3,
+        15,
+      ),
+      flagTask(
+        1021,
+        1003,
+        { en: 'Kindle the Ridge Light', de: 'Das Ridge Light entzünden' },
+        'ridge.lit',
+        12,
+      ),
+      flagTask(
+        1022,
+        1003,
+        { en: 'Wall in the hold', de: 'Die Burgmauer schließen' },
+        'hold.wall',
+        12,
+      ),
+      task(
+        1023,
+        1004,
+        { en: 'Hunt 2 Bramblebucks', de: '2 Bramblebucks jagen' },
+        'hunt',
+        SpeciesId.BRAMBLEBUCK,
+        2,
+        10,
+      ),
+      task(
+        1024,
+        1004,
+        { en: 'Make 16 glass', de: '16 Glas herstellen' },
+        'craft',
+        Block.GLASS,
+        16,
+        10,
+      ),
+      flagTask(
+        1025,
+        1004,
+        { en: "Glaze the hold's windows", de: 'Die Burgfenster verglasen' },
+        'hold.windows',
+        12,
+      ),
+      task(
+        1026,
+        1004,
+        { en: 'Clear the Thorn Grove', de: 'Den Thorn Grove räumen' },
+        'hunt',
+        SpeciesId.SNARLSTUMP,
+        2,
+        20,
+      ),
+      task(
+        1027,
+        1004,
+        { en: 'Make an iron sword', de: 'Ein Eisenschwert herstellen' },
+        'craft',
+        Item.IRON_SWORD,
+        1,
+        12,
+      ),
+      task(
+        1028,
+        1004,
+        { en: 'Store 6 cooked meat', de: '6 gebratenes Fleisch einlagern' },
+        'store',
+        Item.COOKED_MEAT,
+        6,
+        10,
+      ),
       {
-        ...task(1029, 1005, 'Defeat a Cragkeeper', 'hunt', SpeciesId.CRAGKEEPER, 1, 25),
+        ...task(
+          1029,
+          1005,
+          { en: 'Defeat a Cragkeeper', de: 'Einen Cragkeeper besiegen' },
+          'hunt',
+          SpeciesId.CRAGKEEPER,
+          1,
+          25,
+        ),
         mapTarget: { kind: 'guardCamp' },
       },
-      task(1030, 1005, 'Make 8 emberglass', 'craft', Block.EMBERGLASS, 8, 12),
-      flagTask(1031, 1005, 'Crown the hold', 'hold.crown', 15),
-      task(1032, 1005, 'Clear the Far Light road', 'hunt', SpeciesId.SNARLSTUMP, 2, 20),
-      flagTask(1033, 1005, 'Kindle the Far Light', 'far.lit', 20),
-      flagTask(1034, 1005, 'Return to Fernhold', 'road.open', 10),
+      task(
+        1030,
+        1005,
+        { en: 'Make 8 emberglass', de: '8 Glutglas herstellen' },
+        'craft',
+        Block.EMBERGLASS,
+        8,
+        12,
+      ),
+      flagTask(1031, 1005, { en: 'Crown the hold', de: 'Die Burg krönen' }, 'hold.crown', 15),
+      task(
+        1032,
+        1005,
+        { en: 'Clear the Far Light road', de: 'Den Weg zum Far Light räumen' },
+        'hunt',
+        SpeciesId.SNARLSTUMP,
+        2,
+        20,
+      ),
+      flagTask(
+        1033,
+        1005,
+        { en: 'Kindle the Far Light', de: 'Das Far Light entzünden' },
+        'far.lit',
+        20,
+      ),
+      flagTask(
+        1034,
+        1005,
+        { en: 'Return to Fernhold', de: 'Nach Fernhold zurückkehren' },
+        'road.open',
+        10,
+      ),
     ],
   },
   recipes: {

@@ -27,6 +27,7 @@ import { sessionStoryOf } from '../actions/storyRunner';
 import type { Story } from '../story/story';
 import type { SignView } from '../story/signs';
 import type { FlagChange, StoryState } from '../story/triggers';
+import { type Text, english } from '../text/text';
 
 /** One `onFlags` report of a screen (Story rooms a). */
 export interface FlagReport {
@@ -46,9 +47,14 @@ function flagReport(
   flags: ReadonlySet<string>,
   changes: readonly FlagChange[],
   fired: readonly string[],
-  said: readonly string[],
+  said: readonly Text[],
 ): FlagReport {
-  return { flags: [...flags].sort(), changes: [...changes], fired: [...fired], said: [...said] };
+  return {
+    flags: [...flags].sort(),
+    changes: [...changes],
+    fired: [...fired],
+    said: said.map(english),
+  };
 }
 
 export const BUILD = 'test123';

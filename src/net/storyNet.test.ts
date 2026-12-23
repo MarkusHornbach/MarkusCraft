@@ -26,6 +26,7 @@ import { STORIES } from '../story/story';
 import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import type { WorldGen } from '../world/generation/worldOptions';
+import { english } from '../text/text';
 
 type Cell = [number, number, number];
 
@@ -101,7 +102,7 @@ function playAlone(story: Story, script: readonly ScriptStep[]): Seen {
       },
       onFlags: (_flags, _changes, fired, said) => {
         seen.fired.push(...fired);
-        seen.said.push(...said);
+        seen.said.push(...said.map(english));
       },
       onSign: (_cell, view) => seen.signs.push(view),
     },
@@ -209,7 +210,7 @@ describe('one story runner (Story rooms AC1.2)', () => {
     const room = await playHosting(KIT_ALL, KIT_ALL_SCRIPT);
     // The script reaches every tool: protection refuses, then lifts; both sign variants.
     expect(alone.results).toEqual(['protected', 'ok', 'ok', 'ok']);
-    expect(alone.signs.map((v) => v?.lines[0])).toEqual([
+    expect(alone.signs.map((v) => v?.lines.en[0])).toEqual([
       'Test text: visit the meadow first.',
       'Test text: the gate will open now.',
     ]);
@@ -576,7 +577,7 @@ describe('a reconnecting guest (Story rooms AC1.8)', () => {
     ]);
     await stand(rig, g, nearSign);
     expect(await act(rig, g, read)).toBe('ok');
-    expect(g.signs.at(-1)?.view?.lines).toEqual(['Test text: the gate will open now.']);
+    expect(g.signs.at(-1)?.view?.lines.en).toEqual(['Test text: the gate will open now.']);
   });
 });
 

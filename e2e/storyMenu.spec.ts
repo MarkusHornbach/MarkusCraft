@@ -13,12 +13,13 @@ import { BUTTON, Pad, focusOn, installFakePads } from './gamepad';
 import { TOUCH_DEVICE, withoutFullscreen } from './touch';
 import { STORY_2 } from '../src/story/story2/story2';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
+import { english } from '../src/text/text';
 
 // Worlds are created and opened under slow software rendering.
 test.describe.configure({ timeout: 180_000 });
 
 // Polish 5: the first listed story is `story-2`; its name and blurb come from its data.
-const NAME = STORY_2.name;
+const NAME = english(STORY_2.name);
 const BLURB = 'A longer tale full of exploring, building and a few fights.';
 const TRIAL_BLURB = 'A short trial: a locked yard, two old voices and the dark under it.';
 
@@ -29,7 +30,7 @@ async function expectCards(page: Page): Promise<void> {
   await expect(cards).toHaveCount(2);
   for (const [i, [id, name, blurb]] of [
     ['story-2', NAME, BLURB],
-    [STORY_3_TRIAL.id, STORY_3_TRIAL.name, TRIAL_BLURB],
+    [STORY_3_TRIAL.id, english(STORY_3_TRIAL.name), TRIAL_BLURB],
   ].entries()) {
     await expect(cards.nth(i)).toHaveAttribute('data-story', id);
     await expect(cards.nth(i).locator('.world-tale-name')).toHaveText(name);

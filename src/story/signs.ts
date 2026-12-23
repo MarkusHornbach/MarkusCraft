@@ -1,13 +1,14 @@
 // Signs of a story (Kit 1c, plan 6.14): texts by cell, the first variant whose condition holds.
+import { SIGN_LINE_CHARS, SIGN_LINES_MAX } from '../game/config';
 import { Block } from '../world/blocks';
 import type { Condition } from './conditions';
 import { type StartAt, type StoryLayout, overlayBlockAt, refCell } from './layout';
-import type { Text } from '../text/text';
+import type { Text, TextLines } from '../text/text';
 
 /** One text of a sign: shown when `if` holds (absent: always). */
 export interface SignVariant {
   readonly if?: Condition;
-  readonly lines: readonly string[];
+  readonly lines: TextLines;
 }
 
 /**
@@ -17,7 +18,7 @@ export interface SignVariant {
 export interface StorySign {
   readonly id: string;
   readonly at: StartAt;
-  readonly title?: string;
+  readonly title?: Text;
   readonly texts: readonly SignVariant[];
   readonly sets?: readonly string[];
 }
@@ -25,14 +26,33 @@ export interface StorySign {
 /** What the sign panel shows: a title (null: the block's name) and the lines. */
 export interface SignView {
   readonly id: string;
-  readonly title: string | null;
-  readonly lines: readonly (Text | string)[];
+  readonly title: Text | null;
+  readonly lines: TextLines;
   /** Trial 1f: a slate's second page, "The newest word"; absent: the sign has one page. */
-  readonly newest?: readonly string[];
+  readonly newest?: TextLines;
+}
+
+/** A text broken into a sign's lines, at spaces. */
+export function linesOf(text: string): readonly string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const longer = line === '' ? word : `${line} ${word}`;
+    if (longer.length > SIGN_LINE_CHARS) {
+      lines.push(line);
+      line = word;
+    } else line = longer;
+  }
+  lines.push(line);
+  if (lines.length > SIGN_LINES_MAX) throw new Error(`too long for a sign: "${text}"`);
+  return lines;
 }
 
 /** The text of a sign block without a story entry. */
-export const SIGN_NOTHING: Text = { en: 'Nothing is written here.', de: 'Hier steht nichts.' };
+export const SIGN_NOTHING: TextLines = {
+  en: ['Nothing is written here.'],
+  de: ['Hier steht nichts.'],
+};
 
 /** A sign's cell, or null for an unknown marker (`checkStory` refuses it). */
 export function signCell(
@@ -98,7 +118,7 @@ export function signView(sign: StorySign, index: number): SignView {
   return {
     id: sign.id,
     title: sign.title ?? null,
-    lines: variant ? variant.lines : [SIGN_NOTHING],
+    lines: variant ? variant.lines : SIGN_NOTHING,
   };
 }
 

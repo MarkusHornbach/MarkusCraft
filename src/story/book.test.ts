@@ -5,6 +5,7 @@ import { EMPTY_PROGRESS, openChapter, stepProgress } from '../progress/progress'
 import { PROGRESS_TABLES } from '../progress/tables';
 import { storyTables, tablesOf, type Story } from './story';
 import { KIT_FLAGS } from './testStories';
+import { enOnlyText } from '../text/text';
 
 const actor = { id: 'local', record: createPlayerRecord('gathering') };
 
@@ -13,14 +14,14 @@ const TWO_CHAPTERS: Story = {
   ...KIT_FLAGS,
   id: 'kit-two',
   book: {
-    chapters: [...KIT_FLAGS.book.chapters, { id: 1001, title: 'Test chapter: two' }],
+    chapters: [...KIT_FLAGS.book.chapters, { id: 1001, title: enOnlyText('Test chapter: two') }],
     tasks: [
       ...KIT_FLAGS.book.tasks.slice(0, 1),
       {
         ...KIT_FLAGS.book.tasks[0],
         id: 1010,
         chapter: 1001,
-        label: 'Test task: has a log',
+        label: enOnlyText('Test task: has a log'),
         flag: 'has.log',
       },
     ],

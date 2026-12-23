@@ -24,7 +24,7 @@ import {
   type Task,
 } from './tables';
 import { LEVEL, UNLOCK_TASK } from '../text/common';
-import { type Shown, type Text, type TextFn, raw, t, tableText } from '../text/text';
+import { type Shown, type Text, type TextFn, raw, t } from '../text/text';
 
 const XP_OF: TextFn<[xp: number, next: number]> = {
   en: (xp, next) => `${xp} / ${next} XP`,
@@ -70,7 +70,7 @@ const LOCKED: TextFn<[by: string]> = {
 /** A task's label by its id; an id the book lacks reads "task 7" (a newer table). */
 function taskName(id: number, tables: ProgressTables): Shown {
   const task = tables.tasks.find((one) => one.id === id);
-  return task ? tableText(task.label) : raw(`#${id}`);
+  return task ? t(task.label) : raw(`#${id}`);
 }
 
 /** One row of the open chapter on the Tasks tab. */
@@ -141,7 +141,7 @@ export function bookView(
   const chapter = openChapter(progress, tables);
   const finished = chapters
     .filter((c) => tasksOf(c.id, tables).every((task) => progress.done.includes(task.id)))
-    .map((c) => tableText(c.title));
+    .map((c) => t(c.title));
   const index = chapter ? chapters.findIndex((c) => c.id === chapter.id) : chapters.length;
   const later = chapter ? chapters.length - index - 1 : 0;
   const nextRecipes = next === null ? [] : recipesOfLevel(level + 1, tables);
@@ -156,7 +156,7 @@ export function bookView(
           ? t(NEXT_LEVEL, recipeNames(nextRecipes))
           : t({ en: 'Next level: nothing new', de: 'Nächste Stufe: nichts Neues' }),
     finished,
-    chapterTitle: chapter ? t(CHAPTER_TITLE, index + 1, tableText(chapter.title)) : null,
+    chapterTitle: chapter ? t(CHAPTER_TITLE, index + 1, t(chapter.title)) : null,
     tasks: chapter
       ? tasksOf(chapter.id, tables).map((task) => {
           const done = progress.done.includes(task.id);
@@ -167,7 +167,7 @@ export function bookView(
             ? raw('✓')
             : (unavailableText(task, gen) ??
               raw(reach ? '–' : `${countOf(progress, task)} / ${task.count}`));
-          return { id: task.id, label: tableText(task.label), status, done };
+          return { id: task.id, label: t(task.label), status, done };
         })
       : [],
     footer: !chapter
@@ -218,7 +218,7 @@ export function trackerCount(task: Task, progress: WorldProgress, gen = 4): Show
 
 /** The tracker's line: "Mine 32 logs  12 / 32", "Reach depth 30  –". */
 export function trackerText(task: Task, progress: WorldProgress, gen = 4): Shown {
-  return raw(`${tableText(task.label)}  ${trackerCount(task, progress, gen)}`);
+  return raw(`${t(task.label)}  ${trackerCount(task, progress, gen)}`);
 }
 
 /** The F3 row "Progress": "Chapter 3 · Task 2/4 done · Level 4 · 160/240 XP". */
@@ -255,12 +255,12 @@ export function noticeTexts(
       case 'taskDone': {
         const task = getTask(outcome.task);
         const by = outcome.by === undefined ? '' : ` (${outcome.by})`;
-        if (task) texts.push(t(TASK_DONE, `${tableText(task.label)}${by}`, task.xp));
+        if (task) texts.push(t(TASK_DONE, `${t(task.label)}${by}`, task.xp));
         break;
       }
       case 'chapterDone': {
         const chapter = tables.chapters.find((c) => c.id === outcome.chapter);
-        if (chapter) texts.push(t(CHAPTER_DONE, tableText(chapter.title)));
+        if (chapter) texts.push(t(CHAPTER_DONE, t(chapter.title)));
         break;
       }
       case 'levelUp':

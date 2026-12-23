@@ -33,6 +33,7 @@ import {
   StoryRunner,
   storyConditionContext,
 } from './storyRunner';
+import type { Text } from '../text/text';
 
 export type { SessionStory } from './storyRunner';
 
@@ -81,7 +82,7 @@ export interface SessionListener {
     flags: ReadonlySet<string>,
     changes: readonly FlagChange[],
     fired: readonly string[],
-    said: readonly string[],
+    said: readonly Text[],
   ): void;
   /**
    * An accepted `read` (Kit 1c): the sign's text, chosen with the flags before the read set

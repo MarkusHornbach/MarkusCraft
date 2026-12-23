@@ -21,6 +21,7 @@ import { type ActionContext, type ActionResult, applyAction } from './apply';
 import { type ItemStack, type PlayerRecord, createPlayerRecord } from './playerRecord';
 import { LocalSession } from './Session';
 import { sessionStoryOf } from './storyRunner';
+import { english } from '../text/text';
 
 const pose = { x: 0.5, y: 10, z: 0.5 };
 const CHEST = { x: 2, y: 10, z: 0 };
@@ -313,7 +314,7 @@ describe('Trial 1c: a story world played alone', () => {
         onBlocks: () => {},
         onPlayer: () => {},
         onResult: (_a, r) => log.results.push(r),
-        onFlags: (_f, _c, _t, texts) => log.says.push(...(texts ?? [])),
+        onFlags: (_f, _c, _t, texts) => log.says.push(...(texts ?? []).map(english)),
         onDeath: (cause, foodLost) => log.deaths.push([cause, foodLost]),
       },
       undefined,
@@ -363,7 +364,7 @@ describe('Trial 1c: a story world played alone', () => {
   });
 
   it('says the hint at the first use with fuel carried, once in a world', () => {
-    const hint = KIT_BODY.rules?.fire?.hint;
+    const hint = KIT_BODY.rules?.fire?.hint.en;
     const none = rig({});
     none.fire();
     expect(none.log.says).toEqual([]);

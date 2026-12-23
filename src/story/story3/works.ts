@@ -111,13 +111,16 @@ export const WORKS_TRIGGERS: readonly Trigger[] = [
     id: 'plate-silent',
     when: { all: [{ not: YARD_BEATEN }, { any: COUNT_PLACES.map(({ place }) => pressed(place)) }] },
     once: true,
-    say: 'The plate does not answer while the stumps walk.',
+    say: {
+      en: 'The plate does not answer while the stumps walk.',
+      de: 'Keine Platte antwortet, solange ein Snarlstump lebt.',
+    },
   },
   {
     id: 'sketch',
     when: { flag: SKETCH_READ },
     once: true,
-    say: 'You copy the old sketch.',
+    say: { en: 'You copy the old sketch.', de: 'Du zeichnest die alte Skizze ab.' },
   },
   ...SPAN_FLAGS.map((flag, i): Trigger => ({
     id: `walk-span-${i + 1}`,
@@ -136,7 +139,10 @@ export const WORKS_TRIGGERS: readonly Trigger[] = [
     id: 'dusk',
     when: { all: [{ time: [STORY3_DUSK, 0.95] }, { not: { flag: CLEFT_CROSSED } }] },
     once: true,
-    say: 'The sun goes down. Rest at the fire by the gate and wait for the day.',
+    say: {
+      en: 'The sun goes down. Rest at the fire by the gate and wait for the day.',
+      de: 'Die Sonne geht unter. Raste am Feuer beim Tor und warte auf den Tag.',
+    },
   },
 ];
 

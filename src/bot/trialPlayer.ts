@@ -411,7 +411,7 @@ export class TrialPlayer extends StoryBot {
     if (!signCell(sign, layoutOf(this.story))) return;
     this.walkAndRead(sign);
     this.read_.add(sign.id);
-    const chars = bot.signShown?.lines.join(' ').length ?? 0;
+    const chars = bot.signShown?.lines.en.join(' ').length ?? 0;
     this.as('read', () => bot.pass(1000 * (READ_OPEN_S + chars / READ_CHARS_PER_S)));
     this.newThing();
   }

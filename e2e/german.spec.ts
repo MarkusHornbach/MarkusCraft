@@ -9,33 +9,47 @@ import { TOUCH_DEVICE } from './touch';
 
 const row = '.pause-screen .language-row';
 
-test('AC2.3: the language row reloads the page into the other language and keeps the choice', async ({
+const SETTINGS = '.world-settings-button:visible, .world-form-settings-button:visible';
+
+test('AC2.3, AC6.1: the language row reloads the page into the other language and keeps the choice', async ({
   page,
 }) => {
-  await openMenu(page, '?lang=');
+  await openMenu(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.locator('.world-settings-button:visible, .world-form-settings-button:visible').click();
-  await expect(page.locator(row)).toBeVisible();
+  await page.locator(SETTINGS).click();
+  await expect(page.locator(`${row} .selected`)).toHaveText('English');
+  await page.locator(`${row} [data-language="de"]`).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  // Kept by the settings alone: the address names no language.
+  expect(new URL(page.url()).searchParams.get('lang')).toBeNull();
+  await openMenu(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  // An address that names one is the language of this visit, and the row changes it too.
+  await openMenu(page, '?lang=en');
+  await page.locator(SETTINGS).click();
   await expect(page.locator(`${row} .selected`)).toHaveText('English');
   await page.locator(`${row} [data-language="de"]`).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   expect(new URL(page.url()).searchParams.get('lang')).toBe('de');
-  // Kept: an address that names no language of its own takes the stored one.
-  await openMenu(page, '?lang=');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await page.locator('.world-settings-button:visible, .world-form-settings-button:visible').click();
-  await expect(page.locator(`${row} .selected`)).toHaveText('Deutsch');
-});
-
-test('AC2.3, AC2.4: no choice in a world, and no row without `lang`', async ({ page }) => {
-  await openMenu(page, '?lang=en');
+  // A world is played in one language.
   await createWorld(page);
   await pauseWithMouse(page);
-  await expect(page.locator(`${row} [data-language="de"]`)).toBeDisabled();
-  await openMenu(page);
-  await page.locator('.world-settings-button:visible, .world-form-settings-button:visible').click();
-  await expect(page.locator('.setting-row').first()).toBeVisible();
-  await expect(page.locator(row)).toHaveCount(0);
+  await expect(page.locator(`${row} [data-language="en"]`)).toBeDisabled();
+});
+
+test("AC6.1: a first start takes the browser's language: German, Austrian, French", async ({
+  browser,
+}) => {
+  const first = async (locale: string, query = ''): Promise<string | null> => {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await openMenu(page, query);
+    const lang = await page.locator('html').getAttribute('lang');
+    await context.close();
+    return lang;
+  };
+  const shown = await Promise.all([first('de-DE'), first('de-AT'), first('fr-FR')]);
+  expect(shown).toEqual(['de', 'de', 'en']);
 });
 
 /**
@@ -53,8 +67,6 @@ const SAME = new Set([
 ]);
 /** The build's commit: letters or not, as it happens. */
 const BUILD = / \[[^\]]*net-build\]$/;
-/** The stories' names and blurbs are translated in part 1c. */
-const PART_1C = /\[world-tale-(name|blurb)\]$/;
 /** Numbers, codes, builds and addresses: no letters that make a word. */
 const NO_WORDS = /^[^A-Za-zÄÖÜäöüß]*$/;
 
@@ -97,8 +109,7 @@ for (const walk of ['menus', 'world', 'book', 'pad'] as const) {
     for (const [screen, texts] of german) {
       for (const text of texts) {
         const words = text.replace(/ \[[^\]]*\]$/, '');
-        if (NO_WORDS.test(words) || SAME.has(words) || BUILD.test(text) || PART_1C.test(text))
-          continue;
+        if (NO_WORDS.test(words) || SAME.has(words) || BUILD.test(text)) continue;
         if (english.get(screen)?.includes(text)) left.push(`${screen}: ${text}`);
       }
     }

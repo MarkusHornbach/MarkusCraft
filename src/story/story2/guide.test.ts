@@ -8,6 +8,7 @@ import { mapContext } from '../../testing/mapContext';
 import { siteOf } from '../buildSites';
 import { getBlockDef } from '../../world/blocks';
 import { settableFlags, storyTables } from '../story';
+import type { Text } from '../../text/text';
 import { BOOK_ENDING, CHAPTER_INTROS, TASK_ABOUT, TASK_HINTS } from './guide';
 import { STORY_2 } from './story2';
 
@@ -20,26 +21,26 @@ describe('Story 2 guidance (Guide 1c)', () => {
   it('Guide 1c AC4.1: every chapter has an intro, every task an about and three hints, the book an ending', () => {
     for (const c of STORY_2.book.chapters) {
       expect(c.intro, `chapter ${c.id}`).toBeTruthy();
-      expect((c.intro ?? '').length).toBeLessThanOrEqual(GUIDE_LONG_MAX);
+      expect((c.intro?.en ?? '').length).toBeLessThanOrEqual(GUIDE_LONG_MAX);
     }
     for (const t of STORY_2.book.tasks) {
       expect(t.about, `task ${t.id}`).toBeTruthy();
-      expect((t.about ?? '').length).toBeLessThanOrEqual(GUIDE_ABOUT_MAX);
+      expect((t.about?.en ?? '').length).toBeLessThanOrEqual(GUIDE_ABOUT_MAX);
       expect(t.hints, `task ${t.id}`).toHaveLength(3);
-      for (const h of t.hints ?? []) expect(h.length).toBeLessThanOrEqual(GUIDE_HINT_MAX);
+      for (const h of t.hints ?? []) expect(h.en.length).toBeLessThanOrEqual(GUIDE_HINT_MAX);
     }
     expect(STORY_2.book.ending).toBe(BOOK_ENDING);
     expect(checkStory(STORY_2)).toMatchObject({ errors: [], warnings: [] });
   });
 
   it('Guide 1c AC4.2: every new or changed text follows the writing rule', () => {
-    const texts: string[] = [
+    const texts: Text[] = [
       BOOK_ENDING,
       ...Object.values(CHAPTER_INTROS),
       ...Object.values(TASK_ABOUT),
     ];
     for (const id of NEW_TEXT_TASKS) texts.push(...TASK_HINTS[id]);
-    for (const text of texts) expect(plainTextIssues(text), text).toEqual([]);
+    for (const { en } of texts) expect(plainTextIssues(en), en).toEqual([]);
   });
 
   it('Guide 1c AC3.1: a build task names its block and its amount', () => {
@@ -47,7 +48,7 @@ describe('Story 2 guidance (Guide 1c)', () => {
       const task = STORY_2.book.tasks.find((t) => t.id === id);
       const site = siteOf(STORY_2, id);
       if (!site) throw new Error(`no site for ${id}`);
-      const about = (task?.about ?? '').toLowerCase();
+      const about = (task?.about?.en ?? '').toLowerCase();
       expect(about, String(id)).toContain(String(site.cells.length));
       // The block's first word ("stone", "planks", "glass", "emberglass").
       expect(about, String(id)).toContain(
@@ -62,9 +63,9 @@ describe('Story 2 guidance (Guide 1c)', () => {
     expect(STORY_2.triggers.filter((t) => t.id.startsWith('hint'))).toEqual([]);
     const ledger = (STORY_2.signs ?? []).find((s) => s.id === 'ledger');
     for (const v of ledger?.texts ?? []) {
-      expect(v.lines.join(' ')).not.toContain('Read again for a hint');
+      expect(v.lines.en.join(' ')).not.toContain('Read again for a hint');
     }
-    expect(ledger?.texts[1].lines.at(-1)).toBe('Open the quest book for hints.');
+    expect(ledger?.texts[1].lines.en.at(-1)).toBe('Open the quest book for hints.');
     // The closing message is the ending: the trigger no longer says anything.
     expect(STORY_2.triggers.find((t) => t.id === 'road-open')?.say).toBeUndefined();
   });

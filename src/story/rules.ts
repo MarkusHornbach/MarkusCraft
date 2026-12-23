@@ -1,5 +1,6 @@
 // Story rules (Trial 1): the numbers a story sets for the player's body, as plain data.
 import type { HostileRules } from '../enemies/hostile';
+import type { Text } from '../text/text';
 
 /** Trial 1c: a campfire heals only when it is fed. */
 export interface FireRules {
@@ -8,7 +9,7 @@ export interface FireRules {
   /** From the feeding to full health (ms); a hit ends it. */
   readonly healMs: number;
   /** Said once in a world, at the first use of a fire with the fuel carried. */
-  readonly hint: string;
+  readonly hint: Text;
 }
 
 /** Trial 1c: what a death costs: all food, and health. */
@@ -18,7 +19,7 @@ export interface DeathRules {
   /** … but never with less than this. */
   readonly minHealth: number;
   /** The notices at waking: food was lost, none was carried, and (added) at the bound campfire. */
-  readonly says: { readonly food: string; readonly plain: string; readonly atFire: string };
+  readonly says: { readonly food: Text; readonly plain: Text; readonly atFire: Text };
 }
 
 /**

@@ -51,10 +51,12 @@ import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { type SignVariant, signCell } from './signs';
 import { Block, BLOCKS, isPlaceable, isSign, isSolid } from '../world/blocks';
+import type { Text } from '../text/text';
 import { TEMPLATE_NAME } from './templates/template';
 import { campBeatenFlag, isFlagName, onceFlag } from './flags';
 import { settableFlags, storyTables, type Story, type StoryStart } from './story';
 import type { Trigger } from './triggers';
+import { germanProblems } from './texts';
 
 export interface StoryCheck {
   readonly ok: boolean;
@@ -303,14 +305,17 @@ export function checkStory(story: Story): StoryCheck {
   if (story.id.length > STORY_ID_MAX || !STORY_ID.test(story.id)) {
     errors.push(`bad story id "${story.id}"`);
   }
-  if (story.name.length === 0 || story.name.length > STORY_NAME_MAX) errors.push('bad story name');
-  const blurb = story.blurb;
+  if (story.name.en.length === 0 || story.name.en.length > STORY_NAME_MAX)
+    errors.push('bad story name');
+  const blurb = story.blurb?.en;
   if (
     blurb !== undefined &&
     (blurb.length > STORY_BLURB_MAX || !SAY_TEXT.test(blurb) || blurb.trim().length === 0)
   )
     errors.push(`story blurb must be 1–${STORY_BLURB_MAX} printable characters`);
   if (story.listed && story.blurb === undefined) errors.push('a listed story needs a blurb');
+  // Language 1c: a listed story is there in both languages; the others may be English only.
+  if (story.listed) errors.push(...germanProblems(story));
   if (!Number.isInteger(story.version) || story.version < 1) errors.push('bad story version');
   if (
     story.resetBelow !== undefined &&
@@ -426,7 +431,7 @@ export function checkStory(story: Story): StoryCheck {
       errors.push(`trigger "${t.id}" changes no flag`);
     }
     // Story 1a: one printable line (a trigger that only clears may speak too).
-    if (t.say !== undefined && !isSayText(t.say)) {
+    if (t.say !== undefined && !isSayText(t.say.en)) {
       errors.push(`trigger "${t.id}": say must be 1–${STORY_SAY_MAX} printable characters`);
     }
     checkRule(`trigger "${t.id}"`, t.when);
@@ -584,8 +589,8 @@ export function checkStory(story: Story): StoryCheck {
     const count = (name: string, n: number | undefined): void => {
       if (n !== undefined && (!Number.isInteger(n) || n < 1)) errors.push(`bad ${name}`);
     };
-    const text = (name: string, value: string): void => {
-      if (!isSayText(value)) errors.push(`bad ${name}`);
+    const text = (name: string, value: Text): void => {
+      if (!isSayText(value.en)) errors.push(`bad ${name}`);
     };
     for (const key of [
       'regenIntervalMs',
@@ -618,13 +623,14 @@ export function checkStory(story: Story): StoryCheck {
 
   /** A sign's text or a newest word: its lines within the limits, its condition. */
   function checkText(where: string, text: SignVariant): void {
-    if (text.lines.length === 0 || text.lines.length > SIGN_LINES_MAX) {
+    const lines = text.lines.en;
+    if (lines.length === 0 || lines.length > SIGN_LINES_MAX) {
       errors.push(`${where}: 1–${SIGN_LINES_MAX} lines`);
     }
-    if (text.lines.some((line) => line.length > SIGN_LINE_CHARS)) {
+    if (lines.some((line) => line.length > SIGN_LINE_CHARS)) {
       errors.push(`${where}: a line longer than ${SIGN_LINE_CHARS}`);
     }
-    if (text.lines.reduce((n, line) => n + line.length, 0) > SIGN_TEXT_MAX) {
+    if (lines.reduce((n, line) => n + line.length, 0) > SIGN_TEXT_MAX) {
       errors.push(`${where}: more than ${SIGN_TEXT_MAX} characters`);
     }
     if (text.if) checkRule(where, text.if);
@@ -683,7 +689,7 @@ export function checkStory(story: Story): StoryCheck {
       }
       if (
         sign.title !== undefined &&
-        (sign.title.length === 0 || sign.title.length > SIGN_TITLE_MAX)
+        (sign.title.en.length === 0 || sign.title.en.length > SIGN_TITLE_MAX)
       ) {
         errors.push(`${where}: bad title`);
       }
