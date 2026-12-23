@@ -272,6 +272,13 @@ export async function walkTrial(page: Page, lang: Speech, touch: boolean, visit:
       await visit(`${id}, second page`);
     }
     await page.locator('.sign-close').click();
+    if (touch) continue;
+    // The browser may refuse to capture the mouse again so soon: then the pause menu comes and
+    // the clock stands still, so nobody would ever wake from the death below.
+    await page.waitForFunction(
+      () => document.pointerLockElement !== null || window.__mc.getState().paused,
+    );
+    await untilPlaying(page);
   }
   await page.evaluate(() => window.__mc.hurt('fall', 60));
   await expect.poll(async () => (await getState(page)).dead, { timeout: 30_000 }).toBe(false);

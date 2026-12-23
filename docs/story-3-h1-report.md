@@ -62,7 +62,12 @@ story room test: 10.4 kB/s, of it 0.02 kB/s story. A `tell` has 33 to 45 bytes, 
 `main` (`8c25cf7`), run 51391929130: one red test, `e2e/helpLanguage.spec.ts` "AC7.4: English with German help, mouse 960 × 540 (world)", again
 in the repeat of run 51394375472; the rest green. No regression of the game: the hint "Braucht eine Spitzhacke" comes and goes, and the test's
 list of such texts lacked it. This branch had it in quarantine for a while; pull request #132 repaired the test on `main` meanwhile, so the entry is
-gone again. The nightly for that commit (`3a2491a`): run 51403977867.
+gone again.
+
+The nightly for that commit (`3a2491a`, run 51403977867): one other red test, `e2e/german.spec.ts` "AC3.2: every German text fits, mouse 960 × 540
+(trial)". Cause: after a slate closes, the browser may refuse to capture the mouse again; the game then shows its pause menu and the clock
+stands still, so the death that follows never ends. Forcing one refusal gives exactly that failure. The walk now waits as the other specs do
+(`untilPlaying`); repaired here, in `e2e/germanWalk.ts`.
 
 ## The tests of this session
 
