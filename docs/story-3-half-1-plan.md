@@ -88,14 +88,14 @@ Hint 3 of SB 9 holds with room to spare. Four torches at radius 8 hold here too,
     package's report. No device tests.
 12. **Defaults for what is open:** the simplest form that keeps the storybook's text true; if two are equal, the one a player notices less. Record it.
 
-**Docs room.** Root `CLAUDE.md` has about 1 200 bytes left. H1 adds **one** row "Story 3, first half" to the status table; later packages only
+**Docs room.** Root `CLAUDE.md` has about 900 bytes left. H1 adds **one** row "Story 3, first half" to the status table; later packages only
 change its cells. New rules go to a new file `docs/story-3-details.md` (created by H1, one heading per package) with one line in
 `src/story/story3/CLAUDE.md`. `src/creatures`, `src/story`, `src/enemies`, `src/health` and `src/net` are full: at most one line each that points there, and for it
 something else moves out. Reports: `docs/story-3-h1-report.md` and so on, each with a section **"Handover"**: names of flags, areas, markers,
 constants, scenarios and commands that the next packages use.
 
 **Tests.** Unit tests for rules, simulations for losses, the bot for "can be finished", the browser once per visible thing. New specs need a line in `tests/areas.json`.
-The gate's capacity never decides a package's size: whatever `select` defers runs once with `repeat.yml` (`inputs[repeat]=1`) before the merge.
+The gate's capacity never decides a package's size: whatever `select` defers runs once before the merge (`docs/test-tiers.md`, "The deferred rule").
 
 ## 4. Changes to the original scope
 
@@ -114,20 +114,60 @@ players, changes to Story 2 or Adventure.
 
 ## 5. The chain
 
-**Order:** H1 → H2 → … → H13 (→ H14), strictly one after the other. Each starts from `main` after the one before is merged. H1 also carries this plan.
+The chain runs by `.claude/skills/implement-plan/chain.md`. Where this plan says something else, the plan wins; all such places are in "Where this plan differs from chain.md" below.
 
-**The chain stops** (besides the general rules: red after two rounds of fixes, a scope change, a blocker from the review) when:
+### Packages
+
+| No  | Package | Section                                                                         | Result                                                                                   | Model  | Kind     |
+| --- | ------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------ | -------- |
+| 1   | H1      | "### H1: Rooms, part 1: doors, words and belongings"                            | two play the yard and the walk in a room; doors, words and belongings are right for both | opus   | build    |
+| 2   | H2      | "### H2: Rooms, part 2: light and dark places where only a guest stands"        | Murklings live where only a guest stands; the trial is open for two                      | opus   | build    |
+| 3   | H3      | "### H3: Home, sleep and the small ones outdoors"                               | roof, home, half and full sleep, Murklings outdoors without a stutter                    | opus   | build    |
+| 4   | H4      | "### H4: Midnight, as a trial"                                                  | midnight works once and is judged by numbers and two agents                              | opus   | build    |
+| 5   | H5      | "### H5: Tools 1: lever, key, lamps by hand, the map by layers"                 | lever, key, lamps by hand and the map by layers work in a test story                     | opus   | build    |
+| 6   | H6      | "### H6: Tools 2: lessons and notices"                                          | one lesson after a death; notices wait for each other                                    | sonnet | build    |
+| 7   | H7      | "### H7: Places 1: the shore, the Brow, the Stone Seat"                         | the story exists, unlisted, from the bowl to the Brow; later land is reserved            | opus   | build    |
+| 8   | H8      | "### H8: Places 2: the Old Oak and the way through the Works; the later places" | the bot plays from the shore into the bunkhouse; the later landmarks stand               | sonnet | build    |
+| 9   | H9      | "### H9: Places 3: the small door, the Old Cut, the Thorn Heart, the house"     | small door, pit, Thorn Heart, roof: the inner door opens                                 | opus   | build    |
+| 10  | H10     | "### H10: Places 4: the Lever House and the Eight Stones"                       | the vault, the ring and the key                                                          | opus   | build    |
+| 11  | H11     | "### H11: The night at home and the ending"                                     | the night at home and the ending: the first half is complete                             | opus   | build    |
+| 12  | H12     | "### H12: Test players and balance by numbers"                                  | tables of test players; constants set by them                                            | opus   | balance  |
+| 13  | H13     | "### H13: Looking at it, the relay of fresh agents, the opening"                | seen and played by fresh agents, repaired, opened for the owner                          | opus   | pictures |
+| 14  | H14     | "### H14: Large repairs and the opening (only if H13 handed on a list)"         | **only if H13 leaves a list:** large repairs, then the opening                           | opus   | build    |
+
+**Models:** `opus` where engine rules meet, where a place has to be right by eye, or where a result has to be judged; `sonnet` for H6 (texts and tables along patterns that exist) and H8 (a fight like the yard's, simple buildings). The reason for each stands in its section.
+
+**Order:** strictly one after the other, each from `main` with all earlier ones merged. H1 takes over the planning session's branch and brings this plan along.
+
+### Where this plan differs from chain.md
+
+1. **What a package session reads** (its section 3, step 1): besides its own section **also sections 1 to 5 of this plan**, because the binding decisions and the extra stop rules are there. Of the earlier reports it reads the last one whole and of the others the section "Handover",
+   and whole those its "Read" line names: up to twelve whole reports would fill the context.
+2. **H13 is the exception.** Its own reading rule wins over chain.md, section 3, step 1, and over point 1: before the first round of the relay it reads no report of an earlier package, no other part of this plan and no storybook. After that round points 1 and its "Read" line hold.
+3. **H14 is conditional.** H13 hands over to it only if it leaves a list of large findings. Otherwise **H13 is the last package:** it does what chain.md asks of the last one (section 6, "The last package": nightly on `main`, state `finished`) and sets H14's row to **`not needed`**, a row state of this plan that counts as done, also when a chain is
+   resumed. If H14 runs, it is the last package.
+4. **The planned restart after H8.** Sessions that create each other may be nested 8 deep, so H8 cannot create H9. After its merge H8 does not try: its row `merged`, H9's row and the state `stopped`, reason "planned restart (nesting limit)", question "Please resume the chain in a new session", and it notifies the owner. This is no
+   failure. The owner says "resume the chain"; H9 to H14 then fit. If the chain was resumed earlier for another reason, the depth began anew: then the session whose `get_session` shows `depth` = `limit` does this instead of H8.
+5. **"Every acceptance criterion is met"** (its section 4, step 7) also holds where a criterion's own section names what to do when it is missed, and that was done and stands at the top of the report: AC4.5 and AC4.6 and AC11.2 (softer values, at last the switch), a step cut by the table below with its criteria, H12's numbers handed to H13, large findings handed from H13 to H14, known edges on
+   the owner's page in H14. Never for the stop rules below.
+6. **Kinds** (`docs/packages.md`): the pictures that H7 to H11 take are the builder's own check; the independent look is H13. H13 may repair more than numbers and pictures (owner, section 3, decision 6), and it may start further agents as players besides the reviewer, as may H4.
+
+### Extra stop rules
+
+Besides those of chain.md, section 8, the chain stops when (the stopped row is the package's own, as for its rules 1, 3 and 4):
 
 1. H2: a Murkling can bite a guest who stands in safe light on the guest's own screen after a second of standing still, and one session does not cure it;
 2. H3: a block set at home at night still costs more than its budget (AC3.6);
 3. a save format change turns out to be needed (this plan needs none: flags, block states and records hold everything);
 4. H12: a kind of test player fails to reach the end in more than 4 of 40 runs, for a reason that constants and texts cannot cure;
 5. H13 or H14: a leg of the relay cannot be finished by any agent even after the repairs;
-6. the trial's or Story 2's bot run turns red and the cause is the chain's own change.
+6. the trial's or Story 2's bot run turns red because of the package and two rounds of fixes do not cure it; if a merged package is the cause, chain.md's rule 2 applies.
 
 Midnight never stops the chain: its last resort is the switch.
 
-**What to cut if the chain runs long,** in this order. Each stands as the **last** step of its package or behind a table entry, so that dropping it needs no
+### What to cut if the chain runs long
+
+In this order. Each stands as the **last** step of its package or behind a table entry, so that dropping it needs no
 rework. A package cuts when its own work would otherwise not fit one session, and says so in its report.
 
 | No. | Cut                                   | Where                   | Instead                                |
@@ -142,14 +182,17 @@ Not to cut: the Old Cut, the roof itself, midnight, the Stone Seat.
 ## 6. The packages
 
 Each section stands alone: an independent reviewer gets only it and the diff, so numbers it needs are repeated in it. H13 has a reading rule of its own. "Read" lists what comes on top of `CLAUDE.md`, sections 1 to 5 of this plan, the
-report of the package before ("Handover") and the nested `CLAUDE.md` of each touched directory.
+earlier reports (section 5, "Where this plan differs from chain.md") and the nested `CLAUDE.md` of each touched directory.
 
 ### H1: Rooms, part 1: doors, words and belongings
 
 **Result:** two players can play the trial's yard and walk in a room, except the dark: doors open for both, the guest reads and is told everything the host is.
 
+**Report:** `docs/story-3-h1-report.md`. **Out of scope:** light and Murklings in rooms, balance for three or four players; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. Host and guest state with rare races; a mistake here shows up in every later package. **Size:** 6 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** `src/net/CLAUDE.md`, `docs/story-internals.md` ("Story rooms"), `docs/trial-details.md`, SB section 10 ("Engine work for rooms"), SB section 9.
 **Files:** `src/net/HostSession.ts`, `ClientSession.ts`, `protocol.ts`, `authority.ts`; `src/actions/storyRunner.ts`, `Session.ts`; `src/creatures/CreatureSim.ts`; `src/game/multiplayer.ts`.
 
@@ -196,8 +239,11 @@ calls it. A guest's `result.sign` carries only the variant's index. `Multiplayer
 
 **Result:** Murklings live in rooms, also where the host is far away. The trial can be played by two from start to end, and rooms are open for it.
 
+**Report:** `docs/story-3-h2-report.md`. **Out of scope:** new places or creatures, balance for three or four players; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. Light in two worlds and a performance limit. **Size:** 5 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** `src/net/CLAUDE.md`, `docs/trial-details.md` ("The Murkling"), `src/world/CLAUDE.md` (light), `src/enemies/CLAUDE.md`, H1's report.
 **Files:** `src/net/hostCreatures.ts`, a new `src/net/sideWorld.ts`, `src/net/HostSession.ts`, `src/enemies/darkPack.ts`, `src/game/Game.ts`.
 
@@ -238,8 +284,11 @@ version rises by one), browser proof, traffic.
 
 **Result:** on a neutral test ground: a ruin becomes a home, sleep there heals fully and elsewhere half, and at night Murklings stand outdoors where it is dark, without a stutter.
 
+**Report:** `docs/story-3-h3-report.md`. **Out of scope:** midnight, the real shore, light levels as a condition; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. A performance problem and four rules that lean on each other. **Size:** 8 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB section 1 ("Fire, food and the rule of death"), SB 6, SB 9, SB section 6 ("The home in five stages"), `docs/camp-details.md`, `docs/trial-details.md`, `src/health/CLAUDE.md`, `src/enemies/CLAUDE.md`.
 **Files:** `src/story/conditions.ts`, `rules.ts`, `dark.ts`; `src/actions/storyRunner.ts`; `src/health/rest.ts`; `src/enemies/darkGrid.ts`, `darkPack.ts`; both sessions.
 
@@ -283,8 +332,11 @@ version rises by one), browser proof, traffic.
 
 **Result:** the first allowed sleep at home ends at midnight with a cold bowl, once; judged by numbers and by two fresh agents; its values fixed.
 
+**Report:** `docs/story-3-h4-report.md`. **Out of scope:** the real shore, any second event at night; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. Little code, much judgement. **Size:** 6 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB 9 whole, SB section 16 (4 and 4b), H3's report, `docs/trial-details.md` ("Pictures and the player's eyes"), `scripts/playerEyes.mjs`.
 **Files:** `src/story/rules.ts`, `src/health/rest.ts`, `src/actions/storyRunner.ts`, both sessions, `src/bot/`, `scripts/homeRun.ts` (new).
 
@@ -327,8 +379,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** these four work in a neutral test story, alone and in a room.
 
+**Report:** `docs/story-3-h5-report.md`. **Out of scope:** lessons, the key's door, levers that close things again; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. A new action, two blocks and an item touch saving, rooms and controls at once. **Size:** 7 steps; the last two may be cut.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB section 10 (tools with "Half" 1, "The map, and from when"), SB 7, `src/radar/layers/CLAUDE.md`, `docs/map-layers-details.md`, `src/actions/CLAUDE.md`, `src/items/CLAUDE.md`, `docs/story-kit.md`.
 **Files:** `src/world/blocks.ts`, `src/items/items.ts`, `src/actions/`, `src/radar/layers/`, `src/story/`, `src/render/textures/tiles.ts`, `itemIcons.ts`.
 
@@ -363,8 +418,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** after a death a player hears one lesson, notices wait for each other, and heartwood and fires explain themselves; the trial has it too.
 
+**Report:** `docs/story-3-h6-report.md`. **Out of scope:** new rules of damage or healing; the second half of the story, Adventure and Story 2.
+
 **Model:** Sonnet. Texts and tables along patterns H1 and H3 have laid. **Size:** 5 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB section 1 ("Fire, food and the rule of death", "After a death: one lesson", "Nothing needed to survive stands on one sign alone"), SB section 11 (table "What changes"), `src/health/CLAUDE.md`, `docs/trial-details.md` ("The body rules"), `docs/language-details.md`.
 **Files:** `src/story/tells.ts`, `rules.ts`, `src/story/story3/rules.ts`, a new `lessons.ts` there, `src/actions/storyRunner.ts`, both sessions, `src/ui/`, `src/game/Game.ts`.
 
@@ -396,8 +454,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** the story `story-3` exists, unlisted: from the cold bowl to the Brow and the sketch, with the Works standing in the distance; the land of the second half is reserved.
 
+**Report:** `docs/story-3-h7-report.md`. **Out of scope:** the oak, chapter 3, the night at home, anything playable on reserved ground; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. The frame everything later hangs on, and three places by eye on real ground. **Size:** 7 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB sections 1 and 2; SB 1, 2 and "The Stone Seat"; SB section 3 ("Slates have two pages", "The book"); SB section 7; SB section 11 (table "What changes"); `src/story/story3/CLAUDE.md`, `src/story/templates/CLAUDE.md`, `docs/story-kit.md`, `docs/design/guide.md`.
 **Files:** `src/story/story3/`: `story3.ts` (the story), `book.ts`, `shore.ts`, `brow.ts`, `reserved.ts`, `voicesHalf1.ts`; `src/scenarios/registry.ts`; `src/testing/terrainChecksum.ts`.
 
@@ -453,8 +514,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** chapters 1 to 3 can be played, alone and for two, from the shore into the bunkhouse. The second half's landmarks stand.
 
+**Report:** `docs/story-3-h8-report.md`. **Out of scope:** the bunkhouse's doors, anything playable at the Delve, the Tor or the road; the second half of the story, Adventure and Story 2.
+
 **Model:** Sonnet. One closed fight like the yard's, three simple buildings, and joining what is built. **Size:** 6 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB 3, 4 and 5; SB section 2 (Thorn Wood, Karn Tor, the Delve); SB section 3 ("In another order"); SB section 15 (table of places); `docs/trial-details.md` ("The closed ground"), `src/story/story3/CLAUDE.md`, H7's report.
 **Files:** `src/story/story3/`: `oak.ts`, `later.ts`, `story3.ts`, `book.ts`, texts; `src/bot/`.
 
@@ -481,14 +545,17 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 - **In every package:** `npm run check` and `npm run build` pass without warnings; Story 1, Story 2 and Adventure behave as before (their tests untouched); every text a player sees exists in English and German;
   new numbers are constants in `src/game/config.ts`; no third-party asset or name; the report has "Handover", decisions, feel values and "For the Pi side".
 
-**Hands on:** a playable story up to the bunkhouse; bot steps; scenario `story-3-oak`.
+**Hands on:** a playable story up to the bunkhouse; bot steps; scenario `story-3-oak`. H9 is not created by this session: after the merge the planned restart follows (section 5, "Where this plan differs from chain.md", point 4).
 
 ### H9: Places 3: the small door, the Old Cut, the Thorn Heart, the house
 
 **Result:** chapter 4: out by the small door, down the pit, a lamp, a roof; the inner door opens.
 
+**Report:** `docs/story-3-h9-report.md`. **Out of scope:** the far yard, levers, a new kind of enemy; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. The pit has to be a good climb from every side. **Size:** 7 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB section 2 (Old Cut, Thorn Wood), SB 6 whole, SB section 5 (Thorn Heart), `src/story/story3/CLAUDE.md`, `docs/trial-1e-report.md`, H8's report.
 **Files:** `src/story/story3/`: `lampWalk.ts` (an option), `oldCut.ts`, `thornHeart.ts`, `works.ts`, texts, book.
 
@@ -526,8 +593,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** chapters 5 and 6: the vault, the eye, the ring, the key.
 
+**Report:** `docs/story-3-h10-report.md`. **Out of scope:** the night, chapter 7, iron; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. A riddle that rests on one line of sight. **Size:** 6 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB 7 and 8; SB section 4 (puzzles 2 and 3); H5's and H9's reports; `src/story/story3/CLAUDE.md`, `src/story/templates/CLAUDE.md`.
 **Files:** `src/story/story3/`: `farYard.ts`, `leverHouse.ts`, `eightStones.ts`, `lampWalk.ts` (the option), `works.ts`, `book.ts`, texts.
 
@@ -565,8 +635,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** the first half can be played from the first to the last minute.
 
+**Report:** `docs/story-3-h11-report.md`. **Out of scope:** iron, the Delve, home stages 4 and 5; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. Many rules meet here on real ground for the first time. **Size:** 6 steps.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB 9; SB section 15; SB section 16 (4, 4b); the reports of H3, H4 and H10.
 **Files:** `src/story/story3/`: `night.ts`, `story3.ts`, `book.ts`, texts; `scripts/homeRun.ts`; `src/bot/`.
 
@@ -597,8 +670,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** tables of what kinds of players live through in the first half, and constants set by them.
 
+**Report:** `docs/story-3-h12-report.md`. **Out of scope:** places, riddles, order, the trial's fights; the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. A large simulation whose errors look like results. **Size:** 7 steps; the last may be cut.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** SB section 15 ("How it will be tested"), section 16, section 5; `docs/trial-1g-report.md`, `docs/trial-details.md` ("The five test players"), `src/bot/CLAUDE.md`, `docs/story-3/review-3.md` ("Measured").
 **Files:** `src/bot/` (from `trialPlayer.ts` a player for the full story), `scripts/storyRun.ts` (new), reports' tables.
 
@@ -631,9 +707,11 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 **Result:** the first half was seen and played by agents who knew nothing, was mended, and is open for the owner.
 
+**Report:** `docs/story-3-h13-report.md`. **Out of scope:** new mechanics, the second half of the story, Adventure and Story 2.
+
 **Model:** Opus. Judgement by eye and by diaries. **Size:** 6 steps. The session has built nothing of H1 to H12 and reads the storybook only after the relay's first round.
 
-**Read first only** (this replaces the general reading rule; no other part of this plan, no storybook before the first round): this section, `docs/trial-details.md` ("Pictures and the player's eyes"), `docs/trial-1h-report.md`, `e2e/CLAUDE.md`. After the first round: SB sections 3, 15, 16, H12's report.
+**Read first only** (this wins over chain.md, section 3, step 1, and over the general reading rule: no report of an earlier package, no other part of this plan and no storybook before the first round of the relay): this section, `docs/trial-details.md` ("Pictures and the player's eyes"), `docs/trial-1h-report.md`, `e2e/CLAUDE.md`. After the first round: sections 1 to 5 of this plan, SB sections 3, 15, 16, H12's report, of the others the "Handover".
 **Files:** `scripts/playerEyes.mjs`, `scripts/trialViews.mjs`; for repairs `src/story/story3/`.
 
 **Decisions.**
@@ -645,7 +723,7 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 - _For two:_ one further run of two agents in a room, SB 6 to 9 from scenarios, limit 120 steps each: does either lack anything the other sees?
 - _Findings_ are sorted: stuck (ten minutes or 40 steps without a next step), misunderstood, dull, ugly, broken. All are to be repaired (owner). **Small** (texts, hints, notices, light, single blocks, constants) here; **large** (a riddle, a place moved, a rule changed) here if it fits the session, else in H14.
 - _After repairs_ the leg concerned is played again by a new agent, at most twice.
-- _The opening:_ if no large finding is left, this package lists the story (`listed: true`), takes the trial off the list, and writes the owner's page. If one is left, H14 does that.
+- _The opening:_ if no large finding is left, this package lists the story (`listed: true`), takes the trial off the list, and writes the owner's page; after its merge it is the chain's last package: nightly on `main`, state `finished`, H14's row `not needed`. If one is left, the exact list goes into the report, the story stays unlisted, and it hands over to H14, which does all that.
 
 **Steps.** 1 the tool. 2 pictures of all places, day and night, looked at with fresh eyes, a verdict each. 3 the relay, first round. 4 the pair. 5 repairs and second round. 6 opening, or the exact list for H14; `docs/story-3-half-1-for-the-owner.md`, at most one page: how to start alone and for two, what was changed against the storybook, what to watch.
 
@@ -657,7 +735,7 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 - AC13.4 The storybook says what is built, wherever a repair departed from it.
 - AC13.5 After any change of rules, places or constants: `scripts/storyRun.ts` for the part concerned: each kind of player reaches the end in at least 36 of 40, median deaths of the whole at most 8.
 - AC13.6 If opened: the menu lists "The Second Hand" and not the trial; saved trial worlds still open; (browser) started from the menu, the first slate can be read; `src/story/german.test.ts` and the German walk cover it.
-- AC13.7 `CLAUDE.md`, "Status", says that the first half is built and what comes next.
+- AC13.7 If opened: `CLAUDE.md`, "Status", says that the first half is built and what comes next; else that H14 follows.
 - **In every package:** `npm run check` and `npm run build` pass without warnings; Story 1, Story 2 and Adventure behave as before (their tests untouched); every text a player sees exists in English and German;
   new numbers are constants in `src/game/config.ts`; no third-party asset or name; the report has "Handover", decisions, feel values and "For the Pi side".
 
@@ -665,13 +743,18 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 
 ### H14: Large repairs and the opening (only if H13 handed on a list)
 
+**Conditional:** runs only if H13 handed over a list; else its row is `not needed`. If it runs, it is the chain's last package.
+
 **Result:** the listed large findings are repaired, played again, and the story is open.
+
+**Report:** `docs/story-3-h14-report.md`. **Out of scope:** whatever is not on H13's list, new mechanics; the second half of the story, Adventure and Story 2.
 
 **Model:** Opus. Changes to riddles or places touch everything built on them. **Size:** at most 6 steps, one per finding, the most harmful first.
 
+**Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
 **Read:** H13's report with its list, the storybook's parts concerned, the report of the package that built the place.
 
-**Decisions.** Only the findings on the list. No new mechanic beyond the storybook. The storybook is changed first, in words, then the build. Worlds need not go on across this package (the story is unlisted until its end). There is no H12: what does not fit goes to the owner's page as a known edge, unless it stops a player (then the chain stops).
+**Decisions.** Only the findings on the list. No new mechanic beyond the storybook. The storybook is changed first, in words, then the build. Worlds need not go on across this package (the story is unlisted until its end). There is no H15: what does not fit goes to the owner's page as a known edge, unless it stops a player (then the chain stops).
 
 **Criteria.** AC14.1 Each finding repaired or on the owner's page with its reason. AC14.2 Each leg concerned finished by a new agent. AC14.3 `scripts/storyRun.ts` for the part concerned: at least 36 of 40 reach the end. AC14.4 The storybook says what is built; the menu lists "The Second Hand" and not the trial; saved trial worlds still open; the owner's page exists; `CLAUDE.md`, "Status", is up to date.
 
