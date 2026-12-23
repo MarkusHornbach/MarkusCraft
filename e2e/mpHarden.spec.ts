@@ -31,17 +31,24 @@ async function heapMb(page: Page): Promise<number> {
   return usedSize / (1024 * 1024);
 }
 
-/** Opens `count` guests and joins them to a room of `host`; returns them. */
+/**
+ * Opens `count` guests and joins them to a room of `host`; returns them. `unseen`: no guest's
+ * picture is looked at (`PlayerOptions`).
+ */
 async function guests(
   players: Players,
   host: Player,
   count: number,
   query: Record<string, string> = {},
+  unseen = false,
 ): Promise<{ code: string; guests: Player[] }> {
   const code = await hostRoom(host.page);
   const out: Player[] = [];
   for (let i = 0; i < count; i++) {
-    const guest = await openTestPlayer(players, { query: { name: `G${i + 1}`, ...query } });
+    const guest = await openTestPlayer(players, {
+      unseen,
+      query: { name: `G${i + 1}`, ...query },
+    });
     await joinRoom(guest.page, code);
     out.push(guest);
   }
@@ -161,7 +168,7 @@ test(
   { tag: '@nightly' },
   async ({ players }) => {
     const host = await openTestPlayer(players, { query: { name: 'Ada', roomclock: 'wall' } });
-    const { code, guests: all } = await guests(players, host, 3, { roomclock: 'wall' });
+    const { code, guests: all } = await guests(players, host, 3, { roomclock: 'wall' }, true);
     const everyone = [host, ...all];
     const heapBefore = await heapMb(host.page);
     const base = await host.page.evaluate(() => window.__mc.getState().player);

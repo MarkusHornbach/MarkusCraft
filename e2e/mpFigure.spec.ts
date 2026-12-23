@@ -138,7 +138,8 @@ test('Phase 6 AC12.4, AC12.8: three guests, draw calls, the look and the belt', 
     ['Quin', '3'],
     ['Rex', '6'],
   ]) {
-    guests.push(await openTestPlayer(players, { query: { name, look } }));
+    // Only the host's picture is measured.
+    guests.push(await openTestPlayer(players, { unseen: true, query: { name, look } }));
   }
   const code = await hostRoom(host.page);
   for (const g of guests) await joinRoom(g.page, code);

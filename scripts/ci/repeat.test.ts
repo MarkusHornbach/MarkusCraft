@@ -6,6 +6,7 @@ import {
   addReport,
   firstErrorLine,
   jobLinks,
+  reportPath,
   sortedRows,
   summaryMarkdown,
   type RepeatRow,
@@ -157,6 +158,11 @@ describe('repeat summary', () => {
     expect(md).toContain('2 tests, 6 runs, **2 failures** in 1 tests.');
     expect(md).toContain('No report from shard 3');
     expect(md).toContain('| e2e/mpRooms.spec.ts › Phase 6 AC5.11: pause | 4 | 2 |');
+  });
+
+  it('finds the only report of a run with one shard, which has no folder of its own', () => {
+    expect(reportPath(1, 1)).toBe('results/repeat.json');
+    expect(reportPath(1, 2)).toBe('results/repeat-1/repeat.json');
   });
 
   it('reads the job links of the shards and an error without a message', () => {

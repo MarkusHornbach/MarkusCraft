@@ -320,16 +320,17 @@ test(
 );
 
 test.describe('five players', () => {
-  // Five software-rendered pages: 75 to 184 s on CI's runners in Test 1c2's gate series
-  // (117 s on main before it); the budget is a safety net, never a limit.
+  // Five pages: 249 s in the slowest nightly while all of them rasterized; since Chain 1 only the
+  // fifth does. The budget is a safety net, never a limit.
   test.setTimeout(300_000);
   test('Phase 6 AC7.10: a fifth player sees "Room is full"; Phase 8 AC8.5: Adventure worlds open rooms', async ({
     players,
   }) => {
-    const host = await openTestPlayer(players);
+    // The four that fill the room are never looked at.
+    const host = await openTestPlayer(players, { unseen: true });
     const code = await hostRoom(host.page);
     for (let i = 0; i < 3; i++) {
-      const g = await openTestPlayer(players);
+      const g = await openTestPlayer(players, { unseen: true });
       await joinRoom(g.page, code);
     }
     await untilNet(host.page, (n) => n.players.length === 4);

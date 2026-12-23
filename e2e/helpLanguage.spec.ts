@@ -11,7 +11,7 @@ import { inLanguages } from '../src/testing/language';
 import type { UiText } from '../src/text/text';
 import { expect, test, useTestFont } from './fixtures';
 import { createWorld, openMenu, pauseWithMouse } from './game';
-import { type Seen, expectFits, savedWorld, visibleTexts } from './german';
+import { type Seen, expectFits, savedWorld, visibleTexts, chooseLanguage } from './german';
 import {
   type Lang,
   type Speech,
@@ -24,6 +24,7 @@ import {
 } from './germanWalk';
 import { TEXT_NO_ROOMS } from '../src/ui/JoinSection';
 import { TOUCH_DEVICE } from './touch';
+import { skipDrawing } from './unseen';
 
 const SETTINGS = '.world-settings-button:visible, .world-form-settings-button:visible';
 const row = '.pause-screen .help-language-row';
@@ -48,7 +49,7 @@ test('AC7.2, AC7.3: the row sets signs and help apart, reloads, and keeps the ch
     'Signs and help / Schilder und Hilfe',
   );
   await expect(page.locator(`${row} .selected`)).toHaveText('Same as language');
-  await page.locator(`${row} [data-language="de"]`).click();
+  await chooseLanguage(page, row, 'de');
   // The page came back in the same interface language, with the choice kept.
   await page.locator(SETTINGS).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -66,7 +67,7 @@ test('AC7.2, AC7.3: the row sets signs and help apart, reloads, and keeps the ch
   await openMenu(page, '?help=en');
   await page.locator(SETTINGS).click();
   await expect(page.locator(`${row} .selected`)).toHaveText('English');
-  await page.locator(`${row} [data-language="same"]`).click();
+  await chooseLanguage(page, row, 'same');
   await page.locator(SETTINGS).click();
   await expect(page.locator(`${row} .selected`)).toHaveText('Same as language');
   expect(new URL(page.url()).searchParams.get('help')).toBeNull();
@@ -184,6 +185,8 @@ async function walkSplit(
     const context = await browser.newContext(options);
     const page = await context.newPage();
     await useTestFont(page);
+    // Only texts and boxes are read, on three pages at once: the world behind them stays blank.
+    await skipDrawing(page);
     const seen: Seen[] = [];
     await WALKS[walk](page, speech, touch, async (screen) => {
       seen.push(...(await visibleTexts(page)));

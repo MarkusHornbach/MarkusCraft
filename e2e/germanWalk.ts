@@ -90,6 +90,8 @@ export async function walkMenus(page: Page, lang: Speech, touch: boolean, visit:
   if (touch) await press('.touch-menu');
   else await page.evaluate(() => document.exitPointerLock());
   await page.waitForFunction(() => window.__mc.getState().paused);
+  // "Playing together" is filled in the frame after the menu shows (`Game.updateRoomPanel`).
+  await page.locator('.pause-screen .room-open-button').waitFor();
   await visit('pause menu');
   await press('.back-button');
   await page.locator('.world-list-view').waitFor();

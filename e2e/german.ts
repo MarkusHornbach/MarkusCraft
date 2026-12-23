@@ -297,3 +297,14 @@ export async function savedWorld(page: Page, speech: Speech): Promise<string> {
       }),
   );
 }
+
+/**
+ * Chooses a language in a settings row and waits for the page to come back. The menu shows the
+ * form until the stored worlds arrive: a button found before that is hidden a moment later.
+ */
+export async function chooseLanguage(page: Page, row: string, language: string): Promise<void> {
+  const reloaded = page.waitForEvent('load');
+  await page.locator(`${row} [data-language="${language}"]`).click();
+  await reloaded;
+  await page.locator('.world-menu[data-ready]').waitFor();
+}
