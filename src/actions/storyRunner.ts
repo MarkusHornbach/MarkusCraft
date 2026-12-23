@@ -32,6 +32,7 @@ import {
   stepStory,
 } from '../story/triggers';
 import { isSolid } from '../world/blocks';
+import { type KeepsakePlace, keepsakePlaces } from './keepsakes';
 import type { GameMode, PlayerRecord } from './playerRecord';
 
 /**
@@ -61,6 +62,8 @@ export interface SessionStory {
   readonly appearing?: readonly StoryAppearing[];
   /** Trial 1a: the story's own body rules; absent: the adventure's. */
   readonly rules?: StoryRules;
+  /** Story 3 H1: the story's keepsakes with their chests' cells; absent: none. */
+  readonly keepsakes?: readonly KeepsakePlace[];
   /**
    * Story rooms a: the whole story state to go on from (a room opening or closing hands it
    * across, decision 12); absent: `loadedState` of `flags` (after a load).
@@ -183,6 +186,7 @@ export function sessionStoryOf(
     ...(story.campfires === false ? { campfires: false } : {}),
     ...(story.appearing ? { appearing: story.appearing } : {}),
     ...(story.rules ? { rules: story.rules } : {}),
+    ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
   };
 }
 

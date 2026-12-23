@@ -18,6 +18,7 @@ import {
   type StoryPose,
 } from '../actions/Session';
 import { storyStartRecord } from '../actions/storyStart';
+import { sweepKeepsakes } from '../actions/keepsakes';
 import {
   type SessionStory,
   type StoryPlayer,
@@ -402,10 +403,6 @@ export class HostSession {
       };
       this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
     }
-    for (const guest of options.guests ?? []) {
-      // The host's own key is the host, never one of its guests.
-      if (guest.key !== options.hostKey) this.departed.set(guest.key, guest);
-    }
     this.self = {
       id: 1,
       name: normalizePlayerName(options.hostName, parseInt(options.hostKey.slice(0, 4), 16) || 0),
@@ -446,6 +443,11 @@ export class HostSession {
       : null;
     this.memberList.push(this.self);
     this.local = new HostLocalSession(this);
+    for (const guest of options.guests ?? []) {
+      const swept = this.swept(guest);
+      // The host's own key is the host, never one of its guests.
+      if (guest.key !== options.hostKey) this.departed.set(guest.key, swept);
+    }
     // The room's sim holds the camps of the state it opens with (the shell may have none yet).
     this.syncStoryCamps();
   }
@@ -564,6 +566,24 @@ export class HostSession {
     };
   }
 
+  /**
+   * Story 3 H1: the entry of a guest who is not in the room, without the story's keepsakes:
+   * they go back into their chests, before anything is saved.
+   */
+  private swept(entry: GuestEntry): GuestEntry {
+    const places = this.o.story?.config.keepsakes;
+    if (!places) return entry;
+    const layout = this.o.story?.config.layout ?? null;
+    const { world } = this.o;
+    const sweep = sweepKeepsakes(places, entry.record, this.self.record, (x, y, z) =>
+      world.stateFor(storyCell(world, layout, x, y, z) ?? Block.AIR, x, y, z),
+    );
+    if (!sweep) return entry;
+    this.applyStates(sweep.states);
+    if (sweep.host !== this.self.record) this.replaceHostRecord(sweep.host);
+    return { ...entry, record: sweep.record };
+  }
+
   private wallNow(): number {
     return (this.o.wallClock ?? this.o.clock)();
   }
@@ -664,7 +684,7 @@ export class HostSession {
     }
     for (const member of [...this.members.values()]) {
       if (member === this.self) continue;
-      this.departed.set(member.key, this.entryOf(member, now));
+      this.departed.set(member.key, this.swept(this.entryOf(member, now)));
       this.members.delete(member.id);
       this.dropFromList(member);
     }
@@ -939,7 +959,7 @@ export class HostSession {
     if (open) this.sendViewers(open);
     if (member.conn) this.byConn.delete(member.conn);
     // A guest that comes back gets its items and its place again (saved with the world).
-    this.departed.set(member.key, this.entryOf(member, this.wallNow()));
+    this.departed.set(member.key, this.swept(this.entryOf(member, this.wallNow())));
     for (const other of this.members.values()) {
       if (other.conn) this.send(other, { t: 'left', id: member.id, reason });
     }

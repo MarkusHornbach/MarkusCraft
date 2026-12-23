@@ -454,6 +454,7 @@ export function checkStory(story: Story): StoryCheck {
   checkNewest(story);
   checkStart(story.start);
   checkChests(story, layout);
+  checkKeepsakes(story);
   checkOpenCells(layout);
   checkAppearing(story, layout);
   checkRules(story.rules ?? {});
@@ -742,6 +743,20 @@ export function checkStory(story: Story): StoryCheck {
         } else if (!Number.isInteger(count) || count < 1 || count > stackSizeOf(item)) {
           errors.push(`${where}: ${count} of item ${item} is not one stack`);
         }
+      }
+    }
+  }
+
+  // Story 3 H1: keepsakes: known items, chests of the story with room for all of them.
+  function checkKeepsakes(s: Story): void {
+    const keepsakes = s.keepsakes ?? [];
+    for (const { item, chest } of keepsakes) {
+      if (!getItemDef(item)) errors.push(`keepsake: unknown item ${item}`);
+      if (!s.chests?.some((c) => c.id === chest)) {
+        errors.push(`keepsake ${item}: unknown chest "${chest}"`);
+      }
+      if (keepsakes.filter((k) => k.chest === chest).length > CHEST_SLOTS) {
+        errors.push(`chest "${chest}": more than ${CHEST_SLOTS} keepsakes`);
       }
     }
   }

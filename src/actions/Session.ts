@@ -9,6 +9,7 @@ import {
   settleProgress,
   stepProgress,
 } from '../progress/progress';
+import { Block } from '../world/blocks';
 import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
 import { withoutBinding } from './respawnBinding';
@@ -27,6 +28,7 @@ import { isEditedCell } from '../world/leafDecay';
 import type { PlacedStoryCamp } from '../story/camps';
 import type { ConditionContext } from '../story/conditions';
 import type { FlagChange, StoryState } from '../story/triggers';
+import { sweepKeepsakes } from './keepsakes';
 import {
   type SessionStory,
   type StoryPlayer,
@@ -133,6 +135,8 @@ export interface LocalHost {
     /** Camp 1a: the recorded edits (placed blocks keep their leaves); tests may leave them out. */
     readonly edits?: ReadonlyMap<string, ReadonlyMap<number, number>>;
     setState?(x: number, y: number, z: number, state: BlockState | null): boolean;
+    /** The state of a cell whose block the caller knows, in any chunk (Story 3 H1). */
+    stateFor?(block: number, x: number, y: number, z: number): BlockState | null;
     /** A block also of a chunk that is not loaded (Story 3 H1: the bound campfire at a death). */
     peekBlock?(x: number, y: number, z: number, cache: Map<string, Uint8Array>): number;
   };
@@ -199,6 +203,36 @@ export class LocalSession implements Session {
       };
       this.runner = new StoryRunner(storyConfig, env, blocks);
     }
+  }
+
+  /**
+   * Story 3 H1: takes the story's keepsakes out of the stored guests' records when a world is
+   * loaded (it was saved while they were in the room); the same list if none carries one.
+   */
+  sweepGuests<G extends { readonly record: PlayerRecord }>(guests: G[]): G[] {
+    const config = this.runner?.config;
+    const places = config?.keepsakes;
+    if (!config || !places) return guests;
+    const { world } = this.host;
+    const stateAt = (x: number, y: number, z: number): BlockState | null =>
+      world.stateFor?.(storyCell(world, config.layout ?? null, x, y, z) ?? Block.AIR, x, y, z) ??
+      null;
+    let changed = false;
+    const next = guests.map((guest) => {
+      const swept = sweepKeepsakes(places, guest.record, this.current, stateAt);
+      if (!swept) return guest;
+      changed = true;
+      this.setStates(swept.states);
+      this.current = swept.host;
+      return { ...guest, record: swept.record };
+    });
+    return changed ? next : guests;
+  }
+
+  /** Stores block states and reports them. */
+  private setStates(changes: readonly StateChange[]): void {
+    for (const c of changes) this.host.world.setState?.(c.x, c.y, c.z, c.state);
+    this.listener.onStates?.(changes);
   }
 
   /** The single player as the story sees it, standing at `feet`. */
@@ -546,12 +580,7 @@ export class LocalSession implements Session {
     if (result.ok) {
       if (result.blocks.length > 0) this.setBlocks(result.blocks);
       // States after the blocks: a placed chest's cell must be a chest by now.
-      if (result.states) {
-        for (const change of result.states) {
-          this.host.world.setState?.(change.x, change.y, change.z, change.state);
-        }
-        this.listener.onStates?.(result.states);
-      }
+      if (result.states) this.setStates(result.states);
       if (result.vitals) this.health = result.vitals;
       // The sim applies the hit on its own clock (Phase 9 part C).
       if (result.creature && sim) {

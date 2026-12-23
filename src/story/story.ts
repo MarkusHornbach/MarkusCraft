@@ -67,6 +67,12 @@ export interface StoryUnlocks {
   readonly features?: readonly FeatureUnlock[];
 }
 
+/** Story 3 H1: one thing of the story and the id of the story chest it belongs in. */
+export interface StoryKeepsake {
+  readonly item: number;
+  readonly chest: string;
+}
+
 /**
  * A story (plan 6.6): data only. `id` is stable and never reused; `version` rises with every
  * content change; worlds made below `resetBelow` must restart.
@@ -110,6 +116,11 @@ export interface Story {
   readonly newest?: readonly SignVariant[];
   /** Story 1a: chests with fixed contents, derived like generated loot (`chests.ts`). */
   readonly chests?: readonly StoryChest[];
+  /**
+   * Story 3 H1: things of the story that stay in its world: a guest who leaves a room gives them
+   * back into the named story chest. One entry per thing.
+   */
+  readonly keepsakes?: readonly StoryKeepsake[];
   /** Trial 1a: cells that hold another block while a condition holds (`appearing.ts`). */
   readonly appearing?: readonly StoryAppearing[];
   /** Trial 1d: the areas Murklings live in (`dark.ts`); absent: there are none. */

@@ -223,6 +223,7 @@ import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
 import { NOT_HURT, type TellCode, tellOf } from '../story/tells';
+import { keepsakePlaces } from '../actions/keepsakes';
 import { storyStartRecord } from '../actions/storyStart';
 import {
   type TargetCell,
@@ -1431,10 +1432,17 @@ export class Game {
     // A load never notifies "New on the map"; the dev tools' map section starts empty.
     this.mapSeen = null;
     this.mapDev = NO_DEV;
-    this.session = this.createSession(meta.player);
+    const session = this.createSession(meta.player);
+    this.session = session;
     this.lastHealth = meta.player.health;
     if (updated) this.progressQueue.push(tHelp(TEXT_STORY_UPDATED));
     this.autosave = this.createAutosave();
+    // Story 3 H1: a page closed with its room open saved the guests with what they carried.
+    const guests = session.sweepGuests(meta.guests);
+    if (guests !== meta.guests) {
+      this.meta = meta = { ...meta, guests, player: session.record };
+      this.markMetaDirty();
+    }
     this.hud.setSlots(meta.player.slots);
     this.hud.setSelected(this.selectedSlot, false);
     this.hideInventory();
@@ -2838,6 +2846,7 @@ export class Game {
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
+      ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
     };
   }
