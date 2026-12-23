@@ -21,7 +21,8 @@ session** (section 3 on), **the reviewer** (a sub-agent of the package session, 
    whole chain. If the owner answered it as the third option of the skill's step 2, do not repeat it.
 4. **Nesting limit.** `get_session` without an id shows `lineage` (`depth`, `limit`; seen: 0 and 8).
    Every hand-over adds one. If the packages left are more than `limit - depth`, say in the same
-   question after which package a restart will be needed.
+   question after which package a restart will be needed (if the question was already answered in
+   the skill's step 2, in the message that confirms the start).
 5. **The plan's branch.** If the plan is not on `main` yet, the first package takes over this
    session's branch, prepared as in the skill's step 3, and its pull request brings the plan along.
    Otherwise the first package starts from `main` like every other.
@@ -34,7 +35,12 @@ session** (section 3 on), **the reviewer** (a sub-agent of the package session, 
 The owner says "resume the chain", with the answer to the issue's question.
 
 1. Read the issue: the stopped package, its branch, its pull request, the question. Ask only if the
-   answer is missing.
+   answer is missing. Then compare the issue with GitHub and correct the row first:
+   - its pull request is **merged and not reverted** (a session died between merge and hand-over):
+     the row becomes `merged`, and "the package" below is the next one that waits;
+   - its branch has an **open pull request the issue does not name**: enter the number;
+   - its pull request was **reverted**: keep "#<n> (reverted by #<m>)" in the cell and give the row a
+     new branch name, `claude/<plan>-<package>-2`.
 2. **State `running`, but nothing moves** (a session died): look at the package's session with
    `get_session`. Still working: tell the owner, start nothing. Otherwise archive it
    (`archive_session`), so that it cannot wake up, and go on as after a stop. A row that is `handed
@@ -42,8 +48,9 @@ over` without an id: look with `list_sessions` for a session with the package's 
 3. If the answer changes the plan's scope, it belongs in the plan: commit it to the package's branch
    (section "Changes to the original scope").
 4. Write the question and the answer into the issue ("Answers"), state `running`, the package
-   `handed over`, its session cell empty. Create a session for **the same package** with section 6.
-   It continues on the package's branch if that exists; merged packages are never repeated.
+   `handed over`, its session cell empty. Create its session with section 6, step 2 on, and stay
+   until it has claimed its row. It continues on the package's branch if that exists; merged
+   packages are never repeated.
 
 The question of section 1 is not asked again. A new starter session also resets the nesting depth.
 
@@ -54,9 +61,13 @@ The question of section 1 is not asked again. A new starter session also resets 
 2. **No doubles.** End at once, changing nothing, if one of these holds:
    - the issue's state is not `running`, or the row of your package is `merged` or `stopped`;
    - the row names another session's id;
-   - a merged pull request for the package exists, or an open one that the issue does not name.
-3. **Claim it:** write your session id (`get_session`), the branch and the time into the row, set it
-   to `running`. Read the issue again: if another id stands there now, that session has it; end.
+   - a merged pull request for the package exists that the row does not call reverted, or an open one
+     that the issue does not name.
+     In the last case nobody else would notice: if the row is still `handed over` and names no session,
+     set the state to `stopped` with that reason (section 8) before you end.
+3. **Claim it:** write your session id (`get_session`) and the branch into the row, set it to `running`,
+   and bring "Now" and "Last update" up to date (as with every edit). Read the issue again at once and after half a minute: if another id stands there,
+   that session has it; end.
 4. **Branch:** the one the prompt names. New: `git checkout -B <branch> origin/main`. Existing on the
    remote (the plan's branch, a resumed package): check it out and merge `origin/main` into it.
 5. **The nightly** (`docs/test-tiers.md`, "Session rule"): every merge moves `main`, so you normally
@@ -71,8 +82,9 @@ The question of section 1 is not asked again. A new starter session also resets 
    Set the issue's "Last update" after each step.
 2. Write the report (`docs/<…>-report.md`), run `npm run affected` once.
 3. **The review** (section 5), before the pull request opens.
-4. Open the one pull request and wait with a live poller (`docs/architecture.md`, "Waiting for CI in
-   a cloud session"). Put its number into the issue.
+4. Write "opening" into the row's pull request cell, open the one pull request, replace it with the
+   number, and wait with a live poller (`docs/architecture.md`, "Waiting for CI in
+   a cloud session").
 5. `CI result` green: **the deferred rule** (`docs/test-tiers.md`): what the gate deferred runs once.
 6. **Two rounds.** A round is one push of fixes after a finished red run, of the gate or of the
    deferred tests. Red after the second round: stop. Bringing `main` in, or a quarantine entry with
@@ -105,8 +117,9 @@ you can show. If you find nothing, say what you checked.
 - **Every finding is fixed or answered** in the report's section "Review": number, finding, fix with
   the commit, or the reason why not. A blocker is only answered away with proof (a test, a line of
   the plan).
-- After fixes for a blocker, send the same reviewer the new diff once. If it still holds the blocker
-  and you cannot disprove it: stop.
+- **The reviewer sees the later fixes too:** send it the new diff (`SendMessage`; a new reviewer if it
+  is gone) after fixes for a blocker, and before the merge if a round of section 4 changed `src/` or
+  what a test asserts. If it holds a blocker that you cannot disprove: stop.
 
 ## 6. Hand over, or finish
 
@@ -118,12 +131,15 @@ After the merge:
    branch that already exists), `outcome_branch` `claude/<plan>-<package>` (the first package and a
    resumed one: their branch), `model` from the plan's table, `title` `<Plan> <package>
 (chain <k> of <n>)` and the prompt below. No `effort`, no `permission_mode`.
-3. **Did it start?** Wait about five minutes (a background timer) until its row names its id. No id:
+3. **Did it start?** (Only after a hand-over.) Wait about five minutes (a background timer) until its row names its id. No id:
    look with `list_sessions` (`children: true`) before anything else. It runs: wait once more. It
-   does not exist: create it once more. Never create a second one while the first exists.
+   does not exist: create it once more. Never create a second one while the first exists. Still no
+   id after that, or the session ended without claiming: stop (section 8, rule 5).
 4. A missing tool, a refusal or the nesting limit: do not work around it. Stop (section 8); the
    question is "Please resume the chain in a new session".
-5. Then end. Do not watch the next session, push nothing more.
+5. Then end. Do not watch the next session, push nothing more. The issue is the only
+   channel: a message to the session that created you is not needed (one line, if your environment
+   asks for it), and a session that such a message wakes does nothing.
 
 ```text
 You are a package session of a chain: plan `<plan file>`, package <package>, number <k> of <n>.
@@ -174,6 +190,8 @@ Question: <the one question the owner has to answer, with the options>
 - <date>, <package>: <question> → <answer>
 ```
 
+- **"Now"** in the other cases: "package <x> is being handed over", "stopped at package <x>",
+  "– (all packages are merged)".
 - **Row states:** `waiting`, `handed over`, `running`, `merged`, `stopped`. "Stopped" is "–" while
   nothing is stopped.
 - **The Pi side:** only real work from a report's section of that name; never a host name, domain,
@@ -187,13 +205,20 @@ Stop, and never start the next package, when:
 2. the nightly is red because of the chain's own change and one fix pull request did not solve it;
 3. the package cannot be done without changing the agreed scope;
 4. the review holds a blocker that cannot be settled;
-5. the next session cannot be created.
+5. the next session cannot be created, or does not claim its row.
 
-How: commit and push everything to the package's branch; leave its pull request open and unmerged,
+**Which row is stopped:** the package that has to be built when the owner answers. For rules 1, 3 and
+4 that is your own; for rule 5 the **next** one (your own is `merged` and stays so); for rule 2 see
+below.
+
+How: commit and push everything to the package's branch; leave an unmerged pull request open,
 so `main` stays at the last finished package; write what is known into the report; set the row and
 the state to `stopped`, with the reason and **one** question that can be answered in a sentence;
 notify the owner with `PushNotification` if the tool is there; end. Do not start a smaller or
 different package instead.
 
-If `main` itself is broken by a merged package (rule 2), first bring `main` back: one pull request
-that reverts that package, merged when `CI result` is green, its row back to `stopped`.
+**Rule 2: a merged package broke `main`.** First bring `main` back: one pull request that reverts
+that package, merged when `CI result` is green. Its row becomes `stopped`, with "#<n> (reverted by #<m>)" in the pull request cell; that is the one the owner resumes. If you are a later package, your
+own row goes back to `waiting` and keeps its branch and pull request. Packages merged in between stay
+if the gate is green without the reverted one; otherwise revert them too, newest first, and set
+their rows to `waiting` in the same way.

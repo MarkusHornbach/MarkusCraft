@@ -24,6 +24,7 @@ import {
 } from './germanWalk';
 import { TEXT_NO_ROOMS } from '../src/ui/JoinSection';
 import { TOUCH_DEVICE } from './touch';
+import { skipDrawing } from './unseen';
 
 const SETTINGS = '.world-settings-button:visible, .world-form-settings-button:visible';
 const row = '.pause-screen .help-language-row';
@@ -184,6 +185,8 @@ async function walkSplit(
     const context = await browser.newContext(options);
     const page = await context.newPage();
     await useTestFont(page);
+    // Only texts and boxes are read, on three pages at once: the world behind them stays blank.
+    await skipDrawing(page);
     const seen: Seen[] = [];
     await WALKS[walk](page, speech, touch, async (screen) => {
       seen.push(...(await visibleTexts(page)));

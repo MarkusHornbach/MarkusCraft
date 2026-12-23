@@ -9,6 +9,7 @@ import {
 } from '@playwright/test';
 import { ALLOWED_CONSOLE, useTestFont } from './fixtures';
 import { openMenu } from './game';
+import { skipDrawing } from './unseen';
 
 /** The local signaling server that Playwright starts (`scripts/signalServer.mjs`). */
 export const SIGNAL_URL = 'http://127.0.0.1:9000/';
@@ -28,23 +29,9 @@ export interface PlayerOptions {
   allowConsole?: RegExp[];
   /**
    * The page rasterizes nothing (`skipDrawing`): for a player whose picture the test never
-   * looks at, in a test with four pages.
+   * looks at, in a test with many pages.
    */
   unseen?: boolean;
-}
-
-/**
- * Turns WebGL's draw commands off, before the page loads. Everything else stays real: frames,
- * simulation, network, meshing, uploads, Three.js' counted draw calls. Four pages that all
- * rasterize in software take each other's time: the fourth took 30 s to load instead of 5, and
- * two tests ran past four minutes on a slow runner (Chain 1).
- */
-function skipDrawing(): void {
-  const gl = WebGL2RenderingContext.prototype;
-  gl.drawArrays = () => undefined;
-  gl.drawElements = () => undefined;
-  gl.drawArraysInstanced = () => undefined;
-  gl.drawElementsInstanced = () => undefined;
 }
 
 export interface Player {
@@ -64,7 +51,7 @@ export class Players {
       permissions: options.permissions ?? [],
     });
     const page = await context.newPage();
-    if (options.unseen) await page.addInitScript(skipDrawing);
+    if (options.unseen) await skipDrawing(page);
     await useTestFont(page);
     const problems: string[] = [];
     const allowed = [...ALLOWED_CONSOLE, ...(options.allowConsole ?? [])];

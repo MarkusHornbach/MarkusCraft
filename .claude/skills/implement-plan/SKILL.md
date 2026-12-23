@@ -42,7 +42,7 @@ answer counts for this run only. The default is the first option, marked "(Recom
    - "This session": no new session; the current session implements the part on the current branch.
    - Only if the plan has a table "Packages" (`docs/packages.md`) with more than one package left:
      "Chain: all packages", its description naming the packages in order with their models and that
-     the sessions merge by themselves. If chosen, do not ask question 2; go on with
+     the sessions merge by themselves, and a restart if there are more than eight. If chosen, do not ask question 2; go on with
      `.claude/skills/implement-plan/chain.md`, section 1.
 2. **Which model should implement it?**
    - "Sonnet (Recommended)"
