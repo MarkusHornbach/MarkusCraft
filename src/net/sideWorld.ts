@@ -3,7 +3,7 @@ import { CHUNK_SIZE, SIDE_WORLD_DROP_MS, SIDE_WORLD_RADIUS } from '../game/confi
 import { planar } from '../creatures/brain';
 import { type CreatureWorld, creatureWorldOf } from '../creatures/creaturePhysics';
 import type { PlacedDark } from '../enemies/darkPack';
-import type { Chunk } from '../world/chunk';
+import { type Chunk, toChunkCoord } from '../world/chunk';
 import { World } from '../world/World';
 
 /** A dark area as the side world serves it. */
@@ -60,11 +60,13 @@ function siteOf(place: PlacedDark, view: CreatureWorld): Site {
 export class SideWorld {
   /** Shares the edits of the host's world. It is kept when its chunks go: stamps never repeat. */
   readonly world: World;
-  /** Chunks generated and lit so far (the brake). */
+  /** Chunks generated and lit so far, again after an edit too (the brake). */
   jobs = 0;
   private readonly own: CreatureWorld;
   private readonly side: CreatureWorld;
   private sites: Site[] = [];
+  /** Lit chunks an edit made stale, by key: each is lit again in a tick of its own. */
+  private readonly stale = new Map<string, readonly [cx: number, cz: number]>();
 
   constructor(host: World) {
     this.world = new World(host.seed, host.gen, host.edits);
@@ -93,11 +95,13 @@ export class SideWorld {
 
   /** Before each creature tick at the host's clock: at most one chunk generated or lit. */
   tick(nowMs: number, guests: readonly SideGuest[]): void {
-    let worked = false;
+    let worked = this.relight();
     let dropped = false;
     for (const s of this.sites) {
       const own = this.lit(s, this.own);
-      if (!own && guests.some((g) => distance(s, g) <= SIDE_WORLD_RADIUS)) {
+      const near = guests.some((g) => distance(s, g) <= SIDE_WORLD_RADIUS);
+      // Once held it stays while a guest is near: the host may walk away again.
+      if (near && (s.held || !own)) {
         s.neededMs = nowMs;
         s.held = true;
         worked ||= this.work(s);
@@ -110,9 +114,30 @@ export class SideWorld {
     if (dropped) this.dropUnheld();
   }
 
-  /** A block of the room was set: a chunk held here follows, with its light. */
+  /**
+   * A block of the room was set: a chunk held here follows. Its light follows at once where the
+   * quick update can do it, else chunk by chunk in the next ticks, the nearest first.
+   */
   noteEdit(x: number, y: number, z: number, id: number): void {
-    if (this.world.chunkCount > 0) this.world.setBlock(x, y, z, id);
+    if (this.world.chunkCount === 0) return;
+    const quick = this.stale.size === 0 && this.world.allLit(toChunkCoord(x), toChunkCoord(z));
+    this.world.setBlock(x, y, z, id, quick ? null : this.noteStale);
+  }
+
+  private readonly noteStale = (cx: number, cz: number): void => {
+    this.stale.set(`${cx},${cz}`, [cx, cz]);
+  };
+
+  /** Lights one stale chunk again; false without one. */
+  private relight(): boolean {
+    for (const [key, [cx, cz]] of this.stale) {
+      this.stale.delete(key);
+      if (!this.world.getChunk(cx, cz)?.light) continue;
+      this.world.light(cx, cz);
+      this.jobs++;
+      return true;
+    }
+    return false;
   }
 
   private lit(s: Site, view: CreatureWorld): boolean {

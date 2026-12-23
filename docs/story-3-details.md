@@ -43,11 +43,13 @@ lab scenario `keepsake`. In test mode (`test=1`) `openRoom` ignores `rooms: fals
 **Where the light comes from.** Murklings live by the stored light of their area. Where the host stands, its own world has it. Where only a
 guest stands, the host keeps a second lit `World` (`SideWorld`, `src/net/sideWorld.ts`): the same seed, generator and `edits`, only the
 chunks of dark areas with a guest within `SIDE_WORLD_RADIUS` (horizontally) and one ring around them. Before each creature tick it generates or
-lights **at most one chunk**; an area whose last guest left is dropped after `SIDE_WORLD_DROP_MS`. Without such a guest it holds nothing. It is never
+lights **at most one chunk**; an area whose last guest left is dropped after `SIDE_WORLD_DROP_MS`; while
+a guest is near it stays, also when the host joins it. Without such a guest it holds nothing. It is never
 saved and never drawn. The trial's two areas need about 34 ticks (1.7 s) until the pack wakes.
 
 **Edits.** `HostSession.noteEdit` tells the `FarReader` and the side world of every change, whoever made it. Its light is right after any edits
-(`side.world.verifyLight()` is 0).
+(`side.world.verifyLight()` is 0) a few ticks later: where the quick update cannot do it, `World.setBlock(…, later)` names the stale chunks
+and each is lit again in a tick of its own, the edit's own chunk first.
 
 **One source per area.** `CreatureWorld.darkView(area)` gives a pack its world: the host's own if that has all the area's chunks lit, else the side
 world, never a mix. The stamps of both are told apart by their last bit, so a change of source is a change like any other: the grid is

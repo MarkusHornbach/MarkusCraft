@@ -157,6 +157,9 @@ describe('the side world (Story 3 H2)', () => {
       made[byHost ? 'host' : 'guest']++;
       if (side.viewOf(DARK[0].id).changedAt?.(10, 4) === -1) whileLoading++;
     }
+    // The last edits' light follows chunk by chunk.
+    await rig.run(1000);
+    expect(made.host + made.guest).toBe(200);
     expect(made.host).toBeGreaterThan(50);
     expect(made.guest).toBeGreaterThan(50);
     expect(whileLoading).toBeGreaterThan(0);
@@ -203,6 +206,32 @@ describe('the side world (Story 3 H2)', () => {
     await rig.run(3000);
     expect(side.world.chunkCount).toBeGreaterThan(held);
     expect(murklings(sim)).toHaveLength(9);
+  });
+
+  it('H2 AC2.4: after an edit too, one chunk per tick, and the light is right again', async () => {
+    const { rig, sim, creatures, gs } = await room(1);
+    const { side } = creatures;
+    move(rig, gs[0], SUN_Z, LINE_X, true);
+    await rig.run(4000);
+    const [cx, cz] = [CUP_1[0] >> 4, CUP_1[2] >> 4];
+    for (const block of [Block.TORCH, Block.AIR]) {
+      const before = side.jobs;
+      const stamps = side.world.getChunk(cx, cz)?.changed;
+      const change = { x: CUP_1[0], y: CUP_1[1], z: CUP_1[2], id: block };
+      rig.world.setBlock(change.x, change.y, change.z, block);
+      rig.host.broadcastBlocks([change]);
+      rig.host.broadcastBlocks([{ ...change, x: change.x + 1, id: Block.AIR }]);
+      expect(side.jobs).toBe(before);
+      expect(side.world.getChunk(cx, cz)?.changed).not.toBe(stamps);
+      for (let i = 0; i < 100; i++) {
+        const [jobs, ticks] = [side.jobs, sim.ticks];
+        await rig.run(10);
+        expect(side.jobs - jobs).toBeLessThanOrEqual(sim.ticks - ticks);
+      }
+      expect(side.jobs - before).toBeGreaterThan(0);
+      expect(side.jobs - before).toBeLessThanOrEqual(9);
+      expect(side.world.verifyLight()).toBe(0);
+    }
   });
 
   it('a host whose own world has the area lit never lights it on the side', async () => {
@@ -321,6 +350,22 @@ describe('Murklings where only a guest stands (Story 3 H2)', () => {
     expect(creatures.side.world.verifyLight()).toBe(0);
   });
 
+  it('the host stays long with the guest and leaves: no Murkling is lost', async () => {
+    const { rig, sim, gs } = await room(1);
+    move(rig, gs[0], SUN_Z, LINE_X, true);
+    await rig.run(3000);
+    const before = murklings(sim).map((c) => c.id);
+    load(rig.world);
+    rig.hostPose = { ...FAR, x: LINE_X, y: FEET, z: SUN_Z };
+    await rig.run(SIDE_WORLD_DROP_MS + 2000);
+    rig.hostPose = { ...FAR };
+    for (const { cx, cz } of [...rig.world.allChunks()]) rig.world.removeChunk(cx, cz);
+    for (let i = 0; i < 30; i++) {
+      await rig.run(50);
+      expect(murklings(sim).map((c) => c.id)).toEqual(before);
+    }
+  });
+
   it('a grid is worked out again after a sleep, whatever the stamps say', async () => {
     const { rig, sim, creatures, gs } = await room(1);
     const [g] = gs;
@@ -421,7 +466,7 @@ describe('bites with delay (Story 3 H2 AC2.3)', () => {
       );
       expect(own).toBeGreaterThanOrEqual(1);
       expect(median(bites)).toBeLessThanOrEqual(own + 1);
-      // Bites came; the window and the light at the end of the run saved the guest from some.
+      // Bites were made; the light at the end of the run may have saved the guest from all of them.
       expect(creatures.strikeStats.dealt + creatures.strikeStats.dodged).toBeGreaterThan(RUNS / 4);
       // Out of the dark to the last lit cell; from a second later on nothing reaches it.
       let edge = LIGHT_Z;
