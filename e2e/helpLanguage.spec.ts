@@ -95,7 +95,8 @@ const EITHER = /^(pickup-notice|progress-notice)$/;
 const BARE = 'SPAN';
 /**
  * Texts that come and go, so that one of the three pages may show them at no stop: the notice of
- * the tracked task, the save line, the crosshair's hint, the network test's empty list.
+ * the tracked task, the save line, the network test's empty list, and what the crosshair says of
+ * its block: the browser may send one mouse move as it locks the pointer, which turns the view.
  */
 function fleeting(language: Lang): string[] {
   const tasks = [...TASKS, ...STORY_2.book.tasks, ...STORY_3_TRIAL.book.tasks];
@@ -103,6 +104,7 @@ function fleeting(language: Lang): string[] {
     { en: 'Saving…', de: 'Speichert …' },
     { en: 'Saved', de: 'Gespeichert' },
     { en: 'Right click: Open', de: 'Rechtsklick: Öffnen' },
+    { en: 'Needs a pickaxe', de: 'Braucht eine Spitzhacke' },
     { en: 'Nobody else right now.', de: 'Gerade niemand sonst.' },
     TEXT_NO_ROOMS,
   ];
