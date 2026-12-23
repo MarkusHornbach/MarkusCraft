@@ -86,7 +86,7 @@ import {
   newChapterText,
   trackedNotice,
 } from '../progress/guide';
-import { chooseLanguage, withLanguage } from '../text/choice';
+import { withLanguage } from '../text/choice';
 import { InventoryScreen } from '../ui/InventoryScreen';
 import { type InputMode, PauseScreen, SAVE_FAILED_TEXT } from '../ui/PauseScreen';
 import {
@@ -285,10 +285,12 @@ import {
   type Shown,
   type Text,
   type TextFn,
+  type TextLines,
   enOnly,
+  english,
   raw,
   t,
-  tableText,
+  tLines,
 } from '../text/text';
 
 /** If the browser has not captured the mouse this long after a request, the game pauses. */
@@ -623,12 +625,12 @@ export class Game {
   private readonly signPanel: SignPanel;
   private signOpen: { x: number; y: number; z: number } | null = null;
   /** Trial 1f: the place text of the open slate, and the slate closed last with its page. */
-  private slateRead: readonly (Text | string)[] | null = null;
+  private slateRead: TextLines | null = null;
   private slateClosed: {
     x: number;
     y: number;
     z: number;
-    lines: readonly (Text | string)[];
+    lines: TextLines;
     page: 1 | 2;
     atMs: number;
   } | null = null;
@@ -1107,7 +1109,6 @@ export class Game {
         onNetTest: () => void this.openNetTest(),
         onRestart: (via) => this.restartScenario(via),
         onDevTools: (via) => this.openDevToolsFromPause(via),
-        offerLanguage: chooseLanguage(window.location.search, null).offered,
         onLanguage: (language) => this.changeLanguage(language),
       });
       document.addEventListener('fullscreenchange', () => {
@@ -1782,7 +1783,7 @@ export class Game {
   private async createStoryWorld(storyId: string, location: WorldLocation): Promise<LoadedWorld> {
     const story = storyById(storyId);
     if (!story) throw new MenuProblem(TEXT_NOT_CREATED);
-    return this.storeNewWorld(this.newStoryMeta(story.name, story), location);
+    return this.storeNewWorld(this.newStoryMeta(english(story.name), story), location);
   }
 
   /**
@@ -2868,14 +2869,14 @@ export class Game {
   private onFlagsChanged(
     flags: ReadonlySet<string>,
     fired: readonly string[],
-    said: readonly (Text | string)[],
+    said: readonly Text[],
   ): void {
     this.flags = flags;
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
     const say = said[said.length - 1];
     if (say !== undefined) {
-      const text = tableText(say);
+      const text = t(say);
       this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
       if (this.signOpen) this.signSay = text;
     }
@@ -2971,7 +2972,7 @@ export class Game {
       const direction = place ? directionText(this.player, place) : null;
       line = {
         id: task.id,
-        label: tableText(task.label),
+        label: t(task.label),
         count: trackerExtras(base, count, direction),
       };
       this.trackerCountShown = line.count;
@@ -3441,9 +3442,9 @@ export class Game {
     if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
     const name = t(getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label);
     this.signPanel.show(
-      view?.title == null ? name : tableText(view.title),
-      view ? view.lines.map(tableText) : [t(SIGN_NOTHING)],
-      view?.newest?.map(tableText) ?? null,
+      view?.title == null ? name : t(view.title),
+      tLines(view?.lines ?? SIGN_NOTHING),
+      view?.newest ? tLines(view.newest) : null,
       this.slatePage(cell, view),
     );
     this.signOpen = { x: cell.x, y: cell.y, z: cell.z };
@@ -3590,8 +3591,8 @@ export class Game {
 
   // --- guide panel (Guide 1a) -----------------------------------------------------------
 
-  private storyName(): string {
-    return this.story?.name ?? this.meta?.name ?? '';
+  private storyName(): Shown {
+    return this.story ? t(this.story.name) : raw(this.meta?.name ?? '');
   }
 
   /** Whether the player is out of a fight: no damage lately, no hostile creature on them. */
@@ -4107,7 +4108,10 @@ export class Game {
   /** Language 1b: every screen is built in one language, so the page starts again in the other. */
   private changeLanguage(language: Language): void {
     this.applySettings({ ...this.settings, language });
-    window.location.replace(withLanguage(window.location.href, language));
+    const href = withLanguage(window.location.href, language);
+    // The same address is loaded again by `reload` alone (a `replace` to an address with a `#` is not).
+    if (href === window.location.href) window.location.reload();
+    else window.location.replace(href);
   }
 
   private useSettings(settings: Settings): void {
@@ -4827,7 +4831,7 @@ export class Game {
     // Trial 1c: what the death cost, in the story's words.
     if (!says) return;
     const lines = [lost ? says.food : says.plain, ...(atFire ? [says.atFire] : [])];
-    const text = raw(lines.map(tableText).join(' '));
+    const text = raw(lines.map((line) => t(line)).join(' '));
     this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
   }
 
@@ -5739,7 +5743,7 @@ export class Game {
       notice: this.progressNoticeText(),
       ghosts: this.renderer.ghosts.cells.map((c) => ({ ...c })),
       tracked: tracked
-        ? { id: tracked.id, text: `${tableText(tracked.label)}  ${this.trackerCountShown}` }
+        ? { id: tracked.id, text: `${t(tracked.label)}  ${this.trackerCountShown}` }
         : null,
       // Read for the test API; the record field is set only by the action layer.
       track: this.session.record.track,
@@ -5880,7 +5884,7 @@ export class Game {
       lab: this.lab ? { id: this.lab.scenario.id, name: this.lab.scenario.name } : null,
       story:
         this.story && this.meta?.story
-          ? { id: this.story.id, name: this.story.name, version: this.meta.story.version }
+          ? { id: this.story.id, name: english(this.story.name), version: this.meta.story.version }
           : null,
       flags: sortedFlags(this.flags),
       devTools: this.lab

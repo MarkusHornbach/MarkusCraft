@@ -18,6 +18,7 @@ import {
   KIT_SITES,
 } from './testStories';
 import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
+import { enOnlyLines, enOnlyText } from '../text/text';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
 function variant(patch: Partial<Story>): Story {
@@ -134,7 +135,7 @@ describe('checkStory', () => {
       {
         id: 1004,
         chapter: 77,
-        label: 'Test task: lost',
+        label: enOnlyText('Test task: lost'),
         type: 'craft' as const,
         target: Item.COAL,
         count: 1,
@@ -179,7 +180,7 @@ describe('checkStory', () => {
   it('Story 1a AC1.2 refuses a say over STORY_SAY_MAX, empty or with a line break', () => {
     const say = (text: string) =>
       variant({
-        triggers: KIT_FLAGS.triggers.map((t, i) => (i === 0 ? { ...t, say: text } : t)),
+        triggers: KIT_FLAGS.triggers.map((t, i) => (i === 0 ? { ...t, say: enOnlyText(text) } : t)),
       });
     expect(errorsOf(say('A door opens somewhere.'))).toEqual([]);
     expect(errorsOf(say('x'.repeat(STORY_SAY_MAX)))).toEqual([]);
@@ -335,7 +336,7 @@ describe('checkStory', () => {
   it('Story rooms a 6.4 refuses a sign with more than SIGN_TEXTS_MAX texts', () => {
     const signs = KIT_ALL.signs ?? [];
     const texts = Array.from({ length: SIGN_TEXTS_MAX + 1 }, (_, i) => ({
-      lines: [`Test text ${i}.`],
+      lines: enOnlyLines([`Test text ${i}.`]),
     }));
     const story: Story = { ...KIT_ALL, signs: [{ ...signs[0], texts }] };
     expect(errorsOf(story)).toContain(`sign "old-sign": more than ${SIGN_TEXTS_MAX} texts`);
@@ -359,24 +360,26 @@ describe('Guide 1a AC1.1: guidance texts and the guide. flags', () => {
 
   it('refuses an intro, ending, about or hint over its limit, blank, or with a line break', () => {
     const chapters = KIT_GUIDE.book.chapters;
-    const long = 'a '.repeat(GUIDE_LONG_MAX);
+    const long = enOnlyText('a '.repeat(GUIDE_LONG_MAX));
     expect(
       errorsOf(guide({ chapters: [{ ...chapters[0], intro: long }, chapters[1]] })).join(),
     ).toContain('intro');
     expect(errorsOf(guide({ ending: long })).join()).toContain('ending');
-    expect(errorsOf(guide({ ending: '   ' })).join()).toContain('blank');
-    expect(errorsOf(withTask0({ about: 'x'.repeat(GUIDE_ABOUT_MAX + 1) })).join()).toContain(
-      'about',
-    );
-    expect(errorsOf(withTask0({ about: 'Line\nbreak.' })).join()).toContain('control');
-    const h = task0.hints as readonly [string, string, string];
+    expect(errorsOf(guide({ ending: enOnlyText('   ') })).join()).toContain('blank');
     expect(
-      errorsOf(withTask0({ hints: [h[0], 'x'.repeat(GUIDE_HINT_MAX + 1), h[2]] })).join(),
+      errorsOf(withTask0({ about: enOnlyText('x'.repeat(GUIDE_ABOUT_MAX + 1)) })).join(),
+    ).toContain('about');
+    expect(errorsOf(withTask0({ about: enOnlyText('Line\nbreak.') })).join()).toContain('control');
+    const h = task0.hints as NonNullable<typeof task0.hints>;
+    expect(
+      errorsOf(
+        withTask0({ hints: [h[0], enOnlyText('x'.repeat(GUIDE_HINT_MAX + 1)), h[2]] }),
+      ).join(),
     ).toContain('hint 2');
   });
 
   it('refuses a first sentence of about over the notice limit', () => {
-    const about = `${'word '.repeat(GUIDE_NOTICE_MAX / 5 + 1).trim()}. Short.`;
+    const about = enOnlyText(`${'word '.repeat(GUIDE_NOTICE_MAX / 5 + 1).trim()}. Short.`);
     expect(errorsOf(withTask0({ about })).join()).toContain('first sentence');
   });
 
@@ -448,17 +451,19 @@ describe('Trial 1c: the body rules are checked', () => {
     expect(checkStory(KIT_BODY)).toEqual({ ok: true, errors: [], warnings: [] });
   });
 
+  const text = enOnlyText;
+
   it.each([
     ['health per level', { healthPerLevel: 0 }],
     ['health above the cap', { healthPerLevel: 3 }],
     ['no such fuel', { fire: { ...fire, fuel: 9999 } }],
     ['fuel that is food', { fire: { ...fire, fuel: Item.RAW_MEAT } }],
     ['no heal time', { fire: { ...fire, healMs: 0 } }],
-    ['an empty hint', { fire: { ...fire, hint: '' } }],
-    ['a hint too long', { fire: { ...fire, hint: 'x'.repeat(STORY_SAY_MAX + 1) } }],
+    ['an empty hint', { fire: { ...fire, hint: text('') } }],
+    ['a hint too long', { fire: { ...fire, hint: text('x'.repeat(STORY_SAY_MAX + 1)) } }],
     ['no history', { death: { ...death, historyMs: 0 } }],
     ['waking dead', { death: { ...death, minHealth: 0 } }],
-    ['an empty notice', { death: { ...death, says: { ...death.says, plain: '' } } }],
+    ['an empty notice', { death: { ...death, says: { ...death.says, plain: text('') } } }],
     ['no food at all', { foodMax: 0 }],
   ] as const)('refuses %s', (_name, patch) => {
     expect(withRules(patch as Partial<StoryRules>)).not.toBe('');

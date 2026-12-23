@@ -10,19 +10,19 @@ import { upgradeBook } from './book';
 import { checkTables } from './check';
 import { openChapter, stepProgress } from './progress';
 import { PROGRESS_TABLES, type ProgressTables, TASKS } from './tables';
-import { english } from '../text/text';
+import { english, enOnlyText } from '../text/text';
 
 const me = { id: 'me', record: createPlayerRecord('gathering') };
 
 /** A small book of its own: one chapter, one hunt task (the engine's tables stay apart). */
 const SMALL: ProgressTables = {
   ...PROGRESS_TABLES,
-  chapters: [{ id: 1, title: 'Hunt' }],
+  chapters: [{ id: 1, title: enOnlyText('Hunt') }],
   tasks: [
     {
       id: 1,
       chapter: 1,
-      label: 'Hunt 2 Tufthops',
+      label: enOnlyText('Hunt 2 Tufthops'),
       type: 'hunt',
       target: SpeciesId.TUFTHOP,
       count: 2,

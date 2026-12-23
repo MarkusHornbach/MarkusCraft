@@ -8,6 +8,15 @@ export const LANGUAGES: readonly Language[] = ['en', 'de'];
 export interface Text {
   readonly en: string;
   readonly de: string;
+  /** Made by `enOnlyText`: English on purpose. A listed story may not hold one (`checkStory`). */
+  readonly enOnly?: true;
+}
+
+/** A text in lines (a story's sign): each language breaks its own, so the counts may differ. */
+export interface TextLines {
+  readonly en: readonly string[];
+  readonly de: readonly string[];
+  readonly enOnly?: true;
 }
 
 /**
@@ -21,7 +30,7 @@ export interface TextFn<A extends readonly unknown[]> {
 
 declare const shownBrand: unique symbol;
 /**
- * A string that may stand on a screen: made by `t`, `tableText`, `raw` or `enOnly`, or empty.
+ * A string that may stand on a screen: made by `t`, `raw` or `enOnly`, or empty.
  * The page helpers of `src/ui/activate.ts` take nothing else, so a forgotten text does not compile.
  */
 export type Shown = (string & { readonly [shownBrand]: true }) | '';
@@ -64,17 +73,15 @@ export function t<A extends readonly unknown[]>(text: Text | TextFn<A>, ...args:
   return (typeof own === 'function' ? own(...args) : own) as Shown;
 }
 
-/**
- * A table's text. Until part 1c the stories' tables hold plain English strings, which show as
- * they are; then `string` goes and this is `t`.
- */
-export function tableText(text: Text | string): Shown {
-  return typeof text === 'string' ? (text as Shown) : t(text);
+/** The lines in the page's language. */
+export function tLines(lines: TextLines): readonly Shown[] {
+  used = true;
+  return lines[language] as readonly Shown[];
 }
 
-/** A table's text in English, whatever the page's language: developer tools and reports. */
-export function english(text: Text | string): string {
-  return typeof text === 'string' ? text : text.en;
+/** A text in English, whatever the page's language: developer tools, reports, a saved name. */
+export function english(text: Text): string {
+  return text.en;
 }
 
 /** Numbers, signs, and names: a player's, a world's, a creature's. */
@@ -82,9 +89,19 @@ export function raw(value: string | number): Shown {
   return String(value) as Shown;
 }
 
-/** An English text on purpose: the developer tools, the test stories and Story 1. */
+/** An English text on purpose: the developer tools (`enOnly.test.ts` lists the files). */
 export function enOnly(text: string): Shown {
   return text as Shown;
+}
+
+/** An English table text on purpose: the test stories and Story 1. */
+export function enOnlyText(text: string): Text {
+  return { en: text, de: text, enOnly: true };
+}
+
+/** The same for a sign's lines. */
+export function enOnlyLines(lines: readonly string[]): TextLines {
+  return { en: lines, de: lines, enOnly: true };
 }
 
 /** A number the German way: "4,5". */

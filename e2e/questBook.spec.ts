@@ -44,7 +44,7 @@ test('Guide 1a AC4.1: a row selects its task; the detail shows title and descrip
   // A done row only selects: its detail shows, the tracked task stays.
   await rows.nth(0).click();
   await expect(page.locator('.tasks-detail-title')).toHaveText(english(TASKS[0].label));
-  await expect(page.locator('.tasks-detail-about')).toHaveText(TASKS[0].about ?? '');
+  await expect(page.locator('.tasks-detail-about')).toHaveText(TASKS[0].about?.en ?? '');
   await expect(page.locator('.task-row.tracked')).toContainText(english(TASKS[1].label));
   expect(
     await rows.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top)),
@@ -58,7 +58,7 @@ test('Guide 1a AC4.1: a row selects its task; the detail shows title and descrip
   await expect(page.locator('.task-row.tracked')).toContainText(english(TASKS[2].label));
   await page.locator('.tasks-rows .task-row').nth(1).click();
   await expect(page.locator('.task-row.tracked')).toContainText(english(TASKS[3].label));
-  await expect(page.locator('.tasks-detail-about')).toHaveText(TASKS[3].about ?? '');
+  await expect(page.locator('.tasks-detail-about')).toHaveText(TASKS[3].about?.en ?? '');
 });
 
 test('Guide 1a AC4.2: the hint button opens levels 1, 2, 3 in order, then disappears; a reload keeps them', async ({
@@ -69,7 +69,7 @@ test('Guide 1a AC4.2: the hint button opens levels 1, 2, 3 in order, then disapp
   await page.keyboard.press('Escape'); // the first page
   await openTasks(page);
   const button = page.locator('.tasks-hint-button');
-  const hints = TASKS[0].hints ?? [];
+  const hints = (TASKS[0].hints ?? []).map(english);
   await expect(button).toHaveText('Hint (1 of 3)');
   await button.click();
   await expect(page.locator('.tasks-hint')).toHaveText([`1. ${hints[0]}`]);
@@ -118,12 +118,12 @@ test('Guide 1a AC2.4: the complete book opens its ending; the Ending line opens 
   }
   await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
   const guide = (await getState(page)).ui.guide;
-  expect(guide?.title).toBe(KIT_GUIDE.name);
-  expect(guide?.text).toBe(KIT_GUIDE.book.ending);
+  expect(guide?.title).toBe(english(KIT_GUIDE.name));
+  expect(guide?.text).toBe(KIT_GUIDE.book.ending?.en);
   await page.keyboard.press('Escape');
   await openTasks(page);
   await page.locator('.tasks-ending').click();
-  expect((await getState(page)).ui.guide?.text).toBe(KIT_GUIDE.book.ending);
+  expect((await getState(page)).ui.guide?.text).toBe(KIT_GUIDE.book.ending?.en);
 });
 
 test('Guide 1a AC4.5: the Adventure has no hint button, no panel and no chapter page buttons', async ({

@@ -9,6 +9,7 @@ import { storyTables } from '../story/story';
 import { KIT_FLAGS } from '../story/testStories';
 import type { FlagChange, Trigger } from '../story/triggers';
 import { Block } from '../world/blocks';
+import { english, enOnlyText } from '../text/text';
 
 function rig(flags: string[] = [], triggers: readonly Trigger[] = KIT_FLAGS.triggers) {
   const blocks = new Map<string, number>();
@@ -24,7 +25,7 @@ function rig(flags: string[] = [], triggers: readonly Trigger[] = KIT_FLAGS.trig
     onResult: () => {},
     onFlags: (_f, changes, _fired, said) => {
       seen.flags.push([...changes]);
-      seen.said.push(...said);
+      seen.said.push(...said.map(english));
     },
     onProgress: (_p, outcomes) => seen.outcomes.push(...outcomes),
   };
@@ -123,7 +124,7 @@ describe('story in the session (Kit 1a)', () => {
 
   it('Story 1a AC1.2 a say reaches onFlags once; a reloaded session says nothing', () => {
     const triggers = KIT_FLAGS.triggers.map((t) =>
-      t.id === 'enter-a' ? { ...t, say: 'Area A greets you.' } : t,
+      t.id === 'enter-a' ? { ...t, say: enOnlyText('Area A greets you.') } : t,
     );
     const first = rig([], triggers);
     first.pose.x = 7.5;

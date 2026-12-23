@@ -55,8 +55,11 @@ const START_CRAFTS = ['planks', 'sticks', 'workbench', 'wooden_pickaxe', 'wooden
 /** "The Old Works by day": from the gate to the bunkhouse. */
 export const STORY_3_TRIAL: Story = {
   id: 'story-3-trial',
-  name: 'The Old Works (trial)',
-  blurb: 'A short trial: a locked yard, two old voices and the dark under it.',
+  name: { en: 'The Old Works (trial)', de: 'Die Old Works (Probe)' },
+  blurb: {
+    en: 'A short trial: a locked yard, two old voices and the dark under it.',
+    de: 'Eine kurze Probe: ein verschlossener Hof, zwei alte Stimmen und das Dunkel darunter.',
+  },
   listed: true,
   version: 7,
   seed: STORY3_SEED,
@@ -96,47 +99,75 @@ export const STORY_3_TRIAL: Story = {
     chapters: [
       {
         id: 1000,
-        title: 'The Old Works',
-        intro:
-          "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here.",
+        title: { en: 'The Old Works', de: 'Die Old Works' },
+        intro: {
+          en: "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here.",
+          de: 'Der Hof der Hüter. Der Writer kennt hier jede Platte und jede Lampe. Was hier sonst noch geschrieben steht, weiß er nicht.',
+        },
       },
     ],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Open the yard door',
+        label: { en: 'Open the yard door', de: 'Die Tür im Hof öffnen' },
         type: 'flag',
         target: 0,
         count: 1,
         xp: 50,
         flag: YARD_OPEN,
-        about: 'The door of the Count Yard is shut. The Writer has forgotten the morning count.',
+        about: {
+          en: 'The door of the Count Yard is shut. The Writer has forgotten the morning count.',
+          de: 'Die Tür im Count Yard ist zu. Der Writer hat die Morgenzählung vergessen.',
+        },
         hints: [
-          'A stone at the well speaks of a place everybody walked over.',
-          "Look at the floor under the Waygate. Its iron post stands at the same corner as the yard's.",
-          "Press each plate whose lamp glows in the gate's floor, and no other. Beat both stumps first. A block on a plate is enough.",
+          {
+            en: 'A stone at the well speaks of a place everybody walked over.',
+            de: 'Ein Stein am Brunnen erzählt von einer Stelle, über die jeder ging.',
+          },
+          {
+            en: "Look at the floor under the Waygate. Its iron post stands at the same corner as the yard's.",
+            de: 'Sieh dir den Boden unter dem Waygate an. Dort steht an einer Ecke ein Eisenpfosten, wie im Hof. Beide Pfosten zeigen dieselbe Ecke des Musters.',
+          },
+          {
+            en: "Press each plate whose lamp glows in the gate's floor, and no other. Beat both stumps first. A block on a plate is enough.",
+            de: 'Besiege zuerst beide Snarlstumps. Drücke dann jede Platte, deren Lampe im Boden unter dem Waygate leuchtet. Drücke keine andere. Ein Block auf einer Platte genügt.',
+          },
         ],
       },
       {
         id: 1001,
         chapter: 1000,
-        label: 'Cross the cleft',
+        label: { en: 'Cross the cleft', de: 'Die Kluft überqueren' },
         type: 'flag',
         target: 0,
         count: 1,
         xp: 40,
         flag: CLEFT_CROSSED,
-        about: 'The bridge is broken. The keepers went under the cleft.',
+        about: {
+          en: 'The bridge is broken. The keepers went under the cleft.',
+          de: 'Die Brücke ist zerbrochen. Die Hüter gingen unten durch die Kluft.',
+        },
         hints: [
-          'Light the two lamp cups on the walk, then take the stair.',
-          'Below, put a torch in each cup you reach. Run from light to light.',
-          'By day the old shaft gives a third light. At night, rest and wait.',
+          {
+            en: 'Light the two lamp cups on the walk, then take the stair.',
+            de: 'Zünde die beiden Lampenschalen auf dem Weg an. Nimm dann die Treppe.',
+          },
+          {
+            en: 'Below, put a torch in each cup you reach. Run from light to light.',
+            de: 'Stell unten eine Fackel in jede Schale, die du erreichst. Lauf von Licht zu Licht.',
+          },
+          {
+            en: 'By day the old shaft gives a third light. At night, rest and wait.',
+            de: 'Am Tag gibt der alte Schacht ein drittes Licht. In der Nacht raste und warte.',
+          },
         ],
       },
     ],
-    ending:
-      'Five beds are empty. Two voices have told you why, each in its own way. The trial ends here. Walk the Works again, and read what is written.',
+    ending: {
+      en: 'Five beds are empty. Two voices have told you why, each in its own way. The trial ends here. Walk the Works again, and read what is written.',
+      de: 'Fünf Betten sind leer. Zwei Stimmen haben dir gesagt, warum. Jede tat es auf ihre Weise. Die Probe endet hier. Geh noch einmal durch die Works und lies, was dort steht.',
+    },
   },
   recipes: TRIAL_UNLOCKS,
 };

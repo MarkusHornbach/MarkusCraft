@@ -679,6 +679,11 @@ canvas {
   background: rgba(127, 209, 90, 0.22);
 }
 
+/* By touch the row, which is locked inside a world, makes room for the world's link there. */
+.touch-mode .in-world .language-row {
+  display: none;
+}
+
 .seed-line {
   font-size: 13px;
   margin-bottom: 5px;

@@ -40,6 +40,29 @@ A story is one plain object in `STORIES` (`src/story/story.ts`). Start from
   `storyTables` builds the tables; the book still passes `checkTables`. Example:
   `KIT_PROGRESS` in `src/story/testStories.ts`.
 
+## Texts in two languages (Language 1c)
+
+Every text a player reads is a `Text`: `{ en: '…', de: '…' }`, both written together; a sign's lines are `TextLines`,
+`{ en: ['…'], de: ['…'] }`. That covers name, blurb, sign titles and lines, `newest`, `say`, the rules' `hint` and `says`, chapter titles and
+intros, task labels, `about`, hints and the ending. `storyTexts(story)` (`src/story/texts.ts`) lists them all.
+
+- **A listed story needs its German.** The type checker refuses a missing side, `checkStory` a blank or too long one or `enOnlyText`.
+  Test stories and Story 1 say `enOnlyText('…')`, `enOnlyLines(['…'])`: English on a German page too.
+- **Names** stay English, words are translated; the table and its rule: `docs/language-details.md`, "Names and words".
+- **Limits:** German may be a fifth longer (`germanMax`): a sign's text 336, `about` and hints 240, intro and ending 480, `say`
+  and blurb 96. The same for both: a sign's title 32, 8 lines of 48 characters, the story's name 24. A chapter title or task label has at most 32
+  in German. Break German lines with `linesOf('…')`, never by hand.
+- **The English writing rule** (`plainTextIssues(text)`): sentences of at most 15 words, lower-case words of at most 12 letters.
+- **The German one** (`plainTextIssues(text, 'de')`): sentences of at most 15 words with at most one comma; lower-case words of at most 14
+  letters, capitalized ones of at most 18 unless hyphenated; the player is "du", never "Sie". Rewrite a word over the limit, never list it.
+- **Numbers and directions** must be the same in both; `src/story/german.test.ts` compares Story 2's.
+- **Clues.** Where a player must find something out from a text, write a clue table into the part's report: English, German, the clue,
+  the German words that carry it. Then let a fresh reader, who gets only the German texts and the questions, find each answer, and
+  rewrite what they guess or miss. "One word, two gates" is what goes wrong (`docs/language-1c-report.md`).
+- **On screen:** the stops of `e2e/germanWalk.ts` and `expectStoryFits` (`e2e/german.ts`) put every German text into its panel; a new listed
+  story gets a walk there.
+- **A translation is no new version:** `version` stays.
+
 ## Conditions
 
 One language for triggers and map rules. The leaves:
@@ -155,10 +178,14 @@ signs: [
   {
     id: 'old-sign',
     at: 'post.a',
-    title: 'The old sign',
+    title: { en: 'The old sign', de: 'Das alte Schild' },
     texts: [
-      { if: { flag: 'meadow.entered' }, lines: ['The gate will open now.'] },
-      { lines: ['Visit the meadow first.'] }, // the fallback: no condition
+      {
+        if: { flag: 'meadow.entered' },
+        lines: { en: ['The gate will open now.'], de: ['Das Tor geht jetzt auf.'] },
+      },
+      // The fallback: no condition.
+      { lines: { en: ['Visit the meadow first.'], de: ['Geh zuerst zur Wiese.'] } },
     ],
     sets: ['sign.read'],
   },
@@ -190,7 +217,7 @@ player starts with the full health of that level. The menu, `?story=`, the bot a
 
 ## Notices: `say` (Story 1a)
 
-A trigger's `say: 'The socket hums.'` (1–80 printable characters) is shown on the notice
+A trigger's `say: { en: 'The socket hums.', de: 'Die Fassung summt.' }` (1–80 printable characters, German 96) is shown on the notice
 line (where "Protected area" appears) when the trigger fires **and** changes a flag. A
 trigger that fires on a set flag shows nothing, so with `once` or a fresh flag the text
 appears once per world, never again after a reload. Several in one step: the last wins.

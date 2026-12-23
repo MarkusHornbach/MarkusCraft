@@ -1,41 +1,66 @@
 // Language 1b: the game in German: the choice, what every screen shows, and the layout.
 import type { Page } from '@playwright/test';
 import { LOOKS } from '../src/player/looks';
+import { STORY_2 } from '../src/story/story2/story2';
+import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { expect, test } from './fixtures';
-import { createWorld, openGame, openMenu, pauseWithMouse, submit } from './game';
-import { expectFits, visibleTexts } from './german';
-import { type Lang, type Visit, walkBook, walkMenus, walkPad, walkWorld } from './germanWalk';
+import { createWorld, getState, openGame, openMenu, pauseWithMouse, submit } from './game';
+import { expectFits, expectRowsFit, expectStoryFits, visibleTexts } from './german';
+import {
+  type Lang,
+  type Visit,
+  walkBook,
+  walkMenus,
+  walkPad,
+  walkStory2,
+  walkTrial,
+  walkWorld,
+} from './germanWalk';
 import { TOUCH_DEVICE } from './touch';
 
 const row = '.pause-screen .language-row';
 
-test('AC2.3: the language row reloads the page into the other language and keeps the choice', async ({
+const SETTINGS = '.world-settings-button:visible, .world-form-settings-button:visible';
+
+test('AC2.3, AC6.1: the language row reloads the page into the other language and keeps the choice', async ({
   page,
 }) => {
-  await openMenu(page, '?lang=');
+  await openMenu(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.locator('.world-settings-button:visible, .world-form-settings-button:visible').click();
-  await expect(page.locator(row)).toBeVisible();
+  await page.locator(SETTINGS).click();
+  await expect(page.locator(`${row} .selected`)).toHaveText('English');
+  await page.locator(`${row} [data-language="de"]`).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  // Kept by the settings alone: the address names no language.
+  expect(new URL(page.url()).searchParams.get('lang')).toBeNull();
+  await openMenu(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  // An address that names one is the language of this visit, and the row changes it too.
+  await openMenu(page, '?lang=en');
+  await page.locator(SETTINGS).click();
   await expect(page.locator(`${row} .selected`)).toHaveText('English');
   await page.locator(`${row} [data-language="de"]`).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   expect(new URL(page.url()).searchParams.get('lang')).toBe('de');
-  // Kept: an address that names no language of its own takes the stored one.
-  await openMenu(page, '?lang=');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await page.locator('.world-settings-button:visible, .world-form-settings-button:visible').click();
-  await expect(page.locator(`${row} .selected`)).toHaveText('Deutsch');
-});
-
-test('AC2.3, AC2.4: no choice in a world, and no row without `lang`', async ({ page }) => {
-  await openMenu(page, '?lang=en');
+  // A world is played in one language.
   await createWorld(page);
   await pauseWithMouse(page);
-  await expect(page.locator(`${row} [data-language="de"]`)).toBeDisabled();
-  await openMenu(page);
-  await page.locator('.world-settings-button:visible, .world-form-settings-button:visible').click();
-  await expect(page.locator('.setting-row').first()).toBeVisible();
-  await expect(page.locator(row)).toHaveCount(0);
+  await expect(page.locator(`${row} [data-language="en"]`)).toBeDisabled();
+});
+
+test("AC6.1: a first start takes the browser's language: German, Austrian, French", async ({
+  browser,
+}) => {
+  const first = async (locale: string, query = ''): Promise<string | null> => {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await openMenu(page, query);
+    const lang = await page.locator('html').getAttribute('lang');
+    await context.close();
+    return lang;
+  };
+  const shown = await Promise.all([first('de-DE'), first('de-AT'), first('fr-FR')]);
+  expect(shown).toEqual(['de', 'de', 'en']);
 });
 
 /**
@@ -53,12 +78,17 @@ const SAME = new Set([
 ]);
 /** The build's commit: letters or not, as it happens. */
 const BUILD = / \[[^\]]*net-build\]$/;
-/** The stories' names and blurbs are translated in part 1c. */
-const PART_1C = /\[world-tale-(name|blurb)\]$/;
 /** Numbers, codes, builds and addresses: no letters that make a word. */
 const NO_WORDS = /^[^A-Za-zÄÖÜäöüß]*$/;
 
-const WALKS = { menus: walkMenus, world: walkWorld, book: walkBook, pad: walkPad } as const;
+const WALKS = {
+  menus: walkMenus,
+  world: walkWorld,
+  book: walkBook,
+  pad: walkPad,
+  trial: walkTrial,
+  story2: walkStory2,
+} as const;
 
 /** Every text of each stop of a walk. */
 async function textsOf(page: Page, walk: keyof typeof WALKS, lang: Lang) {
@@ -81,7 +111,46 @@ function fits(page: Page): Visit {
   };
 }
 
-for (const walk of ['menus', 'world', 'book', 'pad'] as const) {
+/** The stories: after the walk, whose pages are real, every other text in the same places. */
+const STORY_OF = { trial: STORY_3_TRIAL, story2: STORY_2 } as const;
+
+/** The stops of the mouse walks that have a reference picture. */
+const REFERENCES: Readonly<Record<string, string>> = {
+  'form, Adventure': 'german-start',
+  settings: 'german-settings',
+  'inventory, items': 'german-inventory',
+  chest: 'german-chest',
+  'trial-slate': 'german-slate',
+  'trial, task 1': 'german-quest-book',
+};
+
+/** A page's text without the moving world, the build's name and passing notices; CI has another font. */
+async function expectReference(page: Page, name: string): Promise<void> {
+  const style = await page.addStyleTag({
+    content:
+      '.game-canvas, .hud, .task-tracker, .progress-notice, .build-label ' +
+      '{ visibility: hidden !important; }',
+  });
+  await expect(page).toHaveScreenshot(`${name}.png`, { maxDiffPixelRatio: 0.1 });
+  await style.evaluate((node) => (node as HTMLElement).remove());
+}
+
+async function walkAndFit(page: Page, walk: keyof typeof WALKS, touch: boolean): Promise<void> {
+  const look = fits(page);
+  await WALKS[walk](page, 'de', touch, async (screen) => {
+    await look(screen);
+    const reference = touch ? undefined : REFERENCES[screen];
+    if (reference) await expectReference(page, reference);
+  });
+  if (walk !== 'trial' && walk !== 'story2') return;
+  const story = STORY_OF[walk];
+  await expectRowsFit(page, story);
+  await page.locator('.inventory-close').click();
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
+  await expectStoryFits(page, story);
+}
+
+for (const walk of ['menus', 'world', 'book', 'pad', 'trial', 'story2'] as const) {
   test(`AC3.1: no English text is left on a German page (${walk})`, async ({ browser }) => {
     test.setTimeout(180_000);
     const [english, german] = await Promise.all(
@@ -97,8 +166,7 @@ for (const walk of ['menus', 'world', 'book', 'pad'] as const) {
     for (const [screen, texts] of german) {
       for (const text of texts) {
         const words = text.replace(/ \[[^\]]*\]$/, '');
-        if (NO_WORDS.test(words) || SAME.has(words) || BUILD.test(text) || PART_1C.test(text))
-          continue;
+        if (NO_WORDS.test(words) || SAME.has(words) || BUILD.test(text)) continue;
         if (english.get(screen)?.includes(text)) left.push(`${screen}: ${text}`);
       }
     }
@@ -108,16 +176,16 @@ for (const walk of ['menus', 'world', 'book', 'pad'] as const) {
   test(`AC3.2: every German text fits, mouse 960 × 540 (${walk})`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 960, height: 540 });
-    await WALKS[walk](page, 'de', false, fits(page));
+    await walkAndFit(page, walk, false);
   });
 }
 
 test.describe('touch 640 × 360', () => {
   test.use({ ...TOUCH_DEVICE, viewport: { width: 640, height: 360 } });
-  for (const walk of ['menus', 'world'] as const) {
+  for (const walk of ['menus', 'world', 'trial', 'story2'] as const) {
     test(`AC3.2: every German text fits, touch 640 × 360 (${walk})`, async ({ page }) => {
       test.setTimeout(120_000);
-      await WALKS[walk](page, 'de', true, fits(page));
+      await walkAndFit(page, walk, true);
     });
   }
 });

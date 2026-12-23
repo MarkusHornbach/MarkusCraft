@@ -10,6 +10,7 @@ import {
   type RecipeUnlock,
   type Task,
 } from './tables';
+import { enOnlyText } from '../text/text';
 
 /** Broken variants start from the plan's starting values, which the tuning leaves alone. */
 const PROGRESS_TABLES = STARTING_TABLES;
@@ -63,7 +64,12 @@ describe('static check (Phase 8 AC1.2)', () => {
   it('a task whose item cannot be obtained before its chapter', () => {
     const tasks = PROGRESS_TABLES.tasks.map((t) =>
       t.id === 1
-        ? { ...t, label: 'Make an iron pickaxe', type: 'craft' as const, target: Item.IRON_PICKAXE }
+        ? {
+            ...t,
+            label: enOnlyText('Make an iron pickaxe'),
+            type: 'craft' as const,
+            target: Item.IRON_PICKAXE,
+          }
         : t,
     );
     const errors = errorsOf(variant({ tasks }));
@@ -105,8 +111,8 @@ describe('static check (Phase 8 AC1.2)', () => {
         tasks,
         chapters: [
           ...PROGRESS_TABLES.chapters,
-          { id: 1, title: 'Again' },
-          { id: 10, title: 'Empty' },
+          { id: 1, title: enOnlyText('Again') },
+          { id: 10, title: enOnlyText('Empty') },
         ],
         levels: [5, 10],
         recipeUnlocks: [...PROGRESS_TABLES.recipeUnlocks, { recipe: 99, unlock: { level: 9 } }],
@@ -218,21 +224,30 @@ describe('Guide 1a AC1.1: guidance texts in the tables', () => {
 
   it('refuses a text over its limit, a blank text and a control character', () => {
     const tasks = (patch: Partial<Task>) => [{ ...first, ...patch }, ...SHIPPED.tasks.slice(1)];
+    const short = enOnlyText('Ok.');
     const bad = (t: ProgressTables) => checkTables(t).errors.join('\n');
     expect(
       bad({
         ...SHIPPED,
-        chapters: [{ ...chapter, intro: 'x'.repeat(401) }, ...SHIPPED.chapters.slice(1)],
+        chapters: [
+          { ...chapter, intro: enOnlyText('x'.repeat(401)) },
+          ...SHIPPED.chapters.slice(1),
+        ],
       }),
     ).toContain('intro');
-    expect(bad({ ...SHIPPED, ending: ' ' })).toContain('ending');
-    expect(bad({ ...SHIPPED, tasks: tasks({ about: 'x'.repeat(201) }) })).toContain('about');
-    expect(bad({ ...SHIPPED, tasks: tasks({ about: 'a\tb' }) })).toContain('control');
-    expect(bad({ ...SHIPPED, tasks: tasks({ hints: ['a', 'b', 'c'] }) })).toContain(
+    expect(bad({ ...SHIPPED, ending: enOnlyText(' ') })).toContain('ending');
+    expect(bad({ ...SHIPPED, tasks: tasks({ about: enOnlyText('x'.repeat(201)) }) })).toContain(
+      'about',
+    );
+    expect(bad({ ...SHIPPED, tasks: tasks({ about: enOnlyText('a\tb') }) })).toContain('control');
+    expect(bad({ ...SHIPPED, tasks: tasks({ hints: [short, short, short] }) })).toContain(
       'hints need an about',
     );
     expect(
-      bad({ ...SHIPPED, tasks: tasks({ about: 'Ok.', hints: ['a', 'b', 'x'.repeat(201)] }) }),
+      bad({
+        ...SHIPPED,
+        tasks: tasks({ about: short, hints: [short, short, enOnlyText('x'.repeat(201))] }),
+      }),
     ).toContain('hint 3');
   });
 });

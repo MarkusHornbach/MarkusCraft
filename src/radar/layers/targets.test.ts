@@ -10,6 +10,7 @@ import { CAMP_SEEDS } from '../../testing/campWorlds';
 import { TERRAIN_SHAPES, type WorldGen } from '../../world/generation/worldOptions';
 import { speciesById } from '../../creatures/species';
 import { TargetCache, implicitTarget, taskTarget } from './targets';
+import { enOnlyText } from '../../text/text';
 
 const speciesIsHostile = (id: number): boolean => speciesById(id)?.hostile === true;
 
@@ -117,7 +118,7 @@ describe('Guide 1b AC4.1 huntCamp and buildSite', () => {
   const hunt = (species: number) => ({
     id: 5000,
     chapter: 1,
-    label: 'Hunt',
+    label: enOnlyText('Hunt'),
     type: 'hunt' as const,
     target: species,
     count: 1,

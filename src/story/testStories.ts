@@ -22,6 +22,7 @@ import {
 import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
 import { STORY3_RULES } from './story3/rules';
+import { enOnlyLines, enOnlyText } from '../text/text';
 
 const FLAT_FEW = { terrain: 'flat', trees: 'few' } as const;
 
@@ -32,7 +33,7 @@ const FLAT_FEW = { terrain: 'flat', trees: 'few' } as const;
  */
 export const KIT_FLAGS: Story = {
   id: 'kit-flags',
-  name: 'Test story: flags',
+  name: enOnlyText('Test story: flags'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -60,12 +61,12 @@ export const KIT_FLAGS: Story = {
     },
   ],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: flags' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: flags') }],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: enter area A',
+        label: enOnlyText('Test task: enter area A'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -75,7 +76,7 @@ export const KIT_FLAGS: Story = {
       {
         id: 1001,
         chapter: 1000,
-        label: 'Test task: get a log',
+        label: enOnlyText('Test task: get a log'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -85,7 +86,7 @@ export const KIT_FLAGS: Story = {
       {
         id: 1002,
         chapter: 1000,
-        label: 'Test task: wait for evening',
+        label: enOnlyText('Test task: wait for evening'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -95,7 +96,7 @@ export const KIT_FLAGS: Story = {
       {
         id: 1003,
         chapter: 1000,
-        label: 'Test task: reach area B',
+        label: enOnlyText('Test task: reach area B'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -113,7 +114,7 @@ export const KIT_FLAGS: Story = {
  */
 export const KIT_VERSIONS: Story = {
   id: 'kit-versions',
-  name: 'Test story: versions',
+  name: enOnlyText('Test story: versions'),
   version: 3,
   resetBelow: 2,
   seed: 1337,
@@ -124,12 +125,12 @@ export const KIT_VERSIONS: Story = {
   areas: [{ id: 'area-a', boxes: [{ from: [6, 50, -2], to: [9, 70, 2] }] }],
   triggers: [{ id: 'enter-a', when: { inArea: 'area-a' }, set: ['a.entered'] }],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: versions' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: versions') }],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: enter area A',
+        label: enOnlyText('Test task: enter area A'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -149,7 +150,7 @@ export const KIT_VERSIONS: Story = {
  */
 export const KIT_ZONES: Story = {
   id: 'kit-zones',
-  name: 'Test story: zones',
+  name: enOnlyText('Test story: zones'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -190,12 +191,12 @@ export const KIT_ZONES: Story = {
     { id: 'far', at: [-60, 54, 40], symbol: 'flag', reveal: { flag: 'yard.entered' } },
   ],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: zones' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: zones') }],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: enter the yard',
+        label: enOnlyText('Test task: enter the yard'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -205,7 +206,7 @@ export const KIT_ZONES: Story = {
       {
         id: 1001,
         chapter: 1000,
-        label: 'Test task: get stone',
+        label: enOnlyText('Test task: get stone'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -227,7 +228,7 @@ const GALLERY_STEP = 12;
  */
 export const KIT_TEMPLATES: Story = {
   id: 'kit-templates',
-  name: 'Test story: templates',
+  name: enOnlyText('Test story: templates'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: { terrain: 'hilly', trees: 'few' } },
@@ -261,12 +262,12 @@ export const KIT_TEMPLATES: Story = {
   ],
   triggers: [{ id: 'in-yard', when: { inArea: 'hill-yard' }, set: ['in.yard'] }],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: templates' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: templates') }],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: stand in the yard',
+        label: enOnlyText('Test task: stand in the yard'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -285,7 +286,7 @@ export const KIT_TEMPLATES: Story = {
  */
 export const KIT_SIGNS: Story = {
   id: 'kit-signs',
-  name: 'Test story: signs',
+  name: enOnlyText('Test story: signs'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -299,28 +300,28 @@ export const KIT_SIGNS: Story = {
     {
       id: 'sign-a',
       at: 'signs.a',
-      title: 'Test sign A',
-      texts: [{ lines: ['Test text: this is sign A.', 'Reading it sets a flag.'] }],
+      title: enOnlyText('Test sign A'),
+      texts: [{ lines: enOnlyLines(['Test text: this is sign A.', 'Reading it sets a flag.']) }],
       sets: ['a.read'],
     },
     {
       id: 'sign-b',
       at: 'signs.b',
-      title: 'Test sign B',
+      title: enOnlyText('Test sign B'),
       texts: [
-        { if: { flag: 'a.read' }, lines: ['Test text: sign A was read.'] },
-        { lines: ['Test text: read sign A first.'] },
+        { if: { flag: 'a.read' }, lines: enOnlyLines(['Test text: sign A was read.']) },
+        { lines: enOnlyLines(['Test text: read sign A first.']) },
       ],
       sets: ['b.read'],
     },
   ],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: signs' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: signs') }],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: read sign A',
+        label: enOnlyText('Test task: read sign A'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -330,7 +331,7 @@ export const KIT_SIGNS: Story = {
       {
         id: 1001,
         chapter: 1000,
-        label: 'Test task: read sign B',
+        label: enOnlyText('Test task: read sign B'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -350,7 +351,7 @@ export const KIT_SIGNS: Story = {
  */
 export const KIT_ALL: Story = {
   id: 'kit-all',
-  name: 'Test story: all tools',
+  name: enOnlyText('Test story: all tools'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -390,10 +391,13 @@ export const KIT_ALL: Story = {
     {
       id: 'old-sign',
       at: 'post.a',
-      title: 'Test sign: the old sign',
+      title: enOnlyText('Test sign: the old sign'),
       texts: [
-        { if: { flag: 'meadow.entered' }, lines: ['Test text: the gate will open now.'] },
-        { lines: ['Test text: visit the meadow first.'] },
+        {
+          if: { flag: 'meadow.entered' },
+          lines: enOnlyLines(['Test text: the gate will open now.']),
+        },
+        { lines: enOnlyLines(['Test text: visit the meadow first.']) },
       ],
       sets: ['sign.read'],
     },
@@ -409,12 +413,12 @@ export const KIT_ALL: Story = {
   ],
   marks: [{ id: 'gate', at: 'yard.gate', symbol: 'flag', reveal: { flag: 'clue.found' } }],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: all tools' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: all tools') }],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: enter the meadow',
+        label: enOnlyText('Test task: enter the meadow'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -424,7 +428,7 @@ export const KIT_ALL: Story = {
       {
         id: 1001,
         chapter: 1000,
-        label: 'Test task: read the old sign',
+        label: enOnlyText('Test task: read the old sign'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -434,7 +438,7 @@ export const KIT_ALL: Story = {
       {
         id: 1002,
         chapter: 1000,
-        label: 'Test task: open the gate',
+        label: enOnlyText('Test task: open the gate'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -444,7 +448,7 @@ export const KIT_ALL: Story = {
       {
         id: 1003,
         chapter: 1000,
-        label: 'Test task: enter the yard',
+        label: enOnlyText('Test task: enter the yard'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -467,7 +471,7 @@ const KIT_EXTRAS_DEN_AT: readonly [number, number, number] = [30, 54, -16];
  */
 export const KIT_EXTRAS: Story = {
   id: 'kit-extras',
-  name: 'Test story: extras',
+  name: enOnlyText('Test story: extras'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -493,7 +497,7 @@ export const KIT_EXTRAS: Story = {
       when: { blockAt: 'altar.socket', block: Block.GLOWING_WARDSTONE },
       set: ['socket.lit'],
       once: true,
-      say: 'Test notice: the socket is filled.',
+      say: enOnlyText('Test notice: the socket is filled.'),
     },
     {
       id: 'armed',
@@ -505,7 +509,7 @@ export const KIT_EXTRAS: Story = {
       id: 'den-cleared',
       when: { taskDone: 1002 },
       set: ['den.cleared'],
-      say: 'Test notice: the camp is cleared.',
+      say: enOnlyText('Test notice: the camp is cleared.'),
     },
   ],
   camps: [
@@ -519,14 +523,14 @@ export const KIT_EXTRAS: Story = {
     },
   ],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: extras' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: extras') }],
     tasks: [
       flagTask(1000, 'Test task: take the sword', 'sword.taken'),
       flagTask(1001, 'Test task: fill the socket', 'socket.lit'),
       {
         id: 1002,
         chapter: 1000,
-        label: 'Test task: defeat a Snarlstump',
+        label: enOnlyText('Test task: defeat a Snarlstump'),
         type: 'hunt',
         target: SpeciesId.SNARLSTUMP,
         count: 1,
@@ -552,7 +556,7 @@ const PAD_WALL = (['w1', 'w2', 'w3', 'w4', 'w5', 'w6'] as const).map((m) => ({
  */
 export const KIT_PROGRESS: Story = {
   id: 'kit-progress',
-  name: 'Test story: progress',
+  name: enOnlyText('Test story: progress'),
   version: 1,
   seed: 1337,
   base: { version: 4, options: { terrain: 'balanced', trees: 'few' } },
@@ -578,21 +582,21 @@ export const KIT_PROGRESS: Story = {
       when: { all: PAD_WALL },
       set: ['wall.built'],
       once: true,
-      say: 'Test notice: the wall stands.',
+      say: enOnlyText('Test notice: the wall stands.'),
     },
     { id: 'supply', when: { hasItem: Item.IRON_SWORD }, set: ['supply.taken'], once: true },
   ],
   book: {
     chapters: [
-      { id: 1000, title: 'Test chapter: first' },
-      { id: 1001, title: 'Test chapter: second' },
-      { id: 1002, title: 'Test chapter: third' },
+      { id: 1000, title: enOnlyText('Test chapter: first') },
+      { id: 1001, title: enOnlyText('Test chapter: second') },
+      { id: 1002, title: enOnlyText('Test chapter: third') },
     ],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: mine 6 logs',
+        label: enOnlyText('Test task: mine 6 logs'),
         type: 'mine',
         target: Block.LOG,
         count: 6,
@@ -603,7 +607,7 @@ export const KIT_PROGRESS: Story = {
       {
         id: 1003,
         chapter: 1001,
-        label: 'Test task: make a wooden pickaxe',
+        label: enOnlyText('Test task: make a wooden pickaxe'),
         type: 'craft',
         target: Item.WOODEN_PICKAXE,
         count: 1,
@@ -612,7 +616,7 @@ export const KIT_PROGRESS: Story = {
       {
         id: 1004,
         chapter: 1001,
-        label: 'Test task: defeat a Cragkeeper',
+        label: enOnlyText('Test task: defeat a Cragkeeper'),
         type: 'hunt',
         target: SpeciesId.CRAGKEEPER,
         count: 1,
@@ -622,7 +626,7 @@ export const KIT_PROGRESS: Story = {
       {
         id: 1005,
         chapter: 1002,
-        label: 'Test task: place a workbench',
+        label: enOnlyText('Test task: place a workbench'),
         type: 'place',
         target: Block.WORKBENCH,
         count: 1,
@@ -652,7 +656,7 @@ export const KIT_PROGRESS: Story = {
  */
 export const KIT_GUIDE: Story = {
   id: 'kit-guide',
-  name: 'Test story: guidance',
+  name: enOnlyText('Test story: guidance'),
   version: 1,
   seed: 1337,
   base: { version: 4, options: { terrain: 'balanced', trees: 'few' } },
@@ -668,7 +672,7 @@ export const KIT_GUIDE: Story = {
       when: { all: PAD_WALL },
       set: ['wall.built'],
       once: true,
-      say: 'Test notice: the wall stands.',
+      say: enOnlyText('Test notice: the wall stands.'),
     },
   ],
   marks: [{ id: 'pad-mark', at: 'pad.w1', symbol: 'flag', tasks: [1000] }],
@@ -676,68 +680,70 @@ export const KIT_GUIDE: Story = {
     chapters: [
       {
         id: 1000,
-        title: 'Test chapter: first',
-        intro:
+        title: enOnlyText('Test chapter: first'),
+        intro: enOnlyText(
           'This is the first test chapter. Walk to the meadow and build a small wall on the brick pad. Take your time and look around.',
+        ),
       },
       {
         id: 1001,
-        title: 'Test chapter: second',
-        intro:
+        title: enOnlyText('Test chapter: second'),
+        intro: enOnlyText(
           'The second test chapter is about wood and animals. Cut some logs. Then find a small animal and hunt it.',
+        ),
       },
     ],
     tasks: [
       {
         ...flagTask(1000, 'Test task: visit the meadow', 'meadow.entered'),
-        about: 'Walk to the meadow. It lies south of the start.',
+        about: enOnlyText('Walk to the meadow. It lies south of the start.'),
         hints: [
-          'Look around the start. The meadow is not far.',
-          'The meadow is a short walk from the start, to the south.',
-          'Walk about 15 blocks to the south (the map shows south at the bottom).',
+          enOnlyText('Look around the start. The meadow is not far.'),
+          enOnlyText('The meadow is a short walk from the start, to the south.'),
+          enOnlyText('Walk about 15 blocks to the south (the map shows south at the bottom).'),
         ],
       },
       {
         ...flagTask(1001, 'Test task: build the wall', 'wall.built'),
-        about: 'Build the wall on the brick pad. Place 6 planks in a row.',
+        about: enOnlyText('Build the wall on the brick pad. Place 6 planks in a row.'),
         hints: [
-          'The brick pad is close to the start.',
-          'The wall is a row of six cells on the far edge of the pad.',
-          'Place one plank in each of the six cells of the row, on the pad.',
+          enOnlyText('The brick pad is close to the start.'),
+          enOnlyText('The wall is a row of six cells on the far edge of the pad.'),
+          enOnlyText('Place one plank in each of the six cells of the row, on the pad.'),
         ],
       },
       {
         id: 1002,
         chapter: 1001,
-        label: 'Test task: mine 6 logs',
+        label: enOnlyText('Test task: mine 6 logs'),
         type: 'mine',
         target: Block.LOG,
         count: 6,
         xp: 30,
-        about: 'Cut 6 logs from the trees.',
+        about: enOnlyText('Cut 6 logs from the trees.'),
         hints: [
-          'Logs come from trees.',
-          'Look for a tree and break its trunk.',
-          'Walk up to a tree and hold the break button on the trunk.',
+          enOnlyText('Logs come from trees.'),
+          enOnlyText('Look for a tree and break its trunk.'),
+          enOnlyText('Walk up to a tree and hold the break button on the trunk.'),
         ],
       },
       {
         id: 1003,
         chapter: 1001,
-        label: 'Test task: hunt a Tufthop',
+        label: enOnlyText('Test task: hunt a Tufthop'),
         type: 'hunt',
         target: SpeciesId.TUFTHOP,
         count: 1,
         xp: 40,
-        about: 'Hunt a Tufthop. These small animals live in camps.',
+        about: enOnlyText('Hunt a Tufthop. These small animals live in camps.'),
         hints: [
-          'Tufthops live in camps on open ground.',
-          'Walk over open ground and look for a small group of animals.',
-          'Find a camp of Tufthops and hit one until it falls.',
+          enOnlyText('Tufthops live in camps on open ground.'),
+          enOnlyText('Walk over open ground and look for a small group of animals.'),
+          enOnlyText('Find a camp of Tufthops and hit one until it falls.'),
         ],
       },
     ],
-    ending: 'You finished the test book. Well done. There is nothing more to do here.',
+    ending: enOnlyText('You finished the test book. Well done. There is nothing more to do here.'),
   },
   recipes: 'all',
 };
@@ -751,7 +757,7 @@ export const KIT_GUIDE: Story = {
 export const KIT_SITES: Story = {
   ...KIT_GUIDE,
   id: 'kit-sites',
-  name: 'Test story: sites',
+  name: enOnlyText('Test story: sites'),
   book: {
     ...KIT_GUIDE.book,
     tasks: KIT_GUIDE.book.tasks.map((t) => (t.id === 1003 ? { ...t, chapter: 1000 } : t)),
@@ -765,7 +771,16 @@ function flagTask(
   flag: string,
   xp = 10,
 ): Story['book']['tasks'][number] {
-  return { id, chapter: 1000, label, type: 'flag', target: 0, count: 1, xp, flag };
+  return {
+    id,
+    chapter: 1000,
+    label: enOnlyText(label),
+    type: 'flag',
+    target: 0,
+    count: 1,
+    xp,
+    flag,
+  };
 }
 
 /**
@@ -775,7 +790,7 @@ function flagTask(
  */
 export const KIT_PLATES: Story = {
   id: 'kit-plates',
-  name: 'Test story: plates',
+  name: enOnlyText('Test story: plates'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -824,12 +839,12 @@ export const KIT_PLATES: Story = {
     { id: 'door', at: 'yard.door', block: Block.AIR, when: { flag: 'door.open' } },
   ],
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: plates' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: plates') }],
     tasks: [
       {
         id: 1000,
         chapter: 1000,
-        label: 'Test task: press plate B',
+        label: enOnlyText('Test task: press plate B'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -839,7 +854,7 @@ export const KIT_PLATES: Story = {
       {
         id: 1001,
         chapter: 1000,
-        label: 'Test task: press plate A alone',
+        label: enOnlyText('Test task: press plate A alone'),
         type: 'flag',
         target: 0,
         count: 1,
@@ -858,7 +873,7 @@ export const KIT_PLATES: Story = {
  */
 export const KIT_BODY: Story = {
   id: 'kit-body',
-  name: 'Test story: body rules',
+  name: enOnlyText('Test story: body rules'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -907,19 +922,23 @@ export const KIT_BODY: Story = {
   ],
   rules: {
     ...STORY3_RULES,
-    fire: { fuel: Item.HEARTWOOD, healMs: STORY3_FIRE_HEAL_MS, hint: 'Test notice: it burns.' },
+    fire: {
+      fuel: Item.HEARTWOOD,
+      healMs: STORY3_FIRE_HEAL_MS,
+      hint: enOnlyText('Test notice: it burns.'),
+    },
     death: {
       historyMs: STORY3_DEATH_HISTORY_MS,
       minHealth: STORY3_DEATH_MIN_HEALTH,
       says: {
-        food: 'Test notice: you died and lost your food.',
-        plain: 'Test notice: you died.',
-        atFire: 'You are at your fire.',
+        food: enOnlyText('Test notice: you died and lost your food.'),
+        plain: enOnlyText('Test notice: you died.'),
+        atFire: enOnlyText('You are at your fire.'),
       },
     },
   },
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: body rules' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: body rules') }],
     tasks: [
       // Together they lift the player to level 3: 24 health.
       flagTask(1000, 'Test task: take some food', 'food.taken', 70),
@@ -939,7 +958,7 @@ const atLight = (n: number) =>
  */
 export const KIT_DARK: Story = {
   id: 'kit-dark',
-  name: 'Test story: dark hall',
+  name: enOnlyText('Test story: dark hall'),
   version: 1,
   seed: 1337,
   base: { version: 2, options: FLAT_FEW },
@@ -975,7 +994,7 @@ export const KIT_DARK: Story = {
   ],
   rules: STORY3_RULES,
   book: {
-    chapters: [{ id: 1000, title: 'Test chapter: the dark hall' }],
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: the dark hall') }],
     tasks: [
       flagTask(1000, 'Test task: take the supply', 'supply.taken', 10),
       flagTask(1001, 'Test task: reach the second light', 'light-2.reached', 10),

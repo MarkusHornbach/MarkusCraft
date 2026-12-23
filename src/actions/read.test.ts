@@ -11,6 +11,7 @@ import { SignIndex, type SignView } from '../story/signs';
 import { storyTables } from '../story/story';
 import { KIT_SIGNS } from '../story/testStories';
 import type { FlagChange } from '../story/triggers';
+import { enOnlyLines, enOnlyText } from '../text/text';
 import { Block } from '../world/blocks';
 
 const layout = layoutOf(KIT_SIGNS);
@@ -142,18 +143,18 @@ describe('reading in the session (Kit 1c AC3.1, AC3.4)', () => {
   it("Kit 1c AC3.1 an accepted read sets the sign's flags; the text is chosen before them", () => {
     const { session, seen } = rig();
     session.submit({ kind: 'read', x: B[0], y: B[1], z: B[2] });
-    expect(seen.signs[0]?.lines).toEqual(['Test text: read sign A first.']);
+    expect(seen.signs[0]?.lines.en).toEqual(['Test text: read sign A first.']);
     session.submit({ kind: 'read', x: A[0], y: A[1], z: A[2] });
     expect(seen.signs[1]).toEqual({
       id: 'sign-a',
-      title: 'Test sign A',
-      lines: ['Test text: this is sign A.', 'Reading it sets a flag.'],
+      title: enOnlyText('Test sign A'),
+      lines: enOnlyLines(['Test text: this is sign A.', 'Reading it sets a flag.']),
     });
     expect(seen.flags).toEqual([[{ flag: 'b.read', set: true }], [{ flag: 'a.read', set: true }]]);
     expect([...session.flags].sort()).toEqual(['a.read', 'b.read']);
     // Kit 1c AC3.4: reading A changed B's text.
     session.submit({ kind: 'read', x: B[0], y: B[1], z: B[2] });
-    expect(seen.signs[2]?.lines).toEqual(['Test text: sign A was read.']);
+    expect(seen.signs[2]?.lines.en).toEqual(['Test text: sign A was read.']);
     // The sign's text comes before the answer; a flag set again changes nothing.
     expect(seen.order.slice(-2)).toEqual(['sign', 'result:read']);
     expect(seen.flags.length).toBe(2);

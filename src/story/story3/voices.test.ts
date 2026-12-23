@@ -12,46 +12,28 @@ import { evalCondition } from '../conditions';
 import { overlayBlockAt } from '../layout';
 import { marksShown } from '../mapItems';
 import { plainTextIssues } from '../plainText';
-import { SignIndex, signCell, signText } from '../signs';
+import { SignIndex, linesOf, signCell, signText } from '../signs';
 import { storyTables } from '../story';
-import { STORY3_RULES } from './rules';
 import { STORY_3_TRIAL } from './trial';
-import { PLATE_FELT, SKETCH_READ, linesOf } from './voices';
-import { english } from '../../text/text';
+import { PLATE_FELT, SKETCH_READ } from './voices';
+import { storyTexts } from '../texts';
 
 const story = STORY_3_TRIAL;
 const layout = layoutOf(story);
 const signs = story.signs ?? [];
 
 /** Every text a player reads in the trial, with where it stands. */
-function texts(): [string, string][] {
-  const out: [string, string][] = [];
-  for (const s of signs) {
-    if (s.title) out.push([`${s.id} title`, s.title]);
-    s.texts.forEach((t, i) => out.push([`${s.id} ${i}`, t.lines.join(' ')]));
-  }
-  (story.newest ?? []).forEach((t, i) => out.push([`newest ${i}`, t.lines.join(' ')]));
-  for (const c of story.book.chapters) out.push([`chapter ${c.id}`, c.intro ?? '']);
-  for (const t of story.book.tasks) {
-    out.push([`task ${t.id}`, english(t.label)], [`about ${t.id}`, t.about ?? '']);
-    (t.hints ?? []).forEach((h, i) => out.push([`hint ${t.id}.${i}`, h]));
-  }
-  for (const t of story.triggers) if (t.say) out.push([`say ${t.id}`, t.say]);
-  const { fire, death } = STORY3_RULES;
-  out.push(['fire', fire?.hint ?? ''], ...Object.entries(death?.says ?? {}));
-  out.push(['ending', story.book.ending ?? ''], ['blurb', story.blurb ?? '']);
-  return out;
-}
+const texts = storyTexts(story);
 
 describe('the texts of the trial (Trial 1f)', () => {
   it('Trial 1f AC6.1: every text follows the writing rule, every page fits a sign', () => {
-    expect(texts().length).toBeGreaterThan(30);
-    for (const [where, text] of texts()) {
-      expect(text.length, where).toBeGreaterThan(0);
-      expect(plainTextIssues(text), where).toEqual([]);
+    expect(texts.length).toBeGreaterThan(30);
+    for (const { where, text } of texts) {
+      expect(text.en.length, where).toBeGreaterThan(0);
+      expect(plainTextIssues(text.en), where).toEqual([]);
     }
     for (const v of [...signs.flatMap((s) => s.texts), ...(story.newest ?? [])]) {
-      expect(v.lines.join(' ').length).toBeLessThanOrEqual(SIGN_TEXT_MAX);
+      expect(v.lines.en.join(' ').length).toBeLessThanOrEqual(SIGN_TEXT_MAX);
     }
   });
 
@@ -61,15 +43,22 @@ describe('the texts of the trial (Trial 1f)', () => {
     // Storybook places and things that later parts bring.
     const absent =
       /\b(oak|brow|delve|stone seat|eight stones|locker|levers?(?! house)|boat|moss)\b/i;
-    for (const [where, text] of texts()) {
-      expect(text, where).not.toMatch(direction);
-      expect(text, where).not.toMatch(distance);
-      expect(text, where).not.toMatch(absent);
+    // Language 1c: the same for the German side ("links" of the hands, not of a list).
+    const richtung = /\b(nord|süd|ost|west|nördlich|südlich|östlich|westlich|links|rechts)/i;
+    const weite = /\d|\b(Schritte|Blöcke|Meter|Minuten) (weit|von|bis|nach)\b/i;
+    const fehlt = /\b(Eiche|Steinsitz|acht Steine|Spind|Hebel|Boot|Heilmoos)/i;
+    for (const { where, text } of texts) {
+      expect(text.en, where).not.toMatch(direction);
+      expect(text.en, where).not.toMatch(distance);
+      expect(text.en, where).not.toMatch(absent);
+      expect(text.de, where).not.toMatch(richtung);
+      expect(text.de, where).not.toMatch(weite);
+      expect(text.de, where).not.toMatch(fehlt);
     }
   });
 
   it('breaks a text into lines at spaces and loses no word', () => {
-    const text = signs.find((s) => s.id === 'gate-slate')?.texts[0].lines ?? [];
+    const text = signs.find((s) => s.id === 'gate-slate')?.texts[0].lines.en ?? [];
     expect(text.join(' ')).toMatch(/^The Old Works\. .* never learned whose\.$/);
     expect(() => linesOf('word '.repeat(100).trim())).toThrow(/too long/);
   });
@@ -94,7 +83,9 @@ describe('the two voices (Trial 1f)', () => {
       const slate = overlayBlockAt(layout, ...cell) === Block.SLATE;
       if (slate) slates++;
       for (const t of sign.texts) {
-        expect(t.lines.join(' ').endsWith(' M.'), sign.id).toBe(!slate);
+        for (const lines of [t.lines.en, t.lines.de]) {
+          expect(lines.join(' ').endsWith(' M.'), sign.id).toBe(!slate);
+        }
       }
     }
     expect([slates, signs.length - slates]).toEqual([6, 6]);
@@ -102,8 +93,8 @@ describe('the two voices (Trial 1f)', () => {
 
   it('gives every slate the same second page, by what the player carries, and no stone one', () => {
     for (const { id } of signs.filter((s) => s.id.endsWith('slate'))) {
-      expect(read(id).newest?.join(' '), id).toMatch(/^I am far from you/);
-      expect(read(id, [], [Block.TORCH]).newest?.join(' '), id).toMatch(/^You carry fire/);
+      expect(read(id).newest?.en.join(' '), id).toMatch(/^I am far from you/);
+      expect(read(id, [], [Block.TORCH]).newest?.en.join(' '), id).toMatch(/^You carry fire/);
     }
     for (const { id } of signs.filter((s) => s.id.endsWith('stone'))) {
       expect(read(id), id).not.toHaveProperty('newest');
@@ -112,9 +103,9 @@ describe('the two voices (Trial 1f)', () => {
 
   it("answers the first foot on a plate on the yard's slate", () => {
     // Trial 1h: while a stump lives the plates are dead, and the slate says so.
-    expect(read('yard-slate').lines.join(' ')).toMatch(/no plate answers\.$/);
-    expect(read('yard-slate', ['camp.count-yard.beaten']).lines.join(' ')).toMatch(/Nobody has/);
-    expect(read('yard-slate', [PLATE_FELT]).lines.join(' ')).toMatch(/^A foot on a plate/);
+    expect(read('yard-slate').lines.en.join(' ')).toMatch(/no plate answers\.$/);
+    expect(read('yard-slate', ['camp.count-yard.beaten']).lines.en.join(' ')).toMatch(/Nobody has/);
+    expect(read('yard-slate', [PLATE_FELT]).lines.en.join(' ')).toMatch(/^A foot on a plate/);
   });
 
   it("puts three marks on the map once Merrin's sketch is read", () => {

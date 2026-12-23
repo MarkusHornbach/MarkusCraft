@@ -32,9 +32,9 @@ import {
   type TextFn,
   currentLanguage,
   enOnly,
+  english,
   raw,
   t,
-  tableText,
 } from '../text/text';
 
 export interface WorldMenuOptions {
@@ -124,6 +124,9 @@ const STORY_LINE: TextFn<[name: string]> = {
 
 function entryName(entry: WorldListEntry): Shown {
   const name = entry.status === 'ok' ? entry.meta.name : entry.name;
+  // A story world is saved under its story's English name and shown in the page's language.
+  const story = entry.status === 'ok' && entry.meta.story ? storyById(entry.meta.story.id) : null;
+  if (story && name === english(story.name)) return t(story.name);
   return name === null ? t({ en: 'Unnamed world', de: 'Welt ohne Namen' }) : raw(name);
 }
 
@@ -272,9 +275,9 @@ export class WorldMenu {
     listed.forEach((story, i) => {
       const card = element('div', 'world-tale');
       card.dataset.story = story.id;
-      card.appendChild(element('div', 'world-tale-name', tableText(story.name)));
+      card.appendChild(element('div', 'world-tale-name', t(story.name)));
       card.appendChild(
-        element('div', 'world-tale-blurb', story.blurb === undefined ? '' : tableText(story.blurb)),
+        element('div', 'world-tale-blurb', story.blurb === undefined ? '' : t(story.blurb)),
       );
       const start = button('play-button world-tale-start', t({ en: 'Start', de: 'Starten' }));
       start.dataset.story = story.id;
@@ -300,7 +303,7 @@ export class WorldMenu {
     this.addLocationRow(this.storiesView);
     const storyList = element('div', 'world-buttons world-story-list');
     STORIES.forEach((story, i) => {
-      const choice = button('menu-button world-story-choice', tableText(story.name));
+      const choice = button('menu-button world-story-choice', t(story.name));
       choice.dataset.story = story.id;
       if (i === 0) choice.dataset.padDefault = '';
       onActivate(choice, (via) => {
@@ -623,7 +626,8 @@ export class WorldMenu {
       }
       if (ok && entry.meta.story) {
         // A story world (Kit 1a): "Story · Test story: flags".
-        const name = tableText(storyById(entry.meta.story.id)?.name ?? entry.meta.story.id);
+        const story = storyById(entry.meta.story.id);
+        const name = story ? t(story.name) : entry.meta.story.id;
         info.appendChild(element('span', 'world-row-mode', t(STORY_LINE, name)));
         if (needsRestart(entry.meta)) {
           info.appendChild(element('span', 'world-row-problem', t(STORY_UPDATED_TEXT)));

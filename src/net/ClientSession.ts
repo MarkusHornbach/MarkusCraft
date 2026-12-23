@@ -67,6 +67,7 @@ import {
   type SignalState,
   type Signaling,
 } from './transport';
+import type { Text } from '../text/text';
 
 /** Whether the host changed a record's XP, first finds or first crafts. */
 function progressChanged(a: PlayerRecord, b: PlayerRecord): boolean {
@@ -764,7 +765,7 @@ export class ClientSession implements Session {
     const changes = flagChanges(this.storyFlags, next);
     this.storyFlags = next;
     const triggers = this.story?.triggers ?? [];
-    const texts: string[] = [];
+    const texts: Text[] = [];
     for (const id of said) {
       const say = triggers.find((t) => t.id === id)?.say;
       if (say !== undefined) texts.push(say);

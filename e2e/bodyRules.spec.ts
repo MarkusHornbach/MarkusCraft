@@ -101,7 +101,7 @@ test('Trial 1c AC3.1: a death takes the food and says so; the next one, without 
       .toBe(false);
   };
   await die();
-  await expect(page.locator(NOTICE)).toHaveText(`${says?.food} ${says?.atFire}`);
+  await expect(page.locator(NOTICE)).toHaveText(`${says?.food.en} ${says?.atFire.en}`);
   const state = await getState(page);
   expect(state.health).toBe(6);
   expect(await food(page)).toBe(0);
@@ -110,7 +110,7 @@ test('Trial 1c AC3.1: a death takes the food and says so; the next one, without 
   // Past the protection after a respawn.
   await step(page, 5 * SECOND);
   await die();
-  await expect(page.locator(NOTICE)).toHaveText(`${says?.plain} ${says?.atFire}`);
+  await expect(page.locator(NOTICE)).toHaveText(`${says?.plain.en} ${says?.atFire.en}`);
 });
 
 test('Trial 1c AC3.2: the seventh piece of food stays in the chest, with a notice', async ({

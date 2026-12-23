@@ -4,6 +4,7 @@ import { Item } from '../../items/items';
 import { Block } from '../../world/blocks';
 import type { Story } from '../story';
 import { S1_BARROW, S1_BEACON, S1_OAK, S1_STONE, S1_WAYSTATION } from './templates';
+import { enOnlyLines, enOnlyText } from '../../text/text';
 
 /** The seed `scripts/story1Site.ts` chose (balanced terrain, normal trees). */
 export const STORY1_SEED = 22;
@@ -11,16 +12,16 @@ export const STORY1_SEED = 22;
 type BookTask = Story['book']['tasks'][number];
 
 function flagTask(id: number, chapter: number, label: string, flag: string): BookTask {
-  return { id, chapter, label, type: 'flag', target: 0, count: 1, xp: 10, flag };
+  return { id, chapter, label: enOnlyText(label), type: 'flag', target: 0, count: 1, xp: 10, flag };
 }
 
-const KEEPER = "Keeper's stone";
+const KEEPER = enOnlyText("Keeper's stone");
 
 /** The first chapter of the story mode (plan `docs/story-1-plan.md`). */
 export const STORY_1: Story = {
   id: 'story-1',
-  name: 'Beacon of Hollin Vale',
-  blurb: 'A short tale for one player, about half an hour to an hour.',
+  name: enOnlyText('Beacon of Hollin Vale'),
+  blurb: enOnlyText('A short tale for one player, about half an hour to an hour.'),
   listed: false,
   version: 1,
   seed: STORY1_SEED,
@@ -53,7 +54,7 @@ export const STORY_1: Story = {
       when: { all: [{ flag: 'stone.shore' }, { flag: 'stone.wood' }, { flag: 'stone.ridge' }] },
       set: ['stones.read'],
       once: true,
-      say: 'Far off in the vale, old stone cracks.',
+      say: enOnlyText('Far off in the vale, old stone cracks.'),
     },
     { id: 'open-barrow', when: { flag: 'stones.read' }, set: ['barrow.open'], once: true },
     {
@@ -61,7 +62,7 @@ export const STORY_1: Story = {
       when: { all: [{ flag: 'barrow.open' }, { inArea: 'barrow-hall' }] },
       set: ['barrow.entered'],
       once: true,
-      say: 'The air in the barrow is still and cold.',
+      say: enOnlyText('The air in the barrow is still and cold.'),
     },
     {
       id: 'take-blade',
@@ -70,58 +71,61 @@ export const STORY_1: Story = {
       },
       set: ['blade.taken'],
       once: true,
-      say: 'A harsh cry rolls down from Greyhorn Hill.',
+      say: enOnlyText('A harsh cry rolls down from Greyhorn Hill.'),
     },
     {
       id: 'hill-cleared',
       when: { taskDone: 1004 },
       set: ['hill.cleared'],
       once: true,
-      say: 'Greyhorn Hill falls quiet. The cup waits.',
+      say: enOnlyText('Greyhorn Hill falls quiet. The cup waits.'),
     },
     {
       id: 'light-beacon',
       when: { all: [{ flag: 'hill.cleared' }, { blockAt: 'beacon.cup', block: Block.TORCH }] },
       set: ['beacon.lit'],
       once: true,
-      say: 'The Greyhorn beacon burns again.',
+      say: enOnlyText('The Greyhorn beacon burns again.'),
     },
     {
       id: 'homecoming',
       when: { all: [{ flag: 'beacon.lit' }, { inArea: 'station' }] },
       set: ['tale.ended'],
       once: true,
-      say: 'The waystation board has changed.',
+      say: enOnlyText('The waystation board has changed.'),
     },
   ],
   signs: [
     {
       id: 'board',
       at: 'station.board',
-      title: 'Waystation board',
+      title: enOnlyText('Waystation board'),
       texts: [
         {
           if: { flag: 'tale.ended' },
-          lines: [
+          lines: enOnlyLines([
             'Someone has lit the Greyhorn beacon again.',
             'Tonight the road through Hollin Vale is safe,',
             "and the vale remembers Maren's name.",
             'Rest here as long as you like, traveller.',
             'Thank you.',
-          ],
+          ]),
         },
         {
           if: { flag: 'blade.taken' },
-          lines: ['The beacon still waits on Greyhorn Hill.', 'Mind the thornbacks on its slopes.'],
+          lines: enOnlyLines([
+            'The beacon still waits on Greyhorn Hill.',
+            'Mind the thornbacks on its slopes.',
+          ]),
         },
         {
-          lines: [
+          lines: enOnlyLines([
             'Traveller, the beacon on Greyhorn Hill is dark.',
             'Keeper Maren Ashwick left three stones in the',
             'vale: by the water, in the old wood and high',
             'on the ridge. Read them all, and her barrow',
             'will open to you. Your map knows the way.',
-          ],
+          ]),
         },
       ],
       sets: ['board.read'],
@@ -132,11 +136,11 @@ export const STORY_1: Story = {
       title: KEEPER,
       texts: [
         {
-          lines: [
+          lines: enOnlyLines([
             "I counted the boats home by the beacon's glow.",
             'Where the light failed, the water kept them.',
             'One stone of three. - M.A.',
-          ],
+          ]),
         },
       ],
       sets: ['stone.shore'],
@@ -147,12 +151,12 @@ export const STORY_1: Story = {
       title: KEEPER,
       texts: [
         {
-          lines: [
+          lines: enOnlyLines([
             'The oldest oak of this wood is hollow.',
             'I left a small comfort in its heart',
             'for whoever comes after me.',
             'One stone of three. - M.A.',
-          ],
+          ]),
         },
       ],
       sets: ['stone.wood'],
@@ -164,14 +168,14 @@ export const STORY_1: Story = {
       texts: [
         {
           if: { flag: 'stones.read' },
-          lines: ['Three stones, one name. My door is open.', '- M.A.'],
+          lines: enOnlyLines(['Three stones, one name. My door is open.', '- M.A.']),
         },
         {
-          lines: [
+          lines: enOnlyLines([
             'From here I watched the fire for forty years.',
             'Three stones, one name. Read them all.',
             'One stone of three. - M.A.',
-          ],
+          ]),
         },
       ],
       sets: ['stone.ridge'],
@@ -179,16 +183,16 @@ export const STORY_1: Story = {
     {
       id: 'note',
       at: 'barrow.note',
-      title: "Maren's note",
+      title: enOnlyText("Maren's note"),
       texts: [
-        { if: { flag: 'note.read' }, lines: ['Take the blade. Set fire in the cup.'] },
+        { if: { flag: 'note.read' }, lines: enOnlyLines(['Take the blade. Set fire in the cup.']) },
         {
-          lines: [
+          lines: enOnlyLines([
             'My blade and my last torches are yours.',
             'When the fire died, the thornbacks came back',
             'to the hill. Drive them off, then set a torch',
             "in the beacon's cup, and the vale will see it.",
-          ],
+          ]),
         },
       ],
       sets: ['note.read'],
@@ -196,16 +200,25 @@ export const STORY_1: Story = {
     {
       id: 'beacon-stone',
       at: 'beacon.stone',
-      title: 'The Greyhorn beacon',
+      title: enOnlyText('The Greyhorn beacon'),
       texts: [
-        { if: { flag: 'beacon.lit' }, lines: ['The fire burns. Go back to the waystation.'] },
-        { if: { flag: 'hill.cleared' }, lines: ['Set a torch in the cup on the pillar.'] },
         {
-          if: { flag: 'beacon.stone.read' },
-          lines: ['The cup is empty while the beasts remain.'],
+          if: { flag: 'beacon.lit' },
+          lines: enOnlyLines(['The fire burns. Go back to the waystation.']),
         },
         {
-          lines: ['Here burned the Greyhorn beacon.', 'The cup is empty while the beasts remain.'],
+          if: { flag: 'hill.cleared' },
+          lines: enOnlyLines(['Set a torch in the cup on the pillar.']),
+        },
+        {
+          if: { flag: 'beacon.stone.read' },
+          lines: enOnlyLines(['The cup is empty while the beasts remain.']),
+        },
+        {
+          lines: enOnlyLines([
+            'Here burned the Greyhorn beacon.',
+            'The cup is empty while the beasts remain.',
+          ]),
         },
       ],
       sets: ['beacon.stone.read'],
@@ -251,8 +264,8 @@ export const STORY_1: Story = {
   ],
   book: {
     chapters: [
-      { id: 1000, title: 'Hollin Vale' },
-      { id: 1001, title: 'Greyhorn Hill' },
+      { id: 1000, title: enOnlyText('Hollin Vale') },
+      { id: 1001, title: enOnlyText('Greyhorn Hill') },
     ],
     tasks: [
       flagTask(1000, 1000, 'Read the waystation board', 'board.read'),
@@ -262,7 +275,7 @@ export const STORY_1: Story = {
       {
         id: 1004,
         chapter: 1001,
-        label: 'Drive off the thornbacks',
+        label: enOnlyText('Drive off the thornbacks'),
         type: 'hunt',
         target: SpeciesId.SNARLSTUMP,
         count: 2,

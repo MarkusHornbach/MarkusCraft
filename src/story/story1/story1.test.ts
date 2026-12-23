@@ -13,7 +13,7 @@ import { checkStory } from '../check';
 import { type Condition, eachCondition } from '../conditions';
 import { listedStories, STORIES, storyById } from '../story';
 import { STORY_1 } from './story1';
-import { english } from '../../text/text';
+import { english, enOnlyText } from '../../text/text';
 
 /** Labels at most (the adventure's longest is 25; the tracker cuts with an ellipsis). */
 
@@ -33,12 +33,12 @@ function conditions(): Condition[] {
 
 /** Every text a player reads: name, blurb, sign titles and lines, notices, labels. */
 function texts(): string[] {
-  const out = [STORY_1.name, STORY_1.blurb ?? ''];
+  const out = [STORY_1.name.en, STORY_1.blurb?.en ?? ''];
   for (const s of STORY_1.signs ?? []) {
-    out.push(s.title ?? '');
-    for (const v of s.texts) out.push(...v.lines);
+    out.push(s.title?.en ?? '');
+    for (const v of s.texts) out.push(...v.lines.en);
   }
-  for (const t of STORY_1.triggers) if (t.say) out.push(t.say);
+  for (const t of STORY_1.triggers) if (t.say) out.push(t.say.en);
   for (const c of STORY_1.book.chapters) out.push(english(c.title));
   for (const t of STORY_1.book.tasks) out.push(english(t.label));
   return out;
@@ -111,21 +111,22 @@ describe('the chapter story-1 (Story 1b)', () => {
     const longestLabel = Math.max(...PROGRESS_TABLES.tasks.map((t) => english(t.label).length));
     const longestTitle = Math.max(...PROGRESS_TABLES.chapters.map((c) => english(c.title).length));
     for (const s of STORY_1.signs ?? []) {
-      expect((s.title ?? '').length, s.id).toBeLessThanOrEqual(SIGN_TITLE_MAX);
+      expect((s.title?.en ?? '').length, s.id).toBeLessThanOrEqual(SIGN_TITLE_MAX);
       for (const v of s.texts) {
-        expect(v.lines.length, s.id).toBeLessThanOrEqual(SIGN_LINES_MAX);
-        expect(v.lines.join('\n').length, s.id).toBeLessThanOrEqual(SIGN_TEXT_MAX);
-        for (const line of v.lines) expect(line.length, line).toBeLessThanOrEqual(SIGN_LINE_CHARS);
+        expect(v.lines.en.length, s.id).toBeLessThanOrEqual(SIGN_LINES_MAX);
+        expect(v.lines.en.join('\n').length, s.id).toBeLessThanOrEqual(SIGN_TEXT_MAX);
+        for (const line of v.lines.en)
+          expect(line.length, line).toBeLessThanOrEqual(SIGN_LINE_CHARS);
       }
     }
     for (const t of STORY_1.triggers) {
-      if (t.say) expect(t.say.length, t.id).toBeLessThanOrEqual(STORY_SAY_MAX);
+      if (t.say) expect(t.say.en.length, t.id).toBeLessThanOrEqual(STORY_SAY_MAX);
     }
     for (const t of STORY_1.book.tasks)
       expect(english(t.label).length, english(t.label)).toBeLessThanOrEqual(longestLabel);
     for (const c of STORY_1.book.chapters)
       expect(english(c.title).length, english(c.title)).toBeLessThanOrEqual(longestTitle);
-    expect((STORY_1.blurb ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
+    expect((STORY_1.blurb?.en ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
     for (const text of texts()) expect(text, text).toMatch(/^[A-Za-z0-9 .,'!?:;-]*$/);
   });
 
@@ -152,7 +153,7 @@ describe('the chapter story-1 (Story 1b)', () => {
   });
 
   it('Story 1b: checkStory refuses a blurb over the limit and a listed story without one', () => {
-    const long = { ...STORY_1, blurb: 'x'.repeat(STORY_BLURB_MAX + 1) };
+    const long = { ...STORY_1, blurb: enOnlyText('x'.repeat(STORY_BLURB_MAX + 1)) };
     expect(checkStory(long).errors.some((e) => e.includes('blurb'))).toBe(true);
     const bare = { ...STORY_1, listed: true, blurb: undefined };
     expect(checkStory(bare).errors).toContain('a listed story needs a blurb');

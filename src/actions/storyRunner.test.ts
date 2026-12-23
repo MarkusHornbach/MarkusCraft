@@ -14,6 +14,7 @@ import {
   sessionStoryOf,
   storyConditionContext,
 } from './storyRunner';
+import { english, enOnlyText } from '../text/text';
 
 const NO_BLOCKS = { blockAt: () => null };
 const ENV = { mode: () => 'gathering' as const, progress: () => EMPTY_PROGRESS };
@@ -67,11 +68,11 @@ describe('the list form of stepStory (Story rooms a, decision 3)', () => {
 
   it('Story rooms a: saidIds names the triggers of said, in order', () => {
     const says: Trigger[] = [
-      { id: 'a', when: { always: true }, set: ['a'], say: 'A' },
-      { id: 'b', when: { flag: 'a' }, set: ['b'], say: 'B' },
+      { id: 'a', when: { always: true }, set: ['a'], say: enOnlyText('A') },
+      { id: 'b', when: { flag: 'a' }, set: ['b'], say: enOnlyText('B') },
     ];
     const step = stepStory(says, loadedState([], says), ctx(MEADOW));
-    expect(step.said).toEqual(['A', 'B']);
+    expect(step.said.map(english)).toEqual(['A', 'B']);
     expect(step.saidIds).toEqual(['a', 'b']);
   });
 });
@@ -99,7 +100,7 @@ describe('the story runner (Story rooms a 6.1)', () => {
     const cell = { x: m.from[0], y: m.from[1], z: m.from[2] };
     const first = runner.read(cell, AWAY);
     expect(first.index).toBe(1);
-    expect(first.view?.lines).toEqual(['Test text: visit the meadow first.']);
+    expect(first.view?.lines.en).toEqual(['Test text: visit the meadow first.']);
     expect(first.step?.changes).toEqual([{ flag: 'sign.read', set: true }]);
     // Again: no change, the same variant.
     expect(runner.read(cell, AWAY).step).toBeNull();
@@ -119,9 +120,9 @@ describe('the story runner (Story rooms a 6.1)', () => {
   it('Story rooms a: signView shows the variant of an index, else nothing is written', () => {
     const sign = KIT_ALL.signs?.[0];
     if (!sign) throw new Error('sign');
-    expect(signView(sign, 0).lines).toEqual(['Test text: the gate will open now.']);
-    expect(signView(sign, -1).lines).toEqual([SIGN_NOTHING]);
-    expect(signView(sign, 7).lines).toEqual([SIGN_NOTHING]);
+    expect(signView(sign, 0).lines.en).toEqual(['Test text: the gate will open now.']);
+    expect(signView(sign, -1).lines).toEqual(SIGN_NOTHING);
+    expect(signView(sign, 7).lines).toEqual(SIGN_NOTHING);
   });
 
   it('Story rooms a decision 12: the state is handed across and restored whole', () => {

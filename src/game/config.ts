@@ -1032,6 +1032,16 @@ export const GUIDE_HINT_MAX = 200;
 /** The writing rule (`src/story/plainText.ts`): sentence length in words, word length in letters. */
 export const PLAIN_SENTENCE_WORDS = 15;
 export const PLAIN_WORD_LETTERS = 12;
+/** The German writing rule: lower-case words, capitalized words (without a hyphen), commas in a sentence. */
+export const PLAIN_WORD_LETTERS_DE = 14;
+export const PLAIN_NOUN_LETTERS_DE = 18;
+export const PLAIN_COMMAS_DE = 1;
+/** A German text may be a fifth longer than the English limit. */
+export function germanMax(max: number): number {
+  return Math.floor((max * 6) / 5);
+}
+/** A chapter's title and a task's label in German: the adventure's longest label has 31. */
+export const STORY_TITLE_MAX_DE = 32;
 /**
  * The chapter panel waits while the player took damage in this many milliseconds of
  * simulation time, or a hostile creature is aggroed on them (a conservative feel value).

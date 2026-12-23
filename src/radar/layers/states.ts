@@ -6,7 +6,7 @@ import type { ProgressOutcome } from '../../progress/progress';
 import type { Task } from '../../progress/tables';
 import { MAP_LAYERS, type LayerView, type MapLayer } from './catalogue';
 import { evalRule, type MapContext } from './rules';
-import { type Shown, type TextFn, t, tableText } from '../../text/text';
+import { type Shown, type TextFn, t } from '../../text/text';
 
 /** `hidden`: no legend row, not drawn; `revealed`: a toggle; `forced`: drawn always. */
 export type LayerStateKind = 'hidden' | 'revealed' | 'forced';
@@ -157,7 +157,10 @@ export function newOnMapText(
   layers: readonly MapLayer[] = MAP_LAYERS,
 ): Shown | null {
   if (keys.length === 0) return null;
-  const labels = keys.map((k) => tableText(layers.find((l) => l.key === k)?.label ?? k));
+  const labels = keys.map((k) => {
+    const layer = layers.find((l) => l.key === k);
+    return layer ? t(layer.label) : k;
+  });
   return t(NEW_ON_MAP, labels.join(', '));
 }
 

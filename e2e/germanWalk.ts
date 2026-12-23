@@ -3,6 +3,9 @@
 import type { Page } from '@playwright/test';
 import { Item } from '../src/items/items';
 import { CHAPTERS, TASKS } from '../src/progress/tables';
+import { layoutOf } from '../src/story/baseLayout';
+import { signCell } from '../src/story/signs';
+import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { Block } from '../src/world/blocks';
 import { expect } from './fixtures';
 import {
@@ -10,6 +13,7 @@ import {
   give,
   openGame,
   openMenu,
+  setPlayer,
   step,
   submit,
   untilFrames,
@@ -198,4 +202,74 @@ export async function walkPad(page: Page, lang: Lang, _touch: boolean, visit: Vi
     await tab(name);
     await visit(`Creative, ${name}`);
   }
+}
+
+/** Opens a story's lab world as a player does (a test page has a fixed size, no phone's). */
+async function openStory(page: Page, id: string, lang: Lang, touch: boolean): Promise<void> {
+  await storeSettings(page);
+  if (touch) await withoutFullscreen(page);
+  await page.goto(`/?lab=${id}&lang=${lang}`);
+  await untilReady(page);
+  const play = page.locator('.pause-screen .play-button');
+  await (touch ? play.tap() : play.click());
+  await page.waitForFunction(() => !window.__mc.getState().paused);
+}
+
+/** Opens the inventory with the bag button or its key. */
+async function openBag(page: Page, touch: boolean): Promise<void> {
+  if (touch) await page.locator('.touch-bag').tap();
+  else await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('inventory');
+}
+
+/** The quest book's open tasks, each with its description and its three hints. */
+async function walkTasks(page: Page, name: string, visit: Visit): Promise<void> {
+  await page.locator('.inventory-tab[data-tab="tasks"]').click();
+  await expect.poll(async () => (await getState(page)).ui.tab).toBe('tasks');
+  const rows = page.locator('.tasks-rows .task-row');
+  for (let i = 0; i < (await rows.count()); i++) {
+    await rows.nth(i).click();
+    const hint = page.locator('.tasks-hint-button');
+    while ((await hint.count()) > 0) await hint.click();
+    await visit(`${name}, task ${i + 1}`);
+  }
+}
+
+/**
+ * Story 3's trial as a player meets it: the first page, the quest book, a slate's two pages,
+ * a cut stone and the notice after a death; it ends in the open quest book.
+ */
+export async function walkTrial(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+  await openStory(page, 'trial', lang, touch);
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
+  await visit('trial, first page');
+  await page.locator('.guide-close').click();
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
+  for (const id of ['trial-slate', 'gate-stone']) {
+    const sign = STORY_3_TRIAL.signs?.find((s) => s.id === id);
+    const cell = sign && signCell(sign, layoutOf(STORY_3_TRIAL));
+    if (!cell) throw new Error(id);
+    const [x, y, z] = cell;
+    await setPlayer(page, { x: x - 1.5, y: y - 1, z: z + 0.5, mode: 'walk' });
+    expect(await submit(page, { kind: 'read', x, y, z })).toBe(true);
+    await visit(id);
+    if (id === 'trial-slate') {
+      await page.locator('.sign-turn').click();
+      await visit(`${id}, second page`);
+    }
+    await page.locator('.sign-close').click();
+  }
+  await page.evaluate(() => window.__mc.hurt('fall', 60));
+  await expect.poll(async () => (await getState(page)).dead, { timeout: 30_000 }).toBe(false);
+  await expect(page.locator('.pickup-notice')).toHaveClass(/visible/);
+  await visit('trial, after a death');
+  await openBag(page, touch);
+  await walkTasks(page, 'trial', visit);
+}
+
+/** Story 2: the quest book's first chapter (its other pages: `expectStoryFits`). */
+export async function walkStory2(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+  await openStory(page, 'story2-a', lang, touch);
+  await openBag(page, touch);
+  await walkTasks(page, 'story 2', visit);
 }

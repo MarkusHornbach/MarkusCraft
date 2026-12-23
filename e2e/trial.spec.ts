@@ -30,6 +30,7 @@ import { BUTTON, Pad, focusOn, installFakePads } from './gamepad';
 import { untilReady } from './labHelpers';
 import { TOUCH_DEVICE } from './touch';
 import { beatYard } from './yard';
+import { english } from '../src/text/text';
 
 type At = readonly [number, number, number];
 
@@ -101,7 +102,7 @@ test('Trial 1f AC6.6, AC6.7: the "Story" entry and the link start the same trial
   await openMenu(page);
   await page.locator('.world-tales-button').click();
   const card = page.locator('.world-tale[data-story="story-3-trial"]');
-  await expect(card.locator('.world-tale-name')).toHaveText(STORY_3_TRIAL.name);
+  await expect(card.locator('.world-tale-name')).toHaveText(english(STORY_3_TRIAL.name));
   await expect(card.locator('.world-tale-blurb')).toHaveText(BLURB);
   await card.locator('.world-tale-start').click();
   await untilPlaying(page);
@@ -151,12 +152,12 @@ test("Trial 1f AC6.3: mouse: the button turns a slate's page; used again, the sl
     expect((await ui(page)).screen).toBe('sign');
   };
   await open();
-  expect((await ui(page)).sign).toMatchObject({ title: slate.title, lines: place, page: 1 });
+  expect((await ui(page)).sign).toMatchObject({ title: slate.title?.en, lines: place.en, page: 1 });
   await page.locator(TURN).click();
   // A torch is in the bar: the newest word speaks of it.
   expect((await ui(page)).sign).toMatchObject({
     title: NEWEST_TITLE.en,
-    lines: WITH_TORCH.lines,
+    lines: WITH_TORCH.lines.en,
     page: 2,
   });
   await expect(page.locator('.sign-title')).toHaveText(NEWEST_TITLE.en);
@@ -235,7 +236,7 @@ test('Trial 1f: the whole trial: the sketch, the count, the lamps, the way under
   // The first slate, its newest word without a torch; then Merrin's sketch and its three marks.
   await read(page, 'trial-slate', -3, 0);
   await page.locator(TURN).click();
-  expect((await ui(page)).sign?.lines).toEqual(WITHOUT.lines);
+  expect((await ui(page)).sign?.lines).toEqual(WITHOUT.lines.en);
   await page.keyboard.press('Escape');
   const marks = async (): Promise<number> => {
     await page.keyboard.press('KeyM');
@@ -270,7 +271,7 @@ test('Trial 1f: the whole trial: the sketch, the count, the lamps, the way under
   await submit(page, { kind: 'selectSlot', slot: planks });
   await read(page, 'yard-slate', -3, 0);
   const [answer, before] = signOf('yard-slate').texts;
-  expect((await ui(page)).sign?.lines).toEqual(before.lines);
+  expect((await ui(page)).sign?.lines).toEqual(before.lines.en);
   await page.keyboard.press('Escape');
   for (const { place, stood } of COUNT_PLACES) {
     if (!stood) continue;
@@ -283,7 +284,7 @@ test('Trial 1f: the whole trial: the sketch, the count, the lamps, the way under
   expect(door.progress?.done).toEqual([1000]);
   expect(door.progress?.level).toBe(3);
   await read(page, 'yard-slate', -3, 0);
-  expect((await ui(page)).sign?.lines).toEqual(answer.lines);
+  expect((await ui(page)).sign?.lines).toEqual(answer.lines.en);
   await page.keyboard.press('Escape');
 
   // The Lamp Walk: a torch in each cup.
@@ -315,7 +316,7 @@ test('Trial 1f: the whole trial: the sketch, the count, the lamps, the way under
   expect(end.dead).toBe(false);
   await expect
     .poll(async () => (await step(page, SOON), (await ui(page)).guide?.text))
-    .toBe(STORY_3_TRIAL.book.ending);
+    .toBe(STORY_3_TRIAL.book.ending?.en);
   expect(await getBlock(page, ...cellOf('yard.door'))).toBe(Block.AIR);
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
 });

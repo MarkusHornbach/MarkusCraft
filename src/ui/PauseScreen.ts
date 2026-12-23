@@ -102,10 +102,8 @@ export interface PauseScreenOptions {
   onRestart: (via: InputMode | null) => void;
   /** "Dev tools" in a lab world (Lab 1b), inside the click: back to play with the panel. */
   onDevTools: (via: InputMode | null) => void;
-  /** Language 1b: the row "Language / Sprache" is offered; without it there is none. */
-  offerLanguage?: boolean;
   /** Another language was chosen: the page reloads in it. */
-  onLanguage?: (language: Language) => void;
+  onLanguage: (language: Language) => void;
 }
 
 /** "1.5×", "1,5×" in German. */
@@ -233,7 +231,7 @@ export class PauseScreen {
     this.settingsSection = settings;
     settings.appendChild(element('h2', 'pause-heading', t(SETTINGS)));
     const change = (): void => options.onSettingsChange({ ...this.settings });
-    if (options.offerLanguage) settings.appendChild(this.languageRow(options));
+    settings.appendChild(this.languageRow(options));
     const renderDistance = this.slider({
       id: 'setting-render-distance',
       label: t({ en: 'Render distance', de: 'Sichtweite' }),
@@ -812,7 +810,7 @@ export class PauseScreen {
       choice.setAttribute('role', 'radio');
       choice.setAttribute('aria-checked', String(chosen));
       choice.addEventListener('click', () => {
-        if (!chosen) options.onLanguage?.(language);
+        if (!chosen) options.onLanguage(language);
       });
       this.languageButtons.push(choice);
       group.appendChild(choice);

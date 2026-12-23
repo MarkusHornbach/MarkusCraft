@@ -18,7 +18,7 @@ import {
 import { EMPTY_PROGRESS, completeProgress, noticeTextsFor } from './guideTestHelpers';
 import { PROGRESS_TABLES } from './tables';
 import { noticeTexts } from './view';
-import { english } from '../text/text';
+import { english, raw } from '../text/text';
 
 const T = storyTables(KIT_GUIDE);
 
@@ -49,7 +49,7 @@ describe('Guide 1a AC2: the pages', () => {
   });
 
   it('the content: title, intro, task titles; finished chapters add each description', () => {
-    const c = guideContent({ kind: 'chapter', chapter: 1000 }, T, 'Story');
+    const c = guideContent({ kind: 'chapter', chapter: 1000 }, T, raw('Story'));
     expect(c?.title).toBe('Test chapter: first');
     expect(c?.tasks.map((t) => t.label)).toEqual([
       'Test task: visit the meadow',
@@ -59,16 +59,16 @@ describe('Guide 1a AC2: the pages', () => {
     const finished = guideContent(
       { kind: 'chapter', chapter: 1000, finished: true },
       T,
-      'Story',
+      raw('Story'),
       true,
     );
     expect(finished?.tasks[0].about).toBe('Walk to the meadow. It lies south of the start.');
-    expect(guideContent({ kind: 'ending' }, T, 'Story')).toEqual({
+    expect(guideContent({ kind: 'ending' }, T, raw('Story'))).toEqual({
       title: 'Story',
-      text: KIT_GUIDE.book.ending,
+      text: KIT_GUIDE.book.ending?.en,
       tasks: [],
     });
-    expect(guideContent({ kind: 'ending' }, PROGRESS_TABLES, 'x')).toBeNull();
+    expect(guideContent({ kind: 'ending' }, PROGRESS_TABLES, raw('x'))).toBeNull();
     expect(newChapterText({ kind: 'chapter', chapter: 1001 }, T)).toBe(
       'New chapter: Test chapter: second',
     );
@@ -118,7 +118,7 @@ describe('Guide 1a AC4: hints', () => {
     expect(view.enabled).toBe(true);
     expect(view.open).toEqual({ id: 1000 });
     expect(view.tasks[0].button).toBe('Hint (2 of 3)');
-    expect(view.tasks[0].hints).toEqual([KIT_GUIDE.book.tasks[0].hints?.[0]]);
+    expect(view.tasks[0].hints).toEqual([KIT_GUIDE.book.tasks[0].hints?.[0].en]);
     expect(view.tasks[1].button).toBe('Hint (1 of 3)');
     const full = guideBookView(EMPTY_PROGRESS, T, new Set([1, 2, 3].map((l) => hintFlag(1000, l))));
     expect(full.tasks[0].button).toBeNull();
