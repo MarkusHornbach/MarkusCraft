@@ -24,7 +24,7 @@ Plan: `docs/language-1-plan.md`, sections 5 to 7. Branch `claude/laughing-euler-
 | AC2.3 | met    | `e2e/german.spec.ts`, two tests                                                                                                 |
 | AC2.4 | met    | the same file, `src/text/text.test.ts`; no reference changed                                                                    |
 | AC2.5 | met    | `expectFits` in `e2e/german.ts`                                                                                                 |
-| AC3.1 | met    | `e2e/german.spec.ts`, three walks; equal texts must be on the list `SAME`                                                       |
+| AC3.1 | met    | `e2e/german.spec.ts`, four walks; equal texts must be on the list `SAME`                                                        |
 | AC3.2 | met    | the same walks: menus and world by mouse and touch, the later screens (chapters 1 to 8, map, controller, Creative) at 960 × 540 |
 | AC3.3 | met    | `e2e/mpLanguage.spec.ts`                                                                                                        |
 | AC3.4 | met    | `e2e/german.spec.ts`; left out: ids, creation and play time                                                                     |
@@ -55,7 +55,14 @@ For `main` (`2c2f051`, run 51309078019, dispatched by this session): green, 742 
 
 ## The deferred tests
 
-@@DEFERRED@@
+The gate deferred 518 browser tests (107 spec files) and 8 slow unit files.
+
+- **Unit files:** run in the session, all green (56 tests).
+- **Browser tests:** two `repeat.yml` runs on `e130044`, 51319275863 and 51319279342. Four tests were red, all of them tests of this part's making,
+  none a fault of the game:
+  - three in `e2e/trial.spec.ts` compared the slate's title with the two-language text instead of its English side;
+  - one walk in `e2e/german.spec.ts` ran into its 2-minute limit on CI. It is now two walks, and pictures are only taken outside CI.
+- **After the fix**, both spec files ran again on the pull request's final code; the run is linked in the pull request.
 
 ## Feel values chosen as constants
 

@@ -4,7 +4,7 @@ import { LOOKS } from '../src/player/looks';
 import { expect, test } from './fixtures';
 import { createWorld, openGame, openMenu, pauseWithMouse, submit } from './game';
 import { expectFits, visibleTexts } from './german';
-import { type Lang, type Visit, walkLate, walkMenus, walkWorld } from './germanWalk';
+import { type Lang, type Visit, walkBook, walkMenus, walkPad, walkWorld } from './germanWalk';
 import { TOUCH_DEVICE } from './touch';
 
 const row = '.pause-screen .language-row';
@@ -58,7 +58,7 @@ const PART_1C = /\[world-tale-(name|blurb)\]$/;
 /** Numbers, codes, builds and addresses: no letters that make a word. */
 const NO_WORDS = /^[^A-Za-zÄÖÜäöüß]*$/;
 
-const WALKS = { menus: walkMenus, world: walkWorld, late: walkLate } as const;
+const WALKS = { menus: walkMenus, world: walkWorld, book: walkBook, pad: walkPad } as const;
 
 /** Every text of each stop of a walk. */
 async function textsOf(page: Page, walk: keyof typeof WALKS, lang: Lang) {
@@ -71,16 +71,17 @@ async function textsOf(page: Page, walk: keyof typeof WALKS, lang: Lang) {
   return stops;
 }
 
-/** Every text fits its box, and a picture of the stop for whoever looks at the run. */
+/** Every text fits its box; outside CI (slow there, seen by nobody) also a picture of the stop. */
 function fits(page: Page): Visit {
   return async (screen) => {
     await expectFits(page, screen);
+    if (process.env.CI) return;
     const name = `${screen.replace(/[^A-Za-z]+/g, '-')}.png`;
     await page.screenshot({ path: test.info().outputPath(name) });
   };
 }
 
-for (const walk of ['menus', 'world', 'late'] as const) {
+for (const walk of ['menus', 'world', 'book', 'pad'] as const) {
   test(`AC3.1: no English text is left on a German page (${walk})`, async ({ browser }) => {
     test.setTimeout(180_000);
     const [english, german] = await Promise.all(

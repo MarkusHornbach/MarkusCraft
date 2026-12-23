@@ -147,13 +147,12 @@ export async function walkWorld(page: Page, lang: Lang, touch: boolean, visit: V
 
 /**
  * A world far along, in test mode: a refused craft, each chapter's tasks, the map with its
- * legend, Creative's palette and notes, and the controller's hints and list of controls.
+ * legend.
  */
-export async function walkLate(page: Page, lang: Lang, _touch: boolean, visit: Visit) {
+export async function walkBook(page: Page, lang: Lang, _touch: boolean, visit: Visit) {
   const tab = (name: string) => page.locator(`.inventory-tab[data-tab="${name}"]`).click();
   const shows = (name: string) =>
     expect.poll(async () => (await getState(page)).ui.screen).toBe(name);
-  await installFakePads(page);
   await openGame(page, { mode: 'gathering', progress: 'fresh', health: 'on', lang });
   await page.evaluate(() => window.__mc.clearInventory());
   await give(page, IRON_PICKAXE, 1);
@@ -173,9 +172,15 @@ export async function walkLate(page: Page, lang: Lang, _touch: boolean, visit: V
   await step(page, 2);
   await untilFrames(page, 3);
   await visit('map');
-  await page.keyboard.press('Escape');
-  await shows('play');
+}
 
+/** The controller's hints on a world and its inventory, then Creative's palette and notes. */
+export async function walkPad(page: Page, lang: Lang, _touch: boolean, visit: Visit) {
+  const tab = (name: string) => page.locator(`.inventory-tab[data-tab="${name}"]`).click();
+  const shows = (name: string) =>
+    expect.poll(async () => (await getState(page)).ui.screen).toBe(name);
+  await installFakePads(page);
+  await openGame(page, { mode: 'gathering', progress: 'fresh', health: 'on', lang });
   const pad = new Pad(page);
   await pad.connect();
   await visit('playing with a controller');
