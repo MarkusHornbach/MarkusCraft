@@ -24,7 +24,7 @@ import {
   StoryRunner,
 } from '../actions/storyRunner';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
-import { StoryBlocks, blockAtCells } from '../story/blockLookup';
+import { StoryBlocks, blockAtCells, storyCell } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
 import { hostileRulesOf } from '../story/rules';
 import { storyById } from '../story/story';
@@ -91,6 +91,8 @@ import type { Connection } from './transport';
 import type { HelpText } from '../text/text';
 
 const NO_EVENTS: readonly ProgressEvent[] = Object.freeze([]);
+/** The author of blocks no player set (`blocks.by`): the ids of players start at 1. */
+const NOBODY = 0;
 const NO_FLAGS: ReadonlySet<string> = new Set<string>();
 
 /**
@@ -385,11 +387,11 @@ export class HostSession {
         ? blockAtCells({ triggers: config.triggers, signs: config.signs?.list }, layout)
         : [];
       this.storyBlocks = new StoryBlocks(options.world, layout, cells);
-      const storyBlocks = this.storyBlocks;
       const env = {
         mode: () => this.o.mode,
         progress: () => this.book,
-        cell: (x: number, y: number, z: number) => storyBlocks.blockAt([x, y, z]),
+        // As alone: no chunk is generated for a door or a plate far from the host.
+        cell: (x: number, y: number, z: number) => storyCell(options.world, layout, x, y, z),
         placed: (x: number, y: number, z: number) => isEditedCell(options.world.edits, x, y, z),
       };
       this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
@@ -1016,10 +1018,7 @@ export class HostSession {
     let hit = false;
     let beaten: number | null = null;
     if (result.ok) {
-      for (const c of result.blocks) {
-        this.o.world.setBlock(c.x, c.y, c.z, c.id);
-        this.reader.noteEdit(c.x, c.y, c.z, c.id);
-      }
+      this.setBlocks(result.blocks);
       if (result.blocks.length > 0) {
         if (member !== this.self) this.roster.noteEdit(member.id);
         this.sendBlocks(result.blocks, member.id);
@@ -1516,8 +1515,8 @@ export class HostSession {
 
   /**
    * Reports a settle (decision 8): the host's screen, then exactly one `flags` to every
-   * guest, the story camps (decision 10), then the book (one `progress` at most) and the
-   * records. A settle that changed no flag sends nothing.
+   * guest, the story camps (decision 10), the appearing blocks, then the book (one `progress`
+   * at most) and the records. A settle that changed nothing sends nothing.
    */
   private endStory(batch: StoryBatch): void {
     const story = this.story;
@@ -1533,7 +1532,21 @@ export class HostSession {
       }
       this.syncStoryCamps();
     }
+    this.appear(batch.actor);
     this.reportProgress(batch.actor, batch.book, batch.outcomes, batch.changed);
+  }
+
+  /**
+   * Story 3 H1: the story's appearing blocks follow the settle just made, as alone: ordinary
+   * edits of the host's world, told as an ordinary `blocks` (by nobody: no figure swings its
+   * arm). A cell a player of the room stands in waits for a later settle.
+   */
+  private appear(actor: Member): void {
+    const changes = this.story?.appear(this.storyPlayer(actor)) ?? [];
+    if (changes.length === 0) return;
+    this.setBlocks(changes);
+    this.sendBlocks(changes, NOBODY);
+    this.o.listener.onBlocks(changes);
   }
 
   /** Decision 10: the room's sim holds the camps whose condition holds now. */
@@ -1609,6 +1622,14 @@ export class HostSession {
   /** Leaf decay (Camp 1a): placed leaves and story placements never decay. */
   private readonly keepLeaf = (x: number, y: number, z: number): boolean =>
     isEditedCell(this.o.world.edits, x, y, z) || (this.story?.inPlacement(x, y, z) ?? false);
+
+  /** Sets blocks in the host's world; its reader's cached chunks follow. */
+  private setBlocks(changes: readonly BlockChange[]): void {
+    for (const c of changes) {
+      this.o.world.setBlock(c.x, c.y, c.z, c.id);
+      this.reader.noteEdit(c.x, c.y, c.z, c.id);
+    }
+  }
 
   private sendBlocks(changes: readonly BlockChange[], by: number = this.self.id): void {
     if (changes.length === 0) return;
