@@ -155,7 +155,7 @@ test("Trial 1f AC6.3: mouse: the button turns a slate's page; used again, the sl
   await page.locator(TURN).click();
   // A torch is in the bar: the newest word speaks of it.
   expect((await ui(page)).sign).toMatchObject({
-    title: NEWEST_TITLE,
+    title: NEWEST_TITLE.en,
     lines: WITH_TORCH.lines,
     page: 2,
   });
@@ -199,7 +199,7 @@ test.describe('touch', () => {
     const box = await page.locator(TURN).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
     await page.locator(TURN).tap();
-    expect((await ui(page)).sign).toMatchObject({ title: NEWEST_TITLE, page: 2 });
+    expect((await ui(page)).sign).toMatchObject({ title: NEWEST_TITLE.en, page: 2 });
     await page.locator('.sign-close').tap();
     expect((await ui(page)).screen).toBe('play');
   });
@@ -220,7 +220,7 @@ test("Trial 1f AC6.3: controller: LT reads, the D-pad reaches the button, A turn
   await focusOn(page, pad, TURN);
   expect((await ui(page)).focus).toBe(PAGE);
   await pad.tap(BUTTON.A);
-  expect((await ui(page)).sign).toMatchObject({ title: NEWEST_TITLE, page: 2 });
+  expect((await ui(page)).sign).toMatchObject({ title: NEWEST_TITLE.en, page: 2 });
   await pad.tap(BUTTON.B);
   await step(page, 1);
   expect((await ui(page)).screen).toBe('play');
