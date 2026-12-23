@@ -112,7 +112,7 @@ export function recipeNames(recipes: readonly number[]): Shown {
 /** The line of a task the world cannot give (Phase 9 part E1). */
 export const NEEDS_LOOT_WORLD: Text = {
   en: 'Needs a world with loot chests',
-  de: 'Braucht eine Welt mit Beutetruhen',
+  de: 'Nur mit Beute',
 };
 
 /**

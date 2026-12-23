@@ -34,7 +34,7 @@ export const CLASSIC_GEN: WorldGen = { version: 1 };
 
 export const TERRAIN_LABELS: Record<TerrainShape, Text> = {
   flat: { en: 'Flat', de: 'Flach' },
-  balanced: { en: 'Balanced', de: 'Ausgewogen' },
+  balanced: { en: 'Balanced', de: 'Mittel' },
   hilly: { en: 'Hilly', de: 'Hügelig' },
 };
 export const TREE_LABELS: Record<TreeDensity, Text> = {

@@ -70,6 +70,10 @@ export async function expectFits(page: Page, screen: string): Promise<void> {
       if (r.left < -1 || r.right > innerWidth + 1) report('is outside the view');
       if (vertical && (r.top < -2 || r.bottom > innerHeight + 2)) report('is outside the view');
       const inButton = parent.closest('button.menu-button, button.play-button, button.inv-tab');
+      const around = parent.closest('button')?.getBoundingClientRect();
+      if (around && (r.left < around.left - 1 || r.right > around.right + 1)) {
+        report('runs out of its button');
+      }
       if (inButton && r.height > 1.7 * Number.parseFloat(getComputedStyle(parent).lineHeight)) {
         report('breaks into lines');
       }
@@ -84,7 +88,7 @@ export async function expectFits(page: Page, screen: string): Promise<void> {
     }
     return [...new Set(found)];
   }, MAY_BE_CUT);
-  expect(problems, screen).toEqual([]);
+  expect.soft(problems, screen).toEqual([]);
 }
 
 /** Every text a player sees or hears: visible words, placeholders, tooltips, spoken labels. */

@@ -82,7 +82,7 @@ export class SplitPicker {
     const back = button('menu-button split-back', t(BACK));
     back.dataset.padBack = '';
     onActivate(back, (via) => options.onBack(via));
-    this.choose = button('menu-button split-choose', t({ en: 'Choose slot', de: 'Feld wählen' }));
+    this.choose = button('menu-button split-choose', t({ en: 'Choose slot', de: 'Platz wählen' }));
     this.choose.dataset.padDefault = '';
     onActivate(this.choose, () => options.onChoose(this.value));
     actions.append(back, this.choose);

@@ -10,7 +10,7 @@ import { type Text, raw, t } from '../text/text';
 
 const TEXT_CHANGED: Text = { en: 'The stack has changed', de: 'Der Stapel hat sich geändert' };
 const PROBLEMS: Record<SomeProblem, Text> = {
-  occupied: { en: 'Another item is in that slot', de: 'In diesem Feld liegt etwas anderes' },
+  occupied: { en: 'Another item is in that slot', de: 'Auf diesem Platz liegt etwas anderes' },
   full: { en: 'That stack is full', de: 'Dieser Stapel ist voll' },
 };
 

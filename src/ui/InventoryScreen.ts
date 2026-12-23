@@ -65,15 +65,15 @@ export interface InventoryScreenOptions {
   onPage: (target: GuideTarget) => void;
 }
 
-const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Feld ${n}` };
+const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Platz ${n}` };
 const HINTS: Record<GameMode, Text> = {
   gathering: {
     en: 'Choose a slot, then another slot to move its items there. The bin throws them away.',
-    de: 'Wähle ein Feld, dann ein zweites, um den Inhalt dorthin zu legen. Der Mülleimer wirft ihn weg.',
+    de: 'Wähle einen Platz, dann einen zweiten, um den Inhalt dorthin zu legen. Der Mülleimer wirft ihn weg.',
   },
   creative: {
     en: 'Choose a block to put it into the selected slot of the bar.',
-    de: 'Wähle einen Block, um ihn ins gewählte Feld der Leiste zu legen.',
+    de: 'Wähle einen Block, um ihn auf den gewählten Platz der Leiste zu legen.',
   },
 };
 const TITLES: Record<GameMode, Text> = {

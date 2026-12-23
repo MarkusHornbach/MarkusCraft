@@ -401,8 +401,14 @@
     },
     {
       "area": "text",
-      "paths": ["src/text/**", "src/ui/**", "src/testing/language.ts", "e2e/german.ts"],
-      "specs": ["e2e/german.spec.ts"],
+      "paths": [
+        "src/text/**",
+        "src/ui/**",
+        "src/testing/language.ts",
+        "e2e/german.ts",
+        "e2e/germanWalk.ts"
+      ],
+      "specs": ["e2e/german.spec.ts", "e2e/mpLanguage.spec.ts"],
       "rank": 1
     },
     {

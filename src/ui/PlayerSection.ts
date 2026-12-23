@@ -165,9 +165,7 @@ export class PlayerSection {
       const choice = Number(b.dataset.look);
       const shows = choice === LOOK_AUTOMATIC ? this.automatic : choice;
       const name =
-        choice === LOOK_AUTOMATIC
-          ? t({ en: 'Automatic', de: 'Automatisch' })
-          : raw(lookById(choice).name);
+        choice === LOOK_AUTOMATIC ? t({ en: 'Automatic', de: 'Auto' }) : raw(lookById(choice).name);
       const label = t(
         LOOK_LABEL,
         choice === LOOK_AUTOMATIC ? `${name} (${lookById(shows).name})` : name,

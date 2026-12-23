@@ -1,0 +1,189 @@
+// A walk through the screens of the game, the same in both languages (Language 1b): the
+// German spec looks at every stop, by mouse at 960 × 540 and by touch at 640 × 360.
+import type { Page } from '@playwright/test';
+import { Item } from '../src/items/items';
+import { CHAPTERS, TASKS } from '../src/progress/tables';
+import { Block } from '../src/world/blocks';
+import { expect } from './fixtures';
+import {
+  getState,
+  give,
+  openGame,
+  openMenu,
+  step,
+  submit,
+  untilFrames,
+  untilPlaying,
+} from './game';
+import { BUTTON, Pad, installFakePads } from './gamepad';
+import { storeSettings, untilReady } from './labHelpers';
+import { SIGNAL_URL } from './multiplayer';
+import { chestSel, invSel, openTheChest } from './splitHelpers';
+import { withoutFullscreen } from './touch';
+
+/** Called at every stop with the screen's name. */
+export type Visit = (screen: string) => Promise<void>;
+
+export type Lang = 'en' | 'de';
+
+const TABS = ['items', 'crafting', 'tasks', 'map'] as const;
+const SETTINGS = '.world-settings-button:visible, .world-form-settings-button:visible';
+const SIGN = Block.INSCRIBED_STONE;
+const IRON_PICKAXE = Item.IRON_PICKAXE;
+const WOODEN_AXE = 5;
+
+function menuQuery(lang: Lang): string {
+  return `?${new URLSearchParams({ signal: SIGNAL_URL, stun: 'none', lang }).toString()}`;
+}
+
+/** Start screen, "New world" form, join section, stories, settings, network test, delete. */
+export async function walkMenus(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+  const press = async (selector: string): Promise<void> => {
+    const node = page.locator(selector).first();
+    await (touch ? node.tap() : node.click());
+  };
+  if (touch) await withoutFullscreen(page);
+  await openMenu(page, menuQuery(lang));
+  await page.locator('.world-form').waitFor();
+  await press('.world-mode-button[data-mode="creative"]');
+  await visit('form, Creative');
+  await press('.world-mode-button[data-mode="gathering"]');
+  await visit('form, Adventure');
+  await press('.join-toggle');
+  await page.locator('#player-name').waitFor({ state: 'visible' });
+  await visit('join a world');
+  await press('.world-tales-button');
+  await visit('stories');
+  await press('.world-tales-back');
+  await press(SETTINGS);
+  await page.locator('.pause-screen .setting-row').first().waitFor();
+  await visit('settings');
+  await press('.pause-screen .net-test-button');
+  await page.locator('.net-test-screen:not(.hidden)').waitFor();
+  await expect
+    .poll(async () => (await getState(page)).net.test?.signaling, { timeout: 20_000 })
+    .toBe('open');
+  await visit('network test');
+  await press('.net-test-screen .net-back-button');
+  await press('.pause-screen .back-button');
+  // A world, so that the list and its questions show.
+  await page.locator('#world-name').fill('Probe');
+  await page.locator('#world-seed').fill('1337');
+  await press('.world-create-button');
+  await untilPlaying(page);
+  if (touch) await press('.touch-menu');
+  else await page.evaluate(() => document.exitPointerLock());
+  await page.waitForFunction(() => window.__mc.getState().paused);
+  await visit('pause menu');
+  await press('.back-button');
+  await page.locator('.world-list-view').waitFor();
+  await visit('world list');
+  await press('.world-delete-button');
+  await visit('delete?');
+  await press('.world-confirm-keep');
+}
+
+/**
+ * The lab world `split` (a chest, full stacks, a fresh task book) as a player meets it: the
+ * HUD, the inventory with its tabs, the picker, the bin's question, a chest, an empty sign.
+ */
+export async function walkWorld(page: Page, lang: Lang, touch: boolean, visit: Visit) {
+  const press = async (selector: string): Promise<void> => {
+    const node = page.locator(selector).first();
+    await (touch ? node.tap() : node.click());
+  };
+  await storeSettings(page);
+  if (touch) await withoutFullscreen(page);
+  await page.goto(`/?lab=split&lang=${lang}`);
+  await untilReady(page);
+  await press('.pause-screen .play-button');
+  await untilPlaying(page);
+  await page.waitForFunction(() => window.__mc.getState().player.onGround);
+  await visit('playing');
+
+  if (touch) await press('.touch-bag');
+  else await page.keyboard.press('KeyE');
+  for (const tab of TABS) {
+    await press(`.inventory-tab[data-tab="${tab}"]`);
+    await visit(`inventory, ${tab}`);
+  }
+  await press('.inventory-tab[data-tab="items"]');
+  await press(invSel(1));
+  await visit('inventory, a picked stack');
+  await press('.inv-split');
+  await visit('the amount picker');
+  await press('.split-choose');
+  await press('.inv-bin');
+  await visit('throw away?');
+  await press('.trash-keep');
+  await press('.inventory-close');
+
+  await expect(() => openTheChest(page)).toPass({ timeout: 15_000 });
+  await press(chestSel(0));
+  await visit('chest');
+  await press('.chest-close');
+
+  // A sign without a story: the block's name and "Nothing is written here."
+  const refused = await page.evaluate((id) => {
+    const mc = window.__mc;
+    const p = mc.getState().player;
+    const at = { x: Math.floor(p.x), y: Math.floor(p.y) + 1, z: Math.floor(p.z) - 1 };
+    mc.setBlock(at.x, at.y, at.z, id);
+    const result = mc.submit({ kind: 'read', ...at });
+    return result?.ok === false ? result.reason : null;
+  }, SIGN);
+  expect(refused).toBeNull();
+  await page.locator('.sign-title').waitFor({ state: 'visible' });
+  await visit('sign');
+  await press('.sign-close');
+}
+
+/**
+ * A world far along, in test mode: a refused craft, each chapter's tasks, the map with its
+ * legend, Creative's palette and notes, and the controller's hints and list of controls.
+ */
+export async function walkLate(page: Page, lang: Lang, _touch: boolean, visit: Visit) {
+  const tab = (name: string) => page.locator(`.inventory-tab[data-tab="${name}"]`).click();
+  const shows = (name: string) =>
+    expect.poll(async () => (await getState(page)).ui.screen).toBe(name);
+  await installFakePads(page);
+  await openGame(page, { mode: 'gathering', progress: 'fresh', health: 'on', lang });
+  await page.evaluate(() => window.__mc.clearInventory());
+  await give(page, IRON_PICKAXE, 1);
+  expect(await submit(page, { kind: 'craft', recipe: WOODEN_AXE })).toBe('locked');
+  await step(page, 2);
+  await expect(page.locator('.hud-message')).not.toHaveText('');
+  await visit('a refused craft');
+  await page.keyboard.press('KeyE');
+  await shows('inventory');
+  await tab('tasks');
+  for (const chapter of CHAPTERS) {
+    const done = TASKS.filter((task) => task.chapter < chapter.id).map((task) => task.id);
+    await page.evaluate((ids) => window.__mc.setProgress({ done: ids }), done);
+    await visit(`tasks of chapter ${chapter.id}`);
+  }
+  await tab('map');
+  await step(page, 2);
+  await untilFrames(page, 3);
+  await visit('map');
+  await page.keyboard.press('Escape');
+  await shows('play');
+
+  const pad = new Pad(page);
+  await pad.connect();
+  await visit('playing with a controller');
+  await pad.tap(BUTTON.Y);
+  await shows('inventory');
+  await tab('items');
+  await visit('inventory with a controller');
+  await pad.tap(BUTTON.B);
+  await shows('play');
+
+  await openGame(page, { lang });
+  await page.keyboard.press('KeyE');
+  await shows('inventory');
+  for (const name of ['items', 'crafting', 'tasks']) {
+    await tab(name);
+    await visit(`Creative, ${name}`);
+  }
+}

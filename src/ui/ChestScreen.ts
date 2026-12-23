@@ -46,12 +46,12 @@ export interface ChestScreenOptions {
 
 const HINT: Text = {
   en: 'Choose a slot, then another slot to move its items there. Choose a slot twice quickly to move its items to the other side.',
-  de: 'Wähle ein Feld, dann ein zweites, um den Inhalt dorthin zu legen. Wähle ein Feld zweimal schnell, um den Inhalt auf die andere Seite zu legen.',
+  de: 'Wähle einen Platz, dann einen zweiten, um den Inhalt dorthin zu legen. Wähle einen Platz zweimal schnell, um den Inhalt auf die andere Seite zu legen.',
 };
-const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Feld ${n}` };
+const SLOT: TextFn<[slot: number]> = { en: (n) => `Slot ${n}`, de: (n) => `Platz ${n}` };
 const CHEST_SLOT: TextFn<[slot: number]> = {
   en: (n) => `Chest slot ${n}`,
-  de: (n) => `Truhenfeld ${n}`,
+  de: (n) => `Truhenplatz ${n}`,
 };
 const ALSO_OPEN: TextFn<[names: string]> = {
   en: (names) => `Also open: ${names}`,

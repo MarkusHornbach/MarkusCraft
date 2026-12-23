@@ -4326,3 +4326,28 @@ button.tasks-page[hidden] {
     font-size: 14px;
   }
 }
+
+/* Language 1b: German words are longer; English keeps every size. */
+:lang(de) .world-field-label {
+  width: 70px;
+}
+
+:lang(de) .inventory-tab {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+:lang(de) .world-row-info {
+  gap: 6px;
+  font-size: 12px;
+}
+
+:lang(de) .net-info {
+  grid-template-columns: 144px 1fr;
+}
+
+/* Beside four German tabs and "Schließen" the panel has no room for the title (it never
+   grows); the Map tab hides it on a phone too. */
+:lang(de) .inventory-title {
+  display: none;
+}

@@ -431,7 +431,7 @@ export class PauseScreen {
     // Lab 1a: the world menu offers "Test lab" while it is on.
     const devTools = this.switchRow(
       'setting-dev-tools',
-      t({ en: 'Developer tools', de: 'Entwicklerwerkzeuge' }),
+      t({ en: 'Developer tools', de: 'Entwicklertools' }),
     );
     this.devToolsRow = devTools.row;
     this.devToolsSwitch = devTools.input;
