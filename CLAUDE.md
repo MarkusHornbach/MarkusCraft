@@ -137,7 +137,9 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   the file's main export is a class. Prettier decides formatting.
 - **Comments** explain why, not what. Every module starts with a one-line purpose comment.
 - **Hot paths** (meshing, generation, physics) avoid per-block allocations; use typed arrays.
-- **In-game text** is English. Code, comments and docs are English.
+- **In-game text** is English and German (Language 1). From its part 1b on, every new or changed text
+  a player sees is written in both in the same PR; names, words and the writing rules:
+  `docs/language-1-plan.md`, sections 5 to 7. Developer tools, code, comments and docs are English.
 
 ## Where the rules are
 
@@ -146,7 +148,7 @@ deviations" of the reports whose status row names it:
 
 - `src/world/CLAUDE.md`: chunks, light, meshing, block flags
 - `src/world/generation/CLAUDE.md`: generators 1–3, caves, mine shafts, checksums, spawn
-- `src/actions/CLAUDE.md`: actions, refusal reasons, game modes
+- `src/actions/CLAUDE.md`: actions, refusal reasons, game modes; chest actions: `docs/action-details.md`
 - `src/items/CLAUDE.md`: items, tools, gating, recipes
 - `src/progress/CLAUDE.md`: task book, XP, levels, recipe unlocks, the progress step
 - `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`; loot, radar,
@@ -307,23 +309,19 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part       | Plan                   | Report                      | Before changing                                             |
-| ---------- | ---------------------- | --------------------------- | ----------------------------------------------------------- |
-| Test 2a    | `docs/test-2-plan.md`  | `docs/test-2a-report.md`    | gate, `select.mjs`, `areas.json`, nightly, no retries       |
-| Test 2b    | `docs/test-2-plan.md`  | `docs/test-2b-report.md`    | test font, `joinRoom` joins once, brakes once, counts       |
-| Fix Join 1 | –                      | `docs/fix-join-1-report.md` | join tries again, `joinRetries`, `dropLinks`                |
-| Design 1   | –                      | `docs/design/gaps.md`       | the design guide, the element catalogue and its tables      |
-| Trial 1a   | `docs/trial-1-plan.md` | `docs/trial-1a-report.md`   | plates, open cells, appearing blocks, `src/story/story3/`   |
-| Trial 1b   | `docs/trial-1-plan.md` | `docs/trial-1b-report.md`   | closed grounds, `HostileRules`, `toolDamage`, yard duels    |
-| Trial 1c   | `docs/trial-1-plan.md` | `docs/trial-1c-report.md`   | full health, fed fire, death, food limit, `rooms: false`    |
-| Trial 1d   | `docs/trial-1-plan.md` | `docs/trial-1d-report.md`   | the Murkling, `Story.dark`, `safeLight`, `Chunk.changed`    |
-| Trial 1e   | `docs/trial-1-plan.md` | `docs/trial-1e-report.md`   | the Old Works' places, `WorksPlan`, `lightTheWay`           |
-| Trial 1f   | `docs/trial-1-plan.md` | `docs/trial-1f-report.md`   | slates, second page, `start.xp`, `asNew`, the trial's texts |
-| Trial 1g   | `docs/trial-1-plan.md` | `docs/trial-1g-report.md`   | test players, the shed's chest, food against the pickaxe    |
-| Trial 1h   | `docs/trial-1-plan.md` | `docs/trial-1h-report.md`   | keepers' lamps, `campsKeepOut`, `trialViews`, `playerEyes`  |
+| Part     | Plan                   | Report                    | Before changing                                             |
+| -------- | ---------------------- | ------------------------- | ----------------------------------------------------------- |
+| Trial 1a | `docs/trial-1-plan.md` | `docs/trial-1a-report.md` | plates, open cells, appearing blocks, `src/story/story3/`   |
+| Trial 1b | `docs/trial-1-plan.md` | `docs/trial-1b-report.md` | closed grounds, `HostileRules`, `toolDamage`, yard duels    |
+| Trial 1c | `docs/trial-1-plan.md` | `docs/trial-1c-report.md` | full health, fed fire, death, food limit, `rooms: false`    |
+| Trial 1d | `docs/trial-1-plan.md` | `docs/trial-1d-report.md` | the Murkling, `Story.dark`, `safeLight`, `Chunk.changed`    |
+| Trial 1e | `docs/trial-1-plan.md` | `docs/trial-1e-report.md` | the Old Works' places, `WorksPlan`, `lightTheWay`           |
+| Trial 1f | `docs/trial-1-plan.md` | `docs/trial-1f-report.md` | slates, second page, `start.xp`, `asNew`, the trial's texts |
+| Trial 1g | `docs/trial-1-plan.md` | `docs/trial-1g-report.md` | test players, the shed's chest, food against the pickaxe    |
+| Trial 1h | `docs/trial-1-plan.md` | `docs/trial-1h-report.md` | keepers' lamps, `campsKeepOut`, `trialViews`, `playerEyes`  |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -331,13 +329,11 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
   `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
   (`docs/storage-1b-report.md`, "For the Pi side").
-  **Test 2** (`docs/test-2-plan.md`): 2a built (the gate of core plus changed areas, the full suite in
-  the nightly, no retries); 2b built (causes of the named failures, one test font, derived counts;
-  open causes in `docs/test-2b-report.md`).
   **Story 3:** designed first as a complete storybook, reviewed, then built (`docs/design/`;
   no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
   approved after review 2 (`docs/story-3/review-2.md`: decisions, minors left open). World: seed 1346.
-  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built; the owner plays it next (`docs/trial-1-for-the-owner.md`).
+  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
+  **Language 1** (`docs/language-1-plan.md`, parts 1a to 1c: splitting stacks, then German and English): planned; Story 3 is built further only after it.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
