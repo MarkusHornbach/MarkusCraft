@@ -22,6 +22,7 @@ import {
   LIGHT_MAX,
   SIGN_TEXTS_MAX,
   STACK_SIZE,
+  STORY_NEWEST_MAX,
   STORY_SAID_MAX,
   TELL_CODES_MAX,
   WORLD_HEIGHT,
@@ -309,6 +310,8 @@ export type ResultMessage =
        * sees (−1: "Nothing is written here."); left out for a sign without an entry.
        */
       sign?: number;
+      /** Story 3 H1: with `sign`, a slate's second page: the index into `Story.newest`. */
+      newest?: number;
       /** Camp 1b: an accepted `rest` that was refused into danger (no rest started). */
       rest?: 'danger';
     }
@@ -886,6 +889,8 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
           const lost = m.lost === undefined ? {} : bool(m, 'lost') ? { lost: true as const } : {};
           const hit = m.hit === undefined ? {} : { hit: hitOf(m.hit) };
           const sign = m.sign === undefined ? {} : { sign: int(m, 'sign', -1, SIGN_TEXTS_MAX - 1) };
+          const newest =
+            m.newest === undefined ? {} : { newest: int(m, 'newest', 0, STORY_NEWEST_MAX - 1) };
           const rest =
             m.rest === undefined
               ? {}
@@ -893,7 +898,17 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
                 ? { rest: 'danger' as const }
                 : fail('rest');
           if (m.death === undefined)
-            return { t: 'result', seq, ok: true, notices, ...lost, ...hit, ...sign, ...rest };
+            return {
+              t: 'result',
+              seq,
+              ok: true,
+              notices,
+              ...lost,
+              ...hit,
+              ...sign,
+              ...newest,
+              ...rest,
+            };
           const cause = obj(m.death, 'death').cause;
           if (!isDamageCause(cause)) fail('death');
           return {
@@ -905,6 +920,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             ...lost,
             ...hit,
             ...sign,
+            ...newest,
             ...rest,
           };
         }

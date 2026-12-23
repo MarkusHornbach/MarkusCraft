@@ -25,6 +25,7 @@ import {
   SIGN_TEXT_MAX,
   SIGN_TEXTS_MAX,
   SIGN_TITLE_MAX,
+  STORY_NEWEST_MAX,
   STORY_SIGNS_MAX,
   STORY_TASK_MIN,
   STORY_TRIGGERS_MAX,
@@ -639,6 +640,7 @@ export function checkStory(story: Story): StoryCheck {
   // Trial 1f: the slates' second page: texts within a sign's limits, the last for every case.
   function checkNewest(s: Story): void {
     if (s.newest === undefined) return;
+    if (s.newest.length > STORY_NEWEST_MAX) errors.push(`more than ${STORY_NEWEST_MAX} newest`);
     s.newest.forEach((text, i) => checkText(`newest word ${i}`, text));
     const last = s.newest[s.newest.length - 1];
     if (!last) errors.push('newest has no text');

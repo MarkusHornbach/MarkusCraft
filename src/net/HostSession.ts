@@ -17,6 +17,7 @@ import {
   type SessionListener,
   type StoryPose,
 } from '../actions/Session';
+import { storyStartRecord } from '../actions/storyStart';
 import {
   type SessionStory,
   type StoryPlayer,
@@ -24,8 +25,10 @@ import {
   StoryRunner,
 } from '../actions/storyRunner';
 import { PROGRESS_TABLES, type ProgressTables } from '../progress/tables';
+import type { CellEdit } from '../story/areas';
 import { StoryBlocks, blockAtCells, storyCell } from '../story/blockLookup';
 import { sortedFlags } from '../story/flags';
+import { layoutOf } from '../story/baseLayout';
 import { hostileRulesOf } from '../story/rules';
 import { storyById } from '../story/story';
 import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
@@ -808,8 +811,11 @@ export class HostSession {
     // A returning guest comes back where it left, with its items; a new one next to the host.
     const known = this.departed.get(key);
     this.departed.delete(key);
-    const pose = known ? wrapPose(known.pose) : startPoseNear(this.reader, this.self.pose);
-    const record = known ? known.record : createPlayerRecord(this.o.mode);
+    const start = known ? null : this.guestStart();
+    const pose = known
+      ? wrapPose(known.pose)
+      : startPoseNear(this.reader, start?.pose ?? this.self.pose);
+    const record = known?.record ?? start?.record ?? createPlayerRecord(this.o.mode);
     const moveMode: MoveMode = known && this.o.mode === 'creative' ? known.moveMode : 'walk';
     const member: Member = {
       id: this.nextId++,
@@ -895,6 +901,20 @@ export class HostSession {
     this.roster.add(member.id, name, slot, look, false, pose, now);
     this.roster.setFlags(member.id, member.fly, false);
     this.o.listener.onPeer({ kind: 'joined', id: member.id, name, slot });
+  }
+
+  /**
+   * Story 3 H1: a story whose start gives a new player points, items or crafts gives them to
+   * a guest who joins for the first time, at its start; null: a fresh guest next to the host.
+   */
+  private guestStart(): { record: PlayerRecord; pose: NetPose } | null {
+    const gen = this.o.world.gen;
+    const story = gen.version === 5 ? storyById(gen.story) : null;
+    if (!story || this.o.mode !== 'gathering') return null;
+    const { xp, items, crafted, yaw } = story.start;
+    if (xp === undefined && items === undefined && crafted === undefined) return null;
+    const [x, y, z] = layoutOf(story).start;
+    return { record: storyStartRecord(story), pose: { x: x + 0.5, y, z: z + 0.5, yaw, pitch: 0 } };
   }
 
   /** The world's story as the save records it (generator 5), else null. */
@@ -1070,6 +1090,7 @@ export class HostSession {
       if (c) this.readoutBytes += `,"hit":${JSON.stringify(hitField.hit)}`.length;
       // Decision 6: the reader's variant, not the text.
       const signField = read && read.index !== null ? { sign: read.index } : {};
+      const newestField = typeof read?.newest === 'number' ? { newest: read.newest } : {};
       this.send(member, {
         t: 'result',
         seq,
@@ -1079,6 +1100,7 @@ export class HostSession {
         ...lost,
         ...hitField,
         ...signField,
+        ...newestField,
         ...(result.rest === 'danger' ? { rest: 'danger' as const } : {}),
       });
     } else {
@@ -1430,10 +1452,10 @@ export class HostSession {
   }
 
   /** Whether a cell is protected for the host's own player now (its screen's notice). */
-  hostProtectedAt(x: number, y: number, z: number): boolean {
+  hostProtectedAt(x: number, y: number, z: number, edit?: CellEdit): boolean {
     if (!this.story?.anyProtection) return false;
     this.refreshHostPose();
-    return this.story.protectedAt(x, y, z, this.storyPlayer(this.self));
+    return this.story.protectedAt(x, y, z, this.storyPlayer(this.self), edit);
   }
 
   get anyProtection(): boolean {
@@ -1888,8 +1910,8 @@ export class HostLocalSession implements Session {
   }
 
   /** Whether a cell is protected for the host's own player now (its screen's notice). */
-  protectedAt(x: number, y: number, z: number): boolean {
-    return this.host.hostProtectedAt(x, y, z);
+  protectedAt(x: number, y: number, z: number, edit?: CellEdit): boolean {
+    return this.host.hostProtectedAt(x, y, z, edit);
   }
 
   get anyProtection(): boolean {

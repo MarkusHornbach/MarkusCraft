@@ -11,6 +11,7 @@ import {
   storyConditionContext,
 } from '../actions/storyRunner';
 import type { GameMode } from '../actions/playerRecord';
+import type { CellEdit } from '../story/areas';
 import { signView } from '../story/signs';
 import { storyById } from '../story/story';
 import { isTellCode } from '../story/tells';
@@ -43,6 +44,7 @@ import {
 } from '../world/blockState';
 import { Block } from '../world/blocks';
 import { timeAfter } from '../world/dayNight';
+import { isEditedCell } from '../world/leafDecay';
 import { type WorldGen, worldGenOf } from '../world/generation/worldOptions';
 import { BreakClock } from './breakTiming';
 import { isDamageCause } from '../health/health';
@@ -98,6 +100,8 @@ export type EndReason = 'closed' | 'lost' | 'left';
 
 /** The world a guest plays in: blocks and block states the host reports are set here. */
 export interface GuestWorld {
+  /** The recorded edits (Story 3 H1: what was placed may be taken from an open cell). */
+  readonly edits?: WorldEdits;
   setBlock(x: number, y: number, z: number, id: number): boolean;
   storedState?(x: number, y: number, z: number): BlockState | null;
   /** The stored state, else the derived one of a block (loot, Phase 8 part B3b). */
@@ -270,8 +274,9 @@ export class ClientSession implements Session {
   /**
    * Story rooms a (6.5): whether a cell is protected for this guest's own player now, with
    * the host's flags; for the screen only (the notice line), the host decides every action.
+   * With `edit` (Story 3 H1) an open cell counts as free for it, as on the host.
    */
-  protectedAt(x: number, y: number, z: number): boolean {
+  protectedAt(x: number, y: number, z: number, edit?: CellEdit): boolean {
     const story = this.story;
     const pose = this.screenPose;
     if (!story || !this.anyProtection || !pose || !this.current) return false;
@@ -284,8 +289,14 @@ export class ClientSession implements Session {
       this.storyFlags,
       this.timeOfDay(),
     );
-    return protectedFor(story, ctx, x, y, z);
+    return protectedFor(story, ctx, x, y, z, edit, this.placed);
   }
+
+  /** Whether a cell's block was placed: an edit of the guest's own copy of the world. */
+  private readonly placed = (x: number, y: number, z: number): boolean => {
+    const edits = this.world?.edits;
+    return edits !== undefined && isEditedCell(edits, x, y, z);
+  };
 
   // --- joining ---------------------------------------------------------------------------
 
@@ -630,7 +641,7 @@ export class ClientSession implements Session {
             }
           : { ok: false, reason: m.reason };
         // Story rooms a (decision 6): the reader's variant, drawn from this build's story.
-        if (m.ok && action.kind === 'read') this.reportSign(action, m.sign);
+        if (m.ok && action.kind === 'read') this.reportSign(action, m.sign, m.newest);
         this.o.listener.onResult(action, result);
         break;
       }
@@ -752,10 +763,18 @@ export class ClientSession implements Session {
   }
 
   /** An accepted read's sign as the panel shows it; no variant (no story entry): null. */
-  private reportSign(cell: { x: number; y: number; z: number }, index: number | undefined): void {
+  private reportSign(
+    cell: { x: number; y: number; z: number },
+    index: number | undefined,
+    newest: number | undefined,
+  ): void {
     const where = { x: cell.x, y: cell.y, z: cell.z };
-    const sign = this.story?.signs?.signAt(where.x, where.y, where.z) ?? null;
-    const view = sign && index !== undefined ? signView(sign, index) : null;
+    const signs = this.story?.signs;
+    const sign = signs?.signAt(where.x, where.y, where.z);
+    const view =
+      signs && sign && index !== undefined
+        ? signs.withNewest(signView(sign, index), newest ?? null)
+        : null;
     this.o.listener.onSign?.(where, view);
   }
 

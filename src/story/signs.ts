@@ -91,12 +91,18 @@ export class SignIndex {
   }
 
   /**
-   * Trial 1f: a slate's view with its second page, the first newest word that holds; any
-   * other sign's view as it is.
+   * Trial 1f: the second page of a slate: the index of the first newest word that holds (a
+   * room's `result.newest`, Story 3 H1); null for any other sign.
    */
-  withNewest(sign: StorySign, view: SignView, holds: (rule: Condition) => boolean): SignView {
-    if (!this.slates.has(sign)) return view;
-    const word = this.newest.find((t) => t.if === undefined || holds(t.if));
+  newestIndex(sign: StorySign, holds: (rule: Condition) => boolean): number | null {
+    if (!this.slates.has(sign)) return null;
+    const index = this.newest.findIndex((t) => t.if === undefined || holds(t.if));
+    return index < 0 ? null : index;
+  }
+
+  /** A sign's view with the newest word of that index as its second page; null: as it is. */
+  withNewest(view: SignView, index: number | null): SignView {
+    const word = index === null ? undefined : this.newest[index];
     return word ? { ...view, newest: word.lines } : view;
   }
 }

@@ -129,7 +129,7 @@ describe("a slate's second page (Trial 1f)", () => {
   it('Trial 1f: a stone or a board has none, whatever the story lists', () => {
     const index = new SignIndex(KIT_SIGNS.signs ?? [], layout, newest);
     const view = signText(SIGN_B, holdsWith([]));
-    expect(index.withNewest(SIGN_B, view, holdsWith([]))).toBe(view);
+    expect(index.withNewest(view, index.newestIndex(SIGN_B, holdsWith([])))).toBe(view);
   });
 
   it('Trial 1f: checkStory wants a last newest word for every case, within the limits', () => {

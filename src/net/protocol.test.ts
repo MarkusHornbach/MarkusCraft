@@ -4,6 +4,7 @@ import {
   FLAGS_MAX,
   MAX_MESSAGE_BYTES,
   SIGN_TEXTS_MAX,
+  STORY_NEWEST_MAX,
   STORY_SAID_MAX,
   TELL_CODES_MAX,
 } from '../game/config';
@@ -147,6 +148,7 @@ const HOST: HostMessage[] = [
   // Story rooms a 6.4: the sign's variant, the protected refusal, the flags message.
   { t: 'result', seq: 12, ok: true, notices: [], sign: 1 },
   { t: 'result', seq: 13, ok: true, notices: [], sign: -1 },
+  { t: 'result', seq: 14, ok: true, notices: [], sign: 0, newest: 3 },
   // Story 3 H1: words for one guest.
   { t: 'tell', codes: ['woke.food', 'woke.fire'] },
   { t: 'result', seq: 14, ok: false, reason: 'protected' },
@@ -553,6 +555,9 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(refused({ ...result, sign: SIGN_TEXTS_MAX - 1 })).toBe(true);
     expect(refused({ ...result, sign: SIGN_TEXTS_MAX })).toBe(false);
     expect(refused({ ...result, sign: -2 })).toBe(false);
+    expect(refused({ ...result, sign: 0, newest: STORY_NEWEST_MAX - 1 })).toBe(true);
+    expect(refused({ ...result, sign: 0, newest: STORY_NEWEST_MAX })).toBe(false);
+    expect(refused({ ...result, sign: 0, newest: -1 })).toBe(false);
     expect(refused({ ...result, sign: 0.5 })).toBe(false);
     expect(refused({ ...result, sign: '1' })).toBe(false);
     expect(refused({ t: 'result', seq: 1, ok: false, reason: 'protected' })).toBe(true);

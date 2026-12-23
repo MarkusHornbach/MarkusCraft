@@ -1,19 +1,24 @@
 // Story 3, first half (H1): the trial's yard and the plate story in a room: appearing blocks for everyone.
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../actions/actions';
-import { createPlayerRecord } from '../actions/playerRecord';
+import { type ItemStack, createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession } from '../actions/Session';
 import { sessionStoryOf } from '../actions/storyRunner';
+import { storyStartRecord } from '../actions/storyStart';
 import { layoutOf } from '../story/baseLayout';
 import { campBeatenFlag } from '../story/flags';
+import { signCell } from '../story/signs';
 import type { Story } from '../story/story';
 import { STORY_3_TRIAL } from '../story/story3/trial';
-import { COUNT_PLACES, YARD_OPEN } from '../story/story3/works';
+import { PLATE_FELT } from '../story/story3/voices';
+import { COUNT_PLACES, SPAN_FLAGS, YARD_OPEN } from '../story/story3/works';
 import { KIT_PLATES } from '../story/testStories';
 import { loadedState } from '../story/triggers';
 import { Rig, type RigGuest } from '../testing/netRig';
 import { Block } from '../world/blocks';
 import { World } from '../world/World';
+
+const BEATEN = campBeatenFlag('count-yard');
 
 type At = readonly [number, number, number];
 
@@ -72,11 +77,12 @@ function hostStands(rig: Rig, [x, y, z]: At): void {
   rig.host.local.noteStory({ feet: rig.hostPose, time: 0.25 });
 }
 
-function giveDirt(rig: Rig, g: RigGuest): void {
+/** Test tool: what the guest has in its first bar slot. */
+function giveStack(rig: Rig, g: RigGuest, stack: ItemStack | null): void {
   const door = rig.host.guestRecordDoor(g.client.selfId ?? 0);
   if (!door) throw new Error('no guest');
   const slots = [...door.record.slots];
-  slots[0] = { item: Block.DIRT, count: 20 };
+  slots[0] = stack;
   door.replaceRecord({ ...door.record, slots });
 }
 
@@ -84,16 +90,120 @@ const beside = ([x, y, z]: At): At => [x - 1, y, z];
 const blocksAt = (world: World | null, cells: readonly At[]): number[] =>
   cells.map((c) => world?.getBlock(...c) ?? -1);
 
+/** A state of the trial: its flags, and what the reader carries. */
+const STATES: readonly { name: string; flags: string[]; item?: number }[] = [
+  { name: 'fresh', flags: [] },
+  { name: 'with a torch', flags: [], item: Block.TORCH },
+  { name: 'with dirt', flags: [], item: Block.DIRT },
+  { name: 'beaten', flags: [BEATEN] },
+  { name: 'beaten, a torch', flags: [BEATEN], item: Block.TORCH },
+  { name: 'a plate felt', flags: [BEATEN, PLATE_FELT] },
+  { name: 'a plate felt, dirt', flags: [BEATEN, PLATE_FELT], item: Block.DIRT },
+  { name: 'open', flags: [BEATEN, PLATE_FELT, YARD_OPEN] },
+  { name: 'open, a torch', flags: [BEATEN, PLATE_FELT, YARD_OPEN], item: Block.TORCH },
+  { name: 'spans awake', flags: [BEATEN, PLATE_FELT, YARD_OPEN, ...SPAN_FLAGS] },
+];
+
+describe('what a guest reads and may build (Story 3 H1 AC1.4)', () => {
+  it("H1 AC1.4 for ten states the guest's slate, its newest word and the open cells equal the host's", async () => {
+    const newest = new Set<string>();
+    const slates = STORY_3_TRIAL.signs?.filter((s) => /slate/.test(s.id)) ?? [];
+    expect(slates.length).toBeGreaterThan(4);
+    const layout = layoutOf(STORY_3_TRIAL);
+    for (const { name, flags, item } of STATES) {
+      const { rig, gs } = await room(STORY_3_TRIAL, 'yard.door', 1, flags);
+      const g = gs[0];
+      const carried = item === undefined ? null : { item, count: 9 };
+      const { local } = rig.host;
+      local.replaceRecord({ ...local.record, slots: [carried, ...local.record.slots.slice(1)] });
+      giveStack(rig, g, carried);
+      for (const sign of slates) {
+        const c = signCell(sign, layout);
+        if (!c) throw new Error(sign.id);
+        const read = { kind: 'read', x: c[0], y: c[1], z: c[2] } as const;
+        hostStands(rig, c);
+        await stand(rig, g, c);
+        local.submit(read);
+        expect(await act(rig, g, read), sign.id).toBe('ok');
+        const view = rig.hostSigns.at(-1)?.view;
+        expect(view?.newest, `${name}: ${sign.id}`).toBeDefined();
+        expect(g.signs.at(-1)?.view, `${name}: ${sign.id}`).toEqual(view);
+        newest.add(view?.newest?.en.join(' ') ?? '');
+      }
+      // The open cells: a plate, a lamp's cup, a cell beside them; to place and to take.
+      const on = cellOf(STORY_3_TRIAL, 'yard.on-5');
+      const cup = cellOf(STORY_3_TRIAL, 'works.walk-cup-1');
+      const answers = (): boolean[] =>
+        [on, beside(on), cup].flatMap(([x, y, z]) =>
+          [Block.DIRT, Block.TORCH].flatMap((block) =>
+            (['place', 'take'] as const).map((kind) => {
+              const edit = { kind, block };
+              const guest = g.client.protectedAt(x, y, z, edit);
+              const label = `${name}: ${kind} ${block} at ${x},${y},${z}`;
+              expect(guest, label).toBe(local.protectedAt(x, y, z, edit));
+              return guest;
+            }),
+          ),
+        );
+      hostStands(rig, beside(on));
+      await stand(rig, g, beside(on));
+      const [free, taken] = [false, true];
+      expect(answers()).toEqual([
+        ...[free, taken, free, taken],
+        ...[taken, taken, taken, taken],
+        ...[taken, taken, free, taken],
+      ]);
+      expect(g.client.protectedAt(...on)).toBe(true);
+      if (item !== Block.DIRT) continue;
+      // What was placed may be taken again.
+      expect(await act(rig, g, { kind: 'place', x: on[0], y: on[1], z: on[2], slot: 0 })).toBe(
+        'ok',
+      );
+      expect(answers().slice(0, 4)).toEqual([free, free, free, free]);
+    }
+    expect(newest.size).toBe(2);
+  });
+
+  it("H1 a guest who joins for the first time gets the story's start, a returning one its own", async () => {
+    const { rig, gs } = await room(STORY_3_TRIAL, 'yard.door', 1);
+    const start = storyStartRecord(STORY_3_TRIAL);
+    const g = gs[0];
+    expect(g.welcome?.record).toEqual(start);
+    expect(g.client.record.xp).toBe(70);
+    const [x, y, z] = layoutOf(STORY_3_TRIAL).start;
+    const pose = g.welcome?.pose;
+    expect(Math.hypot((pose?.x ?? 0) - x, (pose?.z ?? 0) - z)).toBeLessThan(4);
+    expect(Math.abs((pose?.y ?? 0) - y)).toBeLessThanOrEqual(2);
+    expect(pose?.yaw).toBeCloseTo(STORY_3_TRIAL.start.yaw);
+    giveStack(rig, g, { item: Block.DIRT, count: 3 });
+    await stand(rig, g, cellOf(STORY_3_TRIAL, 'yard.on-5'));
+    g.client.leave();
+    await rig.run(100);
+    const again = rig.guest({ key: g.key });
+    expect(await rig.join(again)).toBeNull();
+    expect(again.welcome?.record.slots[0]).toEqual({ item: Block.DIRT, count: 3 });
+    expect(Math.floor(again.welcome?.pose.x ?? 0)).toBe(cellOf(STORY_3_TRIAL, 'yard.on-5')[0]);
+  });
+
+  it('H1 a story whose start gives nothing keeps new guests beside the host, as before', async () => {
+    const { rig, gs } = await room(KIT_PLATES, 'yard.block', 1);
+    expect(gs[0].welcome?.record).toEqual(createPlayerRecord('gathering'));
+    const pose = gs[0].welcome?.pose;
+    expect(
+      Math.hypot((pose?.x ?? 0) - rig.hostPose.x, (pose?.z ?? 0) - rig.hostPose.z),
+    ).toBeLessThan(4);
+  });
+});
+
 describe('appearing blocks in a room (Story 3 H1)', () => {
   it('H1 AC1.1 a guest presses the last plate: the yard door opens for everyone, for later joiners and after a load', async () => {
-    const beaten = [campBeatenFlag('count-yard')];
-    const { rig, gs, center } = await room(STORY_3_TRIAL, 'yard.door', 1, beaten);
+    const { rig, gs, center } = await room(STORY_3_TRIAL, 'yard.door', 1, [BEATEN]);
     const g = gs[0];
     const door = cellsOf(STORY_3_TRIAL, 'yard.door');
     const shut = blocksAt(rig.world, door);
     expect(shut).not.toContain(Block.AIR);
     expect(blocksAt(g.world, door)).toEqual(shut);
-    giveDirt(rig, g);
+    giveStack(rig, g, { item: Block.DIRT, count: 20 });
     const plates = COUNT_PLACES.filter((p) => p.stood).map((p) =>
       cellOf(STORY_3_TRIAL, `yard.on-${p.place}`),
     );

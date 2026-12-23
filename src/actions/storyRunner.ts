@@ -94,6 +94,8 @@ export interface StoryRead {
   readonly view: SignView | null;
   /** The variant index (−1: "Nothing is written here."); null for a sign without an entry. */
   readonly index: number | null;
+  /** The newest word on a slate's second page (index into `Story.newest`); null or absent: no such page. */
+  readonly newest?: number | null;
   /** The sign's `sets` as a flag step; null if they changed nothing. */
   readonly step: StoryStep | null;
 }
@@ -136,7 +138,8 @@ export function storyConditionContext(
 
 /**
  * Whether a cell is protected for a context (Kit 1b): in an area whose `protect` holds.
- * False without zones. `edit` (Trial 1a): the edit asked for, which an open cell allows.
+ * False without zones. `edit` (Trial 1a): the edit asked for, which an open cell allows; only
+ * what was `placed` may be taken from one.
  */
 export function protectedFor(
   config: SessionStory | null,
@@ -145,10 +148,12 @@ export function protectedFor(
   y: number,
   z: number,
   edit?: CellEdit,
+  placed?: (x: number, y: number, z: number) => boolean,
 ): boolean {
   const zones = config?.zones;
   if (!zones || !zones.anyProtect) return false;
-  return zones.protectedAt(x, y, z, (rule: Condition) => evalCondition(rule, ctx), edit);
+  const allowed = edit?.kind === 'take' && !placed?.(x, y, z) ? undefined : edit;
+  return zones.protectedAt(x, y, z, (rule: Condition) => evalCondition(rule, ctx), allowed);
 }
 
 /**
@@ -308,9 +313,10 @@ export class StoryRunner {
     const ctx = this.context(reader);
     const holds = (rule: Condition): boolean => evalCondition(rule, ctx);
     const index = signVariant(sign, holds);
-    const view = signs.withNewest(sign, signView(sign, index), holds);
+    const newest = signs.newestIndex(sign, holds);
+    const view = signs.withNewest(signView(sign, index), newest);
     const step = this.applyStep(sign.sets ?? [], []);
-    return { view, index, step };
+    return { view, index, newest, step };
   }
 
   /**
@@ -368,10 +374,8 @@ export class StoryRunner {
     return this.refuses(this.context(player), x, y, z, edit);
   }
 
-  /** Protection against an edit: only what was placed may be taken from an open cell. */
   private refuses(ctx: ConditionContext, x: number, y: number, z: number, edit?: CellEdit) {
-    const allowed = edit?.kind === 'take' && !this.env.placed?.(x, y, z) ? undefined : edit;
-    return protectedFor(this.config, ctx, x, y, z, allowed);
+    return protectedFor(this.config, ctx, x, y, z, edit, this.env.placed);
   }
 
   /** Whether a cell lies in one of the story's template placements (Camp 1a: its leaves never decay). */

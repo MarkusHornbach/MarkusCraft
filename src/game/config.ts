@@ -995,6 +995,8 @@ export const SIGN_TEXT_MAX = 280;
  * `result.sign` names the variant by its index (−1 to this − 1).
  */
 export const SIGN_TEXTS_MAX = 128;
+/** Story 3 H1: newest words a story may have; a room's `result.newest` names one by its index. */
+export const STORY_NEWEST_MAX = 256;
 /** Kit 1c: signs a story may name, and a sign's title at most. */
 export const STORY_SIGNS_MAX = 64;
 export const SIGN_TITLE_MAX = 32;
