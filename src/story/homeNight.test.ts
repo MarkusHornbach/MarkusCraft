@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { MURKLING_AWAKE_MAX, SLEEP_DARK_STEPS } from '../game/config';
 import { DAY, NIGHT, beside, ground, nightsOutside, simOf } from '../testing/homeNights';
-import { homeMarker, homeSite } from '../testing/homeSite';
+import { homeMarker, homeSite, homeSiteFrom } from '../testing/homeSite';
 import { Block } from '../world/blocks';
 import type { World } from '../world/World';
 
@@ -82,6 +82,32 @@ describe('sleep near the dark (AC3.4)', () => {
             world.setBlock(east + 4 + dx, ground(world, east + 4, BZ) + y, BZ + dz, Block.STONE);
     for (let i = 0; i < 30; i++) sim.tick([beside], view);
     expect(at(east + 4)).toBe(false);
+  });
+
+  it('at a small render distance the area is never whole: the light round the fire decides', () => {
+    for (const x of [18, 19, 24]) {
+      const { world, view } = homeSiteFrom(x, BZ, 1);
+      const y = ground(world, x, BZ);
+      const sim = simOf(world);
+      const there = { ...beside, x: x + 1.5, y, z: BZ + 0.5 };
+      const asked = (): boolean => {
+        for (let i = 0; i < 40; i++) sim.tick([there], view);
+        expect(sim.darkPacks()[0].grid.whole).toBe(false);
+        return sim.darkNearFire(x, y, BZ, SLEEP_DARK_STEPS);
+      };
+      expect(asked(), `${x} open`).toBe(true);
+      for (let dx = -2; dx <= 2; dx++)
+        for (let dz = -2; dz <= 2; dz++)
+          if (Math.max(Math.abs(dx), Math.abs(dz)) === 2)
+            for (let up = -1; up <= 3; up++) world.setBlock(x + dx, y + up, BZ + dz, Block.STONE);
+      world.setBlock(x, y, BZ, Block.CAMPFIRE);
+      expect(asked(), `${x} walled`).toBe(false);
+    }
+    // Chunks round the fire not lit: refused.
+    const far = homeSiteFrom(18, BZ, 0);
+    const sim = simOf(far.world);
+    sim.tick([beside], far.view);
+    expect(sim.darkNearFire(18, BY, BZ, SLEEP_DARK_STEPS)).toBe(true);
   });
 
   it('a roof stays safe while the grid is worked out again', () => {

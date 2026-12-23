@@ -180,6 +180,8 @@ export class CreatureSim {
    * No hostile camp wakes while this is set, and awake ones sleep (a room before 9D2:
    * `HostSession` sets it while it holds the sim).
    */
+  /** The world of the last step (`darkNearFire` asks between steps). */
+  private world: CreatureWorld | null = null;
   private hostileOff = false;
   /**
    * No guard camp wakes while this is set, and awake ones sleep (a room before 9E2:
@@ -236,6 +238,7 @@ export class CreatureSim {
    * a chunk border, woken or put to sleep, and every active creature thinks and moves.
    */
   step(nowMs: number, players: readonly PlayerPoint[], world: CreatureWorld): void {
+    this.world = world;
     this.nowMs = nowMs;
     this.ticks++;
     this.strikes.clear();
@@ -564,7 +567,9 @@ export class CreatureSim {
    */
   darkNearFire(x: number, y: number, z: number, steps: number): boolean {
     if (this.hostileOff) return false;
-    return this.darkAreas.some((e) => this.isOut(e) && e.pack?.nearFire(x, y, z, steps) === true);
+    return this.darkAreas.some(
+      (e) => this.isOut(e) && e.pack?.nearFire(x, y, z, steps, this.world, this.day) === true,
+    );
   }
 
   /** Story 3 H3: a dark area of the night has nobody and reads nothing by day. */

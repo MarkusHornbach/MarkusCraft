@@ -28,6 +28,7 @@ import { DarkGrid, NO_WAY } from './darkGrid';
 import { type HostileStats, boxGap } from './hostile';
 import { safeLight } from './safeLight';
 import type { StrikeList } from './strikes';
+import { toChunkCoord } from '../world/chunk';
 
 type Cell = readonly [x: number, y: number, z: number];
 
@@ -38,6 +39,14 @@ const BESIDE = [
   [0, 1],
   [0, -1],
 ] as const;
+
+/** Whether every chunk within `reach` of a column is loaded and lit. */
+function litRound(world: CreatureWorld, x: number, z: number, reach: number): boolean {
+  for (let cz = toChunkCoord(z - reach); cz <= toChunkCoord(z + reach); cz++)
+    for (let cx = toChunkCoord(x - reach); cx <= toChunkCoord(x + reach); cx++)
+      if ((world.changedAt?.(cx, cz) ?? -1) < 0) return false;
+  return true;
+}
 
 /** A dark area as the sim gets it (`darkAreasOf`, `src/story/dark.ts`). */
 export interface PlacedDark {
@@ -90,8 +99,6 @@ export class DarkPack {
   private day = true;
   /** The area's world at the last update: asked itself while the grid is behind it. */
   private view: CreatureWorld | null = null;
-  /** The blocks beyond the area too (a room's host reads them from several places). */
-  private land: CreatureWorld | null = null;
   private readonly prey: Prey[] = [];
   private preyCount = 0;
   private hunted = 0;
@@ -133,7 +140,6 @@ export class DarkPack {
   asleep(): void {
     this.ready = false;
     this.view = null;
-    this.land = null;
     this.grid.forget();
   }
 
@@ -149,23 +155,50 @@ export class DarkPack {
 
   /**
    * Story 3 H3: whether nobody may sleep at a fire: a place of a Murkling's within `steps`
-   * walked steps of it, or the grid not whole yet. The fire may lie outside the area's box.
+   * walked steps of it, or not known yet. The fire may lie outside the area's box. Where the
+   * whole area is not loaded (a small render distance) the grid never gets whole: then the light
+   * round the fire decides, and any dark cell of the area counts.
    */
-  nearFire(x: number, y: number, z: number, steps: number): boolean {
+  nearFire(
+    x: number,
+    y: number,
+    z: number,
+    steps: number,
+    world: CreatureWorld | null,
+    day: boolean,
+  ): boolean {
     const g = this.grid;
     if (x < g.x0 - steps || x >= g.x0 + g.sx + steps) return false;
     if (y < g.y0 - steps || y >= g.y0 + g.sy + steps) return false;
     if (z < g.z0 - steps || z >= g.z0 + g.sz + steps) return false;
-    return !g.whole || this.land === null || this.darkWithin(x, y, z, steps, this.land);
+    if (world === null) return true;
+    if (g.whole) {
+      const place = (cx: number, cy: number, cz: number): boolean => {
+        const i = g.cellAt(cx, cy, cz);
+        return i !== NO_WAY && g.pocketOf(i) !== NO_WAY;
+      };
+      return this.placeWithin(x, y, z, steps, world, place);
+    }
+    const from = this.source(world);
+    if (g.loaded(from) || !litRound(from, x, z, steps)) return true;
+    return this.placeWithin(
+      x,
+      y,
+      z,
+      steps,
+      world,
+      (cx, cy, cz) => g.index(cx, cy, cz) >= 0 && !safeLight(from.lightAt?.(cx, cy, cz) ?? 0, day),
+    );
   }
 
   /** The walk from a fire (a block), through light or dark, by the steps a Murkling can take. */
-  private darkWithin(
+  private placeWithin(
     fx: number,
     fy: number,
     fz: number,
     steps: number,
     land: CreatureWorld,
+    place: (x: number, y: number, z: number) => boolean,
   ): boolean {
     const met = new Set<string>();
     let edge: Cell[] = [];
@@ -182,8 +215,7 @@ export class DarkPack {
     for (let n = 1; n <= steps && edge.length > 0; n++) {
       const next: Cell[] = [];
       for (const [x, y, z] of edge) {
-        const i = this.grid.cellAt(x, y, z);
-        if (i !== NO_WAY && this.grid.pocketOf(i) !== NO_WAY) return true;
+        if (place(x, y, z)) return true;
         for (const [dx, dz] of BESIDE) {
           if (go(x + dx, y, z + dz, next)) continue;
           if (!land.isSolidAt(x, y + 1, z) && go(x + dx, y + 1, z + dz, next)) continue;
@@ -256,7 +288,6 @@ export class DarkPack {
       return;
     }
     this.view = from;
-    this.land = world;
     this.day = day;
     const rebuilt = this.grid.work(from, day);
     if (rebuilt) {

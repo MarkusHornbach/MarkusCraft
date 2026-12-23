@@ -114,3 +114,9 @@ One independent review of the whole diff before the pull request: no blocker, on
 6. **Note: a chest or furnace that the story lets appear would count for `blockIn`.** Fixed: cells of `appearing` do not count; new test.
 7. **Note: a wrong sentence in `docs/story-3-details.md`** on a change during the work. Fixed.
 8. **Scope: the wait in `e2e/progressTouch.spec.ts`** belongs to the red nightly (above).
+
+Then one of the fixes (commit "story: what the review of H3 found") and of the changed spec: no blocker, one "should fix", one note.
+
+9. **Should fix: with a render distance of 2 or 3 a fire at the edge of the area was refused for good,** as its far side is never loaded; neither light nor a wall helped. Fixed: then the
+   light round the fire decides (any dark cell of the area within 12 steps refuses, a little stricter than with the whole grid); new test with fires at 18, 19 and 24, open and walled in.
+10. **Note: a block just set under a player on dark ground is safe for about three ticks,** the price of fix 3. Kept, in the docs.

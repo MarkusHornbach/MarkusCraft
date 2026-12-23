@@ -34,6 +34,19 @@ export function homeSite(): { world: World; view: CreatureWorld } {
   return { world, view: creatureWorldOf(world) };
 }
 
+/** The same with only the chunks of a small render distance round a column loaded and lit. */
+export function homeSiteFrom(x: number, z: number, lit: number): ReturnType<typeof homeSite> {
+  const { seed, id, base } = KIT_HOME;
+  const world = new World(seed, { version: 5, story: id, base });
+  const [cx, cz] = [Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)];
+  for (const r of [lit + 1, lit])
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++)
+        if (r > lit) world.generate(cx + dx, cz + dz);
+        else world.light(cx + dx, cz + dz);
+  return { world, view: creatureWorldOf(world) };
+}
+
 /** The roof over the ruin's floor, but for the last `holes` of its 30 cells. */
 export function roofCells(holes: number): Cell[] {
   const { from, to } = homeMarker('floor');

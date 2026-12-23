@@ -93,7 +93,9 @@ flag `sleep.part-said`; `sleep.full`, every time). Without the rule a night heal
 
 **The refusal.** `result.rest` is `'dark'` when the story has `sleep` and a cell where a Murkling can stand is within `SLEEP_DARK_STEPS` walked
 steps of the fire (`CreatureSim.darkNearFire` → `DarkPack.nearFire`; the fire may lie outside the area's box), or the grid of an active area there is not whole. `'danger'` goes first. The
-fire is bound all the same, the notice `sleep.dark` says why. It asks for places, not for creatures.
+fire is bound all the same, the notice `sleep.dark` says why. It asks for places, not for creatures. Where a small render
+distance never loads the whole area, any dark cell of it within those steps refuses; the chunks round the fire must be lit. In an `onFoot` area a block just set under a player
+is nobody's ground until the next grid is whole (a few ticks).
 
 **Test story `kit-home`** (seed 5; `src/testing/homeSite.ts`): markers `home.floor`, `home.ridge`, `home.store`, `home.bowl`, `home.stand`;
 flags `home.haunted` (the lamp is taken), `home.done`, `home.slept`. Lab: `home-roof`, `home-night`. Tests: `places.test.ts`, `homeNight.test.ts`
