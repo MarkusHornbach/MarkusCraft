@@ -366,6 +366,50 @@ describe('Murklings where only a guest stands (Story 3 H2)', () => {
     }
   });
 
+  it('one of two areas that share chunks is dropped: an edit there throws nothing, the light stays right', async () => {
+    const { rig, sim, creatures, gs } = await room(1);
+    const [g] = gs;
+    const { side } = creatures;
+    move(rig, g, SUN_Z, LINE_X, true);
+    await rig.run(3000);
+    const held = side.world.chunkCount;
+    // Near enough to the ledge only.
+    move(
+      rig,
+      g,
+      SUN_Z,
+      Math.min(...DARK.flatMap((d) => d.ground.map((b) => b.from[0]))) - 47,
+      true,
+    );
+    const edit = (cx: number, cz: number, id: number): void => {
+      const change = { x: cx * 16 + 8, y: 70, z: cz * 16 + 8, id };
+      rig.world.setBlock(change.x, change.y, change.z, id);
+      rig.host.broadcastBlocks([change]);
+    };
+    // One edit still waits when the drop comes.
+    await rig.run(SIDE_WORLD_DROP_MS - 100);
+    for (let i = 0; i < 6; i++) {
+      edit(10, 4, i % 2 === 0 ? Block.STONE : Block.AIR);
+      await rig.run(40);
+    }
+    expect(side.world.chunkCount).toBe(12);
+    for (const [cx, cz] of [
+      [10, 3],
+      [10, 4],
+      [9, 5],
+      [10, 5],
+    ]) {
+      edit(cx, cz, Block.STONE);
+      await rig.run(500);
+      expect(side.world.verifyLight()).toBe(0);
+    }
+    move(rig, g, SUN_Z, LINE_X, true);
+    await rig.run(3000);
+    expect(side.world.chunkCount).toBe(held);
+    expect(side.world.verifyLight()).toBe(0);
+    expect(under(sim)).toHaveLength(UNDERCROFT_MURKLINGS);
+  });
+
   it('a grid is worked out again after a sleep, whatever the stamps say', async () => {
     const { rig, sim, creatures, gs } = await room(1);
     const [g] = gs;

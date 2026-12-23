@@ -125,8 +125,8 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   stored light of every lit chunk equals what the slow reference (`lightCheck.ts`) works
   out from the blocks. `World.verifyLight()` counts the cells that differ; tests of
   anything that touches blocks or chunks end with it being 0. If fast code and reference
-  disagree, the reference decides. Stored light is written only by `World.light` and
-  `World.setBlock`. Details: `src/world/CLAUDE.md`.
+  disagree, the reference decides. Stored light is written only by `World.light`,
+  `World.setBlock` and `World.unlight`. Details: `src/world/CLAUDE.md`.
 - **Determinism.** No `Math.random()` and no `Date.now()` in `world/`, `player/`, `util/`
   or texture generation. Randomness comes from the seeded RNG; time comes in as a parameter.
   The same seed must always produce the same world and the same textures.

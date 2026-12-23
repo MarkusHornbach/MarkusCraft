@@ -99,7 +99,7 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 
 ## Review
 
-One independent review of the whole diff before the pull request: no blocker, two "should fix", three notes.
+One independent review of the whole diff before the pull request: no blocker, two "should fix", three notes; then one of the fixes.
 
 1. **Should fix: an edit beside the unlit ring lit up to six chunks at once, past the brake.** Fixed: the queue above; the test of AC2.4 now makes edits.
 2. **Should fix: the side world went after 20 s with the host in the area, though the guest never left; the Murklings then vanished when the host walked away.**
@@ -107,3 +107,5 @@ One independent review of the whole diff before the pull request: no blocker, tw
 3. **Note: no bite lands on a guest crossing four dark cells; the test hid that.** The plan's rule; recorded under "Feel values" for H12. The test's comment says it now.
 4. **Note: AC2.1 did not assert its 200 edits.** Fixed.
 5. **Note: AC2.4 is no `*.brake.test.ts`.** Kept: it counts jobs, not time, so it can run in every ordinary pass.
+6. **Blocker, found in the review of the fixes: an edit after one of the trial's two areas was dropped threw in the host's tick** (the queue tried to light a
+   chunk without all its neighbours). Fixed: a kept chunk that lost a neighbour loses its light (`World.unlight`); new test with the reviewer's steps.

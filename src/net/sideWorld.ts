@@ -176,6 +176,9 @@ export class SideWorld {
       );
       if (!wanted) this.world.removeChunk(cx, cz);
     }
+    // What stays as another area's ring keeps its light only with all its neighbours.
+    for (const { cx, cz } of this.world.allChunks())
+      if (!this.world.canLight(cx, cz)) this.world.unlight(cx, cz);
   }
 }
 

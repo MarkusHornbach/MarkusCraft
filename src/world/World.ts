@@ -314,6 +314,15 @@ export class World implements StateReader {
     this.stamp(chunk);
   }
 
+  /** Takes the light of a chunk that lost a neighbour: it cannot follow edits any more. */
+  unlight(cx: number, cz: number): void {
+    const chunk = this.getChunk(cx, cz);
+    if (!chunk?.light) return;
+    chunk.light = null;
+    this.stamp(chunk);
+    this.onLightChange?.(cx, cz, false);
+  }
+
   private lightFromScratch(cx: number, cz: number): Uint8Array {
     return lightChunk(
       (dx, dz) => this.getChunk(cx + dx, cz + dz)?.blocks ?? null,
