@@ -15,15 +15,16 @@ export type ChestHintInput = 'mouse' | 'touch' | 'pad';
 
 /**
  * Kit 1c: what the use input does to the aimed block, by the input in use: open (a chest)
- * or read (a sign), or rest (a campfire, Camp 1b).
+ * or read (a sign), or rest (a campfire, Camp 1b), or put a log into a cold bowl (Story 3 H4).
  */
-export type UseVerb = 'open' | 'read' | 'rest' | 'feed';
+export type UseVerb = 'open' | 'read' | 'rest' | 'feed' | 'log';
 
 const VERBS: Record<UseVerb, HelpText> = {
   open: { en: 'Open', de: 'Öffnen' },
   read: { en: 'Read', de: 'Lesen' },
   rest: { en: 'Rest', de: 'Ruhen' },
   feed: { en: 'Feed the fire', de: 'Feuer füttern' },
+  log: { en: 'Put in a log', de: 'Stamm hineinlegen' },
 };
 /** Mouse and touch name the input; the controller shows its glyph beside the verb. */
 const USE_HINT: Record<ChestHintInput, HelpFn<[verb: HelpText]>> = {

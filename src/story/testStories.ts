@@ -1162,8 +1162,8 @@ export const KIT_HOME: Story = {
           de: 'Du hast zu Hause geschlafen. Du wachst ganz gesund auf.',
         },
         midnight: {
-          en: 'It is midnight, and the fire bowl is cold.',
-          de: 'Es ist Mitternacht, und die Feuerschale ist kalt.',
+          en: 'It is midnight, and the fire bowl is cold. It wants a log.',
+          de: 'Es ist Mitternacht, und die Feuerschale ist kalt. Sie braucht Holz.',
         },
         cold: {
           en: 'The fire bowl is cold. Feed it first.',

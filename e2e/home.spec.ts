@@ -128,6 +128,8 @@ test('Story 3 H4 AC4.7: the first sleep at home ends at midnight; a log, and the
   expect(await bowl()).toBe(Block.AIR);
   await expect(page.locator('.pickup-notice')).toHaveText(says?.midnight?.en ?? '');
 
+  // It says what it wants, whatever is in the hand.
+  await expect(page.locator('.crosshair-hint')).toHaveText('Right click: Put in a log');
   // The same look, a log in the hand: used up, and the bowl burns.
   await page.keyboard.press('5');
   await step(page, 2);
@@ -135,6 +137,8 @@ test('Story 3 H4 AC4.7: the first sleep at home ends at midnight; a log, and the
   await step(page, 2);
   expect(await bowl()).toBe(Block.CAMPFIRE);
   expect(await flags(page)).not.toContain('midnight.cold');
+  await expect(page.locator('.crosshair-hint')).toHaveText('Right click: Rest');
+  await expect(page.locator('.pickup-notice')).not.toHaveClass(/visible/);
   state = await getState(page);
   expect(state.inventory.slots.find((s) => s?.item === Block.LOG)?.count).toBe(2);
 

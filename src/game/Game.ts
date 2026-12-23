@@ -216,11 +216,11 @@ import { AreaIndex, type CellBox } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
-import { feedCells } from '../story/feeds';
+import { type StoryFeed, feedCells } from '../story/feeds';
 import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
-import { sortedFlags } from '../story/flags';
+import { MIDNIGHT_COLD_FLAG, sortedFlags } from '../story/flags';
 import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
@@ -2857,15 +2857,22 @@ export class Game {
     };
   }
 
-  /** Story 3 H4: whether a cell takes something in this story (`Story.feeds`), now or later. */
-  private isFeedCell([x, y, z]: readonly [number, number, number]): boolean {
+  /** Story 3 H4: the feeds of a cell (`Story.feeds`), whether they take something now or not. */
+  private feedsOf([x, y, z]: readonly [number, number, number]): readonly StoryFeed[] {
     const story = this.story;
-    if (!story?.feeds) return false;
+    if (!story?.feeds) return [];
     const layout = layoutOf(story);
-    return story.feeds.some((feed) => {
+    return story.feeds.filter((feed) => {
       const cells = feedCells(feed, layout);
       return cells !== null && inBox(cells, x, y, z);
     });
+  }
+
+  private takesLog(cell: readonly [number, number, number]): boolean {
+    const feeds = this.feedsOf(cell).filter((feed) => feed.block === Block.LOG);
+    if (feeds.length === 0) return false;
+    const ctx = this.mapContext();
+    return feeds.some((feed) => evalCondition(feed.when, ctx));
   }
 
   /**
@@ -2877,7 +2884,7 @@ export class Game {
     const p = this.player;
     const cell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)] as const;
     // Story 3 H4: the cells a bowl is fed in are no area: the notice would hide its own.
-    const inside = !this.isFeedCell(cell) && (session.protectedAt?.(...cell) ?? false);
+    const inside = this.feedsOf(cell).length === 0 && (session.protectedAt?.(...cell) ?? false);
     if (inside && !this.inProtected) {
       this.padNotice.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
     }
@@ -2893,6 +2900,9 @@ export class Game {
     fired: readonly string[],
     said: readonly HelpText[],
   ): void {
+    // Story 3 H4: the bowl burns again: the notice that it is cold goes at once.
+    if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG))
+      this.padNotice.reset();
     this.flags = flags;
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
@@ -4662,6 +4672,17 @@ export class Game {
     return fuel !== undefined && heldItem(this.session.record) === fuel ? 'feed' : 'rest';
   }
 
+  /** What the use input does to the aimed block itself; null: nothing, it places. */
+  private useVerb(): UseVerb | null {
+    const t = this.target;
+    if (!t) return null;
+    if (t.id === Block.CAMPFIRE) return this.campfireVerb();
+    if (t.id === Block.CHEST) return 'open';
+    if (isSign(t.id)) return 'read';
+    // Story 3 H4: a cold bowl says what it wants, whatever is in the hand.
+    return this.takesLog([t.x + t.face[0], t.y + t.face[1], t.z + t.face[2]]) ? 'log' : null;
+  }
+
   /** Break progress, pickup notice and hints of the HUD. */
   private updateHudStatus(): void {
     const view = this.breakView();
@@ -4672,15 +4693,8 @@ export class Game {
     this.hud.setEatProgress(this.eatTimer.progress);
     this.hud.setOnCreature(this.creatureTarget !== null);
     this.hud.setAttackCooldown(this.attackCooldownFraction());
-    const aimed = this.target?.id;
-    this.hud.setChestHint(
-      this.chestHintInput(view !== null),
-      aimed === Block.CAMPFIRE
-        ? this.campfireVerb()
-        : aimed !== undefined && isSign(aimed)
-          ? 'read'
-          : 'open',
-    );
+    const verb = this.useVerb();
+    this.hud.setChestHint(verb ? this.useHintInput(view !== null) : null, verb ?? 'open');
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
     const padNotice = this.padNotice.at(now);
@@ -4951,19 +4965,11 @@ export class Game {
   }
 
   /**
-   * The crosshair hint on a chest within reach (Phase 8 part B3b): by the input in use, in
-   * both modes, never while a break is in progress. The target is the one already raycast.
+   * How the crosshair hint on something to use names the input (Phase 8 part B3b), in
+   * both modes; none while a break is in progress.
    */
-  private chestHintInput(breaking: boolean): ChestHintInput | null {
-    const t = this.target;
-    if (
-      !t ||
-      (t.id !== Block.CHEST && t.id !== Block.CAMPFIRE && !isSign(t.id)) ||
-      breaking ||
-      this.input.isHeld('break')
-    ) {
-      return null;
-    }
+  private useHintInput(breaking: boolean): ChestHintInput | null {
+    if (breaking || this.input.isHeld('break')) return null;
     if (this.padActive) return 'pad';
     return this.mode === 'touch' ? 'touch' : 'mouse';
   }

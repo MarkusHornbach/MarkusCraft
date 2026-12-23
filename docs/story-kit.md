@@ -257,6 +257,10 @@ minHealth, says: { food, plain, atFire } }` (what a death costs and says), `food
 - **Sleep (Story 3 H3):** `sleep: { part, home, full, marks, says: { part, full, dark } }`: a night by a fire gives `part` of full health
   (0.5 = half); at a fire in the area `home` while `full` holds it fills. `marks: [{ when, sets }]` set flags after a night at home. Where a
   Murkling could stand within 12 steps of the fire nobody sleeps (`says.dark`). `KIT_HOME` (`kit-home`) shows it.
+- **Feeding a bowl (Story 3 H4):** `feeds: [{ at, block, when, sets, clears }]` on the story: a block put into the marker's cells while `when` holds is used
+  up and changes flags; the fire is an appearing block. The marker covers the whole bowl and lies in a protected area.
+- **Midnight (Story 3 H4):** `sleep.midnight: { when }` with `says.midnight` and `says.cold`: the first sleep at home ends at midnight with a cold bowl, once in
+  a world. It needs a feed that clears `midnight.cold` and a fire that goes out with it (`KIT_HOME`; `docs/story-3-details.md`, H4).
 - **Alone only:** `rooms: false` on the story: no room can be opened. `KIT_BODY` (`kit-body`) shows both.
 
 `KIT_PLATES` (lab scenario `plates`) shows all of it. In a room: "Stories in rooms".
@@ -407,9 +411,10 @@ story needs a change for it, but write with these rules in mind:
 | Sign text                                                                                    | for the reader, with the flags before the read; only the reader sees the panel; `sets` for all |
 | Story chest                                                                                  | one chest for everyone: whoever takes first                                                    |
 | `keepsakes`                                                                                  | a guest who leaves gives them back into their chest                                            |
+| `feeds`                                                                                      | either player's block counts                                                                   |
 | `appearing`                                                                                  | the same on every screen; waits while anyone stands in the cell                                |
 | `rules.shareDrops`                                                                           | everyone who hit a hostile creature gets its drops; absent: the last hit                       |
-| `rules.sleep`                                                                                | everyone must rest; each gets what their own fire gives                                        |
+| `rules.sleep`                                                                                | everyone must rest; each gets what their own fire gives; midnight wakes all                    |
 | `dark`                                                                                       | the same Murklings for everyone, also where only a guest is; by the room's time of day         |
 | Camp `while`                                                                                 | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
 | Mark `reveal`                                                                                | each screen with its own player                                                                |
