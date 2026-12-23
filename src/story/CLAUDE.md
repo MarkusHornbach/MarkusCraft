@@ -64,9 +64,9 @@ are the resolved areas every user takes.
 to true (edge, never while it stays true). Triggers run in table order and see the flags
 earlier ones in the same pass changed; a pass that changed flags runs again, at most
 `STORY_TRIGGER_PASSES` (8; `overflow` reports a ninth). A `once` trigger sets
-`once.<id>` and never fires again in that world. The previous values live in memory only:
-after a load every value is false, so a condition that holds at load fires once
-(`loadedState`); `once` covers one-shot effects. `StoryStep.said` lists the `say` of each
+`once.<id>` and never fires again in that world. Previous values live in memory only:
+after a load all are false, so a condition that holds then fires once
+(`loadedState`). `StoryStep.said` lists the `say` of each
 trigger that fired and changed a flag (Story 1a; `Game` shows the last on the notice line for `STORY_NOTICE_MS`). `stepStory` never mutates its inputs and
 returns the same state object when nothing changed. At most `STORY_TRIGGERS_MAX` (256).
 Cost: 64 triggers, 32 areas under 0.05 ms a step (`storyStep.perf.test.ts`).
@@ -112,4 +112,4 @@ which its chapter is open and its flag set; the Tasks tab and the tracker show "
 
 Moved to `docs/story-internals.md`.
 
-`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`.
+`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`: `docs/story-3-details.md`.

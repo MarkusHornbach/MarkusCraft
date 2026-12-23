@@ -38,7 +38,7 @@ generated cell, kept). Camps: the host's sim on every flag change and at opening
 **The guest:** `welcome` carries `story` (`{ id, version, base }`, unknown or another
 version: join error `terrain`; `options: null`) and the sorted `flags`; the first join
 reports `onFlags` once, a rejoin only the difference, never a `say`. A read's `result`
-carries `sign` (the variant index, −1 none); `ClientSession.protectedAt` judges its own
+carries `sign` (the variant index, −1 none) and `newest` (a slate's second page); `ClientSession.protectedAt` judges its own
 player with the host's flags. `protected` is a reject reason.
 
 **The shell (Story rooms b,** report `docs/story-rooms-b-report.md`): `Multiplayer.openRoom`

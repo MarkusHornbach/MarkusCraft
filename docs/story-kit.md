@@ -400,6 +400,9 @@ story needs a change for it, but write with these rules in mind:
 | `protect`                                                              | for the player who acts; each screen shows its own zones                                       |
 | Sign text                                                              | for the reader, with the flags before the read; only the reader sees the panel; `sets` for all |
 | Story chest                                                            | one chest for everyone: whoever takes first                                                    |
+| `keepsakes`                                                            | a guest who leaves gives them back into their chest                                            |
+| `appearing`                                                            | the same on every screen; waits while anyone stands in the cell                                |
+| `rules.shareDrops`                                                     | everyone who hit a hostile creature gets its drops; absent: the last hit                       |
 | Camp `while`                                                           | world leaves only (`checkStory`); the host's sim holds the camp for everyone                   |
 | Mark `reveal`                                                          | each screen with its own player                                                                |
 | Flag task                                                              | the shared book; the finishing player's name in the notice                                     |
