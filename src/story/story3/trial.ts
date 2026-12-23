@@ -127,11 +127,11 @@ export const STORY_3_TRIAL: Story = {
           },
           {
             en: "Look at the floor under the Waygate. Its iron post stands at the same corner as the yard's.",
-            de: 'Sieh dir den Boden unter dem Waygate an. Sein Eisenpfosten steht an derselben Ecke wie der Pfosten im Hof.',
+            de: 'Sieh dir den Boden unter dem Waygate an. Dort steht an einer Ecke ein Eisenpfosten, wie im Hof. Beide Pfosten zeigen dieselbe Ecke des Musters.',
           },
           {
             en: "Press each plate whose lamp glows in the gate's floor, and no other. Beat both stumps first. A block on a plate is enough.",
-            de: 'Besiege zuerst beide Snarlstumps. Drücke dann jede Platte, deren Lampe im Boden des Tors leuchtet. Drücke keine andere. Ein Block auf einer Platte genügt.',
+            de: 'Besiege zuerst beide Snarlstumps. Drücke dann jede Platte, deren Lampe im Boden unter dem Waygate leuchtet. Drücke keine andere. Ein Block auf einer Platte genügt.',
           },
         ],
       },

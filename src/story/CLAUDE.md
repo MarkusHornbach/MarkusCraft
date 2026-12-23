@@ -13,7 +13,7 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   `triggers.ts` (`Trigger`, `StoryState`, `loadedState`, `stepStory`, `applyFlags`)
 - `story.ts` (`Story`, `STORIES`, `storyById`, `storyTables`, `tablesOf`,
   `settableFlags`, `adventureLevelUnlocks`), `testStories.ts` (`kit-flags`,
-  `kit-versions`, `kit-zones`, `kit-templates`, `kit-signs`, `kit-all`, `kit-guide`: Guide 1a, texts for the guidance screens; `plainText.ts`: the writing rule), `check.ts`
+  `kit-versions`, `kit-zones`, `kit-templates`, `kit-signs`, `kit-all`, `kit-guide`: Guide 1a, texts for the guidance screens; `plainText.ts`: the writing rules; `texts.ts`: every text), `check.ts`
   (`checkStory`), `devView.ts` (the dev tools' "Story" rows); 1b: `templates/`,
   `layout.ts`, `baseLayout.ts`, `overlay.ts`, `camps.ts`, `mapItems.ts`; 1c: `signs.ts`; Story 1a: `chests.ts` (`StoryChestIndex`, `chestContents`),
   `blockLookup.ts` (the `blockAt` reader over a world); Story 1b: `story1/` (the first chapter;

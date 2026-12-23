@@ -27,7 +27,7 @@ export const STORY3_RULES: StoryRules = {
     healMs: STORY3_FIRE_HEAL_MS,
     hint: {
       en: 'Heartwood burns hot: one piece heals you here.',
-      de: 'Herzholz brennt heiß: Ein Stück heilt dich hier.',
+      de: 'Herzholz brennt heiß: Ein Stück im Feuer heilt dich.',
     },
   },
   // Dying is no cure.

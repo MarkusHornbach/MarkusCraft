@@ -1,5 +1,8 @@
 // Helpers of the German specs (Language 1b): what a page shows, and whether it fits its boxes.
 import { type Page, expect } from '@playwright/test';
+import type { Story } from '../src/story/story';
+import type { Text } from '../src/text/text';
+import { NEWEST_TITLE } from '../src/ui/SignPanel';
 
 /** One visible text of the page: the words, and the element's class for the report. */
 export interface Seen {
@@ -114,4 +117,132 @@ export function visibleTexts(page: Page): Promise<Seen[]> {
     }
     return seen;
   });
+}
+
+/** A story's texts as the sign panel, the guide panel, the notices and the quest book show them. */
+export interface StoryPieces {
+  signs: { title: string; lines: readonly string[] }[];
+  notices: string[];
+  guides: { title: string; text: string; tasks: { label: string; about?: string }[] }[];
+  rows: { label: string; about: string }[];
+}
+
+/** Every German text of a story, by the place that shows it. */
+export function piecesOf(story: Story): StoryPieces {
+  const { signs = [], newest = [], triggers, rules, book } = story;
+  const de = (text: Text | undefined): string => text?.de ?? '';
+  const says = [
+    ...triggers.map((trigger) => trigger.say),
+    rules?.fire?.hint,
+    ...Object.values(rules?.death?.says ?? {}),
+  ];
+  const texts = [...signs.flatMap((s) => s.texts.map((v) => ({ title: s.title, ...v })))];
+  const chapters = book.chapters.map((chapter) => {
+    const tasks = book.tasks.filter((task) => task.chapter === chapter.id);
+    return { title: de(chapter.title), text: de(chapter.intro), tasks };
+  });
+  return {
+    signs: [
+      ...texts.map((v) => ({ title: de(v.title), lines: v.lines.de })),
+      ...newest.map((v) => ({ title: NEWEST_TITLE.de, lines: v.lines.de })),
+    ],
+    notices: says.map(de).filter((text) => text !== ''),
+    guides: [
+      ...chapters.map((c) => ({ ...c, tasks: c.tasks.map((task) => ({ label: de(task.label) })) })),
+      { title: de(story.name), text: de(book.ending), tasks: [] },
+    ],
+    rows: book.tasks.map((task) => ({ label: de(task.label), about: de(task.about) })),
+  };
+}
+
+/** Puts each text of the story where the open page shows such a text and asserts that it fits. */
+export async function expectStoryFits(page: Page, story: Story): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  const problems = await page.evaluate((pieces) => {
+    const found: string[] = [];
+    const get = (selector: string): HTMLElement => {
+      const node = document.querySelector<HTMLElement>(selector);
+      if (!node) throw new Error(selector);
+      return node;
+    };
+    const inView = (name: string, selector: string): void => {
+      const r = get(selector).getBoundingClientRect();
+      if (r.width === 0) found.push(`${name}: not shown`);
+      if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) {
+        found.push(`${name}: outside the view`);
+      }
+    };
+    const oneRow = (name: string, node: HTMLElement): void => {
+      const height = node.getBoundingClientRect().height;
+      if (height > 1.7 * Number.parseFloat(getComputedStyle(node).lineHeight)) {
+        found.push(`${name}: breaks into rows`);
+      }
+      if (node.scrollWidth > node.clientWidth + 1) found.push(`${name}: is cut`);
+    };
+    /** Shows a layer that the page keeps hidden, for as long as `run` lasts. */
+    const shown = (selector: string, run: () => void): void => {
+      const node = get(selector);
+      const before = node.className;
+      node.classList.remove('hidden');
+      node.classList.add('visible');
+      run();
+      node.className = before;
+    };
+    shown('.sign-screen', () => {
+      get('.sign-turn').classList.remove('hidden');
+      for (const { title, lines } of pieces.signs) {
+        get('.sign-title').textContent = title;
+        const rows = lines.map((line) => {
+          const p = document.createElement('p');
+          p.className = 'sign-line';
+          p.textContent = line;
+          return p;
+        });
+        get('.sign-lines').replaceChildren(...rows);
+        const name = `sign "${lines[0]}"`;
+        inView(name, '.sign-panel');
+        oneRow(name, get('.sign-title'));
+        for (const row of rows) oneRow(name, row);
+      }
+    });
+    shown('.pickup-notice', () => {
+      for (const text of pieces.notices) {
+        get('.pickup-notice').textContent = text;
+        inView(`notice "${text}"`, '.pickup-notice');
+      }
+    });
+    for (const guide of pieces.guides) {
+      window.__mc.showGuidePanel(guide);
+      const name = `guide "${guide.title}"`;
+      inView(name, '.guide-panel');
+      oneRow(name, get('.guide-title'));
+      for (const label of document.querySelectorAll<HTMLElement>('.guide-task')) {
+        oneRow(name, label);
+      }
+    }
+    return found;
+  }, piecesOf(story));
+  expect.soft(problems, story.id).toEqual([]);
+}
+
+/** The same for the quest book's rows: a label on one line beside its state (the Tasks tab is open). */
+export async function expectRowsFit(page: Page, story: Story): Promise<void> {
+  const problems = await page.evaluate((rows) => {
+    const found: string[] = [];
+    const label = document.querySelector<HTMLElement>('.task-row:not(.done) .task-label');
+    if (!label) throw new Error('no open task');
+    const before = label.textContent;
+    for (const row of rows) {
+      label.textContent = row.label;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      if (range.getClientRects().length > 1) found.push(`"${row.label}" breaks into rows`);
+      if (range.getBoundingClientRect().width > label.getBoundingClientRect().width + 1) {
+        found.push(`"${row.label}" is cut`);
+      }
+    }
+    label.textContent = before;
+    return found;
+  }, piecesOf(story).rows);
+  expect.soft(problems, story.id).toEqual([]);
 }

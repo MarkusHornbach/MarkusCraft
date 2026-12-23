@@ -1,24 +1,25 @@
 # The game in two languages
 
-English and German (Language 1). `src/text/` holds the machinery, each text stands where it is used. Until Language 1c German shows only
-with `?lang=de`, and the stories are English.
+English and German (Language 1). `src/text/` holds the machinery, each text stands where it is used. A page is German if
+the settings say so or, without a choice, if the browser's first language is German.
 
 ## How the texts work
 
 - **`Text`** is `{ en, de }`, both written together: `const CLOSE: Text = { en: 'Close', de: 'Schließen' }`. **`TextFn<[n: number]>`** is a pair
   of functions with the same parameters: each language builds its own sentence and plural. No sentence is glued from translated pieces;
   whole parts joined with " · " or ": " are fine. Words several screens share: `src/text/common.ts`.
-- **`t(text)`**, `t(fn, ...args)` gives the page's language as a `Shown`, a branded string. `tableText(...)` does the same for `Text | string` (story
-  tables until 1c). `raw(...)` is for numbers and names a player typed, `enOnly(...)` for the developer tools, `english(...)` for scripts and
+- **`t(text)`**, `t(fn, ...args)` gives the page's language as a `Shown`, a branded string. A sign's lines are `TextLines`, shown by
+  `tLines`. `enOnlyText`, `enOnlyLines` make a `Text` that is English on purpose (Story 1, test stories; `src/text/enOnly.test.ts` lists the files). `raw(...)` is for numbers and names a player typed, `enOnly(...)` for the developer tools, `english(...)` for scripts and
   reports, `comma(...)` for a German decimal number.
 - **One language per page.** `src/main.ts` calls `setLanguage` once, before anything is built; it throws if `t` ran before, which catches a text
-  fixed while a module loads (keep a `Text` in a constant, never `t(...)`). `?lang=de|en` wins over `Settings.language` and is never stored;
-  the row "Language / Sprache" shows only with `?lang=` in the address and is disabled inside a world. A change reloads the page.
+  fixed while a module loads (keep a `Text` in a constant, never `t(...)`). `chooseLanguage` (`src/text/choice.ts`): `?lang=de|en`, never
+  stored; then `Settings.language`; then `navigator.languages[0]` starting with `de`; a test page (`test=1`) is English unless it names a
+  language. The row "Language / Sprache" of the settings is disabled inside a world; a change reloads the page.
 - **Only screens hold words.** Saves, actions, the room protocol, flags and `data-` attributes carry ids or `name`s.
 - **The door:** in `src/ui/` and `src/game/` a text reaches the document only through `element`, `button`, `setText`, `setTitle`, `setLabel`,
   `setPlaceholder` (`src/ui/activate.ts`), which take `Shown`; ESLint forbids the direct ways. The English developer screens (`BenchScreen`,
   `LabScreen`, `DevPanel`, `DebugOverlay`) import the same helpers for plain strings from `src/ui/devElements.ts`.
-- **An object in a template string** (`${task.label}`) still compiles and shows "[object Object]": use `tableText` or `english`.
+- **An object in a template string** (`${task.label}`) still compiles and shows "[object Object]": use `t` or `english`. In a test, `toEqual(task.label)` compiles too.
 
 ## Tests
 
@@ -27,9 +28,14 @@ with `?lang=de`, and the stories are English.
   visible texts with the English page (`SAME` lists what may be equal) and checks with `expectFits` that every text fits, at 960 × 540 by mouse and
   640 × 360 by touch. **A new screen gets a stop in the walk.** A new text that does not fit: a shorter word first, then a `:lang(de)` rule
   at the end of `ui.css`; English sizes never change for it.
+- **Stories:** `src/story/texts.ts` lists every text; limits, both writing rules, clues: `docs/story-kit.md`, "Texts in two languages".
+  `expectStoryFits` puts each into its panel. A story world is saved under its English name; the world list shows the translated one.
 - `e2e/mpLanguage.spec.ts`: a German and an English page in one room.
 
 ## Names and words
+
+Story 2: hold "Burg", ledger "Chronik", adit "Stollen", cup "Schale", hearth niche "Herdnische", ridge "Bergrücken", crag "Felsen", the enemies
+"wardens" "Wächter" (the player is "Warden").
 
 Address the player with "du"; buttons, menus and tasks in the infinitive ("32 Stämme abbauen"). Write so that an inserted name needs no article
 ("Herstellen: Fackel"). A place for items is "Platz". Looks (Fern, Ember, …) are names and stay.
@@ -64,5 +70,5 @@ pull request.
 | Salve moss                       | Heilmoos                          | Tuft, Tuft block         | Flaum, Flaumblock                 |
 
 **Words of the game:** Adventure "Abenteuer", Creative "Kreativ", level "Stufe", XP "EP", task "Aufgabe", chapter "Kapitel", hint "Hinweis",
-health "Leben", respawn point "Aufwachpunkt", camp "Lager", keeper "Hüter", stump (alone) "Snarlstump", world seed "Startwert", split "Teilen".
+health "Leben", respawn point "Aufwachpunkt", camp "Lager", keeper "Hüter", quest book "Aufgabenbuch", stump (alone) "Snarlstump", world seed "Startwert", split "Teilen".
 Directions N, NO, O, SO, S, SW, W, NW. Keys as on a German keyboard (Leertaste, Umschalt). Decimal comma.

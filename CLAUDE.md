@@ -137,9 +137,9 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   the file's main export is a class. Prettier decides formatting.
 - **Comments** explain why, not what. Every module starts with a one-line purpose comment.
 - **Hot paths** (meshing, generation, physics) avoid per-block allocations; use typed arrays.
-- **In-game text** is English and German (Language 1). From its part 1b on, every new or changed text
-  a player sees is written in both in the same PR, as a `Text` shown through `t` (`src/text/`); how, names
-  and words: `docs/language-details.md`. Developer tools, code, comments and docs are English.
+- **In-game text** is English and German (Language 1). Every new or changed text a player
+  sees, a story's too, is written in both in the same PR, as a `Text` shown through `t` (`src/text/`); how, names
+  and words: `docs/language-details.md`; stories: `docs/story-kit.md`, "Texts in two languages". Developer tools, code, comments and docs are English.
 
 ## Where the rules are
 
@@ -325,6 +325,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Trial 1h    | `docs/trial-1-plan.md`    | `docs/trial-1h-report.md`    | keepers' lamps, `campsKeepOut`, `trialViews`, `playerEyes`   |
 | Language 1a | `docs/language-1-plan.md` | `docs/language-1a-report.md` | `moveSome` and its kin, the amount picker, `Scenario.chests` |
 | Language 1b | `docs/language-1-plan.md` | `docs/language-1b-report.md` | any text on a screen, `src/text/`, labels in tables          |
+| Language 1c | `docs/language-1-plan.md` | `docs/language-1c-report.md` | a story's texts, `storyTexts`, how a page finds its language |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -336,7 +337,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   no spoiler rule for it, owner 2026-12-22); storybook `docs/story-3/storybook.md`,
   approved after review 2 (`docs/story-3/review-2.md`: decisions, minors left open). World: seed 1346.
   **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Language 1** (`docs/language-1-plan.md`): 1a (splitting stacks) and 1b (the game in German, only with `?lang=de`) built, 1c (the stories, German switched on) planned; Story 3 is built further only after it.
+  **Language 1** (`docs/language-1-plan.md`): built (splitting stacks; game and stories in German, by the setting or the browser's language).
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

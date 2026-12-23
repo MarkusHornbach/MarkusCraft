@@ -113,7 +113,7 @@ describe('Story 1b AC2.5, AC2.6: the bot plays story-1', () => {
       ...STORY_1.triggers.map((t) => `once.${t.id}`),
     ];
     for (const f of expected) expect(run.flags, f).toContain(f);
-    expect(run.said).toEqual(STORY_1.triggers.flatMap((t) => (t.say ? [t.say] : [])));
+    expect(run.said).toEqual(STORY_1.triggers.flatMap((t) => (t.say ? [t.say.en] : [])));
     expect(run.solved.blockAt).toBe(1);
     expect(run.solved.chest).toBeGreaterThanOrEqual(1);
     // AC2.6: 120–600 s of bot time for the whole book.

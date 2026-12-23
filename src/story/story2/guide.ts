@@ -59,7 +59,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
   1005: [
     {
       en: 'Stone tools last longer and reach farther.',
-      de: 'Steinwerkzeuge halten länger und reichen weiter.',
+      de: 'Steinwerkzeuge halten länger und schaffen mehr.',
     },
     {
       en: 'A stone pickaxe takes stone and sticks, made at a bench.',
@@ -77,7 +77,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     },
     {
       en: 'Your map shows a flag where the Meadow Light stands. Walk there until you arrive.',
-      de: 'Deine Karte zeigt eine Flagge, wo das Meadow Light steht. Geh dorthin, bis du da bist.',
+      de: 'Deine Karte zeigt eine Flagge, wo das Meadow Light steht. Folge ihr, bis du davorstehst.',
     },
     {
       en: 'From Fernhold go north, a little east, about 160 blocks over open meadow. Look for a squat round tower with a broken stair, or follow the flag on the Map tab.',
@@ -226,7 +226,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     { en: 'Cooked meat keeps well.', de: 'Gebratenes Fleisch hält sich gut.' },
     {
       en: 'Hunt for raw meat, cook it with coal at a furnace, then move six cooked meat into a chest.',
-      de: 'Jage für rohes Fleisch und brate es mit Kohle im Ofen. Leg dann sechs Stück in eine Truhe.',
+      de: 'Hol dir auf der Jagd rohes Fleisch. Brate es mit Kohle im Ofen. Leg dann sechs Stück in eine Truhe.',
     },
     {
       en: "Hunt Tufthops or Bramblebucks, cook the meat at Fernhold's furnace, two meat and a coal, and move 6 cooked meat into your chest.",
@@ -270,7 +270,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     { en: 'Go home, Warden.', de: 'Geh heim, Warden.' },
     {
       en: 'The ledger has a new page, waiting.',
-      de: 'Das Buch hat eine neue Seite. Sie wartet auf dich.',
+      de: 'Die Chronik hat eine neue Seite. Sie wartet auf dich.',
     },
     {
       en: 'Walk back to Fernhold, about 500 blocks south-south-west, and stand inside its yard.',
@@ -282,7 +282,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
 /** Guide 1c: hints written new or changed (the writing rule applies: `plainText.ts`). */
 const NEW_HINTS: Readonly<Record<number, Hints>> = {
   1000: [
-    { en: 'The ledger is a sign in Fernhold.', de: 'Das Buch ist ein Schild in Fernhold.' },
+    { en: 'The ledger is a sign in Fernhold.', de: 'Die Chronik ist ein Schild in Fernhold.' },
     {
       en: 'A sign board stands on a post inside the hold. Walk up to it.',
       de: 'Ein Schild steht auf einem Pfosten in der Burg. Geh zu ihm hin.',
@@ -337,7 +337,7 @@ const NEW_HINTS: Readonly<Record<number, Hints>> = {
     },
   ],
   1019: [
-    { en: 'The road is cut by a deep cleft.', de: 'Eine tiefe Kluft trennt die Straße.' },
+    { en: 'The road is cut by a deep cleft.', de: 'Eine tiefe Kluft unterbricht die Straße.' },
     {
       en: 'Seven planks span it. Place them one after another, from the near edge outward.',
       de: 'Sieben Bretter überspannen sie. Setz eins nach dem anderen, vom nahen Rand nach drüben.',
@@ -436,7 +436,7 @@ export const TASK_HINTS: Readonly<Record<number, Hints>> = { ...MOVED_HINTS, ...
 export const TASK_ABOUT: Readonly<Record<number, Text>> = {
   1000: {
     en: 'Read the ledger on the post in the hold. It tells you what to do first.',
-    de: 'Lies das Buch auf dem Pfosten in der Burg. Es sagt dir, was du zuerst tun sollst.',
+    de: 'Lies die Chronik auf dem Pfosten in der Burg. Sie sagt dir, was du zuerst tun sollst.',
   },
   1001: {
     en: 'Mine 32 logs from the trees round Fernhold. Wood is the start of everything.',
@@ -584,7 +584,7 @@ export const TASK_ABOUT: Readonly<Record<number, Text>> = {
 export const CHAPTER_INTROS: Readonly<Record<number, Text>> = {
   1000: {
     en: 'Fernhold is your hold now, but it is run down. Make it fit to work in. Read the ledger, gather wood and stone, and set up a bench. Then you can go out to the first Light.',
-    de: 'Fernhold ist jetzt deine Burg, aber sie ist verfallen. Richte sie her, damit du dort arbeiten kannst. Lies das Buch, sammle Holz und Stein und stell eine Werkbank auf. Dann kannst du zum ersten Light hinausgehen.',
+    de: 'Fernhold ist jetzt deine Burg, aber sie ist verfallen. Richte sie her, damit du dort arbeiten kannst. Lies die Chronik, sammle Holz und Stein und stell eine Werkbank auf. Dann kannst du zum ersten Light hinausgehen.',
   },
   1001: {
     en: 'The first Light of the road stands in the meadow, north of Fernhold. Its stair has fallen and its fire is cold. Find it, mend the stair and kindle it. Tufthops graze there too.',
@@ -592,7 +592,7 @@ export const CHAPTER_INTROS: Readonly<Record<number, Text>> = {
   },
   1002: {
     en: 'A Light needs fire, and fire needs a furnace. Set one in the hearth of the hold. Then make coal and torches, and find the old adit in the hills. Its walls hold the iron you need.',
-    de: 'Ein Light braucht Feuer und Feuer braucht einen Ofen. Setz einen in den Herd der Burg. Mach dann Kohle und Fackeln und finde den alten Stollen in den Hügeln. In seinen Wänden steckt das Eisen, das du brauchst.',
+    de: 'Ein Light braucht Feuer und Feuer braucht einen Ofen. Setz einen in die Herdnische der Burg. Mach dann Kohle und Fackeln und finde den alten Stollen in den Hügeln. In seinen Wänden steckt das Eisen, das du brauchst.',
   },
   1003: {
     en: 'The second Light stands on a ridge past a deep cleft. The old bridge is gone. Bridge the Cleft, drive off the pack on the ridge and kindle the Light. Wall in the hold too. Bring iron tools and food.',
@@ -604,7 +604,7 @@ export const CHAPTER_INTROS: Readonly<Record<number, Text>> = {
   },
   1005: {
     en: 'The last Light burns on a high crag far to the north. It needs emberglass. A Cragkeeper guards a shaft near the road, and a pack roams the crag. Crown the hold, kindle the Far Light and go home.',
-    de: 'Das letzte Light brennt auf einem hohen Felsen weit im Norden. Es braucht Glutglas. Ein Cragkeeper bewacht einen Schacht nahe der Straße. Ein Rudel streift über den Felsen. Kröne die Burg, entzünde das Far Light und geh heim.',
+    de: 'Das letzte Light steht auf einem hohen Felsen weit im Norden. Es braucht Glutglas. Ein Cragkeeper bewacht einen Schacht nahe der Straße. Ein Rudel streift über den Felsen. Kröne die Burg, entzünde das Far Light und geh heim.',
   },
 };
 

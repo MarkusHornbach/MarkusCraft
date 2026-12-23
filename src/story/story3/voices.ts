@@ -28,7 +28,7 @@ export const WORKS_SIGNS: readonly StorySign[] = [
     { en: 'The Old Works', de: 'Die Old Works' },
     always({
       en: 'The Old Works. Keepers kept the lamps here. The key to the Tor Gate lies in the Lever House, at the back. The yard door wants the morning count. Nine keepers, nine plates, each had their own. Some stayed in bed. I count feet, not faces: I never learned whose.',
-      de: 'Die Old Works. Hier pflegten Hüter die Lampen. Der Schlüssel zum Tor Gate liegt hinten im Lever House. Die Tür im Hof will die Morgenzählung. Neun Hüter und neun Platten, jeder hatte seine eigene. Einige blieben im Bett. Ich zähle Füße, keine Gesichter. Wessen Füße es waren, habe ich nie erfahren.',
+      de: 'Die Old Works. Hier pflegten Hüter die Lampen. Der Schlüssel zum Tor Gate liegt hinten im Lever House. Die Tür im Hof will die Morgenzählung. Neun Hüter und neun Platten. Jeder hatte seine eigene. Einige blieben im Bett. Ich zähle Füße, keine Gesichter. Wessen Füße es waren, habe ich nie erfahren.',
     }),
   ),
   sign(
@@ -44,7 +44,7 @@ export const WORKS_SIGNS: readonly StorySign[] = [
     { en: 'A cut stone', de: 'Ein behauener Stein' },
     always({
       en: 'Stump heart burns hot. One piece closes every wound. A good blade wants two for its grip. M.',
-      de: 'Das Herzholz eines Snarlstump brennt heiß. Ein Stück schließt jede Wunde. Eine gute Klinge will zwei für ihren Griff. M.',
+      de: 'Das Herzholz eines Snarlstump brennt heiß. Ein Stück im Feuer schließt jede Wunde. Eine gute Klinge will zwei für ihren Griff. M.',
     }),
   ),
   sign(
@@ -52,7 +52,7 @@ export const WORKS_SIGNS: readonly StorySign[] = [
     { en: 'An old sketch', de: 'Eine alte Skizze' },
     always({
       en: 'The valley, cut in a few lines. Three places have a mark: Lowfire, the Old Works, Karn Tor. M.',
-      de: 'Das Tal, in wenige Linien geschnitten. Drei Orte haben ein Zeichen: Lowfire, die Old Works und der Karn Tor. M.',
+      de: 'Das Tal, mit wenigen Linien in den Stein geschnitten. Drei Orte haben ein Zeichen: Lowfire, die Old Works und der Karn Tor. M.',
     }),
     SKETCH_READ,
   ),
@@ -84,7 +84,7 @@ export const WORKS_SIGNS: readonly StorySign[] = [
     { en: 'A cut stone', de: 'Ein behauener Stein' },
     always({
       en: 'For those who forget: the count lies where we all walked, each morning. Who stood had their lamp lit. M.',
-      de: 'Für Vergessliche: Die Zählung liegt am Boden, über den wir jeden Morgen alle hereinkamen. Wer stand, dessen Lampe brannte. M.',
+      de: 'Für Vergessliche: Die Zählung liegt im Boden. Über ihn kamen wir jeden Morgen alle herein. Wer stand, dessen Lampe brannte. M.',
     }),
   ),
   sign(
@@ -108,7 +108,7 @@ export const WORKS_SIGNS: readonly StorySign[] = [
     { en: 'A cut stone', de: 'Ein behauener Stein' },
     always({
       en: 'Fire stands only in the cups down there. By day the sun stands in the old shaft like a lamp. By night there is none. Light is the only wall that holds them. It is the only wall that holds it. M.',
-      de: 'Feuer steht dort unten nur in den Schalen. Am Tag steht die Sonne wie eine Lampe im alten Schacht. In der Nacht ist dort keine. Nur Licht ist eine Mauer, die sie aufhält. Nur Licht ist eine Mauer, die es aufhält. M.',
+      de: 'Dort unten hält Feuer nur in den Schalen. Am Tag steht die Sonne wie eine Lampe im alten Schacht. In der Nacht bleibt der Schacht dunkel. Das Licht ist die einzige Mauer gegen die Wesen dort unten. Es ist auch die einzige Mauer gegen das andere. M.',
     }),
   ),
   sign(

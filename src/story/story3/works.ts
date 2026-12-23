@@ -113,7 +113,7 @@ export const WORKS_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'The plate does not answer while the stumps walk.',
-      de: 'Keine Platte antwortet, solange ein Snarlstump lebt.',
+      de: 'Keine Platte antwortet, solange hier ein Snarlstump lebt.',
     },
   },
   {
@@ -141,7 +141,7 @@ export const WORKS_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'The sun goes down. Rest at the fire by the gate and wait for the day.',
-      de: 'Die Sonne geht unter. Raste am Feuer beim Tor und warte auf den Tag.',
+      de: 'Die Sonne geht unter. Raste am Feuer beim Waygate und warte auf den Tag.',
     },
   },
 ];

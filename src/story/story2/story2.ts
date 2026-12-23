@@ -31,7 +31,7 @@ import { linesOf } from '../signs';
 export const STORY2_SEED = 14;
 
 /** The ledger's last line in German. */
-const HINT_LINE_DE = 'Öffne das Aufgabenbuch für Hinweise.';
+const HINT_LINE_DE = 'Hinweise stehen im Aufgabenbuch.';
 
 type BookTask = Story['book']['tasks'][number];
 
@@ -278,7 +278,7 @@ const STORY_2_BASE: Story = {
     {
       id: 'ledger',
       at: 'hold.ledger',
-      title: { en: "Warden's ledger", de: 'Das Buch des Warden' },
+      title: { en: "Warden's ledger", de: 'Die Chronik des Warden' },
       texts: [
         {
           if: { flag: 'road.open' },
@@ -346,7 +346,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Das Ridge Light steht hinter dem Cleft. Leg Bretter darüber, denn die alte Brücke ist gefallen. Ein Rudel hält den Bergrücken: Geh bewaffnet. Mach zuerst Eisenwerkzeuge. Schließ dabei auch die Südseite der Burg.',
+                'Das Ridge Light steht hinter dem Cleft. Leg Bretter darüber, denn die alte Brücke ist gefallen. Ein Rudel hält den Bergrücken: Geh bewaffnet. Mach zuerst Eisenwerkzeuge. Schließ dabei auch die Südmauer der Burg.',
               ),
               HINT_LINE_DE,
             ],
@@ -364,7 +364,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Ein Light will Feuer und Feuer will einen Ofen. Setz einen in den Herd der Burg. Mach dann Kohle und Fackeln. Im alten Stollen in den Hügeln liegt noch Eisen, wenn du das Dunkel wagst.',
+                'Ein Light will Feuer und Feuer will einen Ofen. Setz einen in die Herdnische der Burg. Mach dann Kohle und Fackeln. Im alten Stollen in den Hügeln liegt noch Eisen, wenn du das Dunkel wagst.',
               ),
               HINT_LINE_DE,
             ],
@@ -402,7 +402,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Warden, Fernhold gehört nun dir. Es ist, wie es ist. Die Lights von Wenmoor sind seit Jahren kalt und mit ihnen die alte Straße. Mach die Burg bereit zum Arbeiten: zuerst eine Werkbank. Geh dann zum Meadow Light. Deine Karte zeigt es.',
+                'Warden, Fernhold gehört nun dir. Viel ist davon nicht übrig. Die Lights von Wenmoor sind seit Jahren kalt und mit ihnen die alte Straße. Mach die Burg bereit zum Arbeiten: zuerst eine Werkbank. Geh dann zum Meadow Light. Deine Karte zeigt es.',
               ),
               '- Der Road Council',
               HINT_LINE_DE,
@@ -460,7 +460,7 @@ const STORY_2_BASE: Story = {
               'have the light.',
             ],
             de: linesOf(
-              'Gutes Eisen in diesen Wänden. Vorsicht im Seitengang: Er ist über uns eingestürzt. Unsere Kohle und ein Speer liegen noch dahinter. Grab, wenn du Licht hast.',
+              'Gutes Eisen in diesen Wänden. Vorsicht im Seitengang: Seine Decke fiel auf uns. Unsere Kohle und ein Speer liegen noch dahinter. Grabe, wenn du Licht hast.',
             ),
           },
         },
@@ -487,7 +487,7 @@ const STORY_2_BASE: Story = {
               'and the fallen left things at the bottom.',
             ],
             de: linesOf(
-              'Die alte Brücke fiel in den Cleft. Sieben Bretter überspannen ihn wieder. Am anderen Ende führt eine Treppe hinaus. Unten ließen die Gefallenen Dinge zurück.',
+              'Die alte Brücke fiel in den Cleft. Sieben Bretter überspannen ihn wieder. Wer hinunterfällt, findet am anderen Ende eine Treppe hinaus. Unten liegt noch, was Abgestürzte verloren haben.',
             ),
           },
         },
@@ -576,7 +576,7 @@ const STORY_2_BASE: Story = {
               'Under this crag the wardens kept a store.',
             ],
             de: linesOf(
-              'Das letzte Light der Straße. An seinen Hängen streift noch ein Rudel. Die Schale bleibt kalt, bis es fort ist. Unter diesem Felsen hielten die Wächter einen Vorrat.',
+              'Das letzte Light der Straße. An den Hängen streift noch ein Rudel. Die Schale bleibt kalt, bis es fort ist. Unter diesem Felsen legten frühere Wardens einen Vorrat an.',
             ),
           },
         },
@@ -591,7 +591,7 @@ const STORY_2_BASE: Story = {
           lines: {
             en: ["We buried the road's toll beneath the ring.", '- the old roadmen'],
             de: [
-              ...linesOf('Wir vergruben den Zoll der Straße unter dem Ring.'),
+              ...linesOf('Wir vergruben das Wegegeld der Straße unter dem Ring.'),
               '- die alten Straßenleute',
             ],
           },
@@ -736,7 +736,7 @@ const STORY_2_BASE: Story = {
       flagTask(
         1000,
         1000,
-        { en: "Read the warden's ledger", de: 'Das Buch des Warden lesen' },
+        { en: "Read the warden's ledger", de: 'Die Chronik des Warden lesen' },
         'ledger.read',
         5,
       ),

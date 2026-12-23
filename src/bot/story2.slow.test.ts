@@ -199,7 +199,7 @@ describe('Story 2c AC3.1: the bot plays the whole book of story-2', () => {
     // Every notice once; their order follows the book's task order (the crown comes before
     // the Far Light road is cleared), not the trigger table's.
     expect([...run.said].sort()).toEqual(
-      STORY_2.triggers.flatMap((t) => (t.say ? [t.say] : [])).sort(),
+      STORY_2.triggers.flatMap((t) => (t.say ? [t.say.en] : [])).sort(),
     );
     expect(run.taskMs.map((t) => t.task)).toEqual(run.done);
     expect(run.zoneVisits).toBe(0);
