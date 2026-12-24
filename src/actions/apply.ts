@@ -814,7 +814,10 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
         if (!cold && !danger && ctx.mode === 'gathering') near = ctx.darkNear?.(x, y, z) ?? false;
         rest = cold ? 'cold' : danger ? 'danger' : near !== false ? 'dark' : 'resting';
       }
-      const dark = typeof near === 'boolean' ? {} : { dark: darkSpot(near[0] - x, near[2] - z) };
+      const dark =
+        typeof near === 'boolean'
+          ? {}
+          : { dark: darkSpot(near.at[0] - x, near.at[2] - z, near.sides) };
       return { ok: true, blocks: [], player, notices: [], rest, ...dark };
     }
     case 'hint': {

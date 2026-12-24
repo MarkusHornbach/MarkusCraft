@@ -760,7 +760,7 @@ export function checkStory(story: Story): StoryCheck {
     text('sleep.says.dark', sleep.says.dark);
     const at = sleep.says.darkAt;
     for (const side of at ? SIDES : []) {
-      const spot = { side, steps: SLEEP_DARK_STEPS };
+      const spot = { side, steps: SLEEP_DARK_STEPS, sides: SIDES.length };
       if (at) text(`sleep.says.darkAt.${side}`, { en: at.en(spot), de: at.de(spot) });
     }
     if (sleep.says.full) text('sleep.says.full', sleep.says.full);

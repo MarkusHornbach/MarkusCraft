@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { PLAYER_EYE_HEIGHT } from '../src/game/config';
 import { RECIPES } from '../src/items/recipes';
 import { layoutOf } from '../src/story/baseLayout';
+import { HOME_HAUNTED } from '../src/story/story3/night';
 import { STORY_3 } from '../src/story/story3/story3';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
@@ -144,4 +145,35 @@ test('Story 3 H13: a fire says why nobody sleeps, a protected stone asks for no 
   await step(page, 6);
   await expect(page.locator('body')).not.toContainText('Needs a pickaxe');
   await page.mouse.up();
+});
+
+test('Story 3 H13: a cold bowl names the log, a fire at night the dark place', async ({ page }) => {
+  await open(page);
+  const text = page.locator('body');
+  const useBowl = async (): Promise<void> => {
+    await standAndLook(page, [BOWL[0], BOWL[1], BOWL[2] + 3], BOWL, 0);
+    await clickCenter(page, 'right');
+    await step(page, 2);
+  };
+  await page.evaluate((stone) => window.__mc.give(stone, 1), Block.STONE);
+  await useBowl();
+  await expect(text).toContainText('Hold a log in your hand');
+  // The night after the key: the ring of torches has one gap, the fire tells where.
+  await page.goto('/?test=1&lab=story-3-night');
+  await untilReady(page);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__mc.setTime(0.462));
+  for (let i = 0; i < 20 && !(await flags(page)).includes(HOME_HAUNTED); i++) await step(page, 60);
+  expect(await flags(page)).toContain(HOME_HAUNTED);
+  await page.evaluate(() => window.__mc.setTime(0.6));
+  await standAndLook(page, [BOWL[0], BOWL[1], BOWL[2] + 2], BOWL, 0);
+  // Notices follow each other, and until the ground is known the fire speaks of a ring only.
+  const line = page.locator('.pickup-notice');
+  for (let i = 0; i < 6 && !(await line.innerText()).startsWith('Too dark'); i++) {
+    await clickCenter(page, 'right');
+    await step(page, 400);
+  }
+  await expect(line).toHaveText(
+    /^Too dark \d+ steps [a-z-]+ of the fire\. Set a torch there\. Dark sides: [1-8]\.$/,
+  );
 });

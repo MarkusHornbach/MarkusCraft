@@ -714,7 +714,7 @@ Newest word, after the first full sleep at home, until somebody has stood in the
 of the keepers lies on my stones. I do not know what stands around it. You know how that goes."
 
 Newest word, when stage 2 is done: "A keeper's lamp burns on your stones. I had stopped counting. The door behind the beds is
-open. Not for me. For you." If the house was done before the bunkhouse was seen, the third and fourth sentence are: "Behind my cleft a door is open now." Notice at the same moment: "Far away, in the Old Works, a door opens."
+open. Not for me. For you." If the house was done before the bunkhouse was seen, the third and fourth sentence are: "Behind my cleft a door is open now." Notice at the same moment: "Far away, in the Old Works, a door opens: the one behind the beds."
 
 Task **Find a keeper's lamp**: "Get a keeper's lamp from the Old Cut, the pit with the crane. It is behind the Works. The
 inner door opens for keepers only." Hints:
@@ -840,7 +840,7 @@ call them. They stand where it is dark."
 
 Notice at the same moment, once: "It gets dark. Something small is moving near your home."
 
-Notice when a fire refuses a rest: "It is too dark 9 steps north-east of the fire. Set a torch there." It names a place where a small one can
+Notice when a fire refuses a rest: "Too dark 9 steps north-east of the fire. Set a torch there. Dark sides: 3." (How many of the eight sides still have such a place: the player sees an end.) It names a place where a small one can
 stand, if there is one about eight steps out, one of eight sides and the steps, so each answer leads to one torch (three parties of the test players lit up to eighteen and
 never learned which side was open). If the fire cannot name a place yet: "Small feet are too near. Light a ring of torches, eight steps round
 the fire."

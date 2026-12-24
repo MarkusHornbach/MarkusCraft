@@ -25,7 +25,7 @@ import {
   planar,
 } from '../creatures/brain';
 import { type CreatureWorld, isStandingCell, stepCreature } from '../creatures/creaturePhysics';
-import type { DarkNear } from '../health/rest';
+import { type DarkNear, type Side, sideOf } from '../health/rest';
 import type { MidnightHold } from '../story/midnight';
 import { type CreatureGround, feetInGround, groundsMeet } from '../creatures/ground';
 import { DarkGrid, NO_WAY } from './darkGrid';
@@ -229,6 +229,7 @@ export class DarkPack {
     place: (x: number, y: number, z: number) => boolean,
   ): DarkNear {
     const met = new Set<string>();
+    const dark = new Set<Side>();
     let best: Cell | null = null;
     let off = Infinity;
     let edge: Cell[] = [];
@@ -245,10 +246,13 @@ export class DarkPack {
     for (let n = 1; n <= steps && edge.length > 0; n++) {
       const next: Cell[] = [];
       for (const [x, y, z] of edge) {
-        const d = Math.abs(planar(x - fx, z - fz) - SLEEP_TORCH_STEPS);
-        if (d < off && place(x, y, z)) {
-          off = d;
-          best = [x, y, z];
+        if (place(x, y, z)) {
+          dark.add(sideOf(x - fx, z - fz));
+          const d = Math.abs(planar(x - fx, z - fz) - SLEEP_TORCH_STEPS);
+          if (d < off) {
+            off = d;
+            best = [x, y, z];
+          }
         }
         for (const [dx, dz] of BESIDE) {
           if (go(x + dx, y, z + dz, next)) continue;
@@ -258,7 +262,7 @@ export class DarkPack {
       }
       edge = next;
     }
-    return best ?? false;
+    return best ? { at: best, sides: dark.size } : false;
   }
 
   /** Creatures the area can hold now: none without room for the distance from the light. */

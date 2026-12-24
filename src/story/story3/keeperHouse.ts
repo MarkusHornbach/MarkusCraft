@@ -120,8 +120,8 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     set: [HOME_STAGE_2],
     once: true,
     say: {
-      en: 'Far away, in the Old Works, a door opens.',
-      de: 'Weit weg in den Old Works geht eine Tür auf.',
+      en: 'Far away, in the Old Works, a door opens: the one behind the beds.',
+      de: 'Weit weg in den Old Works geht eine Tür auf: die hinter den Betten.',
     },
   },
   {

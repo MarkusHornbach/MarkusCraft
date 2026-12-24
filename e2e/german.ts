@@ -135,7 +135,7 @@ export interface StoryPieces {
 }
 
 /** The longest side and distance a fire names. */
-const FAR_SPOT: DarkSpot = { side: 'nw', steps: 12 };
+const FAR_SPOT: DarkSpot = { side: 'nw', steps: 12, sides: 8 };
 
 /** Every German text of a story, by the place that shows it. */
 export function piecesOf(story: Story): StoryPieces {

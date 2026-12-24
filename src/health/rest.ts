@@ -38,11 +38,16 @@ export type RestOutcome = 'day' | 'resting' | 'danger' | 'dark' | 'cold';
 
 /**
  * Story 3 H13: what a story's fire knows of the dark round it: no place for a Murkling (`false`),
- * a place that wants a torch (a cell), or one it cannot name yet (`true`).
+ * a place that wants a torch and on how many of the eight sides there are such, or one it cannot
+ * name yet (`true`).
  */
-export type DarkNear = boolean | readonly [x: number, y: number, z: number];
+export type DarkNear = boolean | DarkPlace;
+export interface DarkPlace {
+  readonly at: readonly [x: number, y: number, z: number];
+  readonly sides: number;
+}
 
-/** The eight sides of the compass, clockwise; codes of `sleep.dark.<side>.<steps>`. */
+/** The eight sides of the compass, clockwise; codes of `sleep.dark.<side>.<steps>.<sides>`. */
 export const SIDES = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export type Side = (typeof SIDES)[number];
 
@@ -50,12 +55,19 @@ export type Side = (typeof SIDES)[number];
 export interface DarkSpot {
   readonly side: Side;
   readonly steps: number;
+  /** Sides with a dark place, this one counted. */
+  readonly sides: number;
 }
 
-export function darkSpot(dx: number, dz: number): DarkSpot {
+/** The side of a column, seen from the fire. */
+export function sideOf(dx: number, dz: number): Side {
   // North is -z, east is +x.
   const turn = Math.round(Math.atan2(dx, -dz) / (Math.PI / 4));
-  return { side: SIDES[(turn + 8) % 8], steps: Math.max(2, Math.round(Math.hypot(dx, dz))) };
+  return SIDES[(turn + 8) % 8];
+}
+
+export function darkSpot(dx: number, dz: number, sides: number): DarkSpot {
+  return { side: sideOf(dx, dz), steps: Math.max(2, Math.round(Math.hypot(dx, dz))), sides };
 }
 
 /**

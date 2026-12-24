@@ -97,7 +97,7 @@ test('Story 3 H9 AC9.8: the last cell of the roof opens the inner door, far away
         (await page.locator('.pickup-notice').textContent()) ?? ''
       ),
     )
-    .toBe('Far away, in the Old Works, a door opens.');
+    .toBe('Far away, in the Old Works, a door opens: the one behind the beds.');
   // The door itself, seen from the bunkhouse.
   const door = marker('works.inner-door');
   await standAndLook(page, marker('works.inner-front'), door);

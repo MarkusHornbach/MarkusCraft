@@ -51,6 +51,14 @@ const STEPS: readonly WorkCell[] = [
   ...[1, 2, 3].map((n): WorkCell => [PIT.x0 + 2, TERRACES[1] + n, CZ - 3 + n]),
   ...[1, 2, 3].map((n): WorkCell => [PIT.x0, TERRACES[0] + n, CZ - n]),
 ];
+/** The ledges between two flights are planks too, so the way does not seem to end there. */
+const LANDINGS: readonly WorkCell[] = [4, 2, 0].flatMap((dx, i): WorkCell[] => {
+  const [y, z] = [TERRACES[2 - i], i === 1 ? CZ - 3 : CZ];
+  return [
+    [PIT.x0 + dx + 1, y, z],
+    [PIT.x0 + dx, y, z],
+  ];
+});
 /** Merrin's stone on the rim towards the Works. */
 const WORDS: WorkCell = [PIT.x0 - 1, TOP + 2, CZ - 6];
 
@@ -107,6 +115,7 @@ function steps(k: WorksPlan): void {
     k.box([x, FLOOR, z], [x, y - 1, z], 'S');
     k.set([x, y, z], 'p');
   }
+  for (const cell of LANDINGS) k.set(cell, 'p');
 }
 
 function store(k: WorksPlan): void {

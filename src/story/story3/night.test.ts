@@ -1,6 +1,6 @@
 // Story 3 H11: the night at home on the real ground, when it begins, how it ends, and that the second half can follow.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SIDES, darkSpot } from '../../health/rest';
+import { SIDES, darkSpot, sideOf } from '../../health/rest';
 import type { PlayerRecord } from '../../actions/playerRecord';
 import { HOME_FIRST_MURKLINGS, HOME_MURKLINGS, MIDNIGHT_TIME } from '../../game/config';
 import { EMPTY_PROGRESS, type WorldProgress, openChapter } from '../../progress/progress';
@@ -66,12 +66,14 @@ describe('AC11.1: the light a rest at home asks for, on the real ground with the
   it('H13: who sets a torch where the fire says is asleep after ten at most', () => {
     const cells: (readonly [number, number, number])[] = [];
     const told: string[] = [];
+    const sides: number[] = [];
     for (;;) {
       const near = darkNearBowl(G, site);
       if (near === false || told.length > 10) break;
       if (near === true) throw new Error('the fire cannot name the place');
-      const spot = darkSpot(near[0] - BX, near[2] - BZ);
-      told.push(`${spot.side} ${spot.steps}`);
+      const spot = darkSpot(near.at[0] - BX, near.at[2] - BZ, near.sides);
+      told.push(`${spot.side} ${spot.steps} (${spot.sides})`);
+      sides.push(spot.sides);
       // The player walks so many steps to that side and sets a torch.
       const turn = (SIDES.indexOf(spot.side) * Math.PI) / 4;
       const d = [Math.sin(turn) * spot.steps, -Math.cos(turn) * spot.steps].map(Math.round);
@@ -83,6 +85,8 @@ describe('AC11.1: the light a rest at home asks for, on the real ground with the
     for (const c of cells) site.world.setBlock(...c, Block.AIR);
     expect(told.length).toBeGreaterThan(0);
     expect(told.length).toBeLessThanOrEqual(10);
+    // The count goes down to the last one, so the player sees an end.
+    expect(sides).toEqual([...sides].sort((a, b) => b - a));
   });
 
   it('Merrin’s emberglass is a light too: four of it take the place of four torches', () => {
@@ -96,23 +100,28 @@ describe('AC11.1: the light a rest at home asks for, on the real ground with the
 
 describe('H13: the words of a fire that names a dark place', () => {
   it('one code for a side and a distance, the same alone and in a room', () => {
-    const [code, ...more] = tellsOfResult({ rest: 'dark', dark: darkSpot(6, -5) });
-    expect([code, more]).toEqual(['sleep.dark.ne.8', []]);
+    const [code, ...more] = tellsOfResult({ rest: 'dark', dark: darkSpot(6, -5, 3) });
+    expect([code, more]).toEqual(['sleep.dark.ne.8.3', []]);
     expect(isTellCode(code) && isFlagName(code)).toBe(true);
     expect(tellOf(code)).toMatchObject({ place: 'notice' });
     expect(tellOf(code).text(STORY_3.rules)).toEqual({
-      en: 'It is too dark 8 steps north-east of the fire. Set a torch there.',
-      de: '8 Schritte nordöstlich vom Feuer ist es zu dunkel. Stell dort eine Fackel auf.',
+      en: 'Too dark 8 steps north-east of the fire. Set a torch there. Dark sides: 3.',
+      de: 'Zu dunkel 8 Schritte nordöstlich vom Feuer. Fackel dorthin! Dunkle Seiten: 3.',
     });
     // A story without the words says what it said before; a place not known has the plain code.
     expect(tellOf(code).text(STORY_3_TRIAL.rules)).toBe(STORY_3_TRIAL.rules?.sleep?.says.dark);
     expect(tellsOfResult({ rest: 'dark' })).toEqual(['sleep.dark']);
-    for (const bad of ['sleep.dark.x.8', 'sleep.dark.n.0', 'sleep.dark.n.100', 'sleep.dark.n'])
+    for (const bad of [
+      'sleep.dark.x.8.1',
+      'sleep.dark.n.0.1',
+      'sleep.dark.n.100.1',
+      'sleep.dark.n.8',
+    ])
       expect(isTellCode(bad)).toBe(false);
   });
 
   it('names the eight sides as the compass has them', () => {
-    const at = (dx: number, dz: number) => darkSpot(dx, dz).side;
+    const at = (dx: number, dz: number) => sideOf(dx, dz);
     expect([at(0, -9), at(9, 0), at(0, 9), at(-9, 0)]).toEqual(['n', 'e', 's', 'w']);
     expect([at(5, -5), at(5, 5), at(-5, 5), at(-5, -5)]).toEqual(['ne', 'se', 'sw', 'nw']);
   });

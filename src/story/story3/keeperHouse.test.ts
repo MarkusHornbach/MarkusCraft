@@ -17,7 +17,7 @@ import { CLEFT_CROSSED, WORKS_PLACEMENTS } from './works';
 
 type Part = keyof typeof HOUSE_PARTS;
 const PARTS = Object.keys(HOUSE_PARTS) as Part[];
-const FAR_DOOR = 'Far away, in the Old Works, a door opens.';
+const FAR_DOOR = 'Far away, in the Old Works, a door opens: the one behind the beds.';
 
 /** All orders of a list. */
 function orders<T>(list: readonly T[]): T[][] {

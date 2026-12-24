@@ -214,10 +214,10 @@ const RULES: StoryRules = {
         de: 'Kleine Füße sind zu nah. Stell Fackeln im Kreis auf, acht Schritte vom Feuer.',
       },
       darkAt: {
-        en: ({ side, steps }) =>
-          `It is too dark ${steps} steps ${SIDE[side].en} of the fire. Set a torch there.`,
-        de: ({ side, steps }) =>
-          `${steps} Schritte ${SIDE[side].de} vom Feuer ist es zu dunkel. Stell dort eine Fackel auf.`,
+        en: ({ side, steps, sides }) =>
+          `Too dark ${steps} steps ${SIDE[side].en} of the fire. Set a torch there. Dark sides: ${sides}.`,
+        de: ({ side, steps, sides }) =>
+          `Zu dunkel ${steps} Schritte ${SIDE[side].de} vom Feuer. Fackel dorthin! Dunkle Seiten: ${sides}.`,
       },
       danger: {
         en: 'You cannot rest: an enemy is near.',
