@@ -3,7 +3,7 @@ import { STACK_SIZE } from '../game/config';
 import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
-import type { Scenario } from './types';
+import type { BlockPlacement, Scenario } from './types';
 import { settableFlags, storyById } from '../story/story';
 
 /** Seed 1337: the seed of the specs; its places are known. */
@@ -71,6 +71,21 @@ const BEHIND_THE_CLEFT = [
   ...['camp.count-yard.beaten', 'yard.open', 'walk.span-1', 'walk.span-2', 'cleft.crossed'],
   'small-door.open',
 ];
+
+/** Story 3 H9: the old house from `shore.floor`: furnace, chest, lamp and 26 roof cells of 27. */
+const KEEPERS_HOUSE: readonly BlockPlacement[] = [
+  { at: { x: 5, y: 3, z: 0 }, block: Block.PLANKS },
+  { from: { x: 3, y: 3, z: 1 }, to: { x: 5, y: 3, z: 1 }, block: Block.PLANKS },
+  { from: { x: 2, y: 3, z: 2 }, to: { x: 5, y: 3, z: 2 }, block: Block.PLANKS },
+  { from: { x: 0, y: 3, z: 3 }, to: { x: 5, y: 3, z: 3 }, block: Block.PLANKS },
+  { from: { x: 0, y: 3, z: 4 }, to: { x: 1, y: 3, z: 4 }, block: Block.PLANKS },
+  { at: { x: 0, y: 0, z: 0 }, block: Block.FURNACE },
+  { at: { x: 1, y: 0, z: 0 }, block: Block.CHEST },
+  { at: { x: 5, y: 0, z: 0 }, block: Block.KEEPERS_LAMP_LIT },
+];
+
+/** Story 3 H10: … and of one whose house is finished: the inner door is open. */
+const BEHIND_THE_INNER_DOOR = [...BEHIND_THE_CLEFT, 'lamp.found', 'home.stage-2'];
 
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
@@ -917,19 +932,69 @@ export const SCENARIOS: readonly Scenario[] = [
     look: { x: 2, y: 3, z: 4 },
     book: { openChapter: 1004 },
     flags: BEHIND_THE_CLEFT,
-    blocks: [
-      { at: { x: 5, y: 3, z: 0 }, block: Block.PLANKS },
-      { from: { x: 3, y: 3, z: 1 }, to: { x: 5, y: 3, z: 1 }, block: Block.PLANKS },
-      { from: { x: 2, y: 3, z: 2 }, to: { x: 5, y: 3, z: 2 }, block: Block.PLANKS },
-      { from: { x: 0, y: 3, z: 3 }, to: { x: 5, y: 3, z: 3 }, block: Block.PLANKS },
-      { from: { x: 0, y: 3, z: 4 }, to: { x: 1, y: 3, z: 4 }, block: Block.PLANKS },
-      { at: { x: 0, y: 0, z: 0 }, block: Block.FURNACE },
-      { at: { x: 1, y: 0, z: 0 }, block: Block.CHEST },
-      { at: { x: 5, y: 0, z: 0 }, block: Block.KEEPERS_LAMP_LIT },
-    ],
+    blocks: KEEPERS_HOUSE,
     inventory: [
       { item: Block.PLANKS, count: 8 },
       { item: Item.STONE_AXE, count: 1 },
+    ],
+  },
+  {
+    id: 'story-3-levers',
+    name: 'Five levers',
+    line: 'Go out into the yard, look at the five works, and tell the truth',
+    // Story 3 H10: in the bunkhouse before the open inner door.
+    story: 'story-3',
+    anchor: { marker: 'works.inner-front' },
+    stand: { x: 2, y: 0, z: 2 },
+    look: { x: 1, y: 1, z: -10 },
+    book: { openChapter: 1005 },
+    flags: BEHIND_THE_INNER_DOOR,
+    inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 4 },
+    ],
+  },
+  {
+    id: 'story-3-stones',
+    name: 'The Eight Stones',
+    line: 'Look through the hole, then go out by the back door and count',
+    // Story 3 H10: in the open vault; the levers stand as they were answered.
+    story: 'story-3',
+    anchor: { marker: 'far.eye' },
+    look: { x: 40, y: 1, z: 0 },
+    book: { openChapter: 1006 },
+    flags: [...BEHIND_THE_INNER_DOOR, 'vault.open'],
+    blocks: [
+      { at: { x: -5, y: 1, z: 4 }, block: Block.LEVER_UP },
+      { from: { x: -8, y: 1, z: 4 }, to: { x: -7, y: 1, z: 4 }, block: Block.LEVER_UP },
+    ],
+    inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 4 },
+    ],
+  },
+  {
+    id: 'story-3-key',
+    name: 'The key in hand',
+    line: 'The key is found, the house is finished, the afternoon goes on',
+    // Story 3 H10: in the finished house. Far away the ring is as at the start: the lab builds only near by.
+    story: 'story-3',
+    anchor: { marker: 'shore.floor' },
+    stand: { x: 2, y: 0, z: 2 },
+    look: { x: 5, y: 0, z: 0 },
+    book: { openChapter: 1006 },
+    flags: [...BEHIND_THE_INNER_DOOR, 'vault.open', 'vault.read', 'key.found'],
+    time: 0.4,
+    blocks: [...KEEPERS_HOUSE, { at: { x: 2, y: 3, z: 4 }, block: Block.PLANKS }],
+    inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 4 },
+      { item: Item.TOR_KEY, count: 1 },
+      { item: Block.EMBERGLASS, count: 4 },
+      { item: Item.COOKED_MEAT, count: 3 },
     ],
   },
   {

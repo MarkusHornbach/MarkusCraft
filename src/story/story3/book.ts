@@ -276,7 +276,7 @@ export const HALF1_BOOK: StoryBook = {
         },
         {
           en: 'Stand on the path, the Works behind you. Break the stone that hides behind the middle one, and dig under it.',
-          de: 'Stell dich auf den Weg, die Works im Rücken. Brich den Stein ab, der sich hinter dem mittleren versteckt, und grab darunter.',
+          de: 'Stell dich auf den Weg, die Works im Rücken. Ein Stein versteckt sich hinter dem mittleren. Brich ihn ab und grab darunter.',
         },
       ],
     },
