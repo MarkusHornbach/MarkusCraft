@@ -104,10 +104,29 @@ it('nobody is caught at the foot of the back wall, where building is closed (H13
       y--;
     return y;
   };
-  // From every column before the wall a way of steps of one leads out to the slope.
+  // A step up is one block: from every column before the wall such a way leads to the open slope.
+  const free = (x: number, z: number): boolean => {
+    const met = new Set([`${x},${z}`]);
+    const way: (readonly [number, number])[] = [[x, z]];
+    for (const [cx, cz] of way) {
+      if (cx >= 206) return true;
+      for (const [nx, nz] of [
+        [cx + 1, cz],
+        [cx - 1, cz],
+        [cx, cz + 1],
+        [cx, cz - 1],
+      ]) {
+        const key = `${nx},${nz}`;
+        if (nx < 199 || met.has(key) || ground(nx, nz) > ground(cx, cz) + 1) continue;
+        met.add(key);
+        way.push([nx, nz]);
+      }
+    }
+    return false;
+  };
   for (let z = 38; z <= 60; z++)
     for (let x = 199; x <= 203; x++) {
-      const beside = [ground(x + 1, z), ground(x, z - 1), ground(x, z + 1)];
-      expect(Math.min(...beside) - ground(x, z), `${x},${z}`).toBeLessThanOrEqual(1);
+      expect(free(x, z), `${x},${z}`).toBe(true);
+      expect(ground(x, z), `${x},${z}`).toBeGreaterThanOrEqual(50);
     }
 });

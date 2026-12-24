@@ -10,7 +10,7 @@ import type { StoryKeepsake } from '../story';
 import type { Trigger } from '../triggers';
 import { VAULT_READ } from './leverHouse';
 import { FULL_PALETTE } from './palette';
-import { wallFoot } from './wallFoot';
+import { WALL_FOOT_Z, wallFoot } from './wallFoot';
 import { WorksPlan, type WorkCell } from './plan';
 import { STORY3_STONES } from './site';
 
@@ -143,7 +143,7 @@ function draw(): WorksPlan {
   const reach = 13;
   const k = new WorksPlan(
     'stones',
-    [APRON.x0, CELLAR.feet - 2, APRON.z0 - 5],
+    [APRON.x0, CELLAR.feet - 2, WALL_FOOT_Z],
     [CX + reach, TOP, CZ + reach],
     ',',
     [0, 0],
