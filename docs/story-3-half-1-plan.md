@@ -640,6 +640,8 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 **Model:** Opus. Many rules meet here on real ground for the first time. **Size:** 6 steps.
 
 **Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
+**Read as well, binding:** the issue "Chain status" (label `chain`), section "Answers", the point for H11 (owner, 2026-12-24): measure the first dusk at home on the real ground
+like midnight, soften it by constants or an earlier notice if it is harsh, and report before and after.
 **Read:** SB 9; SB section 15; SB section 16 (4, 4b); the reports of H3, H4 and H10.
 **Files:** `src/story/story3/`: `night.ts`, `story3.ts`, `book.ts`, texts; `scripts/homeRun.ts`; `src/bot/`.
 
@@ -675,6 +677,8 @@ then answers: what happened? what did you do and why? was it unfair? would you w
 **Model:** Opus. A large simulation whose errors look like results. **Size:** 7 steps; the last may be cut.
 
 **Read first:** sections 1 to 5 of this plan (binding decisions, extra stop rules, where the plan differs from chain.md).
+**Read as well, binding:** the issue "Chain status" (label `chain`), section "Answers", the point for H12 (owner, 2026-12-24): measure with the pair what a short dark stretch costs
+a guest against a player alone, and say whether it matters.
 **Read:** SB section 15 ("How it will be tested"), section 16, section 5; `docs/trial-1g-report.md`, `docs/trial-details.md` ("The five test players"), `src/bot/CLAUDE.md`, `docs/story-3/review-3.md` ("Measured").
 **Files:** `src/bot/` (from `trialPlayer.ts` a player for the full story), `scripts/storyRun.ts` (new), reports' tables.
 
