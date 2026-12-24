@@ -7,6 +7,7 @@ import type { StoryMark } from './mapItems';
 import type { SignVariant, StorySign } from './signs';
 import type { StoryChest } from './chests';
 import type { StoryAppearing } from './appearing';
+import type { StoryLever } from './levers';
 import type { StoryRules } from './rules';
 import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG, campBeatenFlag } from './flags';
 import {
@@ -126,6 +127,8 @@ export interface Story {
   readonly appearing?: readonly StoryAppearing[];
   /** Story 3 H4: cells that take a block and use it up: a fire bowl and its log (`feeds.ts`). */
   readonly feeds?: readonly StoryFeed[];
+  /** Story 3 H5: the levers a player pulls (`levers.ts`); one without an entry does nothing. */
+  readonly levers?: readonly StoryLever[];
   /** Trial 1d: the areas Murklings live in (`dark.ts`); absent: there are none. */
   readonly dark?: readonly StoryDark[];
   /** Trial 1a: the story's own body rules; every field absent: the adventure's. */

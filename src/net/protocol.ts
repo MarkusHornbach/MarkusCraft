@@ -939,10 +939,11 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
       case 'flags': {
         const set = flagList(m, 'set');
         const clear = flagList(m, 'clear');
-        // Nothing changed is no message; a flag is either set or cleared.
-        if (set.length + clear.length === 0 || set.some((f) => clear.includes(f))) fail('flags');
         const said = arr(m, 'said', STORY_SAID_MAX);
         if (!said.every(isFlagName)) fail('said');
+        // Nothing changed or said is no message; a flag is either set or cleared.
+        const news = set.length + clear.length + said.length;
+        if (news === 0 || set.some((f) => clear.includes(f))) fail('flags');
         return { t: 'flags', set, clear, said: said as string[] };
       }
       case 'tell': {

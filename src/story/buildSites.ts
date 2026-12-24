@@ -2,6 +2,7 @@
 import { CHUNK_SIZE } from '../game/config';
 import type { Condition } from './conditions';
 import { layoutOf } from './baseLayout';
+import { isLever } from '../world/blocks';
 import { type StoryLayout, refCell } from './layout';
 import type { Story } from './story';
 
@@ -26,8 +27,10 @@ export interface BuildSite {
 
 /** The `blockAt` leaves that must all hold: the condition itself or under `all`s only. */
 function leaves(rule: Condition, out: { at: string | readonly number[]; block: number }[]): void {
-  if ('blockAt' in rule) out.push({ at: rule.blockAt, block: rule.block });
-  else if ('all' in rule) for (const r of rule.all) leaves(r, out);
+  if ('blockAt' in rule) {
+    // Story 3 H5: a lever is pulled, not built.
+    if (!isLever(rule.block)) out.push({ at: rule.blockAt, block: rule.block });
+  } else if ('all' in rule) for (const r of rule.all) leaves(r, out);
 }
 
 /** The sites of a story's flag tasks; a flag no `blockAt` trigger sets has none. */

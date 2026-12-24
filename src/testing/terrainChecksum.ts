@@ -116,4 +116,6 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-room': 1388964228,
   // Story 3 H3: the ruin and its bowl.
   'kit-home': 2197569718,
+  // Story 3 H5: the yard with the levers.
+  'kit-tools': 3998490305,
 };

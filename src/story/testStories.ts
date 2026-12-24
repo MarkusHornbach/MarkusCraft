@@ -19,6 +19,7 @@ import {
   TEST_PLATES,
   TEST_SIGNS,
   TEST_SOCKET,
+  TEST_TOOLS,
   TEST_YARD,
 } from './templates/testTemplates';
 import type { StoryPlacement } from './layout';
@@ -1205,6 +1206,54 @@ export const KIT_HOME: Story = {
   recipes: 'all',
 };
 
+/**
+ * Story 3 H5: one of each tool: a lever that stays (`yard.lever`), one that asks and springs back
+ * (`yard.asking`), one of nobody (`yard.dead`); the asking lever opens the door while the first
+ * is up, and says so when it is not.
+ */
+export const KIT_TOOLS: Story = {
+  id: 'kit-tools',
+  name: enOnlyText('Test story: tools'),
+  version: 1,
+  seed: 1337,
+  base: { version: 2, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: [0, 54, 0], yaw: -Math.PI / 2 },
+  placements: [{ id: 'yard', template: TEST_TOOLS, at: [8, 0, -3], rotation: 0, onSurface: true }],
+  areas: [
+    {
+      id: 'yard-zone',
+      boxes: [{ marker: 'yard.walls', margin: 5, top: true }],
+      protect: { always: true },
+    },
+  ],
+  levers: [{ at: 'yard.lever' }, { at: 'yard.asking', springs: true }],
+  triggers: [
+    {
+      id: 'asked-right',
+      when: {
+        all: [{ blockAt: 'yard.lever', block: Block.LEVER_UP }, { pulled: 'yard.asking' }],
+      },
+      set: ['door.open'],
+      once: true,
+    },
+    {
+      id: 'asked-wrong',
+      when: {
+        all: [{ blockAt: 'yard.lever', block: Block.LEVER_DOWN }, { pulled: 'yard.asking' }],
+      },
+      say: enOnlyText('The door does not answer.'),
+    },
+  ],
+  appearing: [{ id: 'door', at: 'yard.door', block: Block.AIR, when: { flag: 'door.open' } }],
+  book: {
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: tools') }],
+    tasks: [flagTask(1000, 'Test task: open the door', 'door.open')],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -1222,4 +1271,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_DARK,
   KIT_ROOM,
   KIT_HOME,
+  KIT_TOOLS,
 ];

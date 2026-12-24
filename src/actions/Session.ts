@@ -318,10 +318,10 @@ export class LocalSession implements Session {
       () => [this.player(feet)],
       (step) => {
         this.listener.onFlags?.(step.state.flags, step.changes, step.fired, step.said);
-        this.stepFlags();
+        if (step.changes.length > 0) this.stepFlags();
       },
     );
-    const appeared = this.runner?.appear(this.player(feet)) ?? [];
+    const appeared = this.runner?.appear(this.player(feet), this.host.nowMs()) ?? [];
     if (appeared.length > 0) this.setBlocks(appeared);
     if (this.runner?.rules?.sleep?.midnight)
       this.host.creatures?.()?.setMidnight(this.runner.midnightHold(this.host.nowMs()));
@@ -609,6 +609,7 @@ export class LocalSession implements Session {
       protectedAt: this.runner?.protection(this.player(pose)),
       feeds: this.runner?.feeding(this.player(pose)),
       coldFire: this.runner?.coldFire,
+      lever: this.runner?.leverAt(this.host.nowMs()),
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
       rules: this.runner?.rules,
@@ -661,6 +662,8 @@ export class LocalSession implements Session {
     if (beaten !== null) this.beatCamp(beaten);
     const hint =
       result.ok && decoded.action.kind === 'rest' && this.fireHint(result.fire === 'fed');
+    if (result.ok && decoded.action.kind === 'pull')
+      this.runner?.pull(decoded.action, this.host.nowMs());
     // Kit 1a: the triggers look at the world after every accepted action.
     if (result.ok && this.runner) this.settleStory(this.host.pose());
     this.listener.onResult(decoded.action, result);

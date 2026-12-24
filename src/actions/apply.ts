@@ -52,6 +52,7 @@ import {
   BLOCK_REPLACEABLE,
   BLOCK_SOLID,
   Block,
+  isLever,
   isSign,
   isSupport,
 } from '../world/blocks';
@@ -65,6 +66,7 @@ import {
 import { decayedLeaves } from '../world/leafDecay';
 import { feetInGround } from '../creatures/ground';
 import type { CellEdit } from '../story/areas';
+import type { LeverWay } from '../story/levers';
 import type { StoryRules } from '../story/rules';
 import type { Action, ChestMoveAction, ChestMoveSomeAction } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
@@ -182,6 +184,11 @@ export interface ActionContext {
   darkNear?: (x: number, y: number, z: number) => boolean;
   /** Story 3 H4: whether no fire here lets anybody rest: the home's bowl is cold since midnight. */
   coldFire?: (x: number, y: number, z: number) => boolean;
+  /**
+   * Story 3 H5: what a pull at a cell does. Only the sessions build it; absent: every lever does
+   * nothing.
+   */
+  lever?: (x: number, y: number, z: number) => LeverWay;
   /** Whether the world's story allows campfires (Camp 1b); absent or true: yes. */
   campfires?: boolean;
 }
@@ -695,6 +702,17 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
     }
     case 'closeChest':
       return { ok: true, blocks: [], player: null, notices: [] };
+    case 'pull': {
+      const { x, y, z } = action;
+      const problem = checkCell(ctx, x, y, z);
+      if (problem) return reject(problem);
+      const block = ctx.world.getBlock(x, y, z);
+      const way = ctx.lever?.(x, y, z) ?? 'none';
+      if (!isLever(block) || way === 'busy') return reject('gone');
+      const id = block === Block.LEVER_UP ? Block.LEVER_DOWN : Block.LEVER_UP;
+      const blocks = way === 'none' ? [] : [{ x, y, z, id }];
+      return { ok: true, blocks, player: null, notices: [] };
+    }
     case 'read': {
       // Kit 1c: the cell's rules, then the block must be a sign; both modes.
       const problem = checkCell(ctx, action.x, action.y, action.z);

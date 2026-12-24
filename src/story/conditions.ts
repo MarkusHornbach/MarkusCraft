@@ -40,6 +40,8 @@ export type Condition =
   | { readonly blockAt: CellRef; readonly block: number }
   // Trial 1a: the plate at this marker is pressed: by a solid block on it or by any player.
   | { readonly pressed: string }
+  // Story 3 H5: the springing lever at this marker is being pulled: true for that one settle.
+  | { readonly pulled: string }
   // Trial 1b: the camp of this id (one with a closed ground) was beaten.
   | { readonly campBeaten: string }
   // Story 3 H3: at least `atLeast` cells of the marker have a solid block among the `up` above.
@@ -61,6 +63,8 @@ export interface BlockLookup {
 /** Trial 1a: the plates a `pressed` leaf reads (the story runner knows blocks and players). */
 export interface PlateLookup {
   pressed(marker: string): boolean;
+  /** Story 3 H5: whether this settle is that of a pull of the springing lever `marker`. */
+  pulled?(marker: string): boolean;
 }
 
 /** Story 3 H3: what `covered` and `blockIn` leaves read (`src/story/places.ts`). */
@@ -191,6 +195,7 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
   if ('blockIn' in rule) return ctx.places?.blockIn(rule.blockIn, rule.block) ?? false;
   if ('campBeaten' in rule) return ctx.flags.has(campBeatenFlag(rule.campBeaten));
   if ('pressed' in rule) return ctx.plates?.pressed(rule.pressed) ?? false;
+  if ('pulled' in rule) return ctx.plates?.pulled?.(rule.pulled) ?? false;
   return ctx.inRoom;
 }
 

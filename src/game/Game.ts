@@ -110,7 +110,7 @@ import { RoomPanel } from '../ui/RoomPanel';
 import { PlayerSection } from '../ui/PlayerSection';
 import { lookById, lookForKey } from '../player/looks';
 import { CRACK_STAGES } from '../render/textures/cracks';
-import { Block, getBlockDef, isSign } from '../world/blocks';
+import { Block, getBlockDef, isLever, isSign } from '../world/blocks';
 import {
   type StateChange,
   type WorldStates,
@@ -2856,6 +2856,7 @@ export class Game {
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.feeds ? { feeds: story.feeds } : {}),
+      ...(story.levers ? { levers: story.levers } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
       ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
@@ -4685,6 +4686,7 @@ export class Game {
     if (t.id === Block.CAMPFIRE) return this.campfireVerb();
     if (t.id === Block.CHEST) return 'open';
     if (isSign(t.id)) return 'read';
+    if (isLever(t.id)) return 'pull';
     // Story 3 H4: a cold bowl says what it wants, whatever is in the hand.
     return this.takesLog([t.x + t.face[0], t.y + t.face[1], t.z + t.face[2]]) ? 'log' : null;
   }
@@ -5139,6 +5141,12 @@ export class Game {
     if (this.world.getBlock(t.x, t.y, t.z) === Block.CAMPFIRE) {
       this.fireUsed = true;
       if (!this.overlayOpen) this.session.submit({ kind: 'rest', x: t.x, y: t.y, z: t.z });
+      return;
+    }
+    // Story 3 H5: the place input on a lever pulls it, once a press.
+    if (isLever(this.world.getBlock(t.x, t.y, t.z))) {
+      this.fireUsed = true;
+      if (!this.overlayOpen) this.session.submit({ kind: 'pull', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.

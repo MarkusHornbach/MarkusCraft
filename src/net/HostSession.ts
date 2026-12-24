@@ -636,6 +636,8 @@ export class HostSession {
     this.stepCreatures(nowMs);
     this.regenerateAll(nowMs);
     this.checkRests(nowMs);
+    // Story 3 H5: a lever springs back also while the host's screen steps nothing.
+    if (this.story?.leverDue(nowMs)) this.settleStory(this.self);
     for (const member of this.members.values()) {
       if (member.conn) this.flush(member);
     }
@@ -1059,6 +1061,7 @@ export class HostSession {
       protectedAt: this.story?.protection(this.storyPlayer(member)),
       feeds: this.story?.feeding(this.storyPlayer(member)),
       coldFire: this.story?.coldFire,
+      lever: this.story?.leverAt(now),
       keepLeaf: this.keepLeaf,
       time: this.timeOfDay(now),
       targeted: this.creatures ? isTargeted(this.creatures.sim, member.id) : false,
@@ -1114,6 +1117,7 @@ export class HostSession {
     let hint = false;
     if (beaten !== null) this.hostBeaten(member, beaten);
     if (result.ok && result.death) this.storyStep(member, (story) => story.warmBowl());
+    if (result.ok && action.kind === 'pull') this.story?.pull(action, now);
     if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
     else if (result.ok && action.kind === 'hint') this.hostHint(member, action.task);
     else if (result.ok && action.kind === 'rest')
@@ -1682,7 +1686,7 @@ export class HostSession {
     batch.fired.push(...step.fired);
     batch.said.push(...step.said);
     batch.saidIds.push(...step.saidIds);
-    if (this.o.mode !== 'gathering') return;
+    if (this.o.mode !== 'gathering' || step.changes.length === 0) return;
     this.stepBook(
       batch.actor,
       [{ kind: 'flag', flags: step.state.flags }],
@@ -1700,7 +1704,7 @@ export class HostSession {
     const story = this.story;
     if (!story) return;
     const changes = flagChanges(batch.before, story.flags);
-    if (changes.length > 0) {
+    if (changes.length > 0 || batch.said.length > 0) {
       this.o.listener.onFlags?.(story.flags, changes, batch.fired, batch.said);
       const set = changes.filter((c) => c.set).map((c) => c.flag);
       const clear = changes.filter((c) => !c.set).map((c) => c.flag);
@@ -1720,7 +1724,7 @@ export class HostSession {
    * arm). A cell a player of the room stands in waits for a later settle.
    */
   private appear(actor: Member): void {
-    const changes = this.story?.appear(this.storyPlayer(actor)) ?? [];
+    const changes = this.story?.appear(this.storyPlayer(actor), this.o.clock()) ?? [];
     if (changes.length === 0) return;
     this.setBlocks(changes);
     this.sendBlocks(changes, NOBODY);

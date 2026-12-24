@@ -40,6 +40,12 @@ const box: AreaLookup = {
   contains: (id, x, y, z) => id === 'a' && x >= 0 && x <= 2 && y >= 70 && y <= 71 && z === 0,
 };
 
+/** Plates of a world in which just this lever is being pulled. */
+const pullOf = (marker: string) => ({
+  pressed: () => false,
+  pulled: (m: string) => m === marker,
+});
+
 describe('evalCondition', () => {
   it('Kit 1a AC1.1 every member has a true and a false case', () => {
     const fresh = mapContext({});
@@ -73,6 +79,10 @@ describe('evalCondition', () => {
       // Trial 1b: a beaten camp is its flag.
       [{ campBeaten: 'pit' }, true, mapContext({ flags: new Set(['camp.pit.beaten']) })],
       [{ campBeaten: 'pit' }, false, mapContext({ flags: new Set(['camp.pit']) })],
+      // Story 3 H5: only while the runner says so.
+      [{ pulled: 'yard.asking' }, true, { ...fresh, plates: pullOf('yard.asking') }],
+      [{ pulled: 'yard.asking' }, false, { ...fresh, plates: pullOf('yard.other') }],
+      [{ pulled: 'yard.asking' }, false, fresh],
       [{ covered: 'hut.floor', atLeast: 3, up: 8 }, true, mapContext({ places })],
       [{ covered: 'hut.floor', atLeast: 4, up: 8 }, false, mapContext({ places })],
       [{ covered: 'hut.floor', atLeast: 1, up: 8 }, false, mapContext({})],
