@@ -10,9 +10,9 @@ function plays(run: HalfRun): void {
   expect(run.reason).toBeNull();
   expect(run.completed).toBe(true);
   expect(run.stages.map((s) => s.stage)).toContain('3');
-  expect(run.deaths.length).toBeLessThanOrEqual(12);
+  expect(run.deaths.length).toBeLessThanOrEqual(8);
   expect(run.night?.health).not.toBeNull();
-  expect(openShare(run)).toBeGreaterThan(25);
+  expect(openShare(run)).toBeGreaterThan(40);
   expect(minutesOf(run, run.totalMs)).toBeGreaterThan(25);
   expect(run.lightErrors).toBe(0);
 }

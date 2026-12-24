@@ -72,7 +72,7 @@ export interface HalfSummary {
   readonly worstCausePct: number;
   /** Deaths after home stage 1 that were followed by a hunt (percent). */
   readonly huntedPct: number;
-  /** First tries at the yard with a tool and meat in the bag, and how many were won (percent). */
+  /** Tries at the yard with a tool and meat in the bag, and how many were won (percent). */
   readonly toolTries: number;
   readonly toolWonPct: number;
   readonly midnights: number;

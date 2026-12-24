@@ -17,6 +17,7 @@ import {
   REST_TRIES,
   UnsolvableRule,
   ZONE_RADIUS_FAR,
+  DARK_BY_DAY_UNTIL,
 } from './story';
 import { feetInGround } from '../creatures/ground';
 import { CreatureState } from '../creatures/brain';
@@ -91,7 +92,7 @@ interface LandHabits extends Habits {
   readonly roofFirst: number;
   /** Makes the ring of torches before it first lies down at a haunted home. */
   readonly ringFirst: number;
-  /** Has a log in the bag for the night: the task's first sentence asks for it (0.3 before H12 wrote that). */
+  /** Has logs in the bag for the night. An assumption about whether the task's first sentence is heeded, no measurement. */
   readonly keepsLog: number;
   /** Wrong askings at the vault, at most. */
   readonly wrongAskings: number;
@@ -250,6 +251,8 @@ const TORCHES_A_ROUND = 2;
 const FAR_CELLS = 1_500_000;
 /** Blocks over its feet that must not belong to a house where it digs up. */
 const ROOF_ABOVE = [1, 2, 3, 4, 5, 6, 7, 8];
+/** Logs in the bag for the night: more torches may take one. */
+const LOGS_KEPT = 3;
 /** Tries again so often at one goal after it got stuck, and what that takes (s). */
 const STUCK_TRIES = 3;
 const STUCK_S = 20;
@@ -342,6 +345,9 @@ export class HalfPlayer extends HabitPlayer {
   private readonly tried = new Set<HalfGoal>();
   private fighting = false;
   private elsewhere = false;
+  /** Dark spots no way leads to: not tried twice. */
+  private readonly outOfReach = new Set<string>();
+  private readonly skimmed = new Set<HalfGoal>();
   private stumbles = 0;
   private loglessNight = false;
   private nearby = false;
@@ -538,8 +544,10 @@ export class HalfPlayer extends HabitPlayer {
     let stuck = 0;
     for (let died = 0; !this.reached(goal);) {
       try {
+        if (goal === 'door' && this.land.minds) this.tillMorning(died === 0);
         this.bedtime();
-        if (died === 0) this.skim(goal);
+        if (!this.skimmed.has(goal)) this.skim(goal);
+        this.skimmed.add(goal);
         this.start(goal);
         this.achieve(goal);
         this.newThing();
@@ -975,6 +983,19 @@ export class HalfPlayer extends HabitPlayer {
     if (this.chance(this.land.sleepsAtNight)) this.sleep();
   }
 
+  /**
+   * From the bunkhouse every way out leads through the dark again: who minds eats and waits there
+   * for the day. Awake at a fire after a death it mends itself and sleeps first.
+   */
+  private tillMorning(inside: boolean): void {
+    if (inside) this.recover();
+    else {
+      this.mend();
+      this.bedtime();
+    }
+    this.waitFor(0, DARK_BY_DAY_UNTIL);
+  }
+
   /** The night at the nearest fire that burns: half the health back, and one wakes there from now on. */
   private sleep(): void {
     const { bot } = this;
@@ -1231,6 +1252,7 @@ export class HalfPlayer extends HabitPlayer {
       return true;
     } catch (e) {
       if (this.bot.health.died !== null) throw e;
+      this.outOfReach.add(String(at));
       return false;
     } finally {
       this.nearby = false;
@@ -1242,13 +1264,15 @@ export class HalfPlayer extends HabitPlayer {
     const { bot } = this;
     const spots: { at: readonly [number, number]; d: number }[] = [];
     for (let dx = -DARK_FAR; dx <= DARK_FAR; dx++)
-      for (let dz = -DARK_FAR; dz <= DARK_FAR; dz++)
+      for (let dz = -DARK_FAR; dz <= DARK_FAR; dz++) {
+        if (this.outOfReach.has(String([dx, dz]))) continue;
         for (let dy = -4; dy <= 5; dy++) {
           const cell: Cell = [fire[0] + dx, fire[1] + dy, fire[2] + dz];
           if (bot.block(cell) !== Block.AIR || !this.standable(cell)) continue;
           if (safeLight(bot.world.getLight(...cell) ?? 0, false)) continue;
           spots.push({ at: [dx, dz], d: Math.hypot(dx, 2 * dy, dz) });
         }
+      }
     spots.sort((a, b) => a.d - b.d);
     return spots[Math.floor(this.rng() * Math.min(DARK_PLACES, spots.length))]?.at ?? null;
   }
@@ -1272,7 +1296,7 @@ export class HalfPlayer extends HabitPlayer {
     atFire();
     this.fulfil(when, stack);
     // Last of all: torches made on the way would use it up.
-    if (keepsLog) this.fetch(Block.LOG, 1);
+    if (keepsLog) this.fetch(Block.LOG, LOGS_KEPT);
     atFire();
     const ring = [...HOME_RING];
     const light = (): void => {
@@ -1288,7 +1312,7 @@ export class HalfPlayer extends HabitPlayer {
     };
     if (ringFirst) for (let i = 0; i < HOME_RING_FIRST; i++) light();
     this.think('home', SEARCH_S);
-    if (keepsLog && bot.timeOfDay < STORY3_NIGHT) this.fetch(Block.LOG, 1);
+    if (keepsLog && bot.timeOfDay < STORY3_NIGHT) this.fetch(Block.LOG, LOGS_KEPT);
     atFire();
     this.waitFor(STORY3_NIGHT, 0.95);
     for (let i = 0; i < REST_TRIES; i++) {

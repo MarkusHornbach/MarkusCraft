@@ -347,12 +347,12 @@ export class HabitPlayer extends StoryBot {
     this.as('gather', () => this.takeFromChest(Item.COOKED_MEAT));
   }
 
-  /** Hunts for a meal, then eats what heals without waste. */
   /** After a defeat in the dark: food for the next try, by habit. */
   protected feedAgain(): void {
     this.feed(this.whole(this.habits.foodAgain));
   }
 
+  /** Hunts for a meal, then eats what heals without waste. */
   protected feed(pieces: number): void {
     if (pieces > 0) {
       const item = this.habits.cooks ? Item.COOKED_MEAT : Item.RAW_MEAT;

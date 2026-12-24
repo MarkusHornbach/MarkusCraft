@@ -115,7 +115,7 @@ const FEED_BELOW_FULL = 7;
 const FEED_WAIT_S = 20;
 
 /** Trial 1e: a dark area is entered before this time of day, so its shafts give light all the way. */
-const DARK_BY_DAY_UNTIL = 0.4;
+export const DARK_BY_DAY_UNTIL = 0.4;
 
 /** Waiting for a time of day goes in steps of this much bot time. */
 const WAIT_STEP_MS = 1000;
