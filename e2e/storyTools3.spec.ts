@@ -1,7 +1,8 @@
 // Story 3 H5 (AC5.6): the test story `kit-tools`: levers by mouse and by touch, a lamp taken by hand,
 // a map layer that appears with the story, outlines, mark symbols and the narrowed map.
 import type { Page } from '@playwright/test';
-import { LEVER_BACK_MS } from '../src/game/config';
+import { LEVER_BACK_MS, NOTICE_QUEUE_MIN_MS } from '../src/game/config';
+import { KIT_BODY } from '../src/story/testStories';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
 import { clickCenter, getBlock, getState, setPlayer, step, whenIdle } from './game';
@@ -137,4 +138,28 @@ test.describe('touch', () => {
     await step(page, 2);
     expect(await getBlock(page, ...LEVER)).toBe(Block.LEVER_DOWN);
   });
+});
+
+test('Story 3 H6 AC6.5: a death says what it cost and then one lesson; heartwood in the hand burns', async ({
+  page,
+}) => {
+  const says = KIT_BODY.rules?.death?.says;
+  const lesson = KIT_BODY.rules?.lessons?.find((row) => row.killer === 'fall')?.lines[0];
+  await page.goto('/?test=1&lab=story-death');
+  await untilReady(page);
+  await whenIdle(page);
+  await page.evaluate(() => window.__mc.hurt('fall', 60));
+  await expect
+    .poll(async () => (await step(page, 10), (await getState(page)).dead), { timeout: 30_000 })
+    .toBe(false);
+  const notice = page.locator('.pickup-notice');
+  await expect(notice).toHaveText(`${says?.foodFirst?.en} ${says?.atFire.en}`);
+  await step(page, Math.ceil((NOTICE_QUEUE_MIN_MS * 60) / 1000));
+  await expect(notice).toHaveText(lesson?.text.en ?? '');
+
+  await page.goto('/?test=1&lab=fed-fire');
+  await untilReady(page);
+  await whenIdle(page);
+  await step(page, 1);
+  await expect(page.locator(HINT)).toHaveText('Right click: Burn heartwood');
 });

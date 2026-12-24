@@ -705,6 +705,11 @@ export class Game {
   private readonly backGuard: BackGuard | null = null;
   /** A controller notice in play ("Controller connected") and the action time it stays until. */
   private readonly padNotice = new NoticeQueue();
+  /**
+   * The hint that one stands in a protected area: a state, not news, so it takes the line
+   * only while no notice does and nothing waits behind it (Story 3 H6).
+   */
+  private readonly areaHint = new NoticeQueue();
   /** Progress notices waiting their turn, and the one shown until its time (Phase 8). */
   private progressQueue: Shown[] = [];
   private progressShown: { text: Shown; untilMs: number } | null = null;
@@ -1415,6 +1420,7 @@ export class Game {
     this.simSteps = 0;
     // Every notice is stamped with this clock, which just restarted (Polish 4a).
     this.padNotice.reset();
+    this.areaHint.reset();
     this.resetHealthState();
     this.radar.reset();
     this.repeatTimer = 0;
@@ -2900,7 +2906,7 @@ export class Game {
     // Story 3 H4: the cells a bowl is fed in are no area: the notice would hide its own.
     const inside = this.feedsOf(cell).length === 0 && (session.protectedAt?.(...cell) ?? false);
     if (inside && !this.inProtected) {
-      this.padNotice.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
+      this.areaHint.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
     }
     this.inProtected = inside;
   }
@@ -4729,7 +4735,7 @@ export class Game {
     this.hud.setChestHint(verb ? this.useHintInput(view !== null) : null, verb ?? 'open');
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
-    const padNotice = this.padNotice.at(now);
+    const padNotice = this.padNotice.at(now) ?? this.areaHint.at(now);
     this.hud.setNetNotices(this.mp.currentNotices());
     this.hud.setNotice(
       padNotice !== null

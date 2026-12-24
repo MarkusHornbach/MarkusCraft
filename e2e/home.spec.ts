@@ -126,6 +126,8 @@ test('Story 3 H4 AC4.7: the first sleep at home ends at midnight; a log, and the
   expect(state.health).toBe(20);
   expect(await flags(page)).toEqual(expect.arrayContaining(['midnight.cold', 'midnight.done']));
   expect(await bowl()).toBe(Block.AIR);
+  // Story 3 H6: it waits until the notice of the dusk has had its time.
+  await step(page, 3 * SECOND);
   await expect(page.locator('.pickup-notice')).toHaveText(says?.midnight?.en ?? '');
 
   // It says what it wants, whatever is in the hand.
