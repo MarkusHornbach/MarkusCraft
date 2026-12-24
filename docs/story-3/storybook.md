@@ -413,7 +413,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
   the two heartwood of the sword.
 - _The Delve, the Gate Court or the Tor's top early:_ all can be walked to at once. The gallery and
   the court can be tried and are hard; the gate stays shut without the key.
-- _The key early:_ impossible. The Eight Stones are closed until Merrin's stone in the vault has been
+- _The key early:_ impossible. The Eight Stones are closed until somebody stood at the vault's hole (notice, H12: "Somebody cut this hole to look through it. Count what you see.") or Merrin's stone in the vault has been
   read (section 4, puzzle 3). So the end is never reached with the Works unsolved.
 - _The house first:_ a roof, a furnace and a chest can be ready on the second day, and sleep there heals fully from then
   on. The lamps can be taken from the pit before the Works are seen. Both count when chapter 4 opens; only the door waits
