@@ -71,7 +71,7 @@ describe('AC11.1: the light a rest at home asks for, on the real ground with the
       const near = darkNearBowl(G, site);
       if (near === false || told.length > 10) break;
       if (near === true) throw new Error('the fire cannot name the place');
-      const spot = darkSpot(near.at[0] - BX, near.at[2] - BZ, near.sides);
+      const spot = darkSpot(near.at[0] - BX, 0, near.at[2] - BZ, near.sides);
       told.push(`${spot.side} ${spot.steps} (${spot.sides})`);
       sides.push(spot.sides);
       // The player walks so many steps to that side and sets a torch.
@@ -100,7 +100,7 @@ describe('AC11.1: the light a rest at home asks for, on the real ground with the
 
 describe('H13: the words of a fire that names a dark place', () => {
   it('one code for a side and a distance, the same alone and in a room', () => {
-    const [code, ...more] = tellsOfResult({ rest: 'dark', dark: darkSpot(6, -5, 3) });
+    const [code, ...more] = tellsOfResult({ rest: 'dark', dark: darkSpot(6, 1, -5, 3) });
     expect([code, more]).toEqual(['sleep.dark.ne.8.3', []]);
     expect(isTellCode(code) && isFlagName(code)).toBe(true);
     expect(tellOf(code)).toMatchObject({ place: 'notice' });
@@ -108,6 +108,14 @@ describe('H13: the words of a fire that names a dark place', () => {
       en: 'Too dark 8 steps north-east of the fire. Set a torch there. Dark sides: 3.',
       de: 'Zu dunkel 8 Schritte nordöstlich vom Feuer. Fackel dorthin! Dunkle Seiten: 3.',
     });
+    // A dark cellar or loft is not looked for on the lawn.
+    const below = tellsOfResult({ rest: 'dark', dark: darkSpot(8, -4, 0, 1) })[0];
+    expect(below).toBe('sleep.dark.e.8.1.down');
+    expect(tellOf(below).text(STORY_3.rules)).toEqual({
+      en: 'Too dark below, 8 steps east of the fire. Set a torch. Dark sides: 1.',
+      de: 'Unten zu dunkel, 8 Schritte östlich vom Feuer. Fackel! Dunkle Seiten: 1.',
+    });
+    expect(darkSpot(0, 3, 5, 1).level).toBe('up');
     // A story without the words says what it said before; a place not known has the plain code.
     expect(tellOf(code).text(STORY_3_TRIAL.rules)).toBe(STORY_3_TRIAL.rules?.sleep?.says.dark);
     expect(tellsOfResult({ rest: 'dark' })).toEqual(['sleep.dark']);
@@ -116,6 +124,7 @@ describe('H13: the words of a fire that names a dark place', () => {
       'sleep.dark.n.0.1',
       'sleep.dark.n.100.1',
       'sleep.dark.n.8',
+      'sleep.dark.n.8.1.in',
     ])
       expect(isTellCode(bad)).toBe(false);
   });

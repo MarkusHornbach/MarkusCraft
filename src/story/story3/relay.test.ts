@@ -37,7 +37,8 @@ describe('the roof counts for the player', () => {
     }
     expect(at).toEqual({
       'More than half of the old house has a roof now.': STORY3_ROOF_HALF,
-      'The roof is nearly closed. 3 more holes: you see them best from above.': STORY3_ROOF_NEARLY,
+      'The roof is nearly closed. 3 more blocks will do. Look for holes from above.':
+        STORY3_ROOF_NEARLY,
       'The old house has a roof again.': STORY3_ROOF_CELLS,
     });
   });

@@ -1238,6 +1238,8 @@ export const STORY3_SLEEP_PART = 0.5;
 export const SLEEP_DARK_STEPS = 12;
 /** H13: a refusing fire names the dark place nearest to this distance: a torch there lights most. */
 export const SLEEP_TORCH_STEPS = 8;
+/** H13: so many blocks over or under the fire the notice says so: above, below. */
+export const SLEEP_DARK_LEVEL = 2;
 /** Story 3 H4: whether the first sleep at home ends at midnight, once; false: it lasts till morning. */
 export const MIDNIGHT_ON = true;
 /** The time of day it ends at (0.5 is sunset, 1 sunrise). A rest begun later wakes at once … */

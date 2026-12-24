@@ -817,7 +817,7 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
       const dark =
         typeof near === 'boolean'
           ? {}
-          : { dark: darkSpot(near.at[0] - x, near.at[2] - z, near.sides) };
+          : { dark: darkSpot(near.at[0] - x, near.at[1] - y, near.at[2] - z, near.sides) };
       return { ok: true, blocks: [], player, notices: [], rest, ...dark };
     }
     case 'hint': {

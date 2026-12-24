@@ -5047,6 +5047,9 @@ export class Game {
       const edit = { kind: 'take', block: target.id } as const;
       const session = this.session as GameSession;
       if (session.protectedAt?.(target.x, target.y, target.z, edit)) return null;
+      // A place the map hides gives itself away no more here: the one stone that may be dug.
+      const areas = this.storyAreas?.areaAt(target.x, target.y, target.z) ?? [];
+      if (areas.some((area) => area.offMap !== undefined)) return null;
     }
     return needed.tier > 1 ? tHelp(TEXT_NEEDS_STONE_PICKAXE) : tHelp(TEXT_NEEDS_PICKAXE);
   }

@@ -1,5 +1,5 @@
 // Resting at a campfire (Camp 1b): the pure rules of night, danger and moving away.
-import { REST_MOVE_SLACK, REST_SAFE_MS } from '../game/config';
+import { REST_MOVE_SLACK, REST_SAFE_MS, SLEEP_DARK_LEVEL, SLEEP_DARK_STEPS } from '../game/config';
 import type { Vitals } from './vitals';
 
 /** Whether a time of day (a fraction of a cycle) is night: [0.5, 1). */
@@ -47,7 +47,7 @@ export interface DarkPlace {
   readonly sides: number;
 }
 
-/** The eight sides of the compass, clockwise; codes of `sleep.dark.<side>.<steps>.<sides>`. */
+/** The eight sides of the compass, clockwise; codes of `sleep.dark.<side>.<steps>.<sides>[.<level>]`. */
 export const SIDES = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export type Side = (typeof SIDES)[number];
 
@@ -57,6 +57,8 @@ export interface DarkSpot {
   readonly steps: number;
   /** Sides with a dark place, this one counted. */
   readonly sides: number;
+  /** It lies on another level: under the fire's (a cellar, a beach), or over it (a loft). */
+  readonly level?: 'up' | 'down';
 }
 
 /** The side of a column, seen from the fire. */
@@ -66,8 +68,15 @@ export function sideOf(dx: number, dz: number): Side {
   return SIDES[(turn + 8) % 8];
 }
 
-export function darkSpot(dx: number, dz: number, sides: number): DarkSpot {
-  return { side: sideOf(dx, dz), steps: Math.max(2, Math.round(Math.hypot(dx, dz))), sides };
+export function darkSpot(dx: number, dy: number, dz: number, sides: number): DarkSpot {
+  const spot = { side: sideOf(dx, dz), steps: Math.max(2, Math.round(Math.hypot(dx, dz))), sides };
+  return Math.abs(dy) < SLEEP_DARK_LEVEL ? spot : { ...spot, level: dy > 0 ? 'up' : 'down' };
+}
+
+/** The spots with the longest words of a side, on the fire's level, over and under it: for the checks. */
+export function farSpots(side: Side): readonly DarkSpot[] {
+  const spot: DarkSpot = { side, steps: SLEEP_DARK_STEPS, sides: SIDES.length };
+  return [spot, { ...spot, level: 'up' }, { ...spot, level: 'down' }];
 }
 
 /**

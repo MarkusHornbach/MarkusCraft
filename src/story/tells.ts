@@ -105,16 +105,24 @@ export const TELLS = {
   'drops.lost': always('message', INVENTORY_FULL),
 } as const satisfies Record<string, Tell>;
 
-/** Story 3 H13: a refused sleep that names a dark place, e.g. `sleep.dark.ne.9.5`. */
-type DarkCode = `sleep.dark.${Side}.${number}.${number}`;
+/** Story 3 H13: a refused sleep that names a dark place, e.g. `sleep.dark.ne.9.5`, `sleep.dark.e.8.1.down`. */
+type DarkCode = `sleep.dark.${Side}.${number}.${number}${'' | '.up' | '.down'}`;
+
+function darkCode({ side, steps, sides, level }: DarkSpot): DarkCode {
+  return `sleep.dark.${side}.${steps}.${sides}${level ? (`.${level}` as const) : ''}`;
+}
 
 export type TellCode = keyof typeof TELLS | DarkCode;
 
-const DARK_CODE = new RegExp(`^sleep\\.dark\\.(${SIDES.join('|')})\\.([1-9][0-9]?)\\.([1-8])$`);
+const DARK_CODE = new RegExp(
+  `^sleep\\.dark\\.(${SIDES.join('|')})\\.([1-9][0-9]?)\\.([1-8])(?:\\.(up|down))?$`,
+);
 
 function spotOf(code: string): DarkSpot | null {
   const m = DARK_CODE.exec(code);
-  return m ? { side: m[1] as Side, steps: Number(m[2]), sides: Number(m[3]) } : null;
+  if (!m) return null;
+  const spot = { side: m[1] as Side, steps: Number(m[2]), sides: Number(m[3]) };
+  return m[4] ? { ...spot, level: m[4] as 'up' | 'down' } : spot;
 }
 
 export function isTellCode(code: string): code is TellCode {
@@ -145,7 +153,7 @@ export function tellsOfResult(result: {
   return [
     ...(result.fire ? [`fire.${result.fire}` as const] : []),
     ...(result.dark
-      ? [`sleep.dark.${result.dark.side}.${result.dark.steps}.${result.dark.sides}` as const]
+      ? [darkCode(result.dark)]
       : result.rest === 'dark' || result.rest === 'cold'
         ? [`sleep.${result.rest}` as const]
         : []),

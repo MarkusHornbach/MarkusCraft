@@ -16,7 +16,7 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   it('AC4.1, AC5.1: every text is there in German, fits its limit and follows the writing rule', () => {
     expect(listedStories().map((s) => [s.id, storyTexts(s).length])).toEqual([
       ['story-2', 240],
-      ['story-3', 215],
+      ['story-3', 241],
     ]);
     for (const story of listedStories()) {
       expect(errorsOf(story), story.id).toEqual([]);

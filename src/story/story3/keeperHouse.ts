@@ -77,8 +77,8 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     de: 'Mehr als die Hälfte des alten Hauses hat jetzt ein Dach.',
   }),
   roofAt('roof-nearly', STORY3_ROOF_NEARLY, {
-    en: `The roof is nearly closed. ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} more holes: you see them best from above.`,
-    de: `Das Dach ist fast zu. Noch ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} Löcher: Von oben siehst du sie am besten.`,
+    en: `The roof is nearly closed. ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} more blocks will do. Look for holes from above.`,
+    de: `Das Dach ist fast zu. Noch ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} Blöcke reichen. Such die Löcher von oben.`,
   }),
   {
     id: 'small-door',

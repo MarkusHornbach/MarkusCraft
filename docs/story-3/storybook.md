@@ -658,7 +658,7 @@ stone. Below, put a torch in each cup you reach. Run from light to light." / "By
   3. Goes home, by any way: over the Brow, past the Stone Seat, through the wood. **Makes the ruin a home: stage 2.** At least 27
      of the 30 cells of the old floor have a solid block somewhere above them, up to eight high; a furnace and a chest
      stand on the home ground; one keepers' lamp burns there. Any material, any shape, any height, an upper floor or not.
-     Notices on the way: "More than half of the old house has a roof now." / "The roof is nearly closed. 3 more holes: you see them best from above." /
+     Notices on the way: "More than half of the old house has a roof now." / "The roof is nearly closed. 3 more blocks will do. Look for holes from above." /
      "The old house has a roof again."
   4. Sleeps under the new roof and wakes up whole: the first full heal without a fight.
   - **Instead, and all of it now worth it:** the oak, if it was left out (heartwood; torches exist now); the Stone Seat and its
@@ -840,7 +840,7 @@ call them. They stand where it is dark."
 
 Notice at the same moment, once: "It gets dark. Something small is moving near your home."
 
-Notice when a fire refuses a rest: "Too dark 9 steps north-east of the fire. Set a torch there. Dark sides: 3." (How many of the eight sides still have such a place: the player sees an end.) It names a place where a small one can
+Notice when a fire refuses a rest: "Too dark 9 steps north-east of the fire. Set a torch there. Dark sides: 3." (How many of the eight sides still have such a place: the player sees an end; two blocks or more under or over the fire: "Too dark below, 8 steps east of the fire. …") It names a place where a small one can
 stand, if there is one about eight steps out, one of eight sides and the steps, so each answer leads to one torch (three parties of the test players lit up to eighteen and
 never learned which side was open). If the fire cannot name a place yet: "Small feet are too near. Light a ring of torches, eight steps round
 the fire."

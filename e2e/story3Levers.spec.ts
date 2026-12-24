@@ -6,7 +6,16 @@ import { layoutOf } from '../src/story/baseLayout';
 import { STORY_3 } from '../src/story/story3/story3';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
-import { clickCenter, getBlock, getState, setBlock, setPlayer, step, whenIdle } from './game';
+import {
+  clickCenter,
+  getBlock,
+  getState,
+  setBlock,
+  setPlayer,
+  step,
+  submit,
+  whenIdle,
+} from './game';
 import { untilReady } from './labHelpers';
 
 type At = readonly [number, number, number];
@@ -152,4 +161,24 @@ test('Story 3 H10 AC10.7: the words in the vault free the eighth stone, and unde
   expect(await flags(page)).toContain('key.found');
   expect((await getState(page)).progress?.done).toContain(1601);
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
+});
+
+test('Story 3 H13: the eighth stone does not give itself away by "Needs a pickaxe"', async ({
+  page,
+}) => {
+  // The stone in the vault is read: the eighth may be dug now, the others never.
+  await open(page, 'story-3-key');
+  await page.keyboard.press('Escape');
+  await submit(page, { kind: 'selectSlot', slot: 8 });
+  const [x, y, z] = marker('stones.eighth');
+  const target = async (): Promise<unknown> => (await getState(page)).target;
+  const hint = page.locator('.hud-message');
+  await standAndLook(page, [x + 2, y, z], [x, y + 1, z]);
+  expect(await target()).toMatchObject({ x, y: y + 1, z });
+  await expect(hint).not.toContainText('Needs a pickaxe');
+  // Common stone on the lawn says what it needs.
+  await setBlock(page, x + 6, y + 1, z, Block.STONE);
+  await standAndLook(page, [x + 8, y, z], [x + 6, y + 1, z]);
+  expect(await target()).toMatchObject({ x: x + 6, y: y + 1, z });
+  await expect(hint).toContainText('Needs a pickaxe');
 });

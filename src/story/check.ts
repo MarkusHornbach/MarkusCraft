@@ -34,12 +34,11 @@ import {
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
 } from '../game/config';
-import { SLEEP_DARK_STEPS } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
 import { SpeciesId, speciesById } from '../creatures/species';
 import { getItemDef, stackSizeOf } from '../items/items';
 import { storyChestCell } from './chests';
-import { SIDES } from '../health/rest';
+import { SIDES, farSpots } from '../health/rest';
 import { isFood } from '../hunting/food';
 import { checkTables } from '../progress/check';
 import { FEATURES, LEVELS, PROGRESS_TABLES, type Unlock } from '../progress/tables';
@@ -760,9 +759,11 @@ export function checkStory(story: Story): StoryCheck {
     text('sleep.says.dark', sleep.says.dark);
     const at = sleep.says.darkAt;
     for (const side of at ? SIDES : []) {
-      const spot = { side, steps: SLEEP_DARK_STEPS, sides: SIDES.length };
-      if (at) text(`sleep.says.darkAt.${side}`, { en: at.en(spot), de: at.de(spot) });
+      for (const spot of farSpots(side))
+        if (at) text(`sleep.says.darkAt.${side}`, { en: at.en(spot), de: at.de(spot) });
     }
+    if (sleep.says.danger) text('sleep.says.danger', sleep.says.danger);
+    if (sleep.says.day) text('sleep.says.day', sleep.says.day);
     if (sleep.says.full) text('sleep.says.full', sleep.says.full);
   }
 

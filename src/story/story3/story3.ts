@@ -175,6 +175,10 @@ const SIDE: Readonly<Record<Side, { readonly en: string; readonly de: string }>>
   w: { en: 'west', de: 'westlich' },
   nw: { en: 'north-west', de: 'nordwestlich' },
 };
+const LEVEL: Readonly<Record<'up' | 'down', { readonly en: string; readonly de: string }>> = {
+  up: { en: 'above', de: 'Oben' },
+  down: { en: 'below', de: 'Unten' },
+};
 
 /** The trial's rules and a home: sleep there makes whole, and one midnight. */
 const RULES: StoryRules = {
@@ -214,10 +218,18 @@ const RULES: StoryRules = {
         de: 'Kleine Füße sind zu nah. Stell Fackeln im Kreis auf, acht Schritte vom Feuer.',
       },
       darkAt: {
-        en: ({ side, steps, sides }) =>
-          `Too dark ${steps} steps ${SIDE[side].en} of the fire. Set a torch there. Dark sides: ${sides}.`,
-        de: ({ side, steps, sides }) =>
-          `Zu dunkel ${steps} Schritte ${SIDE[side].de} vom Feuer. Fackel dorthin! Dunkle Seiten: ${sides}.`,
+        en: ({ side, steps, sides, level }) => {
+          const where = `${steps} steps ${SIDE[side].en} of the fire`;
+          return level
+            ? `Too dark ${LEVEL[level].en}, ${where}. Set a torch. Dark sides: ${sides}.`
+            : `Too dark ${where}. Set a torch there. Dark sides: ${sides}.`;
+        },
+        de: ({ side, steps, sides, level }) => {
+          const where = `${steps} Schritte ${SIDE[side].de} vom Feuer`;
+          return level
+            ? `${LEVEL[level].de} zu dunkel, ${where}. Fackel! Dunkle Seiten: ${sides}.`
+            : `Zu dunkel ${where}. Fackel dorthin! Dunkle Seiten: ${sides}.`;
+        },
       },
       danger: {
         en: 'You cannot rest: an enemy is near.',
