@@ -958,7 +958,7 @@ export class Bot {
         const wx = Math.round(first.x + nx * sign * reach);
         const wz = Math.round(first.z + nz * sign * reach);
         if (inHostileZone(zones, wx, wz) || this.underWater(wx, wz)) continue;
-        const way = this.surface(wx, wz);
+        const way = this.topOf(wx, wz);
         this.detourZones(way, depth + 1);
         this.goTo(way, () => false, false);
         this.detourZones(target, depth + 1);
@@ -968,7 +968,7 @@ export class Bot {
   }
 
   /** The standing cell above the top solid block of a column. */
-  private surface(x: number, z: number): Cell {
+  topOf(x: number, z: number): Cell {
     for (let y = WORLD_HEIGHT - 2; y > 0; y--) {
       if (BLOCK_SOLID[this.block([x, y, z])] === 1) return [x, y + 1, z];
     }
@@ -977,7 +977,7 @@ export class Bot {
 
   /** Whether the top of a column is water. */
   private underWater(x: number, z: number): boolean {
-    const [, y] = this.surface(x, z);
+    const [, y] = this.topOf(x, z);
     return this.block([x, y, z]) === Block.WATER;
   }
 
@@ -1063,7 +1063,11 @@ export class Bot {
     }
     this.noteHealth();
     this.noteStory();
+    this.afterStep?.();
   }
+
+  /** Story 3 H12: what a test player does after a step (it may look round and fight). */
+  afterStep: (() => void) | null = null;
 
   /**
    * Trial 1a: after digging for blocks: down to the floor, then out of its own pit (onto the
@@ -1080,7 +1084,7 @@ export class Bot {
         [0, r],
         [0, -r],
       ]) {
-        const top = this.surface(x + dx, z + dz);
+        const top = this.topOf(x + dx, z + dz);
         if (top[1] <= y || this.inProtected(top)) continue;
         this.goTo(top, () => false, false);
         return;
@@ -1572,7 +1576,7 @@ export class Bot {
     const first = fixed.firstBox(this.cell, target);
     if (!first) return;
     const [bx, bz] = first.before;
-    if (bx !== this.cell[0] || bz !== this.cell[2]) this.goTo(this.surface(bx, bz), () => false);
+    if (bx !== this.cell[0] || bz !== this.cell[2]) this.goTo(this.topOf(bx, bz), () => false);
     this.walkOn(clear, 60_000);
   }
 
@@ -1582,8 +1586,8 @@ export class Bot {
    */
   climbOut(): boolean {
     const [x, y, z] = this.cell;
-    if (this.surface(x, z)[1] <= y) return false;
-    const open = (cx: number, cy: number, cz: number): boolean => this.surface(cx, cz)[1] <= cy;
+    if (this.topOf(x, z)[1] <= y) return false;
+    const open = (cx: number, cy: number, cz: number): boolean => this.topOf(cx, cz)[1] <= cy;
     if (this.walkOn(open, 20_000)) return true;
     // A column without a template's unbreakable cells, nearest first (a pit may lie under a wall).
     const columns: [number, number][] = [];
@@ -1592,7 +1596,7 @@ export class Bot {
     }
     columns.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
     for (const [dx, dz] of columns) {
-      const top = this.surface(x + dx, z + dz);
+      const top = this.topOf(x + dx, z + dz);
       if (this.fixedCells?.inColumn(x + dx, z + dz, y, top[1] + 2)) continue;
       this.goTo(top, () => false, false);
       return true;
@@ -1618,7 +1622,7 @@ export class Bot {
         [0, -r],
       ]) {
         if (r > 0 && dx === 0 && dz === 0) continue;
-        const [sx, sy, sz] = this.surface(tx + dx, tz + dz);
+        const [sx, sy, sz] = this.topOf(tx + dx, tz + dz);
         if (this.block([sx, sy, sz]) === Block.WATER || this.solid([sx, sy + 1, sz])) continue;
         const path: WalkCell[] = [];
         const at = (cx: number, cy: number, cz: number): boolean =>
@@ -1679,6 +1683,9 @@ export class Bot {
     );
   }
 
+  /** Story 3 H12: cells a test player does not walk through of its own will, unless it stands in one. */
+  shuns: ((x: number, y: number, z: number) => boolean) | null = null;
+
   /**
    * The way on foot (`walkTo`, no block broken) to the nearest standing cell `goal` accepts,
    * never dropping more than `FALL_FREE_BLOCKS`; null if none within the search.
@@ -1694,10 +1701,15 @@ export class Bot {
     // Story 2a: never into a zone the bot keeps away from (unless it starts in one).
     const r = zoneRadius;
     const zones = this.storyAvoids ? this.avoidZonesNear(x - r, z - r, x + r, z + r) : [];
-    const allowed =
+    const outside =
       zones.length === 0 || inHostileZone(zones, x, z)
         ? undefined
         : (cx: number, _cy: number, cz: number) => !inHostileZone(zones, cx, cz);
+    const shuns = this.shuns?.(x, y, z) ? null : this.shuns;
+    const allowed = shuns
+      ? (cx: number, cy: number, cz: number) =>
+          !shuns(cx, cy, cz) && (outside === undefined || outside(cx, cy, cz))
+      : outside;
     const found = walkTo(world, { x, y, z }, goal, {
       path,
       maxCells,
@@ -1754,7 +1766,7 @@ export class Bot {
         [0, i],
         [i, 0],
       ]) {
-        const top = this.surface(x + dx * PIT_RADIUS, z + dz * PIT_RADIUS);
+        const top = this.topOf(x + dx * PIT_RADIUS, z + dz * PIT_RADIUS);
         if (this.inProtected(top) || this.crossesProtection(this.cell, top)) continue;
         this.goTo(top, () => false, false);
         if (then()) return true;

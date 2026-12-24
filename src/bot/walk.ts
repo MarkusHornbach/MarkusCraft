@@ -4,6 +4,7 @@
 // and a free cell above. A step goes to a 4-neighbour at the same height, one up (a jump,
 // with a free cell above the head first) or any number down (`maxDrop` limits it). Water,
 // solid blocks and leaves are never entered.
+import { WORLD_HEIGHT } from '../game/config';
 import { Block, isSupport } from '../world/blocks';
 
 export interface Cell {
@@ -47,6 +48,9 @@ const DIRS = [
   [0, -1],
 ] as const;
 
+const KEY_OFFSET = 2 ** 20;
+const KEY_SPAN = 2 ** 21;
+
 /** Lowest cell a fall looks at. */
 const FLOOR_Y = 1;
 
@@ -63,8 +67,9 @@ export function isStanding(world: WalkWorld, x: number, y: number, z: number): b
   );
 }
 
-function key(x: number, y: number, z: number): string {
-  return `${x},${y},${z}`;
+/** A cell as one number: text keys were a third of the bot's time. Holds for |x|, |z| < 2^20. */
+function key(x: number, y: number, z: number): number {
+  return ((x + KEY_OFFSET) * KEY_SPAN + (z + KEY_OFFSET)) * WORLD_HEIGHT + y;
 }
 
 /**
@@ -93,9 +98,9 @@ export function walkTo(
   }
   const maxCells = options.maxCells ?? 200_000;
   const maxDrop = options.maxDrop ?? Infinity;
-  const seen = new Set<string>([key(start.x, start.y, start.z)]);
+  const seen = new Set<number>([key(start.x, start.y, start.z)]);
   const parents = options.path
-    ? new Map<string, Cell | null>([[key(start.x, start.y, start.z), null]])
+    ? new Map<number, Cell | null>([[key(start.x, start.y, start.z), null]])
     : null;
   let frontier: Cell[] = [start];
   let steps = 0;

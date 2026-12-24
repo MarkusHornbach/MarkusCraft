@@ -1,15 +1,8 @@
 // The readout of the trial's test players (Trial 1g): tables over many runs, as Markdown.
 import { quantile } from '../combat/duel';
 import { STORY_HUMAN_FACTOR_HIGH, STORY_HUMAN_FACTOR_LOW } from '../game/config';
-import {
-  TRIAL_ACTIVITIES,
-  TRIAL_GAP_S,
-  TRIAL_PLAYERS,
-  type TrialPlayerId,
-  type TrialRun,
-  type TrialTry,
-  mostly,
-} from './trialPlayer';
+import { ACTIVITIES, type Try, mostly } from './habitPlayer';
+import { TRIAL_GAP_S, TRIAL_PLAYERS, type TrialPlayerId, type TrialRun } from './trialPlayer';
 
 /** The value at a share of the values, in any order; NaN for none. */
 export function at(values: readonly number[], q: number): number {
@@ -31,8 +24,8 @@ function table(head: readonly string[], rows: readonly (readonly string[])[]): s
 /** One line of the tries' table. */
 export interface TryRow {
   readonly player: TrialPlayerId;
-  readonly place: TrialTry['place'];
-  readonly how: TrialTry['how'];
+  readonly place: Try['place'];
+  readonly how: Try['how'];
   /** First try at the place, or a later one. */
   readonly again: boolean;
   readonly tries: number;
@@ -46,7 +39,7 @@ export interface TryRow {
 
 /** The tries of all runs, by player, place, what was in the hand (or the time) and first or later. */
 export function tryRows(runs: readonly TrialRun[]): TryRow[] {
-  const groups = new Map<string, { row: TryRow; tries: TrialTry[] }>();
+  const groups = new Map<string, { row: TryRow; tries: Try[] }>();
   for (const run of runs) {
     const been = new Set<string>();
     for (const t of run.tries) {
@@ -196,11 +189,11 @@ export function formatTrial(all: readonly TrialRun[]): string {
   out.push('', '### What the time goes to (percent of bot time)', '');
   out.push(
     table(
-      ['Player', ...TRIAL_ACTIVITIES, 'Minutes of the median run (player time)'],
+      ['Player', ...ACTIVITIES, 'Minutes of the median run (player time)'],
       players.map((p) => {
         const runs = of(p);
         const total = runs.reduce((n, r) => n + r.totalMs, 0);
-        const parts = TRIAL_ACTIVITIES.map((a) =>
+        const parts = ACTIVITIES.map((a) =>
           runs
             .flatMap((r) => r.segments)
             .filter((s) => s.mode === a)
@@ -221,9 +214,7 @@ export function formatTrial(all: readonly TrialRun[]): string {
         const gaps = runs.flatMap((r) =>
           r.gaps.map((g) => ({ mode: g.mode, s: (g.ms * r.factor) / 1000 })),
         );
-        const modes = TRIAL_ACTIVITIES.map(
-          (a) => [a, gaps.filter((g) => g.mode === a).length] as const,
-        )
+        const modes = ACTIVITIES.map((a) => [a, gaps.filter((g) => g.mode === a).length] as const)
           .filter(([, n]) => n > 0)
           .sort((a, b) => b[1] - a[1])
           .map(([a, n]) => `${a} ${n}`);

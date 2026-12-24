@@ -1,9 +1,10 @@
 // The readout of the trial's test players (Trial 1g): its tables from made-up runs.
 import { describe, expect, it } from 'vitest';
-import { type TrialRun, type TrialTry, mostly } from './trialPlayer';
+import { type Try, mostly } from './habitPlayer';
+import type { TrialRun } from './trialPlayer';
 import { at, formatTrial, minuteStrip, summaryOf, tryRows } from './trialReport';
 
-const yard = (died: boolean, lost: number): TrialTry => ({
+const yard = (died: boolean, lost: number): Try => ({
   place: 'yard',
   how: 'tool',
   healthBefore: 22,
