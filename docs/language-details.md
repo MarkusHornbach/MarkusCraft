@@ -65,12 +65,12 @@ Address the player with "du"; buttons, menus and tasks in the infinitive ("32 St
 **The rule for names:** what the English text writes with a capital in the middle of a sentence because it is a name stays English; what it
 writes small is translated. "The Works" stays, "the yard" is "der Hof"; "a Light" of Story 2 stays, "a lamp" is "eine Lampe".
 
-| Kind      | Stays, with its German article                                                                                                                                          |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creatures | der Tufthop, der Bramblebuck, der Snarlstump, der Cragkeeper, der Murkling; plural with -s, genitive without ("des Snarlstump")                                         |
-| People    | Merrin ("M."), der Writer, der Warden, der Road Council                                                                                                                 |
-| Trial     | die Old Works (plural), das Waygate, der Count Yard, der Lamp Walk, der Undercroft, das Lever House, das Tor Gate, der Karn Tor, Lowfire, der Brow, der Stone Seat (H7) |
-| Story 2   | Fernhold, Wenmoor, das Meadow Light, das Ridge Light, das Far Light, der Thorn Grove, der Cleft                                                                         |
+| Kind      | Stays, with its German article                                                                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creatures | der Tufthop, der Bramblebuck, der Snarlstump, der Cragkeeper, der Murkling; plural with -s, genitive without ("des Snarlstump")                                                         |
+| People    | Merrin ("M."), der Writer, der Warden, der Road Council                                                                                                                                 |
+| Trial     | die Old Works (plural), das Waygate, der Count Yard, der Lamp Walk, der Undercroft, das Lever House, das Tor Gate, der Karn Tor, Lowfire, der Brow, der Stone Seat (H7), die Hall (H10) |
+| Story 2   | Fernhold, Wenmoor, das Meadow Light, das Ridge Light, das Far Light, der Thorn Grove, der Cleft                                                                                         |
 
 A compound with an English name takes a hyphen ("Tufthop-Lager"). A name the table lacks: add it here in the same
 pull request.

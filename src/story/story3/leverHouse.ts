@@ -56,7 +56,7 @@ export function drawLeverHouse(k: WorksPlan): void {
   k.box([back, FEET_Y, left + 1], [back, roof - 1, -left - 1], 'w');
   k.box([VAULT.wall, FLOOR_Y, left], [VAULT.wall, roof, -left], 'W');
   k.box([VAULT.from, FEET_Y, -VAULT.side], [VAULT.to, FEET_Y + 2, VAULT.side], '.');
-  k.set([VAULT.from + 1, FEET_Y + 3, 0], 'g');
+  for (const r of [-1, 1]) k.set([VAULT.from + 1, FEET_Y + 3, r], 'g');
   k.box([back, FEET_Y, -1], [back, FEET_Y + 2, 1], 'i');
   k.set(LEVER_SLATE, 'L');
   k.set(VAULT_CHEST, 'C').set(VAULT_STONE, 'I').set(VAULT_LABEL, 'I');

@@ -166,7 +166,7 @@ describe('the Old Cut (AC9.2, AC9.3)', () => {
       { item: Block.KEEPERS_LAMP_LIT, count: 2 },
       { item: Item.COOKED_MEAT, count: 2 },
     ]);
-    expect(STORY_3.keepsakes).toHaveLength(3);
+    expect(STORY_3.keepsakes?.filter((k) => k.chest === 'lamp-store')).toHaveLength(3);
   });
 
   it('only the chest, the lamp’s place and the two stones are closed', () => {

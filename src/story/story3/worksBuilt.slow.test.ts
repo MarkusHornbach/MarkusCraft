@@ -7,13 +7,10 @@ import {
   HEALTH_CAP,
   MURKLING_BITE,
   SAFE_LIGHT,
-  SIM_DT,
   STORY_MARGIN,
 } from '../../game/config';
 import { fallDamage } from '../../health/health';
 import { safeLight } from '../../enemies/safeLight';
-import { stepPlayer } from '../../player/physics';
-import { createPlayer } from '../../player/player';
 import { Block } from '../../world/blocks';
 import { blockOf } from '../../world/light/lightRules';
 import type { World } from '../../world/World';
@@ -25,6 +22,8 @@ import { STORY_3_TRIAL } from './trial';
 import {
   type Cell,
   type WorksState,
+  jumpRange,
+  reached,
   undercroftSite,
   worksMarker,
   worksWorld,
@@ -62,54 +61,11 @@ function darkRuns(world: World, day: boolean): number[] {
   return out;
 }
 
-/** Every standing cell reached on foot, any drop allowed. */
-function reached(
-  world: World,
-  from: { x: number; y: number; z: number },
-  box: { from: Cell; to: Cell },
-): Cell[] {
-  const out: Cell[] = [];
-  walkTo(
-    walkOf(world),
-    from,
-    (x, y, z) => {
-      out.push([x, y, z]);
-      return false;
-    },
-    { minX: box.from[0], maxX: box.to[0], minZ: box.from[2], maxZ: box.to[2] },
-  );
-  return out;
-}
-
 const key = (c: Cell): string => c.join(',');
 const site = {
   from: [worksMarker('gate.all').from[0], 0, worksMarker('works.all').from[2]] as Cell,
   to: worksMarker('works.all').to,
 };
-
-/** How far the front edge of a running jump gets while it falls `drop` blocks (measured, blocks). */
-function jumpRange(drop: number): number {
-  let best = 0;
-  for (let delay = 20; delay < 40; delay++) {
-    const edge = { isSolidAt: (x: number, y: number) => x < 0 && y < 100, isWaterAt: () => false };
-    const p = createPlayer(-3.5, 100, 0.5);
-    p.yaw = -Math.PI / 2;
-    p.onGround = true;
-    for (let i = 0; i < 400; i++) {
-      stepPlayer(
-        p,
-        { forward: 1, strafe: 0, jump: i >= delay, sprint: true, descend: false },
-        edge,
-        SIM_DT,
-      );
-      if (p.x > 0.3 && p.y <= 100 - drop && p.vy <= 0) {
-        best = Math.max(best, p.x + 0.3);
-        break;
-      }
-    }
-  }
-  return best;
-}
 
 describe('Trial 1e: the light of the Undercroft', () => {
   it('Trial 1e AC5.2: by day two runs of exactly 4 dark cells, by night one long one', () => {
