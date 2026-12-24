@@ -840,7 +840,7 @@ call them. They stand where it is dark."
 
 Notice at the same moment, once: "It gets dark. Something small is moving near your home."
 
-Notice when a fire refuses a rest: "Too dark 9 steps north-east of the fire. Set a torch there. Dark sides: 3." (How many of the eight sides still have such a place: the player sees an end; two blocks or more under or over the fire: "Too dark below, 8 steps east of the fire. …") It names a place where a small one can
+Notice when a fire refuses a rest: "Too dark 9 steps north-east of the fire. Set a torch there. Dark sides: 3." (How many of the eight sides still have such a place: the player sees an end; three blocks or more under or over the fire: "Too dark below, 8 steps east of the fire. …") It names a place where a small one can
 stand, if there is one about eight steps out, one of eight sides and the steps, so each answer leads to one torch (three parties of the test players lit up to eighteen and
 never learned which side was open). If the fire cannot name a place yet: "Small feet are too near. Light a ring of torches, eight steps round
 the fire."

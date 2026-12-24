@@ -71,7 +71,9 @@ describe('AC11.1: the light a rest at home asks for, on the real ground with the
       const near = darkNearBowl(G, site);
       if (near === false || told.length > 10) break;
       if (near === true) throw new Error('the fire cannot name the place');
-      const spot = darkSpot(near.at[0] - BX, 0, near.at[2] - BZ, near.sides);
+      const spot = darkSpot(near.at[0] - BX, near.at[1] - BY, near.at[2] - BZ, near.sides);
+      // Open ground, higher or lower, is neither a loft nor a cellar.
+      expect(spot.level, told.join()).toBeUndefined();
       told.push(`${spot.side} ${spot.steps} (${spot.sides})`);
       sides.push(spot.sides);
       // The player walks so many steps to that side and sets a torch.
@@ -116,6 +118,7 @@ describe('H13: the words of a fire that names a dark place', () => {
       de: 'Unten fehlt eine Fackel, 8 Schritte östlich vom Feuer. Dunkle Seiten: 1.',
     });
     expect(darkSpot(0, 3, 5, 1).level).toBe('up');
+    expect(darkSpot(0, -2, 5, 1).level).toBeUndefined();
     // A story without the words says what it said before; a place not known has the plain code.
     expect(tellOf(code).text(STORY_3_TRIAL.rules)).toBe(STORY_3_TRIAL.rules?.sleep?.says.dark);
     expect(tellsOfResult({ rest: 'dark' })).toEqual(['sleep.dark']);

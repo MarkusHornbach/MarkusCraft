@@ -149,7 +149,7 @@ Kinds: **S** stuck, **M** misunderstood, **D** dull, **U** ugly, **B** broken. "
 
 ## Feel values and assumptions
 
-`STORY3_ROOF_HALF` 16 and `STORY3_ROOF_NEARLY` 24 of the 30 cells of the roof. The dark counts within `SLEEP_DARK_STEPS` (12) of the fire; a ring of torches at "eight steps", as the notice and the third hint say, lights it. `SLEEP_TORCH_STEPS` 8: which dark place a refusing fire names, `SLEEP_DARK_LEVEL` 2: from where it says above or below (the nearest one wasted torches beside the fire: more than eleven and no sleep; now seven).
+`STORY3_ROOF_HALF` 16 and `STORY3_ROOF_NEARLY` 24 of the 30 cells of the roof. The dark counts within `SLEEP_DARK_STEPS` (12) of the fire; a ring of torches at "eight steps", as the notice and the third hint say, lights it. `SLEEP_TORCH_STEPS` 8: which dark place a refusing fire names, `SLEEP_DARK_LEVEL` 3: from where it says above or below (the nearest one wasted torches beside the fire: more than eleven and no sleep; now seven).
 
 ## The nightly at the start
 
@@ -164,13 +164,15 @@ An independent reviewer read the plan's section and the whole diff: no blocker, 
 | 1   | "In the second half of the story" throws players out of the world                          | Kept on purpose (finding 16): the words before it, "Later in the story", were the first round's complaint; the sentence is true and sends nobody searching. On the owner's page |
 | 2   | After the vault's stone only the eighth stone says "Needs a pickaxe": it gives itself away | Fixed: a place the map hides (`offMap`) is silent too; `story3Levers.spec.ts`                                                                                                   |
 | 3   | The checks of German and length do not see the fire's new words                            | Fixed: `storyTexts` and `checkStory` take `day`, `danger` and `darkAt` for every side and level (241 texts instead of 215)                                                      |
-| 4   | A dark cellar or loft: the fire sends the player to the wrong level                        | Fixed: "Too dark below, 8 steps east of the fire. …" from two blocks on (`SLEEP_DARK_LEVEL`), "above" for a loft; `night.test.ts`                                               |
+| 4   | A dark cellar or loft: the fire sends the player to the wrong level                        | Fixed: "Too dark below, 8 steps east of the fire. …" from three blocks on (`SLEEP_DARK_LEVEL`), "above" for a loft; `night.test.ts`                                             |
 | 5   | The skimming bot's fact rests on the ring sentence, now rarely shown                       | Fixed: it rests on the sentence that names the place                                                                                                                            |
 | 6   | "3 more holes" while six are open                                                          | Fixed: "3 more blocks will do. Look for holes from above."                                                                                                                      |
 | 7   | "A saved trial world still opens" is tested with a world of this build                     | Kept: the trial's id, places and data did not change, and the save format did not either; a world is found by the story's id whether it is listed or not                        |
 | 8   | `CLAUDE.md` lost two pointers (H5 map, H6 notices)                                         | Fixed                                                                                                                                                                           |
 | 9   | Findings are left open on the owner's page                                                 | Each has its line and reason above (16, 21, 28, 35): matters of taste, or the game's screens in every mode. None is large                                                       |
 | 10  | The list tests of Stories 1 and 2 changed                                                  | Only the expected list of stories in the menu: opening the story forces it                                                                                                      |
+
+The reviewer saw the later fixes too: one "should fix" (the open meadow east of the bowl lies two blocks higher, so the fire said "above" there: the level counts from three blocks on now, and the test walks with the real heights) and an outdated line in the details; both mended.
 
 ## For the Pi side
 
