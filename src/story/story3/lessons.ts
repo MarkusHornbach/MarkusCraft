@@ -37,7 +37,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'no-weapon',
         text: {
           en: 'A tool is no weapon. Make a sword or a spear at the workbench.',
-          de: 'Werkzeug ist keine Waffe. Mach dir an der Werkbank ein Schwert oder einen Speer.',
+          de: 'Werkzeug ist keine Waffe. Mach an der Werkbank Schwert oder Speer.',
         },
       },
     ],

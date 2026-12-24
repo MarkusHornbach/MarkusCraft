@@ -1263,8 +1263,10 @@ export const STORY3_HOME_RADIUS = 12;
 export const STORY3_ROOF_CELLS = 27;
 /** … at most this many cells up. */
 export const STORY3_ROOF_UP = 8;
-/** Murklings awake round the home by night, once it is haunted. */
+/** Murklings awake round the home by night, once somebody slept there (midnight holds them to fewer) … */
 export const HOME_MURKLINGS = 6;
+/** … and before that: with six, two in three who are caught behind the house at the first dusk die. */
+export const HOME_FIRST_MURKLINGS = 1;
 /** From this time of day it is night for the walkers and the slates (0.5 is sunset, 0 sunrise). */
 export const STORY3_NIGHT = 0.5;
 /** No natural enemy lives so near a place of Story 3 (blocks, a square box) … */

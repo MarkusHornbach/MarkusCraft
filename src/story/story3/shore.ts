@@ -26,7 +26,7 @@ const BOAT = { x: BOWL_X - 9, y: 49, z: BOWL_Z + 4 };
 function draw(): WorksPlan {
   const k = new WorksPlan(
     'shore',
-    [BOAT.x - 4, BOAT.y - 1, IN.z0 - 1],
+    [BOAT.x - 4, BOAT.y - 1, IN.z0 - 2],
     [BOWL_X + 5, ROOF + 3, BOWL_Z + 6],
     ',',
     [0, 0],
@@ -67,6 +67,9 @@ function house(k: WorksPlan): void {
   const [a, b, back, front] = [x0 - 1, x1 + 1, z0 - 1, z1 + 1];
   // Room around it, so that the slope does not lean over the walls.
   k.box([a, FLOOR + 1, back], [b, ROOF + 3, front], '.');
+  // Nor from the slope: behind and at the hill's side the ground ends two steps below the walls.
+  k.box([a, FLOOR + 1, back - 1], [b + 1, ROOF + 3, back - 1], '.');
+  k.box([b + 1, FLOOR + 1, back], [b + 1, ROOF + 3, front], '.');
   k.box([a, GROUND, back], [b, FLOOR, front], 's').box([x0, FLOOR, z0], [x1, FLOOR, z1], 'S');
   k.box([a, FLOOR + 1, back], [b, FLOOR + 3, front], 's');
   k.box([a, FLOOR + 2, back], [b, FLOOR + 2, front], 'S');
@@ -78,7 +81,8 @@ function house(k: WorksPlan): void {
   k.set([x0, FLOOR + 2, front], '.').set([x1, FLOOR + 2, front], '.');
   // The front corner towards the hill broke off: a ruin from the shore too.
   k.box([x1, FLOOR + 3, front], [b, FLOOR + 3, front], '.').set([b, FLOOR + 3, z1], '.');
-  k.set([b, FLOOR + 2, front], '.');
+  // Broken so low that no step leads from the ground over the corner onto the walls and the roof.
+  k.set([b, FLOOR + 2, front], '.').set([b, FLOOR + 2, z1], '.');
   // The roof fell in from the front; the beams on the walls are gone with it.
   ROOF_LEFT.forEach((n, row) => {
     if (n > 0) k.box([a, ROOF, z0 + row], [x0 + n - 1, ROOF, z0 + row], 'p');

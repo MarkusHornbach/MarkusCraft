@@ -1,13 +1,15 @@
 // Test helper (unit tests only): the player of Story 3 from the shore to the open inner door (H9) and on to the Tor key (H10).
 import { expect } from 'vitest';
 import { Item } from '../items/items';
-import { levelOf } from '../progress/progress';
+import { levelOf, openChapter } from '../progress/progress';
 import { layoutOf } from '../story/baseLayout';
+import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG } from '../story/flags';
 import { KEY_FOUND } from '../story/story3/eightStones';
 import { FIVE_WORKS } from '../story/story3/farYard';
 import { TASK } from '../story/story3/book';
 import { HOME_STAGE_2, HOUSE_PARTS, LAMP_FOUND, ROOF_FIRST } from '../story/story3/keeperHouse';
 import { VAULT_OPEN } from '../story/story3/leverHouse';
+import { HOME_HAUNTED, HOME_SLEPT } from '../story/story3/night';
 import { STORY_3 } from '../story/story3/story3';
 import { mulberry32 } from '../util/rng';
 import { Block, isLever } from '../world/blocks';
@@ -18,6 +20,8 @@ import { TASKS_TO_CLEFT, Wanderer } from './wanderer';
 export const POINTS_AT_DOOR = 205;
 /** … and with the key (storybook, section 7). */
 export const POINTS_AT_KEY = 285;
+/** … and in the morning after the night: 250 of the tasks and 45 of the first crafts. */
+export const POINTS_AT_END = 295;
 /** Where the path meets the ring. */
 const ENTRY = landMarker('stones.entry').from;
 
@@ -113,6 +117,37 @@ export class Keeper extends Wanderer {
       if (!isLever(block)) throw new Error(`no lever ${id}`);
       return (block === Block.LEVER_UP) === warm;
     });
+  }
+
+  /** Chapter 7: the night at home, from the ring to the morning; a guest at the fire sleeps too. */
+  playToMorning(guestRests: () => void = () => {}): void {
+    const task = this.tables.tasks.find((t) => t.id === TASK.night);
+    if (!task) throw new Error('no night');
+    this.others = guestRests;
+    this.playTask(task, []);
+  }
+
+  private others: () => void = () => {};
+  protected override askedForRest(): void {
+    this.others();
+  }
+
+  /** The end of the first half: the book is done, by the tasks' 250 points; no midnight is left. */
+  checkEnd(midnight = true): void {
+    const { bot, tables } = this;
+    const { flags, progress, record } = bot.session;
+    expect([...progress.done].sort()).toEqual(tables.tasks.map((t) => t.id).sort());
+    expect(tables.tasks.reduce((sum, t) => sum + t.xp, 0)).toBe(250);
+    expect(openChapter(progress, tables)).toBeNull();
+    for (const flag of [HOME_HAUNTED, HOME_SLEPT]) expect(flags.has(flag), flag).toBe(true);
+    expect(flags.has(MIDNIGHT_DONE_FLAG)).toBe(midnight);
+    expect(flags.has(MIDNIGHT_COLD_FLAG)).toBe(false);
+    expect(bot.block([...landMarker('shore.fire').from])).toBe(Block.CAMPFIRE);
+    expect(bot.timeOfDay).toBeLessThan(0.1);
+    expect(record.xp).toBeGreaterThanOrEqual(POINTS_AT_END);
+    expect(levelOf(record.xp, tables)).toBe(5);
+    expect(bot.health.died).toBeNull();
+    expect(bot.world.verifyLight()).toBe(0);
   }
 
   checkKey(): void {

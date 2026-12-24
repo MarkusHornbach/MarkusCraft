@@ -122,7 +122,7 @@ The fire is an `appearing` block that reads the flags. `checkStory`: the cells l
 - **The switch:** `MIDNIGHT_ON` false: no flag of it is ever set, the first night counts. `SessionStory.midnight` takes other values (tests, `homeRun`).
 - `checkStory`: a home, both notices, a feed that clears `midnight.cold`, a fire that goes out with it; nothing else may set these flags.
 
-**What it costs:** `npx vite-node scripts/homeRun.ts [--home ring|four|wall|least|gap] [--grace ms] [--awake n]` (`src/testing/homeRun.ts`); run it after a change of
+**What it costs:** `npx vite-node scripts/homeRun.ts [--kit] [--home ring|four|wall|least|gap] [--grace ms] [--awake n]` (`src/testing/homeRun.ts`); run it after a change of
 the values, the Murklings or the bowl. Tests: `src/actions/midnight.test.ts`, `src/net/midnightNet.test.ts`, `src/story/homeRun.slow.test.ts`, `e2e/home.spec.ts`.
 
 ## Tools 1: levers, the key, hand lamps, the story's map (H5)
@@ -185,8 +185,7 @@ fuel (it also sets the old hint's flag), and a bowl at `near.at` that nobody use
 trial's own slate: `FULL_WAYGATE_PLACEMENT`) and, drawn in world cells, the places below. The book ends with the yard door until H8.
 
 - **Ids:** chapter n is 1000 + n, its k-th task 1000 + 100 n + k (`CHAPTER`, `TASK` in `book.ts`): a later chapter moves none.
-- **Flags:** `bowl.fed`, `bowl.night`, `bowl.morning`, `home.stage-1`, `brow.seen`, `locker.seen`, `night.now` (set at 0.5, cleared at dawn), `home.haunted` (trigger `home-haunted`, whose
-  condition never holds; H11 puts the key there), `home.slept`.
+- **Flags:** `bowl.fed`, `bowl.night`, `bowl.morning`, `home.stage-1`, `brow.seen`, `locker.seen`, `night.now` (set at 0.5, cleared at dawn), `home.haunted`, `home.slept` (H11, below).
 - **Markers:** `shore.start`, `.fire` (the campfire's cell), `.bowl` (nine cells that take a log), `.slate`, `.floor` (30 cells under the roof), `.house`, `.locker`, `.name`, `.boat`, `.post-1`,
   `.post-2`; `brow.slate`, `.cairn`, `.stand`, `.top`; `seat.top`, `.tower`, `.words`, `.sketch`.
 - **Areas:** `home` (12 round the bowl), `home-night` (the box of the Murklings from H11 on), `shore-fixed` (bowl, slate, posts: closed), `locker`, `brow-top`, `calm-land`, `kept-<id>`.
@@ -268,3 +267,20 @@ emberglass. `key.found` is set when somebody has carried the key once, for good;
 **The bot:** `openGround` (ground closed until a flag: makes the flag, digs it out, takes the keepsake behind it); a story bot alone knows the story's levers now. `src/testing/keeper.ts` (`Keeper`):
 `playToDoor`, `playToKey`. Tests: `farYard.test.ts`, `eightStones.test.ts`, `farBuilt.slow.test.ts` (helper `src/testing/farSite.ts`), `src/net/keyNet.test.ts`, `src/bot/key.slow.test.ts`,
 `e2e/story3Levers.spec.ts`; lab scenarios `story-3-levers`, `story-3-stones`, `story-3-key` (at home with the key, afternoon).
+
+## The night at home and the ending (H11)
+
+**When** (`night.ts`): trigger `home-haunted` sets `home.haunted` once, at the first dusk (0.46 to 0.5) with `key.found`; its notice comes 58 s before the first Murkling (less if the key is found during that dusk). `home.slept` is home stage 3: a rest at a home
+fire till morning with `home.haunted`, after midnight (or at once with `MIDNIGHT_ON` false). It ends task 1701 of chapter 1007, and with it the book: `HALF1_BOOK.ending`. The nights stay haunted.
+
+**Two dark areas, one ground:** `HOME_DARK` = `home-first` (`HOME_FIRST_MURKLINGS`, until the first sleep at home) and `home-night` (`HOME_MURKLINGS`, from then on), both over the area `home-night`; never both at once.
+With six, two in three who are caught behind the house at the first dusk die (`docs/story-3-h11-report.md`).
+
+**Never on the roof:** the ruin's broken corner is no stair, and the ground behind and beside it is cut level (`shore.ts`). A block that makes a way up brings the Murklings within twelve steps of the bowl, and the ring of
+hint 3 is refused: `night.test.ts` (AC11.1), `src/story/lowfire.slow.test.ts`.
+
+**Measuring:** `src/testing/homeGround.ts` (`LOWFIRE_GROUND`: the real ground with the finished house; `KIT_GROUND`), `homeStage.ts` (player, session, creatures, physics), `homeRun.ts` (midnight) and `duskRun.ts` (the first
+evening: `npx vite-node scripts/duskRun.ts [--awake n] [--notice s]`). Run both after a change of the values, the Murklings, the bowl or the house.
+
+**The bot:** `sleepAtHome` (a flag that a night at home sets); `Keeper.playToMorning`, `checkEnd`. Tests: `night.test.ts`, `src/bot/firstHalf.slow.test.ts` (the whole first half), `e2e/story3End.spec.ts`,
+walk `story3` in `e2e/germanWalk.ts`; lab scenario `story-3-night`.

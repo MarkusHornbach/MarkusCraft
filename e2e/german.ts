@@ -140,7 +140,12 @@ export function piecesOf(story: Story): StoryPieces {
   const says = [
     ...triggers.map((trigger) => trigger.say),
     rules?.fire?.hint,
+    rules?.fire?.firstPiece,
+    rules?.fire?.wake,
+    rules?.fire?.near?.say,
     ...Object.values(rules?.death?.says ?? {}),
+    ...Object.values(rules?.sleep?.says ?? {}),
+    ...(rules?.lessons ?? []).flatMap((row) => row.lines.map((line) => line.text)),
   ];
   const texts = [...signs.flatMap((s) => s.texts.map((v) => ({ title: s.title, ...v })))];
   const chapters = book.chapters.map((chapter) => {

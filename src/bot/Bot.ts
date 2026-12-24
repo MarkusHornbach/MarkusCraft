@@ -1,6 +1,7 @@
 // The goal bot: plays an Adventure world through a LocalSession with valid actions only,
 // one generic skill per task type, and keeps a rough clock of how long it took (plan 5.10).
 import type { Attacker } from '../health/health';
+import type { RestOutcome } from '../health/rest';
 import type { Action } from '../actions/actions';
 import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
@@ -76,13 +77,14 @@ import { unavailableText } from '../progress/view';
 import { hostileRulesOf } from '../story/rules';
 import { SignIndex, type SignView } from '../story/signs';
 import { layoutOf } from '../story/baseLayout';
+import type { MidnightValues } from '../story/midnight';
 import { type BotDark, emptyDark, lightDarkAreas, walkDark } from './dark';
 import { darkAreasOf } from '../story/dark';
 import { FixedCells } from './fixedCells';
 import { AreaIndex, type CellEdit } from '../story/areas';
 import { type Story, storyTables } from '../story/story';
 import { storyStartRecord } from '../actions/storyStart';
-import { timeAfter } from '../world/dayNight';
+import { secondsUntil, timeAfter } from '../world/dayNight';
 import type { OpenTasksSample, TimelineEvent } from './pacing';
 import { fightGuard, inGuardedShaft } from './guardFight';
 import { english } from '../text/text';
@@ -230,6 +232,8 @@ export interface BotOptions {
    * on the bot's world and reports to `listener`.
    */
   room?: (bot: Bot, listener: SessionListener) => BotRoom;
+  /** Story 3 H11: other values for the sleep that ends at midnight (alone only). */
+  midnight?: MidnightValues;
 }
 
 /** What the bot asks of its session, alone or in a room. */
@@ -259,6 +263,8 @@ export type BotSession = Pick<
 export interface BotRoom {
   readonly session: BotSession;
   readonly creatures: CreatureSim;
+  /** The room's time of day: a sleep of all moves it. */
+  timeOfDay(): number;
 }
 
 /** A nearest place: in range (`dy` known) or beyond it (`dy` null), relative to the feet. */
@@ -337,6 +343,8 @@ export class Bot {
   readonly world: World;
   readonly session: BotSession;
   private readonly inRoom: boolean;
+  /** The room's clock, when it plays in one. */
+  private roomTime: (() => number) | null = null;
   pose: { x: number; y: number; z: number };
   clockMs = 0;
   actions = 0;
@@ -479,6 +487,8 @@ export class Bot {
         }
         this.syncStoryCamps();
       },
+      // Story 3 H11: a sleep alone skips the night.
+      onTime: (time) => (this.dayShiftS += secondsUntil(this.timeOfDay, time)),
       // In a room the creatures' strikes are dealt by the host.
       onDeath: (cause) => {
         if (!this.inRoom) return;
@@ -489,6 +499,7 @@ export class Bot {
     const room = options.room?.(this, listener);
     this.inRoom = room !== undefined;
     if (room) {
+      this.roomTime = () => room.timeOfDay();
       this.creatures = room.creatures;
       this.session = room.session;
       return;
@@ -526,6 +537,7 @@ export class Bot {
             ...(options.story.feeds ? { feeds: options.story.feeds } : {}),
             ...(options.story.levers ? { levers: options.story.levers } : {}),
             ...(options.story.rules ? { rules: options.story.rules } : {}),
+            ...(options.midnight ? { midnight: options.midnight } : {}),
           }
         : null,
     );
@@ -545,6 +557,7 @@ export class Bot {
 
   /** The time of day (Kit 1a, story worlds): the story's start time moved by bot time. */
   get timeOfDay(): number {
+    if (this.roomTime) return this.roomTime();
     const start = this.options.story?.time ?? 0;
     return timeAfter(start, (this.clockMs / 1000) * this.dayRate + this.dayShiftS);
   }
@@ -552,6 +565,15 @@ export class Bot {
   /** The story step after a move or a wait (Kit 1a; nothing outside story worlds). */
   private noteStory(): void {
     this.session.noteStory({ feet: this.pose, time: this.timeOfDay });
+  }
+
+  /** Story 3 H11: asks for a rest at a fire within reach; what the fire answered. */
+  rest([x, y, z]: Cell): RestOutcome | null {
+    // The session judges by the time it noted last.
+    this.pass(0);
+    this.submit({ kind: 'rest', x, y, z });
+    const result = this.lastResult;
+    return result?.ok ? (result.rest ?? null) : null;
   }
 
   private onOutcomes(outcomes: readonly ProgressOutcome[]): void {

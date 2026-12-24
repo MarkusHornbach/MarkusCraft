@@ -84,6 +84,17 @@ const KEEPERS_HOUSE: readonly BlockPlacement[] = [
   { at: { x: 5, y: 0, z: 0 }, block: Block.KEEPERS_LAMP_LIT },
 ];
 
+/** Story 3 H11: seven torches of the ring round the bowl, from `shore.floor`; the one before the bowl is missing. */
+const RING_WITH_A_GAP = [
+  [11, 1, 9],
+  [9, 0, 15],
+  [-3, -2, 15],
+  [-5, -2, 9],
+  [-3, 0, 3],
+  [3, 0, 1],
+  [9, 1, 3],
+] as const;
+
 /** Story 3 H10: … and of one whose house is finished: the inner door is open. */
 const BEHIND_THE_INNER_DOOR = [...BEHIND_THE_CLEFT, 'lamp.found', 'home.stage-2'];
 
@@ -994,6 +1005,31 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Block.TORCH, count: 4 },
       { item: Item.TOR_KEY, count: 1 },
       { item: Block.EMBERGLASS, count: 4 },
+      { item: Item.COOKED_MEAT, count: 3 },
+    ],
+  },
+  {
+    id: 'story-3-night',
+    name: 'Small feet',
+    line: 'Set the missing torch, sleep at the bowl, feed it at midnight',
+    // Story 3 H11: between the bowl and the ring's gap, seconds before the notice.
+    story: 'story-3',
+    anchor: { marker: 'shore.floor' },
+    stand: { x: 3, y: -1, z: 13 },
+    look: { x: 3, y: -1, z: 9 },
+    book: { openChapter: 1007 },
+    flags: [...BEHIND_THE_INNER_DOOR, 'vault.open', 'vault.read', 'key.found'],
+    time: 0.459,
+    blocks: [
+      ...KEEPERS_HOUSE,
+      { at: { x: 2, y: 3, z: 4 }, block: Block.PLANKS },
+      ...RING_WITH_A_GAP.map(([x, y, z]) => ({ at: { x, y, z }, block: Block.TORCH })),
+    ],
+    inventory: [
+      { item: Block.TORCH, count: 4 },
+      { item: Block.LOG, count: 3 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.TOR_KEY, count: 1 },
       { item: Item.COOKED_MEAT, count: 3 },
     ],
   },
