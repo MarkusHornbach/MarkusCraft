@@ -201,7 +201,7 @@ in and be unable to dig out. The gallery's box is cut round one natural shaft an
 **Lines of sight.** From the shore the Brow's cairn is seen because two way stones (`way-1`, `way-2`) took the place of two trees; the post towards the Brow is one lower for the same reason; from the Brow both gate lanterns and the tower.
 `blockedAt` in `src/testing/landSite.ts` tests such lines. They are 78 to 86 long: a test page draws 64, so look at them with the `far-` views of `scripts/trialViews.mjs` (a page without `test=1`).
 
-**The bot** (`src/bot/story.ts`): `feedBowl` (a flag that a feed sets) and `putInto` (`blockIn`; everything that is to stand there is made first). `covered` is not solved yet.
+**The bot** (`src/bot/story.ts`): `feedBowl` (a flag that a feed sets) and `putInto` (`blockIn`; everything that is to stand there is made first). `covered`: H9, below.
 
 **Tests.** `src/story/story3/story3.test.ts`, `src/net/shoreNet.test.ts`, `src/bot/shore.slow.test.ts`, `e2e/story3Shore.spec.ts`.
 
@@ -223,3 +223,24 @@ lamp posts along the Tor road (area `road-posts`). Markers `delve.slate`, `.mout
 
 **The bot** walks into a camp's ground (and to the place it is told to step in) before the fight, makes a wooden pickaxe when the stone sword is still locked, and takes the long walk when a
 place is too far (`approach`). Tests: `src/bot/bunkhouse.slow.test.ts`, `src/story/story3/story3Oak.test.ts`, `e2e/story3Oak.spec.ts`, lab scenario `story-3-oak`.
+
+## Places 3: chapter 4, the two doors, the Old Cut, the home's second stage, the Thorn Heart (H9)
+
+**The bunkhouse's doors** (`lampWalk.ts`: `drawWorks(true)` is `FULL_WORKS_PLACEMENT`; the trial's drawing is unchanged, `keeperHouse.test.ts` pins its hash). Small door: planks, two by two, a cup
+beside it (`works.small-cup`, open for a torch in `yard-zone`), Merrin's stone over the cup; the torch sets `small-door.open` for good. Inner door: planks, its stone (reading it sets `cut.known`, the
+pit's mark on the map), a notice for whom it is meant (area `inner-front`); it opens with `home.stage-2` for good. Behind it is the yard as the trial has it until H10. More markers: `works.threshold`,
+`.small-words`, `.inner-words`.
+
+**Home stage 2** (`keeperHouse.ts`). `HOUSE_PARTS`: roof (`covered` 27 of 30), furnace, chest, burning keepers' lamp on home ground (`blockIn`). All four at once set `home.stage-2`; `HOME_WHOLE` (without
+the lamp) is what a full night's sleep asks for, asked anew each night. Other flags: `lamp.found`, `home.roof`, `home.roof-first` (the roof before the bunkhouse was seen: other words),
+`home.slept-whole`. Lowfire's slate (`LOWFIRE_HOUSE`, `voicesHouse.ts`) lists what is missing while task 1402 is open: one variant for each of the 15 sets.
+
+**The Old Cut** (`oldCut.ts`, `STORY3_CUT`, feet 38 on the floor, land about 52): terraces of four, two seams of coal, the crane (top 64). The lamp store lies behind the wall at +x under a roof of
+its own; its gaps show the lamp and let nobody through. Closed are only the chest, the lamp's cell and two stones with their feet (`cut-fixed`). The three lamps are keepsakes of the chest
+`lamp-store` (one burns in the open cell `cut.lamp`, two lie in the chest); `Story.handLamps` lets a click take a placed one.
+
+**The Thorn Heart** (`thornHeart.ts`, `STORY3_THORN`): six giant trees round a clearing, chest `thorn-box`, camp `thorn-heart` (three of tier 2, ordinary leash, last in the camp list). No task, no
+mark. `thorn.seen` (somebody stood in the clearing) ends the word that points there. Duels: `scripts/duelRun.ts --thorn` (`THORN_ROWS`): the player may step 12 beyond the clearing.
+
+**The bot:** `cover` (a roof of planks from below), `digToChest` (a keepsake whose chest no walk reaches: down from the land above it, up again). `src/testing/wanderer.ts` plays to the bunkhouse in
+every order. Tests: `keeperHouse.test.ts`, `oldCut.test.ts`, `src/net/lampsNet.test.ts`, `src/bot/house.slow.test.ts`, `e2e/story3Home.spec.ts`; lab scenarios `story-3-pit`, `story-3-house`.

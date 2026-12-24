@@ -1,6 +1,6 @@
 // Story 3's land for tests (H7): `story-3` played alone at the shore, and free lines of sight over the real ground.
 import type { Action } from '../actions/actions';
-import { type ItemStack, createPlayerRecord } from '../actions/playerRecord';
+import { type ItemStack, type PlayerRecord, createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession } from '../actions/Session';
 import { sessionStoryOf } from '../actions/storyRunner';
 import { CHUNK_SIZE } from '../game/config';
@@ -64,14 +64,19 @@ export function openBelow(id: number): boolean {
 
 /** A player alone at the bowl, with the given items from the bar's first slot on. */
 export function shoreRig(
-  o: { world?: World; flags?: readonly string[]; items?: readonly ItemStack[] } = {},
+  o: {
+    world?: World;
+    flags?: readonly string[];
+    items?: readonly ItemStack[];
+    record?: PlayerRecord;
+  } = {},
 ) {
   const world = o.world ?? landWorld();
   for (let z = -2; z <= 2; z++) for (let x = -3; x <= 2; x++) world.generate(x, z);
   for (let z = -1; z <= 1; z++) for (let x = -2; x <= 1; x++) world.light(x, z);
   const [sx, sy, sz] = layoutOf(STORY_3).start;
   const pose = { x: sx + 0.5, y: sy, z: sz + 0.5 };
-  const base = createPlayerRecord('gathering');
+  const base = o.record ?? createPlayerRecord('gathering');
   const slots = base.slots.map((_, i) => o.items?.[i] ?? null);
   const results: string[] = [];
   const session = new LocalSession(

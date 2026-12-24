@@ -1,13 +1,15 @@
 // Story 3 H9: the two doors of the bunkhouse, the home's second stage and what the slates say of it.
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { createPlayerRecord } from '../../actions/playerRecord';
+import { maxHealthOf } from '../../health/maxHealth';
 import { type Cell, landMarker, landReader, landWorld, shoreRig } from '../../testing/landSite';
 import { mapContext } from '../../testing/mapContext';
 import { EMPTY_PROGRESS } from '../../progress/progress';
 import { Block, isSolid } from '../../world/blocks';
 import { evalCondition } from '../conditions';
 import type { SignVariant } from '../signs';
-import { HOME_STAGE_2, HOME_WHOLE, HOUSE_PARTS } from './keeperHouse';
+import { HOME_STAGE_2, HOME_WHOLE, HOUSE_PARTS, SLEPT_WHOLE } from './keeperHouse';
 import { STORY_3 } from './story3';
 import { HALF1_NEWEST } from './voicesHalf1';
 import { CUT_KNOWN } from './voicesHouse';
@@ -150,13 +152,27 @@ describe('home stage 2 (AC9.4)', () => {
     const home = builder();
     PARTS.forEach(home.build);
     expect(home.has(HOME_STAGE_2)).toBe(true);
+    /** Health after a night at the bowl of somebody who was badly hurt before it. */
+    const night = (): { after: number; whole: boolean } => {
+      const flags = [...home.session.flags].filter((f) => f !== SLEPT_WHOLE);
+      const record = { ...createPlayerRecord('gathering'), health: 4 };
+      const items = [{ item: Block.LOG, count: 1 }];
+      const rig = shoreRig({ world: home.world, flags, items, record });
+      const [x, y, z] = landMarker('shore.fire').from;
+      Object.assign(rig.pose, { x: x + 0.5, y, z: z + 2.5 });
+      rig.at(0.6);
+      if (home.world.getBlock(x, y, z) !== Block.CAMPFIRE) expect(rig.place([x, y, z])).toBe('ok');
+      expect(rig.submit({ kind: 'rest', x, y, z })).toBe('ok');
+      return { after: rig.session.record.health, whole: rig.has(SLEPT_WHOLE) };
+    };
+    const full = maxHealthOf(createPlayerRecord('gathering'), STORY_3.rules);
+    expect(night()).toEqual({ after: full, whole: true });
     // One row of six is open again.
     const { from, to } = landMarker('shore.floor');
     for (let x = from[0]; x <= to[0]; x++) home.world.setBlock(x, from[1] + 3, to[2] - 1, 0);
     const later = shoreRig({ world: home.world, flags: [...home.session.flags] });
-    const ctx = later.session.conditionContext?.() ?? expect.fail('no context');
-    expect(evalCondition(HOME_WHOLE, ctx)).toBe(false);
     expect(later.has(HOME_STAGE_2)).toBe(true);
+    expect(night()).toEqual({ after: 4 + full / 2, whole: false });
   });
 
   it('the slate at Lowfire lists what is missing only while the house is the task', () => {
