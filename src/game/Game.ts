@@ -40,7 +40,7 @@ import { applyLook, createPlayer, eyeY, type PlayerState, viewDirection } from '
 import { BreathTracker } from '../health/breath';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
-import { type DamageCause, deathText, fallDamage } from '../health/health';
+import { type Attacker, type DamageCause, deathText, fallDamage } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { campfireStand } from '../health/respawn';
 import { isNight } from '../health/rest';
@@ -134,7 +134,7 @@ import { BackGuard } from './backGuard';
 import { heapMb, readBenchEnv } from './benchEnv';
 import { heldLightLevel } from '../items/heldLight';
 import type { HeldLight } from '../render/heldLight';
-import { TimedNotice } from './timedNotice';
+import { NoticeQueue } from './noticeQueue';
 import {
   ACTION_REPEAT_MS,
   BENCH_RADAR_MAP_PX,
@@ -226,7 +226,7 @@ import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
-import { NOT_HURT, type TellCode, tellOf } from '../story/tells';
+import { NOT_HURT, type TellCode, isWakingPlace, tellOf } from '../story/tells';
 import { keepsakePlaces } from '../actions/keepsakes';
 import { storyStartRecord } from '../actions/storyStart';
 import {
@@ -704,7 +704,14 @@ export class Game {
   /** Keeps the browser's Back inside the game while a menu or a world is shown. */
   private readonly backGuard: BackGuard | null = null;
   /** A controller notice in play ("Controller connected") and the action time it stays until. */
-  private readonly padNotice = new TimedNotice();
+  private readonly padNotice = new NoticeQueue();
+  /**
+   * The hint that one stands in a protected area: a state, not news, so it takes the line
+   * only while no notice does and nothing waits behind it (Story 3 H6).
+   */
+  private readonly areaHint = new NoticeQueue();
+  /** The hint of an entry that found the line taken: said once it is free, while one is inside. */
+  private areaHintDue = false;
   /** Progress notices waiting their turn, and the one shown until its time (Phase 8). */
   private progressQueue: Shown[] = [];
   private progressShown: { text: Shown; untilMs: number } | null = null;
@@ -1415,6 +1422,8 @@ export class Game {
     this.simSteps = 0;
     // Every notice is stamped with this clock, which just restarted (Polish 4a).
     this.padNotice.reset();
+    this.areaHint.reset();
+    this.areaHintDue = false;
     this.resetHealthState();
     this.radar.reset();
     this.repeatTimer = 0;
@@ -2899,10 +2908,13 @@ export class Game {
     const cell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)] as const;
     // Story 3 H4: the cells a bowl is fed in are no area: the notice would hide its own.
     const inside = this.feedsOf(cell).length === 0 && (session.protectedAt?.(...cell) ?? false);
-    if (inside && !this.inProtected) {
-      this.padNotice.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
-    }
+    if (inside && !this.inProtected) this.areaHintDue = true;
     this.inProtected = inside;
+    if (!inside) this.areaHintDue = false;
+    else if (this.areaHintDue && this.padNotice.at(this.nowMs()) === null) {
+      this.areaHintDue = false;
+      this.areaHint.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
+    }
   }
 
   /**
@@ -2915,8 +2927,11 @@ export class Game {
     said: readonly HelpText[],
   ): void {
     // Story 3 H4: the bowl burns again: the notice that it is cold goes at once.
-    if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG))
-      this.padNotice.reset();
+    if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG)) {
+      const says = this.story?.rules?.sleep?.says;
+      for (const text of [says?.cold, says?.midnight])
+        if (text) this.padNotice.remove(tHelp(text), this.nowMs());
+    }
     const flagsBefore = this.flags;
     this.flags = flags;
     this.noteMapFlags(flagsBefore);
@@ -3903,11 +3918,11 @@ export class Game {
    * the waking of the death they belong to.
    */
   private onTell(codes: readonly TellCode[]): void {
-    const waking = codes.filter((code) => tellOf(code).place === 'waking');
-    if (waking.length > 0 && this.death) this.death.tells = waking;
+    const atWaking = codes.filter((code) => isWakingPlace(tellOf(code).place));
+    if (atWaking.length > 0 && this.death) this.death.tells = atWaking;
     for (const code of codes) {
       const { place, text } = tellOf(code);
-      const words = place === 'waking' ? undefined : text(this.story?.rules);
+      const words = isWakingPlace(place) ? undefined : text(this.story?.rules);
       if (!words) continue;
       const shown = tHelp(words);
       if (place === 'notice') this.padNotice.show(shown, this.nowMs(), STORY_NOTICE_MS);
@@ -4726,7 +4741,7 @@ export class Game {
     this.hud.setChestHint(verb ? this.useHintInput(view !== null) : null, verb ?? 'open');
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
-    const padNotice = this.padNotice.at(now);
+    const padNotice = this.padNotice.at(now) ?? this.areaHint.at(now);
     this.hud.setNetNotices(this.mp.currentNotices());
     this.hud.setNotice(
       padNotice !== null
@@ -4826,11 +4841,11 @@ export class Game {
    * as damage (cause `creature`; invulnerable takes nothing) and says whether it killed.
    * The death path is `onDeath`; a hit that only hurts flashes here, as a `hurt` does.
    */
-  private readonly creatureStrike = (amount: number): boolean => {
+  private readonly creatureStrike = (amount: number, by?: Attacker): boolean => {
     const session = this.session;
     if (!(session instanceof LocalSession)) return false;
     const before = session.record.health;
-    const died = session.damage({ cause: 'creature', amount });
+    const died = session.damage({ cause: 'creature', amount, by });
     if (!died && session.record.health < before) this.flashHurt();
     return died;
   };
@@ -4903,13 +4918,16 @@ export class Game {
     this.breath.reset();
     this.headUnder = false;
     // Trial 1c: what the death cost, in the story's words.
-    const lines = tells
-      // The fire may have gone while the overlay stood.
-      .filter((code) => atFire || code !== 'woke.fire')
-      .flatMap((code) => tellOf(code).text(this.story?.rules) ?? []);
-    if (lines.length === 0) return;
-    const text = raw(lines.map((line) => tHelp(line)).join(' '));
-    this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
+    // What it cost in one notice; then (Story 3 H6) the lesson in one of its own.
+    for (const place of ['waking', 'lesson'] as const) {
+      const lines = tells
+        // The fire may have gone while the overlay stood.
+        .filter((code) => tellOf(code).place === place && (atFire || code !== 'woke.fire'))
+        .flatMap((code) => tellOf(code).text(this.story?.rules) ?? []);
+      if (lines.length === 0) continue;
+      const text = raw(lines.map((line) => tHelp(line)).join(' '));
+      this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
+    }
   }
 
   /**

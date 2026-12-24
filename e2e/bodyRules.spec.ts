@@ -75,7 +75,7 @@ test('Trial 1c AC3.3: heartwood in the hand feeds the fire: one spent, full in 1
 }) => {
   await openLab(page, 'fed-fire');
   await step(page, 1);
-  await expect(page.locator('.crosshair-hint')).toHaveText('Right click: Feed the fire');
+  await expect(page.locator('.crosshair-hint')).toHaveText('Right click: Burn heartwood');
   await clickCenter(page, 'right');
   await step(page, 2);
   await expect(page.locator(MESSAGE)).toHaveText('The fire heals you');
@@ -101,14 +101,15 @@ test('Trial 1c AC3.1: a death takes the food and says so; the next one, without 
       .toBe(false);
   };
   await die();
-  await expect(page.locator(NOTICE)).toHaveText(`${says?.food.en} ${says?.atFire.en}`);
+  // Story 3 H6: the first food lost says where it is safe; the lesson waits behind it.
+  await expect(page.locator(NOTICE)).toHaveText(`${says?.foodFirst?.en} ${says?.atFire.en}`);
   const state = await getState(page);
   expect(state.health).toBe(6);
   expect(await food(page)).toBe(0);
   const fire = cell('fire');
   expect(Math.hypot(state.player.x - fire.x - 0.5, state.player.z - fire.z - 0.5)).toBeLessThan(2);
-  // Past the protection after a respawn.
-  await step(page, 5 * SECOND);
+  // Past the protection after a respawn, and past the lesson's notice.
+  await step(page, 10 * SECOND);
   await die();
   await expect(page.locator(NOTICE)).toHaveText(`${says?.plain.en} ${says?.atFire.en}`);
 });

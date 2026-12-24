@@ -67,6 +67,8 @@ function gapTo(players: readonly PlayerPoint[], x: number, y: number, z: number)
 /** A dark area as the sim gets it (`darkAreasOf`, `src/story/dark.ts`). */
 export interface PlacedDark {
   readonly id: number;
+  /** The story area's name (Story 3 H6: what a death remembers). */
+  readonly area?: string;
   readonly ground: CreatureGround;
   readonly count: number;
   /** Story 3 H3: awake by night only; by day nothing of it is read. */

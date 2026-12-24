@@ -24,6 +24,8 @@ import {
 import { Item } from '../../items/items';
 import { STORY3_SLEEP } from './rules';
 import { STORY3_SEED } from './site';
+import { STORY3_LESSONS } from './lessons';
+import { STORY3_RULES } from './rules';
 import { STORY_3_TRIAL } from './trial';
 import { CLEFT_CROSSED, COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
 
@@ -61,6 +63,9 @@ describe('the Count Yard (Trial 1a)', () => {
           en: 'Heartwood burns hot: one piece heals you here.',
           de: 'Herzholz brennt heiß: Ein Stück im Feuer heilt dich.',
         },
+        firstPiece: STORY3_RULES.fire?.firstPiece,
+        wake: STORY3_RULES.fire?.wake,
+        near: STORY3_RULES.fire?.near,
       },
       death: {
         historyMs: STORY3_DEATH_HISTORY_MS,
@@ -70,15 +75,20 @@ describe('the Count Yard (Trial 1a)', () => {
             en: 'The Writer pulled you back. Your food is gone.',
             de: 'Der Writer hat dich zurückgeholt. Dein Essen ist weg.',
           },
+          foodFirst: {
+            en: 'The Writer pulled you back. Carried food is lost; in a chest it is safe.',
+            de: 'Der Writer holte dich zurück. Dein Essen ist weg, in einer Truhe ist es sicher.',
+          },
           plain: { en: 'The Writer pulled you back.', de: 'Der Writer hat dich zurückgeholt.' },
           atFire: { en: 'You wake at your fire.', de: 'Du wachst an deinem Feuer auf.' },
         },
       },
       foodMax: STORY3_FOOD_MAX,
+      lessons: STORY3_LESSONS,
     });
     // Story 3 H2: two may play it.
     expect(STORY_3_TRIAL.rooms ?? true).toBe(true);
-    expect(STORY_3_TRIAL.version).toBe(9);
+    expect(STORY_3_TRIAL.version).toBe(10);
   });
 
   it('Trial 1h: no natural animal camp has its centre in the Works, and the check knows the area', () => {

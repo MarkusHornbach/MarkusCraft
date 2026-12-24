@@ -1,6 +1,7 @@
 // Creatures in the shell (Phase 9 part A): the sim of the open world, ticked in the
 // fixed-step loop alone and by the room while hosting; a guest draws the host's creatures.
 // Interpolated poses for the renderer, the F3 row and the test API.
+import type { Attacker } from '../health/health';
 import type { PlacedStoryCamp } from '../story/camps';
 import type { PlacedDark } from '../enemies/darkPack';
 import type { HostileRules } from '../enemies/hostile';
@@ -255,7 +256,7 @@ export class CreatureShell {
   step(
     player: { x: number; y: number; z: number },
     target = false,
-    strike: ((amount: number) => boolean) | null = null,
+    strike: ((amount: number, by?: Attacker) => boolean) | null = null,
   ): void {
     const sim = this.sim;
     const view = this.view;
@@ -275,7 +276,7 @@ export class CreatureShell {
       const s = strikes.items[i];
       if (s.player !== SOLO_PLAYER) continue;
       this.logStrike(s.creature, s.damage, sim.ticks);
-      if (strike?.(s.damage)) {
+      if (strike?.(s.damage, sim.attackerOf(s.creature))) {
         sim.forget(SOLO_PLAYER);
         break;
       }

@@ -27,10 +27,20 @@ export function isDamageCause(value: unknown): value is DamageCause {
   return typeof value === 'string' && (DAMAGE_CAUSES as readonly string[]).includes(value);
 }
 
+/** Story 3 H6: the creature that struck, as a death remembers it. */
+export interface Attacker {
+  readonly species: number;
+  /** The dark area of its pack; null for every other creature. */
+  readonly area: string | null;
+  /** Its camp holds a closed ground and one of it has fallen. */
+  readonly closedFallen: boolean;
+}
+
 /** One hit: what caused it and how many points it takes. */
 export interface Damage {
   cause: DamageCause;
   amount: number;
+  by?: Attacker;
 }
 
 export interface DamageOutcome {

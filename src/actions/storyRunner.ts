@@ -1,5 +1,11 @@
 // The story step shared by the local session and a room's host (Story rooms a): settles, reads, protection.
-import { PLATE_FOOT_HEIGHT, REST_MORNING_TIME, STORY_TRIGGER_PASSES } from '../game/config';
+import {
+  FIRE_NEAR_BLOCKS,
+  FIRE_NEAR_HEIGHT,
+  PLATE_FOOT_HEIGHT,
+  REST_MORNING_TIME,
+  STORY_TRIGGER_PASSES,
+} from '../game/config';
 import { ringOf } from '../creatures/species';
 import { HINT_LEVELS, hintFlag, hintLevelsOpen } from '../progress/guide';
 import type { WorldProgress } from '../progress/progress';
@@ -23,6 +29,11 @@ import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
 import {
   FIRE_HINT_FLAG,
+  FIRE_NEAR_SAID_FLAG,
+  FIRE_NEAR_USED_FLAG,
+  FIRE_PIECE_FLAG,
+  fireKindFlag,
+  FOOD_LOST_FLAG,
   MIDNIGHT_COLD_FLAG,
   MIDNIGHT_DONE_FLAG,
   SLEEP_PART_FLAG,
@@ -48,11 +59,12 @@ import type { StoryRules } from '../story/rules';
 import { MIDNIGHT, type MidnightHold, type MidnightValues, restUntil } from '../story/midnight';
 import type { CreatureGround } from '../creatures/ground';
 import { isNight } from '../health/rest';
-import { heal } from '../health/health';
+import { type Attacker, type DamageCause, heal } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
-import type { TellCode } from '../story/tells';
+import { type TellCode, tellsOfDeath } from '../story/tells';
+import { deathRecord, lessonDue } from '../story/lessons';
 import {
   type StoryState,
   type StoryStep,
@@ -502,6 +514,112 @@ export class StoryRunner {
     const camp = campOfId(this.config.camps ?? [], simId);
     if (camp?.ground === undefined) return null;
     return this.applyStep([campBeatenFlag(camp.id)], []);
+  }
+
+  /**
+   * Story 3 H6: the words of a death by `cause`, `by` a creature: what it cost (with the first
+   * food lost in the world, its own words), then the lesson; and the flags that count them.
+   * `record` is the dead player's, its weapons still on it.
+   */
+  death(dead: {
+    readonly record: PlayerRecord;
+    readonly cause: DamageCause;
+    readonly by?: Attacker;
+    readonly foodLost: boolean;
+    readonly atFire: boolean;
+  }): { readonly tells: TellCode[]; readonly step: StoryStep | null } {
+    const rules = this.config.rules;
+    const sets: string[] = [];
+    const first = dead.foodLost && !this.current.flags.has(FOOD_LOST_FLAG);
+    if (first && rules?.death?.says.foodFirst) sets.push(FOOD_LOST_FLAG);
+    const tells = tellsOfDeath(rules, dead.foodLost, dead.atFire, first);
+    const lesson =
+      rules?.lessons &&
+      lessonDue(
+        rules.lessons,
+        deathRecord(dead.record, dead.cause, dead.by, isNight(this.time)),
+        this.current.flags,
+      );
+    if (lesson) {
+      sets.push(lesson.flag);
+      tells.push(`lesson.${lesson.id}`);
+    }
+    return { tells, step: this.applyStep(sets, []) };
+  }
+
+  /**
+   * Story 3 H6: what players are told by themselves, without an action of their own: the first
+   * piece of fuel, and a bowl one comes near while nobody used it; once each in a world, to
+   * everyone it holds for at that moment (two who share a kill's heartwood both hear it).
+   * `tells` stands beside `players`.
+   */
+  notices(
+    players: readonly StoryPlayer[],
+  ): { readonly tells: TellCode[][]; readonly step: StoryStep } | null {
+    const fire = this.config.rules?.fire;
+    if (!fire || this.env.mode() !== 'gathering') return null;
+    const flags = this.current.flags;
+    const piece = fire.firstPiece !== undefined && !flags.has(FIRE_PIECE_FLAG);
+    const near =
+      !flags.has(FIRE_NEAR_SAID_FLAG) && !flags.has(FIRE_NEAR_USED_FLAG) ? fire.near : undefined;
+    if (!piece && !near) return null;
+    const sets = new Set<string>();
+    const tells = players.map(({ record, feet }) => {
+      const own: TellCode[] = [];
+      if (piece && this.carries(record, fire.fuel)) {
+        sets.add(FIRE_PIECE_FLAG).add(FIRE_HINT_FLAG);
+        own.push('fire.first-piece');
+      }
+      if (near && this.isNear(feet, near.at)) {
+        sets.add(FIRE_NEAR_SAID_FLAG);
+        own.push('fire.near');
+      }
+      return own;
+    });
+    const step = sets.size > 0 ? this.applyStep([...sets], []) : null;
+    return step ? { tells, step } : null;
+  }
+
+  /**
+   * Story 3 H6: a `rest` was accepted at a cell and bound the player there: the first fire of
+   * its kind says where one wakes. A placed block is a campfire of one's own, every other a bowl.
+   */
+  fireUsed(
+    cell: { readonly x: number; readonly y: number; readonly z: number },
+    record: PlayerRecord,
+  ): { readonly tells: TellCode[]; readonly step: StoryStep } | null {
+    const fire = this.config.rules?.fire;
+    const at = record.respawn;
+    if (!fire || !at || at[0] !== cell.x || at[1] !== cell.y || at[2] !== cell.z) return null;
+    const sets: string[] = [];
+    const tells: TellCode[] = [];
+    const own =
+      this.env.placed?.(cell.x, cell.y, cell.z) === true &&
+      !this.shown.has(`${cell.x},${cell.y},${cell.z}`);
+    const kind = fireKindFlag(own ? 'camp' : 'bowl');
+    if (fire.wake && !this.current.flags.has(kind)) {
+      sets.push(kind);
+      tells.push('fire.wake');
+    }
+    const near = fire.near && this.config.layout?.markers.get(fire.near.at)?.from;
+    if (near && near[0] === cell.x && near[1] === cell.y && near[2] === cell.z) {
+      sets.push(FIRE_NEAR_USED_FLAG);
+    }
+    const step = sets.length > 0 ? this.applyStep(sets, []) : null;
+    return step ? { tells, step } : null;
+  }
+
+  private carries(record: PlayerRecord, item: number): boolean {
+    return record.slots.some((s) => s?.item === item);
+  }
+
+  private isNear(feet: StoryPlayer['feet'], marker: string): boolean {
+    const at = this.config.layout?.markers.get(marker)?.from;
+    if (!at) return false;
+    return (
+      Math.hypot(feet.x - (at[0] + 0.5), feet.z - (at[2] + 0.5)) <= FIRE_NEAR_BLOCKS &&
+      Math.abs(feet.y - at[1]) <= FIRE_NEAR_HEIGHT
+    );
   }
 
   /**

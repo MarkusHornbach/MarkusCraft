@@ -16,7 +16,7 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   it('AC4.1, AC5.1: every text is there in German, fits its limit and follows the writing rule', () => {
     expect(listedStories().map((s) => [s.id, storyTexts(s).length])).toEqual([
       ['story-2', 240],
-      ['story-3-trial', 52],
+      ['story-3-trial', 65],
     ]);
     for (const story of listedStories()) {
       expect(errorsOf(story), story.id).toEqual([]);
@@ -75,8 +75,8 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   });
 
   it('AC4.5: a translation is no new version', () => {
-    // 8: rooms (Story 3 H2).
-    expect([STORY_2.version, STORY_2.resetBelow, STORY_3_TRIAL.version]).toEqual([2, 2, 9]);
+    // 8: rooms (Story 3 H2); 10: lessons and notices (Story 3 H6).
+    expect([STORY_2.version, STORY_2.resetBelow, STORY_3_TRIAL.version]).toEqual([2, 2, 10]);
   });
 });
 

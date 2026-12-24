@@ -15,6 +15,8 @@ import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { Rig, type RigGuest } from '../testing/netRig';
 import { TrafficMeter, countedNetwork } from './traffic';
+import { STORY3_RULES } from '../story/story3/rules';
+import type { Story } from '../story/story';
 
 const at = (name: string): readonly [number, number, number] => {
   const m = layoutOf(KIT_BODY).markers.get(`hearth.${name}`);
@@ -24,8 +26,8 @@ const at = (name: string): readonly [number, number, number] => {
 const cell = (name: string) => ({ x: at(name)[0], y: at(name)[1], z: at(name)[2] });
 
 /** The hearth with the host and two guests, everyone at its stand. */
-async function hearth(creatures?: CreatureSim) {
-  const rig = new Rig({ story: KIT_BODY, mode: 'gathering', timeouts: false, creatures });
+async function hearth(creatures?: CreatureSim, story: Story = KIT_BODY) {
+  const rig = new Rig({ story, mode: 'gathering', timeouts: false, creatures });
   const stand = at('stand');
   const pose = { x: stand[0] + 0.5, y: stand[1], z: stand[2] + 0.5, yaw: 0, pitch: 0 };
   rig.hostPose = pose;
@@ -110,7 +112,7 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
     g.client.setPose({ x, y, z, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
     await rig.run(100);
     await act(rig, g, { kind: 'hurt', cause: 'fall', blocks: 60 });
-    expect(g.tells.slice(1)).toEqual([['woke.food']]);
+    expect(g.tells.slice(1)).toEqual([['food-lost-first', 'lesson.fall']]);
     // Bound to the fire, killed by the room (a creature's hit), without food.
     await act(rig, g, { kind: 'rest', ...cell('fire') });
     await rig.run(20_000);
@@ -120,6 +122,46 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
     expect(g.tells.slice(2)).toEqual([['woke.plain', 'woke.fire']]);
     expect(other.tells).toEqual([]);
     expect(rig.hostTells).toEqual([]);
+  });
+
+  it('H6 the first heartwood is told to everyone who has it then, once in the world', async () => {
+    const story: Story = {
+      ...KIT_BODY,
+      rules: {
+        ...KIT_BODY.rules,
+        fire: STORY3_RULES.fire && { ...STORY3_RULES.fire, near: undefined },
+      },
+    };
+    const { rig, g, other } = await hearth(undefined, story);
+    // As after a shared kill: both have it when the story looks.
+    give(rig, g, [{ item: Item.HEARTWOOD, count: 1 }]);
+    give(rig, other, [{ item: Item.HEARTWOOD, count: 1 }]);
+    await act(rig, g, { kind: 'selectSlot', slot: 0 });
+    await act(rig, other, { kind: 'selectSlot', slot: 0 });
+    expect(g.tells).toEqual([['fire.first-piece']]);
+    expect(other.tells).toEqual([['fire.first-piece']]);
+    expect(rig.hostTells).toEqual([]);
+  });
+
+  it('H6 AC6.4 each player hears its own lesson; the count is the world’s', async () => {
+    const { rig, g, other } = await hearth();
+    // Food is lost once in the world with the first words, after that with the usual ones.
+    const drown = async (who: RigGuest): Promise<void> => {
+      give(rig, who, [{ item: Item.COOKED_MEAT, count: 1 }]);
+      expect(rig.host.damage(who.client.selfId ?? 0, { cause: 'drown', amount: 99 })).toBe(true);
+      await rig.run(20_000);
+    };
+    await drown(g);
+    expect(g.tells).toEqual([['food-lost-first', 'lesson.water']]);
+    expect(other.tells).toEqual([]);
+    await drown(other);
+    expect(other.tells).toEqual([['woke.food', 'lesson.water']]);
+    await drown(g);
+    expect(g.tells.slice(1)).toEqual([['woke.food']]);
+    expect(rig.hostTells).toEqual([]);
+    expect([...rig.host.flags]).toEqual(
+      expect.arrayContaining(['food.lost-said', 'lesson.water.1', 'lesson.water.2']),
+    );
   });
 
   it("H1 AC1.3 the host's own player hears the same on its own screen only", async () => {
@@ -158,7 +200,7 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
 
   it('H1 every code has its words in both languages for Story 3', () => {
     // The full story's: with a home (the trial has none).
-    const rules = KIT_HOME.rules;
+    const rules = { ...STORY3_RULES, sleep: KIT_HOME.rules?.sleep };
     for (const code of Object.keys(TELLS) as (keyof typeof TELLS)[]) {
       const text = tellOf(code).text(rules);
       expect(text?.en, code).toBeTruthy();

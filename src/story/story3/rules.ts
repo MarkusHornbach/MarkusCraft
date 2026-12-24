@@ -12,6 +12,7 @@ import {
 } from '../../game/config';
 import { Item } from '../../items/items';
 import type { SleepRules, StoryRules } from '../rules';
+import { STORY3_LESSONS } from './lessons';
 
 /** Sleep alone never makes whole: a night by the fire is half of it (the full story adds a home). */
 export const STORY3_SLEEP: SleepRules = {
@@ -45,6 +46,21 @@ export const STORY3_RULES: StoryRules = {
       en: 'Heartwood burns hot: one piece heals you here.',
       de: 'Herzholz brennt heiß: Ein Stück im Feuer heilt dich.',
     },
+    firstPiece: {
+      en: 'Heartwood! Hold it and use it on a fire. One piece heals you fully.',
+      de: 'Herzholz! Nimm es in die Hand und benutz es am Feuer. Ein Stück heilt dich ganz.',
+    },
+    wake: {
+      en: 'You will wake here if you die.',
+      de: 'Wenn du stirbst, wachst du hier auf.',
+    },
+    near: {
+      at: 'gate.fire',
+      say: {
+        en: 'An old fire bowl. Use it, and you wake here.',
+        de: 'Eine alte Feuerschale. Benutz sie, dann wachst du hier auf.',
+      },
+    },
   },
   // Dying is no cure.
   death: {
@@ -55,6 +71,10 @@ export const STORY3_RULES: StoryRules = {
         en: 'The Writer pulled you back. Your food is gone.',
         de: 'Der Writer hat dich zurückgeholt. Dein Essen ist weg.',
       },
+      foodFirst: {
+        en: 'The Writer pulled you back. Carried food is lost; in a chest it is safe.',
+        de: 'Der Writer holte dich zurück. Dein Essen ist weg, in einer Truhe ist es sicher.',
+      },
       plain: { en: 'The Writer pulled you back.', de: 'Der Writer hat dich zurückgeholt.' },
       atFire: { en: 'You wake at your fire.', de: 'Du wachst an deinem Feuer auf.' },
     },
@@ -63,4 +83,6 @@ export const STORY3_RULES: StoryRules = {
   // Heartwood is for everyone who fought for it.
   shareDrops: true,
   sleep: STORY3_SLEEP,
+  // One lesson per death, each line twice at most.
+  lessons: STORY3_LESSONS,
 };

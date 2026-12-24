@@ -157,3 +157,24 @@ bag (`full`: it stays). A lamp of a template elsewhere, and every lamp of an `ap
 
 **Test story `kit-tools`** (`src/testing/toolsSite.ts`): markers `yard.*`, areas `far-zone`, `secret-zone`, `narrow-zone`, `land`. Lab: `story-tools`. Tests: `lever.test.ts`, `handLamps.test.ts` in
 `src/actions/`, `src/story/toolsMap.test.ts`, `src/net/leverNet.test.ts`, `src/net/toolsNet.test.ts`, `e2e/storyTools3.spec.ts`, `e2e/mpStoryTools3.spec.ts`.
+
+## Lessons and notices (H6)
+
+**The notice line** (every world). `NoticeQueue` (`src/game/noticeQueue.ts`): while another waits, a notice stays
+`NOTICE_QUEUE_MIN_MS`; at most `NOTICE_QUEUE_MAX` wait (the oldest waiting one gives way); the text that came last is not added again.
+`remove` takes back a notice that no longer holds (the cold bowl's). The hint "Protected area" is a state, not news: it has a line of its
+own: it waits until the queue is empty and shows while the player is still inside. The book's notices at the top keep their own queue.
+
+**Lessons** (`src/story/lessons.ts`; Story 3's table: `src/story/story3/lessons.ts`, `StoryRules.lessons`). A death's record (`deathRecord`)
+keeps what killed, the weapon (none, carried, held), a fallen one of a closed ground's camp, night, and the dark area of the killer
+(`Damage.by`, from `CreatureSim.attackerOf`, asked at the strike). `lessonDue` takes the first row that fits and its line said least
+often; a line is said twice in a world (flags `lesson.<id>.1`, `.2`), then nothing. `StoryRunner.death` gives the words of a death:
+what it cost (the first food lost in a world has `says.foodFirst`, flag `food.lost-said`), then the lesson. Each player hears only
+its own; the counters are the world's. The screen shows the waking as one notice and the lesson as a second one behind it.
+
+**Fires and heartwood** (`FireRules.firstPiece`, `wake`, `near`). `StoryRunner.notices(players)`, after every settle, to everyone it holds for: the first piece of
+fuel (it also sets the old hint's flag), and a bowl at `near.at` that nobody used, within `FIRE_NEAR_BLOCKS`. `fireUsed`, after an accepted
+`rest`: "where one wakes", once for bowls and once for placed campfires. With heartwood in the hand the crosshair says "Burn heartwood".
+
+**Tests.** `src/story/lessons.test.ts`, `src/actions/fireNotices.test.ts`, `src/game/noticeQueue.test.ts`, `src/net/tellNet.test.ts`,
+`e2e/storyTools3.spec.ts`. Test stories that look at other things use `SILENT_FIRE`.

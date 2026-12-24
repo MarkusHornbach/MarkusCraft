@@ -24,7 +24,7 @@ const VERBS: Record<UseVerb, HelpText> = {
   open: { en: 'Open', de: 'Öffnen' },
   read: { en: 'Read', de: 'Lesen' },
   rest: { en: 'Rest', de: 'Ruhen' },
-  feed: { en: 'Feed the fire', de: 'Feuer füttern' },
+  feed: { en: 'Burn heartwood', de: 'Herzholz verbrennen' },
   log: { en: 'Put in a log', de: 'Stamm hineinlegen' },
   pull: { en: 'Pull', de: 'Ziehen' },
 };

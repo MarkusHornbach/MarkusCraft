@@ -7,7 +7,7 @@ The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-detai
 ## Files
 
 - `site.ts` (seed 1346, base generator 4, `STORY3_ROTATION`, the Works' columns), `rules.ts`
-  (`STORY3_RULES`, the body rules), `works.ts` (the Works put together: placements, areas,
+  (`STORY3_RULES`, the body rules), `lessons.ts` (after a death, H6), `works.ts` (the Works put together: placements, areas,
   dark areas, appearing blocks, camps, triggers, the sketch's marks), `trial.ts` (`story-3-trial`, listed: start,
   book, recipes' levels `TRIAL_UNLOCKS`), `voices.ts` (every text on slates and stones), `signCells.ts` (where they stand)
 - The places, one file each, one template or two: `waygate.ts` (`gate`), `countYard.ts` (`yard`; its

@@ -2,7 +2,13 @@
 import type { FireOutcome, RestOutcome } from '../health/rest';
 import { INVENTORY_FULL } from '../text/common';
 import type { HelpFn, HelpText } from '../text/text';
+import type { LessonId } from './lessons';
 import type { StoryRules } from './rules';
+
+const lessonTell = (id: LessonId): Tell => ({
+  place: 'lesson',
+  text: (r) => r?.lessons?.flatMap((row) => row.lines).find((l) => l.id === id)?.text,
+});
 
 /** Eating or feeding a fire at full health. */
 export const NOT_HURT: HelpText = { en: 'You are not hurt', de: 'Du bist nicht verletzt' };
@@ -14,9 +20,15 @@ const FOOD_LIMIT: HelpFn<[max: number]> = {
 
 /**
  * Where a word stands: on the message line under the crosshair, on the notice line (the
- * story's own voice), or there once the player wakes from a death.
+ * story's own voice), or there once the player wakes from a death: the waking's notice, and
+ * after it (Story 3 H6) the lesson's own.
  */
-export type TellPlace = 'message' | 'notice' | 'waking';
+export type TellPlace = 'message' | 'notice' | 'waking' | 'lesson';
+
+/** Whether a word waits for the player to wake from its death. */
+export function isWakingPlace(place: TellPlace): boolean {
+  return place === 'waking' || place === 'lesson';
+}
 
 export interface Tell {
   readonly place: TellPlace;
@@ -34,8 +46,19 @@ const always = (place: TellPlace, text: HelpText): Tell => ({ place, text: () =>
 export const TELLS = {
   /** A death took the food the player carried; it carried none; it wakes at its bound fire. */
   'woke.food': { place: 'waking', text: (r) => r?.death?.says.food },
+  'food-lost-first': { place: 'waking', text: (r) => r?.death?.says.foodFirst },
   'woke.plain': { place: 'waking', text: (r) => r?.death?.says.plain },
   'woke.fire': { place: 'waking', text: (r) => r?.death?.says.atFire },
+  /** Story 3 H6: what killed, and what to do; each line twice in a world at most. */
+  'lesson.murkling': lessonTell('murkling'),
+  'lesson.undercroft-night': lessonTell('undercroft-night'),
+  'lesson.no-weapon': lessonTell('no-weapon'),
+  'lesson.weapon-away': lessonTell('weapon-away'),
+  'lesson.rear-up': lessonTell('rear-up'),
+  'lesson.eat': lessonTell('eat'),
+  'lesson.ground': lessonTell('ground'),
+  'lesson.fall': lessonTell('fall'),
+  'lesson.water': lessonTell('water'),
   /** A fire used with the story's fuel in the hand. */
   'fire.fed': always('message', { en: 'The fire heals you', de: 'Das Feuer heilt dich' }),
   'fire.full': always('message', NOT_HURT),
@@ -49,6 +72,10 @@ export const TELLS = {
   }),
   /** The first fire used in a world with the fuel carried. */
   'fire.hint': { place: 'notice', text: (r) => r?.fire?.hint },
+  /** Story 3 H6: the first piece of fuel; the first use of a kind of fire; a bowl not used yet. */
+  'fire.first-piece': { place: 'notice', text: (r) => r?.fire?.firstPiece },
+  'fire.wake': { place: 'notice', text: (r) => r?.fire?.wake },
+  'fire.near': { place: 'notice', text: (r) => r?.fire?.near?.say },
   /** Story 3 H3: a night gave a part of full health (once in a world), or all; or no sleep. */
   'sleep.part': { place: 'notice', text: (r) => r?.sleep?.says.part },
   'sleep.full': { place: 'notice', text: (r) => r?.sleep?.says.full },
@@ -96,12 +123,17 @@ export function tellsOfResult(result: {
   ];
 }
 
-/** What a death tells the player it cost; nothing in a story without such a rule. */
+/**
+ * What a death tells the player it cost; nothing in a story without such a rule. `first`: it
+ * is the first food lost in this world (Story 3 H6).
+ */
 export function tellsOfDeath(
   rules: StoryRules | undefined,
   foodLost: boolean,
   atFire: boolean,
+  first = false,
 ): TellCode[] {
   if (!rules?.death) return [];
-  return [foodLost ? 'woke.food' : 'woke.plain', ...(atFire ? (['woke.fire'] as const) : [])];
+  const food = first && rules.death.says.foodFirst ? 'food-lost-first' : 'woke.food';
+  return [foodLost ? food : 'woke.plain', ...(atFire ? (['woke.fire'] as const) : [])];
 }

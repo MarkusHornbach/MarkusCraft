@@ -27,10 +27,18 @@ import type { StoryPlacement } from './layout';
 import { ORIENTATIONS } from './templates/orient';
 import type { Condition } from './conditions';
 import { MIDNIGHT_COLD_FLAG } from './flags';
+import { STORY3_LESSONS } from './story3/lessons';
 import { STORY3_RULES, STORY3_SLEEP } from './story3/rules';
 import { enOnlyLines, enOnlyText } from '../text/text';
 
 const FLAT_FEW = { terrain: 'flat', trees: 'few' } as const;
+
+/** Story 3's fed fire without its notices of first uses (Story 3 H6): for tests of other things. */
+const SILENT_FIRE = {
+  fuel: Item.HEARTWOOD,
+  healMs: STORY3_FIRE_HEAL_MS,
+  hint: enOnlyText('Test notice: it burns.'),
+};
 
 /**
  * Kit 1a's test story: two areas east of the start, four `flag` tasks whose triggers use
@@ -940,10 +948,16 @@ export const KIT_BODY: Story = {
       minHealth: STORY3_DEATH_MIN_HEALTH,
       says: {
         food: enOnlyText('Test notice: you died and lost your food.'),
+        foodFirst: enOnlyText('Test notice: your first food is lost; a chest keeps it.'),
         plain: enOnlyText('Test notice: you died.'),
         atFire: enOnlyText('You are at your fire.'),
       },
     },
+    // Story 3 H6: Story 3's own lines, in English like every test text.
+    lessons: STORY3_LESSONS.map((row) => ({
+      ...row,
+      lines: row.lines.map((l) => ({ id: l.id, text: enOnlyText(l.text.en) })),
+    })),
   },
   book: {
     chapters: [{ id: 1000, title: enOnlyText('Test chapter: body rules') }],
@@ -1000,7 +1014,7 @@ export const KIT_DARK: Story = {
     atLight(3),
     atLight(4),
   ],
-  rules: STORY3_RULES,
+  rules: { ...STORY3_RULES, fire: SILENT_FIRE },
   book: {
     chapters: [{ id: 1000, title: enOnlyText('Test chapter: the dark hall') }],
     tasks: [
@@ -1144,6 +1158,7 @@ export const KIT_HOME: Story = {
   ],
   rules: {
     ...STORY3_RULES,
+    fire: SILENT_FIRE,
     sleep: {
       ...STORY3_SLEEP,
       home: 'home',

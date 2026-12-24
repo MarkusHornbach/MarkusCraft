@@ -213,11 +213,12 @@ describe('Trial 1b AC2.3: both dead at once', () => {
     r.kill(a.id);
     expect(r.heartwood()).toBe(0);
     // Trial 1h: a foot on a plate in the fight; the game says why it is dead.
-    const silent = '+once.plate-silent';
-    expect(r.events.filter((e) => e !== silent)).toEqual([]);
+    // Story 3 H6: the fire's own notices are flags too.
+    const told = (e: string): boolean => e === '+once.plate-silent' || e.startsWith('+fire.');
+    expect(r.events.filter((e) => !told(e))).toEqual([]);
     r.kill(b.id);
     expect(r.session.flags.has(BEATEN)).toBe(true);
-    expect(r.events.filter((e) => e !== silent)).toEqual([`+${BEATEN}`]);
+    expect(r.events.filter((e) => !told(e))).toEqual([`+${BEATEN}`]);
     expect(r.heartwood()).toBe(2);
     // The last one still falls over, then the camp is gone.
     expect(r.sim.count).toBeGreaterThan(0);

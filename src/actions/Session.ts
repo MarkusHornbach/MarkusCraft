@@ -13,7 +13,13 @@ import { Block } from '../world/blocks';
 import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
 import { withoutBinding } from './respawnBinding';
-import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
+import {
+  type Attacker,
+  type Damage,
+  type DamageCause,
+  applyDamage,
+  regenerate,
+} from '../health/health';
 import { noteHealth } from '../health/deathCost';
 import { filledAtLevelUp } from '../health/maxHealth';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
@@ -39,7 +45,7 @@ import {
 } from './storyRunner';
 import type { HelpText } from '../text/text';
 import { campfireStand } from '../health/respawn';
-import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
+import { type TellCode, tellsOfResult } from '../story/tells';
 
 export type { SessionStory } from './storyRunner';
 
@@ -321,6 +327,11 @@ export class LocalSession implements Session {
         if (step.changes.length > 0) this.stepFlags();
       },
     );
+    const noticed = this.runner?.notices([this.player(feet)]);
+    if (noticed) {
+      this.flagStep(noticed.step);
+      this.tell(noticed.tells[0]);
+    }
     const appeared = this.runner?.appear(this.player(feet), this.host.nowMs()) ?? [];
     if (appeared.length > 0) this.setBlocks(appeared);
     if (this.runner?.rules?.sleep?.midnight)
@@ -404,17 +415,23 @@ export class LocalSession implements Session {
     return tells;
   }
 
-  /** What a death cost, for its waking (Trial 1c); the player's respawn point is kept in it. */
-  private deathTells(foodLost: boolean): TellCode[] {
+  /**
+   * What a death cost and teaches, for its waking (Trial 1c, Story 3 H6); the player's respawn
+   * point is kept in it. Its flags are reported.
+   */
+  private deathTells(cause: DamageCause, foodLost: boolean, by?: Attacker): TellCode[] {
     const { world } = this.host;
     const cache = new Map<string, Uint8Array>();
     const reader = {
       getBlock: (x: number, y: number, z: number) =>
         world.peekBlock?.(x, y, z, cache) ?? world.getBlock(x, y, z),
     };
-    const rules = this.runner?.rules;
-    if (!rules?.death) return [];
-    return tellsOfDeath(rules, foodLost, campfireStand(this.current.respawn, reader) !== null);
+    if (!this.runner?.rules?.death) return [];
+    const atFire = campfireStand(this.current.respawn, reader) !== null;
+    const dead = { record: this.current, cause, by, foodLost, atFire };
+    const { tells, step } = this.runner.death(dead);
+    this.flagStep(step);
+    return tells;
   }
 
   private tell(codes: readonly TellCode[]): void {
@@ -537,7 +554,7 @@ export class LocalSession implements Session {
       const step = this.runner?.warmBowl() ?? null;
       this.flagStep(step);
       if (step) this.settleStory(this.host.pose());
-      this.tell(this.deathTells(out.foodLost === true));
+      this.tell(this.deathTells(out.died, out.foodLost === true, damage.by));
     }
     return out.died !== null;
   }
@@ -664,6 +681,11 @@ export class LocalSession implements Session {
     if (beaten !== null) this.beatCamp(beaten);
     const hint =
       result.ok && decoded.action.kind === 'rest' && this.fireHint(result.fire === 'fed');
+    const used =
+      result.ok && decoded.action.kind === 'rest'
+        ? (this.runner?.fireUsed(decoded.action, this.current) ?? null)
+        : null;
+    if (used) this.flagStep(used.step);
     if (result.ok && decoded.action.kind === 'pull')
       this.runner?.pull(decoded.action, this.host.nowMs());
     // Kit 1a: the triggers look at the world after every accepted action.
@@ -674,7 +696,8 @@ export class LocalSession implements Session {
       ...tellsOfResult(result),
       ...slept,
       ...(hint ? (['fire.hint'] as const) : []),
-      ...(result.death ? this.deathTells(result.death.foodLost === true) : []),
+      ...(used?.tells ?? []),
+      ...(result.death ? this.deathTells(result.death.cause, result.death.foodLost === true) : []),
     ]);
   }
 }

@@ -29,6 +29,12 @@ describe('Trial 1g: the trial by numbers', () => {
     });
   }
 
+  it('night run 19: making room for a station digs no protected block (Story 3 H6)', () => {
+    const run = runTrial('night', STORY3_SEED, 19);
+    expect(run.reason).toBeNull();
+    expect(run.completed).toBe(true);
+  });
+
   it('AC7.2: the badly prepared loses first, then wins with a sword', () => {
     for (const run of runsOf('unprepared')) {
       const yard = run.tries.filter((t) => t.place === 'yard');

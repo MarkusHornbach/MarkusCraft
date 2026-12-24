@@ -2,6 +2,7 @@
 import type { HostileRules } from '../enemies/hostile';
 import type { HelpText } from '../text/text';
 import type { Condition } from './conditions';
+import type { LessonRow } from './lessons';
 
 /** Trial 1c: a campfire heals only when it is fed. */
 export interface FireRules {
@@ -11,6 +12,18 @@ export interface FireRules {
   readonly healMs: number;
   /** Said once in a world, at the first use of a fire with the fuel carried. */
   readonly hint: HelpText;
+  /**
+   * Story 3 H6: said once in a world, to the player who has its first piece of fuel; who heard
+   * it is not told `hint` too.
+   */
+  readonly firstPiece?: HelpText;
+  /** Story 3 H6: said at the first use of each kind of fire: a fixed bowl, a placed campfire. */
+  readonly wake?: HelpText;
+  /**
+   * Story 3 H6: said once in a world, to the first player near the bowl at `at` (a marker's
+   * cell) while it was never used.
+   */
+  readonly near?: { readonly at: string; readonly say: HelpText };
 }
 
 /** Trial 1c: what a death costs: all food, and health. */
@@ -20,7 +33,13 @@ export interface DeathRules {
   /** … but never with less than this. */
   readonly minHealth: number;
   /** The notices at waking: food was lost, none was carried, and (added) at the bound campfire. */
-  readonly says: { readonly food: HelpText; readonly plain: HelpText; readonly atFire: HelpText };
+  readonly says: {
+    readonly food: HelpText;
+    /** Story 3 H6: the first time in a world that food was lost; absent: `food`. */
+    readonly foodFirst?: HelpText;
+    readonly plain: HelpText;
+    readonly atFire: HelpText;
+  };
 }
 
 /**
@@ -82,6 +101,8 @@ export interface StoryRules {
    * the player of the last hit).
    */
   readonly shareDrops?: boolean;
+  /** Story 3 H6: the lesson after a death, by what killed (default: none). */
+  readonly lessons?: readonly LessonRow[];
   /** Story 3 H3: what a night's sleep gives (default: nothing but the morning). */
   readonly sleep?: SleepRules;
 }
