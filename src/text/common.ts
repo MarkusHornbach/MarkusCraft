@@ -29,8 +29,8 @@ export const LEVEL: HelpFn<[level: number]> = {
 };
 /** Story 3 H5: what a story keeps for its later part. */
 export const UNLOCK_LATER: HelpText = {
-  en: 'Later in the story',
-  de: 'Später in der Geschichte',
+  en: 'In the second half of the story',
+  de: 'In der zweiten Hälfte der Geschichte',
 };
 /** What unlocks something: a task by its label. */
 export const UNLOCK_TASK: HelpFn<[task: string]> = {
