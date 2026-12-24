@@ -258,7 +258,7 @@ Merrin's stone in the vault sets `vault.read`. The hole: `far.hole`, one block w
 **The Eight Stones** (`eightStones.ts`, template `stones`, world cells): the path (floor 50 to 51), the lawn (floor 50, so three lower than the land), the ring. `STONES`: the columns were searched so that from
 the hole seven are seen with a gap between each two and the last (the eighth) is exactly behind the first. **Move no stone, and build nothing between the hole and the ring, without
 `eightStones.test.ts`.** `FELLED` are the wild trees that hung over it. Areas: `stones-zone` and `stones-ring` closed for good, `stones-eighth` (the eighth and its slab) until `vault.read`; the last two are
-`secret`, the map draws no outline of them. All eight stones are drawn on the map alike, as land.
+`secret`, the map draws no outline of them. The eighth, its slab and the way down never show on the map: `offMap` draws grass there.
 
 **The cellar** lies under the lawn's middle, a stair of one block a step leads down from the slab; lit by emberglass. Its chest `cellar` holds the Tor key (a keepsake: it comes back to this chest) and 4
 emberglass. `key.found` is set when somebody has carried the key once, for good; then the mark `eight-stones` shows.

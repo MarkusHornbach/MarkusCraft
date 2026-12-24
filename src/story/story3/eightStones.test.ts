@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_EYE_HEIGHT, PLAYER_WIDTH } from '../../game/config';
 import { countItems } from '../../items/inventory';
 import { Item } from '../../items/items';
+import { mapTopOf } from '../../radar/map';
+import { mapContext } from '../../testing/mapContext';
+import { layoutOf } from '../baseLayout';
+import { storyMap } from '../mapItems';
 import { farRig, farWorld } from '../../testing/farSite';
 import { type Cell, landMarker, landReader } from '../../testing/landSite';
 import { Block } from '../../world/blocks';
@@ -13,6 +17,8 @@ import { STORY_3 } from './story3';
 
 const read = landReader(farWorld());
 const [CX, , CZ] = STORY3_STONES;
+/** The lawn's ground. */
+const LAWN = landMarker('stones.slab').from[1];
 const [ex, ey, ez] = landMarker('far.eye').from;
 type Point = readonly [number, number, number];
 
@@ -134,6 +140,29 @@ function* ringCells(): Generator<Cell> {
   for (let x = CX - 11; x <= CX + 11; x++)
     for (let y = 42; y <= 57; y++) for (let z = CZ - 11; z <= CZ + 11; z++) yield [x, y, z];
 }
+
+describe('the map', () => {
+  it('shows seven stones, and grass where the eighth, its slab and the way down are', () => {
+    const world = farWorld();
+    const { veils = [] } = storyMap(STORY_3, layoutOf(STORY_3), mapContext({}));
+    const shown = (x: number, z: number): number => {
+      const chunk = world.getChunk(Math.floor(x / 16), Math.floor(z / 16));
+      if (!chunk) throw new Error('no chunk');
+      return mapTopOf(chunk, x & 15, z & 15, veils);
+    };
+    const stones = STONES.filter(([dx, dz]) => shown(CX + dx, CZ + dz) >> 8 > LAWN);
+    expect(stones).toEqual(STONES.slice(0, 7));
+    const dig = [...landMarker('stones.eighth').from];
+    for (let x = dig[0] - 2; x <= dig[0]; x++) {
+      const lawn = Block.GRASS | (LAWN << 8);
+      expect(shown(x, dig[2])).toBe(lawn);
+      for (let y = LAWN; y < LAWN + 4; y++) world.setBlock(x, y, dig[2], Block.AIR);
+      expect(shown(x, dig[2])).toBe(lawn);
+    }
+    // Everything else as it is.
+    expect(shown(CX, CZ)).toBe(Block.GRASS | (LAWN << 8));
+  });
+});
 
 describe("what Merrin's stone allows (AC10.3)", () => {
   it('before it was read nothing of ring and cellar can be changed; then only the eighth and its slab', () => {

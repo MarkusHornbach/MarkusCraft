@@ -72,6 +72,28 @@ export function topBlockOf(blocks: Uint8Array, lx: number, lz: number): number {
   return -1;
 }
 
+/** Columns the map draws as something else (Story 3 H10): `block` at height `y`; inclusive world cells. */
+export interface MapVeil {
+  readonly from: readonly [number, number, number];
+  readonly to: readonly [number, number, number];
+  readonly block: number;
+}
+
+/** What the map shows of a chunk's column: its top block, or what a veil over it says. */
+export function mapTopOf(
+  chunk: { readonly cx: number; readonly cz: number; readonly blocks: Uint8Array },
+  lx: number,
+  lz: number,
+  veils: readonly MapVeil[],
+): number {
+  const x = chunk.cx * CHUNK_SIZE + lx;
+  const z = chunk.cz * CHUNK_SIZE + lz;
+  const veil = veils.find(
+    ({ from, to }) => x >= from[0] && x <= to[0] && z >= from[2] && z <= to[2],
+  );
+  return veil ? veil.block | (veil.from[1] << 8) : topBlockOf(chunk.blocks, lx, lz);
+}
+
 const FAR: UiText = { en: 'far', de: 'weit weg' };
 const SAME_HEIGHT: UiText = { en: 'level', de: 'gleiche Höhe' };
 const BELOW: UiFn<[n: number]> = { en: (n) => `${n} below`, de: (n) => `${n} tiefer` };

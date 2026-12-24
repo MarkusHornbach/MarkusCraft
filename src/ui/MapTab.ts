@@ -29,7 +29,8 @@ import {
   mapColour,
   shadeColour,
   surfaceShade,
-  topBlockOf,
+  type MapVeil,
+  mapTopOf,
 } from '../radar/map';
 import { hintLabel, type RadarScan } from '../radar/scan';
 import type { Chunk } from '../world/chunk';
@@ -277,7 +278,7 @@ export class MapTab {
     // World x, z → canvas: north (−Z) up, the feet cell's centre in the middle.
     const sx = (x: number) => c + (x - feet.x - 0.5) * k;
     const sz = (z: number) => c + (z - feet.z - 0.5) * k;
-    if (!view.overlays.bare) this.drawBackground(ctx, feet, sx, sz, k, radius);
+    if (!view.overlays.bare) this.drawBackground(ctx, feet, sx, sz, k, radius, view.overlays.veils);
 
     // Rings at thirds of the radius, each labelled with its distance at the top.
     const labelPx = MAP_LABEL_PX[view.symbolSize] * unit;
@@ -604,6 +605,7 @@ export class MapTab {
     sz: (z: number) => number,
     k: number,
     radius: number,
+    veils: readonly MapVeil[],
   ): void {
     const world = this.world;
     if (!world) return;
@@ -620,7 +622,7 @@ export class MapTab {
         const key = chunkKey(cx, cz);
         let tile = this.tiles.get(key);
         if (!tile || tile.chunk !== chunk) {
-          tile = { canvas: tileOf(chunk), chunk };
+          tile = { canvas: tileOf(chunk, veils), chunk };
           this.tiles.set(key, tile);
         }
         const x = sx(cx * CHUNK_SIZE);
@@ -632,7 +634,7 @@ export class MapTab {
 }
 
 /** A chunk's top blocks as 16 × 16 pixels: colour by block, lighter with height. */
-function tileOf(chunk: Chunk): HTMLCanvasElement {
+function tileOf(chunk: Chunk, veils: readonly MapVeil[]): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = CHUNK_SIZE;
   canvas.height = CHUNK_SIZE;
@@ -641,7 +643,7 @@ function tileOf(chunk: Chunk): HTMLCanvasElement {
   const image = ctx.createImageData(CHUNK_SIZE, CHUNK_SIZE);
   for (let lz = 0; lz < CHUNK_SIZE; lz++) {
     for (let lx = 0; lx < CHUNK_SIZE; lx++) {
-      const top = topBlockOf(chunk.blocks, lx, lz);
+      const top = mapTopOf(chunk, lx, lz, veils);
       const colour =
         top < 0 ? 0x10141c : shadeColour(mapColour(top & 0xff), surfaceShade(top >> 8));
       const i = (lx + lz * CHUNK_SIZE) * 4;

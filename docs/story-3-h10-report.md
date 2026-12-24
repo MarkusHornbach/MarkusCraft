@@ -50,7 +50,9 @@ How it works: `docs/story-3-details.md`, "Places 4".
 - **One try costs about 55 steps** from the levers to the asking lever and back (plan: at least 40, storybook: about 60).
 - **The ring lies three blocks lower than the land** (floor 50), the path with it; the storybook asks for a free line only. The land beside the path is cut 6 wide where it would rise into the view.
 - **Twenty wild trees** whose crowns hung over path or ring are gone, trunk and leaves.
-- **All eight stones show on the map as land,** alike: hiding one would point at it. The areas of the ring and of the eighth stone draw no outline; the ring's mark comes with the key.
+- **The map shows seven stones,** as the eye does: `offMap` of an area (new, `src/story/areas.ts`, `mapTopOf` in `src/radar/map.ts`) draws grass where the eighth, its slab and later the way down are. The areas of ring and
+  eighth draw no outline; the ring's mark comes with the key.
+- **The small stone at the ring** stands on the rim, seven blocks beside the path's end: any nearer it would stand in the hole's view.
 - **A stone pickaxe** is needed for the eighth stone, as for any stone block a player digs; everybody at this point has had one.
 - **One sentence of Merrin's stone in the cellar** is two now ("If you must, not now. The Hall below is dark, …"): it was too long for the writing rule. The storybook is corrected.
 - **German:** "das Gewölbe" (vault), "der Fragehebel" (asking lever), "die Hall" stays a name (`docs/language-details.md`).
@@ -68,7 +70,9 @@ Shapes are constants of `farYard.ts`, `leverHouse.ts` and `eightStones.ts` (the 
 
 ## The tests of this session
 
-@@TESTS@@
+`npm run affected`: 34 slow and solo unit files, green, and 167 browser tests, two of them red: the lab's "every scenario opens" for `story-3-key`. Its helper (`e2e/labHelpers.ts`) did not know that a
+scenario's flags may finish the chapter its book opens at; it does now, and is as strict as before for every other scenario. After that and the review's fixes `npm run check`, `npm run build`, all lab
+tests of story scenarios, the three lever tests and every map spec ran again, green. The bot's runs and `farBuilt.slow.test.ts` ran on their own; what the gate defers runs once more before the merge.
 
 ## Measured performance
 
@@ -93,4 +97,15 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 
 ## Review
 
-@@REVIEW@@
+One independent review of the whole diff before the pull request: no blocker, one "should fix", five notes.
+
+1. **Should fix: the eighth stone showed on the map,** as a grey dot like the others, though the plan says never. Fixed (`offMap`, above); `eightStones.test.ts` looks at the map's own columns before and after
+   the digging.
+2. **Note: the small stone stands beside the path's end, not at it.** Kept: the hole sees about six blocks to each side there, and a stone in that view could be counted. It is recorded above.
+3. **Note: the key's test said "far from the chest" while everybody stood beside it.** Fixed: both are on the path, 40 blocks away, when the guest leaves.
+4. **Note: the bot's ten seeds start at the inner door with a made-up record.** Kept: `house.slow.test.ts` asserts at least those 205 points at the door for ten seeds, and its seed 1 plays on to the key. The pair is
+   one player and one who stands by, as in H7 to H9; two who act are H12's test players.
+5. **Note: a second key in `story-3-key`.** Kept, recorded above: the lab builds only near the start.
+6. **Note: one sentence of the storybook was changed.** Recorded above.
+
+The reviewer read the fixes too: both findings settled, no bug found. Of its two notes a misleading comment is corrected; a test of `mapTopOf` of its own is not needed, the ring's test covers it.

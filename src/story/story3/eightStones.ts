@@ -221,6 +221,8 @@ export const STONES_AREAS: readonly StoryArea[] = [
     boxes: [{ marker: 'stones.eighth' }, { marker: 'stones.slab' }],
     protect: { not: { flag: VAULT_READ } },
     secret: true,
+    // The map sees seven, as the eye does; nor does it show the way down later.
+    offMap: Block.GRASS,
   },
 ];
 

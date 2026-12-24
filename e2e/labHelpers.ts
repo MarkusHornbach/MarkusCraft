@@ -25,6 +25,16 @@ function openStoryChapter(story: Story, flags: readonly string[]): number {
   return (open ?? story.book.chapters[0]).id;
 }
 
+/** The first chapter from `first` on with a task that is not done by one of the flags; null: none. */
+function chapterFrom(story: Story, flags: readonly string[], first: number): number | null {
+  const { chapters, tasks } = story.book;
+  const rest = chapters.slice(chapters.findIndex((c) => c.id === first));
+  const open = rest.find((c) =>
+    tasks.some((t) => t.chapter === c.id && !(t.type === 'flag' && flags.includes(t.flag ?? ''))),
+  );
+  return open?.id ?? null;
+}
+
 /**
  * The health a scenario opens with. Trial 1e: where a level-up fills the health
  * (`healthPerLevel`), flags that finish tasks may bring a level at once, as `openStoryChapter`
@@ -92,9 +102,16 @@ export async function expectScenario(page: Page, id: string): Promise<void> {
   // A story scenario (Kit 1a) opens its story's first chapter.
   const story = scenario.story === undefined ? undefined : storyById(scenario.story);
   expect(s.health).toBe(openHealth(story, scenario.flags ?? [], r.record.health));
-  // Story 2a: a story scenario with a book opens at its chapter.
-  const chapter =
-    scenario.book?.openChapter ?? (story ? openStoryChapter(story, scenario.flags ?? []) : 1);
+  // Story 2a: a story scenario with a book opens at its chapter; Story 3 H10: or at the next one
+  // its flags leave open (none: the book is complete).
+  const flags = scenario.flags ?? [];
+  const chapter = scenario.book
+    ? story
+      ? chapterFrom(story, flags, scenario.book.openChapter)
+      : scenario.book.openChapter
+    : story
+      ? openStoryChapter(story, flags)
+      : 1;
   expect(s.progress?.chapter).toBe(chapter);
   for (const key of ['x', 'y', 'z', 'pitch'] as const) {
     expect(Math.abs(s.player[key] - r.pose[key]), key).toBeLessThan(0.01);

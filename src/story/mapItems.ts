@@ -5,6 +5,7 @@ import type { StartAt, StoryLayout } from './layout';
 import { seenFlag } from './flags';
 import { NARROW_LAYERS, layersOf } from './mapLayers';
 import type { Story } from './story';
+import type { MapVeil } from '../radar/map';
 import type { MapLayer } from '../radar/layers/catalogue';
 import { openChapter } from '../progress/progress';
 
@@ -103,6 +104,8 @@ export interface StoryMap {
   readonly zones: readonly CellBox[];
   /** Story 3 H5: the player is in a place of `mapNarrow`: no land behind the outline. */
   readonly bare: boolean;
+  /** Story 3 H10: places the map draws as something else (`Area.offMap`); absent: none. */
+  readonly veils?: readonly MapVeil[];
 }
 
 /** The map of a world for the player of `ctx`; without a story the catalogue alone. */
@@ -123,7 +126,28 @@ export function storyMap(
     marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
     zones: protectedBoxes(layout.areas, ctx, story.outlinesSeen),
     bare: false,
+    ...veilsOf(layout.areas),
   };
+}
+
+/** Worked out once per layout. They must not change in a world: the map keeps its pictures of the land. */
+const VEILS = new WeakMap<readonly Area[], { veils?: readonly MapVeil[] }>();
+
+function veilsOf(areas: readonly Area[]): { veils?: readonly MapVeil[] } {
+  const known = VEILS.get(areas);
+  if (known) return known;
+  const veils = areas.flatMap(({ boxes, offMap }) => {
+    if (offMap === undefined) return [];
+    const y = Math.min(...boxes.map((b) => b.from[1]));
+    return boxes.map(({ from, to }): MapVeil => ({
+      from: [from[0], y, from[2]],
+      to,
+      block: offMap,
+    }));
+  });
+  const made = veils.length > 0 ? { veils } : {};
+  VEILS.set(areas, made);
+  return made;
 }
 
 /** The first shown mark that belongs to `task` (it lists the task), or null. */

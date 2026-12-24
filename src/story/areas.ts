@@ -18,6 +18,8 @@ export interface Area {
   readonly protect?: Condition;
   /** Story 3 H5: the map never draws its outline, whatever protects it. */
   readonly secret?: true;
+  /** Story 3 H10: the map draws this block at the area's lowest height instead of what stands there, for good. */
+  readonly offMap?: number;
   /** Trial 1a: cells of a protected area that take blocks all the same. */
   readonly open?: readonly OpenCell[];
 }

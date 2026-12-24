@@ -50,13 +50,19 @@ it('AC10.5: the key goes back to the cellar’s chest, the flag stays, the next 
   expect([inChest(), has(g.client.record.slots)]).toEqual([0, 1]);
   expect(rig.host.flags.has(KEY_FOUND)).toBe(true);
 
-  // Far from the chest it leaves: the key is not gone with it.
+  // Both are back on the path, far from the chest, when the guest leaves: the key is not gone with it.
+  const away = { ...inCellar, x: inCellar.x - 40, y: 52 };
+  rig.hostPose = { ...away };
+  g.client.setPose(away, rig.net.nowMs, true);
+  await rig.run(300);
   g.client.leave();
   await rig.run(300);
   expect(inChest()).toBe(1);
   expect(rig.host.guestEntries().map((e) => has(e.record.slots))).toEqual([0]);
   expect(rig.host.flags.has(KEY_FOUND)).toBe(true);
 
+  rig.hostPose = { ...inCellar };
+  await rig.run(200);
   rig.host.local.submit({ kind: 'openChest', ...at });
   await rig.run(200);
   rig.host.local.submit({ kind: 'takeAll', ...at });
