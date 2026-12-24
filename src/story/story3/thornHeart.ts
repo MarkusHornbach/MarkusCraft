@@ -24,6 +24,16 @@ const GIANTS = [
   { dx: -6, dz: -11, high: 16 },
   { dx: 6, dz: -11, high: 13 },
 ] as const;
+/** Trees of the wood on lower ground beside the clearing: nothing of them is left. */
+const FELLED = [
+  [-169, 128],
+  [-164, 122],
+  [-160, 121],
+  [-157, 122],
+  [-151, 128],
+  [-151, 132],
+  [-150, 124],
+] as const;
 const CROWN = { r: 5, up: 3 };
 const HALF_X = 12 + CROWN.r;
 const HALF_Z = 11 + CROWN.r;
@@ -65,6 +75,8 @@ function draw(): WorksPlan {
       k.box([TX + dx, BOTTOM, TZ + dz], [TX + dx, GROUND - 1, TZ + dz], 'd');
       k.set([TX + dx, GROUND, TZ + dz], 'm');
     }
+  for (const [x, z] of FELLED)
+    k.box([x, z === 128 && x === -151 ? GROUND : GROUND - 1, z], [x, GROUND, z], '.');
   for (const { dx, dz, high } of GIANTS) giant(k, TX + dx, TZ + dz, high);
   // The keepers' chest on a square of old stones, at the back of the clearing.
   k.box([TX - 5, GROUND, TZ - 1], [TX - 3, GROUND, TZ + 1], 's').set([TX - 4, FEET, TZ], 'C');

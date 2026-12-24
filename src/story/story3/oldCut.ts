@@ -33,6 +33,13 @@ const STORE = { x0: CX + 6, x1: CX + 9, z0: CZ - 2, z1: CZ + 2 };
 const LAMP: WorkCell = [CX + 7, FEET, CZ];
 const CHEST: WorkCell = [STORE.x1, FEET, STORE.z0 + 1];
 const STORE_WORDS: WorkCell = [STORE.x1, FEET + 1, STORE.z1 - 1];
+/** What the clearing leaves of four trees on the low ground of the rim. */
+const STUMPS: readonly WorkCell[] = [
+  [238, 52, 95],
+  [240, 52, 102],
+  [259, 52, 89],
+  [261, 52, 93],
+];
 /** Merrin's stone on the rim towards the Works. */
 const WORDS: WorkCell = [PIT.x0 - 1, TOP + 2, CZ - 6];
 
@@ -118,6 +125,7 @@ function draw(): WorksPlan {
   k.box([near - BESIDE, TOP + 1, CZ - 12], [near - 1, CRANE.top, CZ - 6], '.');
   k.box([CX + 7, TOP + 1, far + 1], [CX + 12, CRANE.top, far + BESIDE], '.');
   pit(k);
+  for (const cell of STUMPS) k.set(cell, '.');
   crane(k);
   store(k);
   k.set([WORDS[0], WORDS[1] - 1, WORDS[2]], 'S').set(WORDS, 'I');

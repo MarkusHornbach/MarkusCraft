@@ -180,6 +180,23 @@ describe('the Old Cut (AC9.2, AC9.3)', () => {
   });
 });
 
+/** Logs of a column round a place with open sky just over them: a trunk that was cut off. */
+function stumps(from: Cell, to: Cell, top: number): string[] {
+  const found: string[] = [];
+  for (let x = from[0]; x <= to[0]; x++)
+    for (let z = from[2]; z <= to[2]; z++)
+      for (let y = top - 3; y <= top; y++)
+        if (read(x, y, z) === Block.LOG && read(x, y + 1, z) === Block.AIR)
+          found.push(`${x},${y},${z}`);
+  return found;
+}
+
+it('no wild tree is left as a stump, at the pit or round the clearing', () => {
+  expect(stumps(all.from, all.to, 52)).toEqual([]);
+  const { from, to } = landMarker('thorn.clearing');
+  expect(stumps([from[0] - 3, 0, from[2] - 3], [to[0] + 3, 0, to[2] + 3], 61)).toEqual([]);
+});
+
 describe('the Thorn Heart', () => {
   it('six trees round a level clearing, a chest of moss and heartwood, three strong stumps', () => {
     const { from, to } = landMarker('thorn.clearing');

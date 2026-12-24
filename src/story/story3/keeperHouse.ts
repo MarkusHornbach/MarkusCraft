@@ -19,6 +19,8 @@ export const ROOF_FIRST = 'home.roof-first';
 export const HOME_STAGE_2 = 'home.stage-2';
 /** A night slept at a finished home. */
 export const SLEPT_WHOLE = 'home.slept-whole';
+/** … and one after the inner door had opened: the later event of the two. */
+export const SLEPT_KEEPER = 'home.slept-keeper';
 
 /** The four things a keeper's house has, in the order the slate names them. */
 export const HOUSE_PARTS: Readonly<Record<'roof' | 'furnace' | 'chest' | 'lamp', Condition>> = {

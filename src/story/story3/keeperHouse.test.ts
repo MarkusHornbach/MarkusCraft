@@ -9,7 +9,7 @@ import { EMPTY_PROGRESS } from '../../progress/progress';
 import { Block, isSolid } from '../../world/blocks';
 import { evalCondition } from '../conditions';
 import type { SignVariant } from '../signs';
-import { HOME_STAGE_2, HOME_WHOLE, HOUSE_PARTS, SLEPT_WHOLE } from './keeperHouse';
+import { HOME_STAGE_2, HOME_WHOLE, HOUSE_PARTS, SLEPT_KEEPER, SLEPT_WHOLE } from './keeperHouse';
 import { STORY_3 } from './story3';
 import { HALF1_NEWEST } from './voicesHalf1';
 import { CUT_KNOWN } from './voicesHouse';
@@ -153,8 +153,8 @@ describe('home stage 2 (AC9.4)', () => {
     PARTS.forEach(home.build);
     expect(home.has(HOME_STAGE_2)).toBe(true);
     /** Health after a night at the bowl of somebody who was badly hurt before it. */
-    const night = (): { after: number; whole: boolean } => {
-      const flags = [...home.session.flags].filter((f) => f !== SLEPT_WHOLE);
+    const night = (): { after: number; marks: boolean[] } => {
+      const flags = [...home.session.flags].filter((f) => f !== SLEPT_WHOLE && f !== SLEPT_KEEPER);
       const record = { ...createPlayerRecord('gathering'), health: 4 };
       const items = [{ item: Block.LOG, count: 1 }];
       const rig = shoreRig({ world: home.world, flags, items, record });
@@ -163,16 +163,19 @@ describe('home stage 2 (AC9.4)', () => {
       rig.at(0.6);
       if (home.world.getBlock(x, y, z) !== Block.CAMPFIRE) expect(rig.place([x, y, z])).toBe('ok');
       expect(rig.submit({ kind: 'rest', x, y, z })).toBe('ok');
-      return { after: rig.session.record.health, whole: rig.has(SLEPT_WHOLE) };
+      return {
+        after: rig.session.record.health,
+        marks: [rig.has(SLEPT_WHOLE), rig.has(SLEPT_KEEPER)],
+      };
     };
     const full = maxHealthOf(createPlayerRecord('gathering'), STORY_3.rules);
-    expect(night()).toEqual({ after: full, whole: true });
+    expect(night()).toEqual({ after: full, marks: [true, true] });
     // One row of six is open again.
     const { from, to } = landMarker('shore.floor');
     for (let x = from[0]; x <= to[0]; x++) home.world.setBlock(x, from[1] + 3, to[2] - 1, 0);
     const later = shoreRig({ world: home.world, flags: [...home.session.flags] });
     expect(later.has(HOME_STAGE_2)).toBe(true);
-    expect(night()).toEqual({ after: 4 + full / 2, whole: false });
+    expect(night()).toEqual({ after: 4 + full / 2, marks: [false, false] });
   });
 
   it('the slate at Lowfire lists what is missing only while the house is the task', () => {
@@ -212,6 +215,10 @@ describe('the newest words of section 6', () => {
     [[CLEFT_CROSSED, ...HOUSE], WOOD],
     [[CLEFT_CROSSED, ...HOUSE, 'thorn.seen'], ROOF],
     [[CLEFT_CROSSED, ...HOUSE, HOME_STAGE_2], 'The door behind the beds is open.'],
+    [[CLEFT_CROSSED, 'home.roof', HOME_STAGE_2], 'The door behind the beds is open.'],
+    // The book's own order: the door first, then the night.
+    [[CLEFT_CROSSED, ...HOUSE, HOME_STAGE_2, SLEPT_KEEPER], WOOD],
+    [[CLEFT_CROSSED, ...HOUSE, HOME_STAGE_2, SLEPT_KEEPER, 'thorn.seen'], 'behind the beds'],
     // The house first: the bunkhouse is the later event then.
     [['home.roof', 'home.roof-first'], ROOF],
     [[...HOUSE, 'home.roof-first'], WOOD],

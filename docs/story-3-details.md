@@ -233,7 +233,7 @@ pit's mark on the map), a notice for whom it is meant (area `inner-front`); it o
 
 **Home stage 2** (`keeperHouse.ts`). `HOUSE_PARTS`: roof (`covered` 27 of 30), furnace, chest, burning keepers' lamp on home ground (`blockIn`). All four at once set `home.stage-2`; `HOME_WHOLE` (without
 the lamp) is what a full night's sleep asks for, asked anew each night. Other flags: `lamp.found`, `home.roof`, `home.roof-first` (the roof before the bunkhouse was seen: other words),
-`home.slept-whole`. Lowfire's slate (`LOWFIRE_HOUSE`, `voicesHouse.ts`) lists what is missing while task 1402 is open: one variant for each of the 15 sets.
+`home.slept-whole` (a whole night), `home.slept-keeper` (one after the inner door opened: the word about the wood is then the newest). Lowfire's slate (`LOWFIRE_HOUSE`, `voicesHouse.ts`) lists what is missing while task 1402 is open: one variant for each of the 15 sets.
 
 **The Old Cut** (`oldCut.ts`, `STORY3_CUT`, feet 38 on the floor, land about 52): terraces of four, two seams of coal, the crane (top 64). The lamp store lies behind the wall at +x under a roof of
 its own; its gaps show the lamp and let nobody through. Closed are only the chest, the lamp's cell and two stones with their feet (`cut-fixed`). The three lamps are keepsakes of the chest

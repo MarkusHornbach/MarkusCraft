@@ -17,9 +17,11 @@ import { BROW_AREAS, LOOKOUT_PLACEMENTS } from './brow';
 import { CALM_AREA } from './calm';
 import {
   FULL_WORKS_AREAS,
+  HOME_STAGE_2,
   HOME_WHOLE,
   HOUSE_APPEARING,
   HOUSE_TRIGGERS,
+  SLEPT_KEEPER,
   SLEPT_WHOLE,
 } from './keeperHouse';
 import { FULL_WORKS_PLACEMENT } from './lampWalk';
@@ -167,6 +169,7 @@ const RULES: StoryRules = {
     marks: [
       { when: { flag: HOME_HAUNTED }, sets: [HOME_SLEPT] },
       { when: HOME_WHOLE, sets: [SLEPT_WHOLE] },
+      { when: { all: [HOME_WHOLE, { flag: HOME_STAGE_2 }] }, sets: [SLEPT_KEEPER] },
     ],
     midnight: { when: { all: [{ flag: HOME_HAUNTED }, { not: { flag: HOME_SLEPT } }] } },
     says: {

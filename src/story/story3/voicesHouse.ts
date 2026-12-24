@@ -2,7 +2,14 @@
 import type { Condition } from '../conditions';
 import type { SignVariant, StorySign } from '../signs';
 import type { HelpText } from '../../text/text';
-import { HOME_ROOF, HOME_STAGE_2, HOUSE_PARTS, ROOF_FIRST, SLEPT_WHOLE } from './keeperHouse';
+import {
+  HOME_ROOF,
+  HOME_STAGE_2,
+  HOUSE_PARTS,
+  ROOF_FIRST,
+  SLEPT_KEEPER,
+  SLEPT_WHOLE,
+} from './keeperHouse';
 import { always, lines } from './voices';
 import { CLEFT_CROSSED } from './works';
 
@@ -107,11 +114,18 @@ const BEHIND = lines({
   de: 'Du bist hinter meiner Kluft. Die nächste Tür hört nicht auf mich. Sie will einen Hüter mit einem Dach und einer Lampe. Am Ufer hast du Mauern. Hinter den Works spüre ich drei Lampen, tief im Boden.',
 });
 
+const WOOD = lines({
+  en: 'Deep in the wood something of the keepers lies on my stones. I do not know what stands around it. You know how that goes.',
+  de: 'Tief im Wald liegt etwas von den Hütern auf meinen Steinen. Was darum herum steht, weiß ich nicht. Du weißt, wie das ist.',
+});
+
 /**
  * The newest words of play section 6, the later event first. A roof closed before the bunkhouse was
- * seen is the older event there.
+ * seen is the older event there; a
+ * night slept with the inner door open is the later one, a night before it is not.
  */
 export const HOUSE_EVENTS: readonly SignVariant[] = [
+  { if: { all: [{ flag: SLEPT_KEEPER }, { not: { flag: THORN_SEEN } }] }, lines: WOOD },
   {
     if: { all: [{ flag: HOME_STAGE_2 }, { flag: CLEFT_CROSSED }] },
     lines: lines({
@@ -127,13 +141,7 @@ export const HOUSE_EVENTS: readonly SignVariant[] = [
     }),
   },
   { if: { all: [{ flag: CLEFT_CROSSED }, { flag: ROOF_FIRST }] }, lines: BEHIND },
-  {
-    if: { all: [{ flag: SLEPT_WHOLE }, { not: { flag: THORN_SEEN } }] },
-    lines: lines({
-      en: 'Deep in the wood something of the keepers lies on my stones. I do not know what stands around it. You know how that goes.',
-      de: 'Tief im Wald liegt etwas von den Hütern auf meinen Steinen. Was darum herum steht, weiß ich nicht. Du weißt, wie das ist.',
-    }),
-  },
+  { if: { all: [{ flag: SLEPT_WHOLE }, { not: { flag: THORN_SEEN } }] }, lines: WOOD },
   { if: { flag: HOME_ROOF }, lines: lines(ROOF) },
   { if: { flag: CLEFT_CROSSED }, lines: BEHIND },
 ];

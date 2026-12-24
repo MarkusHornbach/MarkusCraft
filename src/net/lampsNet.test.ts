@@ -130,3 +130,47 @@ it.each([1, 2])('seed %i: a thousand actions, one player leaves and comes back',
   // The lamps did travel.
   expect(moved).toBeGreaterThan(30);
 });
+
+it('a lamp at home, one in a chest there, one with a guest who leaves: three', async () => {
+  const [fx, fy, fz] = landMarker('shore.floor').from;
+  const rig = new Rig({ story: STORY_3, mode: 'gathering', timeouts: false, hostCenter: [-1, 0] });
+  await rig.open();
+  rig.hostPose = { x: fx + 2.5, y: fy, z: fz + 2.5, yaw: 0, pitch: 0 };
+  const store = rig.world.stateFor(Block.CHEST, ...chest);
+  expect(store).not.toBeNull();
+  const g = rig.guest();
+  expect(await rig.join(g)).toBeNull();
+  g.client.setPose(rig.hostPose, rig.net.nowMs, true);
+  // As after the pit: the store is empty, the guest carries all three and a chest of its own.
+  rig.world.setBlock(...loose, Block.AIR);
+  rig.world.setState(...chest, { kind: 'chest', slots: (store?.slots ?? []).map(() => null) });
+  const door = rig.host.guestRecordDoor(g.client.selfId ?? 0);
+  if (!door) throw new Error('no guest');
+  const slots = [...door.record.slots];
+  slots[0] = { item: LAMP, count: 3 };
+  slots[1] = { item: Block.CHEST, count: 1 };
+  door.replaceRecord({ ...door.record, slots });
+  await rig.run(300);
+  const own = { x: fx + 1, y: fy, z: fz };
+  g.client.submit({ kind: 'place', x: fx, y: fy, z: fz, slot: 0 });
+  g.client.submit({ kind: 'place', ...own, slot: 1 });
+  await rig.run(300);
+  g.client.submit({ kind: 'openChest', ...own });
+  g.client.submit({ kind: 'moveSome', from: 0, to: 20, item: LAMP, count: 1 });
+  await rig.run(300);
+  g.client.submit({ kind: 'quickMove', ...own, slot: 20, fromChest: false, item: LAMP });
+  await rig.run(300);
+  const inOwn = (): number =>
+    countItems(rig.world.stateFor(Block.CHEST, own.x, own.y, own.z)?.slots ?? [], LAMP);
+  const inStore = (): number =>
+    countItems(rig.world.stateFor(Block.CHEST, ...chest)?.slots ?? [], LAMP);
+  console.log(
+    g.answers.map((a) => [a.action.kind, a.result]),
+    inOwn(),
+    inStore(),
+  );
+  g.client.leave();
+  await rig.run(300);
+  expect(rig.world.getBlock(fx, fy, fz)).toBe(LAMP);
+  expect([inOwn(), inStore()]).toEqual([1, 1]);
+});

@@ -5,7 +5,7 @@ import { layoutOf } from '../src/story/baseLayout';
 import { STORY_3 } from '../src/story/story3/story3';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
-import { clickCenter, getBlock, getState, give, setPlayer, step, submit, whenIdle } from './game';
+import { clickCenter, getBlock, getState, give, setPlayer, step, whenIdle } from './game';
 import { untilReady } from './labHelpers';
 
 type At = readonly [number, number, number];
@@ -51,9 +51,7 @@ test('Story 3 H9 AC9.8: a torch in the cup opens the small door', async ({ page 
   await standAndLook(page, [cup[0] - 1, cup[1] - 1, cup[2] - 1], cup);
   expect(await getBlock(page, ...door)).toBe(Block.PLANKS);
   await give(page, Block.TORCH, 1);
-  expect(await submit(page, { kind: 'place', x: cup[0], y: cup[1], z: cup[2], slot: 0 })).toBe(
-    true,
-  );
+  await clickCenter(page, 'right');
   await step(page, 2);
   expect(await flags(page)).toContain('small-door.open');
   expect(await getBlock(page, ...door)).toBe(Block.AIR);
