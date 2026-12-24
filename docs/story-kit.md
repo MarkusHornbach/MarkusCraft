@@ -82,6 +82,7 @@ One language for triggers and map rules. The leaves:
 | `{ blockAt: 'altar.socket', block: 25 }`                                                    | the block in that cell (a marker's lowest cell) has this id                                  |
 | `{ covered: 'hut.floor', atLeast: 27, up: 8 }`                                              | so many of the marker's cells have a solid block among the `up` cells above                  |
 | `{ blockIn: 'home', block: 9 }`                                                             | a player placed such a block in the area and it still stands (templates' blocks never count) |
+| `{ pulled: 'vault.asking' }`                                                                | a lever that springs back was pulled just now (triggers only)                                |
 | `{ huntReached: 2 }`                                                                        | the book has a hunt task of this species whose chapter is reached                            |
 | `{ chapterReached: 1001 }`, `{ level: 3 }`, `{ mode: 'gathering' }`, `{ storyWorld: true }` | as named                                                                                     |
 
@@ -170,7 +171,7 @@ tree. Do not rely on leaves of natural trees staying where a story's text points
 `camps: [{ id, species, count, at, tier?, while? }]`: a creature camp at a cell or marker
 that exists while `while` holds (looked at on load and when flags change, so no `time` or
 `inArea` there); it leaves with its creatures when the condition stops. `naturalCamps:
-false` leaves only these. `marks: [{ id, at, symbol: 'flag', reveal }]`: a banner on the map
+false` leaves only these. `marks: [{ id, at, symbol: 'flag', reveal }]`: a symbol (`flag`, Story 3 H5 also `house`, `riddle`, `mine`) on the map
 and the circle while `reveal` holds. The map's "Protected areas" layer outlines the boxes
 protected now.
 
@@ -264,6 +265,18 @@ minHealth, says: { food, plain, atFire } }` (what a death costs and says), `food
 - **Alone only:** `rooms: false` on the story: no room can be opened. `KIT_BODY` (`kit-body`) shows both.
 
 `KIT_PLATES` (lab scenario `plates`) shows all of it. In a room: "Stories in rooms".
+
+## Levers, the key, lamps by hand and the story's map (Story 3 H5)
+
+All of it is in `KIT_TOOLS` (`kit-tools`, scenario `story-tools`); how it works: `docs/story-3-details.md`, "Tools 1".
+
+- **Levers:** put `Block.LEVER_DOWN` into a template, a marker on it, and an entry into `levers: [{ at: 'vault.a' }, { at: 'vault.asking', springs: true }]`. Read one that stays with
+  `{ blockAt: 'vault.a', block: Block.LEVER_UP }`, the asking one with `{ pulled: 'vault.asking' }`. A right answer sets a flag (`once`); a wrong one is a trigger with only a `say`, heard at every pull.
+- **Keepsakes** cannot be thrown away. The Tor key is `Item.TOR_KEY`.
+- **Lamps:** `handLamps: true`, and `open: [{ at, blocks: [Block.KEEPERS_LAMP_LIT] }]` where a lamp of the template may be taken.
+- **Map:** `mapLayers: { iron: { flag: 'key.found' } }` for when a layer appears; `outlinesSeen: true` for outlines only of what somebody came near; `secret: true` on an area that shall never show;
+  `mapNarrow: ['gallery']` for a map that shows the place alone; mark symbols `flag`, `house`, `riddle`, `mine`.
+- **Enemies:** `enemiesKeepOut: ['land']` as `campsKeepOut` for animals. **Recipes:** `unlock: { later: true }` says "Later in the story".
 
 ## Dark areas (Trial 1d)
 

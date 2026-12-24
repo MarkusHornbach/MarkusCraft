@@ -1,0 +1,75 @@
+# Story 3, first half, H5 report: tools 1
+
+Plan: `docs/story-3-half-1-plan.md`, section 6, "H5". Branch `claude/story-3-half-1-h5`. Package 5 of 14 of the chain.
+
+## In short
+
+- Levers that stay or spring back, a key nobody can throw away, lamps taken by hand, a map that follows the story, land without natural enemies, and "Later in the story" in the recipe list work in the
+  neutral test story `kit-tools`, alone and in a room.
+- **Nothing was cut:** the narrowed map (step 6) and the three mark symbols (step 7) are in.
+- No save format change. Stories without the new fields take the old code path.
+
+## What was built
+
+How it works: `docs/story-3-details.md`, "Tools 1"; how to use it: `docs/story-kit.md`, "Levers, the key, lamps by hand and the story's map".
+
+1. Blocks 34 and 35, the action `pull`, `Story.levers`, the condition `pulled`, the prompt "Pull".
+2. Item 277 `TOR_KEY`, the refusal `keepsake`, `Story.handLamps`.
+3. `Story.mapLayers`, `outlinesSeen`, `Area.secret`.
+4. `Story.enemiesKeepOut`, the unlock `{ later: true }`.
+5. All of it for a guest; browser tests; lab scenario `story-tools`.
+6. `Story.mapNarrow`.
+7. The mark symbols `house`, `riddle`, `mine`.
+
+## Acceptance criteria
+
+| AC    | Result | Where                                                                                                                                  |
+| ----- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| AC5.1 | met    | `src/actions/lever.test.ts`, `src/net/leverNet.test.ts`                                                                                |
+| AC5.2 | met    | `src/actions/handLamps.test.ts` (one row for every action kind; a new kind does not compile without a row), `src/net/toolsNet.test.ts` |
+| AC5.3 | met    | `src/actions/handLamps.test.ts` (100 times; the trial's fixed lamps)                                                                   |
+| AC5.4 | met    | `src/story/toolsMap.test.ts`; the existing map tests are unchanged                                                                     |
+| AC5.5 | met    | `blocks.test.ts`, `items.test.ts` and the others: rows added, none changed                                                             |
+| AC5.6 | met    | `e2e/storyTools3.spec.ts` (mouse, touch, lamp, layer, map), `e2e/mpStoryTools3.spec.ts` (the guest pulls)                              |
+
+## Decisions and deviations
+
+- **The room test is a file of its own,** `e2e/mpStoryTools3.spec.ts`: only `mp*` files run in the project for several pages.
+- **"By key" is the place input** (right click, "Place", LT), as for signs, bowls and chests; there is no key for it on the keyboard in this game.
+- **One input, one pull:** a held button does not pull again.
+- **A lever that stays rests for 0.3 s** after a pull. Without it two players at the same moment would pull it up and down.
+- **A lever without an entry answers `gone`,** which shows no text: it does nothing.
+- **A trigger that only speaks:** a wrong answer has to be heard at every pull and changes no flag. So `checkStory` allows a trigger without `set` and `clear` if it needs a `pulled` and has a `say`;
+  the message `flags` of a room may carry words alone. The protocol's shape is the same.
+- **`secret` holds without `outlinesSeen` too.** No story had the field, so nothing changes.
+- **The distance to a closed place** is measured to the nearest cell of its boxes, in all three directions.
+- **`seen.<area>` is a flag like others:** settable for `checkStory`, but not "never read".
+- **Story marks, the player and the others** in a narrowed map: marks are hidden, the others in the room stay visible.
+- **The keepsake words** come on the notice line: "You keep this: the story needs it".
+- **The key's icon** is a plain ring and bit in brass; a mountain in the ring could not be read at 16 pixels.
+- **Pins adjusted because tables grew:** the texture checksum (tiles 0 to 38 are unchanged), the icons' checksum, the story list. `kit-tools` got its own terrain checksum.
+
+## The nightly at the start
+
+`main` (`61f4538`), run 51469130099: green.
+
+## Feel values chosen as constants
+
+`LEVER_BACK_MS` 1000 and `SEEN_RANGE` 24 (the plan's), `LEVER_REST_MS` 300, `STORY_LEVERS_MAX` 32.
+
+## Known issues
+
+- None known.
+
+## For the Pi side
+
+Nothing to do. (`sync/status.md` was not read: that repository is not among this session's.)
+
+## Handover
+
+- **For H6 and all later packages:** a new action kind needs a row in `src/actions/handLamps.test.ts`; the compiler says so.
+- **For H7:** `secret: true` on protected places that shall not show; `{ later: true }` for the iron recipes; `enemiesKeepOut` with one large area round the start.
+- **For H10 (the vault):** five entries in `levers` and one that springs; right = `all` of five `blockAt` and `pulled`, `once`, sets the flag that an `appearing` block reads; wrong = `all` of `pulled` and
+  `not` the five, only a `say`. "Key found" is a trigger with `hasItem: Item.TOR_KEY` and `once`; `mapLayers.iron` and the marks read its flag.
+- **The gallery:** `mapNarrow` with its area; it may be `secret`.
+- **Tests:** `toolsRig`, `toolCell` in `src/testing/toolsSite.ts`; `lookAt` in `e2e/toolsYard.ts`.

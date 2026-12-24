@@ -124,3 +124,36 @@ The fire is an `appearing` block that reads the flags. `checkStory`: the cells l
 
 **What it costs:** `npx vite-node scripts/homeRun.ts [--home ring|four|wall|least|gap] [--grace ms] [--awake n]` (`src/testing/homeRun.ts`); run it after a change of
 the values, the Murklings or the bowl. Tests: `src/actions/midnight.test.ts`, `src/net/midnightNet.test.ts`, `src/story/homeRun.slow.test.ts`, `e2e/home.spec.ts`.
+
+## Tools 1: levers, the key, hand lamps, the story's map (H5)
+
+**Levers** (`src/story/levers.ts`). Blocks 34 (down) and 35 (up): solid cubes, not breakable, no item. `Story.levers: [{ at, springs?: true }]`; the action `pull`
+(refused `reach`; `gone`: no lever there, or it rests). A lever without an entry does nothing (`gone`).
+
+- **One that stays** changes its block, so it is saved and sent like any block; triggers read it with `blockAt` (allowed for the lever blocks only where the lever stays). For
+  `LEVER_REST_MS` after a pull it takes no other: two players at the same moment are one pull.
+- **One that springs** goes up and comes back after `LEVER_BACK_MS`. `{ pulled: '<marker>' }` holds for the one settle of the pull, for any player. The times live in the
+  `StoryRunner` and are not saved: a world saved in that second puts the lever back after the load.
+- **A trigger that needs a pull may only speak** (`onlySpeaks`, `triggers.ts`): with no flag to change, its `say` is shown every time. That is "The vault does not answer."
+
+**Keepsakes stay.** `applyAction` refuses every action after which the player and the chests hold less of a keepsake (`Story.keepsakes`), reason `keepsake`. Moving it, a chest and
+placing it are allowed. Item 277 is the Tor key (stack 1, not placeable).
+
+**Hand lamps.** `Story.handLamps: true`: a burning lamp (block 33) that a player placed, or that stands in an `open` cell for it, comes off at once with the bare hand and goes into the
+bag (`full`: it stays). A lamp of a template elsewhere, and every lamp of an `appearing` block, stays fixed.
+
+**The story's map** (`storyMap` in `src/story/mapItems.ts` gives `Game` everything at once):
+
+- `mapLayers: { <layer id>: Condition }` replaces the `reveal` of those layers (`layersOf`, `mapLayers.ts`); a layer not named follows the catalogue. "New on the map: …" also comes when a
+  flag brought it (`flagsMapLine`).
+- `outlinesSeen: true`: a protected area is outlined only once a player was within `SEEN_RANGE` of it; kept as the flag `seen.<area>` (set by the runner, for the whole room). `secret: true` on an area:
+  never outlined, no flag. Without `outlinesSeen` a secret area is not outlined either.
+- `mapNarrow: [area]`: a player inside sees that area's outline, themselves and the others in the room; no land, no layers, no marks. Also for a secret area. The area need not be protected.
+- Mark symbols `flag`, `house`, `riddle`, `mine` (`MARK_SYMBOLS`; drawn by `drawMark` in `src/ui/radarDraw.ts`).
+
+**No enemies.** `enemiesKeepOut: [area]`: no natural hostile camp and no shaft guard has its centre there (`src/creatures/keepOut.ts`, shared with `campsKeepOut`). The story's own camps stay.
+
+**Later.** An unlock `{ later: true }`: the recipe list says "Later in the story"; nothing opens it.
+
+**Test story `kit-tools`** (`src/testing/toolsSite.ts`): markers `yard.*`, areas `far-zone`, `secret-zone`, `narrow-zone`, `land`. Lab: `story-tools`. Tests: `lever.test.ts`, `handLamps.test.ts` in
+`src/actions/`, `src/story/toolsMap.test.ts`, `src/net/leverNet.test.ts`, `src/net/toolsNet.test.ts`, `e2e/storyTools3.spec.ts`, `e2e/mpStoryTools3.spec.ts`.
