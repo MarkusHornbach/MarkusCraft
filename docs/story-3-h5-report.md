@@ -67,6 +67,10 @@ again, and the gate runs the final state.
 **CI, first run (51474945432):** one red test, `e2e/mpStoryTools3.spec.ts`. The test let go of the mouse after six steps, before the host had answered the guest's `startBreak` on the slower machine.
 It holds the button until the block changed now; the game is unchanged (a torch in a room behaves the same).
 
+**The deferred tests (run 51477854454):** 552 browser tests, two red, both a pinned list that a new thing makes longer: the buttons of the dev tools (`e2e/devPanel.spec.ts`, "Give" the Tor
+key: 105) and the menu of test stories (`e2e/story.spec.ts`). Pins extended, the two tests ran again. The slow unit files over the local budget (bots of all stories, the trial's room, the home)
+ran here once: 12 files, green.
+
 ## Known issues
 
 - None known.
@@ -78,6 +82,7 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 ## Handover
 
 - **For H6 and all later packages:** a new action kind needs a row in `src/actions/handLamps.test.ts`; the compiler says so.
+- **A new item or test story** also needs the count in `e2e/devPanel.spec.ts` or the list in `e2e/story.spec.ts`; the gate may defer both.
 - **For H7:** `secret: true` on protected places that shall not show; `{ later: true }` for the iron recipes; `enemiesKeepOut` with one large area round the start.
 - **For H10 (the vault):** five entries in `levers` and one that springs; right = `all` of five `blockAt` and `pulled`, `once`, sets the flag that an `appearing` block reads; wrong = `all` of `pulled` and
   `not` the five, only a `say`. "Key found" is a trigger with `hasItem: Item.TOR_KEY` and `once`; `mapLayers.iron` and the marks read its flag.
