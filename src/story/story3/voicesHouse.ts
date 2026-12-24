@@ -121,8 +121,7 @@ const WOOD = lines({
 
 /**
  * The newest words of play section 6, the later event first. A roof closed before the bunkhouse was
- * seen is the older event there; a
- * night slept with the inner door open is the later one, a night before it is not.
+ * seen is the older event there. A night after the inner door opened is the later one of the two.
  */
 export const HOUSE_EVENTS: readonly SignVariant[] = [
   { if: { all: [{ flag: SLEPT_KEEPER }, { not: { flag: THORN_SEEN } }] }, lines: WOOD },

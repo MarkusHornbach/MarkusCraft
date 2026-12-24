@@ -116,14 +116,15 @@ function draw(): WorksPlan {
   const k = new WorksPlan(
     'cut',
     [PIT.x0 - RIM - BESIDE, BOTTOM, PIT.z0 - RIM],
-    [PIT.x1 + RIM, CRANE.top, PIT.z1 + RIM + BESIDE],
+    [PIT.x1 + RIM + BESIDE, CRANE.top, PIT.z1 + RIM + BESIDE],
     ',',
     [0, 0],
   );
-  // The crowns of two trees that stood on the rim: without this they hang in the air.
+  // The crowns of three trees that stood on the rim: without this they hang in the air.
   const [near, far] = [PIT.x0 - RIM, PIT.z1 + RIM];
   k.box([near - BESIDE, TOP + 1, CZ - 12], [near - 1, CRANE.top, CZ - 6], '.');
   k.box([CX + 7, TOP + 1, far + 1], [CX + 12, CRANE.top, far + BESIDE], '.');
+  k.box([PIT.x1 + RIM + 1, TOP + 1, CZ - 3], [PIT.x1 + RIM + BESIDE, CRANE.top, CZ + 1], '.');
   pit(k);
   for (const cell of STUMPS) k.set(cell, '.');
   crane(k);

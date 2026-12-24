@@ -197,6 +197,33 @@ it('no wild tree is left as a stump, at the pit or round the clearing', () => {
   expect(stumps([from[0] - 3, 0, from[2] - 3], [to[0] + 3, 0, to[2] + 3], 61)).toEqual([]);
 });
 
+it('no crown of a felled tree hangs in the air beside the pit', () => {
+  const [x0, z0, x1, z1] = [all.from[0] - 10, all.from[2] - 10, all.to[0] + 10, all.to[2] + 10];
+  const seen = new Set<string>();
+  for (let x = x0; x <= x1; x++)
+    for (let z = z0; z <= z1; z++)
+      for (let y = 48; y <= 66; y++) {
+        if (read(x, y, z) !== Block.LEAVES || seen.has(`${x},${y},${z}`)) continue;
+        // One piece of leaves: it touches a log, or goes on beyond the box.
+        let held = false;
+        const piece: Cell[] = [[x, y, z]];
+        seen.add(`${x},${y},${z}`);
+        for (const [cx, cy, cz] of piece)
+          for (const [dx, dy, dz] of [...SIDES.map(([a, b]) => [a, 0, b]), [0, 1, 0], [0, -1, 0]]) {
+            const next: Cell = [cx + dx, cy + dy, cz + dz];
+            const id = read(...next);
+            held ||= id === Block.LOG;
+            if (id !== Block.LEAVES || seen.has(String(next))) continue;
+            if (next[0] < x0 || next[0] > x1 || next[2] < z0 || next[2] > z1) held = true;
+            else {
+              seen.add(String(next));
+              piece.push(next);
+            }
+          }
+        expect(held, `${piece.length} leaves at ${x},${y},${z}`).toBe(true);
+      }
+});
+
 describe('the Thorn Heart', () => {
   it('six trees round a level clearing, a chest of moss and heartwood, three strong stumps', () => {
     const { from, to } = landMarker('thorn.clearing');

@@ -164,13 +164,11 @@ it('a lamp at home, one in a chest there, one with a guest who leaves: three', a
     countItems(rig.world.stateFor(Block.CHEST, own.x, own.y, own.z)?.slots ?? [], LAMP);
   const inStore = (): number =>
     countItems(rig.world.stateFor(Block.CHEST, ...chest)?.slots ?? [], LAMP);
-  console.log(
-    g.answers.map((a) => [a.action.kind, a.result]),
-    inOwn(),
-    inStore(),
-  );
   g.client.leave();
   await rig.run(300);
   expect(rig.world.getBlock(fx, fy, fz)).toBe(LAMP);
   expect([inOwn(), inStore()]).toEqual([1, 1]);
+  // Moved, not copied: no bag holds one any more.
+  const bags = [rig.host.hostRecord, ...rig.host.guestEntries().map((e) => e.record)];
+  expect(bags.map((record) => countItems(record.slots, LAMP)).filter((n) => n > 0)).toEqual([]);
 });

@@ -69,7 +69,8 @@ The shapes are constants of `oldCut.ts` and `thornHeart.ts` (ledge height, crane
 
 ## The tests of this session
 
-TESTS
+`npm run affected`: 34 slow and solo unit files (182 tests) and 172 browser tests, green; the 13 files the gate defers (107 tests) once more on their own, green. The first run stopped at
+`history.solo.test.ts` (above). After the last cosmetic fixes `npm run check`, `npm run build`, the bot's chapter 4 and the new browser spec ran again.
 
 ## Measured performance
 
@@ -103,3 +104,6 @@ One independent review of the whole diff before the pull request: no blocker, on
 3. **Note: stumps of cut trees at the pit's rim and round the clearing.** Fixed: eleven of them are gone, and `oldCut.test.ts` looks for them.
 4. **Note: the lamps' random test plays only in the store.** Fixed by a second test: one lamp set down at home, one in a chest of the guest's own, one with the guest who leaves.
 5. **Note: the pair of AC9.7 is one player and one who stands by.** Kept, as in H7 and H8: it shows that book, flags, points and world stay the same for both. Two who act are H12's test players.
+
+The reviewer read the fixes too: `within` behaves as before, no blocker. Its four notes: a third tree's crown hung in the air beside the pit (fixed, with a test), a print left in a test (removed), the second
+lamp test did not look into the bags (it does now), a comment (reworded). At the Thorn Heart a low layer of leaves round the felled trees stays: it looks like undergrowth.
