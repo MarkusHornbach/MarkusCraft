@@ -1216,6 +1216,8 @@ export class Bot {
     for (let again = 0; this.session.record.breaking === null; again++) {
       if (again >= 5) this.fail(`breaking at ${cell.join(',')} is interrupted again and again`);
       this.afterStep?.();
+      // Whoever struck back in between holds a weapon now.
+      if (tool !== null) this.hold(tool);
       this.submit({ kind: 'startBreak', x, y, z });
       this.clockMs += breakTimeMs(block, held) ?? 0;
       this.noteHealth();

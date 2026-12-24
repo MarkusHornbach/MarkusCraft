@@ -118,6 +118,7 @@ function mainTable(all: readonly HalfRun[]): string {
       'Midnight: came, died, lost',
       'Nights slept',
       'Animals hunted',
+      'Stuck, tried again',
     ],
     playersOf(all).map((p) => {
       const runs = all.filter((r) => r.player === p);
@@ -135,6 +136,7 @@ function mainTable(all: readonly HalfRun[]): string {
         `${s.midnights}, ${pct(s.midnightDiedPct)}, ${n0(s.midnightLost)}`,
         n1(runs.reduce((n, r) => n + r.slept, 0) / runs.length),
         n1(runs.reduce((n, r) => n + r.hunts, 0) / runs.length),
+        n1(runs.reduce((n, r) => n + r.stumbles, 0) / runs.length),
       ];
     }),
   );

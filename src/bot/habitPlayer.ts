@@ -348,6 +348,11 @@ export class HabitPlayer extends StoryBot {
   }
 
   /** Hunts for a meal, then eats what heals without waste. */
+  /** After a defeat in the dark: food for the next try, by habit. */
+  protected feedAgain(): void {
+    this.feed(this.whole(this.habits.foodAgain));
+  }
+
   protected feed(pieces: number): void {
     if (pieces > 0) {
       const item = this.habits.cooks ? Item.COOKED_MEAT : Item.RAW_MEAT;
@@ -389,6 +394,8 @@ export class HabitPlayer extends StoryBot {
     if (beaten()) return;
     const place = this.placeOf(id);
     this.prepare(place, this.defeats(place));
+    // The other of a pair did not wait.
+    if (beaten()) return;
     const camp = bot
       .startCreatures()
       .placedStoryCamps()
@@ -454,7 +461,8 @@ export class HabitPlayer extends StoryBot {
     const tries = this.defeats('dark');
     this.readAll(['stair-stone']);
     this.fetch(Block.TORCH, cups.length);
-    this.feed(tries === 0 ? 0 : this.whole(habits.foodAgain));
+    if (tries > 0) this.feedAgain();
+    else this.recover();
     if (this.comesByNight()) {
       bot.pass(0);
     } else if (bot.timeOfDay >= STORY3_DUSK && (habits.minds || tries > 0)) {

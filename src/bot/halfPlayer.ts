@@ -247,7 +247,12 @@ const DARK_PLACES = 4;
 /** Torches it sets before it asks to sleep again. */
 const TORCHES_A_ROUND = 2;
 /** The search budget of a way (cells); it looks towards its goal first. */
-const FAR_CELLS = 400_000;
+const FAR_CELLS = 1_500_000;
+/** Blocks over its feet that must not belong to a house where it digs up. */
+const ROOF_ABOVE = [1, 2, 3, 4, 5, 6, 7, 8];
+/** Tries again so often at one goal after it got stuck, and what that takes (s). */
+const STUCK_TRIES = 3;
+const STUCK_S = 20;
 /** Seconds it looks round where there is something to see: a hill, a yard, a ring of stones. */
 const LOOK_S: readonly [number, number] = [10, 40];
 /** Seconds to search the bunkhouse, the pit, the ring and the dark corners at home. */
@@ -286,6 +291,8 @@ export interface HalfNight {
   readonly ms: number;
   readonly torches: number;
   readonly refusals: number;
+  /** It had to fetch a log after midnight had come. */
+  readonly logless: boolean;
 }
 
 export interface HalfGuest {
@@ -313,6 +320,8 @@ export interface HalfRun {
   readonly stages: readonly { stage: string; ms: number }[];
   readonly slept: number;
   readonly hunts: number;
+  /** Times it was stuck and tried again: the player's own faults, not the land's. */
+  readonly stumbles: number;
   readonly left: { readonly torches: number; readonly food: number; readonly heartwood: number };
   readonly night: HalfNight | null;
   readonly level: number;
@@ -333,6 +342,9 @@ export class HalfPlayer extends HabitPlayer {
   private readonly tried = new Set<HalfGoal>();
   private fighting = false;
   private elsewhere = false;
+  private stumbles = 0;
+  private loglessNight = false;
+  private nearby = false;
   private huntsAtWaking = 0;
   private night: HalfNight | null = null;
   private torchesSet = 0;
@@ -499,6 +511,7 @@ export class HalfPlayer extends HabitPlayer {
       stages: this.stages,
       slept: this.rested,
       hunts: bot.hunting.kills,
+      stumbles: this.stumbles,
       left: {
         torches: bot.count(Block.TORCH),
         food: foodCount(record.slots),
@@ -522,6 +535,7 @@ export class HalfPlayer extends HabitPlayer {
     const { bot } = this;
     this.endSection();
     this.goal = goal;
+    let stuck = 0;
     for (let died = 0; !this.reached(goal);) {
       try {
         this.bedtime();
@@ -535,7 +549,12 @@ export class HalfPlayer extends HabitPlayer {
         if (bot.health.died === null) {
           // What nobody has to reach is left when no way leads there.
           if (goal in OPTIONAL && e instanceof UnsolvableRule) return void this.tried.add(goal);
-          throw e;
+          // Stuck in a hole or before a wall: it looks round, goes out and tries again.
+          if (stuck++ >= STUCK_TRIES) throw e;
+          this.stumbles++;
+          bot.pass(this.seconds(STUCK_S));
+          this.outOfHoles();
+          continue;
         }
         this.die();
         if (++died >= GOAL_DEATHS_MAX || this.halfDeaths.length >= HALF_DEATHS_MAX) {
@@ -693,9 +712,32 @@ export class HalfPlayer extends HabitPlayer {
   private footing(): void {
     const { bot } = this;
     if (this.freeToGo()) return;
-    bot.leavePit();
+    try {
+      bot.leavePit();
+    } catch (e) {
+      // A house stands over it: another way out below.
+      if (bot.health.died !== null) throw e;
+    }
     if (this.freeToGo() || (bot.climbOut() && this.freeToGo())) return;
     bot.stepAside(() => this.freeToGo());
+  }
+
+  /** Up to the surface near by, whatever hole it stands in. */
+  private outOfHoles(): void {
+    const [x, y, z] = this.bot.cell;
+    const height = (cx: number, cz: number): number => this.bot.topOf(cx, cz)[1];
+    // Open sky alone is no way out: its own shaft has that. The land around must not be higher.
+    const top = (cx: number, cy: number, cz: number): boolean =>
+      cy >= y &&
+      cy >= height(cx, cz) &&
+      Math.hypot(cx - x, cz - z) < 40 &&
+      [-2, 2].every((d) => height(cx + d, cz) <= cy + 1 && height(cx, cz + d) <= cy + 1);
+    if (this.bot.walkOn(top)) return;
+    // Under a house nothing above breaks: along its own tunnel to where the ground is free.
+    const free = (cx: number, cy: number, cz: number): boolean =>
+      ROOF_ABOVE.every((up) => !this.bot.protectedCell([cx, cy + up, cz]));
+    this.bot.walkOn(free);
+    this.climbThen(() => this.bot.walkOn(top));
   }
 
   /** On foot all the way, as a player goes; the story bot would dig a straight way at last. */
@@ -705,6 +747,8 @@ export class HalfPlayer extends HabitPlayer {
   ): boolean {
     const { bot } = this;
     if (within(...bot.cell)) return true;
+    // A torch more or less is not worth a climb.
+    if (this.nearby) return bot.walkOn(within);
     this.footing();
     // Below the bridge it is the shortest way that counts, not the first one found.
     const straight = this.goal === 'cleft' ? undefined : { x: tx, z: tz };
@@ -721,6 +765,9 @@ export class HalfPlayer extends HabitPlayer {
         const x = Math.round(from[0] + r * Math.cos((turn * Math.PI) / 4));
         const z = Math.round(from[2] + r * Math.sin((turn * Math.PI) / 4));
         const top = bot.topOf(x, z);
+        // Never up a tree: from its crown no way leads anywhere.
+        const under = bot.block([x, top[1] - 1, z]);
+        if (under === Block.LEAVES || under === Block.LOG) continue;
         if (top[1] <= bot.cell[1] || bot.protectedCell([x, top[1] - 1, z])) continue;
         if (bot.crossesProtection(bot.cell, top)) continue;
         try {
@@ -889,6 +936,11 @@ export class HalfPlayer extends HabitPlayer {
     this.feed(pieces);
   }
 
+  /** By need, not by habit: heartwood lies in the bag, and the bowl at the gate burns it. */
+  protected override feedAgain(): void {
+    this.mend();
+  }
+
   protected override prepare(place: TryPlace, defeats: number): void {
     const { land } = this;
     const beatenWithTools = this.tries.filter((t) => t.died && t.how === 'tool').length;
@@ -897,6 +949,10 @@ export class HalfPlayer extends HabitPlayer {
     if (defeats === 0)
       this.feed(Math.max(0, this.whole(land.food) - foodCount(this.bot.session.record.slots)));
     this.mend();
+    // Back from the hunt or the chest at home, before it steps in.
+    const door = place === 'yard' ? 'gate.fire' : null;
+    const before = door ? refCell(door, layoutOf(this.story)) : null;
+    if (before) this.approach(before, this.nearCell(before));
   }
 
   /** A sword; its recipe opens with level 2, which the first tools bring. */
@@ -1088,7 +1144,7 @@ export class HalfPlayer extends HabitPlayer {
     const { bot } = this;
     const fire = refCell('gate.fire', layoutOf(this.story));
     if (fire && !this.thoughtOf.has('gate')) {
-      this.approach(fire, this.nearCell(fire));
+      if (!this.approach(fire, this.nearCell(fire))) bot.fail('no way to the gate');
       this.thoughtOf.add('gate');
       if (this.chance(this.land.bindsAtGate)) bot.rest([...fire]);
       this.readAll(['gate-slate', 'gate-stone', 'fire-stone', 'sketch-stone']);
@@ -1160,8 +1216,25 @@ export class HalfPlayer extends HabitPlayer {
       ms: at ? this.bot.clockMs - at.ms : 0,
       torches: this.torchesSet,
       refusals: this.refusals,
+      logless: this.loglessNight,
     };
     this.again('shore-slate');
+  }
+
+  /** A torch at a place from the fire; false if there is no way there or no ground for it. */
+  private torchAt(fire: Cell, at: readonly [number, number]): boolean {
+    this.footing();
+    this.nearby = true;
+    try {
+      this.lightNear(fire, at);
+      this.torchesSet++;
+      return true;
+    } catch (e) {
+      if (this.bot.health.died !== null) throw e;
+      return false;
+    } finally {
+      this.nearby = false;
+    }
   }
 
   /** One of the dark places nearest to the bowl, as one sees them by night from beside it. */
@@ -1191,32 +1264,45 @@ export class HalfPlayer extends HabitPlayer {
     const fire = campfireCells(layout).find((c) => home?.boxes.some((b) => inBox(b, ...c)));
     if (!fire) throw new UnsolvableRule('no fire at home');
     const ringFirst = this.chance(land.ringFirst);
-    if (this.chance(land.keepsLog)) this.fetch(Block.LOG, 1);
+    const keepsLog = this.chance(land.keepsLog);
     this.fetch(Block.TORCH, ringFirst ? HOME_TORCHES : HOME_RING_FIRST);
     const atFire = (): void => {
       if (!this.approach(fire, this.nearCell(fire))) bot.fail('no way to the fire at home');
     };
     atFire();
     this.fulfil(when, stack);
+    // Last of all: torches made on the way would use it up.
+    if (keepsLog) this.fetch(Block.LOG, 1);
+    atFire();
     const ring = [...HOME_RING];
     const light = (): void => {
       const at = ring.shift();
       const off = (): number => Math.round(this.between([-RING_OFF - 0.49, RING_OFF + 0.49]));
       if (bot.count(Block.TORCH) === 0) this.fetch(Block.TORCH, 4);
-      const spot = at ? ([at[0] + off(), at[1] + off()] as const) : this.darkSpot(fire);
-      if (!spot) return;
-      this.lightNear(fire, spot);
-      this.torchesSet++;
+      if (at && this.torchAt(fire, [at[0] + off(), at[1] + off()])) return;
+      for (let n = 0; n < DARK_PLACES; n++) {
+        const spot = this.darkSpot(fire);
+        if (!spot || this.torchAt(fire, spot)) return;
+      }
+      this.outOfHoles();
     };
     if (ringFirst) for (let i = 0; i < HOME_RING_FIRST; i++) light();
     this.think('home', SEARCH_S);
+    if (keepsLog && bot.timeOfDay < STORY3_NIGHT) this.fetch(Block.LOG, 1);
     atFire();
     this.waitFor(STORY3_NIGHT, 0.95);
     for (let i = 0; i < REST_TRIES; i++) {
       const cold = this.story.feeds?.find((f) => f.clears?.includes(MIDNIGHT_COLD_FLAG));
       if (cold && this.flags.has(MIDNIGHT_COLD_FLAG)) {
         this.think('midnight', [2, 8]);
-        this.feedBowl(cold);
+        // Who has to look for a log may come back in the morning: then the bowl burns again.
+        // To the nearest tree and back, no way round: it is dark out there.
+        if (bot.count(Block.LOG) === 0) {
+          this.loglessNight = true;
+          this.as('gather', () => bot.obtain(Block.LOG, 1));
+          this.goHome();
+        }
+        if (this.flags.has(MIDNIGHT_COLD_FLAG)) this.feedBowl(cold);
       }
       atFire();
       const answer = bot.rest([...fire]);

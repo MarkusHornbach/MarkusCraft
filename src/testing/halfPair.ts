@@ -194,6 +194,21 @@ class PairHost extends HalfPlayer {
     return this.currentGoal;
   }
 
+  /** In a room the bot books no strikes: counted from the health, as the guest's. */
+  private hurt = 0;
+  private healthThen = 0;
+
+  noteHurt(): void {
+    const { health } = this.bot.session.record;
+    // A death is followed by a waking with less than full health.
+    if (health < this.healthThen) this.hurt += this.healthThen - health;
+    this.healthThen = health;
+  }
+
+  protected override taken(): number {
+    return this.hurt;
+  }
+
   protected override askedForRest(): void {
     const { bot } = this;
     const [fire] = campfireCells(layoutOf(STORY_3))
@@ -243,6 +258,7 @@ export async function runPair(seed: number, index: number, until?: HalfGoal): Pr
     // A long wait in one step: the room runs it, the guest stands.
     companion.step(rig.net.nowMs);
     runNow(untilMs);
+    runner.noteHurt();
     const now = runner.at === 'cleft';
     if (now === inCleft) return;
     inCleft = now;
