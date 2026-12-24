@@ -21,6 +21,8 @@ import type { Trigger } from '../triggers';
 import { HALF1_BOOK, HALF1_UNLOCKS } from './book';
 import { BROW_AREAS, LOOKOUT_PLACEMENTS } from './brow';
 import { CALM_AREA } from './calm';
+import { LATER_AREAS, LATER_PLACEMENTS } from './later';
+import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import { RESERVED_AREAS, RESERVED_IDS } from './reserved';
 import { STORY3_RULES, STORY3_SLEEP } from './rules';
@@ -34,6 +36,8 @@ import {
   HALF1_SIGNS,
   HOME_STAGE_1,
   LOCKER_SEEN,
+  OAK_BEATEN,
+  TORCH_SEEN,
 } from './voicesHalf1';
 import { FULL_WAYGATE_PLACEMENT } from './waygate';
 import {
@@ -93,6 +97,7 @@ const TRIGGERS: readonly Trigger[] = [
   },
   { id: 'brow-seen', when: { inArea: 'brow-top' }, set: [BROW_SEEN], once: true },
   { id: 'locker-seen', when: { inArea: 'locker' }, set: [LOCKER_SEEN], once: true },
+  { id: 'torch-seen', when: { hasItem: Block.TORCH }, set: [TORCH_SEEN], once: true },
   // H11 puts the key here.
   { id: 'home-haunted', when: NEVER, set: [HOME_HAUNTED], once: true },
   // The trial's words at dusk, said only to who is there: at the shore they would be used up.
@@ -204,29 +209,43 @@ export const STORY_3: Story = {
     ...OUTSIDE_PLACEMENTS,
     SHORE_PLACEMENT,
     ...LOOKOUT_PLACEMENTS,
+    OAK_PLACEMENT,
+    ...LATER_PLACEMENTS,
   ],
-  areas: [...WORKS_AREAS, ...SHORE_AREAS, ...BROW_AREAS, ...RESERVED_AREAS, CALM_AREA],
+  areas: [
+    ...WORKS_AREAS,
+    ...SHORE_AREAS,
+    ...BROW_AREAS,
+    ...OAK_AREAS,
+    ...LATER_AREAS,
+    ...RESERVED_AREAS,
+    CALM_AREA,
+  ],
   filled: RESERVED_IDS,
   triggers: TRIGGERS,
-  appearing: [...WORKS_APPEARING, ...APPEARING],
+  appearing: [...WORKS_APPEARING, ...APPEARING, ...OAK_APPEARING],
   feeds: FEEDS,
   chests: [
     { id: 'larder', at: 'gate.larder', items: [{ item: Item.COOKED_MEAT, count: 2 }] },
     ...SHORE_CHESTS,
+    ...OAK_CHESTS,
   ],
   // The yard's camp stays the first: its ids and the duels go by the index.
-  camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS, NIGHT_WALKERS],
+  camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS, NIGHT_WALKERS, OAK_CAMP],
   dark: [...WORKS_DARK, HOME_NIGHT],
   signs: HALF1_SIGNS,
   newest: HALF1_NEWEST,
   marks: SKETCH_MARKS,
   outlinesSeen: true,
+  // Below the cleft the map shows only the Undercroft itself.
+  mapNarrow: ['undercroft'],
   // "The map shows only what fits the progress": the rest comes with later packages.
   mapLayers: {
     [`animal${SpeciesId.TUFTHOP}`]: { flag: HOME_STAGE_1 },
     [`animal${SpeciesId.BRAMBLEBUCK}`]: { flag: HOME_STAGE_1 },
     coal: { flag: YARD_OPEN },
-    camp: { campBeaten: 'count-yard' },
+    // The first camp beaten, the yard's or the oak's.
+    camp: { any: [{ campBeaten: 'count-yard' }, OAK_BEATEN] },
     cave: { flag: CLEFT_CROSSED },
     shaft: { flag: CLEFT_CROSSED },
     iron: NEVER,

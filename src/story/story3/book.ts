@@ -3,11 +3,11 @@ import { RECIPES } from '../../items/recipes';
 import type { Unlock } from '../../progress/tables';
 import type { StoryBook, StoryUnlocks } from '../story';
 import { BOWL_FED, BROW_SEEN, HOME_STAGE_1 } from './voicesHalf1';
-import { YARD_DOOR_TASK } from './worksTasks';
+import { CLEFT_TASK, YARD_DOOR_TASK } from './worksTasks';
 
 /** Chapter n of the storybook is 1000 + n, its k-th task 1000 + 100 n + k: later chapters move none. */
-export const CHAPTER = { awake: 1001, valley: 1002 } as const;
-export const TASK = { bowl: 1101, brow: 1201, place: 1202, yardDoor: 1203 } as const;
+export const CHAPTER = { awake: 1001, valley: 1002, works: 1003 } as const;
+export const TASK = { bowl: 1101, brow: 1201, place: 1202, yardDoor: 1203, cleft: 1301 } as const;
 
 export const HALF1_BOOK: StoryBook = {
   chapters: [
@@ -25,6 +25,14 @@ export const HALF1_BOOK: StoryBook = {
       intro: {
         en: 'The Writer cannot come to you. It asks you to come to it, when you are strong enough. Look around first.',
         de: 'Der Writer kann nicht zu dir kommen. Du sollst zu ihm kommen, wenn du stark genug bist. Sieh dich zuerst um.',
+      },
+    },
+    {
+      id: CHAPTER.works,
+      title: { en: 'The Old Works', de: 'Die Old Works' },
+      intro: {
+        en: "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here.",
+        de: 'Der Hof der Hüter. Der Writer kennt hier jede Platte und jede Lampe. Was sonst hier geschrieben steht, weiß er nicht.',
       },
     },
   ],
@@ -114,6 +122,7 @@ export const HALF1_BOOK: StoryBook = {
       ],
     },
     { id: TASK.yardDoor, chapter: CHAPTER.valley, ...YARD_DOOR_TASK },
+    { id: TASK.cleft, chapter: CHAPTER.works, ...CLEFT_TASK },
   ],
 };
 
@@ -132,8 +141,7 @@ const OPENS: readonly (readonly [readonly string[], Unlock])[] = [
   ],
   [['coal', 'torch'], { task: TASK.yardDoor }],
   [['campfire'], { level: 4 }],
-  // With "Cross the cleft" (H8), until then not in this story yet.
-  [['glass', 'bricks', 'stone_bricks'], { later: true }],
+  [['glass', 'bricks', 'stone_bricks'], { task: TASK.cleft }],
   // With the key; this half ends with it.
   [['iron_ingot', 'iron_pickaxe', 'iron_axe', 'iron_shovel', 'iron_sword'], { later: true }],
   [['emberglass', 'iron_block'], { level: 6 }],

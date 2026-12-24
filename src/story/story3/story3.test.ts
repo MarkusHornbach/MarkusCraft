@@ -34,7 +34,7 @@ import { layoutOf } from '../baseLayout';
 import { storyCampId } from '../camps';
 import { checkStory } from '../check';
 import { evalCondition } from '../conditions';
-import { overlayBlockAt } from '../layout';
+import { overlayBlockAt, overlayWrites } from '../layout';
 import { layersOf } from '../mapLayers';
 import { plainTextIssues } from '../plainText';
 import { STORY_3 } from './story3';
@@ -190,7 +190,8 @@ describe('ground kept for the second half (AC7.3)', () => {
         for (let x = from[0]; x <= to[0]; x++)
           for (let z = from[2]; z <= to[2]; z++)
             for (let y = from[1]; y <= Math.min(to[1], terrain.heightAt(x, z)); y++)
-              if (openBelow(read(x, y, z))) open++;
+              // What the places of the first half draw (the broken road's cleft, H8) is no cave.
+              if (openBelow(read(x, y, z)) && !overlayWrites(layout, x, y, z)) open++;
         const found: Place[] = [];
         terrain.placesIn?.(from[0], from[2], to[0], to[2], found);
         places.push(...found.filter((p) => inBox({ from, to }, p.x, p.y, p.z)));
