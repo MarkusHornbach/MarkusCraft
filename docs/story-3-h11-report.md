@@ -128,3 +128,5 @@ One independent review of the whole diff before the pull request: no blocker, tw
 4. **Note: the slow test is smaller than the 100 runs.** Kept, and said there.
 5. **Note: "58 s before" is too absolute for a key found at dusk.** The sentences are corrected.
 6. **Note: three changes outside the plan's list.** The ruin is named under the decisions now; the lamp's notice and hint 3 were recorded already.
+
+The reviewer read the fixes too: all six settled, no new bug. Of its remark the shorter heartwood notice says again that one piece is enough.
