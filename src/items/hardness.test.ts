@@ -134,8 +134,8 @@ describe('tools (Phase 3 AC11.1)', () => {
     }
     // 22 breakable blocks × (hand + 50 items + an unknown id); Kit 1b's wardstones,
     // Kit 1c's signs, Story 2a's Emberglass and Camp 1a's campfire and Trial 1a's
-    // plate and Trial 1f's slate are items.
-    expect(checked).toBe(22 * 54);
+    // plate and Trial 1f's slate are items, and Story 3 H5's Tor key.
+    expect(checked).toBe(22 * 55);
     expect(breakTimeMs(Block.STONE, Item.STONE_PICKAXE)).toBe(750);
     expect(breakTimeMs(Block.IRON_BLOCK, Item.IRON_PICKAXE)).toBe(625);
     expect(breakTimeMs(Block.LOG, Item.WOODEN_AXE)).toBe(1000);

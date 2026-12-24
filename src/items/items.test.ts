@@ -71,6 +71,7 @@ describe('item table (Phase 3 AC6.4)', () => {
       stone_sword: 274,
       iron_sword: 275,
       salve_moss: 276,
+      tor_key: 277,
     });
     expect(Item).toEqual({
       COAL: 256,
@@ -94,6 +95,7 @@ describe('item table (Phase 3 AC6.4)', () => {
       STONE_SWORD: 274,
       IRON_SWORD: 275,
       SALVE_MOSS: 276,
+      TOR_KEY: 277,
     });
   });
 
@@ -150,8 +152,10 @@ describe('item table (Phase 3 AC6.4)', () => {
   it('keeps items that are not blocks at ids from 256 and has unique ids and names', () => {
     for (const item of ITEMS) {
       expect(item.block === null).toBe(item.id >= FIRST_ITEM_ID);
-      // Tools and weapons do not stack; salve moss up to 16 (9E); everything else up to 99.
-      const stack = item.tool || item.weapon ? 1 : item.id === Item.SALVE_MOSS ? 16 : STACK_SIZE;
+      // Tools, weapons and the Tor key (Story 3 H5) do not stack; salve moss up to 16 (9E);
+      // everything else up to 99.
+      const single = item.tool || item.weapon || item.id === Item.TOR_KEY;
+      const stack = single ? 1 : item.id === Item.SALVE_MOSS ? 16 : STACK_SIZE;
       expect(item.stackSize).toBe(stack);
       expect(item.label.en.length).toBeGreaterThan(0);
     }
@@ -204,6 +208,8 @@ describe('item table (Phase 3 AC6.4)', () => {
       [274, 'Stone sword', null, { damage: 6, cooldownMs: 650, reach: 3 }, null, null],
       [275, 'Iron sword', null, { damage: 8, cooldownMs: 650, reach: 3 }, null, null],
       [276, 'Salve moss', { heal: 12 }, null, null, null],
+      // Story 3 H5.
+      [277, 'Tor key', null, null, null, null],
     ]);
     expect(stackSizeOf(Item.SALVE_MOSS)).toBe(16);
     expect(stackSizeOf(Item.IRON_SWORD)).toBe(1);

@@ -27,9 +27,9 @@ const TILES_CHECKSUM = 1922359655;
 /**
  * Phase 9C1: raw and cooked meat, antler, tuft and the antler spear joined; 9D1: heartwood;
  * 9E1: the stone and iron swords and salve moss; Camp 1a: the campfire (without it the checksum
- * stays 1567416505).
+ * stays 1567416505); Story 3 H5: the Tor key, the last icon (without it 3094367993).
  */
-const ICONS_CHECKSUM = 3094367993;
+const ICONS_CHECKSUM = 1502531262;
 
 describe('texture checksums (Phase 9C1 AC3.3)', () => {
   it('pins every tile, in tile order', () => {

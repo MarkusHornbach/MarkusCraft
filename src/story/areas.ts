@@ -49,6 +49,8 @@ export interface ProtectionLookup {
     holds: (rule: Condition) => boolean,
     edit?: CellEdit,
   ): boolean;
+  /** Story 3 H5: whether an area lists the cell as open for `block`, whatever protects it now. */
+  isOpen(x: number, y: number, z: number, block: number): boolean;
 }
 
 /** Side of an index column in cells: boxes are listed per 16 × 16 column they touch. */
@@ -156,6 +158,11 @@ export class AreaIndex implements AreaLookup, ProtectionLookup {
       if (edit && this.opens(e.area, x, y, z, edit.block)) continue;
       return true;
     }
+    return false;
+  }
+
+  isOpen(x: number, y: number, z: number, block: number): boolean {
+    for (const area of this.opened.keys()) if (this.opens(area, x, y, z, block)) return true;
     return false;
   }
 

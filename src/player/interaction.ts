@@ -15,6 +15,11 @@ export interface BlockReader {
 export function breakResult(world: BlockReader, x: number, y: number, z: number): number | null {
   if (y < 0 || y >= WORLD_HEIGHT) return null;
   if (!getBlockDef(world.getBlock(x, y, z)).breakable) return null;
+  return leftBehind(world, x, y, z);
+}
+
+/** What a cell holds once its block is gone: air, or water if water stands beside or above it. */
+export function leftBehind(world: BlockReader, x: number, y: number, z: number): number {
   const wet =
     world.getBlock(x + 1, y, z) === Block.WATER ||
     world.getBlock(x - 1, y, z) === Block.WATER ||

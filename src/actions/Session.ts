@@ -608,6 +608,8 @@ export class LocalSession implements Session {
       tables: this.tables,
       protectedAt: this.runner?.protection(this.player(pose)),
       feeds: this.runner?.feeding(this.player(pose)),
+      handLamp: this.runner?.handLamp(this.player(pose)),
+      keepsake: this.runner?.keepsake,
       coldFire: this.runner?.coldFire,
       lever: this.runner?.leverAt(this.host.nowMs()),
       keepLeaf: this.keepLeaf,

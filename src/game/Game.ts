@@ -458,6 +458,11 @@ const TEXT_NEEDS_SUPPORT: HelpText = {
 /** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
 const TEXT_PROTECTED: HelpText = { en: 'This place is protected', de: 'Dieser Ort ist geschützt' };
 const TEXT_PROTECTED_AREA: HelpText = { en: 'Protected area', de: 'Geschütztes Gebiet' };
+/** Story 3 H5: a story's keepsake on the bin. */
+const TEXT_KEEPSAKE: HelpText = {
+  en: 'You keep this: the story needs it',
+  de: 'Das behältst du: Die Geschichte braucht es',
+};
 const TEXT_NEEDS_STONE_PICKAXE: HelpText = {
   en: 'Needs a stone pickaxe',
   de: 'Braucht eine Steinspitzhacke',
@@ -2857,6 +2862,7 @@ export class Game {
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.feeds ? { feeds: story.feeds } : {}),
       ...(story.levers ? { levers: story.levers } : {}),
+      ...(story.handLamps ? { handLamps: story.handLamps } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
       ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
@@ -3586,6 +3592,14 @@ export class Game {
   private askTrash(slot: number, amount: number | null): void {
     const stack = this.session.record.slots[slot];
     if (!stack || this.trashOpen) return;
+    // Story 3 H5: the bin never takes one; say so instead of asking.
+    if (this.story?.keepsakes?.some((k) => k.item === stack.item)) {
+      const text = tHelp(TEXT_KEEPSAKE);
+      if (this.progressShown?.text !== text && !this.progressQueue.includes(text)) {
+        this.progressQueue.push(text);
+      }
+      return;
+    }
     this.trashConfirm.show(itemLabel(stack.item), amount ?? stack.count, amount !== null);
     this.trashOpen = { slot, item: stack.item, count: stack.count, amount };
     this.trashConfirm.setVisible(true);
@@ -4643,7 +4657,10 @@ export class Game {
       this.submitBreak({ kind: 'startBreak', x: t.x, y: t.y, z: t.z });
       // A block without break time (the torch) comes off in the step of its start, once
       // the session has accepted it; a session that answers later gets the next step.
-      if (!this.breakActive || breakTimeMs(t.id, heldItem(this.session.record)) !== 0) return;
+      // An unbreakable block that was accepted is a hand lamp (Story 3 H5): no time either.
+      if (!this.breakActive || (breakTimeMs(t.id, heldItem(this.session.record)) ?? 0) !== 0) {
+        return;
+      }
       this.submitBreak({ kind: 'break', x: t.x, y: t.y, z: t.z });
       this.updateTarget();
       return;

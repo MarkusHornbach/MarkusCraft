@@ -69,7 +69,10 @@ export interface StoryUnlocks {
   readonly features?: readonly FeatureUnlock[];
 }
 
-/** Story 3 H1: one thing of the story and the id of the story chest it belongs in. */
+/**
+ * Story 3 H1: one thing of the story and the id of the story chest it belongs in. H5: nothing a
+ * player does destroys one (`keepsake`); a chest may hold it.
+ */
 export interface StoryKeepsake {
   readonly item: number;
   readonly chest: string;
@@ -127,6 +130,11 @@ export interface Story {
   readonly appearing?: readonly StoryAppearing[];
   /** Story 3 H4: cells that take a block and use it up: a fire bowl and its log (`feeds.ts`). */
   readonly feeds?: readonly StoryFeed[];
+  /**
+   * Story 3 H5: a burning keepers' lamp somebody placed, or one standing in an open cell of an
+   * area, is taken by hand at once; absent: no lamp ever comes off.
+   */
+  readonly handLamps?: true;
   /** Story 3 H5: the levers a player pulls (`levers.ts`); one without an entry does nothing. */
   readonly levers?: readonly StoryLever[];
   /** Trial 1d: the areas Murklings live in (`dark.ts`); absent: there are none. */

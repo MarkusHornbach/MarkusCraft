@@ -52,7 +52,7 @@ import {
   loadedState,
   stepStory,
 } from '../story/triggers';
-import { isSolid } from '../world/blocks';
+import { Block, isSolid } from '../world/blocks';
 import { type KeepsakePlace, keepsakePlaces } from './keepsakes';
 import type { GameMode, PlayerRecord } from './playerRecord';
 
@@ -83,6 +83,8 @@ export interface SessionStory {
   readonly appearing?: readonly StoryAppearing[];
   /** Story 3 H4: the cells that take a block (needs `layout`); absent: none. */
   readonly feeds?: readonly StoryFeed[];
+  /** Story 3 H5: burning lamps come off by hand (`Story.handLamps`). */
+  readonly handLamps?: true;
   /** Story 3 H5: the levers (needs `layout`); absent: a lever does nothing. */
   readonly levers?: readonly StoryLever[];
   /** Trial 1a: the story's own body rules; absent: the adventure's. */
@@ -239,6 +241,7 @@ export function sessionStoryOf(
     ...(story.appearing ? { appearing: story.appearing } : {}),
     ...(story.feeds ? { feeds: story.feeds } : {}),
     ...(story.levers ? { levers: story.levers } : {}),
+    ...(story.handLamps ? { handLamps: story.handLamps } : {}),
     ...(story.rules ? { rules: story.rules } : {}),
     ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
   };
@@ -256,6 +259,8 @@ export class StoryRunner {
   /** Trial 1a: every player's feet at the last settle, for the plates and appearing blocks. */
   private standing: readonly StoryPlayer['feet'][] = [];
   private readonly appearing: AppearingBlocks | null;
+  /** The cells of the story's appearing blocks, as `x,y,z`. */
+  private readonly shown: ReadonlySet<string>;
   /** Story 3 H5: the story's levers; null: none. */
   private readonly levers: StoryLevers | null;
   /** Story 3 H3: the answers of `covered` and `blockIn`. */
@@ -303,12 +308,16 @@ export class StoryRunner {
         : null;
     const layout = config.layout;
     this.levers = config.levers && layout ? new StoryLevers(config.levers, layout) : null;
+    const shown = layout
+      ? (config.appearing ?? []).flatMap((a) => appearingCells(a, layout) ?? [])
+      : [];
+    this.shown = new Set(shown.map((c) => c.join(',')));
     this.places = layout
       ? new StoryPlaces(
           layout,
           (x, y, z) => env.cell?.(x, y, z) ?? null,
           () => env.edits?.(),
-          (config.appearing ?? []).flatMap((a) => appearingCells(a, layout) ?? []),
+          shown,
         )
       : null;
   }
@@ -336,6 +345,30 @@ export class StoryRunner {
     const ctx = this.context(player);
     const shown = this.appearing.changes((rule) => evalCondition(rule, ctx), read, this.standing);
     return back.length > 0 ? [...back, ...shown] : shown;
+  }
+
+  /** Story 3 H5: whether an item is a keepsake of the story; undefined: it has none. */
+  get keepsake(): ((item: number) => boolean) | undefined {
+    const places = this.config.keepsakes;
+    return places ? (item) => places.some((p) => p.item === item) : undefined;
+  }
+
+  /**
+   * Story 3 H5: whether the burning lamp of a cell comes off by hand: one that was placed or
+   * stands in an open cell, never a stone the story itself lights (`appearing`).
+   */
+  handLamp(actor: StoryPlayer): ((x: number, y: number, z: number) => boolean) | undefined {
+    if (!this.config.handLamps) return undefined;
+    const block = Block.KEEPERS_LAMP_LIT;
+    const ctx = this.context(actor);
+    return (x, y, z) => {
+      const zones = this.config.zones;
+      const open = zones?.isOpen(x, y, z, block) === true;
+      if (!open && !this.env.placed?.(x, y, z)) return false;
+      if (this.shown.has(`${x},${y},${z}`)) return false;
+      const edit = { kind: 'take', block } as const;
+      return !zones?.protectedAt(x, y, z, (rule) => evalCondition(rule, ctx), edit);
+    };
   }
 
   /** Story 3 H5: the `lever` of an action at `nowMs`: what a pull at a cell does. */

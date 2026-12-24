@@ -1209,7 +1209,9 @@ export const KIT_HOME: Story = {
 /**
  * Story 3 H5: one of each tool: a lever that stays (`yard.lever`), one that asks and springs back
  * (`yard.asking`), one of nobody (`yard.dead`); the asking lever opens the door while the first
- * is up, and says so when it is not.
+ * is up, and says so when it is not. The Tor key in a chest (`yard.store`), an empty chest
+ * (`yard.own`), a lamp that comes off by hand (`yard.loose`), a cell that takes it (`yard.cup`)
+ * and one that never comes off (`yard.fixed`).
  */
 export const KIT_TOOLS: Story = {
   id: 'kit-tools',
@@ -1226,8 +1228,15 @@ export const KIT_TOOLS: Story = {
       id: 'yard-zone',
       boxes: [{ marker: 'yard.walls', margin: 5, top: true }],
       protect: { always: true },
+      open: [
+        { at: 'yard.loose', blocks: [Block.KEEPERS_LAMP_LIT] },
+        { at: 'yard.cup', blocks: [Block.KEEPERS_LAMP_LIT] },
+      ],
     },
   ],
+  chests: [{ id: 'store', at: 'yard.store', items: [{ item: Item.TOR_KEY, count: 1 }] }],
+  keepsakes: [{ item: Item.TOR_KEY, chest: 'store' }],
+  handLamps: true,
   levers: [{ at: 'yard.lever' }, { at: 'yard.asking', springs: true }],
   triggers: [
     {

@@ -1002,6 +1002,7 @@ export class HostSession {
     }
     if (this.o.mode === 'gathering' && action.kind === 'break') {
       const block = this.reader.getBlock(action.x, action.y, action.z);
+      // A hand lamp (Story 3 H5) has no time: like the torch it comes off at once.
       const required = breakTimeMs(block, heldItem(member.record));
       const due = breakDueMs(member.record, action, required, this.o.clock());
       if (due !== null) {
@@ -1060,6 +1061,8 @@ export class HostSession {
       rules: this.story?.rules,
       protectedAt: this.story?.protection(this.storyPlayer(member)),
       feeds: this.story?.feeding(this.storyPlayer(member)),
+      handLamp: this.story?.handLamp(this.storyPlayer(member)),
+      keepsake: this.story?.keepsake,
       coldFire: this.story?.coldFire,
       lever: this.story?.leverAt(now),
       keepLeaf: this.keepLeaf,

@@ -42,6 +42,7 @@ export const Item = {
   STONE_SWORD: 274,
   IRON_SWORD: 275,
   SALVE_MOSS: 276,
+  TOR_KEY: 277,
 } as const;
 
 /** What a tool is made for. A block names the class that breaks it faster. */
@@ -107,12 +108,12 @@ for (const def of BLOCKS) {
   });
 }
 
-function material(id: number, name: string, label: HelpText): void {
+function material(id: number, name: string, label: HelpText, stack = STACK_SIZE): void {
   TABLE.set(id, {
     id,
     name,
     label,
-    stackSize: STACK_SIZE,
+    stackSize: stack,
     block: null,
     tool: null,
     food: null,
@@ -216,6 +217,8 @@ food(
   SALVE_MOSS_HEAL,
   SALVE_MOSS_STACK,
 );
+// Story 3 H5: one of a kind, for the last gate of the story.
+material(Item.TOR_KEY, 'tor_key', { en: 'Tor key', de: 'Schlüssel zum Tor Gate' }, 1);
 
 /** All items in id order: the blocks first, then the other items. */
 export const ITEMS: readonly ItemDef[] = [...TABLE.values()].sort((a, b) => a.id - b.id);

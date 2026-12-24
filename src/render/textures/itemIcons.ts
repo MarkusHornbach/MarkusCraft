@@ -664,6 +664,37 @@ const IRON_SWORD: SwordTones = {
 };
 
 /**
+ * The Tor key (Story 3 H5): a long key lying aslant, of pale metal with a green stain, its bow a
+ * ring, its bit with two teeth.
+ */
+function paintTorKey(rng: Rng): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(S * S * 4);
+  const pale: Rgb = [206, 212, 196];
+  const stain: Rgb = [122, 156, 138];
+  const shade: Rgb = [138, 144, 134];
+  const metal = (): Rgb => (rng() < 0.2 ? stain : rng() < 0.3 ? shade : pale);
+  // The bow: a ring at the upper left.
+  fill(
+    px,
+    (x, y) => {
+      const d = Math.hypot(x + 0.5 - 10, y + 0.5 - 10);
+      return d <= 7.5 && d >= 4;
+    },
+    metal,
+  );
+  // The shaft towards the lower right, and the two teeth of the bit.
+  fill(px, (x, y) => x >= 14 && x <= 27 && Math.abs(x - y) <= 1.5, metal);
+  for (const [at, long] of [
+    [20, 8],
+    [26, 6],
+  ] as const) {
+    fill(px, (x, y) => x - y >= 1 && x - y <= long && Math.abs(x + y - 2 * at) <= 2, metal);
+  }
+  outline(px, [44, 52, 50]);
+  return px;
+}
+
+/**
  * Salve moss (Phase 9 part E1): a cushion of green-gold moss whose strands curl up from
  * the bottom, with glowing specks that make it read as a remedy.
  */
@@ -733,6 +764,7 @@ const ICON_PAINTERS = new Map<number, IconPainter>([
   [Item.STONE_SWORD, swordPainter(STONE_SWORD)],
   [Item.IRON_SWORD, swordPainter(IRON_SWORD)],
   [Item.SALVE_MOSS, paintSalveMoss],
+  [Item.TOR_KEY, paintTorKey],
 ]);
 for (const item of ITEMS) {
   if (item.tool) ICON_PAINTERS.set(item.id, toolPainter(item.tool.class, item.tool.tier));

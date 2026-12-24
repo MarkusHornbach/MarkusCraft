@@ -567,6 +567,8 @@ const REJECT_REASONS: readonly RejectReason[] = [
   'done',
   // Trial 1c: more food than the story lets a player carry.
   'food',
+  // Story 3 H5: a story's keepsake is never thrown away.
+  'keepsake',
 ];
 
 /** A snapshot's state: the save format's checks, with chunk coordinates in front. */
