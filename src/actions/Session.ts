@@ -636,7 +636,7 @@ export class LocalSession implements Session {
       targeted: sim ? isTargeted(sim, SOLO_PLAYER) : false,
       darkNear:
         sim && this.runner?.rules?.sleep
-          ? (x: number, y: number, z: number) => sim.darkNearFire(x, y, z, SLEEP_DARK_STEPS)
+          ? (x: number, y: number, z: number) => sim.darkPlaceNear(x, y, z, SLEEP_DARK_STEPS)
           : undefined,
       campfires: this.runner ? this.runner.campfires : true,
     };

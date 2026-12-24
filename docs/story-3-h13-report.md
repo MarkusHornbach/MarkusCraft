@@ -110,7 +110,7 @@ Kinds: **S** stuck, **M** misunderstood, **D** dull, **U** ugly, **B** broken. "
 
 ## Feel values and assumptions
 
-`STORY3_ROOF_HALF` 16 and `STORY3_ROOF_NEARLY` 24 of the 30 cells of the roof. The dark counts within `SLEEP_DARK_STEPS` (12) of the fire; a ring of torches at "eight steps", as the notice and the third hint say, lights it.
+`STORY3_ROOF_HALF` 16 and `STORY3_ROOF_NEARLY` 24 of the 30 cells of the roof. The dark counts within `SLEEP_DARK_STEPS` (12) of the fire; a ring of torches at "eight steps", as the notice and the third hint say, lights it. `SLEEP_TORCH_STEPS` 8: which dark place a refusing fire names.
 
 ## The nightly at the start
 

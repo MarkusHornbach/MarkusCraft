@@ -226,8 +226,8 @@ export const HALF1_BOOK: StoryBook = {
           de: 'Zünde die Lampe bei der kleinen Tür im Schlafhaus an. Die Tür führt nach draußen. Such nach einem Kran.',
         },
         {
-          en: 'Dig steps into the wall of the pit, or build a stair. You need it to come up again, too. Four blocks down are a safe fall.',
-          de: 'Grab Stufen in die Wand der Grube oder bau eine Treppe. Nur so kommst du wieder nach oben. Vier Blöcke tief kannst du ohne Schaden fallen.',
+          en: 'The steps of planks lead down, and up again. They are on the side of the Works. Four blocks down are a safe fall.',
+          de: 'Die Stufen aus Brettern führen hinab und wieder hinauf. Sie sind auf der Seite der Works. Vier Blöcke tief kannst du ohne Schaden fallen.',
         },
         {
           en: 'Something glows between the fallen stones at the bottom. Dig there.',
@@ -329,8 +329,8 @@ export const HALF1_BOOK: StoryBook = {
       xp: 10,
       flag: HOME_SLEPT,
       about: {
-        en: 'Take a log home and sleep at your fire until morning. Small ones came out of the Works. At night they stand in every dark corner there.',
-        de: 'Nimm einen Stamm mit nach Hause und schlaf an deinem Feuer bis zum Morgen. Aus den Works kamen Kleine. Nachts stehen sie dort in jeder dunklen Ecke.',
+        en: 'Take a log home and sleep at your fire until morning. Small ones came out of the Works. At night they stand in the dark there. Use the fire at night: it tells you where it needs a light.',
+        de: 'Nimm einen Stamm mit nach Hause und schlaf an deinem Feuer bis zum Morgen. Aus den Works kamen Kleine. Nachts stehen sie dort im Dunkeln. Benutz nachts das Feuer: Es sagt dir, wo Licht fehlt.',
       },
       hints: [
         {
@@ -342,8 +342,8 @@ export const HALF1_BOOK: StoryBook = {
           de: 'Das Feuer hält sie neun Schritte fern. Zwölf müssen es sein, oder eine Mauer steht dazwischen. Wird die Schale kalt, gib ihr einen Stamm.',
         },
         {
-          en: 'Set eight torches in a ring, eight steps from the fire bowl. Set one more beside the bowl, then use it.',
-          de: 'Stell acht Fackeln in einem Ring auf, acht Schritte von der Feuerschale entfernt. Stell noch eine neben die Schale, dann benutz sie.',
+          en: 'Set eight torches in a ring, eight steps from the bowl. Then use the bowl: it tells you where one is missing.',
+          de: 'Stell acht Fackeln in einem Ring auf, acht Schritte von der Feuerschale entfernt. Benutz dann die Schale. Sie zeigt dir, wo noch eine fehlt.',
         },
       ],
     },

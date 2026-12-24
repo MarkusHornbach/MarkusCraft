@@ -10,6 +10,7 @@ import type { StoryKeepsake } from '../story';
 import type { Trigger } from '../triggers';
 import { VAULT_READ } from './leverHouse';
 import { FULL_PALETTE } from './palette';
+import { wallFoot } from './wallFoot';
 import { WorksPlan, type WorkCell } from './plan';
 import { STORY3_STONES } from './site';
 
@@ -158,6 +159,7 @@ function draw(): WorksPlan {
     k.box([CX + dx, FEET, CZ + dz], [CX + dx, FEET + HIGH - 1, CZ + dz], 'S');
   }
   cellar(k);
+  wallFoot(k);
   k.set(RING_WORDS, 'I');
   const [ex, ez] = [CX + EIGHTH[0], CZ + EIGHTH[1]];
   return k

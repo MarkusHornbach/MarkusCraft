@@ -46,6 +46,7 @@ import { HOME_DARK, HOME_HAUNTED, HOME_SLEPT, NIGHT_TRIGGERS } from './night';
 import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import { RESERVED_AREAS, RESERVED_IDS } from './reserved';
+import type { Side } from '../../health/rest';
 import { STORY3_RULES, STORY3_SLEEP } from './rules';
 import { SHORE_AREAS, SHORE_CHESTS, SHORE_PLACEMENT } from './shore';
 import { STORY3_BASE, STORY3_SEED, STORY3_WOOD_EDGE } from './site';
@@ -163,6 +164,18 @@ const NIGHT_WALKERS: StoryCamp = {
   while: { flag: NIGHT_NOW },
 };
 
+/** The sides of the compass, as the fire names a dark place. */
+const SIDE: Readonly<Record<Side, { readonly en: string; readonly de: string }>> = {
+  n: { en: 'north', de: 'nördlich' },
+  ne: { en: 'north-east', de: 'nordöstlich' },
+  e: { en: 'east', de: 'östlich' },
+  se: { en: 'south-east', de: 'südöstlich' },
+  s: { en: 'south', de: 'südlich' },
+  sw: { en: 'south-west', de: 'südwestlich' },
+  w: { en: 'west', de: 'westlich' },
+  nw: { en: 'north-west', de: 'nordwestlich' },
+};
+
 /** The trial's rules and a home: sleep there makes whole, and one midnight. */
 const RULES: StoryRules = {
   ...STORY3_RULES,
@@ -199,6 +212,12 @@ const RULES: StoryRules = {
       dark: {
         en: 'Small feet are too near. Light a ring of torches, eight steps round the fire.',
         de: 'Kleine Füße sind zu nah. Stell Fackeln im Kreis auf, acht Schritte vom Feuer.',
+      },
+      darkAt: {
+        en: ({ side, steps }) =>
+          `It is too dark ${steps} steps ${SIDE[side].en} of the fire. Set a torch there.`,
+        de: ({ side, steps }) =>
+          `${steps} Schritte ${SIDE[side].de} vom Feuer ist es zu dunkel. Stell dort eine Fackel auf.`,
       },
       danger: {
         en: 'You cannot rest: an enemy is near.',

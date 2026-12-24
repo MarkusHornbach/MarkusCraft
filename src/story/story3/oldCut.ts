@@ -40,6 +40,17 @@ const STUMPS: readonly WorkCell[] = [
   [259, 52, 89],
   [261, 52, 93],
 ];
+/**
+ * H13: the keepers' way out, planks on the pit's grey: one short flight up each terrace, zigzag at
+ * the side towards the Works. Each row: the column and the height of its step's top.
+ */
+const STEPS: readonly WorkCell[] = [
+  [PIT.x0 + 6, FLOOR + 1, CZ + 1],
+  [PIT.x0 + 6, FLOOR + 2, CZ],
+  ...[1, 2, 3].map((n): WorkCell => [PIT.x0 + 4, TERRACES[2] + n, CZ - n]),
+  ...[1, 2, 3].map((n): WorkCell => [PIT.x0 + 2, TERRACES[1] + n, CZ - 3 + n]),
+  ...[1, 2, 3].map((n): WorkCell => [PIT.x0, TERRACES[0] + n, CZ - n]),
+];
 /** Merrin's stone on the rim towards the Works. */
 const WORDS: WorkCell = [PIT.x0 - 1, TOP + 2, CZ - 6];
 
@@ -54,11 +65,14 @@ function rock(x: number, y: number, z: number): string {
   return seam && noise(x, y, z) < 7 ? 'c' : 'S';
 }
 
-/** Steps from the pit's edge inwards; below 0 the land. The edge is uneven, but not at the store. */
+/** Steps from the pit's edge inwards; below 0 the land. The edge is uneven, but not at the store and the steps. */
 function inset(x: number, z: number): number {
   const jog = (at: number, side: number): number => noise(at >> 2, side, 0) & 1;
   const straight = Math.abs(z - CZ) <= 5;
-  const dx = Math.min(x - PIT.x0 - jog(z, 1), PIT.x1 - x - (straight ? 0 : jog(z, 2)));
+  const dx = Math.min(
+    x - PIT.x0 - (straight ? 0 : jog(z, 1)),
+    PIT.x1 - x - (straight ? 0 : jog(z, 2)),
+  );
   const dz = Math.min(z - PIT.z0 - jog(x, 3), PIT.z1 - z - jog(x, 4));
   return Math.min(dx, dz, dx + dz - 3);
 }
@@ -86,6 +100,13 @@ function crane(k: WorksPlan): void {
     k.box([x, top - 4 + i, z + 1 + i], [x + 1, top - 4 + i, z + 1 + i], 'p');
   k.box([x, top - 5, z + reach], [x, top - 1, z + reach], 'l');
   k.box([x, top - 7, z + reach - 1], [x + 1, top - 6, z + reach], 'p');
+}
+
+function steps(k: WorksPlan): void {
+  for (const [x, y, z] of STEPS) {
+    k.box([x, FLOOR, z], [x, y - 1, z], 'S');
+    k.set([x, y, z], 'p');
+  }
 }
 
 function store(k: WorksPlan): void {
@@ -127,6 +148,7 @@ function draw(): WorksPlan {
   k.box([PIT.x1 + RIM + 1, TOP + 1, CZ - 3], [PIT.x1 + RIM + BESIDE, CRANE.top, CZ + 1], '.');
   pit(k);
   for (const cell of STUMPS) k.set(cell, '.');
+  steps(k);
   crane(k);
   store(k);
   k.set([WORDS[0], WORDS[1] - 1, WORDS[2]], 'S').set(WORDS, 'I');

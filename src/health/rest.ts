@@ -37,6 +37,28 @@ export function movedAway(spot: RestSpot, now: RestSpot): boolean {
 export type RestOutcome = 'day' | 'resting' | 'danger' | 'dark' | 'cold';
 
 /**
+ * Story 3 H13: what a story's fire knows of the dark round it: no place for a Murkling (`false`),
+ * a place that wants a torch (a cell), or one it cannot name yet (`true`).
+ */
+export type DarkNear = boolean | readonly [x: number, y: number, z: number];
+
+/** The eight sides of the compass, clockwise; codes of `sleep.dark.<side>.<steps>`. */
+export const SIDES = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
+export type Side = (typeof SIDES)[number];
+
+/** Where a dark place lies, seen from a fire: the side, and the distance in whole steps. */
+export interface DarkSpot {
+  readonly side: Side;
+  readonly steps: number;
+}
+
+export function darkSpot(dx: number, dz: number): DarkSpot {
+  // North is -z, east is +x.
+  const turn = Math.round(Math.atan2(dx, -dz) / (Math.PI / 4));
+  return { side: SIDES[(turn + 8) % 8], steps: Math.max(2, Math.round(Math.hypot(dx, dz))) };
+}
+
+/**
  * The outcomes that start no rest: a guest's screen learns them (`result.rest`); `day` since
  * Story 3 H13, whose fires say that it is too early.
  */

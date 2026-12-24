@@ -37,7 +37,7 @@ describe('the roof counts for the player', () => {
     }
     expect(at).toEqual({
       'More than half of the old house has a roof now.': STORY3_ROOF_HALF,
-      'The roof is nearly closed. 3 more holes to fill.': STORY3_ROOF_NEARLY,
+      'The roof is nearly closed. 3 more holes: you see them best from above.': STORY3_ROOF_NEARLY,
       'The old house has a roof again.': STORY3_ROOF_CELLS,
     });
   });
@@ -94,4 +94,20 @@ describe('the tower stair shows its way out', () => {
     expect([read(ax, foot, az), read(ax, foot, az + 1)]).toEqual([Block.AIR, Block.AIR]);
     expect(pale).toBeGreaterThan(count((x, y, z) => trial.getBlock(x, y, z)) + 15);
   });
+});
+
+it('nobody is caught at the foot of the back wall, where building is closed (H13)', () => {
+  const read = landReader();
+  const ground = (x: number, z: number): number => {
+    let y = 60;
+    while (!isSolid(read(x, y, z)) || [Block.LEAVES, Block.LOG].some((b) => b === read(x, y, z)))
+      y--;
+    return y;
+  };
+  // From every column before the wall a way of steps of one leads out to the slope.
+  for (let z = 38; z <= 60; z++)
+    for (let x = 199; x <= 203; x++) {
+      const beside = [ground(x + 1, z), ground(x, z - 1), ground(x, z + 1)];
+      expect(Math.min(...beside) - ground(x, z), `${x},${z}`).toBeLessThanOrEqual(1);
+    }
 });

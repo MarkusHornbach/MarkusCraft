@@ -326,11 +326,11 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
 ### The Old Cut
 
 - **Look.** An open pit in the grass behind the Works, 20 wide and 14 deep, with ledges and black seams of coal in its walls. A
-  wooden crane stands over it, 12 high: the landmark. Its stair is gone. At the bottom one wall has come down, and
+  wooden crane stands over it, 12 high: the landmark. On the side of the Works steps of planks lead up from terrace to terrace. At the bottom one wall has come down, and
   between the fallen stones something glows.
-- **Play.** The story's free mine: nothing in it is closed. The player finds their own way down (steps dug into the
-  wall, a stair of blocks, planks from ledge to ledge) and digs through the fallen wall from any side, also from above.
-- **Danger.** The depth: a fall from the rim costs 10. No enemy. **Secret.** Merrin's stone about the three who left.
+- **Play.** The story's free mine: nothing in it is closed. The player goes down by the steps or a way of their own, and digs through the fallen wall from any side, also from above.
+  The steps came with H13: without them two of three players sat at the bottom for ten to twenty calls and dug up blind through
+  the rock. **Danger.** The depth: a fall from the rim costs 10. No enemy. **Secret.** Merrin's stone about the three who left.
 - **Why return.** Coal for torches, meat and glass, close to the Works.
 - **In this world** (H9) its middle is [249, 52, 94], 63 ahead of the small door, whose crane is seen from the threshold. The place named here before,
   round [237 to 241, 8 to 24], lies on the other side of the Works: no line leads there from that door. The far yard may still grow backwards.
@@ -658,7 +658,7 @@ stone. Below, put a torch in each cup you reach. Run from light to light." / "By
   3. Goes home, by any way: over the Brow, past the Stone Seat, through the wood. **Makes the ruin a home: stage 2.** At least 27
      of the 30 cells of the old floor have a solid block somewhere above them, up to eight high; a furnace and a chest
      stand on the home ground; one keepers' lamp burns there. Any material, any shape, any height, an upper floor or not.
-     Notices on the way: "More than half of the old house has a roof now." / "The roof is nearly closed. 3 more holes to fill." /
+     Notices on the way: "More than half of the old house has a roof now." / "The roof is nearly closed. 3 more holes: you see them best from above." /
      "The old house has a roof again."
   4. Sleeps under the new roof and wakes up whole: the first full heal without a fight.
   - **Instead, and all of it now worth it:** the oak, if it was left out (heartwood; torches exist now); the Stone Seat and its
@@ -718,8 +718,8 @@ open. Not for me. For you." If the house was done before the bunkhouse was seen,
 
 Task **Find a keeper's lamp**: "Get a keeper's lamp from the Old Cut, the pit with the crane. It is behind the Works. The
 inner door opens for keepers only." Hints:
-"Light the lamp by the small door in the bunkhouse. It leads outside. Look for a crane." / "Dig steps into the wall of the pit,
-or build a stair. You need it to come up again, too. Four blocks down are a safe fall." / "Something glows between the fallen stones at the bottom. Dig there."
+"Light the lamp by the small door in the bunkhouse. It leads outside. Look for a crane." / "The steps of planks lead down,
+and up again. They are on the side of the Works. Four blocks down are a safe fall." / "Something glows between the fallen stones at the bottom. Dig there."
 
 Task **Make the ruin a home**: "Close the roof of the old house at the shore. Set a furnace, a chest and a keeper's lamp in it or near the bowl. Then a night's
 sleep there heals you fully." Hints: "Any block makes a roof. Pile a few blocks beside the wall and climb up: from above it is easy. Where you see the
@@ -840,8 +840,10 @@ call them. They stand where it is dark."
 
 Notice at the same moment, once: "It gets dark. Something small is moving near your home."
 
-Notice when a fire at home refuses a rest: "Small feet are too near. Light a ring of torches, eight steps
-round the fire."
+Notice when a fire refuses a rest: "It is too dark 9 steps north-east of the fire. Set a torch there." It names a place where a small one can
+stand, if there is one about eight steps out, one of eight sides and the steps, so each answer leads to one torch (three parties of the test players lit up to eighteen and
+never learned which side was open). If the fire cannot name a place yet: "Small feet are too near. Light a ring of torches, eight steps round
+the fire."
 
 Notice at midnight: "It is midnight, and the fire bowl is cold. It wants a log." Notice when a fire at home is used before the bowl burns: "The fire bowl is cold. Feed it
 first."
@@ -852,9 +854,8 @@ Newest word on the morning after:
 > years. Then she took my key and went away. Now you have it. You have a roof, too. So had she.
 
 Task **Sleep through a night at home**: "Take a log home and sleep at your fire until morning. Small
-ones came out of the Works. At night they stand in every dark corner there." Hints: "They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?" /
-"The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log." / "Set eight torches in a ring, eight steps
-from the fire bowl. Set one more beside the bowl, then use it."
+ones came out of the Works. At night they stand in the dark there. Use the fire at night: it tells you where it needs a light." Hints: "They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?" /
+"The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log." / "Set eight torches in a ring, eight steps from the bowl. Then use the bowl: it tells you where one is missing."
 
 ### Section 10: The Delve
 

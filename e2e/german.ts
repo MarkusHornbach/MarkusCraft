@@ -1,7 +1,8 @@
 // Helpers of the German specs (Language 1b): what a page shows, and whether it fits its boxes.
 import { type Page, expect } from '@playwright/test';
+import type { DarkSpot } from '../src/health/rest';
 import type { Story } from '../src/story/story';
-import type { Text } from '../src/text/text';
+import type { HelpText, Text } from '../src/text/text';
 import { openGame, submit } from './game';
 import { type Speech, langs } from './germanWalk';
 import { NEWEST_TITLE } from '../src/ui/SignPanel';
@@ -133,9 +134,17 @@ export interface StoryPieces {
   rows: { label: string; about: string }[];
 }
 
+/** The longest side and distance a fire names. */
+const FAR_SPOT: DarkSpot = { side: 'nw', steps: 12 };
+
 /** Every German text of a story, by the place that shows it. */
 export function piecesOf(story: Story): StoryPieces {
   const { signs = [], newest = [], triggers, rules, book } = story;
+  const darkAt = rules?.sleep?.says.darkAt;
+  const farDark: HelpText | undefined = darkAt && {
+    en: darkAt.en(FAR_SPOT),
+    de: darkAt.de(FAR_SPOT),
+  };
   const de = (text: Text | undefined): string => text?.de ?? '';
   const says = [
     ...triggers.map((trigger) => trigger.say),
@@ -144,7 +153,8 @@ export function piecesOf(story: Story): StoryPieces {
     rules?.fire?.wake,
     rules?.fire?.near?.say,
     ...Object.values(rules?.death?.says ?? {}),
-    ...Object.values(rules?.sleep?.says ?? {}),
+    ...Object.values({ ...rules?.sleep?.says, darkAt: undefined }),
+    farDark,
     ...(rules?.lessons ?? []).flatMap((row) => row.lines.map((line) => line.text)),
   ];
   const texts = [...signs.flatMap((s) => s.texts.map((v) => ({ title: s.title, ...v })))];

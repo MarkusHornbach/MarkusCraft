@@ -5,6 +5,7 @@ import { quantile } from '../combat/duel';
 import type { PlayerPoint } from '../creatures/brain';
 import { safeLight } from '../enemies/safeLight';
 import { MIDNIGHT_TIME, SLEEP_DARK_STEPS } from '../game/config';
+import type { DarkNear } from '../health/rest';
 import { breakTimeMs } from '../items/hardness';
 import { Item } from '../items/items';
 import { MIDNIGHT, type MidnightValues } from '../story/midnight';
@@ -51,12 +52,16 @@ export interface HomeRunResult {
 }
 
 /** Whether a rest at the bowl is allowed with the world as it is. */
-export function restAllowed(ground: HomeGround, site: HomeSite): boolean {
+export const restAllowed = (ground: HomeGround, site: HomeSite): boolean =>
+  darkNearBowl(ground, site) === false;
+
+/** What keeps a sleeper from a rest at the bowl: nothing, a place, or one not known. */
+export function darkNearBowl(ground: HomeGround, site: HomeSite): DarkNear {
   const [x, y, z] = ground.bowl;
   const sim = simOf(site.world, NIGHT, ground.dark);
   const p: PlayerPoint = { x: x + 1.5, y, z: z + 0.5, id: 1, target: true };
   for (let i = 0; i < 60; i++) sim.tick([p], site.view);
-  return !sim.darkNearFire(x, y, z, SLEEP_DARK_STEPS);
+  return sim.darkPlaceNear(x, y, z, SLEEP_DARK_STEPS);
 }
 
 /** Where a torch stands in a column so far from the bowl. */
