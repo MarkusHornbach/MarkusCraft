@@ -140,11 +140,12 @@ jobs:
           if-no-files-found: ignore
 
   coverage:
-    # Every unit file, the slow ones too, with the 85 % line threshold.
+    # Every unit file, the slow ones too, with the 85 % line threshold. About 28 min; a slow runner
+    # takes 1.7 times as long and was cut off at 40 with every test green (run 51615800158).
     needs: plan
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
         with:
