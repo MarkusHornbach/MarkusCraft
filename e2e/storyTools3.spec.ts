@@ -58,7 +58,7 @@ test('Story 3 H5 AC5.6: two levers open the door, the iron layer appears, a lamp
   expect(await getBlock(page, ...DOOR)).toBe(Block.AIR);
   expect((await getState(page)).flags).toContain('door.open');
   expect(await layer(page, 'iron')).toBe('revealed');
-  // After the task's own notice.
+  // Among the notices of the finished task.
   const notice = page.locator('.progress-notice');
   await expect
     .poll(async () => {

@@ -137,7 +137,7 @@ the values, the Murklings or the bowl. Tests: `src/actions/midnight.test.ts`, `s
 - **A trigger that needs a pull may only speak** (`onlySpeaks`, `triggers.ts`): with no flag to change, its `say` is shown every time. That is "The vault does not answer."
 
 **Keepsakes stay.** `applyAction` refuses every action after which the player and the chests hold less of a keepsake (`Story.keepsakes`), reason `keepsake`. Moving it, a chest and
-placing it are allowed; feeding it to a cell is not. A death takes food, so `checkStory` refuses a keepsake that is food or that a feed takes. Item 277 is the Tor key (stack 1, not placeable).
+placing it are allowed; feeding it to a cell is not. A death takes food, so `checkStory` refuses a keepsake that is food or that a feed takes. Do not choose a block that needs support (a torch) or a tool (stone): broken the ordinary way with a full bag or by hand it can still be lost. Item 277 is the Tor key (stack 1, not placeable).
 
 **Hand lamps.** `Story.handLamps: true`: a burning lamp (block 33) that a player placed, or that stands in an `open` cell for it, comes off at once with the bare hand and goes into the
 bag (`full`: it stays). A lamp of a template elsewhere, and every lamp of an `appearing` block, stays fixed.

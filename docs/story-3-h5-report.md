@@ -98,3 +98,8 @@ One independent review of the whole diff before the pull request: no blocker, tw
 6. **Note: a layer whose condition is an item, a place or the time brings no notice.** Kept: the notice compares flags and progress; written down in the details.
 7. **Note: no controller test pulls a lever, and the notice was tested as a function only.** The browser test reads the notice in the game now. The controller uses the same place input as
    the mouse and the touch button, whose controller tests exist (signs, chests); no new one.
+
+The reviewer read the fixes and the changed room test too: all settled, two more notes.
+
+8. **Note: a placed keepsake that needs support or a tool could still be lost by the ordinary break rules.** Neither the key nor the lamp does. Written down in the details as a rule for choosing one.
+9. **Note: a comment in `e2e/storyTools3.spec.ts` had the order of two notices reversed.** Corrected.
