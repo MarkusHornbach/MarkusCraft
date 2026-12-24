@@ -89,7 +89,7 @@ test-minutes (two workers), a room shard of at most 3 (one worker), at most 8 `e
 **Rebalancing** is a refresh of `e2e/timings.json` (`node scripts/ci/timings.mjs --refresh
 <merged.json>…`); the packing follows it. Time limits per job: `select` 5, `checks` 12, `build`
 10, `e2e` 15 (Playwright stops after 10), `report` 10, `CI result` 5 minutes; nightly suite and
-repeat shards 60 (Playwright stops after 55), `coverage` and `brakes` 40, `perf` 30.
+repeat shards 60 (Playwright stops after 55), `coverage` 75, `brakes` 40, `perf` 30.
 
 ## Waiting for CI in a cloud session
 
