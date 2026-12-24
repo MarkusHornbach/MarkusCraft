@@ -95,31 +95,46 @@ test('Story 3 H10 AC10.7: through the hole one sees seven stones', async ({ page
   });
 });
 
+/** Holds the left button on the eighth stone, long enough for a stone pickaxe. */
+async function digEighth(page: Page): Promise<void> {
+  const [ex, ey, ez] = marker('stones.eighth');
+  await standAndLook(page, [ex, ey, ez + 2], [ex, ey, ez]);
+  await page.mouse.move(480, 270);
+  await page.mouse.down();
+  await step(page, 240);
+  await page.mouse.up();
+  await step(page, 2);
+}
+
+test('Story 3 H10 AC10.7: before anybody was in the vault the eighth stone does not break', async ({
+  page,
+}) => {
+  await open(page, 'story-3-levers');
+  const eighth = marker('stones.eighth');
+  await standAndLook(page, [eighth[0], eighth[1], eighth[2] + 2], eighth);
+  const before = await getBlock(page, ...eighth);
+  expect(before).not.toBe(Block.AIR);
+  await digEighth(page);
+  expect(await getBlock(page, ...eighth)).toBe(before);
+});
+
 test('Story 3 H10 AC10.7: the words in the vault free the eighth stone, and under it lies the key', async ({
   page,
 }) => {
   await open(page, 'story-3-stones');
   const [ex, ey, ez] = marker('stones.eighth');
   const [vx, vy, vz] = marker('far.vault-stone');
-  const digEighth = async (): Promise<void> => {
-    await standAndLook(page, [ex, ey, ez + 2], [ex, ey, ez]);
-    await page.mouse.move(480, 270);
-    await page.mouse.down();
-    await step(page, 240);
-    await page.mouse.up();
-    await step(page, 2);
-  };
-  const before = await getBlock(page, ex, ey, ez);
-  await digEighth();
-  expect(await getBlock(page, ex, ey, ez)).toBe(before);
-
+  // H12: who stands at the hole is told to count, whether it reads the stone or not.
+  await expect(notice(page)).toHaveText(
+    'Somebody cut this hole to look through it. Count what you see.',
+  );
   await standAndLook(page, [vx - 2, vy - 1, vz], [vx, vy, vz]);
   await clickCenter(page, 'right');
   await step(page, 2);
   expect(await flags(page)).toContain('vault.read');
   await page.keyboard.press('Escape');
   await step(page, 2);
-  await digEighth();
+  await digEighth(page);
   expect(await getBlock(page, ex, ey, ez)).toBe(Block.AIR);
 
   // The rest of it as if it were dug too, then down to the chest.
