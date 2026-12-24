@@ -69,15 +69,18 @@ function draw(): WorksPlan {
   // Merrin's stone beside the path, on a foot.
   const [sx, sy, sz] = STONE_CELL;
   k.set([sx, sy - 1, sz], 'S').set([sx, sy, sz], 'I');
-  return k
-    .mark('all', [OX - R - 1, FLOOR, CROWN.z - CROWN.rz], [OX + R + 1, top, STONE_CELL[2]])
-    .mark('inner', [OX - 6, FEET, OZ], [OX + 6, FEET + 2, OZ + 6])
-    .mark('camp', [OX, FEET, OZ + 3])
-    .mark('door', [OX, FEET, HOLLOW.z1 + 1], [OX, FEET + 1, z1])
-    .mark('chest', CHEST_CELL)
-    .mark('lamp', LAMP)
-    .mark('words', STONE_CELL)
-    .mark('entry', [OX, FEET, OZ + R]);
+  return (
+    k
+      .mark('all', [OX - R - 1, FLOOR, CROWN.z - CROWN.rz], [OX + R + 1, top, STONE_CELL[2]])
+      // The closed ground is all of the paving: one that stands on it is in the fight.
+      .mark('inner', [OX - R, FEET, OZ - R], [OX + R, FEET + 2, OZ + R])
+      .mark('camp', [OX, FEET, OZ + 3])
+      .mark('door', [OX, FEET, HOLLOW.z1 + 1], [OX, FEET + 1, z1])
+      .mark('chest', CHEST_CELL)
+      .mark('lamp', LAMP)
+      .mark('words', STONE_CELL)
+      .mark('entry', [OX, FEET, OZ + R])
+  );
 }
 
 const plan = draw();

@@ -1,4 +1,6 @@
 // Story 3's first half, H7: the shore, the Brow, the Stone Seat, ground kept for later, the newest word, the night walkers.
+import { CLEFT_CROSSED } from './works';
+import { campBeatenFlag } from '../flags';
 import { describe, expect, it } from 'vitest';
 import { type Camp, CampPlanner, campPlanner } from '../../creatures/camps';
 import { creatureWorldOf } from '../../creatures/creaturePhysics';
@@ -462,6 +464,11 @@ describe('who lives where', () => {
     expect(shown([])).toEqual([]);
     expect(shown(['home.stage-1'])).toEqual(['animal1', 'animal2']);
     expect(shown(['yard.open'])).toEqual(['coal']);
+    // H8: the camps with either yard, caves and shafts beyond the cleft.
+    expect(shown([campBeatenFlag('count-yard')])).toEqual(['camp']);
+    expect(shown([campBeatenFlag('oak-yard')])).toEqual(['camp']);
+    expect(shown([CLEFT_CROSSED]).sort()).toEqual(['cave', 'shaft']);
+    expect(STORY_3.mapNarrow).toEqual(['undercroft']);
   });
 
   it("the locker holds what the storybook says, and the world's top stays free", () => {

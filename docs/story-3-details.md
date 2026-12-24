@@ -207,7 +207,7 @@ in and be unable to dig out. The gallery's box is cut round one natural shaft an
 
 ## Places 2: the Old Oak, chapter 3, the later places (H8)
 
-**The Old Oak** (`oak.ts`, at `STORY3_OAK`): a paved yard of closed ground (`oak-yard`, floor 66) round a hollow oak, three tier-1 Snarlstumps (`OAK_CAMP`, flag `camp.oak-yard.beaten`, appended
+**The Old Oak** (`oak.ts`, at `STORY3_OAK`): a paved yard, all of it closed ground (`oak-yard`, floor 66), round a hollow oak, three tier-1 Snarlstumps (`OAK_CAMP`, flag `camp.oak-yard.beaten`, appended
 after the other story camps so that the Count Yard stays camp 0), a door of planks between root logs that goes for good when all three are dead at once, the box (8 torches, 4 coal, 3 cooked meat,
 1 salve moss), a lamp on a post and Merrin's stone on the path. Protected for good (`oak-zone`). Markers `oak.door`, `.chest`, `.lamp`, `.words`, `.inner`, `.camp`, `.entry`. It is in no task.
 From the Brow the crown is seen; the lamp itself is behind a tree.

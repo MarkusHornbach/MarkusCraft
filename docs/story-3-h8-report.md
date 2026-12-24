@@ -20,7 +20,7 @@ How it works: `docs/story-3-details.md`, "Places 2".
 | ----- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | AC8.1 | met                    | the trial's checksum as before (`terrainV5.test.ts`)                                                                     |
 | AC8.2 | met, on the crown      | `story3Oak.test.ts`: more than 100 cells of the crown are seen from the Brow; a tree hides the lamp                      |
-| AC8.3 | met                    | `scripts/duelRun.ts --oak`: stone sword 6 % deaths (band 5 to 25), pickaxe 100 % (at least 80)                           |
+| AC8.3 | met                    | `scripts/duelRun.ts --oak`: stone sword 17 % deaths (band 5 to 25), pickaxe 100 % (at least 80)                          |
 | AC8.4 | met                    | `story3Oak.test.ts`, the session test                                                                                    |
 | AC8.5 | met but for one number | `bunkhouse.slow.test.ts`, 10 seeds, every order; tasks exactly 135, level 3 or more; total at least 165, not 180 (below) |
 | AC8.6 | met                    | `bunkhouse.slow.test.ts`, 3 seeds; the guest gets the tasks' points                                                      |
@@ -58,11 +58,16 @@ How it works: `docs/story-3-details.md`, "Places 2".
 
 ## The nightly at the start
 
-`main` (`d004d81`): the latest nightly was green at an older commit, so it was dispatched again: run 51515889585. Its result is read before the merge.
+`main` (`d004d81`): the latest nightly was green at an older commit, so it was dispatched again: run 51515889585, **green**.
 
 ## Feel values chosen as constants
 
 None new: the oak's numbers, the chest and the camp are the plan's; the shapes of the places are in `oak.ts` and `later.ts`.
+
+## The tests of this session
+
+`npm run affected` once: 33 slow and solo unit files and 52 browser tests, green, and every slow test of the repository before that (46 files, 274 tests). It ran beside the review; after the review's
+fixes `npm run check`, `npm run build`, the oak's bot seeds, duels and browser test ran again, and the gate runs the final state.
 
 ## Measured performance
 
@@ -71,6 +76,7 @@ Nothing in a hot path changed.
 ## Known issues
 
 - Wild trees stand close to the wheel tower.
+- The story bot can be caught in a pit it dug beside protected ground; the test's orders avoid it.
 
 ## For the Pi side
 
@@ -85,4 +91,13 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 
 ## Review
 
-To be written.
+One independent review of the whole diff before the pull request: no blocker, one "should fix", four notes.
+
+1. **Should fix: AC8.5's total is asserted at 165, not 180.** Kept, and recorded under "Decisions and deviations" (and in the table). Making the bot craft torches after the yard door was tried again:
+   from the wood the coal comes from it finds no way to the cups. The plan's 180 counts crafts a player makes and the bot does not.
+2. **Note: no run takes the oak before the yard, and none visits the Stone Seat.** Kept. The bot dies in the yard when it comes hurt from the oak (it heals at no fire in between). The oak by itself
+   is played by `story3Oak.test.ts` before any yard; the Stone Seat holds no task and is H7's.
+3. **Note: only the front of the paved yard was closed ground.** Fixed: all of the paving is, so nobody stands on the yard and is left out of the fight. The duels ran again (above). The lab scenario now
+   starts two steps back, before the ground.
+4. **Note: the map changes were mostly untested.** Fixed: `story3.test.ts` checks the camp layer with either yard, caves and shafts after the cleft, and `mapNarrow`.
+5. **Note: coal shows from the yard once its door is open.** Kept: the door opens when the yard's work is done, so no ore shows while it is solved.
