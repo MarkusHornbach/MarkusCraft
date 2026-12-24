@@ -193,12 +193,10 @@ async function group(lab, views, origin = GATE, far = false) {
   if (wanted.length === 0) return;
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  // Test mode ignores the settings and draws 4 chunks: far views run the page as a player opens it.
-  if (far) await page.goto(`http://localhost:4173/?lab=${lab}`);
-  else await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1`);
-  if (far) await page.locator('.play-button:visible').click({ timeout: 60_000 });
+  // Test mode draws 4 chunks unless told otherwise.
+  await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1${far ? '&view=8' : ''}`);
   await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
-  if (!far) await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await page.evaluate((t) => window.__mc.setTime(t), TIME);
   for (const [name, from, to, first, blocks] of views) {
     if (first === 'fed' && !page.fed) page.fed = await page.evaluate(feedBowl, LOG);
