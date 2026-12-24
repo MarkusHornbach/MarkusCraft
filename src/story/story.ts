@@ -109,6 +109,11 @@ export interface Story {
    * `SEEN_RANGE` blocks (the flag `seen.<area>`); absent: always while it is closed.
    */
   readonly outlinesSeen?: true;
+  /**
+   * Story 3 H5: areas in which a player's map shows the area's own outline and nothing else: no
+   * land, no layers, no marks.
+   */
+  readonly mapNarrow?: readonly string[];
   /** Camp 1b: false refuses `rest` and locks the campfire recipe in this story; default true. */
   readonly campfires?: boolean;
   /** Trial 1c: false: played alone only, "Playing together" is not offered; default true. */

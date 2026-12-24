@@ -1,4 +1,5 @@
 // Drawing pieces shared by the radar circle and the Map tab: symbols, hints, arrows. By code.
+import type { RadarEntry } from '../radar/scan';
 import { GUARDED_FRAME, type MapLayer } from '../radar/layers/catalogue';
 
 export function css(colour: number): string {
@@ -17,10 +18,15 @@ export function drawSymbol(
   x: number,
   y: number,
   r: number,
-  guarded = false,
+  entry: Pick<RadarEntry, 'guarded' | 'mark'> = {},
 ): void {
   const kind = layer.symbol;
+  const guarded = entry.guarded === true;
   ctx.beginPath();
+  if (entry.mark) {
+    drawMark(ctx, entry.mark, x, y, r, css(kind.colour), css(kind.rim));
+    return;
+  }
   if (kind.shape === 'flag' || kind.shape === 'pennant') {
     drawFlag(ctx, x, y, r, css(kind.colour), css(kind.rim), kind.shape === 'pennant');
     return;
@@ -517,4 +523,78 @@ export function drawLegendSymbol(
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
+}
+
+/**
+ * Story 3 H5: a story mark that is no pennant, in the marks' colours: a gabled house with its
+ * door, a standing stone with a question mark, the timbered mouth of a mine.
+ */
+function drawMark(
+  ctx: CanvasRenderingContext2D,
+  mark: NonNullable<RadarEntry['mark']>,
+  x: number,
+  y: number,
+  r: number,
+  fill: string,
+  rim: string,
+): void {
+  const poly = (points: readonly (readonly [number, number])[]): void => {
+    ctx.beginPath();
+    points.forEach(([px, py], i) =>
+      i === 0 ? ctx.moveTo(x + px * r, y + py * r) : ctx.lineTo(x + px * r, y + py * r),
+    );
+    ctx.closePath();
+  };
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = rim;
+  ctx.fillStyle = fill;
+  if (mark === 'house') {
+    poly([
+      [0, -1.2],
+      [1.25, -0.1],
+      [0.85, -0.1],
+      [0.85, 1],
+      [-0.85, 1],
+      [-0.85, -0.1],
+      [-1.25, -0.1],
+    ]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rim;
+    ctx.fillRect(x - r * 0.25, y + r * 0.25, r * 0.5, r * 0.75);
+  } else if (mark === 'riddle') {
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.85, y + r * 1.1);
+    ctx.lineTo(x - r * 0.85, y - r * 0.4);
+    ctx.arc(x, y - r * 0.4, r * 0.85, Math.PI, 0);
+    ctx.lineTo(x + r * 0.85, y + r * 1.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rim;
+    ctx.font = `800 ${Math.max(8, Math.round(r * 1.7))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', x, y + r * 0.05);
+  } else {
+    poly([
+      [-0.85, -0.95],
+      [0.85, -0.95],
+      [1.2, 1],
+      [-1.2, 1],
+    ]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rim;
+    poly([
+      [-0.42, -0.4],
+      [0.42, -0.4],
+      [0.6, 1],
+      [-0.6, 1],
+    ]);
+    ctx.fill();
+  }
+  ctx.restore();
 }

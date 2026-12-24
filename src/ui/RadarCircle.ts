@@ -261,7 +261,7 @@ export class RadarCircle {
             overlays.pulse,
           );
         } else {
-          drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, e.guarded === true);
+          drawSymbol(ctx, layer, c + spot.x, c + spot.y, spot.size, e);
         }
       }
     }

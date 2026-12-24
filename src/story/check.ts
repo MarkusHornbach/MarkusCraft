@@ -49,7 +49,7 @@ import { layoutOf } from './baseLayout';
 import { inGround } from '../creatures/ground';
 import { feedCells } from './feeds';
 import { type StoryCamp, campCell, groundOf } from './camps';
-import { markCell } from './mapItems';
+import { MARK_SYMBOLS, markCell } from './mapItems';
 import { layerByKey } from '../radar/layers/catalogue';
 import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
@@ -387,7 +387,7 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
-  for (const field of ['campsKeepOut', 'enemiesKeepOut'] as const) {
+  for (const field of ['campsKeepOut', 'enemiesKeepOut', 'mapNarrow'] as const) {
     for (const id of story[field] ?? []) {
       if (!areaIds.has(id)) errors.push(`${field}: unknown area "${id}"`);
     }
@@ -504,7 +504,7 @@ export function checkStory(story: Story): StoryCheck {
       if (!isFlagName(mark.id)) errors.push(`bad mark id "${mark.id}"`);
       if (ids.has(mark.id)) errors.push(`${where} is listed twice`);
       ids.add(mark.id);
-      if (mark.symbol !== 'flag') errors.push(`${where}: unknown symbol`);
+      if (!MARK_SYMBOLS.includes(mark.symbol)) errors.push(`${where}: unknown symbol`);
       if (!markCell(mark, l)) errors.push(`${where}: unknown marker "${String(mark.at)}"`);
       if (mark.tasks === undefined && mark.reveal === undefined) {
         errors.push(`${where}: needs tasks or a reveal rule`);

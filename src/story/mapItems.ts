@@ -3,10 +3,14 @@ import type { Area, CellBox } from './areas';
 import { type Condition, type ConditionContext, evalCondition } from './conditions';
 import type { StartAt, StoryLayout } from './layout';
 import { seenFlag } from './flags';
+import { NARROW_LAYERS, layersOf } from './mapLayers';
+import type { Story } from './story';
+import type { MapLayer } from '../radar/layers/catalogue';
 import { openChapter } from '../progress/progress';
 
-/** A mark's symbol: a pennant on the map and the circle (one kind now; room for more). */
-export type MarkSymbol = 'flag';
+/** A mark's symbol on the map and the circle: a pennant; Story 3 H5: a house, a riddle, a mine. */
+export const MARK_SYMBOLS = ['flag', 'house', 'riddle', 'mine'] as const;
+export type MarkSymbol = (typeof MARK_SYMBOLS)[number];
 
 /**
  * A story's map mark: shown while `reveal` holds, at a cell or a marker's lowest cell, on
@@ -49,6 +53,8 @@ export interface MarkCell {
   readonly x: number;
   readonly y: number;
   readonly z: number;
+  /** Absent: the pennant. */
+  readonly symbol?: Exclude<MarkSymbol, 'flag'>;
 }
 
 /** A mark's cell, or null for an unknown marker (`checkStory` refuses it). */
@@ -68,7 +74,7 @@ export function marksShown(
   for (const mark of marks) {
     if (!markShown(mark, ctx)) continue;
     const cell = markCell(mark, layout);
-    if (cell) out.push(cell);
+    if (cell) out.push(mark.symbol === 'flag' ? cell : { ...cell, symbol: mark.symbol });
   }
   return out;
 }
@@ -88,6 +94,36 @@ export function protectedBoxes(
     if (area.protect && evalCondition(area.protect, ctx)) out.push(...area.boxes);
   }
   return out;
+}
+
+/** What a story world puts on a player's map. */
+export interface StoryMap {
+  readonly layers: readonly MapLayer[];
+  readonly marks: readonly MarkCell[];
+  readonly zones: readonly CellBox[];
+  /** Story 3 H5: the player is in a place of `mapNarrow`: no land behind the outline. */
+  readonly bare: boolean;
+}
+
+/** The map of a world for the player of `ctx`; without a story the catalogue alone. */
+export function storyMap(
+  story: Story | null | undefined,
+  layout: StoryLayout | null,
+  ctx: ConditionContext,
+): StoryMap {
+  const layers = layersOf(story);
+  if (!story || !layout) return { layers, marks: [], zones: [], bare: false };
+  const narrow = story.mapNarrow?.filter((area) => evalCondition({ inArea: area }, ctx)) ?? [];
+  if (narrow.length > 0) {
+    const zones = layout.areas.filter((a) => narrow.includes(a.id)).flatMap((a) => a.boxes);
+    return { layers: NARROW_LAYERS, marks: [], zones, bare: true };
+  }
+  return {
+    layers,
+    marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
+    zones: protectedBoxes(layout.areas, ctx, story.outlinesSeen),
+    bare: false,
+  };
 }
 
 /** The first shown mark that belongs to `task` (it lists the task), or null. */

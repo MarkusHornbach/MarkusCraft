@@ -75,6 +75,8 @@ export interface RadarStep {
   /** Kit 1b: the story's marks shown now and the boxes protected now (empty elsewhere). */
   marks: readonly MarkCell[];
   zones: readonly CellBox[];
+  /** Story 3 H5: no land behind them. */
+  bare: boolean;
   /** Camp 1b: the bound campfire's cell, or null (no layer entry then). */
   respawn: readonly [number, number, number] | null;
   /** Zoom levels (indices) and "Map symbol size". */
@@ -121,6 +123,8 @@ export interface MapOverlays {
   pulse: number;
   /** Kit 1b: protected footprints (inclusive cells) relative to the feet cell (the map). */
   zones: readonly ZoneRect[];
+  /** Story 3 H5: the map draws no land (a player in a place of `Story.mapNarrow`). */
+  bare: boolean;
 }
 
 /** A protected box's footprint relative to the feet cell, inclusive cells. */
@@ -138,6 +142,7 @@ export const NO_OVERLAYS: MapOverlays = {
   self: true,
   pulse: 0,
   zones: [],
+  bare: false,
 };
 
 export interface RadarCircleEntry extends RadarEntry {
@@ -356,7 +361,8 @@ export class Radar {
         const dx = m.x - this.feet.x;
         const dy = m.y - this.feet.y;
         const dz = m.z - this.feet.z;
-        return { kind: 'marks', dx, dy, dz, dist: Math.hypot(dx, dy, dz), hint: 'none' };
+        const mark = m.symbol ? { mark: m.symbol } : {};
+        return { kind: 'marks', dx, dy, dz, dist: Math.hypot(dx, dy, dz), hint: 'none', ...mark };
       });
       extras.push(...marks.sort((a, b) => a.dist - b.dist));
     }
@@ -384,7 +390,7 @@ export class Radar {
     const key =
       extras.map((e) => `${e.kind}:${e.dx}:${e.dz}:${e.yaw ?? ''}:${e.colour ?? ''}`).join(';') +
       (warn ? `|${Math.round(warn.dist)}:${Math.round(warn.angle * 20)}` : '') +
-      `|${s.zones.map((b) => `${b.from[0]},${b.from[2]},${b.to[0]},${b.to[2]}`).join(';')}` +
+      `|${s.zones.map((b) => `${b.from[0]},${b.from[2]},${b.to[0]},${b.to[2]}`).join(';')}${s.bare ? '|bare' : ''}` +
       `|${this.pulse}`;
     if (this.fullScan && scan === this.lastScanned && key === this.extrasKey) return this.fullScan;
     if (key !== this.extrasKey) {
@@ -416,6 +422,7 @@ export class Radar {
       warning: circle && borders ? borderWarning({ x: s.x, z: s.z }, s.context.spawn, ring) : null,
       self: layers.some((l) => l.key === 'self'),
       pulse: this.pulse / MAP_TARGET_PULSE_PHASES,
+      bare: s.bare,
       zones: layers.some((l) => l.key === 'zones')
         ? s.zones.map((b) => ({
             x0: Math.min(b.from[0], b.to[0]) - this.feet.x,

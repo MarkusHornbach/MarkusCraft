@@ -8,14 +8,15 @@ import { Item } from '../items/items';
 import { RECIPES } from '../items/recipes';
 import { lockedText } from '../progress/view';
 import { recipeUnlocked, unlockText } from '../progress/progress';
-import { MAP_LAYERS } from '../radar/layers/catalogue';
+import { type MapLayer, MAP_LAYERS } from '../radar/layers/catalogue';
 import { flagsMapLine, layerStates } from '../radar/layers/states';
 import { mapContext } from '../testing/mapContext';
 import { toolsRig } from '../testing/toolsSite';
 import { getTerrain } from '../world/generation/terrain';
+import { AreaIndex } from './areas';
 import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
-import { protectedBoxes } from './mapItems';
+import { protectedBoxes, storyMap } from './mapItems';
 import { layersOf } from './mapLayers';
 import { type Story, STORIES, storyTables } from './story';
 import { KIT_TOOLS, KIT_ZONES } from './testStories';
@@ -89,6 +90,47 @@ describe('outlines once seen (H5)', () => {
     const { outlinesSeen: _, ...plain } = KIT_TOOLS;
     const r = toolsRig({ world: toolsRig().world, story: plain as Story });
     expect([...r.session.flags]).toEqual([]);
+  });
+});
+
+describe('what a story puts on the map (H5)', () => {
+  const layout = layoutOf(KIT_TOOLS);
+  const index = new AreaIndex(layout.areas);
+  const ctxAt = (x: number, flags: string[] = []) => ({
+    ...mapContext({ ...GEN5, flags: new Set(flags) }),
+    areas: index,
+    feet: { x, y: 54, z: 0 },
+  });
+  const drawn = (map: { layers: readonly MapLayer[] }, ctx: ReturnType<typeof ctxAt>) =>
+    layerStates(ctx, {}, undefined, map.layers)
+      .filter((l) => l.state !== 'hidden')
+      .map((l) => l.key)
+      .sort();
+
+  it('a place of `mapNarrow` shows its own outline and nothing else', () => {
+    const flags = ['door.open', 'seen.yard-zone'];
+    const out = ctxAt(20, flags);
+    const outside = storyMap(KIT_TOOLS, layout, out);
+    expect(outside.bare).toBe(false);
+    expect(outside.zones).toEqual(layout.areas.find((a) => a.id === 'yard-zone')?.boxes);
+    expect(drawn(outside, out)).toContain('iron');
+    const ctx = { ...ctxAt(30, flags), inRoom: true };
+    const inside = storyMap(KIT_TOOLS, layout, ctx);
+    expect(inside).toMatchObject({ bare: true, marks: [] });
+    expect(inside.zones).toEqual(layout.areas.find((a) => a.id === 'narrow-zone')?.boxes);
+    expect(drawn(inside, ctx)).toEqual(['players', 'self', 'zones']);
+    expect(drawn(inside, { ...ctx, inRoom: false })).toEqual(['self', 'zones']);
+  });
+
+  it('gives a mark its symbol; the pennant stays as it was', () => {
+    const { marks } = storyMap(KIT_TOOLS, layout, ctxAt(0));
+    expect(marks.map((m) => m.symbol)).toEqual(['house', 'riddle', 'mine', undefined]);
+    expect(marks[3]).toEqual({ x: -20, y: 54, z: 20 });
+  });
+
+  it('a world without a story has the catalogue and nothing more', () => {
+    const map = storyMap(null, null, ctxAt(30));
+    expect(map).toEqual({ layers: MAP_LAYERS, marks: [], zones: [], bare: false });
   });
 });
 

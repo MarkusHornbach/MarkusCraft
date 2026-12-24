@@ -2,6 +2,17 @@
 import { MAP_LAYERS, type MapLayer } from '../radar/layers/catalogue';
 import type { Story } from './story';
 
+/** What a narrowed map still draws: the player, the room's others and the place's outline. */
+const NARROW_KEPT: readonly string[] = ['self', 'players', 'zones'];
+
+/** The layers inside a place of `Story.mapNarrow`: its outline and who is there, nothing else. */
+export const NARROW_LAYERS: readonly MapLayer[] = MAP_LAYERS.map((l) => {
+  const { forced, ...plain } = l;
+  if (l.key === 'zones') return { ...plain, reveal: { always: true }, forced: { always: true } };
+  if (!NARROW_KEPT.includes(l.key)) return { ...plain, reveal: { not: { always: true } } };
+  return forced ? { ...plain, forced } : l;
+});
+
 const cache = new WeakMap<Story, readonly MapLayer[]>();
 
 /**

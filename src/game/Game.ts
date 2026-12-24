@@ -1,11 +1,5 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
-import {
-  type MarkCell,
-  hasBoundMark,
-  marksShown,
-  protectedBoxes,
-  taskMarkCell,
-} from '../story/mapItems';
+import { hasBoundMark, storyMap, taskMarkCell } from '../story/mapItems';
 import { emptySockets, siteCount, siteOf } from '../story/buildSites';
 import { ghostCells } from '../story/ghosts';
 import { directionText, siteCountText, trackerExtras } from '../progress/guideMap';
@@ -218,7 +212,7 @@ import {
   type MapDev,
 } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
-import { AreaIndex, type CellBox } from '../story/areas';
+import { AreaIndex } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { inBox, outlinedAreas } from '../story/areas';
 import { layersOf } from '../story/mapLayers';
@@ -4491,6 +4485,7 @@ export class Game {
     }
     const p = this.player;
     const wide = this.bench?.runner.wideRadar ?? false;
+    const context = this.mapContext();
     this.radar.step({
       world: this.world,
       x: p.x,
@@ -4499,8 +4494,7 @@ export class Game {
       yaw: p.yaw,
       step: this.simSteps,
       circle: this.radarCircleWanted(),
-      context: this.mapContext(),
-      layers: layersOf(this.story),
+      context,
       toggles: this.settings.mapLayers,
       dev: wide ? BENCH_MAP_DEV : this.lab ? this.mapDev : NO_DEV,
       focus: this.radarFocusKey,
@@ -4509,20 +4503,8 @@ export class Game {
       symbolSize: this.settings.mapSymbolSize,
       players: this.radarPlayers(),
       respawn: this.session.record.respawn,
-      ...this.storyMapItems(),
+      ...storyMap(this.story, this.story ? layoutOf(this.story) : null, context),
     });
-  }
-
-  /** Kit 1b: the story's marks shown now and the boxes protected now, for the map. */
-  private storyMapItems(): { marks: MarkCell[]; zones: CellBox[] } {
-    const story = this.story;
-    if (!story) return { marks: [], zones: [] };
-    const ctx = this.mapContext();
-    const layout = layoutOf(story);
-    return {
-      marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
-      zones: protectedBoxes(layout.areas, ctx, story.outlinesSeen),
-    };
   }
 
   /**

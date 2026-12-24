@@ -1216,7 +1216,8 @@ const LATER_TOOLS: readonly number[] = [Item.IRON_PICKAXE, Item.IRON_AXE, Item.I
  * is up, and says so when it is not. The Tor key in a chest (`yard.store`), an empty chest
  * (`yard.own`), a lamp that comes off by hand (`yard.loose`), a cell that takes it (`yard.cup`)
  * and one that never comes off (`yard.fixed`). The iron layer comes with the open door, outlines
- * once seen, no natural enemy within 400 blocks, iron tools "later in the story".
+ * once seen, a narrow map in `narrow-zone`, the four mark
+ * symbols, no natural enemy within 400 blocks, iron tools "later in the story".
  */
 export const KIT_TOOLS: Story = {
   id: 'kit-tools',
@@ -1254,8 +1255,17 @@ export const KIT_TOOLS: Story = {
       protect: { always: true },
       secret: true,
     },
+    // Inside it the map narrows to its outline.
+    { id: 'narrow-zone', boxes: [{ from: [28, 40, -5], to: [36, 90, 5] }] },
   ],
   outlinesSeen: true,
+  mapNarrow: ['narrow-zone'],
+  marks: [
+    { id: 'house', at: [20, 54, -20], symbol: 'house', reveal: { always: true } },
+    { id: 'riddle', at: [0, 54, -20], symbol: 'riddle', reveal: { always: true } },
+    { id: 'mine', at: [-20, 54, -20], symbol: 'mine', reveal: { always: true } },
+    { id: 'flag', at: [-20, 54, 20], symbol: 'flag', reveal: { always: true } },
+  ],
   mapLayers: { iron: { flag: 'door.open' } },
   chests: [{ id: 'store', at: 'yard.store', items: [{ item: Item.TOR_KEY, count: 1 }] }],
   keepsakes: [{ item: Item.TOR_KEY, chest: 'store' }],
