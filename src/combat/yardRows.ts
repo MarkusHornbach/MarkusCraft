@@ -80,3 +80,15 @@ export const TRIAL_ROWS: readonly BandRow[] = [
     },
   ),
 ];
+
+/** Story 3 H8 AC8.3: the Old Oak, three stumps, careful, no food. */
+const oak = (id: string, label: string, weapon: number, deaths: [number, number]): BandRow => ({
+  ...row(id, label, weapon, deaths),
+  label: `Old Oak, three stumps, ${label}, careful, no food`,
+  spec: { ...row(id, label, weapon, deaths).spec, count: 3, site: 'oak' },
+});
+
+export const OAK_ROWS: readonly BandRow[] = [
+  oak('K1', 'stone sword', Item.STONE_SWORD, [5, 25]),
+  oak('K2', 'pickaxe', Item.STONE_PICKAXE, [80, 100]),
+];

@@ -33,7 +33,7 @@ import { maxHealthOf } from '../health/maxHealth';
 import { LEVELS } from '../progress/tables';
 import type { StoryRules } from '../story/rules';
 import { ARENA_G, arenaWorld } from './arenaWorld';
-import { yardSite } from './yardWorld';
+import { type DuelPlace, yardSite } from './yardWorld';
 import {
   type FightMemory,
   type FightMove,
@@ -59,7 +59,7 @@ export interface DuelSpec {
    * Trial 1b: `yard`: the real Count Yard of Story 3 with its closed ground, which the player
    * does not leave; absent: the open arena (snarl) or a chamber (crag).
    */
-  site?: 'yard';
+  site?: DuelPlace;
   /** Trial 1b: the player's health at the start (absent: `HEALTH_MAX`). */
   health?: number;
   /** Trial 1b: the story rules of the fight, on the yard only (absent: the adventure's). */
@@ -146,9 +146,12 @@ function snarlPlace(tier: 1 | 2, count: number, rng: () => number): Place {
 
 /** Trial 1b: the player steps in through the gateway, a little off its middle (seeded). */
 function yardPlace(spec: DuelSpec, count: number, rng: () => number): Place {
-  const site = yardSite(spec.tier, count, spec.rules);
-  const { gate } = site;
-  const start = { x: gate.x + 0.5, y: gate.y, z: gate.z + 0.5 + (rng() * 2 - 1) };
+  const site = yardSite(spec.tier, count, spec.rules, spec.site);
+  const { gate, centre } = site;
+  // A little off the middle of the way in, sideways.
+  const off = rng() * 2 - 1;
+  const across = gate.z === centre.z ? { x: 0, z: off } : { x: off, z: 0 };
+  const start = { x: gate.x + 0.5 + across.x, y: gate.y, z: gate.z + 0.5 + across.z };
   return { ...site, start };
 }
 
@@ -272,7 +275,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
   const place =
     spec.foe === 'crag'
       ? cragPlace(spec.tier)
-      : spec.site === 'yard'
+      : spec.site
         ? yardPlace(spec, count, v.rng)
         : snarlPlace(spec.tier, count, v.rng);
   const health = spec.health ?? HEALTH_MAX;
