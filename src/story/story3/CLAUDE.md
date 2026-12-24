@@ -20,7 +20,7 @@ The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-detai
 - **The full story** (`story-3`, unlisted; H7: `docs/story-3-details.md`, "Places 1"): `story3.ts`, `book.ts` (chapters,
   tasks, unlocks), `worksTasks.ts` (shared with the trial), `voicesHalf1.ts` (texts, flags, newest words), `shore.ts`,
   `brow.ts` (Brow, Stone Seat, way stones), `reserved.ts` (ground for the second half), `calm.ts` (no natural enemies);
-  `story3.test.ts`, helper `src/testing/landSite.ts`. H8: `oak.ts` (the Old Oak) and `later.ts` (wheel tower, court, broken road, road posts). H9 (chapter 4): `keeperHouse.ts` (small and inner door, home stage 2), `voicesHouse.ts`, `oldCut.ts` (the pit, the lamps), `thornHeart.ts`; the Works of the full story: `drawWorks(true)`. Places outside are drawn in world cells (`WorksPlan`, origin `[0, 0]`).
+  `story3.test.ts`, helper `src/testing/landSite.ts`. H8: `oak.ts` (the Old Oak) and `later.ts` (wheel tower, court, broken road, road posts). H9 (chapter 4): `keeperHouse.ts` (small and inner door, home stage 2), `voicesHouse.ts`, `oldCut.ts` (the pit, the lamps), `thornHeart.ts`. H10 (chapters 5, 6): `farYard.ts`, `leverHouse.ts`, `eightStones.ts` (path, ring, cellar; one line of sight), `voicesLevers.ts`; the Works of the full story: `drawWorks(true)`. Places outside are drawn in world cells (`WorksPlan`, origin `[0, 0]`).
 
 ## By eye (1h)
 

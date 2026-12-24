@@ -244,3 +244,27 @@ mark. `thorn.seen` (somebody stood in the clearing) ends the word that points th
 
 **The bot:** `cover` (a roof of planks from below), `digToChest` (a keepsake whose chest no walk reaches: down from the land above it, up again). `src/testing/wanderer.ts` plays to the bunkhouse in
 every order. Tests: `keeperHouse.test.ts`, `oldCut.test.ts`, `src/net/lampsNet.test.ts`, `src/bot/house.slow.test.ts`, `e2e/story3Home.spec.ts`; lab scenarios `story-3-pit`, `story-3-house`.
+
+## Places 4: the far yard, the Lever House, the Eight Stones, chapters 5 and 6 (H10)
+
+**The far yard** (`farYard.ts`, second template `far` of the Works; markers `far.*`): from the bunkhouse's back wall to x 198, 24 deep and 30 wide, floor 51, walls 10 high, foundation stone below; closed as the
+Works are (`yard-zone`). `drawWorks(true)` calls `drawFarYard` on the Works' own plan too, so the two templates meet without a seam and the trial's drawing stays byte for byte. `FIVE_WORKS`: centre,
+front, `warm`, `mouthBehind` (the glass oven). A warm fire is emberglass behind the mouth at eye height. The asking lever is `works.asking`.
+
+**The Lever House** (`leverHouse.ts`): levers `far.lever-<wood|clay|stone|glass|iron>` from left to right, each on its material, plain levers that stay; the asking lever springs back. `vault-open`: the five
+stand as their works are and somebody pulls it; `vault-silent` says "The vault does not answer." at every other pull. `vault.open` takes away the vault's door and the back door (`far.back-door`) for good.
+Merrin's stone in the vault sets `vault.read`. The hole: `far.hole`, one block wide through three, at eye height above `far.eye`.
+
+**The Eight Stones** (`eightStones.ts`, template `stones`, world cells): the path (floor 50 to 51), the lawn (floor 50, so three lower than the land), the ring. `STONES`: the columns were searched so that from
+the hole seven are seen with a gap between each two and the last (the eighth) is exactly behind the first. **Move no stone, and build nothing between the hole and the ring, without
+`eightStones.test.ts`.** `FELLED` are the wild trees that hung over it. Areas: `stones-zone` and `stones-ring` closed for good, `stones-eighth` (the eighth and its slab) until `vault.read`; the last two are
+`secret`, the map draws no outline of them. All eight stones are drawn on the map alike, as land.
+
+**The cellar** lies under the lawn's middle, a stair of one block a step leads down from the slab; lit by emberglass. Its chest `cellar` holds the Tor key (a keepsake: it comes back to this chest) and 4
+emberglass. `key.found` is set when somebody has carried the key once, for good; then the mark `eight-stones` shows.
+
+**Book:** chapter 1005 (task 1501, 35 points), 1006 (task 1601, 45 points): 285 with the key, level 5. Texts and newest words: `voicesLevers.ts`.
+
+**The bot:** `openGround` (ground closed until a flag: makes the flag, digs it out, takes the keepsake behind it); a story bot alone knows the story's levers now. `src/testing/keeper.ts` (`Keeper`):
+`playToDoor`, `playToKey`. Tests: `farYard.test.ts`, `eightStones.test.ts`, `farBuilt.slow.test.ts` (helper `src/testing/farSite.ts`), `src/net/keyNet.test.ts`, `src/bot/key.slow.test.ts`,
+`e2e/story3Levers.spec.ts`; lab scenarios `story-3-levers`, `story-3-stones`, `story-3-key` (at home with the key, afternoon).

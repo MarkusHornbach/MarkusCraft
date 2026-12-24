@@ -735,6 +735,7 @@ cannot be thrown away, so none is ever lost.
 - **Costs and gives.** A thought and a walk. Gives no key, and the turn of the tale: the stone in the vault. A small chest: 2
   salve moss.
 - **State.** Level 4, 26 health, full after a night at home.
+- **As built** (H10): the levers stand from left to right in the slate's order; the way from them to the asking lever and back is about 55 steps.
 - **Pace.** Short and strange. The search that follows is calm too, outdoors.
 
 Slate at the Lever House:
@@ -778,7 +779,7 @@ Stone in the cellar, beside the chest with the key:
 > below is dark and they are quick. Stone needs two cuts, iron one. Iron lies under the wheel tower.
 > A sword's grip is heartwood: the stumps carry it.
 
-**In the first half alone** the last four sentences are: "If you must, not now: the Hall below is dark, they are quick, and stone needs two cuts." Nobody
+**In the first half alone** the last four sentences are: "If you must, not now. The Hall below is dark, they are quick, and stone needs two cuts." Nobody
 is sent to iron that is not there yet.
 
 Small stone on the chest: "My glass burns like a torch and sits in any wall. They go where people sleep. M."
