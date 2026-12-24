@@ -65,6 +65,13 @@ const UNDERCROFT = {
   ],
 } as const;
 
+/** Story 3 H9: the flags of a player who stood in the bunkhouse and lit the small door's lamp. */
+const BEHIND_THE_CLEFT = [
+  ...['bowl.fed', 'bowl.morning', 'home.stage-1', 'brow.seen', 'torch.seen'],
+  ...['camp.count-yard.beaten', 'yard.open', 'walk.span-1', 'walk.span-2', 'cleft.crossed'],
+  'small-door.open',
+];
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -879,6 +886,50 @@ export const SCENARIOS: readonly Scenario[] = [
     inventory: [
       { item: Item.STONE_SWORD, count: 1 },
       { item: Item.COOKED_MEAT, count: 3 },
+    ],
+  },
+  {
+    id: 'story-3-pit',
+    name: 'The Old Cut',
+    line: 'Get down into the pit, find what glows, and get out again',
+    // Story 3 H9: on the pit's edge beside Merrin's stone, as a player comes from the small door.
+    story: 'story-3',
+    anchor: { marker: 'cut.words' },
+    stand: { x: -1, y: -1, z: 3 },
+    look: { x: 15, y: -14, z: 6 },
+    book: { openChapter: 1004 },
+    flags: BEHIND_THE_CLEFT,
+    inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 4 },
+      { item: Block.STONE, count: 10 },
+    ],
+  },
+  {
+    id: 'story-3-house',
+    name: "A keeper's house",
+    line: 'Close the last hole in the roof: far away a door opens',
+    // Story 3 H9: in the old house; furnace, chest and lamp stand, 26 of the 27 roof cells it needs.
+    story: 'story-3',
+    anchor: { marker: 'shore.floor' },
+    stand: { x: 2, y: 0, z: 2 },
+    look: { x: 2, y: 3, z: 4 },
+    book: { openChapter: 1004 },
+    flags: BEHIND_THE_CLEFT,
+    blocks: [
+      { at: { x: 5, y: 3, z: 0 }, block: Block.PLANKS },
+      { from: { x: 3, y: 3, z: 1 }, to: { x: 5, y: 3, z: 1 }, block: Block.PLANKS },
+      { from: { x: 2, y: 3, z: 2 }, to: { x: 5, y: 3, z: 2 }, block: Block.PLANKS },
+      { from: { x: 0, y: 3, z: 3 }, to: { x: 5, y: 3, z: 3 }, block: Block.PLANKS },
+      { from: { x: 0, y: 3, z: 4 }, to: { x: 1, y: 3, z: 4 }, block: Block.PLANKS },
+      { at: { x: 0, y: 0, z: 0 }, block: Block.FURNACE },
+      { at: { x: 1, y: 0, z: 0 }, block: Block.CHEST },
+      { at: { x: 5, y: 0, z: 0 }, block: Block.KEEPERS_LAMP_LIT },
+    ],
+    inventory: [
+      { item: Block.PLANKS, count: 8 },
+      { item: Item.STONE_AXE, count: 1 },
     ],
   },
   {

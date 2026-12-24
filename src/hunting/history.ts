@@ -60,17 +60,19 @@ export class PositionHistory {
     box.x = c.x;
     box.y = c.y;
     box.z = c.z;
-    if (distanceToBox(eye.x, eye.y, eye.z, box) <= reach) return true;
     const slot = this.index.get(c);
-    if (slot === undefined) return false;
-    for (let back = 0; back <= HIT_REWIND_TICKS; back++) {
-      const t = sim.ticks - back;
-      if (t < c.bornTick || t < 0) break;
-      const e = slot * RING + (t % RING);
-      if (this.ticks[e] !== t) continue;
-      box.x = this.pos[e * 3];
-      box.y = this.pos[e * 3 + 1];
-      box.z = this.pos[e * 3 + 2];
+    // First where it is now, then the kept ticks. One call of `distanceToBox` only: with two the
+    // compiler no longer inlines both, and every query allocates a boxed number.
+    for (let back = -1; back <= HIT_REWIND_TICKS; back++) {
+      if (back >= 0) {
+        const t = sim.ticks - back;
+        if (slot === undefined || t < c.bornTick || t < 0) break;
+        const e = slot * RING + (t % RING);
+        if (this.ticks[e] !== t) continue;
+        box.x = this.pos[e * 3];
+        box.y = this.pos[e * 3 + 1];
+        box.z = this.pos[e * 3 + 2];
+      }
       if (distanceToBox(eye.x, eye.y, eye.z, box) <= reach) return true;
     }
     return false;

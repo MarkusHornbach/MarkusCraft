@@ -3,11 +3,21 @@ import { RECIPES } from '../../items/recipes';
 import type { Unlock } from '../../progress/tables';
 import type { StoryBook, StoryUnlocks } from '../story';
 import { BOWL_FED, BROW_SEEN, HOME_STAGE_1 } from './voicesHalf1';
+import { HOME_STAGE_2, LAMP_FOUND } from './keeperHouse';
+import { HOUSE_CHAPTER } from './voicesHouse';
 import { CLEFT_TASK, YARD_DOOR_TASK } from './worksTasks';
 
 /** Chapter n of the storybook is 1000 + n, its k-th task 1000 + 100 n + k: later chapters move none. */
-export const CHAPTER = { awake: 1001, valley: 1002, works: 1003 } as const;
-export const TASK = { bowl: 1101, brow: 1201, place: 1202, yardDoor: 1203, cleft: 1301 } as const;
+export const CHAPTER = { awake: 1001, valley: 1002, works: 1003, house: HOUSE_CHAPTER } as const;
+export const TASK = {
+  bowl: 1101,
+  brow: 1201,
+  place: 1202,
+  yardDoor: 1203,
+  cleft: 1301,
+  lamp: 1401,
+  house: 1402,
+} as const;
 
 export const HALF1_BOOK: StoryBook = {
   chapters: [
@@ -33,6 +43,14 @@ export const HALF1_BOOK: StoryBook = {
       intro: {
         en: "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here.",
         de: 'Der Hof der Hüter. Der Writer kennt hier jede Platte und jede Lampe. Was sonst hier geschrieben steht, weiß er nicht.',
+      },
+    },
+    {
+      id: CHAPTER.house,
+      title: { en: "A keeper's house", de: 'Das Haus eines Hüters' },
+      intro: {
+        en: 'The door behind the five beds opens for keepers only. It asks for a roof and a lamp at the old house by the shore. The land is open: take your time.',
+        de: 'Die Tür hinter den fünf Betten öffnet sich nur für Hüter. Sie will ein Dach und eine Lampe am alten Haus beim Ufer. Das Land steht dir offen: Lass dir Zeit.',
       },
     },
   ],
@@ -123,6 +141,62 @@ export const HALF1_BOOK: StoryBook = {
     },
     { id: TASK.yardDoor, chapter: CHAPTER.valley, ...YARD_DOOR_TASK },
     { id: TASK.cleft, chapter: CHAPTER.works, ...CLEFT_TASK },
+    {
+      id: TASK.lamp,
+      chapter: CHAPTER.house,
+      label: { en: "Find a keeper's lamp", de: 'Eine Hüterlampe finden' },
+      type: 'flag',
+      target: 0,
+      count: 1,
+      xp: 10,
+      flag: LAMP_FOUND,
+      about: {
+        en: "Get a keeper's lamp from the Old Cut, the pit with the crane. It is behind the Works. The inner door opens for keepers only.",
+        de: 'Hol eine Hüterlampe aus dem Old Cut, der Grube mit dem Kran. Sie liegt hinter den Works. Die innere Tür öffnet sich nur für Hüter.',
+      },
+      hints: [
+        {
+          en: 'Light the lamp by the small door in the bunkhouse. It leads outside. Look for a crane.',
+          de: 'Zünde die Lampe bei der kleinen Tür im Schlafhaus an. Die Tür führt nach draußen. Such nach einem Kran.',
+        },
+        {
+          en: 'Dig steps into the wall of the pit, or build a stair. Four blocks down are a safe fall.',
+          de: 'Grab Stufen in die Wand der Grube oder bau eine Treppe. Vier Blöcke tief kannst du ohne Schaden fallen.',
+        },
+        {
+          en: 'Something glows between the fallen stones at the bottom. Dig there.',
+          de: 'Ganz unten leuchtet etwas zwischen den gestürzten Steinen. Grab dort.',
+        },
+      ],
+    },
+    {
+      id: TASK.house,
+      chapter: CHAPTER.house,
+      label: { en: 'Make the ruin a home', de: 'Aus der Ruine ein Zuhause machen' },
+      type: 'flag',
+      target: 0,
+      count: 1,
+      xp: 15,
+      flag: HOME_STAGE_2,
+      about: {
+        en: "Close the roof of the old house at the shore. Set a furnace, a chest and a keeper's lamp in it or near the bowl. Then a night's sleep there heals you fully.",
+        de: 'Schließ das Dach des alten Hauses am Ufer. Stell einen Ofen, eine Truhe und eine Hüterlampe hinein oder nahe an die Schale. Dann heilt dich eine Nacht Schlaf dort ganz.',
+      },
+      hints: [
+        {
+          en: 'Any block makes a roof. Look up inside the old house: where you see the sky, a block is missing.',
+          de: 'Jeder Block taugt als Dach. Schau im alten Haus nach oben: Wo du den Himmel siehst, fehlt ein Block.',
+        },
+        {
+          en: 'Furnace, chest and lamp may stand in the house or near the fire bowl.',
+          de: 'Ofen, Truhe und Lampe dürfen im Haus oder nahe bei der Feuerschale stehen.',
+        },
+        {
+          en: 'The door in the Works opens by itself. Go back through the small door of the bunkhouse.',
+          de: 'Die Tür in den Works öffnet sich von selbst. Geh durch die kleine Tür des Schlafhauses zurück.',
+        },
+      ],
+    },
   ],
 };
 

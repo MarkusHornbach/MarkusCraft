@@ -320,10 +320,10 @@ hold:
 Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
-| Part                | Plan                          | Report                                | Before changing                                                                                                                                      |
-| ------------------- | ----------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chain 1             | –                             | `docs/chain-1-report.md`              | the skill `implement-plan`, `unseen` players, the deferred rule                                                                                      |
-| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h8-` | H1: rooms, keepsakes; H2: dark in rooms; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak (`docs/story-3-details.md`) |
+| Part                | Plan                          | Report                                | Before changing                                                                                                                                                 |
+| ------------------- | ----------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chain 1             | –                             | `docs/chain-1-report.md`              | the skill `implement-plan`, `unseen` players, the deferred rule                                                                                                 |
+| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h9-` | H1: rooms, keepsakes; H2: dark in rooms; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house (`docs/story-3-details.md`) |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open

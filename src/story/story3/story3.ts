@@ -1,11 +1,5 @@
 // Story 3, "The Second Hand" (`story-3`, H7): the first half, put together from its places. Not listed before H13.
-import {
-  HOME_MURKLINGS,
-  STORY3_DUSK,
-  STORY3_NIGHT,
-  STORY3_ROOF_CELLS,
-  STORY3_ROOF_UP,
-} from '../../game/config';
+import { HOME_MURKLINGS, STORY3_DUSK, STORY3_NIGHT } from '../../game/config';
 import { SpeciesId } from '../../creatures/species';
 import { Item } from '../../items/items';
 import { Block } from '../../world/blocks';
@@ -21,7 +15,18 @@ import type { Trigger } from '../triggers';
 import { HALF1_BOOK, HALF1_UNLOCKS } from './book';
 import { BROW_AREAS, LOOKOUT_PLACEMENTS } from './brow';
 import { CALM_AREA } from './calm';
+import {
+  FULL_WORKS_AREAS,
+  HOME_STAGE_2,
+  HOME_WHOLE,
+  HOUSE_APPEARING,
+  HOUSE_TRIGGERS,
+  SLEPT_KEEPER,
+  SLEPT_WHOLE,
+} from './keeperHouse';
+import { FULL_WORKS_PLACEMENT } from './lampWalk';
 import { LATER_AREAS, LATER_PLACEMENTS } from './later';
+import { CUT_AREAS, CUT_CHESTS, CUT_KEEPSAKES, CUT_MARK, CUT_PLACEMENT } from './oldCut';
 import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import { RESERVED_AREAS, RESERVED_IDS } from './reserved';
@@ -39,12 +44,18 @@ import {
   OAK_BEATEN,
   TORCH_SEEN,
 } from './voicesHalf1';
+import {
+  THORN_AREAS,
+  THORN_CAMP,
+  THORN_CHESTS,
+  THORN_PLACEMENT,
+  THORN_TRIGGERS,
+} from './thornHeart';
 import { FULL_WAYGATE_PLACEMENT } from './waygate';
 import {
   CLEFT_CROSSED,
   SKETCH_MARKS,
   WORKS_APPEARING,
-  WORKS_AREAS,
   WORKS_CAMPS,
   WORKS_DARK,
   WORKS_PLACEMENTS,
@@ -64,15 +75,6 @@ export const HOME_SLEPT = 'home.slept';
 const NIGHT: Condition = { time: [STORY3_NIGHT, 0] };
 const DAY: Condition = { time: [0, STORY3_NIGHT] };
 const NEVER: Condition = { not: { always: true } };
-
-/** Home stage 2 without its lamp: here a night's sleep makes whole. */
-export const HOME_WHOLE: Condition = {
-  all: [
-    { covered: 'shore.floor', atLeast: STORY3_ROOF_CELLS, up: STORY3_ROOF_UP },
-    { blockIn: 'home', block: Block.FURNACE },
-    { blockIn: 'home', block: Block.CHEST },
-  ],
-};
 
 const TRIGGERS: readonly Trigger[] = [
   { id: 'nightfall', when: NIGHT, set: [NIGHT_NOW] },
@@ -100,6 +102,8 @@ const TRIGGERS: readonly Trigger[] = [
   { id: 'torch-seen', when: { hasItem: Block.TORCH }, set: [TORCH_SEEN], once: true },
   // H11 puts the key here.
   { id: 'home-haunted', when: NEVER, set: [HOME_HAUNTED], once: true },
+  ...HOUSE_TRIGGERS,
+  ...THORN_TRIGGERS,
   // The trial's words at dusk, said only to who is there: at the shore they would be used up.
   ...WORKS_TRIGGERS.map((t): Trigger =>
     t.id !== 'dusk'
@@ -162,7 +166,11 @@ const RULES: StoryRules = {
     ...STORY3_SLEEP,
     home: 'home',
     full: HOME_WHOLE,
-    marks: [{ when: { flag: HOME_HAUNTED }, sets: [HOME_SLEPT] }],
+    marks: [
+      { when: { flag: HOME_HAUNTED }, sets: [HOME_SLEPT] },
+      { when: HOME_WHOLE, sets: [SLEPT_WHOLE] },
+      { when: { all: [HOME_WHOLE, { flag: HOME_STAGE_2 }] }, sets: [SLEPT_KEEPER] },
+    ],
     midnight: { when: { all: [{ flag: HOME_HAUNTED }, { not: { flag: HOME_SLEPT } }] } },
     says: {
       ...STORY3_SLEEP.says,
@@ -186,6 +194,9 @@ const RULES: StoryRules = {
   },
 };
 
+/** What the full story has instead of the trial's places, by the same ids. */
+const FULL_PLACEMENTS = [FULL_WAYGATE_PLACEMENT, FULL_WORKS_PLACEMENT];
+
 export const STORY_3: Story = {
   id: 'story-3',
   name: { en: 'The Second Hand', de: 'Die zweite Hand' },
@@ -205,37 +216,46 @@ export const STORY_3: Story = {
   // At the water's edge, looking at the bowl, the slate and the old house.
   start: { at: 'shore.start', yaw: 0 },
   placements: [
-    ...WORKS_PLACEMENTS.map((p) => (p.id === 'gate' ? FULL_WAYGATE_PLACEMENT : p)),
+    ...WORKS_PLACEMENTS.map((p) => FULL_PLACEMENTS.find((full) => full.id === p.id) ?? p),
     ...OUTSIDE_PLACEMENTS,
     SHORE_PLACEMENT,
     ...LOOKOUT_PLACEMENTS,
     OAK_PLACEMENT,
     ...LATER_PLACEMENTS,
+    CUT_PLACEMENT,
+    THORN_PLACEMENT,
   ],
   areas: [
-    ...WORKS_AREAS,
+    ...FULL_WORKS_AREAS,
     ...SHORE_AREAS,
     ...BROW_AREAS,
     ...OAK_AREAS,
     ...LATER_AREAS,
+    ...CUT_AREAS,
+    ...THORN_AREAS,
     ...RESERVED_AREAS,
     CALM_AREA,
   ],
   filled: RESERVED_IDS,
   triggers: TRIGGERS,
-  appearing: [...WORKS_APPEARING, ...APPEARING, ...OAK_APPEARING],
+  appearing: [...WORKS_APPEARING, ...APPEARING, ...OAK_APPEARING, ...HOUSE_APPEARING],
   feeds: FEEDS,
   chests: [
     { id: 'larder', at: 'gate.larder', items: [{ item: Item.COOKED_MEAT, count: 2 }] },
     ...SHORE_CHESTS,
     ...OAK_CHESTS,
+    ...CUT_CHESTS,
+    ...THORN_CHESTS,
   ],
   // The yard's camp stays the first: its ids and the duels go by the index.
-  camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS, NIGHT_WALKERS, OAK_CAMP],
+  camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS, NIGHT_WALKERS, OAK_CAMP, THORN_CAMP],
   dark: [...WORKS_DARK, HOME_NIGHT],
   signs: HALF1_SIGNS,
   newest: HALF1_NEWEST,
-  marks: SKETCH_MARKS,
+  marks: [...SKETCH_MARKS, CUT_MARK],
+  // A keeper's lamp is set down and taken again by hand, and never lost.
+  handLamps: true,
+  keepsakes: CUT_KEEPSAKES,
   outlinesSeen: true,
   // Below the cleft the map shows only the Undercroft itself.
   mapNarrow: ['undercroft'],
