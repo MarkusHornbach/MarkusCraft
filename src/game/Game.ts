@@ -210,11 +210,18 @@ import {
   unlockText,
 } from '../progress/progress';
 import { layerByKey } from '../radar/layers/catalogue';
-import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
+import {
+  flagsMapLine,
+  focusOf,
+  NO_DEV,
+  progressMapLine,
+  type MapDev,
+} from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex, type CellBox } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
-import { inBox } from '../story/areas';
+import { inBox, outlinedAreas } from '../story/areas';
+import { layersOf } from '../story/mapLayers';
 import { layoutOf } from '../story/baseLayout';
 import { type StoryFeed, feedCells } from '../story/feeds';
 import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
@@ -2863,6 +2870,7 @@ export class Game {
       ...(story.feeds ? { feeds: story.feeds } : {}),
       ...(story.levers ? { levers: story.levers } : {}),
       ...(story.handLamps ? { handLamps: story.handLamps } : {}),
+      ...(story.outlinesSeen ? { outlined: outlinedAreas(layoutOf(story).areas) } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
       ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
@@ -2915,7 +2923,9 @@ export class Game {
     // Story 3 H4: the bowl burns again: the notice that it is cold goes at once.
     if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG))
       this.padNotice.reset();
+    const flagsBefore = this.flags;
     this.flags = flags;
+    this.noteMapFlags(flagsBefore);
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
     const say = said[said.length - 1];
@@ -2928,6 +2938,16 @@ export class Game {
     // A guest's world is never saved; the room's host holds its camps (decision 10).
     if (this.mp.role !== 'guest') this.markMetaDirty();
     this.syncStoryCamps();
+  }
+
+  /** Story 3 H5: the layers a flag of the story brought onto the map, on the notice line. */
+  private noteMapFlags(before: ReadonlySet<string>): void {
+    if (!this.story?.mapLayers || !this.mapSeen || this.gameMode !== 'gathering') return;
+    const after = this.mapContext();
+    const line = flagsMapLine({ ...after, flags: before }, after, layersOf(this.story));
+    if (line === null) return;
+    this.progressQueue.push(line);
+    this.advanceProgressNotice();
   }
 
   /**
@@ -2968,7 +2988,7 @@ export class Game {
     if (before && this.gameMode === 'gathering') {
       const after = this.mapContext();
       const was = { ...after, progress: before.progress, record: before.record };
-      line = progressMapLine(outcomes, was, after);
+      line = progressMapLine(outcomes, was, after, layersOf(this.story));
     }
     this.showProgress(outcomes, line);
   }
@@ -4480,6 +4500,7 @@ export class Game {
       step: this.simSteps,
       circle: this.radarCircleWanted(),
       context: this.mapContext(),
+      layers: layersOf(this.story),
       toggles: this.settings.mapLayers,
       dev: wide ? BENCH_MAP_DEV : this.lab ? this.mapDev : NO_DEV,
       focus: this.radarFocusKey,
@@ -4500,7 +4521,7 @@ export class Game {
     const layout = layoutOf(story);
     return {
       marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
-      zones: protectedBoxes(layout.areas, ctx),
+      zones: protectedBoxes(layout.areas, ctx, story.outlinesSeen),
     };
   }
 

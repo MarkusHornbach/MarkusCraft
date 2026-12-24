@@ -10,7 +10,15 @@ import {
   type StoryAppearing,
   appearingCells,
 } from '../story/appearing';
-import { AreaIndex, type CellEdit, type ProtectionLookup, normalBox } from '../story/areas';
+import {
+  type Area,
+  AreaIndex,
+  type CellEdit,
+  type ProtectionLookup,
+  nearArea,
+  normalBox,
+  outlinedAreas,
+} from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
 import {
@@ -19,6 +27,7 @@ import {
   MIDNIGHT_DONE_FLAG,
   SLEEP_PART_FLAG,
   campBeatenFlag,
+  seenFlag,
 } from '../story/flags';
 import {
   type AreaLookup,
@@ -83,6 +92,8 @@ export interface SessionStory {
   readonly appearing?: readonly StoryAppearing[];
   /** Story 3 H4: the cells that take a block (needs `layout`); absent: none. */
   readonly feeds?: readonly StoryFeed[];
+  /** Story 3 H5: the closed places somebody has to come near (`Story.outlinesSeen`). */
+  readonly outlined?: readonly Area[];
   /** Story 3 H5: burning lamps come off by hand (`Story.handLamps`). */
   readonly handLamps?: true;
   /** Story 3 H5: the levers (needs `layout`); absent: a lever does nothing. */
@@ -242,6 +253,7 @@ export function sessionStoryOf(
     ...(story.feeds ? { feeds: story.feeds } : {}),
     ...(story.levers ? { levers: story.levers } : {}),
     ...(story.handLamps ? { handLamps: story.handLamps } : {}),
+    ...(story.outlinesSeen ? { outlined: outlinedAreas(layout.areas) } : {}),
     ...(story.rules ? { rules: story.rules } : {}),
     ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
   };
@@ -440,6 +452,8 @@ export class StoryRunner {
     // Story 3 H4: at daybreak the bowl burns again by itself.
     const day = this.cold && !isNight(this.time) ? this.warmBowl() : null;
     if (day) onRound(day);
+    const seen = this.noteSeen(players);
+    if (seen) onRound(seen);
     for (let round = 0; round < STORY_TRIGGER_PASSES; round++) {
       const all = players();
       this.standing = all.map((p) => p.feet);
@@ -603,6 +617,20 @@ export class StoryRunner {
   /** The lab's flag door (Kit 1a): flags past the triggers; null if nothing changed. */
   door(set: readonly string[], clear: readonly string[]): StoryStep | null {
     return this.applyStep(set, clear);
+  }
+
+  /** Story 3 H5: the closed places a player came near for the first time in this world. */
+  private noteSeen(players: () => readonly StoryPlayer[]): StoryStep | null {
+    const left = this.config.outlined?.filter((a) => !this.current.flags.has(seenFlag(a.id)));
+    if (!left || left.length === 0) return null;
+    const all = players();
+    const near = left.filter((a) => all.some((p) => nearArea(a, p.feet)));
+    return near.length > 0
+      ? this.applyStep(
+          near.map((a) => seenFlag(a.id)),
+          [],
+        )
+      : null;
   }
 
   private applyStep(set: readonly string[], clear: readonly string[]): StoryStep | null {

@@ -169,6 +169,19 @@ const NEW_ON_MAP: UiFn<[names: string]> = {
   de: (names) => `Neu auf der Karte: ${names}`,
 };
 
+/**
+ * The "New on the map" line of changed flags (Story 3 H5, a story's own layer rules), or null.
+ * What a finished task reveals comes with the task (`progressMapLine`).
+ */
+export function flagsMapLine(
+  before: MapContext,
+  after: MapContext,
+  layers: readonly MapLayer[],
+): Shown | null {
+  const was = layerStates(before, {}, NO_DEV, layers);
+  return newOnMapText(newlyRevealed(was, layerStates(after, {}, NO_DEV, layers)), layers);
+}
+
 /** The outcomes that may reveal a layer by progress (plan 6.4). */
 const PROGRESS_OUTCOMES: ReadonlySet<ProgressOutcome['kind']> = new Set([
   'taskDone',

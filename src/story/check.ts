@@ -50,6 +50,7 @@ import { inGround } from '../creatures/ground';
 import { feedCells } from './feeds';
 import { type StoryCamp, campCell, groundOf } from './camps';
 import { markCell } from './mapItems';
+import { layerByKey } from '../radar/layers/catalogue';
 import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
@@ -63,6 +64,7 @@ import {
   campBeatenFlag,
   isFlagName,
   onceFlag,
+  seenFlag,
 } from './flags';
 import { settableFlags, storyTables, type Story, type StoryStart } from './story';
 import { type Trigger, onlySpeaks } from './triggers';
@@ -294,7 +296,7 @@ function checkUnlocks(story: Story, taskIds: ReadonlySet<number>, errors: string
       if (!Number.isInteger(unlock.level) || unlock.level < 1 || unlock.level > levels) {
         errors.push(`${where}: level ${unlock.level} is not 1–${levels}`);
       }
-    } else if (!taskIds.has(unlock.task)) {
+    } else if ('task' in unlock && !taskIds.has(unlock.task)) {
       errors.push(`${where}: task ${unlock.task} is not in the book`);
     }
   };
@@ -385,8 +387,15 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
-  for (const id of story.campsKeepOut ?? []) {
-    if (!areaIds.has(id)) errors.push(`campsKeepOut: unknown area "${id}"`);
+  for (const field of ['campsKeepOut', 'enemiesKeepOut'] as const) {
+    for (const id of story[field] ?? []) {
+      if (!areaIds.has(id)) errors.push(`${field}: unknown area "${id}"`);
+    }
+  }
+  if (story.outlinesSeen) {
+    for (const { id } of story.areas) {
+      if (!isFlagName(seenFlag(id))) errors.push(`area "${id}": id too long for its flag`);
+    }
   }
 
   // The book (its ids, then `checkTables` with the story's unlocks).
@@ -480,6 +489,7 @@ export function checkStory(story: Story): StoryCheck {
   checkAppearing(story, layout);
   checkFeeds(story, layout);
   checkLevers(story, layout);
+  checkMapLayers(story);
   checkRules(story.rules ?? {});
   checkTriggerRules(story.triggers, errors);
   return finish();
@@ -512,6 +522,16 @@ export function checkStory(story: Story): StoryCheck {
         checkRule(where, mark.reveal);
         noBlockAt(where, mark.reveal);
       }
+    }
+  }
+
+  /** Story 3 H5: the story's own rules for layers of the map's catalogue. */
+  function checkMapLayers(s: Story): void {
+    for (const [key, rule] of Object.entries(s.mapLayers ?? {})) {
+      const where = `map layer "${key}"`;
+      if (!layerByKey(key)) errors.push(`${where}: no such layer`);
+      checkRule(where, rule);
+      noBlockAt(where, rule);
     }
   }
 
@@ -1063,6 +1083,8 @@ export function checkStory(story: Story): StoryCheck {
     const named = new Set(story.book.tasks.flatMap((t) => (t.flag ? [t.flag] : [])));
     for (const f of settable) {
       if (f.startsWith('once.')) continue;
+      // Story 3 H5: the map reads what was seen.
+      if (story.outlinesSeen && f.startsWith('seen.')) continue;
       if (!read.has(f) && !named.has(f)) warnings.push(`flag "${f}" is set but never read`);
     }
     return { ok: errors.length === 0, errors, warnings };

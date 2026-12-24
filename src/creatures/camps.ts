@@ -9,8 +9,9 @@ import { type SpawnPoint, findSpawn } from '../world/generation/spawn';
 import { type TerrainSource, getTerrain } from '../world/generation/terrain';
 import { type WorldGen, worldGenKey } from '../world/generation/worldOptions';
 import { TerrainV5 } from '../world/generation/terrainV5';
-import { type CellBox, inBox } from '../story/areas';
+import type { CellBox } from '../story/areas';
 import { groupCount, habitatFits } from './habitat';
+import { isKeptOut, keepOutOf } from './keepOut';
 import { SPECIES, type Species, SpeciesId, ringOf, speciesById } from './species';
 
 export { habitatFits } from './habitat';
@@ -107,7 +108,7 @@ export class CampPlanner {
     natural = true,
   ) {
     this.natural = natural;
-    this.keepOut = keepOutOf(terrain);
+    this.keepOut = keepOutOf(terrain, 'campsKeepOut');
     this.seed = terrain.seed >>> 0;
     this.terrain = terrain;
     this.spawn = spawn;
@@ -148,7 +149,7 @@ export class CampPlanner {
   }
 
   private keptOut(x: number, z: number): boolean {
-    return this.keepOut.some((b) => inBox(b, x, b.from[1], z));
+    return isKeptOut(this.keepOut, x, z);
   }
 
   /** The camp of grid cell (cx, cz), or null. */
@@ -241,14 +242,6 @@ export class CampPlanner {
       }
     }
   }
-}
-
-/** The boxes of the areas a story keeps free of natural animal camps. */
-function keepOutOf(terrain: TerrainSource): readonly CellBox[] {
-  if (!(terrain instanceof TerrainV5)) return [];
-  const ids = terrain.story.campsKeepOut;
-  if (!ids) return [];
-  return terrain.layout.areas.filter((a) => ids.includes(a.id)).flatMap((a) => a.boxes);
 }
 
 /** Whether a camp's centre lies in the area (inclusive). */

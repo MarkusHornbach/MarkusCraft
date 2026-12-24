@@ -23,7 +23,7 @@ import {
   type ProgressTables,
   type Task,
 } from './tables';
-import { LEVEL, UNLOCK_TASK } from '../text/common';
+import { LEVEL, UNLOCK_LATER, UNLOCK_TASK } from '../text/common';
 import { type HelpFn, type HelpText, type Shown, raw, tHelp } from '../text/text';
 
 const XP_OF: HelpFn<[xp: number, next: number]> = {
@@ -299,6 +299,7 @@ function unlockNames(recipes: readonly number[], features: readonly Feature[] = 
 export function featureLockText(feature: Feature, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = tables.featureUnlocks.find((u) => u.feature === feature)?.unlock;
   if (!unlock) return tHelp({ en: 'Locked', de: 'Gesperrt' });
+  if ('later' in unlock) return tHelp(UNLOCK_LATER);
   if ('level' in unlock) return tHelp(LEVEL, unlock.level);
   return tHelp(UNLOCK_TASK, taskName(unlock.task, tables));
 }
@@ -306,6 +307,7 @@ export function featureLockText(feature: Feature, tables: ProgressTables = PROGR
 /** The HUD text of a `locked` refusal: "Locked: Level 3", "Locked: Make 2 coal". */
 export function lockedText(recipe: number, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = tables.recipeUnlocks.find((u) => u.recipe === recipe)?.unlock ?? { level: 1 };
+  if ('later' in unlock) return tHelp(LOCKED, tHelp(UNLOCK_LATER));
   if ('level' in unlock) return tHelp(LOCKED, tHelp(LEVEL, unlock.level));
   return tHelp(LOCKED, taskName(unlock.task, tables));
 }

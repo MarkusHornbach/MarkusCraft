@@ -64,6 +64,8 @@ export interface RadarStep {
   context: MapContext;
   /** The layer toggles (settings). */
   toggles: Readonly<Record<string, boolean>>;
+  /** The world's layers: the catalogue, with a story's own rules (Story 3 H5). */
+  layers: readonly MapLayer[];
   /** The dev tools' map overrides (in memory only). */
   dev: MapDev;
   /** The tracked task's focus (a layer key) before the dev override, or null. */
@@ -289,7 +291,7 @@ export class Radar {
    * are scanned, or of the radii, makes a scan due; a change of what is drawn, a draw.
    */
   private updateLayers(s: RadarStep): void {
-    this.states = layerStates(s.context, s.toggles, s.dev);
+    this.states = layerStates(s.context, s.toggles, s.dev, s.layers);
     this.focus = effectiveFocus(s.focus, s.dev);
     this.radii = scanRadii(
       s.circle ? this.zooms.circle : null,

@@ -2,6 +2,7 @@
 import type { Area, CellBox } from './areas';
 import { type Condition, type ConditionContext, evalCondition } from './conditions';
 import type { StartAt, StoryLayout } from './layout';
+import { seenFlag } from './flags';
 import { openChapter } from '../progress/progress';
 
 /** A mark's symbol: a pennant on the map and the circle (one kind now; room for more). */
@@ -72,10 +73,18 @@ export function marksShown(
   return out;
 }
 
-/** The boxes of the areas whose protection holds now (the map's "Protected areas"). */
-export function protectedBoxes(areas: readonly Area[], ctx: ConditionContext): CellBox[] {
+/**
+ * The boxes of the areas whose protection holds now (the map's "Protected areas"), never a secret
+ * one; with `seenOnly` (`Story.outlinesSeen`) only those somebody was near.
+ */
+export function protectedBoxes(
+  areas: readonly Area[],
+  ctx: ConditionContext,
+  seenOnly = false,
+): CellBox[] {
   const out: CellBox[] = [];
   for (const area of areas) {
+    if (area.secret || (seenOnly && !ctx.flags?.has(seenFlag(area.id)))) continue;
     if (area.protect && evalCondition(area.protect, ctx)) out.push(...area.boxes);
   }
   return out;

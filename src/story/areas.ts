@@ -1,4 +1,5 @@
 // Areas of a story (Kit 1a): named cell boxes, a column index to find them, protection (Kit 1b).
+import { SEEN_RANGE } from '../game/config';
 import type { AreaLookup, Condition } from './conditions';
 
 /** An inclusive cell box in world cells. */
@@ -15,6 +16,8 @@ export interface Area {
   readonly id: string;
   readonly boxes: readonly CellBox[];
   readonly protect?: Condition;
+  /** Story 3 H5: the map never draws its outline, whatever protects it. */
+  readonly secret?: true;
   /** Trial 1a: cells of a protected area that take blocks all the same. */
   readonly open?: readonly OpenCell[];
 }
@@ -192,4 +195,27 @@ export class AreaIndex implements AreaLookup, ProtectionLookup {
 /** One number per index column (columns within ±2²⁰ of the origin). */
 function columnKey(cx: number, cz: number): number {
   return (cx + 1048576) * 2097152 + (cz + 1048576);
+}
+
+/** The areas whose outline the map draws only once somebody was near them. */
+export function outlinedAreas(areas: readonly Area[]): Area[] {
+  return areas.filter((a) => a.protect !== undefined && a.secret !== true);
+}
+
+/** Whether feet are within `SEEN_RANGE` blocks of one of an area's boxes. */
+export function nearArea(
+  area: { readonly boxes: readonly CellBox[] },
+  feet: { readonly x: number; readonly y: number; readonly z: number },
+): boolean {
+  const p = [feet.x, feet.y, feet.z];
+  return area.boxes.some(({ from, to }) => {
+    let sum = 0;
+    for (let i = 0; i < 3; i++) {
+      const lo = Math.min(from[i], to[i]);
+      const hi = Math.max(from[i], to[i]) + 1;
+      const d = p[i] < lo ? lo - p[i] : p[i] > hi ? p[i] - hi : 0;
+      sum += d * d;
+    }
+    return sum <= SEEN_RANGE * SEEN_RANGE;
+  });
 }

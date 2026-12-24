@@ -1242,6 +1242,8 @@ export const MIDNIGHT_GRACE_GAP = 12;
 export const MIDNIGHT_AWAKE = 2;
 /** Story 3 H3: a `covered` condition looks at most this many cells up. */
 export const STORY_ROOF_UP_MAX = 16;
+/** Story 3 H5: a closed place's outline is on the map once a player was this near it (blocks). */
+export const SEEN_RANGE = 24;
 /** Story 3 H5: a lever that springs back is down again after this (ms). */
 export const LEVER_BACK_MS = 1000;
 /** A lever that stays takes no second pull within this (ms): two players' pulls at once are one. */

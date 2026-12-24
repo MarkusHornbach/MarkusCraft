@@ -1,6 +1,7 @@
 // Guard camps (Phase 9 part E): one Cragkeeper in the chamber of every generator-4 grid shaft in ring ≥ 1.
 import { SHAFT_GRID } from '../game/config';
 import type { Camp } from '../creatures/camps';
+import { isKeptOut, keepOutOf } from '../creatures/keepOut';
 import { SpeciesId, ringOf } from '../creatures/species';
 import { tierOf } from '../enemies/tiers';
 import type { Shaft } from '../world/generation/shafts';
@@ -9,6 +10,7 @@ import type { SpawnPoint } from '../world/generation/spawn';
 import type { TerrainSource } from '../world/generation/terrain';
 import { TerrainV4 } from '../world/generation/terrainV4';
 import { TerrainV5 } from '../world/generation/terrainV5';
+import type { CellBox } from '../story/areas';
 import type { StoryLayout } from '../story/layout';
 import { guardHome, siteOf } from './chamber';
 
@@ -88,6 +90,8 @@ export class GuardGrid {
   private readonly v4: TerrainV4 | null;
   /** Story 2a: a story world's layout (its placements drop guard camps), else null. */
   private readonly layout: StoryLayout | null;
+  /** Story 3 H5: boxes no guard camp has its centre in. */
+  private readonly keepOut: readonly CellBox[];
 
   constructor(
     terrain: TerrainSource,
@@ -95,6 +99,7 @@ export class GuardGrid {
   ) {
     this.v4 = guardBase(terrain);
     this.layout = terrain instanceof TerrainV5 ? terrain.layout : null;
+    this.keepOut = keepOutOf(terrain, 'enemiesKeepOut');
   }
 
   /** Whether the world has guard camps at all. */
@@ -128,6 +133,7 @@ export class GuardGrid {
     const ring = ringOf(Math.hypot(s.x - this.spawn.x, s.z - this.spawn.z));
     if (ring < 1) return null;
     const home = guardHome(s);
+    if (isKeptOut(this.keepOut, home.x, home.z)) return null;
     return {
       id: guardCampId(gx, gz),
       x: home.x,
