@@ -1027,6 +1027,10 @@ export const TELL_CODES_MAX = 4;
  * sentence needs longer than an item notice's `NOTICE_MS` (a conservative feel value).
  */
 export const STORY_NOTICE_MS = 4000;
+/** Story 3 H6: a notice keeps the line this long (ms) while another one waits, in every world. */
+export const NOTICE_QUEUE_MIN_MS = 2500;
+/** Story 3 H6: notices that wait at most; one more drops the oldest of them. */
+export const NOTICE_QUEUE_MAX = 4;
 /** Story 1b: a listed story's one-line description in the Story view at most. */
 export const STORY_BLURB_MAX = 80;
 

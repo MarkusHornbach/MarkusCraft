@@ -134,7 +134,7 @@ import { BackGuard } from './backGuard';
 import { heapMb, readBenchEnv } from './benchEnv';
 import { heldLightLevel } from '../items/heldLight';
 import type { HeldLight } from '../render/heldLight';
-import { TimedNotice } from './timedNotice';
+import { NoticeQueue } from './noticeQueue';
 import {
   ACTION_REPEAT_MS,
   BENCH_RADAR_MAP_PX,
@@ -704,7 +704,7 @@ export class Game {
   /** Keeps the browser's Back inside the game while a menu or a world is shown. */
   private readonly backGuard: BackGuard | null = null;
   /** A controller notice in play ("Controller connected") and the action time it stays until. */
-  private readonly padNotice = new TimedNotice();
+  private readonly padNotice = new NoticeQueue();
   /** Progress notices waiting their turn, and the one shown until its time (Phase 8). */
   private progressQueue: Shown[] = [];
   private progressShown: { text: Shown; untilMs: number } | null = null;
@@ -2915,8 +2915,11 @@ export class Game {
     said: readonly HelpText[],
   ): void {
     // Story 3 H4: the bowl burns again: the notice that it is cold goes at once.
-    if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG))
-      this.padNotice.reset();
+    if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG)) {
+      const says = this.story?.rules?.sleep?.says;
+      for (const text of [says?.cold, says?.midnight])
+        if (text) this.padNotice.remove(tHelp(text), this.nowMs());
+    }
     const flagsBefore = this.flags;
     this.flags = flags;
     this.noteMapFlags(flagsBefore);
