@@ -56,6 +56,8 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   'src/game/Game.ts': 3,
   // Lab 1b: "Give" and "Heal" of the dev tools panel, in lab worlds only.
   'src/game/lab.ts': 2,
+  // Story 3 H4: the players of the midnight's measuring.
+  'src/testing/homeRun.ts': 1,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
@@ -74,6 +76,8 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/scenarios/resolve.ts': 1,
   // Map 1a: the layer tests' context at a given XP (the `level` rule).
   'src/testing/mapContext.ts': 1,
+  // Story 3 H4: the players of the midnight's measuring.
+  'src/testing/homeRun.ts': 1,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */
@@ -122,8 +126,10 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   // Lab 1a: a scenario's starting health (the registry's data, the resolved record);
   // 9D1's `snarlstumps` is the second entry with one, Balance 1a's `arena` the third,
   // Polish 3's `readout` the fourth; Trial 1c's `fed-fire` and `story-death`.
-  'src/scenarios/registry.ts': 9,
+  'src/scenarios/registry.ts': 10,
   'src/scenarios/resolve.ts': 1,
+  // Story 3 H4: the players of the midnight's measuring.
+  'src/testing/homeRun.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -249,12 +255,14 @@ describe('single pipeline for creature damage (Phase 9 part D)', () => {
     const found = countCalls(/cause:\s*'creature'/g, (file) => file.startsWith('src/health/'));
     // The screen alone (`Game.creatureStrike`, which `CreatureShell` calls per strike) and
     // the bot; in rooms 9D2's `HostCreatures` (strikes on every member).
-    // Balance 1: the duel simulator (`src/combat/duel.ts`) owns its sim like the bot.
+    // Balance 1: the duel simulator (`src/combat/duel.ts`) owns its sim like the bot;
+    // Story 3 H4: so does the midnight's (`src/testing/homeRun.ts`).
     const allowed = new Set([
       'src/game/Game.ts',
       'src/bot/Bot.ts',
       'src/net/hostCreatures.ts',
       'src/combat/duel.ts',
+      'src/testing/homeRun.ts',
     ]);
     expect(Object.keys(found).filter((file) => !allowed.has(file))).toEqual([]);
     expect(found['src/game/Game.ts']).toBe(1);

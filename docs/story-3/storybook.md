@@ -833,7 +833,7 @@ Notice at the same moment, once: "It gets dark. Something small is moving near y
 
 Notice when a fire at home refuses a rest: "Small feet are too near. Light the dark corners, or build a wall."
 
-Notice at midnight: "It is midnight, and the fire bowl is cold." Notice when a fire at home is used before the bowl burns: "The fire bowl is cold. Feed it
+Notice at midnight: "It is midnight, and the fire bowl is cold. It wants a log." Notice when a fire at home is used before the bowl burns: "The fire bowl is cold. Feed it
 first."
 
 Newest word on the morning after:

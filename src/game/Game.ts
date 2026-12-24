@@ -49,6 +49,7 @@ import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
 import { type DamageCause, deathText, fallDamage } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { campfireStand } from '../health/respawn';
+import { isNight } from '../health/rest';
 import { Renderer } from '../render/Renderer';
 import {
   type LoadedWorld,
@@ -213,11 +214,13 @@ import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/s
 import type { MapContext } from '../radar/layers/rules';
 import { AreaIndex, type CellBox } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
+import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
+import { type StoryFeed, feedCells } from '../story/feeds';
 import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
-import { sortedFlags } from '../story/flags';
+import { MIDNIGHT_COLD_FLAG, sortedFlags } from '../story/flags';
 import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
@@ -804,6 +807,11 @@ export class Game {
   private suppressCraftClick = false;
   /** Seconds a mouse button has been held since the last break/place action. */
   private repeatTimer = 0;
+  /**
+   * Story 3 H4: the held place input rested at a fire or fed a bowl: it does nothing more until
+   * the next press, else one long press sleeps, feeds and sleeps again.
+   */
+  private fireUsed = false;
   /** Player position before the latest simulation step, for render interpolation. */
   private readonly previous = { x: 0, y: 0, z: 0 };
   private time: number;
@@ -2847,10 +2855,29 @@ export class Game {
       camps: story.camps ?? [],
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
+      ...(story.feeds ? { feeds: story.feeds } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
       ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
     };
+  }
+
+  /** Story 3 H4: the feeds of a cell (`Story.feeds`), whether they take something now or not. */
+  private feedsOf([x, y, z]: readonly [number, number, number]): readonly StoryFeed[] {
+    const story = this.story;
+    if (!story?.feeds) return [];
+    const layout = layoutOf(story);
+    return story.feeds.filter((feed) => {
+      const cells = feedCells(feed, layout);
+      return cells !== null && inBox(cells, x, y, z);
+    });
+  }
+
+  private takesLog(cell: readonly [number, number, number]): boolean {
+    const feeds = this.feedsOf(cell).filter((feed) => feed.block === Block.LOG);
+    if (feeds.length === 0) return false;
+    const ctx = this.mapContext();
+    return feeds.some((feed) => evalCondition(feed.when, ctx));
   }
 
   /**
@@ -2860,8 +2887,9 @@ export class Game {
   private noteProtectedArea(): void {
     const session = this.session as GameSession;
     const p = this.player;
-    const inside =
-      session.protectedAt?.(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) ?? false;
+    const cell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)] as const;
+    // Story 3 H4: the cells a bowl is fed in are no area: the notice would hide its own.
+    const inside = this.feedsOf(cell).length === 0 && (session.protectedAt?.(...cell) ?? false);
     if (inside && !this.inProtected) {
       this.padNotice.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
     }
@@ -2877,6 +2905,9 @@ export class Game {
     fired: readonly string[],
     said: readonly HelpText[],
   ): void {
+    // Story 3 H4: the bowl burns again: the notice that it is cold goes at once.
+    if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG))
+      this.padNotice.reset();
     this.flags = flags;
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
@@ -3829,7 +3860,7 @@ export class Game {
       return;
     }
     // Trial 1c: with the story's fuel in the hand the session tells what the fire did.
-    if (result.fire || result.rest === 'dark') return;
+    if (result.fire || result.rest === 'dark' || result.rest === 'cold') return;
     if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
     // A rest that went on says so itself (the night skip, or the room's rest line).
     else if (result.player !== null && result.rest !== 'resting')
@@ -3866,7 +3897,8 @@ export class Game {
   private onNightSkipped(time: number): void {
     this.time = wrapTime(time);
     this.hurtEffects.fade(REST_FADE_MS);
-    this.sayCamp(tHelp(TEXT_RESTED));
+    // Story 3 H4: the sleep that ended at midnight has a notice of its own.
+    if (!isNight(this.time)) this.sayCamp(tHelp(TEXT_RESTED));
     this.markMetaDirty();
   }
 
@@ -4572,7 +4604,8 @@ export class Game {
     if (timed) this.continueBreak();
     const breaking = !timed && this.input.isHeld('break');
     const placing = this.input.isHeld('place');
-    if (!breaking && !placing) {
+    if (!placing) this.fireUsed = false;
+    if (!breaking && (!placing || this.fireUsed)) {
       this.repeatTimer = 0;
       return;
     }
@@ -4645,6 +4678,17 @@ export class Game {
     return fuel !== undefined && heldItem(this.session.record) === fuel ? 'feed' : 'rest';
   }
 
+  /** What the use input does to the aimed block itself; null: nothing, it places. */
+  private useVerb(): UseVerb | null {
+    const t = this.target;
+    if (!t) return null;
+    if (t.id === Block.CAMPFIRE) return this.campfireVerb();
+    if (t.id === Block.CHEST) return 'open';
+    if (isSign(t.id)) return 'read';
+    // Story 3 H4: a cold bowl says what it wants, whatever is in the hand.
+    return this.takesLog([t.x + t.face[0], t.y + t.face[1], t.z + t.face[2]]) ? 'log' : null;
+  }
+
   /** Break progress, pickup notice and hints of the HUD. */
   private updateHudStatus(): void {
     const view = this.breakView();
@@ -4655,15 +4699,8 @@ export class Game {
     this.hud.setEatProgress(this.eatTimer.progress);
     this.hud.setOnCreature(this.creatureTarget !== null);
     this.hud.setAttackCooldown(this.attackCooldownFraction());
-    const aimed = this.target?.id;
-    this.hud.setChestHint(
-      this.chestHintInput(view !== null),
-      aimed === Block.CAMPFIRE
-        ? this.campfireVerb()
-        : aimed !== undefined && isSign(aimed)
-          ? 'read'
-          : 'open',
-    );
+    const verb = this.useVerb();
+    this.hud.setChestHint(verb ? this.useHintInput(view !== null) : null, verb ?? 'open');
     const now = this.nowMs();
     const pickup = this.pickup && now <= this.pickup.untilMs ? this.pickup : null;
     const padNotice = this.padNotice.at(now);
@@ -4934,19 +4971,11 @@ export class Game {
   }
 
   /**
-   * The crosshair hint on a chest within reach (Phase 8 part B3b): by the input in use, in
-   * both modes, never while a break is in progress. The target is the one already raycast.
+   * How the crosshair hint on something to use names the input (Phase 8 part B3b), in
+   * both modes; none while a break is in progress.
    */
-  private chestHintInput(breaking: boolean): ChestHintInput | null {
-    const t = this.target;
-    if (
-      !t ||
-      (t.id !== Block.CHEST && t.id !== Block.CAMPFIRE && !isSign(t.id)) ||
-      breaking ||
-      this.input.isHeld('break')
-    ) {
-      return null;
-    }
+  private useHintInput(breaking: boolean): ChestHintInput | null {
+    if (breaking || this.input.isHeld('break')) return null;
     if (this.padActive) return 'pad';
     return this.mode === 'touch' ? 'touch' : 'mouse';
   }
@@ -5108,16 +5137,20 @@ export class Game {
     }
     // Camp 1b: the place input on a campfire uses it (binds the respawn point, rests at night).
     if (this.world.getBlock(t.x, t.y, t.z) === Block.CAMPFIRE) {
+      this.fireUsed = true;
       if (!this.overlayOpen) this.session.submit({ kind: 'rest', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.
-    if (isFood(heldItem(this.session.record))) return;
+    const held = heldItem(this.session.record);
+    if (isFood(held)) return;
+    const [x, y, z] = [t.x + t.face[0], t.y + t.face[1], t.z + t.face[2]] as const;
+    if (held === Block.LOG && this.takesLog([x, y, z])) this.fireUsed = true;
     this.session.submit({
       kind: 'place',
-      x: t.x + t.face[0],
-      y: t.y + t.face[1],
-      z: t.z + t.face[2],
+      x,
+      y,
+      z,
       slot: this.session.record.selectedSlot,
     });
     this.updateTarget();
@@ -5174,6 +5207,7 @@ export class Game {
         break;
       case 'place':
         this.repeatTimer = 0;
+        this.fireUsed = false;
         this.placeAtTarget();
         break;
       case 'selectSlot':

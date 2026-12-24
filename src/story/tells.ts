@@ -53,6 +53,9 @@ export const TELLS = {
   'sleep.part': { place: 'notice', text: (r) => r?.sleep?.says.part },
   'sleep.full': { place: 'notice', text: (r) => r?.sleep?.says.full },
   'sleep.dark': { place: 'notice', text: (r) => r?.sleep?.says.dark },
+  /** Story 3 H4: the one sleep that ended at midnight; no rest at home while the bowl is cold. */
+  'sleep.midnight': { place: 'notice', text: (r) => r?.sleep?.says.midnight },
+  'sleep.cold': { place: 'notice', text: (r) => r?.sleep?.says.cold },
   /** Food stayed behind (in a chest, or a kill's): the player carries all the story allows. */
   'food.left': {
     place: 'message',
@@ -88,7 +91,7 @@ export function tellsOfResult(result: {
 }): TellCode[] {
   return [
     ...(result.fire ? [`fire.${result.fire}` as const] : []),
-    ...(result.rest === 'dark' ? (['sleep.dark'] as const) : []),
+    ...(result.rest === 'dark' || result.rest === 'cold' ? [`sleep.${result.rest}` as const] : []),
     ...(result.foodLeft ? (['food.left'] as const) : []),
   ];
 }

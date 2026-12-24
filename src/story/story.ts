@@ -1,5 +1,6 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
+import type { StoryFeed } from './feeds';
 import type { StoryDark } from './dark';
 import type { StoryCamp } from './camps';
 import type { StoryMark } from './mapItems';
@@ -7,7 +8,7 @@ import type { SignVariant, StorySign } from './signs';
 import type { StoryChest } from './chests';
 import type { StoryAppearing } from './appearing';
 import type { StoryRules } from './rules';
-import { campBeatenFlag } from './flags';
+import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG, campBeatenFlag } from './flags';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -123,6 +124,8 @@ export interface Story {
   readonly keepsakes?: readonly StoryKeepsake[];
   /** Trial 1a: cells that hold another block while a condition holds (`appearing.ts`). */
   readonly appearing?: readonly StoryAppearing[];
+  /** Story 3 H4: cells that take a block and use it up: a fire bowl and its log (`feeds.ts`). */
+  readonly feeds?: readonly StoryFeed[];
   /** Trial 1d: the areas Murklings live in (`dark.ts`); absent: there are none. */
   readonly dark?: readonly StoryDark[];
   /** Trial 1a: the story's own body rules; every field absent: the adventure's. */
@@ -174,7 +177,7 @@ export function adventureLevelUnlocks(): {
   };
 }
 
-/** The flags a story can set: its triggers' `set`, `once` flags, its signs' `sets`, beaten camps. */
+/** The flags a story can set: by triggers, `once`, signs, feeds, a night's sleep, beaten camps. */
 export function settableFlags(story: Story): string[] {
   const out = new Set<string>();
   for (const t of story.triggers) {
@@ -183,6 +186,9 @@ export function settableFlags(story: Story): string[] {
   }
   for (const sign of story.signs ?? []) for (const f of sign.sets ?? []) out.add(f);
   for (const mark of story.rules?.sleep?.marks ?? []) for (const f of mark.sets) out.add(f);
+  if (story.rules?.sleep?.midnight)
+    for (const f of [MIDNIGHT_DONE_FLAG, MIDNIGHT_COLD_FLAG]) out.add(f);
+  for (const feed of story.feeds ?? []) for (const f of feed.sets ?? []) out.add(f);
   for (const camp of story.camps ?? []) if (camp.ground) out.add(campBeatenFlag(camp.id));
   return [...out].sort();
 }

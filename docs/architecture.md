@@ -139,7 +139,7 @@ CI without a live background poller that will wake it (owner, 2026-12-11).
   `perfRuns.ts` (comparison table from saved `perf-run` issues), `editCost.ts` (where an
   edit's time goes on the `edit` route; run it bundled), `docsCoverage.mjs` (names of an
   old `CLAUDE.md` missing from today's rule files), `mapAnchor.ts` (the lab anchor
-  `mapView`: `src/radar/layers/CLAUDE.md`), `campStats.ts` (camp distances per world), `darkRun.ts` (what a run through the dark costs, Trial 1d), `trialRun.ts` (five test players play the trial, Trial 1g), `trialViews.mjs` (pictures of every place of the Works) and `playerEyes.mjs` (an agent plays by picture, Trial 1h),
+  `mapView`: `src/radar/layers/CLAUDE.md`), `campStats.ts` (camp distances per world), `darkRun.ts` (what a run through the dark costs, Trial 1d), `trialRun.ts` (five test players play the trial, Trial 1g), `homeRun.ts` (what midnight at home costs, Story 3 H4), `trialViews.mjs` (pictures of every place of the Works) and `playerEyes.mjs` (an agent plays by picture, Trial 1h),
   `designTables.ts` (the number tables of `docs/design/catalogue.md`; logic and test in `scripts/ci/`).
 - `scripts/ci/` (the CI jobs' logic, no dependencies): `select.mjs` (the gate's selection, shards,
   `args <n>` for a shard job), `specList.mjs` (every browser test from `playwright --list`),

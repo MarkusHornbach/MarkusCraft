@@ -98,5 +98,29 @@ distance never loads the whole area, any dark cell of it within those steps refu
 is nobody's ground until the next grid is whole (a few ticks).
 
 **Test story `kit-home`** (seed 5; `src/testing/homeSite.ts`): markers `home.floor`, `home.ridge`, `home.store`, `home.bowl`, `home.stand`;
-flags `home.haunted` (the lamp is taken), `home.done`, `home.slept`. Lab: `home-roof`, `home-night`. Tests: `places.test.ts`, `homeNight.test.ts`
+flags `home.haunted` (the lamp is taken), `home.done`, `home.slept`. Lab: `home-roof`, `home-night`, `home-midnight`. Tests: `places.test.ts`, `homeNight.test.ts`
 in `src/story/`, `src/net/sleepNet.test.ts`, `src/enemies/darkGrid.test.ts`, `e2e/home.spec.ts`.
+
+## Feeding a bowl, and midnight (H4)
+
+**Feeding.** `Story.feeds: [{ at: '<marker>', block, when, sets?, clears? }]` (`src/story/feeds.ts`). A `block` placed into any cell of the marker while
+`when` holds is used up, no cell changes, the flags do. `applyAction` asks `ctx.feeds` before the protection and answers with `fed`; the session (`LocalSession.feed`,
+`HostSession.hostFeed`, also for a guest) lets `StoryRunner.feed` change the flags. While `when` does not hold the cells are what they always are: a protected area.
+The fire is an `appearing` block that reads the flags. `checkStory`: the cells lie in protected areas and are free (air, or the fire's own cell).
+**Make the marker as large as the bowl:** a log aimed at the rim must not land beside it.
+
+**Midnight.** `sleep.midnight: { when }`, notices `says.midnight` and `says.cold`. All of it is in `StoryRunner`; both sessions only pass on what it says.
+
+- `sleep(sleepers, nowMs)` also returns the **time to wake at**. Midnight is due if the switch is on, `midnight.done` is not set, somebody's fire is in `home` and `when` holds.
+  Then (`restUntil`, `src/story/midnight.ts`): begun before `MIDNIGHT_LAST` it ends at `MIDNIGHT_TIME`, or at once if that is over; flags `midnight.done` and `midnight.cold`,
+  the healing given, no `marks`. Begun later it lasts till morning without marks and midnight stays due.
+- **Cold:** a rest at any fire in `home` gives `rest: 'cold'` (before `'danger'` and `'dark'`). A log, a death (`warmBowl`, before the words for the waking are chosen, so one wakes at the
+  burning bowl) or daybreak (in `settle`) clears the flag.
+- **Held back:** `midnightHold(nowMs)` → `CreatureSim.setMidnight` → `DarkPack.setHold`, for dark areas that touch `home`. For `MIDNIGHT_GRACE_MS` nobody hunts and none stands within
+  `MIDNIGHT_GRACE_GAP` of a player; at most `MIDNIGHT_AWAKE` are awake until the bowl burns. The grace is not saved, the flags are.
+- **One press, one use:** after a rest or a fed log the held place input does nothing more (`Game.fireUsed`).
+- **The switch:** `MIDNIGHT_ON` false: no flag of it is ever set, the first night counts. `SessionStory.midnight` takes other values (tests, `homeRun`).
+- `checkStory`: a home, both notices, a feed that clears `midnight.cold`, a fire that goes out with it; nothing else may set these flags.
+
+**What it costs:** `npx vite-node scripts/homeRun.ts [--home ring|four|wall|least|gap] [--grace ms] [--awake n]` (`src/testing/homeRun.ts`); run it after a change of
+the values, the Murklings or the bowl. Tests: `src/actions/midnight.test.ts`, `src/net/midnightNet.test.ts`, `src/story/homeRun.slow.test.ts`, `e2e/home.spec.ts`.

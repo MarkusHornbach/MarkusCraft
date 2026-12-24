@@ -1,5 +1,6 @@
 // The Murklings of one dark area (Trial 1d): who may bite and when, where they wait, how they move.
 import {
+  MIDNIGHT_GRACE_GAP,
   MURKLING_APPEAR_MIN,
   MURKLING_AWAKE_MAX,
   MURKLING_BITERS,
@@ -23,7 +24,8 @@ import {
   planar,
 } from '../creatures/brain';
 import { type CreatureWorld, isStandingCell, stepCreature } from '../creatures/creaturePhysics';
-import { type CreatureGround, feetInGround } from '../creatures/ground';
+import type { MidnightHold } from '../story/midnight';
+import { type CreatureGround, feetInGround, groundsMeet } from '../creatures/ground';
 import { DarkGrid, NO_WAY } from './darkGrid';
 import { type HostileStats, boxGap } from './hostile';
 import { safeLight } from './safeLight';
@@ -46,6 +48,20 @@ function litRound(world: CreatureWorld, x: number, z: number, reach: number): bo
     for (let cx = toChunkCoord(x - reach); cx <= toChunkCoord(x + reach); cx++)
       if ((world.changedAt?.(cx, cz) ?? -1) < 0) return false;
   return true;
+}
+
+/** Distance of a point to the nearest player (blocks, all three axes). */
+function gapTo(players: readonly PlayerPoint[], x: number, y: number, z: number): number {
+  let best = Infinity;
+  for (let k = 0; k < players.length; k++) {
+    const p = players[k];
+    const dx = p.x - x;
+    const dy = p.y - y;
+    const dz = p.z - z;
+    const d = dx * dx + dy * dy + dz * dz;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
 }
 
 /** A dark area as the sim gets it (`darkAreasOf`, `src/story/dark.ts`). */
@@ -108,6 +124,10 @@ export class DarkPack {
   /** Creatures of this pack in the sim's list, refreshed each tick. */
   private readonly members: Creature[] = [];
   private memberCount = 0;
+  /** Story 3 H4: what the waking at midnight holds it to now, or null (`CreatureSim.setMidnight`). */
+  private hold: MidnightHold | null = null;
+  /** The one too many while fewer may be awake: it goes with its next step. */
+  private surplus: Creature | null = null;
   /** Counters for tests: grids worked out, creatures that came up at another place. */
   rebuilds = 0;
   moved = 0;
@@ -229,7 +249,34 @@ export class DarkPack {
 
   /** Creatures the area can hold now: none without room for the distance from the light. */
   get wanted(): number {
-    return this.ready ? this.count : 0;
+    return this.ready ? this.limit : 0;
+  }
+
+  /** Creatures awake at most: fewer while the home's bowl is cold (Story 3 H4). */
+  private get limit(): number {
+    return Math.min(this.count, this.hold?.awake ?? this.count);
+  }
+
+  /** Story 3 H4: holds the pack back if its area touches the home; null lets it go. */
+  setHold(hold: MidnightHold | null): void {
+    this.hold = hold !== null && groundsMeet(hold.home, this.place.ground) ? hold : null;
+  }
+
+  /** The one farthest from every player if more are awake than may be, else null. */
+  private farthest(players: readonly PlayerPoint[]): Creature | null {
+    let alive = 0;
+    let best: Creature | null = null;
+    let far = -1;
+    for (let i = 0; i < this.memberCount; i++) {
+      const c = this.members[i];
+      if (c.state === CreatureState.DYING) continue;
+      alive++;
+      const d = gapTo(players, c.x, c.y, c.z);
+      if (d <= far) continue;
+      far = d;
+      best = c;
+    }
+    return alive > this.limit ? best : null;
   }
 
   /** Whether feet at a point of the area stand in safe light (as the bites see it). */
@@ -299,6 +346,7 @@ export class DarkPack {
       if (creatures[i].campId !== campId) continue;
       this.members[this.memberCount++] = creatures[i];
     }
+    this.surplus = this.hold === null ? null : this.farthest(players);
     this.watch(players, nowMs, rebuilt);
     for (let i = 0; i < this.preyCount; i++) this.callBiter(this.prey[i], nowMs);
     if (thinking && this.ready) this.settle(players);
@@ -319,7 +367,7 @@ export class DarkPack {
         q.id = id;
         q.cell = NO_WAY;
       }
-      const cell = p.target === true ? this.preyCell(p) : NO_WAY;
+      const cell = p.target === true && this.hold?.calm !== true ? this.preyCell(p) : NO_WAY;
       if (cell !== q.cell) changed = true;
       // The step into the dark starts the clock; back in the light it stops.
       if (q.cell === NO_WAY && cell !== NO_WAY) q.dueMs = nowMs + MURKLING_BITE_EVERY_MS;
@@ -449,19 +497,12 @@ export class DarkPack {
 
   /** Distance of a cell's centre to the nearest player (blocks, all three axes). */
   private nearest(i: number, players: readonly PlayerPoint[]): number {
-    const x = this.grid.xOf(i) + 0.5;
-    const y = this.grid.yOf(i);
-    const z = this.grid.zOf(i) + 0.5;
-    let best = Infinity;
-    for (let k = 0; k < players.length; k++) {
-      const p = players[k];
-      const dx = p.x - x;
-      const dy = p.y - y;
-      const dz = p.z - z;
-      const d = dx * dx + dy * dy + dz * dz;
-      if (d < best) best = d;
-    }
-    return Math.sqrt(best);
+    return gapTo(players, this.grid.xOf(i) + 0.5, this.grid.yOf(i), this.grid.zOf(i) + 0.5);
+  }
+
+  /** Story 3 H4: how far everybody keeps from the players now (blocks): in the calm only. */
+  private get keepOff(): number {
+    return this.hold?.calm === true ? MIDNIGHT_GRACE_GAP : 0;
   }
 
   /** Whether another creature stands on, or is on its way to, cell `i`. */
@@ -500,7 +541,8 @@ export class DarkPack {
 
   /** Puts a creature on a home cell of a pocket; false without a free one. */
   private putAt(c: Creature, pocket: number, players: readonly PlayerPoint[]): boolean {
-    const i = this.bestHome(pocket, c, players, MURKLING_APPEAR_MIN);
+    const min = Math.max(MURKLING_APPEAR_MIN, this.keepOff);
+    const i = this.bestHome(pocket, c, players, min);
     if (i === NO_WAY) return false;
     c.x = c.px = c.targetX = this.grid.xOf(i) + 0.5;
     c.y = c.py = this.grid.yOf(i);
@@ -549,7 +591,7 @@ export class DarkPack {
   private post(c: Creature, players: readonly PlayerPoint[]): void {
     const here = this.grid.under(c.x, c.y, c.z, 1);
     if (here === NO_WAY) return;
-    const i = this.bestHome(this.grid.pocketOf(here), c, players, 0);
+    const i = this.bestHome(this.grid.pocketOf(here), c, players, this.keepOff);
     if (i === NO_WAY) return;
     // Only for a real gain: two equal cells never make it walk to and fro.
     if (this.nearest(here, players) - this.nearest(i, players) < 1) return;
@@ -561,8 +603,8 @@ export class DarkPack {
   }
 
   /**
-   * One tick of a living creature. False: it is gone (closed in, or in a light without a way
-   * back into the dark) and comes up again elsewhere.
+   * One tick of a living creature. False: it is gone (closed in, in a light without a way back
+   * into the dark, or held off since midnight) and comes up again elsewhere.
    */
   step(
     c: Creature,
@@ -573,7 +615,8 @@ export class DarkPack {
     strikes: StrikeList,
     stats: HostileStats,
   ): boolean {
-    if (!this.ready) return false;
+    if (!this.ready || c === this.surplus) return false;
+    if (this.keepOff > 0 && gapTo(players, c.x, c.y, c.z) < this.keepOff) return false;
     const { grid } = this;
     const i = grid.under(c.x, c.y, c.z, 1);
     if (i === NO_WAY) return false;

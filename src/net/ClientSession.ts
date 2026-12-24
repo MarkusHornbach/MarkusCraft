@@ -653,6 +653,7 @@ export class ClientSession implements Session {
           resting: m.resting,
           total: this.roster.list().length + 1,
           skipped: m.time !== undefined,
+          ...(m.time !== undefined ? { time: m.time } : {}),
         });
         break;
       case 'flags':

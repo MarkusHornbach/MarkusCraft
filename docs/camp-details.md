@@ -18,7 +18,7 @@ Both modes. Refusals: `reach`, `invalid` (no campfire in the cell), `locked` (th
 `campfires: false`). It binds `respawn` (the record is untouched when it already holds the
 cell). `result.rest` is `'day'` (only bound), `'resting'` (night: time in [0.5, 1), no danger) or
 `'danger'` (hurt within `REST_SAFE_MS`, or a hostile targets the player; Creative never), in a story with sleep
-rules also `'dark'` (what a night gives there and when it is refused: `docs/story-3-details.md`, H3). The
+rules also `'dark'` and `'cold'` (what a night gives there and when it is refused: `docs/story-3-details.md`, H3, H4). The
 context carries `time`, `targeted` and `campfires`. A `break` lists the campfires it removed
 (itself or carried) in `result.campfires`; the sessions clear every binding to those cells
 (`withoutBinding`): the screen says "Your respawn point is gone".

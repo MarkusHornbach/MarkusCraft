@@ -397,7 +397,7 @@ export class Multiplayer {
     this.restingNow = event.resting;
     if (event.skipped) {
       this.restLine = null;
-      this.game.listener.onTime?.(REST_MORNING_TIME);
+      this.game.listener.onTime?.(event.time ?? REST_MORNING_TIME);
       this.game.roleChanged();
       return;
     }

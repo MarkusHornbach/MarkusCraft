@@ -25,6 +25,11 @@ export const FIRE_HINT_FLAG = 'fire.hint-said';
 /** Set at the first sleep that gave a part only; its notice was said (Story 3 H3). */
 export const SLEEP_PART_FLAG = 'sleep.part-said';
 
+/** Story 3 H4: the sleep that ended at midnight was had, once in a world. */
+export const MIDNIGHT_DONE_FLAG = 'midnight.done';
+/** Story 3 H4: since then the bowl is out, until a log, a death or the morning lights it. */
+export const MIDNIGHT_COLD_FLAG = 'midnight.cold';
+
 /**
  * A world's flags as stored (`WorldMeta.flags`): sorted, distinct, valid names, at most
  * `FLAGS_MAX`. Null if the list does not check out.

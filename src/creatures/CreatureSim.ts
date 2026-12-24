@@ -49,6 +49,7 @@ import {
   inGround,
 } from './ground';
 import { type Species, SpeciesId, speciesById, ringOf } from './species';
+import type { MidnightHold } from '../story/midnight';
 import type { GuardSite } from '../guards/chamber';
 
 /** Seconds of one creature tick. */
@@ -214,6 +215,7 @@ export class CreatureSim {
   private readonly waking: CampEntry[] = [];
   private nextTestId = 0;
   /** Trial 1b: what the story changes about hostile creatures; null: the adventure's rules. */
+  private midnight: MidnightHold | null = null;
   private hostileRules: HostileRules | null = null;
 
   constructor(planner: CampPlanner, options: CreatureSimOptions = {}) {
@@ -535,6 +537,11 @@ export class CreatureSim {
     this.lookupWanted = true;
   }
 
+  /** Story 3 H4: what the waking at midnight holds the Murklings at home to; null: nothing. */
+  setMidnight(hold: MidnightHold | null): void {
+    this.midnight = hold;
+  }
+
   /** Trial 1d: the packs of the dark areas (tests). */
   darkPacks(): DarkPack[] {
     return this.darkAreas.flatMap((e) => (e.pack ? [e.pack] : []));
@@ -581,6 +588,7 @@ export class CreatureSim {
   private updatePacks(players: readonly PlayerPoint[], world: CreatureWorld): void {
     const thinking = this.ticks % THINK_TICKS === 0;
     for (const e of this.entries) {
+      e.pack?.setHold(this.midnight);
       if (e.pack === null || !(e.awake || e.waiting) || !this.isOut(e)) continue;
       e.pack.update(
         this.creatures,
@@ -926,10 +934,10 @@ export class CreatureSim {
     players: readonly PlayerPoint[],
     world: CreatureWorld,
   ): void {
-    if (e.pack && e.pack.wanted === 0) return;
     for (let slot = 0; slot < e.camp.count; slot++) {
       const id = creatureIdOf(e.camp.id, slot);
       if (this.isActive(id)) continue;
+      if (e.pack && e.active >= e.pack.wanted) return;
       const due = this.due.get(id);
       if (due !== undefined && due > this.nowMs) continue;
       if (this.count >= this.cap) return;
