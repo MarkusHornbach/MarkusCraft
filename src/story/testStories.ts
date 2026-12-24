@@ -33,6 +33,13 @@ import { enOnlyLines, enOnlyText } from '../text/text';
 
 const FLAT_FEW = { terrain: 'flat', trees: 'few' } as const;
 
+/** Story 3's fed fire without its notices of first uses (Story 3 H6): for tests of other things. */
+const SILENT_FIRE = {
+  fuel: Item.HEARTWOOD,
+  healMs: STORY3_FIRE_HEAL_MS,
+  hint: enOnlyText('Test notice: it burns.'),
+};
+
 /**
  * Kit 1a's test story: two areas east of the start, four `flag` tasks whose triggers use
  * `inArea`, `hasItem`, `time`, `taskDone` and `any` (the bot's sub-goals, AC1.14). The start
@@ -1007,7 +1014,7 @@ export const KIT_DARK: Story = {
     atLight(3),
     atLight(4),
   ],
-  rules: STORY3_RULES,
+  rules: { ...STORY3_RULES, fire: SILENT_FIRE },
   book: {
     chapters: [{ id: 1000, title: enOnlyText('Test chapter: the dark hall') }],
     tasks: [
@@ -1151,6 +1158,7 @@ export const KIT_HOME: Story = {
   ],
   rules: {
     ...STORY3_RULES,
+    fire: SILENT_FIRE,
     sleep: {
       ...STORY3_SLEEP,
       home: 'home',

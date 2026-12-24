@@ -12,6 +12,18 @@ export interface FireRules {
   readonly healMs: number;
   /** Said once in a world, at the first use of a fire with the fuel carried. */
   readonly hint: HelpText;
+  /**
+   * Story 3 H6: said once in a world, to the player who has its first piece of fuel; who heard
+   * it is not told `hint` too.
+   */
+  readonly firstPiece?: HelpText;
+  /** Story 3 H6: said at the first use of each kind of fire: a fixed bowl, a placed campfire. */
+  readonly wake?: HelpText;
+  /**
+   * Story 3 H6: said once in a world, to the first player near the bowl at `at` (a marker's
+   * cell) while it was never used.
+   */
+  readonly near?: { readonly at: string; readonly say: HelpText };
 }
 
 /** Trial 1c: what a death costs: all food, and health. */

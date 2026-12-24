@@ -15,6 +15,8 @@ import { findSpawn } from '../world/generation/spawn';
 import { getTerrain } from '../world/generation/terrain';
 import { Rig, type RigGuest } from '../testing/netRig';
 import { TrafficMeter, countedNetwork } from './traffic';
+import { STORY3_RULES } from '../story/story3/rules';
+import type { Story } from '../story/story';
 
 const at = (name: string): readonly [number, number, number] => {
   const m = layoutOf(KIT_BODY).markers.get(`hearth.${name}`);
@@ -24,8 +26,8 @@ const at = (name: string): readonly [number, number, number] => {
 const cell = (name: string) => ({ x: at(name)[0], y: at(name)[1], z: at(name)[2] });
 
 /** The hearth with the host and two guests, everyone at its stand. */
-async function hearth(creatures?: CreatureSim) {
-  const rig = new Rig({ story: KIT_BODY, mode: 'gathering', timeouts: false, creatures });
+async function hearth(creatures?: CreatureSim, story: Story = KIT_BODY) {
+  const rig = new Rig({ story, mode: 'gathering', timeouts: false, creatures });
   const stand = at('stand');
   const pose = { x: stand[0] + 0.5, y: stand[1], z: stand[2] + 0.5, yaw: 0, pitch: 0 };
   rig.hostPose = pose;
@@ -122,6 +124,24 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
     expect(rig.hostTells).toEqual([]);
   });
 
+  it('H6 the first heartwood is told to who has it, once in the world', async () => {
+    const story: Story = {
+      ...KIT_BODY,
+      rules: {
+        ...KIT_BODY.rules,
+        fire: STORY3_RULES.fire && { ...STORY3_RULES.fire, near: undefined },
+      },
+    };
+    const { rig, g, other } = await hearth(undefined, story);
+    give(rig, g, [{ item: Item.HEARTWOOD, count: 1 }]);
+    await act(rig, g, { kind: 'selectSlot', slot: 0 });
+    give(rig, other, [{ item: Item.HEARTWOOD, count: 1 }]);
+    await act(rig, other, { kind: 'selectSlot', slot: 0 });
+    expect(g.tells).toEqual([['fire.first-piece']]);
+    expect(other.tells).toEqual([]);
+    expect(rig.hostTells).toEqual([]);
+  });
+
   it('H6 AC6.4 each player hears its own lesson; the count is the world’s', async () => {
     const { rig, g, other } = await hearth();
     // Food is lost once in the world with the first words, after that with the usual ones.
@@ -179,7 +199,7 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
 
   it('H1 every code has its words in both languages for Story 3', () => {
     // The full story's: with a home (the trial has none).
-    const rules = KIT_HOME.rules;
+    const rules = { ...STORY3_RULES, sleep: KIT_HOME.rules?.sleep };
     for (const code of Object.keys(TELLS) as (keyof typeof TELLS)[]) {
       const text = tellOf(code).text(rules);
       expect(text?.en, code).toBeTruthy();

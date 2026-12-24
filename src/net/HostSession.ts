@@ -1124,14 +1124,16 @@ export class HostSession {
     // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
     let read: StoryRead | null = null;
     let hint = false;
+    let used: readonly TellCode[] = [];
     if (beaten !== null) this.hostBeaten(member, beaten);
     if (result.ok && result.death) this.storyStep(member, (story) => story.warmBowl());
     if (result.ok && action.kind === 'pull') this.story?.pull(action, now);
     if (result.ok && action.kind === 'read') read = this.hostRead(member, action);
     else if (result.ok && action.kind === 'hint') this.hostHint(member, action.task);
-    else if (result.ok && action.kind === 'rest')
+    else if (result.ok && action.kind === 'rest') {
       hint = this.hostFireHint(member, result.fire === 'fed');
-    else if (result.ok && result.fed) this.hostFeed(member, result.fed);
+      used = this.hostFireUsed(member, action);
+    } else if (result.ok && result.fed) this.hostFeed(member, result.fed);
     else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
       this.o.listener.onResult(action, result);
@@ -1164,6 +1166,7 @@ export class HostSession {
       this.tell(member, [
         ...tellsOfResult(result),
         ...(hint ? (['fire.hint'] as const) : []),
+        ...used,
         ...(result.death
           ? this.deathTells(member, result.death.cause, result.death.foodLost === true)
           : []),
@@ -1624,6 +1627,17 @@ export class HostSession {
     return step !== null;
   }
 
+  /** Story 3 H6: the fire a player bound itself to says where it wakes, once of each kind. */
+  private hostFireUsed(member: Member, cell: Cell): readonly TellCode[] {
+    let tells: readonly TellCode[] = [];
+    this.storyStep(member, (story) => {
+      const used = story.fireUsed(cell, member.record);
+      tells = used?.tells ?? [];
+      return used?.step ?? null;
+    });
+    return tells;
+  }
+
   /** Story 3 H4: a block fed to a cell of the story: its flags go out like any flag change. */
   private hostFeed(member: Member, cell: FedCell): void {
     this.storyStep(member, (story) => story.feed(cell, this.storyPlayer(member)));
@@ -1701,6 +1715,13 @@ export class HostSession {
       () => this.memberList.map((m) => this.storyPlayer(m)),
       (step) => this.storyRound(batch, step),
     );
+    // Story 3 H6: what each player is told by itself.
+    for (const member of this.memberList) {
+      const noticed = story.notices(this.storyPlayer(member));
+      if (!noticed) continue;
+      this.storyRound(batch, noticed.step);
+      this.tell(member, noticed.tells);
+    }
   }
 
   /** One round that changed flags: collected, and the book's flag event (Adventure). */

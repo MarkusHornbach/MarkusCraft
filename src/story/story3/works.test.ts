@@ -25,6 +25,7 @@ import { Item } from '../../items/items';
 import { STORY3_SLEEP } from './rules';
 import { STORY3_SEED } from './site';
 import { STORY3_LESSONS } from './lessons';
+import { STORY3_RULES } from './rules';
 import { STORY_3_TRIAL } from './trial';
 import { CLEFT_CROSSED, COUNT_PLACES, MORNING_COUNT, MORNING_COUNT_PRESSED } from './works';
 
@@ -62,6 +63,9 @@ describe('the Count Yard (Trial 1a)', () => {
           en: 'Heartwood burns hot: one piece heals you here.',
           de: 'Herzholz brennt heiß: Ein Stück im Feuer heilt dich.',
         },
+        firstPiece: STORY3_RULES.fire?.firstPiece,
+        wake: STORY3_RULES.fire?.wake,
+        near: STORY3_RULES.fire?.near,
       },
       death: {
         historyMs: STORY3_DEATH_HISTORY_MS,

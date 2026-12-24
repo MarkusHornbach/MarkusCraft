@@ -58,6 +58,9 @@ export function storyTexts(story: Story): StoryText[] {
   for (const trigger of story.triggers) add(`trigger ${trigger.id} say`, trigger.say, say);
   const { fire, death } = story.rules ?? {};
   add('rules fire hint', fire?.hint, say);
+  add('rules fire first piece', fire?.firstPiece, say);
+  add('rules fire wake', fire?.wake, say);
+  add('rules fire near', fire?.near?.say, say);
   add('rules death food', death?.says.food, say);
   add('rules death plain', death?.says.plain, say);
   add('rules death foodFirst', death?.says.foodFirst, say);

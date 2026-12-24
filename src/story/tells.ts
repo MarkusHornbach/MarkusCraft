@@ -72,6 +72,10 @@ export const TELLS = {
   }),
   /** The first fire used in a world with the fuel carried. */
   'fire.hint': { place: 'notice', text: (r) => r?.fire?.hint },
+  /** Story 3 H6: the first piece of fuel; the first use of a kind of fire; a bowl not used yet. */
+  'fire.first-piece': { place: 'notice', text: (r) => r?.fire?.firstPiece },
+  'fire.wake': { place: 'notice', text: (r) => r?.fire?.wake },
+  'fire.near': { place: 'notice', text: (r) => r?.fire?.near?.say },
   /** Story 3 H3: a night gave a part of full health (once in a world), or all; or no sleep. */
   'sleep.part': { place: 'notice', text: (r) => r?.sleep?.says.part },
   'sleep.full': { place: 'notice', text: (r) => r?.sleep?.says.full },

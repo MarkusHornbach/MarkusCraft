@@ -22,6 +22,16 @@ export function campBeatenFlag(campId: string): string {
 /** Set at the first use of a fire with the fuel carried: its hint was said (Trial 1c). */
 export const FIRE_HINT_FLAG = 'fire.hint-said';
 
+/** Story 3 H6: the first piece of fuel was told of. */
+export const FIRE_PIECE_FLAG = 'fire.piece-said';
+/** Story 3 H6: a fire of this kind was used in the world: where one wakes was said. */
+export function fireKindFlag(kind: 'bowl' | 'camp'): string {
+  return `fire.wake-${kind}`;
+}
+/** Story 3 H6: the bowl near which one is told of it (`FireRules.near`) was used, or told. */
+export const FIRE_NEAR_USED_FLAG = 'fire.near-used';
+export const FIRE_NEAR_SAID_FLAG = 'fire.near-said';
+
 /** Set at the first sleep that gave a part only; its notice was said (Story 3 H3). */
 export const SLEEP_PART_FLAG = 'sleep.part-said';
 

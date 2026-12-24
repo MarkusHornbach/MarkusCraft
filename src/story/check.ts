@@ -712,6 +712,13 @@ export function checkStory(story: Story): StoryCheck {
       if (!getItemDef(rules.fire.fuel)) errors.push('bad fire.fuel');
       if (isFood(rules.fire.fuel)) errors.push('bad fire.fuel');
       text('fire.hint', rules.fire.hint);
+      const { firstPiece, wake, near } = rules.fire;
+      if (firstPiece) text('fire.firstPiece', firstPiece);
+      if (wake) text('fire.wake', wake);
+      if (near) {
+        text('fire.near', near.say);
+        if (!layout.markers.has(near.at)) errors.push(`fire.near: unknown marker "${near.at}"`);
+      }
     }
     if (rules.death) {
       count('death.historyMs', rules.death.historyMs);

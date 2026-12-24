@@ -46,6 +46,21 @@ export const STORY3_RULES: StoryRules = {
       en: 'Heartwood burns hot: one piece heals you here.',
       de: 'Herzholz brennt heiß: Ein Stück im Feuer heilt dich.',
     },
+    firstPiece: {
+      en: 'Heartwood! Hold it and use it on a fire. One piece heals you fully.',
+      de: 'Herzholz! Nimm es in die Hand und benutz es am Feuer. Ein Stück heilt dich ganz.',
+    },
+    wake: {
+      en: 'You will wake here if you die.',
+      de: 'Wenn du stirbst, wachst du hier auf.',
+    },
+    near: {
+      at: 'gate.fire',
+      say: {
+        en: 'An old fire bowl. Use it, and you wake here.',
+        de: 'Eine alte Feuerschale. Benutz sie, dann wachst du hier auf.',
+      },
+    },
   },
   // Dying is no cure.
   death: {

@@ -327,6 +327,11 @@ export class LocalSession implements Session {
         if (step.changes.length > 0) this.stepFlags();
       },
     );
+    const noticed = this.runner?.notices(this.player(feet));
+    if (noticed) {
+      this.flagStep(noticed.step);
+      this.tell(noticed.tells);
+    }
     const appeared = this.runner?.appear(this.player(feet), this.host.nowMs()) ?? [];
     if (appeared.length > 0) this.setBlocks(appeared);
     if (this.runner?.rules?.sleep?.midnight)
@@ -676,6 +681,11 @@ export class LocalSession implements Session {
     if (beaten !== null) this.beatCamp(beaten);
     const hint =
       result.ok && decoded.action.kind === 'rest' && this.fireHint(result.fire === 'fed');
+    const used =
+      result.ok && decoded.action.kind === 'rest'
+        ? (this.runner?.fireUsed(decoded.action, this.current) ?? null)
+        : null;
+    if (used) this.flagStep(used.step);
     if (result.ok && decoded.action.kind === 'pull')
       this.runner?.pull(decoded.action, this.host.nowMs());
     // Kit 1a: the triggers look at the world after every accepted action.
@@ -686,6 +696,7 @@ export class LocalSession implements Session {
       ...tellsOfResult(result),
       ...slept,
       ...(hint ? (['fire.hint'] as const) : []),
+      ...(used?.tells ?? []),
       ...(result.death ? this.deathTells(result.death.cause, result.death.foodLost === true) : []),
     ]);
   }

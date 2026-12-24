@@ -1027,6 +1027,10 @@ export const TELL_CODES_MAX = 4;
  * sentence needs longer than an item notice's `NOTICE_MS` (a conservative feel value).
  */
 export const STORY_NOTICE_MS = 4000;
+/** Story 3 H6: within so many blocks of an unused bowl one is told of it (`FireRules.near`). */
+export const FIRE_NEAR_BLOCKS = 6;
+/** Story 3 H6: and no more than so many blocks above or below it. */
+export const FIRE_NEAR_HEIGHT = 3;
 /** Story 3 H6: a notice keeps the line this long (ms) while another one waits, in every world. */
 export const NOTICE_QUEUE_MIN_MS = 2500;
 /** Story 3 H6: notices that wait at most; one more drops the oldest of them. */

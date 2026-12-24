@@ -75,7 +75,7 @@ test('Trial 1c AC3.3: heartwood in the hand feeds the fire: one spent, full in 1
 }) => {
   await openLab(page, 'fed-fire');
   await step(page, 1);
-  await expect(page.locator('.crosshair-hint')).toHaveText('Right click: Feed the fire');
+  await expect(page.locator('.crosshair-hint')).toHaveText('Right click: Burn heartwood');
   await clickCenter(page, 'right');
   await step(page, 2);
   await expect(page.locator(MESSAGE)).toHaveText('The fire heals you');
