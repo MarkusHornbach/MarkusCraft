@@ -1,5 +1,8 @@
 // The generated Old Works for tests and measuring (Trial 1e): its lit chunks, with any door, span and cup set.
-import { CHUNK_SIZE } from '../game/config';
+import { walkTo } from '../bot/walk';
+import { CHUNK_SIZE, SIM_DT } from '../game/config';
+import { stepPlayer } from '../player/physics';
+import { createPlayer } from '../player/player';
 import { World } from '../world/World';
 import { Block } from '../world/blocks';
 import { appearingCells } from '../story/appearing';
@@ -61,4 +64,47 @@ export function undercroftSite(lit: readonly LampCup[], time: number): DarkSite 
   // On the middle line, beside each cup.
   const lights: Cell[] = [[sun[0], sun[1], cup1[2]], sun, [cup2[0], sun[1], sun[2]]];
   return { story: STORY_3_TRIAL, world, view: creatureWorldOf(world), time, lights };
+}
+
+/** Every standing cell reached on foot, any drop allowed. */
+export function reached(
+  world: World,
+  from: { x: number; y: number; z: number },
+  box: { from: Cell; to: Cell },
+): Cell[] {
+  const out: Cell[] = [];
+  walkTo(
+    { block: (x, y, z) => world.getBlock(x, y, z) },
+    from,
+    (x, y, z) => {
+      out.push([x, y, z]);
+      return false;
+    },
+    { minX: box.from[0], maxX: box.to[0], minZ: box.from[2], maxZ: box.to[2] },
+  );
+  return out;
+}
+
+/** How far the front edge of a running jump gets while it falls `drop` blocks (measured, blocks). */
+export function jumpRange(drop: number): number {
+  let best = 0;
+  for (let delay = 20; delay < 40; delay++) {
+    const edge = { isSolidAt: (x: number, y: number) => x < 0 && y < 100, isWaterAt: () => false };
+    const p = createPlayer(-3.5, 100, 0.5);
+    p.yaw = -Math.PI / 2;
+    p.onGround = true;
+    for (let i = 0; i < 400; i++) {
+      stepPlayer(
+        p,
+        { forward: 1, strafe: 0, jump: i >= delay, sprint: true, descend: false },
+        edge,
+        SIM_DT,
+      );
+      if (p.x > 0.3 && p.y <= 100 - drop && p.vy <= 0) {
+        best = Math.max(best, p.x + 0.3);
+        break;
+      }
+    }
+  }
+  return best;
 }

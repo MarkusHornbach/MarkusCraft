@@ -45,7 +45,7 @@ export async function hostingBot(
       story,
       world: bot.world,
       creatures,
-      hostRecord: storyStartRecord(story),
+      hostRecord: options.hostRecord ?? storyStartRecord(story),
       hostScreen: listener,
     });
     held.rig = rig;

@@ -1,6 +1,7 @@
 // The Lamp Walk, the cleft, the Undercroft and the far side of the Old Works (Trial 1e), and the keepers' stair.
 import { Block } from '../../world/blocks';
-import { WORKS_PALETTE } from './palette';
+import { ASKING, drawFarYard } from './farYard';
+import { FULL_PALETTE, WORKS_PALETTE } from './palette';
 import { FEET_Y, WorksPlan, type WorkCell } from './plan';
 import { SIGN_CELLS } from './signCells';
 
@@ -316,7 +317,11 @@ function drawWorks(full = false): WorksPlan {
   farStair(k);
   piers(k);
   bunkhouse(k);
-  if (full) doors(k);
+  if (full) {
+    doors(k);
+    drawFarYard(k);
+    k.mark('asking', ASKING);
+  }
   keepersStair(k, NEAR, CLEFT[0] - 1);
   return k
     .mark('all', [NEAR, BASE, -SIDE], [BACK, CROSS_TOP + 1, SIDE], true)
@@ -344,9 +349,9 @@ const works = drawWorks();
 export const S3_WORKS = works.template(WORKS_PALETTE);
 export const WORKS_BODY_PLACEMENT = works.placement(S3_WORKS);
 
-/** The full story's Works: the same template with two doors, by the same id and markers. */
+/** The full story's Works: the same template with two doors and the yard's end open, by the same id and markers. */
 const fullWorks = drawWorks(true);
-export const FULL_WORKS_PLACEMENT = fullWorks.placement(fullWorks.template(WORKS_PALETTE));
+export const FULL_WORKS_PLACEMENT = fullWorks.placement(fullWorks.template(FULL_PALETTE));
 
 const stair = drawStair();
 export const S3_KEEPERS_STAIR = stair.template(WORKS_PALETTE, Block.STONE_BRICKS);

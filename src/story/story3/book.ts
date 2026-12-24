@@ -3,12 +3,21 @@ import { RECIPES } from '../../items/recipes';
 import type { Unlock } from '../../progress/tables';
 import type { StoryBook, StoryUnlocks } from '../story';
 import { BOWL_FED, BROW_SEEN, HOME_STAGE_1 } from './voicesHalf1';
+import { KEY_FOUND } from './eightStones';
 import { HOME_STAGE_2, LAMP_FOUND } from './keeperHouse';
+import { VAULT_OPEN } from './leverHouse';
 import { HOUSE_CHAPTER } from './voicesHouse';
 import { CLEFT_TASK, YARD_DOOR_TASK } from './worksTasks';
 
 /** Chapter n of the storybook is 1000 + n, its k-th task 1000 + 100 n + k: later chapters move none. */
-export const CHAPTER = { awake: 1001, valley: 1002, works: 1003, house: HOUSE_CHAPTER } as const;
+export const CHAPTER = {
+  awake: 1001,
+  valley: 1002,
+  works: 1003,
+  house: HOUSE_CHAPTER,
+  levers: 1005,
+  eyes: 1006,
+} as const;
 export const TASK = {
   bowl: 1101,
   brow: 1201,
@@ -17,6 +26,8 @@ export const TASK = {
   cleft: 1301,
   lamp: 1401,
   house: 1402,
+  vault: 1501,
+  key: 1601,
 } as const;
 
 export const HALF1_BOOK: StoryBook = {
@@ -51,6 +62,22 @@ export const HALF1_BOOK: StoryBook = {
       intro: {
         en: 'The door behind the five beds opens for keepers only. It asks for a roof and a lamp at the old house by the shore. The land is open: take your time.',
         de: 'Die Tür hinter den fünf Betten öffnet sich nur für Hüter. Sie will ein Dach und eine Lampe am alten Haus beim Ufer. Das Land steht dir offen: Lass dir Zeit.',
+      },
+    },
+    {
+      id: CHAPTER.levers,
+      title: { en: 'The Lever House', de: 'Das Lever House' },
+      intro: {
+        en: 'The inner door is open. The last keepers worked behind it, and the vault is there.',
+        de: 'Die innere Tür ist offen. Dahinter arbeiteten die letzten Hüter, und dort ist das Gewölbe.',
+      },
+    },
+    {
+      id: CHAPTER.eyes,
+      title: { en: 'Eyes only', de: 'Nur für Augen' },
+      intro: {
+        en: 'The vault holds no key. Somebody moved it and hid it from the Writer. Not from you.',
+        de: 'Im Gewölbe ist kein Schlüssel. Jemand hat ihn weggebracht und vor dem Writer versteckt. Nicht vor dir.',
       },
     },
   ],
@@ -194,6 +221,62 @@ export const HALF1_BOOK: StoryBook = {
         {
           en: 'The door in the Works opens by itself. Go back through the small door of the bunkhouse.',
           de: 'Die Tür in den Works öffnet sich von selbst. Geh durch die kleine Tür des Schlafhauses zurück.',
+        },
+      ],
+    },
+    {
+      id: TASK.vault,
+      chapter: CHAPTER.levers,
+      label: { en: 'Open the vault', de: 'Das Gewölbe öffnen' },
+      type: 'flag',
+      target: 0,
+      count: 1,
+      xp: 35,
+      flag: VAULT_OPEN,
+      about: {
+        en: 'Five levers, five works. The vault wants the truth.',
+        de: 'Fünf Hebel, fünf Werkstätten. Das Gewölbe will die Wahrheit.',
+      },
+      hints: [
+        {
+          en: 'Walk the yard. Look into each fire mouth.',
+          de: 'Geh durch den Hof. Schau in jedes Feuerloch.',
+        },
+        {
+          en: 'The glass men worked on after their chimney fell. Walk round their oven.',
+          de: 'Die Glasmacher arbeiteten weiter, als ihr Schornstein gefallen war. Geh um ihren Ofen herum.',
+        },
+        {
+          en: 'Up: clay, glass, iron. Down: wood, stone. Then pull the asking lever.',
+          de: 'Nach oben: Ton, Glas und Eisen. Nach unten: Holz und Stein. Zieh dann den Fragehebel.',
+        },
+      ],
+    },
+    {
+      id: TASK.key,
+      chapter: CHAPTER.eyes,
+      label: { en: 'Find the key', de: 'Den Schlüssel finden' },
+      type: 'flag',
+      target: 0,
+      count: 1,
+      xp: 45,
+      flag: KEY_FOUND,
+      about: {
+        en: "Merrin hid the key to the Tor Gate 'for eyes only'.",
+        de: 'Merrin hat den Schlüssel zum Tor Gate „nur für Augen“ versteckt.',
+      },
+      hints: [
+        {
+          en: "Look through the hole in the vault's back wall. Count the stones you see.",
+          de: 'Schau durch das Loch in der hinteren Wand des Gewölbes. Zähl die Steine, die du siehst.',
+        },
+        {
+          en: 'The ring has eight. Seen from the vault, one hides behind another.',
+          de: 'Der Ring hat acht. Vom Gewölbe aus versteckt sich einer hinter einem anderen.',
+        },
+        {
+          en: 'Stand on the path, the Works behind you. Break the stone that hides behind the middle one, and dig under it.',
+          de: 'Stell dich auf den Weg, die Works im Rücken. Ein Stein versteckt sich hinter dem mittleren. Brich ihn ab und grab darunter.',
         },
       ],
     },

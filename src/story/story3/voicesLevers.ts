@@ -1,0 +1,127 @@
+// The two voices of play sections 7 and 8 (Story 3 H10): the Lever House, the vault, the ring, the cellar, the newest words. Texts only.
+import type { SignVariant, StorySign } from '../signs';
+import type { HelpText } from '../../text/text';
+import { KEY_FOUND } from './eightStones';
+import { OVEN_WORDS } from './farYard';
+import { VAULT_OPEN, VAULT_READ } from './leverHouse';
+import { workCellAt } from './plan';
+import { always, lines } from './voices';
+
+const STONE: HelpText = { en: 'A cut stone', de: 'Ein behauener Stein' };
+const SMALL: HelpText = { en: 'A small stone', de: 'Ein kleiner Stein' };
+
+export const LEVER_SIGNS: readonly StorySign[] = [
+  {
+    id: 'oven-stone',
+    at: workCellAt(OVEN_WORDS),
+    title: STONE,
+    texts: always({
+      en: 'The chimney fell the winter before I left. The glass men worked on. M.',
+      de: 'Der Schornstein stürzte in meinem letzten Winter hier ein. Die Glasmacher arbeiteten weiter. M.',
+    }),
+  },
+  {
+    id: 'lever-slate',
+    at: 'far.slate',
+    title: { en: 'A slate', de: 'Eine Tafel' },
+    texts: [
+      {
+        if: { flag: VAULT_OPEN },
+        lines: lines({
+          en: 'I cannot help you look. I am sorry.',
+          de: 'Beim Suchen kann ich dir nicht helfen. Es tut mir leid.',
+        }),
+      },
+      {
+        lines: lines({
+          en: "Five levers for five works: wood, clay, stone, glass, iron. A lever up says: this work is still warm. When the levers tell the truth, pull the asking lever at the yard's end. It asks once, each time you pull it.",
+          de: 'Fünf Hebel für fünf Werkstätten. Holz und Ton, dann Stein und Glas und Eisen. Ein Hebel nach oben sagt: Diese Werkstatt ist noch warm. Wenn alle Hebel die Wahrheit sagen, zieh den Fragehebel am Ende des Hofs. Er fragt bei jedem Zug genau einmal.',
+        }),
+      },
+    ],
+  },
+  {
+    id: 'vault-stone',
+    at: 'far.vault-stone',
+    title: STONE,
+    texts: always({
+      en: 'The key is not here. I took it. The Writer feels plates and levers and lamps. It does not see. So I hid the key for eyes only. My eye is in the back wall of this room. Do not open the door under the Tor. It writes well. M.',
+      de: 'Der Schlüssel ist nicht hier. Ich habe ihn genommen. Der Writer spürt Platten, Hebel und Lampen. Er sieht nicht. Darum habe ich den Schlüssel nur für Augen versteckt. Mein Auge ist in der hinteren Wand dieses Raums. Öffne die Tür unter dem Karn Tor nicht. Er schreibt gut. M.',
+    }),
+    sets: [VAULT_READ],
+  },
+  {
+    id: 'vault-label',
+    at: 'far.vault-label',
+    title: SMALL,
+    texts: always({
+      en: 'For whoever comes after me. Not for it.',
+      de: 'Für den, der nach mir kommt. Nicht für den Writer.',
+    }),
+  },
+  {
+    id: 'ring-stone',
+    at: 'stones.words',
+    title: SMALL,
+    texts: [
+      {
+        if: { flag: VAULT_READ },
+        lines: lines({
+          en: 'My eye sees seven. The eighth I set myself. What I set, your hands may take. M.',
+          de: 'Mein Auge sieht sieben. Den achten habe ich selbst gesetzt. Was ich gesetzt habe, dürfen deine Hände nehmen. M.',
+        }),
+      },
+      {
+        lines: lines({
+          en: 'Eight stones. Nothing for you here. M.',
+          de: 'Acht Steine. Hier ist nichts für dich. M.',
+        }),
+      },
+    ],
+  },
+  {
+    id: 'cellar-first',
+    at: 'stones.cellar-first',
+    title: STONE,
+    texts: always({
+      en: 'You have eyes, so you are not it. Here is the key. I ask you not to use it. If you must, not now. The Hall below is dark, they are quick, and stone needs two cuts.',
+      de: 'Du hast Augen, also bist du nicht der Writer. Hier ist der Schlüssel. Ich bitte dich: Benutze ihn nicht. Wenn du musst, dann nicht jetzt. Die Hall da unten ist dunkel. Sie sind schnell, und eine Klinge aus Stein braucht zwei Schnitte.',
+    }),
+  },
+  {
+    id: 'cellar-label',
+    at: 'stones.cellar-label',
+    title: SMALL,
+    texts: always({
+      en: 'My glass burns like a torch and sits in any wall. They go where people sleep. M.',
+      de: 'Mein Glas brennt wie eine Fackel und passt in jede Wand. Sie gehen dorthin, wo Menschen schlafen. M.',
+    }),
+  },
+  {
+    id: 'cellar-last',
+    at: 'stones.cellar-last',
+    title: STONE,
+    texts: always({
+      en: 'I hid the key first, so that I could not change my mind. Then I went in and let the gate fall shut behind me. It opens from neither side without the key. M.',
+      de: 'Zuerst habe ich den Schlüssel versteckt, damit ich es mir nicht anders überlegen konnte. Dann ging ich hinein und ließ das Tor hinter mir zufallen. Ohne den Schlüssel öffnet es sich von keiner Seite. M.',
+    }),
+  },
+];
+
+/** The newest words of play sections 7 and 8, the later event first. */
+export const LEVER_EVENTS: readonly SignVariant[] = [
+  {
+    if: { flag: KEY_FOUND },
+    lines: lines({
+      en: 'You carry a key of mine. You found it without me. I am glad you have eyes. I am a little afraid of them.',
+      de: 'Du trägst einen Schlüssel von mir. Du hast ihn ohne mich gefunden. Ich bin froh, dass du Augen hast. Ein wenig Angst machen sie mir.',
+    }),
+  },
+  {
+    if: { flag: VAULT_OPEN },
+    lines: lines({
+      en: 'The vault is open and I feel no key in it. She moved it. Merrin, the last keeper. She shut the door on me. I did not ask to be shut in. Did she leave words? I cannot read stone. Ask yourself who has kept you alive.',
+      de: 'Das Gewölbe ist offen, und ich spüre keinen Schlüssel darin. Sie hat ihn weggebracht. Merrin, die letzte Hüterin. Sie schlug die Tür vor mir zu. Ich wollte nicht eingesperrt werden. Hat sie Worte hinterlassen? Stein kann ich nicht lesen. Frag dich, wer dich am Leben gehalten hat.',
+    }),
+  },
+];

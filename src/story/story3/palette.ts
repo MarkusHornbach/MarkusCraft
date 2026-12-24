@@ -35,3 +35,11 @@ export const LAND_PALETTE = {
   B: Block.SIGN_BOARD,
   v: Block.LEAVES,
 } as const;
+
+/** The full story's Works (H10) add the five materials' bricks, the fire behind a mouth and levers. */
+export const FULL_PALETTE = {
+  ...LAND_PALETTE,
+  r: Block.BRICKS,
+  e: Block.EMBERGLASS,
+  k: Block.LEVER_DOWN,
+} as const;

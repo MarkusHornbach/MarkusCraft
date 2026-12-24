@@ -46,6 +46,7 @@ import {
 } from '../radar/scan';
 import { DrawPacer, ScanPacer, radarDebugText, sameScan } from '../radar/schedule';
 import { VeinIndex } from '../radar/veins';
+import type { MapVeil } from '../radar/map';
 import type { MapView } from '../ui/MapTab';
 import { RadarCircle, type ScreenSpot } from '../ui/RadarCircle';
 import type { World } from '../world/World';
@@ -77,6 +78,8 @@ export interface RadarStep {
   zones: readonly CellBox[];
   /** Story 3 H5: no land behind them. */
   bare: boolean;
+  /** Story 3 H10: places the map draws as something else; absent: none. */
+  veils?: readonly MapVeil[];
   /** Camp 1b: the bound campfire's cell, or null (no layer entry then). */
   respawn: readonly [number, number, number] | null;
   /** Zoom levels (indices) and "Map symbol size". */
@@ -125,6 +128,8 @@ export interface MapOverlays {
   zones: readonly ZoneRect[];
   /** Story 3 H5: the map draws no land (a player in a place of `Story.mapNarrow`). */
   bare: boolean;
+  /** Story 3 H10: places the map draws as something else. */
+  veils: readonly MapVeil[];
 }
 
 /** A protected box's footprint relative to the feet cell, inclusive cells. */
@@ -143,6 +148,7 @@ export const NO_OVERLAYS: MapOverlays = {
   pulse: 0,
   zones: [],
   bare: false,
+  veils: [],
 };
 
 export interface RadarCircleEntry extends RadarEntry {
@@ -423,6 +429,7 @@ export class Radar {
       self: layers.some((l) => l.key === 'self'),
       pulse: this.pulse / MAP_TARGET_PULSE_PHASES,
       bare: s.bare,
+      veils: s.veils ?? [],
       zones: layers.some((l) => l.key === 'zones')
         ? s.zones.map((b) => ({
             x0: Math.min(b.from[0], b.to[0]) - this.feet.x,

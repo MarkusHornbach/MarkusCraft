@@ -6,6 +6,7 @@ import type { SignVariant, StorySign } from '../signs';
 import type { HelpText } from '../../text/text';
 import { SKETCH_READ, WORKS_SIGNS, always, lines } from './voices';
 import { HOUSE_EVENTS, HOUSE_SIGNS, LOWFIRE_HOUSE } from './voicesHouse';
+import { LEVER_EVENTS, LEVER_SIGNS } from './voicesLevers';
 import { YARD_OPEN } from './works';
 
 /** The bowl at the shore got its log. */
@@ -137,6 +138,7 @@ export const HALF1_SIGNS: readonly StorySign[] = [
   ...LAND_SIGNS,
   ...FAR_SIGNS,
   ...HOUSE_SIGNS,
+  ...LEVER_SIGNS,
   seatSketch(),
   ...WORKS_SIGNS,
 ];
@@ -171,6 +173,8 @@ const REMINDERS: readonly SignVariant[] = [
 ];
 
 const EVENTS: readonly SignVariant[] = [
+  // Sections 8 and 7, the ring and the Lever House.
+  ...LEVER_EVENTS,
   // Section 6, a keeper's house.
   ...HOUSE_EVENTS,
   // Section 3, the oak.

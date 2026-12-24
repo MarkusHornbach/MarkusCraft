@@ -524,6 +524,7 @@ export class Bot {
             camps: options.story.camps ?? [],
             ...(options.story.appearing ? { appearing: options.story.appearing } : {}),
             ...(options.story.feeds ? { feeds: options.story.feeds } : {}),
+            ...(options.story.levers ? { levers: options.story.levers } : {}),
             ...(options.story.rules ? { rules: options.story.rules } : {}),
           }
         : null,

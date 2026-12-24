@@ -16,6 +16,14 @@ import { HALF1_BOOK, HALF1_UNLOCKS } from './book';
 import { BROW_AREAS, LOOKOUT_PLACEMENTS } from './brow';
 import { CALM_AREA } from './calm';
 import {
+  STONES_AREAS,
+  STONES_CHESTS,
+  STONES_KEEPSAKES,
+  STONES_MARK,
+  STONES_PLACEMENT,
+  STONES_TRIGGERS,
+} from './eightStones';
+import {
   FULL_WORKS_AREAS,
   HOME_STAGE_2,
   HOME_WHOLE,
@@ -24,9 +32,11 @@ import {
   SLEPT_KEEPER,
   SLEPT_WHOLE,
 } from './keeperHouse';
+import { FAR_YARD_PLACEMENT } from './farYard';
 import { FULL_WORKS_PLACEMENT } from './lampWalk';
 import { LATER_AREAS, LATER_PLACEMENTS } from './later';
 import { CUT_AREAS, CUT_CHESTS, CUT_KEEPSAKES, CUT_MARK, CUT_PLACEMENT } from './oldCut';
+import { VAULT_APPEARING, VAULT_CHESTS, VAULT_LEVERS, VAULT_TRIGGERS } from './leverHouse';
 import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import { RESERVED_AREAS, RESERVED_IDS } from './reserved';
@@ -104,6 +114,8 @@ const TRIGGERS: readonly Trigger[] = [
   { id: 'home-haunted', when: NEVER, set: [HOME_HAUNTED], once: true },
   ...HOUSE_TRIGGERS,
   ...THORN_TRIGGERS,
+  ...VAULT_TRIGGERS,
+  ...STONES_TRIGGERS,
   // The trial's words at dusk, said only to who is there: at the shore they would be used up.
   ...WORKS_TRIGGERS.map((t): Trigger =>
     t.id !== 'dusk'
@@ -209,14 +221,15 @@ export const STORY_3: Story = {
   seed: STORY3_SEED,
   base: STORY3_BASE,
   naturalCamps: true,
-  campsKeepOut: ['yard-zone', ...RESERVED_IDS],
-  enemiesKeepOut: [CALM_AREA.id, ...RESERVED_IDS],
+  campsKeepOut: ['yard-zone', 'stones-zone', ...RESERVED_IDS],
+  enemiesKeepOut: [CALM_AREA.id, 'stones-zone', ...RESERVED_IDS],
   // Late afternoon: about five minutes to the dark.
   time: 0.3,
   // At the water's edge, looking at the bowl, the slate and the old house.
   start: { at: 'shore.start', yaw: 0 },
   placements: [
     ...WORKS_PLACEMENTS.map((p) => FULL_PLACEMENTS.find((full) => full.id === p.id) ?? p),
+    FAR_YARD_PLACEMENT,
     ...OUTSIDE_PLACEMENTS,
     SHORE_PLACEMENT,
     ...LOOKOUT_PLACEMENTS,
@@ -224,6 +237,7 @@ export const STORY_3: Story = {
     ...LATER_PLACEMENTS,
     CUT_PLACEMENT,
     THORN_PLACEMENT,
+    STONES_PLACEMENT,
   ],
   areas: [
     ...FULL_WORKS_AREAS,
@@ -233,12 +247,20 @@ export const STORY_3: Story = {
     ...LATER_AREAS,
     ...CUT_AREAS,
     ...THORN_AREAS,
+    ...STONES_AREAS,
     ...RESERVED_AREAS,
     CALM_AREA,
   ],
-  filled: RESERVED_IDS,
+  filled: [...RESERVED_IDS, 'stones-zone'],
   triggers: TRIGGERS,
-  appearing: [...WORKS_APPEARING, ...APPEARING, ...OAK_APPEARING, ...HOUSE_APPEARING],
+  appearing: [
+    ...WORKS_APPEARING,
+    ...APPEARING,
+    ...OAK_APPEARING,
+    ...HOUSE_APPEARING,
+    ...VAULT_APPEARING,
+  ],
+  levers: VAULT_LEVERS,
   feeds: FEEDS,
   chests: [
     { id: 'larder', at: 'gate.larder', items: [{ item: Item.COOKED_MEAT, count: 2 }] },
@@ -246,16 +268,18 @@ export const STORY_3: Story = {
     ...OAK_CHESTS,
     ...CUT_CHESTS,
     ...THORN_CHESTS,
+    ...VAULT_CHESTS,
+    ...STONES_CHESTS,
   ],
   // The yard's camp stays the first: its ids and the duels go by the index.
   camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS, NIGHT_WALKERS, OAK_CAMP, THORN_CAMP],
   dark: [...WORKS_DARK, HOME_NIGHT],
   signs: HALF1_SIGNS,
   newest: HALF1_NEWEST,
-  marks: [...SKETCH_MARKS, CUT_MARK],
-  // A keeper's lamp is set down and taken again by hand, and never lost.
+  marks: [...SKETCH_MARKS, CUT_MARK, STONES_MARK],
+  // A keeper's lamp is set down and taken again by hand; neither it nor the key is ever lost.
   handLamps: true,
-  keepsakes: CUT_KEEPSAKES,
+  keepsakes: [...CUT_KEEPSAKES, ...STONES_KEEPSAKES],
   outlinesSeen: true,
   // Below the cleft the map shows only the Undercroft itself.
   mapNarrow: ['undercroft'],

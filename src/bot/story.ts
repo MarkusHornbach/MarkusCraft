@@ -455,8 +455,36 @@ export class StoryBot {
     if (this.bot.count(item) > 0) return;
     if (this.takeFromChest(item)) return;
     // Story 3 H9: a keepsake is nowhere else; its chest may lie behind stones.
-    if (this.story.keepsakes?.some((k) => k.item === item) && this.digToChest(item)) return;
+    if (this.story.keepsakes?.some((k) => k.item === item)) {
+      if (this.openGround(item) || this.digToChest(item)) return;
+    }
     this.bot.obtain(item, 1);
+  }
+
+  /**
+   * Story 3 H10: ground that stays closed until a flag holds (`protect: { not: { flag } }`): the
+   * flag is made, all of it is dug out from the top, and the item taken from the chest behind it.
+   */
+  private openGround(item: number): boolean {
+    for (const area of this.areas) {
+      const rule = area.protect;
+      if (!rule || !('not' in rule) || !('flag' in rule.not)) continue;
+      if (!this.solvable(rule.not, [])) continue;
+      this.solveFlag(rule.not.flag, []);
+      const cells: Cell[] = area.boxes.flatMap((box) => [...cellsOf(box)]);
+      for (const cell of cells.sort((a, b) => b[1] - a[1])) {
+        if (!this.bot.solid(cell)) continue;
+        const [cx, cy, cz] = cell;
+        const near = this.nearCell(cell);
+        // Never the block it stands on.
+        const beside = (x: number, y: number, z: number): boolean =>
+          near(x, y, z) && !(x === cx && z === cz && y === cy + 1);
+        if (!this.approach(cell, beside)) return false;
+        this.bot.breakBlock(cell);
+      }
+      if (this.takeFromChest(item)) return true;
+    }
+    return false;
   }
 
   /**
@@ -550,7 +578,9 @@ export class StoryBot {
       const back = this.bot.walkBack([cx, cy, cz], APPROACH_NEAR, APPROACH_CELLS);
       if (!back || !near()) this.bot.goTo([cx, cy, cz], near);
     }
-    return here() || this.bot.walkOn(within, 80_000);
+    if (here() || this.bot.walkOn(within, 80_000)) return true;
+    // Story 3 H10: near it, but on the wrong side of a wall: the whole way round.
+    return this.bot.walkOn(within, APPROACH_CELLS_FAR, ZONE_RADIUS_FAR);
   }
 
   /** A standing cell's eye has `cell` within reach and the body is not in it. */
@@ -948,6 +978,11 @@ export class StoryBot {
     const below = this.bot.block([x, y - 1, z]);
     return free([x, y, z]) && free([x, y + 1, z]) && BLOCK_SOLID[below] === 1;
   }
+}
+
+function* cellsOf({ from, to }: Area['boxes'][number]): Generator<Cell> {
+  for (let x = from[0]; x <= to[0]; x++)
+    for (let y = from[1]; y <= to[1]; y++) for (let z = from[2]; z <= to[2]; z++) yield [x, y, z];
 }
 
 /** The kind of an adventure task type (plan 6.3.1); a flag task's comes from its solving. */

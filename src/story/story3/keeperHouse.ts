@@ -1,5 +1,5 @@
 // Chapter 4 of Story 3 (H9), "A keeper's house": the small door, the home's second stage, the inner door, the lamps.
-import { STORY3_ROOF_CELLS, STORY3_ROOF_UP } from '../../game/config';
+import { STORY3_ROOF_CELLS, STORY3_ROOF_UP, WORKS_MARGIN } from '../../game/config';
 import { Block } from '../../world/blocks';
 import type { StoryAppearing } from '../appearing';
 import type { Condition } from '../conditions';
@@ -39,7 +39,12 @@ export const HOME_WHOLE: Condition = {
 export const FULL_WORKS_AREAS: readonly StoryArea[] = [
   ...WORKS_AREAS.map((a) =>
     a.id === 'yard-zone'
-      ? { ...a, open: [...(a.open ?? []), { at: 'works.small-cup', blocks: [Block.TORCH] }] }
+      ? {
+          ...a,
+          // H10: the far yard behind the Works' old back wall is as closed as they are.
+          boxes: [...a.boxes, { marker: 'far.all', margin: WORKS_MARGIN, top: true as const }],
+          open: [...(a.open ?? []), { at: 'works.small-cup', blocks: [Block.TORCH] }],
+        }
       : a,
   ),
   { id: 'inner-front', boxes: [{ marker: 'works.inner-front' }] },

@@ -15,6 +15,7 @@ Pure core like `src/progress/`.
   `--quick` (seed 1337 balanced only), `--gen 2|3` (for comparisons), `--loot` (below).
 - `botLoot.slow.test.ts` (the loot run on generator 4, Phase 8 part B3b)
 - `shore.slow.test.ts` (Story 3 H7: from the cold bowl to the Brow, ten seeds, for two)
+- `house.slow.test.ts`, `key.slow.test.ts` (Story 3 H9, H10: to the inner door, to the Tor key; the player: `src/testing/keeper.ts`)
 - `BotOptions.room`: the bot as a room's host (`src/testing/roomBot.ts`, `src/net/trialRoom.slow.test.ts`; Story 3 H2)
 - `guardFight.ts` (task 30, Phase 9 part E1: `src/guards/CLAUDE.md`)
 - `story.ts` (`runStoryBot`, the flag solver: `docs/story-internals.md`, "The bot");
