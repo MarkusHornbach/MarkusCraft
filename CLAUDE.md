@@ -323,7 +323,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
 | Part                | Plan                          | Report                                                                      | Before changing                                                                                                                                                  |
 | ------------------- | ----------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Chain 1             | –                             | `docs/chain-1-report.md`                                                    | the skill `implement-plan`, `unseen` players, the deferred rule                                                                                                  |
-| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md`, `-h2-`, `-h3-`, `-h4-`, `-h5-`, `-h6-`, `-h7-` | H1: rooms, `tell`, keepsakes; H2: dark in rooms; H3: home, sleep; H4: midnight; H5: levers, lamps, map; H6: notices; H7: shore, Brow (`docs/story-3-details.md`) |
+| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md`, `-h2-`, `-h3-`, `-h4-`, `-h5-`, `-h6-`, `-h7-`, `-h8-` | H1: rooms, `tell`, keepsakes; H2: dark in rooms; H3: home, sleep; H4: midnight; H5: levers, lamps, map; H6: notices; H7: shore, Brow; H8: oak (`docs/story-3-details.md`) |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
