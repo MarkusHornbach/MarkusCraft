@@ -116,3 +116,32 @@ test('Story 3 H7 AC7.8: the slate and the task in German', async ({ page }) => {
   );
   await expect(page.locator('body')).toContainText('Die Feuerschale füttern');
 });
+
+test('Story 3 H13: a fire says why nobody sleeps, a protected stone asks for no tool', async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate((log) => window.__mc.give(log, 1), Block.LOG);
+  await standAndLook(page, [BOWL[0], BOWL[1], BOWL[2] + 3], BOWL, 0);
+  await clickCenter(page, 'right');
+  await step(page, 2);
+  expect(await done(page)).toEqual([1101]);
+  await closeChapter(page);
+  // By day the fire binds; asked again it says the same, not nothing.
+  await page.evaluate(() => window.__mc.setTime(0.3));
+  for (let i = 0; i < 2; i++) {
+    await standAndLook(page, [BOWL[0], BOWL[1], BOWL[2] + 3], BOWL, 0.2);
+    await clickCenter(page, 'right');
+    await step(page, 2);
+    await expect(page.locator('.hud-message')).toHaveText(
+      'You wake here if you die. Sleep comes when it is dark.',
+    );
+  }
+  // The stone round the bowl is closed ground: a pickaxe would not help.
+  await step(page, 300);
+  await standAndLook(page, [BOWL[0], BOWL[1], BOWL[2] + 3], [BOWL[0], BOWL[1] - 1, BOWL[2] + 1], 1);
+  await page.mouse.down();
+  await step(page, 6);
+  await expect(page.locator('body')).not.toContainText('Needs a pickaxe');
+  await page.mouse.up();
+});

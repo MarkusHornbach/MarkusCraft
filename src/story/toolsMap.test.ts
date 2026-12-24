@@ -171,8 +171,8 @@ describe('recipes for later in the story (H5)', () => {
     const book = { ...r.session.progress, done: tables.tasks.map((t) => t.id) };
     expect(recipeUnlocked(pickaxe, rich, book, tables)).toBe(false);
     expect(recipeUnlocked(wooden, r.session.record, book, tables)).toBe(true);
-    expect(unlockText(pickaxe, tables)).toBe('Later in the story');
-    expect(lockedText(pickaxe, tables)).toBe('Locked: Later in the story');
+    expect(unlockText(pickaxe, tables)).toBe('In the second half of the story');
+    expect(lockedText(pickaxe, tables)).toBe('Locked: In the second half of the story');
     expect(r.submit({ kind: 'craft', recipe: pickaxe })).toBe('locked');
   });
 });

@@ -1,10 +1,17 @@
 // Chapter 4 of Story 3 (H9), "A keeper's house": the small door, the home's second stage, the inner door, the lamps.
-import { STORY3_ROOF_CELLS, STORY3_ROOF_UP, WORKS_MARGIN } from '../../game/config';
+import {
+  STORY3_ROOF_CELLS,
+  STORY3_ROOF_HALF,
+  STORY3_ROOF_NEARLY,
+  STORY3_ROOF_UP,
+  WORKS_MARGIN,
+} from '../../game/config';
 import { Block } from '../../world/blocks';
 import type { StoryAppearing } from '../appearing';
 import type { Condition } from '../conditions';
 import type { StoryArea } from '../layout';
 import type { Trigger } from '../triggers';
+import type { HelpText } from '../../text/text';
 import { CLEFT_CROSSED, WORKS_AREAS } from './works';
 
 /** The small door of the bunkhouse stands open, for good. */
@@ -50,7 +57,29 @@ export const FULL_WORKS_AREAS: readonly StoryArea[] = [
   { id: 'inner-front', boxes: [{ marker: 'works.inner-front' }] },
 ];
 
+/** H13: how far the roof is, twice on the way: nobody sees from the wall what still counts. */
+const roofAt = (id: string, atLeast: number, say: HelpText): Trigger => ({
+  id,
+  when: {
+    all: [
+      { covered: 'shore.floor', atLeast, up: STORY3_ROOF_UP },
+      { not: HOUSE_PARTS.roof },
+      { not: { flag: HOME_ROOF } },
+    ],
+  },
+  once: true,
+  say,
+});
+
 export const HOUSE_TRIGGERS: readonly Trigger[] = [
+  roofAt('roof-half', STORY3_ROOF_HALF, {
+    en: 'More than half of the old house has a roof now.',
+    de: 'Mehr als die Hälfte des alten Hauses hat jetzt ein Dach.',
+  }),
+  roofAt('roof-nearly', STORY3_ROOF_NEARLY, {
+    en: `The roof is nearly closed. ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} more holes to fill.`,
+    de: `Das Dach ist fast zu. Noch ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} Löcher sind zu schließen.`,
+  }),
   {
     id: 'small-door',
     when: { blockAt: 'works.small-cup', block: Block.TORCH },
@@ -78,7 +107,13 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     set: [ROOF_FIRST],
     once: true,
   },
-  { id: 'home-roof', when: HOUSE_PARTS.roof, set: [HOME_ROOF], once: true },
+  {
+    id: 'home-roof',
+    when: HOUSE_PARTS.roof,
+    set: [HOME_ROOF],
+    once: true,
+    say: { en: 'The old house has a roof again.', de: 'Das alte Haus hat wieder ein Dach.' },
+  },
   {
     id: 'home-stage-2',
     when: { all: Object.values(HOUSE_PARTS) },

@@ -103,8 +103,8 @@ export const HALF1_BOOK: StoryBook = {
       xp: 30,
       flag: BOWL_FED,
       about: {
-        en: 'The bowl at the slate is cold. It burns if it gets wood.',
-        de: 'Die Schale bei der Tafel ist kalt. Sie brennt, wenn sie Holz bekommt.',
+        en: 'The bowl in the ground before the slate is cold. It burns if it gets wood. Lone trees stand along the shore.',
+        de: 'Die Schale im Boden vor der Tafel ist kalt. Sie brennt, wenn sie Holz bekommt. Am Ufer stehen einzelne Bäume.',
       },
       hints: [
         {
@@ -116,8 +116,8 @@ export const HALF1_BOOK: StoryBook = {
           de: 'Nimm einen Stamm in die Hand und benutz ihn an der Schale.',
         },
         {
-          en: 'Lone trees stand along the shore. You need not go into the wood.',
-          de: 'Am Ufer stehen einzelne Bäume. Du musst nicht in den Wald gehen.',
+          en: 'The bowl is the square of stone in the ground, with earth in its middle. The dark lamps on posts are not it.',
+          de: 'Die Schale ist das Viereck aus Stein im Boden, mit Erde in der Mitte. Die dunklen Lampen auf den Pfosten sind es nicht.',
         },
       ],
     },
@@ -177,8 +177,36 @@ export const HALF1_BOOK: StoryBook = {
         },
       ],
     },
-    { id: TASK.yardDoor, chapter: CHAPTER.valley, ...YARD_DOOR_TASK },
-    { id: TASK.cleft, chapter: CHAPTER.works, ...CLEFT_TASK },
+    {
+      id: TASK.yardDoor,
+      chapter: CHAPTER.valley,
+      ...YARD_DOOR_TASK,
+      // H13: that the stumps stand up whole again was said after a death only.
+      about: {
+        en: 'The door of the Count Yard is shut. The Writer has forgotten the morning count. Two stumps guard the plates. If you run away, both stand whole again.',
+        de: 'Die Tür im Count Yard ist zu. Der Writer hat die Morgenzählung vergessen. Zwei Snarlstumps bewachen die Platten. Läufst du weg, stehen beide wieder heil da.',
+      },
+    },
+    {
+      id: TASK.cleft,
+      chapter: CHAPTER.works,
+      ...CLEFT_TASK,
+      // H13: a torch at a cup's side is refused, and the stair was taken for a dead end.
+      hints: [
+        {
+          en: 'Light the two lamp cups on the walk: a torch on top of each. Then take the stair.',
+          de: 'Zünde die beiden Lampenschalen auf dem Weg an: Stell oben auf jede eine Fackel. Nimm dann die Treppe.',
+        },
+        {
+          en: 'The stair turns down to a way out framed in pale stone. Below, put a torch in each cup you reach. Run from light to light.',
+          de: 'Die Treppe führt im Kreis hinab zu einem Ausgang aus hellem Stein. Stell unten eine Fackel in jede Schale, die du erreichst. Lauf von Licht zu Licht.',
+        },
+        {
+          en: 'By day the old shaft gives a third light. At night, rest and wait.',
+          de: 'Am Tag gibt der alte Schacht ein drittes Licht. In der Nacht raste und warte.',
+        },
+      ],
+    },
     {
       id: TASK.lamp,
       chapter: CHAPTER.house,
@@ -198,8 +226,8 @@ export const HALF1_BOOK: StoryBook = {
           de: 'Zünde die Lampe bei der kleinen Tür im Schlafhaus an. Die Tür führt nach draußen. Such nach einem Kran.',
         },
         {
-          en: 'Dig steps into the wall of the pit, or build a stair. Four blocks down are a safe fall.',
-          de: 'Grab Stufen in die Wand der Grube oder bau eine Treppe. Vier Blöcke tief kannst du ohne Schaden fallen.',
+          en: 'Dig steps into the wall of the pit, or build a stair. You need it to come up again, too. Four blocks down are a safe fall.',
+          de: 'Grab Stufen in die Wand der Grube oder bau eine Treppe. Nur so kommst du wieder nach oben. Vier Blöcke tief kannst du ohne Schaden fallen.',
         },
         {
           en: 'Something glows between the fallen stones at the bottom. Dig there.',
@@ -222,8 +250,8 @@ export const HALF1_BOOK: StoryBook = {
       },
       hints: [
         {
-          en: 'Any block makes a roof. Look up inside the old house: where you see the sky, a block is missing.',
-          de: 'Jeder Block taugt als Dach. Schau im alten Haus nach oben: Wo du den Himmel siehst, fehlt ein Block.',
+          en: 'Any block makes a roof. Pile a few blocks beside the wall and climb up: from above it is easy. Where you see the floor, a block is missing.',
+          de: 'Jeder Block taugt als Dach. Stapel ein paar Blöcke an die Mauer und steig hinauf: Von oben geht es leicht. Wo du den Boden siehst, fehlt ein Block.',
         },
         {
           en: 'Furnace, chest and lamp may stand in the house or near the fire bowl.',
@@ -250,8 +278,8 @@ export const HALF1_BOOK: StoryBook = {
       },
       hints: [
         {
-          en: 'Walk the yard. Look into each fire mouth.',
-          de: 'Geh durch den Hof. Schau in jedes Feuerloch.',
+          en: 'Walk the yard. Look into each fire mouth: a warm one glows orange, a cold one is grey.',
+          de: 'Geh durch den Hof. Schau in jedes Feuerloch: Ein warmes leuchtet orange, ein kaltes ist grau.',
         },
         {
           en: 'The glass men worked on after their chimney fell. Walk round their oven.',
@@ -273,8 +301,8 @@ export const HALF1_BOOK: StoryBook = {
       xp: 45,
       flag: KEY_FOUND,
       about: {
-        en: "Merrin hid the key to the Tor Gate 'for eyes only'.",
-        de: 'Merrin hat den Schlüssel zum Tor Gate „nur für Augen“ versteckt.',
+        en: "Merrin hid the key to the Tor Gate 'for eyes only'. Her eye is a hole in the back wall of the open vault.",
+        de: 'Merrin hat den Schlüssel zum Tor Gate „nur für Augen“ versteckt. Ihr Auge ist ein Loch in der hinteren Wand des offenen Gewölbes.',
       },
       hints: [
         {
@@ -286,8 +314,8 @@ export const HALF1_BOOK: StoryBook = {
           de: 'Der Ring hat acht. Vom Gewölbe aus versteckt sich einer hinter einem anderen.',
         },
         {
-          en: 'Stand on the path, the Works behind you. Break the stone that hides behind the middle one, and dig under it.',
-          de: 'Stell dich auf den Weg, die Works im Rücken. Ein Stein versteckt sich hinter dem mittleren. Brich ihn ab und grab darunter.',
+          en: 'Stand on the path, the Works behind you. Break the stone that hides behind the middle one, and dig under it. A stair starts under the slab at its foot.',
+          de: 'Stell dich auf den Weg, die Works im Rücken. Ein Stein versteckt sich hinter dem mittleren. Brich ihn ab und grab darunter. Eine Treppe beginnt unter der Platte an seinem Fuß.',
         },
       ],
     },

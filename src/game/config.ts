@@ -1261,6 +1261,9 @@ export const LEVER_REST_MS = 300;
 export const STORY3_HOME_RADIUS = 12;
 /** The old house has its roof when so many of its 30 floor cells have a block over them … */
 export const STORY3_ROOF_CELLS = 27;
+/** H13: at so many covered cells a notice says that half, or nearly all, of the roof is there. */
+export const STORY3_ROOF_HALF = 16;
+export const STORY3_ROOF_NEARLY = 24;
 /** … at most this many cells up. */
 export const STORY3_ROOF_UP = 8;
 /** Murklings awake round the home by night, once somebody slept there (midnight holds them to fewer) … */

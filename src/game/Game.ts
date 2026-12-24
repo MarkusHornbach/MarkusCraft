@@ -212,7 +212,7 @@ import {
   type MapDev,
 } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
-import { AreaIndex } from '../story/areas';
+import { AreaIndex, type CellEdit } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { inBox, outlinedAreas } from '../story/areas';
 import { layersOf } from '../story/mapLayers';
@@ -359,7 +359,7 @@ type GameSession = Session & {
   /** Story worlds alone (Story 3 H3): the test tool set blocks past the session. */
   noteEdits?: (cells: readonly { x: number; y: number; z: number }[]) => void;
   /** Story worlds (Kit 1b; rooms: for the screen only): whether a cell is protected now. */
-  protectedAt?: (x: number, y: number, z: number) => boolean;
+  protectedAt?: (x: number, y: number, z: number, edit?: CellEdit) => boolean;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
@@ -3908,7 +3908,10 @@ export class Game {
     }
     // Trial 1c: with the story's fuel in the hand the session tells what the fire did.
     if (result.fire || result.rest === 'dark' || result.rest === 'cold') return;
-    if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
+    const says = this.story?.rules?.sleep?.says;
+    if (result.rest === 'danger') this.sayCamp(tHelp(says?.danger ?? TEXT_REST_DANGER));
+    // Story 3 H13: who rests too early is told each time why nothing happens.
+    else if (result.rest === 'day' && says?.day) this.sayCamp(tHelp(says.day));
     // A rest that went on says so itself (the night skip, or the room's rest line).
     else if (result.player !== null && result.rest !== 'resting')
       this.sayCamp(tHelp(TEXT_RESPAWN_SET));
@@ -5032,6 +5035,11 @@ export class Game {
     if (!target || this.gameMode !== 'gathering') return null;
     const needed = missingTool(target.id, heldItem(this.session.record));
     if (!needed) return null;
+    if (this.story?.rules?.quietProtected) {
+      const edit = { kind: 'take', block: target.id } as const;
+      const session = this.session as GameSession;
+      if (session.protectedAt?.(target.x, target.y, target.z, edit)) return null;
+    }
     return needed.tier > 1 ? tHelp(TEXT_NEEDS_STONE_PICKAXE) : tHelp(TEXT_NEEDS_PICKAXE);
   }
 

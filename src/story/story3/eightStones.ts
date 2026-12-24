@@ -130,6 +130,8 @@ function cellar(k: WorksPlan): void {
   }
   // Merrin's glass, set into the walls.
   for (const dz of [-half - 1, half + 1]) k.set([CX, feet + 1, CZ + dz], 'e');
+  // H13: who digs straight down finds the word beside the way (a player stood there with an empty hole).
+  k.set([ex, LAWN - 1, CZ], 'I');
   k.set(KEY_CHEST, 'C');
   for (const dz of [half, 0, -half]) k.set([CELLAR_SIGN, feet + 1, CZ + dz], 'I');
 }
@@ -164,6 +166,7 @@ function draw(): WorksPlan {
     .mark('words', RING_WORDS)
     .mark('eighth', [ex, FEET, ez], [ex, FEET + HIGH - 1, ez])
     .mark('slab', [ex - SLAB + 1, LAWN, ez], [ex, LAWN, ez])
+    .mark('under-words', [ex, LAWN - 1, ez])
     .mark('cellar', [CX - 2, CELLAR.feet, CZ - 2], [CX + 2, CELLAR.top, CZ + 2])
     .mark('key-chest', KEY_CHEST)
     .mark('cellar-first', [CELLAR_SIGN, CELLAR.feet + 1, CZ + 2])

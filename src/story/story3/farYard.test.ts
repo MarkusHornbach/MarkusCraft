@@ -120,7 +120,9 @@ describe('the levers and the vault (AC10.1)', () => {
       rig.ask((id) => set.some((s) => s === id));
       if (rig.has(VAULT_OPEN)) opened.push([...set]);
       expect(rig.said, set.join(' ')).toEqual([
-        right(set) ? 'A door opens in the back wall of the Works.' : 'The vault does not answer.',
+        right(set)
+          ? 'The vault opens. A door opens in the back wall of the Works, too.'
+          : 'The vault does not answer. The levers do not tell the truth yet.',
       ]);
       const door = landMarker('far.vault-door').from;
       const back = landMarker('far.back-door').from;

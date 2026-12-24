@@ -70,6 +70,9 @@ export interface SleepRules {
     readonly dark: HelpText;
     readonly midnight?: HelpText;
     readonly cold?: HelpText;
+    /** Story 3 H13: why a fire gives no rest now: an enemy is after the player, or it is still day. */
+    readonly danger?: HelpText;
+    readonly day?: HelpText;
   };
 }
 
@@ -87,6 +90,11 @@ export interface StoryRules {
    * camp and is whole (ms; default `HOSTILE_STUCK_MS` with the adventure's looser rule).
    */
   readonly stuckMs?: number;
+  /**
+   * Story 3 H13: no "Needs a pickaxe" at a block that a protected area keeps anyway; it read as
+   * "a better tool would do it". Absent: as in the adventure.
+   */
+  readonly quietProtected?: true;
   /** Trial 1c: full health grows by this per level beyond the first and is filled at a level-up. */
   readonly healthPerLevel?: number;
   /** Trial 1c: campfires that heal when fed (default: a campfire only rests). */

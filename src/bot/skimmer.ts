@@ -156,9 +156,9 @@ export const SKIM_FACTS: readonly SkimFact[] = [
   {
     goal: 'night',
     task: TASK.night,
-    fact: 'the dark corners',
+    fact: 'light round the fire, and how far',
     source: 'notice',
-    words: 'Light the dark corners',
+    words: 'Light a ring of torches, eight steps round the fire',
   },
   {
     goal: 'night',

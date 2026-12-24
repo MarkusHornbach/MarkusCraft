@@ -110,7 +110,7 @@ function walk(k: WorksPlan): void {
   k.mark('ledge-lit', [23, LEDGE, 3]).mark('window', [23, FLOOR_Y, 3]);
 }
 
-function piers(k: WorksPlan): void {
+function piers(k: WorksPlan, full: boolean): void {
   const foot = CLEFT_FEET;
   k.box([PIER_1[0], foot, -2], [PIER_1[1], FLOOR_Y, 2], 's');
   cup(k, 'walk-cup-2', [PIER_1[1], FEET_Y, 1]);
@@ -141,7 +141,7 @@ function piers(k: WorksPlan): void {
   // Level as far as the seventh cell, then one down each cell.
   for (let i = 0; i < 24; i++) {
     const [a, r] = ring[i % ring.length];
-    k.set([a, FLOOR_Y - Math.max(0, i - 6), r], 's');
+    k.set([a, FLOOR_Y - Math.max(0, i - 6), r], full && i > 6 ? 'W' : 's');
   }
   // Nobody steps off the landing into the turn below it.
   k.box([40, FEET_Y, 2], [40, FEET_Y + 2, 2], 's');
@@ -154,7 +154,24 @@ function piers(k: WorksPlan): void {
   k.box([RUN_1_AHEAD, UNDER, 3], [RUN_1_AHEAD, UNDER + 1, 3], '.');
   // Merrin's stone in the core: whoever comes off the walk has it before them.
   k.set(SIGN_CELLS['stair-stone'], 'I');
+  if (full) towerByDay(k);
   k.mark('stair-head', [40, FEET_Y, 0]).mark('stair-foot', [40, UNDER, 2]);
+}
+
+/**
+ * Story 3 H13, the full story only (two of five players took the stair for a dead end): a slit at each
+ * turn down to the cleft's floor, so that by day its light falls to the foot, and pale stone round the
+ * way out. The pale steps are set with the stair.
+ */
+function towerByDay(k: WorksPlan): void {
+  const [near, far] = PIER_2;
+  k.box([41, FEET_Y - 4, 3], [41, FEET_Y - 3, 3], 'G');
+  k.box([near, FEET_Y - 7, 0], [near, FEET_Y - 5, 0], 'G');
+  k.box([41, CLEFT_FEET + 2, -3], [41, CLEFT_FEET + 3, -3], 'G');
+  k.box([far, CLEFT_FEET + 1, 0], [far, CLEFT_FEET + 2, 0], 'G');
+  k.box([41, CLEFT_FEET + 1, 3], [41, CLEFT_FEET + 3, 3], 'G');
+  for (const a of [RUN_1_AHEAD - 1, RUN_1_AHEAD + 1]) k.box([a, UNDER, 3], [a, UNDER + 2, 3], 'W');
+  k.set([RUN_1_AHEAD, UNDER + 2, 3], 'W').set([RUN_1_AHEAD, UNDER - 1, 3], 'W');
 }
 
 function undercroft(k: WorksPlan): void {
@@ -315,7 +332,7 @@ function drawWorks(full = false): WorksPlan {
   walk(k);
   undercroft(k);
   farStair(k);
-  piers(k);
+  piers(k, full);
   bunkhouse(k);
   if (full) {
     doors(k);

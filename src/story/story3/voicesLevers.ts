@@ -79,6 +79,16 @@ export const LEVER_SIGNS: readonly StorySign[] = [
       },
     ],
   },
+  // H13: the way down starts beside the hole, under the slab.
+  {
+    id: 'under-stone',
+    at: 'stones.under-words',
+    title: SMALL,
+    texts: always({
+      en: 'You counted well. Do not dig deeper. My stair starts under the slab beside this stone. M.',
+      de: 'Du hast gut gezählt. Grab nicht tiefer. Meine Treppe beginnt unter der Platte neben diesem Stein. M.',
+    }),
+  },
   {
     id: 'cellar-first',
     at: 'stones.cellar-first',

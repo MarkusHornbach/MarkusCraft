@@ -56,8 +56,8 @@ const LAND_SIGNS: readonly StorySign[] = [
       variant({ flag: BOWL_FED }, WARM),
       {
         lines: lines({
-          en: 'You are awake. Good. I pulled you out of the water. Do not thank me yet. Night is near. The bowl beside you burns if you feed it wood. Do not go under the trees tonight.',
-          de: 'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen. Danke mir noch nicht. Bald wird es Nacht. Die Schale neben dir brennt, wenn du ihr Holz gibst. Geh heute Nacht nicht unter die Bäume.',
+          en: 'You are awake. Good. I pulled you out of the water. Do not thank me yet. Night is near. The bowl in the ground beside you burns if you feed it wood. Do not go under the trees tonight.',
+          de: 'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen. Danke mir noch nicht. Bald wird es Nacht. Die Schale im Boden neben dir brennt, wenn du ihr Holz gibst. Geh heute Nacht nicht unter die Bäume.',
         }),
       },
     ],
@@ -75,6 +75,16 @@ const LAND_SIGNS: readonly StorySign[] = [
     texts: always({
       en: "You stand on the Brow; I count your steps on the top stone. Where two lamps burn on a gate: the Old Works. Mine. Where one lamp burns under a great tree: a keepers' box. Take what is in it. I do not feel what stands around a thing. Above ground I never do.",
       de: 'Du stehst auf dem Brow. Ich zähle deine Schritte auf dem Gipfelstein. Wo zwei Lampen auf einem Tor brennen: die Old Works. Sie sind mein. Wo eine Lampe unter einem großen Baum brennt: eine Kiste der Hüter. Nimm, was darin ist. Was um ein Ding herum steht, spüre ich nicht. Über der Erde nie.',
+    }),
+  },
+  {
+    // H13: the climb had no end but the view.
+    id: 'seat-top',
+    at: 'seat.top-words',
+    title: { en: 'A small stone', de: 'Ein kleiner Stein' },
+    texts: always({
+      en: 'From here I counted our lamps, each evening. There were fewer every year. M.',
+      de: 'Von hier aus zählte ich jeden Abend unsere Lampen. Jedes Jahr waren es weniger. M.',
     }),
   },
   {
@@ -135,13 +145,32 @@ function seatSketch(): StorySign {
   return { ...gate, id: 'seat-sketch', at: 'seat.sketch', sets: [SKETCH_READ] };
 }
 
+/**
+ * H13: the page of a place stays only as long as its riddle is unsolved (storybook, section 3): a
+ * player who came to the yard from behind laid the count a second time.
+ */
+const SOLVED: Readonly<Record<string, HelpText>> = {
+  'gate-slate': {
+    en: 'The Old Works. Keepers kept the lamps here. The morning count was right, and the yard door stands open. It stays open. The Lever House is at the back, over the cleft.',
+    de: 'Die Old Works. Hier pflegten Hüter die Lampen. Die Morgenzählung war richtig, und die Tür im Hof steht offen. Sie bleibt offen. Das Lever House liegt hinten, jenseits der Kluft.',
+  },
+  'yard-slate': {
+    en: 'The count was right. The door stands open. You need no more feet here. I count them all the same.',
+    de: 'Die Zählung war richtig. Die Tür steht offen. Hier braucht es keine Füße mehr. Ich zähle sie trotzdem.',
+  },
+};
+function whenSolved(sign: StorySign): StorySign {
+  const text = SOLVED[sign.id];
+  return text ? { ...sign, texts: [variant({ flag: YARD_OPEN }, text), ...sign.texts] } : sign;
+}
+
 export const HALF1_SIGNS: readonly StorySign[] = [
   ...LAND_SIGNS,
   ...FAR_SIGNS,
   ...HOUSE_SIGNS,
   ...LEVER_SIGNS,
   seatSketch(),
-  ...WORKS_SIGNS,
+  ...WORKS_SIGNS.map(whenSolved),
 ];
 
 /**

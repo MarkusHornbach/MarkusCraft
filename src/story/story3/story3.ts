@@ -166,6 +166,7 @@ const NIGHT_WALKERS: StoryCamp = {
 /** The trial's rules and a home: sleep there makes whole, and one midnight. */
 const RULES: StoryRules = {
   ...STORY3_RULES,
+  quietProtected: true,
   sleep: {
     ...STORY3_SLEEP,
     home: 'home',
@@ -193,6 +194,19 @@ const RULES: StoryRules = {
       cold: {
         en: 'The fire bowl is cold. Feed it first.',
         de: 'Die Feuerschale ist kalt. Leg zuerst Holz hinein.',
+      },
+      // H13: "the dark corners" said neither where nor how far; a player lit five and gave up.
+      dark: {
+        en: 'Small feet are too near. Light a ring of torches, eight steps round the fire.',
+        de: 'Kleine Füße sind zu nah. Stell Fackeln im Kreis auf, acht Schritte vom Feuer.',
+      },
+      danger: {
+        en: 'You cannot rest: an enemy is near.',
+        de: 'Du kannst nicht ruhen: Ein Gegner ist in der Nähe.',
+      },
+      day: {
+        en: 'You wake here if you die. Sleep comes when it is dark.',
+        de: 'Wenn du stirbst, wachst du hier auf. Schlafen kannst du, wenn es dunkel ist.',
       },
     },
   },

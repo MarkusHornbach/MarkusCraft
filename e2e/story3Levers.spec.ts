@@ -53,7 +53,9 @@ test('Story 3 H10 AC10.7: the vault opens when the levers tell the truth', async
   const asking = marker('works.asking');
   // As they stand, all down, they do not.
   await pull(page, asking);
-  await expect(notice(page)).toHaveText('The vault does not answer.');
+  await expect(notice(page)).toHaveText(
+    'The vault does not answer. The levers do not tell the truth yet.',
+  );
   expect(await getBlock(page, ...door)).not.toBe(Block.AIR);
   // Until the asking lever is back.
   await step(page, Math.ceil((LEVER_BACK_MS / 1000) * 60) + 2);
@@ -68,7 +70,7 @@ test('Story 3 H10 AC10.7: the vault opens when the levers tell the truth', async
   // The words of the wrong answer are shown first, for their time.
   await expect
     .poll(async () => (await step(page, 30), (await notice(page).textContent()) ?? ''))
-    .toBe('A door opens in the back wall of the Works.');
+    .toBe('The vault opens. A door opens in the back wall of the Works, too.');
   // The doors are gone when somebody comes near enough to see it.
   await standAndLook(page, marker('far.eye'), marker('far.hole'));
   for (const cell of [door, back])

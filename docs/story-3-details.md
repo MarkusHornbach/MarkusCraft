@@ -301,3 +301,14 @@ a place of the first half; one player alone takes two minutes.
 - **`walkTo`'s option `towards`** (`src/bot/walk.ts`) looks towards the goal first: far ways are found many times faster and may be a few steps longer. `Bot.shuns`: cells a player goes round.
 - **Stuck** (a pit, a wall): it gets out and tries again, at most three times a goal; the table counts it. A number above 0.1 a run means a fault of the player or a trap in the land.
 - Tests: `half.slow.test.ts` (two runs a player and a pair), `halfReport.test.ts`, `skimmer.test.ts`.
+
+## Mended after the first players (H13)
+
+Agents who knew nothing played the first half by pictures (`scripts/playerEyes.mjs`, `docs/trial-details.md`); what they stumbled over is pinned in `relay.test.ts`.
+
+- **Only in the full story** (`drawWorks(true)`; the trial's drawing and texts stay): the tower's pale steps, its slits at each turn and the pale frame of the way out (`towerByDay`); the words of the two
+  slates of the count once `yard.open` is set (`whenSolved` in `voicesHalf1.ts`); the about text of task 1201 and hints 1 and 2 of task 1301 (`book.ts`).
+- **The roof says how far it is:** `roof-half`, `roof-nearly` (`STORY3_ROOF_HALF`, `STORY3_ROOF_NEARLY` covered cells) and the `say` of `home-roof`.
+- **Under the eighth stone** a protected cut stone (`stones.under-words`) tells who digs straight down that the stair starts under the slab beside it.
+- **Warm ovens** have a lamp behind their glass (`drawWork`), else the glass is as brown by day as a cold one.
+- **Rules:** `StoryRules.quietProtected` (no "Needs a pickaxe" at a block a protected area keeps), `SleepRules.says.danger` and `.day` (why a fire gives no rest). Absent: as in the adventure.

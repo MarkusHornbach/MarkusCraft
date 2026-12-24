@@ -105,6 +105,8 @@ function work(k: WorksPlan, w: KeepersWork): void {
   k.box([a, FEET_Y + 4, r], [a, FEET_Y + (w.mouthBehind ? 4 : 6), r], 's');
   const { fire, mouth } = fireOf(w);
   k.set(mouth, '.').set(fire, w.warm ? 'e' : 'S');
+  // H13: a lamp behind the glass: without it a warm oven looked as brown as a cold one by day.
+  if (w.warm) k.set([a, MOUTH_Y, r], 'O');
   // Its goods beside the front, so that one sees what was made here.
   const goods = w.id === 'glass' ? 'G' : w.id === 'iron' ? 'i' : body;
   k.set(from(w, w.front, 3, -2, FEET_Y), goods);
