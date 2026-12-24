@@ -227,8 +227,8 @@ const RULES: StoryRules = {
         de: ({ side, steps, sides, level }) => {
           const where = `${steps} Schritte ${SIDE[side].de} vom Feuer`;
           return level
-            ? `${LEVEL[level].de} zu dunkel, ${where}. Fackel! Dunkle Seiten: ${sides}.`
-            : `Zu dunkel ${where}. Fackel dorthin! Dunkle Seiten: ${sides}.`;
+            ? `${LEVEL[level].de} fehlt eine Fackel, ${where}. Dunkle Seiten: ${sides}.`
+            : `Eine Fackel fehlt ${where}. Dunkle Seiten: ${sides}.`;
         },
       },
       danger: {

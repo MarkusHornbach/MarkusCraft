@@ -107,7 +107,7 @@ export const VAULT_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'The vault opens. A door opens in the back wall of the Works, too.',
-      de: 'Das Gewölbe geht auf. Auch hinten in der Mauer der Works öffnet sich eine Tür.',
+      de: 'Das Gewölbe geht auf. Auch in der hinteren Mauer öffnet sich eine Tür.',
     },
   },
   // It only speaks: once for each pull.
