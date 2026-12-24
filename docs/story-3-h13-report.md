@@ -27,16 +27,16 @@ Legs 4 and 6 were played a second time after more repairs, the most the plan all
 
 ## Acceptance criteria
 
-| Criterion | How it is met                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC13.1    | The two relay tables, "What they wrote", "The pair". No player of the relay died alone, the pair lost one life                                                      |
-| AC13.2    | "Findings": 36 rows, each repaired, kept with its reason, or not true. None goes to H14                                                                             |
-| AC13.3    | Second round: every leg finished by an agent on a mended build, legs 4 and 6 at their second try; marks 4 or 5                                                      |
-| AC13.4    | Storybook changed in this pull request: tower stair, Old Cut, eighth stone, Stone Seat, slates, notices, the night. "What was changed" on the owner's page lists it |
-| AC13.5    | `scripts/storyRun.ts`, the whole way: @@BOTS@@                                                                                                                      |
-| AC13.6    | `storyMenu.spec.ts` (started from the menu, the first slate is read, a saved trial world opens), `german.test.ts`, `e2e/german.ts`                                  |
-| AC13.7    | `CLAUDE.md`, "Status"                                                                                                                                               |
-| Always    | @@RUNS@@                                                                                                                                                            |
+| Criterion | How it is met                                                                                                                                                                                                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC13.1    | The two relay tables, "What they wrote", "The pair". No player of the relay died alone, the pair lost one life                                                                                                                                                                                     |
+| AC13.2    | "Findings": 36 rows, each repaired, kept with its reason, or not true. None goes to H14                                                                                                                                                                                                            |
+| AC13.3    | Second round: every leg finished by an agent on a mended build, legs 4 and 6 at their second try; marks 4 or 5                                                                                                                                                                                     |
+| AC13.4    | Storybook changed in this pull request: tower stair, Old Cut, eighth stone, Stone Seat, slates, notices, the night. "What was changed" on the owner's page lists it                                                                                                                                |
+| AC13.5    | `scripts/storyRun.ts`, the whole way: careful, hasty, unprepared, night and skimmer 40 of 40 each, the pair 20 of 20; median deaths 0, 1, 1, 1, 2 and 0, most 6; median 67 to 98 minutes, skimmer 213. The trial (`trialRun.ts`): all five players 40 of 40                                        |
+| AC13.6    | `storyMenu.spec.ts` (started from the menu, the first slate is read, a saved trial world opens), `german.test.ts`, `e2e/german.ts`                                                                                                                                                                 |
+| AC13.7    | `CLAUDE.md`, "Status"                                                                                                                                                                                                                                                                              |
+| Always    | `npm run check` (2643 unit tests) and `npm run build` clean, 12 solo and 334 slow tests green. The browser tests found two German notices too long for 640 × 360 and one old sentence in `story3End.spec.ts`, mended. The deferred tests' run is linked in the pull request. No third-party assets |
 
 ## The tool (step 1)
 
