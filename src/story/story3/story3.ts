@@ -24,9 +24,11 @@ import {
   SLEPT_KEEPER,
   SLEPT_WHOLE,
 } from './keeperHouse';
+import { FAR_YARD_PLACEMENT } from './farYard';
 import { FULL_WORKS_PLACEMENT } from './lampWalk';
 import { LATER_AREAS, LATER_PLACEMENTS } from './later';
 import { CUT_AREAS, CUT_CHESTS, CUT_KEEPSAKES, CUT_MARK, CUT_PLACEMENT } from './oldCut';
+import { VAULT_APPEARING, VAULT_CHESTS, VAULT_LEVERS, VAULT_TRIGGERS } from './leverHouse';
 import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import { RESERVED_AREAS, RESERVED_IDS } from './reserved';
@@ -104,6 +106,7 @@ const TRIGGERS: readonly Trigger[] = [
   { id: 'home-haunted', when: NEVER, set: [HOME_HAUNTED], once: true },
   ...HOUSE_TRIGGERS,
   ...THORN_TRIGGERS,
+  ...VAULT_TRIGGERS,
   // The trial's words at dusk, said only to who is there: at the shore they would be used up.
   ...WORKS_TRIGGERS.map((t): Trigger =>
     t.id !== 'dusk'
@@ -217,6 +220,7 @@ export const STORY_3: Story = {
   start: { at: 'shore.start', yaw: 0 },
   placements: [
     ...WORKS_PLACEMENTS.map((p) => FULL_PLACEMENTS.find((full) => full.id === p.id) ?? p),
+    FAR_YARD_PLACEMENT,
     ...OUTSIDE_PLACEMENTS,
     SHORE_PLACEMENT,
     ...LOOKOUT_PLACEMENTS,
@@ -238,7 +242,14 @@ export const STORY_3: Story = {
   ],
   filled: RESERVED_IDS,
   triggers: TRIGGERS,
-  appearing: [...WORKS_APPEARING, ...APPEARING, ...OAK_APPEARING, ...HOUSE_APPEARING],
+  appearing: [
+    ...WORKS_APPEARING,
+    ...APPEARING,
+    ...OAK_APPEARING,
+    ...HOUSE_APPEARING,
+    ...VAULT_APPEARING,
+  ],
+  levers: VAULT_LEVERS,
   feeds: FEEDS,
   chests: [
     { id: 'larder', at: 'gate.larder', items: [{ item: Item.COOKED_MEAT, count: 2 }] },
@@ -246,6 +257,7 @@ export const STORY_3: Story = {
     ...OAK_CHESTS,
     ...CUT_CHESTS,
     ...THORN_CHESTS,
+    ...VAULT_CHESTS,
   ],
   // The yard's camp stays the first: its ids and the duels go by the index.
   camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS, NIGHT_WALKERS, OAK_CAMP, THORN_CAMP],
