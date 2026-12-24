@@ -41,6 +41,8 @@ export type SubGoal =
   // Story 3 H7: a log put into a fire bowl; a block set down somewhere in an area.
   | 'feed'
   | 'blockIn'
+  // Story 3 H9: a roof closed over a floor.
+  | 'covered'
   // Trial 1a: a plate pressed by a block, or freed of the block and the bot itself.
   | 'pressed'
   // Story 3 H5: a lever pulled, one that stays (`blockAt`) or one that springs back.
@@ -90,6 +92,15 @@ const ENTRY_DIRS = [
   [0, -1],
 ] as const;
 
+/** Story 3 H9: where the bot stands when it opens a chest it dug its way to. */
+const STANDS_BESIDE = [
+  ...ENTRY_DIRS,
+  ...ENTRY_DIRS.map(([dx, dz]) => [dx * 2, dz * 2] as const),
+] as const;
+
+/** Story 3 H9: a roof lies this far above the feet: two free cells and one more. */
+const ROOF_ABOVE_FLOOR = 3;
+
 /** Trial 1b: what the bot takes for a weapon (a sword or the spear). */
 const WEAPONS = [Item.IRON_SWORD, Item.STONE_SWORD, Item.ANTLER_SPEAR];
 
@@ -110,6 +121,8 @@ const WAIT_STEP_MS = 1000;
 const WAIT_STEPS_MAX = 2000;
 /** Story 2b: how near the bot's way takes it to a cell before it walks on foot. */
 const APPROACH_NEAR = 12;
+/** Story 3 H9: how far from a buried chest the bot goes on after it. */
+const AWAY_FROM_PIT = 3 * APPROACH_NEAR;
 /** Story 2b: the walk search's limit on that way. */
 const APPROACH_CELLS = 300_000;
 /** Story 2c: the search budget of a way home across the whole world. */
@@ -151,6 +164,7 @@ export class StoryBot {
     chest: 0,
     feed: 0,
     blockIn: 0,
+    covered: 0,
     pressed: 0,
     pulled: 0,
     campBeaten: 0,
@@ -340,6 +354,7 @@ export class StoryBot {
     if ('pulled' in rule) return refCell(rule.pulled, layoutOf(this.story)) !== null;
     if ('campBeaten' in rule) return this.groundCamp(rule.campBeaten) >= 0;
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
+    if ('covered' in rule) return layoutOf(this.story).markers.has(rule.covered);
     if ('blockIn' in rule) return this.areas.some((a) => a.id === rule.blockIn);
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
     if ('blockAt' in rule) return refCell(rule.blockAt, layoutOf(this.story)) !== null;
@@ -347,7 +362,7 @@ export class StoryBot {
   }
 
   /** Makes a condition hold now (plan 6.17); anything else fails the run naming the rule. */
-  private fulfil(rule: Condition, stack: readonly string[]): void {
+  protected fulfil(rule: Condition, stack: readonly string[]): void {
     if ('flag' in rule) {
       this.solveFlag(rule.flag, stack);
     } else if ('taskDone' in rule) {
@@ -403,6 +418,8 @@ export class StoryBot {
     } else if ('inArea' in rule) {
       this.walkInto(rule.inArea);
       this.solved.inArea++;
+    } else if ('covered' in rule) {
+      this.cover(rule.covered, rule.atLeast, rule.up);
     } else if ('blockIn' in rule) {
       this.putInto(rule.blockIn, rule.block);
     } else if ('blockAt' in rule) {
@@ -437,7 +454,39 @@ export class StoryBot {
   protected getItem(item: number): void {
     if (this.bot.count(item) > 0) return;
     if (this.takeFromChest(item)) return;
+    // Story 3 H9: a keepsake is nowhere else; its chest may lie behind stones.
+    if (this.story.keepsakes?.some((k) => k.item === item) && this.digToChest(item)) return;
     this.bot.obtain(item, 1);
+  }
+
+  /**
+   * Story 3 H9: a story chest no walk leads to: on foot to the land above it, down by a staircase
+   * of its own, the item taken, and up again to where it began. False if no chest holds the item.
+   */
+  private digToChest(item: number): boolean {
+    const { bot } = this;
+    for (const chest of this.story.chests ?? []) {
+      const cell = storyChestCell(chest, layoutOf(this.story));
+      if (!cell || !chest.items.some((s) => s.item === item)) continue;
+      const [cx, cy, cz] = cell;
+      const above = (x: number, y: number, z: number): boolean =>
+        y > cy + APPROACH_NEAR && Math.hypot(x - cx, z - cz) <= APPROACH_NEAR;
+      if (!this.farWalk(above) && !bot.walkOn(above, APPROACH_CELLS_FAR, ZONE_RADIUS_FAR)) continue;
+      const top = bot.cell;
+      const beside = STANDS_BESIDE.map(([dx, dz]): Cell => [cx + dx, cy, cz + dz]).find((c) =>
+        this.standable(c),
+      );
+      if (!beside) continue;
+      bot.goTo(beside, () => false, false);
+      const taken = this.takeFromChest(item);
+      bot.goTo(top, () => false, false);
+      // Well away from the rim: a few steps the wrong way lead down into the pit again.
+      this.farWalk(
+        (x, y, z) => y > cy + APPROACH_NEAR && Math.hypot(x - cx, z - cz) > AWAY_FROM_PIT,
+      );
+      return taken;
+    }
+    return false;
   }
 
   /**
@@ -593,6 +642,40 @@ export class StoryBot {
     if (!area.boxes.some((b) => inBox(b, ...cell))) bot.fail(`${cell.join(',')} is not in "${id}"`);
     bot.pass(0);
     this.solved.blockIn++;
+  }
+
+  /**
+   * Story 3 H9: makes `covered` hold: from under the open cells a roof of planks at the full height,
+   * each cell against one that stands.
+   */
+  protected cover(marker: string, atLeast: number, up: number): void {
+    const { bot } = this;
+    const at = layoutOf(this.story).markers.get(marker);
+    if (!at) throw new UnsolvableRule(`unknown marker "${marker}"`);
+    const columns: Cell[] = [];
+    for (let z = at.from[2]; z <= at.to[2]; z++)
+      for (let x = at.from[0]; x <= at.to[0]; x++) columns.push([x, at.from[1], z]);
+    const covered = ([x, y, z]: Cell): boolean => {
+      for (let i = 1; i <= up; i++) if (bot.solid([x, y + i, z])) return true;
+      return false;
+    };
+    const missing = (): number => atLeast - columns.filter(covered).length;
+    if (missing() <= 0) return;
+    // No `leavePit`: from a rim its few steps may lead down into a real pit.
+    bot.obtain(Block.PLANKS, missing());
+    while (missing() > 0) {
+      const next = columns
+        .filter((c) => !covered(c))
+        .map(([x, y, z]): Cell => [x, y + ROOF_ABOVE_FLOOR, z])
+        .find(([x, y, z]) => ENTRY_DIRS.some(([dx, dz]) => bot.solid([x + dx, y, z + dz])));
+      if (!next) throw new UnsolvableRule(`roof over "${marker}": nothing to build against`);
+      if (!this.approach(next, this.nearCell(next))) {
+        throw new UnsolvableRule(`roof over "${marker}": no way within reach`);
+      }
+      bot.placeAt(next, Block.PLANKS);
+    }
+    bot.pass(0);
+    this.solved.covered++;
   }
 
   /** Trial 1b: the index of the story camp with this id and a closed ground, or −1. */

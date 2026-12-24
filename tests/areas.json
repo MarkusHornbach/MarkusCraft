@@ -243,6 +243,7 @@
         "e2e/storyTools3.spec.ts",
         "e2e/story3Shore.spec.ts",
         "e2e/story3Oak.spec.ts",
+        "e2e/story3Home.spec.ts",
         "e2e/trial.spec.ts",
         "e2e/story.spec.ts",
         "e2e/story1.spec.ts",
