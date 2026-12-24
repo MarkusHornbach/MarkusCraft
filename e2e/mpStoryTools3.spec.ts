@@ -11,6 +11,7 @@ import {
   roomWith,
   settleRoom,
   stepRoom,
+  stepRoomUntil,
   test,
   tickRoom,
 } from './multiplayer';
@@ -41,21 +42,21 @@ test('Story 3 H5 AC5.6: in a room the guest pulls both levers: the door opens an
     await getBlock(guest, x, y, z),
   ];
   await stand(guest, toolsCell('stand'));
-  const press = async (cell: At, button: 'left' | 'right') => {
-    await lookAt(guest, cell);
+  /** Holds the button until a cell is `block` on both screens: the host's answer takes its time. */
+  const press = async (aim: At, button: 'left' | 'right', cell: At, block: number) => {
+    await lookAt(guest, aim);
     await guest.mouse.move(480, 270);
     await guest.mouse.down({ button });
-    await stepRoom(room, 6);
+    const done = async () => (await both(cell)).every((b) => b === block);
+    await stepRoomUntil(room, done, 600, `block ${block} at ${cell.join(', ')}`);
     await guest.mouse.up({ button });
     await stepRoom(room, 6);
     await settleRoom(room);
+    expect(await both(cell)).toEqual([block, block]);
   };
-  await press(LEVER, 'right');
-  expect(await both(LEVER)).toEqual([Block.LEVER_UP, Block.LEVER_UP]);
-  await press(ASKING, 'right');
-  expect(await both(DOOR)).toEqual([Block.AIR, Block.AIR]);
-  await press(LOOSE, 'left');
-  expect(await both(LOOSE)).toEqual([Block.AIR, Block.AIR]);
+  await press(LEVER, 'right', LEVER, Block.LEVER_UP);
+  await press(ASKING, 'right', DOOR, Block.AIR);
+  await press(LOOSE, 'left', LOOSE, Block.AIR);
   const bag = (await getState(guest)).inventory.slots;
   expect(bag.some((s) => s?.item === Block.KEEPERS_LAMP_LIT)).toBe(true);
   await stepRoom(room, 6);

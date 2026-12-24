@@ -64,6 +64,9 @@ How it works: `docs/story-3-details.md`, "Tools 1"; how to use it: `docs/story-k
 `npm run affected`: 34 slow and solo unit files and 92 browser tests, green. It ran before the review's fixes; after them `npm run check`, `npm run build` and `e2e/storyTools3.spec.ts` ran
 again, and the gate runs the final state.
 
+**CI, first run (51474945432):** one red test, `e2e/mpStoryTools3.spec.ts`. The test let go of the mouse after six steps, before the host had answered the guest's `startBreak` on the slower machine.
+It holds the button until the block changed now; the game is unchanged (a torch in a room behaves the same).
+
 ## Known issues
 
 - None known.
