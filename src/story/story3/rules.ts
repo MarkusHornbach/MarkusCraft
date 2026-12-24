@@ -73,7 +73,7 @@ export const STORY3_RULES: StoryRules = {
       },
       foodFirst: {
         en: 'The Writer pulled you back. Carried food is lost; in a chest it is safe.',
-        de: 'Der Writer hat dich zurückgeholt. Getragenes Essen ist weg; in einer Truhe ist es sicher.',
+        de: 'Der Writer holte dich zurück. Dein Essen ist weg, in einer Truhe ist es sicher.',
       },
       plain: { en: 'The Writer pulled you back.', de: 'Der Writer hat dich zurückgeholt.' },
       atFire: { en: 'You wake at your fire.', de: 'Du wachst an deinem Feuer auf.' },

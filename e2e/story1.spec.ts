@@ -91,7 +91,11 @@ async function done(page: Page): Promise<number[]> {
 }
 
 async function expectNotice(page: Page, trigger: string): Promise<void> {
-  await expect(page.locator('.pickup-notice')).toHaveText(SAID[trigger]);
+  // Notices wait for each other (Story 3 H6): step until this one has its turn.
+  const notice = page.locator('.pickup-notice');
+  for (let i = 0; i < 24 && (await notice.textContent()) !== SAID[trigger]; i++)
+    await step(page, 10);
+  await expect(notice).toHaveText(SAID[trigger]);
 }
 
 /** Breaks a block by hand: the press, steps until the break is accepted. */

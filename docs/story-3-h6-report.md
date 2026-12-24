@@ -63,6 +63,9 @@ No hot path changed: the new step looks at each player's flags and, until the fi
 `npm run affected` once: the related slow and solo unit files and 86 browser tests, green. It ran before the review's fixes; after them `npm run check`, `npm run build`,
 the night run 19 and the specs of what the fixes touch ran again, and the gate runs the final state.
 
+The gate deferred 283 tests. Their first run on the branch (run 51496285454) had two failures, both from this part, fixed here: the German `foodFirst` notice did not fit a
+640 × 360 phone (shortened), and `story1.spec.ts` did not wait for a queued notice. The run of the final head is linked in the pull request.
+
 ## Known issues
 
 - None known.
