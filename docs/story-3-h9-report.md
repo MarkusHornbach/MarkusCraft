@@ -54,6 +54,11 @@ How it works: `docs/story-3-details.md`, "Places 3".
 - **Behind the inner door** is the trial's far yard, with no word about it, until H10.
 - **The bot** gets out of the pit by pillars and walks on from the rim before anything else: its way out of a pit of its own led down into this one again.
 
+- **`src/hunting/history.ts` was changed, outside the package:** `history.solo.test.ts` ("allocates nothing per tick") failed in 12 of 14 runs on this branch and in none on `main`. Every round after the
+  first allocated 800 KB on both: `within`, asked once per guest's hit, called the distance check in two places, the compiler inlined one only, and each query boxed a number. On `main` a garbage
+  collection fell into the first round and hid it; more story data moved it. With one call the function allocates nothing and does the same; the test and its bound are untouched.
+- **The plan's lines for H11 and H12** ("Read as well, binding") were on this branch before the package began: an earlier session of the chain wrote them after the owner's answers.
+
 ## The nightly at the start
 
 `main` (`15d8876`): dispatched, run 51538552601, **green**.
@@ -89,4 +94,12 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 
 ## Review
 
-REVIEW
+One independent review of the whole diff before the pull request: no blocker, one "should fix", four notes.
+
+1. **Should fix: the word about the wood never came in the book's own order** (door first, then the night). Fixed: a night slept after the inner door opened has its own flag (`home.slept-keeper`) and is
+   then the newest event; `keeperHouse.test.ts` has the rows.
+2. **Note: the slate's roof text comes only after the list of what is missing, and then stays.** Kept. The storybook wants the list while the task is open, and the newest word shows the roof text at once.
+   The page's other text says the house "had a roof then", which would be wrong under a closed one. What a death costs, the notice of the first lost food says too.
+3. **Note: stumps of cut trees at the pit's rim and round the clearing.** Fixed: eleven of them are gone, and `oldCut.test.ts` looks for them.
+4. **Note: the lamps' random test plays only in the store.** Fixed by a second test: one lamp set down at home, one in a chest of the guest's own, one with the guest who leaves.
+5. **Note: the pair of AC9.7 is one player and one who stands by.** Kept, as in H7 and H8: it shows that book, flags, points and world stay the same for both. Two who act are H12's test players.
