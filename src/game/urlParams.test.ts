@@ -29,12 +29,17 @@ describe('parseParams', () => {
       health: true,
       lab: null,
       story: null,
+      view: null,
     });
+  });
+  it('reads the render distance of a test page within its limits', () => {
+    const view = (text: string) => parseParams(`?test=1&view=${text}`, random).view;
+    expect([view('8'), view('99'), view('0'), view('far')]).toEqual([8, 16, 2, null]);
   });
   it('reads all parameters', () => {
     expect(
       parseParams(
-        '?seed=42&time=0.75&freeze=1&test=1&touch=1&save=1&world=%20Second%20&join=ab-cd%20ef&name=Ann&look=3&previewgl=0&radar=1&roomclock=step',
+        '?seed=42&time=0.75&freeze=1&test=1&touch=1&save=1&world=%20Second%20&join=ab-cd%20ef&name=Ann&look=3&previewgl=0&radar=1&roomclock=step&view=6',
         random,
       ),
     ).toEqual({
@@ -61,6 +66,7 @@ describe('parseParams', () => {
       health: false,
       lab: null,
       story: null,
+      view: 6,
     });
   });
   it('radar=1 alone shows the circle in a Creative test world', () => {

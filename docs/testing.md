@@ -36,6 +36,7 @@ links them to a change, in the gate (`docs/test-tiers.md`, "Unit test passes").
   (with `test=1`) uses IndexedDB and opens the world named by `world=<name>` (default
   "Test"), creating it from `seed`. Each Playwright test has its own browser context and
   therefore an empty IndexedDB; persistence tests reload inside one context.
+- `view=<2..16>` (with `test=1`, Story 3 H13): the page's render distance in chunks (default 4).
 - `mode=gathering` or `mode=creative` (with `test=1`; default Creative) sets the game mode
   of the test world.
 - `terrain=flat|balanced|hilly` and `trees=none|few|normal|many` (with `test=1`, Phase 7

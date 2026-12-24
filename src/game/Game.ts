@@ -860,7 +860,7 @@ export class Game {
     });
     // Test mode ignores stored settings so results do not depend on the browser profile.
     this.settings = params.test
-      ? { ...DEFAULT_SETTINGS, renderDistance: TEST_RENDER_DISTANCE }
+      ? { ...DEFAULT_SETTINGS, renderDistance: params.view ?? TEST_RENDER_DISTANCE }
       : loadSettings(browserStorage());
     this.renderer.setFov(this.settings.fov);
     this.renderer.setBrightness(this.settings.brightness);
