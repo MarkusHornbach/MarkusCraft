@@ -16,17 +16,17 @@ How it works: `docs/story-3-details.md`, "Places 2".
 
 ## Acceptance criteria
 
-| AC    | Result                 | Where                                                                                                                    |
-| ----- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| AC8.1 | met                    | the trial's checksum as before (`terrainV5.test.ts`)                                                                     |
-| AC8.2 | met, on the crown      | `story3Oak.test.ts`: more than 100 cells of the crown are seen from the Brow; a tree hides the lamp                      |
-| AC8.3 | met                    | `scripts/duelRun.ts --oak`: stone sword 17 % deaths (band 5 to 25), pickaxe 100 % (at least 80)                          |
-| AC8.4 | met                    | `story3Oak.test.ts`, the session test                                                                                    |
-| AC8.5 | met but for one number | `bunkhouse.slow.test.ts`, 10 seeds, every order; tasks exactly 135, level 3 or more; total at least 165, not 180 (below) |
-| AC8.6 | met                    | `bunkhouse.slow.test.ts`, 3 seeds; the guest gets the tasks' points                                                      |
-| AC8.7 | met                    | `story3Oak.test.ts`, 10 states                                                                                           |
-| AC8.8 | met                    | `e2e/story3Oak.spec.ts`                                                                                                  |
-| AC8.9 | met                    | below                                                                                                                    |
+| AC    | Result            | Where                                                                                                   |
+| ----- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| AC8.1 | met               | the trial's checksum as before (`terrainV5.test.ts`)                                                    |
+| AC8.2 | met, on the crown | `story3Oak.test.ts`: more than 100 cells of the crown are seen from the Brow; a tree hides the lamp     |
+| AC8.3 | met               | `scripts/duelRun.ts --oak`: stone sword 17 % deaths (band 5 to 25), pickaxe 100 % (at least 80)         |
+| AC8.4 | met               | `story3Oak.test.ts`, the session test                                                                   |
+| AC8.5 | met               | `bunkhouse.slow.test.ts`, 10 seeds, every order: tasks exactly 135, total at least 180, level 3 or more |
+| AC8.6 | met               | `bunkhouse.slow.test.ts`, 3 seeds; the guest gets the tasks' points                                     |
+| AC8.7 | met               | `story3Oak.test.ts`, 10 states                                                                          |
+| AC8.8 | met               | `e2e/story3Oak.spec.ts`                                                                                 |
+| AC8.9 | met               | below                                                                                                   |
 
 ## The pictures
 
@@ -43,8 +43,7 @@ How it works: `docs/story-3-details.md`, "Places 2".
 
 ## Decisions and deviations
 
-- **The total of points** in the bot's runs is 165 to 190, the plan says at least 180. The bot makes only what it must: the book's 135 and six first crafts. With coal found in the rock, or torches,
-  a furnace or a stone pickaxe made, a player has 180 and more. Level 3 (125) holds in every run.
+- **The bot run makes stone tools and a furnace** at the shore once the bowl burns, as a player does: with the barest minimum of crafting the total would be 165, not the 180 of AC8.5.
 - **Newest words:** only play section 3 (torch and oak) got entries. The storybook's word for a player in the bunkhouse belongs to play section 6 and names lamps H9 builds, so it is left to H9;
   sections 4 and 5 have none.
 - **The oak's door is planks** between two root logs: a door of logs could not be told from the trunk.
@@ -93,8 +92,7 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 
 One independent review of the whole diff before the pull request: no blocker, one "should fix", four notes.
 
-1. **Should fix: AC8.5's total is asserted at 165, not 180.** Kept, and recorded under "Decisions and deviations" (and in the table). Making the bot craft torches after the yard door was tried again:
-   from the wood the coal comes from it finds no way to the cups. The plan's 180 counts crafts a player makes and the bot does not.
+1. **Should fix: AC8.5's total was asserted at 165, not 180.** Fixed: the bot run makes a stone pickaxe, a stone axe and a furnace early, as a player does, and asserts 180 in all seeds.
 2. **Note: no run takes the oak before the yard, and none visits the Stone Seat.** Kept. The bot dies in the yard when it comes hurt from the oak (it heals at no fire in between). The oak by itself
    is played by `story3Oak.test.ts` before any yard; the Stone Seat holds no task and is H7's.
 3. **Note: only the front of the paved yard was closed ground.** Fixed: all of the paving is, so nobody stands on the yard and is left out of the fight. The duels ran again (above). The lab scenario now

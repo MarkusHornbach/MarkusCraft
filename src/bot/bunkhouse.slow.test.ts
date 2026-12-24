@@ -48,8 +48,17 @@ class Wanderer extends StoryBot {
       if (id === TASK.cleft && this.bot.session.progress.done.length < TASKS.length - 1) {
         this.solveFlag(CLEFT_CROSSED, []);
       } else if (task) this.playTask(task, []);
+      // With the bowl burning the player makes what stone allows (storybook, section 7).
+      if (id === TASK.bowl) this.makeStoneTools();
       if (i === oakAt) this.takeOak();
     });
+  }
+
+  private makeStoneTools(): void {
+    for (const item of [Item.WOODEN_PICKAXE, Item.STONE_PICKAXE, Item.STONE_AXE, Block.FURNACE]) {
+      this.bot.obtain(item, 1);
+    }
+    this.bot.leavePit();
   }
 
   /** The Old Oak's camp beaten and its box emptied of torches. */
@@ -71,9 +80,7 @@ class Wanderer extends StoryBot {
       .filter((t) => progress.done.includes(t.id))
       .reduce((sum, t) => sum + t.xp, 0);
     expect(points).toBe(135);
-    // The book's 135 and the six first crafts it cannot do without. A player who makes torches,
-    // a furnace or a stone pickaxe, or finds coal in the rock, has 180 and more.
-    expect(record.xp).toBeGreaterThanOrEqual(165);
+    expect(record.xp).toBeGreaterThanOrEqual(180);
     expect(levelOf(record.xp, tables)).toBeGreaterThanOrEqual(3);
     expect(bot.health.died).toBeNull();
     expect(bot.world.verifyLight()).toBe(0);
