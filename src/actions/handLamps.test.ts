@@ -94,6 +94,60 @@ describe('a keepsake stays (H5 AC5.2)', () => {
     }
   });
 
+  it('a placeable one may be set down and taken again, but not fed away', () => {
+    const story: Story = { ...KIT_TOOLS, keepsakes: [{ item: LAMP, chest: 'store' }] };
+    const r = toolsRig({ story, items: [{ item: LAMP, count: 1 }] });
+    expect(put(r, CUP)).toBe('ok');
+    expect(r.at(CUP)).toBe(LAMP);
+    expect(take(r, CUP)).toBe('ok');
+    expect(countItems(r.session.record.slots, LAMP)).toBe(1);
+    const ctx = {
+      world: r.world,
+      mode: 'gathering' as const,
+      record: { ...r.session.record, health: 20 },
+      pose: r.pose,
+      players: [r.pose],
+      progress: EMPTY_PROGRESS,
+      protectedAt: () => true,
+      feeds: () => true,
+    };
+    const feed = { kind: 'place', ...xyz(CUP), slot: 0 } as const;
+    expect(applyAction(ctx, feed, 0)).toMatchObject({ ok: true, fed: xyz(CUP) });
+    expect(applyAction({ ...ctx, keepsake: (i) => i === LAMP }, feed, 0)).toEqual({
+      ok: false,
+      reason: 'keepsake',
+    });
+  });
+
+  it('a chest broken with it inside gives it to the bag', () => {
+    const r = toolsRig({ items: [{ item: Block.CHEST, count: 1 }, KEY] });
+    // Outside the closed yard, on the ground.
+    const [x, , z] = toolCell('fixed');
+    r.pose.x = x + 10.5;
+    r.pose.z = z + 0.5;
+    let gy = 100;
+    while (r.at([x + 12, gy - 1, z]) === Block.AIR) gy--;
+    r.pose.y = gy;
+    const cell: Cell = [x + 12, gy, z];
+    expect(put(r, cell)).toBe('ok');
+    const into = { kind: 'quickMove', ...xyz(cell), slot: 1, fromChest: false } as const;
+    expect(r.submit({ ...into, item: KEY.item })).toBe('ok');
+    expect(keys(r).bag).toBe(0);
+    expect(r.submit({ kind: 'startBreak', ...xyz(cell) })).toBe('ok');
+    r.clock.ms += 60_000;
+    expect(r.submit({ kind: 'break', ...xyz(cell) })).toBe('ok');
+    expect(keys(r).bag).toBe(1);
+  });
+
+  it('nobody survives by carrying one: a death is no refusal, and the key stays', () => {
+    const rules = { death: STORY_3_TRIAL.rules?.death };
+    const story = { ...KIT_TOOLS, rules } as Story;
+    const r = toolsRig({ story, items: [KEY, { item: Item.COOKED_MEAT, count: 2 }] });
+    expect(r.submit({ kind: 'hurt', cause: 'fall', blocks: 60 })).toBe('ok');
+    expect(keys(r).bag).toBe(1);
+    expect(countItems(r.session.record.slots, Item.COOKED_MEAT)).toBeLessThan(2);
+  });
+
   it('an ordinary thing of a story without keepsakes is thrown away as before', () => {
     const { keepsakes: _, ...plain } = KIT_TOOLS;
     const world = toolsRig().world;

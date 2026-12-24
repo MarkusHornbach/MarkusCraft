@@ -128,7 +128,7 @@ the values, the Murklings or the bowl. Tests: `src/actions/midnight.test.ts`, `s
 ## Tools 1: levers, the key, hand lamps, the story's map (H5)
 
 **Levers** (`src/story/levers.ts`). Blocks 34 (down) and 35 (up): solid cubes, not breakable, no item. `Story.levers: [{ at, springs?: true }]`; the action `pull`
-(refused `reach`; `gone`: no lever there, or it rests). A lever without an entry does nothing (`gone`).
+(refused `reach`; `gone`: no lever there, or it rests). A lever without an entry may be pulled and does nothing.
 
 - **One that stays** changes its block, so it is saved and sent like any block; triggers read it with `blockAt` (allowed for the lever blocks only where the lever stays). For
   `LEVER_REST_MS` after a pull it takes no other: two players at the same moment are one pull.
@@ -137,7 +137,7 @@ the values, the Murklings or the bowl. Tests: `src/actions/midnight.test.ts`, `s
 - **A trigger that needs a pull may only speak** (`onlySpeaks`, `triggers.ts`): with no flag to change, its `say` is shown every time. That is "The vault does not answer."
 
 **Keepsakes stay.** `applyAction` refuses every action after which the player and the chests hold less of a keepsake (`Story.keepsakes`), reason `keepsake`. Moving it, a chest and
-placing it are allowed. Item 277 is the Tor key (stack 1, not placeable).
+placing it are allowed; feeding it to a cell is not. A death takes food, so `checkStory` refuses a keepsake that is food or that a feed takes. Item 277 is the Tor key (stack 1, not placeable).
 
 **Hand lamps.** `Story.handLamps: true`: a burning lamp (block 33) that a player placed, or that stands in an `open` cell for it, comes off at once with the bare hand and goes into the
 bag (`full`: it stays). A lamp of a template elsewhere, and every lamp of an `appearing` block, stays fixed.
@@ -145,7 +145,7 @@ bag (`full`: it stays). A lamp of a template elsewhere, and every lamp of an `ap
 **The story's map** (`storyMap` in `src/story/mapItems.ts` gives `Game` everything at once):
 
 - `mapLayers: { <layer id>: Condition }` replaces the `reveal` of those layers (`layersOf`, `mapLayers.ts`); a layer not named follows the catalogue. "New on the map: …" also comes when a
-  flag brought it (`flagsMapLine`).
+  flag brought it (`flagsMapLine`), not for a condition of another kind (an item, a place, the time). `target` and `self` are forced and cannot be named.
 - `outlinesSeen: true`: a protected area is outlined only once a player was within `SEEN_RANGE` of it; kept as the flag `seen.<area>` (set by the runner, for the whole room). `secret: true` on an area:
   never outlined, no flag. Without `outlinesSeen` a secret area is not outlined either.
 - `mapNarrow: [area]`: a player inside sees that area's outline, themselves and the others in the room; no land, no layers, no marks. Also for a secret area. The area need not be protected.

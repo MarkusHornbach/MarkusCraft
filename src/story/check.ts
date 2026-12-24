@@ -529,7 +529,9 @@ export function checkStory(story: Story): StoryCheck {
   function checkMapLayers(s: Story): void {
     for (const [key, rule] of Object.entries(s.mapLayers ?? {})) {
       const where = `map layer "${key}"`;
-      if (!layerByKey(key)) errors.push(`${where}: no such layer`);
+      const layer = layerByKey(key);
+      if (!layer) errors.push(`${where}: no such layer`);
+      if (layer?.forced) errors.push(`${where}: it does not follow a reveal rule`);
       checkRule(where, rule);
       noBlockAt(where, rule);
     }
@@ -909,6 +911,9 @@ export function checkStory(story: Story): StoryCheck {
     const keepsakes = s.keepsakes ?? [];
     for (const { item, chest } of keepsakes) {
       if (!getItemDef(item)) errors.push(`keepsake: unknown item ${item}`);
+      // Story 3 H5: a death takes food, a feed uses its block up; a keepsake is never lost.
+      if (isFood(item)) errors.push(`keepsake ${item} is food`);
+      if (s.feeds?.some((f) => f.block === item)) errors.push(`keepsake ${item}: a feed takes it`);
       if (!s.chests?.some((c) => c.id === chest)) {
         errors.push(`keepsake ${item}: unknown chest "${chest}"`);
       }

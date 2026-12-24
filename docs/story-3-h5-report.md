@@ -38,7 +38,7 @@ How it works: `docs/story-3-details.md`, "Tools 1"; how to use it: `docs/story-k
 - **"By key" is the place input** (right click, "Place", LT), as for signs, bowls and chests; there is no key for it on the keyboard in this game.
 - **One input, one pull:** a held button does not pull again.
 - **A lever that stays rests for 0.3 s** after a pull. Without it two players at the same moment would pull it up and down.
-- **A lever without an entry answers `gone`,** which shows no text: it does nothing.
+- **A lever without an entry** takes the pull and does nothing.
 - **A trigger that only speaks:** a wrong answer has to be heard at every pull and changes no flag. So `checkStory` allows a trigger without `set` and `clear` if it needs a `pulled` and has a `say`;
   the message `flags` of a room may carry words alone. The protocol's shape is the same.
 - **`secret` holds without `outlinesSeen` too.** No story had the field, so nothing changes.
@@ -49,6 +49,8 @@ How it works: `docs/story-3-details.md`, "Tools 1"; how to use it: `docs/story-k
 - **The key's icon** is a plain ring and bit in brass; a mountain in the ring could not be read at 16 pixels.
 - **Pins adjusted because tables grew:** the texture checksum (tiles 0 to 38 are unchanged), the icons' checksum, the story list. `kit-tools` got its own terrain checksum.
 
+- **One commit was pushed with the docs budget red** (54 bytes too many in the root file); the next one repaired it.
+
 ## The nightly at the start
 
 `main` (`61f4538`), run 51469130099: green.
@@ -56,6 +58,11 @@ How it works: `docs/story-3-details.md`, "Tools 1"; how to use it: `docs/story-k
 ## Feel values chosen as constants
 
 `LEVER_BACK_MS` 1000 and `SEEN_RANGE` 24 (the plan's), `LEVER_REST_MS` 300, `STORY_LEVERS_MAX` 32.
+
+## The tests of this session
+
+`npm run affected`: 34 slow and solo unit files and 92 browser tests, green. It ran before the review's fixes; after them `npm run check`, `npm run build` and `e2e/storyTools3.spec.ts` ran
+again, and the gate runs the final state.
 
 ## Known issues
 
@@ -73,3 +80,18 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
   `not` the five, only a `say`. "Key found" is a trigger with `hasItem: Item.TOR_KEY` and `once`; `mapLayers.iron` and the marks read its flag.
 - **The gallery:** `mapNarrow` with its area; it may be `secret`.
 - **Tests:** `toolsRig`, `toolCell` in `src/testing/toolsSite.ts`; `lookAt` in `e2e/toolsYard.ts`.
+
+## Review
+
+One independent review of the whole diff before the pull request: no blocker, two "should fix", five notes.
+
+1. **Should fix: a keepsake could be fed to a cell, and a keepsake that is food blocked a death.** No story does either. Fixed: feeding one is refused (`keepsake`), `hurt` is never refused, and
+   `checkStory` refuses a keepsake that is food or that a feed takes.
+2. **Should fix: many rows of the table for AC5.2 were refused for other reasons** and never reached the rule. Fixed: new tests for a placeable keepsake (set down, taken, fed), a chest broken
+   with the key in it, and a deadly fall under the trial's rules.
+3. **Note: the docs said a lever without an entry answers `gone`;** it takes the pull and does nothing. Text corrected.
+4. **Note: `mapLayers` had no effect on `target` and `self`,** which are forced. Fixed: `checkStory` refuses them.
+5. **Note: "New on the map" could come while the map is locked.** Fixed: no notice then.
+6. **Note: a layer whose condition is an item, a place or the time brings no notice.** Kept: the notice compares flags and progress; written down in the details.
+7. **Note: no controller test pulls a lever, and the notice was tested as a function only.** The browser test reads the notice in the game now. The controller uses the same place input as
+   the mouse and the touch button, whose controller tests exist (signs, chests); no new one.

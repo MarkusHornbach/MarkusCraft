@@ -58,6 +58,14 @@ test('Story 3 H5 AC5.6: two levers open the door, the iron layer appears, a lamp
   expect(await getBlock(page, ...DOOR)).toBe(Block.AIR);
   expect((await getState(page)).flags).toContain('door.open');
   expect(await layer(page, 'iron')).toBe('revealed');
+  // After the task's own notice.
+  const notice = page.locator('.progress-notice');
+  await expect
+    .poll(async () => {
+      await step(page, 30);
+      return notice.textContent();
+    })
+    .toBe('New on the map: Iron');
 
   // The lamp in the open cell: one click, and it is in the bag.
   expect(await lamps(page)).toBe(0);

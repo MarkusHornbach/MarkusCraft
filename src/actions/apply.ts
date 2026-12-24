@@ -412,19 +412,24 @@ function noteItem(notices: Notice[], item: number, count: number): void {
   else notices.push({ item, count });
 }
 
-/** Story 3 H5: actions that move a keepsake elsewhere: into a chest, or as a block into the world. */
+/**
+ * Story 3 H5: actions that move a keepsake elsewhere: into a chest, or as a block into the world
+ * (fed to a cell it would be gone). A death may not be refused: `checkStory` takes no food.
+ */
 const KEEPS_ITEMS: ReadonlySet<Action['kind']> = new Set([
   'chestMove',
   'chestMoveSome',
   'quickMove',
   'takeAll',
   'place',
+  'hurt',
 ]);
 
 /** Story 3 H5: whether an accepted action would destroy a keepsake the player carries. */
 function losesKeepsake(ctx: ActionContext, action: Action, result: ActionResult): boolean {
   const isKeepsake = ctx.keepsake;
-  if (!isKeepsake || !result.ok || !result.player || KEEPS_ITEMS.has(action.kind)) return false;
+  if (!isKeepsake || !result.ok || !result.player) return false;
+  if (KEEPS_ITEMS.has(action.kind) && !result.fed) return false;
   const { slots: before } = ctx.record;
   const { slots: after } = result.player;
   if (after === before) return false;

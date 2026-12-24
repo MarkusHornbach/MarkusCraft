@@ -185,6 +185,12 @@ describe('checkStory: the map and the areas (H5)', () => {
     expect(errors({ mapLayers: { gold: { always: true } } })).toContain('"gold": no such layer');
     expect(errors({ mapLayers: { iron: { flag: 'nobody.sets' } } })).toContain('nobody.sets');
     expect(errors({ mapLayers: { iron: { pressed: 'yard.lever' } } })).toContain('pressed only');
+    expect(errors({ mapLayers: { target: { always: true } } })).toContain('reveal rule');
+    const keep = (item: number) => errors({ keepsakes: [{ item, chest: 'store' }] });
+    expect(keep(Item.COOKED_MEAT)).toContain('is food');
+    expect(keep(Item.TOR_KEY)).toBe('');
+    const feeds = [{ at: 'yard.cup', block: 5, when: { always: true }, sets: ['fed'] }] as const;
+    expect(errors({ feeds, keepsakes: [{ item: 5, chest: 'store' }] })).toContain('a feed takes');
     expect(errors({ enemiesKeepOut: ['x'] })).toContain('enemiesKeepOut: unknown area "x"');
   });
 });

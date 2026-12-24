@@ -2936,7 +2936,8 @@ export class Game {
 
   /** Story 3 H5: the layers a flag of the story brought onto the map, on the notice line. */
   private noteMapFlags(before: ReadonlySet<string>): void {
-    if (!this.story?.mapLayers || !this.mapSeen || this.gameMode !== 'gathering') return;
+    if (!this.story?.mapLayers || !this.mapSeen || !this.radarUnlocked()) return;
+    if (this.gameMode !== 'gathering') return;
     const after = this.mapContext();
     const line = flagsMapLine({ ...after, flags: before }, after, layersOf(this.story));
     if (line === null) return;
