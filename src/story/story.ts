@@ -7,8 +7,10 @@ import type { StoryMark } from './mapItems';
 import type { SignVariant, StorySign } from './signs';
 import type { StoryChest } from './chests';
 import type { StoryAppearing } from './appearing';
+import type { StoryLever } from './levers';
 import type { StoryRules } from './rules';
-import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG, campBeatenFlag } from './flags';
+import type { Condition } from './conditions';
+import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG, campBeatenFlag, seenFlag } from './flags';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -68,7 +70,10 @@ export interface StoryUnlocks {
   readonly features?: readonly FeatureUnlock[];
 }
 
-/** Story 3 H1: one thing of the story and the id of the story chest it belongs in. */
+/**
+ * Story 3 H1: one thing of the story and the id of the story chest it belongs in. H5: nothing a
+ * player does destroys one (`keepsake`); a chest may hold it.
+ */
 export interface StoryKeepsake {
   readonly item: number;
   readonly chest: string;
@@ -92,6 +97,23 @@ export interface Story {
   readonly naturalCamps: boolean;
   /** Trial 1h: areas (by id) no natural animal camp has its centre in; absent: anywhere. */
   readonly campsKeepOut?: readonly string[];
+  /** Story 3 H5: areas no natural hostile camp and no guard of a shaft has its centre in. */
+  readonly enemiesKeepOut?: readonly string[];
+  /**
+   * Story 3 H5: map layers (by key) that appear when the story's own condition holds instead of by
+   * their reveal rule; a layer not named follows its rule.
+   */
+  readonly mapLayers?: Readonly<Record<string, Condition>>;
+  /**
+   * Story 3 H5: a closed place's outline is on the map only once a player was within
+   * `SEEN_RANGE` blocks (the flag `seen.<area>`); absent: always while it is closed.
+   */
+  readonly outlinesSeen?: true;
+  /**
+   * Story 3 H5: areas in which a player's map shows the area's own outline and nothing else: no
+   * land, no layers, no marks.
+   */
+  readonly mapNarrow?: readonly string[];
   /** Camp 1b: false refuses `rest` and locks the campfire recipe in this story; default true. */
   readonly campfires?: boolean;
   /** Trial 1c: false: played alone only, "Playing together" is not offered; default true. */
@@ -126,6 +148,13 @@ export interface Story {
   readonly appearing?: readonly StoryAppearing[];
   /** Story 3 H4: cells that take a block and use it up: a fire bowl and its log (`feeds.ts`). */
   readonly feeds?: readonly StoryFeed[];
+  /**
+   * Story 3 H5: a burning keepers' lamp somebody placed, or one standing in an open cell of an
+   * area, is taken by hand at once; absent: no lamp ever comes off.
+   */
+  readonly handLamps?: true;
+  /** Story 3 H5: the levers a player pulls (`levers.ts`); one without an entry does nothing. */
+  readonly levers?: readonly StoryLever[];
   /** Trial 1d: the areas Murklings live in (`dark.ts`); absent: there are none. */
   readonly dark?: readonly StoryDark[];
   /** Trial 1a: the story's own body rules; every field absent: the adventure's. */
@@ -168,11 +197,11 @@ export function adventureLevelUnlocks(): {
   return {
     recipes: PROGRESS_TABLES.recipeUnlocks.map(({ recipe, unlock }) => ({
       recipe,
-      unlock: 'level' in unlock ? unlock : { level: levelAfterTask(unlock.task) },
+      unlock: 'task' in unlock ? { level: levelAfterTask(unlock.task) } : unlock,
     })),
     features: PROGRESS_TABLES.featureUnlocks.map(({ feature, unlock }) => ({
       feature,
-      unlock: 'level' in unlock ? unlock : { level: levelAfterTask(unlock.task) },
+      unlock: 'task' in unlock ? { level: levelAfterTask(unlock.task) } : unlock,
     })),
   };
 }
@@ -189,6 +218,8 @@ export function settableFlags(story: Story): string[] {
   if (story.rules?.sleep?.midnight)
     for (const f of [MIDNIGHT_DONE_FLAG, MIDNIGHT_COLD_FLAG]) out.add(f);
   for (const feed of story.feeds ?? []) for (const f of feed.sets ?? []) out.add(f);
+  if (story.outlinesSeen)
+    for (const a of story.areas) if (a.protect && !a.secret) out.add(seenFlag(a.id));
   for (const camp of story.camps ?? []) if (camp.ground) out.add(campBeatenFlag(camp.id));
   return [...out].sort();
 }

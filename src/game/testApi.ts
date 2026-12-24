@@ -126,7 +126,7 @@ export interface GameState {
     /** Adventure: the player has not unlocked it yet (Phase 8). */
     locked: boolean;
     /** What unlocks it. */
-    unlock: { level: number } | { task: number };
+    unlock: { level: number } | { task: number } | { later: true };
   }[];
   /**
    * Health (Phase 9 part B1): the record's points (1–20, the true record also during the

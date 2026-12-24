@@ -163,6 +163,9 @@ describe('recipe table (Phase 3 AC10.1)', () => {
     }
     // Phase 9C1: meat, antlers and tufts come from hunting.
     for (const drops of HUNT_DROPS.values()) for (const d of drops) made.add(d.item);
+    // Story 3 H5: the Tor key lies in a story's chest and nowhere else.
+    expect(made.has(Item.TOR_KEY)).toBe(false);
+    made.add(Item.TOR_KEY);
     for (const item of ITEMS) {
       if (item.block === null) expect(made.has(item.id), item.name).toBe(true);
     }

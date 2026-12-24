@@ -6,6 +6,7 @@ import {
 } from '../game/config';
 import { SpeciesId } from '../creatures/species';
 import { Item } from '../items/items';
+import { RECIPES } from '../items/recipes';
 import { Block } from '../world/blocks';
 import type { Story } from './story';
 import {
@@ -19,6 +20,7 @@ import {
   TEST_PLATES,
   TEST_SIGNS,
   TEST_SOCKET,
+  TEST_TOOLS,
   TEST_YARD,
 } from './templates/testTemplates';
 import type { StoryPlacement } from './layout';
@@ -1205,6 +1207,100 @@ export const KIT_HOME: Story = {
   recipes: 'all',
 };
 
+/** What `kit-tools` keeps for later. */
+const LATER_TOOLS: readonly number[] = [Item.IRON_PICKAXE, Item.IRON_AXE, Item.IRON_SHOVEL];
+
+/**
+ * Story 3 H5: one of each tool: a lever that stays (`yard.lever`), one that asks and springs back
+ * (`yard.asking`), one of nobody (`yard.dead`); the asking lever opens the door while the first
+ * is up, and says so when it is not. The Tor key in a chest (`yard.store`), an empty chest
+ * (`yard.own`), a lamp that comes off by hand (`yard.loose`), a cell that takes it (`yard.cup`)
+ * and one that never comes off (`yard.fixed`). The iron layer comes with the open door, outlines
+ * once seen, a narrow map in `narrow-zone`, the four mark
+ * symbols, no natural enemy within 400 blocks, iron tools "later in the story".
+ */
+export const KIT_TOOLS: Story = {
+  id: 'kit-tools',
+  name: enOnlyText('Test story: tools'),
+  version: 1,
+  seed: 1337,
+  base: { version: 4, options: FLAT_FEW },
+  naturalCamps: true,
+  campsKeepOut: ['yard-zone'],
+  enemiesKeepOut: ['land'],
+  time: 0.25,
+  start: { at: [0, 54, 0], yaw: -Math.PI / 2 },
+  placements: [{ id: 'yard', template: TEST_TOOLS, at: [8, 0, -3], rotation: 0, onSurface: true }],
+  areas: [
+    {
+      id: 'yard-zone',
+      boxes: [{ marker: 'yard.walls', margin: 5, top: true }],
+      protect: { always: true },
+      open: [
+        { at: 'yard.loose', blocks: [Block.KEEPERS_LAMP_LIT] },
+        { at: 'yard.cup', blocks: [Block.KEEPERS_LAMP_LIT] },
+      ],
+    },
+    // No natural enemy lives here: ring 1 and more round the start.
+    { id: 'land', boxes: [{ from: [-400, 0, -400], to: [400, 0, 400] }] },
+    // Closed too: one the map shows once somebody was near, and one it never shows.
+    {
+      id: 'far-zone',
+      boxes: [{ from: [48, 40, -6], to: [58, 90, 6] }],
+      protect: { always: true },
+    },
+    {
+      id: 'secret-zone',
+      boxes: [{ from: [-16, 40, -6], to: [-8, 90, 6] }],
+      protect: { always: true },
+      secret: true,
+    },
+    // Inside it the map narrows to its outline.
+    { id: 'narrow-zone', boxes: [{ from: [28, 40, -5], to: [36, 90, 5] }] },
+  ],
+  outlinesSeen: true,
+  mapNarrow: ['narrow-zone'],
+  marks: [
+    { id: 'house', at: [20, 54, -20], symbol: 'house', reveal: { always: true } },
+    { id: 'riddle', at: [0, 54, -20], symbol: 'riddle', reveal: { always: true } },
+    { id: 'mine', at: [-20, 54, -20], symbol: 'mine', reveal: { always: true } },
+    { id: 'flag', at: [-20, 54, 20], symbol: 'flag', reveal: { always: true } },
+  ],
+  mapLayers: { iron: { flag: 'door.open' } },
+  chests: [{ id: 'store', at: 'yard.store', items: [{ item: Item.TOR_KEY, count: 1 }] }],
+  keepsakes: [{ item: Item.TOR_KEY, chest: 'store' }],
+  handLamps: true,
+  levers: [{ at: 'yard.lever' }, { at: 'yard.asking', springs: true }],
+  triggers: [
+    {
+      id: 'asked-right',
+      when: {
+        all: [{ blockAt: 'yard.lever', block: Block.LEVER_UP }, { pulled: 'yard.asking' }],
+      },
+      set: ['door.open'],
+      once: true,
+    },
+    {
+      id: 'asked-wrong',
+      when: {
+        all: [{ blockAt: 'yard.lever', block: Block.LEVER_DOWN }, { pulled: 'yard.asking' }],
+      },
+      say: enOnlyText('The door does not answer.'),
+    },
+  ],
+  appearing: [{ id: 'door', at: 'yard.door', block: Block.AIR, when: { flag: 'door.open' } }],
+  book: {
+    chapters: [{ id: 1000, title: enOnlyText('Test chapter: tools') }],
+    tasks: [flagTask(1000, 'Test task: open the door', 'door.open')],
+  },
+  recipes: {
+    unlocks: RECIPES.map(({ id, result }) => ({
+      recipe: id,
+      unlock: LATER_TOOLS.includes(result.item) ? { later: true } : { level: 1 },
+    })),
+  },
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -1222,4 +1318,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_DARK,
   KIT_ROOM,
   KIT_HOME,
+  KIT_TOOLS,
 ];

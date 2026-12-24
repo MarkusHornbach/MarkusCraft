@@ -210,6 +210,17 @@ export interface RestAction {
   z: number;
 }
 
+/**
+ * Pulls the lever in a cell (Story 3 H5): the story says whether it stays or springs back.
+ * Refused `reach` and `gone` (no lever there, or it was pulled just now).
+ */
+export interface PullAction {
+  kind: 'pull';
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** The longest drop a `hurt` may report: from the top of the world to the void. */
 export const HURT_BLOCKS_MAX = WORLD_HEIGHT - VOID_Y;
 
@@ -237,7 +248,8 @@ export type Action =
   | EatAction
   | ReadAction
   | RestAction
-  | HintAction;
+  | HintAction
+  | PullAction;
 export type ActionKind = Action['kind'];
 
 export type DecodeResult = { ok: true; action: Action } | { ok: false; error: string };
@@ -329,6 +341,7 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   read: { x: isCoord, y: isCoord, z: isCoord },
   hint: { task: isTaskId },
   rest: { x: isCoord, y: isCoord, z: isCoord },
+  pull: { x: isCoord, y: isCoord, z: isCoord },
 };
 
 function fail(error: string): DecodeResult {

@@ -444,3 +444,46 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_HOME,
   TEST_DARK_HALL,
 ];
+
+/**
+ * Story 3 H5: a walled yard with an open west gate: three levers in its north wall (`lever`,
+ * `asking`, `dead`), two chests under them (`store`, `own`), a keepers' lamp standing loose
+ * (`loose`), a free cell (`cup`), one lamp set in the east wall (`fixed`), a door in the south
+ * wall. 9 × 5 × 7.
+ */
+export const TEST_TOOLS: Template = {
+  id: 'test-tools',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    _: Block.STONE,
+    L: Block.LEVER_DOWN,
+    H: Block.KEEPERS_LAMP_LIT,
+    W: Block.WARDSTONE_BRICKS,
+    C: Block.CHEST,
+    '.': 'air',
+  },
+  layers: [
+    ['#########', '#_______#', '#_______#', '_________', '#_______#', '#_______#', '#########'],
+    ['#########', '#C.....C#', '#.......#', '........#', '#.......#', '#H......#', '####W####'],
+    ['##L#L#L##', '#.......#', '#.......#', '........H', '#.......#', '#.......#', '####W####'],
+    ['#########', '#.......#', '#.......#', '#.......#', '#.......#', '#.......#', '#########'],
+    ['.........', '.........', '.........', '.........', '.........', '.........', '.........'],
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    walls: { from: [0, 0, 0], to: [8, 3, 6], closed: true },
+    inner: { from: [1, 1, 1], to: [7, 2, 5] },
+    gate: { at: [0, 1, 3] },
+    stand: { at: [4, 1, 3] },
+    lever: { at: [2, 2, 0] },
+    asking: { at: [4, 2, 0] },
+    dead: { at: [6, 2, 0] },
+    store: { at: [1, 1, 1] },
+    own: { at: [7, 1, 1] },
+    loose: { at: [1, 1, 5] },
+    cup: { at: [3, 1, 5] },
+    fixed: { at: [8, 2, 3] },
+    door: { from: [4, 1, 6], to: [4, 2, 6] },
+  },
+};

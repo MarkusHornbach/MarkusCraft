@@ -40,6 +40,8 @@ describe('light rules', () => {
       slate: [15, 0],
       keepers_lamp: [15, 0],
       keepers_lamp_lit: [15, 12],
+      lever_down: [15, 0],
+      lever_up: [15, 0],
     });
   });
 

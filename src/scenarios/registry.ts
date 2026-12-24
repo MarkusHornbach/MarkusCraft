@@ -789,6 +789,16 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    id: 'story-tools',
+    name: 'Levers, a lamp, a door',
+    line: 'Left lever up, then the middle one; hit the lamp behind you',
+    // Story 3 H5: `kit-tools` in its yard, facing the lever that stays.
+    story: 'kit-tools',
+    anchor: { marker: 'yard.stand' },
+    look: { x: -2, y: 1, z: -3 },
+    inventory: [{ item: Block.TORCH, count: 8 }],
+  },
+  {
     id: 'home-night',
     name: 'Small feet by the bowl',
     line: 'Use the bowl: too dark. Set torches round it, then sleep',

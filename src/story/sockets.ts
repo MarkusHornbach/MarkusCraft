@@ -1,6 +1,6 @@
 // The socket check (Guide 1b): every cell a story asks the player to fill is free, has something to place against and can be reached. Pure.
 import { CHUNK_SIZE, PLAYER_EYE_HEIGHT, REACH, WORLD_HEIGHT } from '../game/config';
-import { BLOCKS, getBlockDef, isSolid } from '../world/blocks';
+import { BLOCKS, getBlockDef, isLever, isSolid } from '../world/blocks';
 import { blockIndex } from '../world/chunk';
 import { generateChunk } from '../world/generation/terrain';
 import { raycast } from '../world/raycast';
@@ -160,7 +160,7 @@ function wantedCells(story: Story): { cell: [number, number, number]; block: num
   const out = new Map<string, { cell: [number, number, number]; block: number }>();
   const visit = (rule: Condition): void =>
     eachCondition(rule, (r) => {
-      if (!('blockAt' in r)) return;
+      if (!('blockAt' in r) || isLever(r.block)) return;
       const c = typeof r.blockAt === 'string' ? refCell(r.blockAt, layout) : r.blockAt;
       if (c) out.set(c.join(','), { cell: [c[0], c[1], c[2]], block: r.block });
     });

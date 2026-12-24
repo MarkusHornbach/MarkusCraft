@@ -457,6 +457,7 @@ export function checkLayers(
         for (const kind of ['covered', 'blockIn'])
           if (kind in r) errors.push(`layer "${layer.key}": ${kind} is not for map rules`);
         if ('pressed' in r) errors.push(`layer "${layer.key}": pressed is not for map rules`);
+        if ('pulled' in r) errors.push(`layer "${layer.key}": pulled is not for map rules`);
       });
     check(layer.reveal);
     if (layer.forced) check(layer.forced);

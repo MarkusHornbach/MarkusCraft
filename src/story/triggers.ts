@@ -4,7 +4,10 @@ import { type Condition, type ConditionContext, evalCondition } from './conditio
 import { onceFlag } from './flags';
 import type { HelpText } from '../text/text';
 
-/** A trigger (plan 6.5): fires when `when` turns from false to true. */
+/**
+ * A trigger (plan 6.5): fires when `when` turns from false to true. Story 3 H5: one that waits for
+ * a pull (`pulled`) may change no flag and only `say`, each time; `checkStory` allows no other.
+ */
 export interface Trigger {
   readonly id: string;
   readonly when: Condition;
@@ -83,6 +86,11 @@ function fire(trigger: Trigger, flags: Set<string>): void {
   if (trigger.once) flags.add(onceFlag(trigger.id));
 }
 
+/** Story 3 H5: a trigger that changes no flag and only speaks (an asking lever's wrong answer). */
+export function onlySpeaks(trigger: Trigger): boolean {
+  return trigger.say !== undefined && !trigger.set && !trigger.clear && !trigger.once;
+}
+
 /** Whether firing a trigger would change the flags. */
 function changes(trigger: Trigger, flags: ReadonlySet<string>): boolean {
   if (trigger.once && !flags.has(onceFlag(trigger.id))) return true;
@@ -136,6 +144,10 @@ export function stepStory(
       }
       if (!now || before) continue;
       (fired ??= []).push(trigger.id);
+      if (trigger.say !== undefined && onlySpeaks(trigger)) {
+        (said ??= []).push(trigger.say);
+        (saidIds ??= []).push(trigger.id);
+      }
       if (changes(trigger, flags ?? state.flags)) {
         if (!flags) flags = new Set(state.flags);
         fire(trigger, flags);

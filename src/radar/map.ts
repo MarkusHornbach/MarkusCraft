@@ -33,6 +33,9 @@ export const MAP_COLOURS: ReadonlyMap<number, number> = new Map([
   // Trial 1h: the keepers' lamps.
   [Block.KEEPERS_LAMP, 0x8a8880],
   [Block.KEEPERS_LAMP_LIT, 0xc8f4ec],
+  // Story 3 H5: the levers.
+  [Block.LEVER_DOWN, 0xb4b0a2],
+  [Block.LEVER_UP, 0xb4b0a2],
 ]);
 export const MAP_UNKNOWN = 0x9a9a9a;
 

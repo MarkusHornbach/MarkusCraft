@@ -145,7 +145,7 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
       ) {
         errors.push(`recipe ${recipe}: unknown level ${unlock.level}`);
       }
-    } else if (!taskIds.has(unlock.task)) {
+    } else if ('task' in unlock && !taskIds.has(unlock.task)) {
       errors.push(`recipe ${recipe}: unknown task ${unlock.task}`);
     }
   }
@@ -160,7 +160,7 @@ function checkStructure(tables: ProgressTables, recipes: readonly Recipe[]): str
       ) {
         errors.push(`feature ${feature}: unknown level ${unlock.level}`);
       }
-    } else if (!taskIds.has(unlock.task)) {
+    } else if ('task' in unlock && !taskIds.has(unlock.task)) {
       errors.push(`feature ${feature}: unknown task ${unlock.task}`);
     }
   }
@@ -206,7 +206,7 @@ function checkReachability(
     const unlock = unlockOf.get(recipe.id);
     if (!unlock) return false;
     if ('level' in unlock) return levelIn(tables.levels, state.xp) >= unlock.level;
-    return state.done.has(unlock.task);
+    return 'task' in unlock && state.done.has(unlock.task);
   };
 
   const lightSources = recipes.filter(isLightSource);

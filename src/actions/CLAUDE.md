@@ -92,6 +92,8 @@ The action clock is the simulation time (`simSteps × 1000 / 60`), so notices an
 times are deterministic in test mode. In a room it is the host's clock instead
 (`src/net/CLAUDE.md`, "Gathering together"). Tools, gating and recipes:
 `src/items/CLAUDE.md`. `rest` (Camp 1b; `reach`, `invalid`, `locked`): `docs/camp-details.md`.
+`pull` (Story 3 H5, a lever; `reach`, `gone`), the reason `keepsake` (nothing may destroy a story's keepsake; a new
+action kind needs a row in `handLamps.test.ts`) and hand lamps: `docs/story-3-details.md`, "Tools 1".
 
 Before changing actions read the "Decisions and deviations" of `docs/phase-3a-report.md`;
 for the break rules `docs/phase-3b-report.md` and `docs/phase-3c-report.md`.

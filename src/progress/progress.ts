@@ -11,7 +11,7 @@ import {
   type Unlock,
   levelIn,
 } from './tables';
-import { LEVEL, UNLOCK_TASK } from '../text/common';
+import { LEVEL, UNLOCK_LATER, UNLOCK_TASK } from '../text/common';
 import { type Shown, tHelp } from '../text/text';
 
 /** The count of an open task that is above 0. */
@@ -110,8 +110,9 @@ export function recipeUnlocked(
   tables: ProgressTables = PROGRESS_TABLES,
 ): boolean {
   if (tables.lockedRecipes?.includes(recipe)) return false;
-  if (record.crafted.includes(recipe)) return true;
   const unlock = unlockIn(tables, recipe);
+  if ('later' in unlock) return false;
+  if (record.crafted.includes(recipe)) return true;
   if ('level' in unlock) return levelOf(record.xp, tables) >= unlock.level;
   return progress.done.includes(unlock.task);
 }
@@ -119,6 +120,7 @@ export function recipeUnlocked(
 /** What unlocks a recipe, as the screen says it: "Level 3", "Task: Make 2 coal". */
 export function unlockText(recipe: number, tables: ProgressTables = PROGRESS_TABLES): Shown {
   const unlock = unlockIn(tables, recipe);
+  if ('later' in unlock) return tHelp(UNLOCK_LATER);
   if ('level' in unlock) return tHelp(LEVEL, unlock.level);
   const task = tables.tasks.find((one) => one.id === unlock.task);
   return tHelp(UNLOCK_TASK, task ? tHelp(task.label) : `#${unlock.task}`);
@@ -136,7 +138,7 @@ export function featureUnlocked(
   tables: ProgressTables = PROGRESS_TABLES,
 ): boolean {
   const unlock = tables.featureUnlocks.find((u) => u.feature === feature)?.unlock;
-  if (!unlock) return false;
+  if (!unlock || 'later' in unlock) return false;
   if ('level' in unlock) return levelOf(record.xp, tables) >= unlock.level;
   return progress.done.includes(unlock.task);
 }

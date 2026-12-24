@@ -30,6 +30,11 @@ export const MIDNIGHT_DONE_FLAG = 'midnight.done';
 /** Story 3 H4: since then the bowl is out, until a log, a death or the morning lights it. */
 export const MIDNIGHT_COLD_FLAG = 'midnight.cold';
 
+/** The flag that a player was near a closed place (`Story.outlinesSeen`). */
+export function seenFlag(area: string): string {
+  return `seen.${area}`;
+}
+
 /**
  * A world's flags as stored (`WorldMeta.flags`): sorted, distinct, valid names, at most
  * `FLAGS_MAX`. Null if the list does not check out.

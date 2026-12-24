@@ -27,11 +27,12 @@ import { allowedCount, foodAllowed, foodCount } from '../hunting/foodLimit';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { type FireOutcome, type RestOutcome, inDanger, isNight } from '../health/rest';
 import { breakTimeMs, dropOf } from '../items/hardness';
-import { type BlockReader, breakResult } from '../player/interaction';
+import { type BlockReader, breakResult, leftBehind } from '../player/interaction';
 import { playerIntersectsBlock } from '../player/physics';
 import {
   type Slots,
   addItems,
+  countItems,
   addItemsInOrder,
   emptySlot,
   fitsAll,
@@ -52,6 +53,7 @@ import {
   BLOCK_REPLACEABLE,
   BLOCK_SOLID,
   Block,
+  isLever,
   isSign,
   isSupport,
 } from '../world/blocks';
@@ -65,6 +67,7 @@ import {
 import { decayedLeaves } from '../world/leafDecay';
 import { feetInGround } from '../creatures/ground';
 import type { CellEdit } from '../story/areas';
+import type { LeverWay } from '../story/levers';
 import type { StoryRules } from '../story/rules';
 import type { Action, ChestMoveAction, ChestMoveSomeAction } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
@@ -99,6 +102,7 @@ export type RejectReason =
   | 'protected'
   | 'done'
   | 'food'
+  | 'keepsake'
   | 'invalid';
 
 export interface BlockChange {
@@ -182,6 +186,18 @@ export interface ActionContext {
   darkNear?: (x: number, y: number, z: number) => boolean;
   /** Story 3 H4: whether no fire here lets anybody rest: the home's bowl is cold since midnight. */
   coldFire?: (x: number, y: number, z: number) => boolean;
+  /**
+   * Story 3 H5: whether the burning lamp of a cell comes off by hand, at once (built only by the
+   * sessions); absent: no lamp does.
+   */
+  handLamp?: (x: number, y: number, z: number) => boolean;
+  /** Story 3 H5: whether an item is a keepsake of the story, which nothing destroys. */
+  keepsake?: (item: number) => boolean;
+  /**
+   * Story 3 H5: what a pull at a cell does. Only the sessions build it; absent: every lever does
+   * nothing.
+   */
+  lever?: (x: number, y: number, z: number) => LeverWay;
   /** Whether the world's story allows campfires (Camp 1b); absent or true: yes. */
   campfires?: boolean;
 }
@@ -280,14 +296,27 @@ function checkCell(ctx: ActionContext, x: number, y: number, z: number): RejectR
   return null;
 }
 
+/** Story 3 H5: whether the cell holds a burning lamp that comes off by hand. */
+function isHandLamp(ctx: ActionContext, x: number, y: number, z: number): boolean {
+  if (ctx.world.getBlock(x, y, z) !== Block.KEEPERS_LAMP_LIT) return false;
+  return ctx.handLamp?.(x, y, z) === true;
+}
+
 /**
  * Whether breaking cell (x, y, z) touches a protected cell (Kit 1b): the cell itself, or the
- * cell above when the support rule would carry its block away.
+ * cell above when the support rule would carry its block away. A hand lamp's own cell was asked
+ * already.
  */
-function breakProtected(ctx: ActionContext, x: number, y: number, z: number): boolean {
+function breakProtected(
+  ctx: ActionContext,
+  x: number,
+  y: number,
+  z: number,
+  lamp: boolean,
+): boolean {
   const at = ctx.protectedAt;
   if (!at) return false;
-  if (at(x, y, z, { kind: 'take', block: ctx.world.getBlock(x, y, z) })) return true;
+  if (!lamp && at(x, y, z, { kind: 'take', block: ctx.world.getBlock(x, y, z) })) return true;
   if (y + 1 >= WORLD_HEIGHT) return false;
   const above = ctx.world.getBlock(x, y + 1, z);
   return BLOCK_NEEDS_SUPPORT[above] === 1 && at(x, y + 1, z, { kind: 'take', block: above });
@@ -384,11 +413,46 @@ function noteItem(notices: Notice[], item: number, count: number): void {
 }
 
 /**
+ * Story 3 H5: actions that move a keepsake elsewhere: into a chest, or as a block into the world
+ * (fed to a cell it would be gone). A death may not be refused: `checkStory` takes no food.
+ */
+const KEEPS_ITEMS: ReadonlySet<Action['kind']> = new Set([
+  'chestMove',
+  'chestMoveSome',
+  'quickMove',
+  'takeAll',
+  'place',
+  'hurt',
+]);
+
+/** Story 3 H5: whether an accepted action would destroy a keepsake the player carries. */
+function losesKeepsake(ctx: ActionContext, action: Action, result: ActionResult): boolean {
+  const isKeepsake = ctx.keepsake;
+  if (!isKeepsake || !result.ok || !result.player) return false;
+  if (KEEPS_ITEMS.has(action.kind) && !result.fed) return false;
+  const { slots: before } = ctx.record;
+  const { slots: after } = result.player;
+  if (after === before) return false;
+  return before.some(
+    (s) => s && isKeepsake(s.item) && countItems(after, s.item) < countItems(before, s.item),
+  );
+}
+
+/**
+ * Decides whether `action` is allowed and what it changes (`decide`); one that would destroy a
+ * story's keepsake is refused (`keepsake`).
+ */
+export function applyAction(ctx: ActionContext, action: Action, nowMs: number): ActionResult {
+  const result = decide(ctx, action, nowMs);
+  return losesKeepsake(ctx, action, result) ? reject('keepsake') : result;
+}
+
+/**
  * Decides whether `action` is allowed and what it changes. Changes nothing itself: the
  * caller sets the blocks and stores the record. `nowMs` is the simulation time, which
  * timed breaking is measured on.
  */
-export function applyAction(ctx: ActionContext, action: Action, nowMs: number): ActionResult {
+function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult {
   switch (action.kind) {
     case 'selectSlot': {
       // Selecting another item cancels a running break.
@@ -401,12 +465,13 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const { x, y, z } = action;
       const problem = checkCell(ctx, x, y, z);
       if (problem) return reject(problem);
-      if (breakProtected(ctx, x, y, z)) return reject('protected');
+      const lamp = isHandLamp(ctx, x, y, z);
+      if (breakProtected(ctx, x, y, z, lamp)) return reject('protected');
       const block = ctx.world.getBlock(x, y, z);
-      if (breakTimeMs(block) === null) return reject('unbreakable');
+      if (!lamp && breakTimeMs(block) === null) return reject('unbreakable');
       // Nothing may get lost: a block whose item has no room is not broken at all. A block
       // that yields nothing without the right tool breaks whatever the inventory holds.
-      const drop = dropOf(block, heldItem(ctx.record));
+      const drop = lamp ? { item: block, count: 1 } : dropOf(block, heldItem(ctx.record));
       // A chest's contents come out with it: all of it fits, or the break does not start.
       const out = [...(drop ? [drop] : []), ...contentsAt(ctx, block, x, y, z)];
       if (!fitsAll(ctx.record.slots, out)) return reject('full');
@@ -418,9 +483,10 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const { x, y, z } = action;
       const problem = checkCell(ctx, x, y, z);
       if (problem) return reject(problem);
-      if (breakProtected(ctx, x, y, z)) return reject('protected');
+      const lamp = isHandLamp(ctx, x, y, z);
+      if (breakProtected(ctx, x, y, z, lamp)) return reject('protected');
       // A hole next to water fills with water (Phase 1 rule).
-      const replacement = breakResult(ctx.world, x, y, z);
+      const replacement = lamp ? leftBehind(ctx.world, x, y, z) : breakResult(ctx.world, x, y, z);
       if (replacement === null) return reject('unbreakable');
       const block = ctx.world.getBlock(x, y, z);
       const contents = contentsAt(ctx, block, x, y, z);
@@ -460,7 +526,7 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
       const held = heldItem(ctx.record);
       const required = breakTimeMs(block, held) ?? 0;
       if (nowMs - started.startMs < required - BREAK_TOLERANCE_MS) return reject('early');
-      const drop = dropOf(block, held);
+      const drop = lamp ? { item: block, count: 1 } : dropOf(block, held);
       if (tooMuchFood(ctx, contents)) return reject('food');
       let slots = ctx.record.slots;
       const notices: Notice[] = [];
@@ -695,6 +761,17 @@ export function applyAction(ctx: ActionContext, action: Action, nowMs: number): 
     }
     case 'closeChest':
       return { ok: true, blocks: [], player: null, notices: [] };
+    case 'pull': {
+      const { x, y, z } = action;
+      const problem = checkCell(ctx, x, y, z);
+      if (problem) return reject(problem);
+      const block = ctx.world.getBlock(x, y, z);
+      const way = ctx.lever?.(x, y, z) ?? 'none';
+      if (!isLever(block) || way === 'busy') return reject('gone');
+      const id = block === Block.LEVER_UP ? Block.LEVER_DOWN : Block.LEVER_UP;
+      const blocks = way === 'none' ? [] : [{ x, y, z, id }];
+      return { ok: true, blocks, player: null, notices: [] };
+    }
     case 'read': {
       // Kit 1c: the cell's rules, then the block must be a sign; both modes.
       const problem = checkCell(ctx, action.x, action.y, action.z);

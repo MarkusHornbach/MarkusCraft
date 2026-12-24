@@ -36,6 +36,8 @@ export interface RadarEntry {
   colour?: number;
   letter?: string;
   yaw?: number;
+  /** Story 3 H5: the symbol of a story mark that is no pennant. */
+  mark?: 'house' | 'riddle' | 'mine';
 }
 
 /** Direction and distance to the nearest vein of a kind with none in range. */

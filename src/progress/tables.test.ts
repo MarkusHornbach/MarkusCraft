@@ -127,7 +127,7 @@ describe('progress tables (Phase 8 AC1.1)', () => {
     const now = Object.fromEntries(
       RECIPE_UNLOCKS.map(({ recipe, unlock }) => [
         recipe,
-        'level' in unlock ? `L${unlock.level}` : `T${unlock.task}`,
+        'level' in unlock ? `L${unlock.level}` : 'task' in unlock ? `T${unlock.task}` : 'later',
       ]),
     );
     expect(now).toEqual(PINNED_UNLOCKS);

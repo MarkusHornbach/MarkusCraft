@@ -1,5 +1,5 @@
 // The story bot (Kit 1a): plays a story world's book, solving flag tasks through triggers.
-import { STORY_TRIGGER_PASSES } from '../game/config';
+import { LEVER_BACK_MS, STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
 import { BOT_TIME, type ProgressTables, type Task } from '../progress/tables';
 import { type Area, inBox } from '../story/areas';
@@ -17,7 +17,7 @@ import { type Story, storyById, storyTables } from '../story/story';
 import type { Trigger } from '../story/triggers';
 import { type StorySign, signCell } from '../story/signs';
 import { PLAYER_EYE_HEIGHT, REACH } from '../game/config';
-import { BLOCK_SOLID, Block, getBlockDef } from '../world/blocks';
+import { BLOCK_SOLID, Block, getBlockDef, isLever } from '../world/blocks';
 import { Bot, type BotOptions, type Cell } from './Bot';
 import type { OpenTasksSample, TaskKind, TaskPacing, TimelineEvent } from './pacing';
 import { english } from '../text/text';
@@ -39,6 +39,8 @@ export type SubGoal =
   | 'chest'
   // Trial 1a: a plate pressed by a block, or freed of the block and the bot itself.
   | 'pressed'
+  // Story 3 H5: a lever pulled, one that stays (`blockAt`) or one that springs back.
+  | 'pulled'
   // Trial 1b: the camp of a closed ground beaten, with a weapon made first.
   | 'campBeaten';
 
@@ -144,6 +146,7 @@ export class StoryBot {
     blockAt: 0,
     chest: 0,
     pressed: 0,
+    pulled: 0,
     campBeaten: 0,
   };
 
@@ -307,10 +310,13 @@ export class StoryBot {
     if ('all' in rule) return rule.all.every((r) => this.solvable(r, stack));
     if ('any' in rule) return rule.any.some((r) => this.solvable(r, stack));
     if ('not' in rule) {
+      if ('pulled' in rule.not) return true;
+      if ('blockAt' in rule.not) return isLever(rule.not.block);
       if ('pressed' in rule.not) return this.plateCell(rule.not.pressed) !== null;
       return 'flag' in rule.not && !this.flags.has(rule.not.flag);
     }
     if ('pressed' in rule) return this.plateCell(rule.pressed) !== null;
+    if ('pulled' in rule) return refCell(rule.pulled, layoutOf(this.story)) !== null;
     if ('campBeaten' in rule) return this.groundCamp(rule.campBeaten) >= 0;
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
@@ -328,7 +334,9 @@ export class StoryBot {
       this.playTask(task, stack);
       this.solved.taskDone++;
     } else if ('all' in rule) {
-      for (const r of rule.all) this.fulfil(r, stack);
+      // A pull is over at once: it comes last.
+      for (const r of rule.all) if (!('pulled' in r)) this.fulfil(r, stack);
+      for (const r of rule.all) if ('pulled' in r) this.fulfil(r, stack);
       // Trial 1a: a later part may have walked the bot over a plate that must stay free.
       for (const r of rule.all) {
         if ('not' in r && 'pressed' in r.not) this.freePlate(r.not.pressed);
@@ -341,12 +349,23 @@ export class StoryBot {
       this.solved.any++;
     } else if ('not' in rule && 'flag' in rule.not && !this.flags.has(rule.not.flag)) {
       this.solved.not++;
+    } else if ('not' in rule && 'pulled' in rule.not) {
+      this.solved.not++;
+    } else if ('not' in rule && 'blockAt' in rule.not && isLever(rule.not.block)) {
+      this.setLever(rule.not.blockAt, rule.not.block, false);
+      this.solved.not++;
     } else if ('not' in rule && 'pressed' in rule.not) {
       this.freePlate(rule.not.pressed);
       this.solved.not++;
     } else if ('pressed' in rule) {
       this.pressPlate(rule.pressed);
       this.solved.pressed++;
+    } else if ('pulled' in rule) {
+      this.pullLever(rule.pulled);
+      this.solved.pulled++;
+    } else if ('blockAt' in rule && isLever(rule.block)) {
+      this.setLever(rule.blockAt, rule.block, true);
+      this.solved.pulled++;
     } else if ('campBeaten' in rule) {
       this.beat(rule.campBeaten);
       this.solved.campBeaten++;
@@ -591,6 +610,23 @@ export class StoryBot {
       throw new UnsolvableRule(`plate "${marker}": no way on foot within reach`);
     }
     this.bot.placeAt(cell, block);
+  }
+
+  /** Story 3 H5: walks within reach of a lever and pulls it once. */
+  protected pullLever(at: CellRef): void {
+    const cell = refCell(at, layoutOf(this.story));
+    if (!cell) throw new UnsolvableRule(`unknown lever "${String(at)}"`);
+    if (!this.approach(cell, this.nearCell(cell))) {
+      throw new UnsolvableRule(`lever "${String(at)}": no way on foot within reach`);
+    }
+    this.bot.submit({ kind: 'pull', x: cell[0], y: cell[1], z: cell[2] });
+    this.bot.pass(LEVER_BACK_MS);
+  }
+
+  /** Story 3 H5: sets a lever that stays to `block`, or (`want` false) to the other end. */
+  private setLever(at: CellRef, block: number, want: boolean): void {
+    const cell = refCell(at, layoutOf(this.story));
+    if (cell && (this.bot.block([...cell]) === block) !== want) this.pullLever(at);
   }
 
   /** Trial 1a: takes the block off a plate and steps off it. */

@@ -5,6 +5,8 @@ import type { SpawnPoint } from '../world/generation/spawn';
 import type { TerrainSource } from '../world/generation/terrain';
 import type { Camp } from '../creatures/camps';
 import { groupCount, habitatFits } from '../creatures/habitat';
+import { isKeptOut, keepOutOf } from '../creatures/keepOut';
+import type { CellBox } from '../story/areas';
 import { type Species, ringOf } from '../creatures/species';
 import { tierOf } from './tiers';
 
@@ -44,6 +46,8 @@ export class HostileGrid {
   private readonly cells = new Map<number, Camp | null>();
   private readonly scratch: Species[] = [];
   private readonly near: Camp[] = [];
+  /** Story 3 H5: boxes no camp of this grid has its centre in. */
+  private readonly keepOut: readonly CellBox[];
 
   constructor(
     seed: number,
@@ -53,6 +57,7 @@ export class HostileGrid {
     private readonly animalCamps: AnimalCamps,
   ) {
     this.cellSeed = deriveSeed(seed >>> 0, SALT_HOSTILE_CAMPS);
+    this.keepOut = keepOutOf(terrain, 'enemiesKeepOut');
   }
 
   /** The hostile camp of grid cell (cx, cz), or null. */
@@ -78,6 +83,7 @@ export class HostileGrid {
     if (rng() >= HOSTILE_CAMP_CHANCE) return null;
     const x = cellX * HOSTILE_CAMP_CELL + Math.floor(rng() * HOSTILE_CAMP_CELL);
     const z = cellZ * HOSTILE_CAMP_CELL + Math.floor(rng() * HOSTILE_CAMP_CELL);
+    if (isKeptOut(this.keepOut, x, z)) return null;
     const ring = ringOf(Math.hypot(x - this.spawn.x, z - this.spawn.z));
     if (ring < 1) return null;
     // The hostile species that fit, then a weighted pick by the cell's hash.

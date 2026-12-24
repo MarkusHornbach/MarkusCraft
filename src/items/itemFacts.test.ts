@@ -20,6 +20,7 @@ const LINES: Record<number, string> = {
   [Item.RAW_MEAT]: 'Raw meat · Heals 2',
   [Item.COOKED_MEAT]: 'Cooked meat · Heals 6',
   [Item.SALVE_MOSS]: 'Salve moss · Heals 12',
+  [Item.TOR_KEY]: 'Tor key',
 };
 
 describe('item facts (Phase 9E1 AC4.2)', () => {

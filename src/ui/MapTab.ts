@@ -277,7 +277,7 @@ export class MapTab {
     // World x, z → canvas: north (−Z) up, the feet cell's centre in the middle.
     const sx = (x: number) => c + (x - feet.x - 0.5) * k;
     const sz = (z: number) => c + (z - feet.z - 0.5) * k;
-    this.drawBackground(ctx, feet, sx, sz, k, radius);
+    if (!view.overlays.bare) this.drawBackground(ctx, feet, sx, sz, k, radius);
 
     // Rings at thirds of the radius, each labelled with its distance at the top.
     const labelPx = MAP_LABEL_PX[view.symbolSize] * unit;
@@ -362,7 +362,7 @@ export class MapTab {
         );
         continue;
       }
-      drawSymbol(ctx, layer, dc.x[i], dc.y[i], dc.radius[i], e.guarded === true);
+      drawSymbol(ctx, layer, dc.x[i], dc.y[i], dc.radius[i], e);
     }
     for (const i of drawn) {
       this.symbols.push({ layer: shown.entries[i].kind, x: dc.x[i], y: dc.y[i], r: dc.radius[i] });

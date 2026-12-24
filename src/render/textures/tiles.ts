@@ -1234,6 +1234,45 @@ function paintSignBoard(rng: Rng): Uint8ClampedArray {
   return px;
 }
 
+/**
+ * Story 3 H5: a lever in its stone: a dark slot with an iron rod and a wooden grip, which stands
+ * at the slot's lower or upper end. Read from afar: the grip is bright, the slot nearly black.
+ */
+function paintLever(rng: Rng, up: boolean): Uint8ClampedArray {
+  const px = baseCoat(rng, [176, 172, 158], [206, 202, 190], 8);
+  const [x0, x1, y0, y1] = [11, 20, 3, 28];
+  for (let i = 0; i < S; i++) {
+    shadePixel(px, i, 0, 20);
+    shadePixel(px, 0, i, 20);
+    shadePixel(px, i, S - 1, -30);
+    shadePixel(px, S - 1, i, -30);
+  }
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const rim = x === x0 || x === x1 || y === y0 || y === y1;
+      const g = (rng() - 0.5) * 6;
+      setPixel(px, x, y, rim ? [104 + g, 100 + g, 90 + g] : [30 + g, 28 + g, 30 + g]);
+    }
+  }
+  // The rod runs from the slot's middle to the grip.
+  const grip = up ? 5 : 22;
+  const [from, to] = up ? [grip + 5, 16] : [15, grip];
+  for (let y = from; y < to; y++) {
+    for (let x = 14; x <= 17; x++) {
+      const c = x === 14 ? 196 : x === 17 ? 96 : 150;
+      setPixel(px, x, y, [c, c, c + 6]);
+    }
+  }
+  for (let y = grip; y < grip + 5; y++) {
+    for (let x = 8; x <= 23; x++) {
+      const edge = y === grip ? 34 : y === grip + 4 ? -40 : 0;
+      const g = (rng() - 0.5) * 12 + edge;
+      setPixel(px, x, y, [178 + g, 112 + g, 58 + g]);
+    }
+  }
+  return px;
+}
+
 export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   const painters: TilePainter[] = [];
   painters[Tile.GRASS_TOP] = paintGrassTop;
@@ -1275,6 +1314,8 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.SLATE] = paintSlate;
   painters[Tile.KEEPERS_LAMP] = (rng) => paintKeepersLamp(rng, false);
   painters[Tile.KEEPERS_LAMP_LIT] = (rng) => paintKeepersLamp(rng, true);
+  painters[Tile.LEVER_DOWN] = (rng) => paintLever(rng, false);
+  painters[Tile.LEVER_UP] = (rng) => paintLever(rng, true);
   return painters;
 })();
 

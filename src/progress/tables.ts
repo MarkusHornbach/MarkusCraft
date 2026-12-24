@@ -82,8 +82,12 @@ export interface MapTarget {
   readonly filter?: { readonly elementRing: number };
 }
 
-/** A recipe is unlocked by a level, or by a finished task: exactly one of them. */
-export type Unlock = { readonly level: number } | { readonly task: number };
+/**
+ * A recipe is unlocked by a level, or by a finished task: exactly one of them. Story 3 H5:
+ * `later`: never in this story as it is now; the list says "later in the story".
+ */
+export type Unlock =
+  { readonly level: number } | { readonly task: number } | { readonly later: true };
 
 /**
  * A feature of the game that a level or task unlocks (Phase 8 part B1). Features are not

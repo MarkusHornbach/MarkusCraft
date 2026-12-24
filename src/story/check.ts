@@ -12,6 +12,7 @@ import {
   DARK_GRID_MAX,
   MURKLING_AWAKE_MAX,
   STORY_CHESTS_MAX,
+  STORY_LEVERS_MAX,
   CHEST_SLOTS,
   STORY_MARKS_MAX,
   STORY_MARGIN,
@@ -48,12 +49,13 @@ import { layoutOf } from './baseLayout';
 import { inGround } from '../creatures/ground';
 import { feedCells } from './feeds';
 import { type StoryCamp, campCell, groundOf } from './camps';
-import { markCell } from './mapItems';
+import { MARK_SYMBOLS, markCell } from './mapItems';
+import { layerByKey } from '../radar/layers/catalogue';
 import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { type SignVariant, signCell } from './signs';
-import { Block, BLOCKS, isPlaceable, isSign, isSolid } from '../world/blocks';
+import { Block, BLOCKS, isLever, isPlaceable, isSign, isSolid } from '../world/blocks';
 import type { Text } from '../text/text';
 import { TEMPLATE_NAME } from './templates/template';
 import {
@@ -62,9 +64,10 @@ import {
   campBeatenFlag,
   isFlagName,
   onceFlag,
+  seenFlag,
 } from './flags';
 import { settableFlags, storyTables, type Story, type StoryStart } from './story';
-import type { Trigger } from './triggers';
+import { type Trigger, onlySpeaks } from './triggers';
 import { germanProblems } from './texts';
 
 export interface StoryCheck {
@@ -116,6 +119,11 @@ function negatedPlayerLeaves(rule: Condition): string[] {
     if ('not' in r) for (const kind of playerLeaves(r.not)) out.add(kind);
   });
   return [...out];
+}
+
+/** Story 3 H5: whether a condition can hold only while a lever is pulled. */
+function needsPull(rule: Condition): boolean {
+  return 'pulled' in rule || ('all' in rule && rule.all.some(needsPull));
 }
 
 /** A trigger id leaves room for the `once.` prefix within a flag name. */
@@ -288,7 +296,7 @@ function checkUnlocks(story: Story, taskIds: ReadonlySet<number>, errors: string
       if (!Number.isInteger(unlock.level) || unlock.level < 1 || unlock.level > levels) {
         errors.push(`${where}: level ${unlock.level} is not 1–${levels}`);
       }
-    } else if (!taskIds.has(unlock.task)) {
+    } else if ('task' in unlock && !taskIds.has(unlock.task)) {
       errors.push(`${where}: task ${unlock.task} is not in the book`);
     }
   };
@@ -379,8 +387,15 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
-  for (const id of story.campsKeepOut ?? []) {
-    if (!areaIds.has(id)) errors.push(`campsKeepOut: unknown area "${id}"`);
+  for (const field of ['campsKeepOut', 'enemiesKeepOut', 'mapNarrow'] as const) {
+    for (const id of story[field] ?? []) {
+      if (!areaIds.has(id)) errors.push(`${field}: unknown area "${id}"`);
+    }
+  }
+  if (story.outlinesSeen) {
+    for (const { id } of story.areas) {
+      if (!isFlagName(seenFlag(id))) errors.push(`area "${id}": id too long for its flag`);
+    }
   }
 
   // The book (its ids, then `checkTables` with the story's unlocks).
@@ -443,7 +458,8 @@ export function checkStory(story: Story): StoryCheck {
       if (beatable.has(f)) errors.push(`trigger "${t.id}": flag "${f}" is a beaten camp's`);
     }
     if ((t.set ?? []).length === 0 && (t.clear ?? []).length === 0 && !t.once) {
-      errors.push(`trigger "${t.id}" changes no flag`);
+      // Story 3 H5: an asking lever's answer may be words alone.
+      if (!onlySpeaks(t) || !needsPull(t.when)) errors.push(`trigger "${t.id}" changes no flag`);
     }
     // Story 1a: one printable line (a trigger that only clears may speak too).
     if (t.say !== undefined && !isSayText(t.say.en)) {
@@ -472,6 +488,8 @@ export function checkStory(story: Story): StoryCheck {
   checkOpenCells(layout);
   checkAppearing(story, layout);
   checkFeeds(story, layout);
+  checkLevers(story, layout);
+  checkMapLayers(story);
   checkRules(story.rules ?? {});
   checkTriggerRules(story.triggers, errors);
   return finish();
@@ -486,7 +504,7 @@ export function checkStory(story: Story): StoryCheck {
       if (!isFlagName(mark.id)) errors.push(`bad mark id "${mark.id}"`);
       if (ids.has(mark.id)) errors.push(`${where} is listed twice`);
       ids.add(mark.id);
-      if (mark.symbol !== 'flag') errors.push(`${where}: unknown symbol`);
+      if (!MARK_SYMBOLS.includes(mark.symbol)) errors.push(`${where}: unknown symbol`);
       if (!markCell(mark, l)) errors.push(`${where}: unknown marker "${String(mark.at)}"`);
       if (mark.tasks === undefined && mark.reveal === undefined) {
         errors.push(`${where}: needs tasks or a reveal rule`);
@@ -504,6 +522,18 @@ export function checkStory(story: Story): StoryCheck {
         checkRule(where, mark.reveal);
         noBlockAt(where, mark.reveal);
       }
+    }
+  }
+
+  /** Story 3 H5: the story's own rules for layers of the map's catalogue. */
+  function checkMapLayers(s: Story): void {
+    for (const [key, rule] of Object.entries(s.mapLayers ?? {})) {
+      const where = `map layer "${key}"`;
+      const layer = layerByKey(key);
+      if (!layer) errors.push(`${where}: no such layer`);
+      if (layer?.forced) errors.push(`${where}: it does not follow a reveal rule`);
+      checkRule(where, rule);
+      noBlockAt(where, rule);
     }
   }
 
@@ -628,6 +658,32 @@ export function checkStory(story: Story): StoryCheck {
         if (block !== Block.AIR && block !== Block.CAMPFIRE)
           errors.push(`${where}: ${x},${y},${z} is not free`);
       });
+    }
+  }
+
+  /**
+   * Story 3 H5: a lever block in each cell after stamping, once each and no appearing cell; one
+   * that springs back is down and has a marker's name for `pulled`.
+   */
+  function checkLevers(s: Story, l: StoryLayout): void {
+    const levers = s.levers ?? [];
+    if (levers.length > STORY_LEVERS_MAX) errors.push(`more than ${STORY_LEVERS_MAX} levers`);
+    const shown = (s.appearing ?? []).flatMap((a) => appearingCells(a, l) ?? []);
+    const seen = new Set(shown.map((c) => c.join(',')));
+    for (const lever of levers) {
+      const where = `lever "${String(lever.at)}"`;
+      const cell = refCell(lever.at, l);
+      if (!cell) {
+        errors.push(`${where}: unknown marker`);
+        continue;
+      }
+      const block = overlayBlockAt(l, cell[0], cell[1], cell[2]);
+      if (block === null || !isLever(block)) errors.push(`${where}: no lever after stamping`);
+      if (seen.has(cell.join(','))) errors.push(`${where}: its cell is taken`);
+      seen.add(cell.join(','));
+      if (!lever.springs) continue;
+      if (typeof lever.at !== 'string') errors.push(`${where}: springs needs a marker`);
+      if (block === Block.LEVER_UP) errors.push(`${where}: springs back, so it starts down`);
     }
   }
 
@@ -855,6 +911,9 @@ export function checkStory(story: Story): StoryCheck {
     const keepsakes = s.keepsakes ?? [];
     for (const { item, chest } of keepsakes) {
       if (!getItemDef(item)) errors.push(`keepsake: unknown item ${item}`);
+      // Story 3 H5: a death takes food, a feed uses its block up; a keepsake is never lost.
+      if (isFood(item)) errors.push(`keepsake ${item} is food`);
+      if (s.feeds?.some((f) => f.block === item)) errors.push(`keepsake ${item}: a feed takes it`);
       if (!s.chests?.some((c) => c.id === chest)) {
         errors.push(`keepsake ${item}: unknown chest "${chest}"`);
       }
@@ -988,6 +1047,12 @@ export function checkStory(story: Story): StoryCheck {
           }
         }
       }
+      // Story 3 H5: a pull is over with its settle, so only a trigger can see it.
+      if ('pulled' in r) {
+        if (!where.startsWith('trigger')) errors.push(`${where}: pulled only in triggers`);
+        if (!story.levers?.some((v) => v.springs && v.at === r.pulled))
+          errors.push(`${where}: no springing lever "${r.pulled}"`);
+      }
       // Story 3 H3: cells of a known marker, and blocks somebody can place in a known area.
       if ('covered' in r) {
         const cells = layout.markers.get(r.covered);
@@ -1008,7 +1073,11 @@ export function checkStory(story: Story): StoryCheck {
         if (!refCell(r.blockAt, layout)) {
           errors.push(`${where}: blockAt names an unknown marker "${String(r.blockAt)}"`);
         }
-        if (!Number.isInteger(r.block) || !isPlaceable(r.block)) {
+        if (isLever(r.block)) {
+          const cell = refCell(r.blockAt, layout)?.join();
+          if (!story.levers?.some((v) => !v.springs && refCell(v.at, layout)?.join() === cell))
+            errors.push(`${where}: blockAt reads no lever that stays`);
+        } else if (!Number.isInteger(r.block) || !isPlaceable(r.block)) {
           errors.push(`${where}: blockAt needs a placeable block, not ${r.block}`);
         }
       }
@@ -1019,6 +1088,8 @@ export function checkStory(story: Story): StoryCheck {
     const named = new Set(story.book.tasks.flatMap((t) => (t.flag ? [t.flag] : [])));
     for (const f of settable) {
       if (f.startsWith('once.')) continue;
+      // Story 3 H5: the map reads what was seen.
+      if (story.outlinesSeen && f.startsWith('seen.')) continue;
       if (!read.has(f) && !named.has(f)) warnings.push(`flag "${f}" is set but never read`);
     }
     return { ok: errors.length === 0, errors, warnings };

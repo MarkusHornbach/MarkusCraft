@@ -1,11 +1,5 @@
 // Game: wires world, player, renderer and UI together and runs the fixed-step loop.
-import {
-  type MarkCell,
-  hasBoundMark,
-  marksShown,
-  protectedBoxes,
-  taskMarkCell,
-} from '../story/mapItems';
+import { hasBoundMark, storyMap, taskMarkCell } from '../story/mapItems';
 import { emptySockets, siteCount, siteOf } from '../story/buildSites';
 import { ghostCells } from '../story/ghosts';
 import { directionText, siteCountText, trackerExtras } from '../progress/guideMap';
@@ -110,7 +104,7 @@ import { RoomPanel } from '../ui/RoomPanel';
 import { PlayerSection } from '../ui/PlayerSection';
 import { lookById, lookForKey } from '../player/looks';
 import { CRACK_STAGES } from '../render/textures/cracks';
-import { Block, getBlockDef, isSign } from '../world/blocks';
+import { Block, getBlockDef, isLever, isSign } from '../world/blocks';
 import {
   type StateChange,
   type WorldStates,
@@ -210,11 +204,18 @@ import {
   unlockText,
 } from '../progress/progress';
 import { layerByKey } from '../radar/layers/catalogue';
-import { focusOf, NO_DEV, progressMapLine, type MapDev } from '../radar/layers/states';
+import {
+  flagsMapLine,
+  focusOf,
+  NO_DEV,
+  progressMapLine,
+  type MapDev,
+} from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
-import { AreaIndex, type CellBox } from '../story/areas';
+import { AreaIndex } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
-import { inBox } from '../story/areas';
+import { inBox, outlinedAreas } from '../story/areas';
+import { layersOf } from '../story/mapLayers';
 import { layoutOf } from '../story/baseLayout';
 import { type StoryFeed, feedCells } from '../story/feeds';
 import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
@@ -458,6 +459,11 @@ const TEXT_NEEDS_SUPPORT: HelpText = {
 /** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
 const TEXT_PROTECTED: HelpText = { en: 'This place is protected', de: 'Dieser Ort ist geschützt' };
 const TEXT_PROTECTED_AREA: HelpText = { en: 'Protected area', de: 'Geschütztes Gebiet' };
+/** Story 3 H5: a story's keepsake on the bin. */
+const TEXT_KEEPSAKE: HelpText = {
+  en: 'You keep this: the story needs it',
+  de: 'Das behältst du: Die Geschichte braucht es',
+};
 const TEXT_NEEDS_STONE_PICKAXE: HelpText = {
   en: 'Needs a stone pickaxe',
   de: 'Braucht eine Steinspitzhacke',
@@ -2856,6 +2862,9 @@ export class Game {
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.feeds ? { feeds: story.feeds } : {}),
+      ...(story.levers ? { levers: story.levers } : {}),
+      ...(story.handLamps ? { handLamps: story.handLamps } : {}),
+      ...(story.outlinesSeen ? { outlined: outlinedAreas(layoutOf(story).areas) } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
       ...(story.keepsakes ? { keepsakes: keepsakePlaces(story) } : {}),
       ...(state ? { state } : {}),
@@ -2908,7 +2917,9 @@ export class Game {
     // Story 3 H4: the bowl burns again: the notice that it is cold goes at once.
     if (this.flags.has(MIDNIGHT_COLD_FLAG) && !flags.has(MIDNIGHT_COLD_FLAG))
       this.padNotice.reset();
+    const flagsBefore = this.flags;
     this.flags = flags;
+    this.noteMapFlags(flagsBefore);
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
     const say = said[said.length - 1];
@@ -2921,6 +2932,17 @@ export class Game {
     // A guest's world is never saved; the room's host holds its camps (decision 10).
     if (this.mp.role !== 'guest') this.markMetaDirty();
     this.syncStoryCamps();
+  }
+
+  /** Story 3 H5: the layers a flag of the story brought onto the map, on the notice line. */
+  private noteMapFlags(before: ReadonlySet<string>): void {
+    if (!this.story?.mapLayers || !this.mapSeen || !this.radarUnlocked()) return;
+    if (this.gameMode !== 'gathering') return;
+    const after = this.mapContext();
+    const line = flagsMapLine({ ...after, flags: before }, after, layersOf(this.story));
+    if (line === null) return;
+    this.progressQueue.push(line);
+    this.advanceProgressNotice();
   }
 
   /**
@@ -2961,7 +2983,7 @@ export class Game {
     if (before && this.gameMode === 'gathering') {
       const after = this.mapContext();
       const was = { ...after, progress: before.progress, record: before.record };
-      line = progressMapLine(outcomes, was, after);
+      line = progressMapLine(outcomes, was, after, layersOf(this.story));
     }
     this.showProgress(outcomes, line);
   }
@@ -3585,6 +3607,14 @@ export class Game {
   private askTrash(slot: number, amount: number | null): void {
     const stack = this.session.record.slots[slot];
     if (!stack || this.trashOpen) return;
+    // Story 3 H5: the bin never takes one; say so instead of asking.
+    if (this.story?.keepsakes?.some((k) => k.item === stack.item)) {
+      const text = tHelp(TEXT_KEEPSAKE);
+      if (this.progressShown?.text !== text && !this.progressQueue.includes(text)) {
+        this.progressQueue.push(text);
+      }
+      return;
+    }
     this.trashConfirm.show(itemLabel(stack.item), amount ?? stack.count, amount !== null);
     this.trashOpen = { slot, item: stack.item, count: stack.count, amount };
     this.trashConfirm.setVisible(true);
@@ -4456,6 +4486,7 @@ export class Game {
     }
     const p = this.player;
     const wide = this.bench?.runner.wideRadar ?? false;
+    const context = this.mapContext();
     this.radar.step({
       world: this.world,
       x: p.x,
@@ -4464,7 +4495,7 @@ export class Game {
       yaw: p.yaw,
       step: this.simSteps,
       circle: this.radarCircleWanted(),
-      context: this.mapContext(),
+      context,
       toggles: this.settings.mapLayers,
       dev: wide ? BENCH_MAP_DEV : this.lab ? this.mapDev : NO_DEV,
       focus: this.radarFocusKey,
@@ -4473,20 +4504,8 @@ export class Game {
       symbolSize: this.settings.mapSymbolSize,
       players: this.radarPlayers(),
       respawn: this.session.record.respawn,
-      ...this.storyMapItems(),
+      ...storyMap(this.story, this.story ? layoutOf(this.story) : null, context),
     });
-  }
-
-  /** Kit 1b: the story's marks shown now and the boxes protected now, for the map. */
-  private storyMapItems(): { marks: MarkCell[]; zones: CellBox[] } {
-    const story = this.story;
-    if (!story) return { marks: [], zones: [] };
-    const ctx = this.mapContext();
-    const layout = layoutOf(story);
-    return {
-      marks: story.marks ? marksShown(story.marks, layout, ctx) : [],
-      zones: protectedBoxes(layout.areas, ctx),
-    };
   }
 
   /**
@@ -4642,7 +4661,10 @@ export class Game {
       this.submitBreak({ kind: 'startBreak', x: t.x, y: t.y, z: t.z });
       // A block without break time (the torch) comes off in the step of its start, once
       // the session has accepted it; a session that answers later gets the next step.
-      if (!this.breakActive || breakTimeMs(t.id, heldItem(this.session.record)) !== 0) return;
+      // An unbreakable block that was accepted is a hand lamp (Story 3 H5): no time either.
+      if (!this.breakActive || (breakTimeMs(t.id, heldItem(this.session.record)) ?? 0) !== 0) {
+        return;
+      }
       this.submitBreak({ kind: 'break', x: t.x, y: t.y, z: t.z });
       this.updateTarget();
       return;
@@ -4685,6 +4707,7 @@ export class Game {
     if (t.id === Block.CAMPFIRE) return this.campfireVerb();
     if (t.id === Block.CHEST) return 'open';
     if (isSign(t.id)) return 'read';
+    if (isLever(t.id)) return 'pull';
     // Story 3 H4: a cold bowl says what it wants, whatever is in the hand.
     return this.takesLog([t.x + t.face[0], t.y + t.face[1], t.z + t.face[2]]) ? 'log' : null;
   }
@@ -5139,6 +5162,12 @@ export class Game {
     if (this.world.getBlock(t.x, t.y, t.z) === Block.CAMPFIRE) {
       this.fireUsed = true;
       if (!this.overlayOpen) this.session.submit({ kind: 'rest', x: t.x, y: t.y, z: t.z });
+      return;
+    }
+    // Story 3 H5: the place input on a lever pulls it, once a press.
+    if (isLever(this.world.getBlock(t.x, t.y, t.z))) {
+      this.fireUsed = true;
+      if (!this.overlayOpen) this.session.submit({ kind: 'pull', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.

@@ -53,6 +53,8 @@ export const Tile = {
   SLATE: 36,
   KEEPERS_LAMP: 37,
   KEEPERS_LAMP_LIT: 38,
+  LEVER_DOWN: 39,
+  LEVER_UP: 40,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -97,6 +99,8 @@ export const Block = {
   SLATE: 31,
   KEEPERS_LAMP: 32,
   KEEPERS_LAMP_LIT: 33,
+  LEVER_DOWN: 34,
+  LEVER_UP: 35,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -145,6 +149,12 @@ export interface BlockDef {
    * the Creative palette and the dev tools; absent means "an item if it is breakable".
    */
   item?: boolean;
+}
+
+/** A lever set in stone (Story 3 H5): an unbreakable cube, no item; `pull` changes it. */
+function lever(id: number, name: string, label: HelpText, side: TileId): BlockDef {
+  const tiles = { top: Tile.WARDSTONE, side, bottom: Tile.WARDSTONE };
+  return { ...solidBlock(id, name, label, tiles, null), breakable: false };
 }
 
 /** An unbreakable cube that is still an item (Kit 1b: wardstones; 1c: signs). */
@@ -458,7 +468,19 @@ export const BLOCKS: readonly BlockDef[] = [
     Tile.KEEPERS_LAMP_LIT,
     KEEPERS_LAMP_LIGHT,
   ),
+  lever(Block.LEVER_DOWN, 'lever_down', { en: 'Lever', de: 'Hebel' }, Tile.LEVER_DOWN),
+  lever(
+    Block.LEVER_UP,
+    'lever_up',
+    { en: 'Raised lever', de: 'Hochgestellter Hebel' },
+    Tile.LEVER_UP,
+  ),
 ];
+
+/** Story 3 H5: whether a block is a lever (the `pull` action's block). */
+export function isLever(id: number): boolean {
+  return id === Block.LEVER_DOWN || id === Block.LEVER_UP;
+}
 
 /** Kit 1c: whether a block is a sign (the `read` action's block). */
 export function isSign(id: number): boolean {
