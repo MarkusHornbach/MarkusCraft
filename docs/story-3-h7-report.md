@@ -86,7 +86,8 @@ Only chunks of `story-3` that touch a reserved box do more work (one pass over t
 `npm run affected` once: 34 slow and solo unit files and 104 browser tests, green. It ran beside the review; after the review's fixes `npm run check`, `npm run build`, the slow bot runs of the shore and
 `e2e/story3Shore.spec.ts` ran again, and the gate runs the final state.
 
-The gate deferred 227 browser tests; they ran on the branch: run 51512929583 (its result is in the pull request).
+The gate deferred 227 browser tests; they ran on the branch: run 51512929583. It found one test that
+this package broke: `e2e/story.spec.ts` names every story of the developer list, and "The Second Hand" was missing there. Fixed in the test: the list shows every story by design.
 
 ## Known issues
 
