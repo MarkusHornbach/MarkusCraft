@@ -138,6 +138,7 @@ describe('Lab 1a AC2.1: the registry', () => {
     expect([r.pose.yaw, r.pose.pitch]).toEqual([STORY_3_TRIAL.start.yaw, 0]);
     expect(r.time).toBe(STORY_3_TRIAL.time);
     expect(r.progress).toEqual({ done: [], counts: [] });
+    expect(scenarioById('story-3')?.asNew).toBe(true);
     for (const s of SCENARIOS.filter((c) => c.asNew)) {
       expect(s.story, s.id).toBeDefined();
       expect([s.look, s.book, s.inventory, s.health, s.flags, s.time], s.id).toEqual(

@@ -13,7 +13,8 @@ const SIDE = 9;
 /** The lanterns' lowest glowing block: 12 above the floor. */
 const LANTERN_Y = FEET_Y + 12;
 
-function draw(): WorksPlan {
+/** `trialSlate`: the trial's own slate beside the arch; the full story has its first words at the shore. */
+function draw(trialSlate: boolean): WorksPlan {
   const k = new WorksPlan('gate', [FRONT, FLOOR_Y - 1, -SIDE], [DEEP, LANTERN_Y + 2, SIDE], '.');
   k.box([FRONT, FLOOR_Y - 1, -SIDE], [DEEP, FLOOR_Y - 1, SIDE], 'd');
   k.box([FRONT, FLOOR_Y, -SIDE], [DEEP, FLOOR_Y, SIDE], 'm');
@@ -39,7 +40,7 @@ function draw(): WorksPlan {
   // The fire bowl on the left: a square of stone in the ground, the fire in its middle.
   k.box([-5, FLOOR_Y, -6], [-3, FLOOR_Y, -4], 's').set([-4, FEET_Y, -5], 'F');
   // The two voices: slates and stones in the arch, two on feet of their own.
-  k.set([-1, FEET_Y, 2], 'w').set(SIGN_CELLS['trial-slate'], 'L');
+  if (trialSlate) k.set([-1, FEET_Y, 2], 'w').set(SIGN_CELLS['trial-slate'], 'L');
   k.set(SIGN_CELLS['gate-slate'], 'L').set(SIGN_CELLS['gate-stone'], 'I');
   k.set([-4, FEET_Y, -7], 's').set(SIGN_CELLS['fire-stone'], 'I');
   k.set(SIGN_CELLS['sketch-stone'], 'I');
@@ -71,9 +72,15 @@ function draw(): WorksPlan {
     .mark('shed', [-5, FEET_Y, 4], [-2, FEET_Y + 2, 7]);
 }
 
-const plan = draw();
+const plan = draw(true);
 export const S3_WAYGATE = plan.template(WORKS_PALETTE, Block.STONE_BRICKS);
 export const WAYGATE_PLACEMENT = plan.placement(S3_WAYGATE);
+
+/** The gate of the full story, by the same id and markers. */
+const full = draw(false);
+export const FULL_WAYGATE_PLACEMENT = full.placement(
+  full.template(WORKS_PALETTE, Block.STONE_BRICKS),
+);
 
 /** Trial 1h: the crown of a tree whose trunk the shed took: without this it hangs in the air. */
 const crown = new WorksPlan('crown', [-10, FEET_Y + 3, 2], [FRONT - 1, FEET_Y + 7, 8], '.');

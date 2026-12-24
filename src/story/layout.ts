@@ -1,7 +1,7 @@
 // A story's layout (Kit 1b): its placed templates, markers in world cells, resolved areas and start.
 import { WORLD_HEIGHT } from '../game/config';
 import { Block } from '../world/blocks';
-import type { Area, CellBox, OpenCell } from './areas';
+import { type Area, type CellBox, type OpenCell, inBox, normalBox } from './areas';
 import type { Rotation } from './templates/orient';
 import { type PlacedTemplate, placeTemplate, worldMarker } from './templates/stamp';
 import { type Cell3, KEEP, type Template, parseTemplate } from './templates/template';
@@ -72,6 +72,8 @@ export interface StoryLayout {
   readonly markers: ReadonlyMap<string, WorldMarker>;
   /** The story's areas with markers resolved to cell boxes. */
   readonly areas: readonly Area[];
+  /** The boxes whose caves are filled (Story 3 H7, `Story.filled`). */
+  readonly filled: readonly CellBox[];
   /** The start feet cell (the story's spawn). */
   readonly start: Cell3;
   /** Placements, markers or boxes that could not be resolved (`checkStory` refuses them). */
@@ -82,6 +84,7 @@ export interface StoryLayout {
 export interface LayoutSource {
   readonly placements?: readonly StoryPlacement[];
   readonly areas: readonly StoryArea[];
+  readonly filled?: readonly string[];
   readonly start: { readonly at: StartAt };
 }
 
@@ -153,7 +156,13 @@ export function buildLayout(story: LayoutSource, heightAt: HeightAt): StoryLayou
   } else {
     start = at;
   }
-  return { placed, markers, areas, start, errors };
+  const filled: CellBox[] = [];
+  for (const id of story.filled ?? []) {
+    const area = areas.find((a) => a.id === id);
+    if (area) filled.push(...area.boxes.map(normalBox));
+    else errors.push(`filled: unknown area "${id}"`);
+  }
+  return { placed, markers, areas, filled, start, errors };
 }
 
 const layouts = new WeakMap<LayoutSource, StoryLayout>();
@@ -213,6 +222,11 @@ export function overlayBlockAt(
     if (id !== KEEP) return id;
   }
   return null;
+}
+
+/** Whether a natural place there is gone: under a placement's box or in ground that was filled. */
+export function noPlaceAt(layout: StoryLayout, x: number, y: number, z: number): boolean {
+  return inPlacement(layout, x, y, z) || layout.filled.some((b) => inBox(b, x, y, z));
 }
 
 /** Whether cell (x, y, z) lies in a placement's box (radar places there are left out). */

@@ -8,7 +8,8 @@ import { linesOf } from './signs';
 import { STORIES, type Story, listedStories } from './story';
 import { STORY_2 } from './story2/story2';
 import { STORY_3_TRIAL } from './story3/trial';
-import { storyTexts } from './texts';
+import { STORY_3 } from './story3/story3';
+import { germanProblems, storyTexts } from './texts';
 
 const errorsOf = (story: Story): string[] => checkStory(story).errors;
 
@@ -27,9 +28,14 @@ describe('the German texts of the listed stories (Language 1c)', () => {
     }
   });
 
+  it('Story 3 H7: the full Story 3 has all its German before it is listed', () => {
+    const german = storyTexts(STORY_3).filter(({ text }) => text.enOnly === true);
+    expect([german, germanProblems(STORY_3)]).toEqual([[], []]);
+  });
+
   it('AC4.1: Story 1 and the test stories are English on purpose, every text of them', () => {
     const unlisted = STORIES.filter(
-      (s) => s.listed !== true && s.id !== 'kit-dark' && s.id !== 'kit-home',
+      (s) => s.listed !== true && !['kit-dark', 'kit-home', 'story-3'].includes(s.id),
     );
     expect(unlisted.map((s) => s.id)).toContain('story-1');
     for (const story of unlisted) {

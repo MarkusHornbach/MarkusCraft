@@ -1,7 +1,7 @@
 // Generator 5 (Kit 1a): a story world, its story's frozen base generator plus the overlay.
 import { storyById, type Story } from '../../story/story';
 import { applyOverlay } from '../../story/overlay';
-import { type StoryLayout, inPlacement, overlayWrites, storyLayout } from '../../story/layout';
+import { type StoryLayout, noPlaceAt, overlayWrites, storyLayout } from '../../story/layout';
 import type { ChestState } from '../blockState';
 import { StoryChestIndex } from '../../story/chests';
 import type { SpawnPoint } from './spawn';
@@ -38,15 +38,15 @@ export class TerrainV5 implements TerrainSource {
     const layout = this.layout;
     const places = base.placesIn?.bind(base);
     if (places) {
-      // Kit 1b: places (caves, shafts, chests) inside a placement's box are left out.
+      // Kit 1b: places (caves, shafts, chests) inside a placement's box (H7: or in filled ground) are left out.
       this.placesIn = (minX, minZ, maxX, maxZ, out) => {
         const from = out.length;
         places(minX, minZ, maxX, maxZ, out);
-        if (layout.placed.length === 0) return;
+        if (layout.placed.length === 0 && layout.filled.length === 0) return;
         let keep = from;
         for (let i = from; i < out.length; i++) {
           const p = out[i];
-          if (!inPlacement(layout, p.x, p.y, p.z)) out[keep++] = p;
+          if (!noPlaceAt(layout, p.x, p.y, p.z)) out[keep++] = p;
         }
         out.length = keep;
       };
@@ -91,7 +91,7 @@ export class TerrainV5 implements TerrainSource {
 
   generateChunk(cx: number, cz: number): Uint8Array {
     const blocks = this.base.generateChunk(cx, cz);
-    applyOverlay(this.layout, cx, cz, blocks);
+    applyOverlay(this.layout, cx, cz, blocks, this.base);
     return blocks;
   }
 

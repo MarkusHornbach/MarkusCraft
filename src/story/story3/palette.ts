@@ -27,3 +27,10 @@ export const WORKS_PALETTE = {
   d: Block.DIRT,
   c: Block.COAL_ORE,
 } as const;
+
+/** The land's own places add what lies at a shore. */
+export const LAND_PALETTE = {
+  ...WORKS_PALETTE,
+  a: Block.SAND,
+  B: Block.SIGN_BOARD,
+} as const;

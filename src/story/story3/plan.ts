@@ -25,6 +25,8 @@ export class WorksPlan {
     readonly from: WorkCell,
     readonly to: WorkCell,
     fill: string,
+    /** The world column the cells count from: the gate's, or [0, 0] for a place drawn in world cells. */
+    private readonly origin: readonly [x: number, z: number] = [WORKS_GATE_X, WORKS_CENTRE_Z],
   ) {
     this.sketch = new Sketch(to[2] - from[2] + 1, to[1] - from[1] + 1, to[0] - from[0] + 1, fill);
   }
@@ -68,7 +70,7 @@ export class WorksPlan {
     return {
       id: this.id,
       template,
-      at: [WORKS_GATE_X + this.from[0], this.from[1], WORKS_CENTRE_Z + this.from[2]],
+      at: [this.origin[0] + this.from[0], this.from[1], this.origin[1] + this.from[2]],
       rotation: STORY3_ROTATION,
     };
   }

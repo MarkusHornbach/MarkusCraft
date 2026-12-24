@@ -19,7 +19,7 @@ function gitHead(): string | null {
 export default defineConfig({
   base: './',
   define: { __BUILD_COMMIT__: JSON.stringify(buildCommit(process.env, gitHead)) },
-  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 1400 },
   // `/api/storage` reaches the reference storage server (`npm run storage`), as nginx does on
   // the Pi; headers pass through, so `pisite` works (Storage 1b).
   server: { proxy: { '/api/storage': 'http://127.0.0.1:9100' } },
