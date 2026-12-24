@@ -301,8 +301,8 @@ export const HALF1_BOOK: StoryBook = {
       xp: 45,
       flag: KEY_FOUND,
       about: {
-        en: "Merrin hid the key to the Tor Gate 'for eyes only'. Her eye is a hole in the back wall of the open vault.",
-        de: 'Merrin hat den Schlüssel zum Tor Gate „nur für Augen“ versteckt. Ihr Auge ist ein Loch in der hinteren Wand des offenen Gewölbes.',
+        en: "Merrin hid the key to the Tor Gate 'for eyes only'.",
+        de: 'Merrin hat den Schlüssel zum Tor Gate „nur für Augen“ versteckt.',
       },
       hints: [
         {

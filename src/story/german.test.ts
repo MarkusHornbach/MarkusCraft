@@ -8,7 +8,6 @@ import { linesOf } from './signs';
 import { STORIES, type Story, listedStories } from './story';
 import { STORY_2 } from './story2/story2';
 import { STORY_3_TRIAL } from './story3/trial';
-import { STORY_3 } from './story3/story3';
 import { germanProblems, storyTexts } from './texts';
 
 const errorsOf = (story: Story): string[] => checkStory(story).errors;
@@ -17,7 +16,7 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   it('AC4.1, AC5.1: every text is there in German, fits its limit and follows the writing rule', () => {
     expect(listedStories().map((s) => [s.id, storyTexts(s).length])).toEqual([
       ['story-2', 240],
-      ['story-3-trial', 65],
+      ['story-3', 215],
     ]);
     for (const story of listedStories()) {
       expect(errorsOf(story), story.id).toEqual([]);
@@ -28,14 +27,16 @@ describe('the German texts of the listed stories (Language 1c)', () => {
     }
   });
 
-  it('Story 3 H7: the full Story 3 has all its German before it is listed', () => {
-    const german = storyTexts(STORY_3).filter(({ text }) => text.enOnly === true);
-    expect([german, germanProblems(STORY_3)]).toEqual([[], []]);
+  it('Story 3 H13: the trial keeps its German, off the list: saved worlds of it go on', () => {
+    expect(storyTexts(STORY_3_TRIAL)).toHaveLength(65);
+    expect(germanProblems(STORY_3_TRIAL)).toEqual([]);
+    const issues = storyTexts(STORY_3_TRIAL).flatMap(({ text }) => plainTextIssues(text.de, 'de'));
+    expect(issues).toEqual([]);
   });
 
   it('AC4.1: Story 1 and the test stories are English on purpose, every text of them', () => {
     const unlisted = STORIES.filter(
-      (s) => s.listed !== true && !['kit-dark', 'kit-home', 'story-3'].includes(s.id),
+      (s) => s.listed !== true && !['kit-dark', 'kit-home', 'story-3-trial'].includes(s.id),
     );
     expect(unlisted.map((s) => s.id)).toContain('story-1');
     for (const story of unlisted) {
@@ -47,7 +48,11 @@ describe('the German texts of the listed stories (Language 1c)', () => {
   it('AC4.4: checkStory refuses a listed story whose German is missing, blank or too long', () => {
     const say = (text: HelpText): string[] => {
       const [first, ...rest] = STORY_3_TRIAL.triggers;
-      return errorsOf({ ...STORY_3_TRIAL, triggers: [{ ...first, say: text }, ...rest] });
+      return errorsOf({
+        ...STORY_3_TRIAL,
+        listed: true,
+        triggers: [{ ...first, say: text }, ...rest],
+      });
     };
     expect(say({ en: 'It moves.', de: 'Es bewegt sich.' })).toEqual([]);
     const where = `trigger ${STORY_3_TRIAL.triggers[0].id} say: German`;
@@ -69,7 +74,7 @@ describe('the German texts of the listed stories (Language 1c)', () => {
       const [first, ...rest] = STORY_3_TRIAL.signs ?? [];
       const lines: HelpLines = { en: ['A.'], de };
       const signs = [{ ...first, texts: [{ lines }] }, ...rest];
-      return errorsOf({ ...STORY_3_TRIAL, signs }).join('\n');
+      return errorsOf({ ...STORY_3_TRIAL, listed: true, signs }).join('\n');
     };
     expect(sign(['Ein Schild.'])).toBe('');
     expect(sign([])).toContain('is blank');

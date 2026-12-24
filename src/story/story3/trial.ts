@@ -59,7 +59,8 @@ export const STORY_3_TRIAL: Story = {
     en: 'A short trial: a locked yard, two old voices and the dark under it.',
     de: 'Eine kurze Probe: ein verschlossener Hof, zwei alte Stimmen und das Dunkel darunter.',
   },
-  listed: true,
+  // Story 3 H13: its places are the full story's now; worlds of it go on and still open.
+  listed: false,
   version: 10,
   seed: STORY3_SEED,
   base: STORY3_BASE,

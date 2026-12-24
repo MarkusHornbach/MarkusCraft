@@ -4,7 +4,7 @@ import { STORY3_ROOF_CELLS, STORY3_ROOF_HALF, STORY3_ROOF_NEARLY } from '../../g
 import { farRig } from '../../testing/farSite';
 import { type Cell, landMarker, landReader, shoreRig } from '../../testing/landSite';
 import { worksMarker, worksWorld } from '../../testing/worksSite';
-import { Block } from '../../world/blocks';
+import { Block, isSolid } from '../../world/blocks';
 import { STORY_3 } from './story3';
 import { STORY_3_TRIAL } from './trial';
 import { VAULT_READ } from './leverHouse';
@@ -88,6 +88,10 @@ describe('the tower stair shows its way out', () => {
     const trial = worksWorld({ on: ['yard-door'] });
     expect(landMarker('works.stair-foot').from).toEqual([ax, foot, az]);
     const pale = count(landReader());
+    // One cell at the foot: the stair ends at the way out (+z), and nothing goes on beneath it.
+    const read = landReader();
+    expect(isSolid(read(ax, foot, az - 1)) && isSolid(read(ax, foot + 1, az - 1))).toBe(true);
+    expect([read(ax, foot, az), read(ax, foot, az + 1)]).toEqual([Block.AIR, Block.AIR]);
     expect(pale).toBeGreaterThan(count((x, y, z) => trial.getBlock(x, y, z)) + 15);
   });
 });

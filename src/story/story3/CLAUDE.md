@@ -8,7 +8,7 @@ The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-detai
 
 - `site.ts` (seed 1346, base generator 4, `STORY3_ROTATION`, the Works' columns), `rules.ts`
   (`STORY3_RULES`, the body rules), `lessons.ts` (after a death, H6), `works.ts` (the Works put together: placements, areas,
-  dark areas, appearing blocks, camps, triggers, the sketch's marks), `trial.ts` (`story-3-trial`, listed: start,
+  dark areas, appearing blocks, camps, triggers, the sketch's marks), `trial.ts` (`story-3-trial`, off the list since H13: start,
   book, recipes' levels `TRIAL_UNLOCKS`), `voices.ts` (every text on slates and stones), `signCells.ts` (where they stand)
 - The places, one file each, one template or two: `waygate.ts` (`gate`), `countYard.ts` (`yard`; its
   pattern in `count.ts`), `lampWalk.ts` (`works`: wall, cleft, walk, Undercroft, bunkhouse; `stair`),
@@ -17,7 +17,7 @@ The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-detai
   `worksBuilt.slow.test.ts` (light, falls, no trap, no way round), helper `src/testing/worksSite.ts`
 - The full story imports `site.ts`, `works.ts` and `rules.ts`; `trial.ts` holds only what the
   trial has alone.
-- **The full story** (`story-3`, unlisted; H7: `docs/story-3-details.md`, "Places 1"): `story3.ts`, `book.ts` (chapters,
+- **The full story** (`story-3`; H7: `docs/story-3-details.md`, "Places 1"): `story3.ts`, `book.ts` (chapters,
   tasks, unlocks), `worksTasks.ts` (shared with the trial), `voicesHalf1.ts` (texts, flags, newest words), `shore.ts`,
   `brow.ts` (Brow, Stone Seat, way stones), `reserved.ts` (ground for the second half), `calm.ts` (no natural enemies);
   `story3.test.ts`, helper `src/testing/landSite.ts`. H8: `oak.ts` (the Old Oak) and `later.ts` (wheel tower, court, broken road, road posts). H9 (chapter 4): `keeperHouse.ts` (small and inner door, home stage 2), `voicesHouse.ts`, `oldCut.ts` (the pit, the lamps), `thornHeart.ts`. H10 (chapters 5, 6): `farYard.ts`, `leverHouse.ts`, `eightStones.ts` (path, ring, cellar; one line of sight), `voicesLevers.ts`; the Works of the full story: `drawWorks(true)`. Places outside are drawn in world cells (`WorksPlan`, origin `[0, 0]`).

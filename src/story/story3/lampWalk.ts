@@ -141,7 +141,10 @@ function piers(k: WorksPlan, full: boolean): void {
   // Level as far as the seventh cell, then one down each cell.
   for (let i = 0; i < 24; i++) {
     const [a, r] = ring[i % ring.length];
-    k.set([a, FLOOR_Y - Math.max(0, i - 6), r], full && i > 6 ? 'W' : 's');
+    const step = FLOOR_Y - Math.max(0, i - 6);
+    k.set([a, step, r], full && i > 6 ? 'W' : 's');
+    // H13: no way on under the last turn: who ran past the way out went round and round there.
+    if (full && i >= ring.length && step > UNDER) k.box([a, UNDER, r], [a, step - 1, r], 's');
   }
   // Nobody steps off the landing into the turn below it.
   k.box([40, FEET_Y, 2], [40, FEET_Y + 2, 2], 's');
@@ -159,9 +162,9 @@ function piers(k: WorksPlan, full: boolean): void {
 }
 
 /**
- * Story 3 H13, the full story only (two of five players took the stair for a dead end): a slit at each
- * turn down to the cleft's floor, so that by day its light falls to the foot, and pale stone round the
- * way out. The pale steps are set with the stair.
+ * Story 3 H13, the full story only (players took the stair for a dead end): a slit at each turn down
+ * to the cleft's floor, so that by day its light falls to the foot, and pale stone round the way out.
+ * The pale steps, and the stone under the last turn, are set with the stair.
  */
 function towerByDay(k: WorksPlan): void {
   const [near, far] = PIER_2;

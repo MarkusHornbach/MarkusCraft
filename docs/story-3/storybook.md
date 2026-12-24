@@ -543,7 +543,7 @@ you I do not feel them."
 
 ### The Stone Seat (any time, not in the book)
 
-A calm side trip of five minutes. Under the tower: a cold camp and two stones. On its top a third, small one: "From here I
+A calm side trip of five minutes. Under the tower: a cold camp and two stones. In the dead fire lies a piece of coal. On its top a third, small stone: "From here I
 counted our lamps, each evening. There were fewer every year. M."
 
 > M. camped here. If a slate speaks to you, it is not me. I cut stone, because it cannot feel what is
@@ -608,7 +608,7 @@ count them all the same."
   the hand does nothing. Lights the second. Beside the walk a window of thick glass in the floor
   shows a ledge of the Undercroft, 5 below: small quick shapes with pale eyes. A torch in the cup beside the
   window throws safe light down through the glass onto the ledge, and they flee from it. Then the stair: it turns down in the
-  tower on pale steps, slits let the day in at each turn, and pale stone frames the way out at its foot. Below, fire
+  tower on pale steps, slits let the day in at each turn, and it ends at a way out framed in pale stone. Below, fire
   stands only in two cups; between them, by day, the sun stands in an old glazed shaft like a lamp.
   The player crosses two short dark runs, cup to sun to cup, with a stone sword that needs two cuts
   for each of them. **By night** the sun's island is gone and one run is long; the bowl at the Waygate
@@ -801,8 +801,7 @@ Second stone in the cellar:
 Newest word, once the player carries the key: "You carry a key of mine. You found it without me. I
 am glad you have eyes. I am a little afraid of them."
 
-Task **Find the key**: "Merrin hid the key to the Tor Gate 'for eyes only'. Her eye is a hole in the back wall of the
-open vault." Hints in section 4.
+Task **Find the key**: "Merrin hid the key to the Tor Gate 'for eyes only'." Hints in section 4.
 
 ### Section 9: Small feet (the first half ends here)
 

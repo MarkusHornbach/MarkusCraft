@@ -36,11 +36,14 @@ export function movedAway(spot: RestSpot, now: RestSpot): boolean {
  */
 export type RestOutcome = 'day' | 'resting' | 'danger' | 'dark' | 'cold';
 
-/** The outcomes that let nobody rest: a guest's screen learns them (`result.rest`). */
-export type RestRefusal = Exclude<RestOutcome, 'day' | 'resting'>;
+/**
+ * The outcomes that start no rest: a guest's screen learns them (`result.rest`); `day` since
+ * Story 3 H13, whose fires say that it is too early.
+ */
+export type RestRefusal = Exclude<RestOutcome, 'resting'>;
 
 export function isRefusal(rest: unknown): rest is RestRefusal {
-  return rest === 'danger' || rest === 'dark' || rest === 'cold';
+  return rest === 'day' || rest === 'danger' || rest === 'dark' || rest === 'cold';
 }
 
 /**

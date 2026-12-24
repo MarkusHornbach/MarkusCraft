@@ -167,7 +167,7 @@ describe('the chapter story-2 (Story 2b)', () => {
     expect(STORY_2.listed).toBe(true);
     expect(STORY_2.blurb?.en).toBe('A longer tale full of exploring, building and a few fights.');
     expect((STORY_2.blurb?.en ?? '').length).toBeLessThanOrEqual(STORY_BLURB_MAX);
-    expect(listedStories().map((s) => s.id)).toEqual(['story-2', 'story-3-trial']);
+    expect(listedStories().map((s) => s.id)).toEqual(['story-2', 'story-3']);
   });
 });
 

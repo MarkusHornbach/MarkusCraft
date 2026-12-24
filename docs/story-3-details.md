@@ -181,7 +181,7 @@ fuel (it also sets the old hint's flag), and a bowl at `near.at` that nobody use
 
 ## Places 1: the story `story-3`, the shore, the Brow, the Stone Seat (H7)
 
-**The story** (`src/story/story3/story3.ts`, unlisted, seed 1346, start time 0.3, rooms allowed; lab scenario `story-3`): the Works of the trial (`works.ts`, `outside.ts`; the gate without the
+**The story** (`src/story/story3/story3.ts`, listed since H13, seed 1346, start time 0.3, rooms allowed; lab scenario `story-3`): the Works of the trial (`works.ts`, `outside.ts`; the gate without the
 trial's own slate: `FULL_WAYGATE_PLACEMENT`) and, drawn in world cells, the places below. The book ends with the yard door until H8.
 
 - **Ids:** chapter n is 1000 + n, its k-th task 1000 + 100 n + k (`CHAPTER`, `TASK` in `book.ts`): a later chapter moves none.
@@ -306,7 +306,7 @@ a place of the first half; one player alone takes two minutes.
 
 Agents who knew nothing played the first half by pictures (`scripts/playerEyes.mjs`, `docs/trial-details.md`); what they stumbled over is pinned in `relay.test.ts`.
 
-- **Only in the full story** (`drawWorks(true)`; the trial's drawing and texts stay): the tower's pale steps, its slits at each turn and the pale frame of the way out (`towerByDay`); the words of the two
+- **Only in the full story** (`drawWorks(true)`; the trial's drawing and texts stay): the tower's pale steps, the stone under its last turn, its slits at each turn and the pale frame of the way out (`towerByDay`); the words of the two
   slates of the count once `yard.open` is set (`whenSolved` in `voicesHalf1.ts`); the about text of task 1201 and hints 1 and 2 of task 1301 (`book.ts`).
 - **The roof says how far it is:** `roof-half`, `roof-nearly` (`STORY3_ROOF_HALF`, `STORY3_ROOF_NEARLY` covered cells) and the `say` of `home-roof`.
 - **Under the eighth stone** a protected cut stone (`stones.under-words`) tells who digs straight down that the stair starts under the slab beside it.

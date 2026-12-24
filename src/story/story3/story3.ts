@@ -1,4 +1,4 @@
-// Story 3, "The Second Hand" (`story-3`, H7): the first half, put together from its places. Not listed before H13.
+// Story 3, "The Second Hand" (`story-3`, H7): the first half, put together from its places. Listed since H13.
 import { STORY3_DUSK, STORY3_NIGHT } from '../../game/config';
 import { SpeciesId } from '../../creatures/species';
 import { Item } from '../../items/items';
@@ -222,7 +222,7 @@ export const STORY_3: Story = {
     en: 'Somebody writes to you. You have never seen them.',
     de: 'Jemand schreibt dir. Wer es ist, hast du nie gesehen.',
   },
-  listed: false,
+  listed: true,
   version: 1,
   seed: STORY3_SEED,
   base: STORY3_BASE,
