@@ -1,4 +1,5 @@
 // The creature simulation: camps near players wake and fill, the rest sleep; a fixed pool.
+import type { Attacker } from '../health/health';
 import {
   CAMP_SLEEP_RADIUS,
   CAMP_WAKE_RADIUS,
@@ -407,6 +408,28 @@ export class CreatureSim {
     const c = this.get(id);
     const e = c ? this.byId.get(c.campId) : undefined;
     return e?.camp.ground && this.allDown(e, -1) ? e.camp.id : null;
+  }
+
+  /** Story 3 H6: what a death by a strike of this creature remembers of it. */
+  attackerOf(id: number): Attacker | undefined {
+    const c = this.get(id);
+    if (!c) return undefined;
+    const e = this.byId.get(c.campId);
+    return {
+      species: c.species.id,
+      area: e?.pack?.place.area ?? null,
+      closedFallen: e?.camp.ground !== undefined && this.anyDown(e),
+    };
+  }
+
+  /** Whether any creature of a camp is dead. */
+  private anyDown(e: CampEntry): boolean {
+    for (let slot = 0; slot < e.camp.count; slot++) {
+      const id = creatureIdOf(e.camp.id, slot);
+      const c = this.get(id);
+      if (c ? c.state === CreatureState.DYING : this.due.get(id) === Infinity) return true;
+    }
+    return false;
   }
 
   /**

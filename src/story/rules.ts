@@ -2,6 +2,7 @@
 import type { HostileRules } from '../enemies/hostile';
 import type { HelpText } from '../text/text';
 import type { Condition } from './conditions';
+import type { LessonRow } from './lessons';
 
 /** Trial 1c: a campfire heals only when it is fed. */
 export interface FireRules {
@@ -20,7 +21,13 @@ export interface DeathRules {
   /** … but never with less than this. */
   readonly minHealth: number;
   /** The notices at waking: food was lost, none was carried, and (added) at the bound campfire. */
-  readonly says: { readonly food: HelpText; readonly plain: HelpText; readonly atFire: HelpText };
+  readonly says: {
+    readonly food: HelpText;
+    /** Story 3 H6: the first time in a world that food was lost; absent: `food`. */
+    readonly foodFirst?: HelpText;
+    readonly plain: HelpText;
+    readonly atFire: HelpText;
+  };
 }
 
 /**
@@ -82,6 +89,8 @@ export interface StoryRules {
    * the player of the last hit).
    */
   readonly shareDrops?: boolean;
+  /** Story 3 H6: the lesson after a death, by what killed (default: none). */
+  readonly lessons?: readonly LessonRow[];
   /** Story 3 H3: what a night's sleep gives (default: nothing but the morning). */
   readonly sleep?: SleepRules;
 }

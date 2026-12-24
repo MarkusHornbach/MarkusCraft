@@ -30,6 +30,14 @@ export const MIDNIGHT_DONE_FLAG = 'midnight.done';
 /** Story 3 H4: since then the bowl is out, until a log, a death or the morning lights it. */
 export const MIDNIGHT_COLD_FLAG = 'midnight.cold';
 
+/** Story 3 H6: a lesson's line was said for the `n`th time (1 or 2), in a world. */
+export function lessonFlag(line: string, n: number): string {
+  return `lesson.${line}.${n}`;
+}
+
+/** Story 3 H6: the first loss of food in a world was told, with where food is safe. */
+export const FOOD_LOST_FLAG = 'food.lost-said';
+
 /** The flag that a player was near a closed place (`Story.outlinesSeen`). */
 export function seenFlag(area: string): string {
   return `seen.${area}`;

@@ -12,6 +12,7 @@ import {
 } from '../../game/config';
 import { Item } from '../../items/items';
 import type { SleepRules, StoryRules } from '../rules';
+import { STORY3_LESSONS } from './lessons';
 
 /** Sleep alone never makes whole: a night by the fire is half of it (the full story adds a home). */
 export const STORY3_SLEEP: SleepRules = {
@@ -55,6 +56,10 @@ export const STORY3_RULES: StoryRules = {
         en: 'The Writer pulled you back. Your food is gone.',
         de: 'Der Writer hat dich zurückgeholt. Dein Essen ist weg.',
       },
+      foodFirst: {
+        en: 'The Writer pulled you back. Carried food is lost; in a chest it is safe.',
+        de: 'Der Writer hat dich zurückgeholt. Getragenes Essen ist weg; in einer Truhe ist es sicher.',
+      },
       plain: { en: 'The Writer pulled you back.', de: 'Der Writer hat dich zurückgeholt.' },
       atFire: { en: 'You wake at your fire.', de: 'Du wachst an deinem Feuer auf.' },
     },
@@ -63,4 +68,6 @@ export const STORY3_RULES: StoryRules = {
   // Heartwood is for everyone who fought for it.
   shareDrops: true,
   sleep: STORY3_SLEEP,
+  // One lesson per death, each line twice at most.
+  lessons: STORY3_LESSONS,
 };

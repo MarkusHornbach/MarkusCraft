@@ -27,7 +27,7 @@ import type { PlacedDark } from '../enemies/darkPack';
 import { boxGap } from '../enemies/hostile';
 import { maxHealthOf } from '../guards/stats';
 import { SOLO_PLAYER } from '../actions/Session';
-import type { Damage } from '../health/health';
+import type { Attacker, Damage } from '../health/health';
 import type { CreatureReader } from '../hunting/attack';
 import { PositionHistory } from '../hunting/history';
 import { simReader } from '../hunting/simReader';
@@ -86,6 +86,8 @@ interface HeldStrike {
    * or not: as alone, only the light saves.
    */
   bite: boolean;
+  /** Story 3 H6: who struck, as it was then. */
+  by?: Attacker;
   /** The host's clock of the slam's tick, and when the strike is decided. */
   atMs: number;
   dueMs: number;
@@ -375,6 +377,8 @@ export class HostCreatures {
           creature: s.creature,
           player: s.player,
           damage: s.damage,
+          // Asked now: the creature may be gone when the grace is over.
+          by: this.sim.attackerOf(s.creature),
           lunge: c?.state === CreatureState.DAZED,
           bite: c?.species.id === SpeciesId.MURKLING,
           atMs,
@@ -382,17 +386,17 @@ export class HostCreatures {
           missed: false,
         });
       } else {
-        this.deal(s.player, s.damage);
+        this.deal(s.player, s.damage, this.sim.attackerOf(s.creature));
       }
     }
   }
 
   /** A strike that holds: the session's damage; a death ends every fight on the player. */
-  private deal(player: number, amount: number): void {
+  private deal(player: number, amount: number, by?: Attacker): void {
     const target = this.target;
     if (!target) return;
     this.strikeStats.dealt++;
-    if (target.damage(player, { cause: 'creature', amount })) this.playerDied(player);
+    if (target.damage(player, { cause: 'creature', amount, by })) this.playerDied(player);
   }
 
   /** A player of the room died (any cause): every fight on it ends, its held strikes go. */
@@ -437,7 +441,7 @@ export class HostCreatures {
       const h = held[k];
       held.splice(k, 1);
       if (h.missed || (h.bite && !this.inDark(h.player))) this.strikeStats.dodged++;
-      else this.deal(h.player, h.damage);
+      else this.deal(h.player, h.damage, h.by);
     }
   }
 

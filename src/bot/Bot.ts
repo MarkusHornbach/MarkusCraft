@@ -1,5 +1,6 @@
 // The goal bot: plays an Adventure world through a LocalSession with valid actions only,
 // one generic skill per task type, and keeps a rough clock of how long it took (plan 5.10).
+import type { Attacker } from '../health/health';
 import type { Action } from '../actions/actions';
 import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
@@ -737,7 +738,10 @@ export class Bot {
     sim.setTime(this.timeOfDay);
     while (sim.nowMs + CREATURE_TICK_MS <= this.clockMs) {
       sim.tick(players, view);
-      for (let i = 0; i < sim.strikes.count; i++) this.struck(sim.strikes.items[i].damage);
+      for (let i = 0; i < sim.strikes.count; i++) {
+        const s = sim.strikes.items[i];
+        this.struck(s.damage, sim.attackerOf(s.creature));
+      }
     }
     const chapter = TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0;
     if (sim.stats.aggro > this.bookedAggro) {
@@ -769,9 +773,9 @@ export class Bot {
   }
 
   /** A creature's slam on the bot: the session's damage (cause `creature`). */
-  private struck(amount: number): void {
+  private struck(amount: number, by?: Attacker): void {
     const before = this.session.record.health;
-    const died = this.session.damage({ cause: 'creature', amount });
+    const died = this.session.damage({ cause: 'creature', amount, by });
     const chapter = TASKS.find((t) => t.id === this.currentTask)?.chapter ?? 0;
     chapterEntry(this.enemies, chapter).damage += died
       ? before

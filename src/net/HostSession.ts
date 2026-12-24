@@ -35,7 +35,7 @@ import { layoutOf } from '../story/baseLayout';
 import { hostileRulesOf } from '../story/rules';
 import { type Story, storyById } from '../story/story';
 import { darkAreasOf } from '../story/dark';
-import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
+import { type TellCode, tellsOfResult } from '../story/tells';
 import { type StoryState, type StoryStep, flagChanges } from '../story/triggers';
 import type { StoryRef } from '../save/saveFormat';
 import {
@@ -77,7 +77,13 @@ import type { CreatureSim } from '../creatures/CreatureSim';
 import { HostCreatures } from './hostCreatures';
 import { BreakClock, breakDueMs } from './breakTiming';
 import { RemoteRoster } from './interpolation';
-import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
+import {
+  type Attacker,
+  type Damage,
+  type DamageCause,
+  applyDamage,
+  regenerate,
+} from '../health/health';
 import { noteHealth } from '../health/deathCost';
 import { filledAtLevelUp, maxHealthOf } from '../health/maxHealth';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
@@ -1158,7 +1164,9 @@ export class HostSession {
       this.tell(member, [
         ...tellsOfResult(result),
         ...(hint ? (['fire.hint'] as const) : []),
-        ...(result.death ? this.deathTells(member, result.death.foodLost === true) : []),
+        ...(result.death
+          ? this.deathTells(member, result.death.cause, result.death.foodLost === true)
+          : []),
       ]);
     }
     // The player's own screen learnt it from the result; the others get the notice.
@@ -1362,7 +1370,7 @@ export class HostSession {
     // No result tells this player: its screen learns the death like the others.
     if (member === this.self) this.o.listener.onDeath?.(out.died);
     this.announceDeath(member, out.died, true);
-    this.tell(member, this.deathTells(member, out.foodLost === true));
+    this.tell(member, this.deathTells(member, out.died, out.foodLost === true, damage.by));
     return true;
   }
 
@@ -1631,15 +1639,26 @@ export class HostSession {
     this.endStory(batch);
   }
 
-  /** What a death cost the player, for its waking (Trial 1c). */
-  private deathTells(member: Member, foodLost: boolean): TellCode[] {
-    const rules = this.story?.rules;
-    if (!rules?.death) return [];
-    return tellsOfDeath(
-      rules,
-      foodLost,
-      campfireStand(member.record.respawn, this.reader) !== null,
-    );
+  /**
+   * What a death cost the player and teaches it, for its waking (Trial 1c, Story 3 H6). The
+   * words are the player's own, the flags that count them the world's.
+   */
+  private deathTells(
+    member: Member,
+    cause: DamageCause,
+    foodLost: boolean,
+    by?: Attacker,
+  ): TellCode[] {
+    if (!this.story?.rules?.death) return [];
+    const atFire = campfireStand(member.record.respawn, this.reader) !== null;
+    const dead = { record: member.record, cause, by, foodLost, atFire };
+    let tells: TellCode[] = [];
+    this.storyStep(member, (story) => {
+      const words = story.death(dead);
+      tells = words.tells;
+      return words.step;
+    });
+    return tells;
   }
 
   /** Words for one player alone (Story 3 H1): its own screen, or one `tell` to the guest. */

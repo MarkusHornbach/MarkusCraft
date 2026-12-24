@@ -51,6 +51,7 @@ function placedDark(story: Story, dark: readonly StoryDark[]): readonly PlacedDa
     if (area)
       out.push({
         id: DARK_CAMP_BASE + i,
+        area: d.area,
         ground: area.boxes.map(normalBox),
         count: d.count,
         ...(d.night ? { night: true } : {}),

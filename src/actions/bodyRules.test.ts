@@ -387,13 +387,13 @@ describe('Trial 1c: a story world played alone', () => {
     expect(death?.ok && death.death).toEqual({ cause: 'fall', foodLost: true });
     expect(r.session.record.health).toBe(12);
     expect(foodCount(r.session.record.slots)).toBe(0);
-    expect(r.log.tells).toEqual(['woke.food']);
+    expect(r.log.tells).toEqual(['food-lost-first', 'lesson.fall']);
     // Bound to the fire, without food, by damage of the session itself (a creature's hit).
     r.fire();
     r.pass(20_000);
     r.session.damage({ cause: 'creature', amount: 40 });
     expect(r.log.deaths).toEqual(['creature']);
-    expect(r.log.tells.slice(1)).toEqual(['woke.plain', 'woke.fire']);
+    expect(r.log.tells.slice(2)).toEqual(['woke.plain', 'woke.fire']);
   });
 
   it('H1: the fire and the chest tell their words with the same codes as in a room', () => {

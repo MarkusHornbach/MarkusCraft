@@ -23,6 +23,7 @@ import { layoutOf } from '../story/baseLayout';
 import { type PlacedStoryCamp, type StoryCamp, campOfId, storyCampsHolding } from '../story/camps';
 import {
   FIRE_HINT_FLAG,
+  FOOD_LOST_FLAG,
   MIDNIGHT_COLD_FLAG,
   MIDNIGHT_DONE_FLAG,
   SLEEP_PART_FLAG,
@@ -48,11 +49,12 @@ import type { StoryRules } from '../story/rules';
 import { MIDNIGHT, type MidnightHold, type MidnightValues, restUntil } from '../story/midnight';
 import type { CreatureGround } from '../creatures/ground';
 import { isNight } from '../health/rest';
-import { heal } from '../health/health';
+import { type Attacker, type DamageCause, heal } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
-import type { TellCode } from '../story/tells';
+import { type TellCode, tellsOfDeath } from '../story/tells';
+import { deathRecord, lessonDue } from '../story/lessons';
 import {
   type StoryState,
   type StoryStep,
@@ -502,6 +504,37 @@ export class StoryRunner {
     const camp = campOfId(this.config.camps ?? [], simId);
     if (camp?.ground === undefined) return null;
     return this.applyStep([campBeatenFlag(camp.id)], []);
+  }
+
+  /**
+   * Story 3 H6: the words of a death by `cause`, `by` a creature: what it cost (with the first
+   * food lost in the world, its own words), then the lesson; and the flags that count them.
+   * `record` is the dead player's, its weapons still on it.
+   */
+  death(dead: {
+    readonly record: PlayerRecord;
+    readonly cause: DamageCause;
+    readonly by?: Attacker;
+    readonly foodLost: boolean;
+    readonly atFire: boolean;
+  }): { readonly tells: TellCode[]; readonly step: StoryStep | null } {
+    const rules = this.config.rules;
+    const sets: string[] = [];
+    const first = dead.foodLost && !this.current.flags.has(FOOD_LOST_FLAG);
+    if (first && rules?.death?.says.foodFirst) sets.push(FOOD_LOST_FLAG);
+    const tells = tellsOfDeath(rules, dead.foodLost, dead.atFire, first);
+    const lesson =
+      rules?.lessons &&
+      lessonDue(
+        rules.lessons,
+        deathRecord(dead.record, dead.cause, dead.by, isNight(this.time)),
+        this.current.flags,
+      );
+    if (lesson) {
+      sets.push(lesson.flag);
+      tells.push(`lesson.${lesson.id}`);
+    }
+    return { tells, step: this.applyStep(sets, []) };
   }
 
   /**

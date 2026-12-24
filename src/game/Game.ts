@@ -40,7 +40,7 @@ import { applyLook, createPlayer, eyeY, type PlayerState, viewDirection } from '
 import { BreathTracker } from '../health/breath';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
 import { FallTracker, feetInWater, headInWater } from '../health/fallTracker';
-import { type DamageCause, deathText, fallDamage } from '../health/health';
+import { type Attacker, type DamageCause, deathText, fallDamage } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { campfireStand } from '../health/respawn';
 import { isNight } from '../health/rest';
@@ -226,7 +226,7 @@ import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
 import { type Story, storyById, tablesOf } from '../story/story';
-import { NOT_HURT, type TellCode, tellOf } from '../story/tells';
+import { NOT_HURT, type TellCode, isWakingPlace, tellOf } from '../story/tells';
 import { keepsakePlaces } from '../actions/keepsakes';
 import { storyStartRecord } from '../actions/storyStart';
 import {
@@ -3906,11 +3906,11 @@ export class Game {
    * the waking of the death they belong to.
    */
   private onTell(codes: readonly TellCode[]): void {
-    const waking = codes.filter((code) => tellOf(code).place === 'waking');
-    if (waking.length > 0 && this.death) this.death.tells = waking;
+    const atWaking = codes.filter((code) => isWakingPlace(tellOf(code).place));
+    if (atWaking.length > 0 && this.death) this.death.tells = atWaking;
     for (const code of codes) {
       const { place, text } = tellOf(code);
-      const words = place === 'waking' ? undefined : text(this.story?.rules);
+      const words = isWakingPlace(place) ? undefined : text(this.story?.rules);
       if (!words) continue;
       const shown = tHelp(words);
       if (place === 'notice') this.padNotice.show(shown, this.nowMs(), STORY_NOTICE_MS);
@@ -4829,11 +4829,11 @@ export class Game {
    * as damage (cause `creature`; invulnerable takes nothing) and says whether it killed.
    * The death path is `onDeath`; a hit that only hurts flashes here, as a `hurt` does.
    */
-  private readonly creatureStrike = (amount: number): boolean => {
+  private readonly creatureStrike = (amount: number, by?: Attacker): boolean => {
     const session = this.session;
     if (!(session instanceof LocalSession)) return false;
     const before = session.record.health;
-    const died = session.damage({ cause: 'creature', amount });
+    const died = session.damage({ cause: 'creature', amount, by });
     if (!died && session.record.health < before) this.flashHurt();
     return died;
   };
@@ -4906,13 +4906,16 @@ export class Game {
     this.breath.reset();
     this.headUnder = false;
     // Trial 1c: what the death cost, in the story's words.
-    const lines = tells
-      // The fire may have gone while the overlay stood.
-      .filter((code) => atFire || code !== 'woke.fire')
-      .flatMap((code) => tellOf(code).text(this.story?.rules) ?? []);
-    if (lines.length === 0) return;
-    const text = raw(lines.map((line) => tHelp(line)).join(' '));
-    this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
+    // What it cost in one notice; then (Story 3 H6) the lesson in one of its own.
+    for (const place of ['waking', 'lesson'] as const) {
+      const lines = tells
+        // The fire may have gone while the overlay stood.
+        .filter((code) => tellOf(code).place === place && (atFire || code !== 'woke.fire'))
+        .flatMap((code) => tellOf(code).text(this.story?.rules) ?? []);
+      if (lines.length === 0) continue;
+      const text = raw(lines.map((line) => tHelp(line)).join(' '));
+      this.padNotice.show(text, this.nowMs(), STORY_NOTICE_MS);
+    }
   }
 
   /**

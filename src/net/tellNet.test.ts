@@ -110,7 +110,7 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
     g.client.setPose({ x, y, z, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
     await rig.run(100);
     await act(rig, g, { kind: 'hurt', cause: 'fall', blocks: 60 });
-    expect(g.tells.slice(1)).toEqual([['woke.food']]);
+    expect(g.tells.slice(1)).toEqual([['food-lost-first', 'lesson.fall']]);
     // Bound to the fire, killed by the room (a creature's hit), without food.
     await act(rig, g, { kind: 'rest', ...cell('fire') });
     await rig.run(20_000);
@@ -120,6 +120,27 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
     expect(g.tells.slice(2)).toEqual([['woke.plain', 'woke.fire']]);
     expect(other.tells).toEqual([]);
     expect(rig.hostTells).toEqual([]);
+  });
+
+  it('H6 AC6.4 each player hears its own lesson; the count is the world’s', async () => {
+    const { rig, g, other } = await hearth();
+    // Food is lost once in the world with the first words, after that with the usual ones.
+    const drown = async (who: RigGuest): Promise<void> => {
+      give(rig, who, [{ item: Item.COOKED_MEAT, count: 1 }]);
+      expect(rig.host.damage(who.client.selfId ?? 0, { cause: 'drown', amount: 99 })).toBe(true);
+      await rig.run(20_000);
+    };
+    await drown(g);
+    expect(g.tells).toEqual([['food-lost-first', 'lesson.water']]);
+    expect(other.tells).toEqual([]);
+    await drown(other);
+    expect(other.tells).toEqual([['woke.food', 'lesson.water']]);
+    await drown(g);
+    expect(g.tells.slice(1)).toEqual([['woke.food']]);
+    expect(rig.hostTells).toEqual([]);
+    expect([...rig.host.flags]).toEqual(
+      expect.arrayContaining(['food.lost-said', 'lesson.water.1', 'lesson.water.2']),
+    );
   });
 
   it("H1 AC1.3 the host's own player hears the same on its own screen only", async () => {

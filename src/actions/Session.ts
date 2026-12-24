@@ -13,7 +13,13 @@ import { Block } from '../world/blocks';
 import type { BlockState, StateChange, StateReader } from '../world/blockState';
 import type { GameMode, PlayerRecord } from './playerRecord';
 import { withoutBinding } from './respawnBinding';
-import { type Damage, type DamageCause, applyDamage, regenerate } from '../health/health';
+import {
+  type Attacker,
+  type Damage,
+  type DamageCause,
+  applyDamage,
+  regenerate,
+} from '../health/health';
 import { noteHealth } from '../health/deathCost';
 import { filledAtLevelUp } from '../health/maxHealth';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
@@ -39,7 +45,7 @@ import {
 } from './storyRunner';
 import type { HelpText } from '../text/text';
 import { campfireStand } from '../health/respawn';
-import { type TellCode, tellsOfDeath, tellsOfResult } from '../story/tells';
+import { type TellCode, tellsOfResult } from '../story/tells';
 
 export type { SessionStory } from './storyRunner';
 
@@ -404,17 +410,23 @@ export class LocalSession implements Session {
     return tells;
   }
 
-  /** What a death cost, for its waking (Trial 1c); the player's respawn point is kept in it. */
-  private deathTells(foodLost: boolean): TellCode[] {
+  /**
+   * What a death cost and teaches, for its waking (Trial 1c, Story 3 H6); the player's respawn
+   * point is kept in it. Its flags are reported.
+   */
+  private deathTells(cause: DamageCause, foodLost: boolean, by?: Attacker): TellCode[] {
     const { world } = this.host;
     const cache = new Map<string, Uint8Array>();
     const reader = {
       getBlock: (x: number, y: number, z: number) =>
         world.peekBlock?.(x, y, z, cache) ?? world.getBlock(x, y, z),
     };
-    const rules = this.runner?.rules;
-    if (!rules?.death) return [];
-    return tellsOfDeath(rules, foodLost, campfireStand(this.current.respawn, reader) !== null);
+    if (!this.runner?.rules?.death) return [];
+    const atFire = campfireStand(this.current.respawn, reader) !== null;
+    const dead = { record: this.current, cause, by, foodLost, atFire };
+    const { tells, step } = this.runner.death(dead);
+    this.flagStep(step);
+    return tells;
   }
 
   private tell(codes: readonly TellCode[]): void {
@@ -537,7 +549,7 @@ export class LocalSession implements Session {
       const step = this.runner?.warmBowl() ?? null;
       this.flagStep(step);
       if (step) this.settleStory(this.host.pose());
-      this.tell(this.deathTells(out.foodLost === true));
+      this.tell(this.deathTells(out.died, out.foodLost === true, damage.by));
     }
     return out.died !== null;
   }
@@ -674,7 +686,7 @@ export class LocalSession implements Session {
       ...tellsOfResult(result),
       ...slept,
       ...(hint ? (['fire.hint'] as const) : []),
-      ...(result.death ? this.deathTells(result.death.foodLost === true) : []),
+      ...(result.death ? this.deathTells(result.death.cause, result.death.foodLost === true) : []),
     ]);
   }
 }
