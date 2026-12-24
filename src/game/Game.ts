@@ -721,6 +721,8 @@ export class Game {
   private lockedText: Shown = '';
   /** The controller notice last shown, which a menu clears once the controller is used. */
   private menuPadNotice: Shown | null = null;
+  /** The last notice about the controller on the notice line: the next one takes it back. */
+  private padStateNotice: Shown | null = null;
   /** Smoothed frames per second for the debug overlay. */
   private fps = 0;
   private readonly perf = new PerfStats();
@@ -5513,9 +5515,12 @@ export class Game {
   /**
    * A notice about the controller: over the game while it is played (for `NOTICE_MS` of
    * game time, like a pickup), otherwise in the message line of the menu, where it stays
-   * until the controller is used or another message replaces it.
+   * until the controller is used or another message replaces it. It takes back the one before:
+   * "connected" must not hold up the word that the controller is gone.
    */
   private showPadNotice(text: Shown): void {
+    if (this.padStateNotice !== null) this.padNotice.remove(this.padStateNotice, this.nowMs());
+    this.padStateNotice = text;
     this.menuPadNotice = text;
     if (!this.pauseScreen || this.screen === 'play') {
       this.padNotice.show(text, this.nowMs(), NOTICE_MS);
