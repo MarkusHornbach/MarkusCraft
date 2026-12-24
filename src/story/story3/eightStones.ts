@@ -127,6 +127,8 @@ function cellar(k: WorksPlan): void {
   for (let i = 1; ex - i > CX + half; i++) {
     const at = LAWN - i;
     k.box([ex - i, at, CZ], [ex - i, Math.min(at + 2, LAWN - 1), CZ], '.');
+    // H13: pale steps as in the tower: a player searched seven tries for the way out.
+    k.set([ex - i, at - 1, CZ], 'W');
   }
   // Merrin's glass, set into the walls.
   for (const dz of [-half - 1, half + 1]) k.set([CX, feet + 1, CZ + dz], 'e');
