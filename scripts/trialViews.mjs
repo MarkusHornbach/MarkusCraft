@@ -108,6 +108,19 @@ const LAND = {
     ['seat-steps', [106, 51, -42], [109, 58, -48]],
     ['wood-edge', [-20, 0, -30], [-27, 58, -43]],
     ['gate-full-story', [119, 52, 59], [125, 53.6, 59]],
+    ['oak-path', [20, 67, -36], [20, 74, -54]],
+    ['oak-entry', [20, 67, -43], [20, 70, -54]],
+    ['oak-door', [20, 67, -46], [20, 68.5, -52]],
+    ['oak-stone', [22, 67, -40], [23, 68.3, -42]],
+    ['tower', [130, 0, -12], [141, 56, -28]],
+    ['tower-slate', [141, 0, -18], [141, 55, -22]],
+    ['court-road', [244, 0, -30], [266, 56, -31]],
+    ['court-front', [255, 0, -31], [262, 54, -31]],
+    ['court-over', [262, 62, -16], [276, 54, -34]],
+    ['broken-road', [228, 0, 2], [236, 46, 14]],
+    ['broken-stone', [226, 0, 13], [229, 55, 11]],
+    ['post-near', [208, 0, 31], [213, 56, 27]],
+    ['road-way', [213, 0, 24], [254, 52, -18]],
   ],
 };
 /** What is seen from where, at the render distance a desktop starts with. */
@@ -120,6 +133,7 @@ const FAR = {
     ['far-brow-around', [55, 64, 7], [124, 64, 8]],
     ['far-seat-to-brow', [108, 63, -48], [55, 64, 11]],
     ['far-seat-from-far', [80, 0, -30], [109, 58, -48]],
+    ['far-brow-to-oak', [55, 64, 7], [20, 74, -54]],
   ],
 };
 /** Places outside the Works, in world columns. */

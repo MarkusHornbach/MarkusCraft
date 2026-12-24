@@ -52,7 +52,9 @@ const GATE_Z = [-33, -29] as const;
  * The stones' top, uneven: two heights by a fixed pattern. One block under the walls at most, so that
  * whoever steps in from the slope behind (nobody can dig here) steps out again.
  */
-const heap = (x: number, z: number): number => 56 + ((x * 5 + z * 3) & 1);
+// Uneven as tipped rubble, one block at most, so nobody is caught in a hollow of it.
+const heap = (x: number, z: number): number =>
+  56 + ((Math.imul(x * 73 + z * 179, 2654435761) >>> 28) % 3 === 0 ? 1 : 0);
 
 function gateCourt(): WorksPlan {
   const { x0, x1, z0, z1, bottom, wall } = COURT;
