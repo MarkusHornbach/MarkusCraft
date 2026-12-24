@@ -64,6 +64,10 @@ describe('the readout of the first half (Story 3 H12)', () => {
       'the Undercroft by night',
       'Murklings at home',
     ]);
+    // Named by where it happened, not by what it was up to.
+    const way = { place: 'elsewhere', goal: 'door', night: true } as const;
+    expect(causeOf(death({ ...way, at: [166, 35, 79] }))).toBe('the Undercroft by night');
+    expect(causeOf(death({ ...way, goal: 'vault', at: [-166, 62, 130] }))).toBe('the Thorn Heart');
     const s = halfSummary([run({ deaths })]);
     expect([s.worstCausePct, Math.round(s.huntedPct)]).toEqual([50, 33]);
   });

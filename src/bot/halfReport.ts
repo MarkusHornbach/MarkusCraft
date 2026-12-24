@@ -1,4 +1,8 @@
 // The readout of the first half's test players (Story 3 H12): tables over many runs, as Markdown.
+import { inBox } from '../story/areas';
+import { layoutOf } from '../story/baseLayout';
+import { STORY3_THORN } from '../story/story3/site';
+import { STORY_3 } from '../story/story3/story3';
 import { HALF_PLAYERS, HALF_SECTIONS, type HalfRun } from './halfPlayer';
 import { at } from './trialReport';
 
@@ -30,9 +34,15 @@ export function openShare(run: HalfRun): number {
   );
 }
 
+/** Blocks round the Thorn Heart that count as its ground. */
+const THORN_NEAR = 24;
+const UNDERCROFT = layoutOf(STORY_3).areas.find((a) => a.id === 'undercroft')?.boxes ?? [];
+
 /** What killed, where: the name of a cause in the tables. */
 export function causeOf(d: HalfRun['deaths'][number]): string {
   if (d.cause !== 'creature') return d.cause;
+  if (Math.hypot(d.at[0] - STORY3_THORN[0], d.at[2] - STORY3_THORN[2]) < THORN_NEAR)
+    return 'the Thorn Heart';
   switch (d.place) {
     case 'yard':
       return "the yard's stumps";
@@ -41,9 +51,13 @@ export function causeOf(d: HalfRun['deaths'][number]): string {
     case 'dark':
       return d.night ? 'the Undercroft by night' : 'the Undercroft by day';
     case 'open':
-      return d.goal === 'thorn' ? 'the Thorn Heart' : 'stumps in the open';
+      return 'stumps in the open';
     default:
-      return d.goal === 'night' ? 'Murklings at home' : 'a creature elsewhere';
+      if (d.goal === 'night') return 'Murklings at home';
+      // On the way back through it, too.
+      if (UNDERCROFT.some((b) => inBox(b, ...d.at)))
+        return d.night ? 'the Undercroft by night' : 'the Undercroft by day';
+      return 'a creature elsewhere';
   }
 }
 

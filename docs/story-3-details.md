@@ -288,7 +288,7 @@ walk `story3` in `e2e/germanWalk.ts`; lab scenario `story-3-night`.
 ## The test players of the first half (H12)
 
 **`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`) plays the first half with `careful`, `hasty`, `unprepared`,
-`night`, `skimmer` and `pair` and prints Markdown tables; 220 runs take about ten minutes. `--until yard` stops each run after that goal. **Run it after any change** of a camp, a chest, the food, the dark, an unlock or
+`night`, `skimmer` and `pair` and prints Markdown tables; 220 runs take about nine minutes. `--until yard` stops each run after that goal. **Run it after any change** of a camp, a chest, the food, the dark, an unlock or
 a place of the first half; one player alone takes two minutes.
 
 - **Code:** `src/bot/habitPlayer.ts` (`HabitPlayer extends StoryBot`: reads, thinks, takes on food, fights in real time, dies and plays on; the trial's `TrialPlayer` and `HalfPlayer` share it), `halfPlayer.ts` (`LAND_HABITS`: who
@@ -299,4 +299,5 @@ a place of the first half; one player alone takes two minutes.
 - **A new task needs a line in `SKIM_FACTS`** for each fact without which nobody gets on; `skimmer.test.ts` checks that the words stand in the named text. A fact on a sign alone (`source: 'sign'`) makes the skimmer give up.
 - **Second source for the eighth stone:** `vault.read` is set by Merrin's stone or, with the vault open, by standing at the hole (`vault-eye`), with a notice.
 - **`walkTo`'s option `towards`** (`src/bot/walk.ts`) looks towards the goal first: far ways are found many times faster and may be a few steps longer. `Bot.shuns`: cells a player goes round.
+- **Stuck** (a pit, a wall): it gets out and tries again, at most three times a goal; the table counts it. A number above 0.1 a run means a fault of the player or a trap in the land.
 - Tests: `half.slow.test.ts` (two runs a player and a pair), `halfReport.test.ts`, `skimmer.test.ts`.

@@ -91,7 +91,7 @@ interface LandHabits extends Habits {
   readonly roofFirst: number;
   /** Makes the ring of torches before it first lies down at a haunted home. */
   readonly ringFirst: number;
-  /** Has a log in the bag for the night. */
+  /** Has a log in the bag for the night: the task's first sentence asks for it (0.3 before H12 wrote that). */
   readonly keepsLog: number;
   /** Wrong askings at the vault, at most. */
   readonly wrongAskings: number;
@@ -135,7 +135,7 @@ export const LAND_HABITS: Record<HalfPlayerId, LandHabits> = {
     stores: 0.2,
     roofFirst: 0.1,
     ringFirst: 0.2,
-    keepsLog: 0.3,
+    keepsLog: 0.6,
     wrongAskings: 3,
   },
   unprepared: {
@@ -155,7 +155,7 @@ export const LAND_HABITS: Record<HalfPlayerId, LandHabits> = {
     stores: 0.4,
     roofFirst: 0.2,
     ringFirst: 0.3,
-    keepsLog: 0.3,
+    keepsLog: 0.8,
     wrongAskings: 2,
   },
   night: { ...LAND_CAREFUL, sleepsAtNight: 0 },
@@ -177,7 +177,7 @@ export const LAND_HABITS: Record<HalfPlayerId, LandHabits> = {
     stores: 0.3,
     roofFirst: 0,
     ringFirst: 0.2,
-    keepsLog: 0.3,
+    keepsLog: 0.8,
     wrongAskings: 0,
   },
 };
