@@ -1215,6 +1215,7 @@ export class Bot {
     this.noteHealth();
     for (let again = 0; this.session.record.breaking === null; again++) {
       if (again >= 5) this.fail(`breaking at ${cell.join(',')} is interrupted again and again`);
+      this.afterStep?.();
       this.submit({ kind: 'startBreak', x, y, z });
       this.clockMs += breakTimeMs(block, held) ?? 0;
       this.noteHealth();
@@ -1694,6 +1695,7 @@ export class Bot {
     goal: (x: number, y: number, z: number) => boolean,
     maxCells = 40_000,
     zoneRadius = WALK_ZONE_RADIUS,
+    towards?: { readonly x: number; readonly z: number },
   ): WalkCell[] | null {
     const [x, y, z] = this.cell;
     const path: WalkCell[] = [];
@@ -1715,6 +1717,7 @@ export class Bot {
       maxCells,
       maxDrop: FALL_FREE_BLOCKS,
       allowed,
+      towards,
     });
     return found === null ? null : path;
   }
@@ -1724,8 +1727,9 @@ export class Bot {
     goal: (x: number, y: number, z: number) => boolean,
     maxCells?: number,
     zoneRadius?: number,
+    towards?: { readonly x: number; readonly z: number },
   ): boolean {
-    const path = this.wayTo(goal, maxCells, zoneRadius);
+    const path = this.wayTo(goal, maxCells, zoneRadius, towards);
     if (!path) return false;
     if (this.options.story?.dark) {
       this.startCreatures();

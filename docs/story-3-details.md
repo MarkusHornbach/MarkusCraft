@@ -252,7 +252,7 @@ front, `warm`, `mouthBehind` (the glass oven). A warm fire is emberglass behind 
 
 **The Lever House** (`leverHouse.ts`): levers `far.lever-<wood|clay|stone|glass|iron>` from left to right, each on its material, plain levers that stay; the asking lever springs back. `vault-open`: the five
 stand as their works are and somebody pulls it; `vault-silent` says "The vault does not answer." at every other pull. `vault.open` takes away the vault's door and the back door (`far.back-door`) for good.
-Merrin's stone in the vault sets `vault.read`. The hole: `far.hole`, one block wide through three, at eye height above `far.eye`.
+Merrin's stone in the vault (or, H12, standing at the hole) sets `vault.read`. The hole: `far.hole`, one block wide through three, at eye height above `far.eye`.
 
 **The Eight Stones** (`eightStones.ts`, template `stones`, world cells): the path (floor 50 to 51), the lawn (floor 50, so three lower than the land), the ring. `STONES`: the columns were searched so that from
 the hole seven are seen with a gap between each two and the last (the eighth) is exactly behind the first. **Move no stone, and build nothing between the hole and the ring, without
@@ -284,3 +284,19 @@ evening: `npx vite-node scripts/duskRun.ts [--awake n] [--notice s]`). Run both 
 
 **The bot:** `sleepAtHome` (a flag that a night at home sets); `Keeper.playToMorning`, `checkEnd`. Tests: `night.test.ts`, `src/bot/firstHalf.slow.test.ts` (the whole first half), `e2e/story3End.spec.ts`,
 walk `story3` in `e2e/germanWalk.ts`; lab scenario `story-3-night`.
+
+## The test players of the first half (H12)
+
+**`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`) plays the first half with `careful`, `hasty`, `unprepared`,
+`night`, `skimmer` and `pair` and prints Markdown tables; 220 runs take about ten minutes. `--until yard` stops each run after that goal. **Run it after any change** of a camp, a chest, the food, the dark, an unlock or
+a place of the first half; one player alone takes two minutes.
+
+- **Code:** `src/bot/habitPlayer.ts` (`HabitPlayer extends StoryBot`: reads, thinks, takes on food, fights in real time, dies and plays on; the trial's `TrialPlayer` and `HalfPlayer` share it), `halfPlayer.ts` (`LAND_HABITS`: who
+  does what how often; `HalfGoal`s in an order drawn per run), `skimmer.ts` (which fact a player knows who reads no sign, and from which text), `halfReport.ts`, `src/testing/halfPair.ts` (the pair: the bot hosts, a guest
+  runs 0.7 s behind it, fights and dies on its own).
+- **Assumptions, not measurements:** the shares in `LAND_HABITS`, 15 characters a second and 2 s a sign, 20 to 60 s for a riddle (the hasty one 40 to 120 s), the factor 1.4 to 2.5 from bot time to player time. The bot knows
+  every way: nobody gets lost, builds for pleasure or explores, so its minutes are a lower bound.
+- **A new task needs a line in `SKIM_FACTS`** for each fact without which nobody gets on; `skimmer.test.ts` checks that the words stand in the named text. A fact on a sign alone (`source: 'sign'`) makes the skimmer give up.
+- **Second source for the eighth stone:** `vault.read` is set by Merrin's stone or, with the vault open, by standing at the hole (`vault-eye`), with a notice.
+- **`walkTo`'s option `towards`** (`src/bot/walk.ts`) looks towards the goal first: far ways are found many times faster and may be a few steps longer. `Bot.shuns`: cells a player goes round.
+- Tests: `half.slow.test.ts` (two runs a player and a pair), `halfReport.test.ts`, `skimmer.test.ts`.

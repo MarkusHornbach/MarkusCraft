@@ -35,7 +35,13 @@ import { FAR_YARD_PLACEMENT } from './farYard';
 import { FULL_WORKS_PLACEMENT } from './lampWalk';
 import { LATER_AREAS, LATER_PLACEMENTS } from './later';
 import { CUT_AREAS, CUT_CHESTS, CUT_KEEPSAKES, CUT_MARK, CUT_PLACEMENT } from './oldCut';
-import { VAULT_APPEARING, VAULT_CHESTS, VAULT_LEVERS, VAULT_TRIGGERS } from './leverHouse';
+import {
+  VAULT_APPEARING,
+  VAULT_AREAS,
+  VAULT_CHESTS,
+  VAULT_LEVERS,
+  VAULT_TRIGGERS,
+} from './leverHouse';
 import { HOME_DARK, HOME_HAUNTED, HOME_SLEPT, NIGHT_TRIGGERS } from './night';
 import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
@@ -233,6 +239,7 @@ export const STORY_3: Story = {
     ...LATER_AREAS,
     ...CUT_AREAS,
     ...THORN_AREAS,
+    ...VAULT_AREAS,
     ...STONES_AREAS,
     ...RESERVED_AREAS,
     CALM_AREA,

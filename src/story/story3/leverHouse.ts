@@ -3,6 +3,7 @@ import { Item } from '../../items/items';
 import { Block } from '../../world/blocks';
 import type { StoryAppearing } from '../appearing';
 import type { StoryChest } from '../chests';
+import type { StoryArea } from '../layout';
 import type { Condition } from '../conditions';
 import type { StoryLever } from '../levers';
 import type { Trigger } from '../triggers';
@@ -36,8 +37,10 @@ const VAULT_CHEST: WorkCell = [VAULT.to, FEET_Y, VAULT.side];
 
 /** The levers told the truth and the asking lever was pulled: for good. */
 export const VAULT_OPEN = 'vault.open';
-/** Merrin's stone in the vault was read: the eighth stone of the ring may be broken. */
+/** Merrin's stone in the vault was read, or its hole looked through: the eighth stone of the ring may be broken. */
 export const VAULT_READ = 'vault.read';
+
+const EYE_AREA = 'vault-eye';
 
 export function drawLeverHouse(k: WorksPlan): void {
   const { front, back, left, right, roof } = HOUSE;
@@ -113,7 +116,21 @@ export const VAULT_TRIGGERS: readonly Trigger[] = [
     when: { all: [{ not: LEVERS_RIGHT }, { not: { flag: VAULT_OPEN } }, ASKED] },
     say: { en: 'The vault does not answer.', de: 'Das Gewölbe antwortet nicht.' },
   },
+  // H12: who reads no stone stands at the hole all the same, and must not be stuck at the ring.
+  {
+    id: 'vault-eye',
+    when: { all: [{ flag: VAULT_OPEN }, { inArea: EYE_AREA }] },
+    set: [VAULT_READ],
+    once: true,
+    say: {
+      en: 'Somebody cut this hole to look through it. Count what you see.',
+      de: 'Jemand hat dieses Loch zum Hindurchschauen gemacht. Zähl, was du siehst.',
+    },
+  },
 ];
+
+/** The cell before the hole in the vault's back wall. */
+export const VAULT_AREAS: readonly StoryArea[] = [{ id: EYE_AREA, boxes: [{ marker: 'far.eye' }] }];
 
 export const VAULT_APPEARING: readonly StoryAppearing[] = ['vault-door', 'back-door'].map((id) => ({
   id,

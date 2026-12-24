@@ -1,5 +1,5 @@
 // The readout of the first half's test players (Story 3 H12): tables over many runs, as Markdown.
-import { HALF_PLAYERS, HALF_SECTIONS, type HalfPlayerId, type HalfRun } from './halfPlayer';
+import { HALF_PLAYERS, HALF_SECTIONS, type HalfRun } from './halfPlayer';
 import { at } from './trialReport';
 
 const share = (part: number, all: number): number => (all === 0 ? NaN : (100 * part) / all);
@@ -101,8 +101,8 @@ export function halfSummary(runs: readonly HalfRun[]): HalfSummary {
   };
 }
 
-const playersOf = (all: readonly HalfRun[]): HalfPlayerId[] =>
-  HALF_PLAYERS.filter((p) => all.some((r) => r.player === p));
+const playersOf = (all: readonly HalfRun[]): HalfRun['player'][] =>
+  [...HALF_PLAYERS, 'pair' as const].filter((p) => all.some((r) => r.player === p));
 
 function mainTable(all: readonly HalfRun[]): string {
   return table(
@@ -269,6 +269,28 @@ function startTable(all: readonly HalfRun[]): string {
   );
 }
 
+function pairTable(all: readonly HalfRun[]): string {
+  const runs = all.filter((r) => r.guest);
+  const below = runs.flatMap((r) => (r.guest?.darkLost ? [r.guest.darkLost] : []));
+  const causes = new Map<string, number>();
+  for (const d of runs.flatMap((r) => r.guest?.deaths ?? []))
+    causes.set(d, (causes.get(d) ?? 0) + 1);
+  const deaths = runs.map((r) => r.guest?.deaths.length ?? 0);
+  return table(
+    ["The guest's deaths, median / most", 'Where', 'Lost below: host', 'Lost below: guest'],
+    [
+      [
+        `${n0(at(deaths, 0.5))} / ${n0(Math.max(...deaths))}`,
+        [...causes].map(([d, n]) => `${d} (${n})`).join('; ') || '–',
+        ...(['host', 'guest'] as const).map((who) => {
+          const lost = below.map((b) => b[who]);
+          return `${n0(at(lost, 0.5))}, at most ${n0(Math.max(...lost))}`;
+        }),
+      ],
+    ],
+  );
+}
+
 /** The whole readout. */
 export function formatHalf(all: readonly HalfRun[]): string {
   const out: string[] = ['### Players', '', mainTable(all)];
@@ -279,5 +301,6 @@ export function formatHalf(all: readonly HalfRun[]): string {
   out.push('', '### Tries', '', tryTable(all));
   out.push('', '### Health where a guided part begins (part of full, median)', '', startTable(all));
   out.push('', '### The home', '', stageTable(all));
+  if (all.some((r) => r.guest)) out.push('', "### The pair's guest", '', pairTable(all));
   return out.join('\n');
 }

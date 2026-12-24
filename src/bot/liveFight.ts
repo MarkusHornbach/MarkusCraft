@@ -73,6 +73,11 @@ export function fightLive(
         fighting,
       });
     }
+    // Somebody else in the room struck the last blow.
+    if (foes.length === 0 && beaten()) {
+      settle(bot);
+      return true;
+    }
     if (eatUntil >= 0 && now >= eatUntil) {
       bot.hold(Item.COOKED_MEAT);
       const slot = bot.session.record.selectedSlot;

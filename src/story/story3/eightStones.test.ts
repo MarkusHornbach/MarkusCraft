@@ -11,7 +11,7 @@ import { farRig, farWorld } from '../../testing/farSite';
 import { type Cell, landMarker, landReader } from '../../testing/landSite';
 import { Block } from '../../world/blocks';
 import { KEY_FOUND, STONES } from './eightStones';
-import { VAULT_READ } from './leverHouse';
+import { VAULT_OPEN, VAULT_READ } from './leverHouse';
 import { STORY3_STONES } from './site';
 import { STORY_3 } from './story3';
 
@@ -171,6 +171,17 @@ describe("what Merrin's stone allows (AC10.3)", () => {
     const open = farRig({ flags: [VAULT_READ] }).session;
     for (const cell of ringCells())
       expect(open.protectedAt(...cell), String(cell)).toBe(!its(cell));
+  });
+
+  it('who reads no stone but stands at the hole may dig too, not before the vault is open (H12)', () => {
+    // The rig's player stands at the hole from the start.
+    const shut = farRig();
+    shut.step();
+    expect(shut.has(VAULT_READ)).toBe(false);
+    const rig = farRig({ flags: [VAULT_OPEN] });
+    rig.step();
+    expect(rig.has(VAULT_READ)).toBe(true);
+    expect(rig.session.protectedAt(...eighth.from)).toBe(false);
   });
 
   it('read in the vault, dig, take the key: the flag, the task and the mark', () => {

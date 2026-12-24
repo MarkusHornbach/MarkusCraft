@@ -39,6 +39,11 @@ export interface WalkOptions {
    * damage); unlimited when undefined, so older proofs are unchanged.
    */
   maxDrop?: number;
+  /**
+   * Story 3 H12: looks first where the way leads towards this cell. Far ways are found many times
+   * faster, and may be a few steps longer than the shortest.
+   */
+  towards?: { readonly x: number; readonly z: number };
 }
 
 const DIRS = [
@@ -72,6 +77,86 @@ function key(x: number, y: number, z: number): number {
   return ((x + KEY_OFFSET) * KEY_SPAN + (z + KEY_OFFSET)) * WORLD_HEIGHT + y;
 }
 
+/** The cells one step leads to: at the same height, one up, or down over an edge. */
+function eachStep(
+  world: WalkWorld,
+  c: Cell,
+  inside: (x: number, z: number) => boolean,
+  maxDrop: number,
+  visit: (x: number, y: number, z: number) => void,
+): void {
+  const headroom = isFree(world.block(c.x, c.y + 2, c.z));
+  for (const [dx, dz] of DIRS) {
+    const nx = c.x + dx;
+    const nz = c.z + dz;
+    if (!inside(nx, nz)) continue;
+    if (isStanding(world, nx, c.y, nz)) {
+      visit(nx, c.y, nz);
+      continue;
+    }
+    // One up: a jump needs the cell above the head free on both sides.
+    if (headroom && isStanding(world, nx, c.y + 1, nz) && isFree(world.block(nx, c.y + 2, nz))) {
+      visit(nx, c.y + 1, nz);
+      continue;
+    }
+    // Down: step over the edge, then fall to the first standing cell.
+    if (!isFree(world.block(nx, c.y, nz)) || !isFree(world.block(nx, c.y + 1, nz))) continue;
+    for (let y = c.y - 1; y >= FLOOR_Y; y--) {
+      if (isFree(world.block(nx, y - 1, nz))) continue;
+      if (isStanding(world, nx, y, nz) && c.y - y <= maxDrop) visit(nx, y, nz);
+      break;
+    }
+  }
+}
+
+interface Reached extends Cell {
+  readonly from: Reached | null;
+  readonly steps: number;
+}
+
+/** The search that looks towards a cell first (steps so far plus steps still needed at least). */
+function guided(
+  world: WalkWorld,
+  start: Cell,
+  goal: (x: number, y: number, z: number) => boolean,
+  towards: { readonly x: number; readonly z: number },
+  maxCells: number,
+  limits: {
+    readonly inside: (x: number, z: number) => boolean;
+    readonly lit: (x: number, y: number, z: number) => boolean;
+    readonly maxDrop: number;
+  },
+): Cell[] | null {
+  const seen = new Set<number>([key(start.x, start.y, start.z)]);
+  const queue: (Reached[] | undefined)[] = [];
+  let lowest = 0;
+  const put = (at: Reached): void => {
+    const cost = at.steps + Math.abs(at.x - towards.x) + Math.abs(at.z - towards.z);
+    (queue[cost] ??= []).push(at);
+    if (cost < lowest) lowest = cost;
+  };
+  put({ ...start, from: null, steps: 0 });
+  while (lowest < queue.length && seen.size < maxCells) {
+    const c = queue[lowest]?.pop();
+    if (!c) {
+      lowest++;
+      continue;
+    }
+    if (goal(c.x, c.y, c.z)) {
+      const way: Cell[] = [];
+      for (let at: Reached | null = c; at; at = at.from) way.push({ x: at.x, y: at.y, z: at.z });
+      return way.reverse();
+    }
+    eachStep(world, c, limits.inside, limits.maxDrop, (x, y, z) => {
+      const k = key(x, y, z);
+      if (seen.has(k) || !limits.lit(x, y, z)) return;
+      seen.add(k);
+      put({ x, y, z, from: c, steps: c.steps + 1 });
+    });
+  }
+  return null;
+}
+
 /**
  * Breadth-first search from a standing cell. Returns the steps to the first cell `goal`
  * accepts (0 if the start does), or null if none is reached. A start that is not a
@@ -102,6 +187,12 @@ export function walkTo(
   const parents = options.path
     ? new Map<number, Cell | null>([[key(start.x, start.y, start.z), null]])
     : null;
+  const { towards } = options;
+  if (towards) {
+    const found = guided(world, start, goal, towards, maxCells, { inside, lit, maxDrop });
+    if (found) options.path?.push(...found);
+    return found ? found.length - 1 : null;
+  }
   let frontier: Cell[] = [start];
   let steps = 0;
   while (frontier.length > 0 && seen.size < maxCells) {
@@ -116,39 +207,13 @@ export function walkTo(
         }
         return steps;
       }
-      const headroom = isFree(world.block(c.x, c.y + 2, c.z));
-      for (const [dx, dz] of DIRS) {
-        const nx = c.x + dx;
-        const nz = c.z + dz;
-        if (!inside(nx, nz)) continue;
-        const visit = (y: number): void => {
-          const k = key(nx, y, nz);
-          if (seen.has(k) || !lit(nx, y, nz)) return;
-          seen.add(k);
-          parents?.set(k, c);
-          next.push({ x: nx, y, z: nz });
-        };
-        if (isStanding(world, nx, c.y, nz)) {
-          visit(c.y);
-          continue;
-        }
-        // One up: a jump needs the cell above the head free on both sides.
-        if (
-          headroom &&
-          isStanding(world, nx, c.y + 1, nz) &&
-          isFree(world.block(nx, c.y + 2, nz))
-        ) {
-          visit(c.y + 1);
-          continue;
-        }
-        // Down: step over the edge, then fall to the first standing cell.
-        if (!isFree(world.block(nx, c.y, nz)) || !isFree(world.block(nx, c.y + 1, nz))) continue;
-        for (let y = c.y - 1; y >= FLOOR_Y; y--) {
-          if (isFree(world.block(nx, y - 1, nz))) continue;
-          if (isStanding(world, nx, y, nz) && c.y - y <= maxDrop) visit(y);
-          break;
-        }
-      }
+      eachStep(world, c, inside, maxDrop, (x, y, z) => {
+        const k = key(x, y, z);
+        if (seen.has(k) || !lit(x, y, z)) return;
+        seen.add(k);
+        parents?.set(k, c);
+        next.push({ x, y, z });
+      });
     }
     frontier = next;
     steps++;

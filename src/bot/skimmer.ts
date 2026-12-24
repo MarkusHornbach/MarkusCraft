@@ -142,6 +142,13 @@ export const SKIM_FACTS: readonly SkimFact[] = [
   {
     goal: 'key',
     task: TASK.key,
+    fact: "the vault's stone is no longer closed (`vault.read`): the hole is there to look through",
+    source: 'notice',
+    words: 'Somebody cut this hole to look through it',
+  },
+  {
+    goal: 'key',
+    task: TASK.key,
     fact: 'which stone, and to dig under it',
     source: 'hint-3',
     words: 'dig under it',
