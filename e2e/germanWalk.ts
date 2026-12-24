@@ -5,6 +5,8 @@ import { Item } from '../src/items/items';
 import { CHAPTERS, TASKS } from '../src/progress/tables';
 import { layoutOf } from '../src/story/baseLayout';
 import { signCell } from '../src/story/signs';
+import { HOME_HAUNTED } from '../src/story/story3/night';
+import { STORY_3 } from '../src/story/story3/story3';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { Block } from '../src/world/blocks';
 import { expect } from './fixtures';
@@ -293,4 +295,31 @@ export async function walkStory2(page: Page, lang: Speech, touch: boolean, visit
   await openStory(page, 'story2-a', lang, touch);
   await openBag(page, touch);
   await walkTasks(page, 'story 2', visit);
+}
+
+/** Story 3, the evening of its last chapter: Lowfire's slate with its newest word, then the quest book. */
+export async function walkStory3(page: Page, lang: Speech, touch: boolean, visit: Visit) {
+  await openStory(page, 'story-3-night', lang, touch);
+  const sign = STORY_3.signs?.find((s) => s.id === 'shore-slate');
+  const cell = sign && signCell(sign, layoutOf(STORY_3));
+  if (!cell) throw new Error('no slate');
+  const [x, y, z] = cell;
+  await expect
+    .poll(async () => (await getState(page)).flags, { timeout: 30_000 })
+    .toContain(HOME_HAUNTED);
+  await setPlayer(page, { x: x + 0.5, y, z: z + 1.5, mode: 'walk' });
+  expect(await submit(page, { kind: 'read', x, y, z })).toBe(true);
+  await page.locator('.sign-title').waitFor({ state: 'visible' });
+  await visit('Lowfire');
+  await page.locator('.sign-turn').click();
+  await visit('Lowfire, second page');
+  await page.locator('.sign-close').click();
+  if (!touch) {
+    await page.waitForFunction(
+      () => document.pointerLockElement !== null || window.__mc.getState().paused,
+    );
+    await untilPlaying(page);
+  }
+  await openBag(page, touch);
+  await walkTasks(page, 'story 3', visit);
 }

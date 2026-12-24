@@ -712,6 +712,8 @@ export class StoryBot {
     };
     atFire();
     this.fulfil(when, stack);
+    // Home in the dark, and bitten on the way: the night is waited for in the fire's light, the ring set by day.
+    if (bot.timeOfDay >= 0.5) this.waitFor(0, DARK_BY_DAY_UNTIL);
     const ring = [...HOME_RING];
     for (let i = 0; i < HOME_RING_FIRST; i++) this.lightNear(fire, ring.shift());
     atFire();

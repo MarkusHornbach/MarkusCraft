@@ -68,7 +68,7 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: "A keeper's lamp. Set it down, take it up again: it is never lost.",
-      de: 'Eine Lampe der Hüter. Du kannst sie abstellen und wieder mitnehmen. Verloren geht sie nie.',
+      de: 'Die Lampe der Hüter geht nie verloren. Stell sie ab, nimm sie wieder mit.',
     },
   },
   // Before the roof's own trigger: both fire at once.

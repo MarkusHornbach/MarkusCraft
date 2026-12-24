@@ -77,9 +77,9 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
       TASK.key,
       TASK.night,
     ]);
-    // Bench and chest, then furnace and lamp.
+    // A log at first and one at midnight; bench and chest, then furnace and lamp.
     expect(player.solved).toMatchObject({
-      feed: 1,
+      feed: 2,
       blockIn: 4,
       covered: 1,
       campBeaten: 1,
