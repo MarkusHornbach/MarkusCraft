@@ -29,6 +29,7 @@ import type { HelpText, UiText } from '../text/text';
 import { TEST_STORIES } from './testStories';
 import { STORY_1 } from './story1/story1';
 import { STORY_2 } from './story2/story2';
+import { STORY_3 } from './story3/story3';
 import { STORY_3_TRIAL } from './story3/trial';
 
 /** The frozen base generator a story's terrain comes from (plan 6.6, decision 2). */
@@ -100,6 +101,11 @@ export interface Story {
   /** Story 3 H5: areas no natural hostile camp and no guard of a shaft has its centre in. */
   readonly enemiesKeepOut?: readonly string[];
   /**
+   * Story 3 H7: areas (by id) whose caves are filled up to the land's surface: ground kept for
+   * later, which nobody can dig in, holds no pit to fall into either.
+   */
+  readonly filled?: readonly string[];
+  /**
    * Story 3 H5: map layers (by key) that appear when the story's own condition holds instead of by
    * their reveal rule; a layer not named follows its rule.
    */
@@ -168,7 +174,13 @@ export interface Story {
 }
 
 /** The stories of this build, in menu order: the test stories, then the chapters (Story 1b). */
-export const STORIES: readonly Story[] = [...TEST_STORIES, STORY_1, STORY_2, STORY_3_TRIAL];
+export const STORIES: readonly Story[] = [
+  ...TEST_STORIES,
+  STORY_1,
+  STORY_2,
+  STORY_3_TRIAL,
+  STORY_3,
+];
 
 /** The stories of the public "Story" view (`listed`). */
 export function listedStories(): Story[] {

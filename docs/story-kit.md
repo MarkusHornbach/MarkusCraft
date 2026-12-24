@@ -276,6 +276,8 @@ All of it is in `KIT_TOOLS` (`kit-tools`, scenario `story-tools`); how it works:
 - **Lamps:** `handLamps: true`, and `open: [{ at, blocks: [Block.KEEPERS_LAMP_LIT] }]` where a lamp of the template may be taken.
 - **Map:** `mapLayers: { iron: { flag: 'key.found' } }` for when a layer appears; `outlinesSeen: true` for outlines only of what somebody came near; `secret: true` on an area that shall never show;
   `mapNarrow: ['gallery']` for a map that shows the place alone; mark symbols `flag`, `house`, `riddle`, `mine`.
+- **Ground kept for later:** `filled: ['kept-hall']` (areas) fills caves in their boxes with stone and drops natural chests and
+  places there; protect the same areas, `secret: true` (`src/story/story3/reserved.ts`, H7).
 - **Enemies:** `enemiesKeepOut: ['land']` as `campsKeepOut` for animals. **Recipes:** `unlock: { later: true }` says "Later in the story".
 
 ## Dark areas (Trial 1d)

@@ -4,10 +4,10 @@ import { RECIPES } from '../../items/recipes';
 import type { Story, StoryUnlocks } from '../story';
 import { STORY3_RULES } from './rules';
 import { STORY3_BASE, STORY3_SEED } from './site';
+import { CLEFT_TASK, YARD_DOOR_TASK } from './worksTasks';
 import { TRIAL_NEWEST, TRIAL_SLATE, WORKS_SIGNS } from './voices';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import {
-  CLEFT_CROSSED,
   SKETCH_MARKS,
   WORKS_APPEARING,
   WORKS_AREAS,
@@ -15,7 +15,6 @@ import {
   WORKS_DARK,
   WORKS_PLACEMENTS,
   WORKS_TRIGGERS,
-  YARD_OPEN,
 } from './works';
 
 /**
@@ -105,62 +104,8 @@ export const STORY_3_TRIAL: Story = {
       },
     ],
     tasks: [
-      {
-        id: 1000,
-        chapter: 1000,
-        label: { en: 'Open the yard door', de: 'Die Tür im Hof öffnen' },
-        type: 'flag',
-        target: 0,
-        count: 1,
-        xp: 50,
-        flag: YARD_OPEN,
-        about: {
-          en: 'The door of the Count Yard is shut. The Writer has forgotten the morning count.',
-          de: 'Die Tür im Count Yard ist zu. Der Writer hat die Morgenzählung vergessen.',
-        },
-        hints: [
-          {
-            en: 'A stone at the well speaks of a place everybody walked over.',
-            de: 'Ein Stein am Brunnen erzählt von einer Stelle, über die jeder ging.',
-          },
-          {
-            en: "Look at the floor under the Waygate. Its iron post stands at the same corner as the yard's.",
-            de: 'Sieh dir den Boden unter dem Waygate an. Dort steht an einer Ecke ein Eisenpfosten, wie im Hof. Beide Pfosten zeigen dieselbe Ecke des Musters.',
-          },
-          {
-            en: "Press each plate whose lamp glows in the gate's floor, and no other. Beat both stumps first. A block on a plate is enough.",
-            de: 'Besiege zuerst beide Snarlstumps. Drücke dann jede Platte, deren Lampe im Boden unter dem Waygate leuchtet. Drücke keine andere. Ein Block auf einer Platte genügt.',
-          },
-        ],
-      },
-      {
-        id: 1001,
-        chapter: 1000,
-        label: { en: 'Cross the cleft', de: 'Die Kluft überqueren' },
-        type: 'flag',
-        target: 0,
-        count: 1,
-        xp: 40,
-        flag: CLEFT_CROSSED,
-        about: {
-          en: 'The bridge is broken. The keepers went under the cleft.',
-          de: 'Die Brücke ist zerbrochen. Die Hüter gingen unten durch die Kluft.',
-        },
-        hints: [
-          {
-            en: 'Light the two lamp cups on the walk, then take the stair.',
-            de: 'Zünde die beiden Lampenschalen auf dem Weg an. Nimm dann die Treppe.',
-          },
-          {
-            en: 'Below, put a torch in each cup you reach. Run from light to light.',
-            de: 'Stell unten eine Fackel in jede Schale, die du erreichst. Lauf von Licht zu Licht.',
-          },
-          {
-            en: 'By day the old shaft gives a third light. At night, rest and wait.',
-            de: 'Am Tag gibt der alte Schacht ein drittes Licht. In der Nacht raste und warte.',
-          },
-        ],
-      },
+      { id: 1000, chapter: 1000, ...YARD_DOOR_TASK },
+      { id: 1001, chapter: 1000, ...CLEFT_TASK },
     ],
     ending: {
       en: 'Five beds are empty. Two voices have told you why, each in its own way. The trial ends here. Walk the Works again, and read what is written.',

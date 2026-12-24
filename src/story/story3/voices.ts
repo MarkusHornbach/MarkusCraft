@@ -11,11 +11,12 @@ export const PLATE_FELT = 'yard.plate-felt';
 export const SKETCH_READ = 'sketch.read';
 
 /** One text, broken into lines in each language. */
-function lines(text: HelpText): HelpLines {
+export function lines(text: HelpText): HelpLines {
   return { en: linesOf(text.en), de: linesOf(text.de) };
 }
 
-const always = (text: HelpText): readonly SignVariant[] => [{ lines: lines(text) }];
+/** A sign that says the same whatever happened. */
+export const always = (text: HelpText): readonly SignVariant[] => [{ lines: lines(text) }];
 
 function sign(
   id: SignId,

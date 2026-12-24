@@ -9,6 +9,7 @@ import { campfireCells, refCell } from '../story/layout';
 import { FOODS, healOf } from '../hunting/food';
 import { storyChestCell } from '../story/chests';
 import { darkAreasOf } from '../story/dark';
+import { type StoryFeed, feedCells } from '../story/feeds';
 import { campBeatenFlag, onceFlag } from '../story/flags';
 import { storyCampId } from '../story/camps';
 import { Item } from '../items/items';
@@ -37,6 +38,9 @@ export type SubGoal =
   // Story 1a: a block placed into a cell; an item taken from a story chest.
   | 'blockAt'
   | 'chest'
+  // Story 3 H7: a log put into a fire bowl; a block set down somewhere in an area.
+  | 'feed'
+  | 'blockIn'
   // Trial 1a: a plate pressed by a block, or freed of the block and the bot itself.
   | 'pressed'
   // Story 3 H5: a lever pulled, one that stays (`blockAt`) or one that springs back.
@@ -145,6 +149,8 @@ export class StoryBot {
     read: 0,
     blockAt: 0,
     chest: 0,
+    feed: 0,
+    blockIn: 0,
     pressed: 0,
     pulled: 0,
     campBeaten: 0,
@@ -269,9 +275,14 @@ export class StoryBot {
     return (this.story.signs ?? []).filter((s) => (s.sets ?? []).includes(flag));
   }
 
+  /** Story 3 H7: the feed that sets a flag, if any. */
+  private feedSetting(flag: string): StoryFeed | undefined {
+    return this.story.feeds?.find((f) => f.sets?.includes(flag));
+  }
+
   /**
    * Sets a flag by fulfilling the condition of the first trigger that can set it; else
-   * (Kit 1c) by reading the first sign that sets it.
+   * (Kit 1c) by reading the first sign that sets it, else (Story 3 H7) by feeding what sets it.
    */
   private solveFlag(flag: string, stack: readonly string[]): void {
     if (this.flags.has(flag)) return;
@@ -287,6 +298,14 @@ export class StoryBot {
       return;
     }
     const trigger = this.settersOf(flag).find((t) => this.solvable(t.when, next));
+    const feed = this.feedSetting(flag);
+    if (feed && !trigger) {
+      this.fulfil(feed.when, next);
+      this.feedBowl(feed);
+      if (!this.flags.has(flag)) this.bot.fail(`fed "${feed.at}" but "${flag}" is not set`);
+      this.solved.flag++;
+      return;
+    }
     if (!trigger) {
       const rules = this.settersOf(flag).map((t) => `${t.id}: ${describe(t.when)}`);
       throw new UnsolvableRule(`unsolvable: "${flag}" (${rules.join('; ') || 'no trigger'})`);
@@ -304,6 +323,8 @@ export class StoryBot {
       if (this.flags.has(rule.flag)) return true;
       if (stack.includes(rule.flag) || stack.length >= STORY_TRIGGER_PASSES) return false;
       if (this.signsSetting(rule.flag).length > 0) return true;
+      const feed = this.feedSetting(rule.flag);
+      if (feed && this.solvable(feed.when, [...stack, rule.flag])) return true;
       return this.settersOf(rule.flag).some((t) => this.solvable(t.when, [...stack, rule.flag]));
     }
     if ('taskDone' in rule) return this.tables.tasks.some((t) => t.id === rule.taskDone);
@@ -319,6 +340,7 @@ export class StoryBot {
     if ('pulled' in rule) return refCell(rule.pulled, layoutOf(this.story)) !== null;
     if ('campBeaten' in rule) return this.groundCamp(rule.campBeaten) >= 0;
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
+    if ('blockIn' in rule) return this.areas.some((a) => a.id === rule.blockIn);
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
     if ('blockAt' in rule) return refCell(rule.blockAt, layoutOf(this.story)) !== null;
     return false;
@@ -334,6 +356,9 @@ export class StoryBot {
       this.playTask(task, stack);
       this.solved.taskDone++;
     } else if ('all' in rule) {
+      // Story 3 H7: all that is to stand in an area is made first: a later trip for wood would dig
+      // its way through what stands there already.
+      for (const r of rule.all) if ('blockIn' in r && !this.standsIn(r)) this.getItem(r.block);
       // A pull is over at once: it comes last.
       for (const r of rule.all) if (!('pulled' in r)) this.fulfil(r, stack);
       for (const r of rule.all) if ('pulled' in r) this.fulfil(r, stack);
@@ -378,6 +403,8 @@ export class StoryBot {
     } else if ('inArea' in rule) {
       this.walkInto(rule.inArea);
       this.solved.inArea++;
+    } else if ('blockIn' in rule) {
+      this.putInto(rule.blockIn, rule.block);
     } else if ('blockAt' in rule) {
       this.putBlock(rule.blockAt, rule.block);
       this.solved.blockAt++;
@@ -518,6 +545,51 @@ export class StoryBot {
     }
     if (this.bot.block(cell) !== Block.AIR) this.bot.breakBlock([cx, cy, cz]);
     this.bot.placeAt([cx, cy, cz], block);
+  }
+
+  /** Story 3 H7: gets the block a feed takes and puts it into the middle of its cells. */
+  protected feedBowl(feed: StoryFeed): void {
+    const cells = feedCells(feed, layoutOf(this.story));
+    if (!cells) throw new UnsolvableRule(`feed "${feed.at}": unknown marker`);
+    this.getItem(feed.block);
+    this.bot.leavePit();
+    const mid = (i: 0 | 1 | 2): number => Math.floor((cells.from[i] + cells.to[i]) / 2);
+    const cell: Cell = [mid(0), mid(1), mid(2)];
+    if (!this.approach(cell, this.nearCell(cell))) {
+      throw new UnsolvableRule(`feed "${feed.at}": no way on foot within reach`);
+    }
+    this.bot.hold(feed.block);
+    const [x, y, z] = cell;
+    this.bot.submit({ kind: 'place', x, y, z, slot: this.bot.session.record.selectedSlot });
+    this.bot.clockMs += BOT_TIME.actionRepeatMs;
+    this.solved.feed++;
+  }
+
+  /** Story 3 H7: whether a placed block stands in an area (a room's door does not tell: no). */
+  private standsIn(rule: { readonly blockIn: string; readonly block: number }): boolean {
+    const places = this.bot.session.conditionContext?.().places;
+    return places?.blockIn(rule.blockIn, rule.block) ?? false;
+  }
+
+  /** Story 3 H7: makes `blockIn` hold: the block set down near the middle of the area. */
+  protected putInto(id: string, block: number): void {
+    const { bot } = this;
+    const area = this.areas.find((a) => a.id === id);
+    if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
+    if (this.standsIn({ blockIn: id, block })) return;
+    this.getItem(block);
+    bot.leavePit();
+    const [{ from, to }] = area.boxes;
+    const mid = (i: 0 | 1 | 2): number => Math.floor((from[i] + to[i]) / 2);
+    const near = (x: number, _y: number, z: number): boolean =>
+      Math.hypot(x - mid(0), z - mid(2)) <= Math.min(to[0] - from[0], to[2] - from[2]) / 4;
+    if (!this.approach([mid(0), mid(1), mid(2)], near)) {
+      throw new UnsolvableRule(`area "${id}": no way on foot to its middle`);
+    }
+    const cell = bot.placeOne(block);
+    if (!area.boxes.some((b) => inBox(b, ...cell))) bot.fail(`${cell.join(',')} is not in "${id}"`);
+    bot.pass(0);
+    this.solved.blockIn++;
   }
 
   /** Trial 1b: the index of the story camp with this id and a closed ground, or −1. */

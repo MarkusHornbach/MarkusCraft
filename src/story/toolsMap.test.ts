@@ -30,7 +30,7 @@ const stateOf = (story: Story, flags: readonly string[], key: string) =>
 describe('map layers of a story (H5 AC5.4)', () => {
   it('a story without `mapLayers` has the very catalogue', () => {
     for (const story of STORIES) {
-      if (story !== KIT_TOOLS) expect(layersOf(story), story.id).toBe(MAP_LAYERS);
+      if (!story.mapLayers) expect(layersOf(story), story.id).toBe(MAP_LAYERS);
     }
     expect(layersOf(null)).toBe(MAP_LAYERS);
   });

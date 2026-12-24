@@ -858,6 +858,15 @@ export const SCENARIOS: readonly Scenario[] = [
     asNew: true,
   },
   {
+    id: 'story-3',
+    name: 'The Second Hand',
+    line: 'Story 3 from its start: feed the cold bowl, then climb the hill',
+    // Story 3 H7: not in the Story view before the first half is whole (H13).
+    story: 'story-3',
+    anchor: 'spawn',
+    asNew: true,
+  },
+  {
     id: 'slate-pages',
     name: "A slate's two pages",
     line: 'Read the slate, then turn its page to the newest word',

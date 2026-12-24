@@ -17,6 +17,10 @@ The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-detai
   `worksBuilt.slow.test.ts` (light, falls, no trap, no way round), helper `src/testing/worksSite.ts`
 - The full story imports `site.ts`, `works.ts` and `rules.ts`; `trial.ts` holds only what the
   trial has alone.
+- **The full story** (`story-3`, unlisted; H7: `docs/story-3-details.md`, "Places 1"): `story3.ts`, `book.ts` (chapters,
+  tasks, unlocks), `worksTasks.ts` (shared with the trial), `voicesHalf1.ts` (texts, flags, newest words), `shore.ts`,
+  `brow.ts` (Brow, Stone Seat, way stones), `reserved.ts` (ground for the second half), `calm.ts` (no natural enemies);
+  `story3.test.ts`, helper `src/testing/landSite.ts`. These places are drawn in world cells (`WorksPlan`, origin `[0, 0]`).
 
 ## By eye (1h)
 

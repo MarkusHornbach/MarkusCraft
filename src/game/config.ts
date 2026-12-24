@@ -1256,6 +1256,21 @@ export const SEEN_RANGE = 24;
 export const LEVER_BACK_MS = 1000;
 /** A lever that stays takes no second pull within this (ms): two players' pulls at once are one. */
 export const LEVER_REST_MS = 300;
+// Story 3's land (H7): `src/story/story3/`.
+/** The home ground: so many blocks round the bowl at the shore. */
+export const STORY3_HOME_RADIUS = 12;
+/** The old house has its roof when so many of its 30 floor cells have a block over them … */
+export const STORY3_ROOF_CELLS = 27;
+/** … at most this many cells up. */
+export const STORY3_ROOF_UP = 8;
+/** Murklings awake round the home by night, once it is haunted. */
+export const HOME_MURKLINGS = 6;
+/** From this time of day it is night for the walkers and the slates (0.5 is sunset, 0 sunrise). */
+export const STORY3_NIGHT = 0.5;
+/** No natural enemy lives so near a place of Story 3 (blocks, a square box) … */
+export const STORY3_CALM_RADIUS = 30;
+/** … nor so near the straight way between two of them. */
+export const STORY3_CALM_WAY = 20;
 /** Levers of a story at most. */
 export const STORY_LEVERS_MAX = 32;
 /** Dark areas of a story at most. */

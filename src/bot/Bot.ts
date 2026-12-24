@@ -523,6 +523,7 @@ export class Bot {
             layout: layoutOf(options.story),
             camps: options.story.camps ?? [],
             ...(options.story.appearing ? { appearing: options.story.appearing } : {}),
+            ...(options.story.feeds ? { feeds: options.story.feeds } : {}),
             ...(options.story.rules ? { rules: options.story.rules } : {}),
           }
         : null,
@@ -1926,12 +1927,14 @@ export class Bot {
     }
   }
 
-  /** Places one block of an item next to the player. */
-  placeOne(item: number): void {
+  /** Places one block of an item next to the player; answers its cell. */
+  placeOne(item: number): Cell {
     this.obtain(item, 1);
     const block = getItemDef(item)?.block ?? null;
     if (block === null) this.fail(`${itemLabel(item)} cannot be placed`);
-    this.placeAt(this.placeCell(block), item);
+    const cell = this.placeCell(block);
+    this.placeAt(cell, item);
+    return cell;
   }
 
   /**

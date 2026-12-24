@@ -24,6 +24,7 @@ const blocks = blockLookup(
     placed: [],
     markers: new Map([['post.a', { from: [1, 2, 3], to: [1, 2, 3], closed: false }]]),
     areas: [],
+    filled: [],
     start: [0, 0, 0],
     errors: [],
   },

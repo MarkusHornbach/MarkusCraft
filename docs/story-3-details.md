@@ -178,3 +178,29 @@ fuel (it also sets the old hint's flag), and a bowl at `near.at` that nobody use
 
 **Tests.** `src/story/lessons.test.ts`, `src/actions/fireNotices.test.ts`, `src/game/noticeQueue.test.ts`, `src/net/tellNet.test.ts`,
 `e2e/storyTools3.spec.ts`. Test stories that look at other things use `SILENT_FIRE`.
+
+## Places 1: the story `story-3`, the shore, the Brow, the Stone Seat (H7)
+
+**The story** (`src/story/story3/story3.ts`, unlisted, seed 1346, start time 0.3, rooms allowed; lab scenario `story-3`): the Works of the trial (`works.ts`, `outside.ts`; the gate without the
+trial's own slate: `FULL_WAYGATE_PLACEMENT`) and, drawn in world cells, the places below. The book ends with the yard door until H8.
+
+- **Ids:** chapter n is 1000 + n, its k-th task 1000 + 100 n + k (`CHAPTER`, `TASK` in `book.ts`): a later chapter moves none.
+- **Flags:** `bowl.fed`, `bowl.night`, `bowl.morning`, `home.stage-1`, `brow.seen`, `locker.seen`, `night.now` (set at 0.5, cleared at dawn), `home.haunted` (trigger `home-haunted`, whose
+  condition never holds; H11 puts the key there), `home.slept`.
+- **Markers:** `shore.start`, `.fire` (the campfire's cell), `.bowl` (nine cells that take a log), `.slate`, `.floor` (30 cells under the roof), `.house`, `.locker`, `.name`, `.boat`, `.post-1`,
+  `.post-2`; `brow.slate`, `.cairn`, `.stand`, `.top`; `seat.top`, `.tower`, `.words`, `.sketch`.
+- **Areas:** `home` (12 round the bowl), `home-night` (the box of the Murklings from H11 on), `shore-fixed` (bowl, slate, posts: closed), `locker`, `brow-top`, `calm-land`, `kept-<id>`.
+
+**Newest words** (`HALF1_NEWEST`): `REMINDERS` (cold bowl; the hill once the yard is open; bench or chest missing), then `EVENTS`, the latest play section first. A package puts its section's
+entries at the front of `EVENTS`.
+
+**Ground for the second half** (`reserved.ts`). `RESERVED` boxes are protected, `secret`, without natural camps, and **filled** (`Story.filled`: area ids): every air, water or
+torch cell of a cave below the surface becomes stone in the overlay (`fillCaves`), natural chests and shafts in the boxes are gone (`noPlaceAt`). Only the ground as it is generated: nobody can fall
+in and be unable to dig out. The gallery's box is cut round one natural shaft and its chest (x 135 to 143, z −59 to −51: the shaft and one block round it).
+
+**Lines of sight.** From the shore the Brow's cairn is seen because two way stones (`way-1`, `way-2`) took the place of two trees; the post towards the Brow is one lower for the same reason; from the Brow both gate lanterns and the tower.
+`blockedAt` in `src/testing/landSite.ts` tests such lines. They are 78 to 86 long: a test page draws 64, so look at them with the `far-` views of `scripts/trialViews.mjs` (a page without `test=1`).
+
+**The bot** (`src/bot/story.ts`): `feedBowl` (a flag that a feed sets) and `putInto` (`blockIn`; everything that is to stand there is made first). `covered` is not solved yet.
+
+**Tests.** `src/story/story3/story3.test.ts`, `src/net/shoreNet.test.ts`, `src/bot/shore.slow.test.ts`, `e2e/story3Shore.spec.ts`.

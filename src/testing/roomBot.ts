@@ -1,6 +1,6 @@
 // Test helper (unit tests only): the story bot as the host of a room over the memory transport (Story 3 H2).
 import { storyStartRecord } from '../actions/storyStart';
-import type { Bot, BotRoom } from '../bot/Bot';
+import type { Bot, BotOptions, BotRoom } from '../bot/Bot';
 import { lightDarkAreas } from '../bot/dark';
 import { StoryBot } from '../bot/story';
 import { campPlanner } from '../creatures/camps';
@@ -9,18 +9,31 @@ import { hostileRulesOf } from '../story/rules';
 import type { Story } from '../story/story';
 import { Rig, type RigOptions } from './netRig';
 
-export interface HostingBot {
-  runner: StoryBot;
+export interface HostingBot<B extends StoryBot = StoryBot> {
+  runner: B;
   rig: Rig;
 }
+
+/** Makes the player of the room (a kind of story bot of the test's own). */
+type MakeBot<B> = (story: Story, room: NonNullable<BotOptions['room']>) => B;
 
 /**
  * A story bot whose session is the host's door of an open room. Guests join `rig` before
  * `runner.play()`; each step of the bot's clock runs the room and its guests.
  */
-export async function hostingBot(story: Story, options: RigOptions = {}): Promise<HostingBot> {
+export async function hostingBot(story: Story, options?: RigOptions): Promise<HostingBot>;
+export async function hostingBot<B extends StoryBot>(
+  story: Story,
+  options: RigOptions,
+  make: MakeBot<B>,
+): Promise<HostingBot<B>>;
+export async function hostingBot(
+  story: Story,
+  options: RigOptions = {},
+  make: MakeBot<StoryBot> = (s, room) => new StoryBot(s, room),
+): Promise<HostingBot> {
   const held: { rig?: Rig } = {};
-  const runner = new StoryBot(story, (bot, listener): BotRoom => {
+  const runner = make(story, (bot, listener): BotRoom => {
     const creatures = new CreatureSim(campPlanner(bot.seed, bot.gen));
     creatures.setHostileRules(hostileRulesOf(story.rules));
     if (story.dark) lightDarkAreas(bot, story);

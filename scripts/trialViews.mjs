@@ -1,4 +1,4 @@
-// Dev tool (Trial 1h): pictures of every place of the Old Works from the player's eyes.
+// Dev tool (Trial 1h, Story 3 H7): pictures of every place of Story 3 from the player's eyes.
 // Usage: npm run build && npm run preview, then
 //   node scripts/trialViews.mjs <outDir> [day|night] [only,these,views]
 import { mkdirSync } from 'node:fs';
@@ -7,6 +7,7 @@ import { chromium } from '@playwright/test';
 const [, , out = 'views', when = 'day', only] = process.argv;
 const TIME = when === 'night' ? 0.7 : 0.2;
 const TORCH = 19;
+const LOG = 5;
 /** The gate's front row in the world (`src/story/story3/site.ts`): views are written in work cells. */
 const GATE = [123, 59];
 const STEPS = 30;
@@ -80,6 +81,47 @@ const GROUPS = {
     ['bunk-door', [55, 52, 12], [54, 53, 8]],
   ],
 };
+/**
+ * The full story's places outside the Works (lab scenario `story-3`), in world cells: name, feet
+ * (y 0: on the ground), looked at, `fed`: the bowl gets its log first.
+ */
+const LAND = {
+  'story-3': [
+    ['shore-start', [-9, 51, 13], [-9, 52, 6]],
+    ['shore-from-water', [-12, 0, 19], [-9, 53, 4]],
+    ['shore-slate', [-7, 51, 11], [-6, 52.5, 9]],
+    ['shore-bowl', [-9, 51, 12.5], [-9, 50.5, 10]],
+    ['shore-boat', [-12, 0, 15], [-18, 50, 14]],
+    ['shore-boat-inside', [-16, 50, 14], [-19, 49, 14]],
+    ['house-inside', [-8, 52, 5], [-12, 54, 1]],
+    ['house-door', [-9, 52, 2], [-9, 52, 12]],
+    ['house-behind', [-3, 0, -5], [-9, 54, 3]],
+    ['shore-lone-trees', [-9, 51, 13], [3, 54, 3]],
+    ['shore-bowl-fed', [-9, 51, 13], [-9, 51, 10], 'fed'],
+    ['shore-fed-far', [-14, 0, 17], [-9, 52, 8], 'fed'],
+    ['way-stone', [11, 0, 7], [17, 57, 6]],
+    ['brow-from-below', [40, 0, 9], [55, 65, 6]],
+    ['brow-slate', [55, 64, 8], [55, 65.2, 5]],
+    ['seat-camp', [98, 0, -48], [109, 54, -48]],
+    ['seat-stones', [102, 51, -48], [105, 52, -45]],
+    ['seat-sketch', [102, 51, -48], [105, 52, -51]],
+    ['seat-steps', [106, 51, -42], [109, 58, -48]],
+    ['wood-edge', [-20, 0, -30], [-27, 58, -43]],
+    ['gate-full-story', [119, 52, 59], [125, 53.6, 59]],
+  ],
+};
+/** What is seen from where, at the render distance a desktop starts with. */
+const FAR = {
+  'story-3': [
+    ['far-shore-to-brow', [-9, 51, 13], [55, 65, 5]],
+    ['far-brow-to-gate', [55, 64, 7], [124, 64, 59]],
+    ['far-brow-to-tower', [56, 64, 7], [109, 58, -48]],
+    ['far-brow-to-shore', [55, 64, 8], [-9, 52, 10]],
+    ['far-brow-around', [55, 64, 7], [124, 64, 8]],
+    ['far-seat-to-brow', [108, 63, -48], [55, 64, 11]],
+    ['far-seat-from-far', [80, 0, -30], [109, 58, -48]],
+  ],
+};
 /** Places outside the Works, in world columns. */
 const COLUMNS = { rock: [118, 54, 86], meadow: [124, 53, 28] };
 
@@ -88,21 +130,26 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 
-async function group(lab, views) {
+async function group(lab, views, origin = GATE, far = false) {
   const wanted = views.filter(([name]) => !only || only.split(',').includes(name));
   if (wanted.length === 0) return;
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1`);
+  // Test mode ignores the settings and draws 4 chunks: far views run the page as a player opens it.
+  if (far) await page.goto(`http://localhost:4173/?lab=${lab}`);
+  else await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1`);
+  if (far) await page.locator('.play-button:visible').click({ timeout: 60_000 });
   await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
-  await page.keyboard.press('Escape');
+  if (!far) await page.keyboard.press('Escape');
   await page.evaluate((t) => window.__mc.setTime(t), TIME);
-  for (const [name, from, to, cups, blocks] of views) {
+  for (const [name, from, to, first, blocks] of views) {
+    if (first === 'fed' && !page.fed) page.fed = await page.evaluate(feedBowl, LOG);
+    const cups = Array.isArray(first) ? first : undefined;
     if (!wanted.some(([w]) => w === name) && !cups) continue;
     const target =
       typeof to[0] === 'string'
         ? COLUMNS[to[0]]
-        : [GATE[0] + to[0] + 0.5, to[1], GATE[1] + to[2] + 0.5];
+        : [origin[0] + to[0] + 0.5, to[1], origin[1] + to[2] + 0.5];
     const lit = await page.evaluate(
       async ({ x, y, z, target, cups, blocks, torch, steps, time }) => {
         const mc = window.__mc;
@@ -136,9 +183,9 @@ async function group(lab, views) {
         return done;
       },
       {
-        x: GATE[0] + from[0] + 0.5,
+        x: origin[0] + from[0] + 0.5,
         y: from[1],
-        z: GATE[1] + from[2] + 0.5,
+        z: origin[1] + from[2] + 0.5,
         target,
         cups: (cups ?? []).map((c) => CUPS[c]),
         blocks: (blocks ?? []).map(([a, h, r]) => [GATE[0] + a, h, GATE[1] + r, PLANKS]),
@@ -160,6 +207,18 @@ async function group(lab, views) {
   await page.close();
 }
 
+/** Puts a log into the bowl at the shore; runs in the page. */
+async function feedBowl(log) {
+  const mc = window.__mc;
+  mc.setPlayer({ x: -8.5, y: 51, z: 13.5, mode: 'walk' });
+  await mc.whenIdle();
+  mc.give(log, 1);
+  const slot = mc.getState().inventory.slots.findIndex((s) => s?.item === log);
+  mc.submit({ kind: 'place', x: -9, y: 51, z: 10, slot });
+  mc.step(30);
+  return true;
+}
+
 /** The lamp cups' open cells in the world (`src/story/story3/lampWalk.ts`). */
 const CUPS = Object.fromEntries(
   Object.entries({
@@ -171,5 +230,9 @@ const CUPS = Object.fromEntries(
   }).map(([name, [a, y, r]]) => [name, [GATE[0] + a, y, GATE[1] + r]]),
 );
 
-await Promise.all(Object.entries(GROUPS).map(([lab, views]) => group(lab, views)));
+await Promise.all([
+  ...Object.entries(GROUPS).map(([lab, views]) => group(lab, views)),
+  ...Object.entries(LAND).map(([lab, views]) => group(lab, views, [0, 0])),
+  ...Object.entries(FAR).map(([lab, views]) => group(lab, views, [0, 0], true)),
+]);
 await browser.close();
