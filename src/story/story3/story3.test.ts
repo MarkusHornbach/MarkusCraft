@@ -50,9 +50,9 @@ const layout = layoutOf(STORY_3);
 const gen = { version: 5, story: STORY_3.id, base: STORY_3.base } as const;
 
 describe('the story (H7)', () => {
-  it('AC7.1: passes the check without a warning; not listed yet; rooms are open', () => {
+  it('AC7.1: passes the check without a warning; listed (H13); rooms are open', () => {
     expect(checkStory(STORY_3)).toEqual({ ok: true, errors: [], warnings: [] });
-    expect(STORY_3.listed ?? false).toBe(false);
+    expect(STORY_3.listed).toBe(true);
     expect(STORY_3.rooms).toBeUndefined();
     expect(STORY_3.name).toEqual({ en: 'The Second Hand', de: 'Die zweite Hand' });
   });

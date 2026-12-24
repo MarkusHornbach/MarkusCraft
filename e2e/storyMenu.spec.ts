@@ -1,17 +1,23 @@
 // Story 1b AC2.7, Polish 5 AC2.2: the public "Story" entry of the world menu: the view, Start, Back, mouse, touch, pad.
 import type { Page } from '@playwright/test';
+import { faceCell } from './chests';
 import { expect, test } from './fixtures';
 import {
   backToWorlds,
+  clickCenter,
   createWorld,
   getState,
   openMenu,
   pauseWithMouse,
+  setPlayer,
   untilPlaying,
+  whenIdle,
 } from './game';
 import { BUTTON, Pad, focusOn, installFakePads } from './gamepad';
 import { TOUCH_DEVICE, withoutFullscreen } from './touch';
 import { STORY_2 } from '../src/story/story2/story2';
+import { layoutOf } from '../src/story/baseLayout';
+import { STORY_3 } from '../src/story/story3/story3';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { english } from '../src/text/text';
 
@@ -21,16 +27,16 @@ test.describe.configure({ timeout: 180_000 });
 // Polish 5: the first listed story is `story-2`; its name and blurb come from its data.
 const NAME = english(STORY_2.name);
 const BLURB = 'A longer tale full of exploring, building and a few fights.';
-const TRIAL_BLURB = 'A short trial: a locked yard, two old voices and the dark under it.';
+const HAND_BLURB = 'Somebody writes to you. You have never seen them.';
 
-/** Trial 1f: the view lists exactly the listed stories, `story-2` first, each with its line. */
+/** Story 3 H13: the view lists exactly the listed stories, `story-2` first, each with its line. */
 async function expectCards(page: Page): Promise<void> {
   await expect(page.locator('.world-tales')).toBeVisible();
   const cards = page.locator('.world-tale');
   await expect(cards).toHaveCount(2);
   for (const [i, [id, name, blurb]] of [
     ['story-2', NAME, BLURB],
-    [STORY_3_TRIAL.id, english(STORY_3_TRIAL.name), TRIAL_BLURB],
+    [STORY_3.id, english(STORY_3.name), HAND_BLURB],
   ].entries()) {
     await expect(cards.nth(i)).toHaveAttribute('data-story', id);
     await expect(cards.nth(i).locator('.world-tale-name')).toHaveText(name);
@@ -78,6 +84,51 @@ test('Story 1b AC2.7, Polish 5 AC2.2: "Story" lists the stories; Back returns; S
   await expectCards(page);
   await page.locator('.world-tales-back').click();
   await expect(page.locator('.world-list-view')).toBeVisible();
+});
+
+test('Story 3 H13 AC13.6: "The Second Hand" starts from the menu and its first slate can be read', async ({
+  page,
+}) => {
+  await openMenu(page);
+  await page.locator('.world-tales-button').click();
+  await page.locator('.world-tale[data-story="story-3"] .world-tale-start').click();
+  await untilPlaying(page);
+  expect((await getState(page)).story).toEqual({
+    ...{ id: 'story-3', name: 'The Second Hand', version: STORY_3.version },
+  });
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
+  const slate = layoutOf(STORY_3).markers.get('shore.slate');
+  if (!slate) throw new Error('shore.slate');
+  const [x, y, z] = slate.from;
+  await setPlayer(page, { x: x + 0.5, y: y - 1, z: z + 2.5, mode: 'walk' });
+  await whenIdle(page);
+  await faceCell(page, { x, y: y - 1, z: z + 2 }, { x, y, z });
+  await clickCenter(page, 'right');
+  await expect(page.locator('.sign-screen')).toContainText('You are awake. Good.');
+});
+
+test('Story 3 H13 AC13.6: a saved world of the trial still opens, though the menu offers it no more', async ({
+  page,
+}) => {
+  await openMenu(page, '', true, true);
+  await page.locator('.world-story-button:visible').click();
+  await page.locator(`.world-story-choice[data-story="${STORY_3_TRIAL.id}"]`).click();
+  await untilPlaying(page);
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
+  await pauseWithMouse(page);
+  await backToWorlds(page);
+  // A later visit.
+  await openMenu(page, '', false);
+  await expect(page.locator('.world-row-mode').first()).toHaveText(
+    `Story · ${english(STORY_3_TRIAL.name)}`,
+  );
+  await page.locator('.world-play-button').click();
+  await untilPlaying(page);
+  expect((await getState(page)).story?.id).toBe(STORY_3_TRIAL.id);
 });
 
 test('Story 1b AC2.7, Polish 5 AC2.2: the controller opens the view, starts on "Start", B goes back, A plays', async ({

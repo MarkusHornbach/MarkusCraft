@@ -33,7 +33,7 @@ async function look(page: Page, [tx, ty, tz]: At, up: number): Promise<void> {
 }
 
 /** The next notice with this text: earlier ones have their time first. */
-const notice = (page: Page, text: string | undefined): Promise<void> =>
+const notice = (page: Page, text: string | RegExp | undefined): Promise<void> =>
   expect
     .poll(
       async () => (
@@ -42,7 +42,7 @@ const notice = (page: Page, text: string | undefined): Promise<void> =>
       ),
       { timeout: 30_000 },
     )
-    .toBe(text ?? '?');
+    .toEqual(text instanceof RegExp ? expect.stringMatching(text) : (text ?? '?'));
 
 test('Story 3 H11 AC11.7: from the first dusk with the key to the ending', async ({ page }) => {
   await page.goto('/?test=1&lab=story-3-night');
@@ -59,7 +59,8 @@ test('Story 3 H11 AC11.7: from the first dusk with the key to the ending', async
   await look(page, [BX, BY, BZ], 0.02);
   await expect(page.locator('.crosshair-hint')).toHaveText('Right click: Rest');
   await clickCenter(page, 'right');
-  await notice(page, says?.dark.en);
+  // It names the place, or, while the ground is not known yet, a ring of torches.
+  await notice(page, /^(Too dark \d+ steps|Small feet are too near)/);
   expect((await getState(page)).time).toBeLessThan(0.55);
 
   // The missing torch, from the first slot.

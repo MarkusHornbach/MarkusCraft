@@ -1,4 +1,4 @@
-// Story 3, "The Second Hand" (`story-3`, H7): the first half, put together from its places. Not listed before H13.
+// Story 3, "The Second Hand" (`story-3`, H7): the first half, put together from its places. Listed since H13.
 import { STORY3_DUSK, STORY3_NIGHT } from '../../game/config';
 import { SpeciesId } from '../../creatures/species';
 import { Item } from '../../items/items';
@@ -46,6 +46,7 @@ import { HOME_DARK, HOME_HAUNTED, HOME_SLEPT, NIGHT_TRIGGERS } from './night';
 import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import { RESERVED_AREAS, RESERVED_IDS } from './reserved';
+import type { Side } from '../../health/rest';
 import { STORY3_RULES, STORY3_SLEEP } from './rules';
 import { SHORE_AREAS, SHORE_CHESTS, SHORE_PLACEMENT } from './shore';
 import { STORY3_BASE, STORY3_SEED, STORY3_WOOD_EDGE } from './site';
@@ -163,9 +164,26 @@ const NIGHT_WALKERS: StoryCamp = {
   while: { flag: NIGHT_NOW },
 };
 
+/** The sides of the compass, as the fire names a dark place. */
+const SIDE: Readonly<Record<Side, { readonly en: string; readonly de: string }>> = {
+  n: { en: 'north', de: 'nördlich' },
+  ne: { en: 'north-east', de: 'nordöstlich' },
+  e: { en: 'east', de: 'östlich' },
+  se: { en: 'south-east', de: 'südöstlich' },
+  s: { en: 'south', de: 'südlich' },
+  sw: { en: 'south-west', de: 'südwestlich' },
+  w: { en: 'west', de: 'westlich' },
+  nw: { en: 'north-west', de: 'nordwestlich' },
+};
+const LEVEL: Readonly<Record<'up' | 'down', { readonly en: string; readonly de: string }>> = {
+  up: { en: 'above', de: 'Oben' },
+  down: { en: 'below', de: 'Unten' },
+};
+
 /** The trial's rules and a home: sleep there makes whole, and one midnight. */
 const RULES: StoryRules = {
   ...STORY3_RULES,
+  quietProtected: true,
   sleep: {
     ...STORY3_SLEEP,
     home: 'home',
@@ -194,6 +212,33 @@ const RULES: StoryRules = {
         en: 'The fire bowl is cold. Feed it first.',
         de: 'Die Feuerschale ist kalt. Leg zuerst Holz hinein.',
       },
+      // H13: "the dark corners" said neither where nor how far; a player lit five and gave up.
+      dark: {
+        en: 'Small feet are too near. Light a ring of torches, eight steps round the fire.',
+        de: 'Kleine Füße sind zu nah. Stell Fackeln im Kreis auf, acht Schritte vom Feuer.',
+      },
+      darkAt: {
+        en: ({ side, steps, sides, level }) => {
+          const where = `${steps} steps ${SIDE[side].en} of the fire`;
+          return level
+            ? `Too dark ${LEVEL[level].en}, ${where}. Set a torch. Dark sides: ${sides}.`
+            : `Too dark ${where}. Set a torch there. Dark sides: ${sides}.`;
+        },
+        de: ({ side, steps, sides, level }) => {
+          const where = `${steps} Schritte ${SIDE[side].de} vom Feuer`;
+          return level
+            ? `${LEVEL[level].de} fehlt eine Fackel, ${where}. Dunkle Seiten: ${sides}.`
+            : `Eine Fackel fehlt ${where}. Dunkle Seiten: ${sides}.`;
+        },
+      },
+      danger: {
+        en: 'You cannot rest: an enemy is near.',
+        de: 'Du kannst nicht ruhen: Ein Gegner ist in der Nähe.',
+      },
+      day: {
+        en: 'You wake here if you die. Sleep comes when it is dark.',
+        de: 'Wenn du stirbst, wachst du hier auf. Schlafen kannst du, wenn es dunkel ist.',
+      },
     },
   },
 };
@@ -208,7 +253,7 @@ export const STORY_3: Story = {
     en: 'Somebody writes to you. You have never seen them.',
     de: 'Jemand schreibt dir. Wer es ist, hast du nie gesehen.',
   },
-  listed: false,
+  listed: true,
   version: 1,
   seed: STORY3_SEED,
   base: STORY3_BASE,

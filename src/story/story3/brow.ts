@@ -66,12 +66,14 @@ function drawSeat(): WorksPlan {
   // The seat looks at the Brow and the shore: a back and two arms.
   k.box([SEAT_X + 1, top + 1, SEAT_Z - 1], [SEAT_X + 1, top + 2, SEAT_Z + 1], 's');
   k.set([SEAT_X, top + 1, SEAT_Z - 1], 's').set([SEAT_X, top + 1, SEAT_Z + 1], 's');
+  const small: WorkCell = [SEAT_X + 1, top + 2, SEAT_Z];
+  k.set(small, 'I');
   // The camp below: a ring of stones round old ashes, a cairn, two cut stones on feet.
   const camp: WorkCell = [SEAT_X - 5, SEAT_Y, SEAT_Z];
   const [cx, cy, cz] = camp;
   k.box([cx - 3, cy + 1, cz - 5], [cx + 2, cy + 5, cz + 5], '.');
   k.box([cx - 3, cy, cz - 5], [cx + 2, cy, cz + 5], 'm');
-  k.box([cx - 1, cy, cz - 1], [cx + 1, cy, cz + 1], 'S').set(camp, 'd');
+  k.box([cx - 1, cy, cz - 1], [cx + 1, cy, cz + 1], 'S').set(camp, 'c');
   k.box([cx - 1, cy + 1, cz - 4], [cx, cy + 1, cz - 3], 'S').set([cx, cy + 2, cz - 3], 'S');
   const words: WorkCell = [cx + 1, cy + 2, cz + 3];
   const sketch: WorkCell = [cx + 1, cy + 2, cz - 3];
@@ -79,6 +81,7 @@ function drawSeat(): WorksPlan {
   return k
     .mark('words', words)
     .mark('sketch', sketch)
+    .mark('top-words', small)
     .mark('camp', [cx, cy + 1, cz])
     .mark('top', [SEAT_X, top + 1, SEAT_Z])
     .mark('tower', [SEAT_X - 1, SEAT_Y + 1, SEAT_Z - 1], [SEAT_X + 1, top + 2, SEAT_Z + 1]);

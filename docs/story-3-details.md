@@ -92,7 +92,7 @@ Both are for triggers, signs, appearing blocks and sleep rules; `checkStory` and
 flag `sleep.part-said`; `sleep.full`, every time). Without the rule a night heals nothing, as in the adventure.
 
 **The refusal.** `result.rest` is `'dark'` when the story has `sleep` and a cell where a Murkling can stand is within `SLEEP_DARK_STEPS` walked
-steps of the fire (`CreatureSim.darkNearFire` → `DarkPack.nearFire`; the fire may lie outside the area's box), or the grid of an active area there is not whole. `'danger'` goes first. The
+steps of the fire (`CreatureSim.darkPlaceNear` → `DarkPack.nearFire`; the fire may lie outside the area's box), or the grid of an active area there is not whole. `'danger'` goes first. The
 fire is bound all the same, the notice `sleep.dark` says why. It asks for places, not for creatures. Where a small render
 distance never loads the whole area, any dark cell of it within those steps refuses; the chunks round the fire must be lit. In an `onFoot` area a block just set under a player
 is nobody's ground until the next grid is whole (a few ticks).
@@ -181,7 +181,7 @@ fuel (it also sets the old hint's flag), and a bowl at `near.at` that nobody use
 
 ## Places 1: the story `story-3`, the shore, the Brow, the Stone Seat (H7)
 
-**The story** (`src/story/story3/story3.ts`, unlisted, seed 1346, start time 0.3, rooms allowed; lab scenario `story-3`): the Works of the trial (`works.ts`, `outside.ts`; the gate without the
+**The story** (`src/story/story3/story3.ts`, listed since H13, seed 1346, start time 0.3, rooms allowed; lab scenario `story-3`): the Works of the trial (`works.ts`, `outside.ts`; the gate without the
 trial's own slate: `FULL_WAYGATE_PLACEMENT`) and, drawn in world cells, the places below. The book ends with the yard door until H8.
 
 - **Ids:** chapter n is 1000 + n, its k-th task 1000 + 100 n + k (`CHAPTER`, `TASK` in `book.ts`): a later chapter moves none.
@@ -301,3 +301,17 @@ a place of the first half; one player alone takes two minutes.
 - **`walkTo`'s option `towards`** (`src/bot/walk.ts`) looks towards the goal first: far ways are found many times faster and may be a few steps longer. `Bot.shuns`: cells a player goes round.
 - **Stuck** (a pit, a wall): it gets out and tries again, at most three times a goal; the table counts it. A number above 0.1 a run means a fault of the player or a trap in the land.
 - Tests: `half.slow.test.ts` (two runs a player and a pair), `halfReport.test.ts`, `skimmer.test.ts`.
+
+## Mended after the first players (H13)
+
+Agents who knew nothing played the first half by pictures (`scripts/playerEyes.mjs`, `docs/trial-details.md`); what they stumbled over is pinned in `relay.test.ts`.
+
+- **Only in the full story** (`drawWorks(true)`; the trial's drawing and texts stay): the tower's pale steps, the stone under its last turn, its slits at each turn and the pale frame of the way out (`towerByDay`); the words of the two
+  slates of the count once `yard.open` is set (`whenSolved` in `voicesHalf1.ts`); the about text of task 1201 and hints 1 and 2 of task 1301 (`book.ts`).
+- **The roof says how far it is:** `roof-half`, `roof-nearly` (`STORY3_ROOF_HALF`, `STORY3_ROOF_NEARLY` covered cells) and the `say` of `home-roof`.
+- **Under the eighth stone** a protected cut stone (`stones.under-words`) tells who digs straight down that the stair starts under the slab beside it.
+- **Warm ovens** have a lamp behind their glass (`drawWork`), else the glass is as brown by day as a cold one.
+- **Rules:** `StoryRules.quietProtected` (no "Needs a pickaxe" at a block a protected area keeps), `SleepRules.says.danger` and `.day` (why a fire gives no rest). Absent: as in the adventure.
+- **Steps of planks lead out of the Old Cut** (`STEPS`, `oldCut.ts`), and the natural ditch at the foot of the back wall, in protected ground, is filled (`wallFoot.ts`).
+- **The refusing fire names a place** (`result.dark`, `DarkSpot`): of the dark places within `SLEEP_DARK_STEPS` the one nearest to `SLEEP_TORCH_STEPS` (8) from the fire, as one of eight sides and whole steps. The code `sleep.dark.<side>.<steps>.<sides>[.up|.down]` (`tells.ts`) carries it to a guest; the words are
+  `SleepRules.says.darkAt` (with the number of the eight sides that have such a place), else `.dark` (just after loading, while the ground is not known yet). Naming the nearest place instead wasted torches beside the fire (eleven and no sleep; now seven, `night.test.ts`). A guest's screen also learns `day`.

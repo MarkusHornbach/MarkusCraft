@@ -116,6 +116,12 @@ describe('the Old Cut (AC9.2, AC9.3)', () => {
       }
   });
 
+  it('H13: the plank steps lead from the floor to the land without a block laid', () => {
+    expect(blocksToLand(floor)).toBe(0);
+    const from = landMarker('cut.store').from;
+    expect(blocksToLand([from[0] - 3, from[1], from[2] + 2])).toBe(0);
+  });
+
   it('AC9.3: ten blocks of any kind lead out of it, and a pickaxe alone from every cell', () => {
     expect(blocksToLand(floor)).toBeLessThanOrEqual(10);
     for (const cell of standing()) expect(dugFrom(cell, onLand), String(cell)).toBe(true);

@@ -156,7 +156,11 @@ export class Keeper extends Wanderer {
     for (const flag of [VAULT_OPEN, KEY_FOUND]) expect(flags.has(flag), flag).toBe(true);
     for (const id of [TASK.vault, TASK.key]) expect(progress.done).toContain(id);
     expect([bot.count(Item.TOR_KEY), bot.count(Block.EMBERGLASS)]).toEqual([1, 0]);
-    expect(bot.said.filter((t) => t === 'The vault does not answer.')).toHaveLength(this.silent);
+    expect(
+      bot.said.filter(
+        (t) => t === 'The vault does not answer. The levers do not tell the truth yet.',
+      ),
+    ).toHaveLength(this.silent);
     // The storybook's table: level 5 with the key.
     expect(bot.session.record.xp).toBeGreaterThanOrEqual(POINTS_AT_KEY);
     expect(levelOf(bot.session.record.xp, this.tables)).toBe(5);

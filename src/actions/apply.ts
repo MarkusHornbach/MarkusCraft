@@ -25,7 +25,15 @@ import {
 import { healOf } from '../hunting/food';
 import { allowedCount, foodAllowed, foodCount } from '../hunting/foodLimit';
 import { FRESH_VITALS, type Vitals } from '../health/vitals';
-import { type FireOutcome, type RestOutcome, inDanger, isNight } from '../health/rest';
+import {
+  type DarkNear,
+  type DarkSpot,
+  type FireOutcome,
+  type RestOutcome,
+  darkSpot,
+  inDanger,
+  isNight,
+} from '../health/rest';
 import { breakTimeMs, dropOf } from '../items/hardness';
 import { type BlockReader, breakResult, leftBehind } from '../player/interaction';
 import { playerIntersectsBlock } from '../player/physics';
@@ -180,10 +188,10 @@ export interface ActionContext {
   /** Whether a hostile creature targets the acting player (Camp 1b): no rest then. */
   targeted?: boolean;
   /**
-   * Story 3 H3: whether a Murkling could stand too near a fire for a sleep; only the sessions
+   * Story 3 H3: whether (H13: and where) a Murkling could stand too near a fire for a sleep; only the sessions
    * build it, in a story with `sleep` rules. Asked at most once per `rest`.
    */
-  darkNear?: (x: number, y: number, z: number) => boolean;
+  darkNear?: (x: number, y: number, z: number) => DarkNear;
   /** Story 3 H4: whether no fire here lets anybody rest: the home's bowl is cold since midnight. */
   coldFire?: (x: number, y: number, z: number) => boolean;
   /**
@@ -248,6 +256,8 @@ export type ActionResult =
       foodLeft?: true;
       /** `rest` (Camp 1b): what the use of the campfire did besides binding the point. */
       rest?: RestOutcome;
+      /** `rest` refused as `dark` (Story 3 H13): the dark place that wants a torch, if known. */
+      dark?: DarkSpot;
       /** `rest` with a story's fuel in the hand (Trial 1c): what feeding the fire did. */
       fire?: FireOutcome;
       /** `place` (Story 3 H4): the block was not set but fed to the story's cell. */
@@ -792,6 +802,7 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
       const fuel = ctx.mode === 'gathering' ? ctx.rules?.fire?.fuel : undefined;
       if (fuel !== undefined && heldItem(ctx.record) === fuel) return feed(ctx, player, nowMs);
       let rest: RestOutcome = 'day';
+      let near: DarkNear = false;
       if (ctx.time !== undefined && isNight(ctx.time)) {
         // Creative has no health and no danger.
         // Story 3 H4: what has to be done comes first, whatever else is in the way.
@@ -800,11 +811,14 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
           !cold &&
           ctx.mode === 'gathering' &&
           inDanger(ctx.vitals ?? FRESH_VITALS, nowMs, ctx.targeted === true);
-        const dark =
-          !cold && !danger && ctx.mode === 'gathering' && ctx.darkNear?.(x, y, z) === true;
-        rest = cold ? 'cold' : danger ? 'danger' : dark ? 'dark' : 'resting';
+        if (!cold && !danger && ctx.mode === 'gathering') near = ctx.darkNear?.(x, y, z) ?? false;
+        rest = cold ? 'cold' : danger ? 'danger' : near !== false ? 'dark' : 'resting';
       }
-      return { ok: true, blocks: [], player, notices: [], rest };
+      const dark =
+        typeof near === 'boolean'
+          ? {}
+          : { dark: darkSpot(near.at[0] - x, near.at[1] - y, near.at[2] - z, near.sides) };
+      return { ok: true, blocks: [], player, notices: [], rest, ...dark };
     }
     case 'hint': {
       // Guide 1a: story worlds only; the session's story runner sets the flag.

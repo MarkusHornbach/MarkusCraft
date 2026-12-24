@@ -7,8 +7,8 @@ import type { PeerEvent } from './HostSession';
 
 const NIGHT = 0.7;
 
-async function room(guests: number, mode: 'creative' | 'gathering' = 'gathering') {
-  const rig = new Rig({ mode, time: NIGHT, frozen: true, timeouts: false });
+async function room(guests: number, mode: 'creative' | 'gathering' = 'gathering', time = NIGHT) {
+  const rig = new Rig({ mode, time, frozen: true, timeouts: false });
   // A campfire on firm ground beside the host's feet.
   const fx = Math.floor(rig.hostPose.x) + 1;
   const fy = Math.floor(rig.hostPose.y);
@@ -113,6 +113,17 @@ describe('what ends a rest and what refuses it (AC2.3)', () => {
     expect(rig.host.restingIds()).toEqual([b.client.selfId]);
     rig.host.damage(b.client.selfId ?? -1, { cause: 'creature', amount: 1 });
     expect(rig.host.restingIds()).toEqual([]);
+  });
+
+  it('by day the guest learns that it is too early (Story 3 H13); the point is bound', async () => {
+    const { rig, gs, rest, cell } = await room(1, 'gathering', 0.3);
+    const [a] = gs;
+    a.client.submit(rest);
+    await rig.run(200);
+    const answer = a.answers.at(-1);
+    expect(answer?.result.ok && answer.result.rest).toBe('day');
+    expect(rig.host.restingIds()).toEqual([]);
+    expect(a.client.record.respawn).toEqual([...cell]);
   });
 
   it('is refused into danger within 10 s of a hit; the point is bound all the same', async () => {

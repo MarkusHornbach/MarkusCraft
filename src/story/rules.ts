@@ -1,6 +1,7 @@
 // Story rules (Trial 1): the numbers a story sets for the player's body, as plain data.
 import type { HostileRules } from '../enemies/hostile';
-import type { HelpText } from '../text/text';
+import type { DarkSpot } from '../health/rest';
+import type { HelpFn, HelpText } from '../text/text';
 import type { Condition } from './conditions';
 import type { LessonRow } from './lessons';
 
@@ -68,8 +69,13 @@ export interface SleepRules {
     readonly part: HelpText;
     readonly full?: HelpText;
     readonly dark: HelpText;
+    /** Story 3 H13: the same where the fire can name the dark place that wants a torch. */
+    readonly darkAt?: HelpFn<[spot: DarkSpot]>;
     readonly midnight?: HelpText;
     readonly cold?: HelpText;
+    /** Story 3 H13: why a fire gives no rest now: an enemy is after the player, or it is still day. */
+    readonly danger?: HelpText;
+    readonly day?: HelpText;
   };
 }
 
@@ -87,6 +93,11 @@ export interface StoryRules {
    * camp and is whole (ms; default `HOSTILE_STUCK_MS` with the adventure's looser rule).
    */
   readonly stuckMs?: number;
+  /**
+   * Story 3 H13: no "Needs a pickaxe" at a block that a protected area keeps anyway; it read as
+   * "a better tool would do it". Absent: as in the adventure.
+   */
+  readonly quietProtected?: true;
   /** Trial 1c: full health grows by this per level beyond the first and is filled at a level-up. */
   readonly healthPerLevel?: number;
   /** Trial 1c: campfires that heal when fed (default: a campfire only rests). */

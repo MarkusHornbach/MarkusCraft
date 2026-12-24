@@ -108,6 +108,7 @@ const LAND = {
     ['seat-steps', [106, 51, -42], [109, 58, -48]],
     ['wood-edge', [-20, 0, -30], [-27, 58, -43]],
     ['gate-full-story', [119, 52, 59], [125, 53.6, 59]],
+    ['shore-bowl', [-9, 51, 14], [-9, 50.5, 10]],
     ['oak-entry', [20, 67, -43], [20, 70, -54]],
     ['oak-door', [20, 67, -46], [20, 68.5, -52]],
     ['oak-stone', [22, 67, -40], [23, 68.3, -42]],
@@ -130,6 +131,8 @@ const LAND = {
     ['cut-ledge', [241, 0, 98], [254, 40, 92]],
     ['cut-floor', [246, 38, 97], [255, 39, 94]],
     ['cut-floor-up', [250, 38, 95], [240, 52, 88]],
+    ['cut-steps', [253, 38, 95], [240, 44, 93]],
+    ['wall-foot', [203, 53, 38], [199, 51, 46]],
     ['cut-store', [255, 38, 96], [258, 39, 93]],
     ['thorn-way', [-137, 0, 146], [-159, 66, 130]],
     ['thorn-entry', [-158, 62, 138], [-160, 63, 129]],
@@ -139,6 +142,9 @@ const LAND = {
     ['yard-far-over', [184, 52, 64], [179, 55, 39]],
     ['yard-far-house', [181, 52, 62], [190, 54, 59]],
     ['yard-far-back', [196, 52, 52], [181, 54, 53]],
+    ['tower-turn', [165, 41, 57], [165, 40, 61]],
+    ['tower-low', [165, 38, 60], [163, 36, 61]],
+    ['tower-foot', [163, 35, 60], [163, 36.4, 64]],
     ['work-wood', [183, 52, 58], [179, 53, 58]],
     ['work-clay', [185, 52, 44], [185, 53, 39]],
     ['work-stone', [190, 52, 46], [195, 53, 46]],
@@ -174,7 +180,7 @@ const FAR = {
     ['far-seat-to-brow', [108, 63, -48], [55, 64, 11]],
     ['far-seat-from-far', [80, 0, -30], [109, 58, -48]],
     ['far-brow-to-oak', [52, 64, 8], [20, 74, -54]],
-    ['far-door-to-crane', [185, 0, 79], [246, 64, 82]],
+    ['far-door-to-crane', [186, 0, 79], [246, 64, 82]],
     ['far-hole', [195, 52, 59], [243, 52.6, 59]],
     ['far-path', [203, 0, 59], [243, 51, 59]],
     ['far-thorn', [-110, 0, 150], [-159, 74, 130]],
@@ -193,12 +199,10 @@ async function group(lab, views, origin = GATE, far = false) {
   if (wanted.length === 0) return;
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  // Test mode ignores the settings and draws 4 chunks: far views run the page as a player opens it.
-  if (far) await page.goto(`http://localhost:4173/?lab=${lab}`);
-  else await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1`);
-  if (far) await page.locator('.play-button:visible').click({ timeout: 60_000 });
+  // Test mode draws 4 chunks unless told otherwise.
+  await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1${far ? '&view=8' : ''}`);
   await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
-  if (!far) await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await page.evaluate((t) => window.__mc.setTime(t), TIME);
   for (const [name, from, to, first, blocks] of views) {
     if (first === 'fed' && !page.fed) page.fed = await page.evaluate(feedBowl, LOG);

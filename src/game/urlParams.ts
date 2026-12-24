@@ -11,7 +11,13 @@ import {
   isTreeDensity,
 } from '../world/generation/worldOptions';
 import { roomClockParam, type RoomClockMode } from './roomClock';
-import { ANIMALS_MAX, CREATURE_CAP, START_TIME_OF_DAY } from './config';
+import {
+  ANIMALS_MAX,
+  CREATURE_CAP,
+  RENDER_DISTANCE_MAX,
+  RENDER_DISTANCE_MIN,
+  START_TIME_OF_DAY,
+} from './config';
 
 export interface GameParams {
   seed: number;
@@ -81,6 +87,14 @@ export interface GameParams {
    * as given (at most 64 characters): an unknown id makes the page fail.
    */
   story: string | null;
+  /** With `test`: `view=<chunks>`, the render distance of the page; null: test mode's own. */
+  view: number | null;
+}
+
+/** `view=<chunks>`: the render distance of a `test=1` page (pictures of far places), or null. */
+function viewParam(text: string | null): number | null {
+  if (text === null || !/^\d+$/.test(text)) return null;
+  return Math.min(RENDER_DISTANCE_MAX, Math.max(RENDER_DISTANCE_MIN, Number(text)));
 }
 
 /** Parses the query string. `randomSeed` supplies the seed when the URL has none. */
@@ -134,6 +148,7 @@ export function parseParams(search: string, randomSeed: () => number): GameParam
     radar: query.get('radar') === '1',
     health: healthParam(query.get('health'), offByDefault),
     lab,
+    view: viewParam(query.get('view')),
     story: storyText === null ? null : storyText.trim().slice(0, 64),
   };
 }

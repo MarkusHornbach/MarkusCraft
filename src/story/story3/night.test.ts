@@ -1,23 +1,26 @@
 // Story 3 H11: the night at home on the real ground, when it begins, how it ends, and that the second half can follow.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { SIDES, darkSpot, sideOf } from '../../health/rest';
 import type { PlayerRecord } from '../../actions/playerRecord';
 import { HOME_FIRST_MURKLINGS, HOME_MURKLINGS, MIDNIGHT_TIME } from '../../game/config';
 import { EMPTY_PROGRESS, type WorldProgress, openChapter } from '../../progress/progress';
 import { decodeWorld, encodeChunks, encodeMeta } from '../../save/saveFormat';
 import { EVENING_FLAGS, LOWFIRE_GROUND } from '../../testing/homeGround';
-import { restAllowed, torchCell } from '../../testing/homeRun';
+import { darkNearBowl, restAllowed, torchCell } from '../../testing/homeRun';
 import type { HomeSite } from '../../testing/homeGround';
 import { landWorld, shoreRig } from '../../testing/landSite';
 import { sampleMeta } from '../../testing/sampleWorld';
 import { Block } from '../../world/blocks';
 import { darkAreasOf } from '../dark';
-import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG } from '../flags';
+import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG, isFlagName } from '../flags';
+import { isTellCode, tellOf, tellsOfResult } from '../tells';
 import { MIDNIGHT } from '../midnight';
 import { type Story, storyTables } from '../story';
 import { CHAPTER, TASK } from './book';
 import { KEY_FOUND } from './eightStones';
 import { HOME_HAUNTED, HOME_SLEPT } from './night';
 import { STORY_3 } from './story3';
+import { STORY_3_TRIAL } from './trial';
 
 const G = LOWFIRE_GROUND;
 const [BX, BY, BZ] = G.bowl;
@@ -60,12 +63,79 @@ describe('AC11.1: the light a rest at home asks for, on the real ground with the
     expect(allowed(G.ring)).toBe(true);
   });
 
+  it('H13: who sets a torch where the fire says is asleep after ten at most', () => {
+    const cells: (readonly [number, number, number])[] = [];
+    const told: string[] = [];
+    const sides: number[] = [];
+    for (;;) {
+      const near = darkNearBowl(G, site);
+      if (near === false || told.length > 10) break;
+      if (near === true) throw new Error('the fire cannot name the place');
+      const spot = darkSpot(near.at[0] - BX, near.at[1] - BY, near.at[2] - BZ, near.sides);
+      // Open ground, higher or lower, is neither a loft nor a cellar.
+      expect(spot.level, told.join()).toBeUndefined();
+      told.push(`${spot.side} ${spot.steps} (${spot.sides})`);
+      sides.push(spot.sides);
+      // The player walks so many steps to that side and sets a torch.
+      const turn = (SIDES.indexOf(spot.side) * Math.PI) / 4;
+      const d = [Math.sin(turn) * spot.steps, -Math.cos(turn) * spot.steps].map(Math.round);
+      const c = torchCell(G, site.world, [d[0], d[1]]);
+      cells.push(c);
+      site.world.setBlock(...c, Block.TORCH);
+    }
+    console.log(`H13: the fire named ${told.join(', ')}`);
+    for (const c of cells) site.world.setBlock(...c, Block.AIR);
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.length).toBeLessThanOrEqual(10);
+    // The count goes down to the last one, so the player sees an end.
+    expect(sides).toEqual([...sides].sort((a, b) => b - a));
+  });
+
   it('Merrin’s emberglass is a light too: four of it take the place of four torches', () => {
     const cells = [1, 3, 5, 7].map((i) => torchCell(G, site.world, G.ring[i]));
     for (const c of cells) site.world.setBlock(...c, Block.EMBERGLASS);
     expect(allowed([0, 2, 4, 6].map((i) => G.ring[i]))).toBe(true);
     for (const c of cells) site.world.setBlock(...c, Block.AIR);
     expect(site.world.verifyLight()).toBe(0);
+  });
+});
+
+describe('H13: the words of a fire that names a dark place', () => {
+  it('one code for a side and a distance, the same alone and in a room', () => {
+    const [code, ...more] = tellsOfResult({ rest: 'dark', dark: darkSpot(6, 1, -5, 3) });
+    expect([code, more]).toEqual(['sleep.dark.ne.8.3', []]);
+    expect(isTellCode(code) && isFlagName(code)).toBe(true);
+    expect(tellOf(code)).toMatchObject({ place: 'notice' });
+    expect(tellOf(code).text(STORY_3.rules)).toEqual({
+      en: 'Too dark 8 steps north-east of the fire. Set a torch there. Dark sides: 3.',
+      de: 'Eine Fackel fehlt 8 Schritte nordöstlich vom Feuer. Dunkle Seiten: 3.',
+    });
+    // A dark cellar or loft is not looked for on the lawn.
+    const below = tellsOfResult({ rest: 'dark', dark: darkSpot(8, -4, 0, 1) })[0];
+    expect(below).toBe('sleep.dark.e.8.1.down');
+    expect(tellOf(below).text(STORY_3.rules)).toEqual({
+      en: 'Too dark below, 8 steps east of the fire. Set a torch. Dark sides: 1.',
+      de: 'Unten fehlt eine Fackel, 8 Schritte östlich vom Feuer. Dunkle Seiten: 1.',
+    });
+    expect(darkSpot(0, 3, 5, 1).level).toBe('up');
+    expect(darkSpot(0, -2, 5, 1).level).toBeUndefined();
+    // A story without the words says what it said before; a place not known has the plain code.
+    expect(tellOf(code).text(STORY_3_TRIAL.rules)).toBe(STORY_3_TRIAL.rules?.sleep?.says.dark);
+    expect(tellsOfResult({ rest: 'dark' })).toEqual(['sleep.dark']);
+    for (const bad of [
+      'sleep.dark.x.8.1',
+      'sleep.dark.n.0.1',
+      'sleep.dark.n.100.1',
+      'sleep.dark.n.8',
+      'sleep.dark.n.8.1.in',
+    ])
+      expect(isTellCode(bad)).toBe(false);
+  });
+
+  it('names the eight sides as the compass has them', () => {
+    const at = (dx: number, dz: number) => sideOf(dx, dz);
+    expect([at(0, -9), at(9, 0), at(0, 9), at(-9, 0)]).toEqual(['n', 'e', 's', 'w']);
+    expect([at(5, -5), at(5, 5), at(-5, 5), at(-5, -5)]).toEqual(['ne', 'se', 'sw', 'nw']);
   });
 });
 

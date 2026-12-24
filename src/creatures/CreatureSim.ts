@@ -1,5 +1,6 @@
 // The creature simulation: camps near players wake and fill, the rest sleep; a fixed pool.
 import type { Attacker } from '../health/health';
+import type { DarkNear } from '../health/rest';
 import {
   CAMP_SLEEP_RADIUS,
   CAMP_WAKE_RADIUS,
@@ -178,7 +179,7 @@ export class CreatureSim {
    * tick; the sim's owner hands them to its session's `damage` after the tick.
    */
   readonly strikes = new StrikeList();
-  /** The world of the last step (`darkNearFire` asks between steps). */
+  /** The world of the last step (`darkPlaceNear` asks between steps). */
   private world: CreatureWorld | null = null;
   /**
    * No hostile camp wakes while this is set, and awake ones sleep (a room before 9D2:
@@ -596,10 +597,18 @@ export class CreatureSim {
    * for a Murkling within `steps` walked steps of it, or does not know its cells yet.
    */
   darkNearFire(x: number, y: number, z: number, steps: number): boolean {
+    return this.darkPlaceNear(x, y, z, steps) !== false;
+  }
+
+  /** The same, and where (H13): a place of the first area's, or `true` while it is not known. */
+  darkPlaceNear(x: number, y: number, z: number, steps: number): DarkNear {
     if (this.hostileOff) return false;
-    return this.darkAreas.some(
-      (e) => this.isOut(e) && e.pack?.nearFire(x, y, z, steps, this.world, this.day) === true,
-    );
+    for (const e of this.darkAreas) {
+      if (!this.isOut(e)) continue;
+      const near = e.pack?.nearFire(x, y, z, steps, this.world, this.day) ?? false;
+      if (near !== false) return near;
+    }
+    return false;
   }
 
   /** Story 3 H3: a dark area of the night has nobody and reads nothing by day. */

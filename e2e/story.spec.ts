@@ -118,7 +118,7 @@ test('AC1.9, Story rooms AC2.2: "New story world", a flag kept by the store, the
     // Story 2b: the second story, unlisted (the public view is unchanged).
     'The Lights of Wenmoor',
     'The Old Works (trial)',
-    // Story 3 H7: the full third story, unlisted until its first half is played.
+    // Story 3 H7: the full third story, listed since H13.
     'The Second Hand',
   ]);
   await page.locator('.world-story-choice[data-story="kit-flags"]').click();

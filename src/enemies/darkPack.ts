@@ -14,6 +14,7 @@ import {
   MURKLING_STRIKE_DY,
   MURKLING_WAIT_GAP,
   MURKLING_WINDUP_MS,
+  SLEEP_TORCH_STEPS,
   SPRINT_SPEED,
 } from '../game/config';
 import {
@@ -24,6 +25,7 @@ import {
   planar,
 } from '../creatures/brain';
 import { type CreatureWorld, isStandingCell, stepCreature } from '../creatures/creaturePhysics';
+import { type DarkNear, type Side, sideOf } from '../health/rest';
 import type { MidnightHold } from '../story/midnight';
 import { type CreatureGround, feetInGround, groundsMeet } from '../creatures/ground';
 import { DarkGrid, NO_WAY } from './darkGrid';
@@ -179,7 +181,8 @@ export class DarkPack {
    * Story 3 H3: whether nobody may sleep at a fire: a place of a Murkling's within `steps`
    * walked steps of it, or not known yet. The fire may lie outside the area's box. Where the
    * whole area is not loaded (a small render distance) the grid never gets whole: then the light
-   * round the fire decides, and any dark cell of the area counts.
+   * round the fire decides, and any dark cell of the area counts. The answer names a place
+   * (H13), so that the fire can tell the player where a light is missing.
    */
   nearFire(
     x: number,
@@ -188,7 +191,7 @@ export class DarkPack {
     steps: number,
     world: CreatureWorld | null,
     day: boolean,
-  ): boolean {
+  ): DarkNear {
     const g = this.grid;
     if (x < g.x0 - steps || x >= g.x0 + g.sx + steps) return false;
     if (y < g.y0 - steps || y >= g.y0 + g.sy + steps) return false;
@@ -213,7 +216,10 @@ export class DarkPack {
     );
   }
 
-  /** The walk from a fire (a block), through light or dark, by the steps a Murkling can take. */
+  /**
+   * The walk from a fire (a block), through light or dark, by the steps a Murkling can take. Of the
+   * places met it names the one about `SLEEP_TORCH_STEPS` from the fire: a torch there lights most.
+   */
   private placeWithin(
     fx: number,
     fy: number,
@@ -221,8 +227,11 @@ export class DarkPack {
     steps: number,
     land: CreatureWorld,
     place: (x: number, y: number, z: number) => boolean,
-  ): boolean {
+  ): DarkNear {
     const met = new Set<string>();
+    const dark = new Set<Side>();
+    let best: Cell | null = null;
+    let off = Infinity;
     let edge: Cell[] = [];
     const go = (x: number, y: number, z: number, to: Cell[]): boolean => {
       if (!isStandingCell(land, x, y, z, 1)) return false;
@@ -237,7 +246,14 @@ export class DarkPack {
     for (let n = 1; n <= steps && edge.length > 0; n++) {
       const next: Cell[] = [];
       for (const [x, y, z] of edge) {
-        if (place(x, y, z)) return true;
+        if (place(x, y, z)) {
+          dark.add(sideOf(x - fx, z - fz));
+          const d = Math.abs(planar(x - fx, z - fz) - SLEEP_TORCH_STEPS);
+          if (d < off) {
+            off = d;
+            best = [x, y, z];
+          }
+        }
         for (const [dx, dz] of BESIDE) {
           if (go(x + dx, y, z + dz, next)) continue;
           if (!land.isSolidAt(x, y + 1, z) && go(x + dx, y + 1, z + dz, next)) continue;
@@ -246,7 +262,7 @@ export class DarkPack {
       }
       edge = next;
     }
-    return false;
+    return best ? { at: best, sides: dark.size } : false;
   }
 
   /** Creatures the area can hold now: none without room for the distance from the light. */

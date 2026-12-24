@@ -1236,6 +1236,10 @@ export const DARK_EDGE_MIN = 12;
 export const STORY3_SLEEP_PART = 0.5;
 /** Story 3 H3: a fire lets nobody sleep with a Murkling's place within so many walked steps. */
 export const SLEEP_DARK_STEPS = 12;
+/** H13: a refusing fire names the dark place nearest to this distance: a torch there lights most. */
+export const SLEEP_TORCH_STEPS = 8;
+/** H13: so many blocks over or under the fire the notice says above or below; the open land by the home is up to 2 higher. */
+export const SLEEP_DARK_LEVEL = 3;
 /** Story 3 H4: whether the first sleep at home ends at midnight, once; false: it lasts till morning. */
 export const MIDNIGHT_ON = true;
 /** The time of day it ends at (0.5 is sunset, 1 sunrise). A rest begun later wakes at once … */
@@ -1261,6 +1265,9 @@ export const LEVER_REST_MS = 300;
 export const STORY3_HOME_RADIUS = 12;
 /** The old house has its roof when so many of its 30 floor cells have a block over them … */
 export const STORY3_ROOF_CELLS = 27;
+/** H13: at so many covered cells a notice says that half, or nearly all, of the roof is there. */
+export const STORY3_ROOF_HALF = 16;
+export const STORY3_ROOF_NEARLY = 24;
 /** … at most this many cells up. */
 export const STORY3_ROOF_UP = 8;
 /** Murklings awake round the home by night, once somebody slept there (midnight holds them to fewer) … */

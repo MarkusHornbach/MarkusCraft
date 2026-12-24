@@ -14,6 +14,7 @@ import {
   WORLD_NAME_MAX,
   germanMax,
 } from '../game/config';
+import { SIDES, farSpots } from '../health/rest';
 import { firstSentence, guideTextProblem } from '../progress/guideText';
 import { type HelpLines, type HelpText, type Text } from '../text/text';
 import type { SignVariant } from './signs';
@@ -74,6 +75,16 @@ export function storyTexts(story: Story): StoryText[] {
   add('rules sleep dark', sleep?.says.dark, say);
   add('rules sleep midnight', sleep?.says.midnight, say);
   add('rules sleep cold', sleep?.says.cold, say);
+  add('rules sleep danger', sleep?.says.danger, say);
+  add('rules sleep day', sleep?.says.day, say);
+  const at = sleep?.says.darkAt;
+  for (const side of at ? SIDES : [])
+    for (const spot of farSpots(side))
+      add(
+        `rules sleep darkAt ${side} ${spot.level ?? 'level'}`,
+        at && { en: at.en(spot), de: at.de(spot) },
+        say,
+      );
   for (const chapter of story.book.chapters) {
     add(`chapter ${chapter.id} title`, chapter.title, STORY_TITLE_MAX_DE);
     add(`chapter ${chapter.id} intro`, chapter.intro, germanMax(GUIDE_LONG_MAX));

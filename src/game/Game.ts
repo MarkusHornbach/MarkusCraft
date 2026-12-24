@@ -212,7 +212,7 @@ import {
   type MapDev,
 } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
-import { AreaIndex } from '../story/areas';
+import { AreaIndex, type CellEdit } from '../story/areas';
 import { SIGN_NOTHING, SignIndex, type SignView } from '../story/signs';
 import { inBox, outlinedAreas } from '../story/areas';
 import { layersOf } from '../story/mapLayers';
@@ -359,7 +359,7 @@ type GameSession = Session & {
   /** Story worlds alone (Story 3 H3): the test tool set blocks past the session. */
   noteEdits?: (cells: readonly { x: number; y: number; z: number }[]) => void;
   /** Story worlds (Kit 1b; rooms: for the screen only): whether a cell is protected now. */
-  protectedAt?: (x: number, y: number, z: number) => boolean;
+  protectedAt?: (x: number, y: number, z: number, edit?: CellEdit) => boolean;
   /** Single-player only: regeneration on the simulation clock (Phase 9 part B). */
   noteTime?: (nowMs: number) => void;
   /** Single-player only: the lab's "Invulnerable" (Lab 1b). */
@@ -458,6 +458,11 @@ const TEXT_NEEDS_SUPPORT: HelpText = {
 };
 /** Kit 1b: a refused edit in a protected area, and the notice on entering one. */
 const TEXT_PROTECTED: HelpText = { en: 'This place is protected', de: 'Dieser Ort ist geschützt' };
+/** Story 3 H13: the bowl's own hint says "Put in a log", but the hand holds something else. */
+const TEXT_HOLD_LOG: HelpText = {
+  en: 'Hold a log in your hand',
+  de: 'Nimm einen Stamm in die Hand',
+};
 const TEXT_PROTECTED_AREA: HelpText = { en: 'Protected area', de: 'Geschütztes Gebiet' };
 /** Story 3 H5: a story's keepsake on the bin. */
 const TEXT_KEEPSAKE: HelpText = {
@@ -812,6 +817,7 @@ export class Game {
   private supportUntilMs = -1;
   /** Kit 1b: "This place is protected" until then. */
   private protectedUntilMs = -1;
+  private protectedText = TEXT_PROTECTED;
   /** Kit 1b: whether the feet stood in a protected area at the last step (notice per entry). */
   private inProtected = false;
   /** The item in the furnace: its recipe and the action time the progress bar started. */
@@ -860,7 +866,7 @@ export class Game {
     });
     // Test mode ignores stored settings so results do not depend on the browser profile.
     this.settings = params.test
-      ? { ...DEFAULT_SETTINGS, renderDistance: TEST_RENDER_DISTANCE }
+      ? { ...DEFAULT_SETTINGS, renderDistance: params.view ?? TEST_RENDER_DISTANCE }
       : loadSettings(browserStorage());
     this.renderer.setFov(this.settings.fov);
     this.renderer.setBrightness(this.settings.brightness);
@@ -3881,6 +3887,8 @@ export class Game {
       result.reason === 'protected'
     ) {
       this.protectedUntilMs = this.nowMs() + NOTICE_MS;
+      const wantsLog = action.kind === 'place' && this.takesLog([action.x, action.y, action.z]);
+      this.protectedText = wantsLog ? TEXT_HOLD_LOG : TEXT_PROTECTED;
     }
     if (action.kind === 'place' && !result.ok && result.reason === 'support') {
       this.supportUntilMs = this.nowMs() + NOTICE_MS;
@@ -3908,7 +3916,10 @@ export class Game {
     }
     // Trial 1c: with the story's fuel in the hand the session tells what the fire did.
     if (result.fire || result.rest === 'dark' || result.rest === 'cold') return;
-    if (result.rest === 'danger') this.sayCamp(tHelp(TEXT_REST_DANGER));
+    const says = this.story?.rules?.sleep?.says;
+    if (result.rest === 'danger') this.sayCamp(tHelp(says?.danger ?? TEXT_REST_DANGER));
+    // Story 3 H13: who rests too early is told each time why nothing happens.
+    else if (result.rest === 'day' && says?.day) this.sayCamp(tHelp(says.day));
     // A rest that went on says so itself (the night skip, or the room's rest line).
     else if (result.player !== null && result.rest !== 'resting')
       this.sayCamp(tHelp(TEXT_RESPAWN_SET));
@@ -4758,7 +4769,7 @@ export class Game {
         : now <= this.notEmptyUntilMs
           ? tHelp(TEXT_CHEST_NOT_EMPTY)
           : now <= this.protectedUntilMs
-            ? tHelp(TEXT_PROTECTED)
+            ? tHelp(this.protectedText)
             : now <= this.supportUntilMs
               ? tHelp(TEXT_NEEDS_SUPPORT)
               : now <= this.lockedUntilMs
@@ -5032,6 +5043,14 @@ export class Game {
     if (!target || this.gameMode !== 'gathering') return null;
     const needed = missingTool(target.id, heldItem(this.session.record));
     if (!needed) return null;
+    if (this.story?.rules?.quietProtected) {
+      const edit = { kind: 'take', block: target.id } as const;
+      const session = this.session as GameSession;
+      if (session.protectedAt?.(target.x, target.y, target.z, edit)) return null;
+      // A place the map hides gives itself away no more here: the one stone that may be dug.
+      const areas = this.storyAreas?.areaAt(target.x, target.y, target.z) ?? [];
+      if (areas.some((area) => area.offMap !== undefined)) return null;
+    }
     return needed.tier > 1 ? tHelp(TEXT_NEEDS_STONE_PICKAXE) : tHelp(TEXT_NEEDS_PICKAXE);
   }
 

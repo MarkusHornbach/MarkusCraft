@@ -37,7 +37,6 @@ type At = readonly [number, number, number];
 /** 100 ms of simulation time. */
 const SOON = 6;
 const WEST = Math.PI / 2;
-const BLURB = 'A short trial: a locked yard, two old voices and the dark under it.';
 const LAYOUT = layoutOf(STORY_3_TRIAL);
 const [WITH_TORCH, WITHOUT] = TRIAL_NEWEST;
 const SWORD = RECIPES.find((r) => r.name === 'stone_sword')?.id;
@@ -96,15 +95,15 @@ async function startOf(page: Page) {
   };
 }
 
-test('Trial 1f AC6.6, AC6.7: the "Story" entry and the link start the same trial; it can be opened for others', async ({
+test('Trial 1f AC6.6, AC6.7: the developer list and the link start the same trial; it can be opened for others', async ({
   page,
 }) => {
-  await openMenu(page);
-  await page.locator('.world-tales-button').click();
-  const card = page.locator('.world-tale[data-story="story-3-trial"]');
-  await expect(card.locator('.world-tale-name')).toHaveText(english(STORY_3_TRIAL.name));
-  await expect(card.locator('.world-tale-blurb')).toHaveText(BLURB);
-  await card.locator('.world-tale-start').click();
+  // Story 3 H13: off the public list; `storyMenu.spec.ts` opens a saved world of it.
+  await openMenu(page, '', true, true);
+  await page.locator('.world-story-button:visible').click();
+  const choice = page.locator('.world-story-choice[data-story="story-3-trial"]');
+  await expect(choice).toHaveText(english(STORY_3_TRIAL.name));
+  await choice.click();
   await untilPlaying(page);
   await expect.poll(async () => (await ui(page)).screen).toBe('guide');
   const menu = await startOf(page);

@@ -1,5 +1,11 @@
 // What a session tells one player in words (Story 3 H1): the table of codes, the same alone and in a room. Pure.
-import type { FireOutcome, RestOutcome } from '../health/rest';
+import {
+  type DarkSpot,
+  type FireOutcome,
+  type RestOutcome,
+  SIDES,
+  type Side,
+} from '../health/rest';
 import { INVENTORY_FULL } from '../text/common';
 import type { HelpFn, HelpText } from '../text/text';
 import type { LessonId } from './lessons';
@@ -99,26 +105,58 @@ export const TELLS = {
   'drops.lost': always('message', INVENTORY_FULL),
 } as const satisfies Record<string, Tell>;
 
-export type TellCode = keyof typeof TELLS;
+/** Story 3 H13: a refused sleep that names a dark place, e.g. `sleep.dark.ne.9.5`, `sleep.dark.e.8.1.down`. */
+type DarkCode = `sleep.dark.${Side}.${number}.${number}${'' | '.up' | '.down'}`;
+
+function darkCode({ side, steps, sides, level }: DarkSpot): DarkCode {
+  return `sleep.dark.${side}.${steps}.${sides}${level ? (`.${level}` as const) : ''}`;
+}
+
+export type TellCode = keyof typeof TELLS | DarkCode;
+
+const DARK_CODE = new RegExp(
+  `^sleep\\.dark\\.(${SIDES.join('|')})\\.([1-9][0-9]?)\\.([1-8])(?:\\.(up|down))?$`,
+);
+
+function spotOf(code: string): DarkSpot | null {
+  const m = DARK_CODE.exec(code);
+  if (!m) return null;
+  const spot = { side: m[1] as Side, steps: Number(m[2]), sides: Number(m[3]) };
+  return m[4] ? { ...spot, level: m[4] as 'up' | 'down' } : spot;
+}
 
 export function isTellCode(code: string): code is TellCode {
-  return Object.hasOwn(TELLS, code);
+  return Object.hasOwn(TELLS, code) || spotOf(code) !== null;
 }
 
 /** The entry of a code. */
 export function tellOf(code: TellCode): Tell {
-  return TELLS[code];
+  const spot = spotOf(code);
+  if (!spot) return TELLS[code as keyof typeof TELLS];
+  return {
+    place: 'notice',
+    text: (r) => {
+      const says = r?.sleep?.says;
+      const at = says?.darkAt;
+      return at ? { en: at.en(spot), de: at.de(spot) } : says?.dark;
+    },
+  };
 }
 
 /** What the player is told of its accepted action: the fire it used, why it cannot sleep, food that stayed behind. */
 export function tellsOfResult(result: {
   readonly fire?: FireOutcome;
   readonly rest?: RestOutcome;
+  readonly dark?: DarkSpot;
   readonly foodLeft?: true;
 }): TellCode[] {
   return [
     ...(result.fire ? [`fire.${result.fire}` as const] : []),
-    ...(result.rest === 'dark' || result.rest === 'cold' ? [`sleep.${result.rest}` as const] : []),
+    ...(result.dark
+      ? [darkCode(result.dark)]
+      : result.rest === 'dark' || result.rest === 'cold'
+        ? [`sleep.${result.rest}` as const]
+        : []),
     ...(result.foodLeft ? (['food.left'] as const) : []),
   ];
 }

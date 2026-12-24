@@ -10,6 +10,7 @@ import type { StoryKeepsake } from '../story';
 import type { Trigger } from '../triggers';
 import { VAULT_READ } from './leverHouse';
 import { FULL_PALETTE } from './palette';
+import { WALL_FOOT_Z, wallFoot } from './wallFoot';
 import { WorksPlan, type WorkCell } from './plan';
 import { STORY3_STONES } from './site';
 
@@ -127,9 +128,13 @@ function cellar(k: WorksPlan): void {
   for (let i = 1; ex - i > CX + half; i++) {
     const at = LAWN - i;
     k.box([ex - i, at, CZ], [ex - i, Math.min(at + 2, LAWN - 1), CZ], '.');
+    // H13: pale steps as in the tower: a player searched seven tries for the way out.
+    k.set([ex - i, at - 1, CZ], 'W');
   }
   // Merrin's glass, set into the walls.
   for (const dz of [-half - 1, half + 1]) k.set([CX, feet + 1, CZ + dz], 'e');
+  // H13: who digs straight down finds the word beside the way (a player stood there with an empty hole).
+  k.set([ex, LAWN - 1, CZ], 'I');
   k.set(KEY_CHEST, 'C');
   for (const dz of [half, 0, -half]) k.set([CELLAR_SIGN, feet + 1, CZ + dz], 'I');
 }
@@ -138,7 +143,7 @@ function draw(): WorksPlan {
   const reach = 13;
   const k = new WorksPlan(
     'stones',
-    [APRON.x0, CELLAR.feet - 2, APRON.z0 - 5],
+    [APRON.x0, CELLAR.feet - 2, WALL_FOOT_Z],
     [CX + reach, TOP, CZ + reach],
     ',',
     [0, 0],
@@ -154,6 +159,7 @@ function draw(): WorksPlan {
     k.box([CX + dx, FEET, CZ + dz], [CX + dx, FEET + HIGH - 1, CZ + dz], 'S');
   }
   cellar(k);
+  wallFoot(k);
   k.set(RING_WORDS, 'I');
   const [ex, ez] = [CX + EIGHTH[0], CZ + EIGHTH[1]];
   return k
@@ -164,6 +170,7 @@ function draw(): WorksPlan {
     .mark('words', RING_WORDS)
     .mark('eighth', [ex, FEET, ez], [ex, FEET + HIGH - 1, ez])
     .mark('slab', [ex - SLAB + 1, LAWN, ez], [ex, LAWN, ez])
+    .mark('under-words', [ex, LAWN - 1, ez])
     .mark('cellar', [CX - 2, CELLAR.feet, CZ - 2], [CX + 2, CELLAR.top, CZ + 2])
     .mark('key-chest', KEY_CHEST)
     .mark('cellar-first', [CELLAR_SIGN, CELLAR.feet + 1, CZ + 2])

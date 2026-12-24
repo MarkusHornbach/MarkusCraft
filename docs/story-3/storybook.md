@@ -326,11 +326,11 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
 ### The Old Cut
 
 - **Look.** An open pit in the grass behind the Works, 20 wide and 14 deep, with ledges and black seams of coal in its walls. A
-  wooden crane stands over it, 12 high: the landmark. Its stair is gone. At the bottom one wall has come down, and
+  wooden crane stands over it, 12 high: the landmark. On the side of the Works steps of planks lead up from terrace to terrace. At the bottom one wall has come down, and
   between the fallen stones something glows.
-- **Play.** The story's free mine: nothing in it is closed. The player finds their own way down (steps dug into the
-  wall, a stair of blocks, planks from ledge to ledge) and digs through the fallen wall from any side, also from above.
-- **Danger.** The depth: a fall from the rim costs 10. No enemy. **Secret.** Merrin's stone about the three who left.
+- **Play.** The story's free mine: nothing in it is closed. The player goes down by the steps or a way of their own, and digs through the fallen wall from any side, also from above.
+  The steps came with H13: without them two of three players sat at the bottom for ten to twenty calls and dug up blind through
+  the rock. **Danger.** The depth: a fall from the rim costs 10. No enemy. **Secret.** Merrin's stone about the three who left.
 - **Why return.** Coal for torches, meat and glass, close to the Works.
 - **In this world** (H9) its middle is [249, 52, 94], 63 ahead of the small door, whose crane is seen from the threshold. The place named here before,
   round [237 to 241, 8 to 24], lies on the other side of the Works: no line leads there from that door. The far yard may still grow backwards.
@@ -463,7 +463,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
 Slate at the bowl, first:
 
 > You are awake. Good. I pulled you out of the water. Do not thank me yet. Night is near. The bowl
-> beside you burns if you feed it wood. Do not go under the trees tonight.
+> in the ground beside you burns if you feed it wood. Do not go under the trees tonight.
 
 When the fire burns:
 
@@ -479,9 +479,9 @@ In the morning (it becomes the newest word):
 When the player has stood at the boat's locker: "Your boat broke on old stones under the shore. I felt
 it. I lifted one stone, and it lifted you. I am sorry for the boat."
 
-Task **Feed the fire bowl**: "The bowl at the slate is cold. It burns if it gets wood." Hints: "Any
-tree gives logs. Your hands are enough." / "Hold a log and use it on the bowl." / "Lone trees stand
-along the shore. You need not go into the wood."
+Task **Feed the fire bowl**: "The bowl in the ground before the slate is cold. It burns if it gets wood. Lone trees stand along
+the shore." Hints: "Any tree gives logs. Your hands are enough." / "Hold a log and use it on the bowl." / "The bowl is the square
+of stone in the ground, with earth in its middle. The dark lamps on posts are not it."
 
 ### Section 2: The Brow
 
@@ -543,7 +543,8 @@ you I do not feel them."
 
 ### The Stone Seat (any time, not in the book)
 
-A calm side trip of five minutes. Under the tower: a cold camp and two stones.
+A calm side trip of five minutes. Under the tower: a cold camp and two stones. In the dead fire lies a piece of coal. On its top a third, small stone: "From here I
+counted our lamps, each evening. There were fewer every year. M."
 
 > M. camped here. If a slate speaks to you, it is not me. I cut stone, because it cannot feel what is
 > cut in stone.
@@ -588,7 +589,12 @@ Slate in the yard, when a plate is pressed for the first time: "A foot on a plat
 cannot tell which. That is a secret; keep it."
 
 Task **Open the yard door**: "The door of the Count Yard is shut. The Writer has forgotten the
-morning count." Hints in section 4.
+morning count. Two stumps guard the plates. If you run away, both stand whole again." Hints in section 4.
+
+Once the door is open the two slates here say so (a place page stays only as long as its riddle is unsolved). At the gate: "The
+Old Works. Keepers kept the lamps here. The morning count was right, and the yard door stands open. It stays open. The Lever
+House is at the back, over the cleft." In the yard: "The count was right. The door stands open. You need no more feet here. I
+count them all the same."
 
 ### Section 5: The Lamp Walk and the Undercroft (trial section, part 2)
 
@@ -601,7 +607,8 @@ morning count." Hints in section 4.
 - **Does.** Puts a torch into the first lamp cup: a span of stone grows over the cleft. A torch in
   the hand does nothing. Lights the second. Beside the walk a window of thick glass in the floor
   shows a ledge of the Undercroft, 5 below: small quick shapes with pale eyes. A torch in the cup beside the
-  window throws safe light down through the glass onto the ledge, and they flee from it. Then the stair. Below, fire
+  window throws safe light down through the glass onto the ledge, and they flee from it. Then the stair: it turns down in the
+  tower on pale steps, slits let the day in at each turn, and it ends at a way out framed in pale stone. Below, fire
   stands only in two cups; between them, by day, the sun stands in an old glazed shaft like a lamp.
   The player crosses two short dark runs, cup to sun to cup, with a stone sword that needs two cuts
   for each of them. **By night** the sun's island is gone and one run is long; the bowl at the Waygate
@@ -629,8 +636,8 @@ Stone at the head of the stair:
 > there is none. Light is the only wall that holds them. It is the only wall that holds it. M.
 
 Task **Cross the cleft**: "The bridge is broken. The keepers went under the cleft." Hints: "Light
-the two lamp cups on the walk, then take the stair." / "Below, put a torch in each cup you reach.
-Run from light to light." / "By day the old shaft gives a third light. At night, rest and wait."
+the two lamp cups on the walk: a torch on top of each. Then take the stair." / "The stair turns down to a way out framed in pale
+stone. Below, put a torch in each cup you reach. Run from light to light." / "By day the old shaft gives a third light. At night, rest and wait."
 
 ### Section 6: A keeper's house (the long open stretch)
 
@@ -651,6 +658,8 @@ Run from light to light." / "By day the old shaft gives a third light. At night,
   3. Goes home, by any way: over the Brow, past the Stone Seat, through the wood. **Makes the ruin a home: stage 2.** At least 27
      of the 30 cells of the old floor have a solid block somewhere above them, up to eight high; a furnace and a chest
      stand on the home ground; one keepers' lamp burns there. Any material, any shape, any height, an upper floor or not.
+     Notices on the way: "More than half of the old house has a roof now." / "The roof is nearly closed. 3 more blocks will do. Look for holes from above." /
+     "The old house has a roof again."
   4. Sleeps under the new roof and wakes up whole: the first full heal without a fight.
   - **Instead, and all of it now worth it:** the oak, if it was left out (heartwood; torches exist now); the Stone Seat and its
     sketch; caves and the unguarded shaft, which the map shows from now on; glass for windows, bricks from the shore's
@@ -705,16 +714,16 @@ Newest word, after the first full sleep at home, until somebody has stood in the
 of the keepers lies on my stones. I do not know what stands around it. You know how that goes."
 
 Newest word, when stage 2 is done: "A keeper's lamp burns on your stones. I had stopped counting. The door behind the beds is
-open. Not for me. For you." If the house was done before the bunkhouse was seen, the third and fourth sentence are: "Behind my cleft a door is open now." Notice at the same moment: "Far away, in the Old Works, a door opens."
+open. Not for me. For you." If the house was done before the bunkhouse was seen, the third and fourth sentence are: "Behind my cleft a door is open now." Notice at the same moment: "Far away, in the Old Works, a door opens: the one behind the beds."
 
 Task **Find a keeper's lamp**: "Get a keeper's lamp from the Old Cut, the pit with the crane. It is behind the Works. The
 inner door opens for keepers only." Hints:
-"Light the lamp by the small door in the bunkhouse. It leads outside. Look for a crane." / "Dig steps into the wall of the pit,
-or build a stair. Four blocks down are a safe fall." / "Something glows between the fallen stones at the bottom. Dig there."
+"Light the lamp by the small door in the bunkhouse. It leads outside. Look for a crane." / "The steps of planks lead down,
+and up again. They are on the side of the Works. Four blocks down are a safe fall." / "Something glows between the fallen stones at the bottom. Dig there."
 
 Task **Make the ruin a home**: "Close the roof of the old house at the shore. Set a furnace, a chest and a keeper's lamp in it or near the bowl. Then a night's
-sleep there heals you fully." Hints: "Any block makes a roof. Look up inside the old house: where you see the sky, a block
-is missing." / "Furnace, chest and lamp may stand in the house or near the fire bowl." / "The door in the Works opens by
+sleep there heals you fully." Hints: "Any block makes a roof. Pile a few blocks beside the wall and climb up: from above it is easy. Where you see the
+floor, a block is missing." / "Furnace, chest and lamp may stand in the house or near the fire bowl." / "The door in the Works opens by
 itself. Go back through the small door of the bunkhouse." While the task is open, a stage half done answers: the slate at
 Lowfire lists what is missing ("I miss: a roof. A lamp.").
 
@@ -831,7 +840,10 @@ call them. They stand where it is dark."
 
 Notice at the same moment, once: "It gets dark. Something small is moving near your home."
 
-Notice when a fire at home refuses a rest: "Small feet are too near. Light the dark corners, or build a wall."
+Notice when a fire refuses a rest: "Too dark 9 steps north-east of the fire. Set a torch there. Dark sides: 3." (How many of the eight sides still have such a place: the player sees an end; three blocks or more under or over the fire: "Too dark below, 8 steps east of the fire. …") It names a place where a small one can
+stand, if there is one about eight steps out, one of eight sides and the steps, so each answer leads to one torch (three parties of the test players lit up to eighteen and
+never learned which side was open). If the fire cannot name a place yet: "Small feet are too near. Light a ring of torches, eight steps round
+the fire."
 
 Notice at midnight: "It is midnight, and the fire bowl is cold. It wants a log." Notice when a fire at home is used before the bowl burns: "The fire bowl is cold. Feed it
 first."
@@ -842,9 +854,8 @@ Newest word on the morning after:
 > years. Then she took my key and went away. Now you have it. You have a roof, too. So had she.
 
 Task **Sleep through a night at home**: "Take a log home and sleep at your fire until morning. Small
-ones came out of the Works. At night they stand in every dark corner there." Hints: "They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?" /
-"The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log." / "Set eight torches in a ring, eight steps
-from the fire bowl. Set one more beside the bowl, then use it."
+ones came out of the Works. At night they stand in the dark there. Use the fire at night: it tells you where it needs a light." Hints: "They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?" /
+"The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log." / "Set eight torches in a ring, eight steps from the bowl. Then use the bowl: it tells you where one is missing."
 
 ### Section 10: The Delve
 
@@ -1112,9 +1123,9 @@ and their own feet). The door opens and stays open. Trying all cases is 512 and 
   is still warm"; when the levers tell the truth, the asking lever at the yard's end must be pulled.
 - The asking lever stands at the far end of the yard, about 60 steps from the Lever House and back.
   It asks once and springs back by itself. With a wrong setting a notice says: "The vault does not
-  answer."
+  answer. The levers do not tell the truth yet."
 
-**If stuck.** Hints: "Walk the yard. Look into each fire mouth." / "The glass men worked on after
+**If stuck.** Hints: "Walk the yard. Look into each fire mouth: a warm one glows orange, a cold one is grey." / "The glass men worked on after
 their chimney fell. Walk round their oven." / "Up: clay, glass, iron. Down: wood, stone. Then pull
 the asking lever."
 
@@ -1134,7 +1145,7 @@ time, a quarter of an hour in all: the walk round the works is quicker. Nothing 
 - In the vault's back wall, at eye height, is a hole one block wide through a wall three blocks
   thick. Through it the player sees a paved path running straight away and, at its end, standing
   stones, side by side with a gap between each. Who counts them counts seven. By night the view is black.
-- When the vault opens, a notice says: "A door opens in the back wall of the Works." It leads out
+- When the vault opens, a notice says: "The vault opens. A door opens in the back wall of the Works, too." It leads out
   onto that path.
 - The ring, 60 steps away: eight standing stones, each three blocks high and all alike, not evenly set;
   no chest, grass in the middle.
@@ -1144,7 +1155,9 @@ time, a quarter of an hour in all: the walk round the works is quicker. Nothing 
 
 **If stuck.** Hints: "Look through the hole in the vault's back wall. Count the stones you see." /
 "The ring has eight. Seen from the vault, one hides behind another." / "Stand on the path, the Works
-behind you. Break the stone that hides behind the middle one, and dig under it." The slates give no help here, on purpose: "I cannot help you look. I am sorry."
+behind you. Break the stone that hides behind the middle one, and dig under it. A stair starts under the slab at its foot."
+A player who digs straight down under the eighth stone meets a cut stone: "You counted well. Do not dig deeper. My stair
+starts under the slab beside this stone. M." The slates give no help here, on purpose: "I cannot help you look. I am sorry."
 
 **Solution.** From the hole seven stones can be seen, in the ring there are eight: the eighth stands
 exactly behind the middle one, in line with the hole. The player goes there, breaks it and the slab under it, and climbs down a
@@ -1375,7 +1388,8 @@ furnace with coal (coal ore, the locker's 2, the oak's 4; from logs after the ya
 the vault (2), the oak (1), the Thorn Heart (2).
 
 **Fires.** Fixed bowls: Lowfire, the Waygate, the wheel tower, the Tor's fire room, the Bar Room. From level 4 the
-player's own campfire, outside closed places. The player wakes at the fire used last. A campfire never belongs to the fire road.
+player's own campfire, outside closed places. The player wakes at the fire used last. A fire
+that gives no rest says why: "You cannot rest: an enemy is near." / "You wake here if you die. Sleep comes when it is dark." A campfire never belongs to the fire road.
 
 ## 8. Free play
 

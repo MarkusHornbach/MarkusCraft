@@ -1076,7 +1076,7 @@ export class HostSession {
       targeted: this.creatures ? isTargeted(this.creatures.sim, member.id) : false,
       darkNear: this.story?.rules?.sleep
         ? (x: number, y: number, z: number) =>
-            this.creatures?.sim.darkNearFire(x, y, z, SLEEP_DARK_STEPS) ?? false
+            this.creatures?.sim.darkPlaceNear(x, y, z, SLEEP_DARK_STEPS) ?? false
         : undefined,
       campfires: this.story ? this.story.campfires : true,
     };
