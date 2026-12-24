@@ -6,6 +6,7 @@ import { BOWL_FED, BROW_SEEN, HOME_STAGE_1 } from './voicesHalf1';
 import { KEY_FOUND } from './eightStones';
 import { HOME_STAGE_2, LAMP_FOUND } from './keeperHouse';
 import { VAULT_OPEN } from './leverHouse';
+import { HOME_SLEPT } from './night';
 import { HOUSE_CHAPTER } from './voicesHouse';
 import { CLEFT_TASK, YARD_DOOR_TASK } from './worksTasks';
 
@@ -17,6 +18,7 @@ export const CHAPTER = {
   house: HOUSE_CHAPTER,
   levers: 1005,
   eyes: 1006,
+  feet: 1007,
 } as const;
 export const TASK = {
   bowl: 1101,
@@ -28,6 +30,7 @@ export const TASK = {
   house: 1402,
   vault: 1501,
   key: 1601,
+  night: 1701,
 } as const;
 
 export const HALF1_BOOK: StoryBook = {
@@ -78,6 +81,14 @@ export const HALF1_BOOK: StoryBook = {
       intro: {
         en: 'The vault holds no key. Somebody moved it and hid it from the Writer. Not from you.',
         de: 'Im Gewölbe ist kein Schlüssel. Jemand hat ihn weggebracht und vor dem Writer versteckt. Nicht vor dir.',
+      },
+    },
+    {
+      id: CHAPTER.feet,
+      title: { en: 'Small feet', de: 'Kleine Füße' },
+      intro: {
+        en: 'You have what the Writer wants. At home, something else is waking. It comes at night, and it does not like your lamp.',
+        de: 'Du hast, was der Writer will. Zu Hause erwacht etwas anderes. Es kommt in der Nacht, und deine Lampe mag es nicht.',
       },
     },
   ],
@@ -280,7 +291,40 @@ export const HALF1_BOOK: StoryBook = {
         },
       ],
     },
+    {
+      id: TASK.night,
+      chapter: CHAPTER.feet,
+      label: { en: 'Sleep through a night at home', de: 'Eine Nacht zu Hause schlafen' },
+      type: 'flag',
+      target: 0,
+      count: 1,
+      xp: 10,
+      flag: HOME_SLEPT,
+      about: {
+        en: 'Sleep at the fire by your house until morning. Small ones came out of the Works. At night they stand in every dark corner there.',
+        de: 'Schlaf am Feuer bei deinem Haus bis zum Morgen. Aus den Works kamen Kleine. Nachts stehen sie dort in jeder dunklen Ecke.',
+      },
+      hints: [
+        {
+          en: 'They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?',
+          de: 'Sie fürchten Licht und können keine Mauer öffnen. Geh am Abend um dein Haus: Wo ist es dunkel?',
+        },
+        {
+          en: 'The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log.',
+          de: 'Das Feuer hält sie neun Schritte fern. Zwölf müssen es sein, oder eine Mauer steht dazwischen. Wird die Schale kalt, gib ihr einen Stamm.',
+        },
+        {
+          en: 'Set eight torches in a ring, eight steps from the fire bowl. Set one more beside the bowl, then use it.',
+          de: 'Stell acht Fackeln in einem Ring auf, acht Schritte von der Feuerschale entfernt. Stell noch eine neben die Schale, dann benutz sie.',
+        },
+      ],
+    },
   ],
+  // The first half's own: the second half has another.
+  ending: {
+    en: 'The night is over and your house stands. You have a key, a roof and two voices. One of them wants you to come. You will know when. Until then the valley is yours.',
+    de: 'Die Nacht ist vorbei, und dein Haus steht. Du hast einen Schlüssel, ein Dach und zwei Stimmen. Eine von ihnen will, dass du kommst. Du wirst wissen, wann. Bis dahin gehört das Tal dir.',
+  },
 };
 
 /** The storybook's table (its section 7). */

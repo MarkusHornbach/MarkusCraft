@@ -16,11 +16,11 @@ export const beside: PlayerPoint = { x: BX + 1.5, y: BY, z: BZ + 0.5, id: 1, tar
 /** The feet cell on the ground of a column. */
 export const ground = (world: World, x: number, z: number): number => world.surfaceY(x, z) + 1;
 
-export function simOf(world: World, time = NIGHT): CreatureSim {
+export function simOf(world: World, time = NIGHT, dark = HOME_DARK): CreatureSim {
   const natural = campPlanner(world.seed, world.gen);
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn, undefined, false));
   sim.setTime(time);
-  sim.setDarkAreas([HOME_DARK]);
+  sim.setDarkAreas([dark]);
   return sim;
 }
 

@@ -10,7 +10,7 @@ import { FOODS, healOf } from '../hunting/food';
 import { storyChestCell } from '../story/chests';
 import { darkAreasOf } from '../story/dark';
 import { type StoryFeed, feedCells } from '../story/feeds';
-import { campBeatenFlag, onceFlag } from '../story/flags';
+import { MIDNIGHT_COLD_FLAG, campBeatenFlag, onceFlag } from '../story/flags';
 import { storyCampId } from '../story/camps';
 import { Item } from '../items/items';
 import { beatCamp } from './fight';
@@ -43,6 +43,8 @@ export type SubGoal =
   | 'blockIn'
   // Story 3 H9: a roof closed over a floor.
   | 'covered'
+  // Story 3 H11: a night slept at home.
+  | 'slept'
   // Trial 1a: a plate pressed by a block, or freed of the block and the bot itself.
   | 'pressed'
   // Story 3 H5: a lever pulled, one that stays (`blockAt`) or one that springs back.
@@ -130,6 +132,35 @@ const APPROACH_CELLS_FAR = 2_500_000;
 /** Story 2c: how far round the bot hostile zones are kept away from on that way. */
 const ZONE_RADIUS_FAR = 700;
 
+/** Story 3 H11: the ring of the book's hint round the fire, one beside it; then where more may help. */
+const HOME_RING = [
+  ...([
+    [8, 0],
+    [6, 6],
+    [0, 8],
+    [-6, 6],
+    [-8, 0],
+    [-6, -6],
+    [0, -8],
+    [6, -6],
+    [1, 1],
+  ] as const),
+  ...([
+    [7, 3],
+    [-7, 3],
+    [-7, -3],
+    [7, -3],
+    [3, 7],
+    [-3, 7],
+  ] as const),
+] as const;
+/** The torches of the hint. */
+const HOME_RING_FIRST = 9;
+/** Torches it takes home. */
+const HOME_TORCHES = 16;
+/** So often it asks the fire for a rest, a second apart. */
+const REST_TRIES = 200;
+
 /** A rule the solver cannot fulfil: the run fails naming it. */
 export class UnsolvableRule extends Error {}
 
@@ -168,6 +199,7 @@ export class StoryBot {
     pressed: 0,
     pulled: 0,
     campBeaten: 0,
+    slept: 0,
   };
 
   /** Trial 1c: how often the bot fed a fire. */
@@ -179,11 +211,12 @@ export class StoryBot {
   constructor(
     readonly story: Story,
     room?: BotOptions['room'],
+    midnight?: BotOptions['midnight'],
   ) {
     this.bot = new Bot(
       story.seed,
       { version: 5, story: story.id, base: story.base },
-      { story, ...(room ? { room } : {}) },
+      { story, ...(room ? { room } : {}), ...(midnight ? { midnight } : {}) },
     );
     this.tables = storyTables(story);
     this.areas = layoutOf(story).areas;
@@ -294,6 +327,11 @@ export class StoryBot {
     return this.story.feeds?.find((f) => f.sets?.includes(flag));
   }
 
+  /** Story 3 H11: the condition under which a night slept at home sets a flag, if any does. */
+  private nightSetting(flag: string): Condition | undefined {
+    return this.story.rules?.sleep?.marks?.find((m) => m.sets.includes(flag))?.when;
+  }
+
   /**
    * Sets a flag by fulfilling the condition of the first trigger that can set it; else
    * (Kit 1c) by reading the first sign that sets it, else (Story 3 H7) by feeding what sets it.
@@ -320,6 +358,12 @@ export class StoryBot {
       this.solved.flag++;
       return;
     }
+    const night = this.nightSetting(flag);
+    if (night && !trigger) {
+      this.sleepAtHome(flag, night, next);
+      this.solved.flag++;
+      return;
+    }
     if (!trigger) {
       const rules = this.settersOf(flag).map((t) => `${t.id}: ${describe(t.when)}`);
       throw new UnsolvableRule(`unsolvable: "${flag}" (${rules.join('; ') || 'no trigger'})`);
@@ -339,6 +383,8 @@ export class StoryBot {
       if (this.signsSetting(rule.flag).length > 0) return true;
       const feed = this.feedSetting(rule.flag);
       if (feed && this.solvable(feed.when, [...stack, rule.flag])) return true;
+      const night = this.nightSetting(rule.flag);
+      if (night && this.solvable(night, [...stack, rule.flag])) return true;
       return this.settersOf(rule.flag).some((t) => this.solvable(t.when, [...stack, rule.flag]));
     }
     if ('taskDone' in rule) return this.tables.tasks.some((t) => t.id === rule.taskDone);
@@ -645,6 +691,72 @@ export class StoryBot {
     this.bot.submit({ kind: 'place', x, y, z, slot: this.bot.session.record.selectedSlot });
     this.bot.clockMs += BOT_TIME.actionRepeatMs;
     this.solved.feed++;
+  }
+
+  /**
+   * Story 3 H11: a night slept at the home's fire. It carries torches and a log home, does there
+   * what the night asks for, lights a ring round the bowl, and rests until the flag is set: more
+   * light where the fire asks for it, the log when the bowl is cold.
+   */
+  protected sleepAtHome(flag: string, when: Condition, stack: readonly string[]): void {
+    const { bot } = this;
+    const layout = layoutOf(this.story);
+    const home = this.areas.find((a) => a.id === this.story.rules?.sleep?.home);
+    const fire = campfireCells(layout).find((c) => home?.boxes.some((b) => inBox(b, ...c)));
+    if (!fire) throw new UnsolvableRule('no fire at home');
+    bot.obtain(Block.LOG, 1);
+    bot.obtain(Block.TORCH, HOME_TORCHES);
+    bot.leavePit();
+    const atFire = (): void => {
+      if (!this.approach(fire, this.nearCell(fire))) bot.fail('no way to the fire at home');
+    };
+    atFire();
+    this.fulfil(when, stack);
+    const ring = [...HOME_RING];
+    for (let i = 0; i < HOME_RING_FIRST; i++) this.lightNear(fire, ring.shift());
+    atFire();
+    this.waitFor(0.5, 0.95);
+    for (let i = 0; i < REST_TRIES; i++) {
+      const cold = this.story.feeds?.find((f) => f.clears?.includes(MIDNIGHT_COLD_FLAG));
+      if (cold && this.flags.has(MIDNIGHT_COLD_FLAG)) this.feedBowl(cold);
+      atFire();
+      const answer = bot.rest(fire);
+      this.askedForRest();
+      if (this.flags.has(flag)) {
+        this.solved.slept++;
+        return;
+      }
+      if (answer === 'dark') this.lightNear(fire, ring.shift());
+      else bot.pass(WAIT_STEP_MS);
+    }
+    bot.fail('no sleep at home');
+  }
+
+  /** Story 3 H11: it lies at the fire: in a room the others have to rest too. */
+  protected askedForRest(): void {}
+
+  /** Sets a torch on the free ground nearest to a place given from the fire. */
+  private lightNear(
+    fire: Cell | readonly [number, number, number],
+    at?: readonly [number, number],
+  ) {
+    const { bot } = this;
+    if (!at || bot.count(Block.TORCH) === 0)
+      return bot.fail('too dark to sleep, and no torch left');
+    const [x, z] = [fire[0] + at[0], fire[2] + at[1]];
+    const places: Cell[] = [];
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dz = -2; dz <= 2; dz++)
+        for (let dy = -4; dy <= 4; dy++) places.push([x + dx, fire[1] + dy, z + dz]);
+    const far = ([a, b, c]: Cell): number =>
+      2 * Math.hypot(a - x, c - z) + Math.abs(b - fire[1]) / 4;
+    const cell = places
+      .sort((a, b) => far(a) - far(b))
+      .find(
+        (c) => this.standable(c) && !bot.refusesEdit([...c], { kind: 'place', block: Block.TORCH }),
+      );
+    if (!cell || !this.approach(cell, this.nearCell(cell))) return bot.fail('no place for a torch');
+    bot.placeAt(cell, Block.TORCH);
   }
 
   /** Story 3 H7: whether a placed block stands in an area (a room's door does not tell: no). */

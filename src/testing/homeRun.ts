@@ -1,33 +1,20 @@
-// Test helper: players who sleep at `kit-home`, wake at midnight and bring the bowl a log (Story 3 H4).
+// Test helper: players who sleep at home, wake at midnight and bring the bowl a log (Story 3 H4; H11: also at Lowfire).
 import { createPlayerRecord } from '../actions/playerRecord';
-import { LocalSession, SOLO_PLAYER } from '../actions/Session';
 import { sessionStoryOf } from '../actions/storyRunner';
-import { type Cell as WalkCell, walkTo } from '../bot/walk';
 import { quantile } from '../combat/duel';
-import { CreatureState, type PlayerPoint } from '../creatures/brain';
-import { boxGap } from '../enemies/hostile';
+import type { PlayerPoint } from '../creatures/brain';
 import { safeLight } from '../enemies/safeLight';
-import {
-  CREATURE_TICK_STEPS,
-  DEATH_OVERLAY_MS,
-  FALL_FREE_BLOCKS,
-  MIDNIGHT_TIME,
-  NIGHT_SECONDS,
-  SIM_DT,
-  SLEEP_DARK_STEPS,
-} from '../game/config';
-import { campfireStand } from '../health/respawn';
+import { MIDNIGHT_TIME, SLEEP_DARK_STEPS } from '../game/config';
 import { breakTimeMs } from '../items/hardness';
 import { Item } from '../items/items';
-import { meleeOf } from '../hunting/attack';
-import { MovementWorld, type MoveInput, NO_INPUT, stepPlayer } from '../player/physics';
-import { createPlayer } from '../player/player';
 import { MIDNIGHT, type MidnightValues } from '../story/midnight';
-import { KIT_HOME } from '../story/testStories';
 import { deriveSeed, mulberry32 } from '../util/rng';
 import { Block } from '../world/blocks';
-import { ground, simOf } from './homeNights';
-import { type Cell, homeMarker, homeSite } from './homeSite';
+import type { World } from '../world/World';
+import { type HomeGround, type HomeSite, KIT_GROUND } from './homeGround';
+import { NIGHT, simOf } from './homeNights';
+import { homeStage, near } from './homeStage';
+import type { Cell } from './homeSite';
 
 export const HOMES = ['ring', 'four', 'wall', 'least', 'gap'] as const;
 /**
@@ -41,27 +28,13 @@ export const WAKERS = ['careful', 'unprepared', 'slow'] as const;
 /** A log in the bag; none, so it is cut at the nearest tree; a log, but it stands 15 s first. */
 export type Waker = (typeof WAKERS)[number];
 
-const [BX, BY, BZ] = homeMarker('bowl').from;
-const LOG = homeMarker('log').from;
-const RING = [
-  [8, 0],
-  [4, 4],
-  [0, 8],
-  [-4, 4],
-  [-8, 0],
-  [-4, -4],
-  [0, -8],
-  [4, -4],
-] as const;
-const WALL = 6;
 /** Longest run (ms): then it counts as this long. */
 const LIMIT_MS = 240_000;
 const SLOW_MS = 15_000;
-/** XP of level 5: 28 health. */
-const LEVEL_5_XP = 240;
 
 export interface HomeSiteOf {
-  readonly site: ReturnType<typeof homeSite>;
+  readonly ground: HomeGround;
+  readonly site: HomeSite;
   readonly torches: readonly Cell[];
   /** The torch that goes out at midnight, set again when nobody can sleep. */
   readonly gone: Cell | null;
@@ -78,61 +51,67 @@ export interface HomeRunResult {
 }
 
 /** Whether a rest at the bowl is allowed with the world as it is. */
-function allowed(site: ReturnType<typeof homeSite>): boolean {
-  const sim = simOf(site.world);
-  const p: PlayerPoint = { x: BX + 1.5, y: BY, z: BZ + 0.5, id: 1, target: true };
+export function restAllowed(ground: HomeGround, site: HomeSite): boolean {
+  const [x, y, z] = ground.bowl;
+  const sim = simOf(site.world, NIGHT, ground.dark);
+  const p: PlayerPoint = { x: x + 1.5, y, z: z + 0.5, id: 1, target: true };
   for (let i = 0; i < 60; i++) sim.tick([p], site.view);
-  return !sim.darkNearFire(BX, BY, BZ, SLEEP_DARK_STEPS);
+  return !sim.darkNearFire(x, y, z, SLEEP_DARK_STEPS);
 }
 
-const torchCell = (site: ReturnType<typeof homeSite>, dx: number, dz: number): Cell => {
-  const [x, z] = [BX + dx, BZ + dz];
-  return [x, dz === -8 ? BY : ground(site.world, x, z), z];
-};
+/** Where a torch stands in a column so far from the bowl. */
+export const torchCell = (
+  ground: HomeGround,
+  world: World,
+  [dx, dz]: readonly [number, number],
+): Cell => [ground.bowl[0] + dx, ground.floor(world, dx, dz), ground.bowl[2] + dz];
 
 /** The home built, or null where nobody could sleep in it (`four` tries every square). */
-export function buildHome(kind: HomeKind): HomeSiteOf | null {
-  const site = homeSite();
+export function buildHome(kind: HomeKind, ground: HomeGround = KIT_GROUND): HomeSiteOf | null {
+  const site = ground.site();
   const { world } = site;
   const set = (cells: readonly Cell[], id: number): void => {
     for (const [x, y, z] of cells) world.setBlock(x, y, z, id);
   };
+  const allowed = (): boolean => restAllowed(ground, site);
+  const built = (torches: readonly Cell[], gone: Cell | null, wall = false): HomeSiteOf => ({
+    ...{ ground, site, torches, gone, wall },
+  });
   if (kind === 'wall') {
-    for (let dx = -WALL; dx <= WALL; dx++)
-      for (let dz = -WALL; dz <= WALL; dz++)
-        if (Math.max(Math.abs(dx), Math.abs(dz)) === WALL)
-          for (let y = BY; y <= BY + 2; y++) world.setBlock(BX + dx, y, BZ + dz, Block.STONE);
-    return allowed(site) ? { site, torches: [], gone: null, wall: true } : null;
+    ground.wall(world);
+    return allowed() ? built([], null, true) : null;
   }
   if (kind === 'four') {
     // Every square round the bowl, upright or turned.
     for (let a = 4; a <= 10; a++)
       for (let b = 0; b <= a; b++) {
-        const cells = [
-          [a, b],
-          [-b, a],
-          [-a, -b],
-          [b, -a],
-        ]
-          .map(([dx, dz]) => torchCell(site, dx, dz))
+        const cells = (
+          [
+            [a, b],
+            [-b, a],
+            [-a, -b],
+            [b, -a],
+          ] as const
+        )
+          .map((at) => torchCell(ground, world, at))
           .filter(([x, y, z]) => world.getBlock(x, y, z) === Block.AIR);
         if (cells.length < 4) continue;
         set(cells, Block.TORCH);
-        if (allowed(site)) return { site, torches: cells, gone: null, wall: false };
+        if (allowed()) return built(cells, null);
         set(cells, Block.AIR);
       }
     return null;
   }
-  let torches = RING.map(([dx, dz]) => torchCell(site, dx, dz));
+  let torches = ground.ring.map((at) => torchCell(ground, world, at));
   set(torches, Block.TORCH);
-  if (!allowed(site)) return null;
-  if (kind === 'ring') return { site, torches, gone: null, wall: false };
+  if (!allowed()) return null;
+  if (kind === 'ring') return built(torches, null);
   for (const cell of torches.slice()) {
     set([cell], Block.AIR);
-    if (allowed(site)) torches = torches.filter((c) => c !== cell);
+    if (allowed()) torches = torches.filter((c) => c !== cell);
     else set([cell], Block.TORCH);
   }
-  return { site, torches, gone: kind === 'gap' ? torches[0] : null, wall: false };
+  return built(torches, kind === 'gap' ? torches[0] : null);
 }
 
 /** One evening, midnight and the rest after it; deterministic, the world is left as it was. */
@@ -143,9 +122,11 @@ export function runHome(
   index: number,
   values: MidnightValues = MIDNIGHT,
 ): HomeRunResult {
-  const { world, view } = home.site;
+  const { ground, site } = home;
+  const { world } = site;
+  const [BX, BY, BZ] = ground.bowl;
+  const LOG = ground.log;
   const rng = mulberry32(deriveSeed(seed, index + 1));
-  const sim = simOf(world);
   const undo: { x: number; y: number; z: number; id: number }[] = [];
   const change = (x: number, y: number, z: number, id: number): void => {
     undo.unshift({ x, y, z, id: world.getBlock(x, y, z) });
@@ -159,101 +140,25 @@ export function runHome(
     [-1.6, 0.5],
   ];
   const [sx, sz] = sides[Math.floor(rng() * sides.length)];
-  const p = createPlayer(BX + sx, BY, BZ + sz);
-  p.onGround = true;
-  let steps = 0;
-  const nowMs = (): number => steps * SIM_DT * 1000;
   const slots = createPlayerRecord('gathering').slots.slice();
   slots[0] = { item: Item.STONE_SWORD, count: 1 };
   if (waker !== 'unprepared') slots[1] = { item: Block.LOG, count: 1 };
-  let time = 0.6;
   let wokeMs = -1;
-  let deadUntil = -1;
   const out: HomeRunResult = { bites: 0, lost: 0, died: 0, restMs: LIMIT_MS, slept: false };
-  const pose = () => ({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0 });
-  const session = new LocalSession(
-    { world, mode: 'gathering', pose, nowMs, creatures: () => sim },
-    { ...createPlayerRecord('gathering'), xp: LEVEL_5_XP, health: 28, slots, selectedSlot: 0 },
-    {
-      onBlocks: () => {},
-      onPlayer: () => {},
-      onResult: () => {},
-      onTime: (t) => {
-        time = t;
-        if (wokeMs < 0) wokeMs = nowMs();
-        else {
-          out.slept = true;
-          out.restMs = nowMs() - wokeMs;
-        }
-      },
+  const stage = homeStage({
+    ...{ ground, site, slots, time: 0.6, dark: ground.dark },
+    stand: [BX + sx, BY, BZ + sz],
+    story: { ...sessionStoryOf(ground.story, ground.flags), midnight: values },
+    onWake: (now) => {
+      if (wokeMs < 0) wokeMs = now;
+      else {
+        out.slept = true;
+        out.restMs = now - wokeMs;
+      }
     },
-    undefined,
-    undefined,
-    { ...sessionStoryOf(KIT_HOME, ['home.haunted']), midnight: values },
-  );
-  const movement = new MovementWorld(world);
-  const input: MoveInput = { ...NO_INPUT };
-  const player: PlayerPoint = { x: p.x, y: p.y, z: p.z, id: SOLO_PLAYER, target: true };
-  const reach = meleeOf(Item.STONE_SWORD).reach;
-
-  /** One step of everything. False: the run is over. */
-  const tick = (): boolean => {
-    steps++;
-    const now = nowMs();
-    if (steps % 4 === 0) time = Math.min(1, time + (4 * SIM_DT) / (2 * NIGHT_SECONDS));
-    if (time >= 1) time = 0;
-    session.noteTime(now);
-    session.noteStory({ feet: p, time });
-    if (steps % CREATURE_TICK_STEPS === 0) {
-      Object.assign(player, { x: p.x, y: p.y, z: p.z, target: now > deadUntil });
-      sim.setTime(time);
-      sim.step(now, [player], view);
-      for (let i = 0; i < sim.strikes.count; i++) {
-        const { damage } = sim.strikes.items[i];
-        out.bites++;
-        out.lost += damage;
-        if (!session.damage({ cause: 'creature', amount: damage })) continue;
-        out.died++;
-        deadUntil = now + DEATH_OVERLAY_MS;
-        const stand = campfireStand(session.record.respawn, world);
-        if (!stand) throw new Error('nowhere to wake');
-        Object.assign(p, { x: stand.x, y: stand.y, z: stand.z, vx: 0, vy: 0, vz: 0 });
-      }
-    }
-    if (now >= session.vitals.hitReadyMs)
-      for (let i = 0; i < sim.count; i++) {
-        const c = sim.creatures[i];
-        if (c.state === CreatureState.DYING || boxGap(c, p.x, p.z) > reach - 0.5) continue;
-        session.submit({ kind: 'hit', creature: c.id });
-        break;
-      }
-    stepPlayer(p, input, movement, SIM_DT);
-    return !out.slept && now - Math.max(0, wokeMs) < LIMIT_MS;
-  };
-  const wait = (ms: number): void => {
-    Object.assign(input, NO_INPUT);
-    for (const end = nowMs() + ms; nowMs() < end && tick(););
-  };
-  const walk = { block: (x: number, y: number, z: number) => world.getBlock(x, y, z) };
-  /** Goes to a cell `goal` accepts; false if there is no way, or it died on the way. */
-  const go = (goal: (x: number, y: number, z: number) => boolean): boolean => {
-    const path: WalkCell[] = [];
-    const start = { x: Math.floor(p.x), y: Math.floor(p.y + 0.01), z: Math.floor(p.z) };
-    if (walkTo(walk, start, goal, { path, maxDrop: FALL_FREE_BLOCKS }) === null) return false;
-    const deaths = out.died;
-    for (const cell of path) {
-      const by = nowMs() + 4000;
-      while (Math.hypot(cell.x + 0.5 - p.x, cell.z + 0.5 - p.z) > 0.3) {
-        p.yaw = Math.atan2(p.x - cell.x - 0.5, p.z - cell.z - 0.5);
-        Object.assign(input, { ...NO_INPUT, forward: 1, sprint: true, jump: cell.y > p.y + 0.1 });
-        if (!tick() || out.died > deaths || nowMs() > by) return false;
-      }
-    }
-    Object.assign(input, NO_INPUT);
-    return true;
-  };
-  const near = (cell: Cell, r: number) => (x: number, y: number, z: number) =>
-    Math.hypot(x - cell[0], y - cell[1], z - cell[2]) <= r;
+    goesOn: (now) => !out.slept && now - Math.max(0, wokeMs) < LIMIT_MS,
+  });
+  const { session, nowMs, wait, go, harm } = stage;
   const home1 = (): void => {
     for (let i = 0; i < 5 && !go(near([BX, BY, BZ], 2)); i++) wait(500);
   };
@@ -265,7 +170,7 @@ export function runHome(
   // The evening: the small ones are about; then the rest that ends at midnight.
   wait(4000);
   rest();
-  if (wokeMs < 0 || time !== MIDNIGHT_TIME) throw new Error('no midnight');
+  if (wokeMs < 0 || stage.time() !== MIDNIGHT_TIME) throw new Error('no midnight');
   if (home.gone) change(...home.gone, Block.AIR);
   // Without a log it thinks longer: what lies in the bag, where is a tree?
   const think = waker === 'unprepared' ? 4000 + rng() * 8000 : 2000 + rng() * 3000;
@@ -273,8 +178,8 @@ export function runHome(
 
   if (waker === 'unprepared') {
     // A gate in the wall: opened on the way out, closed again after the way back.
-    const gate: Cell[] = home.wall ? [0, 1].map((dy) => [BX + WALL, BY + dy, BZ]) : [];
-    if (gate.length > 0) go(near([BX + WALL - 1, BY, BZ], 1.5));
+    const gate: Cell[] = home.wall ? [...ground.gate(world)] : [];
+    if (gate.length > 0) go(near([gate[0][0] - 1, gate[0][1], gate[0][2]], 1.5));
     for (const [x, y, z] of gate) {
       wait(breakTimeMs(Block.STONE, Item.STONE_PICKAXE) ?? 0);
       change(x, y, z, Block.AIR);
@@ -303,7 +208,7 @@ export function runHome(
     };
     if (cold() && go(beside) && log !== null) {
       wait(breakTimeMs(Block.LOG) ?? 0);
-      if (cold() && out.died === 0) {
+      if (cold() && harm.died === 0) {
         const bag = session.record.slots.slice();
         bag[1] = { item: Block.LOG, count: 1 };
         session.replaceRecord({ ...session.record, slots: bag });
@@ -336,7 +241,7 @@ export function runHome(
   }
   for (const b of undo) world.setBlock(b.x, b.y, b.z, b.id);
   world.setBlock(BX, BY, BZ, Block.CAMPFIRE);
-  return out;
+  return Object.assign(out, harm);
 }
 
 export interface HomeReadout {

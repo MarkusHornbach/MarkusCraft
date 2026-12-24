@@ -62,7 +62,7 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
     player.check();
   });
 
-  it('alone, the whole book as far as it goes: to the Tor key', () => {
+  it('alone, the whole book as far as it goes: to the morning after the night at home', () => {
     const player = new StoryBot(STORY_3);
     player.play();
     expect(player.bot.session.progress.done).toEqual([
@@ -75,9 +75,16 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
       TASK.house,
       TASK.vault,
       TASK.key,
+      TASK.night,
     ]);
     // Bench and chest, then furnace and lamp.
-    expect(player.solved).toMatchObject({ feed: 1, blockIn: 4, covered: 1, campBeaten: 1 });
+    expect(player.solved).toMatchObject({
+      feed: 1,
+      blockIn: 4,
+      covered: 1,
+      campBeaten: 1,
+      slept: 1,
+    });
   });
 
   it.each([

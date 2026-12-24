@@ -5,6 +5,10 @@ import { LocalSession } from '../actions/Session';
 import { sessionStoryOf } from '../actions/storyRunner';
 import { CHUNK_SIZE } from '../game/config';
 import { layoutOf } from '../story/baseLayout';
+import type { MidnightValues } from '../story/midnight';
+import type { WorldProgress } from '../progress/progress';
+import type { Story } from '../story/story';
+import { english } from '../text/text';
 import { STORY_3 } from '../story/story3/story3';
 import { Block, isSolid } from '../world/blocks';
 import { World } from '../world/World';
@@ -69,6 +73,10 @@ export function shoreRig(
     flags?: readonly string[];
     items?: readonly ItemStack[];
     record?: PlayerRecord;
+    progress?: WorldProgress;
+    /** Another state of the story: a later version of it. */
+    story?: Story;
+    midnight?: MidnightValues;
   } = {},
 ) {
   const world = o.world ?? landWorld();
@@ -77,19 +85,28 @@ export function shoreRig(
   const [sx, sy, sz] = layoutOf(STORY_3).start;
   const pose = { x: sx + 0.5, y: sy, z: sz + 0.5 };
   const base = o.record ?? createPlayerRecord('gathering');
-  const slots = base.slots.map((_, i) => o.items?.[i] ?? null);
+  const slots = o.items ? base.slots.map((_, i) => o.items?.[i] ?? null) : base.slots;
   const results: string[] = [];
+  const said: string[] = [];
+  const rests: string[] = [];
   const session = new LocalSession(
     { world, mode: 'gathering', pose: () => pose, nowMs: () => 0 },
     { ...base, slots },
     {
       onBlocks: () => {},
       onPlayer: () => {},
-      onResult: (_a, r) => results.push(r.ok ? 'ok' : r.reason),
+      onResult: (_a, r) => {
+        results.push(r.ok ? 'ok' : r.reason);
+        if (r.ok && r.rest) rests.push(r.rest);
+      },
+      onFlags: (_flags, _changes, _fired, texts) => said.push(...texts.map(english)),
     },
+    o.progress,
     undefined,
-    undefined,
-    sessionStoryOf(STORY_3, o.flags ?? []),
+    {
+      ...sessionStoryOf(o.story ?? STORY_3, o.flags ?? []),
+      ...(o.midnight ? { midnight: o.midnight } : {}),
+    },
   );
   const at = (time: number): void => session.noteStory({ feet: pose, time });
   const submit = (action: Action): string => {
@@ -105,6 +122,9 @@ export function shoreRig(
     at,
     place,
     submit,
+    said,
+    /** What the fires answered. */
+    rests,
     has: (flag: string) => session.flags.has(flag),
     camps: () => (session.storyCamps() ?? []).map((c) => c.id),
   };

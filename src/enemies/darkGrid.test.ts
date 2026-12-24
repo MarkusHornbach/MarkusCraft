@@ -4,6 +4,7 @@ import type { CreatureWorld } from '../creatures/creaturePhysics';
 import { DARK_GRID_BUDGET } from '../game/config';
 import { darkAreasOf } from '../story/dark';
 import { STORY_3_TRIAL } from '../story/story3/trial';
+import { LOWFIRE_GROUND } from '../testing/homeGround';
 import { HOME_DARK, homeMarker, homeSite } from '../testing/homeSite';
 import { undercroftSite } from '../testing/worksSite';
 import { mulberry32 } from '../util/rng';
@@ -13,6 +14,9 @@ import { DarkGrid } from './darkGrid';
 
 /** Ticks an edit may take until the new grid answers (plan, H3). */
 const TICKS_MAX = 15;
+
+const [BX, BY, BZ] = LOWFIRE_GROUND.bowl;
+const BEFORE_THE_BOWL = [BX, BY, BZ + 2] as const;
 
 /** Everything a grid answers, cell by cell. */
 function answers(g: DarkGrid): string[] {
@@ -89,26 +93,37 @@ describe('Story 3 H3: the dark grid by parts', () => {
     compare(site, g, true, 300);
   });
 
-  it('AC3.6: one block at home reads its chunks alone, within the budget and 15 ticks', () => {
-    const { world, view } = homeSite();
-    const g = new DarkGrid(HOME_DARK.ground, true);
-    expect(settle(g, view, false)).toBeLessThanOrEqual(TICKS_MAX);
-    const [x, y, z] = homeMarker('stand').from;
-    const rng = mulberry32(9);
-    for (const id of [Block.TORCH, Block.STONE, Block.AIR]) {
-      const before = [...world.allChunks()].map((c) => [c.cx, c.cz, view.changedAt?.(c.cx, c.cz)]);
+  it.each([
+    ['AC3.6: in `kit-home`', homeSite, HOME_DARK, homeMarker('stand').from],
+    // Story 3 H11: the real ground with the finished house, two steps before the bowl.
+    ['AC11.6: at Lowfire', LOWFIRE_GROUND.site, LOWFIRE_GROUND.dark, BEFORE_THE_BOWL],
+  ])(
+    '%s one block reads its chunks alone, within the budget and 15 ticks',
+    (_n, make, dark, at) => {
+      const { world, view } = make();
+      const g = new DarkGrid(dark.ground, true);
+      expect(settle(g, view, false)).toBeLessThanOrEqual(TICKS_MAX);
+      const [x, y, z] = at;
+      const rng = mulberry32(9);
+      for (const id of [Block.TORCH, Block.STONE, Block.AIR]) {
+        const before = [...world.allChunks()].map((c) => [
+          c.cx,
+          c.cz,
+          view.changedAt?.(c.cx, c.cz),
+        ]);
+        const read = g.cellsRead;
+        world.setBlock(x + Math.floor(rng() * 3), y, z, id);
+        const changed = before.filter(([cx = 0, cz = 0, at]) => view.changedAt?.(cx, cz) !== at);
+        settle(g, view, false);
+        expect(changed.length).toBeGreaterThan(0);
+        expect(g.cellsRead - read).toBeGreaterThan(0);
+        expect(g.cellsRead - read).toBeLessThanOrEqual(changed.length * 16 * 16 * g.sy);
+      }
+      // Nothing changed: nothing is read or worked on.
       const read = g.cellsRead;
-      world.setBlock(x + Math.floor(rng() * 3), y, z, id);
-      const changed = before.filter(([cx = 0, cz = 0, at]) => view.changedAt?.(cx, cz) !== at);
-      settle(g, view, false);
-      expect(changed.length).toBeGreaterThan(0);
-      expect(g.cellsRead - read).toBeGreaterThan(0);
-      expect(g.cellsRead - read).toBeLessThanOrEqual(changed.length * 16 * 16 * g.sy);
-    }
-    // Nothing changed: nothing is read or worked on.
-    const read = g.cellsRead;
-    g.note(view);
-    expect(g.work(view, false)).toBe(false);
-    expect([g.spent, g.cellsRead]).toEqual([0, read]);
-  });
+      g.note(view);
+      expect(g.work(view, false)).toBe(false);
+      expect([g.spent, g.cellsRead]).toEqual([0, read]);
+    },
+  );
 });

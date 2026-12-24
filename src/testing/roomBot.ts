@@ -49,7 +49,7 @@ export async function hostingBot(
       hostScreen: listener,
     });
     held.rig = rig;
-    return { creatures, session: doorOf(rig, bot) };
+    return { creatures, session: doorOf(rig, bot), timeOfDay: () => rig.host.timeOfDay() };
   });
   const { rig } = held;
   if (!rig) throw new Error('The bot opened no room');

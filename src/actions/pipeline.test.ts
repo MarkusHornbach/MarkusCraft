@@ -77,7 +77,7 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   // Map 1a: the layer tests' context at a given XP (the `level` rule).
   'src/testing/mapContext.ts': 1,
   // Story 3 H4: the players of the midnight's measuring.
-  'src/testing/homeRun.ts': 1,
+  'src/testing/homeStage.ts': 1,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */
@@ -129,7 +129,7 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/scenarios/registry.ts': 10,
   'src/scenarios/resolve.ts': 1,
   // Story 3 H4: the players of the midnight's measuring.
-  'src/testing/homeRun.ts': 1,
+  'src/testing/homeStage.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -222,6 +222,8 @@ const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   'src/game/testApi.ts': 1,
   'src/scenarios/registry.ts': 2,
   'src/scenarios/resolve.ts': 1,
+  // Test helper: a player who has rested at its home already.
+  'src/testing/homeStage.ts': 1,
 };
 
 describe('single pipeline for the respawn point (Camp 1b)', () => {
@@ -256,13 +258,13 @@ describe('single pipeline for creature damage (Phase 9 part D)', () => {
     // The screen alone (`Game.creatureStrike`, which `CreatureShell` calls per strike) and
     // the bot; in rooms 9D2's `HostCreatures` (strikes on every member).
     // Balance 1: the duel simulator (`src/combat/duel.ts`) owns its sim like the bot;
-    // Story 3 H4: so does the midnight's (`src/testing/homeRun.ts`).
+    // Story 3 H4: so does the midnight's (`src/testing/homeStage.ts`).
     const allowed = new Set([
       'src/game/Game.ts',
       'src/bot/Bot.ts',
       'src/net/hostCreatures.ts',
       'src/combat/duel.ts',
-      'src/testing/homeRun.ts',
+      'src/testing/homeStage.ts',
     ]);
     expect(Object.keys(found).filter((file) => !allowed.has(file))).toEqual([]);
     expect(found['src/game/Game.ts']).toBe(1);

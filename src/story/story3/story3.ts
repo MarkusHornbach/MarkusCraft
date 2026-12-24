@@ -1,12 +1,11 @@
 // Story 3, "The Second Hand" (`story-3`, H7): the first half, put together from its places. Not listed before H13.
-import { HOME_MURKLINGS, STORY3_DUSK, STORY3_NIGHT } from '../../game/config';
+import { STORY3_DUSK, STORY3_NIGHT } from '../../game/config';
 import { SpeciesId } from '../../creatures/species';
 import { Item } from '../../items/items';
 import { Block } from '../../world/blocks';
 import type { StoryAppearing } from '../appearing';
 import type { StoryCamp } from '../camps';
 import type { Condition } from '../conditions';
-import type { StoryDark } from '../dark';
 import type { StoryFeed } from '../feeds';
 import { MIDNIGHT_COLD_FLAG } from '../flags';
 import type { StoryRules } from '../rules';
@@ -37,6 +36,7 @@ import { FULL_WORKS_PLACEMENT } from './lampWalk';
 import { LATER_AREAS, LATER_PLACEMENTS } from './later';
 import { CUT_AREAS, CUT_CHESTS, CUT_KEEPSAKES, CUT_MARK, CUT_PLACEMENT } from './oldCut';
 import { VAULT_APPEARING, VAULT_CHESTS, VAULT_LEVERS, VAULT_TRIGGERS } from './leverHouse';
+import { HOME_DARK, HOME_HAUNTED, HOME_SLEPT, NIGHT_TRIGGERS } from './night';
 import { OAK_APPEARING, OAK_AREAS, OAK_CAMP, OAK_CHESTS, OAK_PLACEMENT } from './oak';
 import { OUTSIDE_CAMPS, OUTSIDE_PLACEMENTS } from './outside';
 import { RESERVED_AREAS, RESERVED_IDS } from './reserved';
@@ -77,10 +77,6 @@ import {
 export const NIGHT_NOW = 'night.now';
 /** The bowl has burned into a night: the next morning the Writer writes. */
 const BOWL_NIGHT = 'bowl.night';
-/** Murklings come home from now on. Nobody sets it before H11. */
-export const HOME_HAUNTED = 'home.haunted';
-/** A night slept at home after that. */
-export const HOME_SLEPT = 'home.slept';
 
 const NIGHT: Condition = { time: [STORY3_NIGHT, 0] };
 const DAY: Condition = { time: [0, STORY3_NIGHT] };
@@ -110,8 +106,7 @@ const TRIGGERS: readonly Trigger[] = [
   { id: 'brow-seen', when: { inArea: 'brow-top' }, set: [BROW_SEEN], once: true },
   { id: 'locker-seen', when: { inArea: 'locker' }, set: [LOCKER_SEEN], once: true },
   { id: 'torch-seen', when: { hasItem: Block.TORCH }, set: [TORCH_SEEN], once: true },
-  // H11 puts the key here.
-  { id: 'home-haunted', when: NEVER, set: [HOME_HAUNTED], once: true },
+  ...NIGHT_TRIGGERS,
   ...HOUSE_TRIGGERS,
   ...THORN_TRIGGERS,
   ...VAULT_TRIGGERS,
@@ -160,15 +155,6 @@ const NIGHT_WALKERS: StoryCamp = {
   tier: 1,
   at: [STORY3_WOOD_EDGE[0], 0, STORY3_WOOD_EDGE[1]],
   while: { flag: NIGHT_NOW },
-};
-
-const HOME_NIGHT: StoryDark = {
-  id: 'home-night',
-  area: 'home-night',
-  count: HOME_MURKLINGS,
-  when: { flag: HOME_HAUNTED },
-  night: true,
-  onFoot: true,
 };
 
 /** The trial's rules and a home: sleep there makes whole, and one midnight. */
@@ -273,7 +259,7 @@ export const STORY_3: Story = {
   ],
   // The yard's camp stays the first: its ids and the duels go by the index.
   camps: [...WORKS_CAMPS, ...OUTSIDE_CAMPS, NIGHT_WALKERS, OAK_CAMP, THORN_CAMP],
-  dark: [...WORKS_DARK, HOME_NIGHT],
+  dark: [...WORKS_DARK, ...HOME_DARK],
   signs: HALF1_SIGNS,
   newest: HALF1_NEWEST,
   marks: [...SKETCH_MARKS, CUT_MARK, STONES_MARK],

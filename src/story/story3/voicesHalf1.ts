@@ -4,6 +4,7 @@ import type { Condition } from '../conditions';
 import { MIDNIGHT_COLD_FLAG } from '../flags';
 import type { SignVariant, StorySign } from '../signs';
 import type { HelpText } from '../../text/text';
+import { NIGHT_EVENTS } from './night';
 import { SKETCH_READ, WORKS_SIGNS, always, lines } from './voices';
 import { HOUSE_EVENTS, HOUSE_SIGNS, LOWFIRE_HOUSE } from './voicesHouse';
 import { LEVER_EVENTS, LEVER_SIGNS } from './voicesLevers';
@@ -173,6 +174,8 @@ const REMINDERS: readonly SignVariant[] = [
 ];
 
 const EVENTS: readonly SignVariant[] = [
+  // Section 9, the night at home.
+  ...NIGHT_EVENTS,
   // Sections 8 and 7, the ring and the Lever House.
   ...LEVER_EVENTS,
   // Section 6, a keeper's house.

@@ -844,7 +844,7 @@ Newest word on the morning after:
 Task **Sleep through a night at home**: "Sleep at the fire by your house until morning. Small
 ones came out of the Works. At night they stand in every dark corner there." Hints: "They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?" /
 "The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log." / "Set eight torches in a ring, eight steps
-from the fire bowl, and one beside it. Then use the bowl."
+from the fire bowl. Set one more beside the bowl, then use it."
 
 ### Section 10: The Delve
 
