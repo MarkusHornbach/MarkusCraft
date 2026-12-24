@@ -109,7 +109,7 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-plates': 2808265415,
   'story-3-trial': 669607250,
   // Story 3 H7: the full story's start chunk (house, bowl, boat).
-  'story-3': 1327968154,
+  'story-3': 3112383705,
   // Trial 1c: the hearth of the body rules' test story.
   'kit-body': 3777179314,
   // Trial 1d: the dark hall.

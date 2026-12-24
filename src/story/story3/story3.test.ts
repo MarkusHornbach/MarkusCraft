@@ -1,8 +1,12 @@
 // Story 3's first half, H7: the shore, the Brow, the Stone Seat, ground kept for later, the newest word, the night walkers.
 import { describe, expect, it } from 'vitest';
-import { type Camp, campPlanner } from '../../creatures/camps';
+import { type Camp, CampPlanner, campPlanner } from '../../creatures/camps';
+import { creatureWorldOf } from '../../creatures/creaturePhysics';
+import { CREATURE_TICK_MS, CreatureSim } from '../../creatures/CreatureSim';
 import { isHostileCampId } from '../../enemies/hostileCamps';
 import {
+  CHUNK_SIZE,
+  NIGHT_SECONDS,
   PLAYER_EYE_HEIGHT,
   STORY3_CALM_RADIUS,
   STORY3_HOME_RADIUS,
@@ -13,6 +17,7 @@ import { Item } from '../../items/items';
 import { EMPTY_PROGRESS, levelOf, recipeUnlocked } from '../../progress/progress';
 import { RECIPES } from '../../items/recipes';
 import {
+  type Cell,
   blockedAt,
   landMarker,
   landReader,
@@ -98,16 +103,18 @@ describe('what is seen from where (AC7.2)', () => {
   };
   const middle = (c: readonly number[]) => [c[0] + 0.5, c[1] + 0.5, c[2] + 0.5] as const;
 
-  it("from the shore, at the bowl and at the slate, the Brow's cairn", () => {
+  it("from where one wakes, at the bowl and at the slate, the Brow's cairn", () => {
     const cairn = middle(landMarker('brow.slate').from);
     const [bx, by, bz] = landMarker('shore.fire').from;
+    expect(landMarker('shore.start').from).toEqual([bx, by, bz + 3]);
     const free = [
+      [bx, bz + 3],
       [bx, bz - 2],
       [bx + 2, bz],
       [bx + 2, bz + 1],
       [bx, bz + 4],
     ].filter(([x, z]) => !blockedAt(read, [x + 0.5, by + PLAYER_EYE_HEIGHT, z + 0.5], cairn));
-    expect(free.length).toBe(4);
+    expect(free.length).toBe(5);
   });
 
   it("from the Brow's top both lamps of the gate, and the tower", () => {
@@ -149,10 +156,27 @@ describe('ground kept for the second half (AC7.3)', () => {
     for (const [id, boxes] of Object.entries(RESERVED)) {
       expect(RESERVED_AREAS.find((a) => a.id === `kept-${id}`)).toMatchObject({ secret: true });
       for (const { from, to } of boxes)
-        for (const [x, y, z] of [from, to, [from[0], to[1], to[2]]]) {
+        for (const [x, y, z] of gridOf(from, to)) {
           expect(session.protectedAt(x, y, z), id).toBe(true);
           expect(session.protectedAt(x, y, z, { kind: 'place', block: Block.STONE })).toBe(true);
         }
+    }
+  });
+
+  it('AC7.3: a player who stands there and tries is refused, both ways', () => {
+    const rig = shoreRig({ items: [{ item: Block.STONE, count: 1 }] });
+    for (const [id, boxes] of Object.entries(RESERVED)) {
+      const { from, to } = boxes[0];
+      const [x, z] = [Math.floor((from[0] + to[0]) / 2), Math.floor((from[2] + to[2]) / 2)];
+      const top = Math.min(to[1], terrain.heightAt(x, z) + 1);
+      for (let cz = -1; cz <= 1; cz++)
+        for (let cx = -1; cx <= 1; cx++)
+          rig.world.generate(Math.floor(x / CHUNK_SIZE) + cx, Math.floor(z / CHUNK_SIZE) + cz);
+      Object.assign(rig.pose, { x: x + 0.5, y: top + 1, z: z + 0.5 });
+      expect(rig.submit({ kind: 'break', x, y: top - 1, z }), id).toBe('protected');
+      expect(rig.submit({ kind: 'startBreak', x, y: top - 1, z }), id).toBe('protected');
+      if (rig.world.getBlock(x, top, z) === Block.AIR)
+        expect(rig.place([x, top, z]), id).toBe('protected');
     }
   });
 
@@ -195,6 +219,16 @@ describe('ground kept for the second half (AC7.3)', () => {
     expect(found.map((p) => p.kind).sort()).toEqual(['chest', 'shaft']);
   });
 });
+
+/** Every fourth cell of a box each way, and its far sides. */
+function gridOf(from: Cell, to: Cell): Cell[] {
+  const steps = (i: 0 | 1 | 2): number[] => {
+    const out: number[] = [];
+    for (let v = from[i]; v < to[i]; v += 4) out.push(v);
+    return [...out, to[i]];
+  };
+  return steps(0).flatMap((x) => steps(1).flatMap((y) => steps(2).map((z): Cell => [x, y, z])));
+}
 
 describe('the shore (AC7.4)', () => {
   const log = { item: Block.LOG, count: 2 };
@@ -344,6 +378,39 @@ describe('the night (AC7.6)', () => {
     const never = shoreRig();
     never.at(0.8);
     expect(never.camps()).toContain(WALKERS);
+  });
+
+  it('both walk on the ground the whole night, never on a tree', () => {
+    const camp = STORY_3.camps?.find((c) => c.id === 'night-walkers');
+    if (!camp || typeof camp.at === 'string') throw new Error('no camp');
+    const [x, , z] = camp.at;
+    const world = landWorld();
+    const [cx, cz] = [Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)];
+    for (let dz = -3; dz <= 3; dz++)
+      for (let dx = -3; dx <= 3; dx++) world.generate(cx + dx, cz + dz);
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) world.light(cx + dx, cz + dz);
+    const { terrain, spawn } = campPlanner(STORY_3.seed, gen);
+    const sim = new CreatureSim(new CampPlanner(terrain, spawn, undefined, false));
+    sim.setTime(0.7);
+    sim.setStoryCamps([
+      { id: WALKERS, species: camp.species, x, z, count: camp.count, tier: camp.tier ?? 1 },
+    ]);
+    const feet = (a: number, b: number): number => terrain.heightAt(a, b) + 1;
+    const looks = { x: x + 16.5, y: feet(x + 16, z), z: z + 0.5, id: 1, target: false };
+    const view = creatureWorldOf(world);
+    const high: string[] = [];
+    const seen = new Set<number>();
+    for (let i = 0; i < (NIGHT_SECONDS * 1000) / CREATURE_TICK_MS; i++) {
+      sim.tick([looks], view);
+      for (let k = 0; k < sim.count; k++) {
+        const c = sim.creatures[k];
+        seen.add(c.id);
+        // A jump over a step is no tree.
+        if (c.y > feet(Math.floor(c.x), Math.floor(c.z)) + 2) high.push(`${c.x},${c.y},${c.z}`);
+      }
+    }
+    expect(seen.size).toBe(2);
+    expect(high).toEqual([]);
   });
 
   it('nothing haunts the home before the key', () => {

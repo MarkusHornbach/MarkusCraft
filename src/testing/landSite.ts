@@ -1,4 +1,5 @@
 // Story 3's land for tests (H7): `story-3` played alone at the shore, and free lines of sight over the real ground.
+import type { Action } from '../actions/actions';
 import { type ItemStack, createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession } from '../actions/Session';
 import { sessionStoryOf } from '../actions/storyRunner';
@@ -86,10 +87,11 @@ export function shoreRig(
     sessionStoryOf(STORY_3, o.flags ?? []),
   );
   const at = (time: number): void => session.noteStory({ feet: pose, time });
-  const place = ([x, y, z]: Cell, slot = 0): string => {
-    session.submit({ kind: 'place', x, y, z, slot });
+  const submit = (action: Action): string => {
+    session.submit(action);
     return results.at(-1) ?? '';
   };
+  const place = ([x, y, z]: Cell, slot = 0): string => submit({ kind: 'place', x, y, z, slot });
   at(STORY_3.time);
   return {
     world,
@@ -97,6 +99,7 @@ export function shoreRig(
     pose,
     at,
     place,
+    submit,
     has: (flag: string) => session.flags.has(flag),
     camps: () => (session.storyCamps() ?? []).map((c) => c.id),
   };

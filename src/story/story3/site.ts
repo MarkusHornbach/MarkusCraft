@@ -35,4 +35,4 @@ export const STORY3_OAK = [20, 66, -50] as const;
 export const STORY3_CUT = [249, 50, 94] as const;
 export const STORY3_STONES = [243, 53, 59] as const;
 /** The edge of the wood beside the shore, 60 from the bowl: where two Snarlstumps walk by night. */
-export const STORY3_WOOD_EDGE = [-26, -44] as const;
+export const STORY3_WOOD_EDGE = [-27, -43] as const;

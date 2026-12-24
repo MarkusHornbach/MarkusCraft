@@ -196,9 +196,9 @@ entries at the front of `EVENTS`.
 
 **Ground for the second half** (`reserved.ts`). `RESERVED` boxes are protected, `secret`, without natural camps, and **filled** (`Story.filled`: area ids): every air, water or
 torch cell of a cave below the surface becomes stone in the overlay (`fillCaves`), natural chests and shafts in the boxes are gone (`noPlaceAt`). Only the ground as it is generated: nobody can fall
-in and be unable to dig out. The gallery's box is cut round one natural shaft and its chest (x 136 to 139, z −55 to −52).
+in and be unable to dig out. The gallery's box is cut round one natural shaft and its chest (x 135 to 143, z −59 to −51: the shaft and one block round it).
 
-**Lines of sight.** From the shore the Brow's cairn is seen because two way stones (`way-1`, `way-2`) took the place of two trees; from the Brow both gate lanterns and the tower.
+**Lines of sight.** From the shore the Brow's cairn is seen because two way stones (`way-1`, `way-2`) took the place of two trees; the post towards the Brow is one lower for the same reason; from the Brow both gate lanterns and the tower.
 `blockedAt` in `src/testing/landSite.ts` tests such lines. They are 78 to 86 long: a test page draws 64, so look at them with the `far-` views of `scripts/trialViews.mjs` (a page without `test=1`).
 
 **The bot** (`src/bot/story.ts`): `feedBowl` (a flag that a feed sets) and `putInto` (`blockIn`; everything that is to stand there is made first). `covered` is not solved yet.

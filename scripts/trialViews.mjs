@@ -106,14 +106,14 @@ const LAND = {
     ['seat-stones', [102, 51, -48], [105, 52, -45]],
     ['seat-sketch', [102, 51, -48], [105, 52, -51]],
     ['seat-steps', [106, 51, -42], [109, 58, -48]],
-    ['wood-edge', [-20, 0, -30], [-26, 58, -44]],
+    ['wood-edge', [-20, 0, -30], [-27, 58, -43]],
     ['gate-full-story', [119, 52, 59], [125, 53.6, 59]],
   ],
 };
 /** What is seen from where, at the render distance a desktop starts with. */
 const FAR = {
   'story-3': [
-    ['far-shore-to-brow', [-9, 51, 14], [55, 65, 5]],
+    ['far-shore-to-brow', [-9, 51, 13], [55, 65, 5]],
     ['far-brow-to-gate', [55, 64, 7], [124, 64, 59]],
     ['far-brow-to-tower', [56, 64, 7], [109, 58, -48]],
     ['far-brow-to-shore', [55, 64, 8], [-9, 52, 10]],

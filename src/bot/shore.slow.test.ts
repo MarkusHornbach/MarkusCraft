@@ -18,7 +18,7 @@ const LOOK_MS = 60_000;
 
 /** The story's world is fixed: a seed changes where the player goes first, when, and in which order it plays. */
 class ShorePlayer extends StoryBot {
-  playSeed(seed: number): void {
+  playSeed(seed: number, chestStands = false): void {
     const rng = mulberry32(seed);
     const { bot, tables } = this;
     bot.pass(rng() * LOOK_MS);
@@ -30,6 +30,8 @@ class ShorePlayer extends StoryBot {
     bot.walkOn((a, _y, c) => Math.hypot(a - x, c - z) < 4);
     const ids: number[] = [TASK.brow, TASK.place];
     if (rng() < 0.5) ids.reverse();
+    // Beside a guest's chest only the bench is missing.
+    if (chestStands) this.putInto('home', Block.WORKBENCH);
     for (const id of [TASK.bowl, ...ids]) {
       const task = tables.tasks.find((t) => t.id === id);
       if (task) this.playTask(task, []);
@@ -38,12 +40,12 @@ class ShorePlayer extends StoryBot {
   }
 
   /** Points, level, and what must hold after the Brow. */
-  check(): void {
+  check(points = 75): void {
     const { bot, tables } = this;
     const { record, progress, flags } = bot.session;
     expect(progress.done).toEqual(expect.arrayContaining([TASK.bowl, TASK.brow, TASK.place]));
     expect(['bowl.fed', 'home.stage-1', 'brow.seen'].filter((f) => !flags.has(f))).toEqual([]);
-    expect(record.xp).toBeGreaterThanOrEqual(75);
+    expect(record.xp).toBeGreaterThanOrEqual(points);
     expect(levelOf(record.xp, tables)).toBe(2);
     expect(bot.count(Item.STONE_SWORD)).toBe(1);
     expect(bot.block([...landMarker('shore.fire').from])).toBe(Block.CAMPFIRE);
@@ -72,9 +74,14 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
     expect(player.solved).toMatchObject({ feed: 1, blockIn: 2, campBeaten: 1 });
   });
 
-  it.each([1, 2, 3])(
-    'for two, seed %i: the guest feeds the bowl, the host does the rest',
-    async (seed) => {
+  it.each([
+    [1, false],
+    [2, false],
+    [3, false],
+    [4, true],
+  ])(
+    'for two, seed %i: the guest feeds the bowl (and sets the chest: %s), the host does the rest',
+    async (seed, chest) => {
       const { runner, rig } = await hostingBot(
         STORY_3,
         { hostCenter: [-1, 0] },
@@ -88,19 +95,24 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
       if (!door) throw new Error('no guest');
       const slots = createPlayerRecord('gathering').slots.slice();
       slots[0] = { item: Block.LOG, count: 1 };
+      if (chest) slots[1] = { item: Block.CHEST, count: 1 };
       door.replaceRecord({ ...door.record, slots });
       const [x, y, z] = landMarker('shore.fire').from;
       g.client.setPose({ x: x + 0.5, y, z: z + 3.5, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
       await rig.run(200);
       g.client.submit({ kind: 'place', x, y, z, slot: 0 });
+      if (chest) g.client.submit({ kind: 'place', x: x + 1, y, z: z + 2, slot: 1 });
       await rig.run(500);
       bot.clockMs = rig.net.nowMs;
       expect(rig.host.progress.done).toEqual([TASK.bowl]);
       expect(g.client.record.slots[0]).toBeNull();
-      runner.playSeed(seed);
+      expect(g.client.record.slots[1]).toBeNull();
+      runner.playSeed(seed, chest);
       await rig.run(1000);
-      runner.check();
-      expect(runner.solved.feed).toBe(0);
+      // Who makes the chest has its 5 points.
+      runner.check(chest ? 70 : 75);
+      // Its bench was enough beside the guest's chest.
+      expect(runner.solved).toMatchObject({ feed: 0, blockIn: chest ? 1 : 2 });
       // The guest's screen holds the same book, flags and world, and its points for the tasks.
       expect(g.ends).toEqual([]);
       expect(g.progress.done).toEqual(rig.host.progress.done);

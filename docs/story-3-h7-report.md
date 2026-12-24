@@ -19,17 +19,17 @@ How it works: `docs/story-3-details.md`, "Places 1".
 
 ## Acceptance criteria
 
-| AC    | Result | Where                                                                                             |
-| ----- | ------ | ------------------------------------------------------------------------------------------------- |
-| AC7.1 | met    | `src/story/story3/story3.test.ts`; the trial's checksum 669607250 as before (`terrainV5.test.ts`) |
-| AC7.2 | met    | `story3.test.ts`, "what is seen from where"                                                       |
-| AC7.3 | met    | `story3.test.ts`, "ground kept for the second half"                                               |
-| AC7.4 | met    | `story3.test.ts`, "the shore"                                                                     |
-| AC7.5 | met    | `story3.test.ts`, "the newest word", 10 states                                                    |
-| AC7.6 | met    | `story3.test.ts`, "the night"; in a room `src/net/shoreNet.test.ts`                               |
-| AC7.7 | met    | `src/bot/shore.slow.test.ts`: 10 seeds alone, 3 for two; also the whole book to the yard door     |
-| AC7.8 | met    | `e2e/story3Shore.spec.ts`                                                                         |
-| AC7.9 | met    | below                                                                                             |
+| AC    | Result | Where                                                                                                                                  |
+| ----- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| AC7.1 | met    | `src/story/story3/story3.test.ts`; the trial's checksum 669607250 as before (`terrainV5.test.ts`)                                      |
+| AC7.2 | met    | `story3.test.ts`, "what is seen from where"                                                                                            |
+| AC7.3 | met    | `story3.test.ts`, "ground kept for the second half"                                                                                    |
+| AC7.4 | met    | `story3.test.ts`, "the shore"                                                                                                          |
+| AC7.5 | met    | `story3.test.ts`, "the newest word", 10 states                                                                                         |
+| AC7.6 | met    | `story3.test.ts`, "the night"; in a room `src/net/shoreNet.test.ts`                                                                    |
+| AC7.7 | met    | `src/bot/shore.slow.test.ts`: 10 seeds alone, 3 for two (and one where the guest sets the chest); also the whole book to the yard door |
+| AC7.8 | met    | `e2e/story3Shore.spec.ts`                                                                                                              |
+| AC7.9 | met    | below                                                                                                                                  |
 
 ## The pictures
 
@@ -44,7 +44,7 @@ How it works: `docs/story-3-details.md`, "Places 1".
 | Way stones (`way-stone`)                     | good: the first stone points at the cairn behind it                                                    | dark; the cairn is a shape against the sky                                          |
 | Brow (`brow-from-below`, `brow-slate`)       | good: paving and slate, the hill behind                                                                | the slate can be found                                                              |
 | From the Brow (`far-brow-*`)                 | good: the two gate towers and the tower of the Seat, both alone on the horizon                         | very good: the two gate lamps are the only lights of the land; the tower is a shape |
-| From the shore (`far-shore-to-brow`)         | fair: the cairn is small, beside the right post                                                        | not seen, as wished: nobody is to walk by night                                     |
+| From the shore (`far-shore-to-brow`)         | fair: the first way stone and the small cairn behind it, over the lower post                           | not seen, as wished: nobody is to walk by night                                     |
 | Stone Seat (`seat-*`)                        | good: steps, seat, cold camp, the stones with words and sketch                                         | dark; no light, as the storybook has it                                             |
 | Wood's edge (`wood-edge`)                    | dense wood, hardly any sight                                                                           | black: nobody goes in by chance                                                     |
 | The gate (`gate-full-story`)                 | as in the trial, without its slate                                                                     | as in the trial                                                                     |
@@ -52,9 +52,11 @@ How it works: `docs/story-3-details.md`, "Places 1".
 ## Decisions and deviations
 
 - **`Story.filled` is new** (a list of areas): the plan asks for filled caves by the overlay, and no field did that.
-- **The gallery's box is cut** round a natural shaft (139, −55) and its chest (136, 10, −52), the least amount, as the plan allows.
+- **The gallery's box is cut** round a natural shaft (139, −55) and its chest (136, 10, −52): the shaft's open cells and one block round them, so that its walls can be dug.
 - **The reserved areas also keep natural camps out,** animals and enemies: an animal on closed ground cannot be dug to.
 - **Two trees are gone** and two way stones stand there: without that only a slit between trunk and leaves shows the cairn from the shore. The storybook has no way stones.
+- **The post towards the Brow is one lower** than the other: its lamp hid the cairn from where the player wakes.
+- **The night walkers** stand at (−27, −43): one step beside, one of them spent every night in a treetop.
 - **`home-haunted` is a trigger that never fires:** the checks refuse a flag that nothing sets. H11 replaces its condition.
 - **The Thorn Heart is not in the calm land:** it is an enemy's grove, not a place of this half.
 - **Newest word before the first morning:** "Warm? …"; before that no event has happened.
@@ -78,6 +80,11 @@ How it works: `docs/story-3-details.md`, "Places 1".
 
 Only chunks of `story-3` that touch a reserved box do more work (one pass over the box's cells at generation). Nothing else changed in a hot path.
 
+## The tests of this session
+
+`npm run affected` once: 34 slow and solo unit files and 104 browser tests, green. It ran beside the review; after the review's fixes `npm run check`, `npm run build`, the slow bot runs of the shore and
+`e2e/story3Shore.spec.ts` ran again, and the gate runs the final state.
+
 ## Known issues
 
 - None known.
@@ -97,4 +104,13 @@ Nothing to do. (`sync/status.md` was not read: that repository is not among this
 
 ## Review
 
-REVIEW
+One independent review of the whole diff before the pull request: no blocker, two "should fix", five notes.
+
+1. **Should fix: one of the two night walkers stood in a treetop every night.** Fixed: the camp stands one step aside; a test watches both for a whole night.
+2. **Should fix: from the very cell where one wakes the post's lamp hid the Brow.** Fixed: that post is one lower; the start cell is in the test.
+3. **Note: a walker killed in the first minute of a night stands again before dawn** (300 s, the rule of every open camp), so a night can give 4 heartwood instead of 2. Kept: another
+   respawn time for one camp is an engine rule the plan does not ask for.
+4. **Note: AC7.3's protection was only sampled at three corners.** Fixed: every fourth cell of each box, and a real break and place in each.
+5. **Note: the gallery's cut is one block wider than the shaft.** Kept, it is the shaft's wall; the docs name the right cells now.
+6. **Note: the build's warning limit was raised.** See "Decisions and deviations".
+7. **Note: in the pair runs the guest does little.** A fourth run lets the guest set the chest too.

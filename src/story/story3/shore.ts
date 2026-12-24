@@ -40,9 +40,10 @@ function draw(): WorksPlan {
   k.set([BOWL_X, GROUND, BOWL_Z], 'd').set([BOWL_X, FEET, BOWL_Z], 'F');
   // The slate beside it, on a foot of stone, at the eyes' height.
   k.set([BOWL_X + 3, FEET, BOWL_Z - 1], 'w').set([BOWL_X + 3, FEET + 1, BOWL_Z - 1], 'L');
-  for (const x of POSTS) {
-    k.box([x, FEET, POST_Z], [x, FEET + 1, POST_Z], 's').set([x, FEET + 2, POST_Z], 'o');
-  }
+  // The post towards the Brow broke off and is one lower: over it one sees the cairn on waking.
+  k.box([POSTS[0], FEET, POST_Z], [POSTS[0], FEET + 1, POST_Z], 's');
+  k.set([POSTS[0], FEET + 2, POST_Z], 'o');
+  k.set([POSTS[1], FEET, POST_Z], 's').set([POSTS[1], FEET + 1, POST_Z], 'o');
   house(k);
   boat(k);
   return k
@@ -53,7 +54,7 @@ function draw(): WorksPlan {
     .mark('slate', [BOWL_X + 3, FEET + 1, BOWL_Z - 1])
     .mark('slate-all', [BOWL_X + 3, FEET, BOWL_Z - 1], [BOWL_X + 3, FEET + 1, BOWL_Z - 1])
     .mark('post-1', [POSTS[0], FEET, POST_Z], [POSTS[0], FEET + 2, POST_Z])
-    .mark('post-2', [POSTS[1], FEET, POST_Z], [POSTS[1], FEET + 2, POST_Z])
+    .mark('post-2', [POSTS[1], FEET, POST_Z], [POSTS[1], FEET + 1, POST_Z])
     .mark('floor', [IN.x0, FLOOR + 1, IN.z0], [IN.x1, FLOOR + 1, IN.z1])
     .mark('house', [IN.x0 - 1, FLOOR, IN.z0 - 1], [IN.x1 + 1, ROOF, IN.z1 + 1])
     .mark('name', [BOAT.x + 3, BOAT.y + 1, BOAT.z])
