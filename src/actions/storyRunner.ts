@@ -548,29 +548,35 @@ export class StoryRunner {
   }
 
   /**
-   * Story 3 H6: what a player is told by itself, without an action of its own: its first piece
-   * of fuel, and a bowl it comes near while nobody used it; once each in a world.
+   * Story 3 H6: what players are told by themselves, without an action of their own: the first
+   * piece of fuel, and a bowl one comes near while nobody used it; once each in a world, to
+   * everyone it holds for at that moment (two who share a kill's heartwood both hear it).
+   * `tells` stands beside `players`.
    */
-  notices(player: StoryPlayer): { readonly tells: TellCode[]; readonly step: StoryStep } | null {
+  notices(
+    players: readonly StoryPlayer[],
+  ): { readonly tells: TellCode[][]; readonly step: StoryStep } | null {
     const fire = this.config.rules?.fire;
     if (!fire || this.env.mode() !== 'gathering') return null;
     const flags = this.current.flags;
-    const sets: string[] = [];
-    const tells: TellCode[] = [];
-    if (fire.firstPiece && !flags.has(FIRE_PIECE_FLAG) && this.carries(player.record, fire.fuel)) {
-      sets.push(FIRE_PIECE_FLAG, FIRE_HINT_FLAG);
-      tells.push('fire.first-piece');
-    }
-    if (
-      fire.near &&
-      !flags.has(FIRE_NEAR_SAID_FLAG) &&
-      !flags.has(FIRE_NEAR_USED_FLAG) &&
-      this.isNear(player.feet, fire.near.at)
-    ) {
-      sets.push(FIRE_NEAR_SAID_FLAG);
-      tells.push('fire.near');
-    }
-    const step = sets.length > 0 ? this.applyStep(sets, []) : null;
+    const piece = fire.firstPiece !== undefined && !flags.has(FIRE_PIECE_FLAG);
+    const near =
+      !flags.has(FIRE_NEAR_SAID_FLAG) && !flags.has(FIRE_NEAR_USED_FLAG) ? fire.near : undefined;
+    if (!piece && !near) return null;
+    const sets = new Set<string>();
+    const tells = players.map(({ record, feet }) => {
+      const own: TellCode[] = [];
+      if (piece && this.carries(record, fire.fuel)) {
+        sets.add(FIRE_PIECE_FLAG).add(FIRE_HINT_FLAG);
+        own.push('fire.first-piece');
+      }
+      if (near && this.isNear(feet, near.at)) {
+        sets.add(FIRE_NEAR_SAID_FLAG);
+        own.push('fire.near');
+      }
+      return own;
+    });
+    const step = sets.size > 0 ? this.applyStep([...sets], []) : null;
     return step ? { tells, step } : null;
   }
 

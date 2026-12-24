@@ -163,7 +163,7 @@ bag (`full`: it stays). A lamp of a template elsewhere, and every lamp of an `ap
 **The notice line** (every world). `NoticeQueue` (`src/game/noticeQueue.ts`): while another waits, a notice stays
 `NOTICE_QUEUE_MIN_MS`; at most `NOTICE_QUEUE_MAX` wait (the oldest waiting one gives way); the text that came last is not added again.
 `remove` takes back a notice that no longer holds (the cold bowl's). The hint "Protected area" is a state, not news: it has a line of its
-own that shows only while the queue is empty. The book's notices at the top keep their own queue.
+own: it waits until the queue is empty and shows while the player is still inside. The book's notices at the top keep their own queue.
 
 **Lessons** (`src/story/lessons.ts`; Story 3's table: `src/story/story3/lessons.ts`, `StoryRules.lessons`). A death's record (`deathRecord`)
 keeps what killed, the weapon (none, carried, held), a fallen one of a closed ground's camp, night, and the dark area of the killer
@@ -172,7 +172,7 @@ often; a line is said twice in a world (flags `lesson.<id>.1`, `.2`), then nothi
 what it cost (the first food lost in a world has `says.foodFirst`, flag `food.lost-said`), then the lesson. Each player hears only
 its own; the counters are the world's. The screen shows the waking as one notice and the lesson as a second one behind it.
 
-**Fires and heartwood** (`FireRules.firstPiece`, `wake`, `near`). `StoryRunner.notices(player)`, after every settle: the first piece of
+**Fires and heartwood** (`FireRules.firstPiece`, `wake`, `near`). `StoryRunner.notices(players)`, after every settle, to everyone it holds for: the first piece of
 fuel (it also sets the old hint's flag), and a bowl at `near.at` that nobody used, within `FIRE_NEAR_BLOCKS`. `fireUsed`, after an accepted
 `rest`: "where one wakes", once for bowls and once for placed campfires. With heartwood in the hand the crosshair says "Burn heartwood".
 

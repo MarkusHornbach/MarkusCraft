@@ -111,8 +111,6 @@ test('Trial 1c AC3.1: a death takes the food and says so; the next one, without 
   // Past the protection after a respawn, and past the lesson's notice.
   await step(page, 10 * SECOND);
   await die();
-  // The second death's words wait behind a lesson that is still shown.
-  await step(page, 3 * SECOND);
   await expect(page.locator(NOTICE)).toHaveText(`${says?.plain.en} ${says?.atFire.en}`);
 });
 

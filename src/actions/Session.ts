@@ -327,10 +327,10 @@ export class LocalSession implements Session {
         if (step.changes.length > 0) this.stepFlags();
       },
     );
-    const noticed = this.runner?.notices(this.player(feet));
+    const noticed = this.runner?.notices([this.player(feet)]);
     if (noticed) {
       this.flagStep(noticed.step);
-      this.tell(noticed.tells);
+      this.tell(noticed.tells[0]);
     }
     const appeared = this.runner?.appear(this.player(feet), this.host.nowMs()) ?? [];
     if (appeared.length > 0) this.setBlocks(appeared);

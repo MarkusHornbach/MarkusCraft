@@ -124,7 +124,7 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
     expect(rig.hostTells).toEqual([]);
   });
 
-  it('H6 the first heartwood is told to who has it, once in the world', async () => {
+  it('H6 the first heartwood is told to everyone who has it then, once in the world', async () => {
     const story: Story = {
       ...KIT_BODY,
       rules: {
@@ -133,12 +133,13 @@ describe('words for one player (Story 3 H1 AC1.3)', () => {
       },
     };
     const { rig, g, other } = await hearth(undefined, story);
+    // As after a shared kill: both have it when the story looks.
     give(rig, g, [{ item: Item.HEARTWOOD, count: 1 }]);
-    await act(rig, g, { kind: 'selectSlot', slot: 0 });
     give(rig, other, [{ item: Item.HEARTWOOD, count: 1 }]);
+    await act(rig, g, { kind: 'selectSlot', slot: 0 });
     await act(rig, other, { kind: 'selectSlot', slot: 0 });
     expect(g.tells).toEqual([['fire.first-piece']]);
-    expect(other.tells).toEqual([]);
+    expect(other.tells).toEqual([['fire.first-piece']]);
     expect(rig.hostTells).toEqual([]);
   });
 

@@ -710,6 +710,8 @@ export class Game {
    * only while no notice does and nothing waits behind it (Story 3 H6).
    */
   private readonly areaHint = new NoticeQueue();
+  /** The hint of an entry that found the line taken: said once it is free, while one is inside. */
+  private areaHintDue = false;
   /** Progress notices waiting their turn, and the one shown until its time (Phase 8). */
   private progressQueue: Shown[] = [];
   private progressShown: { text: Shown; untilMs: number } | null = null;
@@ -1421,6 +1423,7 @@ export class Game {
     // Every notice is stamped with this clock, which just restarted (Polish 4a).
     this.padNotice.reset();
     this.areaHint.reset();
+    this.areaHintDue = false;
     this.resetHealthState();
     this.radar.reset();
     this.repeatTimer = 0;
@@ -2905,10 +2908,13 @@ export class Game {
     const cell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)] as const;
     // Story 3 H4: the cells a bowl is fed in are no area: the notice would hide its own.
     const inside = this.feedsOf(cell).length === 0 && (session.protectedAt?.(...cell) ?? false);
-    if (inside && !this.inProtected) {
+    if (inside && !this.inProtected) this.areaHintDue = true;
+    this.inProtected = inside;
+    if (!inside) this.areaHintDue = false;
+    else if (this.areaHintDue && this.padNotice.at(this.nowMs()) === null) {
+      this.areaHintDue = false;
       this.areaHint.show(tHelp(TEXT_PROTECTED_AREA), this.nowMs(), NOTICE_MS);
     }
-    this.inProtected = inside;
   }
 
   /**

@@ -728,6 +728,11 @@ export function checkStory(story: Story): StoryCheck {
       text('death.says.food', food);
       text('death.says.plain', plain);
       text('death.says.atFire', atFire);
+      const { foodFirst } = rules.death.says;
+      if (foodFirst) text('death.says.foodFirst', foodFirst);
+    }
+    for (const row of rules.lessons ?? []) {
+      for (const line of row.lines) text(`lesson ${line.id}`, line.text);
     }
     if (rules.sleep) checkSleep(rules.sleep, text);
   }

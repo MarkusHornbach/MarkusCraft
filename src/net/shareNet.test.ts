@@ -107,7 +107,10 @@ describe('shared drops in a room (Story 3 H1 AC1.6)', () => {
     expect(rig.hostRecord).toEqual(rig.host.hostRecord);
     expect(heartwood(idle.client.record)).toBe(0);
     // Who did not land the last blow is told; the killer has its own notice.
-    expect(a.tells).toEqual([['drops.shared']]);
+    // Story 3 H6: with the heartwood every striker hears what it is, at the same moment.
+    expect(a.tells.filter((codes) => codes[0] !== 'fire.first-piece')).toEqual([['drops.shared']]);
+    expect(a.tells).toContainEqual(['fire.first-piece']);
+    expect(b.tells).toContainEqual(['fire.first-piece']);
     expect(rig.hostTells.filter((codes) => codes[0].startsWith('drops.'))).toEqual([
       ['drops.shared'],
     ]);

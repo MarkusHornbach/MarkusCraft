@@ -1716,11 +1716,10 @@ export class HostSession {
       (step) => this.storyRound(batch, step),
     );
     // Story 3 H6: what each player is told by itself.
-    for (const member of this.memberList) {
-      const noticed = story.notices(this.storyPlayer(member));
-      if (!noticed) continue;
+    const noticed = story.notices(this.memberList.map((m) => this.storyPlayer(m)));
+    if (noticed) {
       this.storyRound(batch, noticed.step);
-      this.tell(member, noticed.tells);
+      this.memberList.forEach((member, i) => this.tell(member, noticed.tells[i]));
     }
   }
 
