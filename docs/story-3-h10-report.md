@@ -74,6 +74,10 @@ Shapes are constants of `farYard.ts`, `leverHouse.ts` and `eightStones.ts` (the 
 scenario's flags may finish the chapter its book opens at; it does now, and is as strict as before for every other scenario. After that and the review's fixes `npm run check`, `npm run build`, all lab
 tests of story scenarios, the three lever tests and every map spec ran again, green. The bot's runs and `farBuilt.slow.test.ts` ran on their own; what the gate defers runs once more before the merge.
 
+The first gate run of the pull request was green. Before the merge the 15 unit files its budget defers ran here: one was red, H7's run of the plain story bot through the whole book
+(`shore.slow.test.ts`). From the shore the bot came near the levers on the wrong side of the yard's wall and its short search found no way round. `approach` ends with a long search now, and the test
+expects the book up to the key (14 s). All bot runs were repeated after it.
+
 ## Measured performance
 
 Nothing in a hot path changed.
@@ -109,3 +113,6 @@ One independent review of the whole diff before the pull request: no blocker, on
 6. **Note: one sentence of the storybook was changed.** Recorded above.
 
 The reviewer read the fixes too: both findings settled, no bug found. Of its two notes a misleading comment is corrected; a test of `mapTopOf` of its own is not needed, the ring's test covers it.
+
+The later fix of the bot's `approach` was read as well: right, and it opens no way that is closed. Its note that the bot's reach looks through walls is as before H10; that the vault and the asking lever can be
+reached on foot, and only through the doors, is what `farBuilt.slow.test.ts` shows.

@@ -578,7 +578,9 @@ export class StoryBot {
       const back = this.bot.walkBack([cx, cy, cz], APPROACH_NEAR, APPROACH_CELLS);
       if (!back || !near()) this.bot.goTo([cx, cy, cz], near);
     }
-    return here() || this.bot.walkOn(within, 80_000);
+    if (here() || this.bot.walkOn(within, 80_000)) return true;
+    // Story 3 H10: near it, but on the wrong side of a wall: the whole way round.
+    return this.bot.walkOn(within, APPROACH_CELLS_FAR, ZONE_RADIUS_FAR);
   }
 
   /** A standing cell's eye has `cell` within reach and the body is not in it. */
