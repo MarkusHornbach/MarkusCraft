@@ -14,6 +14,7 @@ Pure core like `src/progress/`.
   1, 1337, 42, 2024 × flat, balanced, hilly, trees "Few", generator 4; about a minute),
   `--quick` (seed 1337 balanced only), `--gen 2|3` (for comparisons), `--loot` (below).
 - `botLoot.slow.test.ts` (the loot run on generator 4, Phase 8 part B3b)
+- `shore.slow.test.ts` (Story 3 H7: from the cold bowl to the Brow, ten seeds, for two)
 - `BotOptions.room`: the bot as a room's host (`src/testing/roomBot.ts`, `src/net/trialRoom.slow.test.ts`; Story 3 H2)
 - `guardFight.ts` (task 30, Phase 9 part E1: `src/guards/CLAUDE.md`)
 - `story.ts` (`runStoryBot`, the flag solver: `docs/story-internals.md`, "The bot");

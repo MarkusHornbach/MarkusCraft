@@ -99,6 +99,7 @@ const LAND = {
     ['shore-lone-trees', [-9, 51, 13], [3, 54, 3]],
     ['shore-bowl-fed', [-9, 51, 13], [-9, 51, 10], 'fed'],
     ['shore-fed-far', [-14, 0, 17], [-9, 52, 8], 'fed'],
+    ['way-stone', [11, 0, 7], [17, 57, 6]],
     ['brow-from-below', [40, 0, 9], [55, 65, 6]],
     ['brow-slate', [55, 64, 8], [55, 65.2, 5]],
     ['seat-camp', [98, 0, -48], [109, 54, -48]],
@@ -112,7 +113,7 @@ const LAND = {
 /** What is seen from where, at the render distance a desktop starts with. */
 const FAR = {
   'story-3': [
-    ['far-shore-to-brow', [-8, 51, 10], [55, 65, 5]],
+    ['far-shore-to-brow', [-9, 51, 14], [55, 65, 5]],
     ['far-brow-to-gate', [55, 64, 7], [124, 64, 59]],
     ['far-brow-to-tower', [56, 64, 7], [109, 58, -48]],
     ['far-brow-to-shore', [55, 64, 8], [-9, 52, 10]],
