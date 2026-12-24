@@ -40,10 +40,17 @@ describe('the first evening at home', () => {
     expect(duskReadout(site, 'lights', SEED, 20, FIRST).bitten).toBe(0);
   });
 
-  it.each(['looks', 'behind', 'comes', 'runs'] as const)('nobody dies: %s', (who) => {
+  it.each(['looks', 'behind', 'comes'] as const)('nobody dies or loses much: %s', (who) => {
     const r = duskReadout(site, who, SEED, 30, FIRST);
     expect(r.deaths).toBe(0);
-    expect(r.medianLost).toBeLessThanOrEqual(who === 'runs' ? 15 : 6);
+    expect(r.medianLost).toBeLessThanOrEqual(6);
+  });
+
+  // Over midnight's limit of 9, accepted in the report: with one awake there is nothing left to take away.
+  it('who runs home through the dark without a blow is hurt, but lives', () => {
+    const r = duskReadout(site, 'runs', SEED, 30, FIRST);
+    expect(r.deaths).toBe(0);
+    expect(r.medianLost).toBeLessThanOrEqual(15);
   });
 
   it('with the six of the later nights it was harsh', () => {

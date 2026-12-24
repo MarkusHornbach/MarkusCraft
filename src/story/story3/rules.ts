@@ -48,7 +48,7 @@ export const STORY3_RULES: StoryRules = {
     },
     firstPiece: {
       en: 'Heartwood! Hold it and use it on a fire. One piece heals you fully.',
-      de: 'Herzholz! Nimm es in die Hand und benutz es am Feuer. Ein Stück heilt dich ganz.',
+      de: 'Herzholz! Nimm es in die Hand und benutz das Feuer. Es heilt dich ganz.',
     },
     wake: {
       en: 'You will wake here if you die.',

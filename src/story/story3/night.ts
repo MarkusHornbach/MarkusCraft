@@ -13,7 +13,7 @@ export const HOME_HAUNTED = 'home.haunted';
 /** Home stage 3: a night slept at home till morning after that; the first half is done. */
 export const HOME_SLEPT = 'home.slept';
 
-/** From the first dusk with the key found: about a minute before the first of them is awake. */
+/** From the first dusk with the key found: about a minute before the first of them is awake, less for a key found at dusk. */
 export const NIGHT_TRIGGERS: readonly Trigger[] = [
   {
     id: 'home-haunted',

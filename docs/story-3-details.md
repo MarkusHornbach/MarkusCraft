@@ -270,7 +270,7 @@ emberglass. `key.found` is set when somebody has carried the key once, for good;
 
 ## The night at home and the ending (H11)
 
-**When** (`night.ts`): trigger `home-haunted` sets `home.haunted` once, at the first dusk (0.46 to 0.5) with `key.found`; its notice comes 58 s before the first Murkling. `home.slept` is home stage 3: a rest at a home
+**When** (`night.ts`): trigger `home-haunted` sets `home.haunted` once, at the first dusk (0.46 to 0.5) with `key.found`; its notice comes 58 s before the first Murkling (less if the key is found during that dusk). `home.slept` is home stage 3: a rest at a home
 fire till morning with `home.haunted`, after midnight (or at once with `MIDNIGHT_ON` false). It ends task 1701 of chapter 1007, and with it the book: `HALF1_BOOK.ending`. The nights stay haunted.
 
 **Two dark areas, one ground:** `HOME_DARK` = `home-first` (`HOME_FIRST_MURKLINGS`, until the first sleep at home) and `home-night` (`HOME_MURKLINGS`, from then on), both over the area `home-night`; never both at once.

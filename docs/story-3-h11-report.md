@@ -45,6 +45,8 @@ the same without a blow. At the first bite they run to the bowl.
 - **"Before"** is six from the first dusk on, as the plan has it, with the notice when they come, as `kit-home` does it. The plan's own notice, 58 s earlier, already saves who acts on it, but nobody else.
 - **Two awake** was measured as well: nobody of the first four loses more than 9, but who runs home without a blow still loses 24 of 28 in the median and 4 % die (50 runs). Hence one (`HOME_FIRST_MURKLINGS`).
 - It stays one until somebody has slept at home for the first time. From midnight on (or from the first morning, without a midnight) there are six, and midnight holds them to two until the bowl burns, as decided in H4.
+- **Accepted over midnight's limit:** who runs home through 26 blocks of dark without a blow loses 12 in the median (15 over the first 30 runs), not at most 9. Nobody dies, a blow or a torch ends it, and with one awake there is
+  no smaller number; the bite itself belongs to the Undercroft too and stays.
 - **Later nights have six:** who goes behind the house without a light then is in the danger of the table's second column. By then the home is lit.
 
 ## Midnight
@@ -71,13 +73,17 @@ Nothing had to be softened: grace, number and switch are as H4 left them.
   storybook says "never on a roof". The ruin now has one more stone less at the broken corner and a strip of ground cut level behind and beside it (`shore.ts`; the terrain checksum of `story-3` changed, no other).
 - **Which rings do:** a circle of eight at eight steps, also with the ninth left out, or without the torch at the back. A diamond (`±4, ±4` in the corners) does not: twelve steps instead of thirteen. If every torch
   stands one block off, 38 of 60 rings do; one more torch cures nearly all others. For H12's players to judge.
-- **A German notice of H9 was cut on a phone** (the keepers' lamp). The new walk found it; it is shorter now.
+- **Four German notices were cut on a phone:** the keepers' lamp (H9), the first night's sleep (H4), and two the trial has too, the first heartwood and the lesson about tools. The wider check found them; they are shorter now. The
+  trial's rules and its English are unchanged.
 - **The key can be found at dusk, 230 blocks from home** (the bot's seed 5): the notice comes there, and the way home is in the dark. One Murkling follows then, not two.
 
 ## Decisions and deviations
 
 - **The key at dusk itself:** the home is haunted at once, if any of the time from 0.46 to 0.5 is left.
 - **Two dark areas over the same ground** (`HOME_DARK` in `night.ts`): `home-first` until the first sleep, `home-night` after it; their conditions never hold together. No engine change.
+- **The ruin at Lowfire was changed** (`shore.ts`, "Found on the way"), and with it the pinned checksum of `story-3`. `STORY_3.version` stays 1: the story is not in the menu yet.
+- **In the pairs** the bot plays and the guest stands by and sleeps, as in H7 to H10: the guest has the 250 points of the tasks, not the 45 of crafting. Two who act are H12's test players.
+- **`lowfire.slow.test.ts` runs 15 to 40 runs a row** of ring, wall and gap, to stay short; the 100 runs a row are the script's.
 - **Hint 3 is two sentences** ("Set eight torches in a ring, eight steps from the fire bowl. Set one more beside the bowl, then use it."): it was too long for the writing rule. The storybook is corrected.
 - **After midnight one has to look at the bowl's floor or rim** to put the log in: the fire that stood there is gone. The notice and the hint line say what to do.
 - **The bot** (`sleepAtHome`) carries torches and a log home, sets the ring, asks for a rest and sets more where the fire says it is dark. Home by night it waits for the day first. A bot alone knows sleeps now, its clock
@@ -110,3 +116,15 @@ Nothing.
 - **H12:** `Keeper.playToDoor`, `playToKey`, `playToMorning` and `checkEnd` are the whole half in one bot. `homeStage` gives a player with real physics, session and creatures at Lowfire; `duskRun` shows how to write another kind
   of player. The rough rings above are worth a test player who counts its steps badly.
 - **Second half:** a new chapter opens in a finished world by itself (AC11.4); the ending belongs to the first half's book and has to be replaced.
+
+## Review
+
+One independent review of the whole diff before the pull request: no blocker, two "should fix", four notes.
+
+1. **Should fix: the German walk did not look at the notices of the sleep** (nor at three of the fire's and the lessons after a death). Fixed: `piecesOf` in `e2e/german.ts` takes them all, for every story. It was more than a gap in the test: three
+   notices were cut at 640 × 360 and are shorter now ("Found on the way").
+2. **Should fix or settle: who runs home without a blow loses more than 9.** Settled: named as an accepted exception in "The first dusk", with its reason, and the test of it stands alone under a name that says so.
+3. **Note: the guest of a pair has 250 points, not 295.** Kept, and said under "Decisions and deviations".
+4. **Note: the slow test is smaller than the 100 runs.** Kept, and said there.
+5. **Note: "58 s before" is too absolute for a key found at dusk.** The sentences are corrected.
+6. **Note: three changes outside the plan's list.** The ruin is named under the decisions now; the lamp's notice and hint 3 were recorded already.

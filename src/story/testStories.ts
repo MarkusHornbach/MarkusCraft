@@ -1172,7 +1172,7 @@ export const KIT_HOME: Story = {
         ...STORY3_SLEEP.says,
         part: {
           en: 'Sleep gives half your health back. A finished home gives all.',
-          de: 'Schlaf gibt dir die Hälfte deiner Gesundheit zurück. Ein fertiges Zuhause gibt alles.',
+          de: 'Schlaf heilt dich zur Hälfte. Ein fertiges Zuhause heilt dich ganz.',
         },
         full: {
           en: 'You slept at home. You wake up whole.',
