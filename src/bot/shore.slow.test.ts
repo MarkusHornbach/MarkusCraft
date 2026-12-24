@@ -62,7 +62,7 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
     player.check();
   });
 
-  it('alone, the whole book as far as it goes: the yard door too', () => {
+  it('alone, the whole book as far as it goes: the yard door and the cleft too', () => {
     const player = new StoryBot(STORY_3);
     player.play();
     expect(player.bot.session.progress.done).toEqual([
@@ -70,6 +70,7 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
       TASK.brow,
       TASK.place,
       TASK.yardDoor,
+      TASK.cleft,
     ]);
     expect(player.solved).toMatchObject({ feed: 1, blockIn: 2, campBeaten: 1 });
   });

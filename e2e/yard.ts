@@ -29,9 +29,10 @@ export function stumps(
 }
 
 /** Puts the player on the yard's floor, 1.2 blocks beside a stump, still inside the ground. */
-export async function standBy(page: Page, c: { x: number; z: number }): Promise<void> {
-  const [x, y] = yardCell('camp');
-  await setPlayer(page, { x: c.x + (c.x > x ? -1.2 : 1.2), y, z: c.z, mode: 'walk' });
+export async function standBy(page: Page, c: { x: number; y: number; z: number }): Promise<void> {
+  // Story 3 H8: the oak's yard lies higher; a stump stands on the floor of its own.
+  const [x] = yardCell('camp');
+  await setPlayer(page, { x: c.x + (c.x > x ? -1.2 : 1.2), y: c.y, z: c.z, mode: 'walk' });
 }
 
 /** Strikes one stump until it falls (the player's health kept up: these specs test no danger). */

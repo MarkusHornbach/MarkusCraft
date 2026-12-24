@@ -204,3 +204,22 @@ in and be unable to dig out. The gallery's box is cut round one natural shaft an
 **The bot** (`src/bot/story.ts`): `feedBowl` (a flag that a feed sets) and `putInto` (`blockIn`; everything that is to stand there is made first). `covered` is not solved yet.
 
 **Tests.** `src/story/story3/story3.test.ts`, `src/net/shoreNet.test.ts`, `src/bot/shore.slow.test.ts`, `e2e/story3Shore.spec.ts`.
+
+## Places 2: the Old Oak, chapter 3, the later places (H8)
+
+**The Old Oak** (`oak.ts`, at `STORY3_OAK`): a paved yard, all of it closed ground (`oak-yard`, floor 66), round a hollow oak, three tier-1 Snarlstumps (`OAK_CAMP`, flag `camp.oak-yard.beaten`, appended
+after the other story camps so that the Count Yard stays camp 0), a door of planks between root logs that goes for good when all three are dead at once, the box (8 torches, 4 coal, 3 cooked meat,
+1 salve moss), a lamp on a post and Merrin's stone on the path. Protected for good (`oak-zone`). Markers `oak.door`, `.chest`, `.lamp`, `.words`, `.inner`, `.camp`, `.entry`. It is in no task.
+From the Brow the crown is seen; the lamp itself is behind a tree.
+
+**Chapter 3** (`CHAPTER.works` 1003, "The Old Works", task `TASK.cleft` 1301: the Works unchanged, 40 points). Glass, bricks and stone bricks come with it. A player who crosses before the home is
+made finds the chapter done when it opens.
+
+**The later places** (`later.ts`, only what is seen from outside; the second half builds on them): the wheel tower at the Delve with stones filling its mouth and a slate; the court wall with stones filling
+the court (uneven, one block at most, so nobody is caught), its gate and a slate; the broken road (a cleft 9 wide, 12 deep, 31 long with stone steps out, two bridge stumps, Merrin's stone); three
+lamp posts along the Tor road (area `road-posts`). Markers `delve.slate`, `.mouth`, `court.slate`, `.stones`, `broken.words`, `.cleft`, `.steps`, `post-a.post`, `-b`, `-c`.
+
+**Flags and map:** `torch.seen` (a torch in the bar once). `mapLayers`' camp layer comes with the yard or the oak; `mapNarrow` holds `undercroft`.
+
+**The bot** walks into a camp's ground (and to the place it is told to step in) before the fight, makes a wooden pickaxe when the stone sword is still locked, and takes the long walk when a
+place is too far (`approach`). Tests: `src/bot/bunkhouse.slow.test.ts`, `src/story/story3/story3Oak.test.ts`, `e2e/story3Oak.spec.ts`, lab scenario `story-3-oak`.

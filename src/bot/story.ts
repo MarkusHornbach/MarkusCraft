@@ -284,7 +284,7 @@ export class StoryBot {
    * Sets a flag by fulfilling the condition of the first trigger that can set it; else
    * (Kit 1c) by reading the first sign that sets it, else (Story 3 H7) by feeding what sets it.
    */
-  private solveFlag(flag: string, stack: readonly string[]): void {
+  protected solveFlag(flag: string, stack: readonly string[]): void {
     if (this.flags.has(flag)) return;
     if (stack.includes(flag) || stack.length >= STORY_TRIGGER_PASSES) {
       throw new UnsolvableRule(`flag "${flag}" depends on itself`);
@@ -494,7 +494,10 @@ export class StoryBot {
     const near = (): boolean =>
       here() || Math.hypot(this.bot.cell[0] - cx, this.bot.cell[2] - cz) <= APPROACH_NEAR;
     // On foot near it first (never through water), else the bot's straight way.
-    if (!this.farWalk(near)) {
+    // Story 3 H8: from far hills the way is longer than that search reaches (as `walkInto`).
+    const close = (x: number, _y: number, z: number): boolean =>
+      Math.hypot(x - cx, z - cz) <= APPROACH_NEAR;
+    if (!this.farWalk(near) && !this.bot.walkOn(close, APPROACH_CELLS_FAR, ZONE_RADIUS_FAR)) {
       const back = this.bot.walkBack([cx, cy, cz], APPROACH_NEAR, APPROACH_CELLS);
       if (!back || !near()) this.bot.goTo([cx, cy, cz], near);
     }
@@ -597,17 +600,33 @@ export class StoryBot {
     return (this.story.camps ?? []).findIndex((c) => c.id === id && c.ground !== undefined);
   }
 
-  /** Trial 1b: beats the camp of a closed ground, armed (a tool is no weapon). */
-  protected beat(id: string): void {
+  /**
+   * Trial 1b: beats the camp of a closed ground, armed (a tool is no weapon). Story 3 H8:
+   * `from` is where it steps in; else the nearest cell of the ground, which may be a corner.
+   */
+  protected beat(id: string, from?: CellRef): void {
     const flag = campBeatenFlag(id);
     if (this.flags.has(flag)) return;
     if (!WEAPONS.some((w) => this.bot.count(w) > 0)) {
+      // Story 3 H8: the camp before any other task: the sword is still locked, and the level
+      // that opens it comes with the first wooden pickaxe (storybook, section 7).
+      if (this.bot.locked(Item.STONE_SWORD)) this.getItem(Item.WOODEN_PICKAXE);
       this.getItem(Item.STONE_SWORD);
       // Out of the pit its stone came from, before anything walks.
       this.bot.leavePit();
     }
     this.recover();
-    beatCamp(this.bot, storyCampId(this.groundCamp(id)), () => this.flags.has(flag));
+    const index = this.groundCamp(id);
+    // Story 3 H8: from wherever the last task ended, on the long way if need be.
+    const ground = this.story.camps?.[index]?.ground;
+    if (ground !== undefined) this.walkInto(ground);
+    if (from !== undefined) {
+      const cell = refCell(from, layoutOf(this.story));
+      this.bot.walkOn(
+        (x, y, z) => cell !== null && x === cell[0] && y === cell[1] && z === cell[2],
+      );
+    }
+    beatCamp(this.bot, storyCampId(index), () => this.flags.has(flag));
   }
 
   /**

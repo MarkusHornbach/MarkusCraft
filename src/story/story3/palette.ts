@@ -33,4 +33,5 @@ export const LAND_PALETTE = {
   ...WORKS_PALETTE,
   a: Block.SAND,
   B: Block.SIGN_BOARD,
+  v: Block.LEAVES,
 } as const;

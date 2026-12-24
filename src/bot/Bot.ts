@@ -1839,6 +1839,11 @@ export class Bot {
       this.fail(`breaking ${itemLabel(kind)} gave no ${itemLabel(item)}`);
   }
 
+  /** Whether no recipe for the item is open yet. */
+  locked(item: number): boolean {
+    return this.recipeFor(item) === null;
+  }
+
   /** The unlocked recipe that makes an item (hand and workbench before the furnace). */
   private recipeFor(item: number): Recipe | null {
     const record = this.session.record;

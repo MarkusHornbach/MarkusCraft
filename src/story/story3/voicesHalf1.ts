@@ -15,6 +15,10 @@ export const BOWL_MORNING = 'bowl.morning';
 export const HOME_STAGE_1 = 'home.stage-1';
 export const BROW_SEEN = 'brow.seen';
 export const LOCKER_SEEN = 'locker.seen';
+/** The player has carried a torch once. */
+export const TORCH_SEEN = 'torch.seen';
+/** The camp of the oak's yard (`oak.ts`). */
+export const OAK_BEATEN: Condition = { campBeaten: 'oak-yard' };
 
 const variant = (when: Condition, text: HelpText): SignVariant => ({
   if: when,
@@ -80,6 +84,46 @@ const LAND_SIGNS: readonly StorySign[] = [
   },
 ];
 
+/** Merrin at the oak, and what stands for the places of the second half. */
+const FAR_SIGNS: readonly StorySign[] = [
+  {
+    id: 'oak-stone',
+    at: 'oak.words',
+    title: { en: 'A cut stone', de: 'Ein behauener Stein' },
+    texts: always({
+      en: 'Three stumps keep the oak. Not with a stick. Not with a pick. While one of them stands, the roots hold the door.',
+      de: 'Drei Snarlstumps hüten die Eiche. Nicht mit einem Stock. Nicht mit einer Spitzhacke. Solange einer von ihnen steht, halten die Wurzeln die Tür zu.',
+    }),
+  },
+  {
+    id: 'delve-slate',
+    at: 'delve.slate',
+    title: { en: 'A slate', de: 'Eine Tafel' },
+    texts: always({
+      en: 'The Delve. Old stones fill its mouth. They are too heavy for me yet. You were lighter. Do not wait here.',
+      de: 'Der Delve. Alte Steine füllen seinen Mund. Noch sind sie mir zu schwer. Du warst leichter. Warte nicht hier.',
+    }),
+  },
+  {
+    id: 'court-slate',
+    at: 'court.slate',
+    title: { en: 'A slate', de: 'Eine Tafel' },
+    texts: always({
+      en: 'My gate is under these stones. I cannot lift them yet. You have the key, or you will. I have waited longer than this.',
+      de: 'Mein Tor liegt unter diesen Steinen. Noch kann ich sie nicht heben. Du hast den Schlüssel oder wirst ihn haben. Ich habe schon länger gewartet.',
+    }),
+  },
+  {
+    id: 'bridge-stone',
+    at: 'broken.words',
+    title: { en: 'A cut stone', de: 'Ein behauener Stein' },
+    texts: always({
+      en: 'The bridge fell when I was young. Each of us crossed in our own way. M.',
+      de: 'Die Brücke stürzte ein, als ich jung war. Jeder von uns kam auf seine eigene Weise hinüber. M.',
+    }),
+  },
+];
+
 /** The same sketch a second time, for who does not pass the gate's pillar first. */
 function seatSketch(): StorySign {
   const gate = WORKS_SIGNS.find((s) => s.id === 'sketch-stone');
@@ -87,7 +131,12 @@ function seatSketch(): StorySign {
   return { ...gate, id: 'seat-sketch', at: 'seat.sketch', sets: [SKETCH_READ] };
 }
 
-export const HALF1_SIGNS: readonly StorySign[] = [...LAND_SIGNS, seatSketch(), ...WORKS_SIGNS];
+export const HALF1_SIGNS: readonly StorySign[] = [
+  ...LAND_SIGNS,
+  ...FAR_SIGNS,
+  seatSketch(),
+  ...WORKS_SIGNS,
+];
 
 /**
  * The second page of every slate: one fixed list, the first that holds wins. First what the player
@@ -119,6 +168,21 @@ const REMINDERS: readonly SignVariant[] = [
 ];
 
 const EVENTS: readonly SignVariant[] = [
+  // Section 3, the oak.
+  variant(
+    { all: [{ flag: TORCH_SEEN }, OAK_BEATEN] },
+    {
+      en: 'You carry fire on a stick. The lamps of the Works need it, and so will you. Was something standing around the box? I am sorry. I told you I do not feel them.',
+      de: 'Du trägst Feuer an einem Stock. Die Lampen der Works brauchen es. Du wirst es auch brauchen. Stand etwas um die Kiste herum? Das tut mir leid. Ich habe dir gesagt, dass ich sie nicht spüre.',
+    },
+  ),
+  variant(
+    { flag: TORCH_SEEN },
+    {
+      en: 'You carry fire on a stick. The lamps of the Works need it, and so will you.',
+      de: 'Du trägst Feuer an einem Stock. Die Lampen der Works brauchen es. Du wirst es auch brauchen.',
+    },
+  ),
   // Section 1.
   variant(
     { flag: LOCKER_SEEN },

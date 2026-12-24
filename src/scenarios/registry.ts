@@ -867,6 +867,21 @@ export const SCENARIOS: readonly Scenario[] = [
     asNew: true,
   },
   {
+    id: 'story-3-oak',
+    name: 'The Old Oak',
+    line: 'Beat all three stumps, then open the box in the oak',
+    // Story 3 H8: on the path before the paved yard, armed and fed, as a player comes from the Brow.
+    story: 'story-3',
+    anchor: { marker: 'oak.entry' },
+    // Two steps back, a block up: before the closed ground, so the stumps wait.
+    stand: { x: 0, y: 1, z: 2 },
+    look: { x: 0, y: 2, z: -8 },
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Item.COOKED_MEAT, count: 3 },
+    ],
+  },
+  {
     id: 'slate-pages',
     name: "A slate's two pages",
     line: 'Read the slate, then turn its page to the newest word',

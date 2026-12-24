@@ -1,4 +1,6 @@
 // Story 3's first half, H7: the shore, the Brow, the Stone Seat, ground kept for later, the newest word, the night walkers.
+import { CLEFT_CROSSED } from './works';
+import { campBeatenFlag } from '../flags';
 import { describe, expect, it } from 'vitest';
 import { type Camp, CampPlanner, campPlanner } from '../../creatures/camps';
 import { creatureWorldOf } from '../../creatures/creaturePhysics';
@@ -34,7 +36,7 @@ import { layoutOf } from '../baseLayout';
 import { storyCampId } from '../camps';
 import { checkStory } from '../check';
 import { evalCondition } from '../conditions';
-import { overlayBlockAt } from '../layout';
+import { overlayBlockAt, overlayWrites } from '../layout';
 import { layersOf } from '../mapLayers';
 import { plainTextIssues } from '../plainText';
 import { STORY_3 } from './story3';
@@ -190,7 +192,8 @@ describe('ground kept for the second half (AC7.3)', () => {
         for (let x = from[0]; x <= to[0]; x++)
           for (let z = from[2]; z <= to[2]; z++)
             for (let y = from[1]; y <= Math.min(to[1], terrain.heightAt(x, z)); y++)
-              if (openBelow(read(x, y, z))) open++;
+              // What the places of the first half draw (the broken road's cleft, H8) is no cave.
+              if (openBelow(read(x, y, z)) && !overlayWrites(layout, x, y, z)) open++;
         const found: Place[] = [];
         terrain.placesIn?.(from[0], from[2], to[0], to[2], found);
         places.push(...found.filter((p) => inBox({ from, to }, p.x, p.y, p.z)));
@@ -461,6 +464,11 @@ describe('who lives where', () => {
     expect(shown([])).toEqual([]);
     expect(shown(['home.stage-1'])).toEqual(['animal1', 'animal2']);
     expect(shown(['yard.open'])).toEqual(['coal']);
+    // H8: the camps with either yard, caves and shafts beyond the cleft.
+    expect(shown([campBeatenFlag('count-yard')])).toEqual(['camp']);
+    expect(shown([campBeatenFlag('oak-yard')])).toEqual(['camp']);
+    expect(shown([CLEFT_CROSSED]).sort()).toEqual(['cave', 'shaft']);
+    expect(STORY_3.mapNarrow).toEqual(['undercroft']);
   });
 
   it("the locker holds what the storybook says, and the world's top stays free", () => {
