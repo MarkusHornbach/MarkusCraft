@@ -245,8 +245,9 @@ describe('the newest words of sections 3 to 5 (AC8.7)', () => {
     [[FED, HOME, BEATEN], 'Warm? I feel the bowl'],
     [[FED, HOME, 'bowl.morning', 'locker.seen', 'torch.seen'], 'You carry fire on a stick'],
     [[FED, HOME, 'bowl.morning', 'locker.seen', BEATEN], 'Your boat broke'],
-    [[FED, HOME, BROW, 'yard.open', 'cleft.crossed', 'torch.seen'], 'You carry fire on a stick'],
-    [[FED, HOME, BROW, 'yard.open', 'cleft.crossed', 'bowl.morning'], 'I am far from you'],
+    // H9: the bunkhouse is the later event.
+    [[FED, HOME, BROW, 'yard.open', 'cleft.crossed', 'torch.seen'], 'You are behind my cleft'],
+    [[FED, HOME, BROW, 'yard.open', 'cleft.crossed', 'bowl.morning'], 'You are behind my cleft'],
   ])('%j', (flags, expected) => {
     expect(word(flags)).toContain(expected);
   });

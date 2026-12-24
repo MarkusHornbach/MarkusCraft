@@ -7,6 +7,8 @@ import type { BandRow } from './bands';
 export const YARD_DUELS = 200;
 /** The health the plan names for these fights (docs/trial-1-plan.md, AC2.4). */
 export const YARD_HEALTH = 22;
+/** Level 4, which the first keepers' lamp brings. */
+const THORN_HEALTH = 26;
 
 const row = (id: string, label: string, weapon: number, deaths: [number, number]): BandRow => ({
   id,
@@ -91,4 +93,29 @@ const oak = (id: string, label: string, weapon: number, deaths: [number, number]
 export const OAK_ROWS: readonly BandRow[] = [
   oak('K1', 'stone sword', Item.STONE_SWORD, [5, 25]),
   oak('K2', 'pickaxe', Item.STONE_PICKAXE, [80, 100]),
+];
+
+/** Story 3 H9 AC9.6: the Thorn Heart at level 4, three stumps of tier 2 on open ground, no food. */
+const thorn = (
+  id: string,
+  label: string,
+  style: BandRow['spec']['style'],
+  deaths: [number, number],
+): BandRow => ({
+  id,
+  label: `Thorn Heart, three strong stumps, stone sword, ${label}, no food`,
+  spec: {
+    ...YARD_ROWS[1].spec,
+    tier: 2,
+    count: 3,
+    site: 'thorn',
+    health: THORN_HEALTH,
+    style,
+  },
+  deaths,
+});
+
+export const THORN_ROWS: readonly BandRow[] = [
+  thorn('H1', 'careful', 'attentive', [2, 15]),
+  thorn('H2', 'never dodges', 'careless', [80, 100]),
 ];

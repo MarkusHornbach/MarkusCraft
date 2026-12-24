@@ -277,6 +277,26 @@ function bunkhouse(k: WorksPlan): void {
   k.mark('far-yard', [CLEFT[1] + 1, FEET_Y, -SIDE + 1], [BACK - 1, FEET_Y + 2, 7]);
 }
 
+/**
+ * Story 3 H9, the full story only: the small door in the bunkhouse's back wall with its cup and
+ * Merrin's stone over it, and the stone beside the door in its side (the inner door). Outside the
+ * ground lies one lower: the wall's foot is the threshold.
+ */
+function doors(k: WorksPlan): void {
+  k.box([BACK, FEET_Y, 19], [BACK, FEET_Y + 1, 20], 'p');
+  k.mark('small-door', [BACK, FEET_Y, 19], [BACK, FEET_Y + 1, 20]);
+  k.mark('threshold', [BACK, FEET_Y, 19]);
+  const foot: WorkCell = [BACK - 1, FEET_Y, 21];
+  cup(k, 'small-cup', foot);
+  // Over the cup, inside: in the outer wall it would be read from outside.
+  const words: WorkCell = [foot[0], foot[1] + 2, foot[2]];
+  k.set(words, 'I').mark('small-words', words);
+  const inner: WorkCell = [55, FEET_Y + 1, 8];
+  k.set(inner, 'I').mark('inner-words', inner);
+  k.mark('inner-door', [53, FEET_Y, 8], [54, FEET_Y + 2, 8]);
+  k.mark('inner-front', [53, FEET_Y, 9], [55, FEET_Y + 2, 11]);
+}
+
 /** The keepers' stair from step `from` down to step `to`, cut into whatever is there. */
 function keepersStair(k: WorksPlan, from: number, to: number): void {
   const [r0, r1] = STAIR_RIGHT;
@@ -287,7 +307,7 @@ function keepersStair(k: WorksPlan, from: number, to: number): void {
   }
 }
 
-function drawWorks(): WorksPlan {
+function drawWorks(full = false): WorksPlan {
   const k = new WorksPlan('works', [NEAR, BASE, -SIDE], [BACK, CROSS_TOP + 1, SIDE], ',');
   groundAndWalls(k);
   cleft(k);
@@ -296,6 +316,7 @@ function drawWorks(): WorksPlan {
   farStair(k);
   piers(k);
   bunkhouse(k);
+  if (full) doors(k);
   keepersStair(k, NEAR, CLEFT[0] - 1);
   return k
     .mark('all', [NEAR, BASE, -SIDE], [BACK, CROSS_TOP + 1, SIDE], true)
@@ -322,6 +343,11 @@ function drawStair(): WorksPlan {
 const works = drawWorks();
 export const S3_WORKS = works.template(WORKS_PALETTE);
 export const WORKS_BODY_PLACEMENT = works.placement(S3_WORKS);
+
+/** The full story's Works: the same template with two doors, by the same id and markers. */
+const fullWorks = drawWorks(true);
+export const FULL_WORKS_PLACEMENT = fullWorks.placement(fullWorks.template(WORKS_PALETTE));
+
 const stair = drawStair();
 export const S3_KEEPERS_STAIR = stair.template(WORKS_PALETTE, Block.STONE_BRICKS);
 export const KEEPERS_STAIR_PLACEMENT = stair.placement(S3_KEEPERS_STAIR);

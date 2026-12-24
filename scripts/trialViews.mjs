@@ -120,6 +120,17 @@ const LAND = {
     ['broken-stone', [226, 0, 13], [229, 55, 11]],
     ['post-near', [208, 0, 31], [213, 56, 27]],
     ['road-way', [213, 0, 24], [254, 52, -18]],
+    ['cut-from-door', [186, 0, 79], [246, 64, 82]],
+    ['cut-edge', [237, 0, 92], [250, 38, 94]],
+    ['cut-stone', [236, 0, 90], [238, 54, 88]],
+    ['cut-crane', [234, 0, 104], [247, 58, 84]],
+    ['cut-ledge', [241, 0, 98], [254, 40, 92]],
+    ['cut-floor', [246, 38, 97], [255, 39, 94]],
+    ['cut-floor-up', [250, 38, 95], [240, 52, 88]],
+    ['cut-store', [255, 38, 96], [258, 39, 93]],
+    ['thorn-way', [-137, 0, 146], [-159, 66, 130]],
+    ['thorn-entry', [-158, 62, 138], [-160, 63, 129]],
+    ['thorn-chest', [-160, 62, 132], [-163, 62.5, 130]],
   ],
 };
 /** What is seen from where, at the render distance a desktop starts with. */
@@ -133,6 +144,8 @@ const FAR = {
     ['far-seat-to-brow', [108, 63, -48], [55, 64, 11]],
     ['far-seat-from-far', [80, 0, -30], [109, 58, -48]],
     ['far-brow-to-oak', [52, 64, 8], [20, 74, -54]],
+    ['far-door-to-crane', [185, 0, 79], [246, 64, 82]],
+    ['far-thorn', [-110, 0, 150], [-159, 74, 130]],
   ],
 };
 /** Places outside the Works, in world columns. */

@@ -5,6 +5,7 @@ import { MIDNIGHT_COLD_FLAG } from '../flags';
 import type { SignVariant, StorySign } from '../signs';
 import type { HelpText } from '../../text/text';
 import { SKETCH_READ, WORKS_SIGNS, always, lines } from './voices';
+import { HOUSE_EVENTS, HOUSE_SIGNS, LOWFIRE_HOUSE } from './voicesHouse';
 import { YARD_OPEN } from './works';
 
 /** The bowl at the shore got its log. */
@@ -41,6 +42,7 @@ const LAND_SIGNS: readonly StorySign[] = [
     at: 'shore.slate',
     title: { en: 'A slate with fresh words', de: 'Eine Tafel mit frischen Worten' },
     texts: [
+      ...LOWFIRE_HOUSE,
       variant(
         { blockIn: 'home', block: Block.CHEST },
         {
@@ -134,6 +136,7 @@ function seatSketch(): StorySign {
 export const HALF1_SIGNS: readonly StorySign[] = [
   ...LAND_SIGNS,
   ...FAR_SIGNS,
+  ...HOUSE_SIGNS,
   seatSketch(),
   ...WORKS_SIGNS,
 ];
@@ -168,6 +171,8 @@ const REMINDERS: readonly SignVariant[] = [
 ];
 
 const EVENTS: readonly SignVariant[] = [
+  // Section 6, a keeper's house.
+  ...HOUSE_EVENTS,
   // Section 3, the oak.
   variant(
     { all: [{ flag: TORCH_SEEN }, OAK_BEATEN] },
