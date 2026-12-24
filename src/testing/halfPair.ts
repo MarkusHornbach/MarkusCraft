@@ -1,0 +1,272 @@
+// Test helper: two play Story 3's first half (H12): a careful host, the bot, and a hasty guest that runs after it, fights beside it and dies on its own.
+import { storyStartRecord } from '../actions/storyStart';
+import type { BotOptions } from '../bot/Bot';
+import type { HalfGoal } from '../bot/skimmer';
+import { isStanding } from '../bot/walk';
+import { type HalfGuest, HalfPlayer, type HalfRun, LAND_HABITS } from '../bot/halfPlayer';
+import { duelStyle, towards, wayInside } from '../combat/duel';
+import { type FoeView, decide, freshMemory } from '../combat/policy';
+import { CreatureState } from '../creatures/brain';
+import { SpeciesId } from '../creatures/species';
+import { isFighting } from '../enemies/hostile';
+import { DEATH_OVERLAY_MS, SIM_DT } from '../game/config';
+import { campfireStand } from '../health/respawn';
+import { meleeOf } from '../hunting/attack';
+import { Item } from '../items/items';
+import { MovementWorld, NO_INPUT, type MoveInput, stepPlayer } from '../player/physics';
+import { type PlayerState, createPlayer } from '../player/player';
+import { BOT_TIME } from '../progress/tables';
+import { layoutOf } from '../story/baseLayout';
+import { campfireCells } from '../story/layout';
+import { STORY_3 } from '../story/story3/story3';
+import { playerKeyFromBytes } from '../net/roomCode';
+import { deriveSeed, mulberry32 } from '../util/rng';
+import { type HostingBot, hostingBot } from './roomBot';
+import type { RigGuest } from './netRig';
+
+/** The guest runs this far behind the host (ms). */
+const LAG_MS = 700;
+/** Room it leaves the other to build and dig (blocks). */
+const ELBOW = 2.5;
+/** A fight this near is its fight too (blocks). */
+const JOINS = 14;
+
+/** The hasty one: no clock of its own, moved whenever the room's clock moves. */
+class Companion {
+  readonly deaths: string[] = [];
+  lost = 0;
+  goal: () => string = () => '';
+  private readonly trail: { ms: number; x: number; y: number; z: number }[] = [];
+  private readonly player: PlayerState = createPlayer(0, 0, 0);
+  private readonly movement: MovementWorld;
+  private readonly plan;
+  private memory = freshMemory();
+  private last = 0;
+  private hitReadyMs = 0;
+  private awayUntil = 0;
+  private health: number;
+  private noted = 0;
+
+  constructor(
+    private readonly room: HostingBot<HalfPlayer>,
+    private readonly guest: RigGuest,
+    rng: () => number,
+  ) {
+    this.movement = new MovementWorld(room.rig.world);
+    this.player.onGround = true;
+    const { style } = LAND_HABITS.hasty;
+    this.plan = duelStyle(style, 200 + rng() * 150, false, room.runner.bot.fullHealth);
+    this.health = guest.client.record.health;
+  }
+
+  step(now: number): void {
+    const { x, y, z } = this.room.rig.hostPose;
+    this.trail.push({ ms: now, x, y, z });
+    this.note(now);
+    if (now >= this.awayUntil) {
+      if (!this.fight(now)) this.follow(now);
+    }
+    this.last = now;
+  }
+
+  private note(now: number): void {
+    const { client, deaths } = this.guest;
+    const { health } = client.record;
+    if (health < this.health) this.lost += this.health - health;
+    this.health = health;
+    if (deaths.length === this.noted) return;
+    this.noted = deaths.length;
+    this.deaths.push(`${this.goal()}: ${deaths[deaths.length - 1]}`);
+    // It wakes at its fire and runs back to the other.
+    const { bot } = this.room.runner;
+    const at = campfireStand(client.record.respawn, {
+      getBlock: (x, y, z) => bot.block([x, y, z]),
+    });
+    const [sx, sy, sz] = layoutOf(STORY_3).start;
+    const wake = at ?? { x: sx + 0.5, y: sy, z: sz + 0.5 };
+    const far = Math.hypot(wake.x - bot.pose.x, wake.z - bot.pose.z);
+    this.awayUntil =
+      now + DEATH_OVERLAY_MS + (1000 * far * BOT_TIME.pathFactor) / BOT_TIME.walkSpeed;
+    this.stand(wake, now, true);
+  }
+
+  private stand(at: { x: number; y: number; z: number }, now: number, teleport = false): void {
+    Object.assign(this.player, { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0 });
+    this.guest.client.setPose({ x: at.x, y: at.y, z: at.z, yaw: 0, pitch: 0 }, now, teleport);
+  }
+
+  private follow(now: number): void {
+    let k = 0;
+    while (k + 1 < this.trail.length && (this.trail[k + 1]?.ms ?? Infinity) <= now - LAG_MS) k++;
+    const at = this.trail[k];
+    this.trail.splice(0, k);
+    const { x, z } = this.room.rig.hostPose;
+    const p = this.player;
+    // Never in the way of the other's hands: it waits at the rim of a hole, and steps aside.
+    if (at && Math.hypot(at.x - x, at.z - z) >= ELBOW)
+      this.stand(at, now, Math.hypot(at.x - p.x, at.z - p.z) > 3);
+    else if (Math.hypot(p.x - x, p.z - z) < ELBOW) this.stepAside(now);
+  }
+
+  private stepAside(now: number): void {
+    const { bot } = this.room.runner;
+    const { x, y, z } = this.room.rig.hostPose;
+    for (const r of [3, 5, 8])
+      for (let dy = 0; dy <= 4; dy++)
+        for (const up of [dy, -dy])
+          for (let turn = 0; turn < 8; turn++) {
+            const cx = Math.floor(x + r * Math.cos((turn * Math.PI) / 4));
+            const cz = Math.floor(z + r * Math.sin((turn * Math.PI) / 4));
+            const cy = Math.floor(y) + up;
+            const world = { block: (a: number, b: number, c: number) => bot.block([a, b, c]) };
+            if (!isStanding(world, cx, cy, cz)) continue;
+            return this.stand({ x: cx + 0.5, y: cy, z: cz + 0.5 }, now, true);
+          }
+  }
+
+  /** As `fightLive`, one player beside another: strikes what hunts either of them. */
+  private fight(now: number): boolean {
+    const { creatures: sim } = this.room.runner.bot;
+    const p = this.player;
+    const foes: FoeView[] = [];
+    for (let i = 0; i < (sim?.count ?? 0); i++) {
+      const c = sim?.creatures[i];
+      if (!c || c.species.id !== SpeciesId.SNARLSTUMP || c.state === CreatureState.DYING) continue;
+      if (!isFighting(c) || Math.hypot(c.x - p.x, c.z - p.z) > JOINS) continue;
+      const { id, x, y, z, width, height, state, yaw } = c;
+      foes.push({ id, x, y, z, width, height, state, yaw, seenMs: LAG_MS, fighting: true });
+    }
+    if (foes.length === 0) {
+      this.memory = freshMemory();
+      return false;
+    }
+    const { client } = this.guest;
+    const input: MoveInput = { ...NO_INPUT };
+    const move = decide(
+      {
+        ...{ x: p.x, y: p.y, z: p.z, hp: client.record.health, melee: meleeOf(Item.STONE_SWORD) },
+        ...{ hitReadyMs: this.hitReadyMs, nowMs: now, foodSlot: -1, foes },
+      },
+      this.plan,
+      this.memory,
+    );
+    let dir: [number, number] | null = null;
+    if (move.kind === 'hit') {
+      client.submit({ kind: 'hit', creature: move.id });
+      this.hitReadyMs = now + meleeOf(Item.STONE_SWORD).cooldownMs;
+    } else if (move.kind === 'moveTo') dir = towards(p.x, p.z, move.x, move.z);
+    else if (move.kind === 'moveAway' || move.kind === 'retreat')
+      dir = towards(move.x, move.z, p.x, p.z);
+    else if (move.kind === 'sideStep') dir = [move.dx, move.dz];
+    const box = [
+      {
+        from: [Math.floor(p.x) - JOINS, Math.floor(p.y) - 6, Math.floor(p.z) - JOINS],
+        to: [Math.floor(p.x) + JOINS, Math.floor(p.y) + 6, Math.floor(p.z) + JOINS],
+      },
+    ] as const;
+    if (dir) dir = wayInside(this.room.rig.world, box, p, dir);
+    input.forward = dir ? 1 : 0;
+    if (dir) p.yaw = Math.atan2(-dir[0], -dir[1]);
+    for (let t = this.last; t < now && t < this.last + 200; t += 1000 * SIM_DT)
+      stepPlayer(p, input, this.movement, SIM_DT);
+    client.setPose({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0 }, now);
+    return true;
+  }
+
+  /** Lies down beside the host. */
+  rest(fire: readonly [number, number, number], now: number): void {
+    const { bot } = this.room.runner;
+    if (now < this.awayUntil) this.awayUntil = now;
+    this.stand(bot.pose, now, true);
+    this.guest.client.submit({ kind: 'rest', x: fire[0], y: fire[1], z: fire[2] });
+  }
+}
+
+/** The careful host; whatever it asks of the fire, the guest asks too. */
+class PairHost extends HalfPlayer {
+  others: (fire: readonly [number, number, number]) => void = () => {};
+
+  constructor(seed: number, index: number, room: BotOptions['room']) {
+    super('careful', seed, index, room);
+  }
+
+  get at(): string {
+    return this.currentGoal;
+  }
+
+  /** In a room the bot books no strikes: counted from the health, as the guest's. */
+  private hurt = 0;
+  private healthThen = 0;
+
+  noteHurt(): void {
+    const { health } = this.bot.session.record;
+    // A death is followed by a waking with less than full health.
+    if (health < this.healthThen) this.hurt += this.healthThen - health;
+    this.healthThen = health;
+  }
+
+  protected override taken(): number {
+    return this.hurt;
+  }
+
+  protected override askedForRest(): void {
+    const { bot } = this;
+    const [fire] = campfireCells(layoutOf(STORY_3))
+      .map((c) => ({ c, d: Math.hypot(c[0] - bot.pose.x, c[2] - bot.pose.z) }))
+      .sort((a, b) => a.d - b.d);
+    if (fire) this.others(fire.c);
+    // The answer needs its way through the room.
+    bot.pass(100);
+  }
+}
+
+/** One run of the pair; deterministic. */
+export async function runPair(seed: number, index: number, until?: HalfGoal): Promise<HalfRun> {
+  const start = storyStartRecord(STORY_3);
+  const key = playerKeyFromBytes([99]);
+  // The careful one makes two swords: the guest's own crafting is not played.
+  const sword = { item: Item.STONE_SWORD, count: 1 };
+  const slots = start.slots.map((s, i) => (i === 0 ? sword : s));
+  const [x, y, z] = layoutOf(STORY_3).start;
+  const pose = { x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0 };
+  const record = { ...start, slots, selectedSlot: 0 };
+  const room = await hostingBot(
+    STORY_3,
+    {
+      guests: [{ key, name: 'Guest', record, pose, moveMode: 'walk', lastSeenMs: 0 }],
+      netSeed: index + 1,
+    },
+    (_story, door) => new PairHost(seed, index, door),
+  );
+  const { runner, rig } = room;
+  const { bot } = runner;
+  const guest = rig.guest({ key });
+  const refused = await rig.join(guest, 4000);
+  if (refused) throw new Error(`the guest did not come in: ${refused}`);
+  await rig.run(300);
+  bot.clockMs = rig.net.nowMs;
+  const companion = new Companion(room, guest, mulberry32(deriveSeed(seed, 5000 + index)));
+  companion.goal = () => runner.at;
+  runner.others = (fire) => companion.rest(fire, rig.net.nowMs);
+  let hostBefore = 0;
+  let guestBefore = 0;
+  let below: HalfGuest['darkLost'] = null;
+  let deathsBefore = 0;
+  let inCleft = false;
+  const runNow = rig.runNow.bind(rig);
+  rig.runNow = (untilMs) => {
+    // A long wait in one step: the room runs it, the guest stands.
+    companion.step(rig.net.nowMs);
+    runNow(untilMs);
+    runner.noteHurt();
+    const now = runner.at === 'cleft';
+    if (now === inCleft) return;
+    inCleft = now;
+    if (now) [hostBefore, guestBefore] = [runner.lostSoFar, companion.lost];
+    else if (runner.deathsSoFar + companion.deaths.length === deathsBefore)
+      below = { host: runner.lostSoFar - hostBefore, guest: companion.lost - guestBefore };
+    deathsBefore = runner.deathsSoFar + companion.deaths.length;
+  };
+  const run = runner.playHalf(until);
+  return { ...run, player: 'pair', guest: { deaths: companion.deaths, darkLost: below } };
+}

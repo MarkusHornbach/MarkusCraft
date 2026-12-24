@@ -117,6 +117,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/combat/readout.ts': 1,
   // Trial 1b: the health the duels on the yard start at, 1g: after a defeat (a dev tool, no game).
   'src/combat/yardRows.ts': 3,
+  // Story 3 H12: a test player's readout (its health at midnight), never a record.
+  'src/bot/halfPlayer.ts': 2,
   // Polish 3: the target frame's view of a creature (its source and view, no record) and a
   // guest's creature health as told (no record).
   'src/combat/targetFrame.ts': 2,

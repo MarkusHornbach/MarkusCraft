@@ -136,7 +136,7 @@ Tests: `safeLight`, `darkPack` (`src/enemies/`), `src/combat/darkRun.slow.test.t
 ## The five test players (1g)
 
 `npx vite-node scripts/trialRun.ts` (`--runs 40`, `--seed`, `--players careful,night`, `--jobs 4`) plays the trial and prints
-Markdown tables. Bot code: `src/bot/trialPlayer.ts` (`TrialPlayer extends StoryBot`, `runTrial`), `liveFight.ts` (the yard at 60 steps
+Markdown tables. Bot code: `src/bot/trialPlayer.ts` (`TrialPlayer extends HabitPlayer`, `runTrial`), `liveFight.ts` (the yard at 60 steps
 a second on the bot's own session and sim), `trialReport.ts` (tables); duel rows: `TRIAL_ROWS` (`src/combat/yardRows.ts`).
 
 - **Players** (`HABITS`): careful, hasty, unprepared, night, skilled. What is drawn per run: the pace (1.4 to 2.5), where it strays

@@ -413,7 +413,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
   the two heartwood of the sword.
 - _The Delve, the Gate Court or the Tor's top early:_ all can be walked to at once. The gallery and
   the court can be tried and are hard; the gate stays shut without the key.
-- _The key early:_ impossible. The Eight Stones are closed until Merrin's stone in the vault has been
+- _The key early:_ impossible. The Eight Stones are closed until somebody stood at the vault's hole (notice, H12: "Somebody cut this hole to look through it. Count what you see.") or Merrin's stone in the vault has been
   read (section 4, puzzle 3). So the end is never reached with the Works unsolved.
 - _The house first:_ a roof, a furnace and a chest can be ready on the second day, and sleep there heals fully from then
   on. The lamps can be taken from the pit before the Works are seen. Both count when chapter 4 opens; only the door waits
@@ -841,7 +841,7 @@ Newest word on the morning after:
 > I counted small feet all night. None of them stayed in your light. Merrin lit her lamps like that, every evening, for
 > years. Then she took my key and went away. Now you have it. You have a roof, too. So had she.
 
-Task **Sleep through a night at home**: "Sleep at the fire by your house until morning. Small
+Task **Sleep through a night at home**: "Take a log home and sleep at your fire until morning. Small
 ones came out of the Works. At night they stand in every dark corner there." Hints: "They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?" /
 "The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log." / "Set eight torches in a ring, eight steps
 from the fire bowl. Set one more beside the bowl, then use it."

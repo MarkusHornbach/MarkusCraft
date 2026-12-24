@@ -2,7 +2,7 @@
 import { LEVER_BACK_MS, STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
 import { BOT_TIME, type ProgressTables, type Task } from '../progress/tables';
-import { type Area, inBox } from '../story/areas';
+import { type Area, inBox, type CellBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import { type CellRef, type Condition, inTimeRange } from '../story/conditions';
 import { campfireCells, refCell } from '../story/layout';
@@ -115,7 +115,7 @@ const FEED_BELOW_FULL = 7;
 const FEED_WAIT_S = 20;
 
 /** Trial 1e: a dark area is entered before this time of day, so its shafts give light all the way. */
-const DARK_BY_DAY_UNTIL = 0.4;
+export const DARK_BY_DAY_UNTIL = 0.4;
 
 /** Waiting for a time of day goes in steps of this much bot time. */
 const WAIT_STEP_MS = 1000;
@@ -127,13 +127,15 @@ const APPROACH_NEAR = 12;
 const AWAY_FROM_PIT = 3 * APPROACH_NEAR;
 /** Story 2b: the walk search's limit on that way. */
 const APPROACH_CELLS = 300_000;
+/** Story 3 H12: a chest this near to closed ground lies behind it (blocks). */
+const GROUND_NEAR = 12;
 /** Story 2c: the search budget of a way home across the whole world. */
 const APPROACH_CELLS_FAR = 2_500_000;
 /** Story 2c: how far round the bot hostile zones are kept away from on that way. */
-const ZONE_RADIUS_FAR = 700;
+export const ZONE_RADIUS_FAR = 700;
 
 /** Story 3 H11: the ring of the book's hint round the fire, one beside it; then where more may help. */
-const HOME_RING = [
+export const HOME_RING = [
   ...([
     [8, 0],
     [6, 6],
@@ -155,11 +157,11 @@ const HOME_RING = [
   ] as const),
 ] as const;
 /** The torches of the hint. */
-const HOME_RING_FIRST = 9;
+export const HOME_RING_FIRST = 9;
 /** Torches it takes home. */
-const HOME_TORCHES = 16;
+export const HOME_TORCHES = 16;
 /** So often it asks the fire for a rest, a second apart. */
-const REST_TRIES = 200;
+export const REST_TRIES = 200;
 
 /** A rule the solver cannot fulfil: the run fails naming it. */
 export class UnsolvableRule extends Error {}
@@ -222,7 +224,7 @@ export class StoryBot {
     this.areas = layoutOf(story).areas;
   }
 
-  private get flags(): ReadonlySet<string> {
+  protected get flags(): ReadonlySet<string> {
     return this.bot.session.flags;
   }
 
@@ -498,13 +500,14 @@ export class StoryBot {
 
   /** One of an item (Story 1a): from a story chest that holds it first, else `obtain`. */
   protected getItem(item: number): void {
-    if (this.bot.count(item) > 0) return;
-    if (this.takeFromChest(item)) return;
-    // Story 3 H9: a keepsake is nowhere else; its chest may lie behind stones.
-    if (this.story.keepsakes?.some((k) => k.item === item)) {
-      if (this.openGround(item) || this.digToChest(item)) return;
-    }
+    if (this.bot.count(item) > 0 || this.takeFromChest(item) || this.getKeepsake(item)) return;
     this.bot.obtain(item, 1);
+  }
+
+  /** Story 3 H9: a keepsake is nowhere else; its chest may lie behind stones. */
+  protected getKeepsake(item: number): boolean {
+    if (!this.story.keepsakes?.some((k) => k.item === item)) return false;
+    return this.openGround(item) || this.digToChest(item);
   }
 
   /**
@@ -515,7 +518,7 @@ export class StoryBot {
     for (const area of this.areas) {
       const rule = area.protect;
       if (!rule || !('not' in rule) || !('flag' in rule.not)) continue;
-      if (!this.solvable(rule.not, [])) continue;
+      if (!this.liesUnder(area.boxes, item) || !this.solvable(rule.not, [])) continue;
       this.solveFlag(rule.not.flag, []);
       const cells: Cell[] = area.boxes.flatMap((box) => [...cellsOf(box)]);
       for (const cell of cells.sort((a, b) => b[1] - a[1])) {
@@ -531,6 +534,22 @@ export class StoryBot {
       if (this.takeFromChest(item)) return true;
     }
     return false;
+  }
+
+  /** Whether a chest with the item stands near this ground (Story 3 H12): other ground stays shut. */
+  private liesUnder(boxes: readonly CellBox[], item: number): boolean {
+    const layout = layoutOf(this.story);
+    return (this.story.chests ?? []).some((chest) => {
+      const cell = storyChestCell(chest, layout);
+      if (!cell || !chest.items.some((s) => s.item === item)) return false;
+      return boxes.some(
+        ({ from, to }) =>
+          cell[0] >= from[0] - GROUND_NEAR &&
+          cell[0] <= to[0] + GROUND_NEAR &&
+          cell[2] >= from[2] - GROUND_NEAR &&
+          cell[2] <= to[2] + GROUND_NEAR,
+      );
+    });
   }
 
   /**
@@ -738,7 +757,7 @@ export class StoryBot {
   protected askedForRest(): void {}
 
   /** Sets a torch on the free ground nearest to a place given from the fire. */
-  private lightNear(
+  protected lightNear(
     fire: Cell | readonly [number, number, number],
     at?: readonly [number, number],
   ) {
@@ -755,7 +774,10 @@ export class StoryBot {
     const cell = places
       .sort((a, b) => far(a) - far(b))
       .find(
-        (c) => this.standable(c) && !bot.refusesEdit([...c], { kind: 'place', block: Block.TORCH }),
+        (c) =>
+          this.standable(c) &&
+          bot.block(c) === Block.AIR &&
+          !bot.refusesEdit([...c], { kind: 'place', block: Block.TORCH }),
       );
     if (!cell || !this.approach(cell, this.nearCell(cell))) return bot.fail('no place for a torch');
     bot.placeAt(cell, Block.TORCH);
@@ -964,7 +986,7 @@ export class StoryBot {
   }
 
   /** Waits (bot time moves the time of day) until it lies in [from, to). */
-  private waitFor(from: number, to: number): void {
+  protected waitFor(from: number, to: number): void {
     for (let i = 0; i < WAIT_STEPS_MAX; i++) {
       if (inTimeRange(this.bot.timeOfDay, from, to)) return;
       this.bot.pass(WAIT_STEP_MS);
@@ -1087,7 +1109,7 @@ export class StoryBot {
     return { from: (x, y, z) => into(x, y, z) !== null, into };
   }
 
-  private standable([x, y, z]: Cell): boolean {
+  protected standable([x, y, z]: Cell): boolean {
     const free = (c: Cell): boolean => !this.bot.solid(c) && this.bot.block(c) !== Block.WATER;
     const below = this.bot.block([x, y - 1, z]);
     return free([x, y, z]) && free([x, y + 1, z]) && BLOCK_SOLID[below] === 1;

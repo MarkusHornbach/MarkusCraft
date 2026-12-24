@@ -301,8 +301,8 @@ export const HALF1_BOOK: StoryBook = {
       xp: 10,
       flag: HOME_SLEPT,
       about: {
-        en: 'Sleep at the fire by your house until morning. Small ones came out of the Works. At night they stand in every dark corner there.',
-        de: 'Schlaf am Feuer bei deinem Haus bis zum Morgen. Aus den Works kamen Kleine. Nachts stehen sie dort in jeder dunklen Ecke.',
+        en: 'Take a log home and sleep at your fire until morning. Small ones came out of the Works. At night they stand in every dark corner there.',
+        de: 'Nimm einen Stamm mit nach Hause und schlaf an deinem Feuer bis zum Morgen. Aus den Works kamen Kleine. Nachts stehen sie dort in jeder dunklen Ecke.',
       },
       hints: [
         {
