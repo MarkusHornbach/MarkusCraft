@@ -240,6 +240,7 @@
         "e2e/murkling.spec.ts",
         "e2e/home.spec.ts",
         "e2e/oldWorks.spec.ts",
+        "e2e/storyTools3.spec.ts",
         "e2e/trial.spec.ts",
         "e2e/story.spec.ts",
         "e2e/story1.spec.ts",
@@ -254,7 +255,8 @@
         "e2e/signs.spec.ts",
         "e2e/kitAll.spec.ts",
         "e2e/mpStory.spec.ts",
-        "e2e/mpTrial.spec.ts"
+        "e2e/mpTrial.spec.ts",
+        "e2e/mpStoryTools3.spec.ts"
       ],
       "rank": 1
     },
