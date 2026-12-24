@@ -73,7 +73,8 @@ burned (`StoryRunner.fireHint`, flag `fire.hint-said`).
 `wakingHealth` = the lower of half of full (rounded down) and its health `historyMs` earlier, at least
 `minHealth`. The history (`Vitals.past`, `src/health/deathCost.ts`) is a list of changes, never saved; after a load or a
 death it starts anew and answers with its first mark until it is old enough, so dying twice never heals.
-`Game.respawn` shows `says.food` or `says.plain`, and `says.atFire` only if the player really stands at its fire.
+`Game.respawn` shows `says.food` or `says.plain` (the first food lost: `says.foodFirst`), and `says.atFire` only if the player really stands
+at its fire; then the lesson (`docs/story-3-details.md`, "Lessons and notices").
 
 **Food.** `foodMax` counts all kinds together (`src/hunting/foodLimit.ts`). From a chest what is too much stays in it
 (`foodLeft`; a swap that would bring too much is refused `food`); a chest with too much food is not broken

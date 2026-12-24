@@ -1450,6 +1450,8 @@ export class Bot {
     if (free) return free;
     // Dig a side cell at the feet free; the block below it carries the new one.
     for (const c of around.slice(0, 4)) {
+      // Never a protected one: the session would refuse the break (Story 3 H6, night run 19).
+      if (this.refusesEdit(c, { kind: 'take', block: this.block(c) })) continue;
       if (this.solid(c) && isSupport(this.block([c[0], c[1] - 1, c[2]])) && this.open(c)) {
         this.breakBlock(c);
         if (fitsHere(c)) return c;
