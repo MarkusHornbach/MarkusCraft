@@ -70,7 +70,8 @@ How it works: `docs/story-3-details.md`, "Places 1".
 ## The nightly at the start
 
 `main` (`787b7b7`): dispatched, run 51504822257, **red**: `e2e/gamepad.spec.ts`, "Phase 5 AC2.8 … the notices show". It fails every time, and H6 caused it: "Controller connected" held back
-"Controller disconnected". Fixed by its own pull request #139 (a controller notice takes back the one before). NIGHTLY2
+"Controller disconnected". Fixed by its own pull request #139 (a controller notice takes back the one before). The nightly after it, run 51510203163 on `714c10b`, is
+green.
 
 ## Feel values chosen as constants
 
@@ -84,6 +85,8 @@ Only chunks of `story-3` that touch a reserved box do more work (one pass over t
 
 `npm run affected` once: 34 slow and solo unit files and 104 browser tests, green. It ran beside the review; after the review's fixes `npm run check`, `npm run build`, the slow bot runs of the shore and
 `e2e/story3Shore.spec.ts` ran again, and the gate runs the final state.
+
+The gate deferred 227 browser tests; they ran on the branch: run 51512929583 (its result is in the pull request).
 
 ## Known issues
 
