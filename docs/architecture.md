@@ -96,6 +96,12 @@ repeat shards 60 (Playwright stops after 55), `coverage` 75, `brakes` 40, `perf`
 An implementation session runs without the owner: it never ends a turn while it waits on
 CI without a live background poller that will wake it (owner, 2026-12-11).
 
+**In a project thread** (`message_coordinator` is there) a poller does not work: the sandbox pauses
+when the turn ends. There `subscribe_pr_activity` wakes the thread for its pull request,
+`send_later` for a dispatched run, and an hourly scheduled task is the net below both
+(`.claude/skills/implement-plan/project-chain.md`, 3.2 and 3.4). The rules on pollers below are for
+sessions outside a project; "A notification is no result", "Carry on" and "Fix pushes" hold for both.
+
 - **Start the poller before ending the turn** and check that it runs (`pgrep -af`). Use
   `run_in_background` with a loop over `gh api` that exits when no run is pending, then
   prints the count. A foreground loop dies at the 10-minute tool limit.
@@ -138,7 +144,7 @@ CI without a live background poller that will wake it (owner, 2026-12-11).
   reference next to new), `benchRun.mjs` (plays the performance test headlessly),
   `perfRuns.ts` (comparison table from saved `perf-run` issues), `editCost.ts` (where an
   edit's time goes on the `edit` route; run it bundled), `docsCoverage.mjs` (names of an
-  old `CLAUDE.md` missing from today's rule files), `mapAnchor.ts` (the lab anchor
+  old `CLAUDE.md` missing from today's rule files), `docsMoved.mjs` (sentences and table rows of old rule files that stand nowhere any more, Setup 1), `mapAnchor.ts` (the lab anchor
   `mapView`: `src/radar/layers/CLAUDE.md`), `campStats.ts` (camp distances per world), `darkRun.ts` (what a run through the dark costs, Trial 1d), `trialRun.ts` (five test players play the trial, Trial 1g), `homeRun.ts` (what midnight at home costs, Story 3 H4), `duskRun.ts` (the first evening there, H11), `storyRun.ts` (test players play Story 3's first half, H12), `trialViews.mjs` (pictures of every place of the Works) and `playerEyes.mjs` (an agent plays by picture, Trial 1h),
   `designTables.ts` (the number tables of `docs/design/catalogue.md`; logic and test in `scripts/ci/`).
 - `scripts/ci/` (the CI jobs' logic, no dependencies): `select.mjs` (the gate's selection, shards,

@@ -1,5 +1,8 @@
 # Chain mode: a plan's packages one after the other, without the owner
 
+**Inside a Claude Code project** (the tool `start_thread` or `message_coordinator` is there) read
+`.claude/skills/implement-plan/project-chain.md` too: what it says goes before this file.
+
 The owner starts once. Every package is built by **a new cloud session of its own**, which builds
 exactly that package, merges it, creates the session for the next one and ends, also when it has
 context left (owner, 2026-12-23). It works because a session created this way can create the next
