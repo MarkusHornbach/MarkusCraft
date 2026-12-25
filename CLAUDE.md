@@ -317,26 +317,19 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1, Chain 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
-"Status of earlier parts"; read them the same way before changing those areas.
+Built parts with plan, report and what to read them for: the two status tables of `docs/architecture.md`
+("Status of the latest parts", "Status of earlier parts"); what each built series contains: "Built
+series" there. Old phase names, renumbered criteria in older docs: "Reading older docs" there.
 
-| Part                | Plan                          | Report                                 | Before changing                                                                                                                                                                                                 |
-| ------------------- | ----------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-` | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
-| German 1            | –                             | `docs/german-1-report.md`              | names, the German writing rule                                                                                                                                                                                  |
+**Open** (details: `docs/architecture.md`, "Open topics"):
 
-- **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
-  of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
-  (`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
-  series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
-  `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
-  (`docs/storage-1b-report.md`, "For the Pi side").
-  **Story 3:** storybook `docs/story-3/storybook.md`, reviewed (`docs/story-3/review-3.md`: decisions;
-  no spoiler rule for it, owner 2026-12-22). In two halves: shore to key (sections 1 to 9, for two from
-  the start), then the Delve to the end. World: seed 1346. First half built, on the menu
-  (H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
-  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. S1 built.
-  At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
-- **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
-  "Reading older docs".
+- Phase 4 part C (Web Workers): only if a starting prompt asks for it. The rest of Phase 7, Phase 8 B3c
+  on and C–E: not planned.
+- Story 2: the length target (P1).
+- Storage 1: built; the Pi side is open.
+- Story 3: the first half is built, on the menu, and the owner plays it; next is a plan for the second
+  half. No spoiler rule for it.
+- Setup 1 (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files.
+
+At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL
+numbers are never evidence.
