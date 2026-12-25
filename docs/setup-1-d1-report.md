@@ -175,6 +175,8 @@ Written before the review; the reviewer got the questions only and started from 
   → the table is in `docs/architecture.md` now, and detail goes to `docs/` first (step 4).
 - Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1, Chain 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`, "Status of earlier parts"; read them the same way before changing those areas.
   → both tables are in `docs/architecture.md`; the list repeated their rows.
+- What each built series contains: `docs/architecture.md`, "Built series".
+  → it stands in that file itself now: "below".
 - S1 built.
   → now "S1 and D1 built.".
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`, "Reading older docs".
@@ -209,7 +211,7 @@ At the start the issue "Nightly status" was green for `1fa5a6e`, and `main` stoo
 
 ## Gate
 
-Not run yet.
+Markdown only: the gate runs without `build` and `e2e`, and nothing is deferred. The run is on the pull request; `npm run check`, `npm run build` and `npm run affected` pass locally.
 
 ## Known issues, and what comes next
 
