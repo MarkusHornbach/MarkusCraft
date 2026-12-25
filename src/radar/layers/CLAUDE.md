@@ -29,18 +29,9 @@ settings), `category`, `source` (`veins`, `places`, `camps`; from the shell: `se
 `symbol` (shape, colours), `priority` (lower wins the overlap rule), `limits`
 (`{ circle, map }` per layer), `range` (blocks, or `'zoom'`), `default` (the toggle),
 `reveal` (a rule), `forced?` (a rule), `focus?` (`'mineTarget'`, `'huntSpecies'`),
-`filter?` (an element's ring), `views` and `legend?` (false: no row). Shipped: coal and
-iron (priority 3, limits 4 / 8, range 96, revealed by the radar's feature, focus
-`mineTarget`), shaft and cave (priority 2, limits 2 / 6, range the zoom, radar and
-generator 3), chest and camp (as the places, generator 4). Map 1b: `animal<id>` per
-non-hostile species ("Tufthop camp", priority 2, limits 2 / 8, radar and (chapter 6 or, Polish
-5, `huntReached` of its species: any book, story books too), focus `huntSpecies`), `players` (priority 1, limits 3 / 3, `inRoom`), `spawn` (map only, radar),
-`borders` (an overlay, no symbols, radar), `target` (priority 0, limits 1 / 1, revealed and
-forced by `hasTarget`), `self` (forced always, no legend row). Kit 1b, revealed by
-`storyWorld`: `zones` ("Protected areas", map only, an overlay: the boxes protected now as
-translucent red rectangles, legend "· 2 boxes") and `marks` ("Story marks", a violet
-swallow-tailed banner, limits 2 / 8, rim arrows); both come from the shell (`RadarStep.marks`,
-`.zones`; `src/story/templates/CLAUDE.md`).
+`filter?` (an element's ring), `views` and `legend?` (false: no row).
+The shipped layers, their priorities, limits, ranges and reveal rules: `docs/map-layers-details.md`, "The shipped
+layers".
 `checkLayers` (unit-tested on `MAP_LAYERS`) refuses unknown or duplicate keys, a layer
 without a view and rules naming an unknown feature, task, chapter or item.
 
@@ -70,12 +61,8 @@ of its species in ring ≤ 1; 30: the nearest guard camp's shaft, one above its 
 `TargetCache` (one search per 16-block square, from its centre) and puts the result in
 the context, so `hasTarget` reveals and forces the layer.
 
-**Guide 1b:** two target kinds for story worlds (`implicitTarget`): `huntCamp` (the nearest camp of
-the task's species, natural or a story camp that holds, `TargetExtras.storyCamps`) and `buildSite`
-(the nearest empty socket of the task's site, `TargetExtras.sockets`, never cached). A tracked hunt
-without `mapTarget` gets the first; a tracked build task without a task-bound mark the second; the
-Adventure has none. `StoryMark.tasks` / `show` (`src/story/mapItems.ts`, `markShown`): a mark shows
-while its task is tracked (or open). Details: `docs/story-kit.md`, "Guiding the map and the sites".
+Story worlds add the target kinds `huntCamp` and `buildSite` and story marks by task. Before changing them:
+`docs/map-layers-details.md`, "Story targets and marks".
 
 **"New on the map"** (`progressMapLine`): after a progress step with a task, chapter,
 level or unlock outcome, the layers that went from hidden to shown (states without toggles
