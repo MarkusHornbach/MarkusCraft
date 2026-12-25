@@ -64,7 +64,7 @@ plays `botStyle(BOT_REACTION_MS, BOT_RETREAT_BELOW)` (`src/bot/CLAUDE.md`).
 ## The duel simulator and the bands
 
 `duel.ts` runs real fights on a flat arena and `bands.ts` holds the target bands, which
-`bands.slow.test.ts` checks. A tuning change runs `scripts/duelRun.ts` first, then the slow test.
+`bands.slow.test.ts` checks (a row that cannot hold goes into `KNOWN` with the report's reason). A tuning change runs `scripts/duelRun.ts` first, then the slow test.
 Before changing a band or the simulator: `docs/combat-details.md`, "The duel simulator and the bands".
 
 ## The arena (lab, dev tools)

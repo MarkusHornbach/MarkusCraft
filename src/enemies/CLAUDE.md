@@ -83,7 +83,8 @@ a fight looks or the test API rows: `docs/enemy-details.md`, "The screen".
 
 ## The bot
 
-Chapters 1–6 keep out of every hostile zone; chapter 7 fights the nearest camp. Before changing the
+Chapters 1–6 keep out of every hostile zone (`fightFailures` wants `maxSpawnDistance ≤ SAFE_RADIUS −
+HOSTILE_ZONE`); chapter 7 fights the nearest camp. Before changing the
 bot's fights or `fightFailures`: `docs/enemy-details.md`, "The bot".
 
 ## Lab, dev tools, bench

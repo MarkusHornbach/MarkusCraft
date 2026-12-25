@@ -79,7 +79,7 @@ time, session only); a camp refills slots whose time has passed; a new sim refil
 ## The figure on screen
 
 Boxes of each species in `creatureModel.ts`, one atlas painted by `creatureTexture.ts` (its test pins
-the checksum; no shadow, no name tag). Before changing how a creature looks or is drawn:
+the checksum; one draw call per species, no name tag). Before changing how a creature looks or is drawn:
 `docs/creature-details.md`, "The figure on screen".
 
 ## In the game
