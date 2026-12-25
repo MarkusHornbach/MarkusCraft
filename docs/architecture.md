@@ -59,6 +59,8 @@ The owner's decisions, moved from the root `CLAUDE.md` (Setup 1 D1).
   previews). The Pi's main build is the home of shared worlds; worlds are stored per site,
   so GitHub Pages stays a single-player site and each PR preview starts with an empty
   world list (owner, 2026-11-17).
+- Builds get the signaling and STUN addresses from the build variables `VITE_SIGNAL_URL` and
+  `VITE_STUN_URLS`; docs say "the Pi's signaling host" (owner, 2026-11-17).
 - Before planning or implementing a phase part that touches multiplayer, the Pi preview,
   Pi storage or build variables, read `sync/status.md` in the owner's private repository
   `MarkusHornbach/pi-infra` if it is reachable (read only, never write there). Never copy

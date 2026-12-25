@@ -10,7 +10,8 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`).
   stations near a player, recipe status)
 
 Item ids and recipe ids are stable (append-only, pinned by `items.test.ts` and
-`recipes.test.ts`; see "Stable ids" in the root). Slot-changing inventory functions are
+`recipes.test.ts`; see "Stable ids" in the root). Every placeable block is an item with the block's id; items that are no blocks
+start at 256 (`Item.COAL`). Slot-changing inventory functions are
 called only inside `src/actions/` (`src/actions/CLAUDE.md`).
 
 ## Tools and gating

@@ -23,8 +23,7 @@ phases, each planned with the owner, then implemented autonomously ("Status").
 4. **Commit frequently.** Commit after every completed plan step at the latest, and more
    often for larger steps. Every commit must pass `npm run check`. Push after each step.
    After each plan step also run `npm run build`; before a push to a branch with an open PR run
-   `npm run affected` once (section "CI", the local rule).
-   Write messages as `<area>: <what changed>` (e.g. `world: add tree generation`).
+   `npm run affected` once. Write messages as `<area>: <what changed>` (e.g. `world: add tree generation`).
 5. **One branch + one PR per phase or phase part.** A phase plan may divide the phase into
    parts (A, B, …) that are implemented in separate sessions; otherwise the whole phase is
    one part. All work of a part goes onto a single branch: the branch assigned to the cloud
@@ -80,9 +79,8 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
   logic), `docs/`, `.github/workflows/`
 
-Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`); the passes
-(ordinary, `*.solo.test.ts`, `*.slow.test.ts`; `*.perf.test.ts` only in `test:perf`), counters,
-brakes and what may enter the gate: `docs/test-tiers.md`.
+Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`); the passes (solo, slow,
+perf), counters, brakes and what may enter the gate: `docs/test-tiers.md`.
 
 ## Architecture invariants
 
@@ -99,24 +97,21 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
   in actions and records count from 0; keys, HUD and `getState().selectedSlot` from 1.
   Before changing how something changes: `src/actions/CLAUDE.md`.
 - **Stable ids.** Block ids, item ids and recipe ids are written into save files or
-  actions. The tables are append-only: never renumber or reuse an id. `blocks.test.ts`,
-  `items.test.ts` and `recipes.test.ts` pin them. Every placeable block is an item with the block's id; items that are no blocks
-  start at 256 (`Item.COAL`). An unknown stored item id still loads and shows as "Unknown
-  item"; a newer build must never make a world "damaged". Block state kinds (the chest's)
-  belong to the save format: a new kind needs a new format version.
+  actions. The tables are append-only: never renumber or reuse an id (tests pin them). A newer build
+  must never make a world "damaged". Before adding a block or an item: `src/items/CLAUDE.md`; a block
+  state kind needs a new save format version: `src/save/CLAUDE.md`.
 - **Generator version.** Every world stores its generator (`GENERATOR_VERSION`, now 4; 5 is a story
   world); old versions, their checksums and generator 4's loot tables never change:
   `src/world/generation/CLAUDE.md`; story worlds: `src/story/CLAUDE.md`.
 - **Saving.** One `WorldMeta` record plus one record per edited chunk (`SAVE_FORMAT_VERSION`,
   now 10); decoding never throws, a format change needs a migration: `src/save/CLAUDE.md`. Block
   state: `src/world/CLAUDE.md`.
-- **Light** is a pure function of the blocks, never saved. **The invariant:** stored light always
-  equals what the slow reference works out; tests of anything that touches blocks or chunks end with
-  `World.verifyLight()` being 0. Stored light is written only by `World.light`, `World.setBlock` and
-  `World.unlight`. Before changing it: `src/world/CLAUDE.md`, "Light".
-- **Determinism.** No `Math.random()` and no `Date.now()` in `world/`, `player/`, `util/`
-  or texture generation. Randomness comes from the seeded RNG; time comes in as a parameter.
-  The same seed must always produce the same world and the same textures.
+- **Light** is a pure function of the blocks, never saved. **The invariant:** after any edits, loads and unloads the
+  stored light of every lit chunk equals the slow reference's; tests of anything that touches blocks
+  or chunks end with `World.verifyLight()` being 0. Stored light is written only by `World.light`,
+  `World.setBlock` and `World.unlight`. Before changing it: `src/world/CLAUDE.md`, "Light".
+- **Determinism.** Randomness comes from the seeded RNG; time comes in as a parameter, in texture
+  generation too. The same seed must always produce the same world and the same textures.
 - **Fixed timestep.** Simulation runs at 60 Hz with an accumulator; rendering interpolates.
 - **Coordinates.** Y is up. Block `(x, y, z)` occupies `[x, x+1) × [y, y+1) × [z, z+1)`.
   Chunk coordinates are `floor(x / 16)`, `floor(z / 16)`. One unit = one block.
@@ -153,8 +148,7 @@ Before changing an area, read its file (it lists the area's files and names the 
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, `lab=`
 - `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; `src/story/story3/CLAUDE.md`:
   Story 3; `src/story/templates/CLAUDE.md`: templates, layouts, protection, story camps
-- `docs/design/`: story design; before any storybook: `docs/design/guide.md`; what exists:
-  `docs/design/catalogue.md`
+- `docs/design/`: story design; before any storybook: `docs/design/guide.md`, `docs/design/catalogue.md`
 - `docs/language-details.md`: `src/text/`, `lang=`, `help=`, the German walk
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
@@ -195,13 +189,13 @@ Before changing an area, read its file (it lists the area's files and names the 
 `.github/workflows/ci.yml` is the gate: `select` picks the browser tests (a fixed core plus the
 areas the change touches), then `checks`, `build`, `e2e` shards, `report`; `CI result` is the one
 required check of `main`. The whole browser suite, coverage, brakes and perf run in
-`nightly.yml`. Target: about 10 minutes to `CI result`. **No second try:** no retries, no
+`nightly.yml`. **No second try:** no retries, no
 re-running of failed jobs; wait for the whole run, collect every failure, fix all, push once.
 
-- **The local rule:** hard rule 4. A new spec needs a line in `tests/areas.json`.
-- **Rules, jobs, limits, the nightly, quarantine:** `docs/test-tiers.md`, `docs/architecture.md`
-  ("CI jobs", "Waiting for CI in a cloud session", also the fix pushes: never end a turn without
-  a live poller; project threads: see there).
+- A new spec needs a line in `tests/areas.json`. What runs locally, and when: hard rule 4.
+- Rules, limits, the nightly, quarantine: `docs/test-tiers.md`. Jobs, waiting for CI (never end a turn
+  without a live poller; project threads differ), fix pushes: `docs/architecture.md`, "CI jobs" and
+  "Waiting for CI in a cloud session".
 
 ## Headless testing
 
@@ -222,34 +216,32 @@ names what you found.
 **The testing principle** (owner, 2026-11-29; full text in `docs/device-tests.md`): the owner tests
 on a real device only when a concrete decision depends on it and progress is blocked, and such a
 test starts at once (a lab scenario `?lab=<id>`, a test world, a URL parameter). An open feel
-value gets a conservative constant in `src/game/config.ts`, recorded in the report. The open
-lists: `docs/device-tests.md` and `docs/device-tests-2.md` (read both at a session's start);
-done ones in `docs/device-tests-done.md`.
+value gets a conservative constant in `src/game/config.ts`, named in the report. A part adds no other
+device test and no manual check. The open lists: `docs/device-tests.md` and `docs/device-tests-2.md`
+(read both at a session's start); done ones: `docs/device-tests-done.md`.
 
 ## Docs hygiene
 
-- `CLAUDE.md` and the nested `CLAUDE.md` files describe the current state only. History
-  stays only where a later session needs it to read older docs correctly or a decision
-  might be revisited; the reports and git keep the rest.
-- A finished part adds one row to the status table and its detail to the nested file of
-  its area, `docs/architecture.md` or `docs/testing.md`, never a paragraph in the root.
-- A part never adds a device test or a manual check that the testing principle does not
-  cover; it names in its report the feel values it chose as constants.
+- `CLAUDE.md` and the nested `CLAUDE.md` files describe the current state only. History stays only
+  where a later session needs it to read older docs or might revisit a decision.
+- **Hard limits** (`npm run docs:budget`, in `npm run check` and `checks`): root 25 000 bytes, each nested
+  file 8 000, no missing path. **Working targets:** root 20 000, nested 6 500. A package that adds to
+  a file above its target first moves detail out until the file is below it (method and proof with
+  `scripts/docsMoved.mjs`: `docs/setup-1-plan.md`, section 8).
+- A finished part adds one row to "Status of the latest parts" in `docs/architecture.md`, and its detail to
+  the detail file of its area in `docs/`; the area's nested file gets what a session must know before
+  it changes a line, the root never a paragraph.
 - A new rule goes into its directory's nested file, else `docs/architecture.md`, with a
   line in "Where the rules are" if it is new ground.
-- Paths are written in backticks (the link check sees them), as plain paths, never
-  `@`-imports (those would load the file into every session again).
-- `npm run docs:budget` (in `npm run check` and `checks`) must pass: root at most 25 000
-  bytes, each nested file at most 8 000, no missing path.
+- Paths are written in backticks (the link check sees them), never as `@`-imports (those would load the
+  file into every session).
 
 ## Definition of Done (per phase or phase part)
 
-A phase, or a part of a phase that its plan defines, is done when all of the following
-hold:
+A phase, or a part that its plan defines, is done when all of the following hold:
 
 1. Every step of the phase plan (of that part) is implemented and each acceptance criterion is met.
-2. `npm run check` and `npm run build` pass locally with zero warnings, and `npm run affected`
-   passes locally.
+2. `npm run check` and `npm run build` (zero warnings) and `npm run affected` pass locally.
 3. `CI result` is green on the part's pull request (the gate: the core plus the selected areas),
    the tests the gate deferred ran once and are green (`docs/test-tiers.md`, "The deferred rule"),
    and no test of the part's areas is red in the latest nightly.
@@ -276,9 +268,8 @@ hold:
 - No tokens or accounts for the Pi store: it is reachable in the home network only (owner,
   2026-12-20).
 - The repository is public: never commit the owner's home domain or any address of the
-  Raspberry Pi (code, tests, docs, commit messages, pull requests). Builds get the
-  signaling and STUN addresses from the build variables `VITE_SIGNAL_URL` and
-  `VITE_STUN_URLS`; docs say "the Pi's signaling host" (owner, 2026-11-17).
+  Raspberry Pi (code, tests, docs, commit messages, pull requests); docs say "the Pi's signaling
+  host" (owner, 2026-11-17).
 - Multiplayer is played from the builds the Pi serves; GitHub Pages stays a single-player site.
   Before a part that touches multiplayer, the Pi preview, Pi storage or build variables (also before
   planning it): `docs/architecture.md`, "Multiplayer and the Pi" (a status file to read first; never
@@ -287,9 +278,9 @@ hold:
 
 ## Status
 
-Built parts with plan, report and what to read them for: the two status tables of `docs/architecture.md`
-("Status of the latest parts", "Status of earlier parts"); what each built series contains: "Built
-series" there. Old phase names, renumbered criteria in older docs: "Reading older docs" there.
+Built parts, their plans and reports: `docs/architecture.md`, "Status of the latest parts" and "Status
+of earlier parts"; what each built series contains: "Built series" there. Old phase names and
+renumbered criteria in older docs: "Reading older docs" there.
 
 **Open** (details: `docs/architecture.md`, "Open topics"):
 
