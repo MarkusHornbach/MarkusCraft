@@ -60,29 +60,15 @@ are the resolved areas every user takes.
 
 ## Triggers (`stepStory`)
 
-`{ id, when, set?, clear?, once?, say? }`. A trigger fires when its condition goes from false
-to true (edge, never while it stays true). Triggers run in table order and see the flags
-earlier ones in the same pass changed; a pass that changed flags runs again, at most
-`STORY_TRIGGER_PASSES` (8; `overflow` reports a ninth). A `once` trigger sets
-`once.<id>` and never fires again in that world. Previous values live in memory only:
-after a load all are false, so a condition that holds then fires once
-(`loadedState`). `StoryStep.said` lists the `say` of each
-trigger that fired and changed a flag (Story 1a; `Game` shows the last on the notice line for `STORY_NOTICE_MS`). `stepStory` never mutates its inputs and
-returns the same state object when nothing changed. At most `STORY_TRIGGERS_MAX` (256).
-Cost: 64 triggers, 32 areas under 0.05 ms a step (`storyStep.perf.test.ts`).
+`{ id, when, set?, clear?, once?, say? }`, run in table order; a trigger fires on the edge (false to
+true). `stepStory` never mutates its inputs. At most `STORY_TRIGGERS_MAX` (256). Before changing
+triggers: `docs/story-internals.md`, "Triggers".
 
 ## The story step (sessions)
 
-`StoryRunner` runs a world's story (`SessionStory`: triggers, areas, tables, saved flags,
-generator, spawn, start time); `LocalSession` and a room's host build it (rooms:
-`docs/story-internals.md`, "Story rooms"). `Game` calls `noteStory({ feet, time })` every
-simulation step next to `notePose`; after every accepted action the session settles the
-story with every player's pose (the any rule). Each change is reported through
-`onFlags(flags, changes, fired, said)` and becomes a flag event of the book; a task the book
-finishes may fire more triggers (`taskDone`), bounded by the same 8 rounds. The lab's
-**flag door** `changeFlags(set, clear)` sets flags past the triggers, called only by
-`labSetFlag` and `labSetFlags` in `src/game/lab.ts`. `pipeline.test.ts` guards both: `stepStory` and
-`applyFlags` only in `storyRunner.ts`, `.changeFlags(` only in `lab.ts`.
+`StoryRunner` runs a world's story. `pipeline.test.ts` guards: `stepStory` and `applyFlags` only in
+`src/actions/storyRunner.ts`, `.changeFlags(` only in `src/game/lab.ts` (the lab's flag door).
+Before changing it: `docs/story-internals.md`, "The story step".
 
 ## Stories
 
@@ -100,11 +86,8 @@ level, unnamed features at level 1). Story 2a's guard camps, avoidance and pacin
 under Developer tools) and `story-2` (listed since Polish 5). Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
 `listed` (needs a blurb): `listedStories()` fills the world menu's public "Story" view. Story worlds are Adventure worlds.
 
-**The book:** `tablesOf(meta)` gives the story's tables for a story world (cached per
-story; the adventure's levels and XP, `settableFlags`, `partialUnlocks`), else
-`PROGRESS_TABLES`. Task type `flag` (`flag`, count 1) is done in the first progress step in
-which its chapter is open and its flag set; the Tasks tab and the tracker show "–".
-`upgradeBook` never runs for story worlds (their `book` is 1).
+**The book:** `tablesOf(meta)` gives a story world's tables; `upgradeBook` never runs for story
+worlds. Task type `flag`: `docs/story-internals.md`, "The story's book".
 
 **`checkStory`** (`check.test.ts` on every entry): its rules are in `docs/story-internals.md`, "Checks".
 

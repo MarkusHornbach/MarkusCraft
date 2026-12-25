@@ -163,3 +163,37 @@ Trial 1b: a `ground` is a known area round the camp's cell, for a hostile specie
 that no trigger or sign writes; `campBeaten` names a camp with a ground, refused in map rules.
 Story 3 H3: `covered` (known marker, `atLeast` up to its cells, `up` up to `STORY_ROOF_UP_MAX`) and `blockIn` (known area, placeable block)
 only where `pressed` may stand and in sleep rules; a dark area's `when` has world leaves without `time`; `sleep`: `part` 0–1, `full` needs `home` and its words, marks set valid flags.
+
+## Triggers (moved from `src/story/CLAUDE.md`)
+
+`{ id, when, set?, clear?, once?, say? }`. A trigger fires when its condition goes from false
+to true (edge, never while it stays true). Triggers run in table order and see the flags
+earlier ones in the same pass changed; a pass that changed flags runs again, at most
+`STORY_TRIGGER_PASSES` (8; `overflow` reports a ninth). A `once` trigger sets
+`once.<id>` and never fires again in that world. Previous values live in memory only:
+after a load all are false, so a condition that holds then fires once
+(`loadedState`). `StoryStep.said` lists the `say` of each
+trigger that fired and changed a flag (Story 1a; `Game` shows the last on the notice line for `STORY_NOTICE_MS`). `stepStory` never mutates its inputs and
+returns the same state object when nothing changed. At most `STORY_TRIGGERS_MAX` (256).
+Cost: 64 triggers, 32 areas under 0.05 ms a step (`storyStep.perf.test.ts`).
+
+## The story step (moved from `src/story/CLAUDE.md`)
+
+`StoryRunner` runs a world's story (`SessionStory`: triggers, areas, tables, saved flags,
+generator, spawn, start time); `LocalSession` and a room's host build it (rooms:
+`docs/story-internals.md`, "Story rooms"). `Game` calls `noteStory({ feet, time })` every
+simulation step next to `notePose`; after every accepted action the session settles the
+story with every player's pose (the any rule). Each change is reported through
+`onFlags(flags, changes, fired, said)` and becomes a flag event of the book; a task the book
+finishes may fire more triggers (`taskDone`), bounded by the same 8 rounds. The lab's
+**flag door** `changeFlags(set, clear)` sets flags past the triggers, called only by
+`labSetFlag` and `labSetFlags` in `src/game/lab.ts`. `pipeline.test.ts` guards both: `stepStory` and
+`applyFlags` only in `storyRunner.ts`, `.changeFlags(` only in `lab.ts`.
+
+## The story's book (moved from `src/story/CLAUDE.md`)
+
+**The book:** `tablesOf(meta)` gives the story's tables for a story world (cached per
+story; the adventure's levels and XP, `settableFlags`, `partialUnlocks`), else
+`PROGRESS_TABLES`. Task type `flag` (`flag`, count 1) is done in the first progress step in
+which its chapter is open and its flag set; the Tasks tab and the tracker show "–".
+`upgradeBook` never runs for story worlds (their `book` is 1).
