@@ -22,7 +22,8 @@ label `chain`, says `running`), start no part of its plan here.
 In a project (thread or coordinator) there is no `AskUserQuestion`: every question of this file is a decision card
 (`request_decision`), one at a time. For **one part** in a project the answer "New session" means a new
 thread: ask the coordinator to start it (`message_coordinator`) instead of step 4's `create_session`,
-with step 4's template as its prompt.
+and name only the plan, the part, the branch, the expected commit and the model (a message holds 1 700
+characters); the new thread takes step 4's template from this file as its instructions.
 
 The owner plans a phase in an interactive session that commits the plan to that session's
 branch without opening a PR. This skill has **one part** of the plan implemented on **that same

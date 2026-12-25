@@ -13,7 +13,8 @@ a project. It holds in a **project thread** (`message_coordinator` is there) and
 - **A package thread** builds exactly one package, merges it, keeps the issue, and watches until the
   next package is claimed.
 - **The state** is the issue "Chain status", written by package threads only. No limit of eight
-  packages: every thread is a child of the coordinator.
+  packages: every thread is a child of the coordinator. If no thread reaches GitHub, a normal cloud
+  session reads the same issue and goes on by `chain.md` alone.
 
 ## 1. The eight cases, each in one place
 
@@ -30,9 +31,10 @@ a project. It holds in a **project thread** (`message_coordinator` is there) and
 
 ## 2. The coordinator
 
-**The current thread** is the newest package thread of the chain (`list_threads`, `created_at`). Every
-rule below is about this one only. An older one has been followed by another and is finished: never
-write to it, archive it or replace it.
+**The current thread** is the newest package thread of the chain (`list_threads`, `created_at`).
+Every rule below is about this one only. An older one has been followed by another and is finished:
+never write to it, archive it or replace it. A thread that reports "not claimed" (3.1) does not
+count: the one before it is current again.
 
 1. **Start of a package:** one `start_thread` with the title `<Plan> <package>` (a replacement:
    `<Plan> <package>, replacement`), the package's model and the prompt of section 4. **The owner's start
@@ -58,25 +60,29 @@ write to it, archive it or replace it.
    again and again without a new commit or result: ask the owner; do not archive it.
 
 4. **A stopped thread:** send it one message that asks for an answer, and set a `send_later` for 20
-   minutes. Then look again. It answered, or it works: go on as before. Neither:
-   `interrupt_session`, `archive_session`, look with `get_session` that it is archived, then start one
-   thread with the prompt of section 4 and the replacement line. **One replacement per package** (its
-   title shows that there was one). If the replacement stops, it gets one message too; if it neither
-   answers nor works after 20 minutes: start nothing, archive nothing, ask the owner one question:
-   "Package <x> stopped twice. Try a third time, or stop the chain?" A third time: archive the
-   replacement and start one more thread in the same way. Stop the chain: start nothing; the issue keeps
-   its state until a thread resumes the chain.
+   minutes. Then look again. It answered, it works, or one of the exceptions of 2.3 holds now: go on
+   as before. None of these: `interrupt_session`, `archive_session`, look with `get_session` that it
+   is archived, then start one thread with the prompt of section 4 and the replacement line. **One
+   replacement per package** (its title shows that there was one). If the replacement stops, it gets
+   one message too; if it neither answers nor works after 20 minutes: start nothing, archive
+   nothing, ask the owner one question: "Package <x> stopped twice. Try a third time, or stop the
+   chain?" A third time: archive the replacement and start one more thread in the same way. Stop the
+   chain: start nothing; the issue keeps its state until a thread resumes the chain. After the
+   question, and after "stop", there are no more checks until the owner writes.
 5. **Reports.** "Claimed", "pull request open": nothing to do. "Merged": start the thread of the
    package it names as next; if it names none, tell the owner that the chain is finished. A report
    that arrives twice starts nothing twice: look first whether a newer package thread exists.
-   "Stopped": start nothing; the thread has asked the owner (3.7). "Answer for <package>" (3.7): start
-   that package's thread with the resume line and the answer.
+   "Stopped": start nothing; the thread has asked the owner (3.7). "Not claimed": start nothing, go
+   on watching the thread before it; if there is none, tell the owner the reason. "Answer for
+   <package>" (3.7): start that package's thread with the resume line and the answer.
 6. **"Resume the chain"** (the owner, also to a coordinator that knows nothing): look at the current
    thread.
    - Its last report was "merged": the next package was never started. Start it (2.5).
-   - It reported "stopped", or it works: one message to it with the owner's answer.
-   - It is stopped (2.3), or it does not react to that message (2.4): archive it and start one thread
-     with the prompt of section 4 and the resume line.
+   - Anything else: one message to it with the owner's words, also if it reported "stopped", works,
+     or only waits (for CI, an approval, the end of a usage limit). Then as in 2.4: only if it
+     neither answers nor works after 20 minutes, and no exception of 2.3 other than its report
+     "stopped" holds, archive it and start one thread with the prompt of section 4 and the resume
+     line.
    - There is none: start one with the resume line. The model as in 2.1.
 
 ## 3. A package thread
@@ -85,20 +91,21 @@ write to it, archive it or replace it.
 
 1. `git fetch origin`; read `CLAUDE.md`, `chain.md`, this file and the issue.
 2. **Your package is the first row that is neither `merged` nor `not needed`.** Then `chain.md`, section
-   3, with these differences:
+   3, with these differences. **Where it says "end",** report "not claimed" with the reason first.
    - **State `running`:** claim the row as described there. A row that names another session, or
      that is `stopped`: end, except for points 4 and 5. (`not needed` is a row state too: a package
      that turned out to have nothing to do.)
    - **The first package of a chain** finds `no chain` or `finished`. If the owner's start message
      names this plan: check `chain.md`, section 1, points 1 and 2 (a missing or unclear table is a
-     stop, not a question), write the issue's table from the plan if it is not there, state
-     `running`, then claim. Without such a message: end and report it.
+     stop, not a question) and point 5 (a plan that is not on `main`: the start message names its
+     branch, and the first package takes it over), write the issue's table from the plan if it is
+     not there, state `running`, then claim. Without such a message: end.
 3. **Branch:** the one in the row; if it is empty, write `claude/<plan>-<package>` into it. Your
    environment may name another branch: the owner's start message allows the row's. A push there is
    refused: stop, no workaround. **Model:** compare yours (`get_session`, `session_context.model`)
    with the plan's table; a difference goes into the report, and you go on.
-4. **You replace a session** (your prompt names it). `get_session` must show it archived; if not, end
-   and tell the coordinator. Delete its hourly task (`list_triggers`: the one whose
+4. **You replace a session** (your prompt names it). `get_session` must show it archived; if not,
+   end (report "not claimed"). Delete its hourly task (`list_triggers`: the one whose
    `persistent_session_id` is that session). Then find the row that names it:
    - **Not merged** (row and GitHub): write your id into the row, check out **the row's branch** and
      go on after its last pushed commit. Read `git log origin/main..` and the issue's "Now" first: a
@@ -111,8 +118,8 @@ write to it, archive it or replace it.
    - **No row names it** (it died before its claim): claim the first open row as in point 2.
 5. **You resume the chain** (your prompt says so): do `chain.md`, section 2, points 1 to 4 yourself,
    but instead of creating a session claim the row, also one that names another session. That
-   session must be archived: if it is not and works, end and tell the coordinator; if it does not
-   work, archive it. Delete its task as in point 4.
+   session must be archived: if it is not and works, end (report "not claimed"); if it does not
+   work, archive it. Delete the hourly tasks of all archived sessions the issue names, as in point 4.
 
 ### 3.2 Wake yourself
 
@@ -132,7 +139,9 @@ changes nothing: go on.
 - **The coordinator asks whether you are there:** answer first, in one line (`message_coordinator`),
   then go on. Without an answer it replaces you.
 - **A fix or revert pull request** (`chain.md`, sections 3, 6 and 8) needs a branch of its own. Only
-  if the owner's start message allows it; otherwise such a case is a stop.
+  if the owner's start message allows it. Otherwise it is a stop with exactly this question ("May I
+  push <branch> and merge its pull request?"): state `stopped`, **all rows stay as they are,** and
+  with the owner's yes you make the fix or the revert first.
 - **The review** (`chain.md`, section 5) works the same with `Agent`. If `SendMessage` is not there, a
   new reviewer gets the new diff.
 
@@ -156,10 +165,11 @@ request, the next row to `handed over` with the session cell "–" (only if it i
 session. **The last package** does the paragraph "The last package" there: nightly, state
 `finished`, then the report.
 
-**Four reports** go to the coordinator (`message_coordinator`, at most 1 700 characters): claimed, pull
-request open, merged, stopped. The first line says which. "Claimed" and "merged" repeat **the list
-of all packages with model and state**, because the coordinator may be new and cannot read the issue;
-"claimed" also names the id of the hourly task, "merged" the next package or "none".
+**Four reports** go to the coordinator (`message_coordinator`, at most 1 700 characters): claimed,
+pull request open, merged, stopped (and "not claimed", 3.1). The first line says which. "Claimed"
+and "merged" repeat **the list of all packages with model and state**, because the coordinator may
+be new and cannot read the issue; "claimed" also names the id of the hourly task, "merged" the next
+package or "none".
 
 ```text
 MERGED: D1 of docs/setup-1-plan.md, pull request #<n>. Next: D2 (sonnet).
@@ -184,10 +194,11 @@ hourly task.
 By the rules of `chain.md`, section 8: push, write the report, row and state `stopped` with the
 reason and one question. Then delete the hourly task, report "stopped", and put the question to the
 owner as a decision card (`request_decision`; for an open question a message). **The answer comes to
-you:** if the stopped row is your own, write question and answer into the issue, set state and row
-back to `running`, create the hourly task again, report "claimed", and go on. If it is another
-package's row (rule 2), send it to the coordinator with the owner's message attached; the first line
-is "Answer for <package>:". It starts that package's thread.
+you:** if the stopped row is your own, write question and answer into the issue (your package was
+reverted: first `chain.md`, section 2, point 1, for the new branch), set state and row back to
+`running`, create the hourly task again, report "claimed", and go on. If it is another package's row
+(rule 2), send it to the coordinator with the owner's message attached; the first line is "Answer
+for <package>:". It starts that package's thread.
 
 ## 4. The prompts
 
@@ -195,7 +206,7 @@ is "Answer for <package>:". It starts that package's thread.
 plan gives its own text; this is the pattern:
 
 ```text
-Start the chain of <plan file>. Packages in this order, with their models: <package> <model>, …
+Start the chain of <plan file> (on branch <branch>, if it is not on main yet). Packages in this order, with their models: <package> <model>, …
 One after the other, never in parallel. You may nudge a stopped package thread, then stop and archive it
 and replace it once; the second time ask me. Package threads may push to the branch their row in "Chain
 status" names, dispatch workflows, and squash-merge their own pull request when the conditions of
@@ -223,9 +234,9 @@ CHAIN OF PACKAGES (master: .claude/skills/implement-plan/project-chain.md)
 The coordinator (main conversation) only starts, watches and replaces package threads and writes to the owner. It builds nothing; the threads keep the issue "Chain status". Begin only after the owner's "Start the chain of <plan>" or "resume the chain". CURRENT = the newest package thread; never touch older ones.
 1. Start: one start_thread, title "<plan> <package>", the package's model, PROMPT, always with the owner's start message attached. Model: last report "claimed"/"merged", else the start message, else opus.
 2. After every start and check: one send_later, 60 minutes.
-3. Check CURRENT (list_threads, get_session). STOPPED = state failed/stopped, or not working and last event older than 90 minutes. Not stopped: usage limit in force or reset under 30 minutes ago (rate_limit_info); waiting for approval or answer (tell the owner once); reported "merged" or "stopped". Never replace a working thread for its age: after 6 hours without a report read list_events; progress: wait 6 more; a loop: ask the owner.
-4. STOPPED: one message asking for an answer; look again after 20 minutes (send_later). Neither answer nor work: interrupt_session, archive_session, check it is archived, start one thread titled "<plan> <package>, replacement" with PROMPT + "You replace session <id>, which is archived." If a replacement stops too: start and archive nothing, ask the owner.
-5. Report "merged": start the next package unless a newer thread exists; none left: tell the owner. "Stopped": wait, the thread asks the owner. "Answer for <package>": start it with the resume line.
-6. "resume the chain": CURRENT reported "merged": start the next package. It works or reported "stopped": pass the answer on. Else archive it, start one with PROMPT + "Resume the chain. The owner's answer: <answer>."
+3. Check CURRENT (list_threads, get_session). STOPPED = state failed/stopped, or not working and last event older than 90 minutes. Not stopped: usage limit in force or reset under 30 minutes ago (rate_limit_info); waiting for approval or answer (tell the owner once); reported "stopped"; reported "merged" (then do 5). Never replace a working thread for its age: after 6 hours without a report read list_events; progress: wait 6 more; a loop: ask the owner.
+4. STOPPED: one message asking for an answer; look again after 20 minutes (send_later). Neither answer nor work, and no exception of 3 holds: interrupt_session, archive_session, check it is archived, start one thread titled "<plan> <package>, replacement" with PROMPT + "You replace session <id>, which is archived." If a replacement stops too (same message, same 20 minutes): start and archive nothing, ask the owner once, check no more.
+5. Report "merged": start the next package unless a newer thread exists; none left: tell the owner. "Stopped": wait, the thread asks the owner. "Answer for <package>": start it as in 6. "Not claimed": the thread before it is CURRENT again.
+6. "resume the chain": CURRENT reported "merged": start the next package. Else pass the answer on; only if it neither answers nor works after 20 minutes and no exception but "stopped" holds: archive it. Then, or if there is none: start one with PROMPT + "Resume the chain. The owner's answer: <answer>."
 PROMPT: You are a package thread of the chain of <plan file>. Read .claude/skills/implement-plan/project-chain.md on the latest main and follow its section 3. Build the next waiting package of the issue "Chain status" (label chain), that one only. The owner's start message (project chat) says what you may do. What it does not allow, do not do.
 ```
