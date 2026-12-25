@@ -207,11 +207,11 @@ AC8.1 and AC8.4 hold; it checked the pointers' headings and that the 20 pure dir
 
 ## Nightly
 
-At the start the issue "Nightly status" was green for `1fa5a6e`, and `main` stood at `eebd246`: dispatched at 19:53 UTC, run 51839343322. Still running.
+At the start the issue "Nightly status" was green for `1fa5a6e`, and `main` stood at `eebd246`: dispatched at 19:53 UTC, run 51839343322. Green at 20:15 UTC (22 minutes): 836 browser tests, coverage, brakes, perf; nothing failing or unstable.
 
 ## Gate
 
-Markdown only: the gate runs without `build` and `e2e`, and nothing is deferred. The run is on the pull request; `npm run check`, `npm run build` and `npm run affected` pass locally.
+Markdown only: the gate runs without `build` and `e2e`, and nothing is deferred. Pull request #150: `CI result` green on `a84655c` in about 4 minutes; after it only this report changed. `npm run check`, `npm run build` and `npm run affected` pass locally.
 
 ## Known issues, and what comes next
 
