@@ -34,3 +34,30 @@ unlocked for the bot and the brightest of the block's six faces has `max(sky, bl
 median and maximum per task, all blocks and `DARK_BLOCKS` only. What it cannot judge: a
 player digs open pits where the bot tunnels sideways, the bot ignores the night, and how
 dark is too dark on a real screen (device test PROG-11).
+
+## The walk check (Phase 8 part B2a)
+
+`walkTo` (pure) is a breadth-first search over standing cells (air or torch, a solid cube
+below, a free cell above) of the blocks as they are: a 4-neighbour at the same height, one
+up (with a free cell above the head first) or any drop; never water, a solid block or a
+leaf; options: a block-light floor, limits, an `allowed` cell test, the path found. It
+proves generator 3's promises without digging: every entrance within 96 of the spawn
+reaches y ≤ 30 from its mouth and back (standing in its own cells or on the surface
+beside it, never in another cave or a shaft), every ravine's floor from the surface, the
+spawn shaft's top to its chamber and back in torch light. The bot does not use caves; on
+generator 3 it may fall into one and climbs out with its pillar (it takes a torch out of
+its feet cell first). Dark breaks of tasks 1–11 equal generator 2's (`docs/phase-8b2a-report.md`).
+
+## Health (Phase 9 part B1)
+
+The bot plays with real health (`src/health/CLAUDE.md`): after a move `noteFall` measures the
+drop from the cell it left to its floor (water on the way resets the top, as on screen) and
+submits `hurt fall` when it takes points; after every move and action its `BreathTracker`
+steps by the bot time that passed (the head is the cell above the feet) and drowning ticks
+become `hurt drown`; `noteTime` regenerates on `clockMs`. A death fails the run.
+`BotRun.health`: lowest health, falls that hurt, largest drop, fall damage, drowning ticks,
+per task. `scripts/progressRun.ts` prints a "Health" section (`formatHealth`). The three
+bot slow tests assert no death and lowest ≥ `BOT_MIN_HEALTH` (8). Measured over the 12
+worlds: no death, lowest 17, so no careful-descent rule (`docs/phase-9b1-report.md`).
+`walkTo`'s `maxDrop` (default unlimited) limits a step down; with `FALL_FREE_BLOCKS` every
+spawn shaft of the 12 worlds holds (`caveWalks.slow.test.ts`).
