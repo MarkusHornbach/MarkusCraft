@@ -506,6 +506,26 @@ or a page stepped alone). `untilNet` settles, then only observes. A set pose rea
 others with a slice (`tickRoom(room, 6)`), a figure is drawn there 12 steps later. A pixel
 check follows `untilFrames` or `holdStill`.
 
+### Tests with several game pages
+
+Moved from `e2e/CLAUDE.md`.
+
+Files named `mp<Name>.spec.ts`. They run in the Playwright project `multiplayer` with one
+worker, next to the `game` project: with more software-rendered pages at once, WebRTC
+connections between them starve on a 4-core machine and take more than 15 s. They use
+`test` from `e2e/multiplayer.ts`: `players.open()` makes a player in its own browser
+context with the console checks. Playwright starts the local PeerJS server
+(`npm run signal`, `127.0.0.1:9000`, discovery on) next to the preview server; pages pass
+`netQuery()` (`signal=http://127.0.0.1:9000/&stun=none`). Room tests use `openTestPlayer`
+(test mode, seed 1337, noon, frozen, the local server), `hostRoom`, `joinRoom` (waits until
+the guest's world is ready), `joinError` and `untilNet`. Room codes in tests must use the
+code alphabet (no I, O, 0, 1).
+Open heavy pages (`openTestPlayer` generates a world) before a room opens: on a busy CI
+runner a load seconds long can starve a guest past the heartbeat, which then rejoins with a
+new id (`docs/fix-mp-list-report.md`).
+In a test with three or more pages, open those whose picture is never looked at with `unseen: true`
+or `skipDrawing` (`unseen.ts`): they rasterize nothing and load up to four times faster.
+
 ## One test font and derived counts
 
 `e2e/fixtures.ts` sets DejaVu Sans on every page (`useTestFont`, also for `players.open`); the
