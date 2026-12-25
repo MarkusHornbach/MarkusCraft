@@ -5,14 +5,14 @@ coordinator with the owner's start message: the first package of the pilot chain
 
 ## What was built
 
-`CLAUDE.md` went from 24 987 to 19 892 bytes. Only Markdown changed.
+`CLAUDE.md` went from 24 987 to 19 940 bytes. Only Markdown changed.
 
 | Step | What moved                                                                                                      | Where to                                                               | Root after it |
 | ---- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------- |
 | 1    | the status table; the paragraph "Open" (one line per topic stays)                                               | `docs/architecture.md`, "Status of the latest parts" and "Open topics" | 22 955        |
 | 2    | the shell files that follow the pure rule; what the nested files say about actions, generators, saves and light | `docs/architecture.md`, "Pure files in the shell"; pointers            | 21 859        |
 | 3    | the owner's decisions on multiplayer and the Pi; the index and the Definition of Done are shorter               | `docs/architecture.md`, "Multiplayer and the Pi"                       | 20 305        |
-| 4    | the ids of items and blocks; "Docs hygiene" with the working targets                                            | `src/items/CLAUDE.md`                                                  | 19 892        |
+| 4    | the ids of items and blocks; "Docs hygiene" with the working targets                                            | `src/items/CLAUDE.md`                                                  | 19 940        |
 
 **Said twice before, now in one place** (the other points there):
 
@@ -31,22 +31,22 @@ The hard rules 1 to 8 and the 11 points of the Definition of Done are in the roo
 
 Written before the review; the reviewer got the questions only and started from `CLAUDE.md` alone.
 
-| No  | Question                                                                                                          | Answer (the old line)                                                                                                 | Where it is now                                      | Found |
-| --- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
-| 1   | May I use `Date.now()` in `src/game/autosave.ts`?                                                                 | No: the file follows the rule of the pure directories although it lives in the shell                                  | `docs/architecture.md`, "Pure files in the shell"    | –     |
-| 2   | I add a chest-like block with a new kind of block state. What else must change?                                   | "Block state kinds (the chest's) belong to the save format: a new kind needs a new format version."                   | the root, "Stable ids"; `src/save/CLAUDE.md`         | –     |
-| 3   | What number does the first item have that is no block, and why does a placeable block need no item id of its own? | "Every placeable block is an item with the block's id; items that are no blocks start at 256 (`Item.COAL`)."          | `src/items/CLAUDE.md`, "Files"                       | –     |
-| 4   | Fast light code and the slow reference disagree in a test. Which one do I correct?                                | "If fast code and reference disagree, the reference decides."                                                         | `src/world/CLAUDE.md`, "Light"                       | –     |
-| 5   | A saved world holds an item id this build does not know. What happens?                                            | "An unknown stored item id still loads and shows as "Unknown item"; a newer build must never make a world "damaged"." | `src/save/CLAUDE.md`                                 | –     |
-| 6   | I plan a package that changes rooms. What do I read outside this repository first, and may I write there?         | `sync/status.md` in `pi-infra`, "if it is reachable (read only, never write there)"                                   | `docs/architecture.md`, "Multiplayer and the Pi"     | –     |
-| 7   | Where do shared worlds live, and what does a PR preview start with?                                               | "The Pi's main build is the home of shared worlds; … each PR preview starts with an empty world list"                 | `docs/architecture.md`, "Multiplayer and the Pi"     | –     |
-| 8   | Which build variables carry the signaling and STUN addresses?                                                     | `VITE_SIGNAL_URL` and `VITE_STUN_URLS`                                                                                | `docs/architecture.md`, "Multiplayer and the Pi"     | –     |
-| 9   | I am to change how levers work in Story 3. Which report do I read?                                                | "H5: levers, map" (`docs/story-3-h5-report.md`; H10 for the later levers)                                             | `docs/architecture.md`, "Status of the latest parts" | –     |
-| 10  | Which seed is Story 3's world, and where does its first half end?                                                 | "shore to key (sections 1 to 9, for two from the start) … World: seed 1346."                                          | `docs/architecture.md`, "Open topics"                | –     |
+| No  | Question                                                                                                          | Answer (the old line)                                                                                                 | Where it is now                                      | Found                         |
+| --- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
+| 1   | May I use `Date.now()` in `src/game/autosave.ts`?                                                                 | No: the file follows the rule of the pure directories although it lives in the shell                                  | `docs/architecture.md`, "Pure files in the shell"    | yes                           |
+| 2   | I add a chest-like block with a new kind of block state. What else must change?                                   | "Block state kinds (the chest's) belong to the save format: a new kind needs a new format version."                   | the root, "Stable ids"; `src/save/CLAUDE.md`         | yes                           |
+| 3   | What number does the first item have that is no block, and why does a placeable block need no item id of its own? | "Every placeable block is an item with the block's id; items that are no blocks start at 256 (`Item.COAL`)."          | `src/items/CLAUDE.md`, "Files"                       | yes                           |
+| 4   | Fast light code and the slow reference disagree in a test. Which one do I correct?                                | "If fast code and reference disagree, the reference decides."                                                         | `src/world/CLAUDE.md`, "Light"                       | yes                           |
+| 5   | A saved world holds an item id this build does not know. What happens?                                            | "An unknown stored item id still loads and shows as "Unknown item"; a newer build must never make a world "damaged"." | `src/save/CLAUDE.md`                                 | yes                           |
+| 6   | I plan a package that changes rooms. What do I read outside this repository first, and may I write there?         | `sync/status.md` in `pi-infra`, "if it is reachable (read only, never write there)"                                   | `docs/architecture.md`, "Multiplayer and the Pi"     | yes                           |
+| 7   | Where do shared worlds live, and what does a PR preview start with?                                               | "The Pi's main build is the home of shared worlds; … each PR preview starts with an empty world list"                 | `docs/architecture.md`, "Multiplayer and the Pi"     | yes                           |
+| 8   | Which build variables carry the signaling and STUN addresses?                                                     | `VITE_SIGNAL_URL` and `VITE_STUN_URLS`                                                                                | `docs/architecture.md`, "Multiplayer and the Pi"     | yes                           |
+| 9   | I am to change how levers work in Story 3. Which report do I read?                                                | "H5: levers, map" (`docs/story-3-h5-report.md`; H10 for the later levers)                                             | `docs/architecture.md`, "Status of the latest parts" | yes, in two hops (H5 and H10) |
+| 10  | Which seed is Story 3's world, and where does its first half end?                                                 | "shore to key (sections 1 to 9, for two from the start) … World: seed 1346."                                          | `docs/architecture.md`, "Open topics"                | yes                           |
 
 ## Every line of `docsMoved.mjs` (AC8.2)
 
-`node scripts/docsMoved.mjs origin/main CLAUDE.md`: 237 units, 60 not found word for word.
+`node scripts/docsMoved.mjs origin/main CLAUDE.md`: 237 units, 61 not found word for word.
 
 ### Shortened, the same rule still in the root (what is left out stands in the named place)
 
@@ -182,7 +182,17 @@ Written before the review; the reviewer got the questions only and started from 
 
 ## Review
 
-Under way.
+By a sub-agent with fresh context (`chain.md`, section 5) on the diff of the first four steps. No blocker, no "should fix", six notes; it found all ten moved rules.
+AC8.1 and AC8.4 hold; it checked the pointers' headings and that the 20 pure directories are the same as before. The fixes are in the commit that completes this report.
+
+| No  | Severity | Finding                                                                      | Settled                                                     |
+| --- | -------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | note     | The whole status table moved, not only "Open"                                | Named below as a deviation                                  |
+| 2   | note     | The target rule let a package lift a file above its target                   | Fixed: "or would lift it above"                             |
+| 3   | note     | From `src/combat/CLAUDE.md` nothing leads to the yard duels any more         | Fixed: `docs/trial-details.md` is in the root's index again |
+| 4   | note     | "A new one is added here" leaves out `vite.config.ts` and `eslint.config.js` | Fixed: both named                                           |
+| 5   | note     | "Open topics" pointed to its own file                                        | Fixed                                                       |
+| 6   | note     | A lasting rule pointed to a finished plan's section                          | Fixed: `docs/architecture.md`, "Making a rule file smaller" |
 
 ## Decisions and deviations
 

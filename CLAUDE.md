@@ -144,7 +144,8 @@ Before changing an area, read its file (it lists the area's files and names the 
 - `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`
 - `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam
 - `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge
-- `src/combat/CLAUDE.md`: melee, camp aggro, fight policy, duels, target frame, numbers
+- `src/combat/CLAUDE.md`: melee, camp aggro, fight policy, duels, target frame, numbers;
+  `docs/trial-details.md`: closed grounds, yard duels
 - `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, `lab=`
 - `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; `src/story/story3/CLAUDE.md`:
   Story 3; `src/story/templates/CLAUDE.md`: templates, layouts, protection, story camps
@@ -226,8 +227,8 @@ device test and no manual check. The open lists: `docs/device-tests.md` and `doc
   where a later session needs it to read older docs or might revisit a decision.
 - **Hard limits** (`npm run docs:budget`, in `npm run check` and `checks`): root 25 000 bytes, each nested
   file 8 000, no missing path. **Working targets:** root 20 000, nested 6 500. A package that adds to
-  a file above its target first moves detail out until the file is below it (method and proof with
-  `scripts/docsMoved.mjs`: `docs/setup-1-plan.md`, section 8).
+  a file above its target, or would lift it above, first moves detail out until it is below
+  (how: `docs/architecture.md`, "Making a rule file smaller").
 - A finished part adds one row to "Status of the latest parts" in `docs/architecture.md`, and its detail to
   the detail file of its area in `docs/`; the area's nested file gets what a session must know before
   it changes a line, the root never a paragraph.

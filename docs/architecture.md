@@ -71,7 +71,8 @@ The owner's decisions, moved from the root `CLAUDE.md` (Setup 1 D1).
 ## Pure files in the shell
 
 Moved from the root `CLAUDE.md`, "Architecture invariants" (Setup 1 D1). The rule of the pure directories (no `three`,
-no DOM, no `Math.random` / `Date.now`) also holds for these files outside them. A new one is added here.
+no DOM, no `Math.random` / `Date.now`) also holds for these files outside them. A new one is
+added here and to `coverage.include` in `vite.config.ts`, a texture file also to the rule in `eslint.config.js`.
 
 The same rule covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
 `creatureTexture.ts`.
@@ -155,6 +156,18 @@ sessions outside a project; "A notification is no result", "Carry on" and "Fix p
 - **No second try:** nobody re-runs a failed job to get green. The one exception is an
   infrastructure failure before any test ran (a browser download), re-run once and recorded
   in the report.
+
+## Making a rule file smaller
+
+For the root and the nested `CLAUDE.md` files (Setup 1; root "Docs hygiene").
+
+- **Move, do not rewrite:** word for word into the area's file in `docs/`, or a new `docs/<area>-details.md`.
+- **What stays:** what a session must know before it changes a line: invariants, "never", "always", ids and
+  formats, where a constant lives, the list of files. **What goes:** how something works inside, measurements,
+  history, details of screens, the bot and the lab.
+- **A pointer for each move:** "Before changing <what>: `docs/<file>`, <heading>"; a rule that goes keeps a half
+  sentence in place. What is said twice stays in one place, and the other points there.
+- **Proof:** `node scripts/docsMoved.mjs origin/main <files>`; every line it prints is in the report with its reason.
 
 ## Files of directories without a nested `CLAUDE.md`
 
@@ -356,8 +369,7 @@ Moved from the root `CLAUDE.md`, "Status" (Setup 1 D1); one line per open topic 
 
 **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
 of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
-(`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
-series".
+(`docs/story-2c-report.md`). What each built series contains: "Built series" below.
 
 **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
 `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
