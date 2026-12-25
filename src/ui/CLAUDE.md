@@ -46,8 +46,9 @@ and on "Items" after a world was loaded.
 
 ## The task book on screen (Phase 8 part A)
 
-The "Tasks" tab (`TasksTab.ts`, `bookView`): task rows and locked recipe rows keep element, height
-and order; `ProgressNotice.ts` has no pointer and no focus. Before changing either:
+The "Tasks" tab (`TasksTab.ts`, `bookView`): its rows, and the locked rows of the "Crafting" tab
+(`RecipeList.ts`), keep element, height and order; `ProgressNotice.ts` (`PROGRESS_NOTICE_MS`) has no
+pointer and no focus. Before changing one of these:
 `docs/ui-details.md`, "The task book on screen".
 
 ## Guidance screens (Guide 1a)

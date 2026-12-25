@@ -73,7 +73,8 @@ Moved to `docs/progress-details.md`, "Counting ahead and the settle (Polish 4b)"
 
 ## Guidance texts (Guide 1a)
 
-Optional table data, never saved (`guideText.ts` checks, `guide.ts` is pure). Before changing them:
+Optional table data, never saved (`GUIDE_*` limits in `config.ts`;
+`guideText.ts` checks, `guide.ts` is pure). Before changing them:
 `docs/progress-details.md`, "Guidance texts".
 
 ## The tracked task (Polish 2)
@@ -88,5 +89,5 @@ line ("Mine 32 logs 12 / 32", "–" for a reach task).
 ## Static check
 
 `checkTables(tables)` checks the tables' structure and plays the book abstractly. **The light rule:**
-coal and iron ore are found only in the dark, so no unlock may need the thing it unlocks. Before
+coal and iron ore (`DARK_BLOCKS`) are found only in the dark, so no unlock may need the thing it unlocks. Before
 changing the tables or the check: `docs/progress-details.md`, "Static check".

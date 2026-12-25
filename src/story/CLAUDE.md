@@ -61,7 +61,8 @@ are the resolved areas every user takes.
 ## Triggers (`stepStory`)
 
 `{ id, when, set?, clear?, once?, say? }`, run in table order; a trigger fires on the edge (false to
-true). `stepStory` never mutates its inputs. At most `STORY_TRIGGERS_MAX` (256). Before changing
+true). `stepStory` never mutates its inputs. At most `STORY_TRIGGERS_MAX` (256),
+`STORY_TRIGGER_PASSES` (8). Before changing
 triggers: `docs/story-internals.md`, "Triggers".
 
 ## The story step (sessions)

@@ -73,6 +73,7 @@ pass `--grep-invert` on the command line (it replaces the config's list). `MC_NI
   source it tests, rank 1) in the same pull request, or `scripts/ci/select.test.ts` fails; a
   new reference screenshot is selected with the spec that names it. Run `npm run affected --
 --list` to see what your change selects and why.
+- A test sets its own timeout only with a comment.
 - The lab scenarios have one generated test each in `e2e/lab.spec.ts`; a new scenario needs no
   spec line. Timings, test timeouts, what runs before a push: `docs/test-tiers.md`, "The gate" and
   "Time limits: a net for hangs"; hard rule 4.
