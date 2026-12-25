@@ -31,26 +31,26 @@ function sign(
 export const WORKS_SIGNS: readonly StorySign[] = [
   sign(
     'gate-slate',
-    { en: 'The Old Works', de: 'Die Old Works' },
+    { en: 'The Old Works', de: 'Das Alte Werk' },
     always({
       en: 'The Old Works. Keepers kept the lamps here. The key to the Tor Gate lies in the Lever House, at the back. The yard door wants the morning count. Nine keepers, nine plates, each had their own. Some stayed in bed. I count feet, not faces: I never learned whose.',
-      de: 'Die Old Works. Hier pflegten Hüter die Lampen. Der Schlüssel zum Tor Gate liegt hinten im Lever House. Die Tür im Hof will die Morgenzählung. Neun Hüter und neun Platten. Jeder hatte seine eigene. Einige blieben im Bett. Ich zähle Füße, keine Gesichter. Wessen Füße es waren, habe ich nie erfahren.',
+      de: 'Das Alte Werk. Hier haben Hüter die Lampen gepflegt. Ganz hinten, im Hebelhaus, liegt der Schlüssel zum Bergtor. Aber die Tür im Hof will erst die Morgenzählung. Neun Hüter, neun Platten, jeder hatte seine eigene. Ein paar sind im Bett geblieben. Welche, habe ich nie erfahren. Ich zähle Füße, keine Gesichter.',
     }),
   ),
   sign(
     'gate-stone',
-    { en: 'A cut stone', de: 'Ein behauener Stein' },
+    { en: 'A cut stone', de: 'Worte in Stein' },
     always({
       en: 'Two stumps walk the yard. A tool is no weapon. M.',
-      de: 'Zwei Snarlstumps gehen im Hof um. Ein Werkzeug ist keine Waffe. M.',
+      de: 'Im Hof streifen zwei Knurrstümpfe herum. Werkzeug ist keine Waffe. M.',
     }),
   ),
   sign(
     'fire-stone',
-    { en: 'A cut stone', de: 'Ein behauener Stein' },
+    { en: 'A cut stone', de: 'Worte in Stein' },
     always({
       en: 'Stump heart burns hot. One piece closes every wound. A good blade wants two for its grip. M.',
-      de: 'Das Herzholz eines Snarlstump brennt heiß. Ein Stück im Feuer schließt jede Wunde. Eine gute Klinge will zwei für ihren Griff. M.',
+      de: 'Das Herzholz der Knurrstümpfe brennt heiß. Ein Stück ins Feuer, und jede Wunde schließt sich. Für den Griff einer guten Klinge brauchst du zwei davon. M.',
     }),
   ),
   sign(
@@ -58,79 +58,79 @@ export const WORKS_SIGNS: readonly StorySign[] = [
     { en: 'An old sketch', de: 'Eine alte Skizze' },
     always({
       en: 'The valley, cut in a few lines. Three places have a mark: Lowfire, the Old Works, Karn Tor. M.',
-      de: 'Das Tal, mit wenigen Linien in den Stein geschnitten. Drei Orte haben ein Zeichen: Lowfire, die Old Works und der Karn Tor. M.',
+      de: 'Das Tal, so gut es mit ein paar Strichen geht. Drei Orte haben ein Zeichen: Lowfire, das Alte Werk und der Berg Karn Tor. M.',
     }),
     SKETCH_READ,
   ),
-  sign('yard-slate', { en: 'A slate', de: 'Eine Schiefertafel' }, [
+  sign('yard-slate', { en: 'A slate', de: 'Eine Tafel' }, [
     {
       if: { flag: PLATE_FELT },
       lines: lines({
         en: 'A foot on a plate. Or a stone. I cannot tell which. That is a secret; keep it.',
-        de: 'Ein Fuß auf einer Platte. Oder ein Stein. Ich kann es nicht unterscheiden. Das ist ein Geheimnis: Behalte es für dich.',
+        de: 'Ein Fuß auf einer Platte. Oder ein Stein? Für mich fühlt sich beides gleich an. Das ist ein Geheimnis, also behalt es für dich.',
       }),
     },
     {
       if: { campBeaten: 'count-yard' },
       lines: lines({
         en: 'Nine plates. Nobody has stood on them for a long time.',
-        de: 'Neun Platten. Lange hat niemand mehr auf ihnen gestanden.',
+        de: 'Neun Platten. Es ist lange her, dass jemand darauf gestanden hat.',
       }),
     },
     // Trial 1h: the fresh player laid the right count under living stumps and read silence as "wrong".
     {
       lines: lines({
         en: 'Nine plates. Two stumps walk among them, and I feel only their weight. While one of them walks, no plate answers.',
-        de: 'Neun Platten. Zwei Snarlstumps gehen zwischen ihnen umher. Ich spüre nur ihr Gewicht. Solange noch einer von ihnen läuft, antwortet keine Platte.',
+        de: 'Neun Platten. Zwei Knurrstümpfe stapfen dazwischen herum, und ich spüre nichts als ihr Gewicht. Solange auch nur einer von ihnen läuft, antwortet keine Platte.',
       }),
     },
   ]),
   sign(
     'well-stone',
-    { en: 'A cut stone', de: 'Ein behauener Stein' },
+    { en: 'A cut stone', de: 'Worte in Stein' },
     always({
       en: 'For those who forget: the count lies where we all walked, each morning. Who stood had their lamp lit. M.',
-      de: 'Für Vergessliche: Die Zählung liegt im Boden. Über ihn kamen wir jeden Morgen alle herein. Wer stand, dessen Lampe brannte. M.',
+      de: 'Für die Vergesslichen: Die Zählung liegt dort, wo wir alle jeden Morgen drübergelaufen sind. Wer auf seinem Platz stand, dessen Lampe brannte. M.',
     }),
   ),
   sign(
     'walk-slate',
-    { en: 'The Lamp Walk', de: 'Der Lamp Walk' },
+    { en: 'The Lamp Walk', de: 'Der Lampengang' },
     always({
       en: 'The walk over the cleft sleeps. Each span wakes when its lamp has fire. Put fire in the cup. Fire in your hand I cannot feel. The last span fell long ago. The keepers went under.',
-      de: 'Der Weg über die Kluft schläft. Jedes Stück erwacht, wenn seine Lampe Feuer hat. Stell Feuer in die Schale. Feuer in deiner Hand kann ich nicht spüren. Das letzte Stück fiel vor langer Zeit. Die Hüter nahmen den Weg hinab.',
+      de: 'Der Gang über die Kluft schläft. Jedes Stück wacht auf, sobald seine Lampe brennt. Das Feuer muss in die Schale der Lampe, denn in deiner Hand spüre ich es nicht. Das letzte Stück ist vor langer Zeit abgestürzt. Seitdem sind die Hüter unten herum gegangen.',
     }),
   ),
   sign(
     'window-slate',
-    { en: 'A slate', de: 'Eine Schiefertafel' },
+    { en: 'A slate', de: 'Eine Tafel' },
     always({
       en: 'Under this glass it is dark. They are not mine. They are what I was, before I learned to count.',
-      de: 'Unter diesem Glas ist es dunkel. Die dort unten gehören nicht zu mir. Sie sind so, wie ich einmal war. Damals konnte ich noch nicht zählen.',
+      de: 'Unter dem Glas ist es dunkel. Die dort unten gehören nicht zu mir. Sie sind, was ich war, bevor ich zählen lernte.',
     }),
   ),
   sign(
     'stair-stone',
-    { en: 'A cut stone', de: 'Ein behauener Stein' },
+    { en: 'A cut stone', de: 'Worte in Stein' },
     always({
       en: 'Fire stands only in the cups down there. By day the sun stands in the old shaft like a lamp. By night there is none. Light is the only wall that holds them. It is the only wall that holds it. M.',
-      de: 'Dort unten hält Feuer nur in den Schalen. Am Tag steht die Sonne wie eine Lampe im alten Schacht. In der Nacht bleibt der Schacht dunkel. Das Licht ist die einzige Mauer gegen die Wesen dort unten. Es ist auch die einzige Mauer gegen das andere. M.',
+      de: 'Da unten hält sich Feuer nur in den Schalen. Bei Tag fällt die Sonne durch den alten Schacht, das ist so gut wie eine Lampe. Bei Nacht nicht. Licht ist die einzige Mauer, an der die da unten nicht vorbeikommen. Das andere auch nicht. M.',
     }),
   ),
   sign(
     'bunk-stone',
-    { en: 'A cut stone', de: 'Ein behauener Stein' },
+    { en: 'A cut stone', de: 'Worte in Stein' },
     always({
       en: 'We were nine once, then six. Six slept here. One night the lamp went out. In the morning five beds were empty and nothing was broken. It does not break things. It takes what lies in the dark. I was the sixth. M.',
-      de: 'Einst waren wir neun, dann sechs. Sechs schliefen hier. Eines Nachts ging die Lampe aus. Am Morgen waren fünf Betten leer und nichts war zerbrochen. Es zerbricht keine Dinge. Es nimmt, was im Dunkeln liegt. Im sechsten Bett lag ich. M.',
+      de: 'Wir waren einmal neun, dann sechs. Zu sechst haben wir hier geschlafen. Eines Nachts ging die Lampe aus. Am Morgen waren fünf Betten leer, und nichts war zerbrochen. Es macht nichts kaputt. Es nimmt sich, was im Dunkeln liegt. Das sechste Bett war meins. M.',
     }),
   ),
   sign(
     'bunk-slate',
-    { en: 'A slate', de: 'Eine Schiefertafel' },
+    { en: 'A slate', de: 'Eine Tafel' },
     always({
       en: 'Five keepers. I remember their feet on the stair. They came down to me in the dark, one night. I did not call them. I did not send them back. They do not answer any more.',
-      de: 'Fünf Hüter. Ich erinnere mich an ihre Füße auf der Treppe. Eines Nachts kamen sie im Dunkeln zu mir herunter. Ich rief sie nicht. Ich schickte sie nicht zurück. Sie antworten nicht mehr.',
+      de: 'Fünf Hüter. An ihre Füße auf der Treppe erinnere ich mich gut. Eines Nachts kamen sie im Dunkeln zu mir herunter. Gerufen habe ich sie nicht. Zurückgeschickt habe ich sie auch nicht. Sie antworten nicht mehr.',
     }),
   ),
 ];
@@ -138,10 +138,10 @@ export const WORKS_SIGNS: readonly StorySign[] = [
 /** The trial's own slate, in place of the story's first sections. */
 export const TRIAL_SLATE: StorySign = sign(
   'trial-slate',
-  { en: 'A slate with fresh words', de: 'Eine Tafel mit frischen Worten' },
+  { en: 'A slate with fresh words', de: 'Eine Tafel, frisch beschrieben' },
   always({
     en: 'You are awake. Good. I pulled you out of the water and carried you here; do not ask how. I am far away and under stone. I feel plates, doors and lamps. I cannot see. Behind this yard lies a key that I need you to find.',
-    de: 'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen und hierher getragen. Frag nicht, wie. Ich bin weit weg und unter Stein. Ich spüre Platten, Türen und Lampen. Sehen kann ich nicht. Hinter diesem Hof liegt ein Schlüssel. Den musst du für mich finden.',
+    de: 'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen und hierhergebracht. Frag lieber nicht, wie. Ich selbst bin weit weg, unter Stein. Ich spüre Platten, Türen und Lampen, aber sehen kann ich nichts. Hinter diesem Hof liegt ein Schlüssel. Den musst du für mich finden.',
   }),
 );
 
@@ -151,13 +151,13 @@ export const TRIAL_NEWEST: readonly SignVariant[] = [
     if: { hasItem: Block.TORCH },
     lines: lines({
       en: 'You carry fire on a stick. The lamps of the Works need it, and so will you.',
-      de: 'Du trägst Feuer an einem Stock. Die Lampen der Works brauchen es. Du wirst es auch brauchen.',
+      de: 'Du trägst Feuer an einem Stock. Die Lampen im Alten Werk warten darauf, und auch du wirst es noch brauchen.',
     }),
   },
   {
     lines: lines({
       en: 'I am far from you and under stone. There is a door under Karn Tor that I cannot open from my side. Will you walk to it one day? Not now. You would die. First find stone: it is under the grass.',
-      de: 'Ich bin weit weg von dir und unter Stein. Unter dem Karn Tor ist eine Tür, die ich von meiner Seite nicht öffnen kann. Wirst du eines Tages zu ihr gehen? Nicht jetzt. Du würdest sterben. Suche zuerst Stein: Er liegt unter dem Gras.',
+      de: 'Ich bin weit weg von dir, und über mir liegt nichts als Stein. Unter dem Berg Karn Tor ist eine Tür, die ich von meiner Seite aus nicht öffnen kann. Gehst du eines Tages für mich hin? Noch nicht, du würdest es nicht überleben. Such dir erst einmal Stein. Er liegt gleich unter dem Gras.',
     }),
   },
 ];

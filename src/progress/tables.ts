@@ -314,8 +314,8 @@ export const TASKS: readonly Task[] = [
     30,
   ),
   // Phase 9 part C: after the last level, so nothing is unlocked by its XP.
-  task(22, 6, { en: 'Hunt 4 Tufthops', de: '4 Tufthops jagen' }, 'hunt', 1, 4, 35),
-  task(23, 6, { en: 'Hunt 2 Bramblebucks', de: '2 Bramblebucks jagen' }, 'hunt', 2, 2, 35),
+  task(22, 6, { en: 'Hunt 4 Tufthops', de: '4 Flaumhopser jagen' }, 'hunt', 1, 4, 35),
+  task(23, 6, { en: 'Hunt 2 Bramblebucks', de: '2 Dornböcke jagen' }, 'hunt', 2, 2, 35),
   task(
     24,
     6,
@@ -345,7 +345,7 @@ export const TASKS: readonly Task[] = [
   ),
   // Phase 9 part D: `hunt` counts kills of species 3 (the Snarlstump), whatever the tier.
   {
-    ...task(27, 7, { en: 'Defeat 3 Snarlstumps', de: '3 Snarlstumps besiegen' }, 'hunt', 3, 3, 40),
+    ...task(27, 7, { en: 'Defeat 3 Snarlstumps', de: '3 Knurrstümpfe besiegen' }, 'hunt', 3, 3, 40),
     mapTarget: { kind: 'hostileCamp', filter: { elementRing: 1 } },
   },
   task(
@@ -371,7 +371,7 @@ export const TASKS: readonly Task[] = [
     ...task(
       30,
       8,
-      { en: 'Defeat a Cragkeeper', de: 'Einen Cragkeeper besiegen' },
+      { en: 'Defeat a Cragkeeper', de: 'Einen Felswächter besiegen' },
       'hunt',
       4,
       1,

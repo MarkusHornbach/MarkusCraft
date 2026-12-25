@@ -19,7 +19,7 @@ import {
   placeBorderLabel,
   type LabelBox,
 } from '../radar/layers/borders';
-import { MAP_LAYERS, layerByKey, type MapLayer } from '../radar/layers/catalogue';
+import { MAP_LAYERS, layerByKey, layerLabel, type MapLayer } from '../radar/layers/catalogue';
 import { zoneRadiusAt } from '../radar/layers/zones';
 import { Declutter } from '../radar/layers/declutter';
 import type { LayerState } from '../radar/layers/states';
@@ -192,7 +192,7 @@ export class MapTab {
       row.setAttribute('aria-pressed', 'true');
       const symbol = document.createElement('canvas');
       symbol.className = 'map-legend-symbol';
-      const text = element('span', 'map-legend-text', t(layer.label));
+      const text = element('span', 'map-legend-text', layerLabel(layer));
       row.append(symbol, text);
       row.addEventListener('click', () => this.onToggle?.(layer.key));
       list.appendChild(row);
@@ -576,7 +576,7 @@ export class MapTab {
         r.layer.source === 'rings'
           ? bordersText(view.overlays)
           : r.layer.source === 'zones'
-            ? zonesText(t(r.layer.label), view.overlays)
+            ? zonesText(layerLabel(r.layer), view.overlays)
             : legendText(r.layer, nearest, beyond, far);
       if (forced) text = t(ALWAYS_SHOWN, text);
       if (r.text.textContent !== text) setText(r.text, text);

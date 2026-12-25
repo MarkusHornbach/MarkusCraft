@@ -141,8 +141,8 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 - **Comments** explain why, not what. Every module starts with a one-line purpose comment.
 - **Hot paths** (meshing, generation, physics) avoid per-block allocations; use typed arrays.
 - **In-game text** is English and German (Language 1). Every new or changed text a player
-  sees, a story's too, is written in both in the same PR, as a `UiText` shown by `t` or a `HelpText` (signs, tasks, notices, hints, item names) shown by `tHelp` (`src/text/`); how, names
-  and words: `docs/language-details.md`; stories: `docs/story-kit.md`, "Texts in two languages". Developer tools, code, comments and docs are English.
+  sees, a story's too, is written in both in the same PR, as a `UiText` shown by `t` or a `HelpText` (signs, tasks, notices, hints, item names) shown by `tHelp` (`src/text/`); how:
+  `docs/language-details.md`; before any German text: `docs/german-style.md` (names, voices); stories: `docs/story-kit.md`, "Texts in two languages". Developer tools, code, comments and docs are English.
 
 ## Where the rules are
 
@@ -175,7 +175,7 @@ deviations" of the reports whose status row names it:
 - `src/story/story3/CLAUDE.md`: Story 3 (Trial 1): its modules, orientation, texts;
   `docs/trial-details.md`: closed grounds, fight rules, body rules, yard duels, the Murkling
 - `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
-- `docs/language-details.md`: `src/text/`, the two groups, `Shown`, `lang=`, `help=`, German names and words, the German walk
+- `docs/language-details.md`: `src/text/`, the two groups, `Shown`, `lang=`, `help=`, German words, the German walk
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
@@ -317,13 +317,13 @@ hold:
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
+Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1, Chain 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
 "Status of earlier parts"; read them the same way before changing those areas.
 
 | Part                | Plan                          | Report                                 | Before changing                                                                                                                                                                                                 |
 | ------------------- | ----------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chain 1             | –                             | `docs/chain-1-report.md`               | the skill `implement-plan`, `unseen` players, the deferred rule                                                                                                                                                 |
 | Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-` | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
+| German 1            | –                             | `docs/german-1-report.md`              | names, the German writing rule                                                                                                                                                                                  |
 
 - **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
   of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
@@ -336,7 +336,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   the start), then the Delve to the end. World: seed 1346. First half built, on the menu
   (H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
   **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Language 1** (`docs/language-1-plan.md`): built (splitting stacks; game and stories in German, by the setting or the browser's language; signs and help in a language of their own).
+  **Language 1** (`docs/language-1-plan.md`): built (German by the setting or the browser's language; signs and help in their own language).
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

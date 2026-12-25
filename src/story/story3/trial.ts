@@ -54,10 +54,10 @@ const START_CRAFTS = ['planks', 'sticks', 'workbench', 'wooden_pickaxe', 'wooden
 /** "The Old Works by day": from the gate to the bunkhouse. */
 export const STORY_3_TRIAL: Story = {
   id: 'story-3-trial',
-  name: { en: 'The Old Works (trial)', de: 'Die Old Works (Probe)' },
+  name: { en: 'The Old Works (trial)', de: 'Das Alte Werk (Probe)' },
   blurb: {
     en: 'A short trial: a locked yard, two old voices and the dark under it.',
-    de: 'Eine kurze Probe: ein verschlossener Hof, zwei alte Stimmen und das Dunkel darunter.',
+    de: 'Eine kurze Probe: ein verschlossener Hof, zwei alte Stimmen und tief unten die Dunkelheit.',
   },
   // Story 3 H13: its places are the full story's now; worlds of it go on and still open.
   listed: false,
@@ -97,10 +97,10 @@ export const STORY_3_TRIAL: Story = {
     chapters: [
       {
         id: 1000,
-        title: { en: 'The Old Works', de: 'Die Old Works' },
+        title: { en: 'The Old Works', de: 'Das Alte Werk' },
         intro: {
           en: "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here.",
-          de: 'Der Hof der Hüter. Der Writer kennt hier jede Platte und jede Lampe. Was hier sonst noch geschrieben steht, weiß er nicht.',
+          de: 'Der Hof der Hüter. Der Schreiber kennt hier jede Platte und jede Lampe. Was hier sonst noch geschrieben steht, weiß er nicht.',
         },
       },
     ],
@@ -110,7 +110,7 @@ export const STORY_3_TRIAL: Story = {
     ],
     ending: {
       en: 'Five beds are empty. Two voices have told you why, each in its own way. The trial ends here. Walk the Works again, and read what is written.',
-      de: 'Fünf Betten sind leer. Zwei Stimmen haben dir gesagt, warum. Jede tat es auf ihre Weise. Die Probe endet hier. Geh noch einmal durch die Works und lies, was dort steht.',
+      de: 'Fünf Betten sind leer. Warum, haben dir zwei Stimmen erzählt, jede auf ihre Weise. Hier endet die Probe. Geh noch einmal durch das Alte Werk und lies, was dort geschrieben steht.',
     },
   },
   recipes: TRIAL_UNLOCKS,

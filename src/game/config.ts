@@ -1050,10 +1050,11 @@ export const GUIDE_HINT_MAX = 200;
 /** The writing rule (`src/story/plainText.ts`): sentence length in words, word length in letters. */
 export const PLAIN_SENTENCE_WORDS = 15;
 export const PLAIN_WORD_LETTERS = 12;
-/** The German writing rule: lower-case words, capitalized words (without a hyphen), commas in a sentence. */
-export const PLAIN_WORD_LETTERS_DE = 14;
-export const PLAIN_NOUN_LETTERS_DE = 18;
-export const PLAIN_COMMAS_DE = 1;
+/** The German writing rule (German 1, `docs/german-style.md`): words and commas in a sentence, letters in a word. */
+export const PLAIN_SENTENCE_WORDS_DE = 22;
+export const PLAIN_WORD_LETTERS_DE = 16;
+export const PLAIN_NOUN_LETTERS_DE = 20;
+export const PLAIN_COMMAS_DE = 4;
 /** A German text may be a fifth longer than the English limit. */
 export function germanMax(max: number): number {
   return Math.floor((max * 6) / 5);

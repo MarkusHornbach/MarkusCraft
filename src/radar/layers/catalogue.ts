@@ -18,7 +18,7 @@ import { eachRule, type ElementFilter, type MapRule } from './rules';
 import { isFlagName } from '../../story/flags';
 import { isTimeRange } from '../../story/conditions';
 import { RING_BORDERS } from '../../text/common';
-import type { UiText } from '../../text/text';
+import { type HelpText, type Shown, type UiFn, type UiText, t, tHelp } from '../../text/text';
 
 /** Symbols differ by shape, so colour is never the only difference. */
 export type LayerShape =
@@ -93,6 +93,8 @@ export interface MapLayer {
   readonly species?: number;
   /** The legend text ("Coal"). */
   readonly label: UiText;
+  /** The creature a `camps` layer names: `layerLabel` puts it in the language of signs and help. */
+  readonly creature?: HelpText;
   readonly symbol: LayerSymbol;
   /** The overlap rule: lower wins (marker 0, player 1, place / camp 2, resource 3). */
   readonly priority: number;
@@ -111,6 +113,16 @@ export interface MapLayer {
   readonly views: readonly LayerView[];
   /** False: no legend row and no toggle (the player's own arrow). Default true. */
   readonly legend?: false;
+}
+
+const CAMP_OF: UiFn<[creature: string]> = {
+  en: (creature) => `${creature} camp`,
+  de: (creature) => `${creature}-Lager`,
+};
+
+/** The legend text: a label of the interface, the creature in it named as signs and help do. */
+export function layerLabel(layer: MapLayer): Shown {
+  return layer.creature ? t(CAMP_OF, tHelp(layer.creature)) : t(layer.label);
 }
 
 const BOTH: readonly LayerView[] = ['circle', 'map'];
@@ -141,7 +153,8 @@ function animalLayers(): MapLayer[] {
     source: 'camps' as const,
     block: -1,
     species: s.id,
-    label: { en: `${s.name} camp`, de: `${s.name}-Lager` },
+    label: { en: CAMP_OF.en(s.label.en), de: CAMP_OF.de(s.label.de) },
+    creature: s.label,
     symbol: ANIMAL_SYMBOLS[s.id] ?? PAW,
     priority: 2,
     limits: { circle: RADAR_CIRCLE_CAMPS, map: RADAR_MAP_CAMPS },

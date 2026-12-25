@@ -1,6 +1,7 @@
 // Language 1d: signs and help in one language, the interface in the other: the choice, what every
 // screen shows, the layout, and what is saved.
 import type { Browser, BrowserContextOptions } from '@playwright/test';
+import { SPECIES } from '../src/creatures/species';
 import { ITEMS } from '../src/items/items';
 import { LOOKS } from '../src/player/looks';
 import { trackedNoticeText } from '../src/progress/guide';
@@ -123,11 +124,14 @@ function wordsOf(text: string): string {
   return text.replace(/\d+/g, '#').replace(looks, '§');
 }
 
-/** Item names inside an interface text follow signs and help: put back into its language. */
+/** What names of items and creatures follow signs and help also inside an interface text. */
+const NAMES = [...ITEMS, ...SPECIES];
+
+/** Such a name inside an interface text: put back into its language. */
 function namesIn(text: string, from: Lang, to: Lang): string {
-  const longestFirst = [...ITEMS].sort((a, b) => b.label[from].length - a.label[from].length);
+  const longestFirst = [...NAMES].sort((a, b) => b.label[from].length - a.label[from].length);
   const item = longestFirst.find(({ label }) =>
-    new RegExp(`(^| )${label[from]}(\\?|$| )`).test(text),
+    new RegExp(`(^| )${label[from]}(\\?|$| |-)`).test(text),
   );
   return item ? text.replace(item.label[from], item.label[to]) : text;
 }

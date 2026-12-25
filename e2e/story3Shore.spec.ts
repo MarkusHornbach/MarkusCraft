@@ -113,9 +113,9 @@ test('Story 3 H7 AC7.8: feed the bowl, make a bench and a chest, read what the s
 test('Story 3 H7 AC7.8: the slate and the task in German', async ({ page }) => {
   await open(page, '&lang=de&help=de');
   expect(await readSlate(page)).toContain(
-    'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen.',
+    'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen',
   );
-  await expect(page.locator('body')).toContainText('Die Feuerschale füttern');
+  await expect(page.locator('body')).toContainText('Holz in die Feuerschale legen');
 });
 
 test('Story 3 H13: a fire says why nobody sleeps, a protected stone asks for no tool', async ({

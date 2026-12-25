@@ -37,10 +37,10 @@ export const HALF1_BOOK: StoryBook = {
   chapters: [
     {
       id: CHAPTER.awake,
-      title: { en: 'Awake', de: 'Wach' },
+      title: { en: 'Awake', de: 'Aufgewacht' },
       intro: {
         en: 'Sand, a cold fire bowl, a slate with fresh words. Somebody knows you are here.',
-        de: 'Sand und eine kalte Feuerschale, daneben eine Tafel mit frischen Worten. Jemand weiß, dass du hier bist.',
+        de: 'Sand unter dir, daneben eine kalte Feuerschale und eine Tafel mit frischer Schrift. Jemand weiß, dass du hier bist.',
       },
     },
     {
@@ -48,39 +48,39 @@ export const HALF1_BOOK: StoryBook = {
       title: { en: 'The valley', de: 'Das Tal' },
       intro: {
         en: 'The Writer cannot come to you. It asks you to come to it, when you are strong enough. Look around first.',
-        de: 'Der Writer kann nicht zu dir kommen. Du sollst zu ihm kommen, wenn du stark genug bist. Sieh dich zuerst um.',
+        de: 'Der Schreiber kann nicht zu dir kommen. Also sollst du zu ihm, sobald du stark genug bist. Aber erst einmal liegt ein ganzes Tal vor dir. Sieh dich um.',
       },
     },
     {
       id: CHAPTER.works,
-      title: { en: 'The Old Works', de: 'Die Old Works' },
+      title: { en: 'The Old Works', de: 'Das Alte Werk' },
       intro: {
         en: "The keepers' yard. The Writer knows every plate and lamp of it. It does not know what else is written here.",
-        de: 'Der Hof der Hüter. Der Writer kennt hier jede Platte und jede Lampe. Was sonst hier geschrieben steht, weiß er nicht.',
+        de: 'Der Hof der Hüter. Der Schreiber kennt hier jede Platte und jede Lampe. Was hier sonst noch geschrieben steht, weiß er nicht.',
       },
     },
     {
       id: CHAPTER.house,
-      title: { en: "A keeper's house", de: 'Das Haus eines Hüters' },
+      title: { en: "A keeper's house", de: 'Ein Haus für einen Hüter' },
       intro: {
         en: 'The door behind the five beds opens for keepers only. It asks for a roof and a lamp at the old house by the shore. The land is open: take your time.',
-        de: 'Die Tür hinter den fünf Betten öffnet sich nur für Hüter. Sie will ein Dach und eine Lampe am alten Haus beim Ufer. Das Land steht dir offen: Lass dir Zeit.',
+        de: 'Hinter den fünf Betten ist eine Tür, die nur Hüter durchlässt. Zeig ihr, dass du einer bist: mit einem Dach und einer Lampe für das alte Haus am Ufer. Du kannst gehen, wohin du willst. Lass dir Zeit.',
       },
     },
     {
       id: CHAPTER.levers,
-      title: { en: 'The Lever House', de: 'Das Lever House' },
+      title: { en: 'The Lever House', de: 'Das Hebelhaus' },
       intro: {
         en: 'The inner door is open. The last keepers worked behind it, and the vault is there.',
-        de: 'Die innere Tür ist offen. Dahinter arbeiteten die letzten Hüter, und dort ist das Gewölbe.',
+        de: 'Die innere Tür ist offen. Dahinter haben die letzten Hüter gearbeitet, und dort wartet auch das Gewölbe.',
       },
     },
     {
       id: CHAPTER.eyes,
-      title: { en: 'Eyes only', de: 'Nur für Augen' },
+      title: { en: 'Eyes only', de: 'Was nur Augen finden' },
       intro: {
         en: 'The vault holds no key. Somebody moved it and hid it from the Writer. Not from you.',
-        de: 'Im Gewölbe ist kein Schlüssel. Jemand hat ihn weggebracht und vor dem Writer versteckt. Nicht vor dir.',
+        de: 'Im Gewölbe liegt kein Schlüssel. Jemand hat ihn fortgebracht und vor dem Schreiber versteckt. Aber nicht vor dir.',
       },
     },
     {
@@ -88,7 +88,7 @@ export const HALF1_BOOK: StoryBook = {
       title: { en: 'Small feet', de: 'Kleine Füße' },
       intro: {
         en: 'You have what the Writer wants. At home, something else is waking. It comes at night, and it does not like your lamp.',
-        de: 'Du hast, was der Writer will. Zu Hause erwacht etwas anderes. Es kommt in der Nacht, und deine Lampe mag es nicht.',
+        de: 'Du hast, was der Schreiber will. Aber bei dir zu Hause regt sich jetzt etwas anderes. Es kommt bei Nacht, und es mag deine Lampe nicht.',
       },
     },
   ],
@@ -96,7 +96,7 @@ export const HALF1_BOOK: StoryBook = {
     {
       id: TASK.bowl,
       chapter: CHAPTER.awake,
-      label: { en: 'Feed the fire bowl', de: 'Die Feuerschale füttern' },
+      label: { en: 'Feed the fire bowl', de: 'Holz in die Feuerschale legen' },
       type: 'flag',
       target: 0,
       count: 1,
@@ -104,16 +104,16 @@ export const HALF1_BOOK: StoryBook = {
       flag: BOWL_FED,
       about: {
         en: 'The bowl in the ground before the slate is cold. It burns if it gets wood. Lone trees stand along the shore.',
-        de: 'Die Schale im Boden vor der Tafel ist kalt. Sie brennt, wenn sie Holz bekommt. Am Ufer stehen einzelne Bäume.',
+        de: 'Die Schale im Boden vor der Tafel ist kalt. Leg Holz hinein, dann brennt sie. Am Ufer stehen ein paar einzelne Bäume.',
       },
       hints: [
         {
           en: 'Any tree gives logs. Your hands are enough.',
-          de: 'Jeder Baum gibt Stämme. Deine Hände reichen dafür.',
+          de: 'Jeder Baum gibt Stämme. Dafür genügen deine bloßen Hände.',
         },
         {
           en: 'Hold a log and use it on the bowl.',
-          de: 'Nimm einen Stamm in die Hand und benutz ihn an der Schale.',
+          de: 'Nimm einen Stamm in die Hand und leg ihn in die Schale.',
         },
         {
           en: 'The bowl is the square of stone in the ground, with earth in its middle. The dark lamps on posts are not it.',
@@ -124,7 +124,7 @@ export const HALF1_BOOK: StoryBook = {
     {
       id: TASK.brow,
       chapter: CHAPTER.valley,
-      label: { en: 'Look over the valley', de: 'Über das Tal schauen' },
+      label: { en: 'Look over the valley', de: 'Das Tal von oben ansehen' },
       type: 'flag',
       target: 0,
       count: 1,
@@ -132,27 +132,27 @@ export const HALF1_BOOK: StoryBook = {
       flag: BROW_SEEN,
       about: {
         en: 'The Writer says: climb the hill behind Lowfire and look.',
-        de: 'Der Writer sagt: Steig auf den Hügel hinter Lowfire und sieh dich um.',
+        de: 'Der Schreiber sagt: Steig auf den Hügel hinter Lowfire und sieh dich um.',
       },
       hints: [
         {
           en: 'The slate on top names two of the things you see.',
-          de: 'Die Tafel oben nennt zwei der Dinge, die du siehst.',
+          de: 'Die Tafel oben auf dem Hügel erklärt dir zwei von den Orten, die du von dort siehst.',
         },
         {
           en: 'The third, the thin tower, nobody names. Go and look.',
-          de: 'Das dritte Ding ist der dünne Turm. Niemand nennt ihn. Geh hin und sieh nach.',
+          de: 'Und der dünne Turm? Den erklärt dir niemand. Geh hin und schau nach.',
         },
         {
           en: "Lights mean old keepers' places.",
-          de: 'Wo Lichter sind, da sind alte Orte der Hüter.',
+          de: 'Wo ein Licht brennt, waren früher Hüter.',
         },
       ],
     },
     {
       id: TASK.place,
       chapter: CHAPTER.valley,
-      label: { en: 'Make a place for your things', de: 'Einen Platz für Sachen bauen' },
+      label: { en: 'Make a place for your things', de: 'Platz für deine Sachen schaffen' },
       type: 'flag',
       target: 0,
       count: 1,
@@ -160,20 +160,20 @@ export const HALF1_BOOK: StoryBook = {
       flag: HOME_STAGE_1,
       about: {
         en: 'Set up a workbench and a chest near the bowl. Food in a chest stays safe when you die. This old house is the one that counts as your home.',
-        de: 'Stell eine Werkbank und eine Truhe nahe bei der Schale auf. Essen in einer Truhe bleibt sicher, wenn du stirbst. Nur dieses alte Haus zählt als dein Zuhause.',
+        de: 'Stell bei der Feuerschale eine Werkbank und eine Truhe auf. Was du an Essen in die Truhe legst, behältst du, auch wenn du stirbst. Und merk dir das alte Haus: Nur hier bist du zu Hause.',
       },
       hints: [
         {
           en: 'Four planks make a workbench, eight planks make a chest.',
-          de: 'Vier Bretter ergeben eine Werkbank, acht Bretter eine Truhe.',
+          de: 'Aus vier Brettern wird eine Werkbank, aus acht eine Truhe.',
         },
         {
           en: 'One log gives four planks. Three logs are enough.',
-          de: 'Ein Stamm gibt vier Bretter. Drei Stämme reichen.',
+          de: 'Ein Stamm gibt vier Bretter. Drei Stämme reichen also.',
         },
         {
           en: 'Put both down near the fire bowl at the shore, not farther than twelve steps.',
-          de: 'Stell beides nahe bei der Feuerschale am Ufer auf, höchstens zwölf Schritte entfernt.',
+          de: 'Stell beides in die Nähe der Feuerschale am Ufer, höchstens zwölf Schritte entfernt.',
         },
       ],
     },
@@ -184,7 +184,7 @@ export const HALF1_BOOK: StoryBook = {
       // H13: that the stumps stand up whole again was said after a death only.
       about: {
         en: 'The door of the Count Yard is shut. The Writer has forgotten the morning count. Two stumps guard the plates. If you run away, both stand whole again.',
-        de: 'Die Tür im Count Yard ist zu. Der Writer hat die Morgenzählung vergessen. Zwei Snarlstumps bewachen die Platten. Läufst du weg, stehen beide wieder heil da.',
+        de: 'Die Tür im Zählhof ist zu, und der Schreiber hat vergessen, wie die Morgenzählung ging. Zwei Knurrstümpfe bewachen die Platten. Läufst du vor ihnen weg, stehen beide wieder heil da.',
       },
     },
     {
@@ -195,15 +195,15 @@ export const HALF1_BOOK: StoryBook = {
       hints: [
         {
           en: 'Light the two lamp cups on the walk: a torch on top of each. Then take the stair.',
-          de: 'Zünde die beiden Lampenschalen auf dem Weg an: Stell oben auf jede eine Fackel. Nimm dann die Treppe.',
+          de: 'Zünde im Lampengang die beiden Lampenschalen an: Oben auf jede kommt eine Fackel. Nimm dann die Treppe.',
         },
         {
           en: 'The stair turns down to a way out framed in pale stone. Below, put a torch in each cup you reach. Run from light to light.',
-          de: 'Die Treppe führt im Kreis hinab zu einem Ausgang aus hellem Stein. Stell unten eine Fackel in jede Schale, die du erreichst. Lauf von Licht zu Licht.',
+          de: 'Die Treppe führt im Kreis nach unten. An ihrem Fuß ist ein Ausgang mit einem Rahmen aus hellem Stein. Stell unten in jede Schale, die du erreichst, eine Fackel. Lauf von Licht zu Licht.',
         },
         {
           en: 'By day the old shaft gives a third light. At night, rest and wait.',
-          de: 'Am Tag gibt der alte Schacht ein drittes Licht. In der Nacht raste und warte.',
+          de: 'Bei Tag kommt durch den alten Schacht ein drittes Licht. Ist es Nacht, dann ruh dich aus und warte.',
         },
       ],
     },
@@ -218,20 +218,20 @@ export const HALF1_BOOK: StoryBook = {
       flag: LAMP_FOUND,
       about: {
         en: "Get a keeper's lamp from the Old Cut, the pit with the crane. It is behind the Works. The inner door opens for keepers only.",
-        de: 'Hol eine Hüterlampe aus dem Old Cut, der Grube mit dem Kran. Sie liegt hinter den Works. Die innere Tür öffnet sich nur für Hüter.',
+        de: 'Hol dir eine Hüterlampe aus der Alten Grube. Das ist das tiefe Loch mit dem Kran, hinter dem Alten Werk. Die innere Tür geht nur für Hüter auf.',
       },
       hints: [
         {
           en: 'Light the lamp by the small door in the bunkhouse. It leads outside. Look for a crane.',
-          de: 'Zünde die Lampe bei der kleinen Tür im Schlafhaus an. Die Tür führt nach draußen. Such nach einem Kran.',
+          de: 'Zünde im Schlafhaus die Lampe bei der kleinen Tür an. Dort geht es ins Freie. Such draußen nach einem Kran.',
         },
         {
           en: 'The steps of planks lead down, and up again. They are on the side of the Works. Four blocks down are a safe fall.',
-          de: 'Die Stufen aus Brettern führen hinab und wieder hinauf. Sie sind auf der Seite der Works. Vier Blöcke tief kannst du ohne Schaden fallen.',
+          de: 'Auf der Seite zum Alten Werk führen Stufen aus Brettern in die Grube hinunter und wieder hinauf. Vier Blöcke tief kannst du fallen, ohne dir wehzutun.',
         },
         {
           en: 'Something glows between the fallen stones at the bottom. Dig there.',
-          de: 'Ganz unten leuchtet etwas zwischen den gestürzten Steinen. Grab dort.',
+          de: 'Ganz unten leuchtet etwas zwischen den Trümmern. Grab dort.',
         },
       ],
     },
@@ -246,20 +246,20 @@ export const HALF1_BOOK: StoryBook = {
       flag: HOME_STAGE_2,
       about: {
         en: "Close the roof of the old house at the shore. Set a furnace, a chest and a keeper's lamp in it or near the bowl. Then a night's sleep there heals you fully.",
-        de: 'Schließ das Dach des alten Hauses am Ufer. Stell einen Ofen, eine Truhe und eine Hüterlampe hinein oder nahe an die Schale. Dann heilt dich eine Nacht Schlaf dort ganz.',
+        de: 'Das alte Haus am Ufer braucht wieder ein Dach. Stell einen Ofen, eine Truhe und eine Hüterlampe hinein oder nahe an die Feuerschale. Wenn du danach eine Nacht dort schläfst, bist du am Morgen ganz gesund.',
       },
       hints: [
         {
           en: 'Any block makes a roof. Pile a few blocks beside the wall and climb up: from above it is easy. Where you see the floor, a block is missing.',
-          de: 'Jeder Block taugt als Dach. Stapel ein paar Blöcke an die Mauer und steig hinauf: Von oben geht es leicht. Wo du den Boden siehst, fehlt ein Block.',
+          de: 'Als Dach taugt jeder Block. Staple neben der Mauer ein paar Blöcke auf und klettere hinauf. Von oben geht es leicht. Wo du dann noch den Fußboden siehst, fehlt ein Block.',
         },
         {
           en: 'Furnace, chest and lamp may stand in the house or near the fire bowl.',
-          de: 'Ofen, Truhe und Lampe dürfen im Haus oder nahe bei der Feuerschale stehen.',
+          de: 'Ofen, Truhe und Lampe dürfen im Haus stehen oder nahe bei der Feuerschale.',
         },
         {
           en: 'The door in the Works opens by itself. Go back through the small door of the bunkhouse.',
-          de: 'Die Tür in den Works öffnet sich von selbst. Geh durch die kleine Tür des Schlafhauses zurück.',
+          de: 'Die Tür im Alten Werk geht von selbst auf. Geh durch die kleine Tür des Schlafhauses zurück.',
         },
       ],
     },
@@ -279,15 +279,15 @@ export const HALF1_BOOK: StoryBook = {
       hints: [
         {
           en: 'Walk the yard. Look into each fire mouth: a warm one glows orange, a cold one is grey.',
-          de: 'Geh durch den Hof. Schau in jedes Feuerloch: Ein warmes leuchtet orange, ein kaltes ist grau.',
+          de: 'Geh durch den Hof und schau in jedes Feuerloch. Ein warmes leuchtet orange, ein kaltes ist grau.',
         },
         {
           en: 'The glass men worked on after their chimney fell. Walk round their oven.',
-          de: 'Die Glasmacher arbeiteten weiter, als ihr Schornstein gefallen war. Geh um ihren Ofen herum.',
+          de: 'Die Glasmacher haben weitergearbeitet, als ihr Schornstein schon eingestürzt war. Geh um ihren Ofen herum.',
         },
         {
           en: 'Up: clay, glass, iron. Down: wood, stone. Then pull the asking lever.',
-          de: 'Nach oben: Ton, Glas und Eisen. Nach unten: Holz und Stein. Zieh dann den Fragehebel.',
+          de: 'Nach oben: Ton, Glas und Eisen. Nach unten: Holz und Stein. Dann zieh den Fragehebel.',
         },
       ],
     },
@@ -302,27 +302,27 @@ export const HALF1_BOOK: StoryBook = {
       flag: KEY_FOUND,
       about: {
         en: "Merrin hid the key to the Tor Gate 'for eyes only'.",
-        de: 'Merrin hat den Schlüssel zum Tor Gate „nur für Augen“ versteckt.',
+        de: 'Merrin hat den Schlüssel zum Bergtor dort versteckt, „wo nur Augen ihn finden“.',
       },
       hints: [
         {
           en: "Look through the hole in the vault's back wall. Count the stones you see.",
-          de: 'Schau durch das Loch in der hinteren Wand des Gewölbes. Zähl die Steine, die du siehst.',
+          de: 'Schau durch das Loch in der Rückwand des Gewölbes und zähl die Steine, die du siehst.',
         },
         {
           en: 'The ring has eight. Seen from the vault, one hides behind another.',
-          de: 'Der Ring hat acht. Vom Gewölbe aus versteckt sich einer hinter einem anderen.',
+          de: 'Im Ring stehen acht. Vom Gewölbe aus gesehen versteckt sich einer hinter einem anderen.',
         },
         {
           en: 'Stand on the path, the Works behind you. Break the stone that hides behind the middle one, and dig under it. A stair starts under the slab at its foot.',
-          de: 'Stell dich auf den Weg, die Works im Rücken. Ein Stein versteckt sich hinter dem mittleren. Brich ihn ab und grab darunter. Eine Treppe beginnt unter der Platte an seinem Fuß.',
+          de: 'Stell dich auf den Weg, mit dem Alten Werk im Rücken. Hinter dem mittleren Stein versteckt sich noch einer. Bau den versteckten Stein ab und grab darunter: Unter der Platte an seinem Fuß beginnt eine Treppe.',
         },
       ],
     },
     {
       id: TASK.night,
       chapter: CHAPTER.feet,
-      label: { en: 'Sleep through a night at home', de: 'Eine Nacht zu Hause schlafen' },
+      label: { en: 'Sleep through a night at home', de: 'Zu Hause durchschlafen' },
       type: 'flag',
       target: 0,
       count: 1,
@@ -330,20 +330,20 @@ export const HALF1_BOOK: StoryBook = {
       flag: HOME_SLEPT,
       about: {
         en: 'Take a log home and sleep at your fire until morning. Small ones came out of the Works. At night they stand in the dark there. Use the fire at night: it tells you where it needs a light.',
-        de: 'Nimm einen Stamm mit nach Hause und schlaf an deinem Feuer bis zum Morgen. Aus den Works kamen Kleine. Nachts stehen sie dort im Dunkeln. Benutz nachts das Feuer: Es sagt dir, wo Licht fehlt.',
+        de: 'Nimm einen Stamm mit nach Hause und schlaf an deinem Feuer bis zum Morgen. Kleine Wesen sind aus dem Alten Werk gekommen. Nachts stehen sie bei dir im Dunkeln. Benutz dann die Feuerschale: Sie sagt dir, wo noch Licht fehlt.',
       },
       hints: [
         {
           en: 'They fear light and cannot open a wall. Walk round your home at dusk: where is it dark?',
-          de: 'Sie fürchten Licht und können keine Mauer öffnen. Geh am Abend um dein Haus: Wo ist es dunkel?',
+          de: 'Die kleinen Wesen haben Angst vor Licht und kommen durch keine Mauer. Geh in der Dämmerung einmal um dein Haus: Wo ist es dunkel?',
         },
         {
           en: 'The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log.',
-          de: 'Das Feuer hält sie neun Schritte fern. Zwölf müssen es sein, oder eine Mauer steht dazwischen. Wird die Schale kalt, gib ihr einen Stamm.',
+          de: 'Das Feuer hält die kleinen Wesen nur auf neun Schritte Abstand. Du brauchst aber zwölf, oder eine Mauer dazwischen. Wird die Schale kalt, leg einen Stamm hinein.',
         },
         {
           en: 'Set eight torches in a ring, eight steps from the bowl. Then use the bowl: it tells you where one is missing.',
-          de: 'Stell acht Fackeln in einem Ring auf, acht Schritte von der Feuerschale entfernt. Benutz dann die Schale. Sie zeigt dir, wo noch eine fehlt.',
+          de: 'Stell acht Fackeln im Kreis auf, acht Schritte von der Feuerschale entfernt. Benutz dann die Schale: Sie sagt dir, wo noch eine fehlt.',
         },
       ],
     },
@@ -351,7 +351,7 @@ export const HALF1_BOOK: StoryBook = {
   // The first half's own: the second half has another.
   ending: {
     en: 'The night is over and your house stands. You have a key, a roof and two voices. One of them wants you to come. You will know when. Until then the valley is yours.',
-    de: 'Die Nacht ist vorbei, und dein Haus steht. Du hast einen Schlüssel, ein Dach und zwei Stimmen. Eine von ihnen will, dass du kommst. Du wirst wissen, wann. Bis dahin gehört das Tal dir.',
+    de: 'Die Nacht ist vorbei, und dein Haus steht noch. Du hast einen Schlüssel, ein Dach über dem Kopf und zwei Stimmen im Ohr. Eine davon will, dass du kommst. Du wirst schon merken, wann es so weit ist. Bis dahin gehört das Tal dir.',
   },
 };
 

@@ -4385,3 +4385,21 @@ button.tasks-page[hidden] {
 [data-help='de'] .recipe-lock {
   line-height: 1.1;
 }
+
+/* German 1: a notice that is wider than a phone breaks into two even rows, growing upwards. */
+[data-help='de'] .pickup-notice {
+  width: max-content;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* By touch it stands left of the two columns of buttons, not under them. */
+@media (max-height: 480px) {
+  [data-help='de'] .touch-mode .pickup-notice {
+    left: calc((100% - 3 * (var(--touch-size) + var(--touch-gap))) / 2);
+    max-width: calc(100% - 3 * (var(--touch-size) + var(--touch-gap)) - 16px);
+  }
+}

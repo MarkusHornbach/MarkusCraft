@@ -176,8 +176,8 @@ const SIDE: Readonly<Record<Side, { readonly en: string; readonly de: string }>>
   nw: { en: 'north-west', de: 'nordwestlich' },
 };
 const LEVEL: Readonly<Record<'up' | 'down', { readonly en: string; readonly de: string }>> = {
-  up: { en: 'above', de: 'Oben' },
-  down: { en: 'below', de: 'Unten' },
+  up: { en: 'above', de: 'oben' },
+  down: { en: 'below', de: 'unten' },
 };
 
 /** The trial's rules and a home: sleep there makes whole, and one midnight. */
@@ -198,24 +198,24 @@ const RULES: StoryRules = {
       ...STORY3_SLEEP.says,
       part: {
         en: 'Sleep gives half your health back. A finished home gives all.',
-        de: 'Schlaf heilt dich zur Hälfte. Ein fertiges Zuhause heilt dich ganz.',
+        de: 'Gut geschlafen. Schlaf bringt die halbe Gesundheit zurück, in einem fertigen Zuhause die ganze.',
       },
       full: {
         en: 'You slept at home. You wake up whole.',
-        de: 'Du hast zu Hause geschlafen. Du wachst ganz gesund auf.',
+        de: 'Du hast zu Hause geschlafen und bist wieder ganz gesund.',
       },
       midnight: {
         en: 'It is midnight, and the fire bowl is cold. It wants a log.',
-        de: 'Es ist Mitternacht, und die Feuerschale ist kalt. Sie braucht Holz.',
+        de: 'Es ist Mitternacht, und die Feuerschale ist kalt. Sie braucht einen Stamm.',
       },
       cold: {
         en: 'The fire bowl is cold. Feed it first.',
-        de: 'Die Feuerschale ist kalt. Leg zuerst Holz hinein.',
+        de: 'Die Feuerschale ist kalt. Leg erst einen Stamm hinein.',
       },
       // H13: "the dark corners" said neither where nor how far; a player lit five and gave up.
       dark: {
         en: 'Small feet are too near. Light a ring of torches, eight steps round the fire.',
-        de: 'Kleine Füße sind zu nah. Stell Fackeln im Kreis auf, acht Schritte vom Feuer.',
+        de: 'Kleine Füße, viel zu nah! Stell Fackeln im Kreis ums Feuer, acht Schritte entfernt.',
       },
       darkAt: {
         en: ({ side, steps, sides, level }) => {
@@ -225,19 +225,18 @@ const RULES: StoryRules = {
             : `Too dark ${where}. Set a torch there. Dark sides: ${sides}.`;
         },
         de: ({ side, steps, sides, level }) => {
-          const where = `${steps} Schritte ${SIDE[side].de} vom Feuer`;
-          return level
-            ? `${LEVEL[level].de} fehlt eine Fackel, ${where}. Dunkle Seiten: ${sides}.`
-            : `Eine Fackel fehlt ${where}. Dunkle Seiten: ${sides}.`;
+          const low = level ? ` ${LEVEL[level].de}` : '';
+          const left = sides === 1 ? 'nur noch dort' : `noch in ${sides} Richtungen`;
+          return `${steps} Schritte ${SIDE[side].de} vom Feuer fehlt${low} eine Fackel. Dunkel ist es ${left}.`;
         },
       },
       danger: {
         en: 'You cannot rest: an enemy is near.',
-        de: 'Du kannst nicht ruhen: Ein Gegner ist in der Nähe.',
+        de: 'Hier kannst du dich nicht ausruhen. Ein Gegner ist in der Nähe.',
       },
       day: {
         en: 'You wake here if you die. Sleep comes when it is dark.',
-        de: 'Wenn du stirbst, wachst du hier auf. Schlafen kannst du, wenn es dunkel ist.',
+        de: 'Wenn du stirbst, wachst du hier auf. Schlafen kannst du erst, wenn es dunkel ist.',
       },
     },
   },
@@ -248,10 +247,10 @@ const FULL_PLACEMENTS = [FULL_WAYGATE_PLACEMENT, FULL_WORKS_PLACEMENT];
 
 export const STORY_3: Story = {
   id: 'story-3',
-  name: { en: 'The Second Hand', de: 'Die zweite Hand' },
+  name: { en: 'The Second Hand', de: 'Die zweite Handschrift' },
   blurb: {
     en: 'Somebody writes to you. You have never seen them.',
-    de: 'Jemand schreibt dir. Wer es ist, hast du nie gesehen.',
+    de: 'Jemand schreibt dir. Gesehen hast du ihn noch nie.',
   },
   listed: true,
   version: 1,

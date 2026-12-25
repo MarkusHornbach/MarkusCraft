@@ -406,6 +406,7 @@ whose row names it.
 | Language 1b | `docs/language-1-plan.md`      | `docs/language-1b-report.md`     | any text on a screen, `src/text/`, labels in tables                       |
 | Language 1c | `docs/language-1-plan.md`      | `docs/language-1c-report.md`     | a story's texts, `storyTexts`, how a page finds its language              |
 | Language 1d | `docs/language-1-plan.md`      | `docs/language-1d-report.md`     | a text's group (`UiText`, `HelpText`), `help=`, both rows of the settings |
+| Chain 1     | –                              | `docs/chain-1-report.md`         | the skill `implement-plan`, `unseen` players, the deferred rule           |
 
 ### Built series
 

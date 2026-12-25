@@ -1200,7 +1200,7 @@ export const KIT_HOME: Story = {
         label: { en: 'Sleep through a night at home', de: 'Eine Nacht zu Hause durchschlafen' },
         about: {
           en: 'Sleep at the fire by your house until morning. Small ones came out of the Works. At night they stand in every dark corner there.',
-          de: 'Schlaf am Feuer bei deinem Haus bis zum Morgen. Kleine Wesen kamen aus den Works. Nachts stehen sie dort in jeder dunklen Ecke.',
+          de: 'Schlaf am Feuer bei deinem Haus bis zum Morgen. Kleine Wesen kamen aus dem Alten Werk. Nachts stehen sie dort in jeder dunklen Ecke.',
         },
         hints: [
           {

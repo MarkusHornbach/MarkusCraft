@@ -54,7 +54,7 @@ describe('the story (H7)', () => {
     expect(checkStory(STORY_3)).toEqual({ ok: true, errors: [], warnings: [] });
     expect(STORY_3.listed).toBe(true);
     expect(STORY_3.rooms).toBeUndefined();
-    expect(STORY_3.name).toEqual({ en: 'The Second Hand', de: 'Die zweite Hand' });
+    expect(STORY_3.name).toEqual({ en: 'The Second Hand', de: 'Die zweite Handschrift' });
   });
 
   it('every text is there in German, within its limits, and follows the writing rule', () => {

@@ -53,13 +53,13 @@ intros, task labels, `about`, hints and the ending. `storyTexts(story)` (`src/st
   language. Item names are safe: they follow signs and help everywhere.
 - **A listed story needs its German.** The type checker refuses a missing side, `checkStory` a blank or too long one or `enOnlyText`.
   Test stories and Story 1 say `enOnlyText('…')`, `enOnlyLines(['…'])`: English on a German page too.
-- **Names** stay English, words are translated; the table and its rule: `docs/language-details.md`, "Names and words".
+- **How it sounds, the voices, the names:** `docs/german-style.md`. The German is written new, not translated line by line.
 - **Limits:** German may be a fifth longer (`germanMax`): a sign's text 336, `about` and hints 240, intro and ending 480, `say`
   and blurb 96. The same for both: a sign's title 32, 8 lines of 48 characters, the story's name 24. A chapter title or task label has at most 32
   in German. Break German lines with `linesOf('…')`, never by hand.
 - **The English writing rule** (`plainTextIssues(text)`): sentences of at most 15 words, lower-case words of at most 12 letters.
-- **The German one** (`plainTextIssues(text, 'de')`): sentences of at most 15 words with at most one comma; lower-case words of at most 14
-  letters, capitalized ones of at most 18 unless hyphenated; the player is "du", never "Sie". Rewrite a word over the limit, never list it.
+- **The German one** (`plainTextIssues(text, 'de')`) is looser (German 1); its numbers: `docs/german-style.md`, "The one rule".
+  Rewrite a word over the limit, never list it.
 - **Numbers and directions** must be the same in both; `src/story/german.test.ts` compares Story 2's.
 - **Clues.** Where a player must find something out from a text, write a clue table into the part's report: English, German, the clue,
   the German words that carry it. Then let a fresh reader, who gets only the German texts and the questions, find each answer, and

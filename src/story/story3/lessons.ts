@@ -12,7 +12,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'undercroft-night',
         text: {
           en: 'By night the old shaft gives no light. Sleep first, cross by day.',
-          de: 'Nachts gibt der alte Schacht kein Licht. Schlaf erst und geh am Tag.',
+          de: 'Nachts fällt durch den alten Schacht kein Licht. Schlaf erst und geh bei Tag hinüber.',
         },
       },
     ],
@@ -24,7 +24,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'murkling',
         text: {
           en: 'They cannot bite in the light. Go from light to light.',
-          de: 'Im Licht können sie nicht beißen. Geh von Licht zu Licht.',
+          de: 'Im Licht können sie dir nichts tun. Geh von Licht zu Licht.',
         },
       },
     ],
@@ -37,7 +37,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'no-weapon',
         text: {
           en: 'A tool is no weapon. Make a sword or a spear at the workbench.',
-          de: 'Werkzeug ist keine Waffe. Mach an der Werkbank Schwert oder Speer.',
+          de: 'Mit Werkzeug gewinnst du keinen Kampf. Bau dir an der Werkbank ein Schwert oder einen Speer.',
         },
       },
     ],
@@ -50,7 +50,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'weapon-away',
         text: {
           en: 'You carry a weapon. Take it into your hand before you fight.',
-          de: 'Du hast eine Waffe dabei. Nimm sie vor dem Kampf in die Hand.',
+          de: 'Du hast eine Waffe dabei. Nimm sie in die Hand, bevor du kämpfst.',
         },
       },
     ],
@@ -63,7 +63,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'ground',
         text: {
           en: 'If you leave, they all stand again. Beat them in one go.',
-          de: 'Gehst du weg, stehen alle wieder auf. Besiege sie in einem Zug.',
+          de: 'Gehst du weg, stehen alle wieder auf. Besiege sie in einem Anlauf.',
         },
       },
     ],
@@ -75,14 +75,14 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'rear-up',
         text: {
           en: 'When they rear up, step back. Then strike.',
-          de: 'Wenn sie sich aufbäumen, geh zurück. Dann schlag zu.',
+          de: 'Wenn sie sich aufbäumen, weich zurück. Dann schlag zu.',
         },
       },
       {
         id: 'eat',
         text: {
           en: 'Take cooked meat into a fight. Eat before it is too late.',
-          de: 'Nimm gebratenes Fleisch in den Kampf mit. Iss, bevor es zu spät ist.',
+          de: 'Nimm gebratenes Fleisch mit in den Kampf und iss, bevor es zu spät ist.',
         },
       },
     ],
@@ -94,7 +94,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'fall',
         text: {
           en: 'That was too deep. Four blocks down are safe, more will hurt.',
-          de: 'Das war zu tief. Vier Blöcke sind sicher, mehr tun weh.',
+          de: 'Das war zu tief. Bis vier Blöcke geht es gut, danach tut es weh.',
         },
       },
     ],
@@ -106,7 +106,7 @@ export const STORY3_LESSONS: readonly LessonRow[] = [
         id: 'water',
         text: {
           en: 'You ran out of air. Come up sooner.',
-          de: 'Dir ging die Luft aus. Tauch früher auf.',
+          de: 'Dir ist die Luft ausgegangen. Tauch früher auf.',
         },
       },
     ],

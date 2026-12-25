@@ -108,14 +108,14 @@ describe('H13: the words of a fire that names a dark place', () => {
     expect(tellOf(code)).toMatchObject({ place: 'notice' });
     expect(tellOf(code).text(STORY_3.rules)).toEqual({
       en: 'Too dark 8 steps north-east of the fire. Set a torch there. Dark sides: 3.',
-      de: 'Eine Fackel fehlt 8 Schritte nordöstlich vom Feuer. Dunkle Seiten: 3.',
+      de: '8 Schritte nordöstlich vom Feuer fehlt eine Fackel. Dunkel ist es noch in 3 Richtungen.',
     });
     // A dark cellar or loft is not looked for on the lawn.
     const below = tellsOfResult({ rest: 'dark', dark: darkSpot(8, -4, 0, 1) })[0];
     expect(below).toBe('sleep.dark.e.8.1.down');
     expect(tellOf(below).text(STORY_3.rules)).toEqual({
       en: 'Too dark below, 8 steps east of the fire. Set a torch. Dark sides: 1.',
-      de: 'Unten fehlt eine Fackel, 8 Schritte östlich vom Feuer. Dunkle Seiten: 1.',
+      de: '8 Schritte östlich vom Feuer fehlt unten eine Fackel. Dunkel ist es nur noch dort.',
     });
     expect(darkSpot(0, 3, 5, 1).level).toBe('up');
     expect(darkSpot(0, -2, 5, 1).level).toBeUndefined();

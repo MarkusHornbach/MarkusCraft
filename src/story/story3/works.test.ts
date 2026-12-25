@@ -61,7 +61,7 @@ describe('the Count Yard (Trial 1a)', () => {
         healMs: STORY3_FIRE_HEAL_MS,
         hint: {
           en: 'Heartwood burns hot: one piece heals you here.',
-          de: 'Herzholz brennt heiß: Ein Stück im Feuer heilt dich.',
+          de: 'Herzholz brennt heiß: Leg hier ein Stück ins Feuer, und es heilt dich.',
         },
         firstPiece: STORY3_RULES.fire?.firstPiece,
         wake: STORY3_RULES.fire?.wake,
@@ -73,13 +73,13 @@ describe('the Count Yard (Trial 1a)', () => {
         says: {
           food: {
             en: 'The Writer pulled you back. Your food is gone.',
-            de: 'Der Writer hat dich zurückgeholt. Dein Essen ist weg.',
+            de: 'Der Schreiber hat dich zurückgeholt. Dein Essen ist weg.',
           },
           foodFirst: {
             en: 'The Writer pulled you back. Carried food is lost; in a chest it is safe.',
-            de: 'Der Writer holte dich zurück. Dein Essen ist weg, in einer Truhe ist es sicher.',
+            de: 'Der Schreiber hat dich zurückgeholt. Dein Essen ist weg. In einer Truhe wäre es sicher gewesen.',
           },
-          plain: { en: 'The Writer pulled you back.', de: 'Der Writer hat dich zurückgeholt.' },
+          plain: { en: 'The Writer pulled you back.', de: 'Der Schreiber hat dich zurückgeholt.' },
           atFire: { en: 'You wake at your fire.', de: 'Du wachst an deinem Feuer auf.' },
         },
       },

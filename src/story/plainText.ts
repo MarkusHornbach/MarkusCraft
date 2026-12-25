@@ -3,6 +3,7 @@ import {
   PLAIN_COMMAS_DE,
   PLAIN_NOUN_LETTERS_DE,
   PLAIN_SENTENCE_WORDS,
+  PLAIN_SENTENCE_WORDS_DE,
   PLAIN_WORD_LETTERS,
   PLAIN_WORD_LETTERS_DE,
 } from '../game/config';
@@ -18,25 +19,34 @@ function sentencesOf(text: string): string[] {
  * `PLAIN_SENTENCE_WORDS` words, and a lower-case word of more than `PLAIN_WORD_LETTERS`
  * letters. Capitalized words are names and pass. An empty list: the text follows the rule.
  *
- * German (Language 1c) has the same sentences and lower-case words up to `PLAIN_WORD_LETTERS_DE`.
- * Its nouns are capitalized, so capitalized words have a limit too (`PLAIN_NOUN_LETTERS_DE`,
- * unless a hyphen divides them). A sentence holds one comma at most, and the player is "du".
+ * German has its own, wider limits (German 1: at fifteen words and one comma good German fell to
+ * pieces): `PLAIN_SENTENCE_WORDS_DE` words and `PLAIN_COMMAS_DE` commas a sentence, lower-case
+ * words up to `PLAIN_WORD_LETTERS_DE` letters. Its nouns are capitalized, so capitalized words have
+ * a limit too (`PLAIN_NOUN_LETTERS_DE`, unless a hyphen divides them). The player is "du".
  */
 export function plainTextIssues(text: string, language: Language = 'en'): string[] {
   const issues: string[] = [];
   const german = language === 'de';
+  const most = german ? PLAIN_SENTENCE_WORDS_DE : PLAIN_SENTENCE_WORDS;
   const letters = german ? PLAIN_WORD_LETTERS_DE : PLAIN_WORD_LETTERS;
   for (const sentence of sentencesOf(text)) {
     const words = sentence.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
-    if (words.length > PLAIN_SENTENCE_WORDS) {
+    if (words.length > most) {
       issues.push(`sentence of ${words.length} words: "${sentence}"`);
     }
     if (!german) continue;
     if (sentence.split(',').length - 1 > PLAIN_COMMAS_DE) {
-      issues.push(`more than ${PLAIN_COMMAS_DE} comma: "${sentence}"`);
+      issues.push(`more than ${PLAIN_COMMAS_DE} commas: "${sentence}"`);
     }
-    // At a sentence's start "Sie" and "Ihr" may be "they", "she" and "her".
-    if (words.slice(1).some((w) => /^[„"(]?(Sie|Ihnen|Ihr(e[mnrs]?)?)(?!\p{L})/u.test(w))) {
+    // At a sentence's start, also after a colon, "Sie" and "Ihr" may be "they", "she" and "her".
+    if (
+      words.some(
+        (w, i) =>
+          i > 0 &&
+          !words[i - 1].endsWith(':') &&
+          /^[„"(]?(Sie|Ihnen|Ihr(e[mnrs]?)?)(?!\p{L})/u.test(w),
+      )
+    ) {
       issues.push(`formal address: "${sentence}"`);
     }
   }

@@ -72,7 +72,7 @@ const notYet = (flag: string): Condition => ({ not: { flag } });
 /** The second chapter of the story mode (plan `docs/story-2-plan.md`); 2b: chapters 1–3, 2c: 4–6. */
 const STORY_2_BASE: Story = {
   id: 'story-2',
-  name: { en: 'The Lights of Wenmoor', de: 'Die Lights von Wenmoor' },
+  name: { en: 'The Lights of Wenmoor', de: 'Die Lichter von Wenmoor' },
   blurb: {
     en: 'A longer tale full of exploring, building and a few fights.',
     de: 'Eine längere Geschichte mit viel Entdecken, Bauen und ein paar Kämpfen.',
@@ -149,7 +149,7 @@ const STORY_2_BASE: Story = {
       once: true,
       say: {
         en: 'The Meadow Light stands cold and broken.',
-        de: 'Das Meadow Light steht kalt und zerbrochen da.',
+        de: 'Das Wiesenlicht steht kalt und zerbrochen da.',
       },
     },
     {
@@ -169,7 +169,7 @@ const STORY_2_BASE: Story = {
       once: true,
       say: {
         en: 'The Meadow Light burns. One of three.',
-        de: 'Das Meadow Light brennt. Eins von drei.',
+        de: 'Das Wiesenlicht brennt. Eins von drei.',
       },
     },
     {
@@ -216,7 +216,7 @@ const STORY_2_BASE: Story = {
       once: true,
       say: {
         en: 'The Ridge Light burns. Two of three.',
-        de: 'Das Ridge Light brennt. Zwei von drei.',
+        de: 'Das Gratlicht brennt. Zwei von drei.',
       },
     },
     {
@@ -244,14 +244,14 @@ const STORY_2_BASE: Story = {
       when: { taskDone: 1026 },
       set: ['grove.cleared'],
       once: true,
-      say: { en: 'The Thorn Grove is still at last.', de: 'Im Thorn Grove ist es endlich still.' },
+      say: { en: 'The Thorn Grove is still at last.', de: 'Im Dornenhain ist es endlich still.' },
     },
     {
       id: 'far-clear',
       when: { taskDone: 1032 },
       set: ['far.cleared'],
       once: true,
-      say: { en: 'The road to the Far Light is clear.', de: 'Der Weg zum Far Light ist frei.' },
+      say: { en: 'The road to the Far Light is clear.', de: 'Der Weg zum Fernen Licht ist frei.' },
     },
     {
       id: 'crown',
@@ -270,7 +270,7 @@ const STORY_2_BASE: Story = {
       once: true,
       say: {
         en: 'The Far Light burns. The road is lit.',
-        de: 'Das Far Light brennt. Die Straße ist hell.',
+        de: 'Das Ferne Licht brennt. Die Straße ist hell.',
       },
     },
     {
@@ -284,7 +284,7 @@ const STORY_2_BASE: Story = {
     {
       id: 'ledger',
       at: 'hold.ledger',
-      title: { en: "Warden's ledger", de: 'Die Chronik des Warden' },
+      title: { en: "Warden's ledger", de: 'Die Chronik des Burgwarts' },
       texts: [
         {
           if: { flag: 'road.open' },
@@ -297,7 +297,7 @@ const STORY_2_BASE: Story = {
               'The moor is yours to roam as you like.',
             ],
             de: linesOf(
-              'Alle Lights von Wenmoor brennen wieder. Die Straße ist von einem Ende zum anderen hell. Reisende werden heute Nacht in Fernhold ruhen. Der Road Council dankt dir, Warden. Das Moor gehört dir: Streif umher, wie du willst.',
+              'Alle Lichter von Wenmoor brennen wieder. Die Straße ist von einem Ende zum anderen hell. Reisende werden heute Nacht in Fernhold ruhen. Der Straßenrat dankt dir, Burgwart. Das Moor gehört dir: Streif umher, wie du willst.',
             ),
           },
         },
@@ -314,7 +314,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Zuletzt das Far Light auf dem hohen Felsen. Es brennt nur mit Glutglas. In einem Schacht nahe der Straße sitzt ein Cragkeeper. Deine Karte weiß, wo. Kröne Fernhold mit Glutglas, dann entzünde das Far Light.',
+                'Zuletzt das Ferne Licht auf dem hohen Felsen. Es brennt nur mit Glutglas. In einem Schacht nahe der Straße sitzt ein Felswächter. Deine Karte weiß, wo. Kröne Fernhold mit Glutglas, dann entzünde das Ferne Licht.',
               ),
               HINT_LINE_DE,
             ],
@@ -333,7 +333,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Glas für die Fenster: Sand liegt am Wasser. Bramblebucks streifen an den Waldrändern umher. Der Thorn Grove birgt Herzholz, aber seine Wächter sind alt und stark. Aus Herzholz und Eisen wird das Schwert eines Warden.',
+                'Glas für die Fenster: Sand liegt am Wasser. Dornböcke streifen an den Waldrändern umher. Der Dornenhain birgt Herzholz, aber seine Wächter sind alt und stark. Aus Herzholz und Eisen wird das Schwert eines Burgwarts.',
               ),
               HINT_LINE_DE,
             ],
@@ -352,7 +352,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Das Ridge Light steht hinter dem Cleft. Leg Bretter darüber, denn die alte Brücke ist gefallen. Ein Rudel hält den Bergrücken: Geh bewaffnet. Mach zuerst Eisenwerkzeuge. Schließ dabei auch die Südmauer der Burg.',
+                'Das Gratlicht steht hinter der Kluft. Leg Bretter darüber, denn die alte Brücke ist gefallen. Ein Rudel hält den Bergrücken: Geh bewaffnet. Mach zuerst Eisenwerkzeuge. Schließ dabei auch die Südmauer der Burg.',
               ),
               HINT_LINE_DE,
             ],
@@ -370,7 +370,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Ein Light will Feuer und Feuer will einen Ofen. Setz einen in die Herdnische der Burg. Mach dann Kohle und Fackeln. Im alten Stollen in den Hügeln liegt noch Eisen, wenn du das Dunkel wagst.',
+                'Ein Licht will Feuer und Feuer will einen Ofen. Setz einen in die Herdnische der Burg. Mach dann Kohle und Fackeln. Im alten Stollen in den Hügeln liegt noch Eisen, wenn du das Dunkel wagst.',
               ),
               HINT_LINE_DE,
             ],
@@ -389,7 +389,7 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Das Meadow Light braucht eine heile Treppe und einen Stamm auf seinem Herdstein. Auf der Wiese grasen Tufthops. Ein Schäfer versteckte einst seine Sachen in den Wurzeln eines einsamen Baums. Der Baum steht nicht weit vom Light.',
+                'Das Wiesenlicht braucht eine heile Treppe und einen Stamm auf seinem Herdstein. Auf der Wiese grasen Flaumhopser. Ein Schäfer versteckte einst seine Sachen in den Wurzeln eines einsamen Baums. Der Baum steht nicht weit vom Licht.',
               ),
               HINT_LINE_DE,
             ],
@@ -408,9 +408,9 @@ const STORY_2_BASE: Story = {
             ],
             de: [
               ...linesOf(
-                'Warden, Fernhold gehört nun dir. Viel ist davon nicht übrig. Die Lights von Wenmoor sind seit Jahren kalt und mit ihnen die alte Straße. Mach die Burg bereit zum Arbeiten: zuerst eine Werkbank. Geh dann zum Meadow Light. Deine Karte zeigt es.',
+                'Burgwart, Fernhold gehört nun dir. Viel ist davon nicht übrig. Die Lichter von Wenmoor sind seit Jahren kalt und mit ihnen die alte Straße. Mach die Burg bereit zum Arbeiten: zuerst eine Werkbank. Geh dann zum Wiesenlicht. Deine Karte zeigt es.',
               ),
-              '- Der Road Council',
+              '- Der Straßenrat',
               HINT_LINE_DE,
             ],
           },
@@ -421,13 +421,13 @@ const STORY_2_BASE: Story = {
     {
       id: 'meadow-stone',
       at: 'meadow.stone',
-      title: { en: 'The Meadow Light', de: 'Das Meadow Light' },
+      title: { en: 'The Meadow Light', de: 'Das Wiesenlicht' },
       texts: [
         {
           if: { flag: 'meadow.lit' },
           lines: {
             en: ['The Meadow Light burns. One of three.'],
-            de: linesOf('Das Meadow Light brennt. Eins von drei.'),
+            de: linesOf('Das Wiesenlicht brennt. Eins von drei.'),
           },
         },
         {
@@ -446,7 +446,7 @@ const STORY_2_BASE: Story = {
               'the hearth-stone at the top.',
             ],
             de: linesOf(
-              'Hier begann die Straße und hier brannte das erste Light. Seine Treppe ist eingestürzt: Repariere sie mit Stein. Leg dann oben einen Stamm auf den Herdstein.',
+              'Hier begann die Straße und hier brannte das erste Licht. Seine Treppe ist eingestürzt: Repariere sie mit Stein. Leg dann oben einen Stamm auf den Herdstein.',
             ),
           },
         },
@@ -475,13 +475,13 @@ const STORY_2_BASE: Story = {
     {
       id: 'cleft-post',
       at: 'cleft.post',
-      title: { en: 'Cleft marker', de: 'Wegpfosten am Cleft' },
+      title: { en: 'Cleft marker', de: 'Wegpfosten an der Kluft' },
       texts: [
         {
           if: { flag: 'cleft.bridged' },
           lines: {
             en: ['The bridge holds. The Ridge Light is near.'],
-            de: linesOf('Die Brücke hält. Das Ridge Light ist nah.'),
+            de: linesOf('Die Brücke hält. Das Gratlicht ist nah.'),
           },
         },
         {
@@ -493,7 +493,7 @@ const STORY_2_BASE: Story = {
               'and the fallen left things at the bottom.',
             ],
             de: linesOf(
-              'Die alte Brücke fiel in den Cleft. Sieben Bretter überspannen ihn wieder. Wer hinunterfällt, findet am anderen Ende eine Treppe hinaus. Unten liegt noch, was Abgestürzte verloren haben.',
+              'Die alte Brücke fiel in die Kluft. Sieben Bretter überspannen sie wieder. Wer hinunterfällt, findet am anderen Ende eine Treppe hinaus. Unten liegt noch, was Abgestürzte verloren haben.',
             ),
           },
         },
@@ -502,13 +502,13 @@ const STORY_2_BASE: Story = {
     {
       id: 'ridge-stone',
       at: 'ridge.stone',
-      title: { en: 'The Ridge Light', de: 'Das Ridge Light' },
+      title: { en: 'The Ridge Light', de: 'Das Gratlicht' },
       texts: [
         {
           if: { flag: 'ridge.lit' },
           lines: {
             en: ['Two Lights burn. The Far Light remains.'],
-            de: linesOf('Zwei Lights brennen. Das Far Light fehlt noch.'),
+            de: linesOf('Zwei Lichter brennen. Das Ferne Licht fehlt noch.'),
           },
         },
         {
@@ -534,7 +534,7 @@ const STORY_2_BASE: Story = {
     {
       id: 'grove-stone',
       at: 'grove.stone',
-      title: { en: 'Thorn Grove', de: 'Thorn Grove' },
+      title: { en: 'Thorn Grove', de: 'Dornenhain' },
       texts: [
         {
           if: { flag: 'grove.cleared' },
@@ -558,13 +558,13 @@ const STORY_2_BASE: Story = {
     {
       id: 'far-stone',
       at: 'far.stone',
-      title: { en: 'The Far Light', de: 'Das Far Light' },
+      title: { en: 'The Far Light', de: 'Das Ferne Licht' },
       texts: [
         {
           if: { flag: 'far.lit' },
           lines: {
             en: ['Go home, Warden. The road is lit.'],
-            de: linesOf('Geh heim, Warden. Die Straße ist hell.'),
+            de: linesOf('Geh heim, Burgwart. Die Straße ist hell.'),
           },
         },
         {
@@ -582,7 +582,7 @@ const STORY_2_BASE: Story = {
               'Under this crag the wardens kept a store.',
             ],
             de: linesOf(
-              'Das letzte Light der Straße. An den Hängen streift noch ein Rudel. Die Schale bleibt kalt, bis es fort ist. Unter diesem Felsen legten frühere Wardens einen Vorrat an.',
+              'Das letzte Licht der Straße. An den Hängen streift noch ein Rudel. Die Schale bleibt kalt, bis es fort ist. Unter diesem Felsen legten frühere Burgwarte einen Vorrat an.',
             ),
           },
         },
@@ -732,17 +732,17 @@ const STORY_2_BASE: Story = {
   book: {
     chapters: [
       { id: 1000, title: { en: 'Fernhold', de: 'Fernhold' } },
-      { id: 1001, title: { en: 'Meadow Light', de: 'Meadow Light' } },
+      { id: 1001, title: { en: 'Meadow Light', de: 'Wiesenlicht' } },
       { id: 1002, title: { en: 'Fire and iron', de: 'Feuer und Eisen' } },
-      { id: 1003, title: { en: 'Ridge Light', de: 'Ridge Light' } },
-      { id: 1004, title: { en: 'Thorn Grove', de: 'Thorn Grove' } },
-      { id: 1005, title: { en: 'The Far Light', de: 'Das Far Light' } },
+      { id: 1003, title: { en: 'Ridge Light', de: 'Gratlicht' } },
+      { id: 1004, title: { en: 'Thorn Grove', de: 'Dornenhain' } },
+      { id: 1005, title: { en: 'The Far Light', de: 'Das Ferne Licht' } },
     ],
     tasks: [
       flagTask(
         1000,
         1000,
-        { en: "Read the warden's ledger", de: 'Die Chronik des Warden lesen' },
+        { en: "Read the warden's ledger", de: 'Die Chronik des Burgwarts lesen' },
         'ledger.read',
         5,
       ),
@@ -794,14 +794,14 @@ const STORY_2_BASE: Story = {
       flagTask(
         1006,
         1001,
-        { en: 'Find the Meadow Light', de: 'Das Meadow Light finden' },
+        { en: 'Find the Meadow Light', de: 'Das Wiesenlicht finden' },
         'meadow.found',
         12,
       ),
       task(
         1007,
         1001,
-        { en: 'Hunt 3 Tufthops', de: '3 Tufthops jagen' },
+        { en: 'Hunt 3 Tufthops', de: '3 Flaumhopser jagen' },
         'hunt',
         SpeciesId.TUFTHOP,
         3,
@@ -810,7 +810,7 @@ const STORY_2_BASE: Story = {
       flagTask(
         1008,
         1001,
-        { en: "Mend the Light's stair", de: 'Treppe des Light reparieren' },
+        { en: "Mend the Light's stair", de: 'Treppe des Lichts reparieren' },
         'meadow.stair',
         14,
       ),
@@ -826,7 +826,7 @@ const STORY_2_BASE: Story = {
       flagTask(
         1010,
         1001,
-        { en: 'Kindle the Meadow Light', de: 'Das Meadow Light entzünden' },
+        { en: 'Kindle the Meadow Light', de: 'Das Wiesenlicht entzünden' },
         'meadow.lit',
         12,
       ),
@@ -901,7 +901,7 @@ const STORY_2_BASE: Story = {
       flagTask(
         1019,
         1003,
-        { en: 'Bridge the Cleft', de: 'Den Cleft überbrücken' },
+        { en: 'Bridge the Cleft', de: 'Die Kluft überbrücken' },
         'cleft.bridged',
         12,
       ),
@@ -917,7 +917,7 @@ const STORY_2_BASE: Story = {
       flagTask(
         1021,
         1003,
-        { en: 'Kindle the Ridge Light', de: 'Das Ridge Light entzünden' },
+        { en: 'Kindle the Ridge Light', de: 'Das Gratlicht entzünden' },
         'ridge.lit',
         12,
       ),
@@ -931,7 +931,7 @@ const STORY_2_BASE: Story = {
       task(
         1023,
         1004,
-        { en: 'Hunt 2 Bramblebucks', de: '2 Bramblebucks jagen' },
+        { en: 'Hunt 2 Bramblebucks', de: '2 Dornböcke jagen' },
         'hunt',
         SpeciesId.BRAMBLEBUCK,
         2,
@@ -956,7 +956,7 @@ const STORY_2_BASE: Story = {
       task(
         1026,
         1004,
-        { en: 'Clear the Thorn Grove', de: 'Den Thorn Grove räumen' },
+        { en: 'Clear the Thorn Grove', de: 'Den Dornenhain räumen' },
         'hunt',
         SpeciesId.SNARLSTUMP,
         2,
@@ -984,7 +984,7 @@ const STORY_2_BASE: Story = {
         ...task(
           1029,
           1005,
-          { en: 'Defeat a Cragkeeper', de: 'Einen Cragkeeper besiegen' },
+          { en: 'Defeat a Cragkeeper', de: 'Einen Felswächter besiegen' },
           'hunt',
           SpeciesId.CRAGKEEPER,
           1,
@@ -1005,7 +1005,7 @@ const STORY_2_BASE: Story = {
       task(
         1032,
         1005,
-        { en: 'Clear the Far Light road', de: 'Den Weg zum Far Light räumen' },
+        { en: 'Clear the Far Light road', de: 'Den Weg zum Fernen Licht räumen' },
         'hunt',
         SpeciesId.SNARLSTUMP,
         2,
@@ -1014,7 +1014,7 @@ const STORY_2_BASE: Story = {
       flagTask(
         1033,
         1005,
-        { en: 'Kindle the Far Light', de: 'Das Far Light entzünden' },
+        { en: 'Kindle the Far Light', de: 'Das Ferne Licht entzünden' },
         'far.lit',
         20,
       ),

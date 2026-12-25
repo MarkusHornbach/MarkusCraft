@@ -37,14 +37,15 @@ export type FrameLookup = (id: number, out: FrameSource) => boolean;
 /** The species' name, "Strong " before it at tier 2 of a hostile species. */
 const STRONG: HelpFn<[name: string]> = {
   en: (name) => `Strong ${name}`,
-  // Every hostile species is a masculine word in German (Language 1, section 5).
+  // Every hostile species is a masculine word in German (`docs/german-style.md`).
   de: (name) => `Starker ${name}`,
 };
 
 export function frameName(species: number, tier: number): string {
   const s = speciesById(species);
   if (!s) return tHelp({ en: 'Unknown creature', de: 'Unbekanntes Wesen' });
-  return s.hostile && tier === 2 ? tHelp(STRONG, s.name) : s.name;
+  const name = tHelp(s.label);
+  return s.hostile && tier === 2 ? tHelp(STRONG, name) : name;
 }
 
 /** Above `TARGET_TONE_MID` green, above `TARGET_TONE_LOW` yellow, else red. */

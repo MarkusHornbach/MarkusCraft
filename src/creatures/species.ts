@@ -23,6 +23,7 @@ import {
   SNARL_WALK_SPEED,
   TUFTHOP_HEALTH,
 } from '../game/config';
+import type { HelpText } from '../text/text';
 
 /**
  * When a camp of a species may hold creatures. One member in Phase 9 part A; a later one
@@ -60,6 +61,8 @@ export interface Species {
   /** Written into actions and messages: never renumbered or reused (`species.test.ts`). */
   id: number;
   name: string;
+  /** What a player reads: a name follows signs and help everywhere, as an item's does. */
+  label: HelpText;
   /** Collision box in blocks; the feet are at the box's bottom centre. */
   box: { width: number; height: number };
   gait: Gait;
@@ -101,6 +104,7 @@ export const SPECIES: readonly Species[] = [
   {
     id: SpeciesId.TUFTHOP,
     name: 'Tufthop',
+    label: { en: 'Tufthop', de: 'Flaumhopser' },
     box: { width: 0.6, height: 0.6 },
     gait: 'hop',
     walkSpeed: 1.6,
@@ -120,6 +124,7 @@ export const SPECIES: readonly Species[] = [
   {
     id: SpeciesId.BRAMBLEBUCK,
     name: 'Bramblebuck',
+    label: { en: 'Bramblebuck', de: 'Dornbock' },
     box: { width: 0.9, height: 1.5 },
     gait: 'walk',
     walkSpeed: 1.4,
@@ -141,6 +146,7 @@ export const SPECIES: readonly Species[] = [
     // the flee values are 0; the camp's tier decides its real health and fight values.
     id: SpeciesId.SNARLSTUMP,
     name: 'Snarlstump',
+    label: { en: 'Snarlstump', de: 'Knurrstumpf' },
     box: { width: 0.8, height: 1.1 },
     gait: 'walk',
     walkSpeed: SNARL_WALK_SPEED,
@@ -162,6 +168,7 @@ export const SPECIES: readonly Species[] = [
     // it. Too big for the one-block spiral, so it never leaves its chamber.
     id: SpeciesId.CRAGKEEPER,
     name: 'Cragkeeper',
+    label: { en: 'Cragkeeper', de: 'Felswächter' },
     box: { width: CRAG_WIDTH, height: CRAG_HEIGHT },
     gait: 'walk',
     walkSpeed: CRAG_WALK_SPEED,
@@ -183,6 +190,7 @@ export const SPECIES: readonly Species[] = [
     // behaviour is `DarkPack`'s, not the hostile brain's.
     id: SpeciesId.MURKLING,
     name: 'Murkling',
+    label: { en: 'Murkling', de: 'Finsterling' },
     box: { width: MURKLING_WIDTH, height: MURKLING_HEIGHT },
     gait: 'walk',
     walkSpeed: MURKLING_PROWL_SPEED,

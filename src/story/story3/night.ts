@@ -22,7 +22,7 @@ export const NIGHT_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'It gets dark. Something small is moving near your home.',
-      de: 'Es wird dunkel. Bei deinem Zuhause bewegt sich etwas Kleines.',
+      de: 'Es wird dunkel. Bei deinem Haus bewegt sich etwas Kleines.',
     },
   },
 ];
@@ -54,14 +54,14 @@ export const NIGHT_EVENTS: readonly SignVariant[] = [
     if: { flag: HOME_SLEPT },
     lines: lines({
       en: 'I counted small feet all night. None of them stayed in your light. Merrin lit her lamps like that, every evening, for years. Then she took my key and went away. Now you have it. You have a roof, too. So had she.',
-      de: 'Die ganze Nacht habe ich kleine Füße gezählt. Keiner blieb in deinem Licht. So zündete Merrin ihre Lampen an. Das tat sie jeden Abend, viele Jahre lang. Dann nahm sie meinen Schlüssel und ging fort. Jetzt hast du ihn. Du hast auch ein Dach. Das hatte sie auch.',
+      de: 'Die ganze Nacht habe ich kleine Füße gezählt. In deinem Licht ist keiner stehen geblieben. Auch Merrin hat jeden Abend ihre Lampen angezündet, jahrelang. Dann nahm sie meinen Schlüssel und ging fort. Jetzt hast du ihn. Und du hast ein Dach. Das hatte sie auch.',
     }),
   },
   {
     if: { flag: HOME_HAUNTED },
     lines: lines({
       en: 'Small feet run over your house stones tonight. They came through my back door. I cannot shut it, and I cannot call them. They stand where it is dark.',
-      de: 'Kleine Füße laufen heute Nacht über die Steine deines Hauses. Sie kamen durch meine Hintertür. Ich kann sie nicht schließen, und rufen kann ich sie auch nicht. Sie stehen dort, wo es dunkel ist.',
+      de: 'Heute Nacht laufen kleine Füße über die Steine deines Hauses. Sie sind durch meine Hintertür gekommen. Die Tür kann ich nicht schließen, und rufen kann ich die Kleinen auch nicht. Sie stehen dort, wo es dunkel ist.',
     }),
   },
 ];
