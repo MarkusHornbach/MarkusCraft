@@ -48,8 +48,14 @@ Camps are planned per region.
   it('finds a changed word', () => {
     const now = OLD.replace('24 blocks', '32 blocks');
     expect(missingUnits(OLD, [now])).toEqual([
-      'the inner ring sleeps; the outer ring wakes at 24 blocks.',
+      '**Rings:** the inner ring sleeps; the outer ring wakes at 24 blocks.',
     ]);
+  });
+
+  it('keeps a label and its rule together, so swapped rules are found', () => {
+    const old = '- **Host:** always saves.\n- **Guest:** never saves.';
+    const now = '- **Host:** never saves.\n- **Guest:** always saves.';
+    expect(missingUnits(old, [now])).toHaveLength(2);
   });
 
   it('finds a dropped table row', () => {

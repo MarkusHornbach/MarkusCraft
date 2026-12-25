@@ -19,7 +19,7 @@ label `chain`, says `running`), start no part of its plan here.
 | `message_coordinator` | a thread of a project                  | the same file, section 3; you cannot start threads: the coordinator does          |
 | neither               | a normal cloud session, or a local one | `.claude/skills/implement-plan/chain.md` alone, with `create_session` per package |
 
-In a project thread there is no `AskUserQuestion`: every question of this file is a decision card
+In a project (thread or coordinator) there is no `AskUserQuestion`: every question of this file is a decision card
 (`request_decision`), one at a time. For **one part** in a project the answer "New session" means a new
 thread: ask the coordinator to start it (`message_coordinator`) instead of step 4's `create_session`,
 with step 4's template as its prompt.

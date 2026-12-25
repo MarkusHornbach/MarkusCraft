@@ -20,27 +20,32 @@ a project. It holds in a **project thread** (`message_coordinator` is there) and
 | Case                                      | What happens                                                                                                                                                                                                                                                                 |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Normal end**                            | The thread merges, writes the issue, reports "merged" and watches the hand-over (3.6). The coordinator starts the next thread; no package waits: it tells the owner that the chain is finished.                                                                              |
-| **A thread stopped** (definition: 2.3)    | The coordinator sends it one message. No answer after 20 minutes: interrupt, archive, one new thread with the replacement prompt (2.4).                                                                                                                                      |
-| **The same package stops again**          | The replacement gets one message too. No answer after 20 minutes: no third thread and no archiving; the coordinator asks the owner one question (2.4).                                                                                                                       |
-| **Usage limit**                           | Nobody is replaced while it is in force and for 30 minutes after its reset (2.3). The thread's hourly task brings it back (3.2), the coordinator's next check does the rest.                                                                                                 |
+| **A thread stopped** (definition: 2.3)    | The coordinator sends it one message. No answer and still not working after 20 minutes: interrupt, archive, one new thread with the replacement prompt (2.4).                                                                                                                |
+| **The same package stops again**          | The replacement gets one message too. No answer after 20 minutes: no third thread and no archiving; the coordinator asks the owner one question; what follows each answer is in 2.4.                                                                                         |
+| **Usage limit**                           | Nobody is replaced while it is in force and for 30 minutes after its reset (2.3). The thread's hourly task brings it back (3.2); its reports wake a coordinator whose own timer was lost.                                                                                    |
 | **Approval prompt**                       | A thread that waits for an approval or an answer is not stopped. The coordinator tells the owner once, with the thread's link, and does nothing else (2.3).                                                                                                                  |
-| **The coordinator is lost**               | The running thread goes on by itself. After its merge nobody claims the next row: it messages the coordinator once more, then the owner (3.6). The owner writes "resume the chain" (2.6).                                                                                    |
-| **A thread is lost after its merge**      | The coordinator finds it stopped and replaces it as above. The replacement builds nothing: it finishes the row, reports "merged" and watches the hand-over (3.1, point 4). So the next package still gets a fresh thread with its own model.                                 |
+| **The coordinator is lost**               | The running thread goes on by itself. After its merge nobody claims the next row: it messages the coordinator once more, then the owner (3.6). The owner writes "resume the chain", and the coordinator starts the next package (2.6).                                       |
+| **A thread is lost after its merge**      | The coordinator finds it stopped and replaces it as above. The replacement builds nothing: it finishes the row, creates its own hourly task, reports "merged" and watches the hand-over (3.1, point 4). So the next package still gets a fresh thread with its own model.    |
 | **A replaced thread left a pull request** | The replacement goes on with it: same branch, number into the row if it is missing, subscribe, settle what is open, merge. Never a second pull request (3.1, point 4). If it is merged already, this is the case above; closed without a merge by a person: a stop (rule 3). |
 
 ## 2. The coordinator
 
-1. **Start of a package:** one `start_thread` with the title `<Plan> <package>`, the package's model
-   and the prompt of section 4. Let the owner's start message go along, as a message of theirs and
-   not only in your words: it is what allows the thread to push and to merge. **The model** comes from
-   the first source that has it: the last report "claimed" or "merged" of a package thread; the
-   owner's start message; else **opus**. Never two package threads at a time.
+**The current thread** is the newest package thread of the chain (`list_threads`, `created_at`). Every
+rule below is about this one only. An older one has been followed by another and is finished: never
+write to it, archive it or replace it.
+
+1. **Start of a package:** one `start_thread` with the title `<Plan> <package>` (a replacement:
+   `<Plan> <package>, replacement`), the package's model and the prompt of section 4. **The owner's start
+   message always goes along,** also with a replacement or a resume, as a message of theirs and not only
+   in your words: it is what allows the thread to push and to merge. **The model** comes from the first
+   source that has it: the last report "claimed" or "merged" of a package thread; the owner's start
+   message; else **opus**. Only one thread builds at a time: start the next one only after "merged".
 2. **The timer:** after every start and every check set one `send_later` for 60 minutes. A thread's
    message wakes you anyway.
-3. **A check** looks at the package's thread with `list_threads` and `get_session` (an id
-   `cse_<x>` in the list is `session_<x>` there). **Stopped** is a thread whose state is `failed` or
-   `stopped`, or that is not working and whose last event (`last_activity_at`, `list_events`) is
-   older than 90 minutes. It is **not** stopped
+3. **A check** looks at the current thread with `list_threads` and `get_session` (an id `cse_<x>` in
+   the list is `session_<x>` there). Its last report was "merged": do 2.5 if that was not done yet.
+   Otherwise **stopped** is a thread whose state is `failed` or `stopped`, or that is not working and
+   whose last event (`last_activity_at`, `list_events`) is older than 90 minutes. It is **not** stopped
    - while a usage limit is in force or within 30 minutes after its reset
      (`external_metadata.rate_limit_info`: its `status` says that requests are refused, `resetsAt`
      is the time in Unix seconds; `allowed`, with or without a warning, is no limit);
@@ -53,19 +58,26 @@ a project. It holds in a **project thread** (`message_coordinator` is there) and
    again and again without a new commit or result: ask the owner; do not archive it.
 
 4. **A stopped thread:** send it one message that asks for an answer, and set a `send_later` for 20
-   minutes. It answers: go on as before. No answer: `interrupt_session`, `archive_session`, look with
-   `get_session` that it is archived, then start one thread with the prompt of section 4 and the
-   replacement line. **One replacement per package.** If the replacement stops and does not answer
-   either: start nothing, archive nothing, ask the owner one question ("Package <x> stopped twice.
-   Try a third time, or stop the chain?").
-5. **Reports.** "Claimed", "pull request open": note them, nothing to do. "Merged": start the thread of
-   the package it names as next; if it names none, tell the owner that the chain is finished. "Stopped":
-   start nothing; the thread has asked the owner (3.7). A report that arrives twice starts nothing
-   twice: look with `list_threads` first.
-6. **"Resume the chain"** (the owner, also to a coordinator that knows nothing): look with
-   `list_threads` whether a package thread is alive. Alive: one message to it with the owner's answer.
-   Not alive: archive it as in 2.4 and start one thread with the prompt of section 4 and the resume
-   line. The model as in 2.1; unknown: opus.
+   minutes. Then look again. It answered, or it works: go on as before. Neither:
+   `interrupt_session`, `archive_session`, look with `get_session` that it is archived, then start one
+   thread with the prompt of section 4 and the replacement line. **One replacement per package** (its
+   title shows that there was one). If the replacement stops, it gets one message too; if it neither
+   answers nor works after 20 minutes: start nothing, archive nothing, ask the owner one question:
+   "Package <x> stopped twice. Try a third time, or stop the chain?" A third time: archive the
+   replacement and start one more thread in the same way. Stop the chain: start nothing; the issue keeps
+   its state until a thread resumes the chain.
+5. **Reports.** "Claimed", "pull request open": nothing to do. "Merged": start the thread of the
+   package it names as next; if it names none, tell the owner that the chain is finished. A report
+   that arrives twice starts nothing twice: look first whether a newer package thread exists.
+   "Stopped": start nothing; the thread has asked the owner (3.7). "Answer for <package>" (3.7): start
+   that package's thread with the resume line and the answer.
+6. **"Resume the chain"** (the owner, also to a coordinator that knows nothing): look at the current
+   thread.
+   - Its last report was "merged": the next package was never started. Start it (2.5).
+   - It reported "stopped", or it works: one message to it with the owner's answer.
+   - It is stopped (2.3), or it does not react to that message (2.4): archive it and start one thread
+     with the prompt of section 4 and the resume line.
+   - There is none: start one with the resume line. The model as in 2.1.
 
 ## 3. A package thread
 
@@ -74,9 +86,9 @@ a project. It holds in a **project thread** (`message_coordinator` is there) and
 1. `git fetch origin`; read `CLAUDE.md`, `chain.md`, this file and the issue.
 2. **Your package is the first row that is neither `merged` nor `not needed`.** Then `chain.md`, section
    3, with these differences:
-   - **State `running`:** claim the row as described there. No package of another thread is taken:
-     if the row names another session, end, except for point 4. A row `stopped`: end, except for
-     point 5.
+   - **State `running`:** claim the row as described there. A row that names another session, or
+     that is `stopped`: end, except for points 4 and 5. (`not needed` is a row state too: a package
+     that turned out to have nothing to do.)
    - **The first package of a chain** finds `no chain` or `finished`. If the owner's start message
      names this plan: check `chain.md`, section 1, points 1 and 2 (a missing or unclear table is a
      stop, not a question), write the issue's table from the plan if it is not there, state
@@ -88,30 +100,39 @@ a project. It holds in a **project thread** (`message_coordinator` is there) and
 4. **You replace a session** (your prompt names it). `get_session` must show it archived; if not, end
    and tell the coordinator. Delete its hourly task (`list_triggers`: the one whose
    `persistent_session_id` is that session). Then find the row that names it:
-   - **Not merged** (row and GitHub): write your id into the row, check out **the row's branch** and go
-     on after its last pushed commit. Read `git log origin/main..` and the issue's "Now" first: a step
-     that is committed is not repeated. An open pull request of that branch is yours now.
-   - **Merged on GitHub:** build nothing. Bring the row up to date as in 3.5, report "merged" with the
-     next package, and watch the hand-over (3.6).
+   - **Not merged** (row and GitHub): write your id into the row, check out **the row's branch** and
+     go on after its last pushed commit. Read `git log origin/main..` and the issue's "Now" first: a
+     step that is committed is not repeated. An open pull request of that branch is yours now: write
+     its number into the row if it is missing, subscribe to it, settle what is open and merge it.
+     Never open a second one. A person closed it without a merge: stop (`chain.md`, section 8, rule
+     3).
+   - **Merged on GitHub:** build nothing. Create your hourly task (3.2), bring the row up to date as
+     in 3.5, report "merged" with the next package, and watch the hand-over (3.6).
    - **No row names it** (it died before its claim): claim the first open row as in point 2.
 5. **You resume the chain** (your prompt says so): do `chain.md`, section 2, points 1 to 4 yourself,
-   but instead of creating a session claim the row. An archived session's task is deleted as in
-   point 4.
+   but instead of creating a session claim the row, also one that names another session. That
+   session must be archived: if it is not and works, end and tell the coordinator; if it does not
+   work, archive it. Delete its task as in point 4.
 
 ### 3.2 Wake yourself
 
-Right after the claim create an hourly scheduled task for yourself: `create_trigger` with
-`cron_expression` `0 * * * *`, `initiation` `own_followup`, no `persistent_session_id`, and the prompt
-"Go on with package <x> of <plan>. If it is merged: check the hand-over (project-chain.md, 3.6)." It
-brings you back after a usage limit or a lost wake-up, also without a coordinator. It stays until the
-next row is claimed, or the chain is finished or stopped; only then delete it (`delete_trigger`). A
-firing that finds you in the middle of something changes nothing: go on.
+Right after the claim (or after taking over a merged row, 3.1, point 4) create an hourly scheduled
+task for yourself: `create_trigger` with `cron_expression` `0 * * * *`, `initiation` `own_followup`,
+no `persistent_session_id`, and the prompt "Go on with package <x> of <plan>. If it is merged: check
+the hand-over (project-chain.md, 3.6)." It brings you back after a usage limit or a lost wake-up,
+also without a coordinator. It stays until the next row is claimed, or the chain is finished or
+stopped; only then delete it (`delete_trigger`). A firing that finds you in the middle of something
+changes nothing: go on.
 
 ### 3.3 Work
 
 - **Commit and push every step,** then write step and time into the issue ("Now", "Last update"). What
   is not pushed is lost when the sandbox goes or you are replaced.
 - **No question to the owner** while you build. A case that needs one is a stop (3.7).
+- **The coordinator asks whether you are there:** answer first, in one line (`message_coordinator`),
+  then go on. Without an answer it replaces you.
+- **A fix or revert pull request** (`chain.md`, sections 3, 6 and 8) needs a branch of its own. Only
+  if the owner's start message allows it; otherwise such a case is a stop.
 - **The review** (`chain.md`, section 5) works the same with `Agent`. If `SendMessage` is not there, a
   new reviewer gets the new diff.
 
@@ -130,9 +151,10 @@ firing that finds you in the middle of something changes nothing: go on.
 ### 3.5 After the merge
 
 Instead of `chain.md`, section 6, points 2 to 5: in one edit set your row to `merged` with the pull
-request, the next row to `handed over` with the session cell "–", "Now" to "package <y> is being
-handed over", and "Last update". Report "merged" (below). Create no session. **The last package**
-does the paragraph "The last package" there: nightly, state `finished`, then the report.
+request, the next row to `handed over` with the session cell "–" (only if it is still `waiting`),
+"Now" to "package <y> is being handed over", and "Last update". Report "merged" (below). Create no
+session. **The last package** does the paragraph "The last package" there: nightly, state
+`finished`, then the report.
 
 **Four reports** go to the coordinator (`message_coordinator`, at most 1 700 characters): claimed, pull
 request open, merged, stopped. The first line says which. "Claimed" and "merged" repeat **the list
@@ -159,23 +181,32 @@ hourly task.
 
 ### 3.7 Stop
 
-By the rules of `chain.md`, section 8: push, write the report, row and state `stopped` with the reason
-and one question. Then delete the hourly task, report "stopped", and put the question to the owner as
-a decision card (`request_decision`; for an open question a message). **The answer comes to you:** if
-the stopped row is your own, write question and answer into the issue, set state and row back to
-`running`, create the hourly task again, report "claimed", and go on. If it is another package's row
-(rule 2), give the answer to the coordinator, which starts a thread with the resume line.
+By the rules of `chain.md`, section 8: push, write the report, row and state `stopped` with the
+reason and one question. Then delete the hourly task, report "stopped", and put the question to the
+owner as a decision card (`request_decision`; for an open question a message). **The answer comes to
+you:** if the stopped row is your own, write question and answer into the issue, set state and row
+back to `running`, create the hourly task again, report "claimed", and go on. If it is another
+package's row (rule 2), send it to the coordinator with the owner's message attached; the first line
+is "Answer for <package>:". It starts that package's thread.
 
-## 4. The prompt of a package thread
+## 4. The prompts
 
-One text for every package; the thread finds the rest in the issue.
+**The owner's start message** names the plan, the packages with their models, and what is allowed. A
+plan gives its own text; this is the pattern:
 
 ```text
-You are a package thread of the chain of <plan file>. Read
-.claude/skills/implement-plan/project-chain.md on the latest main and follow its section 3. Build the
-next waiting package of the issue "Chain status" (label chain), that one only. The owner's start
-message in the project chat says what you may do: push to the row's branch, dispatch workflows,
-squash-merge your own pull request under chain.md, section 4. What it does not allow, do not do.
+Start the chain of <plan file>. Packages in this order, with their models: <package> <model>, …
+One after the other, never in parallel. You may nudge a stopped package thread, then stop and archive it
+and replace it once; the second time ask me. Package threads may push to the branch their row in "Chain
+status" names, dispatch workflows, and squash-merge their own pull request when the conditions of
+chain.md, section 4 are met. For a fix or a revert that chain.md asks for, they may also push a branch
+claude/<plan>-fix-<topic> and squash-merge its pull request under the same conditions.
+```
+
+**The prompt of a package thread,** one text for every package; the thread finds the rest in the issue:
+
+```text
+You are a package thread of the chain of <plan file>. Read .claude/skills/implement-plan/project-chain.md on the latest main and follow its section 3. Build the next waiting package of the issue "Chain status" (label chain), that one only. The owner's start message (project chat) says what you may do. What it does not allow, do not do.
 ```
 
 - **Replacement**, one more line: `You replace session <id>, which is archived.`
@@ -183,18 +214,18 @@ squash-merge your own pull request under chain.md, section 4. What it does not a
 
 ## 5. The text for the project instructions
 
-The owner pastes it below the existing instructions (Project settings, General). It is this file's
-section 2 in short, for a coordinator that remembers nothing; at most 2 500 characters. Changing a
-rule of section 2 means changing it here, and asking the owner to paste it again.
+The owner pastes it below the existing instructions (Project settings, General). It is section 2 in
+short, for a coordinator that remembers nothing; at most 2 500 characters. Changing a rule of section 2
+means changing it here, and asking the owner to paste it again.
 
 ```text
 CHAIN OF PACKAGES (master: .claude/skills/implement-plan/project-chain.md)
-The coordinator (main conversation) only starts, watches and replaces package threads and writes to the owner. It builds nothing; the threads keep the issue "Chain status". One package thread at a time. Act only after the owner's "Start the chain of <plan>" or "resume the chain".
-1. Start: one start_thread, title "<plan> <package>", the package's model, PROMPT, and the owner's start message attached. Model: from the last report "claimed"/"merged", else the owner's start message, else opus.
+The coordinator (main conversation) only starts, watches and replaces package threads and writes to the owner. It builds nothing; the threads keep the issue "Chain status". Begin only after the owner's "Start the chain of <plan>" or "resume the chain". CURRENT = the newest package thread; never touch older ones.
+1. Start: one start_thread, title "<plan> <package>", the package's model, PROMPT, always with the owner's start message attached. Model: last report "claimed"/"merged", else the start message, else opus.
 2. After every start and check: one send_later, 60 minutes.
-3. Check (list_threads, get_session): STOPPED = state failed/stopped, or not working and last event older than 90 minutes. Not stopped: usage limit in force or reset less than 30 minutes ago (rate_limit_info); waiting for an approval or answer (tell the owner once); reported "stopped" itself. Never replace a working thread for its age: after 6 hours without a report read list_events. Progress: leave it 6 more hours. Same steps in a loop: ask the owner, do not archive.
-4. Stopped: one message asking for an answer, send_later 20 minutes. No answer: interrupt_session, archive_session, then one new thread with PROMPT + "You replace session <id>, which is archived." Only one replacement per package; if that one stops and does not answer: start and archive nothing, ask the owner one question.
-5. Report "merged": start the package it names as next (check list_threads: never twice); none: tell the owner the chain is finished. Report "stopped": start nothing, the thread asks the owner.
-6. "resume the chain": package thread alive: pass the answer on. Else archive it and start one with PROMPT + "Resume the chain. The owner's answer: <answer>."
-PROMPT: You are a package thread of the chain of <plan file>. Read .claude/skills/implement-plan/project-chain.md on the latest main and follow its section 3. Build the next waiting package of the issue "Chain status" (label chain), that one only. The owner's start message in the project chat says what you may do. What it does not allow, do not do.
+3. Check CURRENT (list_threads, get_session). STOPPED = state failed/stopped, or not working and last event older than 90 minutes. Not stopped: usage limit in force or reset under 30 minutes ago (rate_limit_info); waiting for approval or answer (tell the owner once); reported "merged" or "stopped". Never replace a working thread for its age: after 6 hours without a report read list_events; progress: wait 6 more; a loop: ask the owner.
+4. STOPPED: one message asking for an answer; look again after 20 minutes (send_later). Neither answer nor work: interrupt_session, archive_session, check it is archived, start one thread titled "<plan> <package>, replacement" with PROMPT + "You replace session <id>, which is archived." If a replacement stops too: start and archive nothing, ask the owner.
+5. Report "merged": start the next package unless a newer thread exists; none left: tell the owner. "Stopped": wait, the thread asks the owner. "Answer for <package>": start it with the resume line.
+6. "resume the chain": CURRENT reported "merged": start the next package. It works or reported "stopped": pass the answer on. Else archive it, start one with PROMPT + "Resume the chain. The owner's answer: <answer>."
+PROMPT: You are a package thread of the chain of <plan file>. Read .claude/skills/implement-plan/project-chain.md on the latest main and follow its section 3. Build the next waiting package of the issue "Chain status" (label chain), that one only. The owner's start message (project chat) says what you may do. What it does not allow, do not do.
 ```

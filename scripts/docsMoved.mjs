@@ -2,7 +2,8 @@
 // word for word in no rule file any more, so that a rule cannot get lost when text moves.
 // Usage: node scripts/docsMoved.mjs <base> <file>…   (e.g. origin/main src/net/CLAUDE.md)
 // Searched: every CLAUDE.md and the files in docs/ that a CLAUDE.md names, except the reports
-// (a report lists the missing sentences, and would hide them).
+// (a report lists the missing sentences, and would hide them). It compares words, not places: a row
+// under another table header or a sentence under another heading counts as found.
 // @ts-check
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -10,8 +11,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findClaudeFiles, findPathRefs } from './ci/docsBudget.mjs';
 
-/** A sentence ends at `.`, `!`, `?` or `:` (closing marks included) before white space. */
-const SENTENCE_END = /(?<=[.!?:][)*_"”`]*)\s+/;
+/**
+ * A sentence ends at `.`, `!` or `?` (closing marks included) before white space; not at `:`,
+ * because a label belongs to its rule (`**Guest:** never saves.`).
+ */
+const SENTENCE_END = /(?<=[.!?][)*_"”`]*)\s+/;
 
 /** A sentence does not end after these. */
 const ABBREVIATION = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|approx|z\.B|No)\.$/;
