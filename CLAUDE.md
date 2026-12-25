@@ -23,8 +23,7 @@ phases, each planned with the owner, then implemented autonomously ("Status").
 4. **Commit frequently.** Commit after every completed plan step at the latest, and more
    often for larger steps. Every commit must pass `npm run check`. Push after each step.
    After each plan step also run `npm run build`; before a push to a branch with an open PR run
-   `npm run affected` once (section "CI", the local rule).
-   Write messages as `<area>: <what changed>` (e.g. `world: add tree generation`).
+   `npm run affected` once. Write messages as `<area>: <what changed>` (e.g. `world: add tree generation`).
 5. **One branch + one PR per phase or phase part.** A phase plan may divide the phase into
    parts (A, B, …) that are implemented in separate sessions; otherwise the whole phase is
    one part. All work of a part goes onto a single branch: the branch assigned to the cloud
@@ -80,56 +79,39 @@ to do when that version changes: `docs/testing.md`, "Playwright in cloud session
 - `e2e/` (Playwright, `e2e/screenshots/`), `scripts/` (dev tools), `scripts/ci/` (CI
   logic), `docs/`, `.github/workflows/`
 
-Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`); the passes
-(ordinary, `*.solo.test.ts`, `*.slow.test.ts`; `*.perf.test.ts` only in `test:perf`), counters,
-brakes and what may enter the gate: `docs/test-tiers.md`.
+Unit tests live next to the code as `*.test.ts` (in `src/` and `scripts/ci/`); the passes (solo, slow,
+perf), counters, brakes and what may enter the gate: `docs/test-tiers.md`.
 
 ## Architecture invariants
 
-- **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/`, `scenarios/`, `story/`, `combat/` and `text/` must not import `three` or `peerjs`, touch the DOM or use
-  `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
-  `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
-  covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
-  `creatureTexture.ts`.
-  The core may import `game/config.ts`. `input/TouchTracker.ts`, `input/padMapping.ts`,
-  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts`, `game/storageConfig.ts`, `game/deviceId.ts`, `game/piLock.ts`, `game/saveProblem.ts` and
-  `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in Node, in the
-  coverage scope) although they live in the shell.
+- **Pure core, thin shell.** The directories listed as pure under "Project structure" must not import
+  `three` or `peerjs`, touch the DOM or use `Math.random` / `Date.now` (enforced by ESLint rules); they
+  are tested in Node and may import `game/config.ts`. Only `render/`, `ui/`, `input/` and `game/` may
+  use Three.js and browser APIs. Some files in there follow the same discipline: before changing one in
+  `render/textures/`, `input/` or `game/`, or adding a pure one: `docs/architecture.md`, "Pure files in
+  the shell".
 - **One pipeline for changes (action layer).** `Game` and the UI never change blocks, the
-  selected slot or the inventory themselves. They build a plain action
-  (`{ kind, ... }`, JSON-safe) and call `session.submit(action)`; the world and the screen
-  change when the session's listener reports back (`onBlocks`, `onPlayer`, `onResult`).
-  Never read a result from `submit`'s return: a later session may answer asynchronously.
+  selected slot or the inventory themselves: they build a plain action, call `session.submit(action)`,
+  and the session's listener reports back. Never read a result from `submit`'s return.
   `applyAction` is pure and never mutates its inputs; `PlayerRecord`s are immutable. Slots
   in actions and records count from 0; keys, HUD and `getState().selectedSlot` from 1.
-  `src/actions/pipeline.test.ts` guards it; the actions and their refusal reasons:
-  `src/actions/CLAUDE.md`.
+  Before changing how something changes: `src/actions/CLAUDE.md`.
 - **Stable ids.** Block ids, item ids and recipe ids are written into save files or
-  actions. The tables are append-only: never renumber or reuse an id. `blocks.test.ts`,
-  `items.test.ts` and `recipes.test.ts` pin them. Every placeable block is an item with the block's id; items that are no blocks
-  start at 256 (`Item.COAL`). An unknown stored item id still loads and shows as "Unknown
-  item"; a newer build must never make a world "damaged". Block state kinds (the chest's)
-  belong to the save format: a new kind needs a new format version.
-- **Generator version.** Every world stores its generator (`GENERATOR_VERSION`, now 4: caves
-  and loot chests, with world options; 5 is a story world: a frozen base plus the story's
-  overlay, `src/story/CLAUDE.md`); old versions, their checksums and generator 4's loot
-  tables never change: `src/world/generation/CLAUDE.md`.
+  actions. The tables are append-only: never renumber or reuse an id (tests pin them). A newer build
+  must never make a world "damaged". Before adding a block or an item: `src/items/CLAUDE.md`; a block
+  state kind needs a new save format version: `src/save/CLAUDE.md`.
+- **Generator version.** Every world stores its generator (`GENERATOR_VERSION`, now 4; 5 is a story
+  world); old versions, their checksums and generator 4's loot tables never change:
+  `src/world/generation/CLAUDE.md`; story worlds: `src/story/CLAUDE.md`.
 - **Saving.** One `WorldMeta` record plus one record per edited chunk (`SAVE_FORMAT_VERSION`,
-  now 10, with the task book, the tracked task, block states (chests), the book version,
-  health, the world's story and flags);
-  decoding never throws, a format change needs a migration: `src/save/CLAUDE.md`. Block
+  now 10); decoding never throws, a format change needs a migration: `src/save/CLAUDE.md`. Block
   state: `src/world/CLAUDE.md`.
-- **Light.** Sky and block light per cell (0–15) are a pure function of the blocks, never
-  saved. **The invariant:** after any edits, loads and unloads the
-  stored light of every lit chunk equals what the slow reference (`lightCheck.ts`) works
-  out from the blocks. `World.verifyLight()` counts the cells that differ; tests of
-  anything that touches blocks or chunks end with it being 0. If fast code and reference
-  disagree, the reference decides. Stored light is written only by `World.light`,
-  `World.setBlock` and `World.unlight`. Details: `src/world/CLAUDE.md`.
-- **Determinism.** No `Math.random()` and no `Date.now()` in `world/`, `player/`, `util/`
-  or texture generation. Randomness comes from the seeded RNG; time comes in as a parameter.
-  The same seed must always produce the same world and the same textures.
+- **Light** is a pure function of the blocks, never saved. **The invariant:** after any edits, loads and unloads the
+  stored light of every lit chunk equals the slow reference's; tests of anything that touches blocks
+  or chunks end with `World.verifyLight()` being 0. Stored light is written only by `World.light`,
+  `World.setBlock` and `World.unlight`. Before changing it: `src/world/CLAUDE.md`, "Light".
+- **Determinism.** Randomness comes from the seeded RNG; time comes in as a parameter, in texture
+  generation too. The same seed must always produce the same world and the same textures.
 - **Fixed timestep.** Simulation runs at 60 Hz with an accumulator; rendering interpolates.
 - **Coordinates.** Y is up. Block `(x, y, z)` occupies `[x, x+1) × [y, y+1) × [z, z+1)`.
   Chunk coordinates are `floor(x / 16)`, `floor(z / 16)`. One unit = one block.
@@ -146,52 +128,44 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 
 ## Where the rules are
 
-Before changing an area, read its file (it lists the area's files) and the "Decisions and
-deviations" of the reports whose status row names it:
+Before changing an area, read its file (it lists the area's files and names the detail files in
+`docs/`) and the "Decisions and deviations" of the reports whose status row names it ("Status"):
 
 - `src/world/CLAUDE.md`: chunks, light, meshing, block flags
-- `src/world/generation/CLAUDE.md`: generators 1–3, caves, mine shafts, checksums, spawn
-- `src/actions/CLAUDE.md`: actions, refusal reasons, game modes; chest actions: `docs/action-details.md`
+- `src/world/generation/CLAUDE.md`: generators, caves, mine shafts, checksums, spawn
+- `src/actions/CLAUDE.md`: actions, refusal reasons, chests, game modes
 - `src/items/CLAUDE.md`: items, tools, gating, recipes
-- `src/progress/CLAUDE.md`: task book, XP, levels, recipe unlocks, the progress step
-- `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`; loot, radar,
-  dark breaks: `docs/bot-details.md`
-- `src/radar/CLAUDE.md`: the radar, its scan and draw rules, the Map tab
-- `src/radar/layers/CLAUDE.md`: map layers, reveal rules, toggles, zoom, overlap, `mapView`
-- `src/creatures/CLAUDE.md`: species, camps, rings, creature physics and sim, the figure
-- `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death, the hearts, `health=`
-- `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
-- `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam, strikes, chapter 7, fights
-- `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
-- `src/combat/CLAUDE.md`: melee per item, buffer and arc, camp aggro, fight policy, duels, arena,
-  target frame, numbers
-- `docs/camp-details.md`: the respawn point, `rest`, the night skip (Camp 1)
-- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors; lab worlds, `lab=`, dev tools:
-  `docs/lab-details.md`
-- `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; generator 5 and the story
-  bot: `docs/story-internals.md`
-- `docs/design/`: story design: `docs/design/guide.md` (read before any storybook), `docs/design/catalogue.md`
-  (what exists; tables by `scripts/designTables.ts`), gaps, the review sheet, the calibration
-- `src/story/story3/CLAUDE.md`: Story 3 (Trial 1): its modules, orientation, texts;
-  `docs/trial-details.md`: closed grounds, fight rules, body rules, yard duels, the Murkling
-- `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
-- `docs/language-details.md`: `src/text/`, the two groups, `Shown`, `lang=`, `help=`, German words, the German walk
+- `src/progress/CLAUDE.md`: task book, XP, levels, recipe unlocks
+- `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`
+- `src/radar/CLAUDE.md`: the radar, the Map tab; `src/radar/layers/CLAUDE.md`: map layers
+- `src/creatures/CLAUDE.md`: species, camps, creature physics and sim, the figure
+- `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death; `docs/camp-details.md`: the
+  respawn point, `rest`, the night skip
+- `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`
+- `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam
+- `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge
+- `src/combat/CLAUDE.md`: melee, camp aggro, fight policy, duels, target frame, numbers;
+  `docs/trial-details.md`: closed grounds, yard duels
+- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, `lab=`
+- `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; `src/story/story3/CLAUDE.md`:
+  Story 3; `src/story/templates/CLAUDE.md`: templates, layouts, protection, story camps
+- `docs/design/`: story design; before any storybook: `docs/design/guide.md`, `docs/design/catalogue.md`
+- `docs/language-details.md`: `src/text/`, `lang=`, `help=`, the German walk
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
-- `server/CLAUDE.md`, `docs/storage-details.md`: the Pi storage server, protocol, lock, Pi side
+- `server/CLAUDE.md`, `docs/storage-details.md`: the Pi storage server, protocol, lock
 - `src/bench/CLAUDE.md`: the performance test, `perf-run` results
 - `src/render/CLAUDE.md`: light on screen, textures, the figure
 - `src/player/CLAUDE.md`: looks, figure motion, physics
 - `src/ui/CLAUDE.md`: inventory, recipe list, "Your player"
 - `src/game/CLAUDE.md`: screens, multiplayer configuration, identity
-- `e2e/CLAUDE.md`: writing browser specs
-- `docs/test-tiers.md`: test tiers (gate, nightly), the gate, the selection, quarantine, no second try, passes
+- `e2e/CLAUDE.md`: writing browser specs; `docs/testing.md`: test API, URL parameters, references
+- `docs/test-tiers.md`: gate, nightly, selection, quarantine, unit passes
 - `docs/packages.md`: cutting a plan into packages; `.claude/skills/implement-plan/chain.md`: running
   them (in a project: `project-chain.md`; issue "Chain status", label `chain`)
 - `docs/architecture.md`: data flow, rules spanning areas, CI jobs, files of `src/util/`,
   `src/testing/`, `scripts/`, `scripts/ci/`
-- `docs/testing.md`: test API, URL parameters, references, bench by hand
 
 ## Commands
 
@@ -216,15 +190,13 @@ deviations" of the reports whose status row names it:
 `.github/workflows/ci.yml` is the gate: `select` picks the browser tests (a fixed core plus the
 areas the change touches), then `checks`, `build`, `e2e` shards, `report`; `CI result` is the one
 required check of `main`. The whole browser suite, coverage, brakes and perf run in
-`nightly.yml`. Target: about 10 minutes to `CI result`. **No second try:** no retries, no
-re-running of failed jobs; wait for the whole run, collect every failure, fix all, push once.
+`nightly.yml`. **No second try:** no retries, no re-running of failed jobs; wait for the whole run,
+collect every failure, fix all, push once.
 
-- **The local rule:** `npm run check` before every commit, plus `npm run build` after a plan step,
-  and `npm run affected` once before a push to a branch with an open PR (`-- --list` shows the
-  selection). A new spec needs a line in `tests/areas.json`.
-- **Rules, jobs, limits, the nightly, quarantine:** `docs/test-tiers.md`, `docs/architecture.md`
-  ("CI jobs", "Waiting for CI in a cloud session", also the fix pushes: never end a turn without
-  a live poller; project threads: see there).
+- A new spec needs a line in `tests/areas.json`. The local rule (what runs here, and when): hard rule 4.
+- Rules, limits, the nightly, quarantine: `docs/test-tiers.md`. Jobs, waiting for CI (never end a turn
+  without a live poller; project threads differ), fix pushes: `docs/architecture.md`, "CI jobs" and
+  "Waiting for CI in a cloud session".
 
 ## Headless testing
 
@@ -245,53 +217,49 @@ names what you found.
 **The testing principle** (owner, 2026-11-29; full text in `docs/device-tests.md`): the owner tests
 on a real device only when a concrete decision depends on it and progress is blocked, and such a
 test starts at once (a lab scenario `?lab=<id>`, a test world, a URL parameter). An open feel
-value gets a conservative constant in `src/game/config.ts`, recorded in the report. The open
-lists: `docs/device-tests.md` and `docs/device-tests-2.md` (read both at a session's start);
-done ones in `docs/device-tests-done.md`.
+value gets a conservative constant in `src/game/config.ts`, named in the report. A part adds no other
+device test and no manual check. The open lists: `docs/device-tests.md` and `docs/device-tests-2.md`
+(read both at a session's start); done ones: `docs/device-tests-done.md`.
 
 ## Docs hygiene
 
-- `CLAUDE.md` and the nested `CLAUDE.md` files describe the current state only. History
-  stays only where a later session needs it to read older docs correctly or a decision
-  might be revisited; the reports and git keep the rest.
-- A finished part adds one row to the status table and its detail to the nested file of
-  its area, `docs/architecture.md` or `docs/testing.md`, never a paragraph in the root.
-- A part never adds a device test or a manual check that the testing principle does not
-  cover; it names in its report the feel values it chose as constants.
+- `CLAUDE.md` and the nested `CLAUDE.md` files describe the current state only. History stays only
+  where a later session needs it to read older docs or might revisit a decision.
+- **Hard limits** (`npm run docs:budget`, in `npm run check` and `checks`): root 25 000 bytes, each nested
+  file 8 000, no missing path. **Working targets:** root 20 000, nested 6 500. A package that adds to
+  a file above its target, or would lift it above, first moves detail out until it is below
+  (how: `docs/architecture.md`, "Making a rule file smaller").
+- A finished part adds one row to "Status of the latest parts" in `docs/architecture.md`, and its detail to
+  the detail file of its area in `docs/`; the area's nested file gets what a session must know before
+  it changes a line, the root never a paragraph.
 - A new rule goes into its directory's nested file, else `docs/architecture.md`, with a
   line in "Where the rules are" if it is new ground.
-- Paths are written in backticks (the link check sees them), as plain paths, never
-  `@`-imports (those would load the file into every session again).
-- `npm run docs:budget` (in `npm run check` and `checks`) must pass: root at most 25 000
-  bytes, each nested file at most 8 000, no missing path.
+- Paths are written in backticks (the link check sees them), never as `@`-imports (those would load the
+  file into every session).
 
 ## Definition of Done (per phase or phase part)
 
-A phase, or a part of a phase that its plan defines, is done when all of the following
-hold:
+A phase, or a part that its plan defines, is done when all of the following hold:
 
 1. Every step of the phase plan (of that part) is implemented and each acceptance criterion is met.
-2. `npm run check` and `npm run build` pass locally with zero warnings, and `npm run affected`
-   passes locally.
+2. `npm run check` and `npm run build` (zero warnings) and `npm run affected` pass locally.
 3. `CI result` is green on the part's pull request (the gate: the core plus the selected areas),
    the tests the gate deferred ran once and are green (`docs/test-tiers.md`, "The deferred rule"),
    and no test of the part's areas is red in the latest nightly.
-4. New logic has unit tests; every user-visible feature has at least one Playwright test.
-   From Lab 1a on, a part that adds a game element (block, item, recipe, creature, task,
-   mechanic) delivers a lab scenario that starts at it (`src/scenarios/CLAUDE.md`).
+4. New logic has unit tests; every user-visible feature has at least one Playwright test; a new game
+   element (block, item, recipe, creature, task, mechanic) has a lab scenario that starts at it
+   (`src/scenarios/CLAUDE.md`).
 5. Reference screenshots are up to date, committed, and were looked at by the session.
 6. The browser console shows no errors or warnings during the e2e run.
 7. `CLAUDE.md` reflects the current structure, commands and conventions.
 8. `docs/phase-N-report.md` (for a part: `docs/phase-Na-report.md`, `-Nb-`, …) exists: what was built, decisions and deviations from the
    plan, known issues, measured performance numbers, and suggestions for the next phase.
-   Tests for real devices were added only under the testing principle ("Tests on real
-   devices"); tests that became pointless were moved out of the open lists.
+   Device tests follow the testing principle ("Tests on real devices"), and pointless ones left the
+   open lists.
 9. Hard rule 1 has been checked: no third-party assets or protected names anywhere.
 10. One pull request into `main` is open, describing the result and linking the report (merged
     where rule 5 allows it; in a chain every review finding is settled in the report).
-11. Docs hygiene holds: `CLAUDE.md` describes the current state, the finished part is one
-    row in the status table, its details are in the nested file or docs of its area, and
-    the docs budget check passes.
+11. "Docs hygiene" holds, and the docs budget check passes.
 
 ## Owner decisions
 
@@ -301,42 +269,29 @@ hold:
 - No tokens or accounts for the Pi store: it is reachable in the home network only (owner,
   2026-12-20).
 - The repository is public: never commit the owner's home domain or any address of the
-  Raspberry Pi (code, tests, docs, commit messages, pull requests). Builds get the
-  signaling and STUN addresses from the build variables `VITE_SIGNAL_URL` and
-  `VITE_STUN_URLS`; docs say "the Pi's signaling host" (owner, 2026-11-17).
-- Multiplayer is played from the builds the Pi serves (the main build and the PR
-  previews). The Pi's main build is the home of shared worlds; worlds are stored per site,
-  so GitHub Pages stays a single-player site and each PR preview starts with an empty
-  world list (owner, 2026-11-17).
-- Before planning or implementing a phase part that touches multiplayer, the Pi preview,
-  Pi storage or build variables, read `sync/status.md` in the owner's private repository
-  `MarkusHornbach/pi-infra` if it is reachable (read only, never write there). Never copy
-  hostnames, domains, addresses or secrets from it into this repository (code, docs,
-  tests, commit messages, pull requests). What the Pi side has to do goes into the part's
-  report under the heading "For the Pi side", without addresses (owner, 2026-11-17).
+  Raspberry Pi (code, tests, docs, commit messages, pull requests); docs say "the Pi's signaling
+  host" (owner, 2026-11-17).
+- Multiplayer is played from the builds the Pi serves; GitHub Pages stays a single-player site.
+  Before a part that touches multiplayer, the Pi preview, Pi storage or build variables (also before
+  planning it): `docs/architecture.md`, "Multiplayer and the Pi" (a status file to read first; never
+  copy hostnames, domains, addresses or secrets from it; what the Pi side has to do goes into the
+  report).
 
 ## Status
 
-Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 3–5, Rooms a/b, Story 2, Guide 1, Camp 1, Storage 1, Menu 1, Test 2, Fix Join 1, Design 1, Trial 1, Language 1, Chain 1 and the fixes before them (Phases 1–9E, CI 1, Docs 1): `docs/architecture.md`,
-"Status of earlier parts"; read them the same way before changing those areas.
+Built parts, their plans and reports: `docs/architecture.md`, "Status of the latest parts" and "Status
+of earlier parts"; what each built series contains: "Built series" there. Old phase names and
+renumbered criteria in older docs: "Reading older docs" there.
 
-| Part                | Plan                          | Report                                 | Before changing                                                                                                                                                                                                 |
-| ------------------- | ----------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-` | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
-| German 1            | –                             | `docs/german-1-report.md`              | names, the German writing rule                                                                                                                                                                                  |
+**Open** (details: `docs/architecture.md`, "Open topics"):
 
-- **Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
-  of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
-  (`docs/story-2c-report.md`). What each built series contains: `docs/architecture.md`, "Built
-  series". **Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
-  `docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
-  (`docs/storage-1b-report.md`, "For the Pi side").
-  **Story 3:** storybook `docs/story-3/storybook.md`, reviewed (`docs/story-3/review-3.md`: decisions;
-  no spoiler rule for it, owner 2026-12-22). In two halves: shore to key (sections 1 to 9, for two from
-  the start), then the Delve to the end. World: seed 1346. First half built, on the menu
-  (H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
-  **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. S1 built.
-  At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
-- **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
-  "Reading older docs".
+- Phase 4 part C (Web Workers): only if a starting prompt asks for it. The rest of Phase 7, Phase 8 B3c
+  on and C–E: not planned.
+- Story 2: the length target (P1).
+- Storage 1: built; the Pi side is open.
+- Story 3: the first half is built, on the menu, and the owner plays it; next is a plan for the second
+  half. No spoiler rule for it.
+- Setup 1 (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files.
+
+At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL
+numbers are never evidence.

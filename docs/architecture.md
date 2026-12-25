@@ -51,6 +51,37 @@ input (keys, mouse, fingers, controller) ──► Input ──► Game (fixed 6
 - **The back guard** lives in `src/game/backGuard.ts`; its rule is in
   `src/input/CLAUDE.md`, as it pairs with the pad's B.
 
+## Multiplayer and the Pi
+
+The owner's decisions, moved from the root `CLAUDE.md` (Setup 1 D1).
+
+- Multiplayer is played from the builds the Pi serves (the main build and the PR
+  previews). The Pi's main build is the home of shared worlds; worlds are stored per site,
+  so GitHub Pages stays a single-player site and each PR preview starts with an empty
+  world list (owner, 2026-11-17).
+- Builds get the signaling and STUN addresses from the build variables `VITE_SIGNAL_URL` and
+  `VITE_STUN_URLS`; docs say "the Pi's signaling host" (owner, 2026-11-17).
+- Before planning or implementing a phase part that touches multiplayer, the Pi preview,
+  Pi storage or build variables, read `sync/status.md` in the owner's private repository
+  `MarkusHornbach/pi-infra` if it is reachable (read only, never write there). Never copy
+  hostnames, domains, addresses or secrets from it into this repository (code, docs,
+  tests, commit messages, pull requests). What the Pi side has to do goes into the part's
+  report under the heading "For the Pi side", without addresses (owner, 2026-11-17).
+
+## Pure files in the shell
+
+Moved from the root `CLAUDE.md`, "Architecture invariants" (Setup 1 D1). The rule of the pure directories (no `three`,
+no DOM, no `Math.random` / `Date.now`) also holds for these files outside them. A new one is
+added here and to `coverage.include` in `vite.config.ts`, a texture file also to the rule in `eslint.config.js`.
+
+The same rule covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
+`creatureTexture.ts`.
+
+`input/TouchTracker.ts`, `input/padMapping.ts`, `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`,
+`game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts`, `game/storageConfig.ts`, `game/deviceId.ts`,
+`game/piLock.ts`, `game/saveProblem.ts` and `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in
+Node, in the coverage scope) although they live in the shell.
+
 ## CI jobs
 
 `.github/workflows/ci.yml` (the gate), `nightly.yml`, `repeat.yml`, `deploy.yml`; the rules,
@@ -125,6 +156,18 @@ sessions outside a project; "A notification is no result", "Carry on" and "Fix p
 - **No second try:** nobody re-runs a failed job to get green. The one exception is an
   infrastructure failure before any test ran (a browser download), re-run once and recorded
   in the report.
+
+## Making a rule file smaller
+
+For the root and the nested `CLAUDE.md` files (Setup 1; root "Docs hygiene").
+
+- **Move, do not rewrite:** word for word into the area's file in `docs/`, or a new `docs/<area>-details.md`.
+- **What stays:** what a session must know before it changes a line: invariants, "never", "always", ids and
+  formats, where a constant lives, the list of files. **What goes:** how something works inside, measurements,
+  history, details of screens, the bot and the lab.
+- **A pointer for each move:** "Before changing <what>: `docs/<file>`, <heading>"; a rule that goes keeps a half
+  sentence in place. What is said twice stays in one place, and the other points there.
+- **Proof:** `node scripts/docsMoved.mjs origin/main <files>`; every line it prints is in the report with its reason.
 
 ## Files of directories without a nested `CLAUDE.md`
 
@@ -307,6 +350,39 @@ target a flag in the tracker's amber in a ring with a pulsing second ring, its r
 with the distance ("106"). The pulse redraws every `MAP_TARGET_PULSE_STEPS` (8) while the
 target lies within a shown view's zoom, the one exception to "standing still draws
 nothing".
+
+## Status of the latest parts
+
+Moved from the root `CLAUDE.md` (Setup 1 D1). A finished part adds its row here; the older rows: "Status of
+earlier parts" below. Before changing an area read the "Decisions and deviations" of the reports whose
+row names it.
+
+| Part                | Plan                          | Report                                 | Before changing                                                                                                                                                                                                 |
+| ------------------- | ----------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-` | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
+| German 1            | –                             | `docs/german-1-report.md`              | names, the German writing rule                                                                                                                                                                                  |
+| Setup 1             | `docs/setup-1-plan.md`        | `docs/setup-1-s1-report.md`, `-d1-`    | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
+
+## Open topics
+
+Moved from the root `CLAUDE.md`, "Status" (Setup 1 D1); one line per open topic stays there.
+
+**Open:** Phase 4 part C (Web Workers) only if a starting prompt asks for it; the rest
+of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length target (P1) is open
+(`docs/story-2c-report.md`). What each built series contains: "Built series" below.
+
+**Storage 1** (worlds on the device or on the Pi, a lock per Pi world;
+`docs/storage-1-plan.md`): built (A server and stores, B the shell); the Pi side is open
+(`docs/storage-1b-report.md`, "For the Pi side").
+
+**Story 3:** storybook `docs/story-3/storybook.md`, reviewed (`docs/story-3/review-3.md`: decisions;
+no spoiler rule for it, owner 2026-12-22). In two halves: shore to key (sections 1 to 9, for two from
+the start), then the Delve to the end. World: seed 1346. First half built, on the menu
+(H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
+
+**Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
+
+**Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. S1 and D1 built.
 
 ## Status of earlier parts
 
