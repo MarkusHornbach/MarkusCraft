@@ -86,47 +86,34 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 
 ## Architecture invariants
 
-- **Pure core, thin shell.** `world/`, `player/`, `util/`, `actions/`, `save/`, `items/`,
-  `bench/`, `net/`, `progress/`, `bot/`, `radar/`, `creatures/`, `health/`, `hunting/`, `enemies/`, `guards/`, `scenarios/`, `story/`, `combat/` and `text/` must not import `three` or `peerjs`, touch the DOM or use
-  `Math.random` / `Date.now` (enforced by ESLint rules). They are tested in Node. Only
-  `render/`, `ui/`, `input/` and `game/` may use Three.js and browser APIs. The same rule
-  covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
-  `creatureTexture.ts`.
-  The core may import `game/config.ts`. `input/TouchTracker.ts`, `input/padMapping.ts`,
-  `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`, `game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts`, `game/storageConfig.ts`, `game/deviceId.ts`, `game/piLock.ts`, `game/saveProblem.ts` and
-  `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in Node, in the
-  coverage scope) although they live in the shell.
+- **Pure core, thin shell.** The directories listed as pure under "Project structure" must not import
+  `three` or `peerjs`, touch the DOM or use `Math.random` / `Date.now` (enforced by ESLint rules); they
+  are tested in Node and may import `game/config.ts`. Only `render/`, `ui/`, `input/` and `game/` may
+  use Three.js and browser APIs. Some files in there follow the same discipline: before changing one in
+  `render/textures/`, `input/` or `game/`, or adding a pure one: `docs/architecture.md`, "Pure files in
+  the shell".
 - **One pipeline for changes (action layer).** `Game` and the UI never change blocks, the
-  selected slot or the inventory themselves. They build a plain action
-  (`{ kind, ... }`, JSON-safe) and call `session.submit(action)`; the world and the screen
-  change when the session's listener reports back (`onBlocks`, `onPlayer`, `onResult`).
-  Never read a result from `submit`'s return: a later session may answer asynchronously.
+  selected slot or the inventory themselves: they build a plain action, call `session.submit(action)`,
+  and the session's listener reports back. Never read a result from `submit`'s return.
   `applyAction` is pure and never mutates its inputs; `PlayerRecord`s are immutable. Slots
   in actions and records count from 0; keys, HUD and `getState().selectedSlot` from 1.
-  `src/actions/pipeline.test.ts` guards it; the actions and their refusal reasons:
-  `src/actions/CLAUDE.md`.
+  Before changing how something changes: `src/actions/CLAUDE.md`.
 - **Stable ids.** Block ids, item ids and recipe ids are written into save files or
   actions. The tables are append-only: never renumber or reuse an id. `blocks.test.ts`,
   `items.test.ts` and `recipes.test.ts` pin them. Every placeable block is an item with the block's id; items that are no blocks
   start at 256 (`Item.COAL`). An unknown stored item id still loads and shows as "Unknown
   item"; a newer build must never make a world "damaged". Block state kinds (the chest's)
   belong to the save format: a new kind needs a new format version.
-- **Generator version.** Every world stores its generator (`GENERATOR_VERSION`, now 4: caves
-  and loot chests, with world options; 5 is a story world: a frozen base plus the story's
-  overlay, `src/story/CLAUDE.md`); old versions, their checksums and generator 4's loot
-  tables never change: `src/world/generation/CLAUDE.md`.
+- **Generator version.** Every world stores its generator (`GENERATOR_VERSION`, now 4; 5 is a story
+  world); old versions, their checksums and generator 4's loot tables never change:
+  `src/world/generation/CLAUDE.md`; story worlds: `src/story/CLAUDE.md`.
 - **Saving.** One `WorldMeta` record plus one record per edited chunk (`SAVE_FORMAT_VERSION`,
-  now 10, with the task book, the tracked task, block states (chests), the book version,
-  health, the world's story and flags);
-  decoding never throws, a format change needs a migration: `src/save/CLAUDE.md`. Block
+  now 10); decoding never throws, a format change needs a migration: `src/save/CLAUDE.md`. Block
   state: `src/world/CLAUDE.md`.
-- **Light.** Sky and block light per cell (0–15) are a pure function of the blocks, never
-  saved. **The invariant:** after any edits, loads and unloads the
-  stored light of every lit chunk equals what the slow reference (`lightCheck.ts`) works
-  out from the blocks. `World.verifyLight()` counts the cells that differ; tests of
-  anything that touches blocks or chunks end with it being 0. If fast code and reference
-  disagree, the reference decides. Stored light is written only by `World.light`,
-  `World.setBlock` and `World.unlight`. Details: `src/world/CLAUDE.md`.
+- **Light** is a pure function of the blocks, never saved. **The invariant:** stored light always
+  equals what the slow reference works out; tests of anything that touches blocks or chunks end with
+  `World.verifyLight()` being 0. Stored light is written only by `World.light`, `World.setBlock` and
+  `World.unlight`. Before changing it: `src/world/CLAUDE.md`, "Light".
 - **Determinism.** No `Math.random()` and no `Date.now()` in `world/`, `player/`, `util/`
   or texture generation. Randomness comes from the seeded RNG; time comes in as a parameter.
   The same seed must always produce the same world and the same textures.

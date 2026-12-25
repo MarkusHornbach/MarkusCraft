@@ -51,6 +51,19 @@ input (keys, mouse, fingers, controller) ──► Input ──► Game (fixed 6
 - **The back guard** lives in `src/game/backGuard.ts`; its rule is in
   `src/input/CLAUDE.md`, as it pairs with the pad's B.
 
+## Pure files in the shell
+
+Moved from the root `CLAUDE.md`, "Architecture invariants" (Setup 1 D1). The rule of the pure directories (no `three`,
+no DOM, no `Math.random` / `Date.now`) also holds for these files outside them. A new one is added here.
+
+The same rule covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `figureTexture.ts` and
+`creatureTexture.ts`.
+
+`input/TouchTracker.ts`, `input/padMapping.ts`, `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`,
+`game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts`, `game/storageConfig.ts`, `game/deviceId.ts`,
+`game/piLock.ts`, `game/saveProblem.ts` and `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in
+Node, in the coverage scope) although they live in the shell.
+
 ## CI jobs
 
 `.github/workflows/ci.yml` (the gate), `nightly.yml`, `repeat.yml`, `deploy.yml`; the rules,
