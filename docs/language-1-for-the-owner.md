@@ -15,7 +15,7 @@ The game and its stories are in English and German. Nothing here blocks further 
 ## What to look at
 
 1. **Your PC and the phones:** does each start in the language you expect?
-2. **The trial (Die Old Works) in German:** do the riddles still work? The hardest texts are the stone at the stair, the stone at the well and the
+2. **The trial (Das Alte Werk) in German:** do the riddles still work? The hardest texts are the stone at the stair, the stone at the well and the
    second hint of the yard door.
 3. **Story 2 in German:** does the chronicle ("Chronik") on its post feel apart from the quest book ("Aufgabenbuch")?
 4. **The phone, settings page:** the list of controls on the left is narrow and breaks into many short lines.

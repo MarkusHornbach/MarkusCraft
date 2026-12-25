@@ -199,7 +199,7 @@ export const HALF1_BOOK: StoryBook = {
         },
         {
           en: 'The stair turns down to a way out framed in pale stone. Below, put a torch in each cup you reach. Run from light to light.',
-          de: 'Die Treppe führt im Kreis nach unten. Am Fuß geht es durch einen Rahmen aus hellem Stein hinaus. Stell unten in jede Schale, die du erreichst, eine Fackel. Lauf von Licht zu Licht.',
+          de: 'Die Treppe führt im Kreis nach unten. An ihrem Fuß ist ein Ausgang mit einem Rahmen aus hellem Stein. Stell unten in jede Schale, die du erreichst, eine Fackel. Lauf von Licht zu Licht.',
         },
         {
           en: 'By day the old shaft gives a third light. At night, rest and wait.',
@@ -339,7 +339,7 @@ export const HALF1_BOOK: StoryBook = {
         },
         {
           en: 'The fire keeps them nine steps away. It must be twelve, or a wall must stand between. If the bowl goes cold, feed it a log.',
-          de: 'Das Feuer hält die kleinen Wesen nur neun Schritte weit fern. Du brauchst aber zwölf, oder eine Mauer dazwischen. Wird die Schale kalt, leg einen Stamm hinein.',
+          de: 'Das Feuer hält die kleinen Wesen nur auf neun Schritte Abstand. Du brauchst aber zwölf, oder eine Mauer dazwischen. Wird die Schale kalt, leg einen Stamm hinein.',
         },
         {
           en: 'Set eight torches in a ring, eight steps from the bowl. Then use the bowl: it tells you where one is missing.',

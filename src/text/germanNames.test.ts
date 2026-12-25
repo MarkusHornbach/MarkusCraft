@@ -73,6 +73,16 @@ const GERMAN = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8
   .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
   .flatMap((file) => germanOf(file, readFileSync(join(ROOT, file), 'utf8')));
 
+/** Where names stand; an area the scan no longer reads would go unnoticed otherwise. */
+const AREAS = [
+  'src/items/items.ts',
+  'src/progress/tables.ts',
+  'src/creatures/species.ts',
+  'src/radar/layers/',
+  'src/story/story2/',
+  'src/story/story3/',
+];
+
 const named = (texts: readonly German[]): string[] =>
   texts.filter(({ text }) => ENGLISH_NAME.test(text)).map(({ at, text }) => `${at}: ${text}`);
 
@@ -80,6 +90,12 @@ describe('names in German texts (German 1)', () => {
   it('AC1: no German text of the game holds a name that is translated', () => {
     // The whole game: a scan that finds little has lost its way.
     expect(GERMAN.length).toBeGreaterThan(900);
+    for (const area of AREAS) {
+      expect(
+        GERMAN.some(({ at }) => at.startsWith(area)),
+        area,
+      ).toBe(true);
+    }
     expect(named(GERMAN)).toEqual([]);
   });
 

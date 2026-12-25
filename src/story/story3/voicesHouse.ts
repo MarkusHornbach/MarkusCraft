@@ -38,7 +38,7 @@ export const HOUSE_SIGNS: readonly StorySign[] = [
     title: STONE,
     texts: always({
       en: "This door opens for keepers only. A keeper has a roof, a furnace, a chest and a keeper's lamp. The old house at the shore tells the door. Three lamps burn in the Old Cut, under the crane, for nobody. M.",
-      de: 'Diese Tür geht nur für Hüter auf. Ein Hüter hat ein Dach über dem Kopf, einen Ofen, eine Truhe und eine Hüterlampe. Ob du das alles hast, weiß die Tür vom alten Haus am Ufer. In der Alten Grube, unter dem Kran, brennen drei Lampen für niemanden. M.',
+      de: 'Diese Tür geht nur für Hüter auf. Ein Hüter hat ein Dach über dem Kopf, einen Ofen, eine Truhe und eine Hüterlampe. Ob du das alles hast, sagt ihr das alte Haus am Ufer. In der Alten Grube, unter dem Kran, brennen drei Lampen für niemanden. M.',
     }),
     sets: [CUT_KNOWN],
   },

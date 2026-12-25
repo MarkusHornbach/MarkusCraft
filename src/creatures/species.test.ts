@@ -21,6 +21,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
       CRAGKEEPER: 4,
       MURKLING: 5,
     });
+    for (const s of SPECIES) expect(s.label.en).toBe(s.name);
     expect(SPECIES.map((s) => [s.id, s.name])).toEqual([
       [1, 'Tufthop'],
       [2, 'Bramblebuck'],

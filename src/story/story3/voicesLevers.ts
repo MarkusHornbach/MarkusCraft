@@ -131,7 +131,7 @@ export const LEVER_EVENTS: readonly SignVariant[] = [
     if: { flag: VAULT_OPEN },
     lines: lines({
       en: 'The vault is open and I feel no key in it. She moved it. Merrin, the last keeper. She shut the door on me. I did not ask to be shut in. Did she leave words? I cannot read stone. Ask yourself who has kept you alive.',
-      de: 'Das Gewölbe ist offen, und ich spüre keinen Schlüssel darin. Sie hat ihn weggebracht. Merrin, die letzte Hüterin. Sie hat auch meine Tür verschlossen. Darum gebeten habe ich nicht. Hat sie Worte hinterlassen? Stein kann ich nicht lesen. Frag dich, wer dich bis heute am Leben gehalten hat.',
+      de: 'Das Gewölbe ist offen, und ich spüre keinen Schlüssel darin. Sie hat ihn weggebracht. Merrin, die letzte Hüterin. Sie hat auch meine Tür verschlossen, und ich war dahinter. Darum gebeten habe ich nicht. Hat sie Worte hinterlassen? Stein kann ich nicht lesen. Frag dich, wer dich bis heute am Leben gehalten hat.',
     }),
   },
 ];

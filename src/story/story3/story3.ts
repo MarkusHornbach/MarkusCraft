@@ -198,7 +198,7 @@ const RULES: StoryRules = {
       ...STORY3_SLEEP.says,
       part: {
         en: 'Sleep gives half your health back. A finished home gives all.',
-        de: 'Gut geschlafen. Deine halbe Gesundheit ist zurück. In einem fertigen Zuhause ist es die ganze.',
+        de: 'Gut geschlafen. Schlaf bringt die halbe Gesundheit zurück, in einem fertigen Zuhause die ganze.',
       },
       full: {
         en: 'You slept at home. You wake up whole.',

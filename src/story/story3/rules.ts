@@ -20,7 +20,7 @@ export const STORY3_SLEEP: SleepRules = {
   says: {
     part: {
       en: 'Sleep gives half your health back.',
-      de: 'Gut geschlafen. Deine halbe Gesundheit ist zurück.',
+      de: 'Gut geschlafen. Schlaf gibt dir die halbe Gesundheit zurück.',
     },
     dark: {
       en: 'Small feet are too near. Light the dark corners, or build a wall.',

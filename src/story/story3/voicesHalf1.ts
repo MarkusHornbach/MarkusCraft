@@ -74,7 +74,7 @@ const LAND_SIGNS: readonly StorySign[] = [
     title: { en: 'The Brow', de: 'Die Kuppe' },
     texts: always({
       en: "You stand on the Brow; I count your steps on the top stone. Where two lamps burn on a gate: the Old Works. Mine. Where one lamp burns under a great tree: a keepers' box. Take what is in it. I do not feel what stands around a thing. Above ground I never do.",
-      de: 'Du bist auf der Kuppe, ich zähle deine Schritte auf dem Stein ganz oben. Zwei Lampen an einem Tor, das ist das Alte Werk, und es gehört mir. Unter einem großen Baum brennt noch eine Lampe, ganz allein. Dort steht eine Kiste der Hüter. Nimm, was darin ist. Ob dort etwas wartet, spüre ich nicht. Über der Erde spüre ich so etwas nie.',
+      de: 'Du bist auf der Kuppe, ich zähle deine Schritte auf dem Stein ganz oben. Zwei Lampen auf einem Tor, das ist das Alte Werk, und es gehört mir. Unter einem großen Baum brennt noch eine Lampe, ganz allein. Dort steht eine Kiste der Hüter. Nimm, was darin ist. Ob dort etwas wartet, spüre ich nicht. Über der Erde spüre ich so etwas nie.',
     }),
   },
   {

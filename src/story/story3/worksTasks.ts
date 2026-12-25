@@ -26,7 +26,7 @@ export const YARD_DOOR_TASK: TaskWords = {
     },
     {
       en: "Press each plate whose lamp glows in the gate's floor, and no other. Beat both stumps first. A block on a plate is enough.",
-      de: 'Besiege zuerst beide Knurrstümpfe. Im Boden unter dem Wegtor leuchten einige Lampen: Drück im Hof die Platten an denselben Stellen und keine andere. Ein Block auf der Platte genügt.',
+      de: 'Besiege zuerst beide Knurrstümpfe. Im Boden unter dem Wegtor leuchten einige Lampen: Drück im Hof die Platten an denselben Stellen und keine anderen. Ein Block auf der Platte genügt.',
     },
   ],
 };
