@@ -336,7 +336,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   the start), then the Delve to the end. World: seed 1346. First half built, on the menu
   (H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
   **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Language 1** (`docs/language-1-plan.md`): built (German by the setting or the browser's language; signs and help in their own language).
+  **Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. Approved; S1 is next.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".
