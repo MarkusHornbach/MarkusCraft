@@ -22,8 +22,8 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, n
 crosshair can hit it" (raycast, break, place against); `shape` is `cube`, `torch` or `campfire`;
 `needsSupport` marks blocks that stand on the block below. `isPlaceable` = targetable and
 breakable, or `item` (Kit 1b: the wardstones 23–25, unbreakable in both modes but placeable
-items for stories; the glowing one emits `WARDSTONE_LIGHT` 10; Trial 1a: the plate 30; 1h: the lamps 32, 33); `isSupport` = solid and a cube. The torch (block 19) is the one block that is
-targetable but not solid, not a cube, and needs support.
+items for stories; the glowing one emits `WARDSTONE_LIGHT` 10; Trial 1a: the plate 30; 1h: the lamps 32, 33); `isSupport` = solid and a cube. The torch (block 19) and the campfire (29) are
+targetable but not solid, not cubes, and need support.
 
 **The support rule:** placing a block with `needsSupport` needs a solid cube directly
 below (otherwise `support`, "Needs a block underneath"); breaking the block under it
@@ -32,29 +32,14 @@ goes into the inventory if it fits, otherwise it is lost; the `full` checks look
 broken block's own item only. Blocks that are not solid may be placed into a cell a
 player stands in.
 
-A block that is not a cube is aimed at through its box (`aimBox` in `world/raycast.ts`:
-the torch 6/16 × 14/16, the campfire 14/16 × 8/16 × 14/16); a ray that misses the box goes
-on, and the target outline has the box's size. The mesher draws a torch with `emitTorch`
-(ten quads, the light of its own cell, no ambient occlusion) and a campfire with
-`emitCampfire` (Camp 1a; `src/render/CLAUDE.md`). Their icons are painted (`itemIcons.ts`).
-
-**The campfire** (block 29): not solid, targetable, breakable (as planks, no tool class),
-`needsSupport`, opacity 0, emits `CAMPFIRE_LIGHT` 13 (the cell beside it reads 12); it
-drops itself, and may be placed into a cell a player stands in.
+Blocks that are not cubes (torch, campfire): before changing their aim box, mesh or the campfire's
+flags and light: `docs/world-details.md`, "Aim boxes, the torch and the campfire".
 
 ## Leaf decay (Camp 1a)
 
-A rule of the action layer, never of generation (generators 1–5 are frozen). After a log
-(block 5) at `broken` is removed, `decayedLeaves(reader, x, y, z, keep)` lists the leaves
-(block 6) that go in the same action: candidates lie within `TREE_CANOPY_RADIUS` (2)
-horizontally and from 2 below to 1 above the log; a candidate stays if any other log lies
-within 2 horizontally and from 1 below to 2 above it (the inverse box: no orphan leaves, no
-flood fill) or if `keep` says so. The sessions' `keep` (`ActionContext.keepLeaf` plus
-`protectedAt`) holds placed leaves (cells in `World.edits`: `isEditedCell`), protected cells
-and cells inside a story placement; a leaf with a torch on it (any `needsSupport` block
-above) stays too. Order: y, z, x ascending. Decayed leaves are ordinary block changes
-(water rule included) that become edits, drop nothing and count for nothing
-(`src/actions/CLAUDE.md`).
+A rule of the action layer, never of generation (generators 1–5 are frozen): leaves go with a removed
+log; placed, protected, story and torch-bearing leaves and leaves near another log stay. Before changing leaf
+decay: `docs/world-details.md`, "Leaf decay (Camp 1a)".
 
 ## Block state (Phase 8 part B3a)
 
@@ -103,11 +88,8 @@ generated → lit (needs its 3 × 3 chunks generated) → meshed (needs its 3 ×
 To mesh radius `R`, radius `R + 1` is lit and `R + 2` generated; meshes are dropped
 beyond `R + 1`, data beyond `R + 2`. One job handles one chunk. `World.setBlock` reports
 chunks whose mesh shows changed light through `World.onLightChange`; the chunk manager
-remeshes them before it loads anything (`relight`). After an edit only the edited block's
-own chunk is remeshed in the same frame (`ChunkManager.remeshAfterEdit`); the other
-chunks of `chunksAffectedByEdit` join that queue (`queueRemesh`), and the frame of an edit
-gives the chunk manager only what is left of `CHUNK_BUDGET_MS` (Phase 4 part E).
-`whenIdle` and `isReady` wait for both. Why only the edited chunk: `docs/phase-4-edit-cost.md`.
+remeshes them before it loads anything (`relight`). Remeshing after an edit: `docs/world-details.md`,
+"Remeshing after an edit".
 
 ## Generator version
 

@@ -36,9 +36,9 @@ player's own pose). The host keeps every guest's record, pose and movement mode
 (`HostSession` `departed` and `guestEntries()`), saved with the world's meta
 (`currentMeta` asks the room; closing the room hands them to `Game.keepGuests`); a
 returning key gets them back in `welcome` (`moveMode` there, `fly` in `pose`), a new one
-starts next to the host. The host relays poses from frames and from its message handlers
-(at most every 50 ms) and answers pings. `HostSession`, `ClientSession` and `protocol.ts`
-are a chunk of their own, loaded the first time a room is opened, joined or listed.
+starts next to the host. `HostSession`, `ClientSession` and `protocol.ts`
+are a chunk of their own, loaded the first time a room is opened, joined or listed. Pose relay:
+`docs/net-details.md`.
 
 ## Gathering together (Phase 6 part C)
 
@@ -60,15 +60,8 @@ host. Smelting stays on the guest's screen.
 
 ## The figure in the protocol (Phase 6 part D)
 
-`look` in `hello`, `welcome` and `joined`; `profile` (`name`, `look`; counts towards the
-rate limit; the host applies the name suffix again and tells everyone, the sender too);
-`busy` in `pose`, `fly` and `busy` in `poses`. The look is not saved with the world (every
-`hello` brings it); a saved guest entry gets the new name. The figure itself:
-`src/render/CLAUDE.md` and `src/player/CLAUDE.md`.
-
-**Held light (Polish 4a):** `pose` carries `held` (0–15, the level of the light in the selected
-slot, `HELD_LIGHT_DROP` applied) only when it changed (absent: unchanged), `poses` likewise per recipient; decoded strictly (an out-of-range
-level is refused). It travels with the existing pose and a change of level alone sends one.
+`look` is not saved with the world; `pose` carries held light only when changed.
+Before changing these messages: `docs/net-details.md`, "The figure in the protocol".
 
 ## Measure and harden (Phase 6 part E)
 
@@ -77,10 +70,7 @@ traffic".
 
 ## World options (Phase 7 part A)
 
-`welcome` carries `options` next to `generatorVersion` (`null` for generator 1), validated
-like the save; the guest checks the checksum with that generator and opens its world with
-it, so a guest never sees another world than the host's. A mismatch is the join error
-`terrain`. Builds that differ never meet (`hello` checks `build`).
+A guest opens the host's world from `welcome`'s options (checked by checksum); builds that differ never meet. See `docs/net-details.md`, "World options".
 
 Shared progress in rooms (Phase 8 part A2, Polish 2): `docs/architecture.md`, "Shared progress
 in rooms".
@@ -102,14 +92,10 @@ Creature health in rooms (Polish 3: a health field on rows when it changed, `res
 
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
-**A join survives a closed channel (Fix Join 1):** a connection that closes before `ready`
-without `bye` or `reject` is tried again on the same signaling (`JOIN_ATTEMPTS` in all, within
-`JOIN_TIMEOUT_MS`; `joinRetries` counts them); the host replaces a member's channel at once when
-the same peer id says `hello` again. Every attempt closed: `lost`; a room gone on a retry: `closed`.
+A join retries a channel that closes before `ready` without `bye` or `reject`; the host replaces a member's channel on a
+new `hello` (Fix Join 1: `docs/net-details.md`, "Joining").
 
-**Test mode (Test 1c):** `timeouts: false` (`HostOptions`, `ClientOptions`, the rig) turns
-off the heartbeat, join and stranger timeouts under a step clock; a closed transport is still
-seen (`stepClock.test.ts`). The link counts never change the protocol.
+The link counts never change the protocol; test mode: `docs/net-details.md`.
 
 Stories in rooms (Story rooms a: `welcome` `story` and `flags`, the message `flags`,
 `result.sign`, `protected`, `storyNet.test.ts`; b: the shell, `e2e/mpStory.spec.ts`): the room rules
