@@ -16,18 +16,18 @@ Built 2026-12-25 in a project thread (opus), started by the coordinator with the
 
 Completes the table of the plan's section 2. All times UTC, 2026-12-25.
 
-| What                       | Call                                                                | Result                                                                                                                         |
-| -------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Push to another branch     | `git push -u origin claude/project-thread-8xpy3b`                   | works (18:43), although the environment assigned `claude/project-thread-75wa8u`; the owner had allowed it in the start message |
-| Dispatch a workflow        | `gh api -X POST …/workflows/ci.yml/dispatches` with `inputs[files]` | works, run 51831555063 (18:47, green 18:51)                                                                                    |
-| Sub-agent                  | `Agent`, type `general-purpose`                                     | works: the review below, about three minutes. `SendMessage` is not there, so a second look needs a new reviewer                |
-| Scheduled task on itself   | `create_trigger`, `0 * * * *`                                       | created at 18:38; the server moved it to minute 38. DUE_FIRED                                                                  |
-| One-time wake-up           | `send_later`, 12 minutes                                            | accepted, set for 19:00. DUE_LATER                                                                                             |
-| Own model, state, usage    | `get_session` without an id                                         | works: `session_context.model`, `rate_limit_info` (`status`, `resetsAt`), `lineage` depth 1 of 8                               |
-| Threads of the project     | `list_threads`, `read_project_chat`                                 | work: state, last activity and session id per thread (as `cse_…`); the owner's messages can be read                            |
-| Message to the coordinator | `message_coordinator`                                               | works ("delivered", 18:53)                                                                                                     |
-| Pull request, watching it  | `gh api …/pulls`, `subscribe_pr_activity`                           | DUE_PR                                                                                                                         |
-| Merge                      | `gh api -X PUT …/pulls/<n>/merge`                                   | after this report; the result is in the issue "Chain status" (row S1), and S2 enters it into the pilot's report                |
+| What                       | Call                                                                | Result                                                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push to another branch     | `git push -u origin claude/project-thread-8xpy3b`                   | works (18:43), although the environment assigned `claude/project-thread-75wa8u`; the owner had allowed it in the start message                                                                        |
+| Dispatch a workflow        | `gh api -X POST …/workflows/ci.yml/dispatches` with `inputs[files]` | works, run 51831555063 (18:47, green 18:51)                                                                                                                                                           |
+| Sub-agent                  | `Agent`, type `general-purpose`                                     | works: the review below, about three minutes. `SendMessage` is not there, so a second look needs a new reviewer                                                                                       |
+| Scheduled task on itself   | `create_trigger`, `0 * * * *`                                       | created at 18:38; the server moved it to minute 38. Fired at 19:38:23, about an hour after its creation, while the thread was idle; it brought the thread back. Deleted after the merge (plan, AC1.4) |
+| One-time wake-up           | `send_later`, 12 minutes                                            | accepted, set for 19:00. Fired at 19:00:29                                                                                                                                                            |
+| Own model, state, usage    | `get_session` without an id                                         | works: `session_context.model`, `rate_limit_info` (`status`, `resetsAt`), `lineage` depth 1 of 8                                                                                                      |
+| Threads of the project     | `list_threads`, `read_project_chat`                                 | work: state, last activity and session id per thread (as `cse_…`); the owner's messages can be read                                                                                                   |
+| Message to the coordinator | `message_coordinator`                                               | works ("delivered", 18:53)                                                                                                                                                                            |
+| Pull request, watching it  | `gh api …/pulls`, `subscribe_pr_activity`                           | works: #149; a review request to its own author is refused (422). The green result woke the thread at 19:04:04, ten seconds after `CI result`                                                         |
+| Merge                      | `gh api -X PUT …/pulls/<n>/merge`                                   | after this report; the result is in the issue "Chain status" (row S1), and S2 enters it into the pilot's report                                                                                       |
 
 ## Review
 
@@ -78,6 +78,10 @@ found for two threads to build one package.
 ## Nightly
 
 At the start the issue "Nightly status" was green for `1fa5a6e`, `main`'s head: nothing to dispatch.
+
+## Gate
+
+Run 51832761646 on `361e05d`: green in about 7 minutes, nothing deferred. After it only this report changed.
 
 ## Known issues, and what comes next
 
