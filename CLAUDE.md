@@ -188,7 +188,7 @@ deviations" of the reports whose status row names it:
 - `e2e/CLAUDE.md`: writing browser specs
 - `docs/test-tiers.md`: test tiers (gate, nightly), the gate, the selection, quarantine, no second try, passes
 - `docs/packages.md`: cutting a plan into packages; `.claude/skills/implement-plan/chain.md`: running
-  them one after the other (issue "Chain status", label `chain`)
+  them (in a project: `project-chain.md`; issue "Chain status", label `chain`)
 - `docs/architecture.md`: data flow, rules spanning areas, CI jobs, files of `src/util/`,
   `src/testing/`, `scripts/`, `scripts/ci/`
 - `docs/testing.md`: test API, URL parameters, references, bench by hand
@@ -224,7 +224,7 @@ re-running of failed jobs; wait for the whole run, collect every failure, fix al
   selection). A new spec needs a line in `tests/areas.json`.
 - **Rules, jobs, limits, the nightly, quarantine:** `docs/test-tiers.md`, `docs/architecture.md`
   ("CI jobs", "Waiting for CI in a cloud session", also the fix pushes: never end a turn without
-  a live background poller).
+  a live poller; project threads: see there).
 
 ## Headless testing
 
@@ -336,7 +336,7 @@ Rows of Parts 1 to 9E2, Lab 1, Map 1, Test 1, Kit 1, Balance 1, Story 1, Polish 
   the start), then the Delve to the end. World: seed 1346. First half built, on the menu
   (H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
   **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
-  **Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. Approved; S1 is next.
+  **Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. S1 built.
   At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL numbers are never evidence.
 - **Reading older docs** (old phase names, renumbered criteria): `docs/architecture.md`,
   "Reading older docs".

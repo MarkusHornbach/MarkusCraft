@@ -11,6 +11,19 @@ packages of a plan, one question at the start, a session per package) is in
 that file and follow it instead of the steps below. While a chain runs (the issue "Chain status",
 label `chain`, says `running`), start no part of its plan here.
 
+**Where am I?** Look at your tools (also the deferred ones) before you follow either mode:
+
+| Tool there            | You are                                | Chain mode                                                                        |
+| --------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
+| `start_thread`        | the coordinator of a project           | `.claude/skills/implement-plan/project-chain.md`, section 2                       |
+| `message_coordinator` | a thread of a project                  | the same file, section 3; you cannot start threads: the coordinator does          |
+| neither               | a normal cloud session, or a local one | `.claude/skills/implement-plan/chain.md` alone, with `create_session` per package |
+
+In a project thread there is no `AskUserQuestion`: every question of this file is a decision card
+(`request_decision`), one at a time. For **one part** in a project the answer "New session" means a new
+thread: ask the coordinator to start it (`message_coordinator`) instead of step 4's `create_session`,
+with step 4's template as its prompt.
+
 The owner plans a phase in an interactive session that commits the plan to that session's
 branch without opening a PR. This skill has **one part** of the plan implemented on **that same
 branch**, either by a new autonomous session that takes the branch over or by the current session;

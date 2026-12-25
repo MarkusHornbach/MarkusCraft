@@ -2,7 +2,8 @@
 
 For planning sessions. A package is what one session builds and merges with one pull request (older
 plans call it a part). How packages run one after the other without the owner:
-`.claude/skills/implement-plan/chain.md`.
+`.claude/skills/implement-plan/chain.md`; in a Claude Code project
+`.claude/skills/implement-plan/project-chain.md`.
 
 ## Size
 
@@ -34,5 +35,6 @@ A section "Packages" with this table, in the order they run:
   acceptance criteria with numbers, what is out of scope, the report's file name.
 - **No open questions.** What only the owner can decide is decided in the plan: a package that needs
   a changed scope stops the chain.
-- **A chain holds at most eight packages:** sessions that create each other are limited to a nesting
-  depth of 8. More packages need one restart in between.
+- **A chain outside a project holds at most eight packages:** sessions that create each other are
+  limited to a nesting depth of 8. More packages need one restart in between. In a project the
+  coordinator starts every thread, and there is no such limit.
