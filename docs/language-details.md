@@ -14,7 +14,7 @@ Every text belongs to one group, chosen **once, where it is defined**, by its ty
 
 - **How to choose:** does the sentence tell the player what to do, what happened or why something does not work in the world? Then it is help. Does it
   name a control, a screen or a setting? Then it is interface.
-- **One sentence, one language.** What is put into a sentence must be of the same group; the only exception are names of items and blocks,
+- **One sentence, one language.** What is put into a sentence must be of the same group; the only exception are names of items, blocks and creatures,
   which follow signs and help everywhere, also inside an interface text ("Craft Fackel", "Slot 3: Fackel"). A help sentence never
   takes in an interface text, or names a button by its word.
 - **Checked:** `t` refuses a `HelpText`, `tHelp` a `UiText`; a constant `{ en, de }` without a type is refused by ESLint. `Text` means
@@ -56,24 +56,11 @@ Every text belongs to one group, chosen **once, where it is defined**, by its ty
 
 ## Names and words
 
-Story 2: hold "Burg", ledger "Chronik", adit "Stollen", cup "Schale", hearth niche "Herdnische", ridge "Bergrücken", crag "Felsen", the enemies
-"wardens" "Wächter" (the player is "Warden").
+How the German sounds, how the player is addressed, and what creatures, people and places are called (German since German 1): `docs/german-style.md`.
+Names follow signs and help everywhere, also inside an interface text: a creature's name is `species.label` (`HelpText`), a map layer that names one joins both with
+`layerLabel` (`src/radar/layers/catalogue.ts`). `src/text/germanNames.test.ts` refuses a translated name that is left in English.
 
-Address the player with "du"; buttons, menus and tasks in the infinitive ("32 Stämme abbauen"). Write so that an inserted name needs no article
-("Herstellen: Fackel"). A place for items is "Platz". Looks (Fern, Ember, …) are names and stay.
-
-**The rule for names:** what the English text writes with a capital in the middle of a sentence because it is a name stays English; what it
-writes small is translated. "The Works" stays, "the yard" is "der Hof"; "a Light" of Story 2 stays, "a lamp" is "eine Lampe".
-
-| Kind      | Stays, with its German article                                                                                                                                                          |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creatures | der Tufthop, der Bramblebuck, der Snarlstump, der Cragkeeper, der Murkling; plural with -s, genitive without ("des Snarlstump")                                                         |
-| People    | Merrin ("M."), der Writer, der Warden, der Road Council                                                                                                                                 |
-| Trial     | die Old Works (plural), das Waygate, der Count Yard, der Lamp Walk, der Undercroft, das Lever House, das Tor Gate, der Karn Tor, Lowfire, der Brow, der Stone Seat (H7), die Hall (H10) |
-| Story 2   | Fernhold, Wenmoor, das Meadow Light, das Ridge Light, das Far Light, der Thorn Grove, der Cleft                                                                                         |
-
-A compound with an English name takes a hyphen ("Tufthop-Lager"). A name the table lacks: add it here in the same
-pull request.
+Write so that an inserted name needs no article ("Herstellen: Fackel"). A place for items is "Platz".
 
 **Items and blocks:**
 
@@ -92,5 +79,5 @@ pull request.
 | Salve moss                       | Heilmoos                          | Tuft, Tuft block         | Flaum, Flaumblock                 |
 
 **Words of the game:** Adventure "Abenteuer", Creative "Kreativ", level "Stufe", XP "EP", task "Aufgabe", chapter "Kapitel", hint "Hinweis",
-health "Leben", respawn point "Aufwachpunkt", camp "Lager", keeper "Hüter", quest book "Aufgabenbuch", stump (alone) "Snarlstump", world seed "Startwert", split "Teilen".
+health "Leben", respawn point "Aufwachpunkt", camp "Lager", keeper "Hüter", quest book "Aufgabenbuch", world seed "Startwert", split "Teilen".
 Directions N, NO, O, SO, S, SW, W, NW. Keys as on a German keyboard (Leertaste, Umschalt). Decimal comma.

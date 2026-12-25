@@ -73,11 +73,11 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
   1006: [
     {
       en: 'The first Light stands out in the meadow.',
-      de: 'Das erste Light steht draußen auf der Wiese.',
+      de: 'Das erste Licht steht draußen auf der Wiese.',
     },
     {
       en: 'Your map shows a flag where the Meadow Light stands. Walk there until you arrive.',
-      de: 'Deine Karte zeigt eine Flagge, wo das Meadow Light steht. Folge ihr, bis du davorstehst.',
+      de: 'Deine Karte zeigt eine Flagge, wo das Wiesenlicht steht. Folge ihr, bis du davorstehst.',
     },
     {
       en: 'From Fernhold go north, a little east, about 160 blocks over open meadow. Look for a squat round tower with a broken stair, or follow the flag on the Map tab.',
@@ -85,14 +85,14 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     },
   ],
   1007: [
-    { en: 'Tufthops graze the meadow.', de: 'Tufthops grasen auf der Wiese.' },
+    { en: 'Tufthops graze the meadow.', de: 'Flaumhopser grasen auf der Wiese.' },
     {
       en: 'Tufthops are small animals. Strike them until they fall; three count.',
-      de: 'Tufthops sind kleine Tiere. Schlag sie, bis sie umfallen. Drei genügen.',
+      de: 'Flaumhopser sind kleine Tiere. Schlag sie, bis sie umfallen. Drei genügen.',
     },
     {
       en: 'They graze on the grass around the Meadow Light, north of Fernhold. Walk up and strike; they hop away, so chase them in the open.',
-      de: 'Sie grasen rund um das Meadow Light, nördlich von Fernhold. Geh hin und schlag zu. Sie hüpfen weg, also jage sie im offenen Gelände.',
+      de: 'Sie grasen rund um das Wiesenlicht, nördlich von Fernhold. Geh hin und schlag zu. Sie hüpfen weg, also jage sie im offenen Gelände.',
     },
   ],
   1009: [
@@ -201,10 +201,10 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     },
   ],
   1026: [
-    { en: 'Wardens keep the Thorn Grove.', de: 'Wächter hüten den Thorn Grove.' },
+    { en: 'Wardens keep the Thorn Grove.', de: 'Wächter hüten den Dornenhain.' },
     {
       en: 'Two strong Snarlstumps. Bring your best blade, food and salve.',
-      de: 'Es sind zwei starke Snarlstumps. Bring deine beste Klinge, Essen und Heilmoos mit.',
+      de: 'Es sind zwei starke Knurrstümpfe. Bring deine beste Klinge, Essen und Heilmoos mit.',
     },
     {
       en: 'Travel north-west about 400 blocks to a ring of six huge old trees round a mossy clearing. The wardens wait in the clearing; fight them one at a time if you can.',
@@ -212,7 +212,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     },
   ],
   1027: [
-    { en: "A warden's blade needs heartwood.", de: 'Die Klinge eines Warden braucht Herzholz.' },
+    { en: "A warden's blade needs heartwood.", de: 'Die Klinge eines Burgwarts braucht Herzholz.' },
     {
       en: 'An iron sword takes two iron ingots and two heartwood at a bench. Heartwood comes from the wardens or the grove.',
       de: 'Ein Eisenschwert braucht zwei Eisenbarren, zwei Herzholz und eine Werkbank. Herzholz kommt von den Wächtern oder aus dem Hain.',
@@ -230,18 +230,18 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     },
     {
       en: "Hunt Tufthops or Bramblebucks, cook the meat at Fernhold's furnace, two meat and a coal, and move 6 cooked meat into your chest.",
-      de: 'Jage Tufthops oder Bramblebucks. Brate das Fleisch im Ofen von Fernhold: zwei Fleisch und eine Kohle. Leg 6 gebratene Stücke in deine Truhe.',
+      de: 'Jage Flaumhopser oder Dornböcke. Brate das Fleisch im Ofen von Fernhold: zwei Fleisch und eine Kohle. Leg 6 gebratene Stücke in deine Truhe.',
     },
   ],
   1029: [
-    { en: 'A Cragkeeper sits in a shaft.', de: 'Ein Cragkeeper sitzt in einem Schacht.' },
+    { en: 'A Cragkeeper sits in a shaft.', de: 'Ein Felswächter sitzt in einem Schacht.' },
     {
       en: 'Your map knows where. It is strong and lunges, so come with the iron sword and food.',
       de: 'Deine Karte weiß, wo. Er ist stark und springt dich an. Komm mit dem Eisenschwert und mit Essen.',
     },
     {
       en: 'Open the Map tab and follow the guard-camp mark: a shaft near the road to the north-north-east, toward the Far Light. Dodge the lunge, then strike back.',
-      de: 'Öffne den Reiter „Karte“ und folge dem Zeichen für das Cragkeeper-Lager. Der Schacht liegt nahe der Straße nach Nordnordosten, zum Far Light. Weich dem Sprung aus und schlag dann zurück.',
+      de: 'Öffne den Reiter „Karte“ und folge dem Zeichen für das Felswächter-Lager. Der Schacht liegt nahe der Straße nach Nordnordosten, zum Fernen Licht. Weich dem Sprung aus und schlag dann zurück.',
     },
   ],
   1030: [
@@ -259,7 +259,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     { en: "A pack roams the crag's slopes.", de: 'Ein Rudel streift über die Hänge des Felsens.' },
     {
       en: 'Two tough Snarlstumps. Bring salve and your iron sword.',
-      de: 'Es sind zwei zähe Snarlstumps. Bring Heilmoos und dein Eisenschwert mit.',
+      de: 'Es sind zwei zähe Knurrstümpfe. Bring Heilmoos und dein Eisenschwert mit.',
     },
     {
       en: 'Travel north-north-east about 500 blocks to the high crag with the tall tower. The pack waits on the way up, a little below the summit.',
@@ -267,7 +267,7 @@ const MOVED_HINTS: Readonly<Record<number, Hints>> = {
     },
   ],
   1034: [
-    { en: 'Go home, Warden.', de: 'Geh heim, Warden.' },
+    { en: 'Go home, Warden.', de: 'Geh heim, Burgwart.' },
     {
       en: 'The ledger has a new page, waiting.',
       de: 'Die Chronik hat eine neue Seite. Sie wartet auf dich.',
@@ -311,14 +311,14 @@ const NEW_HINTS: Readonly<Record<number, Hints>> = {
     },
     {
       en: 'Go to the Meadow Light, 160 blocks north of Fernhold. Place a stone block in each gap, from the bottom step up. Pale ghost blocks show where.',
-      de: 'Geh zum Meadow Light, 160 Blöcke nördlich von Fernhold. Setz in jede Lücke einen Steinblock, von unten nach oben. Blasse Geisterblöcke zeigen die Stellen.',
+      de: 'Geh zum Wiesenlicht, 160 Blöcke nördlich von Fernhold. Setz in jede Lücke einen Steinblock, von unten nach oben. Blasse Geisterblöcke zeigen die Stellen.',
     },
   ],
   1010: [
-    { en: 'A Light wants fuel.', de: 'Ein Light will Brennstoff.' },
+    { en: 'A Light wants fuel.', de: 'Ein Licht will Brennstoff.' },
     {
       en: 'The fuel of this Light is a log. It goes in the cup on top of the tower.',
-      de: 'Der Brennstoff für dieses Light ist ein Stamm. Er kommt in die Schale oben auf dem Turm.',
+      de: 'Der Brennstoff für dieses Licht ist ein Stamm. Er kommt in die Schale oben auf dem Turm.',
     },
     {
       en: 'Climb the mended stair and place a log in the cup at the top. The cup opens once the stair is mended.',
@@ -351,15 +351,15 @@ const NEW_HINTS: Readonly<Record<number, Hints>> = {
     { en: 'A pack holds the ridge.', de: 'Ein Rudel hält den Bergrücken.' },
     {
       en: 'Three Snarlstumps guard it, across the Cleft. Bring a sword, food and salve.',
-      de: 'Drei Snarlstumps bewachen ihn, jenseits des Cleft. Bring ein Schwert, Essen und Heilmoos mit.',
+      de: 'Drei Knurrstümpfe bewachen ihn, jenseits der Kluft. Bring ein Schwert, Essen und Heilmoos mit.',
     },
     {
       en: "The pack waits at the Ridge Light's pillar, 300 blocks south-west of Fernhold. Strike after a wind-up, then back off to heal.",
-      de: 'Das Rudel wartet an der Säule des Ridge Light, 300 Blöcke südwestlich von Fernhold. Lass sie ausholen und schlag dann zu. Weich danach zurück und heile dich.',
+      de: 'Das Rudel wartet an der Säule des Gratlichts, 300 Blöcke südwestlich von Fernhold. Lass sie ausholen und schlag dann zu. Weich danach zurück und heile dich.',
     },
   ],
   1021: [
-    { en: 'The Ridge Light burns a torch.', de: 'Das Ridge Light brennt mit einer Fackel.' },
+    { en: 'The Ridge Light burns a torch.', de: 'Das Gratlicht brennt mit einer Fackel.' },
     {
       en: 'Set a torch in the cup at the top of the pillar. The cup opens when the pack is driven off.',
       de: 'Stell eine Fackel in die Schale oben auf der Säule. Die Schale öffnet sich, wenn das Rudel vertrieben ist.',
@@ -383,15 +383,15 @@ const NEW_HINTS: Readonly<Record<number, Hints>> = {
   1023: [
     {
       en: 'Bramblebucks roam the edges of the woods.',
-      de: 'Bramblebucks streifen an den Waldrändern umher.',
+      de: 'Dornböcke streifen an den Waldrändern umher.',
     },
     {
       en: 'They are bigger than Tufthops and fight back. Use your best blade and bring food.',
-      de: 'Sie sind größer als Tufthops und wehren sich. Nimm deine beste Klinge und bring Essen mit.',
+      de: 'Sie sind größer als Flaumhopser und wehren sich. Nimm deine beste Klinge und bring Essen mit.',
     },
     {
       en: 'Track this task and follow the map to the nearest Bramblebuck camp. Two are enough. Eat or heal when you are hurt.',
-      de: 'Verfolge diese Aufgabe und folge der Karte zum nächsten Bramblebuck-Lager. Zwei genügen. Iss oder heile dich, wenn du verletzt bist.',
+      de: 'Verfolge diese Aufgabe und folge der Karte zum nächsten Dornbock-Lager. Zwei genügen. Iss oder heile dich, wenn du verletzt bist.',
     },
   ],
   1025: [
@@ -417,7 +417,7 @@ const NEW_HINTS: Readonly<Record<number, Hints>> = {
     },
   ],
   1033: [
-    { en: 'The last Light burns emberglass.', de: 'Das letzte Light brennt mit Glutglas.' },
+    { en: 'The last Light burns emberglass.', de: 'Das letzte Licht brennt mit Glutglas.' },
     {
       en: 'Place an emberglass block in the cup on top of the tower. The cup opens when the pack is gone.',
       de: 'Setz einen Block Glutglas in die Schale oben auf dem Turm. Die Schale öffnet sich, wenn das Rudel weg ist.',
@@ -464,15 +464,15 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   },
   1006: {
     en: 'Walk to the Meadow Light, about 160 blocks north of Fernhold. The map shows a flag.',
-    de: 'Geh zum Meadow Light, etwa 160 Blöcke nördlich von Fernhold. Die Karte zeigt eine Flagge.',
+    de: 'Geh zum Wiesenlicht, etwa 160 Blöcke nördlich von Fernhold. Die Karte zeigt eine Flagge.',
   },
   1007: {
     en: 'Hunt 3 Tufthops. They graze near the Meadow Light. The map shows the nearest camp while you track this task.',
-    de: 'Jage 3 Tufthops. Sie grasen nahe dem Meadow Light. Die Karte zeigt das nächste Lager, solange du diese Aufgabe verfolgst.',
+    de: 'Jage 3 Flaumhopser. Sie grasen nahe dem Wiesenlicht. Die Karte zeigt das nächste Lager, solange du diese Aufgabe verfolgst.',
   },
   1008: {
     en: 'Place 6 stone blocks in the broken steps of the Meadow Light, bottom first. It stands 160 blocks north of Fernhold.',
-    de: 'Setz 6 Steinblöcke in die kaputten Stufen des Meadow Light, von unten nach oben. Es steht 160 Blöcke nördlich von Fernhold.',
+    de: 'Setz 6 Steinblöcke in die kaputten Stufen des Wiesenlichts, von unten nach oben. Es steht 160 Blöcke nördlich von Fernhold.',
   },
   1009: {
     en: 'Make a stone sword at the bench. It needs stone and a stick.',
@@ -480,7 +480,7 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   },
   1010: {
     en: 'Place a log in the cup on top of the Meadow Light. The cup opens when the stair is mended.',
-    de: 'Leg einen Stamm in die Schale oben auf dem Meadow Light. Die Schale öffnet sich, wenn die Treppe heil ist.',
+    de: 'Leg einen Stamm in die Schale oben auf dem Wiesenlicht. Die Schale öffnet sich, wenn die Treppe heil ist.',
   },
   1011: {
     en: 'Make a furnace at the bench. It takes eight stone.',
@@ -516,15 +516,15 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   },
   1019: {
     en: 'Place 7 planks in a row across the Cleft, from its near edge. The marker post is south-west of Fernhold.',
-    de: 'Setz 7 Bretter in einer Reihe über den Cleft, vom nahen Rand aus. Der Wegpfosten steht südwestlich von Fernhold.',
+    de: 'Setz 7 Bretter in einer Reihe über die Kluft, vom nahen Rand aus. Der Wegpfosten steht südwestlich von Fernhold.',
   },
   1020: {
     en: 'Defeat 3 Snarlstumps to drive off the ridge pack. They wait at the foot of the Ridge Light, across the Cleft.',
-    de: 'Besiege 3 Snarlstumps und vertreibe so das Rudel. Sie warten am Fuß des Ridge Light, jenseits des Cleft.',
+    de: 'Besiege 3 Knurrstümpfe und vertreibe so das Rudel. Sie warten am Fuß des Gratlichts, jenseits der Kluft.',
   },
   1021: {
     en: 'Place a torch in the cup on top of the Ridge Light. The cup opens when the pack is gone.',
-    de: 'Stell eine Fackel in die Schale oben auf dem Ridge Light. Die Schale öffnet sich, wenn das Rudel weg ist.',
+    de: 'Stell eine Fackel in die Schale oben auf dem Gratlicht. Die Schale öffnet sich, wenn das Rudel weg ist.',
   },
   1022: {
     en: "Fill the gap in Fernhold's south wall with 12 stone bricks, two rows of six.",
@@ -532,7 +532,7 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   },
   1023: {
     en: 'Hunt 2 Bramblebucks. The map points to the nearest camp while this task is tracked.',
-    de: 'Jage 2 Bramblebucks. Die Karte zeigt das nächste Lager, solange du diese Aufgabe verfolgst.',
+    de: 'Jage 2 Dornböcke. Die Karte zeigt das nächste Lager, solange du diese Aufgabe verfolgst.',
   },
   1024: {
     en: 'Make 16 glass. Smelt sand with coal at the furnace.',
@@ -544,7 +544,7 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   },
   1026: {
     en: 'Defeat 2 Snarlstumps in the Thorn Grove, about 400 blocks north-west of Fernhold.',
-    de: 'Besiege 2 Snarlstumps im Thorn Grove, etwa 400 Blöcke nordwestlich von Fernhold.',
+    de: 'Besiege 2 Knurrstümpfe im Dornenhain, etwa 400 Blöcke nordwestlich von Fernhold.',
   },
   1027: {
     en: 'Make an iron sword at the bench. It needs two iron ingots and two heartwood.',
@@ -556,7 +556,7 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   },
   1029: {
     en: 'Defeat the Cragkeeper in its shaft. The map shows where it is. Bring the iron sword and food.',
-    de: 'Besiege den Cragkeeper in seinem Schacht. Die Karte zeigt, wo er ist. Bring das Eisenschwert und Essen mit.',
+    de: 'Besiege den Felswächter in seinem Schacht. Die Karte zeigt, wo er ist. Bring das Eisenschwert und Essen mit.',
   },
   1030: {
     en: 'Make 8 emberglass at the furnace. It takes glass, an iron ingot and coal.',
@@ -568,11 +568,11 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
   },
   1032: {
     en: "Defeat 2 Snarlstumps on the crag's slopes, far to the north. Bring salve and your iron sword.",
-    de: 'Besiege 2 Snarlstumps an den Hängen des Felsens, weit im Norden. Bring Heilmoos und dein Eisenschwert mit.',
+    de: 'Besiege 2 Knurrstümpfe an den Hängen des Felsens, weit im Norden. Bring Heilmoos und dein Eisenschwert mit.',
   },
   1033: {
     en: 'Place an emberglass block in the cup on top of the Far Light. The cup opens when the road is clear.',
-    de: 'Setz einen Block Glutglas in die Schale oben auf dem Far Light. Die Schale öffnet sich, wenn der Weg frei ist.',
+    de: 'Setz einen Block Glutglas in die Schale oben auf dem Fernen Licht. Die Schale öffnet sich, wenn der Weg frei ist.',
   },
   1034: {
     en: 'Walk home to Fernhold and stand in its yard.',
@@ -584,34 +584,34 @@ export const TASK_ABOUT: Readonly<Record<number, HelpText>> = {
 export const CHAPTER_INTROS: Readonly<Record<number, HelpText>> = {
   1000: {
     en: 'Fernhold is your hold now, but it is run down. Make it fit to work in. Read the ledger, gather wood and stone, and set up a bench. Then you can go out to the first Light.',
-    de: 'Fernhold ist jetzt deine Burg, aber sie ist verfallen. Richte sie her, damit du dort arbeiten kannst. Lies die Chronik, sammle Holz und Stein und stell eine Werkbank auf. Dann kannst du zum ersten Light hinausgehen.',
+    de: 'Fernhold ist jetzt deine Burg, aber sie ist verfallen. Richte sie her, damit du dort arbeiten kannst. Lies die Chronik, sammle Holz und Stein und stell eine Werkbank auf. Dann kannst du zum ersten Licht hinausgehen.',
   },
   1001: {
     en: 'The first Light of the road stands in the meadow, north of Fernhold. Its stair has fallen and its fire is cold. Find it, mend the stair and kindle it. Tufthops graze there too.',
-    de: 'Das erste Light der Straße steht auf der Wiese, nördlich von Fernhold. Seine Treppe ist eingestürzt und sein Feuer ist kalt. Finde es, repariere die Treppe und entzünde es. Dort grasen auch Tufthops.',
+    de: 'Das erste Licht der Straße steht auf der Wiese, nördlich von Fernhold. Seine Treppe ist eingestürzt und sein Feuer ist kalt. Finde es, repariere die Treppe und entzünde es. Dort grasen auch Flaumhopser.',
   },
   1002: {
     en: 'A Light needs fire, and fire needs a furnace. Set one in the hearth of the hold. Then make coal and torches, and find the old adit in the hills. Its walls hold the iron you need.',
-    de: 'Ein Light braucht Feuer und Feuer braucht einen Ofen. Setz einen in die Herdnische der Burg. Mach dann Kohle und Fackeln und finde den alten Stollen in den Hügeln. In seinen Wänden steckt das Eisen, das du brauchst.',
+    de: 'Ein Licht braucht Feuer und Feuer braucht einen Ofen. Setz einen in die Herdnische der Burg. Mach dann Kohle und Fackeln und finde den alten Stollen in den Hügeln. In seinen Wänden steckt das Eisen, das du brauchst.',
   },
   1003: {
     en: 'The second Light stands on a ridge past a deep cleft. The old bridge is gone. Bridge the Cleft, drive off the pack on the ridge and kindle the Light. Wall in the hold too. Bring iron tools and food.',
-    de: 'Das zweite Light steht auf einem Bergrücken hinter einer tiefen Kluft. Die alte Brücke ist weg. Überbrücke den Cleft, vertreibe das Rudel vom Bergrücken und entzünde das Light. Schließ auch die Mauer der Burg. Bring Eisenwerkzeuge und Essen mit.',
+    de: 'Das zweite Licht steht auf einem Bergrücken hinter einer tiefen Kluft. Die alte Brücke ist weg. Überbrücke die Kluft, vertreibe das Rudel vom Bergrücken und entzünde das Licht. Schließ auch die Mauer der Burg. Bring Eisenwerkzeuge und Essen mit.',
   },
   1004: {
     en: 'Fernhold needs glass for its windows. You need a good blade, too. Hunt, smelt sand and make an iron sword. Heartwood from the Thorn Grove is needed, but its wardens are strong. Go ready.',
-    de: 'Fernhold braucht Glas für seine Fenster. Du brauchst auch eine gute Klinge. Jage, schmelze Sand und mach ein Eisenschwert. Du brauchst Herzholz aus dem Thorn Grove, aber seine Wächter sind stark. Geh gut gerüstet.',
+    de: 'Fernhold braucht Glas für seine Fenster. Du brauchst auch eine gute Klinge. Jage, schmelze Sand und mach ein Eisenschwert. Du brauchst Herzholz aus dem Dornenhain, aber seine Wächter sind stark. Geh gut gerüstet.',
   },
   1005: {
     en: 'The last Light burns on a high crag far to the north. It needs emberglass. A Cragkeeper guards a shaft near the road, and a pack roams the crag. Crown the hold, kindle the Far Light and go home.',
-    de: 'Das letzte Light steht auf einem hohen Felsen weit im Norden. Es braucht Glutglas. Ein Cragkeeper bewacht einen Schacht nahe der Straße. Ein Rudel streift über den Felsen. Kröne die Burg, entzünde das Far Light und geh heim.',
+    de: 'Das letzte Licht steht auf einem hohen Felsen weit im Norden. Es braucht Glutglas. Ein Felswächter bewacht einen Schacht nahe der Straße. Ein Rudel streift über den Felsen. Kröne die Burg, entzünde das Ferne Licht und geh heim.',
   },
 };
 
 /** The ending of the book, shown when the last task is done. */
 export const BOOK_ENDING: HelpText = {
   en: 'Every Light of Wenmoor burns again. The road is lit from end to end, and Fernhold is a home for travellers. Thank you, Warden. The moor is yours to roam.',
-  de: 'Alle Lights von Wenmoor brennen wieder. Die Straße ist von einem Ende zum anderen hell. Fernhold ist ein Zuhause für Reisende. Danke, Warden. Das Moor steht dir offen.',
+  de: 'Alle Lichter von Wenmoor brennen wieder. Die Straße ist von einem Ende zum anderen hell. Fernhold ist ein Zuhause für Reisende. Danke, Burgwart. Das Moor steht dir offen.',
 };
 
 /** The chapters and tasks of `book` with their guidance texts. */

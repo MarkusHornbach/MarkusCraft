@@ -4,7 +4,7 @@ import { dropOf } from '../../items/hardness';
 import { Item } from '../../items/items';
 import type { ProgressOutcome } from '../../progress/progress';
 import type { Task } from '../../progress/tables';
-import { MAP_LAYERS, type LayerView, type MapLayer } from './catalogue';
+import { MAP_LAYERS, type LayerView, type MapLayer, layerLabel } from './catalogue';
 import { evalRule, type MapContext } from './rules';
 import { type Shown, type UiFn, t } from '../../text/text';
 
@@ -159,7 +159,7 @@ export function newOnMapText(
   if (keys.length === 0) return null;
   const labels = keys.map((k) => {
     const layer = layers.find((l) => l.key === k);
-    return layer ? t(layer.label) : k;
+    return layer ? layerLabel(layer) : k;
   });
   return t(NEW_ON_MAP, labels.join(', '));
 }

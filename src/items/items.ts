@@ -218,7 +218,7 @@ food(
   SALVE_MOSS_STACK,
 );
 // Story 3 H5: one of a kind, for the last gate of the story.
-material(Item.TOR_KEY, 'tor_key', { en: 'Tor key', de: 'Schlüssel zum Tor Gate' }, 1);
+material(Item.TOR_KEY, 'tor_key', { en: 'Tor key', de: 'Schlüssel zum Bergtor' }, 1);
 
 /** All items in id order: the blocks first, then the other items. */
 export const ITEMS: readonly ItemDef[] = [...TABLE.values()].sort((a, b) => a.id - b.id);

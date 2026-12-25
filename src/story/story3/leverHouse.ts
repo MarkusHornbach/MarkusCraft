@@ -107,7 +107,7 @@ export const VAULT_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'The vault opens. A door opens in the back wall of the Works, too.',
-      de: 'Das Gewölbe geht auf. Auch in der hinteren Mauer öffnet sich eine Tür.',
+      de: 'Das Gewölbe geht auf. Und hinten in der Mauer des Alten Werks öffnet sich noch eine Tür.',
     },
   },
   // It only speaks: once for each pull.
@@ -116,7 +116,7 @@ export const VAULT_TRIGGERS: readonly Trigger[] = [
     when: { all: [{ not: LEVERS_RIGHT }, { not: { flag: VAULT_OPEN } }, ASKED] },
     say: {
       en: 'The vault does not answer. The levers do not tell the truth yet.',
-      de: 'Das Gewölbe antwortet nicht. Die Hebel sagen noch nicht die Wahrheit.',
+      de: 'Das Gewölbe antwortet nicht. Noch sagen die Hebel nicht die Wahrheit.',
     },
   },
   // H12: who reads no stone stands at the hole all the same, and must not be stuck at the ring.
@@ -127,7 +127,7 @@ export const VAULT_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'Somebody cut this hole to look through it. Count what you see.',
-      de: 'Jemand hat dieses Loch zum Hindurchschauen gemacht. Zähl, was du siehst.',
+      de: 'Dieses Loch hat jemand zum Durchschauen gemacht. Zähl, was du siehst.',
     },
   },
 ];

@@ -19,7 +19,7 @@ The game and its stories are in English and German. Nothing here blocks further 
    second hint of the yard door.
 3. **Story 2 in German:** does the chronicle ("Chronik") on its post feel apart from the quest book ("Aufgabenbuch")?
 4. **The phone, settings page:** the list of controls on the left is narrow and breaks into many short lines.
-5. **Names:** creatures, places and people keep their English names ("der Snarlstump", "das Meadow Light"). Say so if one of them grates.
+5. **Names:** since German 1 creatures and places have German names ("der Knurrstumpf", "das Wiesenlicht"): `docs/german-style.md`. Say so if one of them grates.
 
 ## Where the texts are
 

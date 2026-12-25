@@ -20,11 +20,11 @@ export const STORY3_SLEEP: SleepRules = {
   says: {
     part: {
       en: 'Sleep gives half your health back.',
-      de: 'Schlaf gibt dir die Hälfte deiner Gesundheit zurück.',
+      de: 'Gut geschlafen. Deine halbe Gesundheit ist zurück.',
     },
     dark: {
       en: 'Small feet are too near. Light the dark corners, or build a wall.',
-      de: 'Kleine Füße sind zu nah. Mach die dunklen Ecken hell oder bau eine Mauer.',
+      de: 'Kleine Füße, viel zu nah! Mach die dunklen Ecken hell oder bau eine Mauer.',
     },
   },
 };
@@ -44,21 +44,21 @@ export const STORY3_RULES: StoryRules = {
     healMs: STORY3_FIRE_HEAL_MS,
     hint: {
       en: 'Heartwood burns hot: one piece heals you here.',
-      de: 'Herzholz brennt heiß: Ein Stück im Feuer heilt dich.',
+      de: 'Herzholz brennt heiß: Leg hier ein Stück ins Feuer, und es heilt dich.',
     },
     firstPiece: {
       en: 'Heartwood! Hold it and use it on a fire. One piece heals you fully.',
-      de: 'Herzholz! Nimm es in die Hand und benutz das Feuer. Ein Stück heilt ganz.',
+      de: 'Herzholz! Nimm es in die Hand und leg es in ein Feuer. Ein Stück heilt dich ganz.',
     },
     wake: {
       en: 'You will wake here if you die.',
-      de: 'Wenn du stirbst, wachst du hier auf.',
+      de: 'Wenn du stirbst, wachst du hier wieder auf.',
     },
     near: {
       at: 'gate.fire',
       say: {
         en: 'An old fire bowl. Use it, and you wake here.',
-        de: 'Eine alte Feuerschale. Benutz sie, dann wachst du hier auf.',
+        de: 'Eine alte Feuerschale. Benutz sie, dann wachst du hier auf, wenn du stirbst.',
       },
     },
   },
@@ -69,13 +69,13 @@ export const STORY3_RULES: StoryRules = {
     says: {
       food: {
         en: 'The Writer pulled you back. Your food is gone.',
-        de: 'Der Writer hat dich zurückgeholt. Dein Essen ist weg.',
+        de: 'Der Schreiber hat dich zurückgeholt. Dein Essen ist weg.',
       },
       foodFirst: {
         en: 'The Writer pulled you back. Carried food is lost; in a chest it is safe.',
-        de: 'Der Writer holte dich zurück. Dein Essen ist weg, in einer Truhe ist es sicher.',
+        de: 'Der Schreiber hat dich zurückgeholt. Dein Essen ist weg. In einer Truhe wäre es sicher gewesen.',
       },
-      plain: { en: 'The Writer pulled you back.', de: 'Der Writer hat dich zurückgeholt.' },
+      plain: { en: 'The Writer pulled you back.', de: 'Der Schreiber hat dich zurückgeholt.' },
       atFire: { en: 'You wake at your fire.', de: 'Du wachst an deinem Feuer auf.' },
     },
   },

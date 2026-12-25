@@ -42,16 +42,24 @@ describe('Guide 1a AC5.1: plainTextIssues', () => {
 describe('Language 1c: the German writing rule', () => {
   const issues = (text: string) => plainTextIssues(text, 'de');
 
-  it('passes short sentences, compounds up to 18 letters and "du"', () => {
+  it('passes sentences that are told, usual compounds and "du"', () => {
     expect(issues('Geh zur Wiese. Sie liegt südlich von deinem Start!')).toEqual([]);
     expect(issues('Nimm die Steinspitzhacke mit, sie ist gut.')).toEqual([]);
-    expect(issues('Das Bramblebuck-Lager und das Bramblebuck-Lagerfeuer.')).toEqual([]);
+    // German 1: longer than the English rule allows, with more than one comma.
+    expect(
+      issues(
+        'Ich spüre jeden Stein, jede Tür und jede Lampe, und ich zähle sie, wieder und wieder.',
+      ),
+    ).toEqual([]);
+    expect(issues('Das Flaumhopser-Lager und das Felswächter-Lagerfeuer.')).toEqual([]);
   });
 
-  it('lists long sentences, a second comma and long words of either case', () => {
-    expect(issues(`${'wort '.repeat(16).trim()}.`)).toHaveLength(1);
-    expect(issues('Erst das, dann dies, dann jenes.')).toHaveLength(1);
-    expect(issues('Das ist zurückgeschickt.')).toEqual(['long word: "zurückgeschickt"']);
+  it('lists endless sentences, a fifth comma and long words of either case', () => {
+    expect(issues(`${'wort '.repeat(23).trim()}.`)).toHaveLength(1);
+    expect(
+      issues('Erst das, dann dies, dann jenes, dann das, dann dies, dann jenes.'),
+    ).toHaveLength(1);
+    expect(issues('Das ist zusammengeschoben.')).toEqual(['long word: "zusammengeschoben"']);
     expect(issues('Die Donaudampfschifffahrt.')).toEqual(['long word: "Donaudampfschifffahrt"']);
   });
 
@@ -60,5 +68,6 @@ describe('Language 1c: the German writing rule', () => {
       expect(issues(text), text).toHaveLength(1);
     }
     expect(issues('Sie kommen. Ihr Lager ist nah.')).toEqual([]);
+    expect(issues('Benutz die Schale: Sie sagt es dir.')).toEqual([]);
   });
 });

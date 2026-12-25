@@ -30,26 +30,26 @@ const variant = (when: Condition, text: HelpText): SignVariant => ({
 
 const WARM: HelpText = {
   en: 'Warm? I feel the bowl. I do not feel you. I cannot see at all. I feel old stones, plates, doors and lamps, and I count. Sleep. I will write in the morning.',
-  de: 'Warm? Ich spüre die Schale. Dich spüre ich nicht. Sehen kann ich gar nicht. Ich spüre alte Steine und Platten, Türen und Lampen. Und ich zähle. Schlaf. Am Morgen schreibe ich wieder.',
+  de: 'Wird dir warm? Ich spüre nur die Schale, dich nicht. Sehen kann ich nichts, gar nichts. Aber ich spüre alte Steine, Platten, Türen und Lampen, und ich zähle sie, wieder und wieder. Schlaf jetzt. Am Morgen findest du neue Worte von mir.',
 };
 
 const MORNING: HelpText = {
   en: 'I am far from you and under stone. There is a door under Karn Tor that I cannot open from my side. Will you walk to it one day? Not now. You would die. First find stone: it is under the grass. Then climb the hill behind you and look.',
-  de: 'Ich bin weit weg von dir und unter Stein. Unter dem Karn Tor ist eine Tür, die ich von meiner Seite nicht öffnen kann. Gehst du eines Tages zu ihr? Nicht jetzt. Du würdest sterben. Suche zuerst Stein: Er liegt unter dem Gras. Steig dann auf den Hügel hinter dir und sieh dich um.',
+  de: 'Ich bin weit weg von dir, und über mir liegt nichts als Stein. Unter dem Berg Karn Tor ist eine Tür, die ich von meiner Seite aus nicht öffnen kann. Gehst du eines Tages für mich hin? Noch nicht, du würdest es nicht überleben. Such dir erst Stein, er liegt gleich unter dem Gras. Dann steig auf den Hügel hinter dir und sieh dich um.',
 };
 
 const LAND_SIGNS: readonly StorySign[] = [
   {
     id: 'shore-slate',
     at: 'shore.slate',
-    title: { en: 'A slate with fresh words', de: 'Eine Tafel mit frischen Worten' },
+    title: { en: 'A slate with fresh words', de: 'Eine Tafel, frisch beschrieben' },
     texts: [
       ...LOWFIRE_HOUSE,
       variant(
         { blockIn: 'home', block: Block.CHEST },
         {
           en: 'Something heavy stands on my stones now. A box? Good. When I pull you back, the food you carry is lost. Food in a box stays. Keepers slept here once. The house had a roof then. The old doors of this valley still know it.',
-          de: 'Etwas Schweres steht jetzt auf meinen Steinen. Eine Kiste? Gut. Wenn ich dich zurückhole, ist das Essen in deiner Tasche weg. Essen in einer Kiste bleibt. Einst schliefen hier Hüter. Damals hatte das Haus ein Dach. Die alten Türen in diesem Tal kennen es noch.',
+          de: 'Auf meinen Steinen steht auf einmal etwas Schweres. Eine Kiste? Gut. Muss ich dich noch einmal zurückholen, ist das Essen verloren, das du bei dir trägst. Essen in der Kiste behältst du. In dem alten Haus hier haben früher Hüter geschlafen. Damals hatte es noch ein Dach. Die alten Türen im Tal kennen das Haus bis heute.',
         },
       ),
       variant({ flag: BOWL_MORNING }, MORNING),
@@ -57,7 +57,7 @@ const LAND_SIGNS: readonly StorySign[] = [
       {
         lines: lines({
           en: 'You are awake. Good. I pulled you out of the water. Do not thank me yet. Night is near. The bowl in the ground beside you burns if you feed it wood. Do not go under the trees tonight.',
-          de: 'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen. Danke mir noch nicht. Bald wird es Nacht. Die Schale im Boden neben dir brennt, wenn du ihr Holz gibst. Geh heute Nacht nicht unter die Bäume.',
+          de: 'Du bist wach. Gut. Ich habe dich aus dem Wasser gezogen, aber heb dir deinen Dank noch auf. Bald ist es Nacht. Neben dir im Boden ist eine Schale. Gib ihr Holz, dann brennt sie. Und geh mir heute Nacht nicht unter die Bäume.',
         }),
       },
     ],
@@ -71,10 +71,10 @@ const LAND_SIGNS: readonly StorySign[] = [
   {
     id: 'brow-slate',
     at: 'brow.slate',
-    title: { en: 'The Brow', de: 'Der Brow' },
+    title: { en: 'The Brow', de: 'Die Kuppe' },
     texts: always({
       en: "You stand on the Brow; I count your steps on the top stone. Where two lamps burn on a gate: the Old Works. Mine. Where one lamp burns under a great tree: a keepers' box. Take what is in it. I do not feel what stands around a thing. Above ground I never do.",
-      de: 'Du stehst auf dem Brow. Ich zähle deine Schritte auf dem Gipfelstein. Wo zwei Lampen auf einem Tor brennen: die Old Works. Sie sind mein. Wo eine Lampe unter einem großen Baum brennt: eine Kiste der Hüter. Nimm, was darin ist. Was um ein Ding herum steht, spüre ich nicht. Über der Erde nie.',
+      de: 'Du bist auf der Kuppe, ich zähle deine Schritte auf dem Stein ganz oben. Zwei Lampen an einem Tor, das ist das Alte Werk, und es gehört mir. Unter einem großen Baum brennt noch eine Lampe, ganz allein. Dort steht eine Kiste der Hüter. Nimm, was darin ist. Ob dort etwas wartet, spüre ich nicht. Über der Erde spüre ich so etwas nie.',
     }),
   },
   {
@@ -84,16 +84,16 @@ const LAND_SIGNS: readonly StorySign[] = [
     title: { en: 'A small stone', de: 'Ein kleiner Stein' },
     texts: always({
       en: 'From here I counted our lamps, each evening. There were fewer every year. M.',
-      de: 'Von hier aus zählte ich jeden Abend unsere Lampen. Jedes Jahr waren es weniger. M.',
+      de: 'Abend für Abend stand ich hier oben und zählte unsere Lampen. Jedes Jahr blieben ein paar mehr dunkel. M.',
     }),
   },
   {
     id: 'seat-stone',
     at: 'seat.words',
-    title: { en: 'A cut stone', de: 'Ein behauener Stein' },
+    title: { en: 'A cut stone', de: 'Worte in Stein' },
     texts: always({
       en: 'M. camped here. If a slate speaks to you, it is not me. I cut stone, because it cannot feel what is cut in stone.',
-      de: 'Hier hatte M. ihr Lager. Wenn eine Tafel zu dir spricht, bin ich es nicht. Ich schneide meine Worte in Stein. Was in Stein geschnitten ist, kann es nicht spüren.',
+      de: 'Hier war mein Lager. Wenn eine Tafel zu dir spricht, bin ich das nicht. Ich schneide meine Worte in Stein. Was auf die Tafeln schreibt, merkt davon nichts. M.',
     }),
   },
 ];
@@ -103,10 +103,10 @@ const FAR_SIGNS: readonly StorySign[] = [
   {
     id: 'oak-stone',
     at: 'oak.words',
-    title: { en: 'A cut stone', de: 'Ein behauener Stein' },
+    title: { en: 'A cut stone', de: 'Worte in Stein' },
     texts: always({
       en: 'Three stumps keep the oak. Not with a stick. Not with a pick. While one of them stands, the roots hold the door.',
-      de: 'Drei Snarlstumps hüten die Eiche. Nicht mit einem Stock. Nicht mit einer Spitzhacke. Solange einer von ihnen steht, halten die Wurzeln die Tür zu.',
+      de: 'Drei Knurrstümpfe hocken um die Eiche und lassen keinen an die Tür. Komm ihnen nicht mit einem Stock. Auch nicht mit einer Spitzhacke. Solange noch einer steht, geben die Wurzeln die Tür nicht frei.',
     }),
   },
   {
@@ -115,7 +115,7 @@ const FAR_SIGNS: readonly StorySign[] = [
     title: { en: 'A slate', de: 'Eine Tafel' },
     texts: always({
       en: 'The Delve. Old stones fill its mouth. They are too heavy for me yet. You were lighter. Do not wait here.',
-      de: 'Der Delve. Alte Steine füllen seinen Mund. Noch sind sie mir zu schwer. Du warst leichter. Warte nicht hier.',
+      de: 'Der Tiefschacht. Sein Mund ist voll alter Steine, und noch sind sie mir zu schwer. Du warst leichter. Warte nicht hier.',
     }),
   },
   {
@@ -124,16 +124,16 @@ const FAR_SIGNS: readonly StorySign[] = [
     title: { en: 'A slate', de: 'Eine Tafel' },
     texts: always({
       en: 'My gate is under these stones. I cannot lift them yet. You have the key, or you will. I have waited longer than this.',
-      de: 'Mein Tor liegt unter diesen Steinen. Noch kann ich sie nicht heben. Du hast den Schlüssel oder wirst ihn haben. Ich habe schon länger gewartet.',
+      de: 'Unter diesen Steinen liegt mein Tor. Noch kann ich sie nicht heben. Den Schlüssel dazu wirst du finden, wenn du ihn nicht schon hast. Warten kann ich. Darin habe ich mehr Übung als du.',
     }),
   },
   {
     id: 'bridge-stone',
     at: 'broken.words',
-    title: { en: 'A cut stone', de: 'Ein behauener Stein' },
+    title: { en: 'A cut stone', de: 'Worte in Stein' },
     texts: always({
       en: 'The bridge fell when I was young. Each of us crossed in our own way. M.',
-      de: 'Die Brücke stürzte ein, als ich jung war. Jeder von uns kam auf seine eigene Weise hinüber. M.',
+      de: 'Als die Brücke einstürzte, war ich noch jung. Rübergekommen sind wir trotzdem, jeder auf seine Weise. M.',
     }),
   },
 ];
@@ -152,11 +152,11 @@ function seatSketch(): StorySign {
 const SOLVED: Readonly<Record<string, HelpText>> = {
   'gate-slate': {
     en: 'The Old Works. Keepers kept the lamps here. The morning count was right, and the yard door stands open. It stays open. The Lever House is at the back, over the cleft.',
-    de: 'Die Old Works. Hier pflegten Hüter die Lampen. Die Morgenzählung war richtig, und die Tür im Hof steht offen. Sie bleibt offen. Das Lever House liegt hinten, jenseits der Kluft.',
+    de: 'Das Alte Werk. Hier haben Hüter die Lampen gepflegt. Die Morgenzählung hat gestimmt. Die Tür im Hof steht offen, und so bleibt es auch. Zum Hebelhaus geht es nach hinten, über die Kluft.',
   },
   'yard-slate': {
     en: 'The count was right. The door stands open. You need no more feet here. I count them all the same.',
-    de: 'Die Zählung war richtig. Die Tür steht offen. Hier braucht es keine Füße mehr. Ich zähle sie trotzdem.',
+    de: 'Die Zählung hat gestimmt, und die Tür ist auf. Auf den Platten muss niemand mehr stehen. Füße zähle ich trotzdem.',
   },
 };
 function whenSolved(sign: StorySign): StorySign {
@@ -183,21 +183,21 @@ const REMINDERS: readonly SignVariant[] = [
     { any: [{ not: { flag: BOWL_FED } }, { flag: MIDNIGHT_COLD_FLAG }] },
     {
       en: 'The bowl at your shore is still cold. Feed it first.',
-      de: 'Die Schale an deinem Ufer ist noch kalt. Gib ihr zuerst Holz.',
+      de: 'Die Schale an deinem Ufer ist noch immer kalt. Bring ihr zuerst Holz.',
     },
   ),
   variant(
     { all: [{ flag: YARD_OPEN }, { not: { flag: BROW_SEEN } }] },
     {
       en: 'You have not looked from the hill yet. Do. I want you to know where you are.',
-      de: 'Du hast noch nicht vom Hügel aus geschaut. Tu es. Du sollst wissen, wo du bist.',
+      de: 'Vom Hügel aus hast du dich noch nicht umgesehen. Hol das nach. Ich möchte, dass du weißt, wo du bist.',
     },
   ),
   variant(
     { not: { flag: HOME_STAGE_1 } },
     {
       en: 'Your bowl burns, but your things lie nowhere. Make a chest and a bench at the shore.',
-      de: 'Deine Schale brennt, aber deine Sachen liegen nirgends. Bau eine Truhe und eine Werkbank am Ufer.',
+      de: 'Deine Schale brennt, aber für deine Sachen hast du noch keinen Platz. Stell am Ufer eine Truhe und eine Werkbank auf.',
     },
   ),
 ];
@@ -214,14 +214,14 @@ const EVENTS: readonly SignVariant[] = [
     { all: [{ flag: TORCH_SEEN }, OAK_BEATEN] },
     {
       en: 'You carry fire on a stick. The lamps of the Works need it, and so will you. Was something standing around the box? I am sorry. I told you I do not feel them.',
-      de: 'Du trägst Feuer an einem Stock. Die Lampen der Works brauchen es. Du wirst es auch brauchen. Stand etwas um die Kiste herum? Das tut mir leid. Ich habe dir gesagt, dass ich sie nicht spüre.',
+      de: 'Du trägst Feuer an einem Stock. Die Lampen im Alten Werk warten darauf, und auch du wirst es noch brauchen. Hat bei der Kiste etwas auf dich gewartet? Das tut mir leid. Ich habe es dir ja gesagt: So etwas spüre ich nicht.',
     },
   ),
   variant(
     { flag: TORCH_SEEN },
     {
       en: 'You carry fire on a stick. The lamps of the Works need it, and so will you.',
-      de: 'Du trägst Feuer an einem Stock. Die Lampen der Works brauchen es. Du wirst es auch brauchen.',
+      de: 'Du trägst Feuer an einem Stock. Die Lampen im Alten Werk warten darauf, und auch du wirst es noch brauchen.',
     },
   ),
   // Section 1.
@@ -229,7 +229,7 @@ const EVENTS: readonly SignVariant[] = [
     { flag: LOCKER_SEEN },
     {
       en: 'Your boat broke on old stones under the shore. I felt it. I lifted one stone, and it lifted you. I am sorry for the boat.',
-      de: 'Dein Boot zerbrach an alten Steinen unter dem Ufer. Ich habe es gespürt. Ich hob einen Stein, und der Stein hob dich. Um das Boot tut es mir leid.',
+      de: 'Dein Boot ist an alten Steinen zerbrochen, gleich unter dem Ufer. Ich habe es gespürt. Einen davon habe ich angehoben, und der hat dich nach oben getragen. Um das Boot tut es mir leid.',
     },
   ),
   variant({ flag: BOWL_MORNING }, MORNING),

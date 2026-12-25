@@ -46,7 +46,8 @@ describe('the texts of the trial (Trial 1f)', () => {
     // Language 1c: the same for the German side ("links" of the hands, not of a list).
     const richtung = /\b(nord|süd|ost|west|nördlich|südlich|östlich|westlich|links|rechts)/i;
     const weite = /\d|\b(Schritte|Blöcke|Meter|Minuten) (weit|von|bis|nach)\b/i;
-    const fehlt = /\b(Eiche|Steinsitz|acht Steine|Spind|Hebel|Boot|Heilmoos)/i;
+    const fehlt =
+      /\b(Eiche|Kuppe|Tiefschacht|Steinsitz|acht Steine|Spind|Hebel(?!haus)|Boot|Heilmoos)/i;
     for (const { where, text } of texts) {
       expect(text.en, where).not.toMatch(direction);
       expect(text.en, where).not.toMatch(distance);

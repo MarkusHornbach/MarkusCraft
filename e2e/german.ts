@@ -230,6 +230,18 @@ export async function expectStoryFits(page: Page, story: Story): Promise<void> {
       for (const text of pieces.notices) {
         get('.pickup-notice').textContent = text;
         inView(`notice "${text}"`, '.pickup-notice');
+        const notice = get('.pickup-notice');
+        // One row, on a phone two (German 1): never more.
+        const rows = notice.clientHeight / Number.parseFloat(getComputedStyle(notice).fontSize);
+        if (rows > 3.2) found.push(`notice "${text}": more than two rows`);
+        const box = notice.getBoundingClientRect();
+        for (const button of document.querySelectorAll('.touch-button')) {
+          const b = button.getBoundingClientRect();
+          const apart = b.left >= box.right || b.right <= box.left || b.top >= box.bottom;
+          if (b.width > 0 && !apart && b.bottom > box.top) {
+            found.push(`notice "${text}": under a button`);
+          }
+        }
       }
     });
     for (const guide of pieces.guides) {

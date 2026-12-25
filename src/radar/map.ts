@@ -1,7 +1,7 @@
 // Pure helpers of the Map tab: the colours of the terrain background and the legend texts.
 import { CHUNK_SIZE, SEA_LEVEL, WORLD_HEIGHT } from '../game/config';
 import { Block } from '../world/blocks';
-import type { MapLayer } from './layers/catalogue';
+import { type MapLayer, layerLabel } from './layers/catalogue';
 import type { RadarBeyond, RadarEntry, RadarHint } from './scan';
 import { type Shown, type UiFn, type UiText, raw, t } from '../text/text';
 
@@ -136,14 +136,14 @@ export function legendText(
   farRadius: number,
 ): Shown {
   // The chest row names a guarded chest when the nearest one is (Phase 9 part E1).
-  const label = (nearest ?? beyond)?.guarded ? t(GUARDED, kind.label) : t(kind.label);
+  const label = (nearest ?? beyond)?.guarded ? t(GUARDED, kind.label) : layerLabel(kind);
   // Map 1b: the map context's elements (the spawn, a target, players) have no depth hint.
   const plain = kind.source !== 'veins' && kind.source !== 'places';
   if (plain && (nearest ?? beyond))
     return raw(`${label} · ${blocksText((nearest ?? beyond)?.dist ?? 0)}`);
   if (nearest) return raw(`${label} · ${blocksText(nearest.dist)} · ${hintText(nearest.hint)}`);
   if (beyond) return raw(`${label} · ${blocksText(beyond.dist)} · ${t(FAR)}`);
-  return raw(`${t(kind.label)} · ${t(NONE_WITHIN, farRadius)}`);
+  return raw(`${layerLabel(kind)} · ${t(NONE_WITHIN, farRadius)}`);
 }
 
 /** "7 blocks", "1 block". */

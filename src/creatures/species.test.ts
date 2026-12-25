@@ -62,6 +62,7 @@ describe('species table (Phase 9A1 AC1.1)', () => {
           'health',
           'hostile',
           'id',
+          'label',
           'leash',
           'name',
           'respawnMs',

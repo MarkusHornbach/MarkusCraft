@@ -74,11 +74,11 @@ const roofAt = (id: string, atLeast: number, say: HelpText): Trigger => ({
 export const HOUSE_TRIGGERS: readonly Trigger[] = [
   roofAt('roof-half', STORY3_ROOF_HALF, {
     en: 'More than half of the old house has a roof now.',
-    de: 'Mehr als die Hälfte des alten Hauses hat jetzt ein Dach.',
+    de: 'Das Dach vom alten Haus ist schon mehr als halb fertig.',
   }),
   roofAt('roof-nearly', STORY3_ROOF_NEARLY, {
     en: `The roof is nearly closed. ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} more blocks will do. Look for holes from above.`,
-    de: `Das Dach ist fast zu. Noch ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} Blöcke reichen. Such die Löcher von oben.`,
+    de: `Das Dach ist fast zu, es fehlen nur noch ${STORY3_ROOF_CELLS - STORY3_ROOF_NEARLY} Blöcke. Such die Löcher von oben.`,
   }),
   {
     id: 'small-door',
@@ -87,7 +87,7 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'The small door is open. It stays open.',
-      de: 'Die kleine Tür ist offen. Sie bleibt offen.',
+      de: 'Die kleine Tür ist offen, und sie bleibt es auch.',
     },
   },
   {
@@ -97,7 +97,7 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: "A keeper's lamp. Set it down, take it up again: it is never lost.",
-      de: 'Die Lampe der Hüter geht nie verloren. Stell sie ab, nimm sie wieder mit.',
+      de: 'Eine Hüterlampe. Stell sie hin, nimm sie wieder mit: Verloren geht sie nie.',
     },
   },
   // Before the roof's own trigger: both fire at once.
@@ -121,7 +121,7 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'Far away, in the Old Works, a door opens: the one behind the beds.',
-      de: 'Weit weg in den Old Works geht eine Tür auf: die hinter den Betten.',
+      de: 'Weit weg, im Alten Werk, geht eine Tür auf: die hinter den Betten.',
     },
   },
   {
@@ -130,7 +130,7 @@ export const HOUSE_TRIGGERS: readonly Trigger[] = [
     once: true,
     say: {
       en: 'This door opens for a keeper only.',
-      de: 'Diese Tür öffnet sich nur für einen Hüter.',
+      de: 'Diese Tür geht nur für Hüter auf.',
     },
   },
 ];
