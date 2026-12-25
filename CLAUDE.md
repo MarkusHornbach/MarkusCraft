@@ -133,52 +133,44 @@ brakes and what may enter the gate: `docs/test-tiers.md`.
 
 ## Where the rules are
 
-Before changing an area, read its file (it lists the area's files) and the "Decisions and
-deviations" of the reports whose status row names it:
+Before changing an area, read its file (it lists the area's files and names the detail files in
+`docs/`) and the "Decisions and deviations" of the reports whose status row names it ("Status"):
 
 - `src/world/CLAUDE.md`: chunks, light, meshing, block flags
-- `src/world/generation/CLAUDE.md`: generators 1–3, caves, mine shafts, checksums, spawn
-- `src/actions/CLAUDE.md`: actions, refusal reasons, game modes; chest actions: `docs/action-details.md`
+- `src/world/generation/CLAUDE.md`: generators, caves, mine shafts, checksums, spawn
+- `src/actions/CLAUDE.md`: actions, refusal reasons, chests, game modes
 - `src/items/CLAUDE.md`: items, tools, gating, recipes
-- `src/progress/CLAUDE.md`: task book, XP, levels, recipe unlocks, the progress step
-- `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`; loot, radar,
-  dark breaks: `docs/bot-details.md`
-- `src/radar/CLAUDE.md`: the radar, its scan and draw rules, the Map tab
-- `src/radar/layers/CLAUDE.md`: map layers, reveal rules, toggles, zoom, overlap, `mapView`
-- `src/creatures/CLAUDE.md`: species, camps, rings, creature physics and sim, the figure
-- `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death, the hearts, `health=`
-- `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`, chapter 6, the bot's hunt
-- `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam, strikes, chapter 7, fights
-- `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge, chapter 8, the guard fight
-- `src/combat/CLAUDE.md`: melee per item, buffer and arc, camp aggro, fight policy, duels, arena,
-  target frame, numbers
-- `docs/camp-details.md`: the respawn point, `rest`, the night skip (Camp 1)
-- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors; lab worlds, `lab=`, dev tools:
-  `docs/lab-details.md`
-- `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; generator 5 and the story
-  bot: `docs/story-internals.md`
-- `docs/design/`: story design: `docs/design/guide.md` (read before any storybook), `docs/design/catalogue.md`
-  (what exists; tables by `scripts/designTables.ts`), gaps, the review sheet, the calibration
-- `src/story/story3/CLAUDE.md`: Story 3 (Trial 1): its modules, orientation, texts;
-  `docs/trial-details.md`: closed grounds, fight rules, body rules, yard duels, the Murkling
-- `src/story/templates/CLAUDE.md`: templates, layouts, protection, margin rule, story camps
-- `docs/language-details.md`: `src/text/`, the two groups, `Shown`, `lang=`, `help=`, German words, the German walk
+- `src/progress/CLAUDE.md`: task book, XP, levels, recipe unlocks
+- `src/bot/CLAUDE.md`: the goal bot, its time model, `scripts/progressRun.ts`
+- `src/radar/CLAUDE.md`: the radar, the Map tab; `src/radar/layers/CLAUDE.md`: map layers
+- `src/creatures/CLAUDE.md`: species, camps, creature physics and sim, the figure
+- `src/health/CLAUDE.md`: health, `hurt`, falls, breath, death; `docs/camp-details.md`: the
+  respawn point, `rest`, the night skip
+- `src/hunting/CLAUDE.md`: the attack, `hit`, drops, food, `eat`
+- `src/enemies/CLAUDE.md`: tiers, hostile camps, aggro, the slam
+- `src/guards/CLAUDE.md`: guard camps, the Cragkeeper, the lunge
+- `src/combat/CLAUDE.md`: melee, camp aggro, fight policy, duels, target frame, numbers
+- `src/scenarios/CLAUDE.md`: the test lab, scenarios, anchors, `lab=`
+- `src/story/CLAUDE.md`: conditions, flags, areas, triggers, stories; `src/story/story3/CLAUDE.md`:
+  Story 3; `src/story/templates/CLAUDE.md`: templates, layouts, protection, story camps
+- `docs/design/`: story design; before any storybook: `docs/design/guide.md`; what exists:
+  `docs/design/catalogue.md`
+- `docs/language-details.md`: `src/text/`, `lang=`, `help=`, the German walk
 - `src/save/CLAUDE.md`: the save format, stores
 - `src/net/CLAUDE.md`: rooms, protocol, breaking together, network test
 - `src/input/CLAUDE.md`: input modes, controller, focus, back guard
-- `server/CLAUDE.md`, `docs/storage-details.md`: the Pi storage server, protocol, lock, Pi side
+- `server/CLAUDE.md`, `docs/storage-details.md`: the Pi storage server, protocol, lock
 - `src/bench/CLAUDE.md`: the performance test, `perf-run` results
 - `src/render/CLAUDE.md`: light on screen, textures, the figure
 - `src/player/CLAUDE.md`: looks, figure motion, physics
 - `src/ui/CLAUDE.md`: inventory, recipe list, "Your player"
 - `src/game/CLAUDE.md`: screens, multiplayer configuration, identity
-- `e2e/CLAUDE.md`: writing browser specs
-- `docs/test-tiers.md`: test tiers (gate, nightly), the gate, the selection, quarantine, no second try, passes
+- `e2e/CLAUDE.md`: writing browser specs; `docs/testing.md`: test API, URL parameters, references
+- `docs/test-tiers.md`: gate, nightly, selection, quarantine, unit passes
 - `docs/packages.md`: cutting a plan into packages; `.claude/skills/implement-plan/chain.md`: running
   them (in a project: `project-chain.md`; issue "Chain status", label `chain`)
 - `docs/architecture.md`: data flow, rules spanning areas, CI jobs, files of `src/util/`,
   `src/testing/`, `scripts/`, `scripts/ci/`
-- `docs/testing.md`: test API, URL parameters, references, bench by hand
 
 ## Commands
 
@@ -206,9 +198,7 @@ required check of `main`. The whole browser suite, coverage, brakes and perf run
 `nightly.yml`. Target: about 10 minutes to `CI result`. **No second try:** no retries, no
 re-running of failed jobs; wait for the whole run, collect every failure, fix all, push once.
 
-- **The local rule:** `npm run check` before every commit, plus `npm run build` after a plan step,
-  and `npm run affected` once before a push to a branch with an open PR (`-- --list` shows the
-  selection). A new spec needs a line in `tests/areas.json`.
+- **The local rule:** hard rule 4. A new spec needs a line in `tests/areas.json`.
 - **Rules, jobs, limits, the nightly, quarantine:** `docs/test-tiers.md`, `docs/architecture.md`
   ("CI jobs", "Waiting for CI in a cloud session", also the fix pushes: never end a turn without
   a live poller; project threads: see there).
@@ -263,22 +253,20 @@ hold:
 3. `CI result` is green on the part's pull request (the gate: the core plus the selected areas),
    the tests the gate deferred ran once and are green (`docs/test-tiers.md`, "The deferred rule"),
    and no test of the part's areas is red in the latest nightly.
-4. New logic has unit tests; every user-visible feature has at least one Playwright test.
-   From Lab 1a on, a part that adds a game element (block, item, recipe, creature, task,
-   mechanic) delivers a lab scenario that starts at it (`src/scenarios/CLAUDE.md`).
+4. New logic has unit tests; every user-visible feature has at least one Playwright test; a new game
+   element (block, item, recipe, creature, task, mechanic) has a lab scenario that starts at it
+   (`src/scenarios/CLAUDE.md`).
 5. Reference screenshots are up to date, committed, and were looked at by the session.
 6. The browser console shows no errors or warnings during the e2e run.
 7. `CLAUDE.md` reflects the current structure, commands and conventions.
 8. `docs/phase-N-report.md` (for a part: `docs/phase-Na-report.md`, `-Nb-`, …) exists: what was built, decisions and deviations from the
    plan, known issues, measured performance numbers, and suggestions for the next phase.
-   Tests for real devices were added only under the testing principle ("Tests on real
-   devices"); tests that became pointless were moved out of the open lists.
+   Device tests follow the testing principle ("Tests on real devices"), and pointless ones left the
+   open lists.
 9. Hard rule 1 has been checked: no third-party assets or protected names anywhere.
 10. One pull request into `main` is open, describing the result and linking the report (merged
     where rule 5 allows it; in a chain every review finding is settled in the report).
-11. Docs hygiene holds: `CLAUDE.md` describes the current state, the finished part is one
-    row in the status table, its details are in the nested file or docs of its area, and
-    the docs budget check passes.
+11. "Docs hygiene" holds, and the docs budget check passes.
 
 ## Owner decisions
 
@@ -291,16 +279,11 @@ hold:
   Raspberry Pi (code, tests, docs, commit messages, pull requests). Builds get the
   signaling and STUN addresses from the build variables `VITE_SIGNAL_URL` and
   `VITE_STUN_URLS`; docs say "the Pi's signaling host" (owner, 2026-11-17).
-- Multiplayer is played from the builds the Pi serves (the main build and the PR
-  previews). The Pi's main build is the home of shared worlds; worlds are stored per site,
-  so GitHub Pages stays a single-player site and each PR preview starts with an empty
-  world list (owner, 2026-11-17).
-- Before planning or implementing a phase part that touches multiplayer, the Pi preview,
-  Pi storage or build variables, read `sync/status.md` in the owner's private repository
-  `MarkusHornbach/pi-infra` if it is reachable (read only, never write there). Never copy
-  hostnames, domains, addresses or secrets from it into this repository (code, docs,
-  tests, commit messages, pull requests). What the Pi side has to do goes into the part's
-  report under the heading "For the Pi side", without addresses (owner, 2026-11-17).
+- Multiplayer is played from the builds the Pi serves; GitHub Pages stays a single-player site.
+  Before a part that touches multiplayer, the Pi preview, Pi storage or build variables (also before
+  planning it): `docs/architecture.md`, "Multiplayer and the Pi" (a status file to read first; never
+  copy hostnames, domains, addresses or secrets from it; what the Pi side has to do goes into the
+  report).
 
 ## Status
 

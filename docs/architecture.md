@@ -51,6 +51,21 @@ input (keys, mouse, fingers, controller) ──► Input ──► Game (fixed 6
 - **The back guard** lives in `src/game/backGuard.ts`; its rule is in
   `src/input/CLAUDE.md`, as it pairs with the pad's B.
 
+## Multiplayer and the Pi
+
+The owner's decisions, moved from the root `CLAUDE.md` (Setup 1 D1).
+
+- Multiplayer is played from the builds the Pi serves (the main build and the PR
+  previews). The Pi's main build is the home of shared worlds; worlds are stored per site,
+  so GitHub Pages stays a single-player site and each PR preview starts with an empty
+  world list (owner, 2026-11-17).
+- Before planning or implementing a phase part that touches multiplayer, the Pi preview,
+  Pi storage or build variables, read `sync/status.md` in the owner's private repository
+  `MarkusHornbach/pi-infra` if it is reachable (read only, never write there). Never copy
+  hostnames, domains, addresses or secrets from it into this repository (code, docs,
+  tests, commit messages, pull requests). What the Pi side has to do goes into the part's
+  report under the heading "For the Pi side", without addresses (owner, 2026-11-17).
+
 ## Pure files in the shell
 
 Moved from the root `CLAUDE.md`, "Architecture invariants" (Setup 1 D1). The rule of the pure directories (no `three`,
