@@ -189,10 +189,10 @@ Before changing an area, read its file (it lists the area's files and names the 
 `.github/workflows/ci.yml` is the gate: `select` picks the browser tests (a fixed core plus the
 areas the change touches), then `checks`, `build`, `e2e` shards, `report`; `CI result` is the one
 required check of `main`. The whole browser suite, coverage, brakes and perf run in
-`nightly.yml`. **No second try:** no retries, no
-re-running of failed jobs; wait for the whole run, collect every failure, fix all, push once.
+`nightly.yml`. **No second try:** no retries, no re-running of failed jobs; wait for the whole run,
+collect every failure, fix all, push once.
 
-- A new spec needs a line in `tests/areas.json`. What runs locally, and when: hard rule 4.
+- A new spec needs a line in `tests/areas.json`. The local rule (what runs here, and when): hard rule 4.
 - Rules, limits, the nightly, quarantine: `docs/test-tiers.md`. Jobs, waiting for CI (never end a turn
   without a live poller; project threads differ), fix pushes: `docs/architecture.md`, "CI jobs" and
   "Waiting for CI in a cloud session".
