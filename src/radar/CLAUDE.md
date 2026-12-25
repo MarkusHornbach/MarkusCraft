@@ -72,8 +72,8 @@ nearest `RADAR_MAP_CAMPS` (8) of its species, at one above the surface of the ce
 ## Selection and hints
 
 The scan takes the nearest entries per layer within the radius, else a `beyond` direction up to `RADAR_FAR_RADIUS` (96)
-for ores or `RADAR_PLACE_FAR_RADIUS` (192) for places. Before changing the order, the ring walk or the hints:
-`docs/radar-details.md`, "Selection and hints".
+for ores or `RADAR_PLACE_FAR_RADIUS` (192) for places. Veins per layer 8, places `RADAR_MAP_PLACES` (6), ore radius at
+most `MAP_ORE_RANGE` (96). Before changing counts, order, the ring walk or hints: `docs/radar-details.md`, "Selection and hints".
 
 ## Scan and draw rules (counted in simulation steps)
 

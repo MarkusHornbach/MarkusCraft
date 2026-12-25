@@ -30,7 +30,7 @@ above) stays too. Order: y, z, x ascending. Decayed leaves are ordinary block ch
 
 ## Remeshing after an edit
 
-remeshes them before it loads anything (`relight`). After an edit only the edited block's
+After an edit only the edited block's
 own chunk is remeshed in the same frame (`ChunkManager.remeshAfterEdit`); the other
 chunks of `chunksAffectedByEdit` join that queue (`queueRemesh`), and the frame of an edit
 gives the chunk manager only what is left of `CHUNK_BUDGET_MS` (Phase 4 part E).

@@ -60,7 +60,8 @@ host. Smelting stays on the guest's screen.
 
 ## The figure in the protocol (Phase 6 part D)
 
-`look` is not saved with the world; `pose` carries held light only when changed. Before changing that: `docs/net-details.md`, "The figure in the protocol".
+`look` is not saved with the world; `pose` carries held light only when changed.
+Before changing these messages: `docs/net-details.md`, "The figure in the protocol".
 
 ## Measure and harden (Phase 6 part E)
 
@@ -91,7 +92,8 @@ Creature health in rooms (Polish 3: a health field on rows when it changed, `res
 
 The network test (Phase 6 part A): `docs/testing.md`, "Multiplayer".
 
-A join retries a channel that closes before `ready` (Fix Join 1: `docs/net-details.md`, "Joining").
+A join retries a channel that closes before `ready` without `bye` or `reject`; the host replaces a member's channel on a
+new `hello` (Fix Join 1: `docs/net-details.md`, "Joining").
 
 The link counts never change the protocol; test mode: `docs/net-details.md`.
 

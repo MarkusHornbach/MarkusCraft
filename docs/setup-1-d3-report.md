@@ -11,34 +11,53 @@ changed. One step and one commit per file.
 | File                             | Before | After | What moved                                                           | Where to                     | Commit    |
 | -------------------------------- | ------ | ----- | -------------------------------------------------------------------- | ---------------------------- | --------- |
 | `src/world/generation/CLAUDE.md` | 7 858  | 5 879 | how generator 3 carves caves, ravines and shafts                     | `docs/generation-details.md` | `817aa1c` |
-| `src/world/CLAUDE.md`            | 7 789  | 6 299 | aim boxes, torch and campfire; leaf decay; remeshing                 | `docs/world-details.md`      | `3c0a0f7` |
-| `src/net/CLAUDE.md`              | 7 689  | 6 403 | the figure in the protocol; world options; joining; test mode; relay | `docs/net-details.md`        | `561787d` |
+| `src/world/CLAUDE.md`            | 7 789  | 6 337 | aim boxes, torch and campfire; leaf decay; remeshing                 | `docs/world-details.md`      | `3c0a0f7` |
+| `src/net/CLAUDE.md`              | 7 689  | 6 494 | the figure in the protocol; world options; joining; test mode; relay | `docs/net-details.md`        | `561787d` |
 | `src/radar/layers/CLAUDE.md`     | 7 657  | 6 337 | the shipped layers; story targets and marks                          | `docs/map-layers-details.md` | `3f114f0` |
-| `src/radar/CLAUDE.md`            | 7 630  | 6 266 | camps and guarded chests; selection and hints                        | `docs/radar-details.md`      | `84be455` |
+| `src/radar/CLAUDE.md`            | 7 630  | 6 357 | camps and guarded chests; selection and hints                        | `docs/radar-details.md`      | `84be455` |
 
 The headings stay in the nested files. The rules on old generators and checksums stay in the generation file.
 
 ## Every line of `docsMoved.mjs` (AC10.1, AC9.2)
 
-`node scripts/docsMoved.mjs origin/main` on the five files: 50, 57, 54, 50 and 51 units, **0 not found**. There is no line to give a
-reason for.
+`node scripts/docsMoved.mjs origin/main` on the five files: 50, 57, 54, 50 and 51 units, **1 not found** (world):
+
+| Line                                                                                                     | Reason                                                       |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| "The torch (block 19) is the one block that is targetable but not solid, not a cube, and needs support." | wrong today: the campfire (29) is one too (review finding 2) |
 
 ## Two questions per file (AC10.1, AC9.2)
 
-Written before the review.
+Written before the review. The reviewer got the questions only, started from the nested file and answered before it opened the diff.
 
 | File       | Question                                                                        | Answer (the old line)                                                       | Found |
 | ---------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----- |
-| generation | How wide and how long is a ravine, and how often does a region have one?        | 3–7 wide, 64–80 long; one per 256 × 256 region at 50 %                      | –     |
-| generation | A deep tunnel touches an entrance's candidate shape: which one is dropped?      | the deep tunnel                                                             | –     |
-| world      | Which light does the campfire emit, and may it be placed where a player stands? | `CAMPFIRE_LIGHT` 13; yes                                                    | –     |
-| world      | A log is removed: does a leaf that a player placed decay?                       | no                                                                          | –     |
-| net        | What does `pose` carry for the held light, and when?                            | `held` 0–15, only when it changed                                           | –     |
-| net        | A connection closes before `ready` without `bye` or `reject`: what happens?     | tried again on the same signaling, `JOIN_ATTEMPTS` within `JOIN_TIMEOUT_MS` | –     |
-| layers     | What are the priority and the limits of coal and iron?                          | priority 3, limits 4 / 8                                                    | –     |
-| layers     | Which target does a tracked hunt without `mapTarget` get in a story world?      | `huntCamp`: the nearest natural or holding story camp of the species        | –     |
-| radar      | How many places per kind does the scan keep for the map?                        | `RADAR_MAP_PLACES` (6)                                                      | –     |
-| radar      | When is a chest guarded, and what does the legend's Chest row read then?        | `GuardGrid.campAt` finds a guard camp for its column; "Guarded chest"       | –     |
+| generation | How wide and how long is a ravine, and how often does a region have one?        | 3–7 wide, 64–80 long; one per 256 × 256 region at 50 %                      | yes   |
+| generation | A deep tunnel touches an entrance's candidate shape: which one is dropped?      | the deep tunnel                                                             | yes   |
+| world      | Which light does the campfire emit, and may it be placed where a player stands? | `CAMPFIRE_LIGHT` 13; yes                                                    | yes   |
+| world      | A log is removed: does a leaf that a player placed decay?                       | no                                                                          | yes   |
+| net        | What does `pose` carry for the held light, and when?                            | `held` 0–15, only when it changed                                           | yes   |
+| net        | A connection closes before `ready` without `bye` or `reject`: what happens?     | tried again on the same signaling, `JOIN_ATTEMPTS` within `JOIN_TIMEOUT_MS` | yes   |
+| layers     | What are the priority and the limits of coal and iron?                          | priority 3, limits 4 / 8                                                    | yes   |
+| layers     | Which target does a tracked hunt without `mapTarget` get in a story world?      | `huntCamp`: the nearest natural or holding story camp of the species        | yes   |
+| radar      | How many places per kind does the scan keep for the map?                        | `RADAR_MAP_PLACES` (6)                                                      | yes   |
+| radar      | When is a chest guarded, and what does the legend's Chest row read then?        | `GuardGrid.campAt` finds a guard camp for its column; "Guarded chest"       | yes   |
+
+## Review
+
+By a sub-agent with fresh context (`chain.md`, section 5). No blocker. All ten answers were right; for question 9 the pointer's wording did
+not lead there (finding 4). The fixes are in the commit after this report's first one.
+
+| No  | Severity   | Finding                                                                              | Settled                                                                                          |
+| --- | ---------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| 1   | should fix | The moved "Remeshing after an edit" began mid-sentence                               | Fixed: the fragment is gone (the whole sentence stays in the nested file)                        |
+| 2   | should fix | "The torch is the one block" is wrong since the campfire, whose paragraph moved away | Fixed: the sentence names both; the campfire's light stays in the detail file behind its pointer |
+| 3   | should fix | The join retry lost "without `bye` or `reject`" and the host's channel replacement   | Fixed: both are in the nested file                                                               |
+| 4   | should fix | The radar's counts and reach left the nested file and the pointer did not name them  | Fixed: constants and "counts" are back                                                           |
+| 5   | note       | "Before changing that" covered too little of the figure's messages                   | Fixed: "these messages"                                                                          |
+| 6   | note       | The leaf decay stub missed two reasons to stay                                       | Fixed                                                                                            |
+| 7   | note       | Three short rules stand in the nested and the detail file                            | Kept: a rule that goes keeps a half sentence in place (plan, section 8)                          |
+| 8   | note       | `src/guards/CLAUDE.md` now reaches the guarded flag over one more hop                | Kept: the pointer still resolves                                                                 |
 
 ## The stop test (AC10.2 to AC10.4)
 

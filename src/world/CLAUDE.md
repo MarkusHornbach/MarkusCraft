@@ -22,8 +22,8 @@ Pure core (see "Architecture invariants" in the root `CLAUDE.md`): no `three`, n
 crosshair can hit it" (raycast, break, place against); `shape` is `cube`, `torch` or `campfire`;
 `needsSupport` marks blocks that stand on the block below. `isPlaceable` = targetable and
 breakable, or `item` (Kit 1b: the wardstones 23–25, unbreakable in both modes but placeable
-items for stories; the glowing one emits `WARDSTONE_LIGHT` 10; Trial 1a: the plate 30; 1h: the lamps 32, 33); `isSupport` = solid and a cube. The torch (block 19) is the one block that is
-targetable but not solid, not a cube, and needs support.
+items for stories; the glowing one emits `WARDSTONE_LIGHT` 10; Trial 1a: the plate 30; 1h: the lamps 32, 33); `isSupport` = solid and a cube. The torch (block 19) and the campfire (29) are
+targetable but not solid, not cubes, and need support.
 
 **The support rule:** placing a block with `needsSupport` needs a solid cube directly
 below (otherwise `support`, "Needs a block underneath"); breaking the block under it
@@ -38,8 +38,8 @@ flags and light: `docs/world-details.md`, "Aim boxes, the torch and the campfire
 ## Leaf decay (Camp 1a)
 
 A rule of the action layer, never of generation (generators 1–5 are frozen): leaves go with a removed
-log; placed, protected and story leaves stay. Before changing `leafDecay.ts`:
-`docs/world-details.md`, "Leaf decay (Camp 1a)".
+log; placed, protected, story and torch-bearing leaves and leaves near another log stay. Before changing leaf
+decay: `docs/world-details.md`, "Leaf decay (Camp 1a)".
 
 ## Block state (Phase 8 part B3a)
 
