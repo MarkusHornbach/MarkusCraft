@@ -332,9 +332,9 @@ template). It names the field that changed. **A package of part A never updates 
 - **Else it answers:** nothing changes, and the first answer whose `if` holds is told to that player alone, at every use, on the notice line. The code is `lock.<id>.<number>` (`tells.ts`); each screen
   takes the words from its own story, so the host sends no text.
 - **The only way a keepsake goes.** `losesKeepsake` (`apply.ts`) lets exactly the one piece through that `result.lock` names. A used key is in nobody's bag, so no sweep brings it back into its chest.
-- **The hint** under the crosshair ("Unlock") comes only with the key and `when`; the screen judges `when` without `blockAt`, `covered` and `pressed`: with one of those the lock works, the hint stays away.
+- **The hint** under the crosshair ("Unlock") comes only with the key and `when`; the screen judges `when` without the world's blocks, so `checkStory` refuses `blockAt`, `covered`, `blockIn`, `pressed` and `pulled` there: set a flag by a trigger and read that.
 - **Block 36 `KEYHOLE`** (tile 41): solid, not breakable, no item. A lock may use any other block that can be aimed at and has no use of its own.
-- **`checkStory`:** a known marker in a protected area, no open cell, one lock a cell, an id that fits the code; `item` with at least one flag that nothing else changes; the last answer without `if`; at
+- **`checkStory`:** a known marker in a protected area, no open cell, one lock a cell, no breakable block where the protection can be off, no cover of the lock's own block, an id that fits the code; `item` with at least one flag that nothing else changes; the last answer without `if`; at
   most `STORY_LOCKS_MAX` locks and `STORY_LOCK_ANSWERS_MAX` answers. A key that is no keepsake is a warning.
 - **The story bot** opens a lock for a flag: it makes the rule of what covers the cell false, then `when`, fetches the key and uses it.
 

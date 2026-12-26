@@ -10,7 +10,8 @@ import type { Condition } from './conditions';
 import { type LockUser, type StoryLock, lockCode, lockOfCode, lockUseAt } from './locks';
 import type { Story } from './story';
 import { KIT_LOCK } from './testStories';
-import { storyTexts } from './texts';
+import { plainTextIssues } from './plainText';
+import { germanProblems, storyTexts } from './texts';
 
 const layout = layoutOf(KIT_LOCK);
 const cell = (name: string) => {
@@ -81,6 +82,9 @@ describe('what the use of a lock does (A1)', () => {
       'lock shut answer 0',
       'lock shut answer 1',
     ]);
+    // The test story is unlisted, so its German is checked here.
+    expect(germanProblems(KIT_LOCK)).toEqual([]);
+    expect(storyTexts(KIT_LOCK).flatMap(({ text }) => plainTextIssues(text.de, 'de'))).toEqual([]);
   });
 });
 
@@ -129,6 +133,29 @@ describe('checkStory: locks (A1)', () => {
       'lock "door": flag "door.open" is also changed elsewhere',
     );
     expect(check({ keepsakes: [] }).warnings.join()).toContain('no keepsake');
+  });
+
+  it('wants a cover one can tell from the lock, and no block that breaks while the protection is off', () => {
+    const appearing = (KIT_LOCK.appearing ?? []).map((a) =>
+      a.id === 'grille' ? { ...a, block: Block.KEYHOLE } : a,
+    );
+    expect(check({ appearing }).errors.join()).toContain('is covered by its own block');
+    const sometimes = (at: string): string => {
+      const areas = KIT_LOCK.areas.map((a) =>
+        a.id === 'yard-zone' ? { ...a, protect: { flag: 'room.seen' } } : a,
+      );
+      return check({ areas, locks: [door, { ...shut, at }] }).errors.join();
+    };
+    // The door's wardstone never breaks; the floor of the room does.
+    expect(sometimes('yard.shut')).not.toContain('can be broken');
+    expect(sometimes('yard.walls')).toContain('can be broken while the protection is off');
+  });
+
+  it('wants a `when` the screen can judge too', () => {
+    const blockAt: Condition = { blockAt: 'yard.store', block: Block.STONE };
+    for (const when of [blockAt, { not: blockAt }])
+      expect(errors({ ...door, when }, shut)).toContain('blockAt only in triggers');
+    expect(errors({ ...door, when: { flag: 'room.seen' } }, shut)).toBe('');
   });
 
   it('wants answers one can read, the last one always', () => {

@@ -1,5 +1,9 @@
 // Story 3 A1: a lock alone: the key opens it for good and is gone; without it the door says why it is shut.
 import { describe, expect, it } from 'vitest';
+import { CreatureState } from '../creatures/brain';
+import { CampPlanner, campPlanner } from '../creatures/camps';
+import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
+import { creatureWorldOf } from '../creatures/creaturePhysics';
 import { countItems } from '../items/inventory';
 import { Item } from '../items/items';
 import { decodeWorld, encodeChunks, encodeMeta } from '../save/saveFormat';
@@ -10,6 +14,7 @@ import { sampleMeta } from '../testing/sampleWorld';
 import { type Cell, toolCell, toolsRig, toolsWorld } from '../testing/toolsSite';
 import { Block } from '../world/blocks';
 import { World } from '../world/World';
+import { SOLO_PLAYER } from './Session';
 
 const cell = (name: string): Cell => toolCell(name, KIT_LOCK);
 const [LOCK, DOOR, SHUT] = [cell('lock'), cell('door'), cell('shut')];
@@ -144,6 +149,71 @@ describe('the grille (A1 AC1.5)', () => {
     Object.assign(r.pose, { x: LOCK[0] + 0.5, y: y0, z: z0 + 1.5 });
     expect(use(r, LOCK)).toBe('ok');
     expect(keys(r)).toBe(0);
+  });
+});
+
+describe('the grille and the camp itself (A1 AC1.5)', () => {
+  it('two creatures: with one dead it still covers the lock, with both it is gone', () => {
+    const story: Story = { ...KIT_LOCK, camps: KIT_LOCK.camps?.map((c) => ({ ...c, count: 2 })) };
+    const world = toolsWorld(undefined, KIT_LOCK);
+    const natural = campPlanner(story.seed, world.gen);
+    const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn, undefined, false));
+    const r = rig({
+      story,
+      world,
+      sim,
+      flags: [],
+      items: [KEY, { item: Item.STONE_SWORD, count: 1 }],
+    });
+    r.submit({ kind: 'selectSlot', slot: 1 });
+    sim.setStoryCamps(r.session.storyCamps() ?? []);
+    const view = creatureWorldOf(world);
+    const players = [{ ...r.pose, id: SOLO_PLAYER, target: true }];
+    const tick = (): void => {
+      r.clock.ms += CREATURE_TICK_MS;
+      Object.assign(players[0], r.pose);
+      sim.tick(players, view);
+    };
+    const living = () =>
+      sim.creatures.slice(0, sim.count).filter((c) => c.state !== CreatureState.DYING);
+    for (let i = 0; i < 40; i++) tick();
+    const tried: string[] = [];
+    for (let left = living().length; left > 0; left = living().length) {
+      expect(r.at(LOCK)).toBe(Block.WARDSTONE_BRICKS);
+      Object.assign(r.pose, { x: LOCK[0] + 0.5, z: LOCK[2] + 1.5 });
+      tried.push(use(r, LOCK));
+      const [{ id }] = living();
+      for (let i = 0; i < 400 && living().some((c) => c.id === id); i++) {
+        const c = sim.get(id);
+        if (c) Object.assign(r.pose, { x: c.x, z: c.z });
+        r.submit({ kind: 'hit', creature: id });
+        tick();
+      }
+    }
+    expect([tried, keys(r), r.told]).toEqual([['gone', 'gone'], 1, []]);
+    expect(r.session.flags.has(BEATEN)).toBe(true);
+    Object.assign(r.pose, { x: LOCK[0] + 0.5, z: LOCK[2] + 1.5 });
+    expect([use(r, LOCK), keys(r), r.at(DOOR)]).toEqual(['ok', 0, Block.AIR]);
+  });
+});
+
+describe('a key among other keepsakes (A1 AC1.3)', () => {
+  const two = [
+    { item: Item.TOR_KEY, chest: 'store' },
+    { item: Item.STONE_SWORD, chest: 'store' },
+  ];
+  it('the lock takes its key and nothing else', () => {
+    const story: Story = { ...KIT_LOCK, keepsakes: two };
+    const r = rig({ story, items: [KEY, { item: Item.STONE_SWORD, count: 1 }] });
+    expect(use(r, LOCK)).toBe('ok');
+    expect([keys(r), countItems(r.session.record.slots, Item.STONE_SWORD)]).toEqual([0, 1]);
+    expect(r.submit({ kind: 'discard', slot: 1 })).toBe('keepsake');
+  });
+
+  it('without a `use` of the lock the key can not be thrown away', () => {
+    const r = rig({ items: [KEY] });
+    expect(r.submit({ kind: 'discard', slot: 0 })).toBe('keepsake');
+    expect(keys(r)).toBe(1);
   });
 });
 

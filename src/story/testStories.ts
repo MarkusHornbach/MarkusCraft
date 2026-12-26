@@ -1324,7 +1324,7 @@ export const KIT_TOOLS: Story = {
  */
 export const KIT_LOCK: Story = {
   id: 'kit-lock',
-  name: { en: 'Test story: a lock', de: 'Testgeschichte: ein Schloss' },
+  name: { en: 'Test story: a lock', de: 'Testgeschichte: Schloss' },
   version: 1,
   seed: 1337,
   base: { version: 4, options: FLAT_FEW },

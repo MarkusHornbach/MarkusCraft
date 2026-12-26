@@ -719,6 +719,10 @@ export function checkStory(story: Story): StoryCheck {
       ...s.triggers.flatMap((t) => t.clear ?? []),
       ...(s.feeds ?? []).flatMap((f) => f.clears ?? []),
     ]);
+    const always = guarded.filter((a) => a.protect && 'always' in a.protect);
+    const shows = (s.appearing ?? []).flatMap((a) =>
+      (appearingCells(a, l) ?? []).map((c) => [c.join(','), a.block] as const),
+    );
     const ids = new Set<string>();
     const taken = new Set<string>();
     for (const lock of locks) {
@@ -743,6 +747,14 @@ export function checkStory(story: Story): StoryCheck {
           const block = overlayBlockAt(l, x, y, z);
           if (block === null || BLOCK_TARGETABLE[block] !== 1 || hasOwnUse(block))
             errors.push(`${where}: ${key} shows no block to use`);
+          else if (
+            BLOCKS[block].breakable &&
+            !always.some((a) => a.boxes.some((b) => inBox(b, x, y, z)))
+          )
+            errors.push(`${where}: ${key} can be broken while the protection is off`);
+          // Covered is what shows another block.
+          if (shows.some(([k, id]) => k === key && id === block))
+            errors.push(`${where}: ${key} is covered by its own block`);
           if (open.has(key)) errors.push(`${where}: ${key} is an open cell`);
           if (taken.has(key)) errors.push(`${where}: ${key} belongs to another lock`);
           taken.add(key);
@@ -763,7 +775,11 @@ export function checkStory(story: Story): StoryCheck {
         if (others.has(f)) errors.push(`${where}: flag "${f}" is also changed elsewhere`);
         others.add(f);
       }
-      if (lock.when) checkRule(where, lock.when);
+      if (lock.when) {
+        checkRule(where, lock.when);
+        // The screen judges it too, for the hint under the crosshair.
+        noBlockAt(where, lock.when);
+      }
       if (lock.answers.length > STORY_LOCK_ANSWERS_MAX)
         errors.push(`${where}: more than ${STORY_LOCK_ANSWERS_MAX} answers`);
       lock.answers.forEach((answer, i) => {

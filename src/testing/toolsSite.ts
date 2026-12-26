@@ -4,6 +4,7 @@ import type { ItemStack, PlayerRecord } from '../actions/playerRecord';
 import type { Action } from '../actions/actions';
 import { LocalSession } from '../actions/Session';
 import { sessionStoryOf } from '../actions/storyRunner';
+import type { CreatureSim } from '../creatures/CreatureSim';
 import { layoutOf } from '../story/baseLayout';
 import type { TellCode } from '../story/tells';
 import type { Story } from '../story/story';
@@ -41,6 +42,7 @@ export function toolsRig(
     flags?: readonly string[];
     items?: readonly (ItemStack | null)[];
     record?: PlayerRecord;
+    sim?: CreatureSim;
   } = {},
 ) {
   const story = o.story ?? KIT_TOOLS;
@@ -56,7 +58,13 @@ export function toolsRig(
   const slots = base.slots.map((_, i) => o.items?.[i] ?? null);
   const record: PlayerRecord = o.record ?? { ...base, slots };
   const session = new LocalSession(
-    { world, mode: 'gathering', pose: () => pose, nowMs: () => clock.ms },
+    {
+      world,
+      mode: 'gathering',
+      pose: () => pose,
+      nowMs: () => clock.ms,
+      creatures: () => o.sim ?? null,
+    },
     record,
     {
       onBlocks: () => {},
