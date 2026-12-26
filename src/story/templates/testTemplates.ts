@@ -504,6 +504,85 @@ export const TEST_DUSK: Template = {
   },
 };
 
+/**
+ * Story 3 A3: an open yard (`larder`) with a fire bowl (`fire`), the story's chest (`store`) and an
+ * empty one (`bin`), and beside it a closed hall behind a door (`door`) with a second bowl
+ * (`hall-fire`) and a lever in its wall (`lever`). 15 × 4 × 9.
+ */
+export const TEST_ROAD: Template = {
+  id: 'test-road',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    _: Block.STONE,
+    F: Block.CAMPFIRE,
+    W: Block.WARDSTONE_BRICKS,
+    L: Block.LEVER_DOWN,
+    T: Block.TORCH,
+    C: Block.CHEST,
+    '.': 'air',
+  },
+  layers: [
+    ['________#######', ...Array.from({ length: 7 }, () => '________#_____#'), '________#######'],
+    [
+      '........#######',
+      '.C......#T....#',
+      '........#.....#',
+      '........#.....#',
+      '...F....W..F..#',
+      '........#.....#',
+      '........#.....#',
+      '.C......#.....#',
+      '........#######',
+    ],
+    [
+      '........#######',
+      '........#.....#',
+      '........#.....#',
+      '........#.....#',
+      '........W.....L',
+      '........#.....#',
+      '........#.....#',
+      '........#.....#',
+      '........#######',
+    ],
+    Array.from({ length: 9 }, () => '........#######'),
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    larder: { from: [0, 1, 0], to: [7, 3, 8] },
+    stand: { at: [5, 1, 6] },
+    fire: { at: [3, 1, 4] },
+    store: { at: [1, 1, 1] },
+    bin: { at: [1, 1, 7] },
+    // The bowl and what it stands on: nobody builds or digs there.
+    hearth: { from: [3, 0, 4], to: [3, 1, 4] },
+    walls: { from: [8, 0, 0], to: [14, 3, 8] },
+    hall: { from: [9, 1, 1], to: [13, 2, 7] },
+    door: { from: [8, 1, 4], to: [8, 2, 4] },
+    'hall-fire': { at: [11, 1, 4] },
+    lever: { at: [14, 2, 4] },
+  },
+};
+
+/** Story 3 A3: a fire bowl on a pavement of 5 × 5, for a place of its own. */
+export const TEST_BOWL: Template = {
+  id: 'test-bowl',
+  palette: { _: Block.STONE, F: Block.CAMPFIRE, '.': 'air' },
+  layers: [
+    Array.from({ length: 5 }, () => '_____'),
+    ['.....', '.....', '..F..', '.....', '.....'],
+    Array.from({ length: 5 }, () => '.....'),
+  ],
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    ground: { from: [0, 1, 0], to: [4, 2, 4] },
+    fire: { at: [2, 1, 2] },
+    hearth: { from: [2, 0, 2], to: [2, 1, 2] },
+  },
+};
+
 /** Every test template (the round trip runs over all of them). */
 export const TEST_TEMPLATES: readonly Template[] = [
   TEST_YARD,
@@ -518,6 +597,8 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_HOME,
   TEST_DARK_HALL,
   TEST_DUSK,
+  TEST_ROAD,
+  TEST_BOWL,
 ];
 
 /**

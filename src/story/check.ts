@@ -8,6 +8,7 @@ import {
   STORY_AREAS_MAX,
   STORY_CAMPS_MAX,
   STORY_DARK_MAX,
+  STORY_FOOD_MAX,
   STORY_ROOF_UP_MAX,
   DARK_GRID_MAX,
   MURKLING_AWAKE_MAX,
@@ -580,7 +581,7 @@ export function checkStory(story: Story): StoryCheck {
     eachCondition(rule, (r) => {
       if ('blockAt' in r) errors.push(`${where}: blockAt only in triggers and signs`);
       if ('pressed' in r) errors.push(`${where}: pressed only in triggers, signs and appearing`);
-      for (const kind of ['covered', 'blockIn', 'lightAt', 'anyIn'])
+      for (const kind of ['covered', 'blockIn', 'foodIn', 'lightAt', 'anyIn'])
         if (kind in r) errors.push(`${where}: ${kind} only where the session looks`);
     });
   }
@@ -1287,6 +1288,11 @@ export function checkStory(story: Story): StoryCheck {
         if (!areaIds.has(r.blockIn)) errors.push(`${where}: unknown area "${r.blockIn}"`);
         if (!Number.isInteger(r.block) || !isPlaceable(r.block))
           errors.push(`${where}: blockIn needs a placeable block, not ${r.block}`);
+      }
+      if ('foodIn' in r) {
+        if (!areaIds.has(r.foodIn)) errors.push(`${where}: unknown area "${r.foodIn}"`);
+        if (!Number.isInteger(r.atLeast) || r.atLeast < 1 || r.atLeast > STORY_FOOD_MAX)
+          errors.push(`${where}: foodIn needs atLeast 1–${STORY_FOOD_MAX}`);
       }
       // Story 1a: a known cell or marker and a placeable block.
       if ('blockAt' in r) {

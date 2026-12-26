@@ -12,9 +12,11 @@ import type { Story } from './story';
 import {
   TEST_ARCH,
   TEST_DARK_HALL,
+  TEST_BOWL,
   TEST_DUSK,
   TEST_ELL,
   TEST_HEARTH,
+  TEST_ROAD,
   TEST_ROOM,
   TEST_HOME,
   TEST_PAD,
@@ -1568,6 +1570,69 @@ export const KIT_DUSK: Story = {
   recipes: 'all',
 };
 
+/**
+ * Story 3 A3: the fire road. Six pieces of food in one chest of the yard open it; the hall's door
+ * opens once the far bowl was used, and a lever behind it ends the road.
+ */
+export const KIT_ROAD: Story = {
+  id: 'kit-road',
+  name: { en: 'Test story: fires', de: 'Testgeschichte: Feuer' },
+  version: 1,
+  seed: 1337,
+  base: { version: 4, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: 'yard.stand', yaw: Math.PI / 2 },
+  placements: [
+    { id: 'yard', template: TEST_ROAD, at: [8, 0, -6], rotation: 0, onSurface: true },
+    // Farther than any screen loads.
+    { id: 'far', template: TEST_BOWL, at: [150, 0, -4], rotation: 0, onSurface: true },
+  ],
+  areas: [
+    { id: 'larder', boxes: [{ marker: 'yard.larder' }] },
+    {
+      id: 'bowls',
+      boxes: [{ marker: 'yard.hearth' }, { marker: 'far.hearth' }, { marker: 'yard.walls' }],
+      protect: { always: true },
+    },
+  ],
+  chests: [
+    {
+      id: 'store',
+      at: 'yard.store',
+      // Six pieces as they lie there: nobody put them away.
+      items: [
+        { item: Item.COOKED_MEAT, count: 4 },
+        { item: Item.RAW_MEAT, count: 2 },
+        { item: Block.CHEST, count: 2 },
+      ],
+    },
+  ],
+  levers: [{ at: 'yard.lever' }],
+  triggers: [
+    {
+      id: 'larder-full',
+      when: { foodIn: 'larder', atLeast: 6 },
+      set: ['larder.full'],
+      once: true,
+    },
+  ],
+  rules: { ...STORY3_RULES, fire: SILENT_FIRE },
+  book: {
+    chapters: [{ id: 1000, title: { en: 'From fire to fire', de: 'Von Feuer zu Feuer' } }],
+    tasks: [
+      {
+        ...flagTask(1000, '', 'larder.full'),
+        label: {
+          en: 'Put six pieces of food in one chest',
+          de: 'Leg sechs Stück Essen in eine Truhe',
+        },
+      },
+    ],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -1588,4 +1653,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_TOOLS,
   KIT_LOCK,
   KIT_DUSK,
+  KIT_ROAD,
 ];

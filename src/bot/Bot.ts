@@ -457,6 +457,7 @@ export class Bot {
       setState: world.setState.bind(world),
       // Story 3 A2: known where the bot lit the dark areas, as a screen lights its chunks.
       getLight: world.getLight.bind(world),
+      states: world.states,
       // Trial 1a: what was placed in an open cell may be taken again. Only for stories with
       // open cells: the edits also keep placed leaves, which older runs never saw.
       ...(options.story?.areas.some((a) => a.open) ? { edits: world.edits } : {}),

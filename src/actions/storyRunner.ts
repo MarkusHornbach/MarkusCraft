@@ -81,6 +81,7 @@ import {
   stepStory,
 } from '../story/triggers';
 import { Block, isSolid } from '../world/blocks';
+import type { BlockState } from '../world/blockState';
 import { type KeepsakePlace, keepsakePlaces } from './keepsakes';
 import type { GameMode, PlayerRecord } from './playerRecord';
 
@@ -158,6 +159,8 @@ export interface StoryEnv {
   placed?(x: number, y: number, z: number): boolean;
   /** Story 3 H3: the world's recorded edits, by chunk; absent: nothing was ever placed. */
   edits?(): ReadonlyMap<string, ReadonlyMap<number, number>> | undefined;
+  /** Story 3 A3: the world's stored block states, by chunk; absent: no chest was ever changed. */
+  states?(): ReadonlyMap<string, ReadonlyMap<number, BlockState>> | undefined;
   /** Story 3 A2: the worlds that may know a cell's light, the first to ask first; absent: none. */
   readonly lights?: readonly LightSource[];
 }
@@ -380,8 +383,14 @@ export class StoryRunner {
           (x, y, z) => env.cell?.(x, y, z) ?? null,
           () => env.edits?.(),
           shown,
+          () => env.states?.(),
         )
       : null;
+  }
+
+  /** Story 3 A3: the session set block states: what `foodIn` found may be stale. */
+  noteStates(cells: readonly { readonly x: number; readonly y: number; readonly z: number }[]) {
+    this.places?.noteStates(cells);
   }
 
   /** Story 3 H3: the session set blocks: what `covered` and `blockIn` found may be stale. */

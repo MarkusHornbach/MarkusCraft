@@ -529,12 +529,21 @@ describe('Story 3 H3: homes, roofs and sleep are checked', () => {
     expect(when({ covered: 'home.floor', atLeast: 9, up: 17 })).toContain('up 1–16');
     expect(when({ blockIn: 'attic', block: Block.CHEST })).toContain('unknown area');
     expect(when({ blockIn: 'home', block: Block.WATER })).toContain('placeable');
+    expect(when({ foodIn: 'home', atLeast: 6 })).toBe('');
+    expect(when({ foodIn: 'attic', atLeast: 6 })).toContain('unknown area');
+    expect(when({ foodIn: 'home', atLeast: 0 })).toContain('foodIn needs atLeast 1–64');
+    expect(when({ foodIn: 'home', atLeast: 65 })).toContain('foodIn needs atLeast 1–64');
     const rule = { covered: 'home.floor', atLeast: 9, up: 8 } as const;
     const zone = checkStory({
       ...KIT_HOME,
       areas: KIT_HOME.areas.map((a) => ({ ...a, protect: rule })),
     });
     expect(zone.errors.join()).toContain('covered only where the session looks');
+    const fed = checkStory({
+      ...KIT_HOME,
+      areas: KIT_HOME.areas.map((a) => ({ ...a, protect: { foodIn: 'home', atLeast: 1 } })),
+    });
+    expect(fed.errors.join()).toContain('foodIn only where the session looks');
   });
 
   it.each([

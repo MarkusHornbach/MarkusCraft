@@ -144,6 +144,8 @@ export interface LocalHost {
     hasChunk?(cx: number, cz: number): boolean;
     /** Camp 1a: the recorded edits (placed blocks keep their leaves); tests may leave them out. */
     readonly edits?: ReadonlyMap<string, ReadonlyMap<number, number>>;
+    /** Story 3 A3: the stored block states (`foodIn`); absent: no chest was ever changed. */
+    readonly states?: ReadonlyMap<string, ReadonlyMap<number, BlockState>>;
     /** Story 3 A2: packed light of a cell, null where the chunk is not lit; absent: never known. */
     getLight?(x: number, y: number, z: number): number | null;
     setState?(x: number, y: number, z: number, state: BlockState | null): boolean;
@@ -215,6 +217,7 @@ export class LocalSession implements Session {
         placed: (x: number, y: number, z: number) =>
           host.world.edits !== undefined && isEditedCell(host.world.edits, x, y, z),
         edits: () => host.world.edits,
+        states: () => host.world.states,
         lights: [
           { getLight: (x: number, y: number, z: number) => host.world.getLight?.(x, y, z) ?? null },
         ],
@@ -250,6 +253,7 @@ export class LocalSession implements Session {
   /** Stores block states and reports them. */
   private setStates(changes: readonly StateChange[]): void {
     for (const c of changes) this.host.world.setState?.(c.x, c.y, c.z, c.state);
+    this.runner?.noteStates(changes);
     this.listener.onStates?.(changes);
   }
 

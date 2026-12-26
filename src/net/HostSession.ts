@@ -413,6 +413,7 @@ export class HostSession {
         cell: (x: number, y: number, z: number) => storyCell(options.world, layout, x, y, z),
         placed: (x: number, y: number, z: number) => isEditedCell(options.world.edits, x, y, z),
         edits: () => options.world.edits,
+        states: () => options.world.states,
         // Story 3 A2: far from the host a dark area is lit in the side world.
         lights: [
           options.world,
@@ -1430,6 +1431,7 @@ export class HostSession {
           : { t: 'chest', x: c.x, y: c.y, z: c.z, gone: true },
       );
     }
+    this.story?.noteStates(changes);
     for (const member of this.members.values()) {
       if (!member.conn) continue;
       for (const message of messages) this.send(member, message);
