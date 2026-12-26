@@ -54,6 +54,7 @@ import {
 import { type StoryFeed, feedAt } from '../story/feeds';
 import { type StoryLayout, inPlacement } from '../story/layout';
 import { type LeverWay, type StoryLever, StoryLevers } from '../story/levers';
+import { type LockUse, type StoryLock, lockUseAt } from '../story/locks';
 import { StoryPlaces } from '../story/places';
 import type { StoryRules } from '../story/rules';
 import { MIDNIGHT, type MidnightHold, type MidnightValues, restUntil } from '../story/midnight';
@@ -110,6 +111,8 @@ export interface SessionStory {
   readonly handLamps?: true;
   /** Story 3 H5: the levers (needs `layout`); absent: a lever does nothing. */
   readonly levers?: readonly StoryLever[];
+  /** Story 3 A1: the locks (needs `layout`); absent: none. */
+  readonly locks?: readonly StoryLock[];
   /** Trial 1a: the story's own body rules; absent: the adventure's. */
   readonly rules?: StoryRules;
   /** Story 3 H4: other values for the sleep that ends at midnight (tests, `homeRun`). */
@@ -264,6 +267,7 @@ export function sessionStoryOf(
     ...(story.appearing ? { appearing: story.appearing } : {}),
     ...(story.feeds ? { feeds: story.feeds } : {}),
     ...(story.levers ? { levers: story.levers } : {}),
+    ...(story.locks ? { locks: story.locks } : {}),
     ...(story.handLamps ? { handLamps: story.handLamps } : {}),
     ...(story.outlinesSeen ? { outlined: outlinedAreas(layout.areas) } : {}),
     ...(story.rules ? { rules: story.rules } : {}),
@@ -409,6 +413,29 @@ export class StoryRunner {
   /** Story 3 H5: whether a lever is due to spring back (a room's host without frames asks). */
   leverDue(nowMs: number): boolean {
     return this.levers?.due(nowMs) ?? false;
+  }
+
+  /** Story 3 A1: the `lock` of an action: what the use of a cell does for its actor. */
+  locking(actor: StoryPlayer): ((x: number, y: number, z: number) => LockUse | null) | undefined {
+    const { locks, layout } = this.config;
+    if (!locks || !layout) return undefined;
+    return (x, y, z) => {
+      const block = this.env.cell?.(x, y, z) ?? null;
+      if (block === null) return null;
+      const ctx = this.context(actor);
+      return lockUseAt(locks, layout, [x, y, z], block, {
+        holds: (rule) => evalCondition(rule, ctx),
+        carries: (item) => this.carries(actor.record, item),
+        hasFlag: (flag) => this.current.flags.has(flag),
+      });
+    };
+  }
+
+  /** Story 3 A1: an accepted `use` opened a lock: what it sets, for good and for everybody. */
+  unlock(use: LockUse): StoryStep | null {
+    if (!('item' in use)) return null;
+    const lock = this.config.locks?.find((l) => l.id === use.lock);
+    return this.applyStep(lock?.sets ?? [], []);
   }
 
   get flags(): ReadonlySet<string> {

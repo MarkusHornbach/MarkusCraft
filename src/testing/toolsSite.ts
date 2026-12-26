@@ -1,19 +1,20 @@
-// `kit-tools` played alone, for tests (Story 3 H5): a local session at its yard with a clock and what the screen was told.
+// `kit-tools` (or `kit-lock`, A1) played alone, for tests (Story 3 H5): a local session at its yard with a clock and what the screen was told.
 import { createPlayerRecord } from '../actions/playerRecord';
 import type { ItemStack, PlayerRecord } from '../actions/playerRecord';
 import type { Action } from '../actions/actions';
 import { LocalSession } from '../actions/Session';
 import { sessionStoryOf } from '../actions/storyRunner';
 import { layoutOf } from '../story/baseLayout';
+import type { TellCode } from '../story/tells';
 import type { Story } from '../story/story';
 import { KIT_TOOLS } from '../story/testStories';
 import { World } from '../world/World';
 
 export type Cell = readonly [number, number, number];
 
-/** A marker of the yard: its lowest cell. */
-export function toolCell(name: string): Cell {
-  const m = layoutOf(KIT_TOOLS).markers.get(`yard.${name}`);
+/** A marker of the yard (of `kit-tools`, or of `story`): its lowest cell. */
+export function toolCell(name: string, story: Story = KIT_TOOLS): Cell {
+  const m = layoutOf(story).markers.get(`yard.${name}`);
   if (!m) throw new Error(`no marker ${name}`);
   return m.from;
 }
@@ -39,19 +40,21 @@ export function toolsRig(
     story?: Story;
     flags?: readonly string[];
     items?: readonly (ItemStack | null)[];
+    record?: PlayerRecord;
   } = {},
 ) {
   const story = o.story ?? KIT_TOOLS;
   const world = o.world ?? toolsWorld(undefined, story);
-  const [sx, sy, sz] = toolCell('stand');
+  const [sx, sy, sz] = toolCell('stand', story);
   const pose = { x: sx + 0.5, y: sy, z: sz + 0.5 };
   const clock = { ms: 0 };
   const results: string[] = [];
   const said: string[] = [];
   const fired: string[] = [];
+  const told: TellCode[] = [];
   const base = createPlayerRecord('gathering');
   const slots = base.slots.map((_, i) => o.items?.[i] ?? null);
-  const record: PlayerRecord = { ...base, slots };
+  const record: PlayerRecord = o.record ?? { ...base, slots };
   const session = new LocalSession(
     { world, mode: 'gathering', pose: () => pose, nowMs: () => clock.ms },
     record,
@@ -63,6 +66,7 @@ export function toolsRig(
         fired.push(...triggers);
         said.push(...words.map((w) => w.en));
       },
+      onTell: (codes) => told.push(...codes),
     },
     undefined,
     undefined,
@@ -80,5 +84,5 @@ export function toolsRig(
   const pull = ([x, y, z]: Cell): string => submit({ kind: 'pull', x, y, z });
   const at = ([x, y, z]: Cell): number => world.getBlock(x, y, z);
   step(0);
-  return { world, session, pose, clock, step, submit, pull, at, said, fired, results };
+  return { world, session, pose, clock, step, submit, pull, at, said, fired, told, results };
 }

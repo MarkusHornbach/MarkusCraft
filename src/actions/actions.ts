@@ -221,6 +221,17 @@ export interface PullAction {
   z: number;
 }
 
+/**
+ * Uses the lock in a cell (Story 3 A1): the story's key in the bag opens it, else it says why it
+ * is shut. Refused `reach` and `gone` (no lock to use there: none, covered, or open already).
+ */
+export interface UseAction {
+  kind: 'use';
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** The longest drop a `hurt` may report: from the top of the world to the void. */
 export const HURT_BLOCKS_MAX = WORLD_HEIGHT - VOID_Y;
 
@@ -249,7 +260,8 @@ export type Action =
   | ReadAction
   | RestAction
   | HintAction
-  | PullAction;
+  | PullAction
+  | UseAction;
 export type ActionKind = Action['kind'];
 
 export type DecodeResult = { ok: true; action: Action } | { ok: false; error: string };
@@ -342,6 +354,7 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   hint: { task: isTaskId },
   rest: { x: isCoord, y: isCoord, z: isCoord },
   pull: { x: isCoord, y: isCoord, z: isCoord },
+  use: { x: isCoord, y: isCoord, z: isCoord },
 };
 
 function fail(error: string): DecodeResult {

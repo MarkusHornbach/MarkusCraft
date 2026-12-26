@@ -35,6 +35,7 @@ import { layoutOf } from '../story/baseLayout';
 import { hostileRulesOf } from '../story/rules';
 import { type Story, storyById } from '../story/story';
 import { darkAreasOf } from '../story/dark';
+import type { LockUse } from '../story/locks';
 import { type TellCode, tellsOfResult } from '../story/tells';
 import { type StoryState, type StoryStep, flagChanges } from '../story/triggers';
 import type { StoryRef } from '../save/saveFormat';
@@ -1071,6 +1072,7 @@ export class HostSession {
       keepsake: this.story?.keepsake,
       coldFire: this.story?.coldFire,
       lever: this.story?.leverAt(now),
+      lock: this.story?.locking(this.storyPlayer(member)),
       keepLeaf: this.keepLeaf,
       time: this.timeOfDay(now),
       targeted: this.creatures ? isTargeted(this.creatures.sim, member.id) : false,
@@ -1134,6 +1136,7 @@ export class HostSession {
       hint = this.hostFireHint(member, result.fire === 'fed');
       used = this.hostFireUsed(member, action);
     } else if (result.ok && result.fed) this.hostFeed(member, result.fed);
+    else if (result.ok && result.lock) this.hostUnlock(member, result.lock);
     else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
       this.o.listener.onResult(action, result);
@@ -1641,6 +1644,11 @@ export class HostSession {
   /** Story 3 H4: a block fed to a cell of the story: its flags go out like any flag change. */
   private hostFeed(member: Member, cell: FedCell): void {
     this.storyStep(member, (story) => story.feed(cell, this.storyPlayer(member)));
+  }
+
+  /** Story 3 A1: a lock was used: what it sets goes out like any flag change. */
+  private hostUnlock(member: Member, use: LockUse): void {
+    this.storyStep(member, (story) => story.unlock(use));
   }
 
   /** One flag step of the runner outside its triggers, then the settle, reported once. */

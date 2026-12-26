@@ -2880,6 +2880,7 @@ export class Game {
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.feeds ? { feeds: story.feeds } : {}),
       ...(story.levers ? { levers: story.levers } : {}),
+      ...(story.locks ? { locks: story.locks } : {}),
       ...(story.handLamps ? { handLamps: story.handLamps } : {}),
       ...(story.outlinesSeen ? { outlined: outlinedAreas(layoutOf(story).areas) } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
@@ -3935,7 +3936,7 @@ export class Game {
     if (atWaking.length > 0 && this.death) this.death.tells = atWaking;
     for (const code of codes) {
       const { place, text } = tellOf(code);
-      const words = isWakingPlace(place) ? undefined : text(this.story?.rules);
+      const words = isWakingPlace(place) ? undefined : text(this.story?.rules, this.story?.locks);
       if (!words) continue;
       const shown = tHelp(words);
       if (place === 'notice') this.padNotice.show(shown, this.nowMs(), STORY_NOTICE_MS);

@@ -629,6 +629,7 @@ export class LocalSession implements Session {
       keepsake: this.runner?.keepsake,
       coldFire: this.runner?.coldFire,
       lever: this.runner?.leverAt(this.host.nowMs()),
+      lock: this.runner?.locking(this.player(pose)),
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
       rules: this.runner?.rules,
@@ -677,6 +678,7 @@ export class LocalSession implements Session {
     if (result.ok && decoded.action.kind === 'read') this.readSign(decoded.action);
     if (result.ok && decoded.action.kind === 'hint') this.openHint(decoded.action.task);
     if (result.ok && result.fed) this.feed(result.fed);
+    if (result.ok && result.lock) this.flagStep(this.runner?.unlock(result.lock) ?? null);
     if (result.ok && result.death) this.flagStep(this.runner?.warmBowl() ?? null);
     if (beaten !== null) this.beatCamp(beaten);
     const hint =
