@@ -70,6 +70,8 @@ links them to a change, in the gate (`docs/test-tiers.md`, "Unit test passes").
   page is English, any other page takes the stored choice, then the browser's language (`docs/language-details.md`).
 - `help=de|en` (Language 1d): the language of signs and help, for this visit only; without it a test page has one
   language, any other page takes the stored choice, then the page's language. `openGame` takes `lang` and `help`.
+- `rehearse=1` (Story 3 A5): only in a browser that a test drives, `story-3` is `src/testing/nextHalf.ts`, a
+  build with one more chapter; `e2e/storyGoesOn.spec.ts`. Anywhere else it does nothing.
 - `lab=<id>` (Lab 1a): opens a test lab scenario. Without `test=1` at once, in the pause
   menu (no gesture yet; an unknown id: the world menu with "No test scenario named
   '<id>'."); with `test=1` it replaces the test world, step-driven (`seed`, `gen`,

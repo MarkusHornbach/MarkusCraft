@@ -1,6 +1,6 @@
 // Story 3 A5, the way back: a world that a build with more chapters saved, opened with today's `story-3`. Its own file: here nothing is rehearsed.
 import { describe, expect, it } from 'vitest';
-import { openChapter } from '../progress/progress';
+import { openChapter, stepProgress } from '../progress/progress';
 import { encodeMeta } from '../save/saveFormat';
 import { NEXT_READ, NEXT_TASK, SHAFT } from '../testing/nextHalf';
 import type { StoredWorld } from '../testing/oldWorlds';
@@ -42,6 +42,19 @@ describe('the way back to an older build (A5)', () => {
     expect(meta.player).toEqual(decoded(OLD).meta.player);
     expect(openChapter(meta.progress, storyTables(STORY_3))).toBeNull();
     expect([opened.page, opened.notices, opened.outcomes]).toEqual([null, [], []]);
+  });
+
+  it('a count of a task this build does not know survives a step of the book', () => {
+    const counts = [{ task: NEXT_TASK + 1, count: 3 }];
+    const tables = storyTables(STORY_3);
+    const { progress, player } = decoded(OLD).meta;
+    const book = { done: progress.done.slice(0, -1), counts };
+    const last = tables.tasks.find((t) => !book.done.includes(t.id));
+    expect(last?.type).toBe('flag');
+    const me = { id: 'me', record: player };
+    const event = { kind: 'flag', flags: new Set([last?.flag ?? '']) } as const;
+    const step = stepProgress(book, me, event, [me], tables);
+    expect(step.progress).toEqual({ done: progress.done, counts });
   });
 
   it('AC5.7: who stands where this build has room stays there', () => {

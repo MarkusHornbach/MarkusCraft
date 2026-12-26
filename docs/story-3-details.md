@@ -427,3 +427,28 @@ The list opens on the accepted answer, whoever submitted it. With the story's fu
 - A death, another session or another world ends the dark at once (`endJourney`).
 
 Lab: `story-travel` (`kit-road` by night, all four bowls known). Tests: `src/game/journey.test.ts`, `src/actions/fireRoad.test.ts`, `src/net/travelNet.test.ts`, `e2e/fireRoad.spec.ts`, `e2e/mpFireRoad.spec.ts`, the stop `road` of the German walk.
+
+## A finished world goes on (A5)
+
+A world whose story was saved by another version (`src/story/goesOn.ts`, `Game.loadWorld`). `story-3` itself uses none of it yet: `resettle` and `news` come with its version 2.
+
+**At the load** (`carriedOn`, before the session exists; the same object if the version is this build's):
+
+- **From an older version:** `resettle` in the table's order, for the world's player and every stored guest. The feet cell counts. A waking place in the area becomes `null`, so that player wakes at the story's start: a marker without a campfire cannot be a waking place.
+- **From a later version** (the way back to an older build): the world opens; only an unknown story id is "newer" now. Who would be inside a block stands at the story's start. Tasks done, counts and flags this build does not know are kept (`bookOf` in `src/progress/progress.ts`).
+- The version becomes this build's in both cases, so the later build tells and resettles again.
+- After it the guests' keepsakes go back into their chests, as at every load.
+
+**After the first story step** (`Game.tellNews`, once, only for an older version): `LocalSession.noteUpdated` (a new task whose flag was set long ago is done at once), then the page of the open chapter if `news` names it (`pageSince`), then one map line (`mapLineSince`, only with the radar unlocked).
+Nothing of it is stored: a page closed before the world was saved gets it again.
+
+**What needs no rule,** because it is worked out from tasks and flags: the open chapter, unlocked recipes, map layers, signs, story chests nobody opened. The old ending comes only with a `chapterDone`, so never at a load.
+
+**Where an old world differs on purpose:** blocks the player set stay, also where the new build has something else. Ground that a version takes away is gone under them.
+
+**The saved worlds** (`src/testing/saved/`, made once by `scripts/oldWorlds.ts` with the bot, `STORY_3.version` 1): `finished`; `chapter4` (the lamp found, before the house); `midnight` (the bowl cold); `room` (finished, saved with a guest in it). Never make them anew: they are what players have.
+
+**The rehearsal** `src/testing/nextHalf.ts` (test data, not in `STORIES`): version 2, chapter 1008 with the task 1801, iron with the key's task, the stones over the Delve and in the court gone, a shaft under them. `rehearse(story)` makes `storyById` return it; call it before any world of that id exists
+(terrain and camps are cached per id), so what needs today's `story-3` has a test file of its own.
+
+Tests: `src/story/goesOn.test.ts`, `src/story/goesOnBack.test.ts`, `src/story/check.test.ts`, `src/save/storySave.test.ts`, `e2e/storyGoesOn.spec.ts`.
