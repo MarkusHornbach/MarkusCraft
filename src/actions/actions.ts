@@ -443,3 +443,15 @@ export function decodeAction(value: unknown): DecodeResult {
     return fail('unreadable value');
   }
 }
+
+/**
+ * Whether an action moves a stack within the player's own slots while a chest is open. It leaves the
+ * chest as it is, so the sessions store no state for it: an untouched chest stays one (Story 3 A3).
+ */
+export function movesWithinBag(action: Action): boolean {
+  return (
+    (action.kind === 'chestMove' || action.kind === 'chestMoveSome') &&
+    !action.fromChest &&
+    !action.toChest
+  );
+}

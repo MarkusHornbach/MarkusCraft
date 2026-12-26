@@ -14,7 +14,7 @@ slots: chest in slot order, player 9–35 then the bar, Creative the bar; `full`
 moved), `takeAll { x, y, z }` (`missing` if empty, `full` if nothing moved), `openChest`
 and `closeChest {}` (change nothing; a room tracks viewers). `item` is the item the screen
 showed: another item or an empty slot answers `missing`. Creative player slots are 0–8
-(9–35 `invalid`). Every accepted move stores the chest explicitly; placing a chest stores an
+(9–35 `invalid`). Every accepted move stores the chest explicitly (the sessions leave out one within the bag, `movesWithinBag`); placing a chest stores an
 empty one. **Breaking a chest:** Adventure needs room for the chest and all its contents
 together (`startBreak` and `break`, `full`, HUD "No room for the chest's items"), then adds
 them with one notice per item kind and removes the state; Creative answers `notEmpty`

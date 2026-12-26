@@ -75,6 +75,23 @@ describe('foodIn (AC3.1)', () => {
     expect(rig.has(FULL)).toBe(false);
   });
 
+  it("the story's own chest does not count when somebody only looks in or tidies the bag at it", () => {
+    const stone = { item: Block.STONE, count: 8 };
+    const rig = roadRig({ items: [stone] });
+    const [x, y, z] = STORE;
+    Object.assign(rig.pose, { x: x + 1.5, y, z: z + 0.5 });
+    const within = { x, y, z, fromChest: false, toChest: false, item: stone.item };
+    expect(rig.submit({ kind: 'openChest', x, y, z }).ok).toBe(true);
+    expect(rig.submit({ kind: 'chestMove', ...within, from: 0, to: 5 }).ok).toBe(true);
+    expect(rig.submit({ kind: 'chestMoveSome', ...within, from: 5, to: 6, count: 3 }).ok).toBe(
+      true,
+    );
+    expect(rig.session.record.slots[6]).toEqual({ ...stone, count: 3 });
+    rig.steps(3);
+    expect(rig.has(FULL)).toBe(false);
+    expect(rig.world.states.size).toBe(0);
+  });
+
   it("the story's own chest counts once a player changed what is in it", () => {
     const rig = roadRig({ items: [{ ...COOKED, count: 1 }] });
     put(rig, STORE, 0, Item.COOKED_MEAT);

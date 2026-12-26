@@ -372,3 +372,35 @@ before it walks into an area no way leads to.
 **Test story `kit-dusk`** (markers `dusk.*`): cups `cup-1` to `cup-3`, `lever`, `slide`, `light`, `door`, `stretch`, `way`, `bend`, `room`; flags `slide.shut`, `door.open`, `door.passed`. Lab: `story-dusk`, `story-flame`.
 Tests: `src/story/lights.test.ts`, `src/story/flames.test.ts`, `src/actions/duskFlame.test.ts`, `src/actions/duskDoor.test.ts`, `src/net/duskNet.test.ts`, `src/bot/dusk.test.ts`, `e2e/storyDusk.spec.ts`;
 helpers `src/testing/duskSite.ts`.
+
+## Food in one chest and the fire road (A3)
+
+The third package of the second half's technology. `story-3` uses none of it. No screen yet: the list is A4's.
+
+**`{ foodIn: '<area>', atLeast }`** (`src/story/places.ts`): one single chest in the area holds that many pieces of food, all kinds together. Only chests with a stored state count (`World.states`), so an
+untouched story or loot chest never does, and one in a chunk that is not loaded does. The counts are kept per area and asked again only after a change of a chest or an edit in it. Refused where `blockIn` is.
+
+**`Story.fireRoad: { when, ended?: { when, say }, stops: [{ id, at, name, known? }] }`** (`src/story/fireRoad.ts`, pure: a screen may ask it too).
+
+- **Known** is a stop with the flag `road.<id>` (set at every accepted use of its bowl, also before the road opens and after it ended) or while `known` holds: for worlds older than the road.
+- **A stop is shown only while its bowl burns:** `burningStops` reads the block, also in an unloaded chunk. A player's own campfire is never a stop.
+- **The conditions are for the world and for a screen to judge:** no `time`, `inArea`, block, light or crowd in them (`checkStory`): set a flag by a trigger and read that.
+- **`road.<id>` belongs to the engine:** no trigger, sign, feed or lock may set or clear it.
+
+**`travel { x, y, z, to }`** (`applyAction`): `reach`; `noRoad` (shut, ended, or no burning stop there); `noStop` (unknown, cold, or the same bowl); `danger` (the test of a rest); `noRoom`. The result carries the place, `travel`.
+
+- **Where one lands** (`travelStand`, `src/health/respawn.ts`): as after a death there, but never in the fire's own cell, and on a corner only if a free side leads to it, so nobody lands behind a wall. `checkStory` refuses a bowl
+  without such a place in the template. Its ground must be protected.
+- **It changes** the place of waking, ends a break, and marks both bowls as used. Health, food, clock and camps stay as they are.
+- **`rest` with `bind: true`** only binds: no sleep, no fuel burnt, no answer about the night. A list on the screen opens with it.
+- **The end:** `noRoad` everywhere, and the first use of a bowl of the road says `ended.say` once in a world (code `road.ended`, flag `fire.road-said`), to the one who used it. Not if the road never was open.
+
+**In a room** each travels alone, checked by the host (`HostSession.move`). It takes the new place at once, so nothing hunts, bites or hits the traveller at the old one (`HostCreatures.playerGone`, also used for a death), and it
+drops the guest's poses (`Member.arriving`) until one comes with the teleport mark: the answer has arrived. The others get one pose with that mark, so the figure vanishes and appears. A guest's falls are counted from the new place on.
+A guest works out the list itself, from the flags and the blocks it knows.
+
+**The story bot** fills a chest of the area that is not the story's own (or sets one down), uses the bowl a flag names, and takes the road wherever that saves `ROAD_SAVES` blocks of way.
+
+**Test story `kit-road`** (markers `yard.*`, `far.*`): `bin` and `store` (the story's own) in the area `larder`, the bowls `yard.fire`, `far.fire` (150 blocks away) and `yard.hall-fire` behind `yard.door`, `yard.lever`; flags `larder.full`,
+`hall.open`, `road-end.pulled`. Lab: `story-road`. Tests: `src/actions/larder.test.ts`, `src/actions/fireRoad.test.ts`, `src/actions/travel.test.ts`, `src/actions/roadEnd.test.ts`, `src/net/travelNet.test.ts`, `src/bot/road.test.ts`,
+`e2e/storyRoad.spec.ts`; helpers `src/testing/roadSite.ts`.

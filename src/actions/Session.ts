@@ -1,5 +1,5 @@
 // Session: the one door through which the game changes the world and a player's items.
-import { type Action, decodeAction } from './actions';
+import { type Action, decodeAction, movesWithinBag } from './actions';
 import { type ActionResult, type BlockChange, type PlayerPose, applyAction } from './apply';
 import { type ProgressEvent, eventsOf } from '../progress/events';
 import {
@@ -679,7 +679,7 @@ export class LocalSession implements Session {
     if (result.ok) {
       if (result.blocks.length > 0) this.setBlocks(result.blocks);
       // States after the blocks: a placed chest's cell must be a chest by now.
-      if (result.states) this.setStates(result.states);
+      if (result.states && !movesWithinBag(action)) this.setStates(result.states);
       if (result.vitals) this.health = result.vitals;
       // The sim applies the hit on its own clock (Phase 9 part C).
       if (result.creature && sim) {

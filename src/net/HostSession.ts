@@ -1,7 +1,7 @@
 // The host of a room: its players with their records and poses, every action validated
 // with `applyAction` against the acting player, the relay of blocks and poses, and the
 // time of day. Pure: a later Node host can run it with any `Connection`.
-import { type Action, type HurtAction, decodeAction } from '../actions/actions';
+import { type Action, type HurtAction, decodeAction, movesWithinBag } from '../actions/actions';
 import { type BlockChange, applyAction, heldItem, takeDrops } from '../actions/apply';
 import {
   EMPTY_PROGRESS,
@@ -1111,8 +1111,9 @@ export class HostSession {
         : undefined,
       campfires: this.story ? this.story.campfires : true,
     };
-    // Camp 1b: any other action ends a rest.
-    if (action.kind !== 'rest' && this.resting.delete(member.id)) this.restChanged();
+    // Camp 1b: any other action ends a rest; so does one that only binds (Story 3 A3).
+    if ((action.kind !== 'rest' || action.bind) && this.resting.delete(member.id))
+      this.restChanged();
     const result = applyAction(ctx, action, now);
     // Events read the world before the action's blocks are set.
     const events = this.o.mode === 'gathering' ? eventsOf(action, result, ctx) : NO_EVENTS;
@@ -1127,7 +1128,7 @@ export class HostSession {
         this.o.listener.onBlocks(result.blocks);
       }
       // States after the blocks, and the guests learn them before any record.
-      if (result.states) this.applyStates(result.states);
+      if (result.states && !movesWithinBag(action)) this.applyStates(result.states);
       if (action.kind === 'openChest')
         this.setOpen(member, { x: action.x, y: action.y, z: action.z });
       if (action.kind === 'closeChest') this.setOpen(member, null);

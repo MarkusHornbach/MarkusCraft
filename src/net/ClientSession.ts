@@ -452,6 +452,12 @@ export class ClientSession implements Session {
       this.o.listener.onResult(action, { ok: false, reason: 'invalid' });
       return;
     }
+    // Story 3 A3: the host takes the next pose with the teleport mark for the arrival, so one that
+    // still waits for its turn goes out before the journey.
+    if (action.kind === 'travel' && this.pendingTeleport && this.screenPose) {
+      const { screenPose: at, lastPoseMs, lastFly, lastBusy, lastHeld } = this;
+      this.setPose(at, lastPoseMs, true, lastFly, lastBusy, true, lastHeld);
+    }
     const seq = ++this.seq;
     this.pending.set(seq, action);
     this.breakClock.noteSubmit(action, (this.o.actionClock ?? this.o.clock)());

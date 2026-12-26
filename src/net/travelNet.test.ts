@@ -174,6 +174,25 @@ describe.each([0, 80, 200])('a room with %i ms each way (AC3.5)', (delay) => {
     expect(b.client.record.health).toBeLessThan(HEALTH_MAX);
   });
 
+  it('a teleport told late does not count as the arrival', async () => {
+    const r = await room(1, delay);
+    const [g] = r.gs;
+    const id = g.client.selfId ?? 0;
+    g.client.setPose(beside(YARD, -2), r.rig.net.nowMs);
+    // Its mark still waits for the send rate when the journey is asked for.
+    g.client.setPose(beside(YARD, -1), r.rig.net.nowMs, true);
+    g.client.submit(travel(YARD, 'far'));
+    let gone = false;
+    for (let t = 0; t < 2 * delay + 300; t += 10) {
+      if (!g.answers.at(-1)?.result.ok) g.client.setPose(beside(YARD, -1), r.rig.net.nowMs);
+      await r.rig.run(10);
+      const at = r.rig.host.roster.get(id)?.poses.latest;
+      if (at && near(at, FAR)) gone = true;
+      else expect(gone).toBe(false);
+    }
+    expect(gone).toBe(true);
+  });
+
   it('a fall told late from the old place costs nothing', async () => {
     const r = await room(1, delay);
     const [g] = r.gs;
@@ -233,6 +252,13 @@ describe('the fire road in a room', () => {
     await r.rig.run(100);
     expect(r.rig.host.restingIds()).toEqual([]);
     expect(r.rig.host.timeOfDay()).toBeGreaterThan(0.69);
+    // It ends a rest that waits for the others.
+    r.gs[0].client.submit({ kind: 'rest', x, y, z });
+    await r.rig.run(100);
+    expect(r.rig.host.restingIds()).toHaveLength(1);
+    r.gs[0].client.submit({ kind: 'rest', x, y, z, bind: true });
+    await r.rig.run(100);
+    expect(r.rig.host.restingIds()).toEqual([]);
   });
 
   it('six pieces a guest puts into one chest open the road for all', async () => {

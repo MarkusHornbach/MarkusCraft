@@ -95,4 +95,4 @@ worlds. Task type `flag`: `docs/story-internals.md`, "The story's book".
 
 Moved to `docs/story-internals.md`.
 
-`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`, `locks`, `lightAt`, `anyIn`, `oneFlame` (`lights.ts`, `flames.ts`): `docs/story-3-details.md`.
+`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`, `locks`, `lightAt`, `anyIn`, `oneFlame`, `foodIn`, `fireRoad`: `docs/story-3-details.md`.
