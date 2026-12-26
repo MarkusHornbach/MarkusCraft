@@ -1255,6 +1255,8 @@ export const MIDNIGHT_GRACE_GAP = 12;
 export const MIDNIGHT_AWAKE = 2;
 /** Story 3 H3: a `covered` condition looks at most this many cells up. */
 export const STORY_ROOF_UP_MAX = 16;
+/** Story 3 A3: a `foodIn` condition asks for at most this many pieces of food in one chest. */
+export const STORY_FOOD_MAX = 64;
 /** Story 3 H5: a closed place's outline is on the map once a player was this near it (blocks). */
 export const SEEN_RANGE = 24;
 /** Story 3 H5: a lever that springs back is down again after this (ms). */
@@ -1281,6 +1283,10 @@ export const STORY3_NIGHT = 0.5;
 export const STORY3_CALM_RADIUS = 30;
 /** … nor so near the straight way between two of them. */
 export const STORY3_CALM_WAY = 20;
+/** Story 3 A3: bowls of a fire road at most … */
+export const STORY_STOPS_MAX = 16;
+/** … and characters of a bowl's name, in English and in German. */
+export const STORY_STOP_NAME_MAX = 24;
 /** Levers of a story at most. */
 export const STORY_LEVERS_MAX = 32;
 /** Locks of a story at most (Story 3 A1) … */

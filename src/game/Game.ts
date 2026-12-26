@@ -2883,6 +2883,7 @@ export class Game {
       ...(story.oneFlame ? { oneFlame: story.oneFlame } : {}),
       ...(story.levers ? { levers: story.levers } : {}),
       ...(story.locks ? { locks: story.locks } : {}),
+      ...(story.fireRoad ? { fireRoad: story.fireRoad } : {}),
       ...(story.handLamps ? { handLamps: story.handLamps } : {}),
       ...(story.outlinesSeen ? { outlined: outlinedAreas(layoutOf(story).areas) } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
@@ -3918,6 +3919,8 @@ export class Game {
       this.craftHold = null;
     }
     if (!result.ok) return;
+    // Story 3 A3: the session says where the journey ended; the screen moves itself, as after a death.
+    if (result.travel) this.setPlayer(result.travel);
     if (action.kind === 'selectSlot') this.hud.setSelected(this.selectedSlot, true);
     if (action.kind === 'break') this.breakActive = false;
     for (const notice of result.notices) this.showPickup(notice.item, notice.count);
@@ -3950,7 +3953,9 @@ export class Game {
     if (atWaking.length > 0 && this.death) this.death.tells = atWaking;
     for (const code of codes) {
       const { place, text } = tellOf(code);
-      const words = isWakingPlace(place) ? undefined : text(this.story?.rules, this.story?.locks);
+      const words = isWakingPlace(place)
+        ? undefined
+        : text(this.story?.rules, this.story?.locks, this.story?.fireRoad);
       if (!words) continue;
       const shown = tHelp(words);
       if (place === 'notice') this.padNotice.show(shown, this.nowMs(), STORY_NOTICE_MS);

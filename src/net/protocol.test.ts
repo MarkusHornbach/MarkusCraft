@@ -149,6 +149,12 @@ const HOST: HostMessage[] = [
   { t: 'result', seq: 12, ok: true, notices: [], sign: 1 },
   { t: 'result', seq: 13, ok: true, notices: [], sign: -1 },
   { t: 'result', seq: 14, ok: true, notices: [], sign: 0, newest: 3 },
+  // Story 3 A3: a journey between fire bowls, and why there is none.
+  { t: 'result', seq: 16, ok: true, notices: [], travel: [-152, 55, 1200] },
+  { t: 'result', seq: 17, ok: false, reason: 'noRoad' },
+  { t: 'result', seq: 18, ok: false, reason: 'noStop' },
+  { t: 'result', seq: 19, ok: false, reason: 'danger' },
+  { t: 'result', seq: 20, ok: false, reason: 'noRoom' },
   // Story 3 H1: words for one guest.
   { t: 'tell', codes: ['woke.food', 'woke.fire'] },
   { t: 'result', seq: 14, ok: false, reason: 'protected' },
@@ -199,6 +205,11 @@ describe('protocol decoder (Phase 6 AC3.2)', () => {
     expect(bad('{"t":"ping","ts":1e999}')).toBe(true);
     expect(bad(JSON.stringify({ t: 'ping', ts: Number.NaN }))).toBe(true);
     expect(bad('{"t":"result","seq":1,"ok":true,"notices":[],"lost":1}', false)).toBe(true);
+    for (const travel of ['7', '[1,2]', '[1,2.5,3]', '[1,400,3]', '[1,2,3,4]'])
+      expect(
+        bad(`{"t":"result","seq":1,"ok":true,"notices":[],"travel":${travel}}`, false),
+        travel,
+      ).toBe(true);
     expect(bad(JSON.stringify({ t: 'pose', ...POSE, x: Infinity, tp: false }))).toBe(true);
     expect(bad(JSON.stringify({ t: 'pose', ...POSE, y: 1e13, tp: false }))).toBe(true);
     expect(bad(JSON.stringify({ t: 'pose', ...POSE, tp: 1 }))).toBe(true);

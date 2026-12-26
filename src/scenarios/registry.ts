@@ -873,6 +873,21 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    id: 'story-road',
+    name: 'From fire to fire',
+    line: 'Put six pieces of food in the chest: the fires lead on',
+    // Story 3 A3: `kit-road` with the far bowl used already: the full chest opens road and hall.
+    story: 'kit-road',
+    anchor: { marker: 'yard.bin' },
+    stand: { x: 2, y: 0, z: 0 },
+    look: { x: 0, y: 0, z: 0 },
+    flags: ['road.far'],
+    inventory: [
+      { item: Item.COOKED_MEAT, count: 4 },
+      { item: Item.RAW_MEAT, count: 2 },
+    ],
+  },
+  {
     id: 'home-night',
     name: 'Small feet by the bowl',
     line: 'Use the bowl: too dark. Set torches round it, then sleep',

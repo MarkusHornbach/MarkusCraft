@@ -467,7 +467,7 @@ export function checkLayers(
         // Trial 1a: nor any plates.
         if ('campBeaten' in r) errors.push(`layer "${layer.key}": campBeaten is not for map rules`);
         // Story 3 H3, A2: nor what was built, the light, or where the others are.
-        for (const kind of ['covered', 'blockIn', 'lightAt', 'anyIn'])
+        for (const kind of ['covered', 'blockIn', 'foodIn', 'lightAt', 'anyIn'])
           if (kind in r) errors.push(`layer "${layer.key}": ${kind} is not for map rules`);
         if ('pressed' in r) errors.push(`layer "${layer.key}": pressed is not for map rules`);
         if ('pulled' in r) errors.push(`layer "${layer.key}": pulled is not for map rules`);

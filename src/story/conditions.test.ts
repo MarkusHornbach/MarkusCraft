@@ -34,6 +34,7 @@ const blocks = blockLookup(
 const places = {
   coveredCells: (marker: string) => (marker === 'hut.floor' ? 3 : 0),
   blockIn: (area: string, block: number) => area === 'home' && block === Block.CHEST,
+  foodIn: (area: string) => (area === 'home' ? 6 : 0),
 };
 
 const box: AreaLookup = {
@@ -90,6 +91,8 @@ describe('evalCondition', () => {
       [{ covered: 'hut.floor', atLeast: 1, up: 8 }, false, mapContext({})],
       [{ blockIn: 'home', block: Block.CHEST }, true, mapContext({ places })],
       [{ blockIn: 'home', block: Block.FURNACE }, false, mapContext({ places })],
+      [{ foodIn: 'home', atLeast: 6 }, true, mapContext({ places })],
+      [{ foodIn: 'home', atLeast: 7 }, false, mapContext({ places })],
       // Story 3 A2: the light of a marker, and whether anybody at all is in an area.
       [{ lightAt: 'door', atMost: 4 }, true, lit],
       [{ lightAt: 'door', atMost: 3 }, false, lit],

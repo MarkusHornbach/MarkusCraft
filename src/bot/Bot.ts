@@ -254,6 +254,7 @@ export type BotSession = Pick<
   | 'changeFlags'
   | 'replaceRecord'
   | 'replaceProgress'
+  | 'fireRoad'
 > & { readonly conditionContext?: LocalSession['conditionContext'] };
 
 /**
@@ -457,6 +458,7 @@ export class Bot {
       setState: world.setState.bind(world),
       // Story 3 A2: known where the bot lit the dark areas, as a screen lights its chunks.
       getLight: world.getLight.bind(world),
+      states: world.states,
       // Trial 1a: what was placed in an open cell may be taken again. Only for stories with
       // open cells: the edits also keep placed leaves, which older runs never saw.
       ...(options.story?.areas.some((a) => a.open) ? { edits: world.edits } : {}),
@@ -540,6 +542,7 @@ export class Bot {
             ...(options.story.oneFlame ? { oneFlame: options.story.oneFlame } : {}),
             ...(options.story.levers ? { levers: options.story.levers } : {}),
             ...(options.story.locks ? { locks: options.story.locks } : {}),
+            ...(options.story.fireRoad ? { fireRoad: options.story.fireRoad } : {}),
             ...(options.story.rules ? { rules: options.story.rules } : {}),
             ...(options.midnight ? { midnight: options.midnight } : {}),
           }
@@ -578,6 +581,27 @@ export class Bot {
     this.submit({ kind: 'rest', x, y, z });
     const result = this.lastResult;
     return result?.ok ? (result.rest ?? null) : null;
+  }
+
+  /**
+   * Story 3 A3: from the fire bowl in a cell to another stop of the road; false while an enemy is
+   * after the bot. Any other refusal ends the run.
+   */
+  travel([x, y, z]: Cell, to: string): boolean {
+    this.pass(0);
+    const action: Action = { kind: 'travel', x, y, z, to };
+    this.lastResult = null;
+    this.session.submit(action);
+    const result = this.lastResult as ActionResult | null;
+    if (!result) this.fail(`no answer to ${JSON.stringify(action)}`);
+    if (!result.ok && result.reason === 'danger') return false;
+    if (!result.ok) this.fail(`${JSON.stringify(action)} was refused: ${result.reason}`);
+    if (!result.travel) this.fail(`${JSON.stringify(action)} leads nowhere`);
+    this.pose = { ...result.travel };
+    this.session.notePose(this.pose.y);
+    this.clockMs += BOT_TIME.actionRepeatMs;
+    this.pass(0);
+    return true;
   }
 
   private onOutcomes(outcomes: readonly ProgressOutcome[]): void {

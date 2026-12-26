@@ -32,6 +32,13 @@ export function fireKindFlag(kind: 'bowl' | 'camp'): string {
 export const FIRE_NEAR_USED_FLAG = 'fire.near-used';
 export const FIRE_NEAR_SAID_FLAG = 'fire.near-said';
 
+/** Story 3 A3: somebody used this bowl of the fire road; written at every use, by the runner alone. */
+export function roadFlag(stop: string): string {
+  return `road.${stop}`;
+}
+/** Story 3 A3: the end of the fire road was told, at the first use of a bowl after it. */
+export const ROAD_ENDED_FLAG = 'fire.road-said';
+
 /** Set at the first sleep that gave a part only; its notice was said (Story 3 H3). */
 export const SLEEP_PART_FLAG = 'sleep.part-said';
 

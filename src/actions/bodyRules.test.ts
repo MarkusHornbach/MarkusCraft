@@ -142,6 +142,7 @@ const WAYS: Record<Action['kind'], readonly Action[]> = {
   read: [{ kind: 'read', ...CHEST }],
   hint: [{ kind: 'hint', task: 1000 }],
   rest: [{ kind: 'rest', ...FIRE }],
+  travel: [{ kind: 'travel', ...FIRE, to: 'far' }],
 } as unknown as Record<Action['kind'], readonly Action[]>;
 
 const CHEST_FOOD = { 0: stack(COOKED, 5), 1: stack(RAW, 4), 2: stack(COOKED, 64) };

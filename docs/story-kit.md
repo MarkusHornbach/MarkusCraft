@@ -318,6 +318,18 @@ for the block; name them in the order of the way (the bot lights them so). A tor
 
 **Day through a pane:** a shaft over `light` with `Block.GLASS` on top and an appearing block under it as a slide, moved by a lever that stays. By night an open slide lets no light in.
 
+## Food in a chest and bowls that lead to each other (Story 3 A3)
+
+`KIT_ROAD` (`kit-road`, scenario `story-road`) shows all of it; how it works: `docs/story-3-details.md`, "Food in one chest and the fire road".
+
+1. **A larder:** a trigger with `when: { foodIn: 'larder', atLeast: 6 }`, `once`. The area is the room; any chest in it will do, one the players set down too. Say in the task that it is **one** chest.
+2. **The bowls:** a `Block.CAMPFIRE` in the template with a marker on it, in a protected area with the block under it. Beside it a free cell with floor, and not only a corner behind two walls.
+3. **The road:** `fireRoad: { when: { flag: 'larder.full' }, stops: [{ id: 'yard', at: 'yard.fire', name: { en, de } }] }`. Names at most `STORY_STOP_NAME_MAX` characters. The order is the list's.
+4. **Older worlds:** `known: { flag: … }` on a stop whose bowl players must have used before the road was built. Never on a bowl behind a door that may still be shut: whoever is there could not get out.
+5. **An end:** `ended: { when, say }`. The bowls stay fires where one rests and wakes.
+
+A stop's use sets `road.<id>`; triggers and tasks may read it, nothing else may set it.
+
 ## Dark areas (Trial 1d)
 
 `dark: [{ id, area, count }]` on the story puts Murklings (species 5, one to six awake) into an area of the

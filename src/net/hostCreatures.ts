@@ -396,11 +396,14 @@ export class HostCreatures {
     const target = this.target;
     if (!target) return;
     this.strikeStats.dealt++;
-    if (target.damage(player, { cause: 'creature', amount, by })) this.playerDied(player);
+    if (target.damage(player, { cause: 'creature', amount, by })) this.playerGone(player);
   }
 
-  /** A player of the room died (any cause): every fight on it ends, its held strikes go. */
-  playerDied(player: number): void {
+  /**
+   * A player of the room died (any cause) or (Story 3 A3) travelled: every fight on it ends, its held
+   * strikes go.
+   */
+  playerGone(player: number): void {
     this.sim.forget(player);
     for (let i = this.held.length - 1; i >= 0; i--) {
       if (this.held[i].player === player) this.held.splice(i, 1);

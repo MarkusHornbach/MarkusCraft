@@ -53,6 +53,7 @@ describe('a keepsake stays (H5 AC5.2)', () => {
     hint: { kind: 'hint', task: 1000 },
     rest: { kind: 'rest', ...xyz(CUP) },
     use: { kind: 'use', ...xyz(CUP) },
+    travel: { kind: 'travel', ...xyz(CUP), to: 'far' },
     pull: { kind: 'pull', ...xyz(toolCell('lever')) },
     openChest: { kind: 'openChest', ...xyz(OWN) },
     closeChest: { kind: 'closeChest' },

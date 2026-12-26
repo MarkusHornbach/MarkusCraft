@@ -1,5 +1,5 @@
 // Session: the one door through which the game changes the world and a player's items.
-import { type Action, decodeAction } from './actions';
+import { type Action, decodeAction, movesWithinBag } from './actions';
 import { type ActionResult, type BlockChange, type PlayerPose, applyAction } from './apply';
 import { type ProgressEvent, eventsOf } from '../progress/events';
 import {
@@ -44,7 +44,7 @@ import {
   storyConditionContext,
 } from './storyRunner';
 import type { HelpText } from '../text/text';
-import { campfireStand } from '../health/respawn';
+import { type StandReader, campfireStand } from '../health/respawn';
 import { type TellCode, tellsOfResult } from '../story/tells';
 
 export type { SessionStory } from './storyRunner';
@@ -144,6 +144,8 @@ export interface LocalHost {
     hasChunk?(cx: number, cz: number): boolean;
     /** Camp 1a: the recorded edits (placed blocks keep their leaves); tests may leave them out. */
     readonly edits?: ReadonlyMap<string, ReadonlyMap<number, number>>;
+    /** Story 3 A3: the stored block states (`foodIn`); absent: no chest was ever changed. */
+    readonly states?: ReadonlyMap<string, ReadonlyMap<number, BlockState>>;
     /** Story 3 A2: packed light of a cell, null where the chunk is not lit; absent: never known. */
     getLight?(x: number, y: number, z: number): number | null;
     setState?(x: number, y: number, z: number, state: BlockState | null): boolean;
@@ -215,6 +217,8 @@ export class LocalSession implements Session {
         placed: (x: number, y: number, z: number) =>
           host.world.edits !== undefined && isEditedCell(host.world.edits, x, y, z),
         edits: () => host.world.edits,
+        states: () => host.world.states,
+        land: () => this.land(),
         lights: [
           { getLight: (x: number, y: number, z: number) => host.world.getLight?.(x, y, z) ?? null },
         ],
@@ -250,6 +254,7 @@ export class LocalSession implements Session {
   /** Stores block states and reports them. */
   private setStates(changes: readonly StateChange[]): void {
     for (const c of changes) this.host.world.setState?.(c.x, c.y, c.z, c.state);
+    this.runner?.noteStates(changes);
     this.listener.onStates?.(changes);
   }
 
@@ -293,6 +298,11 @@ export class LocalSession implements Session {
     this.listener.onFlags?.(step.state.flags, step.changes, [], []);
     this.stepFlags();
     this.settleStory(this.host.pose());
+  }
+
+  /** Story 3 A3: the fire road as the player finds it; null without one. */
+  fireRoad(): ReturnType<StoryRunner['road']> {
+    return this.runner?.road(this.player(this.host.pose())) ?? null;
   }
 
   /** The story camps that hold now (Trial 1b, tests and the bot); null without any. */
@@ -430,18 +440,21 @@ export class LocalSession implements Session {
    * point is kept in it. Its flags are reported.
    */
   private deathTells(cause: DamageCause, foodLost: boolean, by?: Attacker): TellCode[] {
-    const { world } = this.host;
-    const cache = new Map<string, Uint8Array>();
-    const reader = {
-      getBlock: (x: number, y: number, z: number) =>
-        world.peekBlock?.(x, y, z, cache) ?? world.getBlock(x, y, z),
-    };
     if (!this.runner?.rules?.death) return [];
-    const atFire = campfireStand(this.current.respawn, reader) !== null;
+    const atFire = campfireStand(this.current.respawn, this.land()) !== null;
     const dead = { record: this.current, cause, by, foodLost, atFire };
     const { tells, step } = this.runner.death(dead);
     this.flagStep(step);
     return tells;
+  }
+
+  /** The blocks of any cell, also of a chunk that is not loaded; the chunks it reads are kept with it. */
+  private land(): StandReader {
+    const { world } = this.host;
+    const cache = new Map<string, Uint8Array>();
+    return {
+      getBlock: (x, y, z) => world.peekBlock?.(x, y, z, cache) ?? world.getBlock(x, y, z),
+    };
   }
 
   private tell(codes: readonly TellCode[]): void {
@@ -613,6 +626,12 @@ export class LocalSession implements Session {
     return getState ? { getState } : undefined;
   }
 
+  /** What the use of a fire means to the story: a rest there, or a journey, which uses both bowls. */
+  private usedFire(action: Action): ReturnType<StoryRunner['fireUsed']> {
+    if (action.kind === 'travel') return this.runner?.travelled(action, this.current) ?? null;
+    return action.kind === 'rest' ? (this.runner?.fireUsed(action, this.current) ?? null) : null;
+  }
+
   submit(action: Action): void {
     // Decoding again costs little and gives every source of actions the same checks.
     const decoded = decodeAction(action);
@@ -641,6 +660,7 @@ export class LocalSession implements Session {
       goesOut: this.runner?.goesOut,
       lever: this.runner?.leverAt(this.host.nowMs()),
       lock: this.runner?.locking(this.player(pose)),
+      journey: this.runner?.journeys(this.player(pose)),
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
       rules: this.runner?.rules,
@@ -659,7 +679,7 @@ export class LocalSession implements Session {
     if (result.ok) {
       if (result.blocks.length > 0) this.setBlocks(result.blocks);
       // States after the blocks: a placed chest's cell must be a chest by now.
-      if (result.states) this.setStates(result.states);
+      if (result.states && !movesWithinBag(action)) this.setStates(result.states);
       if (result.vitals) this.health = result.vitals;
       // The sim applies the hit on its own clock (Phase 9 part C).
       if (result.creature && sim) {
@@ -672,6 +692,8 @@ export class LocalSession implements Session {
         this.listener.onPlayer(result.player);
       }
     }
+    // Story 3 A3: nothing that was after the player at the old place follows it.
+    if (result.ok && result.travel) sim?.forget(SOLO_PLAYER);
     if (result.ok && result.campfires) this.clearRespawn(result.campfires);
     // Camp 1b: alone, the one player resting is every player: the night is skipped at once.
     let slept: readonly TellCode[] = [];
@@ -694,10 +716,7 @@ export class LocalSession implements Session {
     if (beaten !== null) this.beatCamp(beaten);
     const hint =
       result.ok && decoded.action.kind === 'rest' && this.fireHint(result.fire === 'fed');
-    const used =
-      result.ok && decoded.action.kind === 'rest'
-        ? (this.runner?.fireUsed(decoded.action, this.current) ?? null)
-        : null;
+    const used = result.ok ? this.usedFire(decoded.action) : null;
     if (used) this.flagStep(used.step);
     if (result.ok && decoded.action.kind === 'pull')
       this.runner?.pull(decoded.action, this.host.nowMs());

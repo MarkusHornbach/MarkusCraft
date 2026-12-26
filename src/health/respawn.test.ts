@@ -1,7 +1,7 @@
 // respawnStand: the fixed order, every blocked case, null when none is free (Camp 1b AC2.5).
 import { describe, expect, it } from 'vitest';
 import { Block } from '../world/blocks';
-import { respawnStand } from './respawn';
+import { respawnStand, travelStand } from './respawn';
 
 /** Stone below y 10, a campfire at (0, 10, 0); `blocked` cells hold the given block. */
 function reader(extra: Record<string, number> = {}) {
@@ -49,5 +49,31 @@ describe('respawnStand (AC2.5)', () => {
     // Head blocked above the campfire's own cell as well.
     const capped = { ...all };
     expect(respawnStand([0, 10, 0], reader({ ...capped, '0,11,0': Block.STONE }))).toBeNull();
+  });
+});
+
+describe('travelStand (Story 3 A3)', () => {
+  const S = Block.STONE;
+  /** Both cells of a wall north, east, south and west of the fire, but for the sides named. */
+  const walls = (open: string[] = []): Record<string, number> =>
+    Object.fromEntries(
+      ['0,-1', '1,0', '0,1', '-1,0']
+        .filter((side) => !open.includes(side))
+        .flatMap((side) => [10, 11].map((y) => [side.replace(',', `,${y},`), S])),
+    );
+
+  it('is where one wakes, as long as a side is free', () => {
+    for (const blocked of [{}, { '0,10,-1': S }, walls(['-1,0'])])
+      expect(travelStand(CELL, reader(blocked))).toEqual(respawnStand(CELL, reader(blocked)));
+  });
+
+  it('never ends round the corner of two walls, nor in the fire', () => {
+    expect(respawnStand(CELL, reader(walls()))).not.toBeNull();
+    expect(travelStand(CELL, reader(walls()))).toBeNull();
+  });
+
+  it('takes a corner one can walk to: past a hole beside the fire', () => {
+    const hole = { ...walls(['1,0']), '1,9,0': Block.AIR };
+    expect(travelStand(CELL, reader(hole))).toEqual({ x: 1.5, y: 10, z: -0.5 });
   });
 });

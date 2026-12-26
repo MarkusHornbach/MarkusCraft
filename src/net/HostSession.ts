@@ -1,7 +1,7 @@
 // The host of a room: its players with their records and poses, every action validated
 // with `applyAction` against the acting player, the relay of blocks and poses, and the
 // time of day. Pure: a later Node host can run it with any `Connection`.
-import { type Action, type HurtAction, decodeAction } from '../actions/actions';
+import { type Action, type HurtAction, decodeAction, movesWithinBag } from '../actions/actions';
 import { type BlockChange, applyAction, heldItem, takeDrops } from '../actions/apply';
 import {
   EMPTY_PROGRESS,
@@ -62,7 +62,7 @@ import { BLOCK_SOLID, Block } from '../world/blocks';
 import { REST_MORNING_TIME, SLEEP_DARK_STEPS, STORY_LIGHT_LOOK_MS } from '../game/config';
 import { type RestSpot, isNight, isRefusal, movedAway } from '../health/rest';
 import { isTargeted } from '../hunting/simReader';
-import { campfireStand } from '../health/respawn';
+import { type Stand, campfireStand } from '../health/respawn';
 import { withoutBinding } from '../actions/respawnBinding';
 import { type BlockState, type StateChange, emptyChest } from '../world/blockState';
 import { timeAfter, wrapTime } from '../world/dayNight';
@@ -281,6 +281,11 @@ interface Member {
   deadUntilMs: number;
   /** Story 3 A2: it died and has not woken anywhere yet (its waking is a teleport). */
   dead: boolean;
+  /**
+   * Story 3 A3: a guest that travelled and whose screen has not answered from the new place yet: what
+   * it still sends from the old one is not where it is.
+   */
+  arriving: boolean;
 }
 
 /** A block's cell. */
@@ -339,6 +344,11 @@ export function startPoseNear(
     }
   }
   return { ...near };
+}
+
+/** The cell of a standing place, as a guest's result names it. */
+function standCell({ x, y, z }: Stand): [number, number, number] {
+  return [Math.floor(x), y, Math.floor(z)];
 }
 
 /** A saved pose as a pose of the protocol. */
@@ -413,11 +423,13 @@ export class HostSession {
         cell: (x: number, y: number, z: number) => storyCell(options.world, layout, x, y, z),
         placed: (x: number, y: number, z: number) => isEditedCell(options.world.edits, x, y, z),
         edits: () => options.world.edits,
+        states: () => options.world.states,
         // Story 3 A2: far from the host a dark area is lit in the side world.
         lights: [
           options.world,
           { getLight: (x: number, y: number, z: number) => this.sideLight(x, y, z) },
         ],
+        land: () => this.reader,
       };
       this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
     }
@@ -455,6 +467,7 @@ export class HostSession {
       target: false,
       deadUntilMs: -Infinity,
       dead: false,
+      arriving: false,
     };
     this.members.set(1, this.self);
     this.creatures = options.creatures
@@ -896,6 +909,7 @@ export class HostSession {
       target: false,
       deadUntilMs: -Infinity,
       dead: false,
+      arriving: false,
     };
     member.peaks.note(now, pose.y);
     const others: PlayerInfo[] = [...this.members.values()].map((m) => ({
@@ -1087,6 +1101,7 @@ export class HostSession {
       goesOut: this.story?.goesOut,
       lever: this.story?.leverAt(now),
       lock: this.story?.locking(this.storyPlayer(member)),
+      journey: this.story?.journeys(this.storyPlayer(member)),
       keepLeaf: this.keepLeaf,
       time: this.timeOfDay(now),
       targeted: this.creatures ? isTargeted(this.creatures.sim, member.id) : false,
@@ -1096,8 +1111,9 @@ export class HostSession {
         : undefined,
       campfires: this.story ? this.story.campfires : true,
     };
-    // Camp 1b: any other action ends a rest.
-    if (action.kind !== 'rest' && this.resting.delete(member.id)) this.restChanged();
+    // Camp 1b: any other action ends a rest; so does one that only binds (Story 3 A3).
+    if ((action.kind !== 'rest' || action.bind) && this.resting.delete(member.id))
+      this.restChanged();
     const result = applyAction(ctx, action, now);
     // Events read the world before the action's blocks are set.
     const events = this.o.mode === 'gathering' ? eventsOf(action, result, ctx) : NO_EVENTS;
@@ -1112,7 +1128,7 @@ export class HostSession {
         this.o.listener.onBlocks(result.blocks);
       }
       // States after the blocks, and the guests learn them before any record.
-      if (result.states) this.applyStates(result.states);
+      if (result.states && !movesWithinBag(action)) this.applyStates(result.states);
       if (action.kind === 'openChest')
         this.setOpen(member, { x: action.x, y: action.y, z: action.z });
       if (action.kind === 'closeChest') this.setOpen(member, null);
@@ -1135,6 +1151,7 @@ export class HostSession {
       }
       if (result.campfires) this.clearBindings(result.campfires, changed);
       if (result.rest === 'resting') this.startRest(member);
+      if (result.travel) this.move(member, result.travel, now);
     }
     this.runProgress(member, events, changed);
     // Story rooms a (decision 9 a): the story looks at the world after every accepted action.
@@ -1149,7 +1166,9 @@ export class HostSession {
     else if (result.ok && action.kind === 'rest') {
       hint = this.hostFireHint(member, result.fire === 'fed');
       used = this.hostFireUsed(member, action);
-    } else if (result.ok && result.fed) this.hostFeed(member, result.fed);
+    } else if (result.ok && action.kind === 'travel')
+      used = this.hostFireUsed(member, action, true);
+    else if (result.ok && result.fed) this.hostFeed(member, result.fed);
     else if (result.ok && result.lock) this.hostUnlock(member, result.lock);
     else if (result.ok && this.story) this.settleStory(member);
     if (member === this.self) {
@@ -1175,6 +1194,7 @@ export class HostSession {
         ...signField,
         ...newestField,
         ...(result.rest && isRefusal(result.rest) ? { rest: result.rest } : {}),
+        ...(result.travel ? { travel: standCell(result.travel) } : {}),
       });
     } else {
       this.send(member, { t: 'result', seq, ok: false, reason: result.reason });
@@ -1401,7 +1421,7 @@ export class HostSession {
     member.dead = true;
     member.target = false;
     if (this.resting.delete(member.id)) this.restChanged();
-    this.creatures?.playerDied(member.id);
+    this.creatures?.playerGone(member.id);
     for (const other of this.members.values()) {
       if (!other.conn || (other === member && !toVictim)) continue;
       this.send(other, { t: 'died', id: member.id, cause });
@@ -1430,6 +1450,7 @@ export class HostSession {
           : { t: 'chest', x: c.x, y: c.y, z: c.z, gone: true },
       );
     }
+    this.story?.noteStates(changes);
     for (const member of this.members.values()) {
       if (!member.conn) continue;
       for (const message of messages) this.send(member, message);
@@ -1590,6 +1611,11 @@ export class HostSession {
     this.settleStory(this.self);
   }
 
+  /** Story 3 A3: the fire road as the host's own player finds it; null without one. */
+  hostRoad(): ReturnType<StoryRunner['road']> {
+    return this.story?.road(this.storyPlayer(this.self)) ?? null;
+  }
+
   /** Whether a cell is protected for the host's own player now (its screen's notice). */
   hostProtectedAt(x: number, y: number, z: number, edit?: CellEdit): boolean {
     if (!this.story?.anyProtection) return false;
@@ -1653,11 +1679,16 @@ export class HostSession {
     return step !== null;
   }
 
-  /** Story 3 H6: the fire a player bound itself to says where it wakes, once of each kind. */
-  private hostFireUsed(member: Member, cell: Cell): readonly TellCode[] {
+  /**
+   * Story 3 H6: the fire a player bound itself to says where it wakes, once of each kind. A3: a
+   * journey (`travelled`, from the bowl in `cell`) bound it to the other one.
+   */
+  private hostFireUsed(member: Member, cell: Cell, travelled = false): readonly TellCode[] {
     let tells: readonly TellCode[] = [];
     this.storyStep(member, (story) => {
-      const used = story.fireUsed(cell, member.record);
+      const used = travelled
+        ? story.travelled(cell, member.record)
+        : story.fireUsed(cell, member.record);
       tells = used?.tells ?? [];
       return used?.step ?? null;
     });
@@ -1917,6 +1948,8 @@ export class HostSession {
   ): void {
     const pose = validPose(raw);
     if (!pose) return;
+    if (member.arriving && !teleport) return;
+    member.arriving = false;
     const p: NetPose = { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch };
     // An absent `held` means the level did not change (the guest sends it when it does).
     const light = flags.held ?? member.lamp;
@@ -1944,6 +1977,25 @@ export class HostSession {
     if (this.story) this.settleStory(member);
     // A host without frames relays from here.
     this.relay(now);
+  }
+
+  /**
+   * Story 3 A3: a player travelled: it is at the new place at once, for everybody and for what hunts
+   * it, and nothing begun at the old one reaches it. The host's own screen moves itself as soon as it
+   * hears the result, in this same step.
+   */
+  private move(member: Member, { x, y, z }: Stand, now: number): void {
+    this.creatures?.playerGone(member.id);
+    this.setOpen(member, null);
+    if (member === this.self) return;
+    member.pose = { ...member.pose, x, y, z };
+    member.poseVersion++;
+    member.tpVersion = member.poseVersion;
+    member.arriving = true;
+    // No fall is as deep as the way between two bowls.
+    member.peaks.clear();
+    member.peaks.note(now, y);
+    this.roster.push(member.id, member.pose, now, true);
   }
 
   private refreshHostPose(): void {
@@ -2111,6 +2163,11 @@ export class HostLocalSession implements Session {
    */
   noteStory(_pose: StoryPose): void {
     this.host.noteHostStory();
+  }
+
+  /** Story 3 A3: the fire road as the host's own player finds it. */
+  fireRoad(): ReturnType<StoryRunner['road']> {
+    return this.host.hostRoad();
   }
 
   /** Whether a cell is protected for the host's own player now (its screen's notice). */

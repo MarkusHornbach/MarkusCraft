@@ -48,6 +48,9 @@ export type Condition =
   | { readonly covered: string; readonly atLeast: number; readonly up: number }
   // Story 3 H3: somebody placed a block of this id in the area, and it stands.
   | { readonly blockIn: string; readonly block: number }
+  // Story 3 A3: one single chest in the area holds this much food, all kinds together. Only a chest
+  // whose contents a player has changed counts.
+  | { readonly foodIn: string; readonly atLeast: number }
   // Story 3 A2: the brightest cell of the marker has at most, or at least, this light (block light,
   // by day sky light too). Where the light is not known neither holds.
   | { readonly lightAt: string; readonly atMost: number }
@@ -73,12 +76,14 @@ export interface PlateLookup {
   pulled?(marker: string): boolean;
 }
 
-/** Story 3 H3: what `covered` and `blockIn` leaves read (`src/story/places.ts`). */
+/** Story 3 H3: what `covered`, `blockIn` and `foodIn` leaves read (`src/story/places.ts`). */
 export interface PlaceLookup {
   /** Cells of a marker with a solid block among the `up` cells above them. */
   coveredCells(marker: string, up: number): number;
   /** Whether a placed block of this id stands in the area. */
   blockIn(area: string, block: number): boolean;
+  /** Story 3 A3: the pieces of food in the area's fullest chest. */
+  foodIn(area: string): number;
 }
 
 /** Story 3 A2: the light a `lightAt` leaf reads (`src/story/lights.ts`). */
@@ -214,6 +219,7 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
   if ('covered' in rule)
     return (ctx.places?.coveredCells(rule.covered, rule.up) ?? 0) >= rule.atLeast;
   if ('blockIn' in rule) return ctx.places?.blockIn(rule.blockIn, rule.block) ?? false;
+  if ('foodIn' in rule) return (ctx.places?.foodIn(rule.foodIn) ?? 0) >= rule.atLeast;
   if ('lightAt' in rule) {
     const light = ctx.light?.brightest(rule.lightAt) ?? null;
     if (light === null) return false;

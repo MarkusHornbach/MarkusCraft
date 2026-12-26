@@ -315,6 +315,8 @@ export type ResultMessage =
       newest?: number;
       /** Camp 1b: an accepted `rest` that was refused (no rest started), and why. */
       rest?: RestRefusal;
+      /** Story 3 A3: an accepted `travel`: the cell the guest stands in now. */
+      travel?: [x: number, y: number, z: number];
     }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
@@ -569,6 +571,10 @@ const REJECT_REASONS: readonly RejectReason[] = [
   'food',
   // Story 3 H5: a story's keepsake is never thrown away.
   'keepsake',
+  'noRoad',
+  'noStop',
+  'danger',
+  'noRoom',
 ];
 
 /** A snapshot's state: the save format's checks, with chunk coordinates in front. */
@@ -713,6 +719,18 @@ function hitOf(value: unknown): [number, number, number] {
     int(h, 'creature', 0, Number.MAX_SAFE_INTEGER),
     int(h, 'damage', 0, CREATURE_HEALTH_LIMIT),
     int(h, 'health', 0, CREATURE_HEALTH_LIMIT),
+  ];
+}
+
+/** Story 3 A3: a result's `travel`: the cell of the place, integers. */
+function cellOf(value: unknown): [number, number, number] {
+  if (!Array.isArray(value) || value.length !== 3) fail('travel');
+  const v = value as unknown[];
+  const c = { x: v[0], y: v[1], z: v[2] };
+  return [
+    int(c, 'x', -COORD_LIMIT, COORD_LIMIT),
+    int(c, 'y', 0, WORLD_HEIGHT - 1),
+    int(c, 'z', -COORD_LIMIT, COORD_LIMIT),
   ];
 }
 
@@ -896,6 +914,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             m.newest === undefined ? {} : { newest: int(m, 'newest', 0, STORY_NEWEST_MAX - 1) };
           const rest =
             m.rest === undefined ? {} : isRefusal(m.rest) ? { rest: m.rest } : fail('rest');
+          const travel = m.travel === undefined ? {} : { travel: cellOf(m.travel) };
           if (m.death === undefined)
             return {
               t: 'result',
@@ -907,6 +926,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
               ...sign,
               ...newest,
               ...rest,
+              ...travel,
             };
           const cause = obj(m.death, 'death').cause;
           if (!isDamageCause(cause)) fail('death');
@@ -921,6 +941,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             ...sign,
             ...newest,
             ...rest,
+            ...travel,
           };
         }
         const reason = REJECT_REASONS.find((r) => r === m.reason);
