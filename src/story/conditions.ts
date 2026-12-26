@@ -47,7 +47,13 @@ export type Condition =
   // Story 3 H3: at least `atLeast` cells of the marker have a solid block among the `up` above.
   | { readonly covered: string; readonly atLeast: number; readonly up: number }
   // Story 3 H3: somebody placed a block of this id in the area, and it stands.
-  | { readonly blockIn: string; readonly block: number };
+  | { readonly blockIn: string; readonly block: number }
+  // Story 3 A2: the brightest cell of the marker has at most, or at least, this light (block light,
+  // by day sky light too). Where the light is not known neither holds.
+  | { readonly lightAt: string; readonly atMost: number }
+  | { readonly lightAt: string; readonly atLeast: number }
+  // Story 3 A2: at least one living player of the world is in the area (`inArea` asks one player).
+  | { readonly anyIn: string };
 
 /** A cell `[x, y, z]`, or a template marker's name (its lowest cell). */
 export type CellRef = readonly [number, number, number] | string;
@@ -73,6 +79,17 @@ export interface PlaceLookup {
   coveredCells(marker: string, up: number): number;
   /** Whether a placed block of this id stands in the area. */
   blockIn(area: string, block: number): boolean;
+}
+
+/** Story 3 A2: the light a `lightAt` leaf reads (`src/story/lights.ts`). */
+export interface LightLookup {
+  /** The light of the marker's brightest cell; null: not all of it is loaded and lit. */
+  brightest(marker: string): number | null;
+}
+
+/** Story 3 A2: what an `anyIn` leaf asks about everybody in the world. */
+export interface CrowdLookup {
+  anyIn(area: string): boolean;
 }
 
 /** The world's areas as a condition sees them (`src/story/areas.ts` builds one per story). */
@@ -123,6 +140,10 @@ export interface ConditionContext {
   readonly plates?: PlateLookup;
   /** Story 3 H3: roofs and placed blocks; absent (the map) such a leaf never holds. */
   readonly places?: PlaceLookup;
+  /** Story 3 A2: the world's light; absent (the map) a `lightAt` leaf never holds. */
+  readonly light?: LightLookup;
+  /** Story 3 A2: everybody in the world; absent (the map) an `anyIn` leaf never holds. */
+  readonly crowd?: CrowdLookup;
 }
 
 /** Whether a `time` condition's range is valid: two times of day in [0, 1). */
@@ -193,6 +214,12 @@ export function evalCondition(rule: Condition, ctx: ConditionContext, complete =
   if ('covered' in rule)
     return (ctx.places?.coveredCells(rule.covered, rule.up) ?? 0) >= rule.atLeast;
   if ('blockIn' in rule) return ctx.places?.blockIn(rule.blockIn, rule.block) ?? false;
+  if ('lightAt' in rule) {
+    const light = ctx.light?.brightest(rule.lightAt) ?? null;
+    if (light === null) return false;
+    return 'atMost' in rule ? light <= rule.atMost : light >= rule.atLeast;
+  }
+  if ('anyIn' in rule) return ctx.crowd?.anyIn(rule.anyIn) ?? false;
   if ('campBeaten' in rule) return ctx.flags.has(campBeatenFlag(rule.campBeaten));
   if ('pressed' in rule) return ctx.plates?.pressed(rule.pressed) ?? false;
   if ('pulled' in rule) return ctx.plates?.pulled?.(rule.pulled) ?? false;

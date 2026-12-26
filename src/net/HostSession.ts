@@ -59,7 +59,7 @@ import {
   TELL_CODES_MAX,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
-import { REST_MORNING_TIME, SLEEP_DARK_STEPS } from '../game/config';
+import { REST_MORNING_TIME, SLEEP_DARK_STEPS, STORY_LIGHT_LOOK_MS } from '../game/config';
 import { type RestSpot, isNight, isRefusal, movedAway } from '../health/rest';
 import { isTargeted } from '../hunting/simReader';
 import { campfireStand } from '../health/respawn';
@@ -279,6 +279,8 @@ interface Member {
   target: boolean;
   /** Until when it lies dead (the overlay of its screen): no target meanwhile. */
   deadUntilMs: number;
+  /** Story 3 A2: it died and has not woken anywhere yet (its waking is a teleport). */
+  dead: boolean;
 }
 
 /** A block's cell. */
@@ -411,6 +413,11 @@ export class HostSession {
         cell: (x: number, y: number, z: number) => storyCell(options.world, layout, x, y, z),
         placed: (x: number, y: number, z: number) => isEditedCell(options.world.edits, x, y, z),
         edits: () => options.world.edits,
+        // Story 3 A2: far from the host a dark area is lit in the side world.
+        lights: [
+          options.world,
+          { getLight: (x: number, y: number, z: number) => this.sideLight(x, y, z) },
+        ],
       };
       this.story = new StoryRunner(state ? { ...config, state } : config, env, this.storyBlocks);
     }
@@ -447,6 +454,7 @@ export class HostSession {
       lastDrownMs: -Infinity,
       target: false,
       deadUntilMs: -Infinity,
+      dead: false,
     };
     this.members.set(1, this.self);
     this.creatures = options.creatures
@@ -644,7 +652,10 @@ export class HostSession {
     this.regenerateAll(nowMs);
     this.checkRests(nowMs);
     // Story 3 H5: a lever springs back also while the host's screen steps nothing.
-    if (this.story?.leverDue(nowMs)) this.settleStory(this.self);
+    // Story 3 A2: light changes without anybody's action: the side world lights, night falls.
+    const look = this.story?.readsLight === true && nowMs - this.lightLookMs >= STORY_LIGHT_LOOK_MS;
+    if (look) this.lightLookMs = nowMs;
+    if (look || this.story?.leverDue(nowMs)) this.settleStory(this.self);
     for (const member of this.members.values()) {
       if (member.conn) this.flush(member);
     }
@@ -668,6 +679,7 @@ export class HostSession {
     this.refreshHostPose();
     this.self.poseVersion++;
     this.self.tpVersion = this.self.poseVersion;
+    this.self.dead = false;
   }
 
   /**
@@ -883,6 +895,7 @@ export class HostSession {
       lastDrownMs: -Infinity,
       target: false,
       deadUntilMs: -Infinity,
+      dead: false,
     };
     member.peaks.note(now, pose.y);
     const others: PlayerInfo[] = [...this.members.values()].map((m) => ({
@@ -1384,6 +1397,7 @@ export class HostSession {
   private announceDeath(member: Member, cause: DamageCause, toVictim: boolean): void {
     // Hostile creatures let go of it at once and leave it alone while it lies dead.
     member.deadUntilMs = this.o.clock() + DEATH_OVERLAY_MS;
+    member.dead = true;
     member.target = false;
     if (this.resting.delete(member.id)) this.restChanged();
     this.creatures?.playerDied(member.id);
@@ -1556,9 +1570,17 @@ export class HostSession {
 
   // --- the story (Story rooms a) -------------------------------------------------------
 
+  /** Story 3 A2: when a story that reads the light last looked without anybody's action. */
+  private lightLookMs = -Infinity;
+
   /** A member as the story sees it: its last pose and its record. */
   private storyPlayer(member: Member): StoryPlayer {
-    return { feet: member.pose, record: member.record };
+    return { feet: member.pose, record: member.record, dead: member.dead };
+  }
+
+  /** Story 3 A2: the light of a cell in the side world; null where that holds none. */
+  private sideLight(x: number, y: number, z: number): number | null {
+    return this.creatures?.side.getLight(x, y, z) ?? null;
   }
 
   /** The host's own story step, once per simulation step of its screen (decision 9 c). */
@@ -1907,7 +1929,10 @@ export class HostSession {
     member.lamp = light;
     member.poseVersion++;
     member.peaks.note(now, p.y);
-    if (teleport) member.tpVersion = member.poseVersion;
+    if (teleport) {
+      member.tpVersion = member.poseVersion;
+      member.dead = false;
+    }
     this.roster.push(member.id, p, now, teleport);
     // The defender's grace: a pose in a held strike's window may make it miss.
     this.creatures?.notePose(member.id, p, now);

@@ -51,6 +51,7 @@ describe('evalCondition', () => {
   it('Kit 1a AC1.1 every member has a true and a false case', () => {
     const fresh = mapContext({});
     const after8 = mapContext({ done: doneBefore(8, true) });
+    const lit = { ...fresh, light: { brightest: () => 4 } };
     const cases: [Condition, boolean, ReturnType<typeof mapContext>][] = [
       [{ always: true }, true, fresh],
       [{ feature: 'radar' }, true, after8],
@@ -89,6 +90,15 @@ describe('evalCondition', () => {
       [{ covered: 'hut.floor', atLeast: 1, up: 8 }, false, mapContext({})],
       [{ blockIn: 'home', block: Block.CHEST }, true, mapContext({ places })],
       [{ blockIn: 'home', block: Block.FURNACE }, false, mapContext({ places })],
+      // Story 3 A2: the light of a marker, and whether anybody at all is in an area.
+      [{ lightAt: 'door', atMost: 4 }, true, lit],
+      [{ lightAt: 'door', atMost: 3 }, false, lit],
+      [{ lightAt: 'door', atLeast: 4 }, true, lit],
+      [{ lightAt: 'door', atLeast: 5 }, false, lit],
+      [{ lightAt: 'door', atMost: 4 }, false, fresh],
+      [{ anyIn: 'a' }, true, { ...fresh, crowd: { anyIn: (area) => area === 'a' } }],
+      [{ anyIn: 'b' }, false, { ...fresh, crowd: { anyIn: (area) => area === 'a' } }],
+      [{ anyIn: 'a' }, false, fresh],
       [{ time: [0.2, 0.3] }, true, { ...fresh, time: 0.25 }],
       [{ time: [0.2, 0.3] }, false, { ...fresh, time: 0.3 }],
       [{ time: [0.6, 0.1] }, true, { ...fresh, time: 0.75 }],

@@ -45,13 +45,17 @@ import {
   type BlockLookup,
   type Condition,
   type ConditionContext,
+  type CrowdLookup,
+  type LightLookup,
   NO_AREAS,
   type PlaceLookup,
   type PlateLookup,
   STORY_GENERATOR,
+  eachCondition,
   evalCondition,
 } from '../story/conditions';
 import { type StoryFeed, feedAt } from '../story/feeds';
+import { type LightSource, StoryLights } from '../story/lights';
 import { type StoryLayout, inPlacement } from '../story/layout';
 import { type LeverWay, type StoryLever, StoryLevers } from '../story/levers';
 import { type LockUse, type StoryLock, lockUseAt } from '../story/locks';
@@ -130,6 +134,8 @@ export interface SessionStory {
 export interface StoryPlayer {
   readonly feet: { readonly x: number; readonly y: number; readonly z: number };
   readonly record: PlayerRecord;
+  /** Story 3 A2: it lies dead and has not woken yet: nobody for `anyIn`. */
+  readonly dead?: boolean;
 }
 
 const NO_CHANGES: readonly AppearingChange[] = Object.freeze([]);
@@ -147,6 +153,8 @@ export interface StoryEnv {
   placed?(x: number, y: number, z: number): boolean;
   /** Story 3 H3: the world's recorded edits, by chunk; absent: nothing was ever placed. */
   edits?(): ReadonlyMap<string, ReadonlyMap<number, number>> | undefined;
+  /** Story 3 A2: the worlds that may know a cell's light, the first to ask first; absent: none. */
+  readonly lights?: readonly LightSource[];
 }
 
 /** A block given to a cell that takes it (Story 3 H4). */
@@ -195,6 +203,8 @@ export function storyConditionContext(
   blocks?: BlockLookup,
   plates?: PlateLookup,
   places?: PlaceLookup,
+  light?: LightLookup,
+  crowd?: CrowdLookup,
 ): ConditionContext {
   const spawn = config?.spawn ?? { x: 0, z: 0 };
   const feet = player.feet;
@@ -216,6 +226,8 @@ export function storyConditionContext(
     blocks,
     plates,
     places,
+    light,
+    crowd,
   };
 }
 
@@ -286,6 +298,17 @@ export class StoryRunner {
   time: number;
   /** Trial 1a: every player's feet at the last settle, for the plates and appearing blocks. */
   private standing: readonly StoryPlayer['feet'][] = [];
+  /** Story 3 A2: those of them who live. */
+  private living: readonly StoryPlayer['feet'][] = [];
+  private readonly crowd: CrowdLookup = {
+    anyIn: (area) =>
+      this.living.some((f) =>
+        this.config.areas.contains(area, Math.floor(f.x), Math.floor(f.y), Math.floor(f.z)),
+      ),
+  };
+  private readonly lights: StoryLights | undefined;
+  /** Story 3 A2: whether a trigger reads the light, which changes without anybody's action. */
+  readonly readsLight: boolean;
   private readonly appearing: AppearingBlocks | null;
   /** The cells of the story's appearing blocks, as `x,y,z`. */
   private readonly shown: ReadonlySet<string>;
@@ -340,6 +363,11 @@ export class StoryRunner {
       ? (config.appearing ?? []).flatMap((a) => appearingCells(a, layout) ?? [])
       : [];
     this.shown = new Set(shown.map((c) => c.join(',')));
+    this.lights =
+      layout && env.lights ? new StoryLights(layout, env.lights, () => this.time) : undefined;
+    let readsLight = false;
+    for (const t of config.triggers) eachCondition(t.when, (r) => (readsLight ||= 'lightAt' in r));
+    this.readsLight = readsLight;
     this.places = layout
       ? new StoryPlaces(
           layout,
@@ -468,6 +496,8 @@ export class StoryRunner {
       this.blocks,
       this.plates,
       this.places ?? undefined,
+      this.lights,
+      this.crowd,
     );
   }
 
@@ -479,7 +509,9 @@ export class StoryRunner {
    * At most `STORY_TRIGGER_PASSES` rounds.
    */
   settle(players: () => readonly StoryPlayer[], onRound: (step: StoryStep) => void): void {
-    this.settleRounds(players, onRound);
+    const rounds = (): void => this.settleRounds(players, onRound);
+    if (this.readsLight && this.lights) this.lights.during(rounds);
+    else rounds();
     this.levers?.settled();
   }
 
@@ -496,6 +528,7 @@ export class StoryRunner {
     for (let round = 0; round < STORY_TRIGGER_PASSES; round++) {
       const all = players();
       this.standing = all.map((p) => p.feet);
+      this.living = all.filter((p) => !p.dead).map((p) => p.feet);
       const ctxs = all.map((p) => this.context(p));
       const step = stepStory(triggers, this.current, ctxs);
       this.current = step.state;
