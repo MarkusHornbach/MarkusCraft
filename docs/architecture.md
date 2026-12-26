@@ -381,7 +381,7 @@ the start), then the Delve to the end. World: seed 1346. First half built, on th
 (H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
 
 **The project chain** (Setup 1, `docs/setup-1-report.md`): built. Not yet seen: a usage limit, a lost coordinator; the next chain's
-report says so when it happens. The owner has to paste `project-chain.md`, section 5, into the project instructions again.
+report says so when it happens.
 
 **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
 

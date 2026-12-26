@@ -130,7 +130,7 @@ S1 merged its own pull request too (#149, 19:47:14; gate run 51837926664), which
 **Normal mode** (plan, section 12, point 4). `SKILL.md`, `docs/packages.md`, `CLAUDE.md` and `project-chain.md` say that inside a project the chain runs by
 `project-chain.md`. `chain.md` is unchanged: it stays the way outside a project, and it holds what both have in common.
 
-**The owner has to paste section 5 of `project-chain.md` into the project instructions again:** until then the coordinator works by the old text.
+The owner pasted the new section 5 of `project-chain.md` into the project instructions on 2026-12-26.
 
 ## Review
 
@@ -165,7 +165,10 @@ number the extract covers was right. The fixes are in the commit after it.
 
 At the start the issue "Nightly status" was green for `aac6c95`, and `main` stood at `ade9439`: dispatched at 00:33 UTC, run 51871490951.
 Green at 00:56 (23 minutes): the whole browser suite, coverage, brakes and perf.
-This is the nightly after D4, the last merge of the pilot. The one after this package's own merge is in the issue "Nightly status".
+This is the nightly after D4, the last merge of the pilot.
+**After this package's own merge** (`27ef798`, run 51919688362): one browser test failed, `e2e/helpLanguage.spec.ts` "AC7.4: English with German help, mouse
+960 × 540 (world)"; everything else was green. The cause is outside this chain, which changed no game code and no browser test: the test is unstable (1 of 20 failed in
+repeat run 51922536487 on `main`). It is quarantined with its cause in `tests/quarantine.json` (owner, 2026-12-26).
 
 ## Gate
 
