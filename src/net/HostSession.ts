@@ -1858,6 +1858,12 @@ export class HostSession {
     this.runProgress(this.self, [{ kind: 'pose', y }]);
   }
 
+  /** Story 3 A5: as `LocalSession.noteUpdated`, for a room opened before the world's first step. */
+  noteHostUpdated(): void {
+    if (this.closed || this.o.mode !== 'gathering' || !this.story) return;
+    this.runProgress(this.self, [{ kind: 'flag', flags: this.story.flags }]);
+  }
+
   /**
    * Test tool (`setProgress`): replaces the world's task book past the action layer;
    * everyone learns it.
@@ -2170,6 +2176,11 @@ export class HostLocalSession implements Session {
    */
   noteStory(_pose: StoryPose): void {
     this.host.noteHostStory();
+  }
+
+  /** Story 3 A5: the first step of a world saved by an older version is over. */
+  noteUpdated(): void {
+    this.host.noteHostUpdated();
   }
 
   /** Story 3 A3: the fire road as the host's own player finds it. */

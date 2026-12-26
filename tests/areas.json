@@ -258,6 +258,7 @@
         "e2e/storyMap.spec.ts",
         "e2e/storyMenu.spec.ts",
         "e2e/storyProgress.spec.ts",
+        "e2e/storyGoesOn.spec.ts",
         "e2e/storyTools.spec.ts",
         "e2e/emberglass.spec.ts",
         "e2e/guideStory2.spec.ts",

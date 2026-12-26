@@ -321,9 +321,15 @@ function bookOf(
 ): WorldProgress {
   return {
     done,
-    counts: tables.tasks
-      .filter((t) => counts.has(t.id))
-      .map((t) => ({ task: t.id, count: counts.get(t.id) ?? 0 })),
+    counts: [
+      ...tables.tasks
+        .filter((t) => counts.has(t.id))
+        .map((t) => ({ task: t.id, count: counts.get(t.id) ?? 0 })),
+      // Story 3 A5: what a later version of the story counted waits for it, as its done tasks do.
+      ...[...counts]
+        .filter(([id]) => !tables.tasks.some((t) => t.id === id))
+        .map(([task, count]) => ({ task, count })),
+    ],
   };
 }
 

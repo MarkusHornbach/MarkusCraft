@@ -137,6 +137,32 @@ version `n` cannot carry on (a moved area, a removed flag): their line in the wo
 says "Story updated – restart needed", and "Restart" replaces the world by a fresh one of
 the same story and name.
 
+**More chapters for a story people have finished** (Story 3 A5; how it works:
+`docs/story-3-details.md`, "A finished world goes on (A5)"). Append the chapters and tasks, never
+renumber; the world keeps its tasks, points, bag, chests and blocks, and the book opens the first
+new chapter. Three things are yours:
+
+- `news: [{ version: 2, chapters: [1008], layers: ['iron'] }]`: for each version, the chapters whose
+  introduction an old world has not seen (it opens at the first step after the load), and the map
+  layers that may show at once because their condition holds already (one line names them all).
+- `resettle: [{ area: 'mouth', below: 2, to: 'delve.path' }]` wherever a version takes ground away: a
+  player, or a guest who is not there, who was saved in the area by a version below `below` stands
+  at `to`, a cell or marker with firm ground, best inside a protected area. Let the area reach as high as a player could have
+  built. A waking place in it is given up: that player wakes at the story's start.
+- What was `later` (a recipe, a layer) may name a task or flag of an old chapter: it is open at once.
+
+Two notices are the limit after a load ("This story was updated" and the map line), so a
+trigger whose condition holds already in an old world has no `say`.
+
+`checkStory` refuses an unknown area, a `below` or `version` that is not above 1 or above the
+story's own, a `to` in a block, in water, over nothing or on the ground that is gone, a chapter
+without an introduction, and a layer the story's `mapLayers` does not name.
+
+**Test it with old worlds:** `src/testing/saved/` holds four of the first half, saved by the build of
+version 1 and never made anew; `openOld` (`src/testing/openOld.ts`) opens one as the game does,
+`tableOf` is what must be the same before and after. `src/testing/nextHalf.ts` is a rehearsal of
+`story-3`, `rehearse=1` its page (`docs/testing.md`).
+
 ## Templates and placements (Kit 1b)
 
 A template (`src/story/templates/`, rules: `src/story/templates/CLAUDE.md`) is text layers,

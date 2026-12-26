@@ -12,5 +12,12 @@
     "class": "D",
     "evidence": "nightly run 51937487254 (773a852, shard 3): the block reads 0 right after the world is opened again. The test's own fault: `mark` in e2e/piSite.ts sets the block one cell east of the player, and the seed is random; where the spawn is the last cell of its chunk, that is the next chunk, which untilPlaying does not wait for (measured in a cloud session: in 3 of 9 worlds a neighbour chunk was not there yet, 2 s later all were; the save was right each time). Cure: wait for the chunk, or mark a cell of the player's own chunk",
     "issue": 70
+  },
+  {
+    "test": "e2e/padSoak.spec.ts › Phase 5 AC4.1 (Part B): 2 000 random controller frames over the inventory and the recipe list",
+    "since": "2026-12-26",
+    "class": "D",
+    "evidence": "nightly run 51965836457 (11d16cc, shard 3): \"Execution context was destroyed\". The test's own fault: the random walk depends on the frame pacing and can reach the pause menu's settings, where a new language loads the page again (changeLanguage in src/game/Game.ts, since Language 1b). Measured in a cloud session: 9 of 9 green with the test's own seed, with 24 other seeds 2 runs ended by a reload from the settings screen and 1 never reached the Tasks tab. Cure: the soak leaves the language buttons out, or goes on after a reload",
+    "issue": 70
   }
 ]

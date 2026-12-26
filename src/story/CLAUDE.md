@@ -1,8 +1,8 @@
 # src/story/ — the story kit: conditions, flags, areas, triggers, stories (Kit 1)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
-`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md` (also 1b, 1c), `docs/story-1a-report.md`. How to write a story: `docs/story-kit.md`. Templates, layouts,
-protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.md`.
+`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md` (also 1b, 1c), `docs/story-1a-report.md`. Writing one: `docs/story-kit.md`. Templates, layouts,
+protection, camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.md`.
 
 ## Files
 
@@ -19,7 +19,7 @@ protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.
   its content is in `docs/story-1-content.md`, spoilers); Story 2b/2c: `story2/` (the second
   story, the whole book, listed since Polish 5; content `docs/story-2-content.md`, spoilers;
   `guide.ts`: its chapter intros, task texts, hints and ending, Guide 1c); Trial 1a: `story3/`
-  (its own `CLAUDE.md`)
+  (own `CLAUDE.md`)
 - Elsewhere: `src/world/generation/terrainV5.ts`, `src/bot/story.ts`, the sessions' story
   step in `src/actions/storyRunner.ts`, `e2e/story.spec.ts`; Story rooms a: `StoryBlocks`
   in `blockLookup.ts`, rooms in `docs/story-internals.md`, "Story rooms".
@@ -73,7 +73,7 @@ Before changing it: `docs/story-internals.md`, "The story step".
 ## Stories
 
 A `Story` is plain data: `id` (kebab-case, ≤ 24, never reused), `name` (≤ 24, the world's name), `version`,
-`resetBelow?`, `seed`, `base` (`{ version: 2 | 3 | 4, options }`), `naturalCamps`, `time`,
+`resetBelow?`, `resettle?`, `news?`, `seed`, `base` (`{ version: 2 | 3 | 4, options }`), `naturalCamps`, `time`,
 `start` (`{ at, yaw }`: spawn and respawn; `at` a cell or marker), `areas`, `triggers`,
 `placements?`, `camps?`, `marks?` (1b), `signs?` (1c), `chests?` (Story 1a: contents
 derived by `TerrainV5.lootAt` before the base's loot, never saved until changed), `book` (`chapters`,
@@ -82,7 +82,7 @@ adventure's task unlocks moved to the level its check guarantees after that chap
 2a: `{ unlocks, features? }`, the story's own table, `ownUnlocks`: unnamed recipes at the top
 level, unnamed features at level 1). Story 2a's guard camps, avoidance and pacing timeline:
 `docs/story-internals.md`; `kit-progress` is their test story.
-`STORIES`: the neutral test stories, `story-1` (unlisted, "New story world"
+`STORIES`: the test stories, `story-1` (unlisted, "New story world"
 under Developer tools) and `story-2` (listed since Polish 5). Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
 `listed` (needs a blurb): `listedStories()` fills the world menu's public "Story" view. Story worlds are Adventure worlds.
 
@@ -95,4 +95,4 @@ worlds. Task type `flag`: `docs/story-internals.md`, "The story's book".
 
 Moved to `docs/story-internals.md`.
 
-`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`, `locks`, `lightAt`, `anyIn`, `oneFlame`, `foodIn`, `fireRoad`: `docs/story-3-details.md`.
+`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`, `locks`, `lightAt`, `anyIn`, `oneFlame`, `foodIn`, `fireRoad`, `goesOn.ts`: `docs/story-3-details.md`.

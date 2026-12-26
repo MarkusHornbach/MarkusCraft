@@ -230,6 +230,7 @@ import { MIDNIGHT_COLD_FLAG, sortedFlags } from '../story/flags';
 import { darkAreasOf } from '../story/dark';
 import { hostileRulesOf } from '../story/rules';
 import type { StoryState } from '../story/triggers';
+import { TEXT_STORY_UPDATED, carriedOn, mapLineSince, pageSince } from '../story/goesOn';
 import { type Story, storyById, tablesOf } from '../story/story';
 import { NOT_HURT, type TellCode, isWakingPlace, tellOf } from '../story/tells';
 import { keepsakePlaces } from '../actions/keepsakes';
@@ -362,6 +363,8 @@ type GameSession = Session & {
   notePose?: (y: number) => void;
   /** Story worlds alone and as a room's host (Kit 1a): the story step of a simulation step. */
   noteStory?: (pose: StoryPose) => void;
+  /** Story worlds alone and as a room's host (Story 3 A5): the first step of a world saved by an older version is over. */
+  noteUpdated?: () => void;
   /** Story worlds alone (Story 3 H3): the test tool set blocks past the session. */
   noteEdits?: (cells: readonly { x: number; y: number; z: number }[]) => void;
   /** Story worlds (Kit 1b; rooms: for the screen only): whether a cell is protected now. */
@@ -423,11 +426,6 @@ const TEXT_NOT_CREATED: UiText = {
 const TEXT_NO_STORAGE: UiText = {
   en: 'Worlds cannot be saved in this browser window.',
   de: 'In diesem Browserfenster können keine Welten gespeichert werden.',
-};
-/** A story world saved with an older version of its story (Kit 1a). */
-const TEXT_STORY_UPDATED: HelpText = {
-  en: 'This story was updated',
-  de: 'Diese Geschichte wurde geändert',
 };
 const TEXT_CHEST_FULL: HelpText = {
   en: "No room for the chest's items",
@@ -596,6 +594,10 @@ export class Game {
   private flags: ReadonlySet<string> = NO_FLAGS;
   /** The simulation step each trigger last fired at (Kit 1a, dev tools; in memory only). */
   private storyFired = new Map<string, number>();
+  /** Story 3 A5: the older version that saved the open world, until its first step told the news. */
+  private updatedFrom: number | null = null;
+  /** Story 3 A5: the version the world is saved as until its player has seen what is new. */
+  private untoldFrom: number | null = null;
   /** The open world's progress tables: its story's book, else the adventure's. */
   private tables: ProgressTables = PROGRESS_TABLES;
   /** The dev tools panel of lab worlds (Lab 1b); lies over the running game. */
@@ -1430,15 +1432,18 @@ export class Game {
     this.flags = new Set(meta.flags ?? []);
     this.storyFired = new Map();
     this.tables = tablesOf(meta);
-    const updated =
-      this.story !== null &&
-      meta.story !== null &&
-      meta.story !== undefined &&
-      meta.story.version < this.story.version;
-    if (updated && meta.story && this.story) {
-      meta = { ...meta, story: { ...meta.story, version: this.story.version } };
+    const savedBy = meta.story?.version;
+    const updated = this.story !== null && savedBy !== undefined && savedBy < this.story.version;
+    const world = new World(meta.seed, gen, edits, states);
+    this.world = world;
+    // Story 3 A5: a world of another version goes on as one of this build's.
+    if (this.story) {
+      const cache = new Map<string, Uint8Array>();
+      const getBlock = (x: number, y: number, z: number) => world.peekBlock(x, y, z, cache);
+      meta = carriedOn(meta, this.story, { getBlock });
     }
-    this.world = new World(meta.seed, gen, edits, states);
+    this.updatedFrom = updated ? savedBy : null;
+    this.untoldFrom = this.updatedFrom;
     this.movement = this.movementOf(this.world);
     this.chunkManager = this.createChunkManager(this.settings.renderDistance);
     this.spawn = findSpawn(getTerrain(meta.seed, gen));
@@ -1585,6 +1590,21 @@ export class Game {
     };
   }
 
+  /**
+   * Story 3 A5: a world left before its first step, or before the new chapter's page opened, stays
+   * one of the older version in the store, so that the next load tells the news.
+   */
+  private asStored(meta: WorldMeta): WorldMeta {
+    if (this.untoldFrom === null || !meta.story) return meta;
+    return { ...meta, story: { ...meta.story, version: this.untoldFrom } };
+  }
+
+  private noteTold(): void {
+    if (this.untoldFrom === null) return;
+    this.untoldFrom = null;
+    this.markMetaDirty();
+  }
+
   /** A fresh autosave for the world that is open right now. */
   private createAutosave(): Autosave {
     const world = this.world;
@@ -1600,7 +1620,7 @@ export class Game {
       // Both calls take their snapshot at once, before anything is awaited.
       const chunks = store.saveChunks(meta.id, world.edits, batch.chunks, world.states);
       const saved = this.currentMeta(meta);
-      const record = batch.meta ? store.saveMeta(saved) : Promise.resolve();
+      const record = batch.meta ? store.saveMeta(this.asStored(saved)) : Promise.resolve();
       await Promise.all([chunks, record]);
       this.keeper?.confirmHeld();
       if (batch.meta && this.meta === meta) this.meta = saved;
@@ -3009,6 +3029,22 @@ export class Game {
     this.syncStoryCamps();
   }
 
+  /**
+   * Story 3 A5: after the first story step of a world saved by version `from` of its story: tasks
+   * whose flags were set long ago, the new chapter's page, and all new map layers in one line.
+   */
+  private tellNews(from: number): void {
+    this.updatedFrom = null;
+    const { story } = this;
+    if (!story) return;
+    (this.session as GameSession).noteUpdated?.();
+    const page = pageSince(story, from, this.progress, this.tables);
+    if (page && !this.guideQueued && !this.guideOpen) this.requestGuide(page);
+    const line = this.radarUnlocked() ? mapLineSince(story, from, this.mapContext()) : null;
+    if (line !== null) this.progressQueue.push(line);
+    if (!this.guideQueued) this.noteTold();
+  }
+
   /** Story 3 H5: the layers a flag of the story brought onto the map, on the notice line. */
   private noteMapFlags(before: ReadonlySet<string>): void {
     if (!this.story?.mapLayers || !this.mapSeen || !this.radarUnlocked()) return;
@@ -3915,6 +3951,7 @@ export class Game {
     if (!this.guideCalmNow()) return;
     this.guideQueued = null;
     this.openGuide(target, false);
+    this.noteTold();
   }
 
   /**
@@ -4642,6 +4679,7 @@ export class Game {
       time: this.time,
       dead: this.death !== null,
     });
+    if (this.updatedFrom !== null) this.tellNews(this.updatedFrom);
     this.noteProtectedArea();
     this.refreshGuideLine();
     this.labTools.refreshStory();

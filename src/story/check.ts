@@ -40,6 +40,7 @@ import {
   STORY_TRIGGERS_MAX,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
+  SEA_LEVEL,
 } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
 import { SpeciesId, speciesById } from '../creatures/species';
@@ -50,6 +51,7 @@ import { isFood } from '../hunting/food';
 import { checkTables } from '../progress/check';
 import { FEATURES, LEVELS, PROGRESS_TABLES, type Unlock } from '../progress/tables';
 import { getRecipe } from '../items/recipes';
+import { getTerrain } from '../world/generation/terrain';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
 import { AreaIndex, type CellBox, inBox, normalBox } from './areas';
 import { gridCells } from '../enemies/darkGrid';
@@ -528,6 +530,8 @@ export function checkStory(story: Story): StoryCheck {
   checkFeeds(story, layout);
   checkFlames(story, layout);
   checkLevers(story, layout);
+  checkResettle(story, layout);
+  checkNews(story);
   checkLocks(story, layout);
   checkRoad(story, layout);
   checkMapLayers(story);
@@ -918,6 +922,51 @@ export function checkStory(story: Story): StoryCheck {
     }
     // Read by a stop's `known`, or by nobody: the fire rules write it.
     read.add(FIRE_NEAR_USED_FLAG);
+  }
+
+  /** Story 3 A5: a known area, a version older worlds are below of, and firm ground outside of it. */
+  function checkResettle(s: Story, l: StoryLayout): void {
+    const all = s.resettle ?? [];
+    all.forEach((r, i) => {
+      const where = `resettle ${i + 1}`;
+      const area = l.areas.find((a) => a.id === r.area);
+      if (!area) errors.push(`${where}: unknown area "${r.area}"`);
+      if (!isLaterVersion(r.below)) errors.push(`${where}: bad version ${r.below}`);
+      const to = refCell(r.to, l);
+      if (!to || !to.every(Number.isInteger) || to[1] < 1 || to[1] >= WORLD_HEIGHT - 1) {
+        errors.push(`${where}: no cell "${String(r.to)}"`);
+        return;
+      }
+      if (all.some((o) => l.areas.find((a) => a.id === o.area)?.boxes.some((b) => inBox(b, ...to))))
+        errors.push(`${where}: "${String(r.to)}" lies on ground that is gone`);
+      const [x, y, z] = to;
+      const land = getTerrain(s.seed, s.base);
+      const block = (at: number): number =>
+        overlayBlockAt(l, x, at, z) ?? (at <= land.heightAt(x, z) ? Block.STONE : Block.AIR);
+      const wet = y <= SEA_LEVEL && land.isUnderWater(x, z) && overlayBlockAt(l, x, y, z) === null;
+      if (wet || !isSolid(block(y - 1)) || [y, y + 1].some((at) => block(at) !== Block.AIR))
+        errors.push(`${where}: nobody can stand at "${String(r.to)}"`);
+    });
+  }
+
+  function isLaterVersion(version: number): boolean {
+    return Number.isInteger(version) && version >= 2 && version <= story.version;
+  }
+
+  /** Story 3 A5: known chapters with an introduction, and layers the story lets appear itself. */
+  function checkNews(s: Story): void {
+    for (const n of s.news ?? []) {
+      const where = `news of version ${n.version}`;
+      if (!isLaterVersion(n.version)) errors.push(`${where}: bad version`);
+      for (const id of n.chapters ?? []) {
+        if (s.book.chapters.find((c) => c.id === id)?.intro === undefined)
+          errors.push(`${where}: no chapter ${id} with an introduction`);
+      }
+      for (const key of n.layers ?? []) {
+        if (!Object.hasOwn(s.mapLayers ?? {}, key))
+          errors.push(`${where}: "${key}" is no layer of the story's own`);
+      }
+    }
   }
 
   /** Trial 1a: the body rules' numbers. */

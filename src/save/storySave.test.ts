@@ -73,17 +73,15 @@ describe('format 8 (Kit 1a AC1.5)', () => {
     expect(decodeMeta({ ...record, flags: max }).ok).toBe(true);
   });
 
-  it('Kit 1a AC1.5 an unknown story id or a higher story version is newer', () => {
+  it('Kit 1a AC1.5 an unknown story id is newer; Story 3 A5: a higher story version opens', () => {
     const record = throughJson(encodeMeta(storyMeta())) as Record<string, unknown>;
     const story = record.story as Record<string, unknown>;
     expect(decodeMeta({ ...record, story: { ...story, id: 'later-story' } })).toEqual({
       ok: false,
       error: 'newer',
     });
-    expect(decodeMeta({ ...record, story: { ...story, version: 2 } })).toEqual({
-      ok: false,
-      error: 'newer',
-    });
+    const later = decodeMeta({ ...record, story: { ...story, version: 2 } });
+    expect(later.ok && later.value.story?.version).toBe(2);
     expect(decodeMeta({ ...record, story: { ...story, id: 'Bad Id' } })).toEqual({
       ok: false,
       error: 'damaged',
