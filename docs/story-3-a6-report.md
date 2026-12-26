@@ -241,7 +241,7 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 
 ## The tests of this session
 
-Pending.
+`npm run check`, `npm run build` (no warnings) and `npm run affected` (its slow unit files and browser tests) are green on the reviewed state. What the gate defers runs once on the branch; the run stands in the pull request.
 
 ## The nightly at the start
 
