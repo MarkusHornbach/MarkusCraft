@@ -13,6 +13,7 @@ import {
   MURKLING_AWAKE_MAX,
   STORY_CHESTS_MAX,
   STORY_LEVERS_MAX,
+  STORY_LIGHT_CELLS_MAX,
   STORY_LOCK_ANSWERS_MAX,
   STORY_LOCKS_MAX,
   CHEST_SLOTS,
@@ -23,6 +24,7 @@ import {
   HEALTH_CAP,
   HEALTH_MAX,
   INVENTORY_SLOTS,
+  LIGHT_MAX,
   STORY_BLURB_MAX,
   SIGN_LINE_CHARS,
   SIGN_LINES_MAX,
@@ -46,13 +48,15 @@ import { checkTables } from '../progress/check';
 import { FEATURES, LEVELS, PROGRESS_TABLES, type Unlock } from '../progress/tables';
 import { getRecipe } from '../items/recipes';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
-import { type CellBox, inBox, normalBox } from './areas';
+import { AreaIndex, type CellBox, inBox, normalBox } from './areas';
 import { gridCells } from '../enemies/darkGrid';
 import { layoutOf } from './baseLayout';
 import { inGround } from '../creatures/ground';
 import { feedCells } from './feeds';
+import { cupCells } from './flames';
 import { lockCells, lockCode, lockOfCode } from './locks';
 import { type StoryCamp, campCell, groundOf } from './camps';
+import { markerCells } from './lights';
 import { MARK_SYMBOLS, markCell } from './mapItems';
 import { layerByKey } from '../radar/layers/catalogue';
 import { siteOf } from './buildSites';
@@ -273,6 +277,17 @@ function checkMargins(layout: StoryLayout, errors: string[]): void {
 /** Whether the use input already does something with a block. */
 function hasOwnUse(block: number): boolean {
   return block === Block.CHEST || block === Block.CAMPFIRE || isSign(block) || isLever(block);
+}
+
+/** The box around some boxes. */
+function boxAround(boxes: readonly CellBox[]): CellBox {
+  const all = boxes.map(normalBox);
+  const edge = (k: number, of: (...v: number[]) => number, end: 'from' | 'to'): number =>
+    of(...all.map((b) => b[end][k]));
+  return {
+    from: [edge(0, Math.min, 'from'), edge(1, Math.min, 'from'), edge(2, Math.min, 'from')],
+    to: [edge(0, Math.max, 'to'), edge(1, Math.max, 'to'), edge(2, Math.max, 'to')],
+  };
 }
 
 function eachCell(box: CellBox, see: (x: number, y: number, z: number) => void): void {
@@ -505,6 +520,7 @@ export function checkStory(story: Story): StoryCheck {
   checkOpenCells(layout);
   checkAppearing(story, layout);
   checkFeeds(story, layout);
+  checkFlames(story, layout);
   checkLevers(story, layout);
   checkLocks(story, layout);
   checkMapLayers(story);
@@ -564,8 +580,16 @@ export function checkStory(story: Story): StoryCheck {
     eachCondition(rule, (r) => {
       if ('blockAt' in r) errors.push(`${where}: blockAt only in triggers and signs`);
       if ('pressed' in r) errors.push(`${where}: pressed only in triggers, signs and appearing`);
-      for (const kind of ['covered', 'blockIn'])
+      for (const kind of ['covered', 'blockIn', 'lightAt', 'anyIn'])
         if (kind in r) errors.push(`${where}: ${kind} only where the session looks`);
+    });
+  }
+
+  /** Story 3 A2: feeds and sleep are judged on the screen too, which knows neither light nor crowd. */
+  function noLight(where: string, rule: Condition): void {
+    eachCondition(rule, (r) => {
+      for (const kind of ['lightAt', 'anyIn'])
+        if (kind in r) errors.push(`${where}: ${kind} only through a trigger's flag`);
     });
   }
 
@@ -641,6 +665,8 @@ export function checkStory(story: Story): StoryCheck {
         errors.push(`${where}: when reads a player leaf (${kind})`);
       }
       eachCondition(entry.when, (r) => {
+        // Unknown light must change nothing: triggers keep their flags, a block would go back.
+        if ('lightAt' in r) errors.push(`${where}: lightAt only through a trigger's flag`);
         const cell = 'blockAt' in r ? refCell(r.blockAt, l) : null;
         if (!cell) return;
         if (taken.has(cell.join(','))) errors.push(`${where}: blockAt reads an appearing cell`);
@@ -661,6 +687,7 @@ export function checkStory(story: Story): StoryCheck {
       const where = `feed "${feed.at}"`;
       if (!isPlaceable(feed.block)) errors.push(`${where}: needs a placeable block`);
       checkRule(where, feed.when);
+      noLight(where, feed.when);
       const flags = [...(feed.sets ?? []), ...(feed.clears ?? [])];
       if (flags.length === 0) errors.push(`${where} changes no flag`);
       for (const f of flags)
@@ -677,6 +704,38 @@ export function checkStory(story: Story): StoryCheck {
           errors.push(`${where}: ${x},${y},${z} is not free`);
       });
     }
+  }
+
+  /**
+   * Story 3 A2: at least two cups, one open cell each that takes the block, in one flame only and
+   * no appearing cell; at most one burns after stamping, or a new world would start with two.
+   */
+  function checkFlames(s: Story, l: StoryLayout): void {
+    const shown = (s.appearing ?? []).flatMap((a) => appearingCells(a, l) ?? []);
+    const taken = new Set(shown.map((c) => c.join(',')));
+    const zones = new AreaIndex(l.areas);
+    (s.oneFlame ?? []).forEach((flame, i) => {
+      const where = `one flame ${i}`;
+      if (!isPlaceable(flame.block) || flame.block === Block.CHEST)
+        errors.push(`${where}: cannot burn block ${flame.block}`);
+      if (s.keepsakes?.some((k) => k.item === flame.block))
+        errors.push(`${where}: its block is a keepsake, and what goes out is used up`);
+      if (flame.cups.length < 2) errors.push(`${where}: needs two cups or more`);
+      for (const cup of flame.cups) {
+        const cells = markerCells(cup, l);
+        if (cells.length !== 1) {
+          errors.push(`${where}: "${cup}" is no marker of one cell`);
+          continue;
+        }
+        const [cell] = cells;
+        if (!zones.isOpen(...cell, flame.block))
+          errors.push(`${where}: "${cup}" is no open cell for its block`);
+        if (taken.has(cell.join(','))) errors.push(`${where}: the cell of "${cup}" is taken`);
+        taken.add(cell.join(','));
+      }
+      const lit = cupCells(flame, l).filter((c) => overlayBlockAt(l, ...c) === flame.block);
+      if (lit.length > 1) errors.push(`${where}: more than one burns in a new world`);
+    });
   }
 
   /**
@@ -848,11 +907,15 @@ export function checkStory(story: Story): StoryCheck {
       errors.push(`sleep: unknown area "${sleep.home}"`);
     if (sleep.home === undefined && (sleep.full || sleep.marks))
       errors.push('sleep: full and marks need a home');
-    if (sleep.full) checkRule('sleep full', sleep.full);
+    if (sleep.full) {
+      checkRule('sleep full', sleep.full);
+      noLight('sleep full', sleep.full);
+    }
     if ((sleep.full === undefined) !== (sleep.says.full === undefined))
       errors.push('sleep: full and its notice go together');
     for (const mark of sleep.marks ?? []) {
       checkRule('sleep mark', mark.when);
+      noLight('sleep mark', mark.when);
       if (mark.sets.length === 0) errors.push('sleep mark: sets nothing');
       for (const f of mark.sets)
         if (!isFlagName(f) || isGuideFlag(f)) errors.push(`sleep mark: bad flag "${f}"`);
@@ -882,6 +945,7 @@ export function checkStory(story: Story): StoryCheck {
     if (says.cold) text('sleep.says.cold', says.cold);
     if (!midnight) return;
     checkRule('sleep midnight', midnight.when);
+    noLight('sleep midnight', midnight.when);
     read.add(MIDNIGHT_DONE_FLAG);
     if (home === undefined) errors.push('sleep: midnight needs a home');
     if (
@@ -1029,6 +1093,31 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
+  // Story 3 A2: a known marker, one bound that not every light meets, lit where a room looks.
+  function checkLight(where: string, r: Extract<Condition, { readonly lightAt: string }>): void {
+    const cells = markerCells(r.lightAt, layout);
+    if (cells.length === 0) errors.push(`${where}: lightAt names an unknown marker "${r.lightAt}"`);
+    if (cells.length > STORY_LIGHT_CELLS_MAX)
+      errors.push(`${where}: "${r.lightAt}" has more than ${STORY_LIGHT_CELLS_MAX} cells`);
+    if ('atMost' in r && 'atLeast' in r) errors.push(`${where}: lightAt takes one bound`);
+    // A bound that every light meets would hold for ever.
+    const ok =
+      'atMost' in r
+        ? Number.isInteger(r.atMost) && r.atMost >= 0 && r.atMost < LIGHT_MAX
+        : Number.isInteger(r.atLeast) && r.atLeast > 0 && r.atLeast <= LIGHT_MAX;
+    if (!ok) errors.push(`${where}: lightAt needs atMost 0–14 or atLeast 1–15`);
+    if (story.rooms === false) return;
+    // Far from the host only the dark areas are lit, and only those that are there now.
+    const lit = (story.dark ?? [])
+      .filter((d) => d.when === undefined)
+      .flatMap((d) => {
+        const boxes = layout.areas.find((a) => a.id === d.area)?.boxes ?? [];
+        return boxes.length > 0 ? [boxAround(boxes)] : [];
+      });
+    if (!lit.some((b) => cells.every(([x, y, z]) => inBox(b, x, y, z))))
+      errors.push(`${where}: "${r.lightAt}" is in no dark area, so a room would not see its light`);
+  }
+
   // Story 3 H1: keepsakes: known items, chests of the story with room for all of them.
   function checkKeepsakes(s: Story): void {
     const keepsakes = s.keepsakes ?? [];
@@ -1140,6 +1229,14 @@ export function checkStory(story: Story): StoryCheck {
       }
       if ('inArea' in r && !areaIds.has(r.inArea))
         errors.push(`${where}: unknown area "${r.inArea}"`);
+      if ('anyIn' in r && !areaIds.has(r.anyIn)) errors.push(`${where}: unknown area "${r.anyIn}"`);
+      if ('lightAt' in r) checkLight(where, r);
+      if ('not' in r) {
+        // Unknown light makes both bounds false, so a `not` would hold by it.
+        eachCondition(r.not, (inner) => {
+          if ('lightAt' in inner) errors.push(`${where}: not over lightAt (use the other bound)`);
+        });
+      }
       if ('taskDone' in r && !taskIds.has(r.taskDone))
         errors.push(`${where}: unknown task ${r.taskDone}`);
       if ('chapterReached' in r && !chapterIds.has(r.chapterReached)) {

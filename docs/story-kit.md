@@ -72,24 +72,26 @@ intros, task labels, `about`, hints and the ending. `storyTexts(story)` (`src/st
 
 One language for triggers and map rules. The leaves:
 
-| Leaf                                                                                        | Holds when                                                                                   |
-| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `{ flag: 'a.entered' }`                                                                     | the flag is set in this world                                                                |
-| `{ inArea: 'area-a' }`                                                                      | the player's feet cell lies in one of the area's boxes                                       |
-| `{ time: [0.45, 0.6] }`                                                                     | the time of day is in `[from, to)`; `[0.9, 0.1]` wraps past midnight                         |
-| `{ hasItem: 6 }`                                                                            | an item with this id is in the bar or the inventory                                          |
-| `{ taskDone: 1002 }`                                                                        | the book has this task done                                                                  |
-| `{ blockAt: 'altar.socket', block: 25 }`                                                    | the block in that cell (a marker's lowest cell) has this id                                  |
-| `{ covered: 'hut.floor', atLeast: 27, up: 8 }`                                              | so many of the marker's cells have a solid block among the `up` cells above                  |
-| `{ blockIn: 'home', block: 9 }`                                                             | a player placed such a block in the area and it still stands (templates' blocks never count) |
-| `{ pulled: 'vault.asking' }`                                                                | a lever that springs back was pulled just now (triggers only)                                |
-| `{ huntReached: 2 }`                                                                        | the book has a hunt task of this species whose chapter is reached                            |
-| `{ chapterReached: 1001 }`, `{ level: 3 }`, `{ mode: 'gathering' }`, `{ storyWorld: true }` | as named                                                                                     |
+| Leaf                                                                                        | Holds when                                                                                               |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `{ flag: 'a.entered' }`                                                                     | the flag is set in this world                                                                            |
+| `{ inArea: 'area-a' }`                                                                      | the player's feet cell lies in one of the area's boxes                                                   |
+| `{ time: [0.45, 0.6] }`                                                                     | the time of day is in `[from, to)`; `[0.9, 0.1]` wraps past midnight                                     |
+| `{ hasItem: 6 }`                                                                            | an item with this id is in the bar or the inventory                                                      |
+| `{ taskDone: 1002 }`                                                                        | the book has this task done                                                                              |
+| `{ blockAt: 'altar.socket', block: 25 }`                                                    | the block in that cell (a marker's lowest cell) has this id                                              |
+| `{ covered: 'hut.floor', atLeast: 27, up: 8 }`                                              | so many of the marker's cells have a solid block among the `up` cells above                              |
+| `{ blockIn: 'home', block: 9 }`                                                             | a player placed such a block in the area and it still stands (templates' blocks never count)             |
+| `{ pulled: 'vault.asking' }`                                                                | a lever that springs back was pulled just now (triggers only)                                            |
+| `{ lightAt: 'hall.sill', atMost: 0 }`, `{ lightAt: 'hall.sill', atLeast: 1 }`               | the brightest of the marker's cells (16 at most) has so little, or so much light; unknown light: neither |
+| `{ anyIn: 'stretch' }`                                                                      | a living player of the world is in the area; allowed under `not`, unlike `inArea` in a room              |
+| `{ huntReached: 2 }`                                                                        | the book has a hunt task of this species whose chapter is reached                                        |
+| `{ chapterReached: 1001 }`, `{ level: 3 }`, `{ mode: 'gathering' }`, `{ storyWorld: true }` | as named                                                                                                 |
 
 Combine with `{ all: [...] }`, `{ any: [...] }` and `{ not: ... }`. The map's leaves
 (`feature`, `tracked`, `playerRing`, `generator`, `inRoom`, `hasTarget`, `always`) exist
 too; `checkStory` refuses those a trigger cannot use. `pressed` (Trial 1a), `covered` and `blockIn` (Story 3 H3) only in triggers, signs and
-appearing blocks; `blockAt` (Story 1a) only in triggers
+appearing blocks; `lightAt` (Story 3 A2) only in triggers, signs and a lock's answers, `anyIn` in appearing blocks too; `blockAt` (Story 1a) only in triggers
 and signs: never in a camp's `while`, a mark's `reveal`, an area's `protect` or a map rule;
 a chunk that is not loaded never holds it.
 
@@ -292,6 +294,29 @@ All of it is in `KIT_TOOLS` (`kit-tools`, scenario `story-tools`); how it works:
 
 **A door without a key** is a lock without `item`: any block of the template (the door itself, all its cells), only `answers`. The first one whose `if` holds is said; the last has no `if`. Say what is
 missing in the world, not that a key is needed in general. Texts are English and German like a trigger's `say` (`STORY_SAY_MAX`).
+
+## Light, one flame and a door that opens in the dark (Story 3 A2)
+
+`KIT_DUSK` (`kit-dusk`, scenarios `story-dusk`, `story-flame`) shows all of it; how it works: `docs/story-3-details.md`, "Light, somebody, one flame".
+
+**One flame:** `oneFlame: [{ cups: ['hall.cup-1', 'hall.cup-2'], block: Block.TORCH }]`: a torch set in one cup puts the others out and uses them up. Each cup is a marker of one cell that is an `open` cell
+for the block; name them in the order of the way (the bot lights them so). A torch lights 13 steps, so the next cup is at most that far.
+
+**The door**, in this order:
+
+1. Markers: the door, `light` (the free cells right before it), a `stretch` (the last steps **and the doorway**) and what lies `behind` it, right after the doorway. Areas for the last two.
+2. The door is an appearing block: `{ id: 'door', at: 'hall.door', block: Block.AIR, when: { any: [{ flag: 'door.open' }, { flag: 'door.passed' }] } }`.
+3. Four triggers, each but the first with `{ not: { flag: 'door.passed' } }` in its `all`:
+   - `passed`: `{ inArea: 'behind' }` sets `door.passed`, `once`;
+   - `opens`: `{ lightAt: 'hall.light', atMost: 0 }` and `{ anyIn: 'stretch' }` set `door.open`, with a `say`;
+   - `shuts`: `{ lightAt: 'hall.light', atLeast: 1 }` clears `door.open`, with a `say`;
+   - `left`: `{ not: { anyIn: 'stretch' } }` clears `door.open`, without words (nobody is there).
+     Never ask for `door.open` in the last two: a trigger may not cancel its own condition.
+4. A lock without `item` on the door says why it is shut: first answer `if: { lightAt: 'hall.light', atLeast: 1 }`, the last one without a claim about light.
+5. **The light behind the door ends before it:** 14 steps of way or more from any lamp or torch there to `light`, round a bend if need be. Nearer, the open door lights itself and flickers.
+6. In a story with rooms `light` lies in a dark area (`dark`) without `when`.
+
+**Day through a pane:** a shaft over `light` with `Block.GLASS` on top and an appearing block under it as a slide, moved by a lever that stays. By night an open slide lets no light in.
 
 ## Dark areas (Trial 1d)
 

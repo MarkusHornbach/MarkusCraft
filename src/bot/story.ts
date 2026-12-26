@@ -1,15 +1,16 @@
 // The story bot (Kit 1a): plays a story world's book, solving flag tasks through triggers.
-import { LEVER_BACK_MS, STORY_TRIGGER_PASSES } from '../game/config';
+import { LEVER_BACK_MS, LIGHT_MAX, STORY_TRIGGER_PASSES } from '../game/config';
 import { openChapter } from '../progress/progress';
 import { BOT_TIME, type ProgressTables, type Task } from '../progress/tables';
 import { type Area, inBox, type CellBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
-import { type CellRef, type Condition, inTimeRange } from '../story/conditions';
+import { type CellRef, type Condition, eachCondition, inTimeRange } from '../story/conditions';
 import { campfireCells, refCell } from '../story/layout';
 import { FOODS, healOf } from '../hunting/food';
 import { storyChestCell } from '../story/chests';
 import { darkAreasOf } from '../story/dark';
 import { type StoryFeed, feedCells } from '../story/feeds';
+import { cupCells } from '../story/flames';
 import { appearingCells } from '../story/appearing';
 import { type StoryLock, lockCells } from '../story/locks';
 import { MIDNIGHT_COLD_FLAG, campBeatenFlag, onceFlag } from '../story/flags';
@@ -51,6 +52,9 @@ export type SubGoal =
   | 'pressed'
   // Story 3 H5: a lever pulled, one that stays (`blockAt`) or one that springs back.
   | 'pulled'
+  // Story 3 A2: the light taken from a marker; a way to where somebody has to be.
+  | 'lightAt'
+  | 'anyIn'
   // Story 3 A1: a lock opened with its key.
   | 'unlocked'
   // Trial 1b: the camp of a closed ground beaten, with a weapon made first.
@@ -204,6 +208,8 @@ export class StoryBot {
     covered: 0,
     pressed: 0,
     pulled: 0,
+    lightAt: 0,
+    anyIn: 0,
     unlocked: 0,
     campBeaten: 0,
     slept: 0,
@@ -454,6 +460,8 @@ export class StoryBot {
     if ('covered' in rule) return layoutOf(this.story).markers.has(rule.covered);
     if ('blockIn' in rule) return this.areas.some((a) => a.id === rule.blockIn);
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
+    if ('anyIn' in rule) return this.areas.some((a) => a.id === rule.anyIn);
+    if ('lightAt' in rule) return 'atMost' in rule && this.brightest(rule.lightAt) !== undefined;
     if ('blockAt' in rule) return refCell(rule.blockAt, layoutOf(this.story)) !== null;
     return false;
   }
@@ -512,7 +520,14 @@ export class StoryBot {
     } else if ('time' in rule) {
       this.waitFor(rule.time[0], rule.time[1]);
       this.solved.time++;
+    } else if ('lightAt' in rule && 'atMost' in rule) {
+      this.darken(rule.lightAt, rule.atMost);
+      this.solved.lightAt++;
+    } else if ('anyIn' in rule) {
+      this.runInto(rule.anyIn);
+      this.solved.anyIn++;
     } else if ('inArea' in rule) {
+      this.passDoors(rule.inArea, stack);
       this.walkInto(rule.inArea);
       this.solved.inArea++;
     } else if ('covered' in rule) {
@@ -733,6 +748,7 @@ export class StoryBot {
     }
     const carried = this.bot.count(block) > 0;
     this.getItem(block);
+    this.carryFlame([...cell], block);
     // Trial 1e: out of the pit its coal came from, before anything walks (older stories as before).
     if (!carried && this.story.dark) this.bot.leavePit();
     const within = this.nearCell(cell);
@@ -741,6 +757,84 @@ export class StoryBot {
     }
     if (this.bot.block(cell) !== Block.AIR) this.bot.breakBlock([cx, cy, cz]);
     this.bot.placeAt([cx, cy, cz], block);
+  }
+
+  /** Story 3 A2: the light on a marker now; null: not known; undefined: no such marker. */
+  private brightest(marker: string): number | null | undefined {
+    if (!layoutOf(this.story).markers.has(marker)) return undefined;
+    return this.bot.session.conditionContext?.().light?.brightest(marker) ?? null;
+  }
+
+  /**
+   * Story 3 A2: takes the light from a marker: first the levers that stay, each left where less
+   * light falls (a slide over a shaft), then the torches out of the cups that light it still. The
+   * last one leaves the bot in the dark, so nothing else comes after it but a run.
+   */
+  private darken(marker: string, atMost: number): void {
+    const light = (): number => this.brightest(marker) ?? LIGHT_MAX;
+    const layout = layoutOf(this.story);
+    for (const lever of this.story.levers ?? []) {
+      if (lever.springs || light() <= atMost) continue;
+      const before = light();
+      this.pullLever(lever.at);
+      if (light() >= before) this.pullLever(lever.at);
+    }
+    for (const flame of this.story.oneFlame ?? []) {
+      for (const cup of cupCells(flame, layout)) {
+        if (light() <= atMost) return;
+        const cell: Cell = [...cup];
+        if (this.bot.block(cell) !== flame.block) continue;
+        if (!this.approach(cell, this.nearCell(cell))) break;
+        this.bot.breakBlock(cell);
+      }
+    }
+    if (light() > atMost) throw new UnsolvableRule(`"${marker}" does not get dark`);
+  }
+
+  /** Story 3 A2: into an area by the straight way, without lighting it: the dark is wanted. */
+  private runInto(id: string): void {
+    const boxes = this.areas.find((a) => a.id === id)?.boxes ?? [];
+    const inside = (x: number, y: number, z: number): boolean =>
+      boxes.some((b) => inBox(b, x, y, z));
+    if (!this.bot.walkOn(inside)) throw new UnsolvableRule(`area "${id}": no way on foot`);
+  }
+
+  /**
+   * Story 3 A2: doors that open only for somebody near (their flag's trigger reads `anyIn`), when no
+   * way leads into an area yet.
+   */
+  private passDoors(id: string, stack: readonly string[]): void {
+    const near = this.story.triggers.filter((t) => {
+      let reads = false;
+      eachCondition(t.when, (r) => (reads ||= 'anyIn' in r));
+      return reads && (t.set ?? []).length > 0;
+    });
+    const boxes = this.areas.find((a) => a.id === id)?.boxes ?? [];
+    const inside = (x: number, y: number, z: number): boolean =>
+      boxes.some((b) => inBox(b, x, y, z));
+    for (const t of near) {
+      if (this.bot.wayTo(inside)) return;
+      for (const flag of t.set ?? []) this.solveFlag(flag, stack);
+    }
+  }
+
+  /**
+   * Story 3 A2: before a cup of a one flame is lit, the cups before it, one after the other: each
+   * lights the way to the next.
+   */
+  private carryFlame(cell: Cell, block: number): void {
+    const layout = layoutOf(this.story);
+    for (const flame of this.story.oneFlame ?? []) {
+      const cups = cupCells(flame, layout);
+      const to = cups.findIndex((c) => c.join() === cell.join());
+      if (flame.block !== block || to < 0) continue;
+      const from = cups.findIndex((c) => this.bot.block([...c]) === block);
+      if (this.bot.count(block) < to - from) this.bot.obtain(block, to - from);
+      for (const cup of cups.slice(from + 1, to)) {
+        if (!this.approach(cup, this.nearCell(cup))) return;
+        this.bot.placeAt([...cup], block);
+      }
+    }
   }
 
   /** Story 3 H7: gets the block a feed takes and puts it into the middle of its cells. */

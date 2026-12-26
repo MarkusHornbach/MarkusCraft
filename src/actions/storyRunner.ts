@@ -45,13 +45,18 @@ import {
   type BlockLookup,
   type Condition,
   type ConditionContext,
+  type CrowdLookup,
+  type LightLookup,
   NO_AREAS,
   type PlaceLookup,
   type PlateLookup,
   STORY_GENERATOR,
+  eachCondition,
   evalCondition,
 } from '../story/conditions';
 import { type StoryFeed, feedAt } from '../story/feeds';
+import { type StoryOneFlame, cupsGoingOut } from '../story/flames';
+import { type LightSource, StoryLights } from '../story/lights';
 import { type StoryLayout, inPlacement } from '../story/layout';
 import { type LeverWay, type StoryLever, StoryLevers } from '../story/levers';
 import { type LockUse, type StoryLock, lockUseAt } from '../story/locks';
@@ -64,6 +69,7 @@ import { type Attacker, type DamageCause, heal } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
+import type { Cell3 } from '../story/templates/template';
 import { type TellCode, tellsOfDeath } from '../story/tells';
 import { deathRecord, lessonDue } from '../story/lessons';
 import {
@@ -105,6 +111,8 @@ export interface SessionStory {
   readonly appearing?: readonly StoryAppearing[];
   /** Story 3 H4: the cells that take a block (needs `layout`); absent: none. */
   readonly feeds?: readonly StoryFeed[];
+  /** Story 3 A2: cups of which one burns at a time. */
+  readonly oneFlame?: readonly StoryOneFlame[];
   /** Story 3 H5: the closed places somebody has to come near (`Story.outlinesSeen`). */
   readonly outlined?: readonly Area[];
   /** Story 3 H5: burning lamps come off by hand (`Story.handLamps`). */
@@ -130,8 +138,11 @@ export interface SessionStory {
 export interface StoryPlayer {
   readonly feet: { readonly x: number; readonly y: number; readonly z: number };
   readonly record: PlayerRecord;
+  /** Story 3 A2: it lies dead and has not woken yet: nobody for `anyIn`. */
+  readonly dead?: boolean;
 }
 
+const NO_CELLS: readonly Cell3[] = [];
 const NO_CHANGES: readonly AppearingChange[] = Object.freeze([]);
 
 /** The session's side of a story context: the world's mode and its book now. */
@@ -147,6 +158,8 @@ export interface StoryEnv {
   placed?(x: number, y: number, z: number): boolean;
   /** Story 3 H3: the world's recorded edits, by chunk; absent: nothing was ever placed. */
   edits?(): ReadonlyMap<string, ReadonlyMap<number, number>> | undefined;
+  /** Story 3 A2: the worlds that may know a cell's light, the first to ask first; absent: none. */
+  readonly lights?: readonly LightSource[];
 }
 
 /** A block given to a cell that takes it (Story 3 H4). */
@@ -195,6 +208,8 @@ export function storyConditionContext(
   blocks?: BlockLookup,
   plates?: PlateLookup,
   places?: PlaceLookup,
+  light?: LightLookup,
+  crowd?: CrowdLookup,
 ): ConditionContext {
   const spawn = config?.spawn ?? { x: 0, z: 0 };
   const feet = player.feet;
@@ -216,6 +231,8 @@ export function storyConditionContext(
     blocks,
     plates,
     places,
+    light,
+    crowd,
   };
 }
 
@@ -266,6 +283,7 @@ export function sessionStoryOf(
     ...(story.campfires === false ? { campfires: false } : {}),
     ...(story.appearing ? { appearing: story.appearing } : {}),
     ...(story.feeds ? { feeds: story.feeds } : {}),
+    ...(story.oneFlame ? { oneFlame: story.oneFlame } : {}),
     ...(story.levers ? { levers: story.levers } : {}),
     ...(story.locks ? { locks: story.locks } : {}),
     ...(story.handLamps ? { handLamps: story.handLamps } : {}),
@@ -286,6 +304,17 @@ export class StoryRunner {
   time: number;
   /** Trial 1a: every player's feet at the last settle, for the plates and appearing blocks. */
   private standing: readonly StoryPlayer['feet'][] = [];
+  /** Story 3 A2: those of them who live. */
+  private living: readonly StoryPlayer['feet'][] = [];
+  private readonly crowd: CrowdLookup = {
+    anyIn: (area) =>
+      this.living.some((f) =>
+        this.config.areas.contains(area, Math.floor(f.x), Math.floor(f.y), Math.floor(f.z)),
+      ),
+  };
+  private readonly lights: StoryLights | undefined;
+  /** Story 3 A2: whether a trigger reads the light, which changes without anybody's action. */
+  readonly readsLight: boolean;
   private readonly appearing: AppearingBlocks | null;
   /** The cells of the story's appearing blocks, as `x,y,z`. */
   private readonly shown: ReadonlySet<string>;
@@ -340,6 +369,11 @@ export class StoryRunner {
       ? (config.appearing ?? []).flatMap((a) => appearingCells(a, layout) ?? [])
       : [];
     this.shown = new Set(shown.map((c) => c.join(',')));
+    this.lights =
+      layout && env.lights ? new StoryLights(layout, env.lights, () => this.time) : undefined;
+    let readsLight = false;
+    for (const t of config.triggers) eachCondition(t.when, (r) => (readsLight ||= 'lightAt' in r));
+    this.readsLight = readsLight;
     this.places = layout
       ? new StoryPlaces(
           layout,
@@ -371,7 +405,10 @@ export class StoryRunner {
     const back = this.levers?.back(read, nowMs) ?? NO_CHANGES;
     if (!this.appearing) return back;
     const ctx = this.context(player);
-    const shown = this.appearing.changes((rule) => evalCondition(rule, ctx), read, this.standing);
+    const holds = (rule: Condition): boolean => evalCondition(rule, ctx);
+    // Only a story whose doors shut by light needs them to give way; every other one plays as before.
+    const giveWay = this.readsLight ? nowMs : null;
+    const shown = this.appearing.changes(holds, read, this.standing, giveWay);
     return back.length > 0 ? [...back, ...shown] : shown;
   }
 
@@ -468,6 +505,8 @@ export class StoryRunner {
       this.blocks,
       this.plates,
       this.places ?? undefined,
+      this.lights,
+      this.crowd,
     );
   }
 
@@ -479,7 +518,9 @@ export class StoryRunner {
    * At most `STORY_TRIGGER_PASSES` rounds.
    */
   settle(players: () => readonly StoryPlayer[], onRound: (step: StoryStep) => void): void {
-    this.settleRounds(players, onRound);
+    const rounds = (): void => this.settleRounds(players, onRound);
+    if (this.readsLight && this.lights) this.lights.during(rounds);
+    else rounds();
     this.levers?.settled();
   }
 
@@ -496,6 +537,7 @@ export class StoryRunner {
     for (let round = 0; round < STORY_TRIGGER_PASSES; round++) {
       const all = players();
       this.standing = all.map((p) => p.feet);
+      this.living = all.filter((p) => !p.dead).map((p) => p.feet);
       const ctxs = all.map((p) => this.context(p));
       const step = stepStory(triggers, this.current, ctxs);
       this.current = step.state;
@@ -737,6 +779,14 @@ export class StoryRunner {
       this.held = { home: this.home, calm, awake: this.cold ? this.midnight.awake : Infinity };
     return this.held;
   }
+
+  /** Story 3 A2: the `goesOut` of an action: the other cups a block set in one of them empties. */
+  readonly goesOut = (x: number, y: number, z: number, block: number): readonly Cell3[] => {
+    const { oneFlame, layout } = this.config;
+    if (!oneFlame || !layout) return NO_CELLS;
+    const read = (...c: Cell3): number | null => this.env.cell?.(...c) ?? null;
+    return cupsGoingOut(oneFlame, layout, [x, y, z], block, read);
+  };
 
   /** Story 3 H4: the `feeds` of an action: whether a cell takes a block now; none in most stories. */
   feeding(

@@ -2880,6 +2880,7 @@ export class Game {
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.feeds ? { feeds: story.feeds } : {}),
+      ...(story.oneFlame ? { oneFlame: story.oneFlame } : {}),
       ...(story.levers ? { levers: story.levers } : {}),
       ...(story.locks ? { locks: story.locks } : {}),
       ...(story.handLamps ? { handLamps: story.handLamps } : {}),
@@ -4430,7 +4431,11 @@ export class Game {
     // The reach tasks of the book read the feet (single-player; returns at once otherwise).
     (this.session as GameSession).notePose?.(this.player.y);
     // The story's triggers read the feet and the time of day (Kit 1a, story worlds only).
-    (this.session as GameSession).noteStory?.({ feet: this.player, time: this.time });
+    (this.session as GameSession).noteStory?.({
+      feet: this.player,
+      time: this.time,
+      dead: this.death !== null,
+    });
     this.noteProtectedArea();
     this.refreshGuideLine();
     this.labTools.refreshStory();

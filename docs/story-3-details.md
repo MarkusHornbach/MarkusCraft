@@ -340,3 +340,35 @@ template). It names the field that changed. **A package of part A never updates 
 
 **Test story `kit-lock`** (the only test story with a closed ground): markers `yard.*`, camp `warden`, flags `door.open`, `room.seen`. Lab: `story-lock`. Tests: `src/story/locks.test.ts`,
 `src/actions/lock.test.ts`, `src/net/lockNet.test.ts`, `src/bot/lock.test.ts`, `e2e/storyLock.spec.ts`; helpers `toolCell(name, KIT_LOCK)`, `toolsRig({ story: KIT_LOCK })`.
+
+## Light, somebody, one flame, and a door in the dark (A2)
+
+The second package of the second half's technology. `story-3` uses none of it.
+
+**`{ lightAt, atMost }` and `{ lightAt, atLeast }`** (`src/story/lights.ts`): the brightest cell of a marker, block light and by day (`isDay`) sky light. A light in the hand is no light of the world.
+
+- **Unknown light makes neither true**, so a trigger's flag stays as it is. That is why `checkStory` refuses a `not` over it (take the other bound) and a `lightAt` in `appearing.when`: a flag stands between.
+- **One world answers for the whole marker:** `StoryEnv.lights` lists the worlds, the first that knows every cell counts. Alone it is the world on the screen; in a room the host's own world, then the
+  side world (H2), whose `getLight` is null while a chunk waits to be lit again. That world holds dark areas only, so in a story with rooms the marker lies in the box of a dark area without `when`.
+- **A settle reads each marker once** (`StoryLights.during`). Light changes without anybody's action, so a room's host looks every `STORY_LIGHT_LOOK_MS`, also without frames.
+
+**`{ anyIn }`**: a living player of the world is in the area; allowed under `not` (it asks the world, not one player). Dead is who lies there until it wakes: alone the death overlay, in a room until the
+teleport of its waking arrives (`Member.dead`).
+
+Both are refused where `blockAt` is: protection, camps, dark areas, marks, map layers, a lock's `when`; and in feeds and `sleep`.
+
+**`Story.oneFlame`** (`src/story/flames.ts`): `ActionContext.goesOut` names the other cups that hold the block; `place` empties them in the same result, so every screen gets one message. Nothing is saved:
+the cups say what burns. What goes out is used up.
+
+**The door** is an appearing block on two flags, three triggers and "passed"; the pattern is in `docs/story-kit.md`, "A door that opens in the dark". New in the engine:
+
+- **A closing block gives way** (`AppearingBlocks`, only in a story with a trigger that reads `lightAt`): it never appears on a player, but the host sees a guest late. For `APPEARING_RECALL_MS` after a cell turned solid it goes back to what it
+  held if a player turns out to stand in it, and waits. So no margin holds the door open for somebody who only stands near.
+- **The light behind it** must not reach the marker through the open door: 14 steps of way from a torch. Else the door opens, is lit, shuts and opens again, for ever; `checkStory` can not see that.
+
+**The story bot** makes `lightAt … atMost` true with the levers that stay, then takes the torch out of the cup; carries a one flame from cup to cup in their order; and makes the flag of an `anyIn` trigger
+before it walks into an area no way leads to.
+
+**Test story `kit-dusk`** (markers `dusk.*`): cups `cup-1` to `cup-3`, `lever`, `slide`, `light`, `door`, `stretch`, `way`, `bend`, `room`; flags `slide.shut`, `door.open`, `door.passed`. Lab: `story-dusk`, `story-flame`.
+Tests: `src/story/lights.test.ts`, `src/story/flames.test.ts`, `src/actions/duskFlame.test.ts`, `src/actions/duskDoor.test.ts`, `src/net/duskNet.test.ts`, `src/bot/dusk.test.ts`, `e2e/storyDusk.spec.ts`;
+helpers `src/testing/duskSite.ts`.

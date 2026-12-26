@@ -1,8 +1,7 @@
 # src/story/ — the story kit: conditions, flags, areas, triggers, stories (Kit 1)
 
 Pure core (root `CLAUDE.md`, "Architecture invariants"); tested in Node. Plan:
-`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md`, `docs/kit-1b-report.md`,
-`docs/kit-1c-report.md`, `docs/story-1a-report.md`. How to write a story: `docs/story-kit.md`. Templates, layouts,
+`docs/kit-1-plan.md`; decisions: `docs/kit-1a-report.md` (also 1b, 1c), `docs/story-1a-report.md`. How to write a story: `docs/story-kit.md`. Templates, layouts,
 protection, story camps, marks (1b) and signs (1c): `src/story/templates/CLAUDE.md`.
 
 ## Files
@@ -96,4 +95,4 @@ worlds. Task type `flag`: `docs/story-internals.md`, "The story's book".
 
 Moved to `docs/story-internals.md`.
 
-`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`, `locks`: `docs/story-3-details.md`.
+`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`, `locks`, `lightAt`, `anyIn`, `oneFlame` (`lights.ts`, `flames.ts`): `docs/story-3-details.md`.

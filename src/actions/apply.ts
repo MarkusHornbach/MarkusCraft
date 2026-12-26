@@ -79,6 +79,7 @@ import type { CellEdit } from '../story/areas';
 import type { LeverWay } from '../story/levers';
 import type { LockUse } from '../story/locks';
 import type { StoryRules } from '../story/rules';
+import type { Cell3 } from '../story/templates/template';
 import type { Action, ChestMoveAction, ChestMoveSomeAction } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
 
@@ -196,6 +197,8 @@ export interface ActionContext {
   darkNear?: (x: number, y: number, z: number) => DarkNear;
   /** Story 3 H4: whether no fire here lets anybody rest: the home's bowl is cold since midnight. */
   coldFire?: (x: number, y: number, z: number) => boolean;
+  /** Story 3 A2: the cells a placed block empties in the same step (`Story.oneFlame`). */
+  goesOut?: (x: number, y: number, z: number, block: number) => readonly Cell3[];
   /**
    * Story 3 H5: whether the burning lamp of a cell comes off by hand, at once (built only by the
    * sessions); absent: no lamp does.
@@ -613,7 +616,11 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
         if (!slots) return reject('missing');
         player = { ...ctx.record, slots, breaking: null };
       }
-      const placed: BlockChange[] = [{ x, y, z, id: block }];
+      const out = ctx.goesOut?.(x, y, z, block) ?? [];
+      const placed: BlockChange[] = [
+        { x, y, z, id: block },
+        ...out.map(([cx, cy, cz]) => ({ x: cx, y: cy, z: cz, id: Block.AIR })),
+      ];
       // A placed chest stores its empty state explicitly (a later generator never fills it).
       if (block === Block.CHEST) {
         return {

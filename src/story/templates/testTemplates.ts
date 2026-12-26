@@ -430,6 +430,80 @@ export const TEST_DARK_HALL: Template = {
   },
 };
 
+/** The hall of the Dusk Door (Story 3 A2): its cups, its door and the way behind it, local x. */
+const DUSK_CUPS = [8, 17, 26] as const;
+const DUSK_DOOR_X = 39;
+const DUSK_BEND_X = 46;
+const DUSK_X = 48;
+const DUSK_Z = 15;
+
+/** One row of the hall at height `y` (see `TEST_DUSK`). */
+function duskRow(y: number, z: number): string {
+  let row = '';
+  for (let x = 0; x < DUSK_X; x++) {
+    const hall = x >= 1 && x < DUSK_DOOR_X && z >= 1 && z <= 7;
+    const door = x === DUSK_DOOR_X && z === 4 && y <= 2;
+    const way = z === 4 && x > DUSK_DOOR_X && x <= DUSK_BEND_X && y <= 2;
+    const bend = x === DUSK_BEND_X && z >= 4 && z <= 9 && y <= 2;
+    const room = x >= DUSK_BEND_X - 4 && x <= DUSK_BEND_X && z >= 10 && z <= 13;
+    // The shaft over the last step before the door: the slide's cell, then the pane.
+    const shaft = x === DUSK_DOOR_X - 1 && z === 4;
+    const inside = hall || way || bend || room || (x === 0 && z === 4 && y <= 2);
+    if (y === 0) row += z === 4 && DUSK_CUPS.some((c) => c === x) ? 'S' : '_';
+    // South of the hall there is nothing but the room.
+    else if (z > 8 && x < DUSK_BEND_X - 5) row += '.';
+    else if (y >= 4) row += shaft ? (y === 4 ? '.' : 'G') : y === 4 ? '#' : '.';
+    else if (door) row += 'W';
+    else if (y === 1 && ((x === 2 && z === 1) || (x === 43 && z === 13))) row += 'T';
+    else if (y === 1 && x === 2 && z === 7) row += 'C';
+    else if (y === 2 && x === DUSK_CUPS[2] && z === 0) row += 'L';
+    else row += inside ? '.' : '#';
+  }
+  return row;
+}
+
+/**
+ * Story 3 A2: a dark hall, 38 × 7, lit at its open west end, with three cups in a row (`cup-1` to
+ * `cup-3`). A torch in the last one still lights the step before the door (`light`), twelve steps
+ * on, and so does the day through a glazed shaft over that step, until its slide (`slide`) is shut
+ * by the lever beside the last cup. Behind the door (`door`) a way of 13 steps round a bend to a
+ * lit room (`room`), whose light never comes back to the door.
+ */
+export const TEST_DUSK: Template = {
+  id: 'test-dusk',
+  palette: {
+    '#': Block.STONE_BRICKS,
+    _: Block.STONE,
+    S: Block.BRICKS,
+    W: Block.WARDSTONE_BRICKS,
+    L: Block.LEVER_DOWN,
+    G: Block.GLASS,
+    T: Block.TORCH,
+    C: Block.CHEST,
+    '.': 'air',
+  },
+  layers: [0, 1, 2, 3, 4, 5].map((y) => Array.from({ length: DUSK_Z }, (_, z) => duskRow(y, z))),
+  foundation: Block.STONE,
+  clearAbove: true,
+  markers: {
+    walls: { from: [0, 0, 0], to: [DUSK_X - 1, 5, DUSK_Z - 1], closed: true },
+    hall: { from: [1, 1, 1], to: [DUSK_DOOR_X - 1, 3, 7] },
+    start: { at: [1, 1, 4] },
+    supply: { at: [2, 1, 7] },
+    'cup-1': { at: [DUSK_CUPS[0], 1, 4] },
+    'cup-2': { at: [DUSK_CUPS[1], 1, 4] },
+    'cup-3': { at: [DUSK_CUPS[2], 1, 4] },
+    lever: { at: [DUSK_CUPS[2], 2, 0] },
+    slide: { at: [DUSK_DOOR_X - 1, 4, 4] },
+    light: { from: [DUSK_DOOR_X - 1, 1, 4], to: [DUSK_DOOR_X - 1, 2, 4] },
+    door: { from: [DUSK_DOOR_X, 1, 4], to: [DUSK_DOOR_X, 2, 4] },
+    stretch: { from: [DUSK_DOOR_X - 6, 1, 1], to: [DUSK_DOOR_X - 1, 3, 7] },
+    way: { from: [DUSK_DOOR_X + 1, 1, 4], to: [DUSK_BEND_X, 2, 4] },
+    bend: { from: [DUSK_BEND_X, 1, 5], to: [DUSK_BEND_X, 2, 9] },
+    room: { from: [DUSK_BEND_X - 4, 1, 10], to: [DUSK_BEND_X, 3, 13] },
+  },
+};
+
 /** Every test template (the round trip runs over all of them). */
 export const TEST_TEMPLATES: readonly Template[] = [
   TEST_YARD,
@@ -443,6 +517,7 @@ export const TEST_TEMPLATES: readonly Template[] = [
   TEST_ROOM,
   TEST_HOME,
   TEST_DARK_HALL,
+  TEST_DUSK,
 ];
 
 /**

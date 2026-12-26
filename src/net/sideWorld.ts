@@ -93,6 +93,13 @@ export class SideWorld {
     return this.world.chunkCount > 0 ? this.world.getChunk(cx, cz) : undefined;
   }
 
+  /** Packed light of a cell held here (Story 3 A2); null: not lit, or an edit made it out of date. */
+  getLight(x: number, y: number, z: number): number | null {
+    if (this.world.chunkCount === 0) return null;
+    if (this.stale.size > 0 && this.stale.has(`${toChunkCoord(x)},${toChunkCoord(z)}`)) return null;
+    return this.world.getLight(x, y, z);
+  }
+
   /** Before each creature tick at the host's clock: at most one chunk generated or lit. */
   tick(nowMs: number, guests: readonly SideGuest[]): void {
     let worked = this.relight();

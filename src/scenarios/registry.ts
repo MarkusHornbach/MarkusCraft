@@ -843,6 +843,36 @@ export const SCENARIOS: readonly Scenario[] = [
     inventory: [{ item: Block.TORCH, count: 8 }],
   },
   {
+    id: 'story-dusk',
+    name: 'A door in the dark',
+    line: 'Pull the lever, take the torch out, run to the door',
+    // Story 3 A2: `kit-dusk` at its last cup, which burns: the light on the door is left to end.
+    story: 'kit-dusk',
+    anchor: { marker: 'dusk.cup-3' },
+    stand: { x: 0, y: 0, z: -2 },
+    look: { x: 0, y: 1, z: -4 },
+    blocks: [{ at: { x: 0, y: 0, z: 0 }, block: Block.TORCH }],
+    inventory: [
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 8 },
+    ],
+  },
+  {
+    id: 'story-flame',
+    name: 'One flame',
+    line: 'Walk to the next cup, light it and look back',
+    // Story 3 A2: `kit-dusk` between its first cup, which burns, and its second.
+    story: 'kit-dusk',
+    anchor: { marker: 'dusk.cup-1' },
+    stand: { x: 2, y: 0, z: 0 },
+    look: { x: 9, y: 0, z: 0 },
+    blocks: [{ at: { x: 0, y: 0, z: 0 }, block: Block.TORCH }],
+    inventory: [
+      { item: Block.TORCH, count: 8 },
+      { item: Item.STONE_SWORD, count: 1 },
+    ],
+  },
+  {
     id: 'home-night',
     name: 'Small feet by the bowl',
     line: 'Use the bowl: too dark. Set torches round it, then sleep',

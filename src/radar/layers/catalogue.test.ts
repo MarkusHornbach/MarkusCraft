@@ -48,6 +48,13 @@ describe('checkLayers', () => {
     expect(checkLayers(with_({ reveal: { blockAt: [0, 0, 0], block: 1 } }))).toEqual([
       'layer "coal": blockAt is not for map rules',
     ]);
+    // Story 3 A2: nor the light, nor the others.
+    expect(checkLayers(with_({ reveal: { lightAt: 'door', atMost: 0 } }))).toEqual([
+      'layer "coal": lightAt is not for map rules',
+    ]);
+    expect(checkLayers(with_({ reveal: { anyIn: 'hall' } }))).toEqual([
+      'layer "coal": anyIn is not for map rules',
+    ]);
   });
 
   it('gives layers, ore kinds and ranges', () => {

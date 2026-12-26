@@ -1,4 +1,5 @@
 // Appearing blocks (Trial 1a): cells of a story that hold another block while a condition holds. Pure.
+import { APPEARING_RECALL_MS } from '../game/config';
 import { playerIntersectsBlock } from '../player/physics';
 import { isSolid } from '../world/blocks';
 import type { CellBox } from './areas';
@@ -58,6 +59,9 @@ interface Entry {
   last: boolean | null;
   /** A cell still waits for a player to leave it. */
   waiting: boolean;
+  /** Story 3 A2: cells that turned solid lately: what they held before, and since when. */
+  readonly shut: Map<number, number>;
+  shutMs: number;
 }
 
 /**
@@ -78,6 +82,8 @@ export class AppearingBlocks {
         base: cells.map(([x, y, z]) => overlayBlockAt(layout, x, y, z) ?? 0),
         last: null,
         waiting: false,
+        shut: new Map(),
+        shutMs: -Infinity,
       };
     });
   }
@@ -85,34 +91,65 @@ export class AppearingBlocks {
   /**
    * The cells to set now. `read` gives the block a cell holds, also in a chunk that is not
    * loaded. A solid block never appears in a cell one of `players` (feet) stands in: that
-   * cell waits for the next look.
+   * cell waits for the next look. Story 3 A2, with `nowMs`: a guest is seen late, so for a moment
+   * after a cell turned solid it gives way again to a player who turns out to stand in it.
    */
   changes(
     holds: (rule: Condition) => boolean,
     read: (x: number, y: number, z: number) => number | null,
     players: readonly { readonly x: number; readonly y: number; readonly z: number }[],
+    nowMs: number | null = null,
   ): AppearingChange[] {
     const out: AppearingChange[] = [];
     for (const e of this.entries) {
       const on = holds(e.when);
-      if (on === e.last && !e.waiting) continue;
+      if (on === e.last && !e.waiting && !(nowMs !== null && this.caught(e, players, nowMs)))
+        continue;
       e.last = on;
       e.waiting = false;
       e.cells.forEach(([x, y, z], i) => {
         const want = on ? e.block : e.base[i];
         const have = read(x, y, z) ?? e.base[i];
-        if (have === want) return;
-        if (
-          isSolid(want) &&
-          !isSolid(have) &&
-          players.some((p) => playerIntersectsBlock(p, x, y, z))
-        ) {
+        const inside = (): boolean => players.some((p) => playerIntersectsBlock(p, x, y, z));
+        const before = e.shut.get(i);
+        if (have === want) {
+          if (before === undefined || !inside()) return;
+          e.shut.delete(i);
           e.waiting = true;
+          out.push({ x, y, z, id: before });
           return;
+        }
+        if (isSolid(want) && !isSolid(have)) {
+          if (inside()) {
+            e.waiting = true;
+            return;
+          }
+          if (nowMs !== null) {
+            e.shut.set(i, have);
+            e.shutMs = nowMs;
+          }
+        } else {
+          e.shut.delete(i);
         }
         out.push({ x, y, z, id: want });
       });
     }
     return out;
+  }
+
+  /** Whether a player stands in a cell that turned solid within `APPEARING_RECALL_MS`. */
+  private caught(
+    e: Entry,
+    players: readonly { readonly x: number; readonly y: number; readonly z: number }[],
+    nowMs: number,
+  ): boolean {
+    if (e.shut.size === 0) return false;
+    if (nowMs - e.shutMs > APPEARING_RECALL_MS) {
+      e.shut.clear();
+      return false;
+    }
+    for (const i of e.shut.keys())
+      if (players.some((p) => playerIntersectsBlock(p, ...e.cells[i]))) return true;
+    return false;
   }
 }

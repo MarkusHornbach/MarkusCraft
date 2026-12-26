@@ -116,6 +116,8 @@ export interface SessionListener {
 export interface StoryPose {
   readonly feet: { readonly x: number; readonly y: number; readonly z: number };
   readonly time: number;
+  /** Story 3 A2: the player lies dead (the death overlay): nobody for `anyIn`. */
+  readonly dead?: boolean;
 }
 
 const NO_STORY_FLAGS: ReadonlySet<string> = new Set<string>();
@@ -142,6 +144,8 @@ export interface LocalHost {
     hasChunk?(cx: number, cz: number): boolean;
     /** Camp 1a: the recorded edits (placed blocks keep their leaves); tests may leave them out. */
     readonly edits?: ReadonlyMap<string, ReadonlyMap<number, number>>;
+    /** Story 3 A2: packed light of a cell, null where the chunk is not lit; absent: never known. */
+    getLight?(x: number, y: number, z: number): number | null;
     setState?(x: number, y: number, z: number, state: BlockState | null): boolean;
     /** The state of a cell whose block the caller knows, in any chunk (Story 3 H1). */
     stateFor?(block: number, x: number, y: number, z: number): BlockState | null;
@@ -177,6 +181,8 @@ export class LocalSession implements Session {
   /** The story (Kit 1a; Story rooms a: the shared runner); null outside story worlds. */
   private readonly runner: StoryRunner | null = null;
   private readonly tables: ProgressTables;
+  /** Story 3 A2: whether the player lies dead, as the screen last told it. */
+  private dead = false;
   /** The time of day as the screen last told it (`noteStory`, Camp 1b); null before. */
   private dayTime: number | null = null;
 
@@ -209,6 +215,9 @@ export class LocalSession implements Session {
         placed: (x: number, y: number, z: number) =>
           host.world.edits !== undefined && isEditedCell(host.world.edits, x, y, z),
         edits: () => host.world.edits,
+        lights: [
+          { getLight: (x: number, y: number, z: number) => host.world.getLight?.(x, y, z) ?? null },
+        ],
       };
       this.runner = new StoryRunner(storyConfig, env, blocks);
     }
@@ -246,7 +255,7 @@ export class LocalSession implements Session {
 
   /** The single player as the story sees it, standing at `feet`. */
   private player(feet: { x: number; y: number; z: number }): StoryPlayer {
-    return { feet, record: this.current };
+    return { feet, record: this.current, dead: this.dead };
   }
 
   /**
@@ -268,6 +277,7 @@ export class LocalSession implements Session {
    */
   noteStory(pose: StoryPose): void {
     this.dayTime = pose.time;
+    this.dead = pose.dead === true;
     if (!this.runner) return;
     this.runner.time = pose.time;
     this.settleStory(pose.feet);
@@ -628,6 +638,7 @@ export class LocalSession implements Session {
       handLamp: this.runner?.handLamp(this.player(pose)),
       keepsake: this.runner?.keepsake,
       coldFire: this.runner?.coldFire,
+      goesOut: this.runner?.goesOut,
       lever: this.runner?.leverAt(this.host.nowMs()),
       lock: this.runner?.locking(this.player(pose)),
       keepLeaf: this.keepLeaf,
