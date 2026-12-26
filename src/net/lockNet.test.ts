@@ -39,7 +39,7 @@ async function room(): Promise<{ rig: Rig; g: RigGuest }> {
   const g = rig.guest();
   expect(await rig.join(g)).toBeNull();
   const [x, y, z] = STORE;
-  g.client.setPose(poseAt([x + 1, y, z]), rig.net.nowMs, true);
+  g.client.setPose(poseAt([x, y, z + 1]), rig.net.nowMs, true);
   await rig.run(100);
   g.client.submit({ kind: 'takeAll', ...xyz(STORE) });
   await rig.run(100);
@@ -81,7 +81,7 @@ describe('a lock in a room (A1 AC1.4)', () => {
     const { rig, g } = await room();
     // A second key for the host: the world holds one, so it is put into the chest by hand.
     const [x, y, z] = STORE;
-    rig.hostPose = poseAt([x + 1, y, z]);
+    rig.hostPose = poseAt([x, y, z + 1]);
     rig.world.setState(x, y, z, {
       kind: 'chest',
       slots: Array.from({ length: 27 }, (_, i) => (i ? null : { item: Item.TOR_KEY, count: 1 })),

@@ -489,9 +489,10 @@ export const TEST_TOOLS: Template = {
 };
 
 /**
- * Story 3 A1: a walled yard (`inner`, the ground of a camp at `den`) with an open gate in the south
- * and a chest (`store`). In its north wall a keyhole (`lock`) beside a door (`door`) to a small room
- * (`room`), and a second door that only answers (`shut`). 11 × 5 × 13.
+ * Story 3 A1: a walled yard (`inner`, the ground of a camp at `den`) with an open gate in its south
+ * wall and a chest set into it (`store`, opened from outside too). In its north wall a keyhole (`lock`) beside a door (`door`) to a small room
+ * (`room`), and a second door that only answers (`shut`). Three rows of
+ * pavement before the gate. 11 × 5 × 16.
  */
 export const TEST_LOCK: Template = {
   id: 'test-lock',
@@ -518,6 +519,9 @@ export const TEST_LOCK: Template = {
       '#_________#',
       '#_________#',
       '#####_#####',
+      '___________',
+      '___________',
+      '___________',
     ],
     [
       '###########',
@@ -531,8 +535,11 @@ export const TEST_LOCK: Template = {
       '#.........#',
       '#.........#',
       '#.........#',
-      '#C........#',
-      '#####.#####',
+      '#.........#',
+      '###C#.#####',
+      '...........',
+      '...........',
+      '...........',
     ],
     [
       '###########',
@@ -548,6 +555,9 @@ export const TEST_LOCK: Template = {
       '#.........#',
       '#.........#',
       '#####.#####',
+      '...........',
+      '...........',
+      '...........',
     ],
     [
       '###########',
@@ -563,8 +573,11 @@ export const TEST_LOCK: Template = {
       '#.........#',
       '#.........#',
       '###########',
+      '...........',
+      '...........',
+      '...........',
     ],
-    Array.from({ length: 13 }, () => '...........'),
+    Array.from({ length: 16 }, () => '...........'),
   ],
   foundation: Block.STONE,
   clearAbove: true,
@@ -575,7 +588,7 @@ export const TEST_LOCK: Template = {
     gate: { at: [5, 1, 12] },
     stand: { at: [3, 1, 5] },
     den: { at: [5, 1, 7] },
-    store: { at: [1, 1, 11] },
+    store: { at: [3, 1, 12] },
     lock: { at: [3, 2, 3] },
     door: { from: [2, 1, 3], to: [2, 2, 3] },
     shut: { from: [8, 1, 3], to: [8, 2, 3] },

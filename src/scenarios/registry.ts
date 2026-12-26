@@ -832,6 +832,17 @@ export const SCENARIOS: readonly Scenario[] = [
     inventory: [{ item: Block.TORCH, count: 8 }],
   },
   {
+    id: 'story-lock',
+    name: 'A key and its door',
+    line: 'Ask the keyhole, then fetch the key from the chest by the gate',
+    // Story 3 A1: `kit-lock` after the fight, before the keyhole.
+    story: 'kit-lock',
+    anchor: { marker: 'yard.stand' },
+    look: { x: 0, y: 1, z: -2 },
+    flags: ['camp.warden.beaten'],
+    inventory: [{ item: Block.TORCH, count: 8 }],
+  },
+  {
     id: 'home-night',
     name: 'Small feet by the bowl',
     line: 'Use the bowl: too dark. Set torches round it, then sleep',

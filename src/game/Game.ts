@@ -218,6 +218,7 @@ import { inBox, outlinedAreas } from '../story/areas';
 import { layersOf } from '../story/mapLayers';
 import { layoutOf } from '../story/baseLayout';
 import { type StoryFeed, feedCells } from '../story/feeds';
+import { type LockUse, lockUseAt } from '../story/locks';
 import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
@@ -2907,6 +2908,18 @@ export class Game {
     return feeds.some((feed) => evalCondition(feed.when, ctx));
   }
 
+  /** Story 3 A1: what the use of a lock in the aimed cell does for this player; null: no lock. */
+  private lockUse({ x, y, z }: { x: number; y: number; z: number }): LockUse | null {
+    const story = this.story;
+    if (!story?.locks) return null;
+    let ctx: MapContext | null = null;
+    return lockUseAt(story.locks, layoutOf(story), [x, y, z], this.world.getBlock(x, y, z), {
+      holds: (rule) => evalCondition(rule, (ctx ??= this.mapContext())),
+      carries: (item) => this.session.record.slots.some((s) => s?.item === item),
+      hasFlag: (flag) => this.flags.has(flag),
+    });
+  }
+
   /**
    * Kit 1b: the notice line says "Protected area" once per entry into a protected area (the
    * feet cell, while its protection holds).
@@ -4737,6 +4750,9 @@ export class Game {
     if (t.id === Block.CHEST) return 'open';
     if (isSign(t.id)) return 'read';
     if (isLever(t.id)) return 'pull';
+    // Story 3 A1: only the one with the key is shown what to do; a shut door says it when used.
+    const lock = this.lockUse(t);
+    if (lock) return 'item' in lock ? 'unlock' : null;
     // Story 3 H4: a cold bowl says what it wants, whatever is in the hand.
     return this.takesLog([t.x + t.face[0], t.y + t.face[1], t.z + t.face[2]]) ? 'log' : null;
   }
@@ -5208,6 +5224,12 @@ export class Game {
     if (isLever(this.world.getBlock(t.x, t.y, t.z))) {
       this.fireUsed = true;
       if (!this.overlayOpen) this.session.submit({ kind: 'pull', x: t.x, y: t.y, z: t.z });
+      return;
+    }
+    // Story 3 A1: the place input on a lock opens it or asks why it is shut, once a press.
+    if (this.lockUse(t)) {
+      this.fireUsed = true;
+      if (!this.overlayOpen) this.session.submit({ kind: 'use', x: t.x, y: t.y, z: t.z });
       return;
     }
     // Food is eaten (the eat timer), never placed.

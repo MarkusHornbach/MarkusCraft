@@ -10,6 +10,8 @@ import { FOODS, healOf } from '../hunting/food';
 import { storyChestCell } from '../story/chests';
 import { darkAreasOf } from '../story/dark';
 import { type StoryFeed, feedCells } from '../story/feeds';
+import { appearingCells } from '../story/appearing';
+import { type StoryLock, lockCells } from '../story/locks';
 import { MIDNIGHT_COLD_FLAG, campBeatenFlag, onceFlag } from '../story/flags';
 import { storyCampId } from '../story/camps';
 import { Item } from '../items/items';
@@ -49,6 +51,8 @@ export type SubGoal =
   | 'pressed'
   // Story 3 H5: a lever pulled, one that stays (`blockAt`) or one that springs back.
   | 'pulled'
+  // Story 3 A1: a lock opened with its key.
+  | 'unlocked'
   // Trial 1b: the camp of a closed ground beaten, with a weapon made first.
   | 'campBeaten';
 
@@ -200,6 +204,7 @@ export class StoryBot {
     covered: 0,
     pressed: 0,
     pulled: 0,
+    unlocked: 0,
     campBeaten: 0,
     slept: 0,
   };
@@ -329,6 +334,39 @@ export class StoryBot {
     return this.story.feeds?.find((f) => f.sets?.includes(flag));
   }
 
+  /** Story 3 A1: the lock that sets a flag, if any. */
+  private lockSetting(flag: string): StoryLock | undefined {
+    return this.story.locks?.find((l) => l.sets?.includes(flag));
+  }
+
+  /** Story 3 A1: what must no longer hold for a lock to be free: the rules of what covers its cell. */
+  private coversOf(lock: StoryLock): Condition[] {
+    const layout = layoutOf(this.story);
+    const cell = lockCells(lock, layout)?.from.join();
+    return (this.story.appearing ?? []).flatMap(({ when }, i, all) => {
+      const covers = appearingCells(all[i], layout)?.some((c) => c.join() === cell);
+      return covers ? ['not' in when ? when.not : { not: when }] : [];
+    });
+  }
+
+  /** Story 3 A1: everything a lock asks for: its cover gone, its time come. */
+  private lockRules(lock: StoryLock): Condition[] {
+    return [...this.coversOf(lock), ...(lock.when ? [lock.when] : [])];
+  }
+
+  /** Story 3 A1: frees a lock, fetches its key, walks to it and uses it. */
+  private openLock(lock: StoryLock, stack: readonly string[]): void {
+    const cell = lockCells(lock, layoutOf(this.story))?.from;
+    if (!cell || lock.item === undefined) throw new UnsolvableRule(`lock "${lock.id}"`);
+    for (const rule of this.lockRules(lock)) this.fulfil(rule, stack);
+    this.getItem(lock.item);
+    if (!this.approach(cell, this.nearCell(cell))) {
+      throw new UnsolvableRule(`lock "${lock.id}": no way on foot within reach`);
+    }
+    this.bot.submit({ kind: 'use', x: cell[0], y: cell[1], z: cell[2] });
+    this.solved.unlocked++;
+  }
+
   /** Story 3 H11: the condition under which a night slept at home sets a flag, if any does. */
   private nightSetting(flag: string): Condition | undefined {
     return this.story.rules?.sleep?.marks?.find((m) => m.sets.includes(flag))?.when;
@@ -336,7 +374,8 @@ export class StoryBot {
 
   /**
    * Sets a flag by fulfilling the condition of the first trigger that can set it; else
-   * (Kit 1c) by reading the first sign that sets it, else (Story 3 H7) by feeding what sets it.
+   * (Kit 1c) by reading the first sign that sets it, else (Story 3 H7) by feeding what sets it,
+   * or (A1) by opening the lock that does.
    */
   protected solveFlag(flag: string, stack: readonly string[]): void {
     if (this.flags.has(flag)) return;
@@ -357,6 +396,13 @@ export class StoryBot {
       this.fulfil(feed.when, next);
       this.feedBowl(feed);
       if (!this.flags.has(flag)) this.bot.fail(`fed "${feed.at}" but "${flag}" is not set`);
+      this.solved.flag++;
+      return;
+    }
+    const lock = this.lockSetting(flag);
+    if (lock && !trigger) {
+      this.openLock(lock, next);
+      if (!this.flags.has(flag)) this.bot.fail(`used lock "${lock.id}" but "${flag}" is not set`);
       this.solved.flag++;
       return;
     }
@@ -385,6 +431,9 @@ export class StoryBot {
       if (this.signsSetting(rule.flag).length > 0) return true;
       const feed = this.feedSetting(rule.flag);
       if (feed && this.solvable(feed.when, [...stack, rule.flag])) return true;
+      const lock = this.lockSetting(rule.flag);
+      if (lock && this.lockRules(lock).every((r) => this.solvable(r, [...stack, rule.flag])))
+        return true;
       const night = this.nightSetting(rule.flag);
       if (night && this.solvable(night, [...stack, rule.flag])) return true;
       return this.settersOf(rule.flag).some((t) => this.solvable(t.when, [...stack, rule.flag]));
