@@ -16,6 +16,10 @@ describe('the story bot and the door in the dark (A2 AC2.7)', () => {
     // Another moment around noon or midnight.
     const player = new StoryBot({ ...KIT_DUSK, time: time - 0.1 + rng() * 0.15 });
     const { bot } = player;
+    // And another place round the start, before the hall.
+    const [sx, , sz] = duskCell('start');
+    const [x, z] = [sx - 4 - rng() * 12, sz + (rng() - 0.5) * 16];
+    bot.walkOn((a, _y, c) => Math.hypot(a - x, c - z) < 3);
     player.play();
     expect(bot.session.progress.done).toEqual([1000, 1001, 1002]);
     expect(player.solved.lightAt).toBe(1);

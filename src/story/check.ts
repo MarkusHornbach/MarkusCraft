@@ -585,6 +585,14 @@ export function checkStory(story: Story): StoryCheck {
     });
   }
 
+  /** Story 3 A2: feeds and sleep are judged on the screen too, which knows neither light nor crowd. */
+  function noLight(where: string, rule: Condition): void {
+    eachCondition(rule, (r) => {
+      for (const kind of ['lightAt', 'anyIn'])
+        if (kind in r) errors.push(`${where}: ${kind} only through a trigger's flag`);
+    });
+  }
+
   /** Trial 1a: named cells lie in their protected area, once each, with placeable blocks. */
   function checkOpenCells(l: StoryLayout): void {
     for (const area of l.areas) {
@@ -679,6 +687,7 @@ export function checkStory(story: Story): StoryCheck {
       const where = `feed "${feed.at}"`;
       if (!isPlaceable(feed.block)) errors.push(`${where}: needs a placeable block`);
       checkRule(where, feed.when);
+      noLight(where, feed.when);
       const flags = [...(feed.sets ?? []), ...(feed.clears ?? [])];
       if (flags.length === 0) errors.push(`${where} changes no flag`);
       for (const f of flags)
@@ -898,11 +907,15 @@ export function checkStory(story: Story): StoryCheck {
       errors.push(`sleep: unknown area "${sleep.home}"`);
     if (sleep.home === undefined && (sleep.full || sleep.marks))
       errors.push('sleep: full and marks need a home');
-    if (sleep.full) checkRule('sleep full', sleep.full);
+    if (sleep.full) {
+      checkRule('sleep full', sleep.full);
+      noLight('sleep full', sleep.full);
+    }
     if ((sleep.full === undefined) !== (sleep.says.full === undefined))
       errors.push('sleep: full and its notice go together');
     for (const mark of sleep.marks ?? []) {
       checkRule('sleep mark', mark.when);
+      noLight('sleep mark', mark.when);
       if (mark.sets.length === 0) errors.push('sleep mark: sets nothing');
       for (const f of mark.sets)
         if (!isFlagName(f) || isGuideFlag(f)) errors.push(`sleep mark: bad flag "${f}"`);
@@ -932,6 +945,7 @@ export function checkStory(story: Story): StoryCheck {
     if (says.cold) text('sleep.says.cold', says.cold);
     if (!midnight) return;
     checkRule('sleep midnight', midnight.when);
+    noLight('sleep midnight', midnight.when);
     read.add(MIDNIGHT_DONE_FLAG);
     if (home === undefined) errors.push('sleep: midnight needs a home');
     if (
@@ -1079,7 +1093,7 @@ export function checkStory(story: Story): StoryCheck {
     }
   }
 
-  // Story 3 H1: keepsakes: known items, chests of the story with room for all of them.
+  // Story 3 A2: a known marker, one bound that not every light meets, lit where a room looks.
   function checkLight(where: string, r: Extract<Condition, { readonly lightAt: string }>): void {
     const cells = markerCells(r.lightAt, layout);
     if (cells.length === 0) errors.push(`${where}: lightAt names an unknown marker "${r.lightAt}"`);
@@ -1104,6 +1118,7 @@ export function checkStory(story: Story): StoryCheck {
       errors.push(`${where}: "${r.lightAt}" is in no dark area, so a room would not see its light`);
   }
 
+  // Story 3 H1: keepsakes: known items, chests of the story with room for all of them.
   function checkKeepsakes(s: Story): void {
     const keepsakes = s.keepsakes ?? [];
     for (const { item, chest } of keepsakes) {

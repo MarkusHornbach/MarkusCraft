@@ -7,6 +7,7 @@ import { type Condition, evalCondition } from './conditions';
 import { type LightSource, StoryLights } from './lights';
 import type { StoryLayout } from './layout';
 import type { Story } from './story';
+import { enOnlyText } from '../text/text';
 import { KIT_DARK } from './testStories';
 import { mapContext } from '../testing/mapContext';
 
@@ -115,6 +116,28 @@ describe('checkStory: lightAt and anyIn (A2)', () => {
       expect(
         errors(rule, { dark: (KIT_DARK.dark ?? []).map((d) => ({ ...d, when: rule })) }),
       ).toContain(`${name} only where the session looks`);
+    }
+    for (const rule of [dark, { anyIn: 'hall' }]) {
+      const name = 'anyIn' in rule ? 'anyIn' : 'lightAt';
+      const only = `${name} only through a trigger's flag`;
+      const feeds = [{ at: 'dark.light-3', block: 6, when: rule, sets: ['x.done'] }];
+      expect(errors(dark, { feeds })).toContain(`feed "dark.light-3": ${only}`);
+      const says = {
+        part: enOnlyText('Part.'),
+        full: enOnlyText('Full.'),
+
+        dark: enOnlyText('Dark.'),
+      };
+      const sleep = {
+        part: 0.5,
+        home: 'hall',
+        full: rule,
+        marks: [{ when: rule, sets: [] }],
+        says,
+      };
+      const text = errors(dark, { rules: { sleep: { ...sleep, midnight: { when: rule } } } });
+      for (const part of ['full', 'mark', 'midnight'])
+        expect(text).toContain(`sleep ${part}: ${only}`);
     }
     const appearing = [{ id: 'a', at: 'dark.light-3', block: 0, when: dark }];
     expect(errors(dark, { appearing })).toContain("lightAt only through a trigger's flag");

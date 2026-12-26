@@ -115,6 +115,7 @@ describe('what lights the door for a guest (A2 AC2.4)', () => {
     ['the slide open by night', NIGHT, false, null, true],
     ['the slide shut, a torch only in the hand', DAY, true, null, true],
     ['a torch in the second cup', DAY, true, 'cup-2', true],
+    ['another torch in the room behind', DAY, true, 'room', true],
   ];
   for (const near of [false, true])
     it.each(cases)(
@@ -123,7 +124,13 @@ describe('what lights the door for a guest (A2 AC2.4)', () => {
         const r = await room(1, { time, near });
         const [g] = r.gs;
         if (shut) await pull(r, g);
-        if (cup) {
+        if (cup === 'room') {
+          // No player can set one there: the host's test tool does, for everybody.
+          const [x, y, z] = duskCell('room');
+          const torch = { x, y, z, id: Block.TORCH };
+          r.rig.world.setBlock(x, y, z, Block.TORCH);
+          r.rig.host.broadcastBlocks([torch]);
+        } else if (cup) {
           goTo(r, g, cup);
           await r.run(100);
           expect(await r.place(g, cup)).toBe(true);
@@ -295,7 +302,9 @@ describe('the one flame in a room (A2 AC2.5)', () => {
       ],
     ]);
     await r.run(LIT);
-    expect(r.rig.host.creatures?.side.world.verifyLight()).toBe(0);
+    const side = r.rig.host.creatures?.side.world;
+    expect([side?.getBlock(...one), side?.getBlock(...two)]).toEqual([Block.AIR, Block.TORCH]);
+    expect(side?.verifyLight()).toBe(0);
     for (const g of r.gs) expect(r.rig.guestHash(g)).toBe(r.rig.hostHash());
   });
 });

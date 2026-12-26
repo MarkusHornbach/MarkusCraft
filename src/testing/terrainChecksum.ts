@@ -123,5 +123,5 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   // Story 3 A1: the yard with the lock.
   'kit-lock': 3421395031,
   // Story 3 A2: the west end of the hall with the night door.
-  'kit-dusk': 2260494956,
+  'kit-dusk': 3476536497,
 };

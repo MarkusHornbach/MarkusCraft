@@ -6,6 +6,7 @@ import { SIM_HZ } from '../game/config';
 import { playerIntersectsBlock } from '../player/physics';
 import { DAY, NIGHT, duskCell, duskRig, duskWorld, lightHall } from '../testing/duskSite';
 import { Block } from '../world/blocks';
+import { World } from '../world/World';
 
 type Rig = ReturnType<typeof duskRig>;
 /** The half second the plan allows the door. */
@@ -166,6 +167,14 @@ describe('what it does not know (A2 AC2.3)', () => {
     const open = duskRig({ world: duskWorld(lit.world, false), flags, at: 'light' });
     open.steps(SIM_HZ);
     expect(open.open()).toBe(true);
+  });
+
+  it('a hall whose chunks are not loaded opens nothing, though its walls are known', () => {
+    const gen = { version: 5, story: KIT_DUSK.id, base: KIT_DUSK.base } as const;
+    const r = duskRig({ world: new World(KIT_DUSK.seed, gen), at: 'light', time: NIGHT });
+    r.steps(SIM_HZ);
+    expect(r.session.flags.has('door.open')).toBe(false);
+    expect(r.world.edits.size).toBe(0);
   });
 
   it('an empty hall opens nothing, however long it is dark', () => {

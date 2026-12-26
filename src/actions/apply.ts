@@ -196,9 +196,9 @@ export interface ActionContext {
    */
   darkNear?: (x: number, y: number, z: number) => DarkNear;
   /** Story 3 H4: whether no fire here lets anybody rest: the home's bowl is cold since midnight. */
+  coldFire?: (x: number, y: number, z: number) => boolean;
   /** Story 3 A2: the cells a placed block empties in the same step (`Story.oneFlame`). */
   goesOut?: (x: number, y: number, z: number, block: number) => readonly Cell3[];
-  coldFire?: (x: number, y: number, z: number) => boolean;
   /**
    * Story 3 H5: whether the burning lamp of a cell comes off by hand, at once (built only by the
    * sessions); absent: no lamp does.

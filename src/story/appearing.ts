@@ -91,19 +91,20 @@ export class AppearingBlocks {
   /**
    * The cells to set now. `read` gives the block a cell holds, also in a chunk that is not
    * loaded. A solid block never appears in a cell one of `players` (feet) stands in: that
-   * cell waits for the next look. Story 3 A2: a guest is seen late, so for a moment after a cell
-   * turned solid it gives way again to a player who turns out to stand in it.
+   * cell waits for the next look. Story 3 A2, with `nowMs`: a guest is seen late, so for a moment
+   * after a cell turned solid it gives way again to a player who turns out to stand in it.
    */
   changes(
     holds: (rule: Condition) => boolean,
     read: (x: number, y: number, z: number) => number | null,
     players: readonly { readonly x: number; readonly y: number; readonly z: number }[],
-    nowMs = 0,
+    nowMs: number | null = null,
   ): AppearingChange[] {
     const out: AppearingChange[] = [];
     for (const e of this.entries) {
       const on = holds(e.when);
-      if (on === e.last && !e.waiting && !this.caught(e, players, nowMs)) continue;
+      if (on === e.last && !e.waiting && !(nowMs !== null && this.caught(e, players, nowMs)))
+        continue;
       e.last = on;
       e.waiting = false;
       e.cells.forEach(([x, y, z], i) => {
@@ -123,8 +124,10 @@ export class AppearingBlocks {
             e.waiting = true;
             return;
           }
-          e.shut.set(i, have);
-          e.shutMs = nowMs;
+          if (nowMs !== null) {
+            e.shut.set(i, have);
+            e.shutMs = nowMs;
+          }
         } else {
           e.shut.delete(i);
         }

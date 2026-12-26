@@ -406,7 +406,9 @@ export class StoryRunner {
     if (!this.appearing) return back;
     const ctx = this.context(player);
     const holds = (rule: Condition): boolean => evalCondition(rule, ctx);
-    const shown = this.appearing.changes(holds, read, this.standing, nowMs);
+    // Only a story whose doors shut by light needs them to give way; every other one plays as before.
+    const giveWay = this.readsLight ? nowMs : null;
+    const shown = this.appearing.changes(holds, read, this.standing, giveWay);
     return back.length > 0 ? [...back, ...shown] : shown;
   }
 

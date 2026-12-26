@@ -1446,7 +1446,7 @@ export const KIT_DUSK: Story = {
   naturalCamps: false,
   time: 0.25,
   start: { at: 'dusk.start', yaw: -Math.PI / 2 },
-  placements: [{ id: 'dusk', template: TEST_DUSK, at: [8, 0, -7], rotation: 0, onSurface: true }],
+  placements: [{ id: 'dusk', template: TEST_DUSK, at: [8, -2, -7], rotation: 0, onSurface: true }],
   areas: [
     { id: 'hall', boxes: [{ marker: 'dusk.hall' }] },
     // With the doorway, so that nobody in it counts as gone.
