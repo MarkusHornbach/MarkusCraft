@@ -47,7 +47,7 @@ How it works: `docs/story-3-details.md`, "Light, somebody, one flame, and a door
 - **The slide's lever stays,** so the slide can be opened again.
 - **"5 seeds" for the bot** means five beginnings (time of day, place), as in A1.
 - **`src/combat/darkRun.ts` was not touched:** the hall is not shared.
-- **Pins extended because tables grew** (rows added, none changed): story list, German list, terrain checksum of `kit-dusk`.
+- **Pins extended because tables grew** (rows added, none changed): story list, German list, terrain checksum of `kit-dusk`, the developer list in `e2e/story.spec.ts`.
 - **`docs/story-3-details.md`** holds the rules; `src/story/CLAUDE.md` got a pointer and lost two report links for it.
 
 ## Review
@@ -81,6 +81,9 @@ the saved block. It is in quarantine with this cause.
 `npm run affected`: 34 slow and solo unit files and 53 browser tests, green, before the review's fixes; after them `npm run check`, `npm run build`, `e2e/storyDusk.spec.ts` and
 `src/bot/firstHalf.slow.test.ts` ran, green. The gate runs the final state.
 
+On GitHub the gate was green (run 51943959240). The deferred tests (449, run 51944781764) found one failure: `e2e/story.spec.ts` lists the developer stories and did not know the new one. One row was
+added (fix round 1; nothing in `src/` changed).
+
 ## Known issues
 
 - A guest whose connection stalls for more than a second just as it runs into a closing door can stand in the shut door. It is not stuck: it can walk back out.
@@ -97,3 +100,4 @@ Nothing to do.
 - **Flags:** none of the engine; in `kit-dusk` `slide.shut`, `door.open`, `door.passed`. **Blocks, tiles:** none new; the next free ids are still 37 and 42.
 - **Scenarios:** `story-dusk`, `story-flame`. **Test helpers:** `src/testing/duskSite.ts` (`duskRig`, `duskWorld`, `duskCell`).
 - **For the Quiet Hall (part B):** the recipe in `docs/story-kit.md`; its `light` marker must lie in a dark area without `when`, and any lamp behind the door 14 steps of way from it.
+- **A new test story** also needs its row in the list of `e2e/story.spec.ts`; the gate may defer that test, so run it locally.
