@@ -2,8 +2,8 @@
 
 For planning sessions. A package is what one session builds and merges with one pull request (older
 plans call it a part). How packages run one after the other without the owner:
-`.claude/skills/implement-plan/chain.md`; in a Claude Code project
-`.claude/skills/implement-plan/project-chain.md`.
+normally in a Claude Code project, `.claude/skills/implement-plan/project-chain.md`; outside a project
+`.claude/skills/implement-plan/chain.md`.
 
 ## Size
 

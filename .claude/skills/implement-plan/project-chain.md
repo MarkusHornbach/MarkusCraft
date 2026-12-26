@@ -1,7 +1,8 @@
 # Chain mode in a Claude Code project: a coordinator and package threads
 
-The same chain as in `chain.md`, run by a project instead of by sessions that create each other. This
-file holds only what differs. **Unchanged, and read there:** the steps before any work (`chain.md`,
+**The normal way to run a chain in a project** (Setup 1, `docs/setup-1-report.md`): the same chain as
+in `chain.md`, run by a project instead of by sessions that create each other. This file holds only
+what differs. **Unchanged, and read there:** the steps before any work (`chain.md`,
 section 3), building, testing and merging (section 4), the independent review (section 5), the issue
 "Chain status" (section 7), the stop rules (section 8). Where the two disagree, this file wins inside
 a project. It holds in a **project thread** (`message_coordinator` is there) and for the

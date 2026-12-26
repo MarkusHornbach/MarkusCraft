@@ -162,8 +162,9 @@ Before changing an area, read its file (it lists the area's files and names the 
 - `src/game/CLAUDE.md`: screens, multiplayer configuration, identity
 - `e2e/CLAUDE.md`: writing browser specs; `docs/testing.md`: test API, URL parameters, references
 - `docs/test-tiers.md`: gate, nightly, selection, quarantine, unit passes
-- `docs/packages.md`: cutting a plan into packages; `.claude/skills/implement-plan/chain.md`: running
-  them (in a project: `project-chain.md`; issue "Chain status", label `chain`)
+- `docs/packages.md`: cutting a plan into packages; running them: in a project (the normal way)
+  `.claude/skills/implement-plan/project-chain.md`, outside one `chain.md` beside it; issue "Chain
+  status", label `chain`
 - `docs/architecture.md`: data flow, rules spanning areas, CI jobs, files of `src/util/`,
   `src/testing/`, `scripts/`, `scripts/ci/`
 
@@ -291,7 +292,6 @@ renumbered criteria in older docs: "Reading older docs" there.
 - Storage 1: built; the Pi side is open.
 - Story 3: the first half is built, on the menu, and the owner plays it; next is a plan for the second
   half. No spoiler rule for it.
-- Setup 1 (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files.
 
 At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL
 numbers are never evidence.
