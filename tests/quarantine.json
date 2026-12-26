@@ -5,5 +5,12 @@
     "class": "D",
     "evidence": "nightly run 51919688362 (27ef798, a docs-only commit, shard 11) and 1 of 20 in repeat run 51922536487: the split page shows the pause screen (\"Click to continue\", the mouse controls) at a stop of walkWorld where the English and the German page do not; probably the pointer lock is not given back after a closed screen: walkWorld does not wait for lock or pause, two other walks in germanWalk.ts do",
     "issue": 70
+  },
+  {
+    "test": "e2e/piStorage.spec.ts › Storage 1b AC-B7: a Pi world and a device world side by side; the Pi world keeps its block",
+    "since": "2026-12-26",
+    "class": "D",
+    "evidence": "nightly run 51937487254 (773a852, shard 3): the block reads 0 right after the world is opened again. The test's own fault: `mark` in e2e/piSite.ts sets the block one cell east of the player, and the seed is random; where the spawn is the last cell of its chunk, that is the next chunk, which untilPlaying does not wait for (measured in a cloud session: in 3 of 9 worlds a neighbour chunk was not there yet, 2 s later all were; the save was right each time). Cure: wait for the chunk, or mark a cell of the player's own chunk",
+    "issue": 70
   }
 ]
