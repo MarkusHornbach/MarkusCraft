@@ -638,6 +638,7 @@ export class LocalSession implements Session {
       handLamp: this.runner?.handLamp(this.player(pose)),
       keepsake: this.runner?.keepsake,
       coldFire: this.runner?.coldFire,
+      goesOut: this.runner?.goesOut,
       lever: this.runner?.leverAt(this.host.nowMs()),
       lock: this.runner?.locking(this.player(pose)),
       keepLeaf: this.keepLeaf,

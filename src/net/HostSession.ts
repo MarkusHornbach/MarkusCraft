@@ -1084,6 +1084,7 @@ export class HostSession {
       handLamp: this.story?.handLamp(this.storyPlayer(member)),
       keepsake: this.story?.keepsake,
       coldFire: this.story?.coldFire,
+      goesOut: this.story?.goesOut,
       lever: this.story?.leverAt(now),
       lock: this.story?.locking(this.storyPlayer(member)),
       keepLeaf: this.keepLeaf,

@@ -12,6 +12,7 @@ import type { Story } from './story';
 import {
   TEST_ARCH,
   TEST_DARK_HALL,
+  TEST_DUSK,
   TEST_ELL,
   TEST_HEARTH,
   TEST_ROOM,
@@ -1426,6 +1427,133 @@ export const KIT_LOCK: Story = {
   recipes: 'all',
 };
 
+/** Story 3 A2: what the door of the hall asks for: no light before it, somebody near, not yet passed. */
+const NOT_PASSED: Condition = { not: { flag: 'door.passed' } };
+const DUSK_CUPS = ['dusk.cup-1', 'dusk.cup-2', 'dusk.cup-3'] as const;
+
+/**
+ * Story 3 A2: a door that opens in the dark. Three cups in a dark hall, of which one burns at a time;
+ * the light of the last one reaches the door, and so does the day until a lever shuts the slide in
+ * the roof. While no light falls on the door and somebody is near, it stands open; light shuts it
+ * again, until somebody has passed.
+ */
+export const KIT_DUSK: Story = {
+  id: 'kit-dusk',
+  name: { en: 'Test story: a night door', de: 'Testgeschichte: Nachttür' },
+  version: 1,
+  seed: 1337,
+  base: { version: 4, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: 'dusk.start', yaw: -Math.PI / 2 },
+  placements: [{ id: 'dusk', template: TEST_DUSK, at: [8, 0, -7], rotation: 0, onSurface: true }],
+  areas: [
+    { id: 'hall', boxes: [{ marker: 'dusk.hall' }] },
+    // With the doorway, so that nobody in it counts as gone.
+    { id: 'stretch', boxes: [{ marker: 'dusk.stretch' }, { marker: 'dusk.door' }] },
+    {
+      id: 'behind',
+      boxes: [{ marker: 'dusk.way' }, { marker: 'dusk.bend' }, { marker: 'dusk.room' }],
+    },
+    {
+      id: 'dusk-zone',
+      boxes: [{ marker: 'dusk.walls', margin: 5, top: true }],
+      protect: { always: true },
+      open: DUSK_CUPS.map((at) => ({ at, blocks: [Block.TORCH] })),
+    },
+  ],
+  dark: [{ id: 'hall', area: 'hall', count: 2 }],
+  oneFlame: [{ cups: DUSK_CUPS, block: Block.TORCH }],
+  levers: [{ at: 'dusk.lever' }],
+  chests: [
+    {
+      id: 'supply',
+      at: 'dusk.supply',
+      items: [
+        { item: Item.STONE_SWORD, count: 1 },
+        { item: Block.TORCH, count: 12 },
+        { item: Item.COOKED_MEAT, count: 6 },
+      ],
+    },
+  ],
+  triggers: [
+    { id: 'supply', when: { hasItem: Block.TORCH }, set: ['supply.taken'], once: true },
+    {
+      id: 'last-cup',
+      when: { blockAt: 'dusk.cup-3', block: Block.TORCH },
+      set: ['last.lit'],
+      once: true,
+    },
+    {
+      id: 'slide-shut',
+      when: { blockAt: 'dusk.lever', block: Block.LEVER_UP },
+      set: ['slide.shut'],
+      say: { en: 'Above you, something slides shut.', de: 'Über dir schiebt sich etwas zu.' },
+    },
+    {
+      id: 'slide-open',
+      when: { blockAt: 'dusk.lever', block: Block.LEVER_DOWN },
+      clear: ['slide.shut'],
+      say: { en: 'Above you, something slides open.', de: 'Über dir schiebt sich etwas auf.' },
+    },
+    // The door: passed for good, open in the dark, shut by light, shut when nobody is there.
+    { id: 'door-passed', when: { inArea: 'behind' }, set: ['door.passed'], once: true },
+    {
+      id: 'door-opens',
+      when: { all: [NOT_PASSED, { lightAt: 'dusk.light', atMost: 0 }, { anyIn: 'stretch' }] },
+      set: ['door.open'],
+      say: { en: 'Stone moves. The door is open.', de: 'Stein bewegt sich. Die Tür ist offen.' },
+    },
+    {
+      id: 'door-shuts',
+      when: { all: [NOT_PASSED, { lightAt: 'dusk.light', atLeast: 1 }] },
+      clear: ['door.open'],
+      say: {
+        en: 'Stone moves. The door is shut again.',
+        de: 'Stein bewegt sich. Die Tür ist wieder zu.',
+      },
+    },
+    {
+      id: 'door-left',
+      when: { all: [NOT_PASSED, { not: { anyIn: 'stretch' } }] },
+      clear: ['door.open'],
+    },
+  ],
+  appearing: [
+    {
+      id: 'slide',
+      at: 'dusk.slide',
+      block: Block.WARDSTONE_BRICKS,
+      when: { flag: 'slide.shut' },
+    },
+    {
+      id: 'door',
+      at: 'dusk.door',
+      block: Block.AIR,
+      when: { any: [{ flag: 'door.open' }, { flag: 'door.passed' }] },
+    },
+  ],
+  rules: { ...STORY3_RULES, fire: { ...SILENT_FIRE, hint: { en: 'It burns.', de: 'Es brennt.' } } },
+  book: {
+    chapters: [{ id: 1000, title: { en: 'A door in the dark', de: 'Eine Tür im Dunkeln' } }],
+    tasks: [
+      {
+        ...flagTask(1000, '', 'supply.taken'),
+        label: { en: 'Take torches from the chest', de: 'Nimm Fackeln aus der Truhe' },
+      },
+      {
+        ...flagTask(1001, '', 'last.lit'),
+        label: { en: 'Set a torch in the last cup', de: 'Fackel in die letzte Schale' },
+      },
+      {
+        ...flagTask(1002, '', 'door.passed'),
+        label: { en: 'Go through the door', de: 'Geh durch die Tür' },
+      },
+    ],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -1445,4 +1573,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_HOME,
   KIT_TOOLS,
   KIT_LOCK,
+  KIT_DUSK,
 ];

@@ -55,6 +55,7 @@ import {
   evalCondition,
 } from '../story/conditions';
 import { type StoryFeed, feedAt } from '../story/feeds';
+import { type StoryOneFlame, cupsGoingOut } from '../story/flames';
 import { type LightSource, StoryLights } from '../story/lights';
 import { type StoryLayout, inPlacement } from '../story/layout';
 import { type LeverWay, type StoryLever, StoryLevers } from '../story/levers';
@@ -68,6 +69,7 @@ import { type Attacker, type DamageCause, heal } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
+import type { Cell3 } from '../story/templates/template';
 import { type TellCode, tellsOfDeath } from '../story/tells';
 import { deathRecord, lessonDue } from '../story/lessons';
 import {
@@ -109,6 +111,8 @@ export interface SessionStory {
   readonly appearing?: readonly StoryAppearing[];
   /** Story 3 H4: the cells that take a block (needs `layout`); absent: none. */
   readonly feeds?: readonly StoryFeed[];
+  /** Story 3 A2: cups of which one burns at a time. */
+  readonly oneFlame?: readonly StoryOneFlame[];
   /** Story 3 H5: the closed places somebody has to come near (`Story.outlinesSeen`). */
   readonly outlined?: readonly Area[];
   /** Story 3 H5: burning lamps come off by hand (`Story.handLamps`). */
@@ -138,6 +142,7 @@ export interface StoryPlayer {
   readonly dead?: boolean;
 }
 
+const NO_CELLS: readonly Cell3[] = [];
 const NO_CHANGES: readonly AppearingChange[] = Object.freeze([]);
 
 /** The session's side of a story context: the world's mode and its book now. */
@@ -278,6 +283,7 @@ export function sessionStoryOf(
     ...(story.campfires === false ? { campfires: false } : {}),
     ...(story.appearing ? { appearing: story.appearing } : {}),
     ...(story.feeds ? { feeds: story.feeds } : {}),
+    ...(story.oneFlame ? { oneFlame: story.oneFlame } : {}),
     ...(story.levers ? { levers: story.levers } : {}),
     ...(story.locks ? { locks: story.locks } : {}),
     ...(story.handLamps ? { handLamps: story.handLamps } : {}),
@@ -770,6 +776,14 @@ export class StoryRunner {
       this.held = { home: this.home, calm, awake: this.cold ? this.midnight.awake : Infinity };
     return this.held;
   }
+
+  /** Story 3 A2: the `goesOut` of an action: the other cups a block set in one of them empties. */
+  readonly goesOut = (x: number, y: number, z: number, block: number): readonly Cell3[] => {
+    const { oneFlame, layout } = this.config;
+    if (!oneFlame || !layout) return NO_CELLS;
+    const read = (...c: Cell3): number | null => this.env.cell?.(...c) ?? null;
+    return cupsGoingOut(oneFlame, layout, [x, y, z], block, read);
+  };
 
   /** Story 3 H4: the `feeds` of an action: whether a cell takes a block now; none in most stories. */
   feeding(

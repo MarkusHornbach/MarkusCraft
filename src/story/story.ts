@@ -1,6 +1,7 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
 import type { StoryFeed } from './feeds';
+import type { StoryOneFlame } from './flames';
 import type { StoryDark } from './dark';
 import type { StoryCamp } from './camps';
 import type { StoryMark } from './mapItems';
@@ -153,6 +154,8 @@ export interface Story {
   readonly keepsakes?: readonly StoryKeepsake[];
   /** Trial 1a: cells that hold another block while a condition holds (`appearing.ts`). */
   readonly appearing?: readonly StoryAppearing[];
+  /** Story 3 A2: cups of which at most one burns: lighting one puts the others out (`flames.ts`). */
+  readonly oneFlame?: readonly StoryOneFlame[];
   /** Story 3 H4: cells that take a block and use it up: a fire bowl and its log (`feeds.ts`). */
   readonly feeds?: readonly StoryFeed[];
   /**

@@ -48,11 +48,12 @@ import { checkTables } from '../progress/check';
 import { FEATURES, LEVELS, PROGRESS_TABLES, type Unlock } from '../progress/tables';
 import { getRecipe } from '../items/recipes';
 import { isTerrainShape, isTreeDensity } from '../world/generation/worldOptions';
-import { type CellBox, inBox, normalBox } from './areas';
+import { AreaIndex, type CellBox, inBox, normalBox } from './areas';
 import { gridCells } from '../enemies/darkGrid';
 import { layoutOf } from './baseLayout';
 import { inGround } from '../creatures/ground';
 import { feedCells } from './feeds';
+import { cupCells } from './flames';
 import { lockCells, lockCode, lockOfCode } from './locks';
 import { type StoryCamp, campCell, groundOf } from './camps';
 import { markerCells } from './lights';
@@ -519,6 +520,7 @@ export function checkStory(story: Story): StoryCheck {
   checkOpenCells(layout);
   checkAppearing(story, layout);
   checkFeeds(story, layout);
+  checkFlames(story, layout);
   checkLevers(story, layout);
   checkLocks(story, layout);
   checkMapLayers(story);
@@ -693,6 +695,38 @@ export function checkStory(story: Story): StoryCheck {
           errors.push(`${where}: ${x},${y},${z} is not free`);
       });
     }
+  }
+
+  /**
+   * Story 3 A2: at least two cups, one open cell each that takes the block, in one flame only and
+   * no appearing cell; at most one burns after stamping, or a new world would start with two.
+   */
+  function checkFlames(s: Story, l: StoryLayout): void {
+    const shown = (s.appearing ?? []).flatMap((a) => appearingCells(a, l) ?? []);
+    const taken = new Set(shown.map((c) => c.join(',')));
+    const zones = new AreaIndex(l.areas);
+    (s.oneFlame ?? []).forEach((flame, i) => {
+      const where = `one flame ${i}`;
+      if (!isPlaceable(flame.block) || flame.block === Block.CHEST)
+        errors.push(`${where}: cannot burn block ${flame.block}`);
+      if (s.keepsakes?.some((k) => k.item === flame.block))
+        errors.push(`${where}: its block is a keepsake, and what goes out is used up`);
+      if (flame.cups.length < 2) errors.push(`${where}: needs two cups or more`);
+      for (const cup of flame.cups) {
+        const cells = markerCells(cup, l);
+        if (cells.length !== 1) {
+          errors.push(`${where}: "${cup}" is no marker of one cell`);
+          continue;
+        }
+        const [cell] = cells;
+        if (!zones.isOpen(...cell, flame.block))
+          errors.push(`${where}: "${cup}" is no open cell for its block`);
+        if (taken.has(cell.join(','))) errors.push(`${where}: the cell of "${cup}" is taken`);
+        taken.add(cell.join(','));
+      }
+      const lit = cupCells(flame, l).filter((c) => overlayBlockAt(l, ...c) === flame.block);
+      if (lit.length > 1) errors.push(`${where}: more than one burns in a new world`);
+    });
   }
 
   /**

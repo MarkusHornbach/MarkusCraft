@@ -2880,6 +2880,7 @@ export class Game {
       ...(story.campfires === false ? { campfires: false } : {}),
       ...(story.appearing ? { appearing: story.appearing } : {}),
       ...(story.feeds ? { feeds: story.feeds } : {}),
+      ...(story.oneFlame ? { oneFlame: story.oneFlame } : {}),
       ...(story.levers ? { levers: story.levers } : {}),
       ...(story.locks ? { locks: story.locks } : {}),
       ...(story.handLamps ? { handLamps: story.handLamps } : {}),
