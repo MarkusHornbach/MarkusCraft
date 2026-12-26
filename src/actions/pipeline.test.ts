@@ -58,6 +58,8 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   'src/game/lab.ts': 2,
   // Story 3 H4: the players of the midnight's measuring.
   'src/testing/homeRun.ts': 1,
+  // Story 3 A6: the iron sword forged behind the gallery.
+  'src/testing/hallRun.ts': 1,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
@@ -80,6 +82,8 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/homeStage.ts': 1,
   // Story 3 A5: the points of the rehearsal's one task (task table data).
   'src/testing/nextHalf.ts': 1,
+  // Story 3 A6: the points of the measuring hall's one task (task table data).
+  'src/testing/plainHall.ts': 1,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */
@@ -134,6 +138,11 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/scenarios/resolve.ts': 1,
   // Story 3 H4: the players of the midnight's measuring.
   'src/testing/homeStage.ts': 1,
+  // Story 3 A6: the health its players start with; their stock and its means (readouts, no records).
+  'src/testing/hallRun.ts': 2,
+  'src/testing/hallBody.ts': 1,
+  'src/testing/hallPair.ts': 1,
+  'src/testing/hallTables.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -228,6 +237,8 @@ const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   'src/scenarios/resolve.ts': 1,
   // Test helper: a player who has rested at its home already.
   'src/testing/homeStage.ts': 1,
+  // Story 3 A6: the hall's players have rested at its fire.
+  'src/testing/hallRun.ts': 1,
 };
 
 describe('single pipeline for the respawn point (Camp 1b)', () => {
@@ -262,13 +273,14 @@ describe('single pipeline for creature damage (Phase 9 part D)', () => {
     // The screen alone (`Game.creatureStrike`, which `CreatureShell` calls per strike) and
     // the bot; in rooms 9D2's `HostCreatures` (strikes on every member).
     // Balance 1: the duel simulator (`src/combat/duel.ts`) owns its sim like the bot;
-    // Story 3 H4: so does the midnight's (`src/testing/homeStage.ts`).
+    // Story 3 H4: so does the midnight's (`src/testing/homeStage.ts`); A6: the hall's.
     const allowed = new Set([
       'src/game/Game.ts',
       'src/bot/Bot.ts',
       'src/net/hostCreatures.ts',
       'src/combat/duel.ts',
       'src/testing/homeStage.ts',
+      'src/testing/hallRun.ts',
     ]);
     expect(Object.keys(found).filter((file) => !allowed.has(file))).toEqual([]);
     expect(found['src/game/Game.ts']).toBe(1);

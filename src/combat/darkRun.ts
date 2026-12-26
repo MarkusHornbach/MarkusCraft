@@ -212,6 +212,8 @@ export interface DarkReadout {
   runs: number;
   medianDark: number;
   medianLost: number;
+  /** Story 3 A6: to compare with a hall played in one piece. */
+  meanLost: number;
   p90Lost: number;
   maxLost: number;
   minLost: number;
@@ -243,6 +245,7 @@ function readoutOf(results: readonly DarkResult[]): DarkReadout {
       0.5,
     ),
     medianLost: quantile(lost, 0.5),
+    meanLost: lost.reduce((n, l) => n + l, 0) / runs,
     p90Lost: quantile(lost, 0.9),
     maxLost: lost[lost.length - 1],
     minLost: lost[0],
