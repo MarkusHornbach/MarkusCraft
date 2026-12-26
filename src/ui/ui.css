@@ -3188,6 +3188,7 @@ button.tasks-page[hidden] {
 
 /* Over the running game like the chest screen; a click on the backdrop closes it. */
 .sign-screen,
+.road-screen,
 .guide-screen,
 .trash-screen,
 .split-screen {
@@ -3200,6 +3201,7 @@ button.tasks-page[hidden] {
 }
 
 .sign-screen.hidden,
+.road-screen.hidden,
 .guide-screen.hidden,
 .trash-screen.hidden,
 .split-screen.hidden {
@@ -3208,6 +3210,7 @@ button.tasks-page[hidden] {
 
 /* A pale board with a dark wooden rim, wide enough for 48 characters a line. */
 .sign-panel,
+.road-panel,
 .guide-panel,
 .trash-panel,
 .split-panel {
@@ -3249,11 +3252,13 @@ button.tasks-page[hidden] {
 }
 
 .sign-close,
+.road-close,
 .guide-close {
   align-self: flex-end;
 }
 
-.sign-buttons {
+.sign-buttons,
+.road-buttons {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -3315,6 +3320,7 @@ button.tasks-page[hidden] {
 /* Phones: title, eight lines and "Close" fit 360 px without scrolling (AC3.3). */
 @media (max-height: 480px) {
   .sign-panel,
+  .road-panel,
   .guide-panel,
   .trash-panel,
   .split-panel {
@@ -3336,6 +3342,7 @@ button.tasks-page[hidden] {
   }
 
   .sign-close,
+  .road-close,
   .sign-turn,
   .road-stop,
   .road-sleep,
@@ -3346,6 +3353,7 @@ button.tasks-page[hidden] {
   }
 
   .touch-mode .sign-close,
+  .touch-mode .road-close,
   .touch-mode .sign-turn,
   .touch-mode .road-stop,
   .touch-mode .road-sleep,

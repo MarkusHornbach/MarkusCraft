@@ -77,6 +77,16 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 | 8   | note       | A guest that died in the dark told the host it was awake.                                  | A death ends the dark without a word to the room; the waking tells it.                                                                                          |
 | 9   | note       | This report was missing.                                                                   | It was held back for the review.                                                                                                                                |
 
+## The tests of this session
+
+`npm run affected` on the reviewed state: 34 slow and solo unit files green, 29 of 35 browser tests green. The other 6 (`e2e/german.spec.ts`, the walks `trial` and `story3`) failed for one real reason: the new
+panel carried the sign panel's classes, so `.sign-close` meant two buttons. It has classes of its own now (`road-*`). Those 6, `e2e/fireRoad.spec.ts`, `e2e/mpFireRoad.spec.ts` and `e2e/signs.spec.ts` ran again:
+green, the pictures unchanged. The gate runs the final state.
+
+## The nightly at the start
+
+The issue "Nightly status" named an older commit, so the nightly was dispatched on `main` (`9a45b48`, run 51957774622). Its result stands in the pull request. The one before it (`6967ca7`) was green.
+
 ## Known issues
 
 None.

@@ -44,7 +44,7 @@ export class RoadPanel {
     parent: HTMLElement,
     private readonly options: RoadPanelOptions,
   ) {
-    this.element = element('div', 'sign-screen road-screen hidden');
+    this.element = element('div', 'road-screen hidden');
     // As on the sign panel: the press that opened it must not choose what lies under the finger.
     for (const type of ['pointerdown', 'keydown', 'padpress']) {
       this.element.addEventListener(
@@ -67,15 +67,15 @@ export class RoadPanel {
       },
       true,
     );
-    const panel = element('div', 'sign-panel road-panel');
+    const panel = element('div', 'road-panel');
     panel.setAttribute('role', 'dialog');
     this.list = element('div', 'road-stops');
     this.sleep = button('menu-button road-sleep', t(SLEEP));
     onActivate(this.sleep, () => options.onSleep());
-    const close = button('menu-button sign-close road-close', t(CLOSE));
+    const close = button('menu-button road-close', t(CLOSE));
     close.dataset.padBack = '';
     onActivate(close, () => options.onClose());
-    const buttons = element('div', 'sign-buttons');
+    const buttons = element('div', 'road-buttons');
     buttons.append(this.sleep, close);
     panel.append(element('h2', 'road-title', t(TITLE)), this.list, buttons);
     this.element.appendChild(panel);
