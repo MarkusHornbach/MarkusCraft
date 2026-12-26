@@ -452,3 +452,18 @@ Until the page has opened (or there is none), the world is stored as one of the 
 (terrain and camps are cached per id), so what needs today's `story-3` has a test file of its own.
 
 Tests: `src/story/goesOn.test.ts`, `src/story/goesOnBack.test.ts`, `src/story/check.test.ts`, `src/save/storySave.test.ts`, `e2e/storyGoesOn.spec.ts`.
+
+## A plain hall that measures the rows (A6)
+
+**`npx vite-node scripts/hallRun.ts`** (`--runs 40`, `--seed 1346`, `--jobs 4`, `--only hall,gallery,crossing,pair`, `--json <file>`) prints what each pair of rows costs which player from which start. It
+measures only: no rule, constant or place of the game comes from it. The numbers and what they say: `docs/story-3-a6-report.md`.
+
+- **The hall** (`src/testing/plainHall.ts`): `plainHall(first, second, variant)` builds a template from numbers (`ROWS`: runs and dark steps) and a story round it: fire room, first half, rest room, second half with one
+  flame, Dusk Door. Bare, by night, in no list and no lab. `NICHE_SHIFTS`: five places of the niches; run `i` plays variant `i % 5`. A new row is one line in `ROWS` and one in `BESIDE` (the row it shares its half with).
+- **The player** (`src/testing/hallBody.ts`): hands and feet stepped at 60 Hz through the real physics; every place, bite, meal, fire and hit goes through the session. `HALL_HABITS` (careful, hasty, runs) are
+  assumptions about people, not measurements.
+- **A run** (`src/testing/hallRun.ts`): `runHall`, `runGallery` (in with stone, a minute in the ore hall, out with iron), `runCrossing` (one stretch; `old`: in the hall of `scripts/darkRun.ts`, whose means it must meet).
+  A death goes by the story's rules; the first half starts again at the fire, the second in the rest room (the side stair is a time, not a place). After five deaths a player gives up.
+- **A pair** (`src/testing/hallPair.ts`): a careful host and a hasty guest in a real room, side by side, each waits for the other at the lights.
+- **What it found about dark areas** (also in `docs/story-kit.md`): each row needs a dark area of its own, and at most 16 hostile creatures are awake at a time.
+- Tests: `src/testing/plainHall.test.ts`, `src/testing/hallRun.slow.test.ts`.

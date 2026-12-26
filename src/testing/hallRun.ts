@@ -47,7 +47,8 @@ export const HALL_DEATHS_MAX = 5;
 /** The keepers' side stair from the fire room to the rest room, not built here: its length (blocks). */
 const STAIR_BLOCKS = 45;
 const STAIR_MS = (1000 * STAIR_BLOCKS) / WALK_SPEED;
-const TORCHES = 16;
+/** More than anybody needs in all tries: how many are used is measured. */
+const TORCHES = 64;
 
 /** Full health in the hall (level 7) and in the gallery (level 5). */
 export const HALL_HEALTH = 32;
@@ -195,7 +196,7 @@ function solo(
       onResult: (a, r) => {
         // A blow at one that is just out of reach or dying is no mistake of the plan's.
         const fine = r.ok || a.kind === 'hit' || (a.kind === 'break' && r.reason === 'early');
-        if (!fine) refused.push(`${a.kind} ${r.reason}`);
+        if (!fine) refused.push(`${JSON.stringify(a)} ${r.reason} at ${nowMs()}`);
       },
     },
     undefined,
@@ -226,11 +227,11 @@ function solo(
     steps++;
     const now = nowMs();
     session.noteTime(now);
-    session.noteStory({ feet: body.p, time: story.time, dead: body.dead });
     const at = Math.floor(body.p.x) * 1000 + Math.floor(body.p.z);
     if (at !== cell && !inLight()) count.dark++;
     cell = at;
     if (steps % CREATURE_TICK_STEPS !== 0) return;
+    session.noteStory({ feet: body.p, time: story.time, dead: body.dead });
     if (story.dark?.some((d) => d.when))
       sim.setDarkAreas(darkAreasOf(story, session.conditionContext()));
     Object.assign(point, { x: body.p.x, y: body.p.y, z: body.p.z, target: !body.dead });
@@ -255,7 +256,8 @@ function solo(
       body.move();
       tick();
     }
-    if (refused.length > 0) throw new Error(`refused: ${refused.join(', ')}`);
+    if (refused.length > 0)
+      throw new Error(`${story.id}: ${refused.length} refused, ${refused[0]}`);
     return true;
   };
   /** Lies dead for its time and wakes at the bowl. */

@@ -280,6 +280,8 @@ const TRIGGERS: readonly Trigger[] = [
 function storyOf(
   id: string,
   template: Template,
+  /** Set when the way is done. */
+  goal: string,
   more: Pick<Story, 'dark' | 'triggers' | 'oneFlame' | 'appearing' | 'chests'> & {
     readonly areas?: Story['areas'];
   },
@@ -300,7 +302,17 @@ function storyOf(
     placements: [{ id: 'hall', template, at: [0, 20, 0], rotation: 0 }],
     recipes: 'all',
     rules: KIT_DUSK.rules,
-    book: KIT_DUSK.book,
+    // Alone, or a pair that stays together: a dark area with a `when` is not lit for those far away.
+    rooms: false,
+    book: {
+      chapters: [{ id: 1000, title: { en: 'Measuring', de: 'Messung' } }],
+      tasks: [
+        {
+          ...{ id: 1000, chapter: 1000, label: { en: 'Get there', de: 'Komm an' } },
+          ...{ type: 'flag', target: 0, count: 1, xp: 10, flag: goal },
+        },
+      ],
+    },
     ...more,
     areas: [
       ...(more.areas ?? []),
@@ -454,7 +466,7 @@ function buildHall(
   );
   plan.markers.walls = { from: [0, 0, 0], to: [plan.sx - 1, 4, plan.sz - 1] };
   const marks = Object.keys(plan.markers);
-  const story = storyOf(id, plan.template(id), {
+  const story = storyOf(id, plan.template(id), 'door.passed', {
     // Four packs of six are more than are awake at a time (`HOSTILE_CAP`): the half behind sleeps.
     dark: darks.map((_, i) => ({
       ...{ id: `dark-${i + 1}`, area: `dark-${i + 1}`, count: AWAKE },
@@ -525,12 +537,16 @@ export function plainGallery(variant = 0): Gallery {
   plan.put('F', [2, z + 5]);
   plan.mark('bowl', [2, z + 5]);
   plan.mark('wake', [2, z + 4]);
+  plan.mark('end', way[way.length - 1]);
   plan.mark('dark', [0, 1], [plan.sx - 1, z + 1], 3);
   plan.markers.walls = { from: [0, 0, 0], to: [plan.sx - 1, 4, plan.sz - 1] };
-  const story = storyOf(`plain-gallery-${variant}`, plan.template('plain-gallery'), {
+  const story = storyOf(`plain-gallery-${variant}`, plan.template('plain-gallery'), 'arrived', {
     dark: [{ id: 'dark', area: 'dark', count: AWAKE }],
-    areas: [{ id: 'dark', boxes: [{ marker: 'hall.dark' }] }],
-    triggers: [],
+    areas: [
+      { id: 'dark', boxes: [{ marker: 'hall.dark' }] },
+      { id: 'end', boxes: [{ marker: 'hall.end' }] },
+    ],
+    triggers: [{ id: 'arrived', when: { inArea: 'end' }, set: ['arrived'], once: true }],
   });
   const site = siteOf(story);
   const gallery = { ...site, track: placed(site.layout, { way, lights }) };

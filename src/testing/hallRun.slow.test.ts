@@ -1,0 +1,99 @@
+// The player of the plain hall against the dark-run simulator, and a few whole runs (Story 3 A6).
+import { describe, expect, it } from 'vitest';
+import { darkReadout } from '../combat/darkRun';
+import { Item } from '../items/items';
+import { HALL_PLAYERS } from './hallBody';
+import { runHallPair } from './hallPair';
+import { type HallSpec, runCrossing, runGallery, runHall } from './hallRun';
+import { formatLines, hallLine, playUnit } from './hallTables';
+import { NICHE_SHIFTS, plainHall } from './plainHall';
+
+const SEED = 1346;
+const mean = (list: readonly number[]): number => list.reduce((n, x) => n + x, 0) / list.length;
+const START = { health: 32, food: 3, heartwood: 0 };
+
+describe('single stretches (AC6.1)', () => {
+  it.each([4, 7, 9] as const)('%i dark steps cost what the dark-run simulator says', (steps) => {
+    for (const weapon of [null, Item.STONE_SWORD, Item.IRON_SWORD]) {
+      const runs = Array.from({ length: 40 }, (_, i) =>
+        runCrossing({ steps, weapon, way: 'lit', old: true }, SEED, i),
+      );
+      expect(new Set(runs.map((r) => r.dark))).toEqual(new Set([steps]));
+      const known = darkReadout({ steps, gait: 'sprint', weapon }, SEED, 40).meanLost;
+      expect(Math.abs(mean(runs.map((r) => r.lost)) - known)).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it.each([4, 7, 9] as const)('%i dark steps cost the same in the plain hall unarmed', (steps) => {
+    const known = darkReadout({ steps, gait: 'sprint', weapon: null }, SEED, 40).meanLost;
+    const runs = Array.from({ length: 2 * NICHE_SHIFTS.length }, (_, i) =>
+      runCrossing({ steps, weapon: null, way: 'there' }, SEED, i),
+    );
+    expect(Math.abs(mean(runs.map((r) => r.lost)) - known)).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe('a whole run', () => {
+  it('goes through the door, bitten in the dark only, and leaves the light right', () => {
+    for (const player of HALL_PLAYERS) {
+      const spec: HallSpec = { rows: ['middle 2 × 9 + moss', 'aisle 3 × 6'], player, start: START };
+      const run = runHall(spec, SEED, 1);
+      expect(run.through).toBe(true);
+      expect(run.end?.health).toBeGreaterThan(0);
+      expect(run.safeBites).toBe(0);
+      // Two cups of the second half stay dark behind the one flame, and the last torch comes along.
+      expect(run.torches).toBeGreaterThan(0);
+      expect(plainHall(...spec.rows, 1).world.verifyLight()).toBe(0);
+    }
+  });
+
+  it('starts at the rest room again after a death in the second half, and gives up in the end', () => {
+    const spec: HallSpec = {
+      ...{ rows: ['aisle 4 × 4', 'aisle 4 × 4'], player: 'runs' },
+      start: { health: 16, food: 0, heartwood: 0 },
+    };
+    const run = runHall(spec, SEED, 0);
+    expect(run.deaths[0]).toBe(0);
+    expect(run.deaths[1]).toBeGreaterThan(0);
+    expect(run.rest).not.toBeNull();
+  });
+
+  it('is the same twice, whatever ran before it (AC6.3)', () => {
+    const spec: HallSpec = {
+      ...{ rows: ['aisle 3 × 6', 'middle 2 × 7'], player: 'hasty' },
+      start: { health: 16, food: 6, heartwood: 2 },
+    };
+    const first = hallLine(spec, SEED, 6);
+    expect(runHall(spec, SEED, 5)).toEqual(runHall(spec, SEED, 5));
+    runGallery('runs', { health: 28, food: 3, heartwood: 0 }, SEED, 3);
+    expect(hallLine(spec, SEED, 6)).toEqual(first);
+  });
+});
+
+it('the gallery is walked in with stone and out with iron', () => {
+  const run = runGallery('careful', { health: 28, food: 6, heartwood: 0 }, SEED, 0);
+  expect(run).toMatchObject({ arrived: true, diedOut: false });
+  expect(run.lost[0]).toBeGreaterThan(0);
+});
+
+it('a careful host and a hasty guest pass the rows of the storybook (AC6.5)', async () => {
+  for (const row of ['aisle 4 × 4', 'middle 2 × 9'] as const)
+    for (let i = 0; i < 2; i++)
+      expect(await runHallPair([row, row], START, SEED, i)).toMatchObject({
+        host: true,
+        guest: true,
+      });
+});
+
+it('the tables name every row pair, player and start they were given', async () => {
+  const lines = await playUnit(
+    { kind: 'hall', rows: ['aisle 4 × 4', 'aisle 4 × 4'], player: 'careful' },
+    SEED,
+    2,
+  );
+  expect(lines).toHaveLength(13);
+  const text = formatLines(lines);
+  expect(text).toContain('### careful: 32 health, 6 food, 2 heartwood');
+  expect(text).toContain('### careful: 26 health, 3 food');
+  expect(text).toContain('Bites in safe light: 0');
+});

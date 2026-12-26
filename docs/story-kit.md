@@ -367,6 +367,11 @@ them holds at most `DARK_GRID_MAX` (60 000) cells. What to know when building on
   between them and no place to wait: give such a stretch a side niche (from 5 deep), or it is safe.
 - **What it costs** (`npx vite-node scripts/darkRun.ts`): 4, 7, 9 dark steps at a sprint cost 3, 6, 9 health; walking one bite
   more from 7 steps on.
+- **With a sword** the cost of one run hangs on where the niche lies: 9 steps with iron cost 3 or 9 (`npx vite-node scripts/hallRun.ts`). Unarmed it is always the same; plan with that. A niche on the lamp's side of the way
+  makes a run of 4 steps free.
+- **Two ways side by side need two dark areas.** Dark that hangs together is one place for its pack: all of it waits in one of the ways, and the other is empty.
+- **At most 16 hostile creatures are awake** (`HOSTILE_CAP`), and a pack wakes within 48 blocks: a pack that does not fit stays away without a word. Give the areas of a large place a `when` (only the half the player is
+  in). But `lightAt` in a story with rooms needs a dark area without `when` round its cells; `checkStory` says so.
 - **Glass** lets the player see them and lets neither side strike.
 - A light the player sets keeps its cells free for good: leave the ground unprotected or name `open` cells for torches.
 - **Outdoors (Story 3 H3):** `night: true` (only at night), `onFoot: true` (only ground one can walk to from the edge of the box: never a roof,

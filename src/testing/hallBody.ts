@@ -49,6 +49,8 @@ const SWITCH_MS = 250;
 export const HANDLE_MS = 1000;
 /** A try that lasts longer than this has gone wrong (ms). */
 const STUCK_MS = 60_000;
+/** Longest wait for a room's answer (ms). */
+const ANSWER_MS = 1000;
 /** Where a player carries what. */
 export const SLOT = { sword: 0, food: 1, torch: 2, wood: 3 } as const;
 
@@ -84,6 +86,8 @@ export class HallBody {
   /** Lights reached, and whether to go on from there: a pair waits for each other. */
   lights = 0;
   ready: () => boolean = () => true;
+  /** Whether another takes the last torch out. */
+  led: () => boolean = () => false;
   private busyUntil = 0;
   private readonly movement: MovementWorld;
 
@@ -189,8 +193,18 @@ export class HallBody {
     this.busyUntil = this.door.nowMs() + 2 * SWITCH_MS;
   }
 
+  /** Submits, and waits for the answer where it comes through a room. */
+  private *ask(action: Parameters<BodyDoor['submit']>[0]): Plan {
+    const before = this.door.record();
+    this.door.submit(action);
+    const until = this.door.nowMs() + ANSWER_MS;
+    while (this.door.record() === before && this.door.nowMs() < until) yield* this.step();
+  }
+
   *takeTorch(cup: Cell): Plan {
     const [x, y, z] = cup;
+    while (this.led() && this.burns(cup)) yield* this.step();
+    if (!this.burns(cup)) return;
     this.door.submit({ kind: 'startBreak', x, y, z });
     for (const until = this.door.nowMs() + STUCK_MS; this.burns(cup);) {
       yield* this.step();
@@ -225,7 +239,7 @@ export class HallBody {
       const item = this.door.record().slots[slot]?.item;
       if (item === undefined) return;
       yield* this.wait(EAT_MS);
-      this.door.submit({ kind: 'eat', slot, item });
+      yield* this.ask({ kind: 'eat', slot, item });
       this.eaten++;
     }
   }
@@ -278,7 +292,7 @@ export class HallBody {
     yield* this.wait(HANDLE_MS);
     if (this.food >= STORY3_FOOD_MAX || !this.site.world.getState(x, y, z)?.slots.some(Boolean))
       return;
-    this.door.submit({ kind: 'takeAll', x, y, z });
+    yield* this.ask({ kind: 'takeAll', x, y, z });
     yield* this.eat();
   }
 }

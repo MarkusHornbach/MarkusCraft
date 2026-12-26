@@ -1,0 +1,385 @@
+// Test helper: what each pair of rows costs which player from which start, and its tables (Story 3 A6, `scripts/hallRun.ts`).
+import { darkReadout } from '../combat/darkRun';
+import { Item } from '../items/items';
+import { HALL_PLAYERS, type HallPlayerId, type Stock } from './hallBody';
+import { runHallPair } from './hallPair';
+import {
+  GALLERY_HEALTH,
+  HALL_HEALTH,
+  type HallStart,
+  runCrossing,
+  runGallery,
+  runHall,
+} from './hallRun';
+import { NICHE_SHIFTS, ROW_IDS, type RowId } from './plainHall';
+
+const start = (health: number, food: number, heartwood = 0): HallStart => ({
+  health,
+  food,
+  heartwood,
+});
+
+const HALF = HALL_HEALTH / 2;
+/** Every start of the plan: full or half health, food, with and without two heartwood. */
+export const HALL_STARTS: readonly HallStart[] = [
+  ...[6, 3, 0].map((food) => [HALL_HEALTH, food] as const),
+  ...[6, 0].map((food) => [HALF, food] as const),
+].flatMap(([health, food]) => [start(health, food), start(health, food, 2)]);
+
+/** What a night at the fire gives after a death: half of full health, or only a third. */
+const nights = (full: number): readonly number[] => [full, full / 2 + Math.floor(full / 3)];
+/** The hall after a night that gives a third; `HALL_STARTS` has the same with half. */
+export const THIRD_STARTS: readonly HallStart[] = [6, 3, 0].map((food) =>
+  start(nights(HALL_HEALTH)[1], food),
+);
+export const GALLERY_STARTS: readonly HallStart[] = [
+  ...nights(GALLERY_HEALTH).flatMap((health) => [6, 3, 0].map((food) => start(health, food))),
+  ...[6, 0].map((food) => start(GALLERY_HEALTH / 2, food)),
+];
+/** The rows of the storybook: its aisle and its middle. */
+export const PAIR_ROWS: readonly RowId[] = ['aisle 4 × 4', 'middle 2 × 9'];
+const PAIR_STARTS = [start(HALL_HEALTH, 6), start(HALL_HEALTH, 0), start(HALF, 6)];
+/** Runs of a pair for each of its lines (AC6.5). */
+export const PAIR_RUNS = 10;
+
+/** The means over the runs of one row pair, player and start. */
+export interface HallLine {
+  readonly kind: 'hall';
+  readonly rows: readonly [RowId, RowId];
+  readonly player: HallPlayerId;
+  readonly start: HallStart;
+  /** Share of the runs that got through, and of those that died on the way. */
+  readonly through: number;
+  readonly died: number;
+  readonly deaths: readonly [number, number];
+  readonly lost: readonly [number, number, number];
+  /** Of those that got there. */
+  readonly rest: Stock;
+  readonly end: Stock;
+  readonly eaten: number;
+  readonly burned: number;
+  readonly torches: number;
+  readonly seconds: number;
+  readonly safeBites: number;
+}
+
+export interface GalleryLine {
+  readonly kind: 'gallery';
+  readonly player: HallPlayerId;
+  readonly start: HallStart;
+  readonly deathsIn: number;
+  readonly arrived: number;
+  /** Share of those that arrived. */
+  readonly diedOut: number;
+  readonly inside: Stock;
+  readonly end: Stock;
+  readonly lost: readonly [number, number];
+  readonly eaten: number;
+}
+
+export interface CrossingLine {
+  readonly kind: 'crossing';
+  readonly steps: 4 | 6 | 7 | 9;
+  readonly weapon: 'none' | 'stone' | 'iron';
+  /** Mean cost by `scripts/darkRun.ts`, and of the hall's player in the same place. */
+  readonly old: number | null;
+  readonly body: number | null;
+  /** Mean cost of a row's first run in the plain hall, for each place of its niche. */
+  readonly there: readonly number[];
+}
+
+export interface PairLine {
+  readonly kind: 'pair';
+  readonly row: RowId;
+  readonly start: HallStart;
+  readonly runs: number;
+  readonly both: number;
+  readonly one: number;
+  /** Mean health lost of the careful host and the hasty guest. */
+  readonly lost: readonly [number, number];
+  readonly seconds: number;
+}
+
+export type Line = HallLine | GalleryLine | CrossingLine | PairLine;
+
+/** A piece of the measuring one process does in one go. */
+export type Unit =
+  | { readonly kind: 'hall'; readonly rows: readonly [RowId, RowId]; readonly player: HallPlayerId }
+  | { readonly kind: 'gallery'; readonly player: HallPlayerId }
+  | { readonly kind: 'crossing'; readonly weapon: CrossingLine['weapon'] }
+  | { readonly kind: 'pair'; readonly row: RowId };
+
+export const UNITS: readonly Unit[] = [
+  ...(['none', 'stone', 'iron'] as const).map((weapon) => ({ kind: 'crossing', weapon }) as const),
+  ...PAIR_ROWS.map((row) => ({ kind: 'pair', row }) as const),
+  ...HALL_PLAYERS.map((player) => ({ kind: 'gallery', player }) as const),
+  ...ROW_IDS.flatMap((a) =>
+    ROW_IDS.flatMap((b) =>
+      HALL_PLAYERS.map((player) => ({ kind: 'hall', rows: [a, b], player }) as const),
+    ),
+  ),
+];
+
+const WEAPONS = { none: null, stone: Item.STONE_SWORD, iron: Item.IRON_SWORD } as const;
+
+const meanOf = <T>(list: readonly T[], value: (t: T) => number): number =>
+  list.length === 0 ? NaN : list.reduce((n, t) => n + value(t), 0) / list.length;
+const share = <T>(list: readonly T[], is: (t: T) => boolean): number =>
+  meanOf(list, (t) => (is(t) ? 1 : 0));
+
+/** The mean of what those had who got there. */
+function stockOf(list: readonly (Stock | null)[]): Stock {
+  const there = list.filter((s) => s !== null);
+  return { health: meanOf(there, (s) => s.health), food: meanOf(there, (s) => s.food) };
+}
+
+export function hallLine(
+  spec: { rows: readonly [RowId, RowId]; player: HallPlayerId; start: HallStart },
+  seed: number,
+  runs: number,
+): HallLine {
+  const list = Array.from({ length: runs }, (_, i) => runHall(spec, seed, i));
+  return {
+    kind: 'hall',
+    ...spec,
+    through: share(list, (r) => r.through),
+    died: share(list, (r) => r.deaths[0] + r.deaths[1] > 0),
+    deaths: [meanOf(list, (r) => r.deaths[0]), meanOf(list, (r) => r.deaths[1])],
+    lost: [
+      meanOf(list, (r) => r.lost[0]),
+      meanOf(list, (r) => r.lost[1]),
+      meanOf(list, (r) => r.lost[2]),
+    ],
+    rest: stockOf(list.map((r) => r.rest)),
+    end: stockOf(list.map((r) => r.end)),
+    eaten: meanOf(list, (r) => r.eaten),
+    burned: meanOf(list, (r) => r.burned),
+    torches: meanOf(list, (r) => r.torches),
+    seconds: meanOf(list, (r) => r.seconds),
+    safeBites: list.reduce((n, r) => n + r.safeBites, 0),
+  };
+}
+
+export function galleryLine(
+  player: HallPlayerId,
+  from: HallStart,
+  seed: number,
+  runs: number,
+): GalleryLine {
+  const list = Array.from({ length: runs }, (_, i) => runGallery(player, from, seed, i));
+  const there = list.filter((r) => r.arrived);
+  return {
+    ...{ kind: 'gallery', player, start: from },
+    deathsIn: meanOf(list, (r) => r.deathsIn),
+    arrived: share(list, (r) => r.arrived),
+    diedOut: share(there, (r) => r.diedOut),
+    inside: stockOf(list.map((r) => r.inside)),
+    end: stockOf(list.map((r) => r.end)),
+    lost: [meanOf(list, (r) => r.lost[0]), meanOf(there, (r) => r.lost[1])],
+    eaten: meanOf(list, (r) => r.eaten),
+  };
+}
+
+function crossingLine(
+  steps: CrossingLine['steps'],
+  name: CrossingLine['weapon'],
+  seed: number,
+  runs: number,
+): CrossingLine {
+  const weapon = WEAPONS[name];
+  const cost = (way: 'there' | 'lit', from: number, by: number, old?: true): number => {
+    const list = Array.from({ length: Math.ceil(runs / by) }, (_, i) => from + i * by);
+    return meanOf(list, (i) => runCrossing({ steps, weapon, way, old }, seed, i).lost);
+  };
+  const known = steps !== 6;
+  return {
+    ...{ kind: 'crossing', steps, weapon: name },
+    old: known ? darkReadout({ steps, gait: 'sprint', weapon }, seed, runs).meanLost : null,
+    body: known ? cost('lit', 0, 1, true) : null,
+    there: NICHE_SHIFTS.map((_, v) => cost('there', v, NICHE_SHIFTS.length)),
+  };
+}
+
+async function pairLine(
+  row: RowId,
+  from: HallStart,
+  seed: number,
+  runs: number,
+): Promise<PairLine> {
+  const list = [];
+  for (let i = 0; i < runs; i++) list.push(await runHallPair([row, row], from, seed, i));
+  return {
+    ...{ kind: 'pair', row, start: from, runs },
+    both: share(list, (r) => r.host && r.guest),
+    one: share(list, (r) => r.host !== r.guest),
+    lost: [meanOf(list, (r) => r.lost[0]), meanOf(list, (r) => r.lost[1])],
+    seconds: meanOf(list, (r) => r.seconds),
+  };
+}
+
+export async function playUnit(unit: Unit, seed: number, runs: number): Promise<Line[]> {
+  switch (unit.kind) {
+    case 'hall': {
+      const [a, b] = unit.rows;
+      const starts = a === b ? [...HALL_STARTS, ...THIRD_STARTS] : HALL_STARTS;
+      const { rows, player } = unit;
+      return starts.map((s) => hallLine({ rows, player, start: s }, seed, runs));
+    }
+    case 'gallery':
+      return GALLERY_STARTS.map((s) => galleryLine(unit.player, s, seed, runs));
+    case 'crossing':
+      return ([4, 6, 7, 9] as const).map((n) => crossingLine(n, unit.weapon, seed, runs));
+    case 'pair': {
+      const lines: PairLine[] = [];
+      for (const s of PAIR_STARTS)
+        lines.push(await pairLine(unit.row, s, seed, Math.min(runs, PAIR_RUNS)));
+      return lines;
+    }
+  }
+}
+
+const num = (n: number | null, digits = 1): string =>
+  n === null || Number.isNaN(n) ? '–' : n.toFixed(digits);
+const percent = (n: number): string => (Number.isNaN(n) ? '–' : `${Math.round(100 * n)} %`);
+const stock = (s: Stock): string => `${num(s.health)} / ${num(s.food)}`;
+const startName = (s: HallStart): string =>
+  `${s.health} health, ${s.food} food${s.heartwood > 0 ? `, ${s.heartwood} heartwood` : ''}`;
+
+function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
+  const line = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
+  return [line(head), line(head.map((_, i) => (i === 0 ? '---' : '---:'))), ...rows.map(line)].join(
+    '\n',
+  );
+}
+
+const of = <K extends Line['kind']>(
+  lines: readonly Line[],
+  kind: K,
+): Extract<Line, { kind: K }>[] =>
+  lines.filter((l): l is Extract<Line, { kind: K }> => l.kind === kind);
+
+const sameStart = (a: HallStart, b: HallStart): boolean =>
+  a.health === b.health && a.food === b.food && a.heartwood === b.heartwood;
+
+/** One table a player: every row pair against every start, deaths until through. */
+function overview(lines: readonly HallLine[], player: HallPlayerId): string {
+  const rows = ROW_IDS.flatMap((a) =>
+    ROW_IDS.map((b) => {
+      const mine = lines.filter((l) => l.player === player && l.rows[0] === a && l.rows[1] === b);
+      const cells = HALL_STARTS.map((s) => {
+        const l = mine.find((x) => sameStart(x.start, s));
+        if (!l) return '–';
+        const deaths = num(l.deaths[0] + l.deaths[1]);
+        return l.through < 1 ? `${deaths} (${percent(l.through)})` : deaths;
+      });
+      return [a, b, ...cells];
+    }),
+  );
+  const heads = HALL_STARTS.map(
+    (s) => `${s.health} h, ${s.food} f${s.heartwood > 0 ? `, ${s.heartwood} hw` : ''}`,
+  );
+  return table(['First half', 'Second half', ...heads], rows);
+}
+
+const HALL_HEAD = [
+  ...['First half', 'Second half', 'Through', 'Deaths, half 1', 'half 2', 'Lost, half 1', 'half 2'],
+  ...['door', 'Rest room: health / food', 'End: health / food', 'Eaten', 'Heartwood', 'Torches'],
+  'Seconds',
+];
+
+function details(lines: readonly HallLine[]): string {
+  return table(
+    HALL_HEAD,
+    lines.map((l) => [
+      ...l.rows,
+      percent(l.through),
+      ...l.deaths.map((n) => num(n)),
+      ...l.lost.map((n) => num(n)),
+      ...[stock(l.rest), stock(l.end), num(l.eaten), num(l.burned), num(l.torches)],
+      num(l.seconds, 0),
+    ]),
+  );
+}
+
+/** The tables of a whole measuring; the lines may come in any order. */
+export function formatLines(all: readonly Line[]): string {
+  const out: string[] = [];
+  const hall = of(all, 'hall');
+  const order = (l: HallLine): number =>
+    ROW_IDS.indexOf(l.rows[0]) * ROW_IDS.length + ROW_IDS.indexOf(l.rows[1]);
+  hall.sort((a, b) => order(a) - order(b));
+  const crossings = of(all, 'crossing').sort((a, b) => a.steps - b.steps);
+  if (crossings.length > 0)
+    out.push(
+      '## Single runs, mean health lost',
+      table(
+        ['Dark steps', 'Weapon', 'darkRun', 'Same place', 'Hall, by the niche', 'Hall, mean'],
+        crossings.map((l) => [
+          ...[String(l.steps), l.weapon, num(l.old, 2), num(l.body, 2)],
+          ...[
+            l.there.map((n) => num(n)).join(' '),
+            num(
+              meanOf(l.there, (n) => n),
+              2,
+            ),
+          ],
+        ]),
+      ),
+    );
+  for (const player of HALL_PLAYERS)
+    if (hall.some((l) => l.player === player))
+      out.push(`## ${player}: deaths until through`, overview(hall, player));
+  for (const player of HALL_PLAYERS)
+    for (const s of [...HALL_STARTS, ...THIRD_STARTS]) {
+      const lines = hall.filter((l) => l.player === player && sameStart(l.start, s));
+      if (lines.length > 0) out.push(`### ${player}: ${startName(s)}`, details(lines));
+    }
+  const gallery = of(all, 'gallery');
+  if (gallery.length > 0)
+    out.push(
+      '## The gallery: in with stone, out with iron',
+      table(
+        [
+          ...['Player', 'Start', 'Deaths on the way in', 'Got in', 'Died on the way out'],
+          ...['Lost in', 'out', 'Inside: health / food', 'End: health / food', 'Eaten'],
+        ],
+        HALL_PLAYERS.flatMap((player) =>
+          gallery
+            .filter((l) => l.player === player)
+            .map((l) => [
+              ...[player, startName(l.start), num(l.deathsIn), percent(l.arrived)],
+              ...[percent(l.diedOut), num(l.lost[0]), num(l.lost[1]), stock(l.inside)],
+              ...[stock(l.end), num(l.eaten)],
+            ]),
+        ),
+      ),
+    );
+  const pairs = of(all, 'pair');
+  if (pairs.length > 0)
+    out.push(
+      '## A pair, careful with hasty',
+      table(
+        [
+          'Row in both halves',
+          'Start',
+          'Runs',
+          'Both through',
+          'One',
+          'Lost: careful',
+          'hasty',
+          's',
+        ],
+        PAIR_ROWS.flatMap((row) =>
+          pairs
+            .filter((l) => l.row === row)
+            .map((l) => [
+              ...[row, startName(l.start), String(l.runs), percent(l.both), percent(l.one)],
+              ...[num(l.lost[0]), num(l.lost[1]), num(l.seconds, 0)],
+            ]),
+        ),
+      ),
+    );
+  const safe = hall.reduce((n, l) => n + l.safeBites, 0);
+  out.push(`Bites in safe light: ${safe}`);
+  return out.join('\n\n');
+}
