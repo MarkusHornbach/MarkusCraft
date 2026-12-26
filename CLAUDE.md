@@ -291,7 +291,7 @@ renumbered criteria in older docs: "Reading older docs" there.
 - Story 2: the length target (P1).
 - Storage 1: built; the Pi side is open.
 - Story 3: the first half is built and on the menu; the owner plays it. Second half: `docs/story-3-half-2-plan.md`,
-  part A (technology, chain A1 to A6) is next; part B is a draft, never build it from there. No spoiler rule.
+  part A (technology, chain A1 to A6) is being built; part B is a draft, never build it from there. No spoiler rule.
 
 At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL
 numbers are never evidence.

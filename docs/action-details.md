@@ -32,3 +32,11 @@ form follows the chest's cell rules and a world's food limit (`limits.food`: wha
 carried moves, `food` if nothing), and counts for "store" tasks like `chestMove`. The older
 actions are unchanged. Pure rules: `roomForSome`, `moveSome` (`src/items/inventory.ts`);
 tests: `src/actions/splitStack.test.ts`, `src/net/splitNet.test.ts`.
+
+## Leaf decay after a log (Camp 1a)
+
+An accepted `break` of a log (both modes) appends the generated leaves it
+held after those cells (`addDecay`, `src/world/CLAUDE.md`): no drops, no notice, no progress
+event (`eventsOf` reads the broken block only), one `blocks` message in a room.
+`ActionContext.keepLeaf` (placed leaves, story placements) is built only by the sessions,
+like `protectedAt`.

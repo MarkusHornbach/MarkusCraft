@@ -37,7 +37,7 @@ value only in `src/actions/`, the save format and once in `Game.ts` (`getState`)
 ## Actions and reasons
 
 `break`, `place`, `selectSlot`, `startBreak`, `moveStack`, `discard`, `setBarSlot`
-(Creative only), `craft { recipe }` (Gathering only), `track { task }` (Adventure only,
+(Creative), `craft { recipe }` (Gathering only), `track { task }` (Adventure only,
 Polish 2), `hurt` (Adventure, Phase 9 part B: `src/health/CLAUDE.md`), `hit` and `eat` (Phase 9 part C,
 reasons `gone`, `healthy`: `src/hunting/CLAUDE.md`), `read` (Kit 1c, a sign:
 `src/story/templates/CLAUDE.md`), `hint { task }` (Guide 1a: opens the next hint level of a story task; refused `invalid`, `locked`, `done`; the story runner writes the `guide.` flag, locally and in a room's host), and the chest actions (below). A refusal carries a short reason
@@ -46,12 +46,8 @@ reasons `gone`, `healthy`: `src/hunting/CLAUDE.md`), `read` (Kit 1c, a sign:
 `src/story/templates/CLAUDE.md`) that the UI maps to a text (`rate`, a
 room's limit for guests, has none); `ActionResult.notices` is a list of `{ item, count }`, not of strings.
 A `break` may return two block changes: the broken cell, then the cell above it if a
-block that needs support stands there (the support rule: `src/world/CLAUDE.md`). **Leaf
-decay (Camp 1a):** an accepted `break` of a log (both modes) appends the generated leaves it
-held after those cells (`addDecay`, `src/world/CLAUDE.md`): no drops, no notice, no progress
-event (`eventsOf` reads the broken block only), one `blocks` message in a room.
-`ActionContext.keepLeaf` (placed leaves, story placements) is built only by the sessions,
-like `protectedAt`. Break
+block that needs support stands there (the support rule: `src/world/CLAUDE.md`). Leaf decay
+after a log (Camp 1a): `docs/action-details.md`. Break
 time 0: `Game` submits `break` in the step in which the `startBreak` was accepted.
 
 ## Chests (Phase 8 part B3a)
@@ -59,7 +55,7 @@ time 0: `Game` submits `break` in the step in which the `startBreak` was accepte
 `chestMove`, `quickMove`, `takeAll`, `openChest`, `closeChest`, block states in a result, breaking a chest:
 `docs/action-details.md`. `item` is the item the screen showed: another item or an empty slot answers
 `missing`. Every accepted move stores the chest explicitly. `moveSome`, `chestMoveSome`, `discardSome`
-(Language 1a: a chosen number of items; never swap): the same file.
+(Language 1a: a number of items): the same file.
 
 ## Progress (Phase 8 part A)
 
@@ -75,7 +71,7 @@ follow it); `LocalSession` and a room's host run the story through `StoryRunner`
 accepted actions and in `noteStory`, report `onFlags`; the lab's flag door:
 `src/story/CLAUDE.md`.
 
-The tracked task (Polish 2, `track`): `docs/architecture.md`, "The tracked task".
+`track` (Polish 2): `docs/architecture.md`, "The tracked task".
 
 ## Game modes
 
@@ -92,8 +88,8 @@ The action clock is the simulation time (`simSteps × 1000 / 60`), so notices an
 times are deterministic in test mode. In a room it is the host's clock instead
 (`src/net/CLAUDE.md`, "Gathering together"). Tools, gating and recipes:
 `src/items/CLAUDE.md`. `rest` (Camp 1b; `reach`, `invalid`, `locked`): `docs/camp-details.md`.
-`pull` (Story 3 H5, a lever; `reach`, `gone`), the reason `keepsake` (nothing may destroy a story's keepsake; a new
+`pull` (Story 3 H5, a lever; `reach`, `gone`), `use` (A1, a lock; the same; `docs/story-3-details.md`, "Locks"), the reason `keepsake` (nothing may destroy a story's keepsake; a new
 action kind needs a row in `handLamps.test.ts`) and hand lamps: `docs/story-3-details.md`, "Tools 1".
 
-Before changing actions read the "Decisions and deviations" of `docs/phase-3a-report.md`;
+Before changing actions read "Decisions and deviations" of `docs/phase-3a-report.md`;
 for the break rules `docs/phase-3b-report.md` and `docs/phase-3c-report.md`.

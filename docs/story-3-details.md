@@ -315,3 +315,28 @@ Agents who knew nothing played the first half by pictures (`scripts/playerEyes.m
 - **Steps of planks lead out of the Old Cut** (`STEPS`, `oldCut.ts`), and the natural ditch at the foot of the back wall, in protected ground, is filled (`wallFoot.ts`).
 - **The refusing fire names a place** (`result.dark`, `DarkSpot`): of the dark places within `SLEEP_DARK_STEPS` the one nearest to `SLEEP_TORCH_STEPS` (8) from the fire, as one of eight sides and whole steps. The code `sleep.dark.<side>.<steps>.<sides>[.up|.down]` (`tells.ts`) carries it to a guest; the words are
   `SleepRules.says.darkAt` (with the number of the eight sides that have such a place), else `.dark` (just after loading, while the ground is not known yet). Naming the nearest place instead wasted torches beside the fire (eleven and no sleep; now seven, `night.test.ts`). A guest's screen also learns `day`.
+
+## Locks: the key's door, and doors that say why they are shut (A1)
+
+The first package of the second half's technology (`docs/story-3-half-2-plan.md`). `story-3` uses none of it.
+
+**The pin.** `src/story/story3/pin.test.ts` holds a checksum of every field of `story-3` and of the trial (`src/testing/storyPin.ts`: texts, rules, functions by what they say, every block of every placed
+template). It names the field that changed. **A package of part A never updates it**; part B will.
+
+**`Story.locks`** (`src/story/locks.ts`): `{ id, at, item?, sets?, when?, answers }`. `at` is a marker, all its cells answer. The place input sends the action `use { x, y, z }`, once a press.
+
+- **A cell can be used only while it shows the template's block.** So an appearing block in it (a grille) covers the lock, and a door that opened (air) answers no more. Refused `gone`, as is a lock that
+  was opened: opened means that all of its `sets` are set.
+- **With the key** in the hand or the bag, while `when` holds for the one who uses it: one piece is used up and `sets` are set for good, for everybody (`StoryRunner.unlock`, a flag step like a feed's).
+  Creative uses nothing up.
+- **Else it answers:** nothing changes, and the first answer whose `if` holds is told to that player alone, at every use, on the notice line. The code is `lock.<id>.<number>` (`tells.ts`); each screen
+  takes the words from its own story, so the host sends no text.
+- **The only way a keepsake goes.** `losesKeepsake` (`apply.ts`) lets exactly the one piece through that `result.lock` names. A used key is in nobody's bag, so no sweep brings it back into its chest.
+- **The hint** under the crosshair ("Unlock") comes only with the key and `when`; the screen judges `when` without `blockAt`, `covered` and `pressed`: with one of those the lock works, the hint stays away.
+- **Block 36 `KEYHOLE`** (tile 41): solid, not breakable, no item. A lock may use any other block that can be aimed at and has no use of its own.
+- **`checkStory`:** a known marker in a protected area, no open cell, one lock a cell, an id that fits the code; `item` with at least one flag that nothing else changes; the last answer without `if`; at
+  most `STORY_LOCKS_MAX` locks and `STORY_LOCK_ANSWERS_MAX` answers. A key that is no keepsake is a warning.
+- **The story bot** opens a lock for a flag: it makes the rule of what covers the cell false, then `when`, fetches the key and uses it.
+
+**Test story `kit-lock`** (the only test story with a closed ground): markers `yard.*`, camp `warden`, flags `door.open`, `room.seen`. Lab: `story-lock`. Tests: `src/story/locks.test.ts`,
+`src/actions/lock.test.ts`, `src/net/lockNet.test.ts`, `src/bot/lock.test.ts`, `e2e/storyLock.spec.ts`; helpers `toolCell(name, KIT_LOCK)`, `toolsRig({ story: KIT_LOCK })`.
