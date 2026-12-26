@@ -8,6 +8,7 @@ import { signCell } from '../src/story/signs';
 import { HOME_HAUNTED } from '../src/story/story3/night';
 import { STORY_3 } from '../src/story/story3/story3';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
+import { KIT_ROAD } from '../src/story/testStories';
 import { Block } from '../src/world/blocks';
 import { expect } from './fixtures';
 import {
@@ -295,6 +296,18 @@ export async function walkStory2(page: Page, lang: Speech, touch: boolean, visit
   await openStory(page, 'story2-a', lang, touch);
   await openBag(page, touch);
   await walkTasks(page, 'story 2', visit);
+}
+
+/** The fire road (Story 3 A4): the list a bowl opens by night, with four bowls and "Sleep". */
+export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: Visit) {
+  await openStory(page, 'story-travel', lang, touch);
+  const fire = layoutOf(KIT_ROAD).markers.get('yard.fire');
+  if (!fire) throw new Error('no bowl');
+  const [x, y, z] = fire.from;
+  await page.waitForFunction(() => window.__mc.getState().player.onGround);
+  expect(await submit(page, { kind: 'rest', x, y, z, bind: true })).toBe(true);
+  await page.locator('.road-sleep').waitFor({ state: 'visible' });
+  await visit('fire road');
 }
 
 /** Story 3, the evening of its last chapter: Lowfire's slate with its newest word, then the quest book. */

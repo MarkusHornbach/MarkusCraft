@@ -66,6 +66,7 @@ import { glyphSheet } from '../ui/padGlyphs';
 import { figureSheet } from '../ui/figureIcons';
 import { type ChestHintInput, Hud, type UseVerb } from '../ui/Hud';
 import { ChestScreen } from '../ui/ChestScreen';
+import { ROAD_REFUSALS, RoadPanel } from '../ui/RoadPanel';
 import { SignPanel } from '../ui/SignPanel';
 import { GuidePanel } from '../ui/GuidePanel';
 import { SplitPicker } from '../ui/SplitPicker';
@@ -156,6 +157,8 @@ import {
   TARGET_FRAME_RANGE,
   HURT_FLASH_MS,
   REST_FADE_MS,
+  ROAD_CHUNK_BUDGET_MS,
+  ROAD_FADE_MS,
   HOTBAR_SLOTS,
   LOOK_RADIANS_PER_PIXEL,
   MAX_STEPS_PER_FRAME,
@@ -219,6 +222,7 @@ import { layersOf } from '../story/mapLayers';
 import { layoutOf } from '../story/baseLayout';
 import { type StoryFeed, feedCells } from '../story/feeds';
 import { type LockUse, lockUseAt } from '../story/locks';
+import { type RoadList, type RoadReader, roadList } from '../story/fireRoad';
 import { NO_AREAS, NO_FLAGS, STORY_GENERATOR, evalCondition } from '../story/conditions';
 import { type StoryDevView, storyDevView } from '../story/devView';
 import { blockLookup } from '../story/blockLookup';
@@ -241,6 +245,7 @@ import { ringOf, speciesById } from '../creatures/species';
 import { MapTab } from '../ui/MapTab';
 import { Radar, type RadarPlayer } from './Radar';
 import { type CreaturePick, type CreatureRoom, CreatureShell } from './CreatureShell';
+import { Journey, type JourneyReport } from './journey';
 import { meleeOf } from '../hunting/attack';
 import { EatTimer } from '../hunting/eatTimer';
 import { creatureAim, pickMarginOf } from '../hunting/pick';
@@ -645,6 +650,13 @@ export class Game {
   } | null = null;
   /** Trial 1f: the last notice of the story while a sign covered the notice line. */
   private signSay: Shown | null = null;
+  /** Story 3 A4: the fire road's list, and the bowl it was opened at. */
+  private readonly roadPanel: RoadPanel;
+  private roadOpen: { x: number; y: number; z: number; list: RoadList; night: boolean } | null =
+    null;
+  /** The dark of a journey: no input and no harm until the picture returns. */
+  private journey: Journey | null = null;
+  private lastJourney: JourneyReport | null = null;
   private readonly guidePanel: GuidePanel;
   private readonly trashConfirm: TrashConfirm;
   /** Guide 1a: the slot the bin's question is about, as the screen showed it. */
@@ -1024,6 +1036,11 @@ export class Game {
       nowMs: () => this.nowMs(),
     });
     this.signPanel = new SignPanel(this.root, { onClose: () => this.closeSign() });
+    this.roadPanel = new RoadPanel(this.root, {
+      onTravel: (to) => this.chooseStop(to),
+      onSleep: () => this.sleepAtBowl(),
+      onClose: () => this.closeRoad(),
+    });
     this.guidePanel = new GuidePanel(this.root, { onClose: () => this.closeGuide() });
     this.trashConfirm = new TrashConfirm(this.root, {
       onConfirm: () => this.confirmTrash(),
@@ -1071,6 +1088,8 @@ export class Game {
     // E opens and closes the inventory, Esc closes it. Not while a text field is typed in.
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.target instanceof HTMLInputElement) return;
+      // The dark of a journey takes no key but the pause of a controller without pointer lock.
+      if (this.journey && e.code !== 'Escape') return;
       if (this.bench) {
         // A run takes no keys but the one that cancels it.
         if (e.code === 'Escape') this.interruptBench('cancel');
@@ -1094,6 +1113,8 @@ export class Game {
       } else if (this.signOpen) {
         // Kit 1c: Esc (and E, as on the chest screen) closes the sign panel.
         if (e.code === 'Escape' || e.code === 'KeyE') this.closeSign();
+      } else if (this.roadOpen) {
+        if (e.code === 'Escape' || e.code === 'KeyE') this.closeRoad();
       } else if (e.code === 'KeyE') {
         if (this.chestOpen) this.closeChest();
         else if (this.inventoryOpen) this.closeInventory();
@@ -1483,6 +1504,8 @@ export class Game {
     this.hideChest();
     this.signSay = null;
     this.hideSign();
+    this.hideRoad();
+    this.endJourney();
     this.slateClosed = null;
     this.hideGuide();
     this.hideTrash();
@@ -2148,6 +2171,14 @@ export class Game {
     this.renderer.setHeldLights(lights);
   }
 
+  /** The open list of the fire road for the test API: no key while it is closed. */
+  private roadState(): Pick<ReturnType<TestApi['getState']>['ui'], 'road'> {
+    if (!this.roadOpen) return {};
+    const { x, y, z, list, night } = this.roadOpen;
+    const stops = list.stops.map((stop) => stop.id);
+    return { road: { x, y, z, here: list.here.id, stops, sleep: night } };
+  }
+
   /** The preview of "Your player" for the test API: no key while it does not exist. */
   private previewState(): { preview?: { frames: number } } {
     const preview = this.playerSection?.previewState ?? null;
@@ -2185,7 +2216,7 @@ export class Game {
         flying: () => this.player.mode === 'fly',
         busy: () => this.holdingBreak(),
         held: () => this.ownHeldLevel(),
-        creatureTarget: () => this.healthShown() && !this.death,
+        creatureTarget: () => this.healthShown() && !this.death && !this.journey,
         actionClock: () => this.nowMs(),
         guests: () => this.meta?.guests ?? [],
         keepGuests: (guests) => {
@@ -2244,6 +2275,8 @@ export class Game {
     // The chest screen belongs to the session before (a room opened, joined or left).
     this.hideChest(false);
     this.hideSign();
+    this.hideRoad();
+    this.endJourney();
     this.session = session ?? this.createSession(record, vitals, story ?? undefined);
     // Another session is no hit.
     this.lastHealth = this.session.record.health;
@@ -2331,6 +2364,7 @@ export class Game {
     this.hideInventory();
     this.hideChest();
     this.hideSign();
+    this.hideRoad();
     this.hideDevTools();
     this.paused = true;
     this.closeWorld();
@@ -2959,6 +2993,8 @@ export class Game {
     const flagsBefore = this.flags;
     this.flags = flags;
     this.noteMapFlags(flagsBefore);
+    // A bowl became known, or the road ended.
+    this.refreshRoad();
     // Guide 1a: an opened hint is a flag.
     this.refreshBook();
     const say = said[said.length - 1];
@@ -3236,6 +3272,7 @@ export class Game {
     // A slot that changed under the question: nothing is thrown away.
     if (this.trashOpen && !this.trashStillHolds(this.trashOpen)) this.hideTrash();
     if (hit) this.lastHurtMs = this.nowMs();
+    if (hit) this.closeRoad();
     if (hit && this.mp.role !== 'off' && this.healthShown()) this.flashHurt();
     this.hud.setSlots(record.slots);
     this.inventoryScreen.setSlots(record.slots, record.selectedSlot);
@@ -3337,7 +3374,7 @@ export class Game {
    * while it is open; in mouse mode the mouse is set free for it.
    */
   private openInventory(): void {
-    if (!this.meta || this.paused || this.overlayOpen || this.bench) return;
+    if (!this.meta || this.paused || this.overlayOpen || this.bench || this.journey) return;
     this.inventoryOpen = true;
     this.touch?.tracker.reset();
     this.input.reset();
@@ -3452,6 +3489,7 @@ export class Game {
       this.inventoryOpen ||
       this.chestOpen !== null ||
       this.signOpen !== null ||
+      this.roadOpen !== null ||
       this.guideOpen !== null ||
       this.trashOpen !== null ||
       this.labTools.open
@@ -3463,7 +3501,7 @@ export class Game {
    * inventory. Not if something else has opened meanwhile (then the chest is closed again).
    */
   private openChestScreen(cell: { x: number; y: number; z: number }): void {
-    if (!this.meta || this.paused || this.overlayOpen || this.bench) {
+    if (!this.meta || this.paused || this.overlayOpen || this.bench || this.journey) {
       this.session.submit({ kind: 'closeChest' });
       return;
     }
@@ -3539,6 +3577,7 @@ export class Game {
    */
   private openSignPanel(cell: { x: number; y: number; z: number }, view: SignView | null): void {
     if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
+    if (this.journey) return;
     const name = tHelp(getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label);
     this.signPanel.show(
       view?.title == null ? name : tHelp(view.title),
@@ -3595,6 +3634,150 @@ export class Game {
     this.signPanel.setVisible(false);
     this.updateTouchCover();
     this.syncFocus();
+  }
+
+  // --- the fire road (Story 3 A4) --------------------------------------------------------
+
+  /** The list a use of the fire in this cell opens; null: it is used as every fire. */
+  private roadListAt({ x, y, z }: { x: number; y: number; z: number }): RoadList | null {
+    const story = this.story;
+    if (!story?.fireRoad) return null;
+    let ctx: MapContext | null = null;
+    // Far bowls lie in chunks this screen has not loaded.
+    const cache = new Map<string, Uint8Array>();
+    const read: RoadReader = {
+      holds: (rule) => evalCondition(rule, (ctx ??= this.mapContext())),
+      hasFlag: (flag) => this.flags.has(flag),
+      block: (bx, by, bz) => this.world.peekBlock(bx, by, bz, cache),
+    };
+    return roadList(story.fireRoad, layoutOf(story), read, x, y, z);
+  }
+
+  /** The session accepted a use that only binds: the list opens over the running game, as a sign. */
+  private openRoad({ x, y, z }: { x: number; y: number; z: number }): void {
+    if (!this.meta || this.paused || this.overlayOpen || this.bench) return;
+    if (this.death || this.journey) return;
+    const list = this.roadListAt({ x, y, z });
+    if (!list) return;
+    const night = isNight(this.time);
+    this.roadPanel.show(list, night);
+    this.roadOpen = { x, y, z, list, night };
+    this.touch?.tracker.reset();
+    this.input.reset();
+    this.roadPanel.setVisible(true);
+    this.hud.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+    if (this.pauseScreen && this.mode === 'mouse' && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  /** What the list shows changed under it: the flags, or day and night. */
+  private refreshRoad(): void {
+    const open = this.roadOpen;
+    if (!open) return;
+    const list = this.roadListAt(open);
+    if (!list) {
+      this.closeRoad();
+      return;
+    }
+    this.roadOpen = { ...open, list, night: isNight(this.time) };
+    this.roadPanel.show(list, this.roadOpen.night);
+  }
+
+  /** Each step: "Sleep" comes and goes with the night; out of the bowl's reach the list closes. */
+  private checkRoadOpen(): void {
+    const open = this.roadOpen;
+    if (!open) return;
+    if (!this.eyeReaches(open)) this.closeRoad();
+    else if (isNight(this.time) !== open.night) this.refreshRoad();
+  }
+
+  /** Closes the list and goes on playing (the mouse as after the sign panel). */
+  private closeRoad(): void {
+    if (!this.roadOpen) return;
+    this.hideRoad();
+    if (!this.pauseScreen || this.mode !== 'mouse' || this.padActive) return;
+    this.requestPointerLock();
+    window.setTimeout(() => this.pauseWithoutPointerLock(), POINTER_LOCK_WAIT_MS);
+  }
+
+  private hideRoad(): void {
+    if (!this.roadOpen) return;
+    this.roadOpen = null;
+    if (!this.paused) this.hud.setVisible(true);
+    this.roadPanel.setVisible(false);
+    this.updateTouchCover();
+    this.syncFocus();
+  }
+
+  private chooseStop(to: string): void {
+    const open = this.roadOpen;
+    if (!open) return;
+    this.closeRoad();
+    this.session.submit({ kind: 'travel', x: open.x, y: open.y, z: open.z, to });
+  }
+
+  private sleepAtBowl(): void {
+    const open = this.roadOpen;
+    if (!open) return;
+    this.closeRoad();
+    this.session.submit({ kind: 'rest', x: open.x, y: open.y, z: open.z });
+  }
+
+  /**
+   * The session took the player to another bowl. It stands there at once; the old picture stays
+   * while the screen darkens over it, and the new one shows when its ground is drawn.
+   */
+  private startJourney(to: { x: number; y: number; z: number }): void {
+    // A guest may have opened something while its host's answer was on the way.
+    this.closeRoad();
+    this.closeSign();
+    this.closeChest();
+    this.closeInventory();
+    this.stopCrafting();
+    this.breakActive = false;
+    this.repeatTimer = 0;
+    this.journey = new Journey(this.params.test ? Infinity : undefined);
+    this.hurtEffects.darken(ROAD_FADE_MS);
+    // A guest tells its arrival when its picture returns: until then the host shelters it.
+    this.setPlayer(to, this.mp.role !== 'guest');
+  }
+
+  /** After each frame of a journey: whether the picture returns now. */
+  private stepJourney(): void {
+    const pending = this.chunkManager.pending + this.chunkManager.relight;
+    const report = this.journey?.afterFrame(performance.now(), pending);
+    if (!report) return;
+    this.lastJourney = report;
+    this.endJourney();
+  }
+
+  /**
+   * The picture returns; also when a death or another world ends the journey. A death tells the room
+   * nothing (`tell`): the host reads a guest's jump as its waking.
+   */
+  private endJourney(tell = true): void {
+    if (!this.journey) return;
+    this.journey = null;
+    this.hurtEffects.brighten();
+    if (tell && this.mp.role === 'guest') this.mp.noteTeleport();
+  }
+
+  /** The controller on the list: B and Y close, Start closes and pauses, A chooses. */
+  private onRoadPadFrame(frame: PadFrame, elapsedMs: number): void {
+    const pressed = frame.pressed;
+    if (pressed.includes(PadButton.START)) {
+      this.closeRoad();
+      if (this.pauseScreen) this.setPaused(true);
+      return;
+    }
+    if (pressed.includes(PadButton.B) || pressed.includes(PadButton.Y)) {
+      this.closeRoad();
+      return;
+    }
+    this.focus.handle(frame, elapsedMs);
   }
 
   // --- the amount picker (Language 1a) ---------------------------------------------------
@@ -3727,6 +3910,7 @@ export class Game {
     const target = this.guideQueued;
     if (!target || !this.meta || this.paused || this.overlayOpen || this.bench || this.death)
       return;
+    if (this.journey) return;
     if (this.pauseScreen && this.screen !== 'play') return;
     if (!this.guideCalmNow()) return;
     this.guideQueued = null;
@@ -3797,14 +3981,16 @@ export class Game {
 
   /** Each step: the panel closes when the eye is out of reach of the sign. */
   private checkSignOpen(): void {
-    const c = this.signOpen;
-    if (!c) return;
+    if (this.signOpen && !this.eyeReaches(this.signOpen)) this.closeSign();
+  }
+
+  private eyeReaches(c: { x: number; y: number; z: number }): boolean {
     const p = this.player;
     const dx = c.x + 0.5 - p.x;
     const dy = c.y + 0.5 - (p.y + PLAYER_EYE_HEIGHT);
     const dz = c.z + 0.5 - p.z;
     const limit = REACH + REACH_TOLERANCE;
-    if (dx * dx + dy * dy + dz * dz > limit * limit) this.closeSign();
+    return dx * dx + dy * dy + dz * dz <= limit * limit;
   }
 
   /** The controller on the sign panel: B and Y close, Start closes and pauses, A "Close". */
@@ -3886,7 +4072,14 @@ export class Game {
     if (action.kind === 'eat' && !result.ok && result.reason === 'healthy') {
       this.notHurtUntilMs = this.nowMs() + NOTICE_MS;
     }
-    if (action.kind === 'rest') this.onRestResult(result);
+    if (action.kind === 'rest') {
+      this.onRestResult(result);
+      if (result.ok && action.bind) this.openRoad(action);
+    }
+    if (action.kind === 'travel' && !result.ok) {
+      const why = ROAD_REFUSALS[result.reason];
+      if (why) this.sayCamp(tHelp(why));
+    }
     // Food that stayed behind of an accepted action is told by the session (`food.left`).
     if (!result.ok && result.reason === 'food') this.onTell(['food.left']);
     // Balance 1a: the arena's readout counts the hits that landed.
@@ -3920,7 +4113,7 @@ export class Game {
     }
     if (!result.ok) return;
     // Story 3 A3: the session says where the journey ended; the screen moves itself, as after a death.
-    if (result.travel) this.setPlayer(result.travel);
+    if (result.travel) this.startJourney(result.travel);
     if (action.kind === 'selectSlot') this.hud.setSelected(this.selectedSlot, true);
     if (action.kind === 'break') this.breakActive = false;
     for (const notice of result.notices) this.showPickup(notice.item, notice.count);
@@ -3974,7 +4167,7 @@ export class Game {
   /** The session skipped the night (Camp 1b): the clock jumps and the screen fades. */
   private onNightSkipped(time: number): void {
     this.time = wrapTime(time);
-    this.hurtEffects.fade(REST_FADE_MS);
+    if (!this.journey) this.hurtEffects.fade(REST_FADE_MS);
     // Story 3 H4: the sleep that ended at midnight has a notice of its own.
     if (!isNight(this.time)) this.sayCamp(tHelp(TEXT_RESTED));
     this.markMetaDirty();
@@ -4211,6 +4404,7 @@ export class Game {
       this.hideInventory();
       this.hideChest();
       this.hideSign();
+      this.hideRoad();
       this.hideDevTools();
       this.touch?.tracker.reset();
       this.input.reset();
@@ -4361,7 +4555,12 @@ export class Game {
     const roomTime = this.mp.timeOfDay(this.mp.now());
     if (roomTime !== null) this.time = roomTime;
 
-    if (!this.paused && !this.overlayOpen && !this.bench && !this.death) {
+    if (this.journey) {
+      // What the mouse, a finger or the stick did in the dark turns nothing afterwards.
+      this.input.consumeLook();
+      this.input.consumeTurn();
+      this.touch?.tracker.consumeLook();
+    } else if (!this.paused && !this.overlayOpen && !this.bench && !this.death) {
       const look = this.input.consumeLook();
       this.applyLookPixels(look.dx, look.dy);
       if (this.touch) {
@@ -4393,7 +4592,8 @@ export class Game {
     this.focus.update();
     this.backGuard?.update();
 
-    if (this.chunksIdle()) {
+    if (this.journey) this.stepJourney();
+    if (this.chunksIdle() && !this.journey) {
       this.framesSinceIdle++;
       const waiters = this.idleWaiters;
       this.idleWaiters = [];
@@ -4408,8 +4608,8 @@ export class Game {
     // A performance test sets the input of this step and submits its action.
     this.bench?.runner.step();
     this.rememberPosition();
-    if (this.death) {
-      // The death overlay: no movement until the respawn.
+    if (this.death || this.journey) {
+      // The death overlay: no movement until the respawn; a journey: until the picture returns.
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.vz = 0;
@@ -4421,7 +4621,8 @@ export class Game {
     // Creatures move after the player (every third step, Phase 9 part A1).
     // Hostile creatures go for the player while health is on and it is alive (Phase 9D).
     this.creatures.setTime(this.time);
-    this.creatures.step(this.player, this.healthShown() && !this.death, this.creatureStrike);
+    const target = this.healthShown() && !this.death && !this.journey;
+    this.creatures.step(this.player, target, this.creatureStrike);
     this.stepReadout();
     if (this.lab) {
       this.labTools.noteFight({
@@ -4448,13 +4649,14 @@ export class Game {
     // The step is over: actions of this step carry its end time.
     this.simSteps++;
     this.stepHealth();
-    if (!this.death) this.repeatHeldAction();
+    if (!this.death && !this.journey) this.repeatHeldAction();
     this.continueCrafting();
     if (this.splitOpen) this.splitPicker.step(SIM_DT);
     if (this.chestOpen) this.chestScreen.tick();
     else if (this.inventoryOpen) this.inventoryScreen.tick();
     this.checkChestOpen();
     this.checkSignOpen();
+    this.checkRoadOpen();
     if (this.guideQueued) this.tryOpenQueuedGuide();
     if (this.progressShown || this.progressQueue.length > 0) this.advanceProgressNotice();
     // Pose and time of day are part of the world's record.
@@ -4856,6 +5058,10 @@ export class Game {
       if (this.nowMs() >= this.death.untilMs - 1e-6) this.respawn();
       return;
     }
+    if (this.journey) {
+      (this.session as GameSession).noteTime?.(this.nowMs());
+      return;
+    }
     const p = this.player;
     const drop = this.fallTracker.step(
       p.y,
@@ -4883,7 +5089,7 @@ export class Game {
    */
   private readonly creatureStrike = (amount: number, by?: Attacker): boolean => {
     const session = this.session;
-    if (!(session instanceof LocalSession)) return false;
+    if (!(session instanceof LocalSession) || this.journey) return false;
     const before = session.record.health;
     const died = session.damage({ cause: 'creature', amount, by });
     if (!died && session.record.health < before) this.flashHurt();
@@ -4929,6 +5135,8 @@ export class Game {
     this.flashHurt();
     if (this.chestOpen) this.closeChest();
     this.hideSign();
+    this.hideRoad();
+    this.endJourney(false);
     if (this.inventoryOpen) this.hideInventory();
     this.hideDevTools();
     this.stopCrafting();
@@ -5227,7 +5435,12 @@ export class Game {
     // Camp 1b: the place input on a campfire uses it (binds the respawn point, rests at night).
     if (this.world.getBlock(t.x, t.y, t.z) === Block.CAMPFIRE) {
       this.fireUsed = true;
-      if (!this.overlayOpen) this.session.submit({ kind: 'rest', x: t.x, y: t.y, z: t.z });
+      if (this.overlayOpen) return;
+      // Story 3 A4: a bowl of the open fire road shows where it leads; with the fuel in the hand it burns that.
+      const burns = this.campfireVerb() === 'feed' && this.gameMode === 'gathering';
+      const list = !burns && this.roadListAt(t) !== null;
+      const cell = { x: t.x, y: t.y, z: t.z };
+      this.session.submit({ kind: 'rest', ...cell, ...(list ? { bind: true as const } : {}) });
       return;
     }
     // Story 3 H5: the place input on a lever pulls it, once a press.
@@ -5286,8 +5499,9 @@ export class Game {
   }
 
   private handlePress(action: PressAction): void {
-    // The death overlay takes no input but the menu and the debug overlay.
-    if (this.death && action.type !== 'menu' && action.type !== 'toggleDebug') return;
+    // The death overlay and the dark of a journey take no input but the menu and the debug overlay.
+    const resting = this.death !== null || this.journey !== null;
+    if (resting && action.type !== 'menu' && action.type !== 'toggleDebug') return;
     switch (action.type) {
       case 'toggleFly':
         // Gathering worlds are walked and swum.
@@ -5383,6 +5597,10 @@ export class Game {
     }
     if (this.signOpen) {
       this.onSignPadFrame(frame, elapsedMs);
+      return;
+    }
+    if (this.roadOpen) {
+      this.onRoadPadFrame(frame, elapsedMs);
       return;
     }
     if (this.inventoryOpen) {
@@ -5481,6 +5699,7 @@ export class Game {
     if (this.trashOpen) return this.trashConfirm.element;
     if (this.guideOpen) return this.guidePanel.element;
     if (this.signOpen) return this.signPanel.element;
+    if (this.roadOpen) return this.roadPanel.element;
     if (this.inventoryOpen) return this.inventoryScreen.element;
     if (this.labTools.open) return this.labTools.element;
     if (!this.pauseScreen) return null;
@@ -5508,6 +5727,7 @@ export class Game {
     else if (this.trashOpen) this.closeTrash();
     else if (this.guideOpen) this.closeGuide();
     else if (this.signOpen) this.closeSign();
+    else if (this.roadOpen) this.closeRoad();
     else if (this.inventoryOpen) this.inventoryBack();
     else if (this.labTools.open) this.closeDevTools();
     else if (this.screen === 'play') {
@@ -5657,7 +5877,8 @@ export class Game {
     const start = performance.now();
     this.chunkManager.setCenter(toChunkCoord(this.player.x), toChunkCoord(this.player.z));
     // An edit earlier in this frame already spent part of the budget, perhaps all of it.
-    const left = CHUNK_BUDGET_MS - this.chunkWorkMs;
+    const dark = this.journey !== null && !this.journey.holdsPicture(start);
+    const left = (dark ? ROAD_CHUNK_BUDGET_MS : CHUNK_BUDGET_MS) - this.chunkWorkMs;
     if (left > 0) this.chunkManager.update(() => performance.now(), left);
     this.chunkWorkMs += performance.now() - start;
   }
@@ -5666,6 +5887,8 @@ export class Game {
   private draw(alpha: number): void {
     const p = this.player;
     const prev = this.previous;
+    // A journey darkens the picture of the place it left.
+    if (this.journey?.holdsPicture(performance.now())) return;
     this.updateTarget();
     this.renderer.setHighlight(this.target);
     this.updateHudStatus();
@@ -5996,18 +6219,21 @@ export class Game {
                 ? 'guide'
                 : this.signOpen
                   ? 'sign'
-                  : this.inventoryOpen
-                    ? 'inventory'
-                    : this.labTools.open
-                      ? 'devtools'
-                      : this.pauseScreen
-                        ? this.screen
-                        : 'play',
+                  : this.roadOpen
+                    ? 'road'
+                    : this.inventoryOpen
+                      ? 'inventory'
+                      : this.labTools.open
+                        ? 'devtools'
+                        : this.pauseScreen
+                          ? this.screen
+                          : 'play',
         tab: this.inventoryOpen ? this.inventoryScreen.currentTab : null,
         ...(this.chestOpen
           ? { chest: { ...this.chestOpen, viewers: this.chestScreen.viewerNames } }
           : {}),
         ...(this.signOpen ? { sign: { ...this.signOpen, ...this.signPanel.text } } : {}),
+        ...this.roadState(),
         ...(this.guideOpen ? { guide: this.guidePanel.content } : {}),
         ...(this.splitOpen?.stack
           ? { split: { ...this.splitOpen.stack, amount: this.splitPicker.amount } }
@@ -6031,6 +6257,7 @@ export class Game {
       health: this.gameMode === 'creative' ? null : record.health,
       breath: this.breath.fraction,
       dead: this.death !== null,
+      journey: this.lastJourney,
       respawn: record.respawn ? [...record.respawn] : null,
       progress: this.progressState(),
       radar: this.radarState(),
@@ -6126,7 +6353,8 @@ export class Game {
     };
   }
 
-  private setPlayer(patch: PlayerPatch): void {
+  /** `tell`: the room hears of the jump at once (a guest's journey tells it when its picture returns). */
+  private setPlayer(patch: PlayerPatch, tell = true): void {
     const p = this.player;
     if (patch.x !== undefined) p.x = patch.x;
     if (patch.y !== undefined) p.y = patch.y;
@@ -6149,7 +6377,7 @@ export class Game {
     this.fallTracker.reset(p.y);
     this.markMetaDirty();
     // The others snap to the new place instead of seeing the player glide there.
-    this.mp.noteTeleport();
+    if (tell) this.mp.noteTeleport();
     // A teleport changes which chunks are needed: not idle until the next frame says so.
     this.updateChunkCenter();
   }
@@ -6189,7 +6417,8 @@ export class Game {
 
   private createTestApi(): TestApi {
     return {
-      isReady: () => this.meta !== null && this.chunksIdle() && this.framesSinceIdle > 0,
+      isReady: () =>
+        this.meta !== null && !this.journey && this.chunksIdle() && this.framesSinceIdle > 0,
       whenIdle: () =>
         new Promise<void>((resolve) => {
           this.idleWaiters.push(resolve);

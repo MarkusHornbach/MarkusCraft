@@ -1287,6 +1287,16 @@ export const STORY3_CALM_WAY = 20;
 export const STORY_STOPS_MAX = 16;
 /** … and characters of a bowl's name, in English and in German. */
 export const STORY_STOP_NAME_MAX = 24;
+/** Story 3 A4: a journey darkens the screen, and brightens it again, over this long (wall-clock ms). */
+export const ROAD_FADE_MS = 400;
+/** The picture returns after this long at the latest, whatever is still to load (wall-clock ms). */
+export const ROAD_FADE_MAX_MS = 6000;
+/** One frame counts at most this much of that time: a hidden tab loads nothing meanwhile. */
+export const ROAD_FRAME_MAX_MS = 1000;
+/** Chunk work per frame in the dark: nobody sees a slow frame there. */
+export const ROAD_CHUNK_BUDGET_MS = 40;
+/** The host keeps creatures off a guest that travels for at most this long: its dark and the way of its word. */
+export const ROAD_SHELTER_MS = ROAD_FADE_MAX_MS + 1000;
 /** Levers of a story at most. */
 export const STORY_LEVERS_MAX = 32;
 /** Locks of a story at most (Story 3 A1) … */

@@ -19,6 +19,7 @@ import {
   walkBook,
   walkMenus,
   walkPad,
+  walkRoad,
   walkStory2,
   walkTrial,
   walkWorld,
@@ -84,7 +85,7 @@ const HELP = new RegExp(
       ...['sign-(title|line)', 'guide-(title|text|task).*', 'quest-.*', 'tracker-.*'],
       ...['tasks-(?!tab).*', 'task-.*', 'recipe-(name|note|ingredient|task-tag)'],
       ...['hud-message', 'chest-(title|hint)', 'inventory-hint', 'creative-note', 'info-line'],
-      ...['map-locked-text', 'palette-slot', 'split-title', 'hotbar-.*'],
+      ...['road-name', 'map-locked-text', 'palette-slot', 'split-title', 'hotbar-.*'],
     ].join('|') +
     ')$',
 );
@@ -175,6 +176,7 @@ const WALKS = {
   pad: walkPad,
   trial: walkTrial,
   story2: walkStory2,
+  road: walkRoad,
 } as const;
 
 /** Walks an English, a German and a split page and compares every text; the split page also fits. */
@@ -208,13 +210,14 @@ async function walkSplit(
   const [en, de, mixed] = await Promise.all([textsOf('en'), textsOf('de'), textsOf(split)]);
   const words = (language: Lang, seen: Seen[]) =>
     new Set([...seen.map(({ text }) => text), ...fleeting(language)].map(wordsOf));
-  expect(mixed.length).toBeGreaterThan(20);
+  // The fire road's list alone is one small stop.
+  expect(mixed.length).toBeGreaterThan(walk === 'road' ? 8 : 20);
   expect(wrongTexts(mixed, split, words('en', en), words('de', de))).toEqual([]);
 }
 
 const ENGLISH_WITH_GERMAN_HELP = { lang: 'en', help: 'de' } as const;
 
-for (const walk of ['menus', 'world', 'book', 'pad', 'trial', 'story2'] as const) {
+for (const walk of ['menus', 'world', 'book', 'pad', 'trial', 'story2', 'road'] as const) {
   test(`AC7.4: English with German help, mouse 960 × 540 (${walk})`, async ({ browser }) => {
     test.setTimeout(180_000);
     await walkSplit(browser, walk, ENGLISH_WITH_GERMAN_HELP, false);

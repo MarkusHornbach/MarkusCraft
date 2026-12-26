@@ -171,6 +171,10 @@ kinds, 8 each), legend (texts), draws }`; `ui.tab` may be `map`; `settings.radar
   submitted through `submit`; `ui.screen` is then `sign` and `ui.sign` is `{ x, y, z, title,
 lines, page? }` (left out while closed; `page` 1 or 2 only on a slate, Trial 1f: `e2e/trial.spec.ts`, reference `slate-newest.png`). Specs: `e2e/signs.spec.ts` (mouse, touch, controller,
   640 × 360, reference `sign-panel.png`), `e2e/kitAll.spec.ts` (scenario `kit-all`).
+- Story 3 A4 (fire road): an accepted `rest` with `bind: true` at a bowl of the open road opens its list; `ui.screen` is then
+  `road` and `ui.road` is `{ x, y, z, here, stops, sleep }`. After `travel` wait with `whenIdle`: it also waits for the dark of the
+  journey; `getState().journey` is `{ ms, pending }` of the last one, else null. Specs: `e2e/fireRoad.spec.ts` (references
+  `fire-road-night`, `-day`, `-pad`, `-touch`), `e2e/mpFireRoad.spec.ts` (scenario `story-travel`).
 - Story 2a: `getState().recipes[].unlock` is the world's own (a story's unlock table);
   `e2e/storyProgress.spec.ts` (`kit-progress`' level-1 recipes, scenario `story-midbook`),
   `e2e/emberglass.spec.ts` (scenario `emberglass`: light 14 by `getLight`, recipe 28 at the

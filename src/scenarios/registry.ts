@@ -888,6 +888,23 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    id: 'story-travel',
+    name: 'Where to?',
+    line: 'Use the fire bowl and choose another one, or sleep there',
+    // Story 3 A4: `kit-road` by night with the road open and all four bowls used.
+    story: 'kit-road',
+    anchor: { marker: 'yard.fire' },
+    stand: { x: 2, y: 0, z: 0 },
+    look: { x: 0, y: 0, z: 0 },
+    time: 0.7,
+    flags: ['larder.full', 'road.far', 'road.hall', 'road.west', 'road.yard'],
+    inventory: [
+      { item: Item.HEARTWOOD, count: 2 },
+      { item: Item.COOKED_MEAT, count: 2 },
+      { item: Block.TORCH, count: 8 },
+    ],
+  },
+  {
     id: 'home-night',
     name: 'Small feet by the bowl',
     line: 'Use the bowl: too dark. Set torches round it, then sleep',

@@ -1,7 +1,8 @@
 // Story 3 A3: the bowls of a fire road: which are known (AC3.4), and what a story may say of them.
 import { describe, expect, it } from 'vitest';
 import { checkStory } from '../story/check';
-import type { StoryFireRoad } from '../story/fireRoad';
+import { layoutOf } from '../story/baseLayout';
+import { type RoadReader, type StoryFireRoad, roadList } from '../story/fireRoad';
 import { type Story, settableFlags } from '../story/story';
 import { STORY_3 } from '../story/story3/story3';
 import { KIT_ROAD } from '../story/testStories';
@@ -98,6 +99,41 @@ describe('the bowls somebody knows (AC3.4)', () => {
 });
 
 const road = KIT_ROAD.fireRoad as StoryFireRoad;
+
+describe('the list a bowl opens (Story 3 A4)', () => {
+  const FIRES = road.stops.map((s) => roadCell(s.at).join());
+  /** The list at a marker with these flags; `out` is a bowl that does not burn. */
+  const list = (at: string, flags: readonly string[], out = ''): string[] | null => {
+    const has = (flag: string): boolean => flags.includes(flag);
+    const read: RoadReader = {
+      holds: (rule) => 'flag' in rule && has(rule.flag),
+      hasFlag: has,
+      block: (...cell) =>
+        FIRES.includes(cell.join()) && cell.join() !== (out && roadCell(out).join())
+          ? Block.CAMPFIRE
+          : Block.AIR,
+    };
+    const shown = roadList(road, layoutOf(KIT_ROAD), read, ...roadCell(at));
+    return shown && [shown.here.id, ...shown.stops.map((s) => s.id)];
+  };
+  const open = ['larder.full'];
+
+  it('names the bowl one stands at first of all, then the known ones in the order of the story', () => {
+    expect(list('far.fire', [...open, 'road.far'])).toEqual(['far', 'yard', 'far']);
+    // A bowl nobody used yet: this use makes it known.
+    expect(list('yard.hall-fire', open)).toEqual(['hall', 'yard', 'hall']);
+  });
+
+  it('is no list where the use does what it always did', () => {
+    // The road is shut, it has ended, no other bowl is known or burns, or this is no bowl of it.
+    expect(list('yard.fire', ['road.far'])).toBeNull();
+    expect(list('yard.fire', [...open, 'road.far', 'road-end.pulled'])).toBeNull();
+    expect(list('yard.fire', open)).toBeNull();
+    expect(list('yard.fire', [...open, 'road.far'], 'far.fire')).toBeNull();
+    expect(list('yard.stand', [...open, 'road.far'])).toBeNull();
+  });
+});
+
 const errors = (patch: Partial<StoryFireRoad>, story: Partial<Story> = {}): string =>
   checkStory({ ...KIT_ROAD, ...story, fireRoad: { ...road, ...patch } }).errors.join('\n');
 /** The road with its last stop changed. */

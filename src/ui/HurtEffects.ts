@@ -49,6 +49,18 @@ export class HurtEffects {
     this.fadeTimer = window.setTimeout(() => this.restFade.classList.remove('dark'), (ms * 2) / 3);
   }
 
+  /** Story 3 A4: the screen darkens over `ms` and stays dark until `brighten`. */
+  darken(ms: number): void {
+    window.clearTimeout(this.fadeTimer);
+    this.restFade.style.setProperty('--rest-fade-ms', `${ms}ms`);
+    this.restFade.classList.add('dark');
+  }
+
+  brighten(): void {
+    window.clearTimeout(this.fadeTimer);
+    this.restFade.classList.remove('dark');
+  }
+
   /** Test tool: holds the fade at a fixed, half-dark level (a steady picture); `false` lets go. */
   hold(on: boolean): void {
     this.restFade.classList.toggle('held', on);

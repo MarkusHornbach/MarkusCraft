@@ -79,6 +79,7 @@ export default defineConfig({
         'src/game/deviceId.ts',
         'src/game/piLock.ts',
         'src/game/saveProblem.ts',
+        'src/game/journey.ts',
         'server/storage/*.mjs',
       ],
       // The folders' CLAUDE.md files are no code (they only fill the log with parse errors).

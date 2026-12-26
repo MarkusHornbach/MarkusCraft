@@ -57,6 +57,7 @@ import {
   START_POSE_RADIUS,
   STORY_SAID_MAX,
   TELL_CODES_MAX,
+  ROAD_SHELTER_MS,
 } from '../game/config';
 import { BLOCK_SOLID, Block } from '../world/blocks';
 import { REST_MORNING_TIME, SLEEP_DARK_STEPS, STORY_LIGHT_LOOK_MS } from '../game/config';
@@ -286,6 +287,8 @@ interface Member {
    * it still sends from the old one is not where it is.
    */
   arriving: boolean;
+  /** Story 3 A4: until then nothing goes for it while it is `arriving`: its screen is still dark. */
+  shelteredUntilMs: number;
 }
 
 /** A block's cell. */
@@ -468,6 +471,7 @@ export class HostSession {
       deadUntilMs: -Infinity,
       dead: false,
       arriving: false,
+      shelteredUntilMs: 0,
     };
     this.members.set(1, this.self);
     this.creatures = options.creatures
@@ -910,6 +914,7 @@ export class HostSession {
       deadUntilMs: -Infinity,
       dead: false,
       arriving: false,
+      shelteredUntilMs: 0,
     };
     member.peaks.note(now, pose.y);
     const others: PlayerInfo[] = [...this.members.values()].map((m) => ({
@@ -1992,6 +1997,7 @@ export class HostSession {
     member.poseVersion++;
     member.tpVersion = member.poseVersion;
     member.arriving = true;
+    member.shelteredUntilMs = now + ROAD_SHELTER_MS;
     // No fall is as deep as the way between two bowls.
     member.peaks.clear();
     member.peaks.note(now, y);
@@ -2064,7 +2070,8 @@ export class HostSession {
     const adventure = this.o.mode === 'gathering';
     for (const m of this.memberList) {
       const screen = m === this.self ? (this.o.hostTarget?.() ?? true) : true;
-      m.target = adventure && screen && now >= m.deadUntilMs;
+      const sheltered = m.arriving && now < m.shelteredUntilMs;
+      m.target = adventure && screen && now >= m.deadUntilMs && !sheltered;
     }
     creatures.sim.setTime(this.timeOfDay(now));
     if (this.story?.rules?.sleep?.midnight)

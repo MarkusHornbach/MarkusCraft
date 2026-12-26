@@ -1,6 +1,6 @@
 # src/game/ — the loop, wiring, screens, storage, multiplayer shell
 
-Shell. `autosave.ts`, `perfStats.ts`, `netConfig.ts`, `buildCommit.ts`, `piStore.ts`, `storageConfig.ts`, `deviceId.ts`, `piLock.ts` and `saveProblem.ts` follow the pure
+Shell. `autosave.ts`, `perfStats.ts`, `netConfig.ts`, `buildCommit.ts`, `piStore.ts`, `storageConfig.ts`, `deviceId.ts`, `piLock.ts`, `saveProblem.ts` and `journey.ts` follow the pure
 discipline (no DOM, unit-tested in Node, in the coverage scope). `Game.ts` touches almost
 every area: rules that span several are in `docs/architecture.md`.
 
