@@ -39,11 +39,13 @@ count: the one before it is current again.
 1. **Start of a package:** one `start_thread` with the title `<Plan> <package>` (a replacement:
    `<Plan> <package>, replacement`), the package's model and the prompt of section 4. **The owner's start
    message always goes along,** also with a replacement or a resume, as a message of theirs and not only
-   in your words: it is what allows the thread to push and to merge. **The model** comes from the first
+   in your words: it is what allows the thread to push and to merge. A message the
+   owner wrote for this package before its start goes along in the same way. **The model** comes from the first
    source that has it: the last report "claimed" or "merged" of a package thread; the owner's start
    message; else **opus**. Only one thread builds at a time: start the next one only after "merged".
-2. **The timer:** after every start and every check set one `send_later` for 60 minutes. A thread's
-   message wakes you anyway.
+2. **The timer:** after every start and every check set one `send_later` for 55 minutes. A thread's
+   message wakes you anyway. Not 60: the prompt cache lasts one hour after the last request, and a
+   60-minute timer finds it expired (owner, 2026-12-26; `docs/setup-1-report.md`).
 3. **A check** looks at the current thread with `list_threads` and `get_session` (an id `cse_<x>` in
    the list is `session_<x>` there). Its last report was "merged": do 2.5 if that was not done yet.
    Otherwise **stopped** is a thread whose state is `failed` or `stopped`, or that is not working and
@@ -152,7 +154,7 @@ changes nothing: go on.
 - **The pull request:** `subscribe_pr_activity` right after it is opened, then end the turn. An event is
   no result: read the runs after it.
 - **Dispatched runs** (nightly, deferred tests) send no event: `send_later` for the time they
-  normally take (nightly: 40 minutes; `repeat.yml`: 20), again if they are not done.
+  normally take (nightly: 25 minutes; `repeat.yml`: 20), then every 10 minutes until they are done.
 - **Both can be lost;** the hourly task is the net below them. After every wake-up look at the state on
   GitHub, whatever woke you.
 - After the merge: `unsubscribe_pr_activity`.
@@ -232,8 +234,8 @@ means changing it here, and asking the owner to paste it again.
 ```text
 CHAIN OF PACKAGES (master: .claude/skills/implement-plan/project-chain.md)
 The coordinator (main conversation) only starts, watches and replaces package threads and writes to the owner. It builds nothing; the threads keep the issue "Chain status". Begin only after the owner's "Start the chain of <plan>" or "resume the chain". CURRENT = the newest package thread; never touch older ones.
-1. Start: one start_thread, title "<plan> <package>", the package's model, PROMPT, always with the owner's start message attached. Model: last report "claimed"/"merged", else the start message, else opus.
-2. After every start and check: one send_later, 60 minutes.
+1. Start: one start_thread, title "<plan> <package>", the package's model, PROMPT, always with the owner's start message and any of theirs for that package attached. Model: last report "claimed"/"merged", else the start message, else opus.
+2. After every start and check: one send_later, 55 minutes.
 3. Check CURRENT (list_threads, get_session). STOPPED = state failed/stopped, or not working and last event older than 90 minutes. Not stopped: usage limit in force or reset under 30 minutes ago (rate_limit_info); waiting for approval or answer (tell the owner once); reported "stopped"; reported "merged" (then do 5). Never replace a working thread for its age: after 6 hours without a report read list_events; progress: wait 6 more; a loop: ask the owner.
 4. STOPPED: one message asking for an answer; look again after 20 minutes (send_later). Neither answer nor work, and no exception of 3 holds: interrupt_session, archive_session, check it is archived, start one thread titled "<plan> <package>, replacement" with PROMPT + "You replace session <id>, which is archived." If a replacement stops too (same message, same 20 minutes): start and archive nothing, ask the owner once, check no more.
 5. Report "merged": start the next package unless a newer thread exists; none left: tell the owner. "Stopped": wait, the thread asks the owner. "Answer for <package>": start it as in 6. "Not claimed": the thread before it is CURRENT again.
