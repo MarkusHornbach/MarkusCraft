@@ -5,24 +5,28 @@ import { Item } from '../items/items';
 import { HALL_PLAYERS } from './hallBody';
 import { runHallPair } from './hallPair';
 import { type HallSpec, runCrossing, runGallery, runHall } from './hallRun';
-import { formatLines, hallLine, playUnit } from './hallTables';
+import { type Line, UNITS, type Unit, formatLines, hallLine, playUnit } from './hallTables';
 import { NICHE_SHIFTS, plainHall } from './plainHall';
 
 const SEED = 1346;
 const mean = (list: readonly number[]): number => list.reduce((n, x) => n + x, 0) / list.length;
 const START = { health: 32, food: 3, heartwood: 0 };
 
+// Armed the plain hall differs: there the cost hangs on where the niches lie (the report's table).
 describe('single stretches (AC6.1)', () => {
-  it.each([4, 7, 9] as const)('%i dark steps cost what the dark-run simulator says', (steps) => {
-    for (const weapon of [null, Item.STONE_SWORD, Item.IRON_SWORD]) {
-      const runs = Array.from({ length: 40 }, (_, i) =>
-        runCrossing({ steps, weapon, way: 'lit', old: true }, SEED, i),
-      );
-      expect(new Set(runs.map((r) => r.dark))).toEqual(new Set([steps]));
-      const known = darkReadout({ steps, gait: 'sprint', weapon }, SEED, 40).meanLost;
-      expect(Math.abs(mean(runs.map((r) => r.lost)) - known)).toBeLessThanOrEqual(0.5);
-    }
-  });
+  it.each([4, 7, 9] as const)(
+    '%i dark steps in the old dark hall cost what the dark-run simulator says',
+    (steps) => {
+      for (const weapon of [null, Item.STONE_SWORD, Item.IRON_SWORD]) {
+        const runs = Array.from({ length: 40 }, (_, i) =>
+          runCrossing({ steps, weapon, way: 'lit', old: true }, SEED, i),
+        );
+        expect(new Set(runs.map((r) => r.dark))).toEqual(new Set([steps]));
+        const known = darkReadout({ steps, gait: 'sprint', weapon }, SEED, 40).meanLost;
+        expect(Math.abs(mean(runs.map((r) => r.lost)) - known)).toBeLessThanOrEqual(0.5);
+      }
+    },
+  );
 
   it.each([4, 7, 9] as const)('%i dark steps cost the same in the plain hall unarmed', (steps) => {
     const known = darkReadout({ steps, gait: 'sprint', weapon: null }, SEED, 40).meanLost;
@@ -76,6 +80,18 @@ it('the gallery is walked in with stone and out with iron', () => {
   expect(run.lost[0]).toBeGreaterThan(0);
 });
 
+it('gallery, single runs and the pair are the same twice as well (AC6.3)', async () => {
+  const units = UNITS.filter((u) => u.kind !== 'hall');
+  const play = async (list: readonly Unit[]): Promise<Line[]> => {
+    const lines: Line[] = [];
+    for (const u of list) lines.push(...(await playUnit(u, SEED, 1)));
+    return lines;
+  };
+  const one = formatLines(await play(units));
+  // In any order, as several processes hand them in.
+  expect(formatLines(await play([...units].reverse()))).toBe(one);
+});
+
 it('a careful host and a hasty guest pass the rows of the storybook (AC6.5)', async () => {
   for (const row of ['aisle 4 × 4', 'middle 2 × 9'] as const)
     for (let i = 0; i < 2; i++)
@@ -95,5 +111,5 @@ it('the tables name every row pair, player and start they were given', async () 
   const text = formatLines(lines);
   expect(text).toContain('### careful: 32 health, 6 food, 2 heartwood');
   expect(text).toContain('### careful: 26 health, 3 food');
-  expect(text).toContain('Bites in safe light: 0');
+  expect(text).toContain('Bites in safe light in the hall: 0');
 });

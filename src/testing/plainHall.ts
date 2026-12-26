@@ -30,6 +30,8 @@ export const HALL_BOX = [61, 56, 66] as const;
 export const MOSS_AT_CUP = 1;
 /** Murklings awake in each half, as in the Undercroft. */
 const AWAKE = 6;
+/** Murklings before the door: with the two rows beside it as many as may be awake. */
+const AT_DOOR = 4;
 
 /** The rows section 2 of the plan compares, and the middle with a chest at its cup. */
 export const ROWS = {
@@ -459,7 +461,14 @@ function buildHall(
   ];
   const darks = [
     ...rowBoxes(x1, x2 - 3, mouth, mouth + 1),
-    ...rowBoxes(x2, plan.sx - 1, last, door - 1),
+    ...rowBoxes(x2, plan.sx - 1, last, last),
+    // The stretch before the door is nobody's: as part of one row it would be free for who took that.
+    [
+      [
+        [x2 - 1, last + 1],
+        [x2 + 1, door - 1],
+      ] as [Spot, Spot],
+    ],
   ];
   darks.forEach((boxes, i) =>
     boxes.forEach(([a, b], k) => plan.mark(`dark-${i + 1}-${k + 1}`, a, b, 3)),
@@ -469,7 +478,7 @@ function buildHall(
   const story = storyOf(id, plan.template(id), 'door.passed', {
     // Four packs of six are more than are awake at a time (`HOSTILE_CAP`): the half behind sleeps.
     dark: darks.map((_, i) => ({
-      ...{ id: `dark-${i + 1}`, area: `dark-${i + 1}`, count: AWAKE },
+      ...{ id: `dark-${i + 1}`, area: `dark-${i + 1}`, count: i < 4 ? AWAKE : AT_DOOR },
       when: i < 2 ? { not: { flag: 'rest.reached' } } : { flag: 'rest.reached' },
     })),
     oneFlame: [
@@ -495,9 +504,9 @@ function buildHall(
       },
     ],
     areas: [
-      ...darks.map((_, i) => ({
+      ...darks.map((boxes, i) => ({
         id: `dark-${i + 1}`,
-        boxes: [1, 2].map((k) => ({ marker: `hall.dark-${i + 1}-${k}` })),
+        boxes: boxes.map((_, k) => ({ marker: `hall.dark-${i + 1}-${k + 1}` })),
       })),
       { id: 'rest', boxes: [{ marker: 'hall.rest' }] },
       { id: 'stretch', boxes: [{ marker: 'hall.stretch' }, { marker: 'hall.door' }] },

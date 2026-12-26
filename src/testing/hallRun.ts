@@ -455,7 +455,12 @@ export function runCrossing(
   const back = rng() < 0.5 && way === 'lit';
   const path = back ? reversed(first) : first;
   const record = recordOf(site, { health: HALL_HEALTH, food: 0, heartwood: 0 }, weapon);
-  const habits = { ...HALL_HABITS[weapon === null ? 'runs' : 'careful'], waitS: [1, 1] as const };
+  // On the middle line, as the old simulator's player.
+  const habits = {
+    ...HALL_HABITS[weapon === null ? 'runs' : 'careful'],
+    waitS: [1, 1] as const,
+    sway: 0,
+  };
   const { body, play, count } = solo(site, record, habits, rng, first.cells[0]);
   const [[x, y, z], [nx, , nz]] = path.cells;
   const start = rng() - 0.5;

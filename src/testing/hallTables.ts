@@ -84,6 +84,8 @@ export interface CrossingLine {
   /** Mean cost by `scripts/darkRun.ts`, and of the hall's player in the same place. */
   readonly old: number | null;
   readonly body: number | null;
+  /** The same way (both ends lit, there and back) in the plain hall. */
+  readonly lit: number;
   /** Mean cost of a row's first run in the plain hall, for each place of its niche. */
   readonly there: readonly number[];
 }
@@ -109,8 +111,10 @@ export type Unit =
   | { readonly kind: 'crossing'; readonly weapon: CrossingLine['weapon'] }
   | { readonly kind: 'pair'; readonly row: RowId };
 
+const WEAPON_NAMES = ['none', 'stone', 'iron'] as const;
+
 export const UNITS: readonly Unit[] = [
-  ...(['none', 'stone', 'iron'] as const).map((weapon) => ({ kind: 'crossing', weapon }) as const),
+  ...WEAPON_NAMES.map((weapon) => ({ kind: 'crossing', weapon }) as const),
   ...PAIR_ROWS.map((row) => ({ kind: 'pair', row }) as const),
   ...HALL_PLAYERS.map((player) => ({ kind: 'gallery', player }) as const),
   ...ROW_IDS.flatMap((a) =>
@@ -196,6 +200,7 @@ function crossingLine(
     ...{ kind: 'crossing', steps, weapon: name },
     old: known ? darkReadout({ steps, gait: 'sprint', weapon }, seed, runs).meanLost : null,
     body: known ? cost('lit', 0, 1, true) : null,
+    lit: cost('lit', 0, 1),
     there: NICHE_SHIFTS.map((_, v) => cost('there', v, NICHE_SHIFTS.length)),
   };
 }
@@ -308,14 +313,24 @@ export function formatLines(all: readonly Line[]): string {
   const order = (l: HallLine): number =>
     ROW_IDS.indexOf(l.rows[0]) * ROW_IDS.length + ROW_IDS.indexOf(l.rows[1]);
   hall.sort((a, b) => order(a) - order(b));
-  const crossings = of(all, 'crossing').sort((a, b) => a.steps - b.steps);
+  const crossings = of(all, 'crossing').sort(
+    (a, b) => a.steps - b.steps || WEAPON_NAMES.indexOf(a.weapon) - WEAPON_NAMES.indexOf(b.weapon),
+  );
   if (crossings.length > 0)
     out.push(
       '## Single runs, mean health lost',
       table(
-        ['Dark steps', 'Weapon', 'darkRun', 'Same place', 'Hall, by the niche', 'Hall, mean'],
+        [
+          'Dark steps',
+          'Weapon',
+          'darkRun',
+          'Its hall, this player',
+          'Plain hall, lit',
+          'First way, by the niche',
+          'First way, mean',
+        ],
         crossings.map((l) => [
-          ...[String(l.steps), l.weapon, num(l.old, 2), num(l.body, 2)],
+          ...[String(l.steps), l.weapon, num(l.old, 2), num(l.body, 2), num(l.lit, 2)],
           ...[
             l.there.map((n) => num(n)).join(' '),
             num(
@@ -380,6 +395,6 @@ export function formatLines(all: readonly Line[]): string {
       ),
     );
   const safe = hall.reduce((n, l) => n + l.safeBites, 0);
-  out.push(`Bites in safe light: ${safe}`);
+  if (hall.length > 0) out.push(`Bites in safe light in the hall: ${safe}`);
   return out.join('\n\n');
 }

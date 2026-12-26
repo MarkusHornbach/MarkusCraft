@@ -465,5 +465,5 @@ measures only: no rule, constant or place of the game comes from it. The numbers
 - **A run** (`src/testing/hallRun.ts`): `runHall`, `runGallery` (in with stone, a minute in the ore hall, out with iron), `runCrossing` (one stretch; `old`: in the hall of `scripts/darkRun.ts`, whose means it must meet).
   A death goes by the story's rules; the first half starts again at the fire, the second in the rest room (the side stair is a time, not a place). After five deaths a player gives up.
 - **A pair** (`src/testing/hallPair.ts`): a careful host and a hasty guest in a real room, side by side, each waits for the other at the lights.
-- **What it found about dark areas** (also in `docs/story-kit.md`): each row needs a dark area of its own, and at most 16 hostile creatures are awake at a time.
+- **Dark areas:** one a row and one before the door, so that no row pays for the door. What it found (also in `docs/story-kit.md`): each row needs a dark area of its own, and at most 16 hostile creatures are awake at a time.
 - Tests: `src/testing/plainHall.test.ts`, `src/testing/hallRun.slow.test.ts`.

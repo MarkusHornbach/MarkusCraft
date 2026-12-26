@@ -33,12 +33,38 @@ export interface HallHabits {
   readonly burnsAt: number;
   /** The torch goes into the next cup from this far (blocks along the way). */
   readonly lightsFrom: number;
+  /** Nobody runs on a line: at most this far beside the middle of the way (blocks), drawn per run. */
+  readonly sway: number;
 }
 
+/** The way is three blocks wide. */
+const SWAY = 0.7;
+
 export const HALL_HABITS: Record<HallPlayerId, HallHabits> = {
-  careful: { fights: true, waitS: [1, 3], eatsAt: 'whole piece', burnsAt: 8, lightsFrom: 4.5 },
-  hasty: { fights: true, waitS: [0, 0.3], eatsAt: 12, burnsAt: Infinity, lightsFrom: 4 },
-  runs: { fights: false, waitS: [1, 3], eatsAt: 'whole piece', burnsAt: 8, lightsFrom: 4.5 },
+  careful: {
+    fights: true,
+    waitS: [1, 3],
+    eatsAt: 'whole piece',
+    burnsAt: 8,
+    lightsFrom: 4.5,
+    sway: SWAY,
+  },
+  hasty: {
+    fights: true,
+    waitS: [0, 0.3],
+    eatsAt: 12,
+    burnsAt: Infinity,
+    lightsFrom: 4,
+    sway: SWAY,
+  },
+  runs: {
+    fights: false,
+    waitS: [1, 3],
+    eatsAt: 'whole piece',
+    burnsAt: 8,
+    lightsFrom: 4.5,
+    sway: SWAY,
+  },
 };
 
 /** Who has this little left eats a piece although part of it is wasted. */
@@ -157,12 +183,21 @@ export class HallBody {
     for (const end = this.door.nowMs() + ms; this.door.nowMs() < end;) yield* this.step();
   }
 
-  /** Runs along cells; `at` is told after each step how many cells of the way are left. */
-  *run(cells: readonly Cell[], at: (left: number) => void = () => {}): Plan {
+  /**
+   * Runs along cells; `at` is told after each step how many cells of the way are left. `sway`: so far
+   * beside the middle line, but at both ends.
+   */
+  *run(
+    cells: readonly Cell[],
+    at: (left: number) => void = () => {},
+    [swayX, swayZ]: readonly [number, number] = [0, 0],
+  ): Plan {
     const { p, input } = this;
     const until = this.door.nowMs() + STUCK_MS;
     for (let i = 0; i < cells.length; i++) {
-      const [x, , z] = cells[i];
+      const inside = i >= 2 && i < cells.length - 2;
+      const x = cells[i][0] + (inside ? swayX : 0);
+      const z = cells[i][2] + (inside ? swayZ : 0);
       while (Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) > 0.3) {
         p.yaw = Math.atan2(p.x - x - 0.5, p.z - z - 0.5);
         Object.assign(input, NO_INPUT, { forward: 1, sprint: true });
@@ -275,9 +310,16 @@ export class HallBody {
   *row(path: HallPath, from = 0): Plan {
     for (let k = from + 1; k < path.lights.length; k++) {
       const { at, cell, cup } = path.lights[k];
-      yield* this.run(path.cells.slice(path.lights[k - 1].at + 1, at + 1), (left) => {
-        if (cup && left <= this.habits.lightsFrom) this.light(cell);
-      });
+      const { lightsFrom, sway } = this.habits;
+      const cells = path.cells.slice(path.lights[k - 1].at + 1, at + 1);
+      const aside = (): number => (this.rng() * 2 - 1) * sway;
+      yield* this.run(
+        cells,
+        (left) => {
+          if (cup && left <= lightsFrom) this.light(cell);
+        },
+        [aside(), aside()],
+      );
       if (k === 1 && path.chest) yield* this.chest(path.chest);
       yield* this.island();
       this.lights++;
