@@ -357,11 +357,11 @@ Moved from the root `CLAUDE.md` (Setup 1 D1). A finished part adds its row here;
 earlier parts" below. Before changing an area read the "Decisions and deviations" of the reports whose
 row names it.
 
-| Part                | Plan                          | Report                                        | Before changing                                                                                                                                                                                                 |
-| ------------------- | ----------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-`        | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
-| German 1            | –                             | `docs/german-1-report.md`                     | names, the German writing rule                                                                                                                                                                                  |
-| Setup 1             | `docs/setup-1-plan.md`        | `docs/setup-1-s1-report.md`, `-d1-` to `-d4-` | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
+| Part                | Plan                          | Report                                             | Before changing                                                                                                                                                                                                 |
+| ------------------- | ----------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-`             | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
+| German 1            | –                             | `docs/german-1-report.md`                          | names, the German writing rule                                                                                                                                                                                  |
+| Setup 1             | `docs/setup-1-plan.md`        | `docs/setup-1-report.md`, `-s1-`, `-d1-` to `-d4-` | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
 
 ## Open topics
 
@@ -380,9 +380,10 @@ no spoiler rule for it, owner 2026-12-22). In two halves: shore to key (sections
 the start), then the Delve to the end. World: seed 1346. First half built, on the menu
 (H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
 
-**Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
+**The project chain** (Setup 1, `docs/setup-1-report.md`): built. Not yet seen: a usage limit, a lost coordinator; the next chain's
+report says so when it happens. The owner has to paste `project-chain.md`, section 5, into the project instructions again.
 
-**Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. S1 and D1 to D4 built.
+**Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
 
 ## Status of earlier parts
 
