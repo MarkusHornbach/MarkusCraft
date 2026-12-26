@@ -638,6 +638,9 @@ export class ClientSession implements Session {
               ...(m.lost ? { lost: true as const } : {}),
               ...(m.hit ? { creature: this.ownHit(m.hit) } : {}),
               ...(m.rest ? { rest: m.rest } : {}),
+              ...(m.travel
+                ? { travel: { x: m.travel[0] + 0.5, y: m.travel[1], z: m.travel[2] + 0.5 } }
+                : {}),
             }
           : { ok: false, reason: m.reason };
         // Story rooms a (decision 6): the reader's variant, drawn from this build's story.

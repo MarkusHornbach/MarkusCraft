@@ -315,6 +315,8 @@ export type ResultMessage =
       newest?: number;
       /** Camp 1b: an accepted `rest` that was refused (no rest started), and why. */
       rest?: RestRefusal;
+      /** Story 3 A3: an accepted `travel`: the cell the guest stands in now. */
+      travel?: [x: number, y: number, z: number];
     }
   | { t: 'result'; seq: number; ok: false; reason: RejectReason };
 
@@ -720,6 +722,18 @@ function hitOf(value: unknown): [number, number, number] {
   ];
 }
 
+/** Story 3 A3: a result's `travel`: the cell of the place, integers. */
+function cellOf(value: unknown): [number, number, number] {
+  if (!Array.isArray(value) || value.length !== 3) fail('travel');
+  const v = value as unknown[];
+  const c = { x: v[0], y: v[1], z: v[2] };
+  return [
+    int(c, 'x', -COORD_LIMIT, COORD_LIMIT),
+    int(c, 'y', 0, WORLD_HEIGHT - 1),
+    int(c, 'z', -COORD_LIMIT, COORD_LIMIT),
+  ];
+}
+
 /** Story rooms a: a story as the save records it; the guest checks id and version itself. */
 function storyRef(value: unknown): StoryRef | null {
   if (value === null || value === undefined) return null;
@@ -900,6 +914,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             m.newest === undefined ? {} : { newest: int(m, 'newest', 0, STORY_NEWEST_MAX - 1) };
           const rest =
             m.rest === undefined ? {} : isRefusal(m.rest) ? { rest: m.rest } : fail('rest');
+          const travel = m.travel === undefined ? {} : { travel: cellOf(m.travel) };
           if (m.death === undefined)
             return {
               t: 'result',
@@ -911,6 +926,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
               ...sign,
               ...newest,
               ...rest,
+              ...travel,
             };
           const cause = obj(m.death, 'death').cause;
           if (!isDamageCause(cause)) fail('death');
@@ -925,6 +941,7 @@ export function decodeHostMessage(text: unknown): Decoded<HostMessage> {
             ...sign,
             ...newest,
             ...rest,
+            ...travel,
           };
         }
         const reason = REJECT_REASONS.find((r) => r === m.reason);
