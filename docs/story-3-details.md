@@ -419,9 +419,9 @@ The list opens on the accepted answer, whoever submitted it. With the story's fu
 
 1. for `ROAD_FADE_MS` the last picture of the old place stays (`Game.draw` draws nothing) while the screen darkens over it;
 2. in the dark the chunks load with `ROAD_CHUNK_BUDGET_MS` a frame;
-3. after two pictures with nothing pending, or after `ROAD_FADE_MAX_MS`, the screen brightens. A test page has no limit, and `isReady` / `whenIdle` wait for the end; `getState().journey` is `{ ms, pending }` of the last one.
+3. after two pictures with nothing pending, or after `ROAD_FADE_MAX_MS` (a frame counts at most `ROAD_FRAME_MAX_MS` of it: a hidden tab loads nothing), the screen brightens. A test page has no limit, and `isReady` / `whenIdle` wait for the end; `getState().journey` is `{ ms, pending }` of the last one.
 
-- **Until then** there is no move, no look and no action, no fall and no drowning, and nothing hunts the player: alone and as a host by `creatures.step` and `hostTarget`. **A guest** sends its teleport mark only when its picture returns; until the mark comes, but at most `ROAD_SHELTER_MS`,
+- **Until then** there is no move, no look, no key but the pause and no action, no fall and no drowning, and nothing hunts the player: alone and as a host by `creatures.step` and `hostTarget`. **A guest** sends its teleport mark only when its picture returns; until the mark comes, but at most `ROAD_SHELTER_MS`,
   its host lets nothing go for it (`Member.shelteredUntilMs`).
 - **A refusal** is one line in the message line, by its reason (`ROAD_REFUSALS`).
 - A death, another session or another world ends the dark at once (`endJourney`).

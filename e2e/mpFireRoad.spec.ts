@@ -12,6 +12,7 @@ import {
   roomWith,
   settleRoom,
   stepRoom,
+  stepRoomUntil,
   test,
   tickRoom,
 } from './multiplayer';
@@ -87,6 +88,34 @@ test('Story 3 A4 AC4.3: a guest travels while the host stays; both screens are r
   await stepRoom(room, 30);
   expect(distance((await getState(host)).player, FAR)).toBeLessThan(2);
   expect(distance(await seen(guest, 'Hanna'), FAR)).toBeLessThan(2);
+  const hall = bowl('yard.hall-fire');
+  await setPlayer(host, { x: hall[0] + 1.5, y: hall[1], z: hall[2] + 0.5, mode: 'walk' });
+  await settleRoom(room);
+  // The host's own dark: what hunts at the target bites only when the picture is back.
+  const dark = await host.evaluate(
+    ([from, to]) => {
+      const mc = window.__mc;
+      const answer = mc.submit({ kind: 'travel', x: from[0], y: from[1], z: from[2], to: 'yard' });
+      const before = mc.getState().health;
+      const camp = mc.spawnCamp(3, to[0] + 5, to[2], 3, 1);
+      mc.step(300);
+      return { ok: answer?.ok, camp: camp !== null, before, after: mc.getState().health };
+    },
+    [hall, YARD] as const,
+  );
+  expect([dark.ok, dark.camp]).toEqual([true, true]);
+  expect(dark.after).toBe(dark.before);
+  await guest.evaluate(() => window.__mc.step(300));
+  await settleRoom(room);
+  await stepRoomUntil(
+    room,
+    async () => {
+      const { dead, health } = await getState(host);
+      return dead || (health ?? 0) < (dark.before ?? 0);
+    },
+    600,
+    'a bite after the dark',
+  );
   for (const page of [host, guest]) {
     expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
   }

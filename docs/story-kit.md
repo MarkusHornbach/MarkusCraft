@@ -327,7 +327,7 @@ for the block; name them in the order of the way (the bot lights them so). A tor
 3. **The road:** `fireRoad: { when: { flag: 'larder.full' }, stops: [{ id: 'yard', at: 'yard.fire', name: { en, de } }] }`. Names at most `STORY_STOP_NAME_MAX` characters. The order is the list's.
 4. **Older worlds:** `known: { flag: … }` on a stop whose bowl players must have used before the road was built. Never on a bowl behind a door that may still be shut: whoever is there could not get out.
 5. **An end:** `ended: { when, say }`. The bowls stay fires where one rests and wakes.
-6. **On the screen** (A4, scenario `story-travel`) the use of a bowl opens the list by itself. On a phone six bowls show without scrolling, more scroll.
+6. **On the screen** (A4, scenario `story-travel`) the use of a bowl opens the list by itself. On a phone five bowls show without scrolling; more scroll in the list.
 
 A stop's use sets `road.<id>`; triggers and tasks may read it, nothing else may set it.
 

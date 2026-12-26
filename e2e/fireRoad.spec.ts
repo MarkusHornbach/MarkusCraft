@@ -1,11 +1,21 @@
 // Story 3 A4: the fire road on the screen (scenario `story-travel`): a bowl's list by mouse, touch and controller, the journey and its dark, "Sleep", what closes the list, a phone.
 import type { Page } from '@playwright/test';
-import { REST_MORNING_TIME, ROAD_FADE_MAX_MS, SIM_HZ } from '../src/game/config';
+import { DEATH_OVERLAY_MS, REST_MORNING_TIME, ROAD_FADE_MAX_MS, SIM_HZ } from '../src/game/config';
 import { Item } from '../src/items/items';
+import { Block } from '../src/world/blocks';
 import { KIT_ROAD } from '../src/story/testStories';
 import { layoutOf } from '../src/story/baseLayout';
 import { expect, test } from './fixtures';
-import { clickCenter, getState, inventory, setPlayer, step, submit, whenIdle } from './game';
+import {
+  clickCenter,
+  getState,
+  inventory,
+  setBlock,
+  setPlayer,
+  step,
+  submit,
+  whenIdle,
+} from './game';
 import { BUTTON, Pad, installFakePads } from './gamepad';
 import { storeSettings, untilReady } from './labHelpers';
 import { type At, lookAt } from './toolsYard';
@@ -157,6 +167,60 @@ test('Story 3 A4: what closes the list, and a refusal in words', async ({ page }
   await expect(page.locator(MESSAGE)).toHaveText('Too dangerous right now. Get to safety first.');
   expect((await getState(page)).player.x).toBeCloseTo(before, 1);
   expect((await getState(page)).journey).toBeNull();
+
+  // The road ends (its lever is up) while somebody reads the list; a death closes it too.
+  await opened();
+  await page.evaluate(() => window.__mc.hurt('fall', 60));
+  expect([(await getState(page)).dead, (await ui(page)).screen]).toEqual([true, 'play']);
+  await step(page, (DEATH_OVERLAY_MS / 1000) * SIM_HZ + 10);
+  await whenIdle(page);
+  await opened();
+  await setBlock(page, ...bowl('yard.lever'), Block.LEVER_UP);
+  await step(page, SIM_HZ / 2);
+  expect((await getState(page)).flags).toContain('road-end.pulled');
+  await closed('the end of the road');
+});
+
+test('Story 3 A4: in the dark of a journey no key acts and nothing bites; afterwards both do', async ({
+  page,
+}) => {
+  await openBowl(page);
+  const [x, y, z] = bowl('yard.hall-fire');
+  await setPlayer(page, { x: x + 1.5, y, z: z + 0.5, mode: 'walk' });
+  await whenIdle(page);
+  await page.keyboard.down('KeyW');
+  // One go without a frame between, so the picture cannot return meanwhile.
+  const dark = await page.evaluate(
+    ([bowl, to]) => {
+      const mc = window.__mc;
+      const answer = mc.submit({ kind: 'travel', ...bowl, to: 'yard' });
+      const from = mc.getState();
+      const camp = mc.spawnCamp(3, to[0] + 5, to[2], 3, 1);
+      const pressed: string[] = [];
+      for (const code of ['KeyE', 'KeyM', 'F4']) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+        pressed.push(mc.getState().ui.screen);
+      }
+      mc.step(900);
+      const now = mc.getState();
+      const moved = Math.hypot(now.player.x - from.player.x, now.player.z - from.player.z);
+      return {
+        ok: answer?.ok,
+        camp: camp !== null,
+        pressed,
+        moved,
+        health: [from.health, now.health],
+      };
+    },
+    [{ x, y, z }, YARD] as const,
+  );
+  await page.keyboard.up('KeyW');
+  expect(dark).toMatchObject({ ok: true, camp: true, pressed: ['play', 'play', 'play'], moved: 0 });
+  expect(dark.health[1]).toBe(dark.health[0]);
+  await whenIdle(page);
+  await step(page, 900);
+  const { health, dead } = await getState(page);
+  expect(dead || (health ?? 0) < (dark.health[0] ?? 0)).toBe(true);
 });
 
 test('Story 3 A4 AC4.1: controller: LT opens, the focus is on the first other bowl, A travels; B and Y close', async ({
@@ -255,14 +319,53 @@ test.describe('phone', () => {
         .evaluate((node) => node.scrollHeight - node.clientHeight);
       expect(scrolls).toBeLessThanOrEqual(0);
 
-      await page.locator(stop('west')).tap();
-      await page.waitForFunction(() => window.__mc.getState().journey !== null);
-      const { player, journey } = await getState(page);
-      expect(player.x).toBeLessThan(WEST[0] + 3);
-      const words = `${Math.round(journey?.ms ?? 0)} ms, ${journey?.pending} chunks missing`;
-      test.info().annotations.push({ type: 'a real journey', description: words });
-      // Everything was there, or the longest dark was reached.
-      expect(journey?.pending === 0 || (journey?.ms ?? 0) >= ROAD_FADE_MAX_MS).toBe(true);
+      // A pause (the phone was turned) closes the list.
+      await page.setViewportSize({ width: 360, height: 640 });
+      await expect.poll(async () => (await getState(page)).paused).toBe(true);
+      await expect(page.locator(PANEL)).toBeHidden();
+      await page.setViewportSize({ width: 640, height: 360 });
+      await expect
+        .poll(async () => {
+          const play = page.locator('.pause-screen .play-button:visible');
+          if ((await getState(page)).paused && (await play.count()) > 0) await play.tap();
+          return (await getState(page)).paused;
+        })
+        .toBe(false);
+
+      // What the world itself says is missing at the moment the picture returns, apart from the
+      // journey's own report; the second one is 260 blocks long.
+      await page.evaluate(() => {
+        const node = document.querySelector('.rest-fade');
+        if (!node) throw new Error('no fade');
+        const w = window as unknown as { returned: number[] };
+        w.returned = [];
+        let dark = false;
+        new MutationObserver(() => {
+          const now = node.classList.contains('dark');
+          const { pending, relight } = window.__mc.getState().chunks;
+          if (dark && !now) w.returned.push(pending + relight);
+          dark = now;
+        }).observe(node, { attributes: true });
+      });
+      const returned = () =>
+        page.evaluate(() => (window as unknown as { returned: number[] }).returned);
+      for (const [from, to, cell] of [
+        [YARD, 'far', FAR],
+        [FAR, 'west', WEST],
+      ] as const) {
+        const before = (await returned()).length;
+        expect(await submit(page, { kind: 'rest', ...at(from), bind: true })).toBe(true);
+        await page.locator(stop(to)).tap();
+        await expect.poll(async () => (await returned()).length).toBe(before + 1);
+        const { player, journey } = await getState(page);
+        expect(Math.hypot(player.x - cell[0], player.z - cell[2])).toBeLessThan(3);
+        const missing = (await returned())[before];
+        const ms = Math.round(journey?.ms ?? 0);
+        const words = `to ${to}: ${ms} ms, ${missing} chunks missing`;
+        test.info().annotations.push({ type: 'a real journey', description: words });
+        // Everything was there, or the longest dark was reached: a finding for the report.
+        if (ms < ROAD_FADE_MAX_MS) expect(missing).toBe(0);
+      }
 
       // The longest refusal fits the message line.
       await page.evaluate(() => window.__mc.hurt('fall', 6));

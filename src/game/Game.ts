@@ -1088,6 +1088,8 @@ export class Game {
     // E opens and closes the inventory, Esc closes it. Not while a text field is typed in.
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.target instanceof HTMLInputElement) return;
+      // The dark of a journey takes no key but the pause of a controller without pointer lock.
+      if (this.journey && e.code !== 'Escape') return;
       if (this.bench) {
         // A run takes no keys but the one that cancels it.
         if (e.code === 'Escape') this.interruptBench('cancel');
@@ -2169,7 +2171,7 @@ export class Game {
     this.renderer.setHeldLights(lights);
   }
 
-  /** The preview of "Your player" for the test API: no key while it does not exist. */
+  /** The open list of the fire road for the test API: no key while it is closed. */
   private roadState(): Pick<ReturnType<TestApi['getState']>['ui'], 'road'> {
     if (!this.roadOpen) return {};
     const { x, y, z, list, night } = this.roadOpen;
@@ -2177,6 +2179,7 @@ export class Game {
     return { road: { x, y, z, here: list.here.id, stops, sleep: night } };
   }
 
+  /** The preview of "Your player" for the test API: no key while it does not exist. */
   private previewState(): { preview?: { frames: number } } {
     const preview = this.playerSection?.previewState ?? null;
     return preview ? { preview } : {};
@@ -3371,7 +3374,7 @@ export class Game {
    * while it is open; in mouse mode the mouse is set free for it.
    */
   private openInventory(): void {
-    if (!this.meta || this.paused || this.overlayOpen || this.bench) return;
+    if (!this.meta || this.paused || this.overlayOpen || this.bench || this.journey) return;
     this.inventoryOpen = true;
     this.touch?.tracker.reset();
     this.input.reset();
@@ -3498,7 +3501,7 @@ export class Game {
    * inventory. Not if something else has opened meanwhile (then the chest is closed again).
    */
   private openChestScreen(cell: { x: number; y: number; z: number }): void {
-    if (!this.meta || this.paused || this.overlayOpen || this.bench) {
+    if (!this.meta || this.paused || this.overlayOpen || this.bench || this.journey) {
       this.session.submit({ kind: 'closeChest' });
       return;
     }
@@ -3574,6 +3577,7 @@ export class Game {
    */
   private openSignPanel(cell: { x: number; y: number; z: number }, view: SignView | null): void {
     if (!this.meta || this.paused || this.overlayOpen || this.bench || this.death) return;
+    if (this.journey) return;
     const name = tHelp(getBlockDef(this.world.getBlock(cell.x, cell.y, cell.z)).label);
     this.signPanel.show(
       view?.title == null ? name : tHelp(view.title),
@@ -3727,11 +3731,15 @@ export class Game {
    * while the screen darkens over it, and the new one shows when its ground is drawn.
    */
   private startJourney(to: { x: number; y: number; z: number }): void {
-    this.hideRoad();
+    // A guest may have opened something while its host's answer was on the way.
+    this.closeRoad();
+    this.closeSign();
+    this.closeChest();
+    this.closeInventory();
     this.stopCrafting();
     this.breakActive = false;
     this.repeatTimer = 0;
-    this.journey = new Journey(performance.now(), this.params.test ? Infinity : undefined);
+    this.journey = new Journey(this.params.test ? Infinity : undefined);
     this.hurtEffects.darken(ROAD_FADE_MS);
     // A guest tells its arrival when its picture returns: until then the host shelters it.
     this.setPlayer(to, this.mp.role !== 'guest');
@@ -3746,12 +3754,15 @@ export class Game {
     this.endJourney();
   }
 
-  /** The picture returns; also when a death or another world ends the journey. */
-  private endJourney(): void {
+  /**
+   * The picture returns; also when a death or another world ends the journey. A death tells the room
+   * nothing (`tell`): the host reads a guest's jump as its waking.
+   */
+  private endJourney(tell = true): void {
     if (!this.journey) return;
     this.journey = null;
     this.hurtEffects.brighten();
-    if (this.mp.role === 'guest') this.mp.noteTeleport();
+    if (tell && this.mp.role === 'guest') this.mp.noteTeleport();
   }
 
   /** The controller on the list: B and Y close, Start closes and pauses, A chooses. */
@@ -5125,7 +5136,7 @@ export class Game {
     if (this.chestOpen) this.closeChest();
     this.hideSign();
     this.hideRoad();
-    this.endJourney();
+    this.endJourney(false);
     if (this.inventoryOpen) this.hideInventory();
     this.hideDevTools();
     this.stopCrafting();
@@ -5426,7 +5437,8 @@ export class Game {
       this.fireUsed = true;
       if (this.overlayOpen) return;
       // Story 3 A4: a bowl of the open fire road shows where it leads; with the fuel in the hand it burns that.
-      const list = this.campfireVerb() === 'rest' && this.roadListAt(t) !== null;
+      const burns = this.campfireVerb() === 'feed' && this.gameMode === 'gathering';
+      const list = !burns && this.roadListAt(t) !== null;
       const cell = { x: t.x, y: t.y, z: t.z };
       this.session.submit({ kind: 'rest', ...cell, ...(list ? { bind: true as const } : {}) });
       return;
