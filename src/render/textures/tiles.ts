@@ -1273,6 +1273,49 @@ function paintLever(rng: Rng, up: boolean): Uint8ClampedArray {
   return px;
 }
 
+/**
+ * Story 3 A1: a keyhole in its stone: an iron plate with four rivets, in it a round hole over a slot
+ * that widens downwards.
+ */
+function paintKeyhole(rng: Rng): Uint8ClampedArray {
+  const px = baseCoat(rng, [176, 172, 158], [206, 202, 190], 8);
+  for (let i = 0; i < S; i++) {
+    shadePixel(px, i, 0, 20);
+    shadePixel(px, 0, i, 20);
+    shadePixel(px, i, S - 1, -30);
+    shadePixel(px, S - 1, i, -30);
+  }
+  const [x0, x1, y0, y1] = [8, 23, 4, 27];
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const lit = x === x0 || y === y0;
+      const dark = x === x1 || y === y1;
+      const g = (rng() - 0.5) * 12 + (lit ? 34 : dark ? -40 : 0);
+      setPixel(px, x, y, [112 + g, 114 + g, 122 + g]);
+    }
+  }
+  for (const [x, y] of [
+    [10, 6],
+    [20, 6],
+    [10, 24],
+    [20, 24],
+  ]) {
+    setPixel(px, x, y, [196, 198, 206]);
+    setPixel(px, x + 1, y, [160, 162, 170]);
+    setPixel(px, x, y + 1, [150, 152, 160]);
+    setPixel(px, x + 1, y + 1, [70, 72, 78]);
+  }
+  for (let y = 9; y <= 22; y++) {
+    for (let x = 11; x <= 20; x++) {
+      const [dx, dy] = [x - 15.5, y - 12.5];
+      const round = dx * dx + dy * dy <= 13;
+      const slot = y > 14 && Math.abs(dx) <= 1 + (y - 14) * 0.25;
+      if (round || slot) setPixel(px, x, y, [16, 15, 18]);
+    }
+  }
+  return px;
+}
+
 export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   const painters: TilePainter[] = [];
   painters[Tile.GRASS_TOP] = paintGrassTop;
@@ -1316,6 +1359,7 @@ export const TILE_PAINTERS: readonly TilePainter[] = (() => {
   painters[Tile.KEEPERS_LAMP_LIT] = (rng) => paintKeepersLamp(rng, true);
   painters[Tile.LEVER_DOWN] = (rng) => paintLever(rng, false);
   painters[Tile.LEVER_UP] = (rng) => paintLever(rng, true);
+  painters[Tile.KEYHOLE] = paintKeyhole;
   return painters;
 })();
 

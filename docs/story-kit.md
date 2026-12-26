@@ -280,6 +280,19 @@ All of it is in `KIT_TOOLS` (`kit-tools`, scenario `story-tools`); how it works:
   places there; protect the same areas, `secret: true` (`src/story/story3/reserved.ts`, H7).
 - **Enemies:** `enemiesKeepOut: ['land']` as `campsKeepOut` for animals. **Recipes:** `unlock: { later: true }` says "Later in the story".
 
+## Locks and doors that answer (Story 3 A1)
+
+`KIT_LOCK` (`kit-lock`, scenario `story-lock`) shows all of it; how it works: `docs/story-3-details.md`, "Locks".
+
+1. Put `Block.KEYHOLE` into the template beside the door, a marker on it (`yard.lock`), a marker on the door (`yard.door`), both in a protected area.
+2. The key is a keepsake in a story chest: `keepsakes: [{ item: Item.TOR_KEY, chest: 'store' }]`.
+3. The lock: `locks: [{ id: 'door', at: 'yard.lock', item: Item.TOR_KEY, sets: ['door.open'], when?, answers: [{ if?, say }] }]`. `sets` are flags that nothing else sets or clears.
+4. The door: `appearing: [{ id: 'door', at: 'yard.door', block: Block.AIR, when: { flag: 'door.open' } }]`. The keyhole's own cell belongs to no door: a cell can have only one appearing entry.
+5. A grille until a camp is beaten: `{ id: 'grille', at: 'yard.lock', block: …, when: { not: { campBeaten: 'warden' } } }`, in the keyhole's own cell. While it stands the lock can not be used at all.
+
+**A door without a key** is a lock without `item`: any block of the template (the door itself, all its cells), only `answers`. The first one whose `if` holds is said; the last has no `if`. Say what is
+missing in the world, not that a key is needed in general. Texts are English and German like a trigger's `say` (`STORY_SAY_MAX`).
+
 ## Dark areas (Trial 1d)
 
 `dark: [{ id, area, count }]` on the story puts Murklings (species 5, one to six awake) into an area of the

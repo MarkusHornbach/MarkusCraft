@@ -83,7 +83,7 @@ adventure's task unlocks moved to the level its check guarantees after that chap
 2a: `{ unlocks, features? }`, the story's own table, `ownUnlocks`: unnamed recipes at the top
 level, unnamed features at level 1). Story 2a's guard camps, avoidance and pacing timeline:
 `docs/story-internals.md`; `kit-progress` is their test story.
-`STORIES`: the neutral test stories, `story-1` (unlisted since Polish 5, "New story world"
+`STORIES`: the neutral test stories, `story-1` (unlisted, "New story world"
 under Developer tools) and `story-2` (listed since Polish 5). Story 1b: `blurb` (≤ `STORY_BLURB_MAX`) and
 `listed` (needs a blurb): `listedStories()` fills the world menu's public "Story" view. Story worlds are Adventure worlds.
 
@@ -96,4 +96,4 @@ worlds. Task type `flag`: `docs/story-internals.md`, "The story's book".
 
 Moved to `docs/story-internals.md`.
 
-`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`: `docs/story-3-details.md`.
+`Story.campfires` (false: no rest, recipe 29 locked): `docs/camp-details.md`. `Story.rooms`, `Story.dark`, body rules (Trial 1): `docs/trial-details.md`; `tells.ts`, `keepsakes`, `locks`: `docs/story-3-details.md`.

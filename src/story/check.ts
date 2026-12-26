@@ -13,6 +13,8 @@ import {
   MURKLING_AWAKE_MAX,
   STORY_CHESTS_MAX,
   STORY_LEVERS_MAX,
+  STORY_LOCK_ANSWERS_MAX,
+  STORY_LOCKS_MAX,
   CHEST_SLOTS,
   STORY_MARKS_MAX,
   STORY_MARGIN,
@@ -49,6 +51,7 @@ import { gridCells } from '../enemies/darkGrid';
 import { layoutOf } from './baseLayout';
 import { inGround } from '../creatures/ground';
 import { feedCells } from './feeds';
+import { lockCells, lockCode, lockOfCode } from './locks';
 import { type StoryCamp, campCell, groundOf } from './camps';
 import { MARK_SYMBOLS, markCell } from './mapItems';
 import { layerByKey } from '../radar/layers/catalogue';
@@ -56,7 +59,15 @@ import { siteOf } from './buildSites';
 import { type Condition, eachCondition, isTimeRange } from './conditions';
 import { type StoryLayout, overlayBlockAt, refCell } from './layout';
 import { type SignVariant, signCell } from './signs';
-import { Block, BLOCKS, isLever, isPlaceable, isSign, isSolid } from '../world/blocks';
+import {
+  BLOCK_TARGETABLE,
+  Block,
+  BLOCKS,
+  isLever,
+  isPlaceable,
+  isSign,
+  isSolid,
+} from '../world/blocks';
 import type { Text } from '../text/text';
 import { TEMPLATE_NAME } from './templates/template';
 import {
@@ -257,6 +268,11 @@ function checkMargins(layout: StoryLayout, errors: string[]): void {
       );
     }
   }
+}
+
+/** Whether the use input already does something with a block. */
+function hasOwnUse(block: number): boolean {
+  return block === Block.CHEST || block === Block.CAMPFIRE || isSign(block) || isLever(block);
 }
 
 function eachCell(box: CellBox, see: (x: number, y: number, z: number) => void): void {
@@ -490,6 +506,7 @@ export function checkStory(story: Story): StoryCheck {
   checkAppearing(story, layout);
   checkFeeds(story, layout);
   checkLevers(story, layout);
+  checkLocks(story, layout);
   checkMapLayers(story);
   checkRules(story.rules ?? {});
   checkTriggerRules(story.triggers, errors);
@@ -685,6 +702,92 @@ export function checkStory(story: Story): StoryCheck {
       if (!lever.springs) continue;
       if (typeof lever.at !== 'string') errors.push(`${where}: springs needs a marker`);
       if (block === Block.LEVER_UP) errors.push(`${where}: springs back, so it starts down`);
+    }
+  }
+
+  /**
+   * Story 3 A1: a lock's cells show a block one can aim at that does nothing else, once each and
+   * where nobody edits; a key belongs to flags that only this lock sets; the last answer always holds.
+   */
+  function checkLocks(s: Story, l: StoryLayout): void {
+    const locks = s.locks ?? [];
+    if (locks.length > STORY_LOCKS_MAX) errors.push(`more than ${STORY_LOCKS_MAX} locks`);
+    const guarded = l.areas.filter((a) => a.protect !== undefined);
+    const open = new Set(guarded.flatMap((a) => (a.open ?? []).map((o) => o.at.join(','))));
+    const others = new Set([
+      ...settableFlags({ ...s, locks: [] }),
+      ...s.triggers.flatMap((t) => t.clear ?? []),
+      ...(s.feeds ?? []).flatMap((f) => f.clears ?? []),
+    ]);
+    const always = guarded.filter((a) => a.protect && 'always' in a.protect);
+    const shows = (s.appearing ?? []).flatMap((a) =>
+      (appearingCells(a, l) ?? []).map((c) => [c.join(','), a.block] as const),
+    );
+    const ids = new Set<string>();
+    const taken = new Set<string>();
+    for (const lock of locks) {
+      const where = `lock "${lock.id}"`;
+      // A room tells an answer by its code, which travels as a flag's name does.
+      const code = lockCode(lock.id, Math.max(0, lock.answers.length - 1));
+      if (!isFlagName(code) || lockOfCode(code) === null) errors.push(`${where}: bad id`);
+      if (ids.has(lock.id)) errors.push(`${where} is listed twice`);
+      ids.add(lock.id);
+      const cells = lockCells(lock, l);
+      if (!cells) errors.push(`${where}: unknown marker "${lock.at}"`);
+      else {
+        if (
+          !covered(
+            cells,
+            guarded.flatMap((a) => a.boxes),
+          )
+        )
+          errors.push(`${where}: not all in a protected area`);
+        eachCell(cells, (x, y, z) => {
+          const key = `${x},${y},${z}`;
+          const block = overlayBlockAt(l, x, y, z);
+          if (block === null || BLOCK_TARGETABLE[block] !== 1 || hasOwnUse(block))
+            errors.push(`${where}: ${key} shows no block to use`);
+          else if (
+            BLOCKS[block].breakable &&
+            !always.some((a) => a.boxes.some((b) => inBox(b, x, y, z)))
+          )
+            errors.push(`${where}: ${key} can be broken while the protection is off`);
+          // Covered is what shows another block.
+          if (shows.some(([k, id]) => k === key && id === block))
+            errors.push(`${where}: ${key} is covered by its own block`);
+          if (open.has(key)) errors.push(`${where}: ${key} is an open cell`);
+          if (taken.has(key)) errors.push(`${where}: ${key} belongs to another lock`);
+          taken.add(key);
+        });
+      }
+      const sets = lock.sets ?? [];
+      if (lock.item === undefined) {
+        if (sets.length > 0 || lock.when) errors.push(`${where}: sets and when need an item`);
+      } else {
+        if (!getItemDef(lock.item)) errors.push(`${where}: unknown item ${lock.item}`);
+        else if (!s.keepsakes?.some((k) => k.item === lock.item))
+          warnings.push(`${where}: its item is no keepsake, so it can get lost`);
+        if (sets.length === 0) errors.push(`${where}: its item changes no flag`);
+      }
+      for (const f of sets) {
+        if (!isFlagName(f) || isGuideFlag(f)) errors.push(`${where}: bad flag "${f}"`);
+        // Set means opened, for good: nothing else may say so or take it back.
+        if (others.has(f)) errors.push(`${where}: flag "${f}" is also changed elsewhere`);
+        others.add(f);
+      }
+      if (lock.when) {
+        checkRule(where, lock.when);
+        // The screen judges it too, for the hint under the crosshair.
+        noBlockAt(where, lock.when);
+      }
+      if (lock.answers.length > STORY_LOCK_ANSWERS_MAX)
+        errors.push(`${where}: more than ${STORY_LOCK_ANSWERS_MAX} answers`);
+      lock.answers.forEach((answer, i) => {
+        if (!isSayText(answer.say.en)) errors.push(`${where}: bad answer ${i}`);
+        if (answer.if) checkRule(`${where} answer ${i}`, answer.if);
+      });
+      const last = lock.answers.at(-1);
+      if (!last || last.if) errors.push(`${where}: the last answer must always hold`);
     }
   }
 

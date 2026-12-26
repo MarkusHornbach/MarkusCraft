@@ -1283,5 +1283,9 @@ export const STORY3_CALM_RADIUS = 30;
 export const STORY3_CALM_WAY = 20;
 /** Levers of a story at most. */
 export const STORY_LEVERS_MAX = 32;
+/** Locks of a story at most (Story 3 A1) … */
+export const STORY_LOCKS_MAX = 16;
+/** … and answers of one lock at most. */
+export const STORY_LOCK_ANSWERS_MAX = 8;
 /** Dark areas of a story at most. */
 export const STORY_DARK_MAX = 16;

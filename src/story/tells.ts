@@ -9,6 +9,7 @@ import {
 import { INVENTORY_FULL } from '../text/common';
 import type { HelpFn, HelpText } from '../text/text';
 import type { LessonId } from './lessons';
+import { type LockCode, type LockUse, type StoryLock, lockCode, lockOfCode } from './locks';
 import type { StoryRules } from './rules';
 
 const lessonTell = (id: LessonId): Tell => ({
@@ -38,8 +39,11 @@ export function isWakingPlace(place: TellPlace): boolean {
 
 export interface Tell {
   readonly place: TellPlace;
-  /** The words in both languages; undefined in a story without the rule they belong to. */
-  readonly text: (rules: StoryRules | undefined) => HelpText | undefined;
+  /** The words in both languages; undefined in a story without the rule or lock they belong to. */
+  readonly text: (
+    rules: StoryRules | undefined,
+    locks?: readonly StoryLock[],
+  ) => HelpText | undefined;
 }
 
 const always = (place: TellPlace, text: HelpText): Tell => ({ place, text: () => text });
@@ -112,7 +116,7 @@ function darkCode({ side, steps, sides, level }: DarkSpot): DarkCode {
   return `sleep.dark.${side}.${steps}.${sides}${level ? (`.${level}` as const) : ''}`;
 }
 
-export type TellCode = keyof typeof TELLS | DarkCode;
+export type TellCode = keyof typeof TELLS | DarkCode | LockCode;
 
 const DARK_CODE = new RegExp(
   `^sleep\\.dark\\.(${SIDES.join('|')})\\.([1-9][0-9]?)\\.([1-8])(?:\\.(up|down))?$`,
@@ -126,11 +130,19 @@ function spotOf(code: string): DarkSpot | null {
 }
 
 export function isTellCode(code: string): code is TellCode {
-  return Object.hasOwn(TELLS, code) || spotOf(code) !== null;
+  return Object.hasOwn(TELLS, code) || spotOf(code) !== null || lockOfCode(code) !== null;
 }
 
 /** The entry of a code. */
 export function tellOf(code: TellCode): Tell {
+  // Story 3 A1: a shut lock's answer, from the story's own list.
+  const lock = lockOfCode(code);
+  if (lock) {
+    return {
+      place: 'notice',
+      text: (_, locks) => locks?.find((l) => l.id === lock.lock)?.answers[lock.answer]?.say,
+    };
+  }
   const spot = spotOf(code);
   if (!spot) return TELLS[code as keyof typeof TELLS];
   return {
@@ -143,12 +155,13 @@ export function tellOf(code: TellCode): Tell {
   };
 }
 
-/** What the player is told of its accepted action: the fire it used, why it cannot sleep, food that stayed behind. */
+/** What the player is told of its accepted action: the fire it used, why it cannot sleep, food that stayed behind, why a lock is shut. */
 export function tellsOfResult(result: {
   readonly fire?: FireOutcome;
   readonly rest?: RestOutcome;
   readonly dark?: DarkSpot;
   readonly foodLeft?: true;
+  readonly lock?: LockUse;
 }): TellCode[] {
   return [
     ...(result.fire ? [`fire.${result.fire}` as const] : []),
@@ -158,6 +171,9 @@ export function tellsOfResult(result: {
         ? [`sleep.${result.rest}` as const]
         : []),
     ...(result.foodLeft ? (['food.left'] as const) : []),
+    ...(result.lock && 'answer' in result.lock
+      ? [lockCode(result.lock.lock, result.lock.answer)]
+      : []),
   ];
 }
 

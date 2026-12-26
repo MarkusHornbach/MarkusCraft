@@ -536,6 +536,7 @@ export class Bot {
             ...(options.story.appearing ? { appearing: options.story.appearing } : {}),
             ...(options.story.feeds ? { feeds: options.story.feeds } : {}),
             ...(options.story.levers ? { levers: options.story.levers } : {}),
+            ...(options.story.locks ? { locks: options.story.locks } : {}),
             ...(options.story.rules ? { rules: options.story.rules } : {}),
             ...(options.midnight ? { midnight: options.midnight } : {}),
           }

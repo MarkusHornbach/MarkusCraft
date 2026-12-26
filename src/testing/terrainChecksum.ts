@@ -120,4 +120,6 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'kit-home': 2197569718,
   // Story 3 H5: the yard with the levers.
   'kit-tools': 3372766469,
+  // Story 3 A1: the yard with the lock.
+  'kit-lock': 3421395031,
 };

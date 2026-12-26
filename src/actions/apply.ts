@@ -42,6 +42,7 @@ import {
   addItems,
   countItems,
   addItemsInOrder,
+  takeItems,
   emptySlot,
   fitsAll,
   moveSome,
@@ -76,6 +77,7 @@ import { decayedLeaves } from '../world/leafDecay';
 import { feetInGround } from '../creatures/ground';
 import type { CellEdit } from '../story/areas';
 import type { LeverWay } from '../story/levers';
+import type { LockUse } from '../story/locks';
 import type { StoryRules } from '../story/rules';
 import type { Action, ChestMoveAction, ChestMoveSomeAction } from './actions';
 import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from './playerRecord';
@@ -206,6 +208,11 @@ export interface ActionContext {
    * nothing.
    */
   lever?: (x: number, y: number, z: number) => LeverWay;
+  /**
+   * Story 3 A1: what the use of a cell does for the actor: open its lock, or an answer; null: no lock
+   * to use. Only the sessions build it.
+   */
+  lock?: (x: number, y: number, z: number) => LockUse | null;
   /** Whether the world's story allows campfires (Camp 1b); absent or true: yes. */
   campfires?: boolean;
 }
@@ -262,6 +269,8 @@ export type ActionResult =
       fire?: FireOutcome;
       /** `place` (Story 3 H4): the block was not set but fed to the story's cell. */
       fed?: { x: number; y: number; z: number; block: number };
+      /** `use` (Story 3 A1): the lock it opened with the actor's item, or the answer it gave. */
+      lock?: LockUse;
       /** `break` (Camp 1b): cells whose campfire this break removed (bindings to them end). */
       campfires?: [number, number, number][];
     }
@@ -443,8 +452,14 @@ function losesKeepsake(ctx: ActionContext, action: Action, result: ActionResult)
   const { slots: before } = ctx.record;
   const { slots: after } = result.player;
   if (after === before) return false;
+  // Story 3 A1: the one way a keepsake goes: its lock takes one.
+  const { lock } = result;
+  const spent = lock && 'item' in lock ? lock.item : null;
   return before.some(
-    (s) => s && isKeepsake(s.item) && countItems(after, s.item) < countItems(before, s.item),
+    (s) =>
+      s &&
+      isKeepsake(s.item) &&
+      countItems(after, s.item) < countItems(before, s.item) - (s.item === spent ? 1 : 0),
   );
 }
 
@@ -781,6 +796,21 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
       const id = block === Block.LEVER_UP ? Block.LEVER_DOWN : Block.LEVER_UP;
       const blocks = way === 'none' ? [] : [{ x, y, z, id }];
       return { ok: true, blocks, player: null, notices: [] };
+    }
+    case 'use': {
+      const { x, y, z } = action;
+      const problem = checkCell(ctx, x, y, z);
+      if (problem) return reject(problem);
+      const lock = ctx.lock?.(x, y, z) ?? null;
+      if (!lock) return reject('gone');
+      // As a fed block: Creative items are never used up.
+      if (!('item' in lock) || ctx.mode === 'creative') {
+        return { ok: true, blocks: [], player: null, notices: [], lock };
+      }
+      const slots = takeItems(ctx.record.slots, lock.item, 1);
+      if (!slots) return reject('missing');
+      const player = { ...ctx.record, slots, breaking: null };
+      return { ok: true, blocks: [], player, notices: [], lock };
     }
     case 'read': {
       // Kit 1c: the cell's rules, then the block must be a sign; both modes.

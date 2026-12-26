@@ -36,7 +36,8 @@ describe('the German texts of the listed stories (Language 1c)', () => {
 
   it('AC4.1: Story 1 and the test stories are English on purpose, every text of them', () => {
     const unlisted = STORIES.filter(
-      (s) => s.listed !== true && !['kit-dark', 'kit-home', 'story-3-trial'].includes(s.id),
+      (s) =>
+        s.listed !== true && !['kit-dark', 'kit-home', 'kit-lock', 'story-3-trial'].includes(s.id),
     );
     expect(unlisted.map((s) => s.id)).toContain('story-1');
     for (const story of unlisted) {

@@ -357,11 +357,12 @@ Moved from the root `CLAUDE.md` (Setup 1 D1). A finished part adds its row here;
 earlier parts" below. Before changing an area read the "Decisions and deviations" of the reports whose
 row names it.
 
-| Part                | Plan                          | Report                                             | Before changing                                                                                                                                                                                                 |
-| ------------------- | ----------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-`             | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
-| German 1            | –                             | `docs/german-1-report.md`                          | names, the German writing rule                                                                                                                                                                                  |
-| Setup 1             | `docs/setup-1-plan.md`        | `docs/setup-1-report.md`, `-s1-`, `-d1-` to `-d4-` | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
+| Part                 | Plan                          | Report                                             | Before changing                                                                                                                                                                                                 |
+| -------------------- | ----------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Story 3, first half  | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-`             | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
+| Story 3, second half | `docs/story-3-half-2-plan.md` | `docs/story-3-a1-report.md`                        | A1: pin of the first half, locks (`docs/story-3-details.md`)                                                                                                                                                    |
+| German 1             | –                             | `docs/german-1-report.md`                          | names, the German writing rule                                                                                                                                                                                  |
+| Setup 1              | `docs/setup-1-plan.md`        | `docs/setup-1-report.md`, `-s1-`, `-d1-` to `-d4-` | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
 
 ## Open topics
 
@@ -378,7 +379,9 @@ of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length targ
 **Story 3:** storybook `docs/story-3/storybook.md`, reviewed (`docs/story-3/review-3.md`: decisions;
 no spoiler rule for it, owner 2026-12-22). In two halves: shore to key (sections 1 to 9, for two from
 the start), then the Delve to the end. World: seed 1346. First half built, on the menu
-(H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
+(H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Second half:
+`docs/story-3-half-2-plan.md`. Part A (technology, six packages) runs as a chain before the owner's feedback and must not
+change `story-3`; part B (content) is a draft until a second planning session after the feedback.
 
 **The project chain** (Setup 1, `docs/setup-1-report.md`): built. Not yet seen: a usage limit, a lost coordinator; the next chain's
 report says so when it happens.
