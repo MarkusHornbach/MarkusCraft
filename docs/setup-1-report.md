@@ -93,7 +93,7 @@ No call that a package needed was stopped by a permission prompt in the events r
 
 ## Verdict (AC12.2)
 
-**Passed.** Five conditions hold. The sixth, on the owner's messages, does not hold to the letter; the owner decided on 2026-12-26 (07:53) that the message of
+**Passed.** Four of the plan's five conditions hold. The fifth, on the owner's messages, does not hold to the letter; the owner decided on 2026-12-26 (07:53) that the message of
 00:01:28 does not count against the pilot. So the changes under "Normal mode" below are merged (plan, section 12, point 4).
 
 | Condition (plan, section 12, point 3)                    | Holds?                | Evidence                                                                                                                                                                                |
