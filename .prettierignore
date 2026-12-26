@@ -5,3 +5,4 @@ playwright-report/
 package-lock.json
 e2e/**/*.png
 docs/phase-1-plan.md
+src/testing/saved/

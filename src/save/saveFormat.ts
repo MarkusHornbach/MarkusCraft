@@ -378,8 +378,9 @@ export function encodeMeta(meta: WorldMeta): Record<string, unknown> {
 }
 
 /**
- * Reads a stored story (format 8); `newer` for a story this build does not know or a
- * version above its own (an older build of the story), `damaged` for anything malformed.
+ * Reads a stored story (format 8); `newer` for a story this build does not know, `damaged` for
+ * anything malformed. Story 3 A5: a version above this build's opens, the player's way back to an
+ * older build (`carriedOn`); the generator belongs to the record, not to the version.
  */
 function decodeStory(value: unknown): StoryRef | DecodeError {
   if (!isObject(value)) return 'damaged';
@@ -391,8 +392,7 @@ function decodeStory(value: unknown): StoryRef | DecodeError {
   if (!isObject(base) || !isInt(base.version, 2, 4)) return 'damaged';
   const options = decodeWorldOptions(base.options);
   if (!options.ok) return options.error;
-  const story = storyById(id);
-  if (!story || version > story.version) return 'newer';
+  if (!storyById(id)) return 'newer';
   return { id, version, base: { version: base.version as 2 | 3 | 4, options: options.options } };
 }
 

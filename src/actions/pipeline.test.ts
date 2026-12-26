@@ -78,6 +78,8 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/mapContext.ts': 1,
   // Story 3 H4: the players of the midnight's measuring.
   'src/testing/homeStage.ts': 1,
+  // Story 3 A5: the points of the rehearsal's one task (task table data).
+  'src/testing/nextHalf.ts': 1,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */

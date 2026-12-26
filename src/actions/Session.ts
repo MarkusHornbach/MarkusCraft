@@ -509,6 +509,14 @@ export class LocalSession implements Session {
     if (this.runner && result.outcomes.some((o) => o.kind === 'chapterDone')) this.stepFlags();
   }
 
+  /**
+   * Story 3 A5: once after the first story step of a world saved by an older version of its story:
+   * a new task whose flag was set long ago is done now, not at the next flag that changes.
+   */
+  noteUpdated(): void {
+    this.stepFlags();
+  }
+
   /** The player's feet Y, once per simulation step: the reach tasks (Adventure only). */
   notePose(y: number): void {
     if (this.host.mode !== 'gathering') return;

@@ -20,6 +20,7 @@ import {
   KIT_SITES,
 } from './testStories';
 import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
+import { NEXT_HALF, SHAFT } from '../testing/nextHalf';
 import { enOnlyLines, enOnlyText } from '../text/text';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
@@ -602,5 +603,44 @@ describe('Story 3 H3: homes, roofs and sleep are checked', () => {
     ],
   ])('Story 3 H4: refuses a story where %s', (_name, patch, words) => {
     expect(errorsOf({ ...KIT_HOME, ...patch }).join()).toContain(words);
+  });
+});
+
+describe('checkStory: a world goes on (Story 3 A5)', () => {
+  const { start } = layoutOf(NEXT_HALF);
+  const resettle = (patch: object): string =>
+    errorsOf({
+      ...NEXT_HALF,
+      resettle: [{ area: 'next-mouth', below: 2, to: start, ...patch }],
+    }).join('\n');
+  const news = (patch: object): string =>
+    errorsOf({ ...NEXT_HALF, news: [{ version: 2, ...patch }] }).join('\n');
+
+  it('passes the rehearsal, and a resettle to a free cell', () => {
+    expect(checkStory(NEXT_HALF)).toEqual({ ok: true, errors: [], warnings: [] });
+    expect(resettle({})).toBe('');
+  });
+
+  it('refuses a resettle of an unknown area or with a version no older world is below of', () => {
+    expect(resettle({ area: 'nowhere' })).toContain('resettle 1: unknown area "nowhere"');
+    for (const below of [1, 3, 1.5])
+      expect(resettle({ below })).toContain('resettle 1: bad version');
+  });
+
+  it('refuses a resettle to no cell, into the gone ground, into a block, or over nothing', () => {
+    expect(resettle({ to: 'no.marker' })).toContain('resettle 1: no cell "no.marker"');
+    expect(resettle({ to: [SHAFT.x, 54, SHAFT.z] })).toContain('lies on ground that is gone');
+    const [x, y, z] = start;
+    for (const to of [
+      [x, y - 1, z],
+      [x, y + 3, z],
+    ])
+      expect(resettle({ to }), String(to)).toContain('nobody can stand at');
+  });
+
+  it("refuses news of a bad version, an unknown chapter, and a layer that is not the story's own", () => {
+    expect(news({ version: 3 })).toContain('news of version 3: bad version');
+    expect(news({ chapters: [1099] })).toContain('no chapter 1099 with an introduction');
+    expect(news({ layers: ['places'] })).toContain('"places" is no layer of the story\'s own');
   });
 });

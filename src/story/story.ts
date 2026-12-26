@@ -1,6 +1,7 @@
 // Stories (Kit 1a): plain data per story id, the table of stories and each story's derived book.
 import { checkTables } from '../progress/check';
 import type { StoryFeed } from './feeds';
+import type { StoryNews, StoryResettle } from './goesOn';
 import type { StoryOneFlame } from './flames';
 import type { StoryDark } from './dark';
 import type { StoryCamp } from './camps';
@@ -103,6 +104,10 @@ export interface Story {
   readonly listed?: boolean;
   readonly version: number;
   readonly resetBelow?: number;
+  /** Story 3 A5: where players of older worlds go whose ground a version took away (`goesOn.ts`). */
+  readonly resettle?: readonly StoryResettle[];
+  /** Story 3 A5: what each version added, for the first load of an older world. */
+  readonly news?: readonly StoryNews[];
   readonly seed: number;
   readonly base: StoryBase;
   readonly naturalCamps: boolean;
@@ -203,8 +208,18 @@ export function listedStories(): Story[] {
   return STORIES.filter((s) => s.listed === true);
 }
 
+let rehearsal: Story | null = null;
+
+/**
+ * Test tool (Story 3 A5): from now on this story is the one with its id, for a page or a test file
+ * that plays a build of tomorrow. Before any world of that id exists: terrains and camps are cached.
+ */
+export function rehearse(story: Story): void {
+  rehearsal = story;
+}
+
 export function storyById(id: string): Story | undefined {
-  return STORIES.find((s) => s.id === id);
+  return rehearsal?.id === id ? rehearsal : STORIES.find((s) => s.id === id);
 }
 
 /**
