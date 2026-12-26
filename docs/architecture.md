@@ -378,7 +378,9 @@ of Phase 7 and Phase 8 B3c on and C–E are not planned; the Story 2 length targ
 **Story 3:** storybook `docs/story-3/storybook.md`, reviewed (`docs/story-3/review-3.md`: decisions;
 no spoiler rule for it, owner 2026-12-22). In two halves: shore to key (sections 1 to 9, for two from
 the start), then the Delve to the end. World: seed 1346. First half built, on the menu
-(H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Then: a plan for the second.
+(H13); the owner plays it: `docs/story-3-half-1-for-the-owner.md`. Second half:
+`docs/story-3-half-2-plan.md`. Part A (technology, six packages) runs as a chain before the owner's feedback and must not
+change `story-3`; part B (content) is a draft until a second planning session after the feedback.
 
 **The project chain** (Setup 1, `docs/setup-1-report.md`): built. Not yet seen: a usage limit, a lost coordinator; the next chain's
 report says so when it happens.
