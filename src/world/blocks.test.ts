@@ -27,7 +27,7 @@ import {
 
 describe('block registry (AC3.3)', () => {
   it('has complete properties for every id, in id order', () => {
-    expect(BLOCKS.length).toBe(36);
+    expect(BLOCKS.length).toBe(37);
     BLOCKS.forEach((def, index) => {
       expect(def.id).toBe(index);
       expect(def.name).toMatch(/^[a-z_]+$/);
@@ -99,6 +99,7 @@ describe('block registry (AC3.3)', () => {
       'keepers_lamp_lit',
       'lever_down',
       'lever_up',
+      'keyhole',
     ]);
     expect(HOTBAR_BLOCKS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(isSolid(Block.AIR)).toBe(false);
@@ -154,6 +155,7 @@ describe('block registry (AC3.3)', () => {
       KEEPERS_LAMP_LIT: 33,
       LEVER_DOWN: 34,
       LEVER_UP: 35,
+      KEYHOLE: 36,
     });
     expect(BLOCKS.map((b) => [b.id, b.name])).toEqual(
       Object.entries(Block).map(([key, id]) => [id, key.toLowerCase()]),
@@ -317,6 +319,17 @@ describe('block registry (AC3.3)', () => {
     expect(BLOCKS.filter((b) => isLever(b.id))).toHaveLength(2);
   });
 
+  it('Story 3 A1: adds the keyhole as block 36: an unbreakable cube and no item', () => {
+    const hole = getBlockDef(Block.KEYHOLE);
+    expect([hole.id, hole.tiles?.side, hole.tiles?.top]).toEqual([36, 41, 27]);
+    expect([hole.solid, hole.breakable, hole.shape]).toEqual([true, false, 'cube']);
+    expect([isPlaceable(hole.id), isLever(hole.id), isSign(hole.id)]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it('Trial 1f: adds the slate as block 31: an unbreakable cube on tile 36, a sign and an item', () => {
     const slate = getBlockDef(Block.SLATE);
     expect([slate.id, slate.label.en, slate.tiles?.top, slate.emission]).toEqual([
@@ -405,6 +418,7 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
       keepers_lamp_lit: [true, true, 'cube', false],
       lever_down: [true, true, 'cube', false],
       lever_up: [true, true, 'cube', false],
+      keyhole: [true, true, 'cube', false],
     });
     for (const def of BLOCKS) {
       expect(BLOCK_TARGETABLE[def.id]).toBe(def.targetable ? 1 : 0);
@@ -443,6 +457,6 @@ describe('block flags (Phase 4 AC6.1, AC6.2)', () => {
     expect(supports).not.toContain('air');
     expect(supports).toContain('glass');
     expect(supports).toContain('leaves');
-    expect(supports.length).toBe(32);
+    expect(supports.length).toBe(33);
   });
 });

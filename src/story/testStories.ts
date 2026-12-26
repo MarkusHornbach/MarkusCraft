@@ -20,6 +20,7 @@ import {
   TEST_PLATES,
   TEST_SIGNS,
   TEST_SOCKET,
+  TEST_LOCK,
   TEST_TOOLS,
   TEST_YARD,
 } from './templates/testTemplates';
@@ -1316,6 +1317,115 @@ export const KIT_TOOLS: Story = {
   },
 };
 
+/**
+ * Story 3 A1: a key and its door. A Snarlstump lives in a walled yard; while it does, a grille covers
+ * the keyhole (`yard.lock`). The Tor key from the chest (`yard.store`) opens the door (`yard.door`)
+ * to a small room for good. A second door (`yard.shut`) has no key and says why it is shut.
+ */
+export const KIT_LOCK: Story = {
+  id: 'kit-lock',
+  name: { en: 'Test story: a lock', de: 'Testgeschichte: ein Schloss' },
+  version: 1,
+  seed: 1337,
+  base: { version: 4, options: FLAT_FEW },
+  naturalCamps: false,
+  time: 0.25,
+  start: { at: [0, 54, 8], yaw: -Math.PI / 2 },
+  placements: [{ id: 'yard', template: TEST_LOCK, at: [8, 0, -6], rotation: 0, onSurface: true }],
+  areas: [
+    { id: 'yard-ground', boxes: [{ marker: 'yard.inner' }] },
+    { id: 'behind', boxes: [{ marker: 'yard.room' }] },
+    {
+      id: 'yard-zone',
+      boxes: [{ marker: 'yard.walls', margin: 5, top: true }],
+      protect: { always: true },
+    },
+  ],
+  camps: [
+    {
+      id: 'warden',
+      species: SpeciesId.SNARLSTUMP,
+      count: 1,
+      tier: 1,
+      at: 'yard.den',
+      ground: 'yard-ground',
+      height: 'marker',
+    },
+  ],
+  chests: [
+    {
+      id: 'store',
+      at: 'yard.store',
+      items: [
+        { item: Item.TOR_KEY, count: 1 },
+        { item: Item.STONE_SWORD, count: 1 },
+      ],
+    },
+  ],
+  keepsakes: [{ item: Item.TOR_KEY, chest: 'store' }],
+  locks: [
+    {
+      id: 'door',
+      at: 'yard.lock',
+      item: Item.TOR_KEY,
+      sets: ['door.open'],
+      answers: [
+        {
+          say: {
+            en: 'The keyhole is empty. The key lies in the chest.',
+            de: 'Das Schlüsselloch ist leer. Der Schlüssel liegt in der Truhe.',
+          },
+        },
+      ],
+    },
+    {
+      id: 'shut',
+      at: 'yard.shut',
+      answers: [
+        {
+          if: { flag: 'door.open' },
+          say: {
+            en: 'This door stays shut. The other one is open.',
+            de: 'Diese Tür bleibt zu. Die andere ist offen.',
+          },
+        },
+        {
+          say: {
+            en: 'This door has no keyhole. Try the other one.',
+            de: 'Diese Tür hat kein Schlüsselloch. Versuch es bei der anderen.',
+          },
+        },
+      ],
+    },
+  ],
+  triggers: [{ id: 'inside', when: { inArea: 'behind' }, set: ['room.seen'], once: true }],
+  appearing: [
+    {
+      id: 'grille',
+      at: 'yard.lock',
+      block: Block.WARDSTONE_BRICKS,
+      when: { not: { campBeaten: 'warden' } },
+    },
+    { id: 'door', at: 'yard.door', block: Block.AIR, when: { flag: 'door.open' } },
+  ],
+  book: {
+    chapters: [
+      { id: 1000, title: { en: 'A key and its door', de: 'Ein Schlüssel und seine Tür' } },
+    ],
+    tasks: [
+      {
+        ...flagTask(1000, '', 'door.open'),
+        label: { en: 'Open the door', de: 'Öffne die Tür' },
+      },
+      {
+        ...flagTask(1001, '', 'room.seen'),
+        label: { en: 'Look behind it', de: 'Sieh dahinter nach' },
+      },
+    ],
+  },
+  recipes: 'all',
+};
+
 /** Every test story, in menu order. */
 export const TEST_STORIES: readonly Story[] = [
   KIT_FLAGS,
@@ -1334,4 +1444,5 @@ export const TEST_STORIES: readonly Story[] = [
   KIT_ROOM,
   KIT_HOME,
   KIT_TOOLS,
+  KIT_LOCK,
 ];

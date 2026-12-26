@@ -57,6 +57,8 @@ export function storyTexts(story: Story): StoryText[] {
   (story.newest ?? []).forEach((v, i) => addLines(`newest word ${i}`, v));
   const say = germanMax(STORY_SAY_MAX);
   for (const trigger of story.triggers) add(`trigger ${trigger.id} say`, trigger.say, say);
+  for (const lock of story.locks ?? [])
+    lock.answers.forEach((a, i) => add(`lock ${lock.id} answer ${i}`, a.say, say));
   const { fire, death } = story.rules ?? {};
   add('rules fire hint', fire?.hint, say);
   add('rules fire first piece', fire?.firstPiece, say);

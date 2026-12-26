@@ -55,6 +55,7 @@ export const Tile = {
   KEEPERS_LAMP_LIT: 38,
   LEVER_DOWN: 39,
   LEVER_UP: 40,
+  KEYHOLE: 41,
 } as const;
 export type TileId = (typeof Tile)[keyof typeof Tile];
 export const TILE_COUNT = Object.keys(Tile).length;
@@ -101,6 +102,7 @@ export const Block = {
   KEEPERS_LAMP_LIT: 33,
   LEVER_DOWN: 34,
   LEVER_UP: 35,
+  KEYHOLE: 36,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
@@ -151,8 +153,11 @@ export interface BlockDef {
   item?: boolean;
 }
 
-/** A lever set in stone (Story 3 H5): an unbreakable cube, no item; `pull` changes it. */
-function lever(id: number, name: string, label: HelpText, side: TileId): BlockDef {
+/**
+ * Something set in wardstone (Story 3 H5: a lever, A1: a keyhole): an unbreakable cube,
+ * no item, with its picture on the four sides.
+ */
+function setInStone(id: number, name: string, label: HelpText, side: TileId): BlockDef {
   const tiles = { top: Tile.WARDSTONE, side, bottom: Tile.WARDSTONE };
   return { ...solidBlock(id, name, label, tiles, null), breakable: false };
 }
@@ -468,13 +473,14 @@ export const BLOCKS: readonly BlockDef[] = [
     Tile.KEEPERS_LAMP_LIT,
     KEEPERS_LAMP_LIGHT,
   ),
-  lever(Block.LEVER_DOWN, 'lever_down', { en: 'Lever', de: 'Hebel' }, Tile.LEVER_DOWN),
-  lever(
+  setInStone(Block.LEVER_DOWN, 'lever_down', { en: 'Lever', de: 'Hebel' }, Tile.LEVER_DOWN),
+  setInStone(
     Block.LEVER_UP,
     'lever_up',
     { en: 'Raised lever', de: 'Hochgestellter Hebel' },
     Tile.LEVER_UP,
   ),
+  setInStone(Block.KEYHOLE, 'keyhole', { en: 'Keyhole', de: 'Schlüsselloch' }, Tile.KEYHOLE),
 ];
 
 /** Story 3 H5: whether a block is a lever (the `pull` action's block). */
