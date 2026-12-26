@@ -3225,6 +3225,7 @@ button.tasks-page[hidden] {
 }
 
 .sign-title,
+.road-title,
 .guide-title,
 .trash-question,
 .split-title {
@@ -3273,6 +3274,44 @@ button.tasks-page[hidden] {
   color: #ffffff;
 }
 
+/* Story 3 A4: the fire road's list, on the sign panel's board; a long one scrolls in itself. */
+.road-panel {
+  width: min(400px, calc(100% - 24px));
+  max-height: calc(100% - 16px);
+}
+
+.road-stops {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding-bottom: 3px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.road-stop {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+/* The bowl one stands at is no choice, but it is read like the others. */
+.road-stop:disabled {
+  opacity: 1;
+  color: #3a2814;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px #a98d5f;
+}
+
+.road-here {
+  font-size: 13px;
+  font-weight: 400;
+}
+
 /* Phones: title, eight lines and "Close" fit 360 px without scrolling (AC3.3). */
 @media (max-height: 480px) {
   .sign-panel,
@@ -3284,6 +3323,7 @@ button.tasks-page[hidden] {
   }
 
   .sign-title,
+  .road-title,
   .guide-title,
   .trash-question,
   .split-title {
@@ -3297,6 +3337,8 @@ button.tasks-page[hidden] {
 
   .sign-close,
   .sign-turn,
+  .road-stop,
+  .road-sleep,
   .guide-close {
     min-height: 0;
     padding-top: 4px;
@@ -3305,6 +3347,8 @@ button.tasks-page[hidden] {
 
   .touch-mode .sign-close,
   .touch-mode .sign-turn,
+  .touch-mode .road-stop,
+  .touch-mode .road-sleep,
   .touch-mode .guide-close {
     min-height: 36px;
   }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CampPlanner, campPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
 import { SpeciesId } from '../creatures/species';
-import { HEALTH_MAX, REACH } from '../game/config';
+import { HEALTH_MAX, REACH, ROAD_SHELTER_MS } from '../game/config';
 import { Item } from '../items/items';
 import { settableFlags } from '../story/story';
 import { KIT_ROAD } from '../story/testStories';
@@ -259,6 +259,32 @@ describe('the fire road in a room', () => {
     r.gs[0].client.submit({ kind: 'rest', x, y, z, bind: true });
     await r.rig.run(100);
     expect(r.rig.host.restingIds()).toEqual([]);
+  });
+
+  it('nothing goes for a traveller whose screen is still dark, for a while (Story 3 A4)', async () => {
+    const r = await room(1, 20);
+    const { rig, gs } = r;
+    const [g] = gs;
+    const id = g.client.selfId ?? 0;
+    const members = (rig.host as unknown as { members: Map<number, { target: boolean }> }).members;
+    const hunted = () => members.get(id)?.target;
+    expect(hunted()).toBe(true);
+    g.client.submit(travel(YARD, 'far'));
+    await rig.run(200);
+    // Its poses from the new place carry no mark until its picture returns.
+    g.client.setPose(beside(FAR), rig.net.nowMs);
+    await rig.run(1000);
+    expect(hunted()).toBe(false);
+    g.client.setPose(beside(FAR), rig.net.nowMs, true);
+    await rig.run(200);
+    expect(hunted()).toBe(true);
+
+    // A screen that never answers is not sheltered for good.
+    g.client.submit(travel(FAR, 'yard'));
+    await rig.run(ROAD_SHELTER_MS - 200);
+    expect(hunted()).toBe(false);
+    await rig.run(500);
+    expect(hunted()).toBe(true);
   });
 
   it('six pieces a guest puts into one chest open the road for all', async () => {

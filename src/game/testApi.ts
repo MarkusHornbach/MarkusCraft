@@ -71,6 +71,7 @@ export interface GameState {
       | 'inventory'
       | 'chest'
       | 'sign'
+      | 'road'
       | 'guide'
       | 'trash'
       | 'split'
@@ -88,6 +89,8 @@ export interface GameState {
      * Trial 1f: `page` of a slate (2: "The newest word").
      */
     sign?: { x: number; y: number; z: number; title: string; lines: string[]; page?: 1 | 2 };
+    /** Story 3 A4: the open list of the fire road: the bowl's cell and id, the stops' ids, "Sleep". */
+    road?: { x: number; y: number; z: number; here: string; stops: string[]; sleep: boolean };
     /** Guide 1a: what the open guide panel shows (a chapter's intro or the ending). */
     guide?: {
       title: string;
@@ -135,6 +138,8 @@ export interface GameState {
   health: number | null;
   breath: number;
   dead: boolean;
+  /** Story 3 A4: the last finished journey along the fire road: its dark in ms, chunks then pending. */
+  journey: { ms: number; pending: number } | null;
   /** Camp 1b: the record's bound campfire cell, or null. */
   respawn: [number, number, number] | null;
   /**

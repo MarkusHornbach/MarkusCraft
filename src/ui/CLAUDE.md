@@ -89,6 +89,9 @@ Moved to `docs/ui-details.md`, "The recipe list keeps table order".
 Moved to `docs/ui-details.md`, "The chest screen (Phase 8 part B3a2)", with the item facts
 line.
 
+The fire road's list (`RoadPanel.ts`, Story 3 A4; looks like the sign panel) and the dark of a journey: `docs/story-3-details.md`,
+"The fire road on the screen".
+
 Reports to read before changing a screen: `docs/architecture.md`, "Reports per screen".
 The cooldown arc and the dev tools' fight readout (Balance 1), the target frame and the hit
 numbers (Polish 3): `src/combat/CLAUDE.md`.

@@ -86,3 +86,29 @@ export interface Journey {
   readonly bowl: Cell3;
   readonly stand: Stand | null;
 }
+
+/** What a player at a bowl may choose from; `here` is one of `stops`, in the story's order. */
+export interface RoadList {
+  readonly here: FireStop;
+  readonly stops: readonly FireStop[];
+}
+
+/**
+ * Story 3 A4: the list a use of the bowl in this cell opens; null where the use does what it does at
+ * every fire: no bowl of the road, the road is not open, or no other stop is known.
+ */
+export function roadList(
+  road: StoryFireRoad,
+  layout: StoryLayout,
+  read: RoadReader,
+  x: number,
+  y: number,
+  z: number,
+): RoadList | null {
+  const here = stopAt(road, layout, x, y, z);
+  if (!here || roadState(road, read) !== 'open') return null;
+  const burning = burningStops(road, layout, read);
+  // The bowl in front of the player is known by this very use.
+  const stops = road.stops.filter((stop) => stop === here || burning.includes(stop));
+  return stops.length > 1 ? { here, stops } : null;
+}

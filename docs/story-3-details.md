@@ -375,7 +375,7 @@ helpers `src/testing/duskSite.ts`.
 
 ## Food in one chest and the fire road (A3)
 
-The third package of the second half's technology. `story-3` uses none of it. No screen yet: the list is A4's.
+The third package of the second half's technology. `story-3` uses none of it. The screen: next heading.
 
 **`{ foodIn: '<area>', atLeast }`** (`src/story/places.ts`): one single chest in the area holds that many pieces of food, all kinds together. Only chests with a stored state count (`World.states`), so an
 untouched story or loot chest never does, and one in a chunk that is not loaded does. The counts are kept per area and asked again only after a change of a chest or an edit in it. Refused where `blockIn` is.
@@ -401,6 +401,29 @@ A guest works out the list itself, from the flags and the blocks it knows.
 
 **The story bot** fills a chest of the area that is not the story's own (or sets one down), uses the bowl a flag names, and takes the road wherever that saves `ROAD_SAVES` blocks of way.
 
-**Test story `kit-road`** (markers `yard.*`, `far.*`): `bin` and `store` (the story's own) in the area `larder`, the bowls `yard.fire`, `far.fire` (150 blocks away) and `yard.hall-fire` behind `yard.door`, `yard.lever`; flags `larder.full`,
+**Test story `kit-road`** (markers `yard.*`, `far.*`): `bin` and `store` (the story's own) in the area `larder`, the bowls `yard.fire`, `far.fire` (150 blocks away), `west.fire` (A4; 260 blocks from that one) and `yard.hall-fire` behind `yard.door`, `yard.lever`; flags `larder.full`,
 `hall.open`, `road-end.pulled`. Lab: `story-road`. Tests: `src/actions/larder.test.ts`, `src/actions/fireRoad.test.ts`, `src/actions/travel.test.ts`, `src/actions/roadEnd.test.ts`, `src/net/travelNet.test.ts`, `src/bot/road.test.ts`,
 `e2e/storyRoad.spec.ts`; helpers `src/testing/roadSite.ts`.
+
+## The fire road on the screen (A4)
+
+**The list** (`src/ui/RoadPanel.ts`, `ui.screen` `road`): the place input on a bowl submits `rest` with `bind: true` instead of a plain `rest` if `roadList` (`src/story/fireRoad.ts`) finds one: the road is open and another stop is known.
+The list opens on the accepted answer, whoever submitted it. With the story's fuel in the hand, at a fire of one's own, before the road opens and after it ended the use is what it always was.
+
+- **It shows** the known, burning stops in the story's order (`tHelp`), the one here marked and disabled, "Sleep" while it is night (a plain `rest`), "Close". `Game.refreshRoad` works it out again when a flag changes and at dusk and dawn, never each step:
+  a far bowl's block may need its whole chunk (`World.peekBlock`). Rows are kept, so a new stop does not move the controller's focus.
+- **It closes** as a sign does (Esc, E, B, Y, Start, Back, a click outside, out of reach, pause), and also at a hit, a death and the end of the road.
+- **A guest** works the list out the same way, from the flags and edits it has.
+
+**The journey** (`Game.startJourney`, `src/game/journey.ts`): the answer to `travel` moves the player at once, as A3 built it. What the screen does is separate, on the wall clock:
+
+1. for `ROAD_FADE_MS` the last picture of the old place stays (`Game.draw` draws nothing) while the screen darkens over it;
+2. in the dark the chunks load with `ROAD_CHUNK_BUDGET_MS` a frame;
+3. after two pictures with nothing pending, or after `ROAD_FADE_MAX_MS`, the screen brightens. A test page has no limit, and `isReady` / `whenIdle` wait for the end; `getState().journey` is `{ ms, pending }` of the last one.
+
+- **Until then** there is no move, no look and no action, no fall and no drowning, and nothing hunts the player: alone and as a host by `creatures.step` and `hostTarget`. **A guest** sends its teleport mark only when its picture returns; until the mark comes, but at most `ROAD_SHELTER_MS`,
+  its host lets nothing go for it (`Member.shelteredUntilMs`).
+- **A refusal** is one line in the message line, by its reason (`ROAD_REFUSALS`).
+- A death, another session or another world ends the dark at once (`endJourney`).
+
+Lab: `story-travel` (`kit-road` by night, all four bowls known). Tests: `src/game/journey.test.ts`, `src/actions/fireRoad.test.ts`, `src/net/travelNet.test.ts`, `e2e/fireRoad.spec.ts`, `e2e/mpFireRoad.spec.ts`, the stop `road` of the German walk.

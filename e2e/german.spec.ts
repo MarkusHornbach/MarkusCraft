@@ -20,6 +20,7 @@ import {
   walkBook,
   walkMenus,
   walkPad,
+  walkRoad,
   walkStory2,
   walkStory3,
   walkTrial,
@@ -106,6 +107,7 @@ const WALKS = {
   trial: walkTrial,
   story2: walkStory2,
   story3: walkStory3,
+  road: walkRoad,
 } as const;
 
 /** Every text of each stop of a walk. */
@@ -168,7 +170,16 @@ async function walkAndFit(page: Page, walk: keyof typeof WALKS, touch: boolean):
   await expectStoryFits(page, story);
 }
 
-for (const walk of ['menus', 'world', 'book', 'pad', 'trial', 'story2', 'story3'] as const) {
+for (const walk of [
+  'menus',
+  'world',
+  'book',
+  'pad',
+  'trial',
+  'story2',
+  'story3',
+  'road',
+] as const) {
   test(`AC3.1: no English text is left on a German page (${walk})`, async ({ browser }) => {
     test.setTimeout(180_000);
     const [english, german] = await Promise.all(
@@ -200,7 +211,7 @@ for (const walk of ['menus', 'world', 'book', 'pad', 'trial', 'story2', 'story3'
 
 test.describe('touch 640 × 360', () => {
   test.use({ ...TOUCH_DEVICE, viewport: { width: 640, height: 360 } });
-  for (const walk of ['menus', 'world', 'trial', 'story2', 'story3'] as const) {
+  for (const walk of ['menus', 'world', 'trial', 'story2', 'story3', 'road'] as const) {
     test(`AC3.2: every German text fits, touch 640 × 360 (${walk})`, async ({ page }) => {
       test.setTimeout(120_000);
       await walkAndFit(page, walk, true);

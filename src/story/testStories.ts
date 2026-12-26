@@ -1587,12 +1587,19 @@ export const KIT_ROAD: Story = {
     { id: 'yard', template: TEST_ROAD, at: [8, 0, -6], rotation: 0, onSurface: true },
     // Farther than any screen loads.
     { id: 'far', template: TEST_BOWL, at: [150, 0, -4], rotation: 0, onSurface: true },
+    // Story 3 A4: more than 250 blocks from that one.
+    { id: 'west', template: TEST_BOWL, at: [-110, 0, -4], rotation: 0, onSurface: true },
   ],
   areas: [
     { id: 'larder', boxes: [{ marker: 'yard.larder' }] },
     {
       id: 'bowls',
-      boxes: [{ marker: 'yard.hearth' }, { marker: 'far.hearth' }, { marker: 'yard.walls' }],
+      boxes: [
+        { marker: 'yard.hearth' },
+        { marker: 'far.hearth' },
+        { marker: 'west.hearth' },
+        { marker: 'yard.walls' },
+      ],
       protect: { always: true },
     },
   ],
@@ -1649,6 +1656,7 @@ export const KIT_ROAD: Story = {
       },
       { id: 'far', at: 'far.fire', name: { en: 'The far bowl', de: 'Die ferne Schale' } },
       { id: 'hall', at: 'yard.hall-fire', name: { en: 'The hall', de: 'Die Halle' } },
+      { id: 'west', at: 'west.fire', name: { en: 'The west bowl', de: 'Die Schale im Westen' } },
     ],
   },
   rules: { ...STORY3_RULES, fire: SILENT_FIRE },

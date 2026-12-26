@@ -79,7 +79,7 @@ The same rule covers `render/textures/tiles.ts`, `itemIcons.ts`, `cracks.ts`, `f
 
 `input/TouchTracker.ts`, `input/padMapping.ts`, `input/focusMove.ts`, `input/keyLabels.ts`, `game/autosave.ts`,
 `game/perfStats.ts`, `game/netConfig.ts`, `game/piStore.ts`, `game/storageConfig.ts`, `game/deviceId.ts`,
-`game/piLock.ts`, `game/saveProblem.ts` and `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in
+`game/piLock.ts`, `game/saveProblem.ts`, `game/journey.ts` and `game/buildCommit.ts` follow the same discipline (no DOM, unit-tested in
 Node, in the coverage scope) although they live in the shell.
 
 ## CI jobs
@@ -360,7 +360,7 @@ row names it.
 | Part                 | Plan                          | Report                                                     | Before changing                                                                                                                                                                                                 |
 | -------------------- | ----------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Story 3, first half  | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-`                     | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
-| Story 3, second half | `docs/story-3-half-2-plan.md` | `docs/story-3-a1-report.md` to `docs/story-3-a3-report.md` | A1: pin of the first half, locks; A2: light conditions, one flame, a door that opens in the dark; A3: food in one chest, the fire road (`docs/story-3-details.md`)                                              |
+| Story 3, second half | `docs/story-3-half-2-plan.md` | `docs/story-3-a1-report.md` to `docs/story-3-a4-report.md` | A1: pin of the first half, locks; A2: light conditions, one flame, a door that opens in the dark; A3: food in one chest, the fire road; A4: its list and the dark of a journey (`docs/story-3-details.md`)      |
 | German 1             | –                             | `docs/german-1-report.md`                                  | names, the German writing rule                                                                                                                                                                                  |
 | Setup 1              | `docs/setup-1-plan.md`        | `docs/setup-1-report.md`, `-s1-`, `-d1-` to `-d4-`         | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
 

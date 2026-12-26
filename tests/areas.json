@@ -232,7 +232,7 @@
     },
     {
       "area": "story",
-      "paths": ["src/story/**"],
+      "paths": ["src/story/**", "src/ui/RoadPanel.ts", "src/game/journey.ts"],
       "specs": [
         "e2e/plates.spec.ts",
         "e2e/closedGround.spec.ts",
@@ -244,6 +244,8 @@
         "e2e/storyLock.spec.ts",
         "e2e/storyDusk.spec.ts",
         "e2e/storyRoad.spec.ts",
+        "e2e/fireRoad.spec.ts",
+        "e2e/mpFireRoad.spec.ts",
         "e2e/story3Shore.spec.ts",
         "e2e/story3Oak.spec.ts",
         "e2e/story3Home.spec.ts",
