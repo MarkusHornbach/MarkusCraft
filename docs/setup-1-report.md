@@ -165,11 +165,13 @@ number the extract covers was right. The fixes are in the commit after it.
 ## Nightly (AC12.3)
 
 At the start the issue "Nightly status" was green for `aac6c95`, and `main` stood at `ade9439`: dispatched at 00:33 UTC, run 51871490951.
-Its result: pending.
+Green at 00:56 (23 minutes): the whole browser suite, coverage, brakes and perf.
+This is the nightly after D4, the last merge of the pilot. The one after this package's own merge is in the issue "Nightly status".
 
 ## Gate
 
-Markdown only (AC12.4): the gate runs without `build` and `e2e`, and nothing is deferred.
+Markdown only (AC12.4): the gate runs without `build` and `e2e`, and nothing is deferred. Pull request #154: `CI result` green on `b5db8eb`
+(run 51873219758); after it only this report changed.
 
 ## Known issues, and what comes next
 
