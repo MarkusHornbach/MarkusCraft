@@ -11,6 +11,7 @@ import { loadedState } from '../story/triggers';
 import { Rig, type RigGuest } from '../testing/netRig';
 import { roadCell } from '../testing/roadSite';
 import type { NetPose } from './protocol';
+import { TrafficMeter, countedNetwork } from './traffic';
 
 const YARD = roadCell('yard.fire');
 const FAR = roadCell('far.fire');
@@ -22,7 +23,7 @@ const near = (p: { x: number; z: number }, [x, , z]: typeof YARD): boolean =>
   Math.hypot(p.x - x, p.z - z) < REACH + 2;
 
 /** Everybody beside the yard's bowl; the road is open. */
-async function room(guests: number, delay: number, flags: readonly string[] = OPEN) {
+async function room(guests: number, delay: number, flags = OPEN, open = true) {
   const { seed, id, base } = KIT_ROAD;
   const natural = campPlanner(seed, { version: 5, story: id, base });
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn, undefined, false));
@@ -37,7 +38,7 @@ async function room(guests: number, delay: number, flags: readonly string[] = OP
     storyState: loadedState(flags, KIT_ROAD.triggers),
   });
   rig.hostPose = beside(YARD, 2);
-  await rig.open();
+  if (open) await rig.open();
   const gs: RigGuest[] = [];
   for (let i = 0; i < guests; i++) {
     const g = rig.guest();
@@ -252,5 +253,66 @@ describe('the fire road in a room', () => {
     await r.rig.run(100);
     expect(g.client.flags.has('larder.full')).toBe(true);
     expect(settableFlags(KIT_ROAD)).toContain('larder.full');
+  });
+});
+
+describe('the traffic of the fire road (AC3.6)', () => {
+  it('four players who travel all the time: at most 20 kB/s from the host', async () => {
+    const r = await room(0, 20, OPEN, false);
+    const { rig } = r;
+    const meter = new TrafficMeter(() => rig.net.nowMs);
+    const counted = countedNetwork(
+      { signaling: () => rig.net.signaling(), directory: rig.net.directory() },
+      meter,
+    );
+    const journeys: string[] = [];
+    const signaling = counted.signaling();
+    signaling.onConnection = (conn) => {
+      const send = conn.send.bind(conn);
+      conn.send = (text: string) => {
+        if (text.includes('"travel":')) journeys.push(text);
+        send(text);
+      };
+      rig.host.accept(conn);
+    };
+    await rig.settle(signaling.open('mc-test123-r-ABCDEF'));
+    const gs: RigGuest[] = [];
+    for (let i = 0; i < 3; i++) {
+      const g = rig.guest();
+      expect(await rig.join(g, 5000)).toBeNull();
+      gs.push(g);
+    }
+    const before = meter.outBytes;
+    const start = rig.net.nowMs;
+    const at = gs.map((_, i) => ({ to: 'far', from: YARD, pose: beside(YARD, -1 - i), seen: 0 }));
+    // Everyone strolls round its bowl and is off to the other one every two seconds.
+    for (let step = 0; step < 1800; step++) {
+      const t = rig.net.nowMs;
+      gs.forEach((g, i) => {
+        const p = at[i];
+        const result = g.answers[p.seen]?.result;
+        if (result) p.seen++;
+        const there = result?.ok ? result.travel : undefined;
+        if (there) {
+          p.pose = { ...there, yaw: 0, pitch: 0 };
+          [p.to, p.from] = p.to === 'far' ? ['yard', FAR] : ['far', YARD];
+        }
+        const turn = t / 600 + i;
+        const pose = { ...p.pose, yaw: turn % 3, z: p.pose.z + 0.3 * Math.sin(turn) };
+        g.client.setPose(pose, t, there !== undefined || step === 0);
+        if ((step + i * 40) % 120 === 60) g.client.submit(travel(p.from, p.to));
+      });
+      await rig.run(17);
+    }
+    const rate = (1000 * (meter.outBytes - before)) / (rig.net.nowMs - start);
+    const sizes = journeys.map((text) => text.length);
+    const field = /"travel":\[[^\]]*\]/.exec(journeys[0] ?? '')?.[0].length;
+    const ask = JSON.stringify({ t: 'action', seq: 10, action: travel(FAR, 'yard') }).length;
+    console.log(
+      `A3 AC3.6: host sends ${(rate / 1024).toFixed(2)} kB/s; ${sizes.length} journeys, results ${Math.min(...sizes)} to ${Math.max(...sizes)} bytes (the place ${field}); a guest's question ${ask}`,
+    );
+    expect(sizes.length).toBeGreaterThanOrEqual(40);
+    expect(Math.max(...sizes)).toBeLessThan(200);
+    expect(rate).toBeLessThan(20 * 1024);
   });
 });

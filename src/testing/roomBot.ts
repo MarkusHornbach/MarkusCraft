@@ -84,7 +84,10 @@ function doorOf(rig: Rig, bot: Bot): BotRoom['session'] {
     submit: (action) => {
       catchUp();
       local.submit(action);
+      // Story 3 A3: the bot stands at the new place from its next step on, as a screen does.
+      if (action.kind === 'travel') host.noteHostTeleport();
     },
+    fireRoad: () => local.fireRoad(),
     damage: (damage) => host.damage(host.selfId, damage),
     notePose: (y) => local.notePose(y),
     noteTime: catchUp,

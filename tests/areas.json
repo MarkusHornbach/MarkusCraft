@@ -243,6 +243,7 @@
         "e2e/storyTools3.spec.ts",
         "e2e/storyLock.spec.ts",
         "e2e/storyDusk.spec.ts",
+        "e2e/storyRoad.spec.ts",
         "e2e/story3Shore.spec.ts",
         "e2e/story3Oak.spec.ts",
         "e2e/story3Home.spec.ts",

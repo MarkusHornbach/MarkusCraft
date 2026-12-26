@@ -7,13 +7,15 @@ import { layoutOf } from '../story/baseLayout';
 import { type CellRef, type Condition, eachCondition, inTimeRange } from '../story/conditions';
 import { campfireCells, refCell } from '../story/layout';
 import { FOODS, healOf } from '../hunting/food';
+import { foodCount } from '../hunting/foodLimit';
 import { storyChestCell } from '../story/chests';
 import { darkAreasOf } from '../story/dark';
 import { type StoryFeed, feedCells } from '../story/feeds';
+import { type FireStop, stopCell } from '../story/fireRoad';
 import { cupCells } from '../story/flames';
 import { appearingCells } from '../story/appearing';
 import { type StoryLock, lockCells } from '../story/locks';
-import { MIDNIGHT_COLD_FLAG, campBeatenFlag, onceFlag } from '../story/flags';
+import { MIDNIGHT_COLD_FLAG, campBeatenFlag, onceFlag, roadFlag } from '../story/flags';
 import { storyCampId } from '../story/camps';
 import { Item } from '../items/items';
 import { beatCamp } from './fight';
@@ -55,6 +57,10 @@ export type SubGoal =
   // Story 3 A2: the light taken from a marker; a way to where somebody has to be.
   | 'lightAt'
   | 'anyIn'
+  // Story 3 A3: food in one chest; a bowl of the fire road used; a journey between two.
+  | 'foodIn'
+  | 'bowl'
+  | 'travelled'
   // Story 3 A1: a lock opened with its key.
   | 'unlocked'
   // Trial 1b: the camp of a closed ground beaten, with a weapon made first.
@@ -171,6 +177,9 @@ export const HOME_TORCHES = 16;
 /** So often it asks the fire for a rest, a second apart. */
 export const REST_TRIES = 200;
 
+/** Story 3 A3: the bot takes the fire road where it saves at least this much of the way (blocks). */
+const ROAD_SAVES = 32;
+
 /** A rule the solver cannot fulfil: the run fails naming it. */
 export class UnsolvableRule extends Error {}
 
@@ -210,6 +219,9 @@ export class StoryBot {
     pulled: 0,
     lightAt: 0,
     anyIn: 0,
+    foodIn: 0,
+    bowl: 0,
+    travelled: 0,
     unlocked: 0,
     campBeaten: 0,
     slept: 0,
@@ -345,6 +357,60 @@ export class StoryBot {
     return this.story.locks?.find((l) => l.sets?.includes(flag));
   }
 
+  /** Story 3 A3: the bowl whose use sets a flag, if any. */
+  private bowlSetting(flag: string): FireStop | undefined {
+    return this.story.fireRoad?.stops.find((stop) => roadFlag(stop.id) === flag);
+  }
+
+  /** Story 3 A3: walks to a bowl of the road and uses it (it only binds, so the night stays). */
+  private useBowl(stop: FireStop): void {
+    const cell = stopCell(stop, layoutOf(this.story));
+    if (!cell || !this.approach(cell, this.nearCell(cell))) {
+      throw new UnsolvableRule(`bowl "${stop.id}": no way on foot within reach`);
+    }
+    this.bot.submit({ kind: 'rest', x: cell[0], y: cell[1], z: cell[2], bind: true });
+    this.solved.bowl++;
+  }
+
+  /** Story 3 A3: the stops the road leads to now with their fire cells; none while it is shut. */
+  private openStops(): { readonly id: string; readonly cell: Cell }[] {
+    const road = this.story.fireRoad ? this.bot.session.fireRoad() : null;
+    if (road?.state !== 'open') return [];
+    const layout = layoutOf(this.story);
+    return road.stops.flatMap((stop) => {
+      const cell = stopCell(stop, layout);
+      return cell ? [{ id: stop.id, cell: [...cell] as Cell }] : [];
+    });
+  }
+
+  /** Story 3 A3: from the nearest bowl of the road to a known one. */
+  protected travelTo(id: string): boolean {
+    const [from] = this.openStops()
+      .filter((s) => s.id !== id)
+      .sort((a, b) => this.farFrom(a.cell) - this.farFrom(b.cell));
+    if (!from || !this.bot.walkOn(this.nearCell(from.cell))) return false;
+    if (!this.bot.travel(from.cell, id)) return false;
+    this.solved.travelled++;
+    return true;
+  }
+
+  private farFrom([x, , z]: Cell): number {
+    return Math.hypot(x + 0.5 - this.bot.pose.x, z + 0.5 - this.bot.pose.z);
+  }
+
+  /** Story 3 A3: part of a long way by the fire road, where that is shorter. */
+  private byRoad([tx, , tz]: readonly [number, number, number]): void {
+    const stops = this.openStops();
+    if (stops.length < 2) return;
+    const toTarget = ([x, , z]: Cell): number => Math.hypot(x - tx, z - tz);
+    const [from] = [...stops].sort((a, b) => this.farFrom(a.cell) - this.farFrom(b.cell));
+    const [to] = [...stops].sort((a, b) => toTarget(a.cell) - toTarget(b.cell));
+    if (!from || !to || from === to) return;
+    const saved =
+      toTarget(this.bot.cell) - this.farFrom(from.cell) - toTarget(to.cell) >= ROAD_SAVES;
+    if (saved) this.travelTo(to.id);
+  }
+
   /** Story 3 A1: what must no longer hold for a lock to be free: the rules of what covers its cell. */
   private coversOf(lock: StoryLock): Condition[] {
     const layout = layoutOf(this.story);
@@ -381,7 +447,7 @@ export class StoryBot {
   /**
    * Sets a flag by fulfilling the condition of the first trigger that can set it; else
    * (Kit 1c) by reading the first sign that sets it, else (Story 3 H7) by feeding what sets it,
-   * or (A1) by opening the lock that does.
+   * or (A1) by opening the lock that does, or (A3) by using the bowl that does.
    */
   protected solveFlag(flag: string, stack: readonly string[]): void {
     if (this.flags.has(flag)) return;
@@ -412,6 +478,13 @@ export class StoryBot {
       this.solved.flag++;
       return;
     }
+    const bowl = this.bowlSetting(flag);
+    if (bowl) {
+      this.useBowl(bowl);
+      if (!this.flags.has(flag)) this.bot.fail(`used bowl "${bowl.id}" but "${flag}" is not set`);
+      this.solved.flag++;
+      return;
+    }
     const night = this.nightSetting(flag);
     if (night && !trigger) {
       this.sleepAtHome(flag, night, next);
@@ -434,7 +507,7 @@ export class StoryBot {
     if ('flag' in rule) {
       if (this.flags.has(rule.flag)) return true;
       if (stack.includes(rule.flag) || stack.length >= STORY_TRIGGER_PASSES) return false;
-      if (this.signsSetting(rule.flag).length > 0) return true;
+      if (this.signsSetting(rule.flag).length > 0 || this.bowlSetting(rule.flag)) return true;
       const feed = this.feedSetting(rule.flag);
       if (feed && this.solvable(feed.when, [...stack, rule.flag])) return true;
       const lock = this.lockSetting(rule.flag);
@@ -459,6 +532,7 @@ export class StoryBot {
     if ('hasItem' in rule || 'time' in rule || 'always' in rule) return true;
     if ('covered' in rule) return layoutOf(this.story).markers.has(rule.covered);
     if ('blockIn' in rule) return this.areas.some((a) => a.id === rule.blockIn);
+    if ('foodIn' in rule) return this.areas.some((a) => a.id === rule.foodIn);
     if ('inArea' in rule) return this.areas.some((a) => a.id === rule.inArea);
     if ('anyIn' in rule) return this.areas.some((a) => a.id === rule.anyIn);
     if ('lightAt' in rule) return 'atMost' in rule && this.brightest(rule.lightAt) !== undefined;
@@ -534,6 +608,8 @@ export class StoryBot {
       this.cover(rule.covered, rule.atLeast, rule.up);
     } else if ('blockIn' in rule) {
       this.putInto(rule.blockIn, rule.block);
+    } else if ('foodIn' in rule) {
+      this.fillLarder(rule.foodIn, rule.atLeast);
     } else if ('blockAt' in rule) {
       this.putBlock(rule.blockAt, rule.block);
       this.solved.blockAt++;
@@ -696,6 +772,7 @@ export class StoryBot {
     within: (x: number, y: number, z: number) => boolean,
   ): boolean {
     const here = (): boolean => within(...this.bot.cell);
+    if (!here()) this.byRoad([cx, cy, cz]);
     if (here() || this.bot.walkOn(within)) return true;
     const near = (): boolean =>
       here() || Math.hypot(this.bot.cell[0] - cx, this.bot.cell[2] - cz) <= APPROACH_NEAR;
@@ -951,6 +1028,47 @@ export class StoryBot {
     if (!area.boxes.some((b) => inBox(b, ...cell))) bot.fail(`${cell.join(',')} is not in "${id}"`);
     bot.pass(0);
     this.solved.blockIn++;
+  }
+
+  /**
+   * Story 3 A3: makes `foodIn` hold: food carried, trip by trip, into the chest of the area that
+   * holds most of it; one is set down there if it has none but the story's own.
+   */
+  protected fillLarder(id: string, atLeast: number): void {
+    const { bot } = this;
+    const area = this.areas.find((a) => a.id === id);
+    if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
+    const layout = layoutOf(this.story);
+    const own = new Set((this.story.chests ?? []).map((c) => storyChestCell(c, layout)?.join()));
+    const chests = (): Cell[] =>
+      area.boxes
+        .flatMap((box) => [...cellsOf(box)])
+        .filter((c) => bot.block(c) === Block.CHEST && !own.has(c.join()));
+    if (chests().length === 0) this.putInto(id, Block.CHEST);
+    const held = ([x, y, z]: Cell): number => foodCount(bot.world.getState(x, y, z)?.slots ?? []);
+    const [chest] = chests().sort((a, b) => held(b) - held(a));
+    if (!chest) bot.fail(`no chest in "${id}"`);
+    const [x, y, z] = chest;
+    while (held(chest) < atLeast) {
+      const before = held(chest);
+      const carried = (): number => foodCount(bot.session.record.slots);
+      for (const food of FOODS) if (before + carried() < atLeast) this.takeFromChest(food);
+      if (carried() === 0) bot.obtain(Item.RAW_MEAT, atLeast - before);
+      if (!this.approach(chest, this.nearCell(chest))) {
+        throw new UnsolvableRule(`area "${id}": no way on foot to its chest`);
+      }
+      bot.submit({ kind: 'openChest', x, y, z });
+      bot.clockMs += BOT_TIME.actionRepeatMs;
+      bot.session.record.slots.forEach((s, slot) => {
+        if (!s || !FOODS.includes(s.item)) return;
+        bot.submit({ kind: 'quickMove', x, y, z, slot, fromChest: false, item: s.item });
+        bot.clockMs += BOT_TIME.actionRepeatMs;
+      });
+      bot.submit({ kind: 'closeChest' });
+      if (held(chest) <= before) bot.fail(`the chest in "${id}" takes no food`);
+    }
+    bot.pass(0);
+    this.solved.foodIn++;
   }
 
   /**
