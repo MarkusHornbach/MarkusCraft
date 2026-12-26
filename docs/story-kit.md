@@ -147,7 +147,7 @@ new chapter. Three things are yours:
   layers that may show at once because their condition holds already (one line names them all).
 - `resettle: [{ area: 'mouth', below: 2, to: 'delve.path' }]` wherever a version takes ground away: a
   player, or a guest who is not there, who was saved in the area by a version below `below` stands
-  at `to`, a cell or marker with firm ground. Let the area reach as high as a player could have
+  at `to`, a cell or marker with firm ground, best inside a protected area. Let the area reach as high as a player could have
   built. A waking place in it is given up: that player wakes at the story's start.
 - What was `later` (a recipe, a layer) may name a task or flag of an old chapter: it is open at once.
 

@@ -28,7 +28,7 @@ const ORDER: readonly (readonly [number, number])[] = [
 ];
 
 /** Free: feet and head cells neither solid nor water, and a solid cube below. */
-function freeToStand(reader: StandReader, x: number, y: number, z: number): boolean {
+export function freeToStand(reader: StandReader, x: number, y: number, z: number): boolean {
   if (y < 1 || y + 1 >= WORLD_HEIGHT) return false;
   for (const dy of [0, 1]) {
     const id = reader.getBlock(x, y + dy, z);

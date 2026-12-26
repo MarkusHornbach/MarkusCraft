@@ -6,7 +6,7 @@ import { Item } from '../items/items';
 import { RECIPES } from '../items/recipes';
 import { guideAfter } from '../progress/guide';
 import { openChapter, recipeUnlocked } from '../progress/progress';
-import { encodeMeta } from '../save/saveFormat';
+import { encodeChunks, encodeMeta } from '../save/saveFormat';
 import { FIRM, NEXT_CHAPTER, NEXT_HALF, NEXT_READ, NEXT_TASK, SHAFT } from '../testing/nextHalf';
 import type { OldWorldId, StoredWorld } from '../testing/oldWorlds';
 import {
@@ -175,6 +175,42 @@ describe('a world goes on (A5)', () => {
     }
   });
 
+  it('AC5.3: at the edge, held up by the stones alone: moved too', () => {
+    const [x, y, z] = [261.75, 57, -30.5];
+    const old = changed(OLD.finished, () => ({ pose: { x, y, z, yaw: 0, pitch: 0 } }));
+    expect(cellOf(openOld(old, NEXT_HALF).now().pose)).toEqual(FIRM.court);
+  });
+
+  it('AC5.3: where the players built or dug at the marker, one stands beside it, or in its column', () => {
+    const [x, y, z] = FIRM.court;
+    const near = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dz) => [x + dx, z + dz] as const));
+    const at = (edits: readonly (readonly [number, number, number, number])[]) => {
+      const opened = openOld(OLD.finished, NEXT_HALF);
+      opened.block(x, y, z);
+      for (const [bx, by, bz, id] of edits) opened.world.setBlock(bx, by, bz, id);
+      const getBlock = opened.block;
+      const meta = { ...opened.now(), pose: poseAt([272, 58, -31]) };
+      const old = { ...meta, story: { id: 'story-3', version: 1, base: STORY_3.base } };
+      const cell = cellOf(carriedOn(old, NEXT_HALF, { getBlock }).pose);
+      expect(isSolid(getBlock(cell[0], cell[1] - 1, cell[2])), String(cell)).toBe(true);
+      for (const up of [0, 1])
+        expect(getBlock(cell[0], cell[1] + up, cell[2]), String(cell)).toBe(Block.AIR);
+      return cell;
+    };
+    expect(at([])).toEqual([x, y, z]);
+    // A pillar in the marker's cell; a wall over the whole place; a hole.
+    const one = at([0, 1].map((up) => [x, y + up, z, Block.STONE] as const));
+    expect(Math.max(Math.abs(one[0] - x), Math.abs(one[2] - z))).toBe(1);
+    const wall = near.flatMap(([bx, bz]) =>
+      [0, 1].map((up) => [bx, y + up, bz, Block.STONE] as const),
+    );
+    expect(at(wall)).toEqual([x, y + 2, z]);
+    const hole = near.flatMap(([bx, bz]) =>
+      [1, 2, 3].map((down) => [bx, y - down, bz, Block.AIR] as const),
+    );
+    expect(at(hole)).toEqual([x, y - 3, z]);
+  });
+
   const IRON = RECIPES.filter((r) => r.name.startsWith('iron_') && r.name !== 'iron_block');
 
   it('AC5.4: iron can be made at once when the key was found', () => {
@@ -291,11 +327,11 @@ describe('a world goes on (A5)', () => {
     );
     expect(rig.guestHash(g)).toBe(rig.hostHash());
     // What the room would save now.
-    const saved = openOld(OLD.room, NEXT_HALF);
+    const keys = new Set([...rig.world.edits.keys(), ...rig.world.states.keys()]);
     const room = {
-      ...saved.save(),
+      chunks: encodeChunks(meta.id, rig.world.edits, keys, rig.world.states),
       meta: encodeMeta({
-        ...saved.now(),
+        ...meta,
         player: rig.hostRecord,
         guests: rig.host.guestEntries(),
         progress: rig.host.progress,
@@ -305,6 +341,21 @@ describe('a world goes on (A5)', () => {
     };
     expect(tableOf(room, NEXT_HALF)).toEqual(before);
     expect(countEverywhere(room, KEY)).toBe(1);
+  });
+
+  it('a room opened before the first step: its first step finishes the task set long ago', async () => {
+    const { meta, edits, states } = decoded(openOld(OLD.finished, NEXT_HALF).save());
+    const rig = new Rig({
+      ...{ mode: 'gathering', timeouts: false, story: NEXT_HALF, saved: { edits, states } },
+      ...{ time: meta.time, progress: meta.progress, hostRecord: meta.player },
+      storyState: { flags: new Set([...(meta.flags ?? []), NEXT_READ]), last: [] },
+      frozen: true,
+    });
+    await rig.open();
+    expect(rig.host.progress.done).not.toContain(NEXT_TASK);
+    rig.host.local.noteUpdated();
+    expect(rig.host.progress.done).toContain(NEXT_TASK);
+    expect(rig.hostRecord.xp).toBe(meta.player.xp + 10);
   });
 
   it('AC5.7: a world of version 2 opened again changes nothing', () => {

@@ -8,7 +8,8 @@ import type { ProgressTables } from '../progress/tables';
 import { NO_DEV, layerStates, newOnMapText } from '../radar/layers/states';
 import type { MapContext } from '../radar/layers/rules';
 import { BLOCK_SOLID } from '../world/blocks';
-import type { StandReader } from '../health/respawn';
+import { type StandReader, freeToStand, respawnStand } from '../health/respawn';
+import { PLAYER_WIDTH, WORLD_HEIGHT } from '../game/config';
 import type { HelpText, Shown } from '../text/text';
 import { inBox, type CellBox } from './areas';
 import { layoutOf } from './baseLayout';
@@ -68,24 +69,47 @@ const feetCell = (pose: SavedPose): Cell3 => [
   Math.floor(pose.z),
 ];
 
-const movedTo = (pose: SavedPose, [x, y, z]: Cell3): SavedPose => ({
-  ...pose,
-  x: x + 0.5,
-  y,
-  z: z + 0.5,
-});
+/**
+ * Where a moved player stands in this world: at `to`, or, where the players built or dug, beside
+ * it, else in its column, the lowest place above it first, then the highest below.
+ */
+function standNear([x, y, z]: Cell3, land: StandReader): Cell3 {
+  if (freeToStand(land, x, y, z)) return [x, y, z];
+  const beside = respawnStand([x, y, z], land);
+  if (beside) return [Math.floor(beside.x), beside.y, Math.floor(beside.z)];
+  for (let at = y + 1; at < WORLD_HEIGHT; at++) if (freeToStand(land, x, at, z)) return [x, at, z];
+  for (let at = y - 1; at > 0; at--) if (freeToStand(land, x, at, z)) return [x, at, z];
+  return [x, y, z];
+}
 
-function resettled<P extends SavedPlayer>(player: P, gone: readonly Gone[]): P {
+function movedTo(pose: SavedPose, to: Cell3, land: StandReader): SavedPose {
+  const [x, y, z] = standNear(to, land);
+  return { ...pose, x: x + 0.5, y, z: z + 0.5 };
+}
+
+/** The columns a player's body stands over, its middle first. */
+function footprint({ x, z }: SavedPose): (readonly [x: number, z: number])[] {
+  const half = PLAYER_WIDTH / 2;
+  const corners = [-half, half].flatMap((dx) => [-half, half].map((dz) => [x + dx, z + dz]));
+  return [[x, z], ...corners].map(([cx = x, cz = z]) => [Math.floor(cx), Math.floor(cz)]);
+}
+
+function resettled<P extends SavedPlayer>(player: P, gone: readonly Gone[], land: StandReader): P {
   const within = (cell: Cell3): Gone | undefined =>
     gone.find((g) => g.boxes.some((b) => inBox(b, ...cell)));
   const { pose, record } = player;
-  const stood = within(feetCell(pose));
+  const feet = Math.floor(pose.y);
+  const under = footprint(pose);
+  // Who stands beside the area, held up by its edge alone, has lost the ground too.
+  const held = under.some(([x, z]) => BLOCK_SOLID[land.getBlock(x, feet - 1, z)] === 1);
+  const edge = held ? undefined : under.map(([x, z]) => within([x, feet, z])).find((g) => g);
+  const stood = within(feetCell(pose)) ?? edge;
   const bed = record.respawn;
   const unbound = bed && within(bed) ? withoutBinding(record, [bed]) : record;
   if (!stood && unbound === record) return player;
   return {
     ...player,
-    pose: stood ? movedTo(pose, stood.to) : pose,
+    pose: stood ? movedTo(pose, stood.to, land) : pose,
     record: unbound,
   };
 }
@@ -94,7 +118,7 @@ function resettled<P extends SavedPlayer>(player: P, gone: readonly Gone[]): P {
 function freed<P extends SavedPlayer>(player: P, start: Cell3, land: StandReader): P {
   const [x, y, z] = feetCell(player.pose);
   const stuck = [y, y + 1].some((at) => BLOCK_SOLID[land.getBlock(x, at, z)] === 1);
-  return stuck ? { ...player, pose: movedTo(player.pose, start) } : player;
+  return stuck ? { ...player, pose: movedTo(player.pose, start, land) } : player;
 }
 
 /**
@@ -109,7 +133,7 @@ export function carriedOn(meta: WorldMeta, story: Story, land: StandReader): Wor
   const layout = layoutOf(story);
   const gone = goneSince(story, layout, from);
   const move = <P extends SavedPlayer>(p: P): P =>
-    from < story.version ? resettled(p, gone) : freed(p, layout.start, land);
+    from < story.version ? resettled(p, gone, land) : freed(p, layout.start, land);
   const own = move({ pose: meta.pose, record: meta.player });
   return {
     ...meta,

@@ -363,7 +363,7 @@ type GameSession = Session & {
   notePose?: (y: number) => void;
   /** Story worlds alone and as a room's host (Kit 1a): the story step of a simulation step. */
   noteStory?: (pose: StoryPose) => void;
-  /** Story worlds alone (Story 3 A5): the first step of a world saved by an older version is over. */
+  /** Story worlds alone and as a room's host (Story 3 A5): the first step of a world saved by an older version is over. */
   noteUpdated?: () => void;
   /** Story worlds alone (Story 3 H3): the test tool set blocks past the session. */
   noteEdits?: (cells: readonly { x: number; y: number; z: number }[]) => void;
@@ -596,6 +596,8 @@ export class Game {
   private storyFired = new Map<string, number>();
   /** Story 3 A5: the older version that saved the open world, until its first step told the news. */
   private updatedFrom: number | null = null;
+  /** Story 3 A5: the version the world is saved as until its player has seen what is new. */
+  private untoldFrom: number | null = null;
   /** The open world's progress tables: its story's book, else the adventure's. */
   private tables: ProgressTables = PROGRESS_TABLES;
   /** The dev tools panel of lab worlds (Lab 1b); lies over the running game. */
@@ -1441,6 +1443,7 @@ export class Game {
       meta = carriedOn(meta, this.story, { getBlock });
     }
     this.updatedFrom = updated ? savedBy : null;
+    this.untoldFrom = this.updatedFrom;
     this.movement = this.movementOf(this.world);
     this.chunkManager = this.createChunkManager(this.settings.renderDistance);
     this.spawn = findSpawn(getTerrain(meta.seed, gen));
@@ -1587,6 +1590,21 @@ export class Game {
     };
   }
 
+  /**
+   * Story 3 A5: a world left before its first step, or before the new chapter's page opened, stays
+   * one of the older version in the store, so that the next load tells the news.
+   */
+  private asStored(meta: WorldMeta): WorldMeta {
+    if (this.untoldFrom === null || !meta.story) return meta;
+    return { ...meta, story: { ...meta.story, version: this.untoldFrom } };
+  }
+
+  private noteTold(): void {
+    if (this.untoldFrom === null) return;
+    this.untoldFrom = null;
+    this.markMetaDirty();
+  }
+
   /** A fresh autosave for the world that is open right now. */
   private createAutosave(): Autosave {
     const world = this.world;
@@ -1602,7 +1620,7 @@ export class Game {
       // Both calls take their snapshot at once, before anything is awaited.
       const chunks = store.saveChunks(meta.id, world.edits, batch.chunks, world.states);
       const saved = this.currentMeta(meta);
-      const record = batch.meta ? store.saveMeta(saved) : Promise.resolve();
+      const record = batch.meta ? store.saveMeta(this.asStored(saved)) : Promise.resolve();
       await Promise.all([chunks, record]);
       this.keeper?.confirmHeld();
       if (batch.meta && this.meta === meta) this.meta = saved;
@@ -3024,6 +3042,7 @@ export class Game {
     if (page && !this.guideQueued && !this.guideOpen) this.requestGuide(page);
     const line = this.radarUnlocked() ? mapLineSince(story, from, this.mapContext()) : null;
     if (line !== null) this.progressQueue.push(line);
+    if (!this.guideQueued) this.noteTold();
   }
 
   /** Story 3 H5: the layers a flag of the story brought onto the map, on the notice line. */
@@ -3932,6 +3951,7 @@ export class Game {
     if (!this.guideCalmNow()) return;
     this.guideQueued = null;
     this.openGuide(target, false);
+    this.noteTold();
   }
 
   /**

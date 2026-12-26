@@ -434,13 +434,13 @@ A world whose story was saved by another version (`src/story/goesOn.ts`, `Game.l
 
 **At the load** (`carriedOn`, before the session exists; the same object if the version is this build's):
 
-- **From an older version:** `resettle` in the table's order, for the world's player and every stored guest. The feet cell counts. A waking place in the area becomes `null`, so that player wakes at the story's start: a marker without a campfire cannot be a waking place.
-- **From a later version** (the way back to an older build): the world opens; only an unknown story id is "newer" now. Who would be inside a block stands at the story's start. Tasks done, counts and flags this build does not know are kept (`bookOf` in `src/progress/progress.ts`).
+- **From an older version:** `resettle` in the table's order, for the world's player and every stored guest. The feet cell counts, and beside the area who is held up by its edge alone. Where players built or dug at the marker one stands beside it, or in its column (`standNear`). A waking place in the area becomes `null`, so that player wakes at the story's start: a marker without a campfire cannot be a waking place.
+- **From a later version** (the way back to an older build): the world opens; only an unknown story id is "newer" now. Who would be inside a block stands at the story's start, or beside it. Tasks done, counts and flags this build does not know are kept (`bookOf` in `src/progress/progress.ts`).
 - The version becomes this build's in both cases, so the later build tells and resettles again.
 - After it the guests' keepsakes go back into their chests, as at every load.
 
 **After the first story step** (`Game.tellNews`, once, only for an older version): `LocalSession.noteUpdated` (a new task whose flag was set long ago is done at once), then the page of the open chapter if `news` names it (`pageSince`), then one map line (`mapLineSince`, only with the radar unlocked).
-Nothing of it is stored: a page closed before the world was saved gets it again.
+Until the page has opened (or there is none), the world is stored as one of the older version (`Game.asStored`): left before its first step, or in a fight, it is told at the next load. A room opened before that step does the same (`HostSession.noteHostUpdated`).
 
 **What needs no rule,** because it is worked out from tasks and flags: the open chapter, unlocked recipes, map layers, signs, story chests nobody opened. The old ending comes only with a `chapterDone`, so never at a load.
 

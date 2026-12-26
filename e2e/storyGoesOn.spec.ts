@@ -40,6 +40,24 @@ function putWorld(page: Page, world: StoredWorld): Promise<void> {
   );
 }
 
+/** The version of its story that the stored world has. */
+function storedVersion(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('markuscraft');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const get = open.result.transaction('worlds').objectStore('worlds').getAll();
+          get.onsuccess = () => {
+            open.result.close();
+            resolve((get.result as { story: { version: number } }[])[0].story.version);
+          };
+        };
+      }),
+  );
+}
+
 async function play(page: Page): Promise<void> {
   const row = page.locator('.world-row').filter({ hasText: 'Old finished' });
   await expect(row).toHaveCount(1);
@@ -55,6 +73,20 @@ test('Story 3 A5 AC5.8: the finished world is in the list, opens, and its new ch
   await putWorld(page, saved as unknown as StoredWorld);
   await page.reload();
   await page.locator('.world-menu[data-ready]').waitFor();
+
+  // Left again before its first step (the browser did not capture the mouse): the news is kept.
+  await page.evaluate(() => {
+    const real = Element.prototype.requestPointerLock;
+    window.addEventListener('mouse-again', () => {
+      Element.prototype.requestPointerLock = real;
+    });
+    Element.prototype.requestPointerLock = () => Promise.reject(new Error('not now'));
+  });
+  await play(page);
+  await expect(page.locator('.back-button')).toBeVisible();
+  await backToWorlds(page);
+  expect(await storedVersion(page)).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('mouse-again')));
   await play(page);
 
   // The new chapter's page opens by itself, not the ending the player has read.
@@ -66,10 +98,13 @@ test('Story 3 A5 AC5.8: the finished world is in the list, opens, and its new ch
   const state = await getState(page);
   expect(state.story).toMatchObject({ id: 'story-3', version: 2 });
   expect(state.health).toBe(28);
+  expect(state.inventory.slots).toEqual(saved.meta.player.slots);
+  expect(state.flags).toEqual(expect.arrayContaining(saved.meta.flags));
 
   // Saved and opened again: the page has been read.
   await pauseWithMouse(page);
   await backToWorlds(page);
+  expect(await storedVersion(page)).toBe(2);
   await play(page);
   await untilPlaying(page);
   await untilFrames(page, 20);

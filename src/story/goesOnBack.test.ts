@@ -31,10 +31,14 @@ describe('the way back to an older build (A5)', () => {
     const world = later();
     const opened = openOld(world, STORY_3);
     const [x, y, z] = startOf(STORY_3);
-    // The shaft is ground in this build: the player stands at the story's start.
+    // The shaft is ground in this build: the player stands at the story's start,
     expect(isSolid(opened.block(SHAFT.x, SHAFT.floor + 1, SHAFT.z))).toBe(true);
-    expect(opened.now().pose).toMatchObject({ x: x + 0.5, y, z: z + 0.5 });
-    expect(opened.block(x, y, z)).toBe(Block.AIR);
+    // The bot dug one block out at the start itself, so it is the cell beside it.
+    expect(opened.block(x, y - 1, z)).toBe(Block.AIR);
+    const { pose } = opened.now();
+    expect(pose).toMatchObject({ x: x + 0.5, y, z: z - 0.5 });
+    expect(isSolid(opened.block(x, y - 1, z - 1))).toBe(true);
+    expect([opened.block(x, y, z - 1), opened.block(x, y + 1, z - 1)]).toEqual([0, 0]);
     const { meta } = decoded(opened.save());
     expect(meta.story?.version).toBe(1);
     expect(meta.progress.done).toContain(NEXT_TASK);

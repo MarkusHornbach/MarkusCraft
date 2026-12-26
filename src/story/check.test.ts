@@ -1,9 +1,10 @@
 // Kit 1a AC1.2: checkStory passes every story and refuses each broken case on its own.
 import { describe, expect, it } from 'vitest';
-import { SIGN_TEXTS_MAX, STORY_SAY_MAX } from '../game/config';
+import { SEA_LEVEL, SIGN_TEXTS_MAX, STORY_SAY_MAX } from '../game/config';
 import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
+import { getTerrain } from '../world/generation/terrain';
 import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
 import { STORIES, type Story } from './story';
@@ -636,6 +637,26 @@ describe('checkStory: a world goes on (Story 3 A5)', () => {
       [x, y + 3, z],
     ])
       expect(resettle({ to }), String(to)).toContain('nobody can stand at');
+  });
+
+  it('lets one stand on a deck over water, not in the water', () => {
+    const land = getTerrain(NEXT_HALF.seed, NEXT_HALF.base);
+    let x = 1000;
+    while (!land.isUnderWater(x, 0)) x++;
+    const deck = {
+      id: 'deck',
+      template: { id: 'deck', palette: { P: Block.PLANKS }, layers: [['P']] },
+      at: [x, SEA_LEVEL + 2, 0],
+      rotation: 0,
+    } as const;
+    const at = (y: number): string =>
+      errorsOf({
+        ...NEXT_HALF,
+        placements: [...(NEXT_HALF.placements ?? []), deck],
+        resettle: [{ area: 'next-mouth', below: 2, to: [x, y, 0] }],
+      }).join('\n');
+    expect(at(SEA_LEVEL + 3)).toBe('');
+    expect(at(land.heightAt(x, 0) + 1)).toContain('nobody can stand at');
   });
 
   it("refuses news of a bad version, an unknown chapter, and a layer that is not the story's own", () => {

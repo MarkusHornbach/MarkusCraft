@@ -40,6 +40,7 @@ import {
   STORY_TRIGGERS_MAX,
   WORLD_HEIGHT,
   WORLD_NAME_MAX,
+  SEA_LEVEL,
 } from '../game/config';
 import { CAMP_SLOTS } from '../creatures/camps';
 import { SpeciesId, speciesById } from '../creatures/species';
@@ -942,7 +943,7 @@ export function checkStory(story: Story): StoryCheck {
       const land = getTerrain(s.seed, s.base);
       const block = (at: number): number =>
         overlayBlockAt(l, x, at, z) ?? (at <= land.heightAt(x, z) ? Block.STONE : Block.AIR);
-      const wet = land.isUnderWater(x, z) && block(y) !== overlayBlockAt(l, x, y, z);
+      const wet = y <= SEA_LEVEL && land.isUnderWater(x, z) && overlayBlockAt(l, x, y, z) === null;
       if (wet || !isSolid(block(y - 1)) || [y, y + 1].some((at) => block(at) !== Block.AIR))
         errors.push(`${where}: nobody can stand at "${String(r.to)}"`);
     });
