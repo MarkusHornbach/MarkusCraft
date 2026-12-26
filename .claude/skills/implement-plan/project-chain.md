@@ -41,7 +41,7 @@ count: the one before it is current again.
    `<Plan> <package>, replacement`), the package's model and the prompt of section 4. **The owner's start
    message always goes along,** also with a replacement or a resume, as a message of theirs and not only
    in your words: it is what allows the thread to push and to merge. A message the
-   owner wrote for this package before its start goes along in the same way. **The model** comes from the first
+   owner wrote for this package goes along in the same way. **The model** comes from the first
    source that has it: the last report "claimed" or "merged" of a package thread; the owner's start
    message; else **opus**. Only one thread builds at a time: start the next one only after "merged".
 2. **The timer:** after every start and every check set one `send_later` for 55 minutes. A thread's
@@ -138,7 +138,8 @@ changes nothing: go on.
 
 - **Commit and push every step,** then write step and time into the issue ("Now", "Last update"). What
   is not pushed is lost when the sandbox goes or you are replaced.
-- **No question to the owner** while you build. A case that needs one is a stop (3.7).
+- **No question to the owner** while you build. A case that needs one is a stop (3.7). Only if nothing but
+  the merge depends on the answer: post the card at once and go on; no answer when the rest is done: stop.
 - **The coordinator asks whether you are there:** answer first, in one line (`message_coordinator`),
   then go on. Without an answer it replaces you.
 - **A fix or revert pull request** (`chain.md`, sections 3, 6 and 8) needs a branch of its own. Only

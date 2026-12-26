@@ -1,8 +1,8 @@
 # Setup 1: the pilot's report
 
 Plan: `docs/setup-1-plan.md`, section 12 (package S2). Branch `claude/setup-1-s2`. Written 2026-12-26 in a project thread (opus, as in the
-plan's table). The pilot is the chain D1, D2, D3, D4, from the owner's start message to the start of S2. All times UTC; from
-21:00 to 23:59 they are of 2026-12-25, from 00:00 of 2026-12-26.
+plan's table). The pilot is the chain D1, D2, D3, D4, from the owner's start message to the start of S2. All times UTC;
+from 18:00 to 23:59 they are of 2026-12-25, from 00:00 on of 2026-12-26.
 
 **Where the numbers come from:** the events and the record of each session (`list_events`, `get_session`), the thread list, the issue
 "Chain status" and GitHub. The coordinator's messages, calls and results were read from the owner's first message (19:50) on. The package threads'
@@ -13,12 +13,12 @@ of D2 and of D3's replacement); every message in their threads was read.
 
 | Question                                                 | Answer                                                                                                                                                                                                        | Evidence                                                                                                                                                                                                                                | What follows                                                                                                                                |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Started, watched, followed up without the owner?         | **Yes.** Four packages in 4 h 41 min. The next package had claimed its row one to two minutes after each merge (table below)                                                                                  | The owner wrote twice in the project after the start of the coordinator's work: the start message (19:51:52) and an order for S2 (00:01:28, during D4). In the package threads they wrote nothing                                       | The second message moved nothing in D1 to D4, but it is neither the start nor an answer to a stop: see "Verdict"                            |
+| Started, watched, followed up without the owner?         | **Yes.** Four packages in 4 h 41 min. The next package had claimed its row 45 seconds to 2 min 10 s after each merge (table below)                                                                            | The owner wrote twice in the project after the start of the coordinator's work: the start message (19:51:52) and an order for S2 (00:01:28, during D4). In the package threads they wrote nothing                                       | The second message moved nothing in D1 to D4, but it is neither the start nor an answer to a stop: see "Verdict"                            |
 | How long reliable, what after hours of waiting?          | **Reliable over the whole time; hours of silence were not seen.** The longest gaps between two events of the coordinator were 60 and 61 minutes, both ended by its own timer, both followed by the right step | 21:03:01 to 22:03:25: it saw D3 silent for 54 minutes, "not yet 90", set the next timer. 22:03:35 to 23:04:38: 115 minutes, one message. One coordinator session (`session_01VNRcw25kBgDVBVW6aCQDrH`) from 19:50 on, not replaced       | A coordinator that is lost or replaced in the middle of a chain is **not yet seen**. The rules for it stand (`project-chain.md`, 1 and 3.6) |
 | Stopped thread noticed and replaced, nothing done twice? | **Yes,** AC10.2 to AC10.4 hold (checked again here, not only copied from D3's report)                                                                                                                         | The first D3 thread's last event 21:09:34; one message 23:04:42; `interrupt_session` 23:25:39, `archive_session` 23:25:41; one replacement 23:25:51. #152 has one commit per file, `3c0a0f7` (21:09:12) is the last of the first thread | It took 136 of the 180 minutes. The 90 minutes were over at 22:39; the next look came 25 minutes later                                      |
 | Does it go on after a usage limit?                       | **Not yet seen,** neither for a thread nor for the coordinator                                                                                                                                                | `rate_limit_info.status` was `allowed` in every event read; the five-hour window was never used by more than 31 %                                                                                                                       | The rule stays as it is. The first limit in a real chain belongs in that chain's report                                                     |
 | Which tools and permissions are missing?                 | In a thread: starting threads, `SendMessage` to a reviewer, a poller that outlives the turn. For the coordinator: GitHub. Nothing that a package needs was refused                                            | Section "Tools and permissions"                                                                                                                                                                                                         | Nothing to change: the design needs none of them                                                                                            |
-| Usage of the coordinator against the packages?           | The coordinator 2.88, the packages 11.86: **about a fifth of the whole chain.** 1.10 of the 2.88 went into two wake-ups with an expired cache                                                                 | Section "Usage"                                                                                                                                                                                                                         | The timer goes from 60 to 55 minutes (owner, 00:01:28)                                                                                      |
+| Usage of the coordinator against the packages?           | The coordinator 2.88, the packages 11.86: **about a fifth of the whole chain.** 1.10 of the 2.88 is the extra cost of two wake-ups with an expired cache                                                      | Section "Usage"                                                                                                                                                                                                                         | The timer goes from 60 to 55 minutes (owner, 00:01:28)                                                                                      |
 
 **From merge to claim** ("claimed" is the time of the thread's report):
 
@@ -66,9 +66,11 @@ message and the start of S2 the coordinator worked 19 turns.
 | **the packages**             |        | **11.86** | 28 322 191                 | 1 365 381     | 152 626 |
 
 - "After D4" includes the turn that started S2; D4's last look at the hand-over is missing.
-- Without the two expired wake-ups the coordinator would have cost about 1.78.
+- With a cache that was still there at those two wake-ups the coordinator would have cost about 1.78.
+- **The hourly wake-ups of the package threads** (plan, section 13): none fired in D1 to D4, so they cost nothing here, and what one costs is not measured.
 - S1 (opus, before the pilot): 5.98. For comparison, Story 3: H6 6.56, H12 28.64, H13 130.34 (plan, section 2). The coordinator's share
-  falls when packages are larger: it depends on the hours and the messages, not on the work.
+  should fall when packages are larger, because it does little per hour; that is an expectation, not measured. Its context grew from 80 000 to
+  162 000 tokens in the pilot, and every turn reads it.
 
 ## Tools and permissions
 
@@ -81,6 +83,7 @@ The plan's section 2 again, only with calls that were tried. S1's report has the
 | Asks for a review by the own author | refused, HTTP 422; harmless                                                                                                | –                                                                                                               |
 | Sub-agent                           | works (`Agent`), in every package; no `SendMessage`                                                                        | not tried                                                                                                       |
 | Looks at sessions, stops them       | works: `get_session`, `list_events`, `list_threads`                                                                        | works: these, `interrupt_session`, `archive_session`                                                            |
+| Skills of the repository            | `implement-plan` is listed (S2); its files were read directly                                                              | not tried                                                                                                       |
 | Wakes itself                        | works: `send_later`; the hourly task was created by every thread, but no package ran long enough for it to fire (S1's did) | works: `send_later`, and `delete_trigger` for a timer that is no longer needed                                  |
 | Watches a pull request              | works: `subscribe_pr_activity`                                                                                             | not tried                                                                                                       |
 | Messages                            | works: `message_coordinator`, `request_decision` (S2)                                                                      | works: `message_thread`, with the owner's message attached                                                      |
@@ -91,7 +94,8 @@ No call that a package needed was stopped by a permission prompt in the events r
 ## Verdict (AC12.2)
 
 **Open until the owner has answered one question (asked 2026-12-26, 00:36):** does the message of 00:01:28 count against the pilot? Every other
-condition holds. The changes under "Normal mode" below are merged only if the answer is no.
+condition holds. **No:** passed, and this branch is merged as it is. **Yes:** not passed; the changes under "Normal mode" below are taken back before the merge,
+the old mode stays the normal one, and the issue says `stopped` with one question (plan, section 12, point 4).
 
 | Condition (plan, section 12, point 3)                    | Holds?                | Evidence                                                                                                                                                                                |
 | -------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -120,6 +124,8 @@ S1 merged its own pull request too (#149, 19:47:14; gate run 51837926664), which
 | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2.2 and section 5: the coordinator's timer is 55 minutes, not 60                                     | the wake-ups at 22:03:25 and 23:04:38 with an expired cache; ordered by the owner at 00:01:28                                                                                                        |
 | 2.1 and section 5: a message the owner wrote for a later package goes along when that package starts | the owner's message at 00:01:28. No rule said what to do with it; the coordinator wrote a note for itself and attached the message at 00:33:02                                                       |
+| 3.3: a question on which only the merge depends is asked at once, and the work goes on               | this package: the question on the verdict (00:36) was there before the report was written; a stop would have left the rest undone                                                                    |
+| `SKILL.md`: two places still sent a project to `chain.md`                                            | the review of this package (finding 2)                                                                                                                                                               |
 | 3.4: the first look at a dispatched nightly after 25 minutes, then every 10                          | the four nightlies of the chain took 23 to 26 minutes. D4's was green at 00:16:10, its timer (35 minutes) fired at 00:32:32; D2's was green at 20:46:01, merged 21:01:48. About 16 minutes idle each |
 
 **Normal mode** (plan, section 12, point 4). `SKILL.md`, `docs/packages.md`, `CLAUDE.md` and `project-chain.md` say that inside a project the chain runs by
@@ -129,12 +135,27 @@ S1 merged its own pull request too (#149, 19:47:14; gate run 51837926664), which
 
 ## Review
 
-Pending.
+By a sub-agent with fresh context (`chain.md`, section 5) on the diff of `0f5f62a`, with an extract of the raw events to check the numbers. No blocker; every
+number the extract covers was right. The fixes are in the commit after it.
+
+| No  | Severity   | Finding                                                                                                    | Settled                                                             |
+| --- | ---------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 1   | should fix | The verdict is open while the diff already holds the changes for "passed"; what a "yes" means was not said | Both outcomes are said; nothing is merged before the owner's answer |
+| 2   | should fix | `SKILL.md` still sent a project to `chain.md` in two places                                                | Fixed                                                               |
+| 3   | should fix | The dates of the times before 21:00 were not said                                                          | Fixed                                                               |
+| 4   | should fix | The cost of the hourly wake-ups was not reported                                                           | Fixed: none fired, so not measured                                  |
+| 5   | note       | 1.10 is the extra cost of the expired cache, not of the wake-ups                                           | Fixed                                                               |
+| 6   | note       | "One to two minutes" did not match the table                                                               | Fixed                                                               |
+| 7   | note       | The row on skills was missing                                                                              | Fixed                                                               |
+| 8   | note       | 2.1 and section 5 differed on the owner's extra messages                                                   | Fixed: the wider wording                                            |
+| 9   | note       | The rule on questions was departed from and left as it was                                                 | Fixed: 3.3                                                          |
+| 10  | note       | The falling share of the coordinator is an expectation                                                     | Marked as one                                                       |
+| 11  | note       | What is still open left the lists                                                                          | Fixed: "Open topics"                                                |
 
 ## Decisions and deviations
 
-- **A question while building:** `project-chain.md`, 3.3, wants a stop for it. The card was posted at once and the work went on, because
-  only the merge depends on the answer.
+- **A question while building:** `project-chain.md`, 3.3, wanted a stop for it. The card was posted at once and the work went on, because
+  only the merge depends on the answer; 3.3 says so now.
 - **Setup 1 left the list "Open"** in `CLAUDE.md` and "Open topics" in `docs/architecture.md`: all six packages are built.
 - **The stop is noticed late by design:** 90 minutes of silence are looked at only once per timer. With 55 minutes the worst case is about
   147 minutes to the message and 168 to the replacement, still below 180. A timer set for the moment when the 90 minutes are

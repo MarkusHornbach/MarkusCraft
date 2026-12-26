@@ -7,8 +7,8 @@ description: Implement one part of a committed MarkusCraft phase plan (docs/<nam
 
 **Two modes.** This file is the mode for **one part**, with two questions. **Chain mode** (all
 packages of a plan, one question at the start, a session per package) is in
-`.claude/skills/implement-plan/chain.md`: if the owner asks for the chain, or to resume it, read
-that file and follow it instead of the steps below. While a chain runs (the issue "Chain status",
+`.claude/skills/implement-plan/chain.md`, in a project in `project-chain.md` beside it (table below): if
+the owner asks for the chain, or to resume it, read that file and follow it instead of the steps below. While a chain runs (the issue "Chain status",
 label `chain`, says `running`), start no part of its plan here.
 
 **Where am I?** Look at your tools (also the deferred ones) before you follow either mode:
@@ -59,8 +59,9 @@ answer counts for this run only. The default is the first option, marked "(Recom
    - "This session": no new session; the current session implements the part on the current branch.
    - Only if the plan has a table "Packages" (`docs/packages.md`) with more than one package left:
      "Chain: all packages", its description naming the packages in order with their models and that
-     the sessions merge by themselves, and a restart if there are more than eight. If chosen, do not ask question 2; go on with
-     `.claude/skills/implement-plan/chain.md`, section 1.
+     the sessions merge by themselves, and (outside a project) a restart if there are more than eight. If chosen, do not ask question 2; go on with
+     `.claude/skills/implement-plan/chain.md`, section 1. In a project a thread starts no chain: give the owner
+     the start message of `project-chain.md`, section 4, to post in the project chat.
 2. **Which model should implement it?**
    - "Sonnet (Recommended)"
    - "Opus"
