@@ -1,6 +1,7 @@
 // Actions: every change to the world or to a player's items, as plain serialisable data.
 import { HOTBAR_SLOTS, INVENTORY_SLOTS, STACK_SIZE, VOID_Y, WORLD_HEIGHT } from '../game/config';
 import { isDamageCause } from '../health/health';
+import { isFlagName } from '../story/flags';
 
 /** Selects a bar slot (0-based). */
 export interface SelectSlotAction {
@@ -201,13 +202,28 @@ export interface HintAction {
 /**
  * Uses the campfire in a cell (Camp 1b): binds the player's respawn point to it and, at night,
  * starts a rest. Refused `reach`, `invalid` (no campfire there), `locked` (a story without
- * campfires).
+ * campfires). With `bind` (Story 3 A3) it does nothing but bind: no rest, no feeding, whatever the
+ * time of day and the hand.
  */
 export interface RestAction {
   kind: 'rest';
   x: number;
   y: number;
   z: number;
+  bind?: true;
+}
+
+/**
+ * Travels from the fire bowl in a cell to another stop of the story's fire road (Story 3 A3), by its
+ * id. Refused `reach`, `noRoad` (no bowl of an open road there), `noStop` (unknown, cold, or this
+ * one), `danger` and `noRoom`.
+ */
+export interface TravelAction {
+  kind: 'travel';
+  x: number;
+  y: number;
+  z: number;
+  to: string;
 }
 
 /**
@@ -261,7 +277,8 @@ export type Action =
   | RestAction
   | HintAction
   | PullAction
-  | UseAction;
+  | UseAction
+  | TravelAction;
 export type ActionKind = Action['kind'];
 
 export type DecodeResult = { ok: true; action: Action } | { ok: false; error: string };
@@ -355,7 +372,14 @@ const FIELDS: Record<Exclude<ActionKind, 'hurt'>, Record<string, Check>> = {
   rest: { x: isCoord, y: isCoord, z: isCoord },
   pull: { x: isCoord, y: isCoord, z: isCoord },
   use: { x: isCoord, y: isCoord, z: isCoord },
+  travel: { x: isCoord, y: isCoord, z: isCoord, to: isFlagName },
 };
+
+/** The fields a kind may leave out; what stands there is checked as any other. */
+const OPTIONAL: Partial<Record<ActionKind, Record<string, Check>>> = {
+  rest: { bind: (value) => value === true },
+};
+const NO_FIELDS: Record<string, Check> = {};
 
 function fail(error: string): DecodeResult {
   return { ok: false, error };
@@ -394,15 +418,23 @@ export function decodeAction(value: unknown): DecodeResult {
     if (kind === 'hurt') return decodeHurt(source);
     if (typeof kind !== 'string' || !Object.hasOwn(FIELDS, kind)) return fail('unknown kind');
     const fields = FIELDS[kind as Exclude<ActionKind, 'hurt'>];
+    const optional = OPTIONAL[kind as ActionKind] ?? NO_FIELDS;
     const keys = Object.keys(source);
     for (const key of keys) {
-      if (key !== 'kind' && !Object.hasOwn(fields, key)) return fail(`unexpected field ${key}`);
+      if (key !== 'kind' && !Object.hasOwn(fields, key) && !Object.hasOwn(optional, key))
+        return fail(`unexpected field ${key}`);
     }
     const action: Record<string, unknown> = { kind };
     for (const name of Object.keys(fields)) {
       if (!Object.hasOwn(source, name)) return fail(`missing field ${name}`);
       const field = source[name];
       if (!fields[name](field)) return fail(`invalid field ${name}`);
+      action[name] = field;
+    }
+    for (const name of Object.keys(optional)) {
+      if (!Object.hasOwn(source, name)) continue;
+      const field = source[name];
+      if (!optional[name](field)) return fail(`invalid field ${name}`);
       action[name] = field;
     }
     return { ok: true, action: action as unknown as Action };

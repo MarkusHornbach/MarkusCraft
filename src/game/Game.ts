@@ -3919,6 +3919,8 @@ export class Game {
       this.craftHold = null;
     }
     if (!result.ok) return;
+    // Story 3 A3: the session says where the journey ended; the screen moves itself, as after a death.
+    if (result.travel) this.setPlayer(result.travel);
     if (action.kind === 'selectSlot') this.hud.setSelected(this.selectedSlot, true);
     if (action.kind === 'break') this.breakActive = false;
     for (const notice of result.notices) this.showPickup(notice.item, notice.count);

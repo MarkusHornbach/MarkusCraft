@@ -78,6 +78,8 @@ import { feetInGround } from '../creatures/ground';
 import type { CellEdit } from '../story/areas';
 import type { LeverWay } from '../story/levers';
 import type { LockUse } from '../story/locks';
+import type { Journey } from '../story/fireRoad';
+import type { Stand } from '../health/respawn';
 import type { StoryRules } from '../story/rules';
 import type { Cell3 } from '../story/templates/template';
 import type { Action, ChestMoveAction, ChestMoveSomeAction } from './actions';
@@ -93,7 +95,8 @@ import { type GameMode, type ItemStack, type PlayerRecord, TRACK_HIDDEN } from '
  * that Creative may not break while it holds items (Phase 8 part B3a); `gone` for a hit
  * on a creature that is not there or is dying (no text), `healthy` for eating at full
  * health (Phase 9 part C); `protected` for an edit in a protected area of a story world
- * (Kit 1b); `food` for food beyond what a story lets a player carry (Trial 1c).
+ * (Kit 1b); `food` for food beyond what a story lets a player carry (Trial 1c); `noRoad`,
+ * `noStop`, `danger` and `noRoom` for a journey between fire bowls (Story 3 A3, `TravelAction`).
  */
 export type RejectReason =
   | 'reach'
@@ -114,6 +117,10 @@ export type RejectReason =
   | 'done'
   | 'food'
   | 'keepsake'
+  | 'noRoad'
+  | 'noStop'
+  | 'danger'
+  | 'noRoom'
   | 'invalid';
 
 export interface BlockChange {
@@ -216,6 +223,11 @@ export interface ActionContext {
    * to use. Only the sessions build it.
    */
   lock?: (x: number, y: number, z: number) => LockUse | null;
+  /**
+   * Story 3 A3: the journey from the bowl in a cell to a stop of the fire road, or why there is none.
+   * Only the sessions build it; absent: no fire leads anywhere.
+   */
+  journey?: (x: number, y: number, z: number, to: string) => Journey | 'noRoad' | 'noStop';
   /** Whether the world's story allows campfires (Camp 1b); absent or true: yes. */
   campfires?: boolean;
 }
@@ -274,6 +286,8 @@ export type ActionResult =
       fed?: { x: number; y: number; z: number; block: number };
       /** `use` (Story 3 A1): the lock it opened with the actor's item, or the answer it gave. */
       lock?: LockUse;
+      /** `travel` (Story 3 A3): where the actor stands now; its screen moves itself there. */
+      travel?: Stand;
       /** `break` (Camp 1b): cells whose campfire this break removed (bindings to them end). */
       campfires?: [number, number, number][];
     }
@@ -836,6 +850,8 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
       const at = ctx.record.respawn;
       const same = at !== null && at[0] === x && at[1] === y && at[2] === z;
       const player: PlayerRecord | null = same ? null : { ...ctx.record, respawn: [x, y, z] };
+      // Story 3 A3: whoever only wants to travel neither falls asleep nor burns anything.
+      if (action.bind) return { ok: true, blocks: [], player, notices: [] };
       const fuel = ctx.mode === 'gathering' ? ctx.rules?.fire?.fuel : undefined;
       if (fuel !== undefined && heldItem(ctx.record) === fuel) return feed(ctx, player, nowMs);
       let rest: RestOutcome = 'day';
@@ -856,6 +872,23 @@ function decide(ctx: ActionContext, action: Action, nowMs: number): ActionResult
           ? {}
           : { dark: darkSpot(near.at[0] - x, near.at[1] - y, near.at[2] - z, near.sides) };
       return { ok: true, blocks: [], player, notices: [], rest, ...dark };
+    }
+    case 'travel': {
+      // Story 3 A3: from bowl to bowl; it heals nothing and takes nothing.
+      const { x, y, z, to } = action;
+      const problem = checkCell(ctx, x, y, z);
+      if (problem) return reject(problem);
+      const journey = ctx.journey?.(x, y, z, to) ?? 'noRoad';
+      if (typeof journey === 'string') return reject(journey);
+      if (
+        ctx.mode === 'gathering' &&
+        inDanger(ctx.vitals ?? FRESH_VITALS, nowMs, ctx.targeted === true)
+      )
+        return reject('danger');
+      if (!journey.stand) return reject('noRoom');
+      const [bx, by, bz] = journey.bowl;
+      const player = { ...ctx.record, respawn: [bx, by, bz] as const, breaking: null };
+      return { ok: true, blocks: [], player, notices: [], travel: journey.stand };
     }
     case 'hint': {
       // Guide 1a: story worlds only; the session's story runner sets the flag.

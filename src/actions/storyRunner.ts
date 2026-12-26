@@ -62,12 +62,14 @@ import { type StoryLayout, inPlacement } from '../story/layout';
 import { type LeverWay, type StoryLever, StoryLevers } from '../story/levers';
 import {
   type FireStop,
+  type Journey,
   type RoadReader,
   type RoadState,
   type StoryFireRoad,
   burningStops,
   roadState,
   stopAt,
+  stopCell,
 } from '../story/fireRoad';
 import { type LockUse, type StoryLock, lockUseAt } from '../story/locks';
 import { StoryPlaces } from '../story/places';
@@ -75,6 +77,7 @@ import type { StoryRules } from '../story/rules';
 import { MIDNIGHT, type MidnightHold, type MidnightValues, restUntil } from '../story/midnight';
 import type { CreatureGround } from '../creatures/ground';
 import { isNight } from '../health/rest';
+import { type StandReader, travelStand } from '../health/respawn';
 import { type Attacker, type DamageCause, heal } from '../health/health';
 import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
@@ -173,6 +176,8 @@ export interface StoryEnv {
   edits?(): ReadonlyMap<string, ReadonlyMap<number, number>> | undefined;
   /** Story 3 A3: the world's stored block states, by chunk; absent: no chest was ever changed. */
   states?(): ReadonlyMap<string, ReadonlyMap<number, BlockState>> | undefined;
+  /** Story 3 A3: the blocks of any cell as they are or would be, for one question; absent: no journeys. */
+  land?(): StandReader;
   /** Story 3 A2: the worlds that may know a cell's light, the first to ask first; absent: none. */
   readonly lights?: readonly LightSource[];
 }
@@ -500,6 +505,25 @@ export class StoryRunner {
     return { state: roadState(fireRoad, read), stops: burningStops(fireRoad, layout, read) };
   }
 
+  /** Story 3 A3: the `journey` of an action: where it leads from the bowl in a cell, or why nowhere. */
+  journeys(
+    actor: StoryPlayer,
+  ): ((x: number, y: number, z: number, to: string) => Journey | 'noRoad' | 'noStop') | undefined {
+    const { fireRoad, layout } = this.config;
+    if (!fireRoad || !layout) return undefined;
+    return (x, y, z, to) => {
+      const from = stopAt(fireRoad, layout, x, y, z);
+      const road = this.road(actor);
+      if (!from || road?.state !== 'open') return 'noRoad';
+      if (this.env.cell?.(x, y, z) !== Block.CAMPFIRE) return 'noRoad';
+      const stop = road.stops.find((s) => s.id === to);
+      const bowl = stop && stop !== from ? stopCell(stop, layout) : null;
+      const land = this.env.land?.();
+      if (!bowl || !land) return 'noStop';
+      return { bowl, stand: travelStand(bowl, land) };
+    };
+  }
+
   private roadReader(actor: StoryPlayer): RoadReader {
     const ctx = this.context(actor);
     return {
@@ -697,6 +721,7 @@ export class StoryRunner {
   fireUsed(
     cell: { readonly x: number; readonly y: number; readonly z: number },
     record: PlayerRecord,
+    also?: { readonly x: number; readonly y: number; readonly z: number },
   ): { readonly tells: TellCode[]; readonly step: StoryStep } | null {
     const { fireRoad, layout } = this.config;
     const fire = this.config.rules?.fire;
@@ -704,8 +729,10 @@ export class StoryRunner {
     if (!at || at[0] !== cell.x || at[1] !== cell.y || at[2] !== cell.z) return null;
     const sets: string[] = [];
     const tells: TellCode[] = [];
-    const stop = fireRoad && layout ? stopAt(fireRoad, layout, cell.x, cell.y, cell.z) : null;
-    if (stop && !this.current.flags.has(roadFlag(stop.id))) sets.push(roadFlag(stop.id));
+    for (const { x, y, z } of also ? [cell, also] : [cell]) {
+      const stop = fireRoad && layout ? stopAt(fireRoad, layout, x, y, z) : null;
+      if (stop && !this.current.flags.has(roadFlag(stop.id))) sets.push(roadFlag(stop.id));
+    }
     const own =
       this.env.placed?.(cell.x, cell.y, cell.z) === true &&
       !this.shown.has(`${cell.x},${cell.y},${cell.z}`);
@@ -720,6 +747,18 @@ export class StoryRunner {
     }
     const step = sets.length > 0 ? this.applyStep(sets, []) : null;
     return step ? { tells, step } : null;
+  }
+
+  /**
+   * Story 3 A3: an accepted `travel` from the bowl in a cell: both bowls were used, the other one as
+   * by a rest there (the record is bound to it already).
+   */
+  travelled(
+    from: { readonly x: number; readonly y: number; readonly z: number },
+    record: PlayerRecord,
+  ): { readonly tells: TellCode[]; readonly step: StoryStep } | null {
+    const at = record.respawn;
+    return at && this.fireUsed({ x: at[0], y: at[1], z: at[2] }, record, from);
   }
 
   private carries(record: PlayerRecord, item: number): boolean {

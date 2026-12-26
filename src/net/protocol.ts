@@ -569,6 +569,10 @@ const REJECT_REASONS: readonly RejectReason[] = [
   'food',
   // Story 3 H5: a story's keepsake is never thrown away.
   'keepsake',
+  'noRoad',
+  'noStop',
+  'danger',
+  'noRoom',
 ];
 
 /** A snapshot's state: the save format's checks, with chunk coordinates in front. */

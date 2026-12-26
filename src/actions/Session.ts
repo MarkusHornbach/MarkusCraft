@@ -44,7 +44,7 @@ import {
   storyConditionContext,
 } from './storyRunner';
 import type { HelpText } from '../text/text';
-import { campfireStand } from '../health/respawn';
+import { type StandReader, campfireStand } from '../health/respawn';
 import { type TellCode, tellsOfResult } from '../story/tells';
 
 export type { SessionStory } from './storyRunner';
@@ -218,6 +218,7 @@ export class LocalSession implements Session {
           host.world.edits !== undefined && isEditedCell(host.world.edits, x, y, z),
         edits: () => host.world.edits,
         states: () => host.world.states,
+        land: () => this.land(),
         lights: [
           { getLight: (x: number, y: number, z: number) => host.world.getLight?.(x, y, z) ?? null },
         ],
@@ -439,18 +440,21 @@ export class LocalSession implements Session {
    * point is kept in it. Its flags are reported.
    */
   private deathTells(cause: DamageCause, foodLost: boolean, by?: Attacker): TellCode[] {
-    const { world } = this.host;
-    const cache = new Map<string, Uint8Array>();
-    const reader = {
-      getBlock: (x: number, y: number, z: number) =>
-        world.peekBlock?.(x, y, z, cache) ?? world.getBlock(x, y, z),
-    };
     if (!this.runner?.rules?.death) return [];
-    const atFire = campfireStand(this.current.respawn, reader) !== null;
+    const atFire = campfireStand(this.current.respawn, this.land()) !== null;
     const dead = { record: this.current, cause, by, foodLost, atFire };
     const { tells, step } = this.runner.death(dead);
     this.flagStep(step);
     return tells;
+  }
+
+  /** The blocks of any cell, also of a chunk that is not loaded; the chunks it reads are kept with it. */
+  private land(): StandReader {
+    const { world } = this.host;
+    const cache = new Map<string, Uint8Array>();
+    return {
+      getBlock: (x, y, z) => world.peekBlock?.(x, y, z, cache) ?? world.getBlock(x, y, z),
+    };
   }
 
   private tell(codes: readonly TellCode[]): void {
@@ -622,6 +626,12 @@ export class LocalSession implements Session {
     return getState ? { getState } : undefined;
   }
 
+  /** What the use of a fire means to the story: a rest there, or a journey, which uses both bowls. */
+  private usedFire(action: Action): ReturnType<StoryRunner['fireUsed']> {
+    if (action.kind === 'travel') return this.runner?.travelled(action, this.current) ?? null;
+    return action.kind === 'rest' ? (this.runner?.fireUsed(action, this.current) ?? null) : null;
+  }
+
   submit(action: Action): void {
     // Decoding again costs little and gives every source of actions the same checks.
     const decoded = decodeAction(action);
@@ -650,6 +660,7 @@ export class LocalSession implements Session {
       goesOut: this.runner?.goesOut,
       lever: this.runner?.leverAt(this.host.nowMs()),
       lock: this.runner?.locking(this.player(pose)),
+      journey: this.runner?.journeys(this.player(pose)),
       keepLeaf: this.keepLeaf,
       storyFlags: this.runner?.flags,
       rules: this.runner?.rules,
@@ -681,6 +692,8 @@ export class LocalSession implements Session {
         this.listener.onPlayer(result.player);
       }
     }
+    // Story 3 A3: nothing that was after the player at the old place follows it.
+    if (result.ok && result.travel) sim?.forget(SOLO_PLAYER);
     if (result.ok && result.campfires) this.clearRespawn(result.campfires);
     // Camp 1b: alone, the one player resting is every player: the night is skipped at once.
     let slept: readonly TellCode[] = [];
@@ -703,10 +716,7 @@ export class LocalSession implements Session {
     if (beaten !== null) this.beatCamp(beaten);
     const hint =
       result.ok && decoded.action.kind === 'rest' && this.fireHint(result.fire === 'fed');
-    const used =
-      result.ok && decoded.action.kind === 'rest'
-        ? (this.runner?.fireUsed(decoded.action, this.current) ?? null)
-        : null;
+    const used = result.ok ? this.usedFire(decoded.action) : null;
     if (used) this.flagStep(used.step);
     if (result.ok && decoded.action.kind === 'pull')
       this.runner?.pull(decoded.action, this.host.nowMs());
