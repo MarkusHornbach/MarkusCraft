@@ -37,7 +37,7 @@ import {
   NICHE_SHIFTS,
   type PlainHall,
   type RowId,
-  type Track,
+  type HallPath,
   plainGallery,
   plainHall,
 } from './plainHall';
@@ -129,7 +129,7 @@ export function* hallPlan(
   again: boolean,
   enter: (part: HallPart) => void,
 ): Plan {
-  const [first, second] = hall.tracks;
+  const [first, second] = hall.paths;
   yield* body.wait(HANDLE_MS * (0.5 + body.rng()));
   yield* body.burn(again);
   yield* body.eat();
@@ -159,7 +159,7 @@ export function* hallPlan(
   enter(3);
 }
 
-function* upTheStair(body: HallBody, first: Track): Plan {
+function* upTheStair(body: HallBody, first: HallPath): Plan {
   yield* body.wait(STAIR_MS);
   const [x, y, z] = first.cells[first.cells.length - 1];
   body.standAt(x + 0.5, y, z + 0.5);
@@ -342,8 +342,8 @@ export function runGallery(
 ): GalleryResult {
   const site = plainGallery(index % NICHE_SHIFTS.length);
   putBack(site);
-  const { track } = site;
-  const back = reversed(track);
+  const { path } = site;
+  const back = reversed(path);
   const record = recordOf(site, start, Item.STONE_SWORD, GALLERY_XP);
   const { session, body, play, wakeUp } = solo(
     site,
@@ -355,8 +355,8 @@ export function runGallery(
     yield* body.wait(HANDLE_MS * (0.5 + body.rng()));
     yield* body.burn(again);
     yield* body.eat();
-    yield* body.run([track.cells[0]]);
-    yield* body.row(track);
+    yield* body.run([path.cells[0]]);
+    yield* body.row(path);
   }
   let deathsIn = 0;
   let arrived = false;
@@ -384,11 +384,11 @@ export function runGallery(
   };
 }
 
-function reversed(track: Track): Track {
-  const last = track.cells.length - 1;
+function reversed(path: HallPath): HallPath {
+  const last = path.cells.length - 1;
   return {
-    cells: [...track.cells].reverse(),
-    lights: [...track.lights].reverse().map((l) => ({ ...l, at: last - l.at })),
+    cells: [...path.cells].reverse(),
+    lights: [...path.lights].reverse().map((l) => ({ ...l, at: last - l.at })),
   };
 }
 
@@ -416,7 +416,7 @@ export interface Crossing {
 let darkHall: DarkSite | null = null;
 const OLD_LIGHT = { 4: 0, 7: 1, 9: 2 } as const;
 
-function oldStretch(steps: keyof typeof OLD_LIGHT): { site: HallSite; first: Track } {
+function oldStretch(steps: keyof typeof OLD_LIGHT): { site: HallSite; first: HallPath } {
   const { story, world, view, lights } = (darkHall ??= darkSite());
   rehearse(story);
   const [a, b] = lights.slice(OLD_LIGHT[steps]);
@@ -432,10 +432,10 @@ function oldStretch(steps: keyof typeof OLD_LIGHT): { site: HallSite; first: Tra
 function plainStretch(
   steps: keyof typeof ROW_OF,
   variant: number,
-): { site: HallSite; first: Track } {
+): { site: HallSite; first: HallPath } {
   const site = plainHall(ROW_OF[steps], ROW_OF[steps], variant);
   putBack(site);
-  const [{ cells, lights }] = site.tracks;
+  const [{ cells, lights }] = site.paths;
   return {
     site,
     first: { cells: cells.slice(0, lights[1].at + 1), lights: lights.slice(0, 2) },
@@ -453,16 +453,16 @@ export function runCrossing(
   if (way === 'lit' && !old) site.world.setBlock(...first.lights[1].cell, Block.TORCH);
   const rng = rngOf(seed, index);
   const back = rng() < 0.5 && way === 'lit';
-  const track = back ? reversed(first) : first;
+  const path = back ? reversed(first) : first;
   const record = recordOf(site, { health: HALL_HEALTH, food: 0, heartwood: 0 }, weapon);
   const habits = { ...HALL_HABITS[weapon === null ? 'runs' : 'careful'], waitS: [1, 1] as const };
   const { body, play, count } = solo(site, record, habits, rng, first.cells[0]);
-  const [[x, y, z], [nx, , nz]] = track.cells;
+  const [[x, y, z], [nx, , nz]] = path.cells;
   const start = rng() - 0.5;
   body.standAt(x + 0.5 + start * Math.abs(nx - x), y, z + 0.5 + start * Math.abs(nz - z));
   function* across(): Plan {
     yield* body.wait(700 + 1500 * rng());
-    yield* body.row(track);
+    yield* body.row(path);
   }
   play(across());
   return { lost: body.bites * MURKLING_BITE, dark: count.dark, back };

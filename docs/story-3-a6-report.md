@@ -228,7 +228,7 @@ The issue "Nightly status" named an older commit, red only in `e2e/padSoak.spec.
 ## Known issues
 
 - The numbers are those of a bot that knows the way: a lower bound for time and wrong turns.
-- With a sword the hall as it will be built may cost up to 3 health a run more or less than the table, by the place of its niches. `scripts/hallRun.ts` can be pointed at it once it stands (a `HallSite` with its tracks).
+- With a sword the hall as it will be built may cost up to 3 health a run more or less than the table, by the place of its niches. `scripts/hallRun.ts` can be pointed at it once it stands (a `HallSite` with its paths).
 
 ## For the Pi side
 

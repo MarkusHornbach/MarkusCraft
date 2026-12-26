@@ -52,7 +52,7 @@ const BESIDE: Record<RowId, RowId> = {
 };
 
 /** The way along a row: the cells of its middle line, and its lights by their place on it. */
-export interface Track {
+export interface HallPath {
   readonly cells: readonly Cell[];
   /** The light a run ends at; `cup`: an open cell, else a lamp that always burns. */
   readonly lights: readonly { readonly at: number; readonly cell: Cell; readonly cup: boolean }[];
@@ -70,7 +70,7 @@ export interface HallSite {
 }
 
 export interface PlainHall extends HallSite {
-  readonly tracks: readonly [Track, Track];
+  readonly paths: readonly [HallPath, HallPath];
   /** Through the rest room, from the first row's last light to the second row's first. */
   readonly rest: readonly Cell[];
   /** From the last cup to the lit room behind the door. */
@@ -78,7 +78,7 @@ export interface PlainHall extends HallSite {
 }
 
 export interface Gallery extends HallSite {
-  readonly track: Track;
+  readonly path: HallPath;
 }
 
 /** Floor plan under construction: open cells, and what stands in them. */
@@ -195,7 +195,7 @@ const lengthOf = (row: Row): number => row.runs * (row.steps + LIT_STEPS);
 /** Where a run's niche begins: two or three wide round its middle. */
 const nicheOf = (row: Row): number => (row.steps < 5 ? 2 : 3);
 
-interface PlanTrack {
+interface PlanPath {
   readonly way: readonly Spot[];
   readonly lights: readonly { readonly at: number; readonly spot: Spot; readonly cup: boolean }[];
   readonly chest?: Spot;
@@ -209,7 +209,7 @@ const MIDDLE_X = [2, 31] as const;
 const TO_DOOR = 12;
 
 /** The two ways of a half; the outer side of each has the cups, so that no bend brings light nearer. */
-function half(plan: Plan, which: 0 | 1, middle: Row, aisle: Row): { m: PlanTrack; a: PlanTrack } {
+function half(plan: Plan, which: 0 | 1, middle: Row, aisle: Row): { m: PlanPath; a: PlanPath } {
   const x = MIDDLE_X[which];
   const far = DOORS_Z + lengthOf(middle);
   const off = lengthOf(aisle) - lengthOf(middle);
@@ -217,7 +217,7 @@ function half(plan: Plan, which: 0 | 1, middle: Row, aisle: Row): { m: PlanTrack
     which === 0
       ? [line([x, far], [x, DOORS_Z]), line([x, far], [x + off, far], [x + off, DOORS_Z])]
       : [line([x, DOORS_Z], [x, far]), line([x + off, DOORS_Z], [x + off, far], [x, far])];
-  const track = (row: Row, way: readonly Spot[], name: string): PlanTrack => {
+  const path = (row: Row, way: readonly Spot[], name: string): PlanPath => {
     const lights = Array.from({ length: row.runs + 1 }, (_, k) => {
       const at = k * (row.steps + LIT_STEPS);
       const [cx, cz] = way[at];
@@ -235,15 +235,15 @@ function half(plan: Plan, which: 0 | 1, middle: Row, aisle: Row): { m: PlanTrack
     const [cx, cz] = way[lights[1].at];
     return { way, lights, ...(row.moss ? { chest: [cx + 1, cz] as const } : {}) };
   };
-  const m = track(middle, ways[0], 'middle');
-  const a = track(aisle, ways[1], 'aisle');
+  const m = path(middle, ways[0], 'middle');
+  const a = path(aisle, ways[1], 'aisle');
   return { m, a };
 }
 
 function niches(
   plan: Plan,
   row: Row,
-  { way, lights }: Omit<PlanTrack, 'chest'>,
+  { way, lights }: Omit<PlanPath, 'chest'>,
   shift: number,
 ): void {
   const spacing = row.steps + LIT_STEPS;
@@ -347,13 +347,13 @@ function cellOf(layout: StoryLayout, name: string): Cell {
 }
 
 /** From template columns to the cells feet stand in. */
-function placed(layout: StoryLayout, track: PlanTrack): Track {
+function placed(layout: StoryLayout, path: PlanPath): HallPath {
   const [ox, oy, oz] = layout.placed[0].box.from;
   const cell = ([x, z]: Spot): Cell => [ox + x, oy + 1, oz + z];
   return {
-    cells: track.way.map(cell),
-    lights: track.lights.map(({ at, spot, cup }) => ({ at, cell: cell(spot), cup })),
-    ...(track.chest ? { chest: cell(track.chest) } : {}),
+    cells: path.way.map(cell),
+    lights: path.lights.map(({ at, spot, cup }) => ({ at, cell: cell(spot), cup })),
+    ...(path.chest ? { chest: cell(path.chest) } : {}),
   };
 }
 
@@ -393,7 +393,7 @@ export function plainHall(first: RowId, second: RowId, variant = 0): PlainHall {
   const [[x1, z1], [x2, z2]] = [a.way[a.way.length - 1], b.way[0]];
   const through = line([x1, z1], [x1, z1 - 3], [x2, z1 - 3], [x2, z2]);
   const rest = placed(site.layout, { way: through, lights: [] }).cells;
-  return { ...site, tracks: [placed(site.layout, a), placed(site.layout, b)], rest, end };
+  return { ...site, paths: [placed(site.layout, a), placed(site.layout, b)], rest, end };
 }
 
 function buildHall(
@@ -549,7 +549,7 @@ export function plainGallery(variant = 0): Gallery {
     triggers: [{ id: 'arrived', when: { inArea: 'end' }, set: ['arrived'], once: true }],
   });
   const site = siteOf(story);
-  const gallery = { ...site, track: placed(site.layout, { way, lights }) };
+  const gallery = { ...site, path: placed(site.layout, { way, lights }) };
   galleries.set(variant, gallery);
   return gallery;
 }

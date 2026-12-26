@@ -15,13 +15,13 @@ import {
   ROWS,
   ROW_IDS,
   type RowId,
-  type Track,
+  type HallPath,
   plainGallery,
   plainHall,
 } from './plainHall';
 
 /** Dark cells of each run of a row while the lights at both its ends burn, all others out. */
-function darkOf(site: HallSite, { cells, lights }: Track): Cell[][] {
+function darkOf(site: HallSite, { cells, lights }: HallPath): Cell[][] {
   return lights.slice(1).map((to, k) => {
     putBack(site);
     const from = lights[k];
@@ -38,8 +38,8 @@ describe('the plain hall', () => {
       for (const variant of NICHE_SHIFTS.keys()) {
         const hall = plainHall(row, row, variant);
         const { runs, steps } = ROWS[row];
-        for (const [half, track] of hall.tracks.entries()) {
-          const dark = darkOf(hall, track);
+        for (const [half, path] of hall.paths.entries()) {
+          const dark = darkOf(hall, path);
           expect(dark.map((run) => run.length)).toEqual(new Array(runs).fill(steps));
           // All of a row's dark lies in the same one area, no other row's.
           const areas = darkAreasOf(hall.story).filter(({ ground }) =>
@@ -70,7 +70,7 @@ describe('the plain hall', () => {
 
   it('has the gallery of the storybook: three cups, nine dark steps each', () => {
     const site = plainGallery();
-    expect(darkOf(site, site.track).map((run) => run.length)).toEqual([9, 9, 9]);
+    expect(darkOf(site, site.path).map((run) => run.length)).toEqual([9, 9, 9]);
     putBack(site);
     expect(site.world.verifyLight()).toBe(0);
   });

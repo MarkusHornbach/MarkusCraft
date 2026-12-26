@@ -12,7 +12,7 @@ import { foodCount } from '../hunting/foodLimit';
 import { MovementWorld, type MoveInput, NO_INPUT, stepPlayer } from '../player/physics';
 import { type PlayerState, createPlayer } from '../player/player';
 import { Block } from '../world/blocks';
-import type { Cell, HallSite, Track } from './plainHall';
+import type { Cell, HallSite, HallPath } from './plainHall';
 
 export const HALL_PLAYERS = ['careful', 'hasty', 'runs'] as const;
 /**
@@ -272,13 +272,13 @@ export class HallBody {
   }
 
   /** From light to light along a row, from its light `from` on. */
-  *row(track: Track, from = 0): Plan {
-    for (let k = from + 1; k < track.lights.length; k++) {
-      const { at, cell, cup } = track.lights[k];
-      yield* this.run(track.cells.slice(track.lights[k - 1].at + 1, at + 1), (left) => {
+  *row(path: HallPath, from = 0): Plan {
+    for (let k = from + 1; k < path.lights.length; k++) {
+      const { at, cell, cup } = path.lights[k];
+      yield* this.run(path.cells.slice(path.lights[k - 1].at + 1, at + 1), (left) => {
         if (cup && left <= this.habits.lightsFrom) this.light(cell);
       });
-      if (k === 1 && track.chest) yield* this.chest(track.chest);
+      if (k === 1 && path.chest) yield* this.chest(path.chest);
       yield* this.island();
       this.lights++;
       Object.assign(this.input, NO_INPUT);
