@@ -1293,3 +1293,5 @@ export const STORY_DARK_MAX = 16;
 export const STORY_LIGHT_CELLS_MAX = 16;
 /** A room's story that reads the light looks this often without anybody's action (ms). */
 export const STORY_LIGHT_LOOK_MS = 200;
+/** So long after an appearing block turned solid it gives way to a guest whose late pose is in it (ms). */
+export const APPEARING_RECALL_MS = 1000;

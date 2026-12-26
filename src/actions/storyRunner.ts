@@ -405,7 +405,8 @@ export class StoryRunner {
     const back = this.levers?.back(read, nowMs) ?? NO_CHANGES;
     if (!this.appearing) return back;
     const ctx = this.context(player);
-    const shown = this.appearing.changes((rule) => evalCondition(rule, ctx), read, this.standing);
+    const holds = (rule: Condition): boolean => evalCondition(rule, ctx);
+    const shown = this.appearing.changes(holds, read, this.standing, nowMs);
     return back.length > 0 ? [...back, ...shown] : shown;
   }
 
