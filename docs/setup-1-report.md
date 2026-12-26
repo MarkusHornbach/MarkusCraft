@@ -93,9 +93,8 @@ No call that a package needed was stopped by a permission prompt in the events r
 
 ## Verdict (AC12.2)
 
-**Open until the owner has answered one question (asked 2026-12-26, 00:36):** does the message of 00:01:28 count against the pilot? Every other
-condition holds. **No:** passed, and this branch is merged as it is. **Yes:** not passed; the changes under "Normal mode" below are taken back before the merge,
-the old mode stays the normal one, and the issue says `stopped` with one question (plan, section 12, point 4).
+**Passed.** Five conditions hold. The sixth, on the owner's messages, does not hold to the letter; the owner decided on 2026-12-26 (07:53) that the message of
+00:01:28 does not count against the pilot. So the changes under "Normal mode" below are merged (plan, section 12, point 4).
 
 | Condition (plan, section 12, point 3)                    | Holds?                | Evidence                                                                                                                                                                                |
 | -------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -138,19 +137,19 @@ S1 merged its own pull request too (#149, 19:47:14; gate run 51837926664), which
 By a sub-agent with fresh context (`chain.md`, section 5) on the diff of `0f5f62a`, with an extract of the raw events to check the numbers. No blocker; every
 number the extract covers was right. The fixes are in the commit after it.
 
-| No  | Severity   | Finding                                                                                                    | Settled                                                             |
-| --- | ---------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 1   | should fix | The verdict is open while the diff already holds the changes for "passed"; what a "yes" means was not said | Both outcomes are said; nothing is merged before the owner's answer |
-| 2   | should fix | `SKILL.md` still sent a project to `chain.md` in two places                                                | Fixed                                                               |
-| 3   | should fix | The dates of the times before 21:00 were not said                                                          | Fixed                                                               |
-| 4   | should fix | The cost of the hourly wake-ups was not reported                                                           | Fixed: none fired, so not measured                                  |
-| 5   | note       | 1.10 is the extra cost of the expired cache, not of the wake-ups                                           | Fixed                                                               |
-| 6   | note       | "One to two minutes" did not match the table                                                               | Fixed                                                               |
-| 7   | note       | The row on skills was missing                                                                              | Fixed                                                               |
-| 8   | note       | 2.1 and section 5 differed on the owner's extra messages                                                   | Fixed: the wider wording                                            |
-| 9   | note       | The rule on questions was departed from and left as it was                                                 | Fixed: 3.3                                                          |
-| 10  | note       | The falling share of the coordinator is an expectation                                                     | Marked as one                                                       |
-| 11  | note       | What is still open left the lists                                                                          | Fixed: "Open topics"                                                |
+| No  | Severity   | Finding                                                                                                    | Settled                                                                              |
+| --- | ---------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1   | should fix | The verdict is open while the diff already holds the changes for "passed"; what a "yes" means was not said | Both outcomes were said, and nothing was merged before the owner's answer ("passed") |
+| 2   | should fix | `SKILL.md` still sent a project to `chain.md` in two places                                                | Fixed                                                                                |
+| 3   | should fix | The dates of the times before 21:00 were not said                                                          | Fixed                                                                                |
+| 4   | should fix | The cost of the hourly wake-ups was not reported                                                           | Fixed: none fired, so not measured                                                   |
+| 5   | note       | 1.10 is the extra cost of the expired cache, not of the wake-ups                                           | Fixed                                                                                |
+| 6   | note       | "One to two minutes" did not match the table                                                               | Fixed                                                                                |
+| 7   | note       | The row on skills was missing                                                                              | Fixed                                                                                |
+| 8   | note       | 2.1 and section 5 differed on the owner's extra messages                                                   | Fixed: the wider wording                                                             |
+| 9   | note       | The rule on questions was departed from and left as it was                                                 | Fixed: 3.3                                                                           |
+| 10  | note       | The falling share of the coordinator is an expectation                                                     | Marked as one                                                                        |
+| 11  | note       | What is still open left the lists                                                                          | Fixed: "Open topics"                                                                 |
 
 ## Decisions and deviations
 
