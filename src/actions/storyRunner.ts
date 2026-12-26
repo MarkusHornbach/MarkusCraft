@@ -38,6 +38,7 @@ import {
   MIDNIGHT_DONE_FLAG,
   SLEEP_PART_FLAG,
   campBeatenFlag,
+  roadFlag,
   seenFlag,
 } from '../story/flags';
 import {
@@ -59,6 +60,15 @@ import { type StoryOneFlame, cupsGoingOut } from '../story/flames';
 import { type LightSource, StoryLights } from '../story/lights';
 import { type StoryLayout, inPlacement } from '../story/layout';
 import { type LeverWay, type StoryLever, StoryLevers } from '../story/levers';
+import {
+  type FireStop,
+  type RoadReader,
+  type RoadState,
+  type StoryFireRoad,
+  burningStops,
+  roadState,
+  stopAt,
+} from '../story/fireRoad';
 import { type LockUse, type StoryLock, lockUseAt } from '../story/locks';
 import { StoryPlaces } from '../story/places';
 import type { StoryRules } from '../story/rules';
@@ -122,6 +132,8 @@ export interface SessionStory {
   readonly levers?: readonly StoryLever[];
   /** Story 3 A1: the locks (needs `layout`); absent: none. */
   readonly locks?: readonly StoryLock[];
+  /** Story 3 A3: the bowls a player travels between (needs `layout`); absent: none. */
+  readonly fireRoad?: StoryFireRoad;
   /** Trial 1a: the story's own body rules; absent: the adventure's. */
   readonly rules?: StoryRules;
   /** Story 3 H4: other values for the sleep that ends at midnight (tests, `homeRun`). */
@@ -289,6 +301,7 @@ export function sessionStoryOf(
     ...(story.oneFlame ? { oneFlame: story.oneFlame } : {}),
     ...(story.levers ? { levers: story.levers } : {}),
     ...(story.locks ? { locks: story.locks } : {}),
+    ...(story.fireRoad ? { fireRoad: story.fireRoad } : {}),
     ...(story.handLamps ? { handLamps: story.handLamps } : {}),
     ...(story.outlinesSeen ? { outlined: outlinedAreas(layout.areas) } : {}),
     ...(story.rules ? { rules: story.rules } : {}),
@@ -477,6 +490,25 @@ export class StoryRunner {
     };
   }
 
+  /** Story 3 A3: the fire road as a player finds it; null: the story has none. */
+  road(
+    actor: StoryPlayer,
+  ): { readonly state: RoadState; readonly stops: readonly FireStop[] } | null {
+    const { fireRoad, layout } = this.config;
+    if (!fireRoad || !layout) return null;
+    const read = this.roadReader(actor);
+    return { state: roadState(fireRoad, read), stops: burningStops(fireRoad, layout, read) };
+  }
+
+  private roadReader(actor: StoryPlayer): RoadReader {
+    const ctx = this.context(actor);
+    return {
+      holds: (rule) => evalCondition(rule, ctx),
+      hasFlag: (flag) => this.current.flags.has(flag),
+      block: (x, y, z) => this.env.cell?.(x, y, z) ?? null,
+    };
+  }
+
   /** Story 3 A1: an accepted `use` opened a lock: what it sets, for good and for everybody. */
   unlock(use: LockUse): StoryStep | null {
     if (!('item' in use)) return null;
@@ -660,26 +692,29 @@ export class StoryRunner {
 
   /**
    * Story 3 H6: a `rest` was accepted at a cell and bound the player there: the first fire of
-   * its kind says where one wakes. A placed block is a campfire of one's own, every other a bowl.
+   * its kind says where one wakes, and (Story 3 A3) a bowl of the road is known. A placed block is a campfire of one's own, every other a bowl.
    */
   fireUsed(
     cell: { readonly x: number; readonly y: number; readonly z: number },
     record: PlayerRecord,
   ): { readonly tells: TellCode[]; readonly step: StoryStep } | null {
+    const { fireRoad, layout } = this.config;
     const fire = this.config.rules?.fire;
     const at = record.respawn;
-    if (!fire || !at || at[0] !== cell.x || at[1] !== cell.y || at[2] !== cell.z) return null;
+    if (!at || at[0] !== cell.x || at[1] !== cell.y || at[2] !== cell.z) return null;
     const sets: string[] = [];
     const tells: TellCode[] = [];
+    const stop = fireRoad && layout ? stopAt(fireRoad, layout, cell.x, cell.y, cell.z) : null;
+    if (stop && !this.current.flags.has(roadFlag(stop.id))) sets.push(roadFlag(stop.id));
     const own =
       this.env.placed?.(cell.x, cell.y, cell.z) === true &&
       !this.shown.has(`${cell.x},${cell.y},${cell.z}`);
     const kind = fireKindFlag(own ? 'camp' : 'bowl');
-    if (fire.wake && !this.current.flags.has(kind)) {
+    if (fire?.wake && !this.current.flags.has(kind)) {
       sets.push(kind);
       tells.push('fire.wake');
     }
-    const near = fire.near && this.config.layout?.markers.get(fire.near.at)?.from;
+    const near = fire?.near && this.config.layout?.markers.get(fire.near.at)?.from;
     if (near && near[0] === cell.x && near[1] === cell.y && near[2] === cell.z) {
       sets.push(FIRE_NEAR_USED_FLAG);
     }

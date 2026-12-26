@@ -10,9 +10,17 @@ import type { StoryChest } from './chests';
 import type { StoryAppearing } from './appearing';
 import type { StoryLever } from './levers';
 import type { StoryLock } from './locks';
+import type { StoryFireRoad } from './fireRoad';
 import type { StoryRules } from './rules';
 import type { Condition } from './conditions';
-import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG, campBeatenFlag, seenFlag } from './flags';
+import {
+  FIRE_NEAR_USED_FLAG,
+  MIDNIGHT_COLD_FLAG,
+  MIDNIGHT_DONE_FLAG,
+  campBeatenFlag,
+  roadFlag,
+  seenFlag,
+} from './flags';
 import {
   type Chapter,
   type FeatureUnlock,
@@ -167,6 +175,8 @@ export interface Story {
   readonly levers?: readonly StoryLever[];
   /** Story 3 A1: what a key opens for good, and doors that say why they are shut (`locks.ts`). */
   readonly locks?: readonly StoryLock[];
+  /** Story 3 A3: the bowls a player travels between (`fireRoad.ts`); absent: none. */
+  readonly fireRoad?: StoryFireRoad;
   /** Trial 1d: the areas Murklings live in (`dark.ts`); absent: there are none. */
   readonly dark?: readonly StoryDark[];
   /** Trial 1a: the story's own body rules; every field absent: the adventure's. */
@@ -224,7 +234,7 @@ export function adventureLevelUnlocks(): {
   };
 }
 
-/** The flags a story can set: by triggers, `once`, signs, feeds, locks, a night's sleep, beaten camps. */
+/** The flags a story can set: by triggers, `once`, signs, feeds, locks, bowls of the fire road, a night's sleep, beaten camps. */
 export function settableFlags(story: Story): string[] {
   const out = new Set<string>();
   for (const t of story.triggers) {
@@ -237,6 +247,10 @@ export function settableFlags(story: Story): string[] {
     for (const f of [MIDNIGHT_DONE_FLAG, MIDNIGHT_COLD_FLAG]) out.add(f);
   for (const feed of story.feeds ?? []) for (const f of feed.sets ?? []) out.add(f);
   for (const lock of story.locks ?? []) for (const f of lock.sets ?? []) out.add(f);
+  if (story.fireRoad) {
+    for (const stop of story.fireRoad.stops) out.add(roadFlag(stop.id));
+    if (story.rules?.fire?.near) out.add(FIRE_NEAR_USED_FLAG);
+  }
   if (story.outlinesSeen)
     for (const a of story.areas) if (a.protect && !a.secret) out.add(seenFlag(a.id));
   for (const camp of story.camps ?? []) if (camp.ground) out.add(campBeatenFlag(camp.id));

@@ -2883,6 +2883,7 @@ export class Game {
       ...(story.oneFlame ? { oneFlame: story.oneFlame } : {}),
       ...(story.levers ? { levers: story.levers } : {}),
       ...(story.locks ? { locks: story.locks } : {}),
+      ...(story.fireRoad ? { fireRoad: story.fireRoad } : {}),
       ...(story.handLamps ? { handLamps: story.handLamps } : {}),
       ...(story.outlinesSeen ? { outlined: outlinedAreas(layoutOf(story).areas) } : {}),
       ...(story.rules ? { rules: story.rules } : {}),
@@ -3950,7 +3951,9 @@ export class Game {
     if (atWaking.length > 0 && this.death) this.death.tells = atWaking;
     for (const code of codes) {
       const { place, text } = tellOf(code);
-      const words = isWakingPlace(place) ? undefined : text(this.story?.rules, this.story?.locks);
+      const words = isWakingPlace(place)
+        ? undefined
+        : text(this.story?.rules, this.story?.locks, this.story?.fireRoad);
       if (!words) continue;
       const shown = tHelp(words);
       if (place === 'notice') this.padNotice.show(shown, this.nowMs(), STORY_NOTICE_MS);

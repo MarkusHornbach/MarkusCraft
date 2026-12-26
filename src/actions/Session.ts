@@ -299,6 +299,11 @@ export class LocalSession implements Session {
     this.settleStory(this.host.pose());
   }
 
+  /** Story 3 A3: the fire road as the player finds it; null without one. */
+  fireRoad(): ReturnType<StoryRunner['road']> {
+    return this.runner?.road(this.player(this.host.pose())) ?? null;
+  }
+
   /** The story camps that hold now (Trial 1b, tests and the bot); null without any. */
   storyCamps(): PlacedStoryCamp[] | null {
     return this.runner?.campsHolding(this.player(this.host.pose())) ?? null;

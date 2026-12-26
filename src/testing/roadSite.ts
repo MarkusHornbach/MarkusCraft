@@ -48,6 +48,8 @@ export function roadRig(
     vitals?: Vitals;
     creatures?: CreatureSim;
     time?: number;
+    /** The marker the player begins at. */
+    at?: string;
   } = {},
 ) {
   const story = o.story ?? KIT_ROAD;
@@ -106,7 +108,7 @@ export function roadRig(
     },
     has: (flag: string): boolean => session.flags.has(flag),
   };
-  rig.goTo('yard.stand');
+  rig.goTo(o.at ?? 'yard.stand');
   rig.steps();
   return rig;
 }

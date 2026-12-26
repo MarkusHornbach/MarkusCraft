@@ -1616,7 +1616,41 @@ export const KIT_ROAD: Story = {
       set: ['larder.full'],
       once: true,
     },
+    {
+      id: 'hall-open',
+      when: { all: [{ flag: 'larder.full' }, { flag: 'road.far' }] },
+      set: ['hall.open'],
+      once: true,
+    },
+    {
+      id: 'road-end',
+      when: { blockAt: 'yard.lever', block: Block.LEVER_UP },
+      set: ['road-end.pulled'],
+      once: true,
+    },
   ],
+  appearing: [{ id: 'door', at: 'yard.door', block: Block.AIR, when: { flag: 'hall.open' } }],
+  fireRoad: {
+    when: { flag: 'larder.full' },
+    ended: {
+      when: { flag: 'road-end.pulled' },
+      say: {
+        en: 'The fires no longer lead to each other. You still wake here.',
+        de: 'Die Feuer führen nicht mehr zueinander. Aber du wachst hier noch auf.',
+      },
+    },
+    stops: [
+      {
+        id: 'yard',
+        at: 'yard.fire',
+        name: { en: 'The yard', de: 'Der Hof' },
+        // Its chest is full, so somebody was there.
+        known: { flag: 'larder.full' },
+      },
+      { id: 'far', at: 'far.fire', name: { en: 'The far bowl', de: 'Die ferne Schale' } },
+      { id: 'hall', at: 'yard.hall-fire', name: { en: 'The hall', de: 'Die Halle' } },
+    ],
+  },
   rules: { ...STORY3_RULES, fire: SILENT_FIRE },
   book: {
     chapters: [{ id: 1000, title: { en: 'From fire to fire', de: 'Von Feuer zu Feuer' } }],
@@ -1627,6 +1661,18 @@ export const KIT_ROAD: Story = {
           en: 'Put six pieces of food in one chest',
           de: 'Leg sechs Stück Essen in eine Truhe',
         },
+      },
+      {
+        ...flagTask(1001, '', 'road.far'),
+        label: { en: 'Use the far bowl', de: 'Benutze die ferne Schale' },
+      },
+      {
+        ...flagTask(1002, '', 'road.hall'),
+        label: { en: 'Use the bowl in the hall', de: 'Benutze die Schale in der Halle' },
+      },
+      {
+        ...flagTask(1003, '', 'road-end.pulled'),
+        label: { en: 'Pull the lever in the hall', de: 'Zieh den Hebel in der Halle' },
       },
     ],
   },

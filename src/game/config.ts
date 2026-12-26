@@ -1283,6 +1283,10 @@ export const STORY3_NIGHT = 0.5;
 export const STORY3_CALM_RADIUS = 30;
 /** … nor so near the straight way between two of them. */
 export const STORY3_CALM_WAY = 20;
+/** Story 3 A3: bowls of a fire road at most … */
+export const STORY_STOPS_MAX = 16;
+/** … and characters of a bowl's name, in English and in German. */
+export const STORY_STOP_NAME_MAX = 24;
 /** Levers of a story at most. */
 export const STORY_LEVERS_MAX = 32;
 /** Locks of a story at most (Story 3 A1) … */

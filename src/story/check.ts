@@ -10,6 +10,8 @@ import {
   STORY_DARK_MAX,
   STORY_FOOD_MAX,
   STORY_ROOF_UP_MAX,
+  STORY_STOPS_MAX,
+  STORY_STOP_NAME_MAX,
   DARK_GRID_MAX,
   MURKLING_AWAKE_MAX,
   STORY_CHESTS_MAX,
@@ -58,6 +60,7 @@ import { cupCells } from './flames';
 import { lockCells, lockCode, lockOfCode } from './locks';
 import { type StoryCamp, campCell, groundOf } from './camps';
 import { markerCells } from './lights';
+import { travelStand } from '../health/respawn';
 import { MARK_SYMBOLS, markCell } from './mapItems';
 import { layerByKey } from '../radar/layers/catalogue';
 import { siteOf } from './buildSites';
@@ -76,11 +79,13 @@ import {
 import type { Text } from '../text/text';
 import { TEMPLATE_NAME } from './templates/template';
 import {
+  FIRE_NEAR_USED_FLAG,
   MIDNIGHT_COLD_FLAG,
   MIDNIGHT_DONE_FLAG,
   campBeatenFlag,
   isFlagName,
   onceFlag,
+  roadFlag,
   seenFlag,
 } from './flags';
 import { settableFlags, storyTables, type Story, type StoryStart } from './story';
@@ -524,6 +529,7 @@ export function checkStory(story: Story): StoryCheck {
   checkFlames(story, layout);
   checkLevers(story, layout);
   checkLocks(story, layout);
+  checkRoad(story, layout);
   checkMapLayers(story);
   checkRules(story.rules ?? {});
   checkTriggerRules(story.triggers, errors);
@@ -849,6 +855,69 @@ export function checkStory(story: Story): StoryCheck {
       const last = lock.answers.at(-1);
       if (!last || last.if) errors.push(`${where}: the last answer must always hold`);
     }
+  }
+
+  /**
+   * Story 3 A3: two bowls or more, a burning cell each that nobody can break and that has room beside
+   * it, told by the world alone; nothing but the use of a bowl sets its flag.
+   */
+  function checkRoad(s: Story, l: StoryLayout): void {
+    const road = s.fireRoad;
+    if (!road) return;
+    if (s.campfires === false) errors.push('fire road: the story allows no campfires');
+    if (road.stops.length < 2 || road.stops.length > STORY_STOPS_MAX)
+      errors.push(`fire road: needs 2–${STORY_STOPS_MAX} stops`);
+    checkWorldRule('fire road', 'when', road.when);
+    if (road.ended) {
+      checkWorldRule('fire road', 'ended', road.ended.when);
+      if (!isSayText(road.ended.say.en)) errors.push('fire road: bad words for its end');
+    }
+    const { fireRoad: _, ...rest } = s;
+    const others = new Set([
+      ...settableFlags(rest),
+      ...s.triggers.flatMap((t) => t.clear ?? []),
+      ...(s.feeds ?? []).flatMap((f) => f.clears ?? []),
+    ]);
+    const guarded = l.areas.filter((a) => a.protect !== undefined).flatMap((a) => a.boxes);
+    const lit = new Set(
+      (s.appearing ?? [])
+        .filter((a) => a.block === Block.CAMPFIRE)
+        .flatMap((a) => appearingCells(a, l) ?? [])
+        .map(String),
+    );
+    const ids = new Set<string>();
+    const cells = new Set<string>();
+    for (const stop of road.stops) {
+      const where = `stop "${stop.id}"`;
+      const flag = roadFlag(stop.id);
+      if (!isFlagName(stop.id) || !isFlagName(flag)) errors.push(`${where}: bad id`);
+      if (ids.has(stop.id)) errors.push(`${where} is listed twice`);
+      ids.add(stop.id);
+      read.add(flag);
+      if (others.has(flag)) errors.push(`${where}: only the use of its bowl sets "${flag}"`);
+      if (!isSayText(stop.name.en) || stop.name.en.length > STORY_STOP_NAME_MAX)
+        errors.push(`${where}: its name must be 1–${STORY_STOP_NAME_MAX} printable characters`);
+      if (stop.known) checkWorldRule(where, 'known', stop.known);
+      const [cell, more] = markerCells(stop.at, l);
+      if (!cell || more) {
+        errors.push(`${where}: "${stop.at}" is no marker of one cell`);
+        continue;
+      }
+      if (cells.has(String(cell))) errors.push(`${where}: another stop has the same bowl`);
+      cells.add(String(cell));
+      if (overlayBlockAt(l, ...cell) !== Block.CAMPFIRE && !lit.has(String(cell)))
+        errors.push(`${where}: no fire at "${stop.at}"`);
+      if (!guarded.some((b) => inBox(b, ...cell)))
+        errors.push(`${where}: its bowl is not in a protected area`);
+      // Beyond the template is open land.
+      const stand = travelStand(cell, {
+        getBlock: (x, y, z) =>
+          overlayBlockAt(l, x, y, z) ?? (y < cell[1] ? Block.STONE : Block.AIR),
+      });
+      if (!stand) errors.push(`${where}: no room beside its bowl`);
+    }
+    // Read by a stop's `known`, or by nobody: the fire rules write it.
+    read.add(FIRE_NEAR_USED_FLAG);
   }
 
   /** Trial 1a: the body rules' numbers. */

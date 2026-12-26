@@ -10,6 +10,7 @@ import { INVENTORY_FULL } from '../text/common';
 import type { HelpFn, HelpText } from '../text/text';
 import type { LessonId } from './lessons';
 import { type LockCode, type LockUse, type StoryLock, lockCode, lockOfCode } from './locks';
+import type { StoryFireRoad } from './fireRoad';
 import type { StoryRules } from './rules';
 
 const lessonTell = (id: LessonId): Tell => ({
@@ -39,10 +40,11 @@ export function isWakingPlace(place: TellPlace): boolean {
 
 export interface Tell {
   readonly place: TellPlace;
-  /** The words in both languages; undefined in a story without the rule or lock they belong to. */
+  /** The words in both languages; undefined in a story without what they belong to. */
   readonly text: (
     rules: StoryRules | undefined,
     locks?: readonly StoryLock[],
+    road?: StoryFireRoad,
   ) => HelpText | undefined;
 }
 
@@ -116,7 +118,10 @@ function darkCode({ side, steps, sides, level }: DarkSpot): DarkCode {
   return `sleep.dark.${side}.${steps}.${sides}${level ? (`.${level}` as const) : ''}`;
 }
 
-export type TellCode = keyof typeof TELLS | DarkCode | LockCode;
+/** Story 3 A3: the fire road ended; said at the first use of a bowl after it (`Story.fireRoad`). */
+export const ROAD_ENDED = 'road.ended';
+
+export type TellCode = keyof typeof TELLS | DarkCode | LockCode | typeof ROAD_ENDED;
 
 const DARK_CODE = new RegExp(
   `^sleep\\.dark\\.(${SIDES.join('|')})\\.([1-9][0-9]?)\\.([1-8])(?:\\.(up|down))?$`,
@@ -130,7 +135,8 @@ function spotOf(code: string): DarkSpot | null {
 }
 
 export function isTellCode(code: string): code is TellCode {
-  return Object.hasOwn(TELLS, code) || spotOf(code) !== null || lockOfCode(code) !== null;
+  if (code === ROAD_ENDED || Object.hasOwn(TELLS, code)) return true;
+  return spotOf(code) !== null || lockOfCode(code) !== null;
 }
 
 /** The entry of a code. */
@@ -143,6 +149,7 @@ export function tellOf(code: TellCode): Tell {
       text: (_, locks) => locks?.find((l) => l.id === lock.lock)?.answers[lock.answer]?.say,
     };
   }
+  if (code === ROAD_ENDED) return { place: 'notice', text: (_, __, road) => road?.ended?.say };
   const spot = spotOf(code);
   if (!spot) return TELLS[code as keyof typeof TELLS];
   return {

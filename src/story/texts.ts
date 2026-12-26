@@ -10,6 +10,7 @@ import {
   SIGN_TITLE_MAX,
   STORY_BLURB_MAX,
   STORY_SAY_MAX,
+  STORY_STOP_NAME_MAX,
   STORY_TITLE_MAX_DE,
   WORLD_NAME_MAX,
   germanMax,
@@ -59,6 +60,9 @@ export function storyTexts(story: Story): StoryText[] {
   for (const trigger of story.triggers) add(`trigger ${trigger.id} say`, trigger.say, say);
   for (const lock of story.locks ?? [])
     lock.answers.forEach((a, i) => add(`lock ${lock.id} answer ${i}`, a.say, say));
+  for (const stop of story.fireRoad?.stops ?? [])
+    add(`fire road stop ${stop.id}`, stop.name, STORY_STOP_NAME_MAX);
+  add('fire road ended', story.fireRoad?.ended?.say, say);
   const { fire, death } = story.rules ?? {};
   add('rules fire hint', fire?.hint, say);
   add('rules fire first piece', fire?.firstPiece, say);
