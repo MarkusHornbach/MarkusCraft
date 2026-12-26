@@ -361,7 +361,7 @@ row names it.
 | ------------------- | ----------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Story 3, first half | `docs/story-3-half-1-plan.md` | `docs/story-3-h1-report.md` to `-h13-`        | H1: rooms, keepsakes; H2: dark; H3: home, sleep; H4: midnight; H5: levers, map; H6: notices; H7: shore; H8: oak; H9: house; H10: levers, stones; H11: night; H12: bots; H13: opened (`docs/story-3-details.md`) |
 | German 1            | –                             | `docs/german-1-report.md`                     | names, the German writing rule                                                                                                                                                                                  |
-| Setup 1             | `docs/setup-1-plan.md`        | `docs/setup-1-s1-report.md`, `-d1-` to `-d3-` | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
+| Setup 1             | `docs/setup-1-plan.md`        | `docs/setup-1-s1-report.md`, `-d1-` to `-d4-` | the chain in a project, what the `CLAUDE.md` files hold                                                                                                                                                         |
 
 ## Open topics
 
@@ -382,7 +382,7 @@ the start), then the Delve to the end. World: seed 1346. First half built, on th
 
 **Trial 1** (its section 11, `docs/trial-1-plan.md`, parts 1a to 1h): built, played and approved by the owner.
 
-**Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. S1 and D1 to D3 built.
+**Setup 1** (`docs/setup-1-plan.md`): the chain in a project, smaller `CLAUDE.md` files. S1 and D1 to D4 built.
 
 ## Status of earlier parts
 

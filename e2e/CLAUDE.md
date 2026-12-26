@@ -30,9 +30,6 @@ references and the performance test are in `docs/testing.md`.
 - Run the browser suite alone: a build or `npm run check` in parallel makes menu tests
   time out. The whole suite runs only in the nightly (an hour in a cloud session); locally
   run the affected specs (`npm run affected`), long commands in the background.
-- Headless runs (moved from the root `CLAUDE.md`): wait on game state, never on fixed sleeps;
-  `e2e/fixtures.ts` fails a test whose page logs a console error or warning; after changing
-  anything visual, open the produced screenshots with the Read tool and judge them by eye.
 - Without `test=1` the page starts in the world menu and `?seed=` only pre-fills the "New
   world" form. Such tests use `openMenu`, `createWorld`, `pauseWithMouse` and
   `backToWorlds` from `e2e/game.ts`. `openMenu` stores a render distance of 2 first: three
@@ -76,15 +73,10 @@ pass `--grep-invert` on the command line (it replaces the config's list). `MC_NI
   source it tests, rank 1) in the same pull request, or `scripts/ci/select.test.ts` fails; a
   new reference screenshot is selected with the spec that names it. Run `npm run affected --
 --list` to see what your change selects and why.
-- **Before a push** to a branch with an open pull request run `npm run affected` once (it runs
-  the related slow unit files and the selected specs) and `npm run build`. A new or changed
-  test needs no local repeat: the nightly repeats it three times.
-- **A new test file's timing** counts 60 s (game) or 120 s (room) until `e2e/timings.json`
-  knows it (`node scripts/ci/timings.mjs --refresh <merged.json>…`). The lab scenarios have one
-  generated test each in `e2e/lab.spec.ts`; a new scenario needs no spec line.
-- **A test sets its own timeout only with a comment** that names its slowest nightly duration
-  (the timeout is at least 3 times it); a test above a third of its timeout is listed as "too
-  long" in the nightly issue.
+- A test sets its own timeout only with a comment.
+- The lab scenarios have one generated test each in `e2e/lab.spec.ts`; a new scenario needs no
+  spec line. Timings, test timeouts, what runs before a push: `docs/test-tiers.md`, "The gate" and
+  "Time limits: a net for hangs"; hard rule 4.
 
 ## Touch tests
 
@@ -102,21 +94,9 @@ tests read `getState().ui.focus`; a focus move is one `tap` of the D-pad.
 
 ## Tests with several game pages
 
-Files named `mp<Name>.spec.ts`. They run in the Playwright project `multiplayer` with one
-worker, next to the `game` project: with more software-rendered pages at once, WebRTC
-connections between them starve on a 4-core machine and take more than 15 s. They use
-`test` from `e2e/multiplayer.ts`: `players.open()` makes a player in its own browser
-context with the console checks. Playwright starts the local PeerJS server
-(`npm run signal`, `127.0.0.1:9000`, discovery on) next to the preview server; pages pass
-`netQuery()` (`signal=http://127.0.0.1:9000/&stun=none`). Room tests use `openTestPlayer`
-(test mode, seed 1337, noon, frozen, the local server), `hostRoom`, `joinRoom` (waits until
-the guest's world is ready), `joinError` and `untilNet`. Room codes in tests must use the
-code alphabet (no I, O, 0, 1).
-Open heavy pages (`openTestPlayer` generates a world) before a room opens: on a busy CI
-runner a load seconds long can starve a guest past the heartbeat, which then rejoins with a
-new id (`docs/fix-mp-list-report.md`).
-In a test with three or more pages, open those whose picture is never looked at with `unseen: true`
-or `skipDrawing` (`unseen.ts`): they rasterize nothing and load up to four times faster.
+Files named `mp<Name>.spec.ts` (Playwright project `multiplayer`, one worker), with `test` from
+`e2e/multiplayer.ts`. Room codes use the code alphabet (no I, O, 0, 1); open heavy pages before a
+room opens. Before writing one: `docs/testing.md`, "Tests with several game pages".
 
 ## Multiplayer tests and the one room time
 

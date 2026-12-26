@@ -46,24 +46,10 @@ and on "Items" after a world was loaded.
 
 ## The task book on screen (Phase 8 part A)
 
-The "Tasks" tab (`bookView` of `src/progress/view.ts`): "Level N" with an XP bar and
-"120 / 150 XP" ("Max level"), "Next level: …", one folded line per finished chapter, the
-open chapter's title and one fixed-height row per task ("3 / 8", "–" for a reach task, "✓"),
-"N more chapters" or "All tasks done.". The open rows are buttons (Polish 2): a click, tap
-or A chooses the tracked task; the row the tracker shows is marked (class `tracked`, a
-highlighted border, "Tracked" next to the count); done rows stay plain. Rows keep their
-element, height and order while counts and the mark change. The controller's default
-focus is its tab; the right stick and a finger scroll it; it is as large as the recipe
-list. **Locked recipe rows** keep their place, are dimmed (class
-`locked`, dashed) and show "Level 3" or "Task: Make 16 coal" instead of "Craft"; the tab
-count counts unlocked craftable rows only; a refused craft shows "Locked: Level 3" in the
-HUD. **The progress notice** (top centre, above the HUD and the open inventory, after the
-inventory in the document, never over the pause or world menu, no pointer, no focus): one
-line at a time from a queue, each `PROGRESS_NOTICE_MS` (3 000) of simulation time; texts
-from `noticeTexts`. On screens up to 480 px high it moves to the bottom edge while the
-inventory is open (the panel fills the height). The F3 overlay has a row "Progress" in
-Adventure worlds. In a room a finished task names its player ("Task done: Mine 32 logs
-(Anna) · +10 XP", for everyone); level-ups and first finds show only for their player.
+The "Tasks" tab (`TasksTab.ts`, `bookView`): its rows, and the locked rows of the "Crafting" tab
+(`RecipeList.ts`), keep element, height and order; `ProgressNotice.ts` (`PROGRESS_NOTICE_MS`) has no
+pointer and no focus. Before changing one of these:
+`docs/ui-details.md`, "The task book on screen".
 
 ## Guidance screens (Guide 1a)
 
