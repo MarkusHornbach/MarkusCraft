@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "test": "e2e/helpLanguage.spec.ts › AC7.4: English with German help, mouse 960 × 540 (world)",
+    "since": "2026-12-26",
+    "class": "D",
+    "evidence": "nightly run 51919688362 (27ef798, a docs-only commit, shard 11) and 1 of 20 in repeat run 51922536487: the split page shows the pause screen (\"Click to continue\", the mouse controls) at a stop of walkWorld where the English and the German page do not; probably the pointer lock is not given back after a closed screen: walkWorld does not wait for lock or pause, two other walks in germanWalk.ts do",
+    "issue": 70
+  }
+]
