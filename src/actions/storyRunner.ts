@@ -36,6 +36,7 @@ import {
   FOOD_LOST_FLAG,
   MIDNIGHT_COLD_FLAG,
   MIDNIGHT_DONE_FLAG,
+  ROAD_ENDED_FLAG,
   SLEEP_PART_FLAG,
   campBeatenFlag,
   roadFlag,
@@ -83,7 +84,7 @@ import { maxHealthOf } from '../health/maxHealth';
 import { SignIndex, type SignView, signVariant, signView } from '../story/signs';
 import { type Story, storyTables } from '../story/story';
 import type { Cell3 } from '../story/templates/template';
-import { type TellCode, tellsOfDeath } from '../story/tells';
+import { ROAD_ENDED, type TellCode, tellsOfDeath } from '../story/tells';
 import { deathRecord, lessonDue } from '../story/lessons';
 import {
   type StoryState,
@@ -716,7 +717,9 @@ export class StoryRunner {
 
   /**
    * Story 3 H6: a `rest` was accepted at a cell and bound the player there: the first fire of
-   * its kind says where one wakes, and (Story 3 A3) a bowl of the road is known. A placed block is a campfire of one's own, every other a bowl.
+   * its kind says where one wakes. A placed block is a campfire of one's own, every other a bowl.
+   * Story 3 A3: a bowl of the road is known from then on; after the road's end the first use of one
+   * says that it is over.
    */
   fireUsed(
     cell: { readonly x: number; readonly y: number; readonly z: number },
@@ -729,6 +732,17 @@ export class StoryRunner {
     if (!at || at[0] !== cell.x || at[1] !== cell.y || at[2] !== cell.z) return null;
     const sets: string[] = [];
     const tells: TellCode[] = [];
+    // The road led on once and does no longer: said by the first bowl of it that somebody uses.
+    if (
+      fireRoad?.ended &&
+      layout &&
+      !this.current.flags.has(ROAD_ENDED_FLAG) &&
+      stopAt(fireRoad, layout, cell.x, cell.y, cell.z) &&
+      this.road({ record, feet: cell })?.state === 'ended'
+    ) {
+      sets.push(ROAD_ENDED_FLAG);
+      tells.push(ROAD_ENDED);
+    }
     for (const { x, y, z } of also ? [cell, also] : [cell]) {
       const stop = fireRoad && layout ? stopAt(fireRoad, layout, x, y, z) : null;
       if (stop && !this.current.flags.has(roadFlag(stop.id))) sets.push(roadFlag(stop.id));

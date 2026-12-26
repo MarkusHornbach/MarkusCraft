@@ -207,6 +207,22 @@ describe('the fire road in a room', () => {
     expect(last(g)).toMatchObject({ ok: true, travel: { x: YARD[0] + 0.5, z: YARD[2] - 0.5 } });
   });
 
+  it('the end of the road is said once, to who uses a bowl first', async () => {
+    const r = await room(2, 20, [...OPEN, 'road-end.pulled']);
+    const [a, b] = r.gs;
+    a.client.submit(travel(YARD, 'far'));
+    await r.rig.run(100);
+    expect(last(a)).toEqual({ ok: false, reason: 'noRoad' });
+    const [x, y, z] = YARD;
+    for (const g of [a, b, a]) {
+      g.client.submit({ kind: 'rest', x, y, z });
+      await r.rig.run(100);
+      expect(last(g)?.ok).toBe(true);
+    }
+    expect(a.tells.flat().filter((code) => code === 'road.ended')).toHaveLength(1);
+    expect(b.tells.flat()).not.toContain('road.ended');
+  });
+
   it("a rest that only binds holds nobody's night", async () => {
     const r = await room(1, 20);
     r.rig.host.setTime(0.7);
