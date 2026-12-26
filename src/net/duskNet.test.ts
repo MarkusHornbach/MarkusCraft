@@ -263,6 +263,19 @@ describe('several people at the door (A2 AC2.4)', () => {
   }, 60_000);
 });
 
+describe('the answer of the door in a room (A2)', () => {
+  it('goes to the guest who used it and to nobody else', async () => {
+    const r = await room(2);
+    const [a, b] = r.gs;
+    goTo(r, a, 'light');
+    await r.run(LIT);
+    a.client.submit({ kind: 'use', x: DOOR[0], y: DOOR[1], z: DOOR[2] });
+    await r.run(200);
+    expect(a.tells).toEqual([['lock.door.0']]);
+    expect([b.tells, r.rig.hostTells]).toEqual([[], []]);
+  });
+});
+
 describe('the one flame in a room (A2 AC2.5)', () => {
   it('goes out for everybody in the same message, and the light follows on the side', async () => {
     const r = await room(2);

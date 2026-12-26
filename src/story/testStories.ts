@@ -1465,6 +1465,20 @@ export const KIT_DUSK: Story = {
   dark: [{ id: 'hall', area: 'hall', count: 2 }],
   oneFlame: [{ cups: DUSK_CUPS, block: Block.TORCH }],
   levers: [{ at: 'dusk.lever' }],
+  // A door without a key: used in the light it says what keeps it shut.
+  locks: [
+    {
+      id: 'door',
+      at: 'dusk.door',
+      answers: [
+        {
+          if: { lightAt: 'dusk.light', atLeast: 1 },
+          say: { en: 'Light falls on this door.', de: 'Auf diese Tür fällt Licht.' },
+        },
+        { say: { en: 'The door does not move.', de: 'Die Tür bewegt sich nicht.' } },
+      ],
+    },
+  ],
   chests: [
     {
       id: 'supply',

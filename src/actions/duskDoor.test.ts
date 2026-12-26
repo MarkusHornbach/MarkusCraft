@@ -1,4 +1,6 @@
 // Story 3 A2: the door that opens in the dark, played alone (kit-dusk): what lights it, who waits before it, saving.
+import { tellOf } from '../story/tells';
+import { KIT_DUSK } from '../story/testStories';
 import { describe, expect, it } from 'vitest';
 import { SIM_HZ } from '../game/config';
 import { playerIntersectsBlock } from '../player/physics';
@@ -187,6 +189,53 @@ describe('what it does not know (A2 AC2.3)', () => {
     again.steps(HALF);
     expect(again.open()).toBe(false);
     expect(again.world.verifyLight()).toBe(0);
+  });
+});
+
+describe('the answer of the door (A2)', () => {
+  const use = (r: Rig, up = 0): string => {
+    const [x, y, z] = duskCell('door');
+    return r.submit({ kind: 'use', x, y: y + up, z });
+  };
+
+  it('in the light it says so, whatever lights it, at every use', () => {
+    const r = duskRig({ at: 'light' });
+    expect([use(r), use(r, 1)]).toEqual(['ok', 'ok']);
+    pullLever(r);
+    put(r, 'cup-3', Block.TORCH);
+    expect(use(r)).toBe('ok');
+    expect(r.told).toEqual(['lock.door.0', 'lock.door.0', 'lock.door.0']);
+    expect(tellOf(r.told[0]).text(KIT_DUSK.rules, KIT_DUSK.locks)).toEqual({
+      en: 'Light falls on this door.',
+      de: 'Auf diese Tür fällt Licht.',
+    });
+    expect([r.open(), r.session.flags.has('door.passed')]).toEqual([false, false]);
+  });
+
+  it('where the light is not known it does not claim any, and an open door says nothing', () => {
+    const r = duskRig({ world: duskWorld(undefined, false), at: 'light' });
+    expect(use(r)).toBe('ok');
+    expect(r.told).toEqual(['lock.door.1']);
+    const dark = darkRig({ at: 'light' });
+    dark.steps(HALF);
+    expect(use(dark)).toBe('gone');
+    expect(dark.told).toEqual([]);
+  });
+
+  it('the slide says when it moves, once each way, and nothing at a load', () => {
+    const r = duskRig();
+    r.steps(HALF);
+    expect(r.said).toEqual([]);
+    expect(pullLever(r)).toBe('ok');
+    r.steps(HALF);
+    r.now.ms += 1000;
+    expect(pullLever(r)).toBe('ok');
+    r.steps(HALF);
+    expect(r.said).toEqual([
+      'Above you, something slides shut.',
+      'Above you, something slides open.',
+    ]);
+    expect(r.block('slide')).toBe(Block.AIR);
   });
 });
 
