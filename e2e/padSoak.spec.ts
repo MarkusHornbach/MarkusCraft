@@ -11,6 +11,17 @@ test.describe.configure({ timeout: 600_000 });
 const FRAMES = 2000;
 const SEED = 5;
 
+/**
+ * The start screen's settings change the language, and a new language loads the page again: that would end
+ * the soak, not the game. Without its box a button is nothing the controller can reach.
+ */
+async function openMenuWithoutLanguages(page: Page): Promise<void> {
+  await openMenu(page);
+  await page.addStyleTag({
+    content: '.language-row, .help-language-row { display: none !important; }',
+  });
+}
+
 interface SoakReport {
   screens: string[];
   tabs: string[];
@@ -98,7 +109,7 @@ test(
   { tag: '@nightly' },
   async ({ page }) => {
     await installFakePads(page);
-    await openMenu(page);
+    await openMenuWithoutLanguages(page);
     await createWorld(page);
     // Mostly the buttons of play and of the menus; Start and B less often.
     const report = await soak(
@@ -121,7 +132,7 @@ test(
   { tag: '@nightly' },
   async ({ page }) => {
     await installFakePads(page);
-    await openMenu(page);
+    await openMenuWithoutLanguages(page);
     await createWorld(page, { mode: 'gathering' });
     // Something to move, merge, throw away and craft; every recipe unlocked (Phase 8).
     await page.evaluate(() => {
