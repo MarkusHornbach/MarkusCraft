@@ -2,8 +2,8 @@
 
 Planned 2026-12-26 with the owner (interactive planning session in a project thread). Two parts:
 
-- **Part A, technology:** six packages, **A1 to A6**, built now as one chain, before the owner's feedback on the first half. Binding (hard rules 3 and 6).
-- **Part B, content:** **a draft, not to be built.** A short second planning session finalizes it after the owner's feedback; it then gets a chain of its own.
+- **Part A, technology:** six packages, **A1 to A6**, built as one chain on 2026-12-26 (#156 to #161).
+- **Part B, content:** planned in `docs/story-3-half-2b-plan.md`, with a chain of its own.
 
 The design is `docs/story-3/storybook.md` ("SB 13" = play section 13, "SB section 10" = a chapter of the file). Spoilers for Story 3 are allowed everywhere.
 
@@ -351,89 +351,7 @@ decisions, feel values and "For the Pi side".
 
 ---
 
-# Part B (draft, not to be built)
+# Part B
 
-## 8. The packages of part B
-
-Working names; the second planning session gives them steps, final criteria and models. Sizes are steps as in `docs/packages.md`.
-
-**How it is built.** All of it goes into an unlisted story `story-3-full`: the same seed, ids and flags as `story-3`, plus the second half. The lab, bots and agents play it. The owner's worlds do not change until the last package gives the id `story-3` the full
-data, with a higher version and A5's `resettle`. Until then the pin holds. **The three slates, Merrin's cellar stone and the ending of the first half** get their full form only there.
-
-**Texts** are the storybook's in English, word for word. The German is written new in each package by `docs/german-style.md`, with a clue table and three fresh readers where a text carries a riddle (Dusk Door, Hall, levers). The names proposed there (die Stille
-Halle, die Dämmertür, die Riegelkammer, die Lange Strecke) become final with their first text.
-
-| No  | Goal                                                                                                  | Contains (storybook)                                                                                                                                                | Size | Needs      |
-| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---: | ---------- |
-| B1  | **The land opens.** The full story exists beside the first half; the shaft and the road can be walked | `story-3-full`; reserved ground opened place by place; wheel tower with bowl, shaft, tunnel with the fallen floor; broken road; map marks, iron layer, iron recipes |    7 | A1, A5     |
-| B2  | **The Delve.** Iron and the sword                                                                     | Long Gallery (three cups), ore hall, Merrin's second camp; chapter 8                                                                                                |    6 | B1         |
-| B3  | **Before the Tor.** The long open stretch                                                             | home stage 4, chapter 9, fire road with Lowfire, Waygate and wheel tower; newest words of SB 10 and 11; emberglass; bare lamp posts                                 |    6 | B2, A3, A4 |
-| B4  | **The Gate Court, and a breath**                                                                      | court with inner walls, three stumps, grille, lock, gate, stair, fire room as fourth stop; the Tor's top with Merrin's third camp; chapter 10, first task           |    7 | B3, A1     |
-| B5  | **The Quiet Hall and the Dusk Door**                                                                  | both halves, rest room with lever and side stair, one flame, last cup, shaft and slide, door; chapter 10, second and third task                                     |    8 | B4, A2, A6 |
-| B6  | **Two levers, two valleys**                                                                           | Bar Room, window, chamber, levers, both endings, crown and cairn, lamps of the road, five dark places or none, end of the fire road; chapter 11, the book's ending  |    8 | B5         |
-| B7  | **Test players and balance** (kind `balance`)                                                         | the players of H12 from a finished first half to both endings; a pair; the skimmer; constants, chests, words of hints                                               |    7 | B6         |
-| B8  | **Pictures, the relay of fresh agents, the opening for the owner** (kind `pictures`)                  | every place by day and night; five legs: SB 10; 11; 12; 13; 14 with each ending; one pair for 12 and 13; repairs; the swap to `story-3`; the owner's page           |    7 | B7         |
-| B9  | Large repairs, only if B8 leaves a list                                                               | as H14 of the first half                                                                                                                                            |    – | B8         |
-
-**Order:** one after the other. Findings of the owner's playtest that change the **first** half are a package of their own before B1 (this plan changes nothing there); the second planning session decides on them.
-
-### Places and ground
-
-| Place                            | Reserved box (`reserved.ts`)            | What has to fit                                                                                                                                                                  |
-| -------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shaft and tunnel                 | x 121 to 161, z −48 to −8, whole height | becomes open land; the bowl and the tower stay closed                                                                                                                            |
-| Long Gallery, ore hall           | x 126 to 156, z −130 to −49, y 10 to 44 | gallery 60 long to −z, ore hall about 20 behind it; the natural shaft with its chest at x 135 to 143, z −59 to −51 stays free. The ore hall becomes open land                    |
-| Gate Court                       | x 260 to 290, z −46 to −16              | closed fighting ground 21 to 25 wide with inner walls two high                                                                                                                   |
-| Stair, fire room, Hall, Bar Room | x 285 to 345, z −75 to −10, y 5 to 60   | the Hall folds at its rest room: each half about 41 long in the middle row; the aisle takes the longer way round. Each half is a dark area of its own (limit 60 000 cells a box) |
-| Crown                            | x 318 to 328, z −48 to −38, from y 61   | end of the stair, cairn, slate; Merrin's third camp beside it on the open top                                                                                                    |
-
-### Draft criteria
-
-- **B1:** the first half in `story-3-full` is played by the same bots with the same results; a world of A5's kind opens in it; nobody is caught or falls; `story-3`'s pin untouched.
-- **B2:** the bot finishes chapter 8 through the gallery and from above; there with stone, 28 health and 6 food at most 10 % die, without food at least 60 % turn back or die.
-- **B3:** chapter 9 opens the road in the same minute; every way home at most 20 s; 395 points, level 6.
-- **B4:** with iron and full health at most 5 % of careful players die; nobody passes the gate without key and fight; the fire room is a stop only after its bowl was used.
-- **B5:** neither row is the better one for every kind of player (section 9); the door is solved by at least two of three fresh solvers without hint 3; a death costs at most the half one is in.
-- **B6:** each ending from a finished Hall by the bot; after it every sentence of SB 14 and SB section 8 is true in the world; saving, loading and a second player in each valley; the frame time of an ending's changes is measured and stays under 50 ms a step here.
-- **B7:** each kind of player reaches an ending in at least 36 of 40 (pair 18 of 20); median deaths at most 6; no single cause over half; heartwood burned by at least a third of the players.
-- **B8:** every leg finished by an agent on a mended build, marks 3 or more; all findings settled; the owner's world opens and goes on; the owner's page.
-
-### Ideas for part B that need the owner's yes
-
-1. **The stair to the crown is there from the start,** behind one stone that goes, instead of "growing". It would be more than a thousand blocks at once: over the limit of an appearing block (256 cells), and a jolt in light and network. The player sees a way open; the text stays true.
-2. **The ore hall is dark ground too** (section 9, R15).
-3. **The chamber stays small** (at most 250 cells), so that stone can fill it in one step.
-
-## 9. The open design points of review 3
-
-| Point                                                        | Recommendation                                                                                                                                                                                                                                                                                                | Alternatives                                                                                                                                                                                                      | Wait for the playtest?                                                                                                        |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **R14** The side aisle is cheaper everywhere                 | **Two cups instead of three in the aisle: three runs of 6** against two runs of 9. Both cost about the same (estimate: 4.0 and 4.2 pieces of food); the aisle takes it in small bites with two islands and two torches, the middle in two large ones, faster. Then the choice hangs on the health one has now | a) nearer cups in the middle (2 × 7): the aisle stays cheaper, 1.7 against 2.8 pieces. b) a chest with salve moss at the middle's cup: greed instead of a plan. c) leave it: the aisle is the way for the careful | **Yes, for the hardness.** The rows themselves come from A6. If the dark in the Undercroft was a nuisance, c) with fewer runs |
-| **R15** Who digs past the gallery never feels the iron sword | **Digging stays free, and the ore hall is dark ground** with Murklings until the player lights it, as SB section 2 says of the whole Delve. Who comes from above meets them there with stone, forges, and meets them again. At the latest the Hall shows it: everybody must cross it                          | a) close the ore hall from above: breaks "shaft, tunnel and hall are open land". b) accept it: only the Hall teaches it                                                                                           | **No**                                                                                                                        |
-| **R16** A careful player wins the court with stone           | **Leave it.** About one in ten dies, the careless always; the book asks for the sword first, and who comes early and careful has earned it                                                                                                                                                                    | a) a fourth stump: with stone 50 to 59 % die, but with iron 11 to 15 % of the careful and **all** of the careless: too hard. b) more health for these three: a second kind of the same enemy                      | **Yes:** the Thorn Heart in the first half is the same fight. How it went with stone answers it                               |
-| **Heartwood** is hardly needed                               | **Change nothing alone.** The rows of R14 already ask for about four of six pieces of food instead of two. Then look at what is burned (B7)                                                                                                                                                                   | a) a night gives a third instead of half: changes the first half too, so only as a rule for all of the story. b) no sleep in the fire room. c) four pieces of food instead of six                                 | **Yes:** how many pieces were left, and was one ever burned?                                                                  |
-
-## 10. What the playtest may change
-
-| Assumption                                                          | Asked on the owner's page  | Packages   | What would change                                                                                                                |
-| ------------------------------------------------------------------- | -------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| The dark is a fright, not a nuisance                                | the way under the cleft    | B2, B5, B7 | nuisance: fewer or shorter runs, eyes seen earlier, in the Hall one half instead of two. Too easy: rows as recommended or longer |
-| Unseen biters are accepted                                          | "you do not see who bites" | B2, B5, B6 | a sign of the bite (sound, side of the screen) for all dark places, before B2                                                    |
-| Two voices work, and the player doubts both                         | whom do you trust          | B4, B5, B6 | more or less evidence before the levers; words of the last slates                                                                |
-| Closed fights are fair and readable                                 | the first fight            | B4, B7     | court: walls, number, the stone at the last post                                                                                 |
-| Strong stumps with stone are hard, but possible                     | (Thorn Heart, if visited)  | B4         | R16                                                                                                                              |
-| Sleep, stores and food carry the player; heartwood is a reserve     | (food and heartwood left)  | B3, B7     | a third instead of half; stage 4 with another number; heartwood in more places                                                   |
-| Building at home is play, not work                                  | the roof                   | B3, B6     | stage 4 smaller, or a stage with more to build; what stage 5 gives after the open ending                                         |
-| Nights at home are clever, not errands                              | the night after the key    | B3, B6     | the open ending: five dark places, fewer, or only the road's                                                                     |
-| A riddle by looking is a thought, not a search                      | ovens and hole             | B5         | how much the Dusk Door's stone and hints say                                                                                     |
-| Ways are long enough to want the fire road, not so long as to annoy | length                     | B3         | the road earlier (with the Delve's bowl), or more stops                                                                          |
-| The half takes two to three evenings                                | own time                   | B1 to B6   | the open stretch longer or shorter; a good place to stop after B3 and in the fire room                                           |
-| Texts and names please, English and German                          | any                        | B1 to B6   | the style before the new texts are written                                                                                       |
-| Playing for two works                                               | (if played for two)        | B4, B5, B7 | one more stump per player; one flame for two                                                                                     |
-
-## 11. What the second planning session needs
-
-1. The owner's notes along `docs/story-3-half-1-for-the-owner.md`, and from the world itself: time played, deaths, food, heartwood and torches left, home stage, nights slept.
-2. The report of A6 with its tables, the handovers of A1 to A5.
-3. Decisions, one at a time: the four points of section 9, the three ideas of section 8, findings that change the first half, models of B1 to B9, whether the packages may merge by themselves.
-4. Then sections 8 to 10 become binding packages, and part B gets a start message of its own.
+Planned on 2026-12-27 in a file of its own: `docs/story-3-half-2b-plan.md`. It replaces the draft that stood here (sections 8 to 11: packages, the open design points R14 to R16 and heartwood, what the playtest may change).
+Older reports that name "section 8" to "section 11" of this plan mean that draft; it is in the history of this file (`311298b`).

@@ -321,7 +321,7 @@ Agents who knew nothing played the first half by pictures (`scripts/playerEyes.m
 The first package of the second half's technology (`docs/story-3-half-2-plan.md`). `story-3` uses none of it.
 
 **The pin.** `src/story/story3/pin.test.ts` holds a checksum of every field of `story-3` and of the trial (`src/testing/storyPin.ts`: texts, rules, functions by what they say, every block of every placed
-template). It names the field that changed. **A package of part A never updates it**; part B will.
+template). It names the field that changed. Who may update it: `docs/story-3-half-2b-plan.md`, section 3, decision 7.
 
 **`Story.locks`** (`src/story/locks.ts`): `{ id, at, item?, sets?, when?, answers }`. `at` is a marker, all its cells answer. The place input sends the action `use { x, y, z }`, once a press.
 
