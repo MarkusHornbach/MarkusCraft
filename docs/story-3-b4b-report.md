@@ -174,7 +174,8 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 
 ## The tests of this session
 
-@@TESTS@@
+- `npm run check` and `npm run build`: green, no warnings. One commit, "bot: the look at the balance after its review", was pushed with one red test: the list of files that read a record's health lacked `src/testing/halfPair.ts`. The next commit adds the line.
+- `npm run affected`, once: @@AFF@@
 
 ## The nightly at the start
 
