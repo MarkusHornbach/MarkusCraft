@@ -1,4 +1,5 @@
 // The test lab's scenarios in card order (Lab 1a). Adding one needs no UI code.
+import type { ItemStack } from '../actions/playerRecord';
 import { STACK_SIZE } from '../game/config';
 import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
@@ -119,6 +120,20 @@ const FOR_THE_IRON = [
   { item: Item.COAL, count: 4 },
   { item: Item.TOR_KEY, count: 1 },
 ] as const;
+
+/** Story 3, second half, B4: the stores are laid, the road is open, the bag is full. */
+const AT_THE_TOR = [
+  ...AFTER_THE_FIRST_HALF,
+  ...['iron.seen', 'fire.near-used', 'road.gate', 'road.delve', 'home.stage-4'],
+];
+const FOR_THE_TOR: readonly ItemStack[] = [
+  { item: Item.IRON_SWORD, count: 1 },
+  { item: Block.TORCH, count: 16 },
+  { item: Item.COOKED_MEAT, count: 6 },
+  { item: Block.CAMPFIRE, count: 1 },
+  { item: Item.HEARTWOOD, count: 2 },
+  { item: Item.TOR_KEY, count: 1 },
+];
 
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
@@ -1224,6 +1239,33 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.RAW_MEAT, count: 2 },
       { item: Item.TOR_KEY, count: 1 },
     ],
+  },
+  {
+    id: 'story-3-court',
+    name: 'The Gate Court',
+    line: 'Beat all three in one go, then find the lock and turn the key',
+    // Story 3, second half, B4: on the grass before the way in, with a full bag and a fire to set.
+    story: 'story-3-full',
+    anchor: { marker: 'court.firm' },
+    look: { x: 6, y: 0, z: -1 },
+    book: { openChapter: 1010 },
+    flags: AT_THE_TOR,
+    time: 0.1,
+    inventory: FOR_THE_TOR,
+  },
+  {
+    id: 'story-3-fire-room',
+    name: 'The room under the Tor',
+    line: 'Use the bowl, go home by it, come back; or climb to the court',
+    // … behind the open gate, beside the bowl that nobody has used yet.
+    story: 'story-3-full',
+    anchor: { marker: 'fire-room.fire' },
+    stand: { x: 0, y: 0, z: 2 },
+    look: { x: 0, y: 0, z: 0 },
+    book: { openChapter: 1010 },
+    flags: [...AT_THE_TOR, 'camp.gate-court.beaten', 'tor-gate.open'],
+    time: 0.1,
+    inventory: FOR_THE_TOR.filter((s) => s.item !== Item.TOR_KEY),
   },
   {
     id: 'slate-pages',

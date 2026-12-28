@@ -254,6 +254,7 @@
         "e2e/story3Delve.spec.ts",
         "e2e/story3Gallery.spec.ts",
         "e2e/story3Road.spec.ts",
+        "e2e/story3Court.spec.ts",
         "e2e/trial.spec.ts",
         "e2e/story.spec.ts",
         "e2e/story1.spec.ts",

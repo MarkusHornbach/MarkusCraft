@@ -1,18 +1,24 @@
 // Story 3, second half, B3: played. From the sword to full stores, from every bowl to every other one, alone and as two, and the ways home.
 import { describe, expect, it } from 'vitest';
 import { levelOf } from '../../../progress/progress';
-import { bowlOf, OTHER_ROUND, playRoad, playRoadPair, ROUND } from '../../../testing/roadRun';
+import {
+  BEFORE_TOR,
+  bowlOf,
+  OTHER_ROUND,
+  playRoad,
+  playRoadPair,
+  ROUND,
+} from '../../../testing/roadRun';
 import { storyTables } from '../../story';
 import { roadFlag } from '../../flags';
 import { landMarker } from '../../../testing/landSite';
 import { TASK_2 } from './book';
 import { STORY_3_FULL } from './full';
-import { HALF2 } from './values';
 
 /** AC3.2. The tunnel, the gallery and the ore hall lie farther: their times are in the report. */
 const HOME_MS = 20_000;
 const WAKES_WITHIN = 48;
-const STOPS = HALF2.road.stops;
+const STOPS = BEFORE_TOR;
 
 describe('the fire road, walked (AC3.2, AC3.4, AC3.5)', () => {
   it('alone: 395 points, level 6, six journeys, quiet at home by day, each way home in 20 s', () => {

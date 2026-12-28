@@ -33,7 +33,7 @@ const ELBOW = 2.5;
 const JOINS = 14;
 
 /** The hasty one: no clock of its own, moved whenever the room's clock moves. */
-class Companion {
+export class Companion {
   readonly deaths: string[] = [];
   lost = 0;
   goal: () => string = () => '';
@@ -49,9 +49,10 @@ class Companion {
   private noted = 0;
 
   constructor(
-    private readonly room: HostingBot<HalfPlayer>,
+    private readonly room: HostingBot,
     private readonly guest: RigGuest,
     rng: () => number,
+    private readonly weapon: number = Item.STONE_SWORD,
   ) {
     this.movement = new MovementWorld(room.rig.world);
     this.player.onGround = true;
@@ -145,7 +146,7 @@ class Companion {
     const input: MoveInput = { ...NO_INPUT };
     const move = decide(
       {
-        ...{ x: p.x, y: p.y, z: p.z, hp: client.record.health, melee: meleeOf(Item.STONE_SWORD) },
+        ...{ x: p.x, y: p.y, z: p.z, hp: client.record.health, melee: meleeOf(this.weapon) },
         ...{ hitReadyMs: this.hitReadyMs, nowMs: now, foodSlot: -1, foes },
       },
       this.plan,
@@ -154,7 +155,7 @@ class Companion {
     let dir: [number, number] | null = null;
     if (move.kind === 'hit') {
       client.submit({ kind: 'hit', creature: move.id });
-      this.hitReadyMs = now + meleeOf(Item.STONE_SWORD).cooldownMs;
+      this.hitReadyMs = now + meleeOf(this.weapon).cooldownMs;
     } else if (move.kind === 'moveTo') dir = towards(p.x, p.z, move.x, move.z);
     else if (move.kind === 'moveAway' || move.kind === 'retreat')
       dir = towards(move.x, move.z, p.x, p.z);

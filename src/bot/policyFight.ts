@@ -1,5 +1,5 @@
 // The goal bot asks the fight policy (Balance 1a, plan 6.9): the foes as the bot sees them, one decision, and the cell steps that carry it out.
-import { BOT_REACTION_MS, BOT_RETREAT_BELOW, HEALTH_MAX } from '../game/config';
+import { BOT_REACTION_MS, BOT_RETREAT_BELOW, HEALTH_MAX, PLAYER_EYE_HEIGHT } from '../game/config';
 import { type Creature, CreatureState } from '../creatures/brain';
 import { isFighting } from '../enemies/hostile';
 import {
@@ -10,6 +10,8 @@ import {
   botStyle,
   decide,
 } from '../combat/policy';
+import { isCovered } from '../combat/sight';
+import type { CreatureBox } from '../hunting/attack';
 import type { Bot } from './Bot';
 import { wait } from './hunt';
 import { type Cell as WalkCell, isStanding } from './walk';
@@ -46,8 +48,19 @@ function seenMs(bot: Bot, c: Creature, seen: SeenStates): number {
   return bot.clockMs - mark.since;
 }
 
-/** The live creatures `wanted` accepts, as foe rows. */
-export function botFoes(bot: Bot, wanted: (c: Creature) => boolean, seen: SeenStates): FoeView[] {
+/** Story 3 B4: whether a wall hides a creature from somebody whose feet stand there. */
+export function coveredFrom(bot: Bot, x: number, y: number, z: number, box: CreatureBox): boolean {
+  const eye = { x, y: y + PLAYER_EYE_HEIGHT, z };
+  return isCovered((bx, by, bz) => bot.block([bx, by, bz]), eye, box);
+}
+
+/** The live creatures `wanted` accepts, as foe rows; `walls`: which of them a wall hides. */
+export function botFoes(
+  bot: Bot,
+  wanted: (c: Creature) => boolean,
+  seen: SeenStates,
+  walls = false,
+): FoeView[] {
   const sim = bot.startCreatures();
   const out: FoeView[] = [];
   for (let i = 0; i < sim.count; i++) {
@@ -64,6 +77,9 @@ export function botFoes(bot: Bot, wanted: (c: Creature) => boolean, seen: SeenSt
       yaw: c.yaw,
       seenMs: seenMs(bot, c, seen),
       fighting: isFighting(c),
+      ...(walls && coveredFrom(bot, bot.pose.x, bot.pose.y, bot.pose.z, c)
+        ? { covered: true }
+        : {}),
     });
   }
   return out;
