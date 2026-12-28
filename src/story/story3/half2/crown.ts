@@ -171,13 +171,12 @@ function torCrown(): StoryPlacement {
   const k = new HallPlan('tor-crown', floor(x0, x1, z0, z1), { from: END - 4, to: END + 5 });
   k.box([x0, END - 4, z0], [x1, END - 1, z1], 'S').box([x0, END, z0], [x1, END + 5, z1], '.');
   const [cx, cz] = [x1 - 2, z0 + 1];
-  k.mark(CAIRN[0], [cx - 1, END, cz - 1], [cx + 1, END, cz + 1]);
+  // One cell deep: who stands in its place when it comes, or joins there later, walks out sideways.
+  k.mark(CAIRN[0], [cx - 1, END, cz], [cx + 1, END, cz]);
   k.mark(CAIRN[1], [cx - 1, END + 1, cz], [cx + 1, END + 1, cz]);
   k.mark(CAIRN[2], [cx, END + 2, cz]);
   const slate: WorkCell = [cx - 2, END, cz];
   k.set(slate, 'L').mark('slate', slate);
-  // The cairn, its slate and a step round them.
-  k.mark('cairn-place', [slate[0], END, z0], [x1, END + 3, z1]);
   k.mark('ground', [x0, END, z0], [x1, END + 1, z1]).mark('before-door', [x0, END, z0]);
   // As deep as the land was dug away.
   k.mark('all', [x0, END - 4, z0], [x1, END + 5, z1]);

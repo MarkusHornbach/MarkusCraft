@@ -1,6 +1,8 @@
 // Story 3, second half, B6a: the last choice: one lever counts, for everybody and for good, also of two pulled in one tick, after each other and after a reload (AC6a.3).
 import { describe, expect, it } from 'vitest';
 import { LEVER_REST_MS, SIM_HZ } from '../../../game/config';
+import { NO_INPUT, playerIntersectsBlock, stepPlayer } from '../../../player/physics';
+import { createPlayer } from '../../../player/player';
 import { duskDoorRig } from '../../../testing/duskDoorSite';
 import { BOTH_LEVERS, type BuiltHall, builtHall } from '../../../testing/hallSite';
 import type { Cell } from '../../../testing/landSite';
@@ -134,7 +136,7 @@ describe('two in a room (AC6a.3)', () => {
     },
   );
 
-  it('the cairn never appears in a player: it waits until who stands there has gone', async () => {
+  it('the cairn never appears in a player: each stone waits until who stands there has gone', async () => {
     const { rig, g, cell } = await barRoomOf(STORY_3_FULL);
     const parts = ['cairn-foot', 'cairn-middle', 'cairn-top', 'slate'].map((n) =>
       cell(`tor-crown.${n}`),
@@ -147,25 +149,57 @@ describe('two in a room (AC6a.3)', () => {
     await rig.run(1000);
     const there = (): number[] => parts.map((c) => rig.world.getBlock(...c));
     expect(rig.host.local.flags.has(END_OPEN)).toBe(true);
-    // Not a stone of it, or who stands there would be walled in.
-    const none = [Block.AIR, Block.AIR, Block.AIR, Block.AIR];
-    expect(there()).toEqual(none);
-    // On foot to the door, step by step: it comes when the last step out is taken.
-    for (let dx = 0; dx <= 2; dx++) {
-      expect(there()).toEqual(none);
-      g.client.setPose({ ...pose, x: x + 0.5 - dx }, rig.net.nowMs, false);
-      await rig.run(400);
-    }
-    g.client.setPose({ ...pose, x: x - 2.5 }, rig.net.nowMs, false);
+    expect(rig.world.getBlock(x, y - 2, z)).toBe(Block.AIR);
+    expect(rig.world.getBlock(x, y - 1, z)).toBe(Block.AIR);
+    g.client.setPose({ ...pose, x: x - 3.5 }, rig.net.nowMs, true);
     await rig.run(1000);
-    expect(there()).toEqual([
+    const [foot, middle, top, slate] = there();
+    expect([foot, middle, top, slate]).toEqual([
       ...[Block.STONE_BRICKS, Block.STONE_BRICKS, Block.STONE_BRICKS],
       Block.SLATE,
     ]);
-    // It stays when somebody comes back.
-    g.client.setPose({ ...pose, y: y + 1 }, rig.net.nowMs, true);
-    await rig.run(1000);
-    expect(there()[2]).toBe(Block.STONE_BRICKS);
+    expect(rig.world.getBlock(x, y - 2, z)).toBe(Block.STONE_BRICKS);
     expect(rig.guestHash(g)).toBe(rig.hostHash());
+  });
+
+  // Who left the room there and comes back, or is seen late, can be inside the finished cairn.
+  it('whoever is inside the cairn, whole or half built, can walk out of it', async () => {
+    const { rig, cell } = await barRoomOf(STORY_3_FULL);
+    rig.host.local.submit(pull(cell(leverOf('right'))));
+    await rig.run(1000);
+    const { world } = rig;
+    const [x, y, z] = cell('tor-crown.cairn-top');
+    const stones = [y, y - 1, y - 2].flatMap((cy) =>
+      [x - 1, x, x + 1].map((cx) => [cx, cy] as const),
+    );
+    const built = stones.filter(([cx, cy]) => world.getBlock(cx, cy, z) === Block.STONE_BRICKS);
+    expect(built).toHaveLength(7);
+    const from = (px: number, pz: number, gone: (cx: number, cy: number) => boolean): number => {
+      const isSolidAt = (cx: number, cy: number, cz: number): boolean =>
+        world.isSolidAt(cx, cy, cz) && !(cz === z && gone(cx, cy));
+      const ways = [0, 1, 2, 3].map((quarter) => {
+        const p = createPlayer(px, y - 2, pz);
+        p.yaw = (quarter * Math.PI) / 2;
+        const move = { ...NO_INPUT, forward: 1 };
+        for (let i = 0; i < SIM_HZ; i++)
+          stepPlayer(p, move, { isSolidAt, isWaterAt: () => false }, 1 / SIM_HZ);
+        const free = !stones.some(([cx, cy]) => playerIntersectsBlock(p, cx, cy, z));
+        return free ? Math.hypot(p.x - px, p.z - pz) : 0;
+      });
+      return Math.max(...ways);
+    };
+    for (let px = x - 1.2; px <= x + 2.21; px += 0.2)
+      for (const pz of [z - 0.2, z + 0.1, z + 0.5, z + 0.9, z + 1.2]) {
+        const where = `${px.toFixed(1)}, ${pz.toFixed(1)}`;
+        expect(
+          from(px, pz, () => false),
+          where,
+        ).toBeGreaterThan(0.7);
+        // Only what the body touched is gone: the top one is still over the head.
+        expect(
+          from(px, pz, (cx, cy) => cx === x && cy < y && cy > y - 3),
+          where,
+        ).toBeGreaterThan(0.7);
+      }
   });
 });
