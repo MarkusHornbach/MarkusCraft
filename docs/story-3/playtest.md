@@ -16,3 +16,11 @@ What the owner writes as "Finding: …" while playing, and what became of it. Th
 None yet (2026-12-28, B0).
 
 Kinds: **later** (the place is not built; name the package that builds it so), **built** (a finding package), **first half** (a finding package of its own), **choice** (one question to the owner), **none** (works as designed, or known; say why).
+
+## Findings of the chain
+
+What the test players show and no value of `HALF2` cures (`docs/story-3-half-2b-plan.md`, B4b and B7).
+
+| No. | Date       | What                                                                                                                                                                   | What became of it                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | 2026-12-28 | Murklings round the home by night cause 62 % of the deaths after the first morning (the plan allows half): the stores send everybody home, and many arrive in the dark | Tried in B7: four and three pieces instead of six, an earlier fire road. Fewer die, but the share stays, so nothing changed. If everybody waited for day with the stores, half as many would die there. **For B8:** a hint of the stores' task that says so. A cure by number would be `HOME_MURKLINGS` (`src/game/config.ts`): a **first half** finding, if the owner feels it too |

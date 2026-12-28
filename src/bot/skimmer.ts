@@ -32,7 +32,9 @@ export type HalfGoal =
   | 'fire-room'
   | 'hall'
   | 'dusk-door'
-  | 'decide';
+  | 'decide'
+  // From the lever to the crown, or home on foot.
+  | 'after';
 
 /** Player time without progress until the next hint is opened (s). */
 export const SKIM_HINT_S = 600;

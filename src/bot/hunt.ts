@@ -180,7 +180,7 @@ export function landWay(
   const zones = inHostileZone(bot.avoidZonesNear(x, z, x, z), x, z)
     ? []
     : bot.avoidZonesNear(minX, minZ, maxX, maxZ);
-  const steps = walkTo({ block: (bx, by, bz) => bot.block([bx, by, bz]) }, { x, y, z }, goal, {
+  const steps = walkTo({ block: bot.blockAt }, { x, y, z }, goal, {
     path,
     maxCells,
     maxDrop: FALL_FREE_BLOCKS,

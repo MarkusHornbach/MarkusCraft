@@ -1,5 +1,6 @@
 // The test players of Story 3's first half (H12): from the cold bowl to the morning after the night at home, with deaths, detours and nights.
 import {
+  type Activity,
   CAREFUL,
   type Death,
   HabitPlayer,
@@ -79,6 +80,8 @@ export const TOR_SECTIONS = [
   { id: 10, name: 'The Delve' },
   { id: 11, name: 'Before the Tor' },
   { id: 12, name: 'The Gate Court' },
+  { id: 13, name: 'The Quiet Hall' },
+  { id: 14, name: 'Two levers, and after them' },
 ] as const;
 
 /** What a kind of player does in the open land; shares are chances, drawn per run. */
@@ -230,6 +233,7 @@ export const SECTION_OF: Record<HalfGoal, number> = {
   hall: 13,
   'dusk-door': 13,
   decide: 14,
+  after: 14,
 };
 /** The guided parts: who begins one is asked for its health. */
 const GUIDED: readonly HalfGoal[] = ['yard', 'cleft', 'vault'];
@@ -321,6 +325,10 @@ export interface HalfGuest {
   readonly darkLost: { readonly host: number; readonly guest: number } | null;
   /** At the fire room, when the host comes down (B4b); null: it is not there with it. */
   readonly door: { readonly health: number; readonly food: number } | null;
+  /** In the Bar Room, when the host pulls the lever (B7). */
+  readonly bar?: { readonly health: number; readonly food: number } | null;
+  /** The last choice as its own screen has it. */
+  readonly end?: HallSide | null;
 }
 
 /** What a player has in the bag and at home at one moment (B4b). */
@@ -345,6 +353,48 @@ export interface TorRun {
   readonly door: TorState | null;
   readonly way: 'gallery' | 'above' | null;
   readonly sword: TorState | null;
+}
+
+export type HallSide = 'right' | 'left';
+
+/** One way through one half of the Quiet Hall. */
+export interface RowTry {
+  readonly part: 1 | 2;
+  readonly row: 'middle' | 'aisle';
+  /** Health and food before it. */
+  readonly health: number;
+  readonly food: number;
+  /** Points the bites took. */
+  readonly lost: number;
+  readonly died: boolean;
+}
+
+/** A piece of heartwood that came or went, in which goal's time. */
+export interface FuelNote {
+  readonly kind: 'won' | 'burned' | 'forged';
+  readonly pieces: number;
+  readonly goal: HalfGoal;
+}
+
+/** From the fire room to an ending, and what the whole second half took (`endPlayer.ts`). */
+export interface EndRun {
+  readonly side: HallSide;
+  /** The book is done and this lever's ending holds. */
+  readonly ended: boolean;
+  /** As it steps into the Hall for the first time, behind the Dusk Door, and at the very end. */
+  readonly hall: TorState | null;
+  readonly bar: TorState | null;
+  readonly end: TorState | null;
+  readonly rows: readonly RowTry[];
+  /** Over the whole run, the first half too. */
+  readonly fuel: readonly FuelNote[];
+  /** Nights slept and journeys by the fire road since the first morning. */
+  readonly slept: number;
+  readonly journeys: readonly { readonly to: string; readonly goal: HalfGoal }[];
+  /** When the two places to stop for an evening came: the stores laid by, the gate open (bot ms). */
+  readonly stops: { readonly stores: number | null; readonly gate: number | null };
+  /** The longest time since the first morning in which nothing new came (bot ms), and where. */
+  readonly gap: { readonly ms: number; readonly mode: Activity; readonly goal: HalfGoal } | null;
 }
 
 export interface HalfRun {
@@ -375,6 +425,8 @@ export interface HalfRun {
   readonly lightErrors: number;
   /** Only of a run that went on after the first half. */
   readonly tor?: TorRun;
+  /** Only of one that was to go on into the Hall. */
+  readonly end?: EndRun;
 }
 
 export class HalfPlayer extends HabitPlayer {
@@ -582,6 +634,19 @@ export class HalfPlayer extends HabitPlayer {
     this.sectionMs = clockMs;
   }
 
+  /** After it got stuck; false: that was in the dark, and it died there. */
+  private looksRound(): boolean {
+    const { bot } = this;
+    try {
+      bot.pass(this.seconds(STUCK_S));
+      this.outOfHoles();
+    } catch (e) {
+      if (bot.health.died === null) throw e;
+      return false;
+    }
+    return true;
+  }
+
   /** One goal until it is reached, however often the player dies at it. */
   protected pursue(goal: HalfGoal): void {
     const { bot } = this;
@@ -607,9 +672,7 @@ export class HalfPlayer extends HabitPlayer {
           if (stuck++ >= STUCK_TRIES) throw e;
           this.stumbles++;
           this.stuckAt();
-          bot.pass(this.seconds(STUCK_S));
-          this.outOfHoles();
-          continue;
+          if (this.looksRound()) continue;
         }
         this.die();
         if (++died >= GOAL_DEATHS_MAX || this.halfDeaths.length >= HALF_DEATHS_MAX) {
@@ -894,7 +957,10 @@ export class HalfPlayer extends HabitPlayer {
     const hints = hintsNeeded(goal);
     if (hints === null) throw new Error(`stuck at "${goal}": the fact stands on a sign alone`);
     this.as('solve', () => {
-      for (let i = 0; i < hints * SKIM_HINT_S; i += 10) this.bot.pass(this.seconds(10));
+      for (let i = 0; i < hints * SKIM_HINT_S; i += 10) {
+        this.bot.pass(this.seconds(10));
+        if ((i + 10) % SKIM_HINT_S === 0) this.newThing();
+      }
     });
   }
 
