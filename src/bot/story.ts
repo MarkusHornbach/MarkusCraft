@@ -363,7 +363,7 @@ export class StoryBot {
   }
 
   /** Story 3 A3: walks to a bowl of the road and uses it (it only binds, so the night stays). */
-  private useBowl(stop: FireStop): void {
+  protected useBowl(stop: FireStop): void {
     const cell = stopCell(stop, layoutOf(this.story));
     if (!cell || !this.approach(cell, this.nearCell(cell))) {
       throw new UnsolvableRule(`bowl "${stop.id}": no way on foot within reach`);

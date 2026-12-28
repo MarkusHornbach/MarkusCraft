@@ -112,6 +112,22 @@ function lowFloor(world: World, dx: number, dz: number): number {
   return y;
 }
 
+/** Lowfire with the finished house in a world of the story. */
+export function lowfireSite(story: Story = STORY_3): HomeSite {
+  const world = landWorld(undefined, story);
+  const [box] = homeDark().ground;
+  const [x0, z0, x1, z1] = [box.from[0], box.from[2], box.to[0], box.to[2]].map((v) =>
+    Math.floor(v / CHUNK_SIZE),
+  );
+  for (let cz = z0 - 2; cz <= z1 + 2; cz++)
+    for (let cx = x0 - 2; cx <= x1 + 2; cx++) world.generate(cx, cz);
+  for (let cz = z0 - 1; cz <= z1 + 1; cz++)
+    for (let cx = x0 - 1; cx <= x1 + 1; cx++) world.light(cx, cz);
+  for (const { x, y, z, id } of houseCells()) world.setBlock(x, y, z, id);
+  world.setBlock(BX, BY, BZ, Block.CAMPFIRE);
+  return { world, view: creatureWorldOf(world) };
+}
+
 export const LOWFIRE_GROUND: HomeGround = {
   story: STORY_3,
   flags: [...EVENING_FLAGS, 'home.haunted'],
@@ -128,20 +144,7 @@ export const LOWFIRE_GROUND: HomeGround = {
     [0, -8],
     [6, -6],
   ],
-  site() {
-    const world = landWorld();
-    const [box] = homeDark().ground;
-    const [x0, z0, x1, z1] = [box.from[0], box.from[2], box.to[0], box.to[2]].map((v) =>
-      Math.floor(v / CHUNK_SIZE),
-    );
-    for (let cz = z0 - 2; cz <= z1 + 2; cz++)
-      for (let cx = x0 - 2; cx <= x1 + 2; cx++) world.generate(cx, cz);
-    for (let cz = z0 - 1; cz <= z1 + 1; cz++)
-      for (let cx = x0 - 1; cx <= x1 + 1; cx++) world.light(cx, cz);
-    for (const { x, y, z, id } of houseCells()) world.setBlock(x, y, z, id);
-    world.setBlock(BX, BY, BZ, Block.CAMPFIRE);
-    return { world, view: creatureWorldOf(world) };
-  },
+  site: () => lowfireSite(),
   floor: lowFloor,
   /** From the house's front corners round the bowl; the house's broken corner is mended. */
   wall(world) {

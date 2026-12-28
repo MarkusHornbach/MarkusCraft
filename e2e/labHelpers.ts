@@ -38,13 +38,18 @@ function chapterFrom(story: Story, flags: readonly string[], first: number): num
 /**
  * The health a scenario opens with. Trial 1e: where a level-up fills the health
  * (`healthPerLevel`), flags that finish tasks may bring a level at once, as `openStoryChapter`
- * knows for chapters.
+ * knows for chapters. The book's done tasks count too: some end without a flag (Story 3 B3).
  */
-function openHealth(story: Story | undefined, flags: readonly string[], stored: number): number {
+function openHealth(
+  story: Story | undefined,
+  flags: readonly string[],
+  done: readonly number[],
+  stored: number,
+): number {
   const each = story?.rules?.healthPerLevel ?? 0;
   if (!story || each === 0) return stored;
   const xp = story.book.tasks
-    .filter((t) => t.type === 'flag' && flags.includes(t.flag ?? ''))
+    .filter((t) => done.includes(t.id) || (t.type === 'flag' && flags.includes(t.flag ?? '')))
     .reduce((sum, t) => sum + t.xp, 0);
   const level = levelOf(xp, storyTables(story));
   return level > 1 ? HEALTH_MAX + each * (level - 1) : stored;
@@ -101,7 +106,7 @@ export async function expectScenario(page: Page, id: string): Promise<void> {
   expect(s.inventory.slots).toEqual(r.record.slots);
   // A story scenario (Kit 1a) opens its story's first chapter.
   const story = scenario.story === undefined ? undefined : storyById(scenario.story);
-  expect(s.health).toBe(openHealth(story, scenario.flags ?? [], r.record.health));
+  expect(s.health).toBe(openHealth(story, scenario.flags ?? [], r.progress.done, r.record.health));
   // Story 2a: a story scenario with a book opens at its chapter; Story 3 H10: or at the next one
   // its flags leave open (none: the book is complete).
   const flags = scenario.flags ?? [];

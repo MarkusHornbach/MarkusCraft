@@ -3,10 +3,14 @@ import { Item } from '../../../items/items';
 import type { Chapter, Task } from '../../../progress/tables';
 import type { StoryBook, StoryUnlocks } from '../../story';
 import { HALF1_BOOK, HALF1_UNLOCKS, TASK } from '../book';
+import type { Half2Values } from './values';
+import { BEFORE_WORDS, GATE_WORDS, HOME_STAGE_4, UNDER_WORDS, storesWords } from './voicesRoad';
 
 /** The ids go on as in the first half's `CHAPTER` and `TASK`. */
-export const CHAPTER_2 = { iron: 1008 } as const;
-export const TASK_2 = { sword: 1801 } as const;
+export const CHAPTER_2 = { iron: 1008, before: 1009, under: 1010 } as const;
+export const TASK_2 = { sword: 1801, stores: 1901, gate: 2001 } as const;
+/** The Tor Gate stands open. */
+export const GATE_OPEN = 'tor-gate.open';
 
 const CHAPTERS: readonly Chapter[] = [
   {
@@ -17,9 +21,11 @@ const CHAPTERS: readonly Chapter[] = [
       de: 'Wo Stein zwei Hiebe braucht, genügt mit Eisen einer. Und für zwei bleibt im Dunkeln keine Zeit.',
     },
   },
+  { id: CHAPTER_2.before, ...BEFORE_WORDS },
+  { id: CHAPTER_2.under, ...UNDER_WORDS },
 ];
 
-const TASKS: readonly Task[] = [
+const tasksOf = ({ stores }: Half2Values): readonly Task[] => [
   {
     id: TASK_2.sword,
     chapter: CHAPTER_2.iron,
@@ -48,11 +54,27 @@ const TASKS: readonly Task[] = [
       },
     ],
   },
+  {
+    id: TASK_2.stores,
+    chapter: CHAPTER_2.before,
+    ...storesWords(stores),
+    ...{ type: 'flag', target: 0, count: 1, xp: 5, flag: HOME_STAGE_4 },
+  },
+  {
+    // The gate stays shut until B4.
+    id: TASK_2.gate,
+    chapter: CHAPTER_2.under,
+    ...GATE_WORDS,
+    ...{ type: 'flag', target: 0, count: 1, xp: 75, flag: GATE_OPEN },
+  },
 ];
 
 /** The first half's ending is not told here; the second half's comes with the last choice (B6a). */
-export function fullBook({ chapters, tasks }: StoryBook = HALF1_BOOK): StoryBook {
-  return { chapters: [...chapters, ...CHAPTERS], tasks: [...tasks, ...TASKS] };
+export function fullBook(
+  values: Half2Values,
+  { chapters, tasks }: StoryBook = HALF1_BOOK,
+): StoryBook {
+  return { chapters: [...chapters, ...CHAPTERS], tasks: [...tasks, ...tasksOf(values)] };
 }
 
 /** What said "later in the story" comes with the key. */

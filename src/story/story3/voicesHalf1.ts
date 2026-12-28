@@ -175,10 +175,10 @@ export const HALF1_SIGNS: readonly StorySign[] = [
 
 /**
  * The second page of every slate: one fixed list, the first that holds wins. First what the player
- * left undone (`REMINDERS`), then the events of the play sections, the latest section first.
+ * left undone (`HALF1_REMINDERS`), then the events of the play sections, the latest section first.
  * A package adds its section's entries at the front of `EVENTS`, inside a section the later event first.
  */
-const REMINDERS: readonly SignVariant[] = [
+export const HALF1_REMINDERS: readonly SignVariant[] = [
   variant(
     { any: [{ not: { flag: BOWL_FED } }, { flag: MIDNIGHT_COLD_FLAG }] },
     {
@@ -236,4 +236,4 @@ const EVENTS: readonly SignVariant[] = [
   { lines: lines(WARM) },
 ];
 
-export const HALF1_NEWEST: readonly SignVariant[] = [...REMINDERS, ...EVENTS];
+export const HALF1_NEWEST: readonly SignVariant[] = [...HALF1_REMINDERS, ...EVENTS];

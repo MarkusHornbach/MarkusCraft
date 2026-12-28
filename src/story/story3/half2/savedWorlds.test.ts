@@ -20,6 +20,7 @@ import { rehearse, storyTables } from '../../story';
 import { STORY_3 } from '../story3';
 import { CHAPTER_2, TASK_2 } from './book';
 import { DELVE_FLOOR } from './delve';
+import { HALF2 } from './values';
 
 const OLD = { finished, chapter4, midnight, room } as unknown as Record<OldWorldId, StoredWorld>;
 const tables = storyTables(FULL_AS_NEXT);
@@ -113,9 +114,79 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     expect(results).toEqual(['ok']);
     expect(countItems(session.record.slots, Item.IRON_SWORD)).toBe(1);
     expect(session.progress.done).toContain(TASK_2.sword);
-    expect(openChapter(session.progress, tables)).toBeNull();
+    expect(openChapter(session.progress, tables)?.id).toBe(CHAPTER_2.before);
     expect(tables.ending).toBeUndefined();
   });
+
+  /** The first half's end, then the sword forged and six pieces of food put into a chest at home. */
+  function supplied(id: 'finished' | 'room') {
+    const slots = [
+      { item: Item.IRON_INGOT, count: 2 },
+      { item: Item.HEARTWOOD, count: 2 },
+      { item: Block.CHEST, count: 1 },
+      { item: Item.COOKED_MEAT, count: HALF2.stores },
+    ];
+    const { meta } = decoded(OLD[id]);
+    const player = { ...meta.player, slots: meta.player.slots.map((_, i) => slots[i] ?? null) };
+    // Beside the bowl, by day.
+    const [x, y, z] = at('shore.start');
+    const pose = poseAt([x, y, z]);
+    const opened = openOld(
+      { ...OLD[id], meta: encodeMeta({ ...meta, player, pose, time: 0.1 }) },
+      FULL_AS_NEXT,
+    );
+    const { world, session } = opened;
+    world.setBlock(x + 1, y, z, Block.WORKBENCH);
+    const recipe = RECIPES.find((r) => r.name === 'iron_sword')?.id ?? 0;
+    session.submit({ kind: 'craft', recipe });
+    session.submit({ kind: 'place', x: x - 1, y, z, slot: 2 });
+    const item = Item.COOKED_MEAT;
+    session.submit({ kind: 'quickMove', x: x - 1, y, z, slot: 3, fromChest: false, item });
+    opened.step();
+    expect(opened.results).toEqual(['ok', 'ok', 'ok']);
+    return opened;
+  }
+  /** The wheel tower's bowl is new. */
+  const OLD_BOWLS = HALF2.road.stops.filter((id) => id !== 'delve');
+  const roadOf = (opened: ReturnType<typeof openOld>) => {
+    const road = opened.session.fireRoad();
+    return [road?.state, road?.stops.map((s) => s.id)];
+  };
+
+  it.each(['finished', 'room'] as const)(
+    '%s: no `road.` flag, and it knows Lowfire and the Waygate; the wheel tower after its use (AC3.3)',
+    (id) => {
+      expect(decoded(OLD[id]).meta.flags?.filter((f) => f.startsWith('road.'))).toEqual([]);
+      expect(roadOf(openOld(OLD[id], FULL_AS_NEXT))).toEqual(['closed', OLD_BOWLS]);
+      const opened = supplied(id);
+      expect(roadOf(opened)).toEqual(['open', OLD_BOWLS]);
+      const [x, y, z] = at('delve-bowl.fire');
+      opened.block(x, y, z);
+      Object.assign(opened.pose, { x: x + 1.5, y, z: z + 0.5 });
+      opened.step();
+      expect(roadOf(opened)).toEqual(['open', OLD_BOWLS]);
+      opened.session.submit({ kind: 'rest', x, y, z, bind: true });
+      expect(opened.results.at(-1)).toBe('ok');
+      expect(roadOf(opened)).toEqual(['open', HALF2.road.stops]);
+    },
+  );
+
+  it.each(['finished', 'room'] as const)(
+    '%s: after the stores one may stop: saved and loaded, the same place, chapter 10 open, its page once (AC3.5)',
+    (id) => {
+      const opened = supplied(id);
+      expect(openChapter(opened.session.progress, tables)?.id).toBe(CHAPTER_2.under);
+      const pages = opened.outcomes.filter((o) => o.kind === 'chapterDone');
+      expect(pages.map((o) => o.chapter)).toEqual([CHAPTER_2.iron, CHAPTER_2.before]);
+      const again = openOld(opened.save(), FULL_AS_NEXT);
+      again.step();
+      expect(again.now().pose).toEqual(opened.now().pose);
+      expect(openChapter(again.session.progress, tables)?.id).toBe(CHAPTER_2.under);
+      expect([again.page, again.outcomes, again.notices]).toEqual([null, [], []]);
+      expect(roadOf(again)).toEqual(roadOf(opened));
+      expect(again.world.verifyLight()).toBe(0);
+    },
+  );
 
   const [mx, , mz] = at('shaft.foot');
   const GONE: readonly (readonly [string, Cell, string])[] = [

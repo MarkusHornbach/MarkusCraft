@@ -65,6 +65,12 @@ const GATE_Z = [-33, -29] as const;
 const heap = (x: number, z: number): number =>
   56 + ((Math.imul(x * 73 + z * 179, 2654435761) >>> 28) % 3 === 0 ? 1 : 0);
 
+/** The cells of the gate's leaf. */
+export const GATE_LEAF = {
+  from: [COURT.x1, COURT.bottom + 1, GATE_Z[0] + 1],
+  to: [COURT.x1, COURT.wall + 5, GATE_Z[1] - 1],
+} as const;
+
 /** `filled`: stones fill the court and choke its way in, as in the first half alone. */
 export function gateCourt(filled = true): WorksPlan {
   const { x0, x1, z0, z1, bottom, wall } = COURT;

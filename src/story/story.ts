@@ -15,6 +15,7 @@ import type { StoryFireRoad } from './fireRoad';
 import type { StoryRules } from './rules';
 import type { Condition } from './conditions';
 import {
+  FIRE_NEAR_SAID_FLAG,
   FIRE_NEAR_USED_FLAG,
   MIDNIGHT_COLD_FLAG,
   MIDNIGHT_DONE_FLAG,
@@ -266,7 +267,8 @@ export function settableFlags(story: Story): string[] {
   for (const lock of story.locks ?? []) for (const f of lock.sets ?? []) out.add(f);
   if (story.fireRoad) {
     for (const stop of story.fireRoad.stops) out.add(roadFlag(stop.id));
-    if (story.rules?.fire?.near) out.add(FIRE_NEAR_USED_FLAG);
+    if (story.rules?.fire?.near)
+      for (const f of [FIRE_NEAR_USED_FLAG, FIRE_NEAR_SAID_FLAG]) out.add(f);
   }
   if (story.outlinesSeen)
     for (const a of story.areas) if (a.protect && !a.secret) out.add(seenFlag(a.id));

@@ -6,6 +6,7 @@ import { CHAPTERS, TASKS } from '../src/progress/tables';
 import { layoutOf } from '../src/story/baseLayout';
 import { signCell } from '../src/story/signs';
 import { HOME_HAUNTED } from '../src/story/story3/night';
+import { STORY_3_FULL } from '../src/story/story3/half2/full';
 import { STORY_3 } from '../src/story/story3/story3';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { KIT_ROAD } from '../src/story/testStories';
@@ -307,7 +308,7 @@ export async function walkStory2(page: Page, lang: Speech, touch: boolean, visit
   await walkTasks(page, 'story 2', visit);
 }
 
-/** The fire road (Story 3 A4): the list a bowl opens by night, with four bowls and "Sleep". */
+/** The fire road (Story 3 A4): the list a bowl opens by night, with four bowls and "Sleep"; then Story 3's own (B3). */
 export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: Visit) {
   await openStory(page, 'story-travel', lang, touch);
   const fire = layoutOf(KIT_ROAD).markers.get('yard.fire');
@@ -317,6 +318,29 @@ export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: 
   expect(await submit(page, { kind: 'rest', x, y, z, bind: true })).toBe(true);
   await page.locator('.road-sleep').waitFor({ state: 'visible' });
   await visit('fire road');
+
+  await openStory(page, 'story-3-stores', lang, touch);
+  const { markers } = layoutOf(STORY_3_FULL);
+  const [floor, bowl] = [markers.get('shore.floor')?.from, markers.get('shore.fire')?.from];
+  if (!floor || !bowl) throw new Error('no home');
+  await page.waitForFunction(() => window.__mc.getState().player.onGround);
+  for (const [slot, item] of [
+    [3, Item.COOKED_MEAT],
+    [4, Item.RAW_MEAT],
+  ]) {
+    const [cx, cy, cz] = [floor[0] + 1, floor[1], floor[2]];
+    const store = { kind: 'quickMove', x: cx, y: cy, z: cz, slot, fromChest: false, item } as const;
+    expect(await submit(page, store)).toBe(true);
+  }
+  await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
+  await visit('chapter 10');
+  await page.locator('.guide-close').click();
+  await playsOn(page, touch);
+  await setPlayer(page, { x: bowl[0] + 0.5, y: bowl[1], z: bowl[2] + 2.5, mode: 'walk' });
+  const [bx, by, bz] = bowl;
+  expect(await submit(page, { kind: 'rest', x: bx, y: by, z: bz, bind: true })).toBe(true);
+  await page.locator('.road-stop').first().waitFor({ state: 'visible' });
+  await visit('fire road of Story 3');
 }
 
 /** Story 3, the evening of its last chapter: Lowfire's slate with its newest word, then the quest book. */
