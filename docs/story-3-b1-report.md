@@ -46,7 +46,7 @@ How it works: `docs/story-3-details-2.md`, "The land opens (B1)".
 - **No ending in the full book until B6a.** The first half's ending would now be false.
 - **`resettle` and `news` are functions of a version:** a story at its first version may not have them (`checkStory`). The tests run them as version 2 of `story-3`.
 - **No new stage in `STORY3_STAGES`:** the package brings no camp and no dark area.
-- **`german.spec.ts`, walk `story3`, now measures the German texts of the full story too;** it closes the guide panel between the two stories, because an open panel hides the notices.
+- **`german.spec.ts`, walk `story3`, now measures the German texts of the full story too,** in the same pass as those of the first half.
 
 ## Constants and feel values
 
