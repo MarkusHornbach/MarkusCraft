@@ -168,6 +168,27 @@ const LAND = {
     ['cellar-out', [242, 46, 59], [250, 50, 59]],
     ['vault-door', [188, 52, 59], [192, 53.5, 59]],
   ],
+  // The second half beside it, `torches`: the shaft and the tunnel are lit first.
+  'story-3-delve': [
+    ['delve-tower', [130, 0, -10], [141, 57, -28]],
+    ['delve-front', [146, 0, -12], [141, 55, -26]],
+    ['delve-bowl', [144, 0, -12], [144, 51.5, -16]],
+    ['delve-slate', [141, 0, -19], [141, 55, -22]],
+    ['delve-rim', [139, 54, -23], [140, 51, -28]],
+    ['delve-over', [143, 55, -25], [140, 40, -29]],
+    ['delve-foot-dark', [142, 21, -26], [141, 22, -33]],
+    ['delve-stair', [143, 49, -26], [139, 42, -30], 'torches'],
+    ['delve-lift', [139, 39, -30], [141, 37, -27], 'torches'],
+    ['delve-foot', [142, 21, -26], [141, 22, -33], 'torches'],
+    ['delve-foot-up', [141, 21, -31], [140, 34, -26], 'torches'],
+    ['delve-gap', [141, 21, -35], [141, 18, -41], 'torches'],
+    ['delve-gap-down', [142, 17, -42], [140, 20, -36], 'torches'],
+    ['delve-mouth', [141, 21, -43], [141, 22, -47], 'torches'],
+    ['court-open-road', [244, 0, -30], [266, 56, -31]],
+    ['court-open-front', [256, 0, -31], [266, 53, -31]],
+    ['court-open-inside', [265, 49, -31], [284, 55, -31]],
+    ['court-open-back', [280, 49, -25], [262, 52, -31]],
+  ],
 };
 /** What is seen from where, at the render distance a desktop starts with. */
 const FAR = {
@@ -206,6 +227,7 @@ async function group(lab, views, origin = GATE, far = false) {
   await page.evaluate((t) => window.__mc.setTime(t), TIME);
   for (const [name, from, to, first, blocks] of views) {
     if (first === 'fed' && !page.fed) page.fed = await page.evaluate(feedBowl, LOG);
+    if (first === 'torches' && !page.torches) page.torches = await page.evaluate(lightDelve, TORCH);
     const cups = Array.isArray(first) ? first : undefined;
     if (!wanted.some(([w]) => w === name) && !cups) continue;
     const target =
@@ -267,6 +289,30 @@ async function group(lab, views, origin = GATE, far = false) {
     }
   }
   await page.close();
+}
+
+/** Torches on the lift, at the shaft's foot and in the tunnel, as a player would set them; runs in the page. */
+async function lightDelve(torch) {
+  const mc = window.__mc;
+  mc.setPlayer({ x: 141.5, y: 37, z: -27.5, mode: 'fly' });
+  await mc.whenIdle();
+  for (const [x, y, z] of [
+    ...[
+      [142, 37, -29],
+      [140, 21, -27],
+      [142, 21, -30],
+    ],
+    ...[
+      [140, 21, -35],
+      [142, 21, -36],
+      [140, 21, -43],
+      [142, 21, -46],
+      [142, 17, -40],
+    ],
+  ])
+    mc.setBlock(x, y, z, torch);
+  await mc.whenIdle();
+  return true;
 }
 
 /** Puts a log into the bowl at the shore; runs in the page. */

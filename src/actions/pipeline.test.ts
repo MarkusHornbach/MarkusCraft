@@ -59,6 +59,7 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   // Story 3 H4: the players of the midnight's measuring.
   'src/testing/homeRun.ts': 1,
   // Story 3 A6: the iron sword forged behind the gallery.
+  // Story 3, second half, B1: stones for the walk down the Delve.
   'src/testing/delveRun.ts': 1,
   'src/testing/hallRun.ts': 1,
 };
@@ -239,7 +240,6 @@ const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   // Test helper: a player who has rested at its home already.
   'src/testing/homeStage.ts': 1,
   // Story 3 A6: the hall's players have rested at its fire.
-  'src/testing/delveRun.ts': 1,
   'src/testing/hallRun.ts': 1,
 };
 

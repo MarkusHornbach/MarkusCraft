@@ -1,5 +1,6 @@
 // Story 3, second half, B1 AC1.6: chapter 8's page, the slate and Merrin's stone at the wheel tower in both languages, and down the stair on foot.
 import type { Page } from '@playwright/test';
+import { PLAYER_EYE_HEIGHT } from '../src/game/config';
 import { layoutOf } from '../src/story/baseLayout';
 import { CHAPTER_2 } from '../src/story/story3/half2/book';
 import { STORY_3_FULL } from '../src/story/story3/half2/full';
@@ -41,7 +42,7 @@ for (const lang of ['en', 'de'] as const) {
     }
     await page.keyboard.press('KeyE');
     await page.locator('.inventory-tab[data-tab="tasks"]').click();
-    await page.locator('.tasks-tab .tasks-page:visible').first().click();
+    await page.locator('.tasks-tab .tasks-page:visible').last().click();
     const { title, text } = (await getState(page)).ui.guide ?? {};
     expect(title).toContain(chapter?.title[lang]);
     expect(text).toBe(chapter?.intro?.[lang]);
@@ -62,15 +63,20 @@ test('B1 AC1.6: down the stair on foot, over the gap with six stones, to the mou
     const yaw = Math.atan2(-(tx - player.x), -(tz - player.z));
     await setPlayer(page, { x: player.x, y: player.y, z: player.z, yaw, pitch: -0.6 });
     await page.keyboard.down('KeyW');
-    let left = Infinity;
-    for (let i = 0; i < 40 && left > 0.35; i++) {
-      await step(page, 4);
-      const now = (await getState(page)).player;
-      left = Math.hypot(now.x - tx, now.z - tz);
-    }
+    const left = await page.evaluate(
+      ([x, z]) => {
+        const far = (): number => {
+          const { player: p } = window.__mc.getState();
+          return Math.hypot(p.x - x, p.z - z);
+        };
+        for (let i = 0; i < 60 && far() > 0.2; i++) window.__mc.step(3);
+        return far();
+      },
+      [tx, tz] as const,
+    );
     await page.keyboard.up('KeyW');
     await step(page, 6);
-    expect(left, `to ${tx}, ${tz}`).toBeLessThanOrEqual(0.35);
+    expect(left, `to ${tx}, ${tz}`).toBeLessThanOrEqual(0.2);
   };
   const [gx, , gz] = marker('delve.gap');
   await walk(gx + 0.5, gz + 1.5);
@@ -86,7 +92,10 @@ test('B1 AC1.6: down the stair on foot, over the gap with six stones, to the mou
     const [dx, dz] = corners[i % 4] ?? [0, 0];
     await walk(middle[0] + dx, middle[1] + dz);
   }
+  await step(page, 30);
   expect((await getState(page)).player.y).toBeCloseTo(foot, 1);
+  // Past the lowest step.
+  await walk(middle[0], middle[1] + 2);
   await walk(...middle);
 
   // To the edge; the stones are in the fourth slot. Each is laid at the front of the last one.
@@ -95,9 +104,10 @@ test('B1 AC1.6: down the stair on foot, over the gap with six stones, to the mou
   await page.keyboard.press('4');
   const [, , far] = marker('shaft.far');
   for (let z = nz - 1; z > far; z--) {
-    const from = { x: nx + 0.5, y: ny, z: z + 1.3 };
-    const [dy, dz] = [ny - 0.5 - (ny + 1.62), z + 1 - (from.z + 0)];
-    await setPlayer(page, { ...from, yaw: 0, pitch: Math.atan2(dy, Math.abs(dz)) });
+    // Over the edge by half a step, looking back at the face of the block it stands on.
+    const [over, down] = [0.2, PLAYER_EYE_HEIGHT + 0.5];
+    const from = { x: nx + 0.5, y: ny, z: z + 1 - over };
+    await setPlayer(page, { ...from, yaw: Math.PI, pitch: -Math.atan2(down, over) });
     await step(page, 2);
     await clickCenter(page, 'right');
     await step(page, 2);
