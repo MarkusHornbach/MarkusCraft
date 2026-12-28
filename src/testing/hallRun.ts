@@ -18,6 +18,8 @@ import { LEVELS } from '../progress/tables';
 import { layoutOf } from '../story/baseLayout';
 import { darkAreasOf } from '../story/dark';
 import { rehearse } from '../story/story';
+import type { HallRow } from '../story/story3/half2/hall';
+import type { Half2Values } from '../story/story3/half2/values';
 import { deriveSeed, mulberry32 } from '../util/rng';
 import { Block } from '../world/blocks';
 import {
@@ -32,6 +34,7 @@ import {
   type Stock,
 } from './hallBody';
 import { delveSite } from './delveSite';
+import { realHall } from './hallSite';
 import {
   type Cell,
   type Gallery,
@@ -162,6 +165,11 @@ export function* hallPlan(
   yield* body.island();
   yield* body.row(second);
   enter(2);
+  // As built the Hall ends at the last cup, until it has its door (B5b).
+  if (hall.end.length === 0) {
+    enter(3);
+    return;
+  }
   yield* body.takeTorch(second.lights[second.lights.length - 1].cell);
   yield* body.run(hall.end.slice(1));
   enter(3);
@@ -209,7 +217,7 @@ function solo(
     },
     undefined,
     undefined,
-    site.still ? { ...sessionStoryOf(story), triggers: [] } : sessionStoryOf(story),
+    { ...sessionStoryOf(story), ...(site.triggers ? { triggers: site.triggers } : {}) },
   );
   const body: HallBody = new HallBody(
     site,
@@ -292,12 +300,37 @@ export interface HallSpec {
 export function runHall(spec: HallSpec, seed: number, index: number): HallResult {
   const hall = plainHall(...spec.rows, index % NICHE_SHIFTS.length);
   putBack(hall);
+  return crossHall(hall, 'door.passed', spec, seed, index);
+}
+
+export interface RealSpec extends Omit<HallSpec, 'rows'> {
+  readonly rows: readonly [HallRow, HallRow];
+}
+/** The same in the Hall as it is built in `story-3-full`, to its last cup. */
+export function runRealHall(
+  spec: RealSpec,
+  seed: number,
+  index: number,
+  values?: Half2Values,
+): HallResult {
+  const hall = realHall(spec.rows, values);
+  return crossHall(hall, hall.goal, spec, seed, index);
+}
+
+function crossHall(
+  hall: PlainHall,
+  goal: string,
+  spec: Omit<HallSpec, 'rows'>,
+  seed: number,
+  index: number,
+): HallResult {
   const record = recordOf(hall, spec.start, Item.IRON_SWORD);
   const { session, body, play, wakeUp, nowMs, count } = solo(
     hall,
     record,
     HALL_HABITS[spec.player],
     rngOf(seed, index),
+    hall.begins?.[index % hall.begins.length],
   );
   const deaths: [number, number] = [0, 0];
   const lost: [number, number, number] = [0, 0, 0];
@@ -321,7 +354,7 @@ export function runHall(spec: HallSpec, seed: number, index: number): HallResult
     else enter(1);
     wakeUp();
   }
-  if (end !== null && !session.flags.has('door.passed')) throw new Error('through no door');
+  if (end !== null && !session.flags.has(goal)) throw new Error('not where the way ends');
   return {
     ...{ through: end !== null, deaths, rest, end, lost },
     ...{ eaten: body.eaten, burned: body.burned, torches: body.torches },

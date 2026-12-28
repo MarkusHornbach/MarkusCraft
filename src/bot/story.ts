@@ -904,7 +904,7 @@ export class StoryBot {
    * Story 3 A2: before a cup of a one flame is lit, the cups before it, one after the other: each
    * lights the way to the next.
    */
-  private carryFlame(cell: Cell, block: number): void {
+  protected carryFlame(cell: Cell, block: number): void {
     const layout = layoutOf(this.story);
     for (const flame of this.story.oneFlame ?? []) {
       const cups = cupCells(flame, layout);

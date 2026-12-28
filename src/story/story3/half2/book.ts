@@ -5,11 +5,12 @@ import type { StoryBook, StoryUnlocks } from '../../story';
 import { HALF1_BOOK, HALF1_UNLOCKS, TASK } from '../book';
 import type { Half2Values } from './values';
 import { BEFORE_WORDS, GATE_WORDS, HOME_STAGE_4, UNDER_WORDS, storesWords } from './voicesRoad';
+import { HALL_CROSSED, HALL_WORDS } from './voicesHall';
 import { GATE_OPEN, gateHints } from './voicesTor';
 
 /** The ids go on as in the first half's `CHAPTER` and `TASK`. */
 export const CHAPTER_2 = { iron: 1008, before: 1009, under: 1010 } as const;
-export const TASK_2 = { sword: 1801, stores: 1901, gate: 2001 } as const;
+export const TASK_2 = { sword: 1801, stores: 1901, gate: 2001, hall: 2002 } as const;
 
 const CHAPTERS: readonly Chapter[] = [
   {
@@ -65,6 +66,12 @@ const tasksOf = ({ stores, court }: Half2Values): readonly Task[] => [
     ...GATE_WORDS,
     ...gateHints(court.count),
     ...{ type: 'flag', target: 0, count: 1, xp: 75, flag: GATE_OPEN },
+  },
+  {
+    id: TASK_2.hall,
+    chapter: CHAPTER_2.under,
+    ...HALL_WORDS,
+    ...{ type: 'flag', target: 0, count: 1, xp: 50, flag: HALL_CROSSED },
   },
 ];
 

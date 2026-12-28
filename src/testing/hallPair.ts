@@ -4,11 +4,13 @@ import { meleeOf } from '../hunting/attack';
 import { Item } from '../items/items';
 import { playerKeyFromBytes } from '../net/roomCode';
 import { hostileRulesOf } from '../story/rules';
+import type { HallRow } from '../story/story3/half2/hall';
 import { deriveSeed, mulberry32 } from '../util/rng';
 import { type BodyDoor, Died, HALL_HABITS, HallBody, type Plan } from './hallBody';
 import { type HallStart, atFire, hallPlan, putBack, recordOf } from './hallRun';
+import { realHall } from './hallSite';
 import { Rig } from './netRig';
-import { NICHE_SHIFTS, type RowId, plainHall } from './plainHall';
+import { NICHE_SHIFTS, type PlainHall, type RowId, plainHall } from './plainHall';
 
 export interface PairResult {
   /** Who stands behind the door at the end. */
@@ -45,6 +47,26 @@ export async function runHallPair(
 ): Promise<PairResult> {
   const hall = plainHall(...rows, index % NICHE_SHIFTS.length);
   putBack(hall);
+  return crossAsPair(hall, start, seed, index, guestWeapon);
+}
+
+/** Behind the shut gate nobody is: the rows of the built Hall need no flag but their own. */
+export async function runRealHallPair(
+  rows: readonly [HallRow, HallRow],
+  start: HallStart,
+  seed: number,
+  index: number,
+): Promise<PairResult> {
+  return crossAsPair(realHall(rows), start, seed, index, Item.IRON_SWORD);
+}
+
+async function crossAsPair(
+  hall: PlainHall,
+  start: HallStart,
+  seed: number,
+  index: number,
+  guestWeapon: number,
+): Promise<PairResult> {
   const { story, world, view } = hall;
   const creatures = darkSim({ story, world, view, time: story.time, lights: [] });
   creatures.setHostileRules(hostileRulesOf(story.rules));

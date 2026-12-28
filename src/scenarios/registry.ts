@@ -135,6 +135,10 @@ const FOR_THE_TOR: readonly ItemStack[] = [
   { item: Item.TOR_KEY, count: 1 },
 ];
 
+/** Behind the open gate, the bowl in the fire room used. */
+const UNDER_THE_TOR = [...AT_THE_TOR, 'camp.gate-court.beaten', 'tor-gate.open', 'road.tor'];
+const FOR_THE_HALL = FOR_THE_TOR.filter((s) => s.item !== Item.TOR_KEY);
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -1265,7 +1269,35 @@ export const SCENARIOS: readonly Scenario[] = [
     book: { openChapter: 1010 },
     flags: [...AT_THE_TOR, 'camp.gate-court.beaten', 'tor-gate.open'],
     time: 0.1,
-    inventory: FOR_THE_TOR.filter((s) => s.item !== Item.TOR_KEY),
+    inventory: FOR_THE_HALL,
+  },
+  {
+    id: 'story-3-hall',
+    name: 'The Quiet Hall',
+    line: 'Pick a row, light a torch in each cup, reach the lit room',
+    // Story 3, second half, B5a: in the fire room before the mouth; both rows of the first half are awake.
+    story: 'story-3-full',
+    anchor: { marker: 'hall-1.start' },
+    stand: { x: -3, y: 0, z: 1 },
+    look: { x: 6, y: 1, z: 1 },
+    book: { openChapter: 1010 },
+    flags: UNDER_THE_TOR,
+    time: 0.1,
+    inventory: FOR_THE_HALL,
+  },
+  {
+    id: 'story-3-rest',
+    name: 'Halfway through',
+    line: 'Read the stone, pull the lever, then go on with one flame',
+    // … in the room between the halves, before the stone; the lever is at its south end.
+    story: 'story-3-full',
+    anchor: { marker: 'hall-rest.words' },
+    stand: { x: -3, y: -1, z: 0 },
+    look: { x: 0, y: 0, z: 0 },
+    book: { openChapter: 1010 },
+    flags: UNDER_THE_TOR,
+    time: 0.1,
+    inventory: FOR_THE_HALL,
   },
   {
     id: 'slate-pages',

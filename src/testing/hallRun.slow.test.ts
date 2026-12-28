@@ -1,10 +1,11 @@
 // The player of the plain hall against the dark-run simulator, and a few whole runs (Story 3 A6).
 import { describe, expect, it } from 'vitest';
 import { darkReadout } from '../combat/darkRun';
+import { HALL_ROWS, type HallRow } from '../story/story3/half2/hall';
 import { Item } from '../items/items';
 import { HALL_PLAYERS } from './hallBody';
-import { runHallPair } from './hallPair';
-import { type HallSpec, runCrossing, runGallery, runHall } from './hallRun';
+import { runHallPair, runRealHallPair } from './hallPair';
+import { type HallSpec, runCrossing, runGallery, runHall, runRealHall } from './hallRun';
 import {
   type Line,
   UNITS,
@@ -141,4 +142,47 @@ it('plays the planned rows from what test players bring, alone and as two (Story
   const text = formatLines(lines);
   expect(text).toMatch(/\| careful, poorest quarter \| 32 health, 0 food, 2 heartwood \| hasty \|/);
   expect(text).toMatch(/\| pair, poorest quarter \| 32 health, 0 food, 2 heartwood \| 2 \|/);
+});
+
+describe('the Hall as built, from the fire room to the last cup (Story 3 B5a, AC5a.3)', () => {
+  const FED = { health: 32, food: 6, heartwood: 0 };
+  // Forty runs a line are the report's; here each beginning once.
+  const lost = (player: 'careful' | 'hasty', row: HallRow): number => {
+    const runs = [0, 1, 2, 3, 4].map((i) =>
+      runRealHall({ rows: [row, row], player, start: FED }, SEED, i),
+    );
+    for (const run of runs) {
+      expect(run).toMatchObject({ through: true, deaths: [0, 0], safeBites: 0 });
+      expect(run.lost[0]).toBeGreaterThan(0);
+      expect(run.lost[1]).toBeGreaterThan(0);
+    }
+    return mean(runs.map((r) => r.lost[0] + r.lost[1]));
+  };
+
+  it('nobody dies from 32 health with 6 food, and both rows cost the careful about the same', () => {
+    for (const row of HALL_ROWS) lost('hasty', row);
+    const [middle, aisle] = HALL_ROWS.map((row) => lost('careful', row));
+    expect(Math.abs(middle - aisle)).toBeLessThanOrEqual(5);
+  });
+
+  it('a careful host and a hasty guest pass both rows', async () => {
+    for (const row of HALL_ROWS)
+      expect(await runRealHallPair([row, row], START, SEED, 0)).toMatchObject({
+        host: true,
+        guest: true,
+      });
+  });
+
+  it('its tables name the rows, the players and who died', async () => {
+    const units: Unit[] = [
+      { kind: 'real-hall', rows: ['aisle', 'middle'], player: 'careful' },
+      { kind: 'real-pair', row: 'aisle' },
+    ];
+    const lines: Line[] = [];
+    for (const u of units) lines.push(...(await playUnit(u, SEED, 1)));
+    const text = formatLines(lines);
+    expect(text).toContain('### careful, the Hall as built: 32 health, 6 food');
+    expect(text).toContain('Died on the way: aisle / middle 0 %');
+    expect(text).toContain('## A pair in the Hall as built');
+  });
 });

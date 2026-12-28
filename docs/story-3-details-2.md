@@ -79,7 +79,7 @@ six; light takes it from them cell by cell.
 - **Nothing in a dark area may stand free with a top one cannot step on to.** Such a top is a pocket of its own, one Murkling sits on it, and the pack stays at three instead of six. Merrin's stone is cut into the wall for that reason.
 
 **Players and measuring:** `playIron(seed, 'gallery' | 'above')` and `playIronPair(seed)` (`src/testing/ironRun.ts`) go from the wheel tower to the sword and back. `delveSite(values)` (`src/testing/delveSite.ts`) is the built Delve, lit, with a bridge and a fire at the shaft's
-foot. `npx vite-node scripts/hallRun.ts -- --real gallery` plays it with A6's players and starts (0.7 minutes); a later package adds its place to `REAL_UNITS` (`src/testing/hallTables.ts`). A site marked `still` runs without the story's triggers: they lie elsewhere and took
+foot. `npx vite-node scripts/hallRun.ts -- --real gallery` plays it with A6's players and starts (0.7 minutes); a later package adds its place to `REAL_UNITS` (`src/testing/hallTables.ts`). A site may name its `triggers`: the story's others lie elsewhere and would take
 most of the time. Lab scenarios `story-3-gallery` (before the mouth) and `story-3-ore` (at the last cup); pictures: the groups of the same names in `scripts/trialViews.mjs`.
 
 ## Before the Tor (B3)
@@ -106,8 +106,8 @@ morning: after sunset the pack round an unlit home hunts, and the road refuses (
 - **Two locks:** `tor-gate` takes the key, `tor-gate-leaf` has no item and only answers, before and after the fight.
 - **The number in the words** (`half2/voicesTor.ts`: stone, slate and hint) is made from `court.count`.
 
-**The fire room** (`half2/fireRoom.ts`): behind the leaf a stair goes down in two flights to a room of 6 × 7 with the fourth bowl (stop `tor`, known only by use), the Hall's slate and Merrin's stone. Keepers' lamps light every step, so nothing of the dark comes there. **For B5a:** the Hall's mouth is the wardstone in
-the room's far wall, world x 292, z −35 to −33, in a frame of wardstone bricks (marker `fire-room.mouth`); slate and stone sit in the same wall. The Hall begins behind it.
+**The fire room** (`half2/fireRoom.ts`): behind the leaf a stair goes down in two flights to a room of 6 × 7 with the fourth bowl (stop `tor`, known only by use), the Hall's slate and Merrin's stone. Keepers' lamps light every step, so nothing of the dark comes there. The Hall's mouth is the opening in
+the room's far wall (marker `fire-room.mouth`); slate and stone sit in the same wall. **The bowl stands in the corner** because sleep is refused with a Murkling's place within `SLEEP_DARK_STEPS`: from there it is 13 steps to the first dark behind the mouth.
 
 **The Tor's top** (`half2/crown.ts`, placement `tor-top`; the name `crown` belongs to the Waygate): Merrin's third camp in the slope, open at any time.
 
@@ -132,3 +132,29 @@ morning: who arrives, deaths by place, and what is in the bag at the fire room's
 - **What a new level does to the numbers:** it fills the health. The sword's task brings level 6, the gate's level 7: who reaches the fire room has full health whatever the court cost. A task that gives other points, or optional points before the gate (65 more than today), would change that.
 - **A door for the bot** (`passDoors`, `src/bot/story.ts`) is a trigger with `anyIn` whose flag makes a block come or go. Other `anyIn` triggers (the stores, the Hall's packs) are none.
 - **The court's walls** count for these players (`LiveStyle.walls`, `Companion.walls`): what stands behind one is out of the hand's way.
+
+## The Quiet Hall (B5a)
+
+Everything is drawn from `HALF2.hall` and `HALF2.packs` in `half2/hall.ts`: another row moves cups, niches and doorways, nothing else has to be touched (`OTHER_HALLS`, `src/testing/hallSite.ts`, are drawn, checked and played). Seen from above, u = x − 285, w = z + 75, feet at 39:
+
+- **First half:** from the mouth at (8, 41) the middle row runs straight east to the rest room, the aisle first south, then east. **Second half:** from the rest room west, the aisle beside the middle on the north side, both to the **last cup** at (9, 26). From there the last stretch goes west and north and ends at a wall (u 3 to 7, w 18): B5b opens it.
+- **What fits:** a middle row of at most `MIDDLE_LONGEST` (40) steps, an aisle `DETOUR` (5 to 14) steps longer. Anything else throws "no room in the Hall".
+- **Light 0 of each row** is two keepers' lamps, one in the floor, one in the wall three steps on. A row shorter than 40 steps goes on to the rest room with lamps in the floor.
+- `hallWay(values, part, row)` gives the middle line and the lights, `hallCups`, `rowRooms` the markers.
+
+**Who is there.** Five dark areas; the two rows of a half are two packs, so both are full whichever way one takes. `hall.in-1` (fire room, stair, first half) and `hall.in-2` (rest room, second half, stretch) are set and cleared by `anyIn`; the first half has its packs only while nobody is in the second. `hall-door` has no `when`: a room must always
+know its light. Never more than 16 awake.
+
+- **Nothing natural wakes over the Hall** (`hall-calm`, in `enemiesKeepOut` of the full story): camps on the Tor's slope and the guard of a shaft took places under the cap, and a row stayed empty. **A later place with twelve or more of its own needs the same look.**
+- **For B6b:** the packs go once `end.sealed` is known: one more `not` in `hallDark`.
+
+**The rest room** is lit and has no fire. Its lever (`hall-rest.lever`) sets `hall.side-stair` for good; two `appearing` doors open, in the rest room and in the fire room. The stair runs above the first half's aisle and is a narrow area of its own on the map. After a death in the second half one wakes at the fire and walks it without a dark step.
+
+**One flame:** the cups of the second half and the last (`hallFlame`). `HALF2.hall.oneFlame` false leaves them all burning, and Merrin's stone says something else then.
+
+**Players and measuring:**
+
+- `npx vite-node scripts/hallRun.ts -- --real hall` (a minute): A6's three players through the Hall as built, all four pairs of rows, and a pair. `realHall`, `runRealHall`, `runRealHallPair`. They end at the last cup until there is a door, and take the side stair as a time.
+- `playHall(seed, rows, values)`, `playHallPair(seed, rows)` (`src/testing/quietHallRun.ts`): the bot on foot from the bowl to the last cup, with stone and lever. It never strikes, so it needs its six pieces of food. `StoryBot.carryFlame` takes the cups of a flame for one row; the Hall's walker goes row by row instead.
+- **Two stories of the same id share their ground:** the world's terrain is kept by story id, so a story made with other values gets the first one's rooms. In tests take `storyOf(values)`.
+- Lab scenarios `story-3-hall` (before the mouth), `story-3-rest` (before the stone); pictures: the groups of the same names in `scripts/trialViews.mjs`.

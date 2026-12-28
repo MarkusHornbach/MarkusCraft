@@ -68,6 +68,8 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   'src/testing/roadRun.ts': 1,
   // Story 3, second half, B4: who comes to the Tor Gate.
   'src/testing/courtRun.ts': 1,
+  // Story 3, second half, B5a: who stands before the Quiet Hall.
+  'src/testing/quietHallRun.ts': 1,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
@@ -79,6 +81,8 @@ const REPLACE_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/roadRun.ts': 1,
   // Story 3, second half, B4: who comes to the Tor Gate.
   'src/testing/courtRun.ts': 1,
+  // Story 3, second half, B5a: who stands before the Quiet Hall.
+  'src/testing/quietHallRun.ts': 1,
 };
 
 /** A value given to a record's progress field (`xp: …`), not a type (`xp: number`). */
@@ -106,6 +110,8 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/roadRun.ts': 2,
   // Story 3, second half, B4: who comes to the Tor Gate.
   'src/testing/courtRun.ts': 1,
+  // Story 3, second half, B5a: who stands before the Quiet Hall.
+  'src/testing/quietHallRun.ts': 1,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */
@@ -173,6 +179,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/testing/ironRun.ts': 1,
   // Story 3, second half, B3: who comes home with the sword.
   'src/testing/roadRun.ts': 2,
+  // Story 3, second half, B5a: who stands before the Quiet Hall.
+  'src/testing/quietHallRun.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -431,7 +439,10 @@ describe('single pipeline for flags (Kit 1a AC1.8)', () => {
     expect(story).toEqual({ 'src/actions/storyRunner.ts': 2 });
     // The session's flag door is opened only by the lab's dev tools (and by the test player of
     // Story 3's fire road, who begins after the first half).
-    const doors = ['src/game/lab.ts', 'src/testing/courtRun.ts', 'src/testing/roadRun.ts'];
+    const doors = [
+      'src/game/lab.ts',
+      ...['courtRun', 'quietHallRun', 'roadRun'].map((f) => `src/testing/${f}.ts`),
+    ];
     const door = countCalls(/\.changeFlags\s*\(/g, () => false);
     for (const file of Object.keys(door)) expect(doors).toContain(file);
     // Flag sets are not built by hand from stored lists outside the story code, the save

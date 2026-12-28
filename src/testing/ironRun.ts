@@ -1,6 +1,7 @@
 // Test helper (Story 3, second half, B2): chapter 8 from the wheel tower to the iron sword and back, through the gallery or down from above, alone or as two.
 import { createPlayerRecord, type PlayerRecord } from '../actions/playerRecord';
 import { OreHall } from '../bot/oreHall';
+import type { StoryBot } from '../bot/story';
 import { EAT_MS } from '../game/config';
 import { healOf } from '../hunting/food';
 import { Item } from '../items/items';
@@ -16,7 +17,7 @@ import { DelveWalker } from './delveRun';
 import { GALLERY_HEALTH } from './hallRun';
 import { POINTS_AT_END } from './keeper';
 import { type Cell, landMarker } from './landSite';
-import type { RigGuest } from './netRig';
+import type { Rig, RigGuest } from './netRig';
 import { hostingBot } from './roomBot';
 
 const at = (name: string): { from: Cell; to: Cell } => landMarker(name, STORY_3_FULL);
@@ -160,6 +161,40 @@ export function playIron(seed: number, way: IronWay): IronWalker {
   return walker;
 }
 
+const slotOf = (record: PlayerRecord, item: number): number =>
+  record.slots.findIndex((s) => s?.item === item);
+
+/**
+ * The guest goes where the host goes, two or three steps behind, all the way, so that the last of the
+ * two is the guest; it eats where the host rests. The number grows with its bites.
+ */
+export function trailing({ bot }: StoryBot, rig: Rig, { client }: RigGuest): { guest: number } {
+  const { runNow } = rig;
+  const trail = [{ ms: rig.net.nowMs, ...bot.pose }];
+  const bites = { guest: 0 };
+  let health = client.record.health;
+  let nextBiteMs = 0;
+  rig.runNow = (until) => {
+    const now = rig.net.nowMs;
+    trail.push({ ms: now, ...bot.pose });
+    while (trail.length > 1 && trail[1].ms <= now - GUEST_BEHIND_MS) trail.shift();
+    const [{ x, y, z }] = trail;
+    client.setPose({ x, y, z, yaw: 0, pitch: 0 }, now, false);
+    const have = client.record.health;
+    if (have < health) bites.guest++;
+    health = have;
+    const rests = trail.every((p) => p.x === x && p.z === z);
+    const missing = bot.fullHealth - have;
+    if (rests && now >= nextBiteMs && missing >= healOf(Item.COOKED_MEAT)) {
+      const slot = slotOf(client.record, Item.COOKED_MEAT);
+      if (slot >= 0) client.submit({ kind: 'eat', slot, item: Item.COOKED_MEAT });
+      nextBiteMs = now + 2 * EAT_MS;
+    }
+    runNow.call(rig, until);
+  };
+  return bites;
+}
+
 /** Two in a room: the guest goes where the host goes, and sets every second stone and torch. */
 export async function playIronPair(seed: number) {
   const key = playerKeyFromBytes([98]);
@@ -188,33 +223,9 @@ export async function playIronPair(seed: number) {
   bot.clockMs = Math.max(bot.clockMs, rig.net.nowMs);
   const { client } = guest;
   client.setPose({ ...bot.pose, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
-  const slotOf = (item: number): number => client.record.slots.findIndex((s) => s?.item === item);
-  // Two or three steps behind the host, all the way, so that the last of the two is the guest; it eats where the host rests.
-  const { runNow } = rig;
-  const trail = [{ ms: rig.net.nowMs, ...bot.pose }];
-  const bites = { guest: 0 };
-  let health = client.record.health;
-  let nextBiteMs = 0;
-  rig.runNow = (until) => {
-    const now = rig.net.nowMs;
-    trail.push({ ms: now, ...bot.pose });
-    while (trail.length > 1 && trail[1].ms <= now - GUEST_BEHIND_MS) trail.shift();
-    const [{ x, y, z }] = trail;
-    client.setPose({ x, y, z, yaw: 0, pitch: 0 }, now, false);
-    const have = client.record.health;
-    if (have < health) bites.guest++;
-    health = have;
-    const rests = trail.every((p) => p.x === x && p.z === z);
-    const missing = bot.fullHealth - have;
-    if (rests && now >= nextBiteMs && missing >= healOf(Item.COOKED_MEAT)) {
-      const slot = slotOf(Item.COOKED_MEAT);
-      if (slot >= 0) client.submit({ kind: 'eat', slot, item: Item.COOKED_MEAT });
-      nextBiteMs = now + 2 * EAT_MS;
-    }
-    runNow.call(rig, until);
-  };
+  const bites = trailing(runner, rig, guest);
   const place = (item: number, [x, y, z]: Cell): void => {
-    client.submit({ kind: 'place', x, y, z, slot: slotOf(item) });
+    client.submit({ kind: 'place', x, y, z, slot: slotOf(client.record, item) });
     bot.pass(200);
     if (bot.block([x, y, z]) !== item) bot.fail(`the guest set nothing at ${x},${y},${z}`);
   };

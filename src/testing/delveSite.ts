@@ -3,11 +3,11 @@ import { creatureWorldOf } from '../creatures/creaturePhysics';
 import { CHUNK_SIZE } from '../game/config';
 import { layoutOf } from '../story/baseLayout';
 import { rehearse } from '../story/story';
-import { STORY_3_FULL, fullStory } from '../story/story3/half2/full';
 import { galleryWay } from '../story/story3/half2/gallery';
 import { HALF2, type Half2Values } from '../story/story3/half2/values';
 import { Block } from '../world/blocks';
 import { World } from '../world/World';
+import { storyOf } from './hallSite';
 import type { Cell, Gallery } from './plainHall';
 
 /** Blocks: the shaft's foot, the gallery, the ore hall and every niche beside them. */
@@ -35,7 +35,7 @@ export function delveSite(values: Half2Values = HALF2): DelveSite {
     rehearse(shared.story);
     return shared;
   }
-  const story = values === HALF2 ? STORY_3_FULL : fullStory(values);
+  const story = storyOf(values);
   rehearse(story);
   const layout = layoutOf(story);
   const marker = (name: string): { from: Cell; to: Cell } => {
@@ -53,7 +53,7 @@ export function delveSite(values: Half2Values = HALF2): DelveSite {
   world.setBlock(...bowl, Block.CAMPFIRE);
   const path = galleryWay(values);
   const site: DelveSite = {
-    ...{ story, layout, world, view: creatureWorldOf(world), bowl, path, marker, still: true },
+    ...{ story, layout, world, view: creatureWorldOf(world), bowl, path, marker, triggers: [] },
     toRow: [near, marker('shaft.far').from, path.cells[0]],
   };
   if (values === HALF2) shared = site;

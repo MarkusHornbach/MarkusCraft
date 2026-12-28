@@ -24,6 +24,9 @@ const withCamps = (...camps: StoryCamp[]): Story => ({
   ...STORY_3_FULL,
   camps: [...(STORY_3_FULL.camps ?? []), ...camps],
 });
+/** The names of a stage and of all after it. */
+const from = (name: string): string[] =>
+  STORY3_STAGES.slice(STORY3_STAGES.findIndex((s) => s.name === name)).map((s) => s.name);
 const count = (story: Story) => crowds(story, STORY3_STAGES, [NIGHT_NOW]);
 
 describe('AC0.4: the count of who wants to be awake', () => {
@@ -59,7 +62,7 @@ describe('AC0.4: the count of who wants to be awake', () => {
     const night = count(withCamps(extra(6, { while: { flag: NIGHT_NOW } })));
     expect(night.map((c) => c.night)).toEqual([true]);
     const later = count(withCamps(extra(8, { while: { flag: 'home.slept' } })));
-    expect(new Set(later.map((c) => c.stage))).toEqual(new Set(['the morning', 'the court won']));
+    expect(new Set(later.map((c) => c.stage))).toEqual(new Set(from('the morning')));
     expect(count(withCamps(extra(8, { species: SpeciesId.TUFTHOP })))).toEqual([]);
   });
 
