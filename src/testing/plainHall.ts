@@ -6,24 +6,29 @@ import { type StoryLayout } from '../story/layout';
 import { layoutOf } from '../story/baseLayout';
 import { type Story, rehearse } from '../story/story';
 import type { Template, TemplateMarker } from '../story/templates/template';
+import {
+  nicheBeside,
+  nicheStart,
+  nicheWidth,
+  LIT_STEPS,
+  type Row as RowNumbers,
+  rowLength,
+  type Spot,
+  wayThrough as line,
+} from '../story/story3/half2/row';
 import { KIT_DUSK } from '../story/testStories';
 import type { Trigger } from '../story/triggers';
 import { Block } from '../world/blocks';
 import { World } from '../world/World';
 
 export type Cell = readonly [x: number, y: number, z: number];
-type Spot = readonly [x: number, z: number];
 
-/** A row of lamp cups: so many runs from light to light, each with so many dark steps. */
-export interface Row {
-  readonly runs: number;
-  readonly steps: number;
+/** A row of the hall. */
+export interface Row extends RowNumbers {
   /** A chest with salve moss stands at its first cup. */
   readonly moss?: true;
 }
 
-/** Cups stand beside the way: with this many steps more than the dark ones both light it safely. */
-const LIT_STEPS = 11;
 /** The most a hall under the Tor may measure (`RESERVED['under-tor']`): x, y, z. */
 export const HALL_BOX = [61, 56, 66] as const;
 /** Pieces of salve moss in a cup's chest. */
@@ -115,40 +120,11 @@ class Plan {
     for (const [x, z] of cells) this.carve(x - 1, x + 1, z - 1, z + 1);
   }
 
-  /**
-   * A side niche beside a run, room for Murklings to wait in, as in the dark hall of Trial 1d:
-   * as near to the run's middle as it fits without breaking into anything, on the side away from
-   * the lights (beside a cup its mouth is lighter, and a short run costs nothing).
-   */
+  /** A side niche beside a run, as in the dark hall of Trial 1d. */
   niche(cells: readonly Spot[], middle: number, wide: number, lights: readonly Spot[]): void {
-    const boxAt = (at: number, side: number): Spot[] | null => {
-      const [a, b] = [cells[at], cells[at + wide - 1]];
-      if (!a || !b || (a[0] !== b[0] && a[1] !== b[1])) return null;
-      const alongX = a[0] !== b[0];
-      const across = (k: number): Spot[] =>
-        Array.from({ length: wide + 2 }, (_, i): Spot => {
-          const along = Math.min(alongX ? a[0] : a[1], alongX ? b[0] : b[1]) - 1 + i;
-          return alongX ? [along, a[1] + side * k] : [a[0] + side * k, along];
-        });
-      // The lane beside it is straight there, and rock stays round it.
-      const free = [2, 3, 4, 5, 6, 7]
-        .flatMap(across)
-        .every(([x, z]) => x >= 0 && z >= 0 && x < this.sx && z < this.sz && !this.has(x, z));
-      return free ? [2, 3, 4, 5, 6].flatMap((k) => across(k).slice(1, -1)) : null;
-    };
-    const away = (box: readonly Spot[]): number =>
-      Math.min(...box.flatMap(([x, z]) => lights.map(([lx, lz]) => Math.hypot(x - lx, z - lz))));
-    for (const off of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
-      const boxes = [1, -1].flatMap((side) => {
-        const box = boxAt(Math.floor(middle) + off, side);
-        return box ? [box] : [];
-      });
-      const [best] = boxes.sort((a, b) => away(b) - away(a));
-      if (!best) continue;
-      for (const [x, z] of best) this.carve(x, x, z, z);
-      return;
-    }
-    throw new Error('no room for a niche');
+    const free = (x: number, z: number): boolean =>
+      x >= 0 && z >= 0 && x < this.sx && z < this.sz && !this.has(x, z);
+    for (const [x, z] of nicheBeside(cells, middle, wide, lights, free)) this.carve(x, x, z, z);
   }
 
   template(id: string): Template {
@@ -178,25 +154,6 @@ class Plan {
   }
 }
 
-/** The cells of a way through corners, each once. */
-function line(...corners: readonly Spot[]): Spot[] {
-  const out: Spot[] = [corners[0]];
-  for (const [tx, tz] of corners.slice(1)) {
-    let [x, z] = out[out.length - 1];
-    while (x !== tx || z !== tz) {
-      x += Math.sign(tx - x);
-      z += Math.sign(tz - z);
-      out.push([x, z]);
-    }
-  }
-  return out;
-}
-
-const lengthOf = (row: Row): number => row.runs * (row.steps + LIT_STEPS);
-
-/** Where a run's niche begins: two or three wide round its middle. */
-const nicheOf = (row: Row): number => (row.steps < 5 ? 2 : 3);
-
 interface PlanPath {
   readonly way: readonly Spot[];
   readonly lights: readonly { readonly at: number; readonly spot: Spot; readonly cup: boolean }[];
@@ -213,8 +170,8 @@ const TO_DOOR = 12;
 /** The two ways of a half; the outer side of each has the cups, so that no bend brings light nearer. */
 function half(plan: Plan, which: 0 | 1, middle: Row, aisle: Row): { m: PlanPath; a: PlanPath } {
   const x = MIDDLE_X[which];
-  const far = DOORS_Z + lengthOf(middle);
-  const off = lengthOf(aisle) - lengthOf(middle);
+  const far = DOORS_Z + rowLength(middle);
+  const off = rowLength(aisle) - rowLength(middle);
   const ways =
     which === 0
       ? [line([x, far], [x, DOORS_Z]), line([x, far], [x + off, far], [x + off, DOORS_Z])]
@@ -248,11 +205,9 @@ function niches(
   { way, lights }: Omit<PlanPath, 'chest'>,
   shift: number,
 ): void {
-  const spacing = row.steps + LIT_STEPS;
-  const wide = nicheOf(row);
   const spots = lights.map((l) => l.spot);
   for (let k = 0; k < row.runs; k++)
-    plan.niche(way, k * spacing + (spacing + 1 - wide) / 2 + shift, wide, spots);
+    plan.niche(way, nicheStart(row, k) + shift, nicheWidth(row), spots);
 }
 
 const NOT_PASSED = { not: { flag: 'door.passed' } } as const;
@@ -405,8 +360,8 @@ function buildHall(
 ): Built {
   const plan = new Plan(58, 63);
   const [x1, x2] = MIDDLE_X;
-  const mouth = DOORS_Z + lengthOf(halves[0][0]);
-  const last = DOORS_Z + lengthOf(halves[1][0]);
+  const mouth = DOORS_Z + rowLength(halves[0][0]);
+  const last = DOORS_Z + rowLength(halves[1][0]);
   const door = last + TO_DOOR + 1;
   const ways = [half(plan, 0, ...halves[0]), half(plan, 1, ...halves[1])] as const;
   // The rest room lies across both halves, its lamps farther from the rows than their first lights.
@@ -529,7 +484,7 @@ export function plainGallery(variant = 0): Gallery {
   }
   const row: Row = { runs: 3, steps: 9 };
   const z = 8;
-  const way = line([1, z], [1 + lengthOf(row), z]);
+  const way = line([1, z], [1 + rowLength(row), z]);
   const plan = new Plan(64, 17);
   plan.lane(way.slice(1));
   plan.carve(1, 1, z - 1, z + 1);
