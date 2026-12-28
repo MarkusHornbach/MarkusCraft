@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { walkTo } from '../../../bot/walk';
 import { safeLight } from '../../../enemies/safeLight';
+import { campfireStand } from '../../../health/respawn';
 import { COURT_FLAGS, FULL_STORES } from '../../../testing/courtRun';
 import { builtHall, lightHall } from '../../../testing/hallSite';
 import { type Cell, landWorld, shoreRig } from '../../../testing/landSite';
@@ -57,6 +58,20 @@ const safe = (world: World, [x, y, z]: Cell): boolean =>
   safeLight(world.getLight(x, y, z) ?? 0, true);
 const [FIRST, SECOND] = [hallCups(HALF2, 1), hallCups(HALF2, 2)];
 
+const { from: a, to: b } = s.marker('fire-room.room');
+const fire = { x: a[0], y: a[1], z: b[2] };
+const LAND = { minX: 280, maxX: 345, minZ: -70, maxZ: -8 };
+const rest = s.marker('hall-rest.room');
+const atRest = (x: number, y: number, z: number): boolean =>
+  y === rest.from[1] && [x, z].every((v, i) => v >= rest.from[2 * i] && v <= rest.to[2 * i]);
+/** The way from the fire to the rest room over lit cells alone. */
+const litWay = (world: World, start: { x: number; y: number; z: number } = fire) =>
+  walkTo({ block: (x, y, z) => world.getBlock(x, y, z) }, start, atRest, {
+    ...LAND,
+    maxDrop: 1,
+    allowed: (x, y, z) => safe(world, [x, y, z]),
+  });
+
 describe('where fire stands', () => {
   it('in the cups of the rows and nowhere else, not in the rest room either; nobody digs', () => {
     const { rig, reach, light } = inHall();
@@ -107,20 +122,6 @@ describe('the one flame (AC5a.5)', () => {
 });
 
 describe('the rest room and the side stair (AC5a.6)', () => {
-  const { from: a, to: b } = s.marker('fire-room.room');
-  const fire = { x: a[0], y: a[1], z: b[2] };
-  const LAND = { minX: 280, maxX: 345, minZ: -70, maxZ: -8 };
-  const rest = s.marker('hall-rest.room');
-  const atRest = (x: number, y: number, z: number): boolean =>
-    y === rest.from[1] && [x, z].every((v, i) => v >= rest.from[2 * i] && v <= rest.to[2 * i]);
-  /** The way from the fire to the rest room over lit cells alone. */
-  const litWay = (world: World) =>
-    walkTo({ block: (x, y, z) => world.getBlock(x, y, z) }, fire, atRest, {
-      ...LAND,
-      maxDrop: 1,
-      allowed: (x, y, z) => safe(world, [x, y, z]),
-    });
-
   it('the rest room is lit wherever one stands, and has no fire', () => {
     const cells = cellsIn(rest);
     const floor = cells.filter((c) => c[1] === rest.from[1]);
@@ -137,6 +138,16 @@ describe('the rest room and the side stair (AC5a.6)', () => {
     expect(rig.has(SIDE_STAIR)).toBe(true);
     for (const c of doors) expect(rig.world.getBlock(...c)).toBe(Block.AIR);
     expect(litWay(rig.world)).not.toBeNull();
+    const stairs = ['hall-rest.stair', 'hall-rest.run', 'hall-1.run', 'hall-stair.stair'];
+    const steps = stairs
+      .map(s.marker)
+      .flatMap(cellsIn)
+      .filter(
+        ([x, y, z]) =>
+          rig.world.getBlock(x, y, z) === Block.AIR && isSolid(rig.world.getBlock(x, y - 1, z)),
+      );
+    expect(steps.length).toBeGreaterThan(100);
+    expect(steps.filter((c) => !safe(rig.world, c))).toEqual([]);
     const back = walkTo(
       { block: (x, y, z) => rig.world.getBlock(x, y, z) },
       { x: rest.to[0], y: rest.from[1], z: rest.from[2] },
@@ -152,6 +163,34 @@ describe('the rest room and the side stair (AC5a.6)', () => {
     lightHall(later);
     const again = inHall(later, [...rig.session.flags]);
     expect(litWay(again.rig.world)).not.toBeNull();
+  });
+});
+
+describe('a death in the second half (AC5a.6)', () => {
+  it('one wakes at the bowl and is in the rest room again by the side stair, without one dark step', () => {
+    const { rig, reach, light, pull } = inHall();
+    const { session, world } = rig;
+    const [x, y, z] = from('fire-room.fire');
+    reach([x, y, z + 2]);
+    expect(rig.submit({ kind: 'rest', x, y, z, bind: true })).toBe('ok');
+    expect(pull()).toBe('ok');
+    expect(light(from(SECOND[0]))).toBe('ok');
+    // On into the dark behind that cup.
+    const [cx, cy, cz] = from(SECOND[0]);
+    reach([cx - 9, cy, cz + 1]);
+    expect(safe(world, [cx - 9, cy, cz + 1])).toBe(false);
+    const full = session.record.health;
+    expect(session.damage({ cause: 'creature', amount: full })).toBe(true);
+    // The record is that of the waking already.
+    expect(session.record.health).toBeGreaterThan(0);
+    expect(session.record.health).toBeLessThan(full);
+    const stand = campfireStand(session.record.respawn, world);
+    if (!stand) throw new Error('nowhere to wake');
+    const wake = { x: Math.floor(stand.x), y: stand.y, z: Math.floor(stand.z) };
+    expect(cellsIn(s.marker('fire-room.room'))).toContainEqual([wake.x, wake.y, wake.z]);
+    expect(rig.has(SIDE_STAIR)).toBe(true);
+    expect(litWay(world, wake)).not.toBeNull();
+    expect(world.verifyLight()).toBe(0);
   });
 });
 

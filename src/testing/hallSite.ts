@@ -10,6 +10,7 @@ import {
   type HallPart,
   type HallRow,
   type HallWay,
+  hallCups,
   hallWay,
 } from '../story/story3/half2/hall';
 import { HALL_CROSSED } from '../story/story3/half2/voicesHall';
@@ -95,6 +96,12 @@ export const HALL_BEGINS = [
   [0, 3],
 ] as const;
 
+/** Every cup a player lights. */
+const hallFlames = (values: Half2Values): readonly string[] => [
+  ...(values.hall.half1.lit ? [] : hallCups(values, 1)),
+  ...hallCups(values, 2),
+];
+
 const measured = new Map<Half2Values, BuiltHall>();
 
 /** The built Hall as the measuring players of the plain one walk it: `goal` is set at the last cup, behind it is a wall. */
@@ -107,8 +114,11 @@ export function realHall(
   const { story, layout, world, view, marker } = built;
   rehearse(story);
   const paths = [built.row(1, rows[0]), built.row(2, rows[1])] as const;
-  for (const { cup, cell } of paths.flatMap((p) => p.lights))
-    if (cup && world.getBlock(...cell) !== Block.AIR) world.setBlock(...cell, Block.AIR);
+  // Of the other rows too: whatever was played before, every run begins alike.
+  for (const cup of hallFlames(values)) {
+    const cell = marker(cup).from;
+    if (world.getBlock(...cell) !== Block.AIR) world.setBlock(...cell, Block.AIR);
+  }
   const [[x1, y, z1], [x2, , z2]] = [paths[0].cells[paths[0].cells.length - 1], paths[1].cells[0]];
   const middle = marker('hall-rest.words').from[0] - 3;
   const bowl = marker('fire-room.fire').from;

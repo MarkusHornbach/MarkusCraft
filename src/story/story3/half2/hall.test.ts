@@ -70,6 +70,17 @@ describe.each(Object.entries({ 'as the values say': HALF2, ...OTHER_HALLS }))(
       },
     );
 
+    it('between a shorter row and the rest room it is light before any cup burns', () => {
+      const [doorway] = s.marker('hall-rest.way-1-middle').from;
+      for (const part of PARTS)
+        for (const name of HALL_ROWS) {
+          const { cells } = s.row(part, name);
+          const [x, y, z] = part === 1 ? cells[cells.length - 1] : cells[0];
+          if (x + 1 === doorway) continue;
+          for (let at = x + 1; at <= doorway; at++) expect(safe(s, [at, y, z]), `${at}`).toBe(true);
+        }
+    });
+
     it('no cell belongs to two rooms, and nothing opens but into a room of the Hall', () => {
       const rooms = roomsOf(values).map((name) => ({ name, cells: cellsIn(s.marker(name)) }));
       const known = new Map<string, string>();

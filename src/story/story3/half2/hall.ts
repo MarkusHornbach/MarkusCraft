@@ -120,8 +120,9 @@ function nichesOf(
   return { middle: of('middle'), aisle: of('aisle') };
 }
 
-const every4 = (from: number, z: number): Spot[] =>
-  Array.from({ length: Math.floor((EAST - from) / 4) }, (_, i): Spot => [from + 4 * (i + 1), z]);
+/** Lamps from the rest room's doorway back to the row's end, if it is shorter than the longest. */
+const every4 = (end: number, z: number): Spot[] =>
+  Array.from({ length: Math.ceil((EAST - end) / 4) }, (_, i): Spot => [EAST - 4 * i, z]);
 
 /** From the mouth: the middle row straight on, the aisle round a corner; cups in the south, niches in the north. */
 function firstPart(half: HallHalf): PartPlan {
@@ -407,7 +408,7 @@ function restRoom({ hall }: Half2Values): StoryPlacement {
   k.set(lever, 'k').mark('lever', lever);
   k.markRoom('stair', floor(REST_DOOR.x0, REST_DOOR.x1, REST_DOOR.z + 1, RUN.z1), FEET + 1, 7);
   k.markRoom('run', floor(DOORWAY, DOORWAY, RUN.z0, RUN.z1), RUN.feet, 4);
-  for (const { floor: at, feet } of [steps[0], steps[steps.length - 1]])
+  for (const { floor: at, feet } of [steps[0], steps[2], steps[steps.length - 1]])
     k.set([at.to[0], feet - 1, at.to[1]], 'O');
   return k.done();
 }
@@ -426,7 +427,7 @@ function sideStair(): StoryPlacement {
   k.markRoom('stair', floor(x0, ROOM_WALL, ROOM_BOX_END + 1, RUN.z1), FEET + 1, 7);
   k.set([x1, FEET, ROOM_BOX_END + 1], 'O').set([x1, FEET + 2, ROOM_BOX_END + 3], 'O');
   for (let z = ROOM_BOX_END + 7; z <= RUN.z1; z += 5) k.set([x1, RUN.feet - 1, z], 'O');
-  k.set([ROOM_WALL - 2, RUN.feet - 1, RUN.z0], 'O');
+  k.set([ROOM_WALL - 2, RUN.feet - 1, RUN.z0], 'O').set([x0, RUN.feet - 1, RUN.z1], 'O');
   return k.done();
 }
 

@@ -31,7 +31,7 @@ How it works: `docs/story-3-details-2.md`, "The Quiet Hall (B5a)".
 | AC5a.3 | met    | the tables below; five beginnings held by `src/testing/hallRun.slow.test.ts`                                                                                                                                                               |
 | AC5a.4 | met    | `src/net/hallNet.test.ts`                                                                                                                                                                                                                  |
 | AC5a.5 | met    | `half2/hallWays.test.ts` (both rows, a reload), `src/net/hallNet.test.ts` (both worlds)                                                                                                                                                    |
-| AC5a.6 | met    | `half2/hallWays.test.ts`: from the fire room to the rest room over lit cells alone, and back                                                                                                                                               |
+| AC5a.6 | met    | `half2/hallWays.test.ts`: a death behind the first cup, the waking at the bowl, the way to the rest room over lit cells alone                                                                                                              |
 | AC5a.7 | met    | `half2/hallWalk.slow.test.ts`: both rows from 5 beginnings, 3 pairs, 520 points                                                                                                                                                            |
 | AC5a.8 | met    | the same file (crossed) and `half2/hall.test.ts` (drawn, checked)                                                                                                                                                                          |
 | AC5a.9 | met    | `e2e/story3Hall.spec.ts`; pictures below                                                                                                                                                                                                   |
@@ -78,7 +78,7 @@ Software WebGL at a desktop's render distance, looked at by the session; no refe
 - **The plan's sketch moved** as it allows: B4's fire room lies at other heights and its mouth opens into the middle of the aisle's first leg. The middle row leads on from the mouth in a straight line. All else is where the sketch has it; the side stair runs above the aisle.
 - **The bowl under the Tor stands two blocks farther from the mouth.** With the Hall open the fire refused to let anybody sleep ("too dark near the fire"): a Murkling's place lay within its 12 steps. B4's criterion "by night one sleeps there" holds again.
 - **B4's "nothing hostile awake within 12 steps of the bowl"** cannot hold together with AC5a.2, because six and six wait right behind the mouth. Now held instead: none of them is after somebody at the bowl, none comes into the room, sleep and the road work.
-- **No natural camp wakes over the Hall** (`hall-calm`): four camps on the Tor's slope and a shaft's guard took places under the cap of 16, and a guest alone found one row empty.
+- **No natural camp wakes over the Hall** (`hall-calm`): camps on the Tor's slope and the guards of two shafts took places under the cap of 16, and a guest alone found one row empty. In the full story four places have nobody any more: two camps at (257, 25) and (402, 15), and the shafts at (293, 20) and (358, 21).
 - **"Not sealed"** in the packs' condition waits for B6b: its flag does not exist, and the check refuses an unknown one.
 - **"Two of chapter 10's tasks":** only "Cross the Quiet Hall" is here. "Pass the Dusk Door" would be open with no door; B5b brings it.
 - **The Hall's rock is kept by the first half's area** (`kept-under-tor`), with the cups open for a torch; a second area over the same ground would only say it twice.
@@ -116,7 +116,16 @@ None in `src/game/config.ts`.
 
 ## Review
 
-REVIEW
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) found no blocker. The fixes are in the commit "story: the Quiet Hall after its review".
+
+| No. | Severity   | Finding                                                                                                             | Settled                                                                                                                                                    |
+| --- | ---------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | should fix | AC5a.6 was tested as a lit way only, without a death and a waking                                                   | Fixed: a test dies in the dark behind the second half's first cup, wakes at the bowl and walks                                                             |
+| 2   | note       | two cells of the side stair lay just under safe light                                                               | Fixed: two more lamps, and every standing cell of the stair is tested                                                                                      |
+| 3   | note       | `hall-calm` is not in the plan, empties two camps and two shafts' guards, and is a square where the radius is round | Answered: named above; without it a row stays empty. The corner beyond the radius holds one camp of two; a round shape would be more code than it is worth |
+| 4   | note       | "not sealed" is missing                                                                                             | Answered: a decision above; B6b                                                                                                                            |
+| 5   | note       | the measured Hall kept the other row's torches from the run before                                                  | Fixed: every run begins with all cups cold; measured again, the tables are from after it                                                                   |
+| 6   | note       | with shorter rows the piece before the rest room was partly dark                                                    | Fixed: its lamps are counted from the doorway; tested with all other rows                                                                                  |
 
 ## The tests of this session
 
