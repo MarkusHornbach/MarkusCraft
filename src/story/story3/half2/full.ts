@@ -15,7 +15,7 @@ import {
   courtPlacement,
   courtStonePlacement,
 } from './court';
-import { SIDES, type Side, choiceOf } from './choice';
+import { CHOICE_APPEARING, CHOICE_LEVERS, CHOICE_TRIGGERS } from './choice';
 import { CROWN_APPEARING, crownPlacements, torTopPlacement } from './crown';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
 import { fireRoomPlacement } from './fireRoom';
@@ -44,6 +44,7 @@ import { OPEN_APPEARING, OPEN_CHESTS, openAreas, openDark } from './open';
 import { OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { fireRoad, roadTriggers } from './road';
+import { noneWhenSealed, sealedAppearing, withYardLit } from './sealed';
 import { HALF2, type Half2Values } from './values';
 import { DELVE_SIGNS } from './voicesDelve';
 import { BAR_SIGNS } from './voicesBar';
@@ -79,6 +80,10 @@ export const REPLACED: readonly Replaced[] = [
   ].map((what) => ({ what, by: 'B1' })),
   { what: 'areas kept-gallery', by: 'B2' },
   { what: 'areas kept-under-tor', by: 'B5a' },
+  ...[
+    ...(STORY_3.dark ?? []).map((d) => `dark ${d.id}`),
+    ...withYardLit(STORY_3.appearing ?? []).map((a) => `appearing ${a.id}`),
+  ].map((what) => ({ what, by: 'B6b' })),
 ];
 
 /**
@@ -113,12 +118,7 @@ function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'
 }
 
 /** The story made with these values from this first half, so that a change of the first half arrives by itself. */
-export function fullStory(
-  values: Half2Values = HALF2,
-  first: Story = STORY_3,
-  sides: readonly Side[] = SIDES,
-): Story {
-  const choice = choiceOf(sides);
+export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): Story {
   return {
     ...first,
     id: 'story-3-full',
@@ -151,26 +151,30 @@ export function fullStory(
       ...BAR_AREAS,
       ...openAreas(values),
     ]),
-    dark: swapById(first.dark ?? [], [
-      galleryDark(values),
-      oreHallDark(values),
-      ...hallDark(values),
-      ...openDark(values),
-    ]),
+    dark: noneWhenSealed(
+      swapById(first.dark ?? [], [
+        galleryDark(values),
+        oreHallDark(values),
+        ...hallDark(values),
+        ...openDark(values),
+      ]),
+    ),
     enemiesKeepOut: [...(first.enemiesKeepOut ?? []), HALL_CALM],
     mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA, ...HALL_NARROW, BAR_AREA],
     camps: swapById(first.camps ?? [], [courtCamp(values)]),
     locks: swapById(first.locks ?? [], [...COURT_LOCKS, ...DOOR_LOCKS]),
     appearing: swapById(first.appearing ?? [], [
+      ...withYardLit(first.appearing ?? []),
       ...COURT_APPEARING,
       ...HALL_APPEARING,
       ...DOOR_APPEARING,
-      ...choice.appearing,
+      ...CHOICE_APPEARING,
       ...CROWN_APPEARING,
       ...OPEN_APPEARING,
+      ...sealedAppearing(values),
     ]),
     chests: swapById(first.chests ?? [], OPEN_CHESTS),
-    levers: [...(first.levers ?? []), ...HALL_LEVERS, ...DOOR_LEVERS, ...choice.levers],
+    levers: [...(first.levers ?? []), ...HALL_LEVERS, ...DOOR_LEVERS, ...CHOICE_LEVERS],
     oneFlame: [...(first.oneFlame ?? []), ...hallFlame(values)],
     signs: swapById(first.signs ?? [], [
       ...DELVE_SIGNS,
@@ -187,7 +191,7 @@ export function fullStory(
       ...HALL_TRIGGERS,
       ...DOOR_TRIGGERS,
       ...BAR_TRIGGERS,
-      ...choice.triggers,
+      ...CHOICE_TRIGGERS,
     ]),
     fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),

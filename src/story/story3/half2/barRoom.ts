@@ -1,4 +1,5 @@
 // The Bar Room (B5b, play section 14 before the choice): the way up behind the Dusk Door, a lit room with a bowl, a window, two levers, and the dark chamber behind the glass.
+import type { CellBox } from '../../areas';
 import type { StoryArea, StoryPlacement } from '../../layout';
 import type { Trigger } from '../../triggers';
 import type { WorkCell } from '../plan';
@@ -26,6 +27,9 @@ const ARM_END = floor(GLASS_X + 2, GLASS_X + 5, -65, -64);
 const OUTSIDE = floor(GLASS_X, GLASS_X + 7, -53, -52);
 /** The last door in the chamber's south wall. */
 const LAST = { x0: GLASS_X + 4, x1: GLASS_X + 6, z: CHAMBER.to[1] + 1 } as const;
+
+/** What Merrin left stands here, against the window's side. */
+const PACK: WorkCell = [GLASS_X + 3, BAR, CHAMBER.from[1] + 1];
 
 /** From the door's level round the corner and up to the room's doorway. */
 function barWay(): StoryPlacement {
@@ -79,7 +83,6 @@ function barRoom(): StoryPlacement {
   for (const at of [ARM, ARM_END, CHAMBER, OUTSIDE]) k.room(at, BAR);
   k.room(ROOM, BAR, 4);
   k.markRoom('room', ROOM, BAR, 4).markRoom('outside', OUTSIDE, BAR);
-  // One box round the chamber and its corner: stone fills it (B6b).
   k.markRoom('chamber', floor(CHAMBER.from[0], CHAMBER.to[0], ARM.from[1], CHAMBER.to[1]), BAR);
   const way = floor(LANDING.x0, LANDING.x1, WAY_NORTH, WAY_NORTH);
   k.box([LANDING.x0 - 1, BAR, WAY_NORTH], [LANDING.x1 + 1, BAR + 3, WAY_NORTH], 'W').room(way, BAR);
@@ -122,8 +125,7 @@ function barRoom(): StoryPlacement {
   k.box([w0, BAR, ROOM.to[1] + 1], [w1, BAR + 2, ROOM.to[1] + 1], 'w');
   k.mark('crown-door', [w0, BAR, ROOM.to[1] + 1], [w1, BAR + 2, ROOM.to[1] + 1]);
   // What Merrin left: a pack, a bed of tuft, a ring of stones round cold ashes.
-  const pack: WorkCell = [GLASS_X + 3, BAR, CHAMBER.from[1] + 1];
-  k.set(pack, 'C').mark('pack', pack);
+  k.set(PACK, 'C').mark('pack', PACK);
   k.box([CHAMBER.to[0], BAR, GLASS_Z], [CHAMBER.to[0], BAR, GLASS_Z + 1], 't');
   k.box([GLASS_X + 3, BAR - 1, GLASS_Z - 1], [GLASS_X + 5, BAR - 1, GLASS_Z + 1], 's');
   k.set([GLASS_X + 4, BAR - 1, GLASS_Z], 'c');
@@ -143,6 +145,33 @@ function barRoom(): StoryPlacement {
 }
 
 export const barPlacements = (): readonly StoryPlacement[] => [barWay(), barRoom()];
+
+/**
+ * The keepers' lamp over the window and the two nearest to it go out with the chamber (B6b): stone right
+ * behind lit glass is brown, and the window is to be black. The outer two leave light on both levers.
+ */
+export const WINDOW_LAMPS: readonly { readonly from: WorkCell; readonly to: WorkCell }[] = [
+  [-3, -3],
+  [0, 0],
+  [3, 3],
+].map(([a, b]) => ({ from: [GLASS_X, BAR + 3, GLASS_Z + a], to: [GLASS_X, BAR + 3, GLASS_Z + b] }));
+
+/**
+ * What fills the chamber behind the bars when its roof comes down (B6b): on its own side of them. Five
+ * boxes, because no block may appear in place of a chest: Merrin's pack stays where it is, in the stone.
+ */
+export function chamberFill(): readonly CellBox[] {
+  const [x0, x1] = [CHAMBER.from[0], CHAMBER.to[0]];
+  const [z0, z1] = [ARM.from[1], CHAMBER.to[1] - 1];
+  const [px, py, pz] = PACK;
+  return [
+    { from: [x0, py + 1, z0], to: [x1, BAR + 2, z1] },
+    { from: [x0, py, z0], to: [x1, py, pz - 1] },
+    { from: [x0, py, pz + 1], to: [x1, py, z1] },
+    { from: [x0, py, pz], to: [px - 1, py, pz] },
+    { from: [px + 1, py, pz], to: [x1, py, pz] },
+  ];
+}
 
 /** What shows on the map as one outline; the chamber is none of it. */
 export const BAR_AREA = 'bar-room';

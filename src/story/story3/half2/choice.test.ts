@@ -4,22 +4,20 @@ import { LEVER_REST_MS, SIM_HZ } from '../../../game/config';
 import { NO_INPUT, playerIntersectsBlock, stepPlayer } from '../../../player/physics';
 import { createPlayer } from '../../../player/player';
 import { duskDoorRig } from '../../../testing/duskDoorSite';
-import { BOTH_LEVERS, type BuiltHall, builtHall } from '../../../testing/hallSite';
+import { type BuiltHall, builtHall } from '../../../testing/hallSite';
 import type { Cell } from '../../../testing/landSite';
 import { barRoomOf } from '../../../testing/endingSite';
 import type { Rig, RigGuest } from '../../../testing/netRig';
 import { Block } from '../../../world/blocks';
 import { type Side, leverOf } from './choice';
 import { STORY_3_FULL } from './full';
-import { HALF2 } from './values';
-import { BARS_LIFT, CHOSEN, END_OPEN, END_SEALED } from './voicesEnd';
+import { BARS_LIFT, CHAMBER_FILLS, CHOSEN, END_OPEN, END_SEALED } from './voicesEnd';
 
 const SIDES = ['right', 'left'] as const;
 const other = (side: Side): Side => (side === 'right' ? 'left' : 'right');
 const pull = ([x, y, z]: Cell) => ({ kind: 'pull', x, y, z }) as const;
 /** Steps until a lever can be pulled again. */
 const REST = Math.ceil((LEVER_REST_MS / 1000) * SIM_HZ) + 1;
-const both = (): BuiltHall => builtHall(HALF2, BOTH_LEVERS);
 
 /** Somebody between the two levers, both in reach. */
 function chooser(built: BuiltHall, flags?: readonly string[]) {
@@ -34,7 +32,7 @@ function chooser(built: BuiltHall, flags?: readonly string[]) {
 
 describe('one who chooses', () => {
   it.each(SIDES)('the %s lever first: its ending, the other lever is stone at once', (side) => {
-    const r = chooser(both());
+    const r = chooser(builtHall());
     r.steps();
     expect(r.ends()).toEqual([false, false, false]);
     expect(r.pull(side)).toBe('ok');
@@ -56,7 +54,7 @@ describe('one who chooses', () => {
   });
 
   it.each(SIDES)('the %s lever, pushed back, saved and loaded: the same ending', (side) => {
-    const built = both();
+    const built = builtHall();
     const r = chooser(built);
     r.steps();
     r.pull(side);
@@ -70,23 +68,23 @@ describe('one who chooses', () => {
     expect([again.at(side), again.at(other(side))]).toEqual([Block.LEVER_DOWN, Block.WARDSTONE]);
   });
 
-  it('as the story is now: the right one lifts the bars and says so, the left one does not move', () => {
+  it.each([
+    ['right', BARS_LIFT.en, CHAMBER_FILLS.en],
+    ['left', CHAMBER_FILLS.en, BARS_LIFT.en],
+  ] as const)('the %s one says once what it did, and nothing of the other', (side, says, not) => {
     const r = chooser(builtHall());
     r.steps();
-    r.pull('left');
+    r.pull(side);
     r.steps(REST);
-    expect(r.at('left')).toBe(Block.LEVER_DOWN);
-    expect(r.rig.said).not.toContain(BARS_LIFT.en);
-    expect(r.pull('right')).toBe('ok');
-    r.steps(3);
-    expect(r.ends()).toEqual([true, false, true]);
-    expect(r.rig.said.filter((line) => line === BARS_LIFT.en)).toHaveLength(1);
-    expect(r.at('left')).toBe(Block.WARDSTONE);
+    r.pull(other(side));
+    r.steps(REST);
+    expect(r.rig.said.filter((line) => line === says)).toHaveLength(1);
+    expect(r.rig.said).not.toContain(not);
   });
 });
 
 describe('two in a room (AC6a.3)', () => {
-  const room = () => barRoomOf(BOTH_LEVERS);
+  const room = () => barRoomOf(STORY_3_FULL);
   const ends = (rig: Rig, g: RigGuest): boolean[][] => [
     [END_OPEN, END_SEALED].map((f) => rig.host.local.flags.has(f)),
     [END_OPEN, END_SEALED].map((f) => g.client.flags.has(f)),

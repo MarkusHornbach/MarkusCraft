@@ -5,7 +5,9 @@ import { FIRE_NEAR_SAID_FLAG, FIRE_NEAR_USED_FLAG } from '../../flags';
 import type { Trigger } from '../../triggers';
 import { BOWL_FED } from '../voicesHalf1';
 import { TASK_2 } from './book';
+import { ROAD_ENDS } from './sealed';
 import type { Half2Values } from './values';
+import { END_SEALED } from './voicesEnd';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS, type RoadStop, STOP_NAMES } from './voicesRoad';
 
 /** The bowl's marker; `known` holds in a world older than the road. */
@@ -22,6 +24,7 @@ const BOWLS: Readonly<Record<RoadStop, Pick<FireStop, 'at' | 'known'>>> = {
 
 export const fireRoad = ({ road }: Half2Values): StoryFireRoad => ({
   when: road.opens,
+  ...ROAD_ENDS,
   stops: road.stops.map((id) => ({ id, name: STOP_NAMES[id], ...BOWLS[id] })),
 });
 
@@ -37,5 +40,11 @@ export const roadTriggers = ({ stores, road }: Half2Values): readonly Trigger[] 
     set: [HOME_STAGE_4],
     once: true,
   },
-  { id: 'road-opens', when: road.opens, once: true, say: ROAD_OPENS },
+  // Whoever fills the stores only after the left lever is told of no road: it has ended.
+  {
+    id: 'road-opens',
+    when: { all: [road.opens, { not: { flag: END_SEALED } }] },
+    once: true,
+    say: ROAD_OPENS,
+  },
 ];

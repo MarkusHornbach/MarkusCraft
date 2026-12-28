@@ -258,6 +258,7 @@
         "e2e/story3Hall.spec.ts",
         "e2e/story3DuskDoor.spec.ts",
         "e2e/story3Open.spec.ts",
+        "e2e/story3Sealed.spec.ts",
         "e2e/trial.spec.ts",
         "e2e/story.spec.ts",
         "e2e/story1.spec.ts",

@@ -1,24 +1,19 @@
 // Story 3, second half, B6a: the open valley: every sentence the storybook says of it, with what shows it true (AC6a.2), and its four dark places by night and by day (AC6a.4).
 import { beforeAll, describe, expect, it } from 'vitest';
-import { walkTo } from '../../../bot/walk';
 import type { CreatureWorld } from '../../../creatures/creaturePhysics';
 import { creatureWorldOf } from '../../../creatures/creaturePhysics';
 import { CHUNK_SIZE } from '../../../game/config';
 import { safeLight } from '../../../enemies/safeLight';
 import { Item } from '../../../items/items';
-import { duskDoorRig } from '../../../testing/duskDoorSite';
 import { BAR_FLAGS } from '../../../testing/endingSite';
 import { EVENING_FLAGS } from '../../../testing/homeGround';
 import { DAY, NIGHT, ground, simOf } from '../../../testing/homeNights';
-import { type BuiltHall, builtHall } from '../../../testing/hallSite';
 import { type Cell, landMarker, landWorld } from '../../../testing/landSite';
 import { mapContext } from '../../../testing/mapContext';
+import { type AfterLever, afterLever, cellsOf, pageOf } from '../../../testing/valleySite';
 import { Block, isSolid } from '../../../world/blocks';
 import type { World } from '../../../world/World';
-import { layoutOf } from '../../baseLayout';
 import { darkAreasOf } from '../../dark';
-import { evalCondition } from '../../conditions';
-import { SignIndex, type SignView, type StorySign } from '../../signs';
 import { STORY_3_FULL, fullStory } from './full';
 import { HOME_SLEPT } from '../night';
 import { STORY_3 } from '../story3';
@@ -28,12 +23,6 @@ import { HALF2, type OpenDark } from './values';
 import { CHOSEN, END_OPEN } from './voicesEnd';
 
 const OPEN = [...BAR_FLAGS, ...EVENING_FLAGS, HOME_SLEPT, END_OPEN, CHOSEN];
-const cellsOf = ({ from: a, to: b }: { from: Cell; to: Cell }): Cell[] => {
-  const out: Cell[] = [];
-  for (let y = a[1]; y <= b[1]; y++)
-    for (let z = a[2]; z <= b[2]; z++) for (let x = a[0]; x <= b[0]; x++) out.push([x, y, z]);
-  return out;
-};
 const awakeIn = (
   flags: readonly string[],
   story = STORY_3_FULL,
@@ -44,46 +33,13 @@ const awakeIn = (
 const PLACES: readonly OpenDark[] = ['brow', 'works', 'stones', 'tor'];
 
 describe('what the storybook says of the open valley (AC6a.2)', () => {
-  let s: BuiltHall;
-  let r: ReturnType<typeof duskDoorRig>;
+  let after: AfterLever;
   beforeAll(() => {
-    s = builtHall();
-    r = duskDoorRig({ built: s, flags: BAR_FLAGS });
-    r.goTo('bar-room.words');
-    r.steps();
-    const [x, y, z] = r.cell('bar-room.right-lever');
-    expect(r.rig.submit({ kind: 'pull', x, y, z })).toBe('ok');
-    r.steps(3);
+    after = afterLever('right');
   });
-  const blocks = (name: string): number[] =>
-    cellsOf(s.marker(name)).map((c) => s.world.getBlock(...c));
-  const walks = (from: Cell, to: Cell): boolean =>
-    walkTo(
-      { block: (x, y, z) => s.world.getBlock(x, y, z) },
-      { x: from[0], y: from[1], z: from[2] },
-      (x, y, z) => x === to[0] && y === to[1] && z === to[2],
-      { minX: 280, maxX: 345, minZ: -75, maxZ: -10, maxDrop: 3 },
-    ) !== null;
-  const beside = (name: string, dx: number, dz: number): Cell => {
-    const [x, y, z] = s.marker(name).from;
-    return [x + dx, y, z + dz];
-  };
-  const crownPage = (flags: readonly string[]) => {
-    const signs = new SignIndex(
-      STORY_3_FULL.signs ?? [],
-      layoutOf(STORY_3_FULL),
-      STORY_3_FULL.newest,
-    );
-    const holds = (rule: Parameters<typeof evalCondition>[0]): boolean =>
-      evalCondition(rule, mapContext({ flags: new Set(flags), gen: 5 }));
-    return { signs, holds };
-  };
-
-  const pageOf = (sign: StorySign): SignView => ({
-    id: sign.id,
-    title: sign.title ?? null,
-    lines: sign.texts[0].lines,
-  });
+  const blocks = (name: string): number[] => after.blocks(name);
+  const walks = (from: Cell, to: Cell): boolean => after.walks(from, to);
+  const beside = (name: string, dx: number, dz: number): Cell => after.beside(name, dx, dz);
 
   // [the sentence, what shows it]
   const table: readonly (readonly [string, () => void])[] = [
@@ -103,15 +59,15 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
         expect(all).toContain(Block.TUFT_BLOCK);
         expect(all.filter((b) => b === Block.CHEST)).toHaveLength(1);
         expect(all).not.toContain(Block.CAMPFIRE);
-        const [x, y, z] = r.cell('bar-room.pack');
-        const slots = (s.world.getState(x, y, z)?.slots ?? []).filter((v) => v !== null);
+        const [x, y, z] = after.r.cell('bar-room.pack');
+        const slots = (after.s.world.getState(x, y, z)?.slots ?? []).filter((v) => v !== null);
         expect(slots.map((v) => [v.item, v.count])).toEqual([
           [Block.EMBERGLASS, 8],
           [Item.SALVE_MOSS, 2],
           [Item.STONE_PICKAXE, 1],
         ]);
-        r.goTo('bar-room.pack', 0, 1);
-        expect(r.rig.submit({ kind: 'openChest', x, y, z })).toBe('ok');
+        after.r.goTo('bar-room.pack', 0, 1);
+        expect(after.r.rig.submit({ kind: 'openChest', x, y, z })).toBe('ok');
       },
     ],
     [
@@ -128,29 +84,24 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
         for (const part of ['cairn-foot', 'cairn-middle', 'cairn-top'])
           expect(new Set(blocks(`tor-crown.${part}`)), part).toEqual(new Set([Block.STONE_BRICKS]));
         expect(blocks('tor-crown.slate')).toEqual([Block.SLATE]);
-        const [x, y, z] = r.cell('tor-crown.cairn-top');
-        expect(((s.world.getLight(x, y + 1, z) ?? 0) >> 4) & 15).toBe(15);
-        expect(s.world.verifyLight()).toBe(0);
+        const [x, y, z] = after.r.cell('tor-crown.cairn-top');
+        expect(((after.s.world.getLight(x, y + 1, z) ?? 0) >> 4) & 15).toBe(15);
+        expect(after.s.world.verifyLight()).toBe(0);
       },
     ],
     [
       '14: "I carried her up … Outside I have no need of words." is the newest word on every slate from now on.',
       () => {
-        const { signs, holds } = crownPage(OPEN);
-        const court = pageOf(slate(signs, 'court.slate'));
-        const word = signs.withNewest(court, signs.newestIndex(slate(signs, 'court.slate'), holds));
-        expect(word.newest?.en.join(' ')).toBe(
+        const word = pageOf('court.slate', OPEN).newest;
+        expect(word?.en.join(' ')).toBe(
           'I carried her up, stone by stone, as I promised. She is in the light now. Thank you. I will not write again. Outside I have no need of words.',
         );
         // Its own slate says it once.
-        const own = slate(signs, 'tor-crown.slate');
-        const index = signs.newestIndex(own, holds);
-        expect(index).not.toBeNull();
-        expect(signs.withNewest(pageOf(own), index).newest).toBeUndefined();
+        const own = pageOf('tor-crown.slate', OPEN);
+        expect([own.lines, own.newest]).toEqual([word, undefined]);
         // Before the lever it is nowhere.
-        const before = crownPage(OPEN.filter((f) => f !== END_OPEN && f !== CHOSEN));
-        const old = before.signs.newestIndex(slate(before.signs, 'court.slate'), before.holds);
-        expect(before.signs.withNewest(court, old).newest).not.toEqual(word.newest);
+        const before = OPEN.filter((f) => f !== END_OPEN && f !== CHOSEN);
+        expect(pageOf('court.slate', before).newest).not.toEqual(word);
       },
     ],
     [
@@ -171,15 +122,19 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
         for (const id of ['post-a', 'post-b', 'post-c'])
           expect(blocksIn(`${id}.post`)).not.toContain(Block.KEEPERS_LAMP_LIT);
         expect(STORY_3_FULL.appearing?.filter((a) => String(a.at).startsWith('post-'))).toEqual([]);
-        expect(r.rig.session.fireRoad()?.state).toBe('open');
+        expect(after.r.rig.session.fireRoad()?.state).toBe('open');
       },
     ],
     [
       '8: The player’s house is the one place that was already safe.',
       () => {
         // The nights at Lowfire are the first half's own, unchanged: who has lit them needs nothing more.
-        const home = (story: Story) => story.dark?.filter((d) => d.id.startsWith('home-'));
+        const home = (story: Story) =>
+          darkAreasOf(story, mapContext({ flags: new Set(OPEN), gen: 5 })).filter((d) =>
+            d.area?.startsWith('home-'),
+          );
         expect(home(STORY_3_FULL)).toEqual(home(STORY_3));
+        expect(home(STORY_3)).toHaveLength(1);
         const lowfire = landMarker('shore.fire', STORY_3_FULL).from;
         for (const place of darkAreasOf(STORY_3_FULL).filter((d) => d.area?.startsWith('night-')))
           for (const box of place.ground) expect(inBox(box, ...lowfire)).toBe(false);
@@ -189,11 +144,11 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
       '8: The Hall can be walked to the end, the chamber stands open.',
       () => {
         // The door's own rule: `half2/duskDoor.test.ts`. Open, it is one way from the bowl to the pack.
-        const door = cellsOf(s.marker('hall-2.door'));
-        const was = door.map((c) => s.world.getBlock(...c));
-        for (const c of door) s.world.setBlock(...c, Block.AIR);
+        const door = cellsOf(after.s.marker('hall-2.door'));
+        const was = door.map((c) => after.s.world.getBlock(...c));
+        for (const c of door) after.s.world.setBlock(...c, Block.AIR);
         expect(walks(beside('fire-room.fire', 0, 2), beside('bar-room.pack', 0, 1))).toBe(true);
-        door.forEach((c, i) => s.world.setBlock(...c, was[i]));
+        door.forEach((c, i) => after.s.world.setBlock(...c, was[i]));
       },
     ],
   ];
@@ -205,9 +160,6 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
       land.generate(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE));
       return land.getBlock(x, y, z);
     });
-  }
-  function slate(signs: SignIndex, name: string) {
-    return signs.signAt(...landMarker(name, STORY_3_FULL).from) ?? expect.fail(name);
   }
 });
 

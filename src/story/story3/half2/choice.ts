@@ -4,53 +4,45 @@ import type { StoryAppearing } from '../../appearing';
 import type { StoryLever } from '../../levers';
 import type { Trigger } from '../../triggers';
 import type { HelpText } from '../../../text/text';
-import { BARS_LIFT, CHOSEN, END_OPEN, END_SEALED } from './voicesEnd';
+import { BARS_LIFT, CHAMBER_FILLS, CHOSEN, END_OPEN, END_SEALED } from './voicesEnd';
 
 export type Side = 'right' | 'left';
 /** What each lever sets. */
-const ENDS: Readonly<Record<Side, { readonly flag: string; readonly say?: HelpText }>> = {
+const ENDS: Readonly<Record<Side, { readonly flag: string; readonly say: HelpText }>> = {
   right: { flag: END_OPEN, say: BARS_LIFT },
-  left: { flag: END_SEALED },
+  left: { flag: END_SEALED, say: CHAMBER_FILLS },
 };
 const OTHER: Readonly<Record<Side, Side>> = { right: 'left', left: 'right' };
 export const leverOf = (side: Side): string => `bar-room.${side}-lever`;
 
-export interface Choice {
-  readonly levers: readonly StoryLever[];
-  readonly triggers: readonly Trigger[];
-  readonly appearing: readonly StoryAppearing[];
-}
+const SIDES: readonly Side[] = ['right', 'left'];
+
+export const CHOICE_LEVERS: readonly StoryLever[] = SIDES.map((side) => ({ at: leverOf(side) }));
 
 /**
- * The levers that move. A trigger asks that no other of them was first; each pull settles by itself, so
- * of two in one tick the host's order decides. The other lever's cell turns to stone.
+ * A trigger asks that the other lever was not first; each pull settles by itself, so of two in one tick
+ * the host's order decides.
  */
-export function choiceOf(sides: readonly Side[]): Choice {
+export const CHOICE_TRIGGERS: readonly Trigger[] = SIDES.map((side) => {
+  const { flag, say } = ENDS[side];
   return {
-    levers: sides.map((side) => ({ at: leverOf(side) })),
-    triggers: sides.map((side): Trigger => {
-      const { flag, say } = ENDS[side];
-      return {
-        id: `lever-${side}`,
-        when: {
-          all: [
-            { blockAt: leverOf(side), block: Block.LEVER_UP },
-            ...sides.filter((s) => s !== side).map((s) => ({ not: { flag: ENDS[s].flag } })),
-          ],
-        },
-        set: [flag, CHOSEN],
-        once: true,
-        ...(say ? { say } : {}),
-      };
-    }),
-    appearing: sides.map((side) => ({
-      id: `dead-${OTHER[side]}-lever`,
-      at: leverOf(OTHER[side]),
-      block: Block.WARDSTONE,
-      when: { flag: ENDS[side].flag },
-    })),
+    id: `lever-${side}`,
+    when: {
+      all: [
+        { blockAt: leverOf(side), block: Block.LEVER_UP },
+        { not: { flag: ENDS[OTHER[side]].flag } },
+      ],
+    },
+    set: [flag, CHOSEN],
+    once: true,
+    say,
   };
-}
+});
 
-/** The left one waits for what it changes (B6b). */
-export const SIDES: readonly Side[] = ['right'];
+/** The other lever's cell turns to stone. */
+export const CHOICE_APPEARING: readonly StoryAppearing[] = SIDES.map((side) => ({
+  id: `dead-${OTHER[side]}-lever`,
+  at: leverOf(OTHER[side]),
+  block: Block.WARDSTONE,
+  when: { flag: ENDS[side].flag },
+}));

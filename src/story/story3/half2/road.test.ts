@@ -19,7 +19,7 @@ import { CHAPTER_2, TASK_2 } from './book';
 import { GATE_OPEN } from './voicesTor';
 import { STORY_3_FULL, fullStory } from './full';
 import { HALF2 } from './values';
-import { END_EVENTS } from './voicesEnd';
+import { END_SEALED, END_EVENTS } from './voicesEnd';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS } from './voicesRoad';
 
 const [BX, BY, BZ] = landMarker('shore.fire').from;
@@ -110,6 +110,15 @@ describe('the stores open the road (AC3.1)', () => {
     expect(early.said).toEqual([ROAD_OPENS.en]);
   });
 
+  it('stores filled only after the left lever open no road, and nobody says so (B6b)', () => {
+    const late = rigOf({ flags: [...FLAGS, END_SEALED], items: [chest, raw(3), cooked(3)] });
+    expect(late.place(late.chests[0])).toBe('ok');
+    late.put(late.chests[0], 1, 3);
+    late.put(late.chests[0], 2, 3);
+    expect([late.has(HOME_STAGE_4), late.road()?.state]).toEqual([true, 'ended']);
+    expect(late.said).toEqual([]);
+  });
+
   it('another number, another list and another opening: task, hints and road follow', () => {
     const four = fullStory({ ...HALF2, stores: 4 });
     const task = four.book.tasks.find((t) => t.id === TASK_2.stores);
@@ -154,9 +163,12 @@ describe('the newest words of the road', () => {
     expect(says(all.filter((f) => f !== BOWL_FED))).toMatch(/still cold/);
     // The open gate is the latest event of all (B4).
     expect(says([...all, GATE_OPEN])).toMatch(/^My gate is open\..*Go home\. Sleep\./);
-    // Only the end goes before them (B6a).
-    expect(STORY_3_FULL.newest?.[0]).toBe(END_EVENTS[0]);
-    expect(STORY_3_FULL.newest?.slice(1, 1 + HALF1_REMINDERS.length)).toEqual(HALF1_REMINDERS);
+    // Only the two ends go before them (B6a, B6b).
+    const ends = END_EVENTS.length;
+    expect(STORY_3_FULL.newest?.slice(0, ends)).toEqual(END_EVENTS);
+    expect(STORY_3_FULL.newest?.slice(ends, ends + HALF1_REMINDERS.length)).toEqual(
+      HALF1_REMINDERS,
+    );
   });
 
   it('whoever carries an iron sword is felt', () => {

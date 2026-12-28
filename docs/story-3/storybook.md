@@ -1064,7 +1064,7 @@ Task **Decide**: "Two levers. Nobody will tell you which."
   That is the newest word on every slate from now on. Murklings now come at night to five places, not only to Lowfire: also to the Brow, the Works' gate,
   the Eight Stones and the foot of the Tor, wherever it is dark there. (A dark place is a box of at most 61 × 61 × 16; the whole road cannot be one.) The lamp posts stay dead. The fire road stays open.
 
-- **Left lever (seal).** Stone fills the chamber; the window goes black. The same stair grows up to the
+- **Left lever (seal).** Stone fills the chamber; the window goes black. (_as built:_ the three lamps nearest to the window go out with it. A lamp under a torch's cup, in the Lamp Walk and the Undercroft, stays dark: the player's own torch burns there.) The same stair grows up to the
   Tor's crown. Every lamp post of the Tor road burns, and the player walks home along them; the lamps
   of the Works and the two posts at Lowfire burn too. No Murkling is left anywhere: the nights at Lowfire are
   quiet again, and the Undercroft, the gallery and the Hall are empty and can be walked; in the last stretch before the Dusk Door two old lamps burn.
