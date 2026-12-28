@@ -1,4 +1,4 @@
-// Story 3, second half, B5b AC5b.7: the Dusk Door on screen: its answer, the lever and the slide, the torch out of the last cup, the open door; then the Bar Room with its signs and two levers that stay.
+// Story 3, second half, B5b AC5b.7: the Dusk Door on screen: its answer, the lever and the slide, the torch out of the last cup, the open door; then the Bar Room with its signs and the left lever that stays.
 import type { Page } from '@playwright/test';
 import { layoutOf } from '../src/story/baseLayout';
 import { DUSK_DOOR, DUSK_PASSED, DUSK_SLIDE, EYE_SHUT } from '../src/story/story3/half2/duskDoor';
@@ -93,7 +93,7 @@ for (const lang of ['en', 'de'] as const)
     expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
   });
 
-test('B5b AC5b.7: the Bar Room: its stone and both signs, and two levers that stay', async ({
+test('B5b AC5b.7: the Bar Room: its stone and both signs, and the left lever that stays', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -113,10 +113,9 @@ test('B5b AC5b.7: the Bar Room: its stone and both signs, and two levers that st
     await page.locator('.sign-close').click();
     await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
   }
-  for (const name of ['bar-room.left-lever', 'bar-room.right-lever']) {
-    const cell = marker(name);
-    await stand(page, [cell[0] - 2, 46, cell[2]]);
-    await use(page, cell);
-    expect(await getBlock(page, ...cell)).toBe(Block.LEVER_DOWN);
-  }
+  // The left one waits for B6b; the right one: `story3Open.spec.ts`.
+  const cell = marker('bar-room.left-lever');
+  await stand(page, [cell[0] - 2, 46, cell[2]]);
+  await use(page, cell);
+  expect(await getBlock(page, ...cell)).toBe(Block.LEVER_DOWN);
 });

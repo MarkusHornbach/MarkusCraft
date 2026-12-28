@@ -751,14 +751,19 @@ export function checkStory(story: Story): StoryCheck {
   }
 
   /**
-   * Story 3 H5: a lever block in each cell after stamping, once each and no appearing cell; one
-   * that springs back is down and has a marker's name for `pulled`.
+   * Story 3 H5: a lever block in each cell after stamping, once each; one that springs back is down,
+   * has a marker's name for `pulled` and is no appearing cell. In place of one that stays a solid
+   * block may appear (B6a): it can be pulled no more.
    */
   function checkLevers(s: Story, l: StoryLayout): void {
     const levers = s.levers ?? [];
     if (levers.length > STORY_LEVERS_MAX) errors.push(`more than ${STORY_LEVERS_MAX} levers`);
-    const shown = (s.appearing ?? []).flatMap((a) => appearingCells(a, l) ?? []);
-    const seen = new Set(shown.map((c) => c.join(',')));
+    const shown = new Map(
+      (s.appearing ?? []).flatMap((a) =>
+        (appearingCells(a, l) ?? []).map((c) => [c.join(','), a.block] as const),
+      ),
+    );
+    const seen = new Set<string>();
     for (const lever of levers) {
       const where = `lever "${String(lever.at)}"`;
       const cell = refCell(lever.at, l);
@@ -768,7 +773,10 @@ export function checkStory(story: Story): StoryCheck {
       }
       const block = overlayBlockAt(l, cell[0], cell[1], cell[2]);
       if (block === null || !isLever(block)) errors.push(`${where}: no lever after stamping`);
-      if (seen.has(cell.join(','))) errors.push(`${where}: its cell is taken`);
+      const over = shown.get(cell.join(','));
+      const gives = !lever.springs && over !== undefined && isSolid(over) && !isLever(over);
+      if (seen.has(cell.join(',')) || (over !== undefined && !gives))
+        errors.push(`${where}: its cell is taken`);
       seen.add(cell.join(','));
       if (!lever.springs) continue;
       if (typeof lever.at !== 'string') errors.push(`${where}: springs needs a marker`);

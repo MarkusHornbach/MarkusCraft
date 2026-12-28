@@ -155,6 +155,9 @@ describe.each(Object.entries({ 'as the values say': HALF2, ...OTHER_HALLS }))(
         'bar-room.outside',
         'bar-room.chamber',
         'bar-room.way-in',
+        // The way to the crown (B6a).
+        'crown-way.lane',
+        'crown-foot.mouth',
       ].map(s.marker);
       const under = (x: number, z: number): boolean =>
         above.some((box) => inBox(box, x, box.from[1], z));
@@ -166,7 +169,7 @@ describe.each(Object.entries({ 'as the values say': HALF2, ...OTHER_HALLS }))(
             // The shaft before the Dusk Door goes up to the slope (B5b).
             if (inBox(s.marker(DUSK_SLIDE), x, y + 1, z)) continue;
             while (!solid(s, [x, y + 1, z])) y++;
-            // Under the Bar Room (B5b) its own floor lies over the roof.
+            // Under the Bar Room (B5b) and the crown's lane (B6a) their own floor lies over the roof.
             const least = under(x, z) ? 3 : 5;
             for (let up = 1; up <= least; up++)
               expect(solid(s, [x, y + up, z]), `${name} ${x},${y + up},${z}`).toBe(true);

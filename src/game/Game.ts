@@ -3917,8 +3917,11 @@ export class Game {
 
   // --- guide panel (Guide 1a) -----------------------------------------------------------
 
+  /** The heading of the ending's page: in the language of the page under it, not of the menus. */
   private storyName(): Shown {
-    return this.story ? t(this.story.name) : raw(this.meta?.name ?? '');
+    if (!this.story) return raw(this.meta?.name ?? '');
+    const { en, de } = this.story.name;
+    return tHelp({ en, de });
   }
 
   /** Whether the player is out of a fight: no damage lately, no hostile creature on them. */

@@ -243,6 +243,7 @@ variant that holds. It is one list for the whole story, so what the voice last h
 the nearest slate. A new variant belongs above the older ones, and the last one has no condition. The panel
 shows a button "Turn the page"; using the same slate again within `SLATE_TURN_MS` of closing it opens its other
 page. Stones and boards never have one. Same limits as a sign's text; `checkStory` refuses a last one with a condition. Example: `TRIAL_NEWEST` (scenario `slate-pages`).
+A slate that shall show the newest word as its own text takes the same `lines` object: then it has one page (Story 3 B6a). A slate that comes later stands in the template and is hidden by an appearing `Block.AIR` until then.
 
 ## A start further on (Trial 1f)
 
@@ -300,6 +301,7 @@ All of it is in `KIT_TOOLS` (`kit-tools`, scenario `story-tools`); how it works:
 
 - **Levers:** put `Block.LEVER_DOWN` into a template, a marker on it, and an entry into `levers: [{ at: 'vault.a' }, { at: 'vault.asking', springs: true }]`. Read one that stays with
   `{ blockAt: 'vault.a', block: Block.LEVER_UP }`, the asking one with `{ pulled: 'vault.asking' }`. A right answer sets a flag (`once`); a wrong one is a trigger with only a `say`, heard at every pull.
+  In place of a lever that stays a solid block may appear (Story 3 B6a): then it can be pulled no more. While the entry is off the lever stays as the players left it.
 - **Keepsakes** cannot be thrown away. The Tor key is `Item.TOR_KEY`.
 - **Lamps:** `handLamps: true`, and `open: [{ at, blocks: [Block.KEEPERS_LAMP_LIT] }]` where a lamp of the template may be taken.
 - **Map:** `mapLayers: { iron: { flag: 'key.found' } }` for when a layer appears; `outlinesSeen: true` for outlines only of what somebody came near; `secret: true` on an area that shall never show;

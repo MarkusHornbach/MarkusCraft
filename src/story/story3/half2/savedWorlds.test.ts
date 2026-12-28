@@ -3,9 +3,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { countItems } from '../../../items/inventory';
 import { Item } from '../../../items/items';
 import { RECIPES } from '../../../items/recipes';
+import { guideAfter } from '../../../progress/guide';
 import { openChapter, recipeUnlocked } from '../../../progress/progress';
 import { encodeMeta } from '../../../save/saveFormat';
 import { FULL_AS_NEXT } from '../../../testing/fullAsNext';
+import { BAR_FLAGS } from '../../../testing/endingSite';
 import type { Cell } from '../../../testing/landSite';
 import type { OldWorldId, StoredWorld } from '../../../testing/oldWorlds';
 import { decoded, openOld, tableOf } from '../../../testing/openOld';
@@ -22,6 +24,7 @@ import { rehearse, storyTables } from '../../story';
 import { STORY_3 } from '../story3';
 import { CHAPTER_2, TASK_2 } from './book';
 import { DELVE_FLOOR } from './delve';
+import { END_OPEN } from './voicesEnd';
 import { HALF2 } from './values';
 
 const OLD = { finished, chapter4, midnight, room } as unknown as Record<OldWorldId, StoredWorld>;
@@ -29,13 +32,17 @@ const tables = storyTables(FULL_AS_NEXT);
 const at = (name: string): Cell =>
   layoutOf(FULL_AS_NEXT).markers.get(name)?.from ?? expect.fail(`no marker ${name}`);
 
-/** As `tableOf` writes a block: the grille over the Tor Gate's keyhole. */
-const [GX, GY, GZ] = at('court.lock');
-const GRILLE = ((): string => {
-  const chunk = [Math.floor(GX / CHUNK_SIZE), Math.floor(GZ / CHUNK_SIZE)] as const;
-  const [x, z] = [GX - chunk[0] * CHUNK_SIZE, GZ - chunk[1] * CHUNK_SIZE];
-  return `${String(chunk)}:${blockIndex(x, GY, z)}=${Block.IRON_BLOCK}`;
-})();
+/** As `tableOf` writes a block. */
+function written([wx, y, wz]: Cell, block: number): string {
+  const chunk = [Math.floor(wx / CHUNK_SIZE), Math.floor(wz / CHUNK_SIZE)] as const;
+  const [x, z] = [wx - chunk[0] * CHUNK_SIZE, wz - chunk[1] * CHUNK_SIZE];
+  return `${String(chunk)}:${blockIndex(x, y, z)}=${block}`;
+}
+/** The grille over the Tor Gate's keyhole, and no slate on the crown yet (B6a). */
+const NEW_BLOCKS = [
+  written(at('court.lock'), Block.IRON_BLOCK),
+  written(at('tor-crown.slate'), Block.AIR),
+];
 
 // Every world of this file is one of the build that brings the second half.
 beforeAll(() => rehearse(FULL_AS_NEXT));
@@ -75,8 +82,8 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
       const opened = openOld(OLD[id], FULL_AS_NEXT);
       const after = tableOf(opened.save(), FULL_AS_NEXT);
       const flags = after.flags?.filter((f) => before.flags?.includes(f) || !f.startsWith('seen.'));
-      // New is only the grille, which the full story sets over its own keyhole.
-      const blocks = after.blocks.filter((b) => b !== GRILLE);
+      // New is only what the full story sets over its own blocks.
+      const blocks = after.blocks.filter((b) => !NEW_BLOCKS.includes(b));
       expect({ ...after, flags, blocks }).toEqual(before);
       expect(opened.world.verifyLight()).toBe(0);
     },
@@ -110,7 +117,7 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
       expect(new Set(open(id)), id).toEqual(new Set([true]));
   });
 
-  it('the sword finishes chapter 8, and no ending is told yet', () => {
+  it('the sword finishes chapter 8, and the first half’s ending is not told', () => {
     const slots = [
       { item: Item.IRON_INGOT, count: 2 },
       { item: Item.HEARTWOOD, count: 2 },
@@ -127,7 +134,7 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     expect(countItems(session.record.slots, Item.IRON_SWORD)).toBe(1);
     expect(session.progress.done).toContain(TASK_2.sword);
     expect(openChapter(session.progress, tables)?.id).toBe(CHAPTER_2.before);
-    expect(tables.ending).toBeUndefined();
+    expect(tables.ending).not.toEqual(storyTables(STORY_3).ending);
   });
 
   /** The first half's end, then the sword forged and six pieces of food put into a chest at home. */
@@ -201,6 +208,49 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     },
   );
 
+  it('the last choice, saved and loaded: the same valley, the ending told once (AC6a.3)', () => {
+    const { meta } = decoded(OLD.finished);
+    const [x, y, z] = at('bar-room.right-lever');
+    const done = tables.tasks.map((t) => t.id).filter((id) => id !== TASK_2.decide);
+    const opened = openOld(
+      {
+        ...OLD.finished,
+        meta: encodeMeta({
+          ...meta,
+          flags: [...new Set([...(meta.flags ?? []), ...BAR_FLAGS])].sort(),
+          progress: { ...meta.progress, done },
+          pose: poseAt([x - 2, y - 1, z]),
+        }),
+      },
+      FULL_AS_NEXT,
+    );
+    opened.block(x, y, z);
+    opened.session.submit({ kind: 'pull', x, y, z });
+    opened.step();
+    expect(opened.results).toEqual(['ok']);
+    expect(opened.session.progress.done).toContain(TASK_2.decide);
+    expect(guideAfter(opened.outcomes, opened.session.progress, tables)).toEqual({
+      kind: 'ending',
+    });
+    const again = openOld(opened.save(), FULL_AS_NEXT);
+    again.step();
+    expect([again.page, again.outcomes, again.notices]).toEqual([null, [], []]);
+    expect(again.session.flags.has(END_OPEN)).toBe(true);
+    const cells = [
+      'bar-room.right-lever',
+      'bar-room.left-lever',
+      'bar-room.bars',
+      'bar-room.last-door',
+    ]
+      .concat(['bar-room.crown-door', 'crown-stair.door', 'tor-crown.cairn-top', 'tor-crown.slate'])
+      .map((name) => again.block(...at(name)));
+    expect(cells).toEqual([
+      ...[Block.LEVER_UP, Block.WARDSTONE, Block.AIR, Block.AIR],
+      ...[Block.AIR, Block.AIR, Block.STONE_BRICKS, Block.SLATE],
+    ]);
+    expect(again.world.verifyLight()).toBe(0);
+  });
+
   const [mx, , mz] = at('shaft.foot');
   const GONE: readonly (readonly [string, Cell, string])[] = [
     ['on the stones over the shaft', [mx, 56, mz], 'delve.firm'],
@@ -212,6 +262,9 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     ['in the way into the court', [262, 57, -31], 'court.firm'],
     ['where the stone at the last lamp post stands now', at('court-stone.all'), 'court-stone.firm'],
     ['in the camp on the Tor', at('tor-top.words'), 'tor-top.firm'],
+    ['where the stair comes out of the Tor now', at('crown-stair.landing'), 'tor-top.firm'],
+    ['on the peak over the stair', [325, 98, -45], 'tor-top.firm'],
+    ['where the cairn will stand', at('tor-crown.cairn-top'), 'tor-top.firm'],
   ];
   it.each(GONE)('saved %s: everybody stands on firm ground, unhurt', (_name, cell, firm) => {
     const opened = openOld(allAt(OLD.room, cell), FULL_AS_NEXT);

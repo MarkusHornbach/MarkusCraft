@@ -3,6 +3,7 @@ import { campBeatenFlag, MIDNIGHT_DONE_FLAG } from '../story/flags';
 import { KEY_FOUND } from '../story/story3/eightStones';
 import { GATE_COURT } from '../story/story3/half2/court';
 import { HALL_IN } from '../story/story3/half2/hall';
+import { END_OPEN } from '../story/story3/half2/voicesEnd';
 import { HOME_HAUNTED, HOME_SLEPT } from '../story/story3/night';
 import { BOWL_FED } from '../story/story3/voicesHalf1';
 import { CLEFT_CROSSED, YARD_OPEN } from '../story/story3/works';
@@ -20,6 +21,10 @@ export const STORY3_STAGES: readonly Stage[] = [
   { name: 'the first half of the Hall', sets: [HALL_IN[1]] },
   { name: 'one in each half', sets: [HALL_IN[2]] },
   { name: 'the second half', sets: [], clears: [HALL_IN[1]] },
+  { name: 'the open valley', sets: [END_OPEN], clears: [HALL_IN[2]] },
+  { name: 'open, the first half of the Hall', sets: [HALL_IN[1]] },
+  { name: 'open, one in each half', sets: [HALL_IN[2]] },
+  { name: 'open, the second half', sets: [], clears: [HALL_IN[1]] },
 ];
 
 /** Nobody has to beat these camps: they are counted as standing all the time. */

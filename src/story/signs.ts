@@ -100,10 +100,13 @@ export class SignIndex {
     return index < 0 ? null : index;
   }
 
-  /** A sign's view with the newest word of that index as its second page; null: as it is. */
+  /**
+   * A sign's view with the newest word of that index as its second page; null: as it is. A slate whose own
+   * text is that word (the same lines, not a copy) has one page.
+   */
   withNewest(view: SignView, index: number | null): SignView {
     const word = index === null ? undefined : this.newest[index];
-    return word ? { ...view, newest: word.lines } : view;
+    return word && word.lines !== view.lines ? { ...view, newest: word.lines } : view;
   }
 }
 

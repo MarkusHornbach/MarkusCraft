@@ -34,7 +34,9 @@ const WAY = [
   ...['north', 'passage', 'stair', 'landing', 'doorway'].map((n) => `bar-way.${n}`),
 ];
 const ROOMS = [...WAY, 'bar-room.way-in', 'bar-room.room', 'bar-room.outside'];
-const CLOSED = [...ROOMS, 'bar-room.chamber', 'dusk-shaft.inside'];
+/** Behind the choice (B6a). */
+const CROWN = ['crown-way.lane', 'crown-foot.mouth', 'crown-foot.shaft', 'crown-stair.shaft'];
+const CLOSED = [...ROOMS, 'bar-room.chamber', 'dusk-shaft.inside', ...CROWN];
 
 describe('no way in from the land above (AC5b.3)', () => {
   const [kept] = RESERVED['under-tor'];
@@ -106,7 +108,13 @@ describe('no way in from the land above (AC5b.3)', () => {
 
   it('nothing of it breaks, and nothing stands on the pane or in the rooms', () => {
     const { rig } = duskDoorRig({ built: s });
-    for (const name of [...CLOSED, 'hall-2.door', 'dusk-shaft.top', 'bar-room.window'])
+    for (const name of [
+      ...CLOSED,
+      'hall-2.door',
+      'dusk-shaft.top',
+      'bar-room.window',
+      'crown-stair.door',
+    ])
       for (const c of cellsIn(s.marker(name))) expect(rig.session.protectedAt(...c)).toBe(true);
     const [x, y, z] = from('dusk-shaft.top');
     Object.assign(rig.pose, { x: x + 0.5, y: y + 1, z: z + 2.5 });
@@ -201,17 +209,6 @@ describe('the room before the choice', () => {
     const end: Cell = [chamber.from[0] + 1, chamber.from[1], chamber.from[2]];
     expect(solid(end)).toBe(false);
     expect(sees(end)).toBe(false);
-  });
-
-  it('the two levers do not move yet', () => {
-    const r = duskDoorRig({ built: s });
-    for (const side of ['left', 'right']) {
-      const [x, y, z] = from(`bar-room.${side}-lever`);
-      Object.assign(r.rig.pose, { x: x - 1.5, y: y - 1, z: z + 0.5 });
-      r.rig.submit({ kind: 'pull', x, y, z });
-      r.steps(5);
-      expect(world.getBlock(x, y, z)).toBe(Block.LEVER_DOWN);
-    }
   });
 
   it('the bowl binds: one wakes there; it is no stop of the road', () => {

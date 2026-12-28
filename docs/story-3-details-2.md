@@ -172,10 +172,31 @@ know its light. Never more than 16 awake.
 
 - **The bowl** is a place to wake, no stop of the fire road. Nothing hostile reaches the room.
 - **The chamber** behind the window is dark, but not black: the keepers' lamps over the window show pack, bed and cold fire. Marker `bar-room.chamber` is one box round it all (231 cells), so one `appearing` entry can fill it.
-- **The levers** (`bar-room.left-lever`, `-right-lever`) have no entry in the story yet: a pull changes nothing and says nothing.
-- **Free for the crown's stair:** the room's south wall (z −51) from x 315 to 318.
+- **The levers** (`bar-room.left-lever`, `-right-lever`): "The last choice" below. The way to the crown leaves by the south wall (z −51, x 317 and 318).
 
 **Players and measuring:** `QuietHallWalker.toBarRoom('day' | 'night')`, `playHallPair(seed, rows, 'day')`; the bot takes the light away by itself (`StoryBot.darken`: only levers within 24 blocks of the place, and it sets no torch on the way it wants dark). `duskDoorRig` (`src/testing/duskDoorSite.ts`) plays the door alone in the built Hall; `src/net/duskDoorNet.test.ts` in a room.
 `scripts/hallRun.ts --real hall` prints the stretch in the column "door". Lab scenarios `story-3-dusk` (at the last cup, by day), `story-3-bar`.
 
 **A game for somebody who sees only the screen:** `scripts/playerEyes.mjs serve … lab=story-3-hall lang=de until=bar.seen`. Take a start with food at the fire and the bowl used: from the plain scenario a first death wakes at Lowfire without food, and the calls go into walking.
+
+## The right lever, the open valley (B6a)
+
+**The last choice** (`half2/choice.ts`): `choiceOf(sides)` makes the levers, their triggers and the stone that takes the other one's place. `SIDES` says which levers move: only `right` until B6b adds `left`; `fullStory(values, first, ['right', 'left'])` is the story with both, and the tests of the choice play it (`BOTH_LEVERS` in `src/testing/hallSite.ts`).
+
+- `end.open` or `end.sealed`, and with either `end.chosen` (the task's flag, and the stair's). A trigger may only read a flag that something sets, so the right one asks for `not end.sealed` as soon as `left` is in the list.
+- Each pull settles by itself. Of two in one tick the host's order decides, and the second finds stone.
+- A lever that is pushed back changes nothing: the flags stay.
+
+**The crown's stair** (`half2/crown.ts`): `crown-way` (from the Bar Room's wall three steps up to the shaft), `crown-foot` (y 49 to 60; its floor is the rock itself, because `hall-1` reaches to y 48 under it), `crown-stair` (y 61 to 99), `tor-crown` (the level ground before the door, feet at 94). Two lanes wide round a core of two by two, twelve steps a round, so there are eleven blocks over one's head.
+
+- **Two stones,** one at each end (`bar-room.crown-door`, `crown-stair.door`), go with `end.chosen`: the crown can be climbed from outside, and nobody may come down that way before.
+- Worlds of the first half: who is saved where the stair's head or the level ground stands now wakes at `tor-top.firm` (`opening.ts`, area `came-crown`).
+- The stair is not in `bar-area`, so the map does not give it away.
+
+**The open valley** (`half2/open.ts`): bars and last door go, the pack is a story chest, the cairn appears in three parts, the slate on the crown is hidden by an entry that is on until `end.open`. **What appears waits for a player** as everywhere: the crown can be reached from outside. The cairn is one cell deep, so that nobody is ever shut in: a guest who left the room there comes back inside the stones and walks out sideways.
+
+- **`HALF2.darkAfterOpen`** (`brow`, `works`, `stones`, `tor`; any of them or none): boxes and counts are `PLACES`. Lowfire's own night is not in the list and stays.
+- **Counts:** 3, 4, 6, 4. Near the Works' gate Undercroft (6) and window (3) are awake too, which makes 16 with the Brow: one more anywhere there is too many. `stones` and `tor` sleep while somebody is in the Hall, whose rows need the whole cap.
+- The end's word (`END_EVENTS`) stands before every other newest word, also before what was left undone.
+
+**Players and measuring:** `playOpen(seed)`, `playOpenPair(seed)` (`src/testing/openRun.ts`); `barRoomOf(story)` (`src/testing/endingSite.ts`) is a room before the levers. The storybook's sentences with what shows each: `half2/open.test.ts`. The step of the ending: `half2/open.perf.test.ts`. Scenarios `story-3-levers-end`, `story-3-open`; the pictures: `scripts/trialViews.mjs`.

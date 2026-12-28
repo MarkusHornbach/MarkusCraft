@@ -2,6 +2,7 @@
 import type { StoryArea, StoryPlacement } from '../../layout';
 import type { Trigger } from '../../triggers';
 import type { WorkCell } from '../plan';
+import { CROWN_WAY_X } from './crown';
 import { STRETCH_X, WAY_NORTH } from './duskDoor';
 import { FEET, FLOOR, type Floor, HallPlan, floor } from './hallPlan';
 import { BAR_SEEN } from './voicesDoor';
@@ -100,7 +101,6 @@ function barRoom(): StoryPlacement {
   k.box([GLASS_X, BAR, GLASS_Z - 1], [GLASS_X, BAR, GLASS_Z + 1], 'S');
   const words: WorkCell = [GLASS_X - 1, BAR, GLASS_Z];
   k.set(words, 'I').mark('words', words);
-  // They do not move before the choice is built (B6a): no entry of the story, so nothing to pull.
   const lever = (name: string, side: -1 | 1, sign: string): void => {
     const at: WorkCell = [GLASS_X, BAR + 1, GLASS_Z + 3 * side];
     const beside: WorkCell = [GLASS_X, BAR + 1, GLASS_Z + 4 * side];
@@ -116,6 +116,11 @@ function barRoom(): StoryPlacement {
   for (const x of [x0 - 1, x1 + 1]) k.box([x, BAR, z - 1], [x, BAR + 2, z - 1], 'W');
   for (const y of [BAR, BAR + 2]) k.box([x0, y, z - 1], [x1, y, z - 1], 'i');
   k.mark('bars', [x0, BAR, z - 1], [x1, BAR + 2, z - 1]);
+  // The way out to the crown, behind one stone until the choice is made.
+  const [w0, w1] = CROWN_WAY_X;
+  k.box([w0 - 1, BAR, ROOM.to[1] + 1], [w1 + 1, BAR + 3, ROOM.to[1] + 1], 'W');
+  k.box([w0, BAR, ROOM.to[1] + 1], [w1, BAR + 2, ROOM.to[1] + 1], 'w');
+  k.mark('crown-door', [w0, BAR, ROOM.to[1] + 1], [w1, BAR + 2, ROOM.to[1] + 1]);
   // What Merrin left: a pack, a bed of tuft, a ring of stones round cold ashes.
   const pack: WorkCell = [GLASS_X + 3, BAR, CHAMBER.from[1] + 1];
   k.set(pack, 'C').mark('pack', pack);
@@ -130,7 +135,7 @@ function barRoom(): StoryPlacement {
     [ROOM.from[0] + 2, BAR + 2, WAY_NORTH],
     [ROOM.to[0] - 2, BAR + 2, WAY_NORTH],
     [ROOM.from[0] + 3, BAR + 2, south],
-    [ROOM.to[0] - 3, BAR + 2, south],
+    [ROOM.to[0] - 5, BAR + 2, south],
     [OUTSIDE.to[0] - 2, BAR + 1, south],
   ] as const)
     k.set(lamp, 'g');

@@ -139,6 +139,22 @@ describe('checkStory: levers (H5)', () => {
     );
   });
 
+  it('Story 3 B6a: a solid block may take the place of a lever that stays, nothing else and of no other', () => {
+    const entry = (at: string, block: number) => ({
+      appearing: [
+        ...(KIT_TOOLS.appearing ?? []),
+        { id: 'over', at, block, when: { flag: 'door.open' } },
+      ],
+    });
+    expect(errors(entry('yard.lever', Block.WARDSTONE))).toBe('');
+    for (const [at, block] of [
+      ['yard.lever', Block.AIR],
+      ['yard.lever', LEVER_UP],
+      ['yard.asking', Block.WARDSTONE],
+    ] as const)
+      expect(errors(entry(at, block)), at).toContain(`lever "${at}": its cell is taken`);
+  });
+
   it('lets only triggers see a pull, and only a pull be answered in words alone', () => {
     const pulled = { pulled: 'yard.asking' };
     expect(errors({ triggers: speaking(pulled) })).toBe('');

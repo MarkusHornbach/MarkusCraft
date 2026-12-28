@@ -137,6 +137,10 @@ const FOR_THE_TOR: readonly ItemStack[] = [
 
 /** Behind the open gate, the bowl in the fire room used. */
 const UNDER_THE_TOR = [...AT_THE_TOR, 'camp.gate-court.beaten', 'tor-gate.open', 'road.tor'];
+const IN_THE_BAR_ROOM = [
+  ...UNDER_THE_TOR,
+  ...['hall.side-stair', 'hall.crossed', 'dusk.passed', 'bar.seen'],
+];
 const FOR_THE_HALL = FOR_THE_TOR.filter((s) => s.item !== Item.TOR_KEY);
 
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
@@ -1318,14 +1322,42 @@ export const SCENARIOS: readonly Scenario[] = [
     id: 'story-3-bar',
     name: 'Two levers',
     line: 'Read the stone and both signs, look through the window',
-    // … in the Bar Room beside its bowl; the levers do not move before B6a.
+    // … in the Bar Room beside its bowl.
     story: 'story-3-full',
     anchor: { marker: 'bar-room.fire' },
     stand: { x: 2, y: 0, z: 0 },
     look: { x: 8, y: 1, z: 0 },
-    book: { openChapter: 1010 },
-    flags: [...UNDER_THE_TOR, 'hall.side-stair', 'hall.crossed', 'dusk.passed', 'bar.seen'],
+    book: { openChapter: 1011 },
+    flags: IN_THE_BAR_ROOM,
     time: 0.1,
+    inventory: FOR_THE_HALL,
+  },
+  {
+    id: 'story-3-levers-end',
+    name: 'The last choice',
+    line: 'Pull the right lever, then go through the last door, and up',
+    // Story 3, second half, B6a: before the levers, everything of the book done but the choice.
+    story: 'story-3-full',
+    anchor: { marker: 'bar-room.words' },
+    stand: { x: -1, y: 0, z: 2 },
+    look: { x: 1, y: 1, z: 3 },
+    book: { openChapter: 1011 },
+    flags: IN_THE_BAR_ROOM,
+    time: 0.1,
+    inventory: FOR_THE_HALL,
+  },
+  {
+    id: 'story-3-open',
+    name: 'The open valley',
+    line: 'Read the slate beside the cairn, then wait for the night',
+    // … after the right lever, before the stair's door on the crown: the book's last page comes first.
+    story: 'story-3-full',
+    anchor: { marker: 'tor-crown.before-door' },
+    stand: { x: 0, y: 0, z: 0 },
+    look: { x: 4, y: 1, z: 1 },
+    book: { openChapter: 1011 },
+    flags: [...IN_THE_BAR_ROOM, 'end.open', 'end.chosen'],
+    time: 0.2,
     inventory: FOR_THE_HALL,
   },
   {
