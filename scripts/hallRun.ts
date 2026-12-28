@@ -1,9 +1,10 @@
 // Dev tool (Story 3 A6): what each pair of rows of a plain hall costs which player; prints the tables.
-// Run: npx vite-node scripts/hallRun.ts [--runs 40] [--seed 1346] [--jobs 4] [--only hall,gallery,crossing,pair] [--json file]
+// Run: npx vite-node scripts/hallRun.ts [--runs 40] [--seed 1346] [--jobs 4] [--only hall,gallery,crossing,pair] [--real gallery] [--json file]
+// `--real`: the place as it is built in `story-3-full`, instead of all the plain ones (B2 on).
 import { type ChildProcess, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { type Line, UNITS, formatLines, playUnit } from '../src/testing/hallTables';
+import { type Line, REAL_UNITS, UNITS, formatLines, playUnit } from '../src/testing/hallTables';
 
 function arg(name: string): string | null {
   const i = process.argv.indexOf(name);
@@ -15,7 +16,11 @@ const seed = Number(arg('--seed') ?? 1346);
 const jobs = Math.max(1, Number(arg('--jobs') ?? Math.min(4, availableParallelism())));
 const only = arg('--only')?.split(',');
 const part = arg('--part');
-const units = UNITS.filter((u) => only?.includes(u.kind) ?? true);
+const real = arg('--real')?.split(',');
+const units = real
+  ? REAL_UNITS.filter((u) => real.includes(u.kind))
+  : UNITS.filter((u) => only?.includes(u.kind) ?? true);
+if (units.length === 0) throw new Error('nothing to play');
 
 const children: ChildProcess[] = [];
 
@@ -54,7 +59,7 @@ if (part !== null) {
   const parts = await Promise.all(Array.from({ length: jobs }, (_, k) => spawnPart(k)));
   const file = arg('--json');
   if (file) writeFileSync(file, JSON.stringify(parts.flat()));
-  console.log(`# Plain hall: seed ${seed}, ${runs} runs a line\n`);
+  console.log(`# ${real ? 'As built' : 'Plain hall'}: seed ${seed}, ${runs} runs a line\n`);
   console.log(formatLines(parts.flat()));
   const minutes = (performance.now() - began) / 60_000;
   console.error(`${minutes.toFixed(1)} minutes with ${jobs} processes`);

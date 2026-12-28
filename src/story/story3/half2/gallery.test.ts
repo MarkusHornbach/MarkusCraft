@@ -7,6 +7,7 @@ import { darkSim } from '../../../combat/darkRun';
 import { safeLight } from '../../../enemies/safeLight';
 import { FALL_FREE_BLOCKS } from '../../../game/config';
 import { walkTo } from '../../../bot/walk';
+import { SCENARIOS } from '../../../scenarios/registry';
 import { type DelveSite, delveSite } from '../../../testing/delveSite';
 import { type Cell, shoreRig } from '../../../testing/landSite';
 import { BLOCK_SOLID, Block } from '../../../world/blocks';
@@ -261,4 +262,13 @@ describe('the map', () => {
     expect(area?.protect && evalCondition(area.protect, mapContext({}))).toBe(true);
     expect(site.story.areas.find((a) => a.id === ORE_HALL_AREA)?.protect).toBeUndefined();
   });
+});
+
+it('the lab’s torches of `story-3-ore` stand in the cups', () => {
+  const scenario = SCENARIOS.find((s) => s.id === 'story-3-ore');
+  const [ox, oy, oz] = site.marker('gallery.cup-2').from;
+  const torches = (scenario?.blocks ?? []).flatMap((b) =>
+    'at' in b ? [String([ox + b.at.x, oy + b.at.y, oz + b.at.z])] : [],
+  );
+  expect(torches.sort()).toEqual(cupsOf(site).map(String).sort());
 });

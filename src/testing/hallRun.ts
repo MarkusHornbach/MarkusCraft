@@ -31,8 +31,10 @@ import {
   SLOT,
   type Stock,
 } from './hallBody';
+import { delveSite } from './delveSite';
 import {
   type Cell,
+  type Gallery,
   type HallSite,
   NICHE_SHIFTS,
   type PlainHall,
@@ -109,6 +111,12 @@ export function putBack(site: HallSite): void {
     const cup = name === 'hall.last' || name.startsWith('hall.cup-');
     if (cup && site.world.getBlock(x, y, z) !== Block.AIR) site.world.setBlock(x, y, z, Block.AIR);
   }
+}
+
+/** Takes the torches out of a way's cups. */
+function coldCups({ world, path }: Gallery): void {
+  for (const { cup, cell } of path.lights)
+    if (cup && world.getBlock(...cell) !== Block.AIR) world.setBlock(...cell, Block.AIR);
 }
 
 /** Where the fire room's bowl lets a player stand. */
@@ -201,7 +209,7 @@ function solo(
     },
     undefined,
     undefined,
-    sessionStoryOf(story),
+    site.still ? { ...sessionStoryOf(story), triggers: [] } : sessionStoryOf(story),
   );
   const body: HallBody = new HallBody(
     site,
@@ -333,16 +341,21 @@ export interface GalleryResult {
   readonly eaten: number;
 }
 
-/** The Long Gallery: in with the stone sword, a while in the ore hall, out with the iron one. */
+/**
+ * The Long Gallery: in with the stone sword, a while in the ore hall, out with the iron one. In the
+ * plain one, or (`real`) as it is built in `story-3-full`, from a fire at the shaft's foot.
+ */
 export function runGallery(
   player: HallPlayerId,
   start: HallStart,
   seed: number,
   index: number,
+  real = false,
 ): GalleryResult {
-  const site = plainGallery(index % NICHE_SHIFTS.length);
-  putBack(site);
+  const site: Gallery = real ? delveSite() : plainGallery(index % NICHE_SHIFTS.length);
   const { path } = site;
+  if (real) coldCups(site);
+  else putBack(site);
   const back = reversed(path);
   const record = recordOf(site, start, Item.STONE_SWORD, GALLERY_XP);
   const { session, body, play, wakeUp } = solo(
@@ -355,7 +368,7 @@ export function runGallery(
     yield* body.wait(HANDLE_MS * (0.5 + body.rng()));
     yield* body.burn(again);
     yield* body.eat();
-    yield* body.run([path.cells[0]]);
+    yield* body.run(site.toRow ?? [path.cells[0]]);
     yield* body.row(path);
   }
   let deathsIn = 0;

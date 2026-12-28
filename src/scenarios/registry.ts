@@ -104,6 +104,20 @@ const AFTER_THE_FIRST_HALF = [
   ...['vault.open', 'vault.read', 'key.found', 'home.haunted', 'home.slept'],
 ];
 
+/** Story 3, second half, B2: what a careful player carries to the iron. */
+const FOR_THE_IRON = [
+  { item: Item.STONE_SWORD, count: 1 },
+  { item: Block.TORCH, count: 24 },
+  { item: Item.STONE_PICKAXE, count: 1 },
+  { item: Item.COOKED_MEAT, count: 6 },
+  { item: Block.STONE, count: 24 },
+  { item: Block.WORKBENCH, count: 1 },
+  { item: Block.FURNACE, count: 1 },
+  { item: Item.HEARTWOOD, count: 3 },
+  { item: Item.COAL, count: 4 },
+  { item: Item.TOR_KEY, count: 1 },
+] as const;
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -1142,6 +1156,39 @@ export const SCENARIOS: readonly Scenario[] = [
       { item: Item.HEARTWOOD, count: 3 },
       { item: Item.TOR_KEY, count: 1 },
     ],
+  },
+  {
+    id: 'story-3-gallery',
+    name: 'The Long Gallery',
+    line: 'Run from cup to cup, light each one, find the iron behind',
+    // Story 3, second half, B2: behind the bridged gap; who dies wakes at the fire in the shaft.
+    story: 'story-3-full',
+    anchor: { marker: 'shaft.far' },
+    look: { x: 0, y: 1, z: -7 },
+    blocks: [
+      { from: { x: 0, y: -1, z: 1 }, to: { x: 0, y: -1, z: 6 }, block: Block.STONE },
+      { at: { x: 0, y: 0, z: 15 }, block: Block.CAMPFIRE },
+    ],
+    respawn: { x: 0, y: 0, z: 15 },
+    book: { openChapter: 1008 },
+    flags: AFTER_THE_FIRST_HALF,
+    time: 0.1,
+    inventory: FOR_THE_IRON,
+  },
+  {
+    id: 'story-3-ore',
+    name: 'The dark ore hall',
+    line: 'Light the hall, dig iron, forge the sword and go back with it',
+    // … at the last cup, all three lit (`gallery.test.ts` holds them against the row).
+    story: 'story-3-full',
+    anchor: { marker: 'gallery.cup-2' },
+    stand: { x: 1, y: 0, z: -20 },
+    look: { x: 1, y: 1, z: -28 },
+    blocks: [-20, 0, 20].map((z) => ({ at: { x: 0, y: 0, z }, block: Block.TORCH })),
+    book: { openChapter: 1008 },
+    flags: AFTER_THE_FIRST_HALF,
+    time: 0.1,
+    inventory: FOR_THE_IRON,
   },
   {
     id: 'slate-pages',

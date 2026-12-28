@@ -74,6 +74,8 @@ export interface HallSite {
   readonly world: World;
   readonly view: CreatureWorld;
   readonly bowl: Cell;
+  /** No trigger of the story lies on the way: asking them each step would take most of a run's time. */
+  readonly still?: true;
 }
 
 export interface PlainHall extends HallSite {
@@ -86,6 +88,8 @@ export interface PlainHall extends HallSite {
 
 export interface Gallery extends HallSite {
   readonly path: HallPath;
+  /** From the fire to the way's first cell, where that is no straight line. */
+  readonly toRow?: readonly Cell[];
 }
 
 /** Floor plan under construction: open cells, and what stands in them. */

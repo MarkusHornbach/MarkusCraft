@@ -53,7 +53,7 @@ export function delveSite(values: Half2Values = HALF2): DelveSite {
   world.setBlock(...bowl, Block.CAMPFIRE);
   const path = galleryWay(values);
   const site: DelveSite = {
-    ...{ story, layout, world, view: creatureWorldOf(world), bowl, path, marker },
+    ...{ story, layout, world, view: creatureWorldOf(world), bowl, path, marker, still: true },
     toRow: [near, marker('shaft.far').from, path.cells[0]],
   };
   if (values === HALF2) shared = site;

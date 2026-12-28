@@ -29,8 +29,8 @@ simulation leaves the farther ones asleep there without a word. Distances are fl
 - **A package with a camp or a dark area adds its moments to `STORY3_STAGES`** (`src/testing/storyStages.ts`): flags set and cleared, in the order of play. A flag that places something and belongs to no stage turns the test red, and so does
   a condition the count cannot answer (`unanswered`: only flags, beaten camps and the time of day).
 - Camps of closed grounds that nobody must beat (`STORY3_LEFT_STANDING`) are counted as standing all the time.
-- **The most today is 11 of 16:** the yard, the Undercroft and the window while the yard stands; the night walkers, the oak and the home's dark after midnight.
-- **What the count leaves out:** a pack stays awake until `CAMP_SLEEP_RADIUS` (64), so somebody who comes from a far pack may still hold its places; `crowds(…, HOSTILE_CAP, CAMP_SLEEP_RADIUS)` answers that too (11 today). Two players apart wake what
+- **The most today is 12 of 16:** the gallery and the ore hall together (B2). Then 11: the yard, the Undercroft and the window while the yard stands; the night walkers, the oak and the home's dark after midnight.
+- **What the count leaves out:** a pack stays awake until `CAMP_SLEEP_RADIUS` (64), so somebody who comes from a far pack may still hold its places; `crowds(…, HOSTILE_CAP, CAMP_SLEEP_RADIUS)` answers that too (17 at one stretch between the Works and the Delve while the yard stands: the last pack met there waits until another sleeps). Two players apart wake what
   each has near. Natural camps are not counted (`calm.ts` keeps hostile ones away).
 
 **The players:** `runHalf`, `runPair` (`src/testing/halfPair.ts`), `playedAsPair` (`src/testing/keeperPair.ts`) and `HalfPlayer` take the story; `scripts/storyRun.ts --story story-3-full` prints the tables for it. They play up to the first half's last morning
@@ -41,9 +41,9 @@ simulation leaves the farther ones asleep there without a word. Distances are fl
 **The places** are drawings beside the first half's: `wheelTower(false)` and `gateCourt(false)` (`src/story/story3/later.ts`) leave the stones out, `half2/delve.ts` adds `shaft` and `delve-bowl`. By default both still draw the closed first half.
 
 - **The Delve goes down from y 54 to y 20** (`DELVE_FLOOR`, the gallery's level): 32 plank steps in two turns round the wall, from a gap in the rim on the slate's side. The old lift hangs halfway (y 36), so the longest fall is 18 blocks: 14 damage of 20.
-- **The tunnel** runs from the shaft towards −z, 3 × 3, whole floor, then the gap (`HALF2.delve`: 6 wide, 4 deep), then the far floor and a wall of two in the gallery's mouth with Merrin's stone. The fallen stones in the gap rise in steps on the near side only: who falls
+- **The tunnel** runs from the shaft towards −z, 3 × 3, whole floor, then the gap (`HALF2.delve`: 6 wide, 4 deep), then the far floor up to the arch of the gallery's mouth (B2). The fallen stones in the gap rise in steps on the near side only: who falls
   in comes out where it came from. Four blocks down cost nothing (`FALL_FREE_BLOCKS`).
-- **What stays closed** (`DELVE_AREAS`): the tower, the bowl, its stone, the mouth's wall. Shaft, tunnel and gap may be dug and built in: natural iron lies near them, behind the walls.
+- **What stays closed** (`DELVE_AREAS`): the tower, the bowl, its stone. Shaft, tunnel and gap may be dug and built in: natural iron lies near them, behind the walls.
 - **`kept-delve` and `kept-broken-road` keep id and boxes but lose their protection** (`half2/opening.ts`): the areas still fill caves and keep natural camps out. Do not drop them; that would change the ground of saved worlds.
 - **The court** is empty, its ground, walls and gate stay closed (`kept-gate-court`). **The broken road** is open; only Merrin's stone and the block under it are protected.
 
@@ -58,3 +58,26 @@ these lines are functions of a version: `openingResettle(version)`, `openingNews
 
 **The players:** `walkDelve(seed)`, `walkDelvePair(seed)` and `DelveWalker` (`src/testing/delveRun.ts`) go from the tower to the mouth and back; `bridgeCells()` are the stones they lay. `landMarker(name, story)` and `landWorld(from, story)` take the story. Lab scenario
 `story-3-delve`; its pictures: the group `story-3-delve` of `scripts/trialViews.mjs`.
+
+## The Delve (B2)
+
+**A row of runs** (`half2/row.ts`) is `{ runs, steps }`: so many runs with so many dark steps on the middle line, a light at each end. It answers where lights stand (`rowLights`: `steps + LIT_STEPS` apart, on one side of the way), where a run's niche begins and how
+wide it is (`nicheStart`, `nicheWidth`), and which free rectangle beside the way it gets (`nicheBeside`, as far from every light as it can be). The plain hall of `scripts/hallRun.ts`, the gallery and later the Hall (B5a) draw from it. `LIT_STEPS` (11) holds for a
+torch at the height of the feet; the cups of the Undercroft stand a block higher and reach one step less.
+
+**The Long Gallery** (`half2/gallery.ts`, from `HALF2.gallery.row`): the tunnel ends in an arch of wardstone; behind it lies a chamber (`shaft.chamber`, drawn by `delve.ts`, because placements may not overlap), then the way turns once and runs towards −z.
+
+- **Light 0 is two keepers' lamps in the chamber's wall.** One gives 12, less than a torch; together they light exactly as many steps as a cup, so the first run is as long as the others.
+- **A cup** is a dark lamp in the floor with an open cell over it that takes a torch and nothing else (`gallery-fixed`, `open`). No flame goes out: it burns for good.
+- **`gallery-fixed` is not secret:** its outline shows on the map once somebody was near. Its boxes end just above the ceiling, so nobody "sees" it from the grass. The area `gallery` (the rooms) is the dark area and what the map narrows to.
+- `galleryWay(values)` gives the middle line and the lights, for tests, players and measuring.
+- **Room:** at most `GALLERY_LONGEST` (66) steps. The ore hall follows the gallery's end (`behindGallery`), so another row moves it.
+
+**The ore hall** (`half2/oreHall.ts`): a plan of text lines, seen from above. 20 × 20, up to 6 high, open land in natural rock: 9 columns with two iron ores each at hand's height, coal, Merrin's second camp. A dark area of its own (`packs.oreHall`): who comes from above meets
+six; light takes it from them cell by cell.
+
+- **Nothing in a dark area may stand free with a top one cannot step on to.** Such a top is a pocket of its own, one Murkling sits on it, and the pack stays at three instead of six. Merrin's stone is cut into the wall for that reason.
+
+**Players and measuring:** `playIron(seed, 'gallery' | 'above')` and `playIronPair(seed)` (`src/testing/ironRun.ts`) go from the wheel tower to the sword and back. `delveSite(values)` (`src/testing/delveSite.ts`) is the built Delve, lit, with a bridge and a fire at the shaft's
+foot. `npx vite-node scripts/hallRun.ts -- --real gallery` plays it with A6's players and starts (0.7 minutes); a later package adds its place to `REAL_UNITS` (`src/testing/hallTables.ts`). A site marked `still` runs without the story's triggers: they lie elsewhere and took
+most of the time. Lab scenarios `story-3-gallery` (before the mouth) and `story-3-ore` (at the last cup); pictures: the groups of the same names in `scripts/trialViews.mjs`.

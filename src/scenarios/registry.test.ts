@@ -493,8 +493,8 @@ describe('Camp 1b AC2.15: the campfire scenarios and the field respawn', () => {
 
   it('only campfire-respawn binds, to a campfire 12 blocks from the start', () => {
     for (const s of SCENARIOS) {
-      // Trial 1c's binds too: above.
-      if (s.id === 'story-death') continue;
+      // Trial 1c's binds too: above; B2's gallery to the fire in the shaft.
+      if (['story-death', 'story-3-gallery'].includes(s.id)) continue;
       const r = resolveScenario(s);
       if (s.id !== 'campfire-respawn') {
         expect(r.record.respawn, s.id).toBeNull();
