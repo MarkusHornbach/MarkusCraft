@@ -892,7 +892,8 @@ export class StoryBot {
   /**
    * Story 3 A2: doors that open only for somebody near (their flag's trigger reads `anyIn`), when no
    * way leads into an area yet. B4b: only flags that make a block come or go are doors. B5b: and only
-   * a door one can walk up to, for an area close behind it: no other place is kept shut by it.
+   * a door one can walk up to, for an area close behind it: no other place is kept shut by it. B6a:
+   * what waits until nobody is near is no door.
    */
   protected passDoors(id: string, stack: readonly string[]): void {
     const doors = new Set<string>();
@@ -906,8 +907,10 @@ export class StoryBot {
         this.areas.find((a) => a.id === area)?.boxes.some((b) => inBox(b, x, y, z)) ?? false;
     for (const t of this.story.triggers) {
       let before: string | null = null;
+      const nobodyIn = new Set<Condition>();
       eachCondition(t.when, (r) => {
-        if ('anyIn' in r) before ??= r.anyIn;
+        if ('not' in r) nobodyIn.add(r.not);
+        if ('anyIn' in r && !nobodyIn.has(r)) before ??= r.anyIn;
       });
       if (before === null || !(t.set ?? []).some((flag) => doors.has(flag))) continue;
       if (!this.areasNear(id, before)) continue;

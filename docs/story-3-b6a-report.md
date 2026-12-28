@@ -66,6 +66,7 @@ Software WebGL at a desktop's render distance; no reference pictures were added.
 - **The smaller number won** at the Brow (3) and the Works' gate (4). The Eight Stones (6) and the Tor's foot (4) are empty while somebody is in the Hall. The Tor's foot is the strip before the court and the court itself.
 - **The slate on the crown is in the template and hidden,** because a sign has to be a sign in the drawing. An old world gets one changed cell for it.
 - **The cairn comes all at once, and only when nobody is in its place** (area `cairn-place`, flag `end.cairn`). The plan says "never on a player"; cell by cell that would have walled in who stands there (review, 1).
+- **The story bot takes only a rule for somebody near as a door** (`passDoors`), not one that waits until nobody is near: the cairn's rule was one to it.
 - **The stair does not show on the map.** An outline would give it away before the choice.
 - **The scenario `story-3-bar` starts in chapter 11,** or its first task would be done at once and a page would lie over the room.
 
