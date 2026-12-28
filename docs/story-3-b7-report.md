@@ -209,7 +209,10 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 
 ## The tests of this session
 
-TESTS
+- `npm run check` and `npm run build`: green, no warnings.
+- `npm run affected`, once: 84 of 85 slow tests green; it picks no browser test beyond the core, which runs in the gate. The one failure was this package's: the pair is the longer player now and asked for the Bar Room's bowl in `story-3` too, which has none. Fixed; that test ran again and is green.
+- The 15 slow unit files that it leaves to the nightly: green (132 tests).
+- **The whole output twice** with the final players (12.8 and 12.0 minutes): the same, byte for byte. The fix after them touches only a story without the Bar Room.
 
 ## The nightly at the start
 
