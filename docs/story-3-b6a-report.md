@@ -47,7 +47,7 @@ Software WebGL at a desktop's render distance; no reference pictures were added.
 | Lane and foot of the stair     | Good. A lamp straight ahead shows that it goes on                                                                         |
 | The stair                      | Clear steps and lamps in the core. Long and plain, about 45 blocks up                                                     |
 | The head, from inside          | Very good. Out of the dark into blue sky, the slate on the left, the valley ahead                                         |
-| Cairn and slate                | Good. Three layers of the Works' stone, the slate right before it                                                         |
+| Cairn and slate                | Good. Three layers of the Works' stone, one cell deep, the slate right before it; looked at again in its last shape       |
 | The view                       | Very good. The court, the shore and the whole wood under fog                                                              |
 | The chamber                    | Dim, the pack is found at once, the arm behind it black                                                                   |
 | The last door                  | Dark at its corner, but the way is seen                                                                                   |
@@ -116,7 +116,7 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 
 ## The nightly at the start
 
-Dispatched on `main`'s head `34ad795`: run 52301984976. When the pull request opened, every shard of the browser suite, the brakes, the performance tests and the references were green and only the coverage job still ran; its result is in the pull request. (Two of the three jobs of the quarantined tests are red; those tests are in quarantine and block nothing.)
+Dispatched on `main`'s head `34ad795`: run 52301984976. Green in every tier that counts (browser suite 903 tests, coverage, brakes, performance, references). Two of the three tests in quarantine failed again (`padSoak`, `german`); they are known and block nothing.
 
 ## Known issues
 
@@ -140,5 +140,5 @@ Nothing to do.
 
 - `npm run check` and `npm run build`: green, no warnings, on the final state.
 - `npm run affected`, once, before the review's fixes: 186 unit tests of the slow and solo files green; of 37 browser tests one failed, only for the container's "GPU stall" warnings, because the run lacked `MC_CONTAINER_GPU_STALL=1`. With it the whole German spec is green.
-- After the fixes: all unit tests of Story 3, the played ending, `e2e/story3Open.spec.ts` and `e2e/german.spec.ts` again.
+- After the fixes: `npm run check` (3260), the long runs `openWalk`, `duskDoors` and `fullStory`, `e2e/story3Open.spec.ts`; `e2e/german.spec.ts` before the cairn's last shape.
 - What the gate defers runs once on the branch before the merge; the run is linked in the pull request.
