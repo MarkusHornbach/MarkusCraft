@@ -82,7 +82,7 @@ Software WebGL at a desktop's render distance; no reference pictures were added.
 - **`door.lastCup` can be 9 to 12.** At 13 no light of the cup reaches the door, and the last light would not have to be given up.
 - **The door answers "The door does not move." only where its light is not known yet;** in the storybook it has one answer.
 - **Pulling a lever in the Bar Room does nothing and says nothing.** The plan leaves them unbuilt, and any words would have to go again in B6a.
-- **The bot** (`StoryBot.darken`) tries only levers near the place it wants dark, and sets no torch on a way it has just darkened. Both were faults that only a story with many levers and cups shows.
+- **The bot** (`StoryBot.darken`) tries only levers near the place it wants dark, and sets no torch on a way it has just darkened. It tries a door that opens for somebody near only when it can walk up to it. All three were faults that only a story with many levers, cups and doors shows; the last one stopped the test player who reads no signs on the way to the fire room, found by `src/bot/tor.slow.test.ts` after the pull request was open.
 - **The solvers were sub-agents,** not processes of their own as `docs/design/review-sheet.md` asks: the command-line client is not signed in inside this container. They got a wrapper that only sends keys, and were told to open nothing else. All three said that the repository's general rules were in their context, with nothing about the door.
 
 ### Clue table and the German readers
@@ -130,6 +130,16 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 | 5   | note       | the browser test does not look at the window                                                                       | Answered: `half2/barRoom.test.ts` checks what is seen through it, the verdict on the picture stands above                     |
 | 6   | note       | solvers, readers and verdicts are not in the diff                                                                  | This report                                                                                                                   |
 
+The bot's door fix, made after the pull request was open, got a second independent review: no blocker.
+
+| No. | Severity   | Finding                                                                        | Settled                                                                                                                         |
+| --- | ---------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| 7   | should fix | the pair test did not look at where the guest stands                           | Fixed: the room's own list must show the guest inside the Bar Room                                                              |
+| 8   | should fix | the bot still opened the Dusk Door on the way to a place that is not behind it | Fixed: only for an area within 32 blocks of the stretch (`DOOR_NEAR`)                                                           |
+| 9   | should fix | from far away the bot skipped the door without saying so                       | Fixed after a third look: it searches the whole way to the door; tested from the story's beginning, with the gate open and shut |
+| 10  | note       | the bot's new rules had no test of their own                                   | Fixed for the door: `src/bot/duskDoors.slow.test.ts`, with the case that leaves it alone                                        |
+| 11  | note       | the wish for the dark could outlast its door, and ends with its task           | Fixed: every task begins without it. No story has the door and the way in as two tasks                                          |
+
 ## The nightly at the start
 
 Dispatched on `main`'s head `2c60a27`: run 52273674817, green.
@@ -153,6 +163,7 @@ Nothing to do.
 
 ## The tests of this session
 
-- `npm run check` and `npm run build`: green, no warnings (3215 tests), on the state after the review's fixes.
-- `npm run affected`, once, on the same state: the slow and solo unit files it selects and 39 browser tests green.
+- `npm run check` and `npm run build`: green, no warnings (3215 tests), on the final state.
+- `npm run affected`, once, before the bot's door fix: the slow and solo unit files it selects and 39 browser tests green.
+- The 16 slow files that play Story 3, the other stories and rooms, which the gate leaves to the nightly: one of 161 tests failed (the bot's door, above); green after the fix.
 - What the gate defers runs once on the branch before the merge; the run is linked in the pull request.

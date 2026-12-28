@@ -179,6 +179,8 @@ export const REST_TRIES = 200;
 
 /** Story 3 B5b: a lever for a shaft stands at most this far from what the shaft lights (blocks). */
 const LEVER_NEAR = 24;
+/** … and the room a door leads to begins at most this far from where one waits for it (blocks). */
+const DOOR_NEAR = 32;
 
 /** Story 3 A3: the bot takes the fire road where it saves at least this much of the way (blocks). */
 const ROAD_SAVES = 32;
@@ -308,6 +310,7 @@ export class StoryBot {
 
   protected playTask(task: Task, stack: readonly string[]): void {
     if (this.done(task.id)) return;
+    this.wantsDark = false;
     // Story 2a: the bot knows the task it plays (which hostile species it may go near).
     const last = this.bot.beginTask(task.id);
     const before = { ...this.solved };
@@ -888,26 +891,41 @@ export class StoryBot {
 
   /**
    * Story 3 A2: doors that open only for somebody near (their flag's trigger reads `anyIn`), when no
-   * way leads into an area yet. B4b: only flags that make a block come or go are doors.
+   * way leads into an area yet. B4b: only flags that make a block come or go are doors. B5b: and only
+   * a door one can walk up to, for an area close behind it: no other place is kept shut by it.
    */
-  private passDoors(id: string, stack: readonly string[]): void {
+  protected passDoors(id: string, stack: readonly string[]): void {
     const doors = new Set<string>();
     for (const { when } of this.story.appearing ?? [])
       eachCondition(when, (r) => {
         if ('flag' in r) doors.add(r.flag);
       });
-    const near = this.story.triggers.filter((t) => {
-      let reads = false;
-      eachCondition(t.when, (r) => (reads ||= 'anyIn' in r));
-      return reads && (t.set ?? []).some((flag) => doors.has(flag));
-    });
-    const boxes = this.areas.find((a) => a.id === id)?.boxes ?? [];
-    const inside = (x: number, y: number, z: number): boolean =>
-      boxes.some((b) => inBox(b, x, y, z));
-    for (const t of near) {
-      if (this.bot.wayTo(inside)) return;
+    const inBoxes =
+      (area: string) =>
+      (x: number, y: number, z: number): boolean =>
+        this.areas.find((a) => a.id === area)?.boxes.some((b) => inBox(b, x, y, z)) ?? false;
+    for (const t of this.story.triggers) {
+      let before: string | null = null;
+      eachCondition(t.when, (r) => {
+        if ('anyIn' in r) before ??= r.anyIn;
+      });
+      if (before === null || !(t.set ?? []).some((flag) => doors.has(flag))) continue;
+      if (!this.areasNear(id, before)) continue;
+      if (this.bot.wayTo(inBoxes(id))) return;
+      if (!this.bot.wayTo(inBoxes(before), APPROACH_CELLS_FAR, ZONE_RADIUS_FAR)) continue;
       for (const flag of t.set ?? []) this.solveFlag(flag, stack);
     }
+  }
+
+  /** Story 3 B5b: whether two areas come within `DOOR_NEAR` of each other, seen from above. */
+  private areasNear(one: string, other: string): boolean {
+    const boxes = (id: string): readonly CellBox[] =>
+      this.areas.find((a) => a.id === id)?.boxes ?? [];
+    const gap = (a: CellBox, b: CellBox, k: 0 | 2): number =>
+      Math.max(0, b.from[k] - a.to[k], a.from[k] - b.to[k]);
+    return boxes(one).some((a) =>
+      boxes(other).some((b) => Math.hypot(gap(a, b, 0), gap(a, b, 2)) <= DOOR_NEAR),
+    );
   }
 
   /**

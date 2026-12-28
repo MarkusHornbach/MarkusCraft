@@ -163,5 +163,7 @@ export async function playHallPair(seed: number, rows: HallRows, toBar?: DoorTim
   runner.cross(rows);
   if (toBar) runner.toBarRoom(toBar);
   bot.pass(1000);
-  return { runner, guest, guestBites: bites.guest };
+  // Where the room last saw the guest.
+  const seen = rig.host.players().find((p) => p.id === client.selfId);
+  return { runner, guest, guestAt: seen?.pose, guestBites: bites.guest };
 }

@@ -8,6 +8,7 @@ import {
   playHall,
   playHallPair,
 } from '../../../testing/quietHallRun';
+import { landMarker } from '../../../testing/landSite';
 import { TASK_2 } from './book';
 import { EYE_SHUT } from './duskDoor';
 import { BAR_SEEN } from './voicesDoor';
@@ -44,12 +45,16 @@ describe('through the Dusk Door into the Bar Room (AC5b.5)', () => {
     'as two, beginning %i: both stand in the Bar Room with the task done',
     async (seed) => {
       const when = TIMES[seed % 2];
-      const { runner, guest } = await playHallPair(seed, BOTH[seed % 2], when);
+      const { runner, guest, guestAt } = await playHallPair(seed, BOTH[seed % 2], when);
       checkEnd(runner, when);
       const { client } = guest;
       expect([guest.ends, guest.deaths]).toEqual([[], []]);
       expect(client.record.xp).toBe(560);
       expect(client.flags.has(BAR_SEEN)).toBe(true);
+      // Not the host alone: the guest stands in the room itself.
+      const { from, to } = landMarker('bar-room.room', runner.story);
+      const { x, y, z } = guestAt ?? expect.fail('no guest in the room');
+      expect([x, y, z].map(Math.floor).every((v, k) => v >= from[k] && v <= to[k])).toBe(true);
     },
     60_000,
   );
