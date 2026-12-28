@@ -81,3 +81,17 @@ six; light takes it from them cell by cell.
 **Players and measuring:** `playIron(seed, 'gallery' | 'above')` and `playIronPair(seed)` (`src/testing/ironRun.ts`) go from the wheel tower to the sword and back. `delveSite(values)` (`src/testing/delveSite.ts`) is the built Delve, lit, with a bridge and a fire at the shaft's
 foot. `npx vite-node scripts/hallRun.ts -- --real gallery` plays it with A6's players and starts (0.7 minutes); a later package adds its place to `REAL_UNITS` (`src/testing/hallTables.ts`). A site marked `still` runs without the story's triggers: they lie elsewhere and took
 most of the time. Lab scenarios `story-3-gallery` (before the mouth) and `story-3-ore` (at the last cup); pictures: the groups of the same names in `scripts/trialViews.mjs`.
+
+## Before the Tor (B3)
+
+**Home stage 4** (`half2/road.ts`): the trigger `home-stage-4` wants the sword's task done, somebody at home and `HALF2.stores` pieces of food in one chest there (`foodIn`). So food laid by long before counts, but neither the road nor chapter 10's page comes while the player is away.
+It sets `home.stage-4` and ends task 1901; `HALF2.road.opens` is the condition that opens the road, `HALF2.road.stops` its stops in order.
+
+- **A stop** is a marker with a name (`STOP_NAMES`, `half2/voicesRoad.ts`) and what makes it known in a world older than the road: Lowfire `bowl.fed`, the Waygate `fire.near-used` or `fire.near-said` (saved worlds of the first half have only the second), the wheel tower nothing: its
+  bowl must be used once. `settableFlags` and `checkStory` know both `fire.near` flags. A new stop: a member of `RoadStop`, a name, a row in `BOWLS`, its id in `HALF2.road.stops`.
+- **The newest words** (`roadEvents`) stand behind the first half's reminders (`HALF1_REMINDERS`) and before its events; a later event goes in front of them.
+- **The words of the stores** are made from the number (`storesWords`): another number needs a word in `COUNTS`.
+- **Chapter 10** is open after the stores with one task (2001) without hints. It ends in the area `tor-gate-leaf`, where the shut gate stands: nobody gets there before B4 puts the lock in its place.
+
+**Players:** `playRoad(seed)` and `playRoadPair(seed)` (`src/testing/roadRun.ts`): with the sword from the wheel tower by its bowl and the Waygate's home, the stores, then every ordered pair of stops (`ROUND`); `RoadWalker.standRound` and `timeHome` measure ways home. They begin in the
+morning: after sunset the pack round an unlit home hunts, and the road refuses (`danger`). Lab scenario `story-3-stores` (at the chest, six pieces in the bag, the ring whole); its house tells the first half's notices once more, because `once.` flags cannot be set.
