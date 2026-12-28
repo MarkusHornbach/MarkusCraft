@@ -74,7 +74,10 @@ describe('the readout of the first half (Story 3 H12)', () => {
 
   it('prints every player and names a run that did not end', () => {
     const lost = run({ player: 'hasty', completed: false, reason: 'gives up' });
-    const pair = run({ player: 'pair', guest: { deaths: [], darkLost: { host: 0, guest: 6 } } });
+    const pair = run({
+      player: 'pair',
+      guest: { deaths: [], darkLost: { host: 0, guest: 6 }, door: null },
+    });
     const text = formatHalf([run(), lost, pair]);
     expect(text).toContain('Not finished: hasty 0: gives up');
     expect(text).toContain("The pair's guest");

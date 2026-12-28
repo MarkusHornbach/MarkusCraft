@@ -89,16 +89,32 @@ export class OreHall {
       const cells = (bot.wayTo(near) ?? []).map((p): Cell => [p.x, p.y, p.z]);
       const dark = cells.findIndex((c) => !this.safe(c));
       if (cells.length === 0) return;
-      const edge = cells[dark < 0 ? cells.length - 1 : dark - 1];
-      if (edge && !same(edge, bot.cell)) this.hands.go(edge);
-      if (dark < 0 || !edge || bot.count(Block.TORCH) === 0) return;
+      // Who already stands in the dark lights the way from there.
+      const edge = dark === 0 ? bot.cell : cells[dark < 0 ? cells.length - 1 : dark - 1];
+      if (!same(edge, bot.cell)) this.hands.go(edge);
+      if (dark < 0) return this.lightHere();
+      if (bot.count(Block.TORCH) === 0) return;
       const [x, , z] = edge;
       const ahead = cells
         .slice(dark)
-        .filter((c) => Math.hypot(c[0] - x, c[2] - z) <= REACH - 1.5 && this.sees(c));
+        .filter((c) => !same(c, edge) && Math.hypot(c[0] - x, c[2] - z) <= REACH - 1.5)
+        .filter((c) => this.sees(c));
       bot.placeAt([...(ahead[ahead.length - 1] ?? cells[dark])], Block.TORCH);
       bot.pass(200);
     }
+  }
+
+  /** Who stays a while sets a torch down: from the dark beside a lit cell one is still bitten. */
+  private lightHere(): void {
+    const { bot } = this;
+    const [x, y, z] = bot.cell;
+    const round = this.standing().filter(
+      (c) => Math.max(Math.abs(c[0] - x), Math.abs(c[2] - z)) <= 2,
+    );
+    const beside = round.find((c) => !same(c, [x, y, z]) && this.sees(c));
+    if (round.every((c) => this.safe(c)) || !beside || bot.count(Block.TORCH) === 0) return;
+    bot.placeAt(beside, Block.TORCH);
+    bot.pass(200);
   }
 
   /** Nothing solid at the feet's height between here and a cell. */

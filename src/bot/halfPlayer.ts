@@ -30,7 +30,7 @@ import { campfireStand } from '../health/respawn';
 import { FOODS, healOf } from '../hunting/food';
 import { foodCount } from '../hunting/foodLimit';
 import { Item } from '../items/items';
-import { BOT_TIME } from '../progress/tables';
+import { BOT_TIME, LEVELS, levelIn } from '../progress/tables';
 import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import type { Condition } from '../story/conditions';
@@ -316,6 +316,8 @@ export interface HalfGuest {
   readonly deaths: readonly string[];
   /** Points each lost in the Undercroft, in a run in which neither died there. */
   readonly darkLost: { readonly host: number; readonly guest: number } | null;
+  /** At the fire room, when the host comes down (B4b); null: it is not there with it. */
+  readonly door: { readonly health: number; readonly food: number } | null;
 }
 
 /** What a player has in the bag and at home at one moment (B4b). */
@@ -565,7 +567,7 @@ export class HalfPlayer extends HabitPlayer {
         heartwood: bot.count(Item.HEARTWOOD),
       },
       night: this.night,
-      level: bot.levelUps[bot.levelUps.length - 1]?.level ?? 1,
+      level: levelIn(LEVELS, bot.session.record.xp),
       lightErrors: this.index === 0 ? bot.world.verifyLight() : 0,
     };
   }
@@ -601,6 +603,7 @@ export class HalfPlayer extends HabitPlayer {
           // Stuck in a hole or before a wall: it looks round, goes out and tries again.
           if (stuck++ >= STUCK_TRIES) throw e;
           this.stumbles++;
+          this.stuckAt();
           bot.pass(this.seconds(STUCK_S));
           this.outOfHoles();
           continue;
@@ -613,6 +616,9 @@ export class HalfPlayer extends HabitPlayer {
       }
     }
   }
+
+  /** It gives a try up without having died. */
+  protected stuckAt(): void {}
 
   protected reached(goal: HalfGoal): boolean {
     const { flags } = this;

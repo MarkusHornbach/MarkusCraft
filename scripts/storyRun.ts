@@ -38,6 +38,8 @@ const story = storyById(storyId);
 if (!story || !['story-3', 'story-3-full'].includes(story.id))
   throw new Error(`These players know story-3 and story-3-full, not "${storyId}"`);
 if (onwards && story.id !== 'story-3-full') throw new Error('the morning is in story-3-full');
+if (arg('--starts') !== null && until !== 'fire-room')
+  throw new Error('--starts needs the whole way: --from morning, up to the fire room');
 const part = arg('--part');
 
 /** The runs of one process, one JSON line each. */
@@ -46,7 +48,8 @@ async function playPart(k: number): Promise<void> {
   for (let index = 0; index < runs; index++) {
     for (const player of players) {
       if (player === 'pair' && index >= pairs) continue;
-      if (i++ % jobs !== k) continue;
+      // Shifted by a place each run: else one process gets one kind of player, and some are slow.
+      if ((i++ + index) % jobs !== k) continue;
       const run =
         player === 'pair'
           ? await runPair(seed, index, until, story)
@@ -78,15 +81,16 @@ if (part !== null) {
 } else {
   const began = performance.now();
   const parts = await Promise.all(Array.from({ length: jobs }, (_, k) => spawnPart(k)));
-  const all = parts.flat();
+  // Whatever process played them, the tables stay the same.
+  const all = parts
+    .flat()
+    .sort((a, b) => a.index - b.index || players.indexOf(a.player) - players.indexOf(b.player));
   const file = arg('--json');
   if (file) writeFileSync(file, JSON.stringify(all));
   console.log(
     `${onwards ? 'From the first morning in' : 'First half of'} ${story.id}: seed ${seed}, ${runs} runs a player, ${until ? `up to "${until}"` : 'the whole way'}\n`,
   );
   if (onwards) {
-    // Whatever process was first, the tables stay the same.
-    all.sort((a, b) => a.index - b.index);
     console.log(formatTor(all));
     const starts = arg('--starts');
     if (starts) writeFileSync(starts, JSON.stringify(torStarts(all)));

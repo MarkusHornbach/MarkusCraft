@@ -118,3 +118,17 @@ changes. Rows `COURT_ROWS` (`npx vite-node scripts/duelRun.ts --court`, 20 s), h
 
 **Players:** `playCourt(seed)`, `playCourtPair(seed)` (`src/testing/courtRun.ts`): from full stores by the road to the wheel tower, on foot to the court, the fight, the lock, the bowl, home. Lab scenarios `story-3-court` (before the way in, full bag) and `story-3-fire-room` (gate open, bowl unused); pictures: the groups of the
 same names in `scripts/trialViews.mjs`.
+
+## A first look at the balance (B4b)
+
+**`npx vite-node scripts/storyRun.ts -- --from morning`** (`--until sword|stores|gate|fire-room`, the last by default; 20 runs a kind, 10 pairs, about nine minutes) lets the first half's test players go on in `story-3-full`, each from its own first half, down to the fire room. The tables count from its first
+morning: who arrives, deaths by place, and what is in the bag at the fire room's door. `--starts <file>` writes the median and the poorest quarter of each kind, and **`npx vite-node scripts/hallRun.ts -- --starts <file>`** plays the Hall's planned rows (`PLANNED_ROWS`, `src/testing/hallTables.ts`) from them.
+**Run both after any change** of the Delve, the stores, the road, the court or of points and levels.
+
+- **Code:** `src/bot/torPlayer.ts` (`TorPlayer extends HalfPlayer`: goals `TOR_GOALS`, habits `TOR_HABITS`, all of them assumptions), `src/bot/oreHall.ts` (how one lights, mines and leaves the ore hall; `IronWalker` uses it too), `src/bot/torReport.ts`. The next package with a place adds a goal to `HalfGoal`, its
+  section to `TOR_SECTIONS`, what a player must know to `SKIM_FACTS`, and the way through it here.
+- **Nothing is drawn for the second half before the first is over:** the first half is played as if nothing came after it (`tor.slow.test.ts` compares the two).
+- **The pair** (`src/testing/halfPair.ts`) is the same player as host. The guest keeps its stone sword: the pair makes one of iron. After a death the host has to tell the room that it is up again (`woke`), else it is nobody for `anyIn`.
+- **What a new level does to the numbers:** it fills the health. The sword's task brings level 6, the gate's level 7: who reaches the fire room has full health whatever the court cost. A task that gives other points, or optional points before the gate (65 more than today), would change that.
+- **A door for the bot** (`passDoors`, `src/bot/story.ts`) is a trigger with `anyIn` whose flag makes a block come or go. Other `anyIn` triggers (the stores, the Hall's packs) are none.
+- **The court's walls** count for these players (`LiveStyle.walls`, `Companion.walls`): what stands behind one is out of the hand's way.

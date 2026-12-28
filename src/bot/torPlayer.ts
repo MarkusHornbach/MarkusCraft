@@ -152,6 +152,11 @@ export class TorPlayer extends HalfPlayer {
     super.pursue(goal);
   }
 
+  /** After the first half a try ends where it got stuck: else every later wound would count to it. */
+  protected override stuckAt(): void {
+    if (this.morning) this.trying = null;
+  }
+
   private state(): TorState {
     const { bot } = this;
     const { health, slots } = bot.session.record;
@@ -345,9 +350,9 @@ export class TorPlayer extends HalfPlayer {
       const task = this.tables.tasks.find((t) => t.id === TASK_2.sword);
       if (!task) throw new UnsolvableRule('no sword in the book');
       this.playTask(task, []);
+      this.withSword = this.state();
       this.oreHall.takeStations();
     });
-    this.withSword = this.state();
     this.survived();
     this.as('dark', () => {
       if (land.minds) {
@@ -438,10 +443,14 @@ export class TorPlayer extends HalfPlayer {
     this.solveFlag(GATE_OPEN, []);
   }
 
+  /** Down the stair, before the bowl there is used. */
+  protected atDoor(): void {}
+
   private fireRoom(): void {
     const slate = this.at('fire-room.slate');
     if (!this.approach(slate, this.nearCell(slate))) this.bot.fail('no way to the fire room');
     this.door ??= this.state();
+    this.atDoor();
     this.readAll(['hall-slate', 'hall-stone']);
     this.useStop('tor');
   }

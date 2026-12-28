@@ -25,6 +25,7 @@ export interface TorStart {
   readonly health: number;
   readonly food: number;
   readonly heartwood: number;
+  readonly torches: number;
 }
 /** The median of a kind and of its poorest quarter. */
 export interface TorStarts {
@@ -59,6 +60,7 @@ function startOf(states: readonly TorState[]): TorStart {
     health: of((s) => s.health),
     food: of(mealsOf),
     heartwood: of((s) => s.heartwood),
+    torches: of((s) => s.torches),
   };
 }
 
@@ -97,7 +99,7 @@ export function torCauseOf(death: HalfDeath): string {
 function reachTable(all: readonly HalfRun[]): string {
   return table(
     [
-      ...['Player', 'At the fire room', 'Deaths from the morning on, median / most'],
+      ...['Player', 'Arrived', 'Deaths from the morning on, median / most'],
       ...['Minutes from the morning on, median (10 % to 90 %)', 'Dug down', 'Stuck, tried again'],
     ],
     kindsOf(all).map((kind) => {
@@ -203,6 +205,9 @@ function sectionTable(all: readonly HalfRun[]): string {
 }
 
 function guestLine(all: readonly HalfRun[]): string {
+  const guests = all.flatMap((r) => (r.guest && r.tor?.door ? [r.guest.door] : []));
+  const there = guests.filter((d) => d !== null);
+  const beside = `The guest stands in the fire room beside the host in ${there.length} of ${guests.length} pairs, with ${whole(mid(there.map((d) => d.health)))} health (least ${there.length ? whole(Math.min(...there.map((d) => d.health))) : '–'}) and ${whole(mid(there.map((d) => d.food)))} food.`;
   const goals = ['wheel', 'sword', 'stores', 'gate', 'fire-room'];
   const deaths = all.flatMap((r) => {
     const late = r.guest?.deaths.filter((d) => goals.some((g) => d.startsWith(`${g}:`)));
@@ -212,7 +217,7 @@ function guestLine(all: readonly HalfRun[]): string {
   for (const d of deaths.flat()) where.set(d, (where.get(d) ?? 0) + 1);
   const list = [...where].map(([d, n]) => `${d} (${n})`).join('; ');
   const counts = deaths.map((d) => d.length);
-  return `The pair's guest dies ${whole(mid(counts))} times from the morning on (median), at most ${whole(Math.max(...counts))}: ${list || 'nowhere'}.`;
+  return `${beside} The pair's guest dies ${whole(mid(counts))} times from the morning on (median), at most ${whole(Math.max(...counts))}: ${list || 'nowhere'}.`;
 }
 
 /** The whole readout. */

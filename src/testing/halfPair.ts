@@ -14,6 +14,7 @@ import { isFighting } from '../enemies/hostile';
 import { DEATH_OVERLAY_MS, PLAYER_EYE_HEIGHT, SIM_DT } from '../game/config';
 import { campfireStand } from '../health/respawn';
 import { meleeOf } from '../hunting/attack';
+import { foodCount } from '../hunting/foodLimit';
 import { Item } from '../items/items';
 import { MovementWorld, NO_INPUT, type MoveInput, stepPlayer } from '../player/physics';
 import { type PlayerState, createPlayer } from '../player/player';
@@ -33,6 +34,8 @@ const LAG_MS = 700;
 const ELBOW = 2.5;
 /** A fight this near is its fight too (blocks). */
 const JOINS = 14;
+/** Down the stair together: so far apart at most (blocks). */
+const BESIDE = 12;
 
 /** The hasty one: no clock of its own, moved whenever the room's clock moves. */
 export class Companion {
@@ -193,6 +196,15 @@ export class Companion {
     return true;
   }
 
+  /** What it has where the host stands; null: it is still on its way or dead. */
+  beside(at: { x: number; y: number; z: number }): HalfGuest['door'] {
+    const { record } = this.guest.client;
+    const p = this.player;
+    const far = Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z);
+    if (record.health <= 0 || this.last < this.awayUntil || far > BESIDE) return null;
+    return { health: record.health, food: foodCount(record.slots) };
+  }
+
   /** Lies down beside the host. */
   rest(fire: readonly [number, number, number], now: number): void {
     const { bot } = this.room.runner;
@@ -214,6 +226,11 @@ class PairHost extends TorPlayer {
     return this.currentGoal;
   }
 
+  /** It fights in the Gate Court, for whichever goal. */
+  get inCourt(): boolean {
+    return this.trying?.place === 'gate-court';
+  }
+
   /** In a room the bot books no strikes: counted from the health, as the guest's. */
   private hurt = 0;
   private healthThen = 0;
@@ -227,6 +244,12 @@ class PairHost extends TorPlayer {
 
   protected override taken(): number {
     return this.hurt;
+  }
+
+  arrived: () => void = () => {};
+
+  protected override atDoor(): void {
+    this.arrived();
   }
 
   /** Tells the room that it is up again: who lies dead is nobody for `anyIn`. */
@@ -280,10 +303,14 @@ export async function runPair(
   bot.clockMs = rig.net.nowMs;
   const companion = new Companion(room, guest, mulberry32(deriveSeed(seed, 5000 + index)));
   companion.goal = () => runner.doing;
-  companion.walls = () => runner.doing === 'gate';
+  companion.walls = () => runner.inCourt;
   runner.woke = () => {
     rig.hostPose = { ...bot.pose, yaw: 0, pitch: 0 };
     rig.host.noteHostTeleport();
+  };
+  let guestDoor: HalfGuest['door'] = null;
+  runner.arrived = () => {
+    guestDoor ??= companion.beside(bot.pose);
   };
   runner.others = (fire) => companion.rest(fire, rig.net.nowMs);
   let hostBefore = 0;
@@ -306,5 +333,9 @@ export async function runPair(
     deathsBefore = runner.deathsSoFar + companion.deaths.length;
   };
   const run = runner.playHalf(until);
-  return { ...run, player: 'pair', guest: { deaths: companion.deaths, darkLost: below } };
+  return {
+    ...run,
+    player: 'pair',
+    guest: { deaths: companion.deaths, darkLost: below, door: guestDoor },
+  };
 }

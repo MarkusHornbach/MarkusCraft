@@ -49,6 +49,6 @@ describe('the readout up to the fire room (Story 3 B4b)', () => {
     expect(text).toContain('| careful | 1 of 2 |');
     expect(text).toContain('careful, poorest quarter');
     expect(text).toContain('Not there: careful 1: gives up');
-    expect(text).toContain('"median":{"health":32,"food":2,"heartwood":2}');
+    expect(text).toContain('"median":{"health":32,"food":2,"heartwood":2,"torches":10}');
   });
 });

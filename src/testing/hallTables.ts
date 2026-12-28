@@ -1,5 +1,5 @@
 // Test helper: what each pair of rows costs which player from which start, and its tables (Story 3 A6, `scripts/hallRun.ts`).
-import type { TorStarts } from '../bot/torReport';
+import type { TorStart, TorStarts } from '../bot/torReport';
 import { darkReadout } from '../combat/darkRun';
 import { Item } from '../items/items';
 import { HALL_PLAYERS, type HallPlayerId, type Stock } from './hallBody';
@@ -60,6 +60,8 @@ export interface HallLine {
   readonly eaten: number;
   readonly burned: number;
   readonly torches: number;
+  /** Used up in the run that took the most. */
+  readonly torchesMost: number;
   readonly seconds: number;
   readonly safeBites: number;
 }
@@ -112,6 +114,8 @@ export interface DoorLine {
   readonly kind: 'door';
   readonly who: string;
   readonly hall: HallLine;
+  /** Torches in the bag; the plain hall's player has more, `torchesMost` tells whether these do. */
+  readonly torches: number;
 }
 
 /** The same with two in a room. */
@@ -129,7 +133,7 @@ export type Unit =
   | { readonly kind: 'gallery'; readonly player: HallPlayerId; readonly real?: true }
   | { readonly kind: 'crossing'; readonly weapon: CrossingLine['weapon'] }
   | { readonly kind: 'pair'; readonly row: RowId }
-  | { readonly kind: 'door'; readonly who: string; readonly start: HallStart };
+  | { readonly kind: 'door'; readonly who: string; readonly start: TorStart };
 
 /** The rows A6 recommends for the Quiet Hall: its aisle and its middle. */
 export const PLANNED_ROWS = ['aisle 3 × 6', 'middle 2 × 9'] as const;
@@ -194,6 +198,7 @@ export function hallLine(
     eaten: meanOf(list, (r) => r.eaten),
     burned: meanOf(list, (r) => r.burned),
     torches: meanOf(list, (r) => r.torches),
+    torchesMost: Math.max(...list.map((r) => r.torches)),
     seconds: meanOf(list, (r) => r.seconds),
     safeBites: list.reduce((n, r) => n + r.safeBites, 0),
   };
@@ -247,9 +252,10 @@ async function pairRuns(
   from: HallStart,
   seed: number,
   runs: number,
+  guestWeapon?: number,
 ): Promise<DoorPairLine['pair']> {
   const list = [];
-  for (let i = 0; i < runs; i++) list.push(await runHallPair(rows, from, seed, i));
+  for (let i = 0; i < runs; i++) list.push(await runHallPair(rows, from, seed, i, guestWeapon));
   return {
     ...{ start: from, runs },
     both: share(list, (r) => r.host && r.guest),
@@ -283,12 +289,14 @@ export async function playUnit(unit: Unit, seed: number, runs: number): Promise<
     case 'door': {
       const { who, start: from } = unit;
       if (who.startsWith('pair')) {
-        const pair = await pairRuns(PLANNED_ROWS, from, seed, Math.min(runs, PAIR_RUNS));
+        // One sword of iron is made, the careful one's.
+        const n = Math.min(runs, PAIR_RUNS);
+        const pair = await pairRuns(PLANNED_ROWS, from, seed, n, Item.STONE_SWORD);
         return [{ kind: 'door-pair', who, pair }];
       }
       // How somebody goes through a hall says nothing about how it came there: each start both ways.
       return (['careful', 'hasty'] as const).map((player) => ({
-        ...{ kind: 'door', who },
+        ...{ kind: 'door', who, torches: from.torches },
         hall: hallLine({ rows: PLANNED_ROWS, player, start: from }, seed, runs),
       }));
     }
@@ -457,11 +465,12 @@ export function formatLines(all: readonly Line[]): string {
         [
           ...['Who', 'Start', 'Goes through', 'Through', 'Deaths until through', 'first half'],
           ...['second half', 'A run without a death', 'End: health / food', 'Eaten', 'Burned'],
+          'Torches: brought / most used',
         ],
-        doors.map(({ who, hall: l }) => [
+        doors.map(({ who, torches, hall: l }) => [
           ...[who, startName(l.start), l.player, percent(l.through)],
           ...[num(l.deaths[0] + l.deaths[1]), ...l.deaths.map((n) => num(n)), percent(1 - l.died)],
-          ...[stock(l.end), num(l.eaten), num(l.burned)],
+          ...[stock(l.end), num(l.eaten), num(l.burned), `${torches} / ${l.torchesMost}`],
         ]),
       ),
     );
@@ -469,9 +478,14 @@ export function formatLines(all: readonly Line[]): string {
   if (doorPairs.length > 0)
     out.push(
       table(
-        ['Who', 'Start of each', 'Runs', 'Both through', 'One', 'Lost: careful', 'hasty'],
+        [
+          ...['Who', 'Start of each', 'Runs', 'Both through', 'One', 'Deaths of the two'],
+          ...['Lost: careful, iron', 'hasty, stone'],
+        ],
         doorPairs.map(({ who, pair: l }) => [
           ...[who, startName(l.start), String(l.runs), percent(l.both), percent(l.one)],
+          // Who falls stays at the fire: each dies once at most.
+          num(2 - 2 * l.both - l.one),
           ...l.lost.map((n) => num(n)),
         ]),
       ),

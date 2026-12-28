@@ -14,7 +14,9 @@ function arrives(run: HalfRun): void {
   expect(torDeaths(run).length).toBeLessThanOrEqual(6);
   const { morning, sword, door } = run.tor ?? {};
   expect(morning && sword && door && morning.ms < sword.ms && sword.ms < door.ms).toBe(true);
-  // The key turned: level 7, and the stores lie at home or were eaten.
+  // The stores lie at home, a torch and a piece of heartwood came along, the key turned: level 7.
+  expect(door?.foodAtHome).toBeGreaterThanOrEqual(6);
+  expect(Math.min(door?.torches ?? 0, door?.heartwood ?? 0)).toBeGreaterThan(0);
   expect(door?.full).toBe(32);
   expect(run.level).toBe(7);
   expect(run.lightErrors).toBe(0);
@@ -28,7 +30,10 @@ describe('from the first morning to the fire room (AC4b.1)', () => {
   );
 
   it('a careful host and a hasty guest arrive together', async () => {
-    arrives(await runPair(SEED, 0, 'fire-room', STORY_3_FULL));
+    const run = await runPair(SEED, 0, 'fire-room', STORY_3_FULL);
+    arrives(run);
+    // Not the host alone.
+    expect(run.guest?.door?.health).toBeGreaterThan(0);
   }, 240_000);
 
   it('plays the first half as if nothing came after it', () => {
