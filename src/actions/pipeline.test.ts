@@ -147,6 +147,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/combat/yardRows.ts': 4,
   // Story 3 H12: a test player's readout (its health at midnight), never a record.
   'src/bot/halfPlayer.ts': 2,
+  // What the players bring to the Hall, a readout (Story 3 B4b).
+  'src/bot/torReport.ts': 1,
   // Polish 3: the target frame's view of a creature (its source and view, no record) and a
   // guest's creature health as told (no record).
   'src/combat/targetFrame.ts': 2,
@@ -162,6 +164,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/testing/homeStage.ts': 1,
   // Story 3 A6: the health its players start with; their stock and its means (readouts, no records).
   'src/testing/hallRun.ts': 2,
+  // What the pair's guest has in the fire room (Story 3 B4b): a readout.
+  'src/testing/halfPair.ts': 1,
   'src/testing/hallBody.ts': 1,
   'src/testing/hallPair.ts': 1,
   'src/testing/hallTables.ts': 1,

@@ -41,6 +41,7 @@ export async function runHallPair(
   start: HallStart,
   seed: number,
   index: number,
+  guestWeapon: number = Item.IRON_SWORD,
 ): Promise<PairResult> {
   const hall = plainHall(...rows, index % NICHE_SHIFTS.length);
   putBack(hall);
@@ -48,12 +49,15 @@ export async function runHallPair(
   const creatures = darkSim({ story, world, view, time: story.time, lights: [] });
   creatures.setHostileRules(hostileRulesOf(story.rules));
   const record = recordOf(hall, start, Item.IRON_SWORD);
+  const guestRecord = recordOf(hall, start, guestWeapon);
   const at = { ...atFire(hall), yaw: 0, pitch: 0 };
   const key = playerKeyFromBytes([99]);
   const rig = new Rig({
     ...{ story, world, creatures, mode: 'gathering', time: story.time, frozen: true },
     ...{ timeouts: false, netSeed: index + 1, hostRecord: record },
-    guests: [{ key, name: 'Guest', record, pose: at, moveMode: 'walk', lastSeenMs: 0 }],
+    guests: [
+      { key, name: 'Guest', record: guestRecord, pose: at, moveMode: 'walk', lastSeenMs: 0 },
+    ],
   });
   rig.hostPose = at;
   await rig.open();
@@ -75,7 +79,7 @@ export async function runHallPair(
     record: () => guest.client.record,
     hitReadyMs: () => guestHits,
     submit: (a) => {
-      if (a.kind === 'hit') guestHits = nowMs() + meleeOf(Item.IRON_SWORD).cooldownMs;
+      if (a.kind === 'hit') guestHits = nowMs() + meleeOf(guestWeapon).cooldownMs;
       guest.client.submit(a);
     },
     nowMs,

@@ -399,7 +399,7 @@ export class StoryBot {
   }
 
   /** Story 3 A3: part of a long way by the fire road, where that is shorter. */
-  private byRoad([tx, , tz]: readonly [number, number, number]): void {
+  protected byRoad([tx, , tz]: readonly [number, number, number]): void {
     const stops = this.openStops();
     if (stops.length < 2) return;
     const toTarget = ([x, , z]: Cell): number => Math.hypot(x - tx, z - tz);
@@ -878,13 +878,18 @@ export class StoryBot {
 
   /**
    * Story 3 A2: doors that open only for somebody near (their flag's trigger reads `anyIn`), when no
-   * way leads into an area yet.
+   * way leads into an area yet. B4b: only flags that make a block come or go are doors.
    */
   private passDoors(id: string, stack: readonly string[]): void {
+    const doors = new Set<string>();
+    for (const { when } of this.story.appearing ?? [])
+      eachCondition(when, (r) => {
+        if ('flag' in r) doors.add(r.flag);
+      });
     const near = this.story.triggers.filter((t) => {
       let reads = false;
       eachCondition(t.when, (r) => (reads ||= 'anyIn' in r));
-      return reads && (t.set ?? []).length > 0;
+      return reads && (t.set ?? []).some((flag) => doors.has(flag));
     });
     const boxes = this.areas.find((a) => a.id === id)?.boxes ?? [];
     const inside = (x: number, y: number, z: number): boolean =>
@@ -1156,13 +1161,18 @@ export class StoryBot {
       if (food === undefined) break;
       bot.eat(food);
     }
-    if (missing() < FEED_BELOW_FULL || bot.count(fuel) === 0) return;
+    if (missing() < FEED_BELOW_FULL || bot.count(fuel) <= this.fuelKept) return;
     const cell = this.nearestFire();
     if (!cell || !this.approach(cell, this.nearCell(cell))) return;
     bot.hold(fuel);
     bot.submit({ kind: 'rest', x: cell[0], y: cell[1], z: cell[2] });
     for (let i = 0; i < FEED_WAIT_S && missing() > 0; i++) bot.pass(1000);
     this.fed++;
+  }
+
+  /** Story 3 B4b: pieces of fuel it does not burn, because it wants them for something else. */
+  protected get fuelKept(): number {
+    return 0;
   }
 
   /** Trial 1c: the nearest fixed fire of the story's templates that still stands, or null. */

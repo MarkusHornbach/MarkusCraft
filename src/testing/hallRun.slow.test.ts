@@ -5,7 +5,15 @@ import { Item } from '../items/items';
 import { HALL_PLAYERS } from './hallBody';
 import { runHallPair } from './hallPair';
 import { type HallSpec, runCrossing, runGallery, runHall } from './hallRun';
-import { type Line, UNITS, type Unit, formatLines, hallLine, playUnit } from './hallTables';
+import {
+  type Line,
+  UNITS,
+  type Unit,
+  doorUnits,
+  formatLines,
+  hallLine,
+  playUnit,
+} from './hallTables';
 import { NICHE_SHIFTS, plainHall } from './plainHall';
 
 const SEED = 1346;
@@ -112,4 +120,25 @@ it('the tables name every row pair, player and start they were given', async () 
   expect(text).toContain('### careful: 32 health, 6 food, 2 heartwood');
   expect(text).toContain('### careful: 26 health, 3 food');
   expect(text).toContain('Bites in safe light in the hall: 0');
+});
+
+it('plays the planned rows from what test players bring, alone and as two (Story 3 B4b, AC4b.3)', async () => {
+  const median = { health: 32, food: 3, heartwood: 4, torches: 17 };
+  const poorest = { health: 32, food: 0, heartwood: 2, torches: 9 };
+  const units = doorUnits([
+    { kind: 'careful', runs: 20, median, poorest },
+    { kind: 'pair', runs: 10, median, poorest },
+  ]);
+  expect(units).toHaveLength(4);
+  const lines: Line[] = [];
+  for (const u of units) lines.push(...(await playUnit(u, SEED, 2)));
+  // Alone each start is played by a careful and a hasty player.
+  expect(lines.map((l) => l.kind)).toEqual([
+    ...['door', 'door', 'door', 'door', 'door-pair', 'door-pair'],
+  ]);
+  for (const l of lines)
+    if (l.kind === 'door') expect(l.hall.torchesMost).toBeLessThanOrEqual(l.torches);
+  const text = formatLines(lines);
+  expect(text).toMatch(/\| careful, poorest quarter \| 32 health, 0 food, 2 heartwood \| hasty \|/);
+  expect(text).toMatch(/\| pair, poorest quarter \| 32 health, 0 food, 2 heartwood \| 2 \|/);
 });

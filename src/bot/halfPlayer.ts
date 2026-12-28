@@ -30,7 +30,7 @@ import { campfireStand } from '../health/respawn';
 import { FOODS, healOf } from '../hunting/food';
 import { foodCount } from '../hunting/foodLimit';
 import { Item } from '../items/items';
-import { BOT_TIME } from '../progress/tables';
+import { BOT_TIME, LEVELS, levelIn } from '../progress/tables';
 import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
 import type { Condition } from '../story/conditions';
@@ -73,6 +73,12 @@ export const HALF_SECTIONS = [
   // "Half open" in the storybook's table.
   { id: 8, name: 'Eyes only', open: 0.5 },
   { id: 9, name: 'Small feet', open: 1 },
+] as const;
+/** The second half's, as far as `torPlayer.ts` goes. */
+export const TOR_SECTIONS = [
+  { id: 10, name: 'The Delve' },
+  { id: 11, name: 'Before the Tor' },
+  { id: 12, name: 'The Gate Court' },
 ] as const;
 
 /** What a kind of player does in the open land; shares are chances, drawn per run. */
@@ -216,6 +222,11 @@ export const SECTION_OF: Record<HalfGoal, number> = {
   vault: 7,
   key: 8,
   night: 9,
+  wheel: 10,
+  sword: 10,
+  stores: 11,
+  gate: 12,
+  'fire-room': 12,
 };
 /** The guided parts: who begins one is asked for its health. */
 const GUIDED: readonly HalfGoal[] = ['yard', 'cleft', 'vault'];
@@ -228,6 +239,7 @@ const OPTIONAL: Partial<Record<HalfGoal, number>> = {
   tower: 1,
   court: 1,
   thorn: 2,
+  wheel: 1,
 };
 
 /** A player gives up after so many deaths, or so many at one goal. */
@@ -304,6 +316,32 @@ export interface HalfGuest {
   readonly deaths: readonly string[];
   /** Points each lost in the Undercroft, in a run in which neither died there. */
   readonly darkLost: { readonly host: number; readonly guest: number } | null;
+  /** At the fire room, when the host comes down (B4b); null: it is not there with it. */
+  readonly door: { readonly health: number; readonly food: number } | null;
+}
+
+/** What a player has in the bag and at home at one moment (B4b). */
+export interface TorState {
+  /** Bot time (ms). */
+  readonly ms: number;
+  readonly health: number;
+  readonly full: number;
+  readonly food: number;
+  /** Health all that food gives back. */
+  readonly foodHeals: number;
+  readonly heartwood: number;
+  readonly torches: number;
+  /** Pieces of food in the player's own chest at home. */
+  readonly foodAtHome: number;
+}
+
+/** From the first morning to the fire room's door (`torPlayer.ts`). */
+export interface TorRun {
+  readonly morning: TorState | null;
+  /** Down the stair, before the bowl there is used; null: it never came so far. */
+  readonly door: TorState | null;
+  readonly way: 'gallery' | 'above' | null;
+  readonly sword: TorState | null;
 }
 
 export interface HalfRun {
@@ -332,18 +370,20 @@ export interface HalfRun {
   /** The second of a pair (`src/testing/halfPair.ts`). */
   readonly guest?: HalfGuest;
   readonly lightErrors: number;
+  /** Only of a run that went on after the first half. */
+  readonly tor?: TorRun;
 }
 
 export class HalfPlayer extends HabitPlayer {
   protected readonly land: LandHabits;
-  private goal: HalfGoal = 'bowl';
+  protected goal: HalfGoal = 'bowl';
   private readonly sections: { section: number; ms: number }[] = [];
   private sectionMs = 0;
-  private readonly halfDeaths: HalfDeath[] = [];
+  protected readonly halfDeaths: HalfDeath[] = [];
   private readonly starts: { goal: HalfGoal; health: number; full: number; food: number }[] = [];
   private readonly stages: { stage: string; ms: number }[] = [];
-  private readonly thoughtOf = new Set<string>();
-  private readonly tried = new Set<HalfGoal>();
+  protected readonly thoughtOf = new Set<string>();
+  protected readonly tried = new Set<HalfGoal>();
   private fighting = false;
   private elsewhere = false;
   /** Dark spots no way leads to: not tried twice. */
@@ -396,7 +436,7 @@ export class HalfPlayer extends HabitPlayer {
     return this.halfDeaths.length;
   }
 
-  private chance(share: number): boolean {
+  protected chance(share: number): boolean {
     return this.rng() < share;
   }
 
@@ -452,7 +492,7 @@ export class HalfPlayer extends HabitPlayer {
   // --- the evenings, goal by goal ----------------------------------------------------------
 
   /** What this player will do, in its order: the open land leaves it to them (SB section 3). */
-  private plan(until?: HalfGoal): HalfGoal[] {
+  protected plan(until?: HalfGoal): HalfGoal[] {
     const { land } = this;
     const some = (goal: HalfGoal, share: number): HalfGoal[] => (this.chance(share) ? [goal] : []);
     const draw = this.rng();
@@ -527,7 +567,7 @@ export class HalfPlayer extends HabitPlayer {
         heartwood: bot.count(Item.HEARTWOOD),
       },
       night: this.night,
-      level: bot.levelUps[bot.levelUps.length - 1]?.level ?? 1,
+      level: levelIn(LEVELS, bot.session.record.xp),
       lightErrors: this.index === 0 ? bot.world.verifyLight() : 0,
     };
   }
@@ -540,7 +580,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** One goal until it is reached, however often the player dies at it. */
-  private pursue(goal: HalfGoal): void {
+  protected pursue(goal: HalfGoal): void {
     const { bot } = this;
     this.endSection();
     this.goal = goal;
@@ -563,6 +603,7 @@ export class HalfPlayer extends HabitPlayer {
           // Stuck in a hole or before a wall: it looks round, goes out and tries again.
           if (stuck++ >= STUCK_TRIES) throw e;
           this.stumbles++;
+          this.stuckAt();
           bot.pass(this.seconds(STUCK_S));
           this.outOfHoles();
           continue;
@@ -576,7 +617,10 @@ export class HalfPlayer extends HabitPlayer {
     }
   }
 
-  private reached(goal: HalfGoal): boolean {
+  /** It gives a try up without having died. */
+  protected stuckAt(): void {}
+
+  protected reached(goal: HalfGoal): boolean {
     const { flags } = this;
     switch (goal) {
       case 'bowl':
@@ -632,7 +676,7 @@ export class HalfPlayer extends HabitPlayer {
     super.begin(place, how);
   }
 
-  private achieve(goal: HalfGoal): void {
+  protected achieve(goal: HalfGoal): void {
     const { bot } = this;
     switch (goal) {
       case 'locker':
@@ -708,6 +752,8 @@ export class HalfPlayer extends HabitPlayer {
         return;
       case 'night':
         return this.lastNight();
+      default:
+        throw new UnsolvableRule(`"${goal}" is no goal of the first half`);
     }
   }
 
@@ -720,7 +766,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** Down from a tree or out of its own hole, before any long way. */
-  private footing(): void {
+  protected footing(): void {
     const { bot } = this;
     if (this.freeToGo()) return;
     try {
@@ -734,7 +780,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** Up to the surface near by, whatever hole it stands in. */
-  private outOfHoles(): void {
+  protected outOfHoles(): void {
     const [x, y, z] = this.bot.cell;
     const height = (cx: number, cz: number): number => this.bot.topOf(cx, cz)[1];
     // Open sky alone is no way out: its own shaft has that. The land around must not be higher.
@@ -818,19 +864,19 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** A slate whose words are new. */
-  private again(id: string): void {
+  protected again(id: string): void {
     this.read_.delete(id);
     this.readAll([id]);
   }
 
-  private think(about: string, seconds: readonly [number, number]): void {
+  protected think(about: string, seconds: readonly [number, number]): void {
     if (this.thoughtOf.has(about)) return;
     this.thoughtOf.add(about);
     this.as('solve', () => this.bot.pass(this.seconds(this.between(seconds))));
   }
 
   /** A place that gives nothing but a sight and words. */
-  private look(marker: string, signs: readonly string[]): void {
+  protected look(marker: string, signs: readonly string[]): void {
     const cell = refCell(marker, layoutOf(this.story));
     if (!cell) throw new UnsolvableRule(`unknown marker "${marker}"`);
     if (!this.approach(cell, this.nearCell(cell)))
@@ -851,16 +897,16 @@ export class HalfPlayer extends HabitPlayer {
 
   // --- health, food, nights -----------------------------------------------------------------
 
-  private get missing(): number {
+  protected get missing(): number {
     return this.bot.fullHealth - this.bot.session.record.health;
   }
 
-  private get poor(): boolean {
+  protected get poor(): boolean {
     return this.bot.session.record.health < this.land.enough * this.bot.fullHealth;
   }
 
   /** The cell of the player's own chest at home, if one stands. */
-  private homeChest(): Cell | null {
+  protected homeChest(): Cell | null {
     const home = this.areas.find((a) => a.id === 'home');
     for (const { from, to } of home?.boxes ?? [])
       for (let y = from[1]; y <= to[1]; y++)
@@ -885,7 +931,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** Moves food between the bag and the chest at home, as a player's clicks would. */
-  private withChest(cell: Cell, what: (x: number, y: number, z: number) => void): void {
+  protected withChest(cell: Cell, what: (x: number, y: number, z: number) => void): void {
     const { bot } = this;
     if (!this.approach(cell, this.nearCell(cell))) return;
     const [x, y, z] = cell;
@@ -896,7 +942,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** Food beyond what it carries goes into the chest: there a death does not take it. */
-  private stock(): void {
+  protected stock(): void {
     const { bot } = this;
     const cell = this.homeChest();
     if (!cell || !this.chance(this.land.stores)) return;
@@ -913,7 +959,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** Takes food out of the chest at home, if it stands near and holds some. */
-  private fromChest(): boolean {
+  protected fromChest(): boolean {
     const { bot } = this;
     const cell = this.homeChest();
     if (!cell || Math.hypot(cell[0] - bot.pose.x, cell[2] - bot.pose.z) > CHEST_NEAR) return false;
@@ -933,7 +979,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** Does something about its health before a danger: eats, looks into the chest, sleeps, hunts. */
-  private mend(): void {
+  protected mend(): void {
     const { bot } = this;
     this.recover();
     if (!this.poor) return;
@@ -967,7 +1013,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** A sword; its recipe opens with level 2, which the first tools bring. */
-  private arm(): void {
+  protected arm(): void {
     if (this.bot.count(Item.STONE_SWORD) > 0) return;
     if (this.bot.locked(Item.STONE_SWORD)) this.fetch(Item.WOODEN_PICKAXE, 1);
     this.fetch(Item.STONE_SWORD, 1);
@@ -978,10 +1024,11 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** Who sleeps by night does so before the next goal; the haunted home is a goal of its own. */
-  private bedtime(): void {
+  protected bedtime(): void {
     const { bot } = this;
     if (this.goal === 'bowl' || this.goal === 'locker' || !this.flags.has(BOWL_FED)) return;
-    if (this.goal === 'night' || this.flags.has(KEY_FOUND)) return;
+    if (this.goal === 'night') return;
+    if (this.flags.has(KEY_FOUND) && !this.flags.has(HOME_SLEPT)) return;
     if (bot.timeOfDay < STORY3_DUSK) return;
     if (this.chance(this.land.sleepsAtNight)) this.sleep();
   }
@@ -1000,7 +1047,7 @@ export class HalfPlayer extends HabitPlayer {
   }
 
   /** The night at the nearest fire that burns: half the health back, and one wakes there from now on. */
-  private sleep(): void {
+  protected sleep(): void {
     const { bot } = this;
     const fire = this.nearestFire();
     if (!fire || !this.approach(fire, this.nearCell(fire))) return;
@@ -1071,10 +1118,15 @@ export class HalfPlayer extends HabitPlayer {
     return best;
   }
 
+  /** Where it turns round to a Murkling: elsewhere it runs on to the next light. */
+  protected strikesHere(): boolean {
+    return this.goal === 'night';
+  }
+
   /** At home, bitten in the dark, it turns round and strikes, as the duel runs' `comes` does (H11). */
   private strikeBack(): void {
     const { bot } = this;
-    if (this.fighting || this.goal !== 'night' || !bot.creatures) return;
+    if (this.fighting || !this.strikesHere() || !bot.creatures) return;
     const inDark = (): boolean => bot.creatures?.darkAt(bot.pose) ?? false;
     if (!inDark() || this.smallFeet() === null) return;
     this.fighting = true;
@@ -1155,7 +1207,7 @@ export class HalfPlayer extends HabitPlayer {
         this.stages.push({ stage, ms: this.bot.clockMs });
   }
 
-  private goHome(): void {
+  protected goHome(): void {
     const { bot } = this;
     const fire = refCell('shore.fire', layoutOf(this.story));
     if (!fire) return;
@@ -1190,7 +1242,7 @@ export class HalfPlayer extends HabitPlayer {
     return true;
   }
 
-  private thorn(): void {
+  protected thorn(): void {
     this.arm();
     this.mend();
     const cell = refCell('thorn.chest', layoutOf(this.story));
