@@ -293,6 +293,29 @@ const FAR = {
     ['bar-stair', [300, 39, -69], [309, 45, -69]],
     ['bar-corner', [289, 39, -61], [289.4, 40, -69]],
   ],
+  // B6a: before the choice, and after it on the crown, down the stair and in the chamber; then the four dark places.
+  'story-3-levers-end': [
+    ['end-levers', [316, 46, -59], [320, 47.4, -59]],
+    ['end-way-shut', [317, 46, -56], [317.5, 47, -51]],
+  ],
+  'story-3-open': [
+    ['open-cairn', [322, 94, -40], [326, 95, -39]],
+    ['open-slate', [322.6, 94, -39], [324, 94.4, -39]],
+    ['open-head', [327, 94, -38], [322, 95.4, -42]],
+    ['open-view-west', [322, 94, -38], [240, 60, -10]],
+    ['open-landing', [322, 94, -42], [322.4, 95, -38]],
+    ['open-stair-up', [326, 64, -47], [326.5, 68, -43]],
+    ['open-foot', [322, 49, -50], [322.5, 50.4, -45]],
+    ['open-lane', [317, 46, -53], [318, 47.4, -49]],
+    ['open-last-door', [321, 46, -52], [325, 47.4, -54]],
+    ['open-chamber', [325, 46, -55], [323, 46.6, -61]],
+    ['open-window', [316, 46, -59], [320, 47.4, -59]],
+    ['open-tor-far', [262, 0, -10], [324, 92, -40]],
+    ['night-brow', [55, 64, 9], [50, 64, 20]],
+    ['night-works', [108, 0, 59], [118, 54, 59]],
+    ['night-stones', [236, 51, 59], [250, 52, 59]],
+    ['night-tor', [254, 0, -26], [262, 52, -31]],
+  ],
 };
 /** Places outside the Works, in world columns. */
 const COLUMNS = { rock: [118, 54, 86], meadow: [124, 53, 28] };

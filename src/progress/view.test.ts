@@ -121,6 +121,9 @@ describe('texts', () => {
     // In a room the task names its player (Phase 8 plan 5.12).
     const named = step.outcomes.map((o) => (o.kind === 'taskDone' ? { ...o, by: 'Anna' } : o));
     expect(noticeTexts(named, 'other', T)[0]).toBe('Task done: Mine 3 iron ore (Anna) · +25 XP');
+    // Story 3 B6a: a task without points names none.
+    const free = { ...T, tasks: T.tasks.map((t) => ({ ...t, xp: 0 })) };
+    expect(noticeTexts(named, 'other', free)[0]).toBe('Task done: Mine 3 iron ore (Anna)');
     const coal = stepProgress(
       { done: [...Array(10).keys()].map((i) => i + 1), counts: [{ task: 11, count: 1 }] },
       me,

@@ -8,6 +8,7 @@ import { barRoomOf } from '../../../testing/endingSite';
 import type { Rig, RigGuest } from '../../../testing/netRig';
 import { Block } from '../../../world/blocks';
 import { type Side, leverOf } from './choice';
+import { STORY_3_FULL } from './full';
 import { HALF2 } from './values';
 import { BARS_LIFT, CHOSEN, END_OPEN, END_SEALED } from './voicesEnd';
 
@@ -128,5 +129,31 @@ describe('two in a room (AC6a.3)', () => {
     expect(ends(rig, second)[1]).toEqual(host);
     expect([g, second].map((x) => x.answers.at(-1)?.result.ok).sort()).toEqual([false, true]);
     expect(rig.guestHash(second)).toBe(rig.hostHash());
+  });
+
+  it('the cairn never appears in a player: it waits until who stands there has gone', async () => {
+    const { rig, g, cell } = await barRoomOf(STORY_3_FULL);
+    const parts = ['cairn-foot', 'cairn-middle', 'cairn-top', 'slate'].map((n) =>
+      cell(`tor-crown.${n}`),
+    );
+    const [x, y, z] = cell('tor-crown.cairn-top');
+    const pose = { x: x + 0.5, y: y - 2, z: z + 0.5, yaw: 0, pitch: 0 };
+    g.client.setPose(pose, rig.net.nowMs, true);
+    await rig.run(500);
+    rig.host.local.submit(pull(cell(leverOf('right'))));
+    await rig.run(1000);
+    const there = (): number[] => parts.map((c) => rig.world.getBlock(...c));
+    expect(rig.host.local.flags.has(END_OPEN)).toBe(true);
+    expect(rig.world.getBlock(x, y - 2, z)).toBe(Block.AIR);
+    expect(rig.world.getBlock(x, y - 1, z)).toBe(Block.AIR);
+    g.client.setPose({ ...pose, x: x - 3.5 }, rig.net.nowMs, true);
+    await rig.run(1000);
+    const [foot, middle, top, slate] = there();
+    expect([foot, middle, top, slate]).toEqual([
+      ...[Block.STONE_BRICKS, Block.STONE_BRICKS, Block.STONE_BRICKS],
+      Block.SLATE,
+    ]);
+    expect(rig.world.getBlock(x, y - 2, z)).toBe(Block.STONE_BRICKS);
+    expect(rig.guestHash(g)).toBe(rig.hostHash());
   });
 });

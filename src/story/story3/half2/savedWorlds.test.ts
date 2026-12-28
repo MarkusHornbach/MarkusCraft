@@ -3,9 +3,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { countItems } from '../../../items/inventory';
 import { Item } from '../../../items/items';
 import { RECIPES } from '../../../items/recipes';
+import { guideAfter } from '../../../progress/guide';
 import { openChapter, recipeUnlocked } from '../../../progress/progress';
 import { encodeMeta } from '../../../save/saveFormat';
 import { FULL_AS_NEXT } from '../../../testing/fullAsNext';
+import { BAR_FLAGS } from '../../../testing/endingSite';
 import type { Cell } from '../../../testing/landSite';
 import type { OldWorldId, StoredWorld } from '../../../testing/oldWorlds';
 import { decoded, openOld, tableOf } from '../../../testing/openOld';
@@ -22,6 +24,7 @@ import { rehearse, storyTables } from '../../story';
 import { STORY_3 } from '../story3';
 import { CHAPTER_2, TASK_2 } from './book';
 import { DELVE_FLOOR } from './delve';
+import { END_OPEN } from './voicesEnd';
 import { HALF2 } from './values';
 
 const OLD = { finished, chapter4, midnight, room } as unknown as Record<OldWorldId, StoredWorld>;
@@ -204,6 +207,49 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
       expect(again.world.verifyLight()).toBe(0);
     },
   );
+
+  it('the last choice, saved and loaded: the same valley, the ending told once (AC6a.3)', () => {
+    const { meta } = decoded(OLD.finished);
+    const [x, y, z] = at('bar-room.right-lever');
+    const done = tables.tasks.map((t) => t.id).filter((id) => id !== TASK_2.decide);
+    const opened = openOld(
+      {
+        ...OLD.finished,
+        meta: encodeMeta({
+          ...meta,
+          flags: [...new Set([...(meta.flags ?? []), ...BAR_FLAGS])].sort(),
+          progress: { ...meta.progress, done },
+          pose: poseAt([x - 2, y - 1, z]),
+        }),
+      },
+      FULL_AS_NEXT,
+    );
+    opened.block(x, y, z);
+    opened.session.submit({ kind: 'pull', x, y, z });
+    opened.step();
+    expect(opened.results).toEqual(['ok']);
+    expect(opened.session.progress.done).toContain(TASK_2.decide);
+    expect(guideAfter(opened.outcomes, opened.session.progress, tables)).toEqual({
+      kind: 'ending',
+    });
+    const again = openOld(opened.save(), FULL_AS_NEXT);
+    again.step();
+    expect([again.page, again.outcomes, again.notices]).toEqual([null, [], []]);
+    expect(again.session.flags.has(END_OPEN)).toBe(true);
+    const cells = [
+      'bar-room.right-lever',
+      'bar-room.left-lever',
+      'bar-room.bars',
+      'bar-room.last-door',
+    ]
+      .concat(['bar-room.crown-door', 'crown-stair.door', 'tor-crown.cairn-top', 'tor-crown.slate'])
+      .map((name) => again.block(...at(name)));
+    expect(cells).toEqual([
+      ...[Block.LEVER_UP, Block.WARDSTONE, Block.AIR, Block.AIR],
+      ...[Block.AIR, Block.AIR, Block.STONE_BRICKS, Block.SLATE],
+    ]);
+    expect(again.world.verifyLight()).toBe(0);
+  });
 
   const [mx, , mz] = at('shaft.foot');
   const GONE: readonly (readonly [string, Cell, string])[] = [

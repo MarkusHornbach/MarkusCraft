@@ -15,28 +15,28 @@ export const LEVERS_WORDS: { readonly title: HelpText; readonly intro: HelpText 
   title: { en: 'Two levers', de: 'Zwei Hebel' },
   intro: {
     en: 'Two voices have told you what to do. Now nobody says anything.',
-    de: 'Zwei Stimmen haben dir gesagt, was du tun sollst. Jetzt sagt keine mehr etwas.',
+    de: 'Zwei Stimmen haben dir gesagt, was du tun sollst. Jetzt schweigen beide.',
   },
 };
 /** No hints: there is nothing to solve. */
 export const DECIDE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
-  label: { en: 'Decide', de: 'Dich entscheiden' },
+  label: { en: 'Decide', de: 'Eine Entscheidung treffen' },
   about: {
     en: 'Two levers. Nobody will tell you which.',
-    de: 'Zwei Hebel. Welchen du ziehst, sagt dir niemand.',
+    de: 'Zwei Hebel. Die Wahl nimmt dir niemand ab.',
   },
 };
 
 /** The last door cannot be seen from the lever, nor the stair. */
 export const BARS_LIFT: HelpText = {
   en: 'The bars lift. The last door is open, and so is a way up.',
-  de: 'Die Riegel heben sich. Die letzte Tür ist offen, und ein Weg nach oben auch.',
+  de: 'Die Riegel heben sich. Die letzte Tür ist offen, und ein Weg nach oben ist frei.',
 };
 
 /** The same words, not a copy: a slate that shows them has no second page. */
 const GONE = lines({
   en: 'I carried her up, stone by stone, as I promised. She is in the light now. Thank you. I will not write again. Outside I have no need of words.',
-  de: 'Ich habe sie hinaufgetragen, Stein für Stein, wie ich es versprochen habe. Jetzt ist sie im Licht. Danke. Ich werde nicht mehr schreiben. Hier draußen brauche ich keine Worte.',
+  de: 'Ich habe sie hinaufgetragen, Stein für Stein, wie versprochen. Jetzt ist sie im Licht. Danke. Schreiben werde ich nicht mehr. Draußen brauche ich keine Worte.',
 });
 
 /** Beside the cairn; nobody sees it before the bars are up. */
@@ -55,5 +55,5 @@ export const END_EVENTS: readonly SignVariant[] = [{ if: { flag: END_OPEN }, lin
 /** The page after the choice, whichever it was. */
 export const ENDING: HelpText = {
   en: 'You stood at the last door and chose. Nobody told you how. The valley is now what you made of it. Walk it, and read what is written.',
-  de: 'Du hast vor der letzten Tür gestanden und dich entschieden. Niemand hat dir gesagt, wie. Jetzt ist das Tal so, wie du es gemacht hast. Geh hinaus, sieh es dir an und lies, was geschrieben steht.',
+  de: 'Du hast vor der letzten Tür gestanden und dich entschieden. Abgenommen hat dir das niemand. Jetzt ist das Tal so, wie du es gemacht hast. Geh hindurch, sieh es dir an und lies, was dort steht.',
 };

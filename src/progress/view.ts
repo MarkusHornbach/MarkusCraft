@@ -42,9 +42,10 @@ const MORE_CHAPTERS: HelpFn<[n: number]> = {
   en: (n) => (n === 1 ? '1 more chapter' : `${n} more chapters`),
   de: (n) => `Noch ${n} Kapitel`,
 };
+/** A task may give no points (Story 3 B6a): then none are named. */
 const TASK_DONE: HelpFn<[task: string, xp: number]> = {
-  en: (task, xp) => `Task done: ${task} · +${xp} XP`,
-  de: (task, xp) => `Aufgabe erledigt: ${task} · +${xp} EP`,
+  en: (task, xp) => `Task done: ${task}${xp > 0 ? ` · +${xp} XP` : ''}`,
+  de: (task, xp) => `Aufgabe erledigt: ${task}${xp > 0 ? ` · +${xp} EP` : ''}`,
 };
 const CHAPTER_DONE: HelpFn<[title: string]> = {
   en: (title) => `Chapter done: ${title}`,

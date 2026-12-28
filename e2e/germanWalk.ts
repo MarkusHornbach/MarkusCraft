@@ -348,8 +348,16 @@ export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: 
     ['story-3-fire-room', 'fire-room.words', 1.5],
     ['story-3-rest', 'hall-rest.words', 2.5],
     ['story-3-bar', 'bar-room.right-words', 2.5],
+    ['story-3-open', 'tor-crown.slate', 1.5],
   ] as const) {
     if (name !== 'fire-room.words') await openStory(page, lab, lang, touch);
+    // B6a: the book's last page comes first.
+    if (lab === 'story-3-open') {
+      await expect.poll(async () => (await getState(page)).ui.screen).toBe('guide');
+      await visit('ending of Story 3');
+      await page.locator('.guide-close').click();
+      await playsOn(page, touch);
+    }
     const at = markers.get(name)?.from;
     if (!at) throw new Error('no sign');
     const [x, y, z] = at;

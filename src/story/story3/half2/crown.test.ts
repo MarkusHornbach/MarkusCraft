@@ -94,6 +94,40 @@ describe('the stair to the crown (AC6a.6)', () => {
     expect(deep).toEqual([]);
   });
 
+  it('from the crown one walks down to Merrin’s camp and over the land, never deeper than four', () => {
+    const top = cellsIn('tor-crown.ground').filter((c) => isStanding(read, ...c));
+    expect(top.length).toBeGreaterThan(15);
+    const camp = same(from('tor-top.firm'));
+    for (const c of top) expect(walkTo(read, at(c), camp, { ...LAND, maxDrop: 4 })).not.toBeNull();
+    const deep: string[] = [];
+    for (const [x, y, z] of top)
+      for (const [dx, dz] of [
+        ...([
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const),
+        ...([
+          [2, 0],
+          [-2, 0],
+          [0, 2],
+          [0, -2],
+        ] as const),
+        ...([
+          [1, 1],
+          [1, -1],
+          [-1, 1],
+          [-1, -1],
+        ] as const),
+      ]) {
+        let down = -1;
+        while (!isSolid(world.getBlock(x + dx, y - 1 - down, z + dz))) down++;
+        if (down > 4) deep.push(`${x},${z} to ${dx},${dz}: ${down}`);
+      }
+    expect(deep).toEqual([]);
+  });
+
   it('is lit from foot to head', () => {
     const light = (c: Cell): number => (world.getLight(...c) ?? 0) & 15;
     const dim = steps.filter((c) => light(c) < 7).map((c) => `${String(c)}: ${light(c)}`);
