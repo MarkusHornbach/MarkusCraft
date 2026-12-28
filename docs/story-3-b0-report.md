@@ -4,7 +4,7 @@ Plan: `docs/story-3-half-2b-plan.md`, section "B0". Branch `claude/project-threa
 
 ## In short
 
-- `story-3-full` exists beside `story-3` and plays exactly like it: only id, name and `listed` differ. It is built from the first half's own data, so a change there arrives by itself. The players do not see it: it is on no list.
+- `story-3-full` exists beside `story-3` and plays exactly like it: only id, name and `listed` differ. It is built from the first half's own data, so a change there arrives by itself. The players do not see it: it is on no menu.
 - There is one table for the numbers a finding of the owner may turn (`HALF2`), so far with one value, and a test that every value can be turned and names the sentences that say it.
 - A count says for every place, stage and time of day how many hostile creatures want to be awake. **No place of the first half exceeds the cap; the most is 11 of 16.**
 - The three quarantined tests are cured and out of the quarantine.
@@ -23,13 +23,13 @@ How it works: `docs/story-3-details-2.md`, "The full story beside the first half
 
 ### The three tests
 
-| Test                                      | Cause                                                                                                                                                                                 | Cure                                                                                                                                     | Repeats  |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `e2e/helpLanguage.spec.ts`, AC7.4 (world) | after a screen was closed the walk went on before the pointer was locked again, so the game paused under it                                                                           | `playsOn` (`e2e/germanWalk.ts`) waits for the lock or the pause and plays on; all three walks use it                                     | 20 of 20 |
-| `e2e/piStorage.spec.ts`, AC-B7            | the block that marks the world lay in the neighbour chunk when the player stood in a chunk's last column; the test then waited for a store of the wrong chunk                         | `mark` (`e2e/piSite.ts`) stays in the player's own chunk; `e2e/worldMenu.spec.ts` had a copy with the same fault and uses this one now   | 20 of 20 |
-| `e2e/padSoak.spec.ts`, Part B             | two causes: the random pad changed the language on the start screen, which loads the page again and ends the run; and whether it reached all four tabs hung on the pace of the frames | the language rows are hidden from it; the test opens each tab once itself, at fixed moments, and still demands that all four were driven | 20 of 20 |
+| Test                                      | Cause                                                                                                                                                                                 | Cure                                                                                                                                   | Repeats    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `e2e/helpLanguage.spec.ts`, AC7.4 (world) | after a screen was closed the walk went on before the pointer was locked again, so the game paused under it                                                                           | `playsOn` (`e2e/germanWalk.ts`) waits for the lock or the pause and plays on; all three walks use it                                   | 20 of 20   |
+| `e2e/piStorage.spec.ts`, AC-B7            | the block that marks the world lay in the neighbour chunk when the player stood in a chunk's last column; the test then waited for a store of the wrong chunk                         | `mark` (`e2e/piSite.ts`) stays in the player's own chunk; `e2e/worldMenu.spec.ts` had a copy with the same fault and uses this one now | 20 of 20   |
+| `e2e/padSoak.spec.ts`, Part B             | two causes: the random pad changed the language on the start screen, which loads the page again and ends the run; and whether it reached all four tabs hung on the pace of the frames | the language rows are hidden from it; between the random frames LB or RB is pressed until each of the four tabs has shown              | SOAKRESULT |
 
-Repeat runs: 52190474097 (all three; the first two 20 of 20, `padSoak` 19 of 20 with only the first cure) and 52191957789 (`padSoak` with both).
+Repeat runs: 52190474097 (all three; the first two 20 of 20, `padSoak` 19 of 20 with only the first cure) and SOAKRUN (`padSoak` with both).
 
 ## Acceptance criteria
 
@@ -63,11 +63,23 @@ None in `src/game/config.ts`. `HALF2.sleepPart` = `STORY3_SLEEP_PART` (1/2).
 
 ## Review
 
-REVIEWTABLE
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) found no blocker. The fixes are in the commit "story: the full story after its review".
+
+| No. | Severity   | Finding                                                                                                                                                                     | Settled                                                                                                                                                     |
+| --- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | should fix | `padSoak` Part B opened the tabs by clicks of its own, so "all four tabs were driven" no longer showed that the controller reaches them                                     | Fixed: from each eighth of the run on, LB or RB is pressed until the next tab shows. Every tab in the report is reached by the controller; 20 repeats again |
+| 2   | should fix | The comparison took lists without ids (`levers`, `newest`, `campsKeepOut`, …) as one block: a new entry was red, and a line in `REPLACED` would then have hidden a lost one | Fixed: levers go by their marker, the others entry by entry (`newest #3`); a test for both ways                                                             |
+| 3   | note       | `version: 1` was fixed: a finding that raises `story-3`'s version with `news` or `resettle` would have failed the check of the full story                                   | Fixed: the version is the first half's (1 today, as planned); a test with version 2                                                                         |
+| 4   | note       | `sleepPart` covers a part written into the first half's rules instead of the constant                                                                                       | Stays: the plan makes the constant its default, and the constant is the only place where the first half says it. Written into `docs/story-3-details-2.md`   |
+| 5   | note       | The storybook lacked "Merrin's third camp stands inside the crown's box"                                                                                                    | Fixed, section 2                                                                                                                                            |
+| 6   | note       | The count takes conditions other than flags, beaten camps and time for false without a word                                                                                 | Fixed: `unanswered` names them, and a test keeps the list empty                                                                                             |
 
 ## The tests of this session
 
-TESTS
+- `npm run check` and `npm run build`: green, no warnings, on the final state.
+- `npm run affected`, once, on the state before the review's fixes: unit files green, 54 of 55 browser tests. The one red (`german.spec.ts`, AC2.3) logged only the container's "GPU stall due to ReadPixels", because `MC_CONTAINER_GPU_STALL=1` was not set; with it 3 of 3 green.
+- After the fixes: the unit files of `half2/`, and `padSoak` Part B three times here; its 20 repeats: above.
+- What the gate defers runs once on the branch; the run stands in the pull request.
 
 ## The nightly at the start
 

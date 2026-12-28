@@ -361,7 +361,7 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
   light to the next.
 - **Danger.** Three tier 2 Snarlstumps in the Gate Court; Murklings in the Hall.
 - **Secret.** The Tor's top can be climbed from outside at any time: Merrin's third camp with her last
-  stone before she went in.
+  stone before she went in. It stands inside the crown's own ground; the rest of the top is open land.
 
 ## 3. Sections of play
 

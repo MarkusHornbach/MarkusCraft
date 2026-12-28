@@ -41,7 +41,8 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
     // Nobody takes it for the real one.
     name: { en: 'The Second Hand (test)', de: 'Die zweite Handschrift (Test)' },
     listed: false,
-    version: 1,
+    // Its own first version is the first half's: what a finding there tells a later version belongs to it.
+    version: first.version,
     ...(first.rules ? { rules: rulesOf(first.rules, values) } : {}),
   };
 }

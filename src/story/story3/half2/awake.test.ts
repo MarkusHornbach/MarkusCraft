@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SpeciesId } from '../../../creatures/species';
 import { HOSTILE_CAP } from '../../../game/config';
-import { crowds, flagsThatPlace } from '../../../testing/awakeCount';
+import { crowds, flagsThatPlace, unanswered } from '../../../testing/awakeCount';
 import { flatSim } from '../../../testing/creatureWorlds';
 import { mapContext } from '../../../testing/mapContext';
 import { STORY3_LEFT_STANDING, STORY3_STAGES } from '../../../testing/storyStages';
@@ -35,6 +35,12 @@ describe('AC0.4: the count of who wants to be awake', () => {
     const set = STORY3_STAGES.flatMap((s) => s.sets);
     const known = [...set, ...STORY3_LEFT_STANDING, NIGHT_NOW];
     expect(flagsThatPlace(STORY_3_FULL).filter((f) => !known.includes(f))).toEqual([]);
+  });
+
+  it('every condition of a camp or a dark area is one the count can answer', () => {
+    expect(unanswered(STORY_3_FULL)).toEqual([]);
+    const odd = withCamps(extra(1, { while: { not: { taskDone: 1701 } } }));
+    expect(unanswered(odd)).toEqual(['one-too-many: taskDone']);
   });
 
   it('one pack too many turns it red and is named, only while the yard stands', () => {

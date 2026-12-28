@@ -5,7 +5,7 @@ import { isDay } from '../enemies/safeLight';
 import { CAMP_WAKE_RADIUS, HOSTILE_CAP } from '../game/config';
 import { layoutOf } from '../story/baseLayout';
 import { campOfId, storyCampsHolding } from '../story/camps';
-import { STORY_GENERATOR, flagsRead } from '../story/conditions';
+import { STORY_GENERATOR, eachCondition, flagsRead } from '../story/conditions';
 import { mapContext } from './mapContext';
 import { darkAreasOf } from '../story/dark';
 import { campBeatenFlag } from '../story/flags';
@@ -117,6 +117,25 @@ export function crowds(
         ...crowd,
       }));
     });
+  });
+}
+
+/** The leaves of a condition that the count can answer: flags by the stages, day and night by the clock. */
+const ANSWERED = ['flag', 'campBeaten', 'time', 'always'];
+
+/** Conditions of camps and dark areas that ask for something else: the count would take them for false. */
+export function unanswered(story: Story): string[] {
+  const rules = [...(story.camps ?? []), ...(story.dark ?? [])].flatMap((entry) => {
+    const rule = 'while' in entry ? entry.while : 'when' in entry ? entry.when : undefined;
+    return rule ? [{ id: entry.id, rule }] : [];
+  });
+  return rules.flatMap(({ id, rule }) => {
+    const out: string[] = [];
+    eachCondition(rule, (leaf) => {
+      const [kind = ''] = Object.keys(leaf);
+      if (!['all', 'any', 'not', ...ANSWERED].includes(kind)) out.push(`${id}: ${kind}`);
+    });
+    return out;
   });
 }
 

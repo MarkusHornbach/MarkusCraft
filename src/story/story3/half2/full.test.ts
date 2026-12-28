@@ -51,6 +51,32 @@ describe('the full story', () => {
     );
   });
 
+  it('lists whose entries have no id: a new one is none, a changed or dropped one is found', () => {
+    const [lever, ...levers] = STORY_3.levers ?? expect.fail('no levers');
+    const newest = STORY_3.newest ?? expect.fail('no newest words');
+    const area = some(STORY_3.areas).id;
+    const more: Story = {
+      ...STORY_3,
+      levers: [lever, ...levers, { ...lever, at: 'end.left' }],
+      newest: [{ ...some(newest), if: { flag: 'new' } }, ...newest],
+      campsKeepOut: [...(STORY_3.campsKeepOut ?? []), area],
+    };
+    expect(changedParts(more, STORY_3)).toEqual([]);
+    const less: Story = {
+      ...more,
+      levers: [...levers, { ...lever, at: 'end.left' }],
+      newest: [{ ...some(newest), if: { flag: 'new' } }, ...newest.slice(1)],
+    };
+    expect(changedParts(less, STORY_3)).toEqual([`levers ${String(lever.at)}`, 'newest #0']);
+  });
+
+  it('a later version of the first half with a word about it passes the check', () => {
+    const news = [{ version: 2, chapters: [some(STORY_3.book.chapters).id] }];
+    const full = fullStory(HALF2, { ...STORY_3, version: 2, news });
+    expect(full.version).toBe(2);
+    expect(checkStory(full).errors).toEqual([]);
+  });
+
   it('AC0.2: a sign, a rule, a camp and a template changed in the first half arrive', () => {
     const sign = some(STORY_3.signs);
     const camp = some(STORY_3.camps);

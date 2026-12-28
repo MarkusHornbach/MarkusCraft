@@ -10,8 +10,8 @@ test.describe.configure({ timeout: 600_000 });
 
 const FRAMES = 2000;
 const SEED = 5;
-/** The inventory's tabs (Phase 8: Tasks; Phase 8B1: Map). */
-const TABS = ['tasks', 'map', 'crafting', 'items'];
+/** The inventory's tabs from left to right (Phase 8: Tasks; Phase 8B1: Map). */
+const TABS = ['items', 'crafting', 'tasks', 'map'];
 
 /**
  * The start screen's settings change the language, and a new language loads the page again: that would end
@@ -33,9 +33,9 @@ interface SoakReport {
 
 /**
  * Plays `FRAMES` seeded random controller frames; `weights` lists the buttons to press. How many frames
- * a press lasts depends on the machine, so chance alone does not reach every tab in every run: of
- * `tabsToVisit` the next one is opened at each eighth of the run, as soon as the inventory shows, and
- * the random frames go on from there.
+ * a press lasts depends on the machine, so chance alone does not reach every tab in every run: from each
+ * eighth of the run on, LB or RB is pressed between the random frames until the next of `tabsToVisit` shows.
+ * Every tab in the report was reached by the controller.
  */
 function soak(
   page: Page,
@@ -91,17 +91,21 @@ function soak(
         screens.add(s.ui.screen);
         if (s.ui.tab) tabs.add(s.ui.tab);
         const due = visited < tabsToVisit.length && i >= ((visited + 1) * frames) / 8;
-        if (due && s.ui.screen === 'inventory') {
-          const name = tabsToVisit[visited];
-          const tab = document.querySelector<HTMLElement>(`.inventory-tab[data-tab="${name}"]`);
-          // Not while a question of the inventory (the bin's, the picker) lies over the tabs.
-          const box = tab?.getBoundingClientRect();
-          const over =
-            box && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-          if (tab && over && tab.contains(over)) {
-            tab.click();
-            tabs.add(window.__mc.getState().ui.tab ?? '');
+        if (due && connected && s.ui.screen === 'inventory') {
+          if (s.ui.tab === tabsToVisit[visited]) {
             visited++;
+          } else {
+            // `tabsToVisit` is in the order of the screen: RB goes to the right, LB to the left.
+            const at = tabsToVisit.indexOf(s.ui.tab ?? '');
+            const button = at < visited ? 5 : 4;
+            // Up first: chance may hold the button already, and only a new press counts.
+            for (const value of [0, 1, 0]) {
+              op({ kind: 'button', index: 0, button, value });
+              await nextFrame();
+              await nextFrame();
+              const { tab } = window.__mc.getState().ui;
+              if (tab) tabs.add(tab);
+            }
           }
         }
         if (i % 10 === 0) {
