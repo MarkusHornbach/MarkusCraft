@@ -73,8 +73,8 @@ Tor", "unter Karn Tor", never "der Tor"; where a text names it for the first tim
 | Eight Stones                        | die Acht Steine                                                         |
 | Delve                               | der Tiefschacht                                                         |
 | Gate Court                          | der Vorhof                                                              |
-| **Story 3, second half** (proposed) | free to change until a text uses them                                   |
 | Hall, Quiet Hall                    | die Halle, die Stille Halle                                             |
+| **Story 3, second half** (proposed) | free to change until a text uses them                                   |
 | Dusk Door, Bar Room, Long Gallery   | die Dämmertür, die Riegelkammer, die Lange Strecke                      |
 | Thorn Heart                         | das Dornenherz                                                          |
 | **Story 2**                         |                                                                         |
