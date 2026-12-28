@@ -21,7 +21,7 @@ export interface Half2Values {
   readonly packs: { readonly gallery: number; readonly oreHall: number };
   /** The Gate Court (B4): how many stand in it, of which tier, and how high its old walls are, in blocks. */
   readonly court: {
-    /** 1 to 6. */
+    /** 2 to 6: the words of the place speak of several. */
     readonly count: number;
     readonly tier: 1 | 2;
     /** At 1 a player jumps over them. */

@@ -34,8 +34,10 @@ export class CourtWalker extends RoadWalker {
   heartwood = 0;
 
   /** By the road to the wheel tower, on foot past the last lamp post, and both stones read. */
-  toCourt(): void {
+  toCourt(seed: number): void {
     this.travel('delve');
+    // The road always ends beside the same bowl: the beginnings differ from here.
+    this.standRound('delve-bowl.fire', seed, 5, 20);
     this.read('court-stone');
     this.read('court-slate');
   }
@@ -73,7 +75,7 @@ export function playCourt(seed: number): CourtWalker {
   bot.session.changeFlags(COURT_FLAGS, []);
   bot.startCreatures();
   walker.standRound('shore.fire', seed, 3, 14);
-  walker.toCourt();
+  walker.toCourt(seed);
   walker.beatCourt();
   walker.openGate();
   walker.toFire();
@@ -115,7 +117,7 @@ export async function playCourtPair(seed: number) {
     if (follows) companion.step(rig.net.nowMs);
     runNow(untilMs);
   };
-  runner.toCourt();
+  runner.toCourt(seed);
   runner.beatCourt();
   runner.openGate();
   runner.toFire();

@@ -7,9 +7,11 @@ import { Item } from '../items/items';
 import { AFTER_THE_FIRST_HALF } from '../scenarios/registry';
 import { campBeatenFlag } from '../story/flags';
 import { GATE_COURT } from '../story/story3/half2/court';
+import type { Story } from '../story/story';
 import { STORY_3_FULL } from '../story/story3/half2/full';
 import { HALF2 } from '../story/story3/half2/values';
 import { GATE_OPEN } from '../story/story3/half2/voicesTor';
+import { WITH_HALL, digHall } from '../testing/hallCopy';
 import { landMarker } from '../testing/landSite';
 import { homeOf } from '../testing/openOld';
 import { hostingBot } from '../testing/roomBot';
@@ -28,12 +30,12 @@ const BEFORE_GATE = { x: LX - 0.5, y: LY, z: LZ + 1.5, yaw: 0, pitch: 0 };
 const keys = (slots: Parameters<typeof countItems>[0]): number => countItems(slots, Item.TOR_KEY);
 
 /** The host at Lowfire, and a guest who took the key out of its chest. */
-async function room(flags: readonly string[] = []) {
+async function room(flags: readonly string[] = [], story: Story = STORY_3_FULL) {
   const key = playerKeyFromBytes([98]);
   const base = swordRecord();
   const [hx, hy, hz] = at('shore.start');
   const pose = { x: hx + 0.5, y: hy, z: hz + 0.5, yaw: 0, pitch: 0 };
-  const { runner, rig } = await hostingBot(STORY_3_FULL, {
+  const { runner, rig } = await hostingBot(story, {
     hostCenter: [Math.floor(hx / 16), Math.floor(hz / 16)],
     hostRecord: base,
     progress: SWORD_PROGRESS,
@@ -58,20 +60,31 @@ async function room(flags: readonly string[] = []) {
 }
 
 describe('the Gate Court in a room', () => {
-  it('AC4.3: a guest alone there, the host at Lowfire: all three stand within five seconds', async () => {
-    const { bot, rig, guest } = await room();
-    guest.client.setPose(WAY_IN, rig.net.nowMs, true);
-    let most = 0;
-    for (let ms = 0; ms < 5000; ms += CREATURE_TICK_MS) {
-      bot.pass(CREATURE_TICK_MS);
-      const { creatures: sim } = bot;
-      const near = (sim?.creatures.slice(0, sim.count) ?? []).filter(
-        (c) => c.species.id === SpeciesId.SNARLSTUMP && c.x > 262 && c.x < 284 && c.z < -20,
-      );
-      most = Math.max(most, near.length);
-    }
-    expect(most).toBe(HALF2.court.count);
-  });
+  it.each([
+    ['today', STORY_3_FULL],
+    ['with the Hall under it', WITH_HALL],
+  ])(
+    'AC4.3: a guest alone there, the host at Lowfire: all three stand within five seconds, %s',
+    async (_, story) => {
+      const { bot, rig, guest } = await room([], story);
+      if (story === WITH_HALL) {
+        for (let cz = -4; cz <= -2; cz++)
+          for (let cx = 18; cx <= 21; cx++) rig.world.generate(cx, cz);
+        digHall(rig.world);
+      }
+      guest.client.setPose(WAY_IN, rig.net.nowMs, true);
+      let most = 0;
+      for (let ms = 0; ms < 5000; ms += CREATURE_TICK_MS) {
+        bot.pass(CREATURE_TICK_MS);
+        const { creatures: sim } = bot;
+        const near = (sim?.creatures.slice(0, sim.count) ?? []).filter(
+          (c) => c.species.id === SpeciesId.SNARLSTUMP && c.x > 262 && c.x < 284 && c.z < -20,
+        );
+        most = Math.max(most, near.length);
+      }
+      expect(most).toBe(HALF2.court.count);
+    },
+  );
 
   it('AC4.4: the guest unlocks: open in both worlds, the key gone for good', async () => {
     const { bot, rig, guest, inChest } = await room([campBeatenFlag(GATE_COURT)]);

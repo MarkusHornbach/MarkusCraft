@@ -10,6 +10,7 @@ import { travelStand } from '../../../health/respawn';
 import { countItems } from '../../../items/inventory';
 import { Item } from '../../../items/items';
 import { levelOf } from '../../../progress/progress';
+import { WITH_HALL, digHall } from '../../../testing/hallCopy';
 import { type Cell, landMarker, landWorld, shoreRig } from '../../../testing/landSite';
 import { mapContext } from '../../../testing/mapContext';
 import { SWORD_PROGRESS, swordRecord } from '../../../testing/roadRun';
@@ -17,7 +18,6 @@ import { Block, isSolid } from '../../../world/blocks';
 import { layoutOf } from '../../baseLayout';
 import { storyCampId, storyCampsHolding } from '../../camps';
 import { darkAreasOf } from '../../dark';
-import type { StoryDark } from '../../dark';
 import { campBeatenFlag } from '../../flags';
 import { type Story, storyTables } from '../../story';
 import { TASK_2 } from './book';
@@ -46,9 +46,10 @@ function cellsIn({ from, to }: { from: Cell; to: Cell }): Cell[] {
 }
 
 /** The land from before the last lamp post to the Tor's top, lit. */
-function torWorld() {
+function torWorld(hall = false) {
   const world = landWorld(undefined, STORY_3_FULL);
   for (let cz = -5; cz <= 1; cz++) for (let cx = 14; cx <= 22; cx++) world.generate(cx, cz);
+  if (hall) digHall(world);
   for (let cz = -4; cz <= 0; cz++) for (let cx = 15; cx <= 21; cx++) world.light(cx, cz);
   return world;
 }
@@ -160,42 +161,22 @@ describe('nobody gets past the gate without fight and key (AC4.2)', () => {
   });
 });
 
-/** The four rows B5a adds under the court (docs/story-3-half-2b-plan.md, B5a). */
-const HALL_BOX = [
-  { from: [293, 39, -60], to: [315, 42, -20] },
-  { from: [316, 39, -60], to: [340, 42, -20] },
-] as const;
-const hallDark = (id: string, count: number, area: string, inside?: string): StoryDark => ({
-  id,
-  area,
-  count,
-  ...(inside ? { when: { flag: inside } } : {}),
-});
-const WITH_HALL: Story = {
-  ...STORY_3_FULL,
-  areas: [
-    ...STORY_3_FULL.areas,
-    { id: 'hall-1', boxes: [HALL_BOX[0]] },
-    { id: 'hall-2', boxes: [HALL_BOX[1]] },
-  ],
-  dark: [
-    ...(STORY_3_FULL.dark ?? []),
-    hallDark('hall-1-middle', 6, 'hall-1', 'hall.in-1'),
-    hallDark('hall-1-aisle', 6, 'hall-1', 'hall.in-1'),
-    hallDark('hall-2-middle', 6, 'hall-2', 'hall.in-2'),
-    hallDark('hall-2-aisle', 6, 'hall-2', 'hall.in-2'),
-    hallDark('hall-door', 4, 'hall-2'),
-  ],
-};
-
 describe('all three stand in the court (AC4.3)', () => {
-  const world = torWorld();
-  const view = creatureWorldOf(world);
+  const worlds = new Map([
+    [STORY_3_FULL, torWorld()],
+    [WITH_HALL, torWorld(true)],
+  ]);
   const index = STORY_3_FULL.camps?.findIndex((c) => c.id === GATE_COURT) ?? -1;
   const { from: camp } = at('court.camp');
 
   /** The player's way, a point every half second, then five seconds in the court. */
-  function standing(story: Story, way: readonly Cell[], time: number): number {
+  function standing(
+    story: Story,
+    way: readonly Cell[],
+    time: number,
+  ): { court: number; below: number } {
+    const world = worlds.get(story) ?? expect.fail('no world');
+    const view = creatureWorldOf(world);
     const natural = campPlanner(story.seed, world.gen);
     // With the natural camps of the land.
     const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn));
@@ -210,7 +191,11 @@ describe('all three stand in the court (AC4.3)', () => {
     };
     for (const c of way) live(c, 500);
     live([264, 49, -31], 5000);
-    return sim.creatures.slice(0, sim.count).filter((c) => c.campId === storyCampId(index)).length;
+    const awake = sim.creatures.slice(0, sim.count);
+    return {
+      court: awake.filter((c) => c.campId === storyCampId(index)).length,
+      below: awake.filter((c) => c.x > 292 && c.y < 43).length,
+    };
   }
 
   const steps = (from: Cell, to: Cell): Cell[] =>
@@ -223,13 +208,19 @@ describe('all three stand in the court (AC4.3)', () => {
     ['from the Tor’s top', [...steps([318, 90, -39], [318, 90, -39]), [290, 60, -20]]],
     ['at once', []],
   ];
-  it.each(WAYS)('%s, by day and by night, today and with the Hall under it', (_, way) => {
+  it.each(WAYS)('%s, by day and by night, today and with the Hall under it', (name, way) => {
     expect(index).toBe((STORY_3_FULL.camps?.length ?? 0) - 1);
-    for (const story of [STORY_3_FULL, WITH_HALL])
-      for (const time of [0.25, 0.75]) expect(standing(story, way, time)).toBe(HALF2.court.count);
+    for (const time of [0.25, 0.75]) {
+      expect(standing(STORY_3_FULL, way, time).court).toBe(HALF2.court.count);
+      // Whoever is before the shut gate is not in the Hall: its four rows are away, their place is open.
+      const { court, below } = standing(WITH_HALL, way, time);
+      expect(court).toBe(HALF2.court.count);
+      if (name.includes('top')) expect(below).toBeGreaterThan(0);
+    }
   });
 
   it('they stand in the ground, on whole floor, behind the old wall', () => {
+    const world = torWorld();
     const { from, to } = at('court.inner');
     expect(camp[0]).toBeGreaterThan(from[0] + 10);
     for (const c of cellsIn({

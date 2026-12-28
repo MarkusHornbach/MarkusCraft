@@ -95,12 +95,24 @@ None in `src/game/config.ts`.
 
 ## Review
 
-To be filled in after the independent review.
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) found no blocker. The fixes are in the commit "story: the Gate Court after its review".
+
+| No. | Severity   | Finding                                                                                                                     | Settled                                                                                                                                                                                       |
+| --- | ---------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | should fix | the copy with B5a's rows had them in solid rock, so nothing of them could stand there; the room's test did not use the copy | Fixed: `src/testing/hallCopy.ts` digs the Hall out; the unit test and the guest's test use it. The rows with a `when` stay away, as in the plan: nobody is in the Hall while the gate is shut |
+| 2   | should fix | "saved and loaded" compared a pose with its own copy, and the quiet minute was by day in the unsaved world                  | Fixed: through the save format and `openOld`, then a minute by night in the loaded world with all camps and dark areas                                                                        |
+| 3   | should fix | `court.count` 1 was said to be allowed and has no word                                                                      | Fixed: 2 to 6                                                                                                                                                                                 |
+| 4   | note       | the stone at the last lamp post stands on open land: a block a player set there stays                                       | Answered: known issue 2                                                                                                                                                                       |
+| 5   | note       | the five beginnings were nearly one run, because the road ends at one place                                                 | Fixed: they begin anew 5 to 20 blocks round the wheel tower's bowl                                                                                                                            |
+| 6   | note       | the pair's test did not ask whether the guest died                                                                          | Fixed: it does, and nobody dies                                                                                                                                                               |
+| 7   | note       | the room is 6 × 7, not 8 × 8                                                                                                | Answered: a decision above                                                                                                                                                                    |
 
 ## The tests of this session
 
 - `npm run check` and `npm run build`: green, no warnings.
-- `npm run affected`: to be filled in.
+- `npm run affected`, once, on the state before the review's fixes: 34 slow and solo unit files green; of 43 browser tests 33 green. The other 10 failed only on a warning of this container's graphics driver, because the variable `MC_CONTAINER_GPU_STALL=1` was not set; run again with it: green.
+- The 23 slow unit files that `affected` leaves to the nightly, on the same state: green (the first half's and the full story's bots among them, which now fight with eyes).
+- After the review's fixes: `half2/court.test.ts`, `src/net/courtNet.test.ts`, `half2/courtWalk.slow.test.ts` and `npm run check`: green.
 
 ## The nightly at the start
 
@@ -114,6 +126,7 @@ Both were green in 8 of 8 runs here, and nothing between the two commits changes
 ## Known issues
 
 1. In the lab scenarios notices of earlier parts can come once more: a lab cannot set `once.` flags. A played world does not.
+2. Merrin's stone at the last lamp post stands on land that the first half leaves open. Who built on exactly these two cells keeps the own block and has no stone there. The slate at the court says the same.
 
 ## For the Pi side
 
@@ -122,7 +135,7 @@ Nothing to do.
 ## Handover
 
 - **For B4b:** `COURT_ROWS` and `playCourt` measure the court; its values are `HALF2.court`.
-- **For B5a:** the Hall's mouth and what is in its wall: `docs/story-3-details-2.md`, "The Gate Court, and a breath (B4)". The Hall may begin at x 293. The slate and the stone already speak of its middle room, its long aisle and the Dusk Door.
+- **For B5a:** the Hall's mouth and what is in its wall: `docs/story-3-details-2.md`, "The Gate Court, and a breath (B4)". The Hall may begin at x 293. `src/testing/hallCopy.ts` is a rough copy of its rows. **`hall.in-1` must be off while the court stands:** with its 12, the door's 4 and somebody who comes from the Tor's top the 16 are full and the court stays empty (tried). The slate and the stone already speak of its middle room, its long aisle and the Dusk Door.
 - **For the crown's stair (B6a):** not begun; the Tor's top is `half2/crown.ts`.
 - **Next free ids:** actions 37, blocks 42.
 
