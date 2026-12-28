@@ -66,6 +66,7 @@ Software WebGL at a desktop's render distance; no reference pictures were added.
 - **The smaller number won** at the Brow (3) and the Works' gate (4). The Eight Stones (6) and the Tor's foot (4) are empty while somebody is in the Hall. The Tor's foot is the strip before the court and the court itself.
 - **The slate on the crown is in the template and hidden,** because a sign has to be a sign in the drawing. An old world gets one changed cell for it.
 - **The cairn is one cell deep** (three stones, three, one). The plan says "never on a player", and each stone waits for that. But the crown can be reached from outside, and a guest who left the room there comes back to the same spot: a foot of three by three would shut them in for good. Out of this one everybody can walk (review, 1 and 6).
+- **The heading of a book's ending is in the language of signs and help** (`Game.storyName`). With an English interface and German help it was English over a German page, in every story. The walk's new stop at the ending found it, in the deferred tests.
 - **The stair does not show on the map.** An outline would give it away before the choice.
 - **The scenario `story-3-bar` starts in chapter 11,** or its first task would be done at once and a page would lie over the room.
 
