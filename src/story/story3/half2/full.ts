@@ -19,12 +19,23 @@ import { torTopPlacement } from './crown';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
 import { fireRoomPlacement } from './fireRoom';
 import { galleryAreas, galleryDark, galleryPlacement, GALLERY_AREA } from './gallery';
-import { HALL_CALM, HALL_NARROW, HALL_TRIGGERS, hallAreas, hallDark, hallPlacements } from './hall';
+import {
+  HALL_APPEARING,
+  HALL_CALM,
+  HALL_LEVERS,
+  HALL_NARROW,
+  HALL_TRIGGERS,
+  hallAreas,
+  hallDark,
+  hallFlame,
+  hallPlacements,
+} from './hall';
 import { OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { fireRoad, roadTriggers } from './road';
 import { HALF2, type Half2Values } from './values';
 import { DELVE_SIGNS } from './voicesDelve';
+import { hallSigns } from './voicesHall';
 import { roadEvents } from './voicesRoad';
 import { GATE_EVENTS, torSigns } from './voicesTor';
 
@@ -123,8 +134,14 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
     mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA, ...HALL_NARROW],
     camps: swapById(first.camps ?? [], [courtCamp(values)]),
     locks: swapById(first.locks ?? [], COURT_LOCKS),
-    appearing: swapById(first.appearing ?? [], COURT_APPEARING),
-    signs: swapById(first.signs ?? [], [...DELVE_SIGNS, ...torSigns(values.court.count)]),
+    appearing: swapById(first.appearing ?? [], [...COURT_APPEARING, ...HALL_APPEARING]),
+    levers: [...(first.levers ?? []), ...HALL_LEVERS],
+    oneFlame: [...(first.oneFlame ?? []), ...hallFlame(values)],
+    signs: swapById(first.signs ?? [], [
+      ...DELVE_SIGNS,
+      ...torSigns(values.court.count),
+      ...hallSigns(values.hall.oneFlame),
+    ]),
     newest: newestOf(first, values),
     triggers: swapById(first.triggers, [
       ...roadTriggers(values),

@@ -2,8 +2,11 @@
 import { CAMP_SLEEP_RADIUS, WORLD_HEIGHT } from '../../../game/config';
 import { Block } from '../../../world/blocks';
 import type { CellBox } from '../../areas';
+import type { StoryAppearing } from '../../appearing';
 import type { StoryDark } from '../../dark';
+import type { StoryOneFlame } from '../../flames';
 import type { StoryArea, StoryPlacement } from '../../layout';
+import type { StoryLever } from '../../levers';
 import type { Trigger } from '../../triggers';
 import { HALL_PALETTE } from '../palette';
 import { WorksPlan, type WorkCell } from '../plan';
@@ -22,6 +25,7 @@ import {
   wayThrough,
 } from './row';
 import type { HallHalf, Half2Values } from './values';
+import { HALL_CROSSED } from './voicesHall';
 
 const FEET = ROOM_FEET;
 const FLOOR = FEET - 1;
@@ -439,6 +443,8 @@ export const HALL_IN = { 1: 'hall.in-1', 2: 'hall.in-2' } as const;
 export const HALL_AREA = 'hall';
 const STAIR_AREA = 'hall-stair';
 export const HALL_NARROW: readonly string[] = [HALL_AREA, STAIR_AREA];
+/** Round the last cup, where the task is done. */
+const HALL_END = 'hall-end';
 const DOOR_DARK = 'hall-door';
 const rowId = (part: HallPart, row: HallRow): string => `hall-${part}-${row}`;
 const PARTS = [1, 2] as const;
@@ -485,6 +491,7 @@ export function hallAreas(values: Half2Values): readonly StoryArea[] {
       })),
     ),
     { id: DOOR_DARK, boxes: boxesOf(STRETCH_ROOMS) },
+    { id: HALL_END, boxes: boxesOf(['hall-2.end']) },
     { id: HALL_CALM, boxes: [CALM_BOX] },
   ];
 }
@@ -512,7 +519,34 @@ export function hallDark({ packs }: Half2Values): readonly StoryDark[] {
   ];
 }
 
-export const HALL_TRIGGERS: readonly Trigger[] = PARTS.flatMap((part) => [
-  { id: `hall-in-${part}`, when: { anyIn: NEAR[part] }, set: [HALL_IN[part]] },
-  { id: `hall-out-${part}`, when: { not: { anyIn: NEAR[part] } }, clear: [HALL_IN[part]] },
-]);
+/** The side stair stands open, for good. */
+export const SIDE_STAIR = 'hall.side-stair';
+const LEVER = 'hall-rest.lever';
+export const HALL_LEVERS: readonly StoryLever[] = [{ at: LEVER }];
+/** Its two doors: beside the lever, and in the fire room. */
+export const HALL_APPEARING: readonly StoryAppearing[] = ['hall-rest', 'fire-room'].map(
+  (place) => ({
+    id: `${place}-stair`,
+    at: `${place}.stair-door`,
+    block: Block.AIR,
+    when: { flag: SIDE_STAIR },
+  }),
+);
+
+/** The cups of the second half and the last: one of them burns at a time. */
+export const hallFlame = (values: Half2Values): readonly StoryOneFlame[] =>
+  values.hall.oneFlame ? [{ cups: hallCups(values, 2), block: Block.TORCH }] : [];
+
+export const HALL_TRIGGERS: readonly Trigger[] = [
+  ...PARTS.flatMap((part): Trigger[] => [
+    { id: `hall-in-${part}`, when: { anyIn: NEAR[part] }, set: [HALL_IN[part]] },
+    { id: `hall-out-${part}`, when: { not: { anyIn: NEAR[part] } }, clear: [HALL_IN[part]] },
+  ]),
+  {
+    id: 'hall-side-stair',
+    when: { blockAt: LEVER, block: Block.LEVER_UP },
+    set: [SIDE_STAIR],
+    once: true,
+  },
+  { id: 'hall-crossed', when: { anyIn: HALL_END }, set: [HALL_CROSSED], once: true },
+];

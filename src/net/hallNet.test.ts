@@ -6,12 +6,13 @@ import { HOSTILE_CAP } from '../game/config';
 import { campBeatenFlag } from '../story/flags';
 import { GATE_COURT } from '../story/story3/half2/court';
 import { STORY_3_FULL } from '../story/story3/half2/full';
-import { HALL_IN } from '../story/story3/half2/hall';
+import { HALL_IN, hallCups } from '../story/story3/half2/hall';
 import { HALF2 } from '../story/story3/half2/values';
 import { GATE_OPEN } from '../story/story3/half2/voicesTor';
 import { COURT_FLAGS } from '../testing/courtRun';
 import { type Cell, landMarker } from '../testing/landSite';
 import { Rig } from '../testing/netRig';
+import { Block } from '../world/blocks';
 
 const ROWS = ['hall-1-middle', 'hall-1-aisle', 'hall-2-middle', 'hall-2-aisle', 'hall-door'];
 const { hallRow: SIX, hallDoor: FOUR } = HALF2.packs;
@@ -69,6 +70,31 @@ describe('the Hall in a room', () => {
       await rig.run(6000);
       expect(awake()).toEqual(full);
     }
+  });
+
+  it('AC5a.5: a guest lights the next cup: the last goes out in both worlds, the first half’s stays', async () => {
+    const { rig, guest, stand } = await room(FIRE_ROOM, 4);
+    const [first, one, two] = [hallCups(HALF2, 1)[0], ...hallCups(HALF2, 2)].map(
+      (name) => landMarker(name, STORY_3_FULL).from,
+    );
+    const door = rig.host.guestRecordDoor(guest.client.selfId ?? 0) ?? expect.fail('no guest');
+    const slots = door.record.slots.map((s, i) => (i === 0 ? { item: Block.TORCH, count: 9 } : s));
+    door.replaceRecord({ ...door.record, slots });
+    for (const [x, y, z] of [first, one, two]) {
+      stand([x + 1, y, z]);
+      await rig.run(300);
+      guest.client.submit({ kind: 'place', x, y, z, slot: 0 });
+      await rig.run(300);
+      expect(guest.answers.at(-1)?.result.ok).toBe(true);
+    }
+    for (const world of [rig.world, guest.world ?? expect.fail('no world')]) {
+      for (const [x, , z] of [first, one, two])
+        world.generate(Math.floor(x / 16), Math.floor(z / 16));
+      expect([first, one, two].map((c) => world.getBlock(...c))).toEqual([
+        ...[Block.TORCH, Block.AIR, Block.TORCH],
+      ]);
+    }
+    expect(rig.world.verifyLight()).toBe(0);
   });
 
   it('AC5a.4: one in each half: the second is full, the first empty, and nothing flickers while both stand', async () => {

@@ -17,7 +17,7 @@ const TOUCHED = [
   ...['dark', 'mapNarrow'],
   ...['fireRoad', 'newest', 'triggers'],
   ...['appearing', 'camps', 'locks'],
-  ...['enemiesKeepOut'],
+  ...['enemiesKeepOut', 'levers', 'oneFlame'],
 ];
 
 const some = <T>(list: readonly T[] | undefined): T => list?.[0] ?? expect.fail('an empty list');

@@ -87,6 +87,15 @@ const NUMBER_WORDS: readonly NumberWord[] = [
     where,
     says: (count) => (count === 3 ? three : count === 4 ? four : undefined),
   })),
+  // The rule is told where it holds.
+  {
+    value: 'hall.oneFlame',
+    where: 'sign rest-stone text 0',
+    says: (one) =>
+      one === true
+        ? { en: 'one cup burns at a time', de: 'immer nur eine Lampenschale' }
+        : { en: 'rested here', de: 'gerastet' },
+  },
 ];
 
 /** A row of the Hall is one setting: its length must fit the row beside it. */
