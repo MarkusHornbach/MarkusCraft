@@ -19,7 +19,7 @@ import { CHAPTER_2, TASK_2 } from './book';
 import { GATE_OPEN } from './voicesTor';
 import { STORY_3_FULL, fullStory } from './full';
 import { HALF2 } from './values';
-import { END_EVENTS } from './voicesEnd';
+import { END_SEALED, END_EVENTS } from './voicesEnd';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS } from './voicesRoad';
 
 const [BX, BY, BZ] = landMarker('shore.fire').from;
@@ -108,6 +108,15 @@ describe('the stores open the road (AC3.1)', () => {
     early.at(DAY);
     expect([early.open(), early.has(HOME_STAGE_4)]).toEqual([CHAPTER_2.under, true]);
     expect(early.said).toEqual([ROAD_OPENS.en]);
+  });
+
+  it('stores filled only after the left lever open no road, and nobody says so (B6b)', () => {
+    const late = rigOf({ flags: [...FLAGS, END_SEALED], items: [chest, raw(3), cooked(3)] });
+    expect(late.place(late.chests[0])).toBe('ok');
+    late.put(late.chests[0], 1, 3);
+    late.put(late.chests[0], 2, 3);
+    expect([late.has(HOME_STAGE_4), late.road()?.state]).toEqual([true, 'ended']);
+    expect(late.said).toEqual([]);
   });
 
   it('another number, another list and another opening: task, hints and road follow', () => {

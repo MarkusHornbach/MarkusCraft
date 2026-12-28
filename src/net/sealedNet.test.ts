@@ -15,10 +15,12 @@ const middle = (name: string): Cell => {
   const { from: a, to: b } = landMarker(name, STORY_3_FULL);
   return [Math.floor((a[0] + b[0]) / 2), a[1], Math.floor((a[2] + b[2]) / 2)];
 };
-/** Of the dark places those a room lights for a guest alone. */
+/** Every dark place far from the host's Lowfire that is awake before the lever. */
 const PLACES = {
   'the Undercroft': middle('works.run-1'),
+  'the window over the cleft': middle('works.ledge'),
   'the gallery': at('gallery.cup-1'),
+  'the ore hall': middle('ore-hall.hall'),
   'the first half of the Hall': middle('hall-1.middle'),
   'the second half of the Hall': middle('hall-2.middle'),
   'the last stretch': at('hall-2.before-door'),

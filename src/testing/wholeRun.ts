@@ -47,7 +47,7 @@ function eachCell<T>(
 }
 
 /**
- * Before the Hall they go home by the fire road for the stores (`roadWalk.slow.test.ts` plays that way):
+ * Before the Hall they go home by the fire road for the stores (`courtWalk.slow.test.ts` plays that way):
  * what the chests of the valley have of food goes into the bags, first into the emptier one.
  */
 function fetchStores(world: World, bags: readonly PlayerRecord[]): PlayerRecord[] {
