@@ -21,6 +21,9 @@ import { evalCondition } from '../../conditions';
 import { SignIndex, type SignView, type StorySign } from '../../signs';
 import { STORY_3_FULL, fullStory } from './full';
 import { HOME_SLEPT } from '../night';
+import { STORY_3 } from '../story3';
+import { inBox } from '../../areas';
+import type { Story } from '../../story';
 import { HALF2, type OpenDark } from './values';
 import { CHOSEN, END_OPEN } from './voicesEnd';
 
@@ -151,7 +154,7 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
       },
     ],
     [
-      '14: Murklings now come at night to five places. 8: around Lowfire, the Brow, the Works’ gate, the Eight Stones and the foot of the Tor.',
+      '14: Murklings now come at night to five places. 8: around Lowfire, the Brow, the Works’ gate, the Eight Stones and the foot of the Tor. (The player’s lamps are the wall, Merrin’s emberglass the first of them: "none where it is lit" below.)',
       () => {
         const before = OPEN.filter((f) => f !== END_OPEN);
         const more = awakeIn(OPEN).filter((id) => !awakeIn(before).includes(id));
@@ -168,7 +171,18 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
         for (const id of ['post-a', 'post-b', 'post-c'])
           expect(blocksIn(`${id}.post`)).not.toContain(Block.KEEPERS_LAMP_LIT);
         expect(STORY_3_FULL.appearing?.filter((a) => String(a.at).startsWith('post-'))).toEqual([]);
-        expect(r.rig.session.fireRoad()?.state).not.toBe('closed');
+        expect(r.rig.session.fireRoad()?.state).toBe('open');
+      },
+    ],
+    [
+      '8: The player’s house is the one place that was already safe.',
+      () => {
+        // The nights at Lowfire are the first half's own, unchanged: who has lit them needs nothing more.
+        const home = (story: Story) => story.dark?.filter((d) => d.id.startsWith('home-'));
+        expect(home(STORY_3_FULL)).toEqual(home(STORY_3));
+        const lowfire = landMarker('shore.fire', STORY_3_FULL).from;
+        for (const place of darkAreasOf(STORY_3_FULL).filter((d) => d.area?.startsWith('night-')))
+          for (const box of place.ground) expect(inBox(box, ...lowfire)).toBe(false);
       },
     ],
     [

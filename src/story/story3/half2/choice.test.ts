@@ -116,20 +116,23 @@ describe('two in a room (AC6a.3)', () => {
     },
   );
 
-  it.each(SIDES)('two guests in the same moment, the %s one heard first', async (side) => {
-    const { rig, g, cell, join } = await room();
-    const second = await join();
-    g.client.submit(pull(cell(leverOf(side))));
-    second.client.submit(pull(cell(leverOf(other(side)))));
-    await rig.run(500);
-    const [host, guest] = ends(rig, g);
-    // Whichever message came first: exactly one, and the same for all three.
-    expect(host.filter(Boolean)).toHaveLength(1);
-    expect(guest).toEqual(host);
-    expect(ends(rig, second)[1]).toEqual(host);
-    expect([g, second].map((x) => x.answers.at(-1)?.result.ok).sort()).toEqual([false, true]);
-    expect(rig.guestHash(second)).toBe(rig.hostHash());
-  });
+  it.each(SIDES)(
+    'two guests in the same moment, the %s one sent first: whichever is heard first counts',
+    async (side) => {
+      const { rig, g, cell, join } = await room();
+      const second = await join();
+      g.client.submit(pull(cell(leverOf(side))));
+      second.client.submit(pull(cell(leverOf(other(side)))));
+      await rig.run(500);
+      const [host, guest] = ends(rig, g);
+      // Whichever message came first: exactly one, and the same for all three.
+      expect(host.filter(Boolean)).toHaveLength(1);
+      expect(guest).toEqual(host);
+      expect(ends(rig, second)[1]).toEqual(host);
+      expect([g, second].map((x) => x.answers.at(-1)?.result.ok).sort()).toEqual([false, true]);
+      expect(rig.guestHash(second)).toBe(rig.hostHash());
+    },
+  );
 
   it('the cairn never appears in a player: it waits until who stands there has gone', async () => {
     const { rig, g, cell } = await barRoomOf(STORY_3_FULL);
@@ -144,16 +147,25 @@ describe('two in a room (AC6a.3)', () => {
     await rig.run(1000);
     const there = (): number[] => parts.map((c) => rig.world.getBlock(...c));
     expect(rig.host.local.flags.has(END_OPEN)).toBe(true);
-    expect(rig.world.getBlock(x, y - 2, z)).toBe(Block.AIR);
-    expect(rig.world.getBlock(x, y - 1, z)).toBe(Block.AIR);
-    g.client.setPose({ ...pose, x: x - 3.5 }, rig.net.nowMs, true);
+    // Not a stone of it, or who stands there would be walled in.
+    const none = [Block.AIR, Block.AIR, Block.AIR, Block.AIR];
+    expect(there()).toEqual(none);
+    // On foot to the door, step by step: it comes when the last step out is taken.
+    for (let dx = 0; dx <= 2; dx++) {
+      expect(there()).toEqual(none);
+      g.client.setPose({ ...pose, x: x + 0.5 - dx }, rig.net.nowMs, false);
+      await rig.run(400);
+    }
+    g.client.setPose({ ...pose, x: x - 2.5 }, rig.net.nowMs, false);
     await rig.run(1000);
-    const [foot, middle, top, slate] = there();
-    expect([foot, middle, top, slate]).toEqual([
+    expect(there()).toEqual([
       ...[Block.STONE_BRICKS, Block.STONE_BRICKS, Block.STONE_BRICKS],
       Block.SLATE,
     ]);
-    expect(rig.world.getBlock(x, y - 2, z)).toBe(Block.STONE_BRICKS);
+    // It stays when somebody comes back.
+    g.client.setPose({ ...pose, y: y + 1 }, rig.net.nowMs, true);
+    await rig.run(1000);
+    expect(there()[2]).toBe(Block.STONE_BRICKS);
     expect(rig.guestHash(g)).toBe(rig.hostHash());
   });
 });

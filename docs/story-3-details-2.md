@@ -193,7 +193,7 @@ know its light. Never more than 16 awake.
 - Worlds of the first half: who is saved where the stair's head or the level ground stands now wakes at `tor-top.firm` (`opening.ts`, area `came-crown`).
 - The stair is not in `bar-area`, so the map does not give it away.
 
-**The open valley** (`half2/open.ts`): bars and last door go, the pack is a story chest, the cairn appears in three parts, the slate on the crown is hidden by an entry that is on until `end.open`. **What appears waits for a player** as everywhere: the crown can be reached from outside.
+**The open valley** (`half2/open.ts`): bars and last door go, the pack is a story chest, the cairn appears in three parts, the slate on the crown is hidden by an entry that is on until `end.cairn`. The crown can be reached from outside, so the cairn comes all at once when nobody is in its place (`cairn-place`, flag `end.cairn`): cell by cell it would wall in who stands there.
 
 - **`HALF2.darkAfterOpen`** (`brow`, `works`, `stones`, `tor`; any of them or none): boxes and counts are `PLACES`. Lowfire's own night is not in the list and stays.
 - **Counts:** 3, 4, 6, 4. Near the Works' gate Undercroft (6) and window (3) are awake too, which makes 16 with the Brow: one more anywhere there is too many. `stones` and `tor` sleep while somebody is in the Hall, whose rows need the whole cap.

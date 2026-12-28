@@ -40,7 +40,7 @@ import {
   DOOR_TRIGGERS,
   shaftPlacement,
 } from './duskDoor';
-import { OPEN_APPEARING, OPEN_CHESTS, openAreas, openDark } from './open';
+import { OPEN_APPEARING, OPEN_CHESTS, OPEN_TRIGGERS, openAreas, openDark } from './open';
 import { OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { fireRoad, roadTriggers } from './road';
@@ -188,6 +188,7 @@ export function fullStory(
       ...DOOR_TRIGGERS,
       ...BAR_TRIGGERS,
       ...choice.triggers,
+      ...OPEN_TRIGGERS,
     ]),
     fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),

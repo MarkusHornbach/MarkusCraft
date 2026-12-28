@@ -65,6 +65,7 @@ Software WebGL at a desktop's render distance; no reference pictures were added.
 - **`darkAfterOpen` has four places, not Lowfire as a fifth.** The plan's table of values lists it, its criterion AC6a.4 says that an empty list leaves Lowfire. Lowfire's nights belong to the first half.
 - **The smaller number won** at the Brow (3) and the Works' gate (4). The Eight Stones (6) and the Tor's foot (4) are empty while somebody is in the Hall. The Tor's foot is the strip before the court and the court itself.
 - **The slate on the crown is in the template and hidden,** because a sign has to be a sign in the drawing. An old world gets one changed cell for it.
+- **The cairn comes all at once, and only when nobody is in its place** (area `cairn-place`, flag `end.cairn`). The plan says "never on a player"; cell by cell that would have walled in who stands there (review, 1).
 - **The stair does not show on the map.** An outline would give it away before the choice.
 - **The scenario `story-3-bar` starts in chapter 11,** or its first task would be done at once and a page would lie over the room.
 
@@ -101,11 +102,19 @@ None in `src/game/config.ts`.
 
 ## Review
 
-REVIEW
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) found no blocker. The fixes are in the commit "story: the cairn waits as a whole, after the review".
+
+| No. | Severity   | Finding                                                                                                                                          | Settled                                                                                                                                                                                                    |
+| --- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | should fix | somebody on the crown, in the middle of the cairn's place, is walled in for good when another player pulls the lever: each cell waited by itself | Fixed: the whole cairn waits until nobody is in its place; a test walks the player out and looks at every step                                                                                             |
+| 2   | should fix | the test for "the fire road stays open" would also pass if the road had ended                                                                    | Fixed: it asks for `open`                                                                                                                                                                                  |
+| 3   | note       | "in one tick" is not literally two pulls in one tick in a room, and which of two guests is heard first is not controlled                         | Answered: every message is handled by itself, so two pulls never meet; the test of one player pulls both before any step. The title says now what is tested. The reload with the left lever comes with B6b |
+| 4   | note       | two sentences of section 8 were missing in the table                                                                                             | Fixed: a line for the player's house; the lamps and the emberglass are named where they are tested                                                                                                         |
+| 5   | note       | two stones, a new notice, three small engine changes                                                                                             | Answered: "Decisions and deviations"                                                                                                                                                                       |
 
 ## The nightly at the start
 
-Dispatched on `main`'s head `34ad795`: run 52301984976, NIGHTLY.
+Dispatched on `main`'s head `34ad795`: run 52301984976. When the pull request opened, every shard of the browser suite, the brakes, the performance tests and the references were green and only the coverage job still ran; its result is in the pull request. (Two of the three jobs of the quarantined tests are red; those tests are in quarantine and block nothing.)
 
 ## Known issues
 
@@ -120,11 +129,14 @@ Nothing to do.
 
 - **For B6b:** add `'left'` to `SIDES` in `half2/choice.ts`, and a `say` for it in `ENDS` there. That brings the lever, its trigger, the question for the other flag and the stone in place of the right lever; `half2/choice.test.ts` already plays both. Its last test of "one who chooses" and the end of `e2e/story3DuskDoor.spec.ts` say that the left lever does not move: they change with it. Stair, task and ending hang on `end.chosen` and need nothing.
 - **For B6b, the counts:** the sealed valley has no Murklings, so every dark area needs `not end.sealed`, Lowfire's `home-night` too. A stage for it goes into `src/testing/storyStages.ts`.
-- **For B6b, room left:** 60 of 64 areas are used, 15 of 16 dark areas.
+- **For B6b, room left:** 61 of 64 areas are used, 15 of 16 dark areas.
 - **For B7:** `HalfGoal` has `decide`; the way through is `OpenWalker` (`src/testing/openRun.ts`).
 - **For B8:** the way from the lever to the crown is the last thing a player walks; look at whether they find the stair, which only the notice names.
 - **Next free ids:** actions 37, blocks 42 (none used here).
 
 ## The tests of this session
 
-TESTS
+- `npm run check` and `npm run build`: green, no warnings, on the final state.
+- `npm run affected`, once, before the review's fixes: 186 unit tests of the slow and solo files green; of 37 browser tests one failed, only for the container's "GPU stall" warnings, because the run lacked `MC_CONTAINER_GPU_STALL=1`. With it the whole German spec is green.
+- After the fixes: all unit tests of Story 3, the played ending, `e2e/story3Open.spec.ts` and `e2e/german.spec.ts` again.
+- What the gate defers runs once on the branch before the merge; the run is linked in the pull request.
