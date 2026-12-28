@@ -1,10 +1,17 @@
 // Dev tool (Trial 1h, Story 3 H7): pictures of every place of Story 3 from the player's eyes.
 // Usage: npm run build && npm run preview, then
-//   node scripts/trialViews.mjs <outDir> [day|night] [only,these,views]
+//   node scripts/trialViews.mjs <outDir> [day|night] [only,these,views | lab=<scenario>,…] [desktop|phone]
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const [, , out = 'views', when = 'day', only] = process.argv;
+const [, , out = 'views', when = 'day', only, screen] = process.argv;
+/** `lab=a,b` takes the whole groups of these scenarios. */
+const labs = only?.startsWith('lab=') ? only.slice(4).split(',') : undefined;
+/** What a person sees at a desk or on a phone; without a word the small picture for a look in between. */
+const SCREENS = {
+  desktop: { viewport: { width: 1280, height: 720 } },
+  phone: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+};
 const TIME = when === 'night' ? 0.7 : 0.2;
 const TORCH = 19;
 const LOG = 5;
@@ -345,14 +352,32 @@ const browser = await chromium.launch({
 });
 
 async function group(lab, views, origin = GATE, far = false) {
-  const wanted = views.filter(([name]) => !only || only.split(',').includes(name));
+  const wanted = views.filter(([name]) =>
+    labs ? labs.includes(lab) : !only || only.split(',').includes(name),
+  );
   if (wanted.length === 0) return;
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const page = await browser.newPage(SCREENS[screen] ?? { viewport: { width: 960, height: 540 } });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   // Test mode draws 4 chunks unless told otherwise.
-  await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1${far ? '&view=8' : ''}`);
-  await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
-  await page.keyboard.press('Escape');
+  if (SCREENS[screen]) {
+    // The page as a player has it: test mode would keep its own size.
+    await page.addInitScript(
+      (renderDistance) => {
+        const settings = { renderDistance, mouseSensitivity: 1, fov: 75 };
+        localStorage.setItem('markuscraft.settings.v1', JSON.stringify(settings));
+      },
+      far ? 8 : 4,
+    );
+    await page.goto(`http://localhost:4173/?lab=${lab}&freeze=1`);
+    await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
+    const play = page.locator('.pause-screen .play-button');
+    await (screen === 'phone' ? play.tap() : play.click());
+    await page.waitForFunction(() => !window.__mc.getState().paused);
+  } else {
+    await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1${far ? '&view=8' : ''}`);
+    await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
+    await page.keyboard.press('Escape');
+  }
   await page.evaluate((t) => window.__mc.setTime(t), TIME);
   for (const [name, from, to, first, blocks] of views) {
     if (first === 'fed' && !page.fed) page.fed = await page.evaluate(feedBowl, LOG);
