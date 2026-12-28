@@ -8,8 +8,8 @@ import { STORY_3_TRIAL } from './trial';
 
 /**
  * The owner plays these stories in saved worlds. **Never update a value here to get green:** a
- * red pin means that a change reached the first half (docs/story-3-half-2-plan.md, section 3,
- * decision 1). The key says which field of the story it is.
+ * red pin means that a change reached the first half. Only a package for a finding about the first
+ * half and the swap may touch it (docs/story-3-half-2b-plan.md, section 3, decision 7). The key says which field of the story it is.
  */
 const PINS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'story-3': {

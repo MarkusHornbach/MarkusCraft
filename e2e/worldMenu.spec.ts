@@ -11,6 +11,7 @@ import {
   untilPlaying,
   whenIdle,
 } from './game';
+import { BRICKS, mark } from './piSite';
 import { TOUCH_DEVICE, withoutFullscreen } from './touch';
 import { TERRAIN_CHECKSUM_1337_V1 } from '../src/testing/terrainChecksum';
 import { findSpawn } from '../src/world/generation/spawn';
@@ -21,7 +22,6 @@ import { CONTROLS } from '../src/ui/controlLines';
 test.describe.configure({ timeout: 180_000 });
 
 const AIR = 0;
-const BRICKS = 8;
 const NOTE = 'Worlds are saved in this browser, on this device only.';
 const NO_TREES_HINT = 'No trees only in Creative: Adventure needs wood.';
 
@@ -50,17 +50,6 @@ function storedWorlds(page: Page): Promise<{ id: string; name: string; seed: num
         };
       }),
   );
-}
-
-/** Places a marker block next to the player (test tool) and returns its position. */
-async function mark(page: Page, id = BRICKS): Promise<{ x: number; y: number; z: number }> {
-  const { player } = await getState(page);
-  const cell = { x: Math.floor(player.x) + 1, y: 100, z: Math.floor(player.z) };
-  await page.evaluate(
-    ([x, y, z, block]) => window.__mc.setBlock(x, y, z, block),
-    [cell.x, cell.y, cell.z, id],
-  );
-  return cell;
 }
 
 test('a first visit creates a world; after a reload it is listed and continues (Phase 3 AC4.1)', async ({

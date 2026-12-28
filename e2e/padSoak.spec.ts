@@ -10,6 +10,19 @@ test.describe.configure({ timeout: 600_000 });
 
 const FRAMES = 2000;
 const SEED = 5;
+/** The inventory's tabs from left to right (Phase 8: Tasks; Phase 8B1: Map). */
+const TABS = ['items', 'crafting', 'tasks', 'map'];
+
+/**
+ * The start screen's settings change the language, and a new language loads the page again: that would end
+ * the soak, not the game. Without its box a button is nothing the controller can reach.
+ */
+async function openMenuWithoutLanguages(page: Page): Promise<void> {
+  await openMenu(page);
+  await page.addStyleTag({
+    content: '.language-row, .help-language-row { display: none !important; }',
+  });
+}
 
 interface SoakReport {
   screens: string[];
@@ -18,10 +31,20 @@ interface SoakReport {
   presses: number;
 }
 
-/** Plays `frames` seeded random controller frames; `weights` lists the buttons to press. */
-function soak(page: Page, seed: number, weights: number[]): Promise<SoakReport> {
+/**
+ * Plays `FRAMES` seeded random controller frames; `weights` lists the buttons to press. How many frames
+ * a press lasts depends on the machine, so chance alone does not reach every tab in every run: from each
+ * eighth of the run on, LB or RB is pressed between the random frames until the next of `tabsToVisit` shows.
+ * Every tab in the report was reached by the controller.
+ */
+function soak(
+  page: Page,
+  seed: number,
+  weights: number[],
+  tabsToVisit: string[] = [],
+): Promise<SoakReport> {
   return page.evaluate(
-    async ([frames, seed, weights]) => {
+    async ([frames, seed, weights, tabsToVisit]) => {
       // A small seeded generator (mulberry32): the same run every time.
       let state = seed >>> 0;
       const random = (): number => {
@@ -40,6 +63,7 @@ function soak(page: Page, seed: number, weights: number[]): Promise<SoakReport> 
       const tabs = new Set<string>();
       let connects = 0;
       let presses = 0;
+      let visited = 0;
       for (let i = 0; i < frames; i++) {
         const roll = random();
         if (!connected) {
@@ -66,6 +90,24 @@ function soak(page: Page, seed: number, weights: number[]): Promise<SoakReport> 
         const s = window.__mc.getState();
         screens.add(s.ui.screen);
         if (s.ui.tab) tabs.add(s.ui.tab);
+        const due = visited < tabsToVisit.length && i >= ((visited + 1) * frames) / 8;
+        if (due && connected && s.ui.screen === 'inventory') {
+          if (s.ui.tab === tabsToVisit[visited]) {
+            visited++;
+          } else {
+            // `tabsToVisit` is in the order of the screen: RB goes to the right, LB to the left.
+            const at = tabsToVisit.indexOf(s.ui.tab ?? '');
+            const button = at < visited ? 5 : 4;
+            // Up first: chance may hold the button already, and only a new press counts.
+            for (const value of [0, 1, 0]) {
+              op({ kind: 'button', index: 0, button, value });
+              await nextFrame();
+              await nextFrame();
+              const { tab } = window.__mc.getState().ui;
+              if (tab) tabs.add(tab);
+            }
+          }
+        }
         if (i % 10 === 0) {
           // A performance test run would only make the soak slow; it is left at once.
           if (s.bench && connected) {
@@ -81,7 +123,7 @@ function soak(page: Page, seed: number, weights: number[]): Promise<SoakReport> 
       await nextFrame();
       return { screens: [...screens].sort(), tabs: [...tabs].sort(), connects, presses };
     },
-    [FRAMES, seed, weights] as const,
+    [FRAMES, seed, weights, tabsToVisit] as const,
   );
 }
 
@@ -98,7 +140,7 @@ test(
   { tag: '@nightly' },
   async ({ page }) => {
     await installFakePads(page);
-    await openMenu(page);
+    await openMenuWithoutLanguages(page);
     await createWorld(page);
     // Mostly the buttons of play and of the menus; Start and B less often.
     const report = await soak(
@@ -121,7 +163,7 @@ test(
   { tag: '@nightly' },
   async ({ page }) => {
     await installFakePads(page);
-    await openMenu(page);
+    await openMenuWithoutLanguages(page);
     await createWorld(page, { mode: 'gathering' });
     // Something to move, merge, throw away and craft; every recipe unlocked (Phase 8).
     await page.evaluate(() => {
@@ -136,15 +178,11 @@ test(
     const report = await soak(
       page,
       SEED + 1,
-      // RB three times (Fix Adventure 1): with two, real-time frame pacing let some runs
-      // never get past "Crafting" to "Tasks".
       [0, 0, 0, 0, 0, 1, 3, 3, 3, 4, 5, 5, 5, 12, 13, 13, 14, 15, 15, 12, 13, 9],
+      TABS,
     );
     expect(report.screens).toContain('inventory');
-    // Phase 8: the third tab, Tasks, is reached by RB as well; Phase 8B1: the fourth, Map,
-    // may be reached too (it needs one more RB in a row than Tasks).
-    expect(report.tabs).toEqual(expect.arrayContaining(['crafting', 'items', 'tasks']));
-    for (const tab of report.tabs) expect(['crafting', 'items', 'map', 'tasks']).toContain(tab);
+    expect(report.tabs).toEqual([...TABS].sort());
     expect(report.connects).toBeGreaterThan(1);
     expect(report.presses).toBeGreaterThan(500);
     await expectCleanEnd(page);

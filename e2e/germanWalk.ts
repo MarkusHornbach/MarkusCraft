@@ -51,6 +51,18 @@ function menuQuery(speech: Speech): string {
   return `?${new URLSearchParams({ signal: SIGNAL_URL, stun: 'none', ...langs(speech) }).toString()}`;
 }
 
+/**
+ * Waits until the game runs again after a screen was closed. The browser may refuse to capture the
+ * mouse again so soon: then the pause menu comes over the next stop, and the clock stands still.
+ */
+async function playsOn(page: Page, touch: boolean): Promise<void> {
+  if (touch) return;
+  await page.waitForFunction(
+    () => document.pointerLockElement !== null || window.__mc.getState().paused,
+  );
+  await untilPlaying(page);
+}
+
 /** Start screen, "New world" form, join section, stories, settings, network test, delete. */
 export async function walkMenus(page: Page, lang: Speech, touch: boolean, visit: Visit) {
   const press = async (selector: string): Promise<void> => {
@@ -139,11 +151,13 @@ export async function walkWorld(page: Page, lang: Speech, touch: boolean, visit:
   await visit('throw away?');
   await press('.trash-keep');
   await press('.inventory-close');
+  await playsOn(page, touch);
 
   await expect(() => openTheChest(page)).toPass({ timeout: 15_000 });
   await press(chestSel(0));
   await visit('chest');
   await press('.chest-close');
+  await playsOn(page, touch);
 
   // A sign without a story: the block's name and "Nothing is written here."
   const refused = await page.evaluate((id) => {
@@ -159,6 +173,7 @@ export async function walkWorld(page: Page, lang: Speech, touch: boolean, visit:
   await visit('sign');
   await press('.sign-close');
   if (touch) return;
+  await playsOn(page, touch);
   const pad = new Pad(page);
   await pad.connect();
   await pad.tap(BUTTON.START);
@@ -275,13 +290,7 @@ export async function walkTrial(page: Page, lang: Speech, touch: boolean, visit:
       await visit(`${id}, second page`);
     }
     await page.locator('.sign-close').click();
-    if (touch) continue;
-    // The browser may refuse to capture the mouse again so soon: then the pause menu comes and
-    // the clock stands still, so nobody would ever wake from the death below.
-    await page.waitForFunction(
-      () => document.pointerLockElement !== null || window.__mc.getState().paused,
-    );
-    await untilPlaying(page);
+    await playsOn(page, touch);
   }
   await page.evaluate(() => window.__mc.hurt('fall', 60));
   await expect.poll(async () => (await getState(page)).dead, { timeout: 30_000 }).toBe(false);
@@ -327,12 +336,7 @@ export async function walkStory3(page: Page, lang: Speech, touch: boolean, visit
   await page.locator('.sign-turn').click();
   await visit('Lowfire, second page');
   await page.locator('.sign-close').click();
-  if (!touch) {
-    await page.waitForFunction(
-      () => document.pointerLockElement !== null || window.__mc.getState().paused,
-    );
-    await untilPlaying(page);
-  }
+  await playsOn(page, touch);
   await openBag(page, touch);
   await walkTasks(page, 'story 3', visit);
 }

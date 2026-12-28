@@ -18,6 +18,7 @@ import { type PlayerState, createPlayer } from '../player/player';
 import { BOT_TIME } from '../progress/tables';
 import { layoutOf } from '../story/baseLayout';
 import { campfireCells } from '../story/layout';
+import type { Story } from '../story/story';
 import { STORY_3 } from '../story/story3/story3';
 import { playerKeyFromBytes } from '../net/roomCode';
 import { deriveSeed, mulberry32 } from '../util/rng';
@@ -82,7 +83,7 @@ class Companion {
     const at = campfireStand(client.record.respawn, {
       getBlock: (x, y, z) => bot.block([x, y, z]),
     });
-    const [sx, sy, sz] = layoutOf(STORY_3).start;
+    const [sx, sy, sz] = layoutOf(this.room.runner.story).start;
     const wake = at ?? { x: sx + 0.5, y: sy, z: sz + 0.5 };
     const far = Math.hypot(wake.x - bot.pose.x, wake.z - bot.pose.z);
     this.awayUntil =
@@ -186,8 +187,8 @@ class Companion {
 class PairHost extends HalfPlayer {
   others: (fire: readonly [number, number, number]) => void = () => {};
 
-  constructor(seed: number, index: number, room: BotOptions['room']) {
-    super('careful', seed, index, room);
+  constructor(seed: number, index: number, room: BotOptions['room'], story: Story) {
+    super('careful', seed, index, room, story);
   }
 
   get at(): string {
@@ -211,7 +212,7 @@ class PairHost extends HalfPlayer {
 
   protected override askedForRest(): void {
     const { bot } = this;
-    const [fire] = campfireCells(layoutOf(STORY_3))
+    const [fire] = campfireCells(layoutOf(this.story))
       .map((c) => ({ c, d: Math.hypot(c[0] - bot.pose.x, c[2] - bot.pose.z) }))
       .sort((a, b) => a.d - b.d);
     if (fire) this.others(fire.c);
@@ -221,22 +222,27 @@ class PairHost extends HalfPlayer {
 }
 
 /** One run of the pair; deterministic. */
-export async function runPair(seed: number, index: number, until?: HalfGoal): Promise<HalfRun> {
-  const start = storyStartRecord(STORY_3);
+export async function runPair(
+  seed: number,
+  index: number,
+  until?: HalfGoal,
+  story: Story = STORY_3,
+): Promise<HalfRun> {
+  const start = storyStartRecord(story);
   const key = playerKeyFromBytes([99]);
   // The careful one makes two swords: the guest's own crafting is not played.
   const sword = { item: Item.STONE_SWORD, count: 1 };
   const slots = start.slots.map((s, i) => (i === 0 ? sword : s));
-  const [x, y, z] = layoutOf(STORY_3).start;
+  const [x, y, z] = layoutOf(story).start;
   const pose = { x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0 };
   const record = { ...start, slots, selectedSlot: 0 };
   const room = await hostingBot(
-    STORY_3,
+    story,
     {
       guests: [{ key, name: 'Guest', record, pose, moveMode: 'walk', lastSeenMs: 0 }],
       netSeed: index + 1,
     },
-    (_story, door) => new PairHost(seed, index, door),
+    (played, door) => new PairHost(seed, index, door, played),
   );
   const { runner, rig } = room;
   const { bot } = runner;

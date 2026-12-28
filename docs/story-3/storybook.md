@@ -6,7 +6,8 @@ what exists is in `docs/design/catalogue.md`; the concept and why it was chosen:
 
 - **State:** approved after review 2, revised after the owner's trial (`docs/story-3/revision-3.md`), then reviewed again and
   corrected (`docs/story-3/review-3.md`: findings, the owner's decisions, every correction). Play sections 4 and 5 are built
-  (`docs/trial-1-plan.md`) and stay as they are, texts included; nothing else is built.
+  (`docs/trial-1-plan.md`) and stay as they are, texts included; the first half is built (`docs/story-3-half-1-plan.md`). The second
+  half is being built after `docs/story-3-half-2b-plan.md`; what its sections 3 and 4 decided stands in this file since 2026-12-28.
 - **Numbering:** "play section" means a section of play in chapter 3 of this file. Play sections 6 to 14 have new
   numbers; the table of old and new stands in `docs/story-3/revision-3.md`.
 - **Spoilers:** all of it. There is no spoiler rule for Story 3 (guide, decision 9).
@@ -181,7 +182,7 @@ places the story names, only in cells below 8, and never enter a cell of 8 or mo
 Placing a torch from the light into the dark is free of risk. So the dark has teeth only where
 torches cannot be put anywhere: in closed places, where fire stands **only in the old lamp cups**. The
 distances between cups make the dark runs; they are drawn from this rule (reach 5, safe 6): cups 20
-apart leave 9 steps of dark, cups 15 apart leave 4.
+apart leave 9 steps of dark, cups 17 apart leave 6, cups 15 apart leave 4.
 
 ### Fire, food and the rule of death (set here, as the owner asked)
 
@@ -346,20 +347,21 @@ Each such fact has at least two sources, and at least one of them is no sign: a 
   floor, then the keepers' Long Gallery (closed, with three lamp cups), then a hall with iron in its
   walls. Shaft, tunnel and hall are open land: the player may dig and build there.
 - **Play.** Iron, behind the first long dark. A place to forge: the sword can be made in the ore hall.
-- **Danger.** Murklings in every cell without safe light. **Secret.** Merrin's second camp in the hall.
+- **Danger.** Murklings in the gallery and in the ore hall, in every cell without safe light; none in the shaft and the tunnel, whose
+  obstacle is the fallen floor. **Secret.** Merrin's second camp in the hall.
 - **Why return.** More iron. The gallery's cups stay lit.
 
 ### Karn Tor
 
 - **Look.** A bare grey peak. A road of dead lamp posts, broken once by a cleft, climbs to a walled
   court at its foot: the Gate Court, with the stumps of old inner walls, and in its back wall the Tor Gate. Behind it: a stair down, a room with a fire bowl, the
-  Quiet Hall (wide, pillared, black, folded back at a lit rest room in its middle), the Dusk Door, the Bar Room with a
-  window and two levers.
+  Quiet Hall (wide, pillared, black, folded back at a lit rest room in its middle), the Dusk Door, and behind it, up a passage with a bend and
+  a short stair, the Bar Room with a window and two levers.
 - **Play.** A fight that must be met, then the peak of survival: a hall crossed from one island of
   light to the next.
 - **Danger.** Three tier 2 Snarlstumps in the Gate Court; Murklings in the Hall.
 - **Secret.** The Tor's top can be climbed from outside at any time: Merrin's third camp with her last
-  stone before she went in.
+  stone before she went in. It stands inside the crown's own ground; the rest of the top is open land.
 
 ## 3. Sections of play
 
@@ -438,7 +440,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
 | 7   | "You have what the Writer wants. At home, something else is waking. It comes at night, and it does not like your lamp."                                |
 | 8   | "Stone needs two cuts where iron needs one. In the dark there is no time for two."                                                                     |
 | 9   | "You carry iron. The way to Karn Tor is long, and nobody waits for you there with food. Go when you are ready, not before."                            |
-| 10  | "You carry the key. Below the gate is a hall where no lamp has burned for years."                                                                      |
+| 10  | "You carry the key. Below the gate is a hall where no lamp has burned for years. The gate has waited for years. It can wait until you have slept."     |
 | 11  | "Two voices have told you what to do. Now nobody says anything."                                                                                       |
 
 - **Blurb:** "Somebody writes to you. You have never seen them."
@@ -873,7 +875,8 @@ ones came out of the Works. At night they stand in the dark there. Use the fire 
   falls at one cut. **Choices:** fight in the dark (sword in the hand, blind) or see (torch in the
   hand, helpless); eat on an island or press on; burn heartwood before or keep it for the grip.
   **Instead:** dig down to the hall from above, past the gallery (the map shows the gallery's
-  outline; the hall lies beyond its end); or skip the Delve for a cave or a shaft chest.
+  outline; the hall lies beyond its end). Digging stays free, but the ore hall is dark ground with small ones of its own until
+  the player lights it; or skip the Delve for a cave or a shaft chest.
 - **Costs and gives.** Health, food, torches; perhaps a death, which costs the food carried and
   leaves the lit cups. Gives iron (first find 40 XP), the sword (level 6: 30 health).
 - **State.** Level 5 to 6, 28 to 30 health, stone sword in, iron sword out, 6 pieces of food.
@@ -992,8 +995,9 @@ lead from the back of the Works up to it." / "The lock shows only when all three
 
 - **Wants, and what for.** The door at the far end, and the answer behind it.
 - **In the way.** A hall in two halves with a lit rest room between them. In each half the middle row
-  has one cup and two dark runs of nine steps; the side aisle has three cups and four runs of four
-  steps, and is a longer walk. No fire can be set; the rest room has light and no fire. At the end, one
+  has one cup and two dark runs of nine steps; the side aisle has two cups and three runs of six
+  steps, and is a longer walk (R14, decided after the measuring: both cost about the same). Murklings wait only in the half where
+  somebody is, of two players in the half of the one who is farther on. No fire can be set; the rest room has light and no fire. At the end, one
   last cup and the Dusk Door. **In the second half only one cup burns at a time:** the next one lit puts
   out the last. The way forward is as before; the way back is black.
 - **Preparation.** Everything: full health (from a night at home, or a heartwood in the fire room), six pieces of
@@ -1003,7 +1007,7 @@ lead from the back of the Works up to it." / "The lock shows only when all three
   room to here and stays; from now on the second half starts here, also after a death. Going back to
   the fire is always possible. From the first half it costs the dark runs again, and a heartwood for the
   heal. In the second half it decides the row: from the middle row's one cup a player can still turn
-  back through one long dark; the aisle costs less, but behind its third cup lies nothing but dark. At the last cup solves **The Dusk Door**.
+  back through one long dark; the aisle takes its toll in smaller pieces, but behind its second cup lies nothing but dark. At the last cup solves **The Dusk Door**.
 - **Costs and gives.** Health, food and heartwood: the "is it enough?" of the story. Gives the Bar
   Room. The Dusk Door stays open once passed.
 - **State.** Level 7, 32 health, iron sword, 6 pieces of food (2 or more of them salve moss), 2 to 4
@@ -1016,7 +1020,7 @@ out. The first keepers built it so. Nobody shall lay a road of light to that doo
 Slate at the Dusk Door: "You are close. I can feel your feet on the last stones. Please."
 
 Tasks: **Cross the Quiet Hall** ("From cup to cup. Between them it is theirs.") Hints: "Each half has
-two ways. One has few cups and long dark, one many cups and short dark." / "Eat on the islands, not in the
+two ways. One has fewer cups and longer dark, one more cups and shorter dark." / "Eat on the islands, not in the
 dark." / "The lever in the middle room opens a short way back to the fire." **Pass the Dusk Door**
 ("The last door of the Hall is shut.") Hints in section 4.
 
@@ -1049,10 +1053,10 @@ Stone at the left lever:
 
 Task **Decide**: "Two levers. Nobody will tell you which."
 
-- **Right lever (open).** The bars are gone, the last door stands open. The chamber is empty: the bed,
+- **Right lever (open).** The bars are gone, the last door stands open. The chamber (small: at most 250 cells) is empty: the bed,
   the cold fire ring, Merrin's pack (a chest: 8 emberglass, 2 salve moss, her stone pickaxe). A stair
   grows from the Bar Room up to the Tor's crown. There, in the sun, stands a fresh cairn of the Works'
-  cut stone, and a slate beside it:
+  cut stone, and a slate beside it (_as built:_ the stair stands from the start behind one stone; the lever takes the stone away):
 
   > I carried her up, stone by stone, as I promised. She is in the light now. Thank you. I will not
   > write again. Outside I have no need of words.
@@ -1063,7 +1067,8 @@ Task **Decide**: "Two levers. Nobody will tell you which."
 - **Left lever (seal).** Stone fills the chamber; the window goes black. The same stair grows up to the
   Tor's crown. Every lamp post of the Tor road burns, and the player walks home along them; the lamps
   of the Works and the two posts at Lowfire burn too. No Murkling is left anywhere: the nights at Lowfire are
-  quiet again, and the Undercroft, the gallery and the Hall are empty and can be walked. The fire road ends: a bowl only warms now (notice at the first try: "The fire only warms you
+  quiet again, and the Undercroft, the gallery and the Hall are empty and can be walked; in the last stretch before the Dusk Door two old lamps burn.
+  The fire road ends: a bowl only warms now (notice at the first try: "The fire only warms you
   now. You walk."), as Merrin walked. The newest word on every slate: "You chose her. I
   do not hate you. It is dark here. Sit by the slate sometimes."
 
@@ -1207,16 +1212,16 @@ Losses are _assumed_ from today's table (catalogue section 8) and must be measur
 new rules. "Badly prepared" = a tool in the hand, no food. "Well prepared" = the weapon named, two or
 more cooked meat, stepping back from the wind-up.
 
-| Fight                          | Purpose                                       | Enemy                  | Badly prepared                                                   | Well prepared                                                                                                                   | What the player must change after a defeat     | Winning opens                       |
-| ------------------------------ | --------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- |
-| Night walkers (off the path)   | makes the first warning true; later: fuel     | 2 tier 1, night only   | death or flight                                                  | stone sword: loses 4 to 8                                                                                                       | come armed, or stay away                       | 2 heartwood each night              |
-| The Old Oak (off the path)     | the lesson: a tool is no weapon               | 3 tier 1, closed yard  | dies, or runs with nothing                                       | sword: 14 of 22, 14 % deaths, careless 37 % (measured)                                                                          | make a weapon; cook meat                       | the root door: the box; 3 heartwood |
-| The Count Yard                 | the same lesson for who skipped the oak       | 2 tier 1, closed yard  | likely death                                                     | loses 4 to 8 of 22                                                                                                              | make a weapon                                  | the plates in peace; 2 heartwood    |
-| The Undercroft                 | light as a wall, first test                   | Murklings              | by night, or without torches: bitten out                         | stone sword, by day: loses 3 to 6 of 24                                                                                         | come by day; light each cup                    | the far yard                        |
-| The Long Gallery               | makes iron wanted, then felt                  | Murklings              | no food: turns back at the second cup                            | in with stone: 18 to 27 of 28, eats; out: 9 to 18                                                                               | bring meat; burn a heartwood first             | iron; the sword                     |
-| The Gate Court                 | the test of the sword; cannot be walked round | 3 tier 2, closed court | stone sword, careless: dies; careful: 20 of 30, 0 to 16 % deaths | iron: 16 of 30, careless 20, no deaths from full health (measured)                                                              | forge iron; eat behind the inner walls         | the lock; 2 heartwood               |
-| The Quiet Hall                 | the peak: is the supply enough?               | Murklings              | middle rows, no food: dead in the second half                    | aisles 24, middle rows 36 of 32, the door 6 more; less by fighting; eats three to five times                                    | take the aisle; bring salve; use the rest room | the Dusk Door                       |
-| The Thorn Heart (off the path) | a danger to seek, from play section 6 on      | 3 tier 2, open ground  | stone sword, careless: always dies                               | stone sword, careful, 26 health: 9 to 14 % deaths on the built ground (H9; 2 to 6 % on a bare field); iron: 10 of 30 (measured) | as above                                       | salve moss, 4 + 6 heartwood         |
+| Fight                          | Purpose                                       | Enemy                  | Badly prepared                                                   | Well prepared                                                                                                                   | What the player must change after a defeat    | Winning opens                       |
+| ------------------------------ | --------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------- |
+| Night walkers (off the path)   | makes the first warning true; later: fuel     | 2 tier 1, night only   | death or flight                                                  | stone sword: loses 4 to 8                                                                                                       | come armed, or stay away                      | 2 heartwood each night              |
+| The Old Oak (off the path)     | the lesson: a tool is no weapon               | 3 tier 1, closed yard  | dies, or runs with nothing                                       | sword: 14 of 22, 14 % deaths, careless 37 % (measured)                                                                          | make a weapon; cook meat                      | the root door: the box; 3 heartwood |
+| The Count Yard                 | the same lesson for who skipped the oak       | 2 tier 1, closed yard  | likely death                                                     | loses 4 to 8 of 22                                                                                                              | make a weapon                                 | the plates in peace; 2 heartwood    |
+| The Undercroft                 | light as a wall, first test                   | Murklings              | by night, or without torches: bitten out                         | stone sword, by day: loses 3 to 6 of 24                                                                                         | come by day; light each cup                   | the far yard                        |
+| The Long Gallery               | makes iron wanted, then felt                  | Murklings              | no food: turns back at the second cup                            | in with stone: 18 to 27 of 28, eats; out: 9 to 18                                                                               | bring meat; burn a heartwood first            | iron; the sword                     |
+| The Gate Court                 | the test of the sword; cannot be walked round | 3 tier 2, closed court | stone sword, careless: dies; careful: 20 of 30, 0 to 16 % deaths | iron: 16 of 30, careless 20, no deaths from full health (measured)                                                              | forge iron; eat behind the inner walls        | the lock; 2 heartwood               |
+| The Quiet Hall                 | the peak: is the supply enough?               | Murklings              | middle rows, no food: dead in the second half                    | from 32 with iron and 6 food: aisles 23, middle rows 21, the door 8 more; eats three to four (measured, A6)                     | the other row; bring salve; use the rest room | the Dusk Door                       |
+| The Thorn Heart (off the path) | a danger to seek, from play section 6 on      | 3 tier 2, open ground  | stone sword, careless: always dies                               | stone sword, careful, 26 health: 9 to 14 % deaths on the built ground (H9; 2 to 6 % on a bare field); iron: 10 of 30 (measured) | as above                                      | salve moss, 4 + 6 heartwood         |
 
 **What the fights do together.** The story has two that must be fought (the Count Yard, the Gate
 Court) and three darks that must be crossed (Undercroft, Hall; the gallery for who wants the Delve's
@@ -1729,8 +1734,8 @@ Done again by the author after the revision. Spots where the next wish was uncle
 - The texts carry the story. The new ones are drafts; those of play sections 4 and 5 are final.
 - Murklings, stumps, health per level, food and death were measured in the trial and stay. **New and only assumed:** the half sleep, the
   full sleep at home, midnight, the times of the open stretches.
-- **For the plan of the second half** (review 3, all from the balance role): the Hall's side aisle is cheaper everywhere, so the row is no real choice; who digs past
-  the gallery never feels the iron sword; a careful player wins the court with stone. And: from full health with a full bag no heartwood is needed.
+- **Decided for the second half** (owner, 2026-12-27; review 3's R14 to R16): the Hall's aisle has two cups, so both rows cost about the same; digging past
+  the gallery stays free, and the ore hall is dark until it is lit; the court stays as designed, a careful player may win it with stone. And: from full health with a full bag no heartwood is needed.
 - **If it proves too easy** (sleep, stores and the fire road together), take from the sleep first: a third instead of half. If it proves too
   hard, loosen the food first, the bites last.
 - The site search has run: seed 1346 has all four needs (`docs/trial-1-plan.md`, section 2), and room for the Old Cut.

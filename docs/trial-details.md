@@ -162,3 +162,14 @@ Tests: `src/bot/trialReport.test.ts`, `src/bot/trial.slow.test.ts` (four runs a 
   picture folder and log; `pair=1` opens a room for two (needs `npm run signal`), both act at the same time. The log holds place, health, time,
   flags and bag of every call: read it after the run, never show it to the player. Give a fresh agent only a small wrapper of `do` in an empty
   folder. `fight` aims by itself. Copy the world's folder after each leg: a leg can then be played again from there.
+
+## The Count Yard (1a)
+
+`MORNING_COUNT` (rows far to near) is the one source of the pattern: the gate's lamps
+(`waygate()`), the plates to press (`MORNING_COUNT_PRESSED`) and the tests read it. Places 1–9
+count the far row first, left to right: markers `yard.plate-n`, `yard.on-n` (the open cell above),
+`yard.stone-n` (the panel over the door; the far row is its top row). The iron posts mark the
+near left corner of lamps and plates, the iron stone the panel's lower left. The flag `yard.open`
+opens the door for good (`WORKS_APPEARING`). A template takes at most 32 markers: the yard has
+31, so new places get a template of their own.
+Level 3 comes with the yard door only if a stone sword was made (70 + 5 + 50 = 125 points).

@@ -37,6 +37,7 @@ describe('stories', () => {
       ['story-2', 2, 2],
       ['story-3-trial', 10, null],
       ['story-3', 1, null],
+      ['story-3-full', 1, null],
     ]);
   });
 

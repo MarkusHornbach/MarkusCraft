@@ -38,9 +38,15 @@ describe('the German texts of the listed stories (Language 1c)', () => {
     const unlisted = STORIES.filter(
       (s) =>
         s.listed !== true &&
-        !['kit-dark', 'kit-home', 'kit-lock', 'kit-dusk', 'kit-road', 'story-3-trial'].includes(
-          s.id,
-        ),
+        ![
+          'kit-dark',
+          'kit-home',
+          'kit-lock',
+          'kit-dusk',
+          'kit-road',
+          'story-3-trial',
+          'story-3-full',
+        ].includes(s.id),
     );
     expect(unlisted.map((s) => s.id)).toContain('story-1');
     for (const story of unlisted) {

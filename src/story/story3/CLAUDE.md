@@ -21,6 +21,7 @@ The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-detai
   tasks, unlocks), `worksTasks.ts` (shared with the trial), `voicesHalf1.ts` (texts, flags, newest words), `shore.ts`,
   `brow.ts` (Brow, Stone Seat, way stones), `reserved.ts` (ground for the second half), `calm.ts` (no natural enemies);
   `story3.test.ts`, helper `src/testing/landSite.ts`. H8: `oak.ts` (the Old Oak) and `later.ts` (wheel tower, court, broken road, road posts). H9 (chapter 4): `keeperHouse.ts` (small and inner door, home stage 2), `voicesHouse.ts`, `oldCut.ts` (the pit, the lamps), `thornHeart.ts`. H10 (chapters 5, 6): `farYard.ts`, `leverHouse.ts`, `eightStones.ts` (path, ring, cellar; one line of sight), `voicesLevers.ts`; the Works of the full story: `drawWorks(true)`. Places outside are drawn in world cells (`WorksPlan`, origin `[0, 0]`).
+- **The second half** (`half2/`, story `story-3-full`; values, comparison, count of who is awake): `docs/story-3-details-2.md`, before any new place. `story-3` stays as pinned.
 
 ## By eye (1h)
 
@@ -64,7 +65,6 @@ for word: `voices.ts`, cut into lines by `linesOf`. `WORKS_SIGNS` serve the full
 direction, no distance, nothing that is not built (Oak, hill: their words wait for those places). A place
 draws its sign at `SIGN_CELLS`; the bunkhouse's stand on stone feet, so they cannot be read from outside.
 Flags: `yard.plate-felt` (the yard's slate answers the first press), `sketch.read` (three marks).
-Level 3 comes with the yard door only if a stone sword was made (70 + 5 + 50 = 125 points).
 
 ## The closed ground, the rules, the duels (1b)
 
@@ -80,14 +80,6 @@ pieces of food. Rooms are open (Story 3 H2). How each works, and the neutral tes
 `kit-body`: `docs/trial-details.md`, "The body rules". A fixed bowl is a `CAMPFIRE` block in a template
 inside a protected area; the bot finds them by `campfireCells(layout)`.
 
-## The Count Yard (1a)
-
-`MORNING_COUNT` (rows far to near) is the one source of the pattern: the gate's lamps
-(`waygate()`), the plates to press (`MORNING_COUNT_PRESSED`) and the tests read it. Places 1–9
-count the far row first, left to right: markers `yard.plate-n`, `yard.on-n` (the open cell above),
-`yard.stone-n` (the panel over the door; the far row is its top row). The iron posts mark the
-near left corner of lamps and plates, the iron stone the panel's lower left. The flag `yard.open`
-opens the door for good (`WORKS_APPEARING`). A template takes at most 32 markers: the yard has
-31, so new places get a template of their own.
+The yard's pattern, plates and panel (1a): `docs/trial-details.md`, "The Count Yard".
 
 Every number is a constant under "Story 3" in `src/game/config.ts` or a field of `rules.ts`.

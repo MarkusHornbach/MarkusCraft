@@ -287,7 +287,7 @@ walk `story3` in `e2e/germanWalk.ts`; lab scenario `story-3-night`.
 
 ## The test players of the first half (H12)
 
-**`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`) plays the first half with `careful`, `hasty`, `unprepared`,
+**`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`, `--story story-3-full`: the same in the full story) plays the first half with `careful`, `hasty`, `unprepared`,
 `night`, `skimmer` and `pair` and prints Markdown tables; 220 runs take about nine minutes. `--until yard` stops each run after that goal. **Run it after any change** of a camp, a chest, the food, the dark, an unlock or
 a place of the first half; one player alone takes two minutes.
 
@@ -321,7 +321,7 @@ Agents who knew nothing played the first half by pictures (`scripts/playerEyes.m
 The first package of the second half's technology (`docs/story-3-half-2-plan.md`). `story-3` uses none of it.
 
 **The pin.** `src/story/story3/pin.test.ts` holds a checksum of every field of `story-3` and of the trial (`src/testing/storyPin.ts`: texts, rules, functions by what they say, every block of every placed
-template). It names the field that changed. **A package of part A never updates it**; part B will.
+template). It names the field that changed. Who may update it: `docs/story-3-half-2b-plan.md`, section 3, decision 7.
 
 **`Story.locks`** (`src/story/locks.ts`): `{ id, at, item?, sets?, when?, answers }`. `at` is a marker, all its cells answer. The place input sends the action `use { x, y, z }`, once a press.
 

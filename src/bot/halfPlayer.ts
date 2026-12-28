@@ -30,7 +30,6 @@ import { campfireStand } from '../health/respawn';
 import { FOODS, healOf } from '../hunting/food';
 import { foodCount } from '../hunting/foodLimit';
 import { Item } from '../items/items';
-import { openChapter } from '../progress/progress';
 import { BOT_TIME } from '../progress/tables';
 import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
@@ -38,6 +37,8 @@ import type { Condition } from '../story/conditions';
 import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG } from '../story/flags';
 import { campfireCells, refCell } from '../story/layout';
 import type { StorySign } from '../story/signs';
+import type { Story } from '../story/story';
+import { HALF1_BOOK } from '../story/story3/book';
 import { FIVE_WORKS } from '../story/story3/farYard';
 import { KEY_FOUND } from '../story/story3/eightStones';
 import {
@@ -362,9 +363,10 @@ export class HalfPlayer extends HabitPlayer {
     seed: number,
     readonly index: number,
     room?: BotOptions['room'],
+    story: Story = STORY_3,
   ) {
     super(
-      STORY_3,
+      story,
       LAND_HABITS[player],
       mulberry32(deriveSeed(seed, index * HALF_PLAYERS.length + HALF_PLAYERS.indexOf(player) + 1)),
       room,
@@ -501,7 +503,8 @@ export class HalfPlayer extends HabitPlayer {
     this.endSection();
     const { record, progress } = bot.session;
     const completed =
-      reason === null && (until !== undefined || openChapter(progress, this.tables) === null);
+      reason === null &&
+      (until !== undefined || HALF1_BOOK.tasks.every((task) => progress.done.includes(task.id)));
     return {
       player: this.player,
       index: this.index,
@@ -1361,6 +1364,7 @@ export function runHalf(
   seed: number,
   index: number,
   until?: HalfGoal,
+  story?: Story,
 ): HalfRun {
-  return new HalfPlayer(player, seed, index).playHalf(until);
+  return new HalfPlayer(player, seed, index, undefined, story).playHalf(until);
 }
