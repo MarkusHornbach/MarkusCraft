@@ -17,7 +17,7 @@ const SPOTS: readonly DarkSpot[] = SIDES.flatMap((side, i) =>
 );
 
 /** The same text for the same data, whatever the order its keys were written in. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (typeof value === 'function') {
     return `fn(${SPOTS.map((spot) => JSON.stringify(value(spot))).join(',')})`;
   }

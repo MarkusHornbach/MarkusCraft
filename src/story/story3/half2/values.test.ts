@@ -1,0 +1,99 @@
+// Story 3, second half, B0: the turned screws (every value can be turned) and the number words (which sentence says which value).
+import { describe, expect, it } from 'vitest';
+import { checkStory } from '../../check';
+import { storyTexts } from '../../texts';
+import { fullStory } from './full';
+import { HALF2, type Half2Values } from './values';
+
+/** AC0.3: for every value one other setting that a finding could ask for. */
+const TURNED: Half2Values = {
+  sleepPart: 1 / 3,
+};
+
+interface NumberWord {
+  /** The value's name in `HALF2`. */
+  readonly value: string;
+  /** The sentence, as `storyTexts` names it. */
+  readonly where: string;
+  /** How each language says a setting; a setting without words needs new ones here. */
+  readonly says: (setting: unknown) => { readonly en: string; readonly de: string } | undefined;
+}
+
+/** Each sentence that says one of the values. A new sentence with a number of `HALF2` gets its line here. */
+const NUMBER_WORDS: readonly NumberWord[] = [
+  {
+    value: 'sleepPart',
+    where: 'rules sleep part',
+    says: (part) =>
+      part === 1 / 2
+        ? { en: 'half your health', de: 'die halbe Gesundheit' }
+        : part === 1 / 3
+          ? { en: 'a third of your health', de: 'ein Drittel deiner Gesundheit' }
+          : undefined,
+  },
+];
+
+/** The single values of a table, by their path: "sleepPart", "hall.half1.middle.runs". */
+function settings(table: object, path = ''): Map<string, unknown> {
+  const out = new Map<string, unknown>();
+  for (const [key, value] of Object.entries(table) as [string, unknown][]) {
+    if (typeof value === 'object' && value !== null && !Array.isArray(value))
+      for (const [inner, v] of settings(value, `${path}${key}.`)) out.set(inner, v);
+    else out.set(`${path}${key}`, value);
+  }
+  return out;
+}
+
+/** The table with one single value from the turned one. */
+function withTurned<T extends object>(table: T, from: T, path: string): T {
+  const [key, ...rest] = path.split('.') as [keyof T & string, ...string[]];
+  const [mine, other] = [table[key], from[key]];
+  const next =
+    rest.length > 0 ? withTurned(mine as object, other as object, rest.join('.')) : other;
+  return { ...table, [key]: next };
+}
+
+/** The sentences of a story that do not say the values it was made with. */
+function wrongSentences(values: Half2Values): string[] {
+  const texts = storyTexts(fullStory(values));
+  const set = settings(values);
+  return NUMBER_WORDS.flatMap(({ value, where, says }) => {
+    const text = texts.find((t) => t.where === where)?.text;
+    const words = says(set.get(value));
+    return (['en', 'de'] as const)
+      .filter((l) => !text || !words || !text[l].includes(words[l]))
+      .map((l) => `${value}: ${where} (${l}): ${text?.[l] ?? 'no such text'}`);
+  });
+}
+
+describe('the values of the second half', () => {
+  const names = [...settings(HALF2).keys()];
+
+  it('AC0.3: each has another setting here', () => {
+    const turned = settings(TURNED);
+    expect([...turned.keys()].sort()).toEqual([...names].sort());
+    for (const name of names) expect(turned.get(name), name).not.toEqual(settings(HALF2).get(name));
+  });
+
+  it.each(names)('AC0.3: the check accepts the story with "%s" turned', (name) => {
+    const values = withTurned(HALF2, TURNED, name);
+    const story = fullStory(values);
+    expect(checkStory(story)).toEqual({ ok: true, errors: [], warnings: [] });
+  });
+
+  it('the sleep of the story is the value', () => {
+    expect(fullStory().rules?.sleep?.part).toBe(HALF2.sleepPart);
+    expect(fullStory(TURNED).rules?.sleep?.part).toBe(TURNED.sleepPart);
+  });
+
+  it('the number words: every sentence says the value the story is made with', () => {
+    expect(wrongSentences(HALF2)).toEqual([]);
+  });
+
+  it('a value turned alone names the sentences to write anew, in both languages', () => {
+    expect(wrongSentences(TURNED)).toEqual([
+      'sleepPart: rules sleep part (en): Sleep gives half your health back. A finished home gives all.',
+      'sleepPart: rules sleep part (de): Gut geschlafen. Schlaf bringt die halbe Gesundheit zurück, in einem fertigen Zuhause die ganze.',
+    ]);
+  });
+});

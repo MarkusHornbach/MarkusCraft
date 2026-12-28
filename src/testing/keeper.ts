@@ -6,7 +6,7 @@ import { layoutOf } from '../story/baseLayout';
 import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG } from '../story/flags';
 import { KEY_FOUND } from '../story/story3/eightStones';
 import { FIVE_WORKS } from '../story/story3/farYard';
-import { TASK } from '../story/story3/book';
+import { HALF1_BOOK, TASK } from '../story/story3/book';
 import { HOME_STAGE_2, HOUSE_PARTS, LAMP_FOUND, ROOF_FIRST } from '../story/story3/keeperHouse';
 import { VAULT_OPEN } from '../story/story3/leverHouse';
 import { HOME_HAUNTED, HOME_SLEPT } from '../story/story3/night';
@@ -132,13 +132,15 @@ export class Keeper extends Wanderer {
     this.others();
   }
 
-  /** The end of the first half: the book is done, by the tasks' 250 points; no midnight is left. */
+  /** The end of the first half: its tasks are done, 250 points; the full story's next chapter opens; no midnight is left. */
   checkEnd(midnight = true): void {
     const { bot, tables } = this;
     const { flags, progress, record } = bot.session;
-    expect([...progress.done].sort()).toEqual(tables.tasks.map((t) => t.id).sort());
-    expect(tables.tasks.reduce((sum, t) => sum + t.xp, 0)).toBe(250);
-    expect(openChapter(progress, tables)).toBeNull();
+    const { tasks, chapters } = HALF1_BOOK;
+    const mine = tables.tasks.filter((t) => tasks.some((first) => first.id === t.id));
+    expect([...progress.done].sort()).toEqual(mine.map((t) => t.id).sort());
+    expect(mine.reduce((sum, t) => sum + t.xp, 0)).toBe(250);
+    expect(openChapter(progress, tables)).toBe(tables.chapters[chapters.length] ?? null);
     for (const flag of [HOME_HAUNTED, HOME_SLEPT]) expect(flags.has(flag), flag).toBe(true);
     expect(flags.has(MIDNIGHT_DONE_FLAG)).toBe(midnight);
     expect(flags.has(MIDNIGHT_COLD_FLAG)).toBe(false);

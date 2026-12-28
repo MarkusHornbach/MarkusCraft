@@ -1,5 +1,5 @@
 // Dev tool (Story 3 H12): the test players play Story 3's first half; prints their tables.
-// Run: npx vite-node scripts/storyRun.ts [--runs 40] [--seed 1346] [--players careful,hasty] [--jobs 4] [--until cleft] [--json file]
+// Run: npx vite-node scripts/storyRun.ts [--runs 40] [--seed 1346] [--players careful,hasty] [--jobs 4] [--until cleft] [--story story-3-full] [--json file]
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -7,6 +7,7 @@ import { HALF_PLAYERS, type HalfRun, SECTION_OF, runHalf } from '../src/bot/half
 import type { HalfGoal } from '../src/bot/skimmer';
 import { runPair } from '../src/testing/halfPair';
 import { formatHalf } from '../src/bot/halfReport';
+import { storyById } from '../src/story/story';
 
 function arg(name: string): string | null {
   const i = process.argv.indexOf(name);
@@ -21,6 +22,10 @@ const players = [...HALF_PLAYERS, 'pair' as const].filter((p) => named?.includes
 const pairs = Number(arg('--pairs') ?? Math.ceil(runs / 2));
 const jobs = Math.max(1, Number(arg('--jobs') ?? Math.min(4, availableParallelism())));
 const until = Object.keys(SECTION_OF).find((g) => g === arg('--until')) as HalfGoal | undefined;
+const storyId = arg('--story') ?? 'story-3';
+const story = storyById(storyId);
+if (!story || !['story-3', 'story-3-full'].includes(story.id))
+  throw new Error(`These players know story-3 and story-3-full, not "${storyId}"`);
 const part = arg('--part');
 
 /** The runs of one process, one JSON line each. */
@@ -31,7 +36,9 @@ async function playPart(k: number): Promise<void> {
       if (player === 'pair' && index >= pairs) continue;
       if (i++ % jobs !== k) continue;
       const run =
-        player === 'pair' ? await runPair(seed, index, until) : runHalf(player, seed, index, until);
+        player === 'pair'
+          ? await runPair(seed, index, until, story)
+          : runHalf(player, seed, index, until, story);
       console.log(JSON.stringify(run));
     }
   }
@@ -62,7 +69,7 @@ if (part !== null) {
   const file = arg('--json');
   if (file) writeFileSync(file, JSON.stringify(all));
   console.log(
-    `First half: seed ${seed}, ${runs} runs a player, ${until ? `up to "${until}"` : 'the whole way'}\n`,
+    `First half of ${story.id}: seed ${seed}, ${runs} runs a player, ${until ? `up to "${until}"` : 'the whole way'}\n`,
   );
   console.log(formatHalf(all));
 }

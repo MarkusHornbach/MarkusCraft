@@ -40,6 +40,7 @@ import type { HelpText, UiText } from '../text/text';
 import { TEST_STORIES } from './testStories';
 import { STORY_1 } from './story1/story1';
 import { STORY_2 } from './story2/story2';
+import { STORY_3_FULL } from './story3/half2/full';
 import { STORY_3 } from './story3/story3';
 import { STORY_3_TRIAL } from './story3/trial';
 
@@ -201,6 +202,7 @@ export const STORIES: readonly Story[] = [
   STORY_2,
   STORY_3_TRIAL,
   STORY_3,
+  STORY_3_FULL,
 ];
 
 /** The stories of the public "Story" view (`listed`). */

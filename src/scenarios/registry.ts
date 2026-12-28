@@ -1107,6 +1107,15 @@ export const SCENARIOS: readonly Scenario[] = [
     ],
   },
   {
+    id: 'story-3-full',
+    name: 'The full story (test)',
+    line: 'Story 3 with the second half as far as it is built, from its start',
+    // Story 3, second half, B0: beside `story-3` until B10 swaps them.
+    story: 'story-3-full',
+    anchor: 'spawn',
+    asNew: true,
+  },
+  {
     id: 'slate-pages',
     name: "A slate's two pages",
     line: 'Read the slate, then turn its page to the newest word',
