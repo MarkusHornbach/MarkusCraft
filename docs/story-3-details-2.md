@@ -146,7 +146,7 @@ Everything is drawn from `HALF2.hall` and `HALF2.packs` in `half2/hall.ts`: anot
 know its light. Never more than 16 awake.
 
 - **Nothing natural wakes over the Hall** (`hall-calm`, in `enemiesKeepOut` of the full story): camps on the Tor's slope and the guard of a shaft took places under the cap, and a row stayed empty. **A later place with twelve or more of its own needs the same look.**
-- **For B6b:** the packs go once `end.sealed` is known: one more `not` in `hallDark`.
+- **After the left lever** the packs are gone: "The left lever, the sealed valley" below.
 
 **The rest room** is lit and has no fire. Its lever (`hall-rest.lever`) sets `hall.side-stair` for good; two `appearing` doors open, in the rest room and in the fire room. The stair runs above the first half's aisle and is a narrow area of its own on the map. After a death in the second half one wakes at the fire and walks it without a dark step.
 
@@ -181,9 +181,9 @@ know its light. Never more than 16 awake.
 
 ## The right lever, the open valley (B6a)
 
-**The last choice** (`half2/choice.ts`): `choiceOf(sides)` makes the levers, their triggers and the stone that takes the other one's place. `SIDES` says which levers move: only `right` until B6b adds `left`; `fullStory(values, first, ['right', 'left'])` is the story with both, and the tests of the choice play it (`BOTH_LEVERS` in `src/testing/hallSite.ts`).
+**The last choice** (`half2/choice.ts`): `CHOICE_LEVERS`, their triggers and the stone that takes the other lever's place (`CHOICE_APPEARING`), the same for both sides; `leverOf(side)`.
 
-- `end.open` or `end.sealed`, and with either `end.chosen` (the task's flag, and the stair's). A trigger may only read a flag that something sets, so the right one asks for `not end.sealed` as soon as `left` is in the list.
+- `end.open` or `end.sealed`, and with either `end.chosen` (the task's flag, and the stair's). Each trigger asks for `not` the other's flag.
 - Each pull settles by itself. Of two in one tick the host's order decides, and the second finds stone.
 - A lever that is pushed back changes nothing: the flags stay.
 
@@ -200,3 +200,15 @@ know its light. Never more than 16 awake.
 - The end's word (`END_EVENTS`) stands before every other newest word, also before what was left undone.
 
 **Players and measuring:** `playOpen(seed)`, `playOpenPair(seed)` (`src/testing/openRun.ts`); `barRoomOf(story)` (`src/testing/endingSite.ts`) is a room before the levers. The storybook's sentences with what shows each: `half2/open.test.ts`. The step of the ending: `half2/open.perf.test.ts`. Scenarios `story-3-levers-end`, `story-3-open`; the pictures: `scripts/trialViews.mjs`.
+
+## The left lever, the sealed valley (B6b)
+
+All of it is data in `half2/sealed.ts` under `end.sealed`; `half2/full.ts` lays it over the first half, whose own files stay as pinned.
+
+- **The chamber** (`chamberFill`, `half2/barRoom.ts`): five boxes of stone, on its own side of the bars. No block may appear in place of a chest, so Merrin's pack stays, enclosed. Three lamps over the window go out (`WINDOW_LAMPS`): without that the stone behind the glass is brown, not black.
+- **The lamps** (`DEAD_LAMPS`): three posts of the Tor road, two at Lowfire, four in the gate's floor, the bunkhouse's; the yard's nine keep their own entries (`withYardLit`). `sealed.test.ts` looks for every dead lamp in the templates and turns red when one is missing here. **Not lit:** a lamp under an open cup (it takes the player's torch, and the check refuses an entry there), and the lamps of the ore hall.
+- **No Murkling** (`noneWhenSealed`): every dark area of the full story gets `not end.sealed`, whatever file it is from, so a new one needs nothing. The exception is `hall-door`: a room must always know its light, so it has no condition. There two rows of three floor lamps burn instead (`stretchLamps`, `half2/hall.ts`); one lamp each cannot light the stretch to `SAFE_LIGHT`. Before the choice that floor is plain.
+- **The fire road** (`ROAD_ENDS`): `fireRoad.ended`; a bowl still binds, heals with heartwood and gives sleep. Sleep at home asks for no ring of light any more, because `home-night` is gone.
+- **Stage** `the sealed valley` in `src/testing/storyStages.ts`.
+
+**Players and measuring:** `playSealed(seed)`, `playSealedPair(seed)` (`src/testing/sealedRun.ts`) go home from post to post, every second one by night. `src/testing/wholeRun.ts` plays `story-3-full` from the first log: the careful test player to the fire room, then a walker with everything that player had to either ending. `afterLever(side)` (`src/testing/valleySite.ts`) is the Bar Room after a lever. A time measured at the levers needs the chunks round them lit (`lightRound` in `half2/open.perf.test.ts`): beside an unlit chunk each edit works out whole chunks again. Scenario `story-3-sealed`; pictures: `scripts/trialViews.mjs`.
