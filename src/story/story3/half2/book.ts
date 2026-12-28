@@ -1,0 +1,66 @@
+// The second half's chapters and tasks (docs/story-3/storybook.md, section 3) and what opens with the key.
+import { Item } from '../../../items/items';
+import type { Chapter, Task } from '../../../progress/tables';
+import type { StoryBook, StoryUnlocks } from '../../story';
+import { HALF1_BOOK, HALF1_UNLOCKS, TASK } from '../book';
+
+/** The ids go on as in the first half's `CHAPTER` and `TASK`. */
+export const CHAPTER_2 = { iron: 1008 } as const;
+export const TASK_2 = { sword: 1801 } as const;
+
+const CHAPTERS: readonly Chapter[] = [
+  {
+    id: CHAPTER_2.iron,
+    title: { en: 'Iron', de: 'Eisen' },
+    intro: {
+      en: 'Stone needs two cuts where iron needs one. In the dark there is no time for two.',
+      de: 'Wo Stein zwei Hiebe braucht, genügt mit Eisen einer. Und für zwei bleibt im Dunkeln keine Zeit.',
+    },
+  },
+];
+
+const TASKS: readonly Task[] = [
+  {
+    id: TASK_2.sword,
+    chapter: CHAPTER_2.iron,
+    label: { en: 'Forge an iron sword', de: 'Ein Eisenschwert schmieden' },
+    // Wherever the iron came from.
+    type: 'craft',
+    target: Item.IRON_SWORD,
+    count: 1,
+    xp: 40,
+    about: {
+      en: 'Stone needs two cuts, iron one.',
+      de: 'Mit Stein brauchst du zwei Hiebe, mit Eisen nur einen.',
+    },
+    hints: [
+      {
+        en: 'Iron ore lies deep: under the wheel tower, or in any deep cave. It needs a stone pickaxe.',
+        de: 'Eisenerz liegt tief unten: unter dem Turm mit dem Rad oder in jeder tiefen Höhle. Du brauchst dafür eine Steinspitzhacke.',
+      },
+      {
+        en: 'Smelt it with coal. A sword takes two ingots and two heartwood.',
+        de: 'Schmilz das Erz mit Kohle. Für ein Schwert brauchst du zwei Eisenbarren und zwei Herzholz.',
+      },
+      {
+        en: 'Heartwood falls from Snarlstumps. Do not burn your last two.',
+        de: 'Herzholz bekommst du von Knurrstümpfen. Verbrenn deine letzten zwei nicht.',
+      },
+    ],
+  },
+];
+
+/** The first half's ending is not told here; the second half's comes with the last choice (B6a). */
+export function fullBook({ chapters, tasks }: StoryBook = HALF1_BOOK): StoryBook {
+  return { chapters: [...chapters, ...CHAPTERS], tasks: [...tasks, ...TASKS] };
+}
+
+/** What said "later in the story" comes with the key. */
+export function fullUnlocks(first: StoryUnlocks = HALF1_UNLOCKS): StoryUnlocks {
+  return {
+    ...first,
+    unlocks: first.unlocks.map((u) =>
+      'later' in u.unlock ? { ...u, unlock: { task: TASK.key } } : u,
+    ),
+  };
+}

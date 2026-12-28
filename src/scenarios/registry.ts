@@ -98,6 +98,12 @@ const RING_WITH_A_GAP = [
 /** Story 3 H10: … and of one whose house is finished: the inner door is open. */
 const BEHIND_THE_INNER_DOOR = [...BEHIND_THE_CLEFT, 'lamp.found', 'home.stage-2'];
 
+/** Story 3, second half, B1: … and of one who has slept the night at home after the key. */
+const AFTER_THE_FIRST_HALF = [
+  ...BEHIND_THE_INNER_DOOR,
+  ...['vault.open', 'vault.read', 'key.found', 'home.haunted', 'home.slept'],
+];
+
 /** Seed 99: its Flat spawn lies within 3 of the ground for 20 blocks around (Balance 1a). */
 const ARENA_SEED = 99;
 
@@ -1114,6 +1120,28 @@ export const SCENARIOS: readonly Scenario[] = [
     story: 'story-3-full',
     anchor: 'spawn',
     asNew: true,
+  },
+  {
+    id: 'story-3-delve',
+    name: 'The Delve',
+    line: 'Go down the stair under the wheel tower and bridge the fallen floor',
+    // Story 3, second half, B1: the morning after the first half, before the wheel tower.
+    story: 'story-3-full',
+    anchor: { marker: 'delve.firm' },
+    look: { x: -2, y: 1, z: 1 },
+    book: { openChapter: 1008 },
+    flags: AFTER_THE_FIRST_HALF,
+    time: 0.1,
+    inventory: [
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.STONE_SWORD, count: 1 },
+      { item: Block.TORCH, count: 8 },
+      { item: Block.STONE, count: 12 },
+      { item: Block.CAMPFIRE, count: 1 },
+      { item: Item.COOKED_MEAT, count: 3 },
+      { item: Item.HEARTWOOD, count: 3 },
+      { item: Item.TOR_KEY, count: 1 },
+    ],
   },
   {
     id: 'slate-pages',

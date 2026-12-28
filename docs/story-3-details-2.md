@@ -35,3 +35,26 @@ simulation leaves the farther ones asleep there without a word. Distances are fl
 
 **The players:** `runHalf`, `runPair` (`src/testing/halfPair.ts`), `playedAsPair` (`src/testing/keeperPair.ts`) and `HalfPlayer` take the story; `scripts/storyRun.ts --story story-3-full` prints the tables for it. They play up to the first half's last morning
 (every task of `HALF1_BOOK` done), whatever chapter opens after it. Tests: `src/bot/fullStory.slow.test.ts`.
+
+## The land opens (B1)
+
+**The places** are drawings beside the first half's: `wheelTower(false)` and `gateCourt(false)` (`src/story/story3/later.ts`) leave the stones out, `half2/delve.ts` adds `shaft` and `delve-bowl`. By default both still draw the closed first half.
+
+- **The Delve goes down from y 54 to y 20** (`DELVE_FLOOR`, the gallery's level): 32 plank steps in two turns round the wall, from a gap in the rim on the slate's side. The old lift hangs halfway (y 36), so the longest fall is 18 blocks: 14 damage of 20.
+- **The tunnel** runs from the shaft towards −z, 3 × 3, whole floor, then the gap (`HALF2.delve`: 6 wide, 4 deep), then the far floor and a wall of two in the gallery's mouth with Merrin's stone. The fallen stones in the gap rise in steps on the near side only: who falls
+  in comes out where it came from. Four blocks down cost nothing (`FALL_FREE_BLOCKS`).
+- **What stays closed** (`DELVE_AREAS`): the tower, the bowl, its stone, the mouth's wall. Shaft, tunnel and gap may be dug and built in: natural iron lies near them, behind the walls.
+- **`kept-delve` and `kept-broken-road` keep id and boxes but lose their protection** (`half2/opening.ts`): the areas still fill caves and keep natural camps out. Do not drop them; that would change the ground of saved worlds.
+- **The court** is empty, its ground, walls and gate stay closed (`kept-gate-court`). **The broken road** is open; only Merrin's stone and the block under it are protected.
+
+**Chapter 8** (`half2/book.ts`): `CHAPTER_2.iron` with its first task, `TASK_2.sword`. The first half's ending is gone from the full book, and there is none until B6a. What the first half opens `later` opens with its last task, so the iron recipes are there at once.
+**The map:** the iron layer, the filled chests and the Delve's mark all wait for `KEY_FOUND`.
+
+**Saved worlds of the first half** (`half2/savedWorlds.test.ts`): who was saved on the stones, in the court or where the bowl stands now is set on firm ground, once, and bound to no fire there. The full story is at its first version and may take nothing away, so
+these lines are functions of a version: `openingResettle(version)`, `openingNews(version)`. **B10 puts them into `story-3`;** `FULL_AS_NEXT` (`src/testing/fullAsNext.ts`) is that build ahead of time, and every package tests its places with it. A test that uses it calls
+`rehearse(FULL_AS_NEXT)` before it makes a world.
+
+- **A new block on open land needs a look at who could be saved there:** a `resettle` area over it, or it stands in ground that was closed.
+
+**The players:** `walkDelve(seed)`, `walkDelvePair(seed)` and `DelveWalker` (`src/testing/delveRun.ts`) go from the tower to the mouth and back; `bridgeCells()` are the stones they lay. `landMarker(name, story)` and `landWorld(from, story)` take the story. Lab scenario
+`story-3-delve`; its pictures: the group `story-3-delve` of `scripts/trialViews.mjs`.

@@ -11,6 +11,8 @@ import { HALF2 } from './values';
 
 /** What makes it a story of its own; every other difference has a line in `REPLACED`. */
 const OWN = ['id', 'name', 'listed'];
+/** The fields the packages so far have touched, with new entries or in `REPLACED` (B1). */
+const TOUCHED = [...['blocks', 'areas', 'signs', 'marks', 'mapLayers', 'book', 'recipes']];
 
 const some = <T>(list: readonly T[] | undefined): T => list?.[0] ?? expect.fail('an empty list');
 
@@ -23,10 +25,10 @@ describe('the full story', () => {
     expect(STORY_3_FULL.name).not.toEqual(STORY_3.name);
   });
 
-  it('AC0.1: differs from the first half in its id, name and place on the menu, and in nothing else', () => {
+  it('AC0.1: differs from the first half in its id, name and place on the menu and in what the packages built', () => {
     const [full, first] = [storyPin(STORY_3_FULL), storyPin(STORY_3)];
     const fields = [...new Set([...Object.keys(full), ...Object.keys(first)])];
-    expect(fields.filter((f) => full[f] !== first[f]).sort()).toEqual([...OWN].sort());
+    expect(fields.filter((f) => full[f] !== first[f]).sort()).toEqual([...OWN, ...TOUCHED].sort());
   });
 
   it('every entry of the first half that it has in another form is named, with its package', () => {
