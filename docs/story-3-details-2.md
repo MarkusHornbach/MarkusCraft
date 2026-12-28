@@ -71,7 +71,7 @@ torch at the height of the feet; the cups of the Undercroft stand a block higher
 - **A cup** is a dark lamp in the floor with an open cell over it that takes a torch and nothing else (`gallery-fixed`, `open`). No flame goes out: it burns for good.
 - **`gallery-fixed` is not secret:** its outline shows on the map once somebody was near. Its boxes end just above the ceiling, so nobody "sees" it from the grass. The area `gallery` (the rooms) is the dark area and what the map narrows to.
 - `galleryWay(values)` gives the middle line and the lights, for tests, players and measuring.
-- **Room:** at most `GALLERY_LONGEST` (66) steps. The ore hall follows the gallery's end (`behindGallery`), so another row moves it.
+- **Room:** at most `GALLERY_LONGEST` (64) steps, the length of a template. The ore hall follows the gallery's end (`behindGallery`), so another row moves it.
 
 **The ore hall** (`half2/oreHall.ts`): a plan of text lines, seen from above. 20 × 20, up to 6 high, open land in natural rock: 9 columns with two iron ores each at hand's height, coal, Merrin's second camp. A dark area of its own (`packs.oreHall`): who comes from above meets
 six; light takes it from them cell by cell.

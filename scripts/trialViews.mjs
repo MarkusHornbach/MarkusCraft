@@ -316,7 +316,6 @@ async function group(lab, views, origin = GATE, far = false) {
   await page.close();
 }
 
-/** Torches on the lift, at the shaft's foot and in the tunnel, as a player would set them; runs in the page. */
 /** B2: torches as a player sets them in the ore hall. */
 async function lightHall(torch) {
   const mc = window.__mc;
@@ -342,6 +341,7 @@ async function lightHall(torch) {
   return true;
 }
 
+/** Torches on the lift, at the shaft's foot and in the tunnel, as a player would set them; runs in the page. */
 async function lightDelve(torch) {
   const mc = window.__mc;
   mc.setPlayer({ x: 141.5, y: 37, z: -27.5, mode: 'fly' });

@@ -22,18 +22,22 @@ describe('through the Long Gallery (AC2.2)', () => {
     expect(bot.health.lowest).toBeLessThan(bot.fullHealth);
     expect(bot.world.verifyLight()).toBe(0);
     // AC2.5: nothing optional was done, and the sword's task brings level 6.
-    expect(points).toEqual([350, 390]);
-    expect(points.map((xp) => levelOf(xp, TABLES))).toEqual([5, 6]);
+    // The first ingot and the first sword are five points each.
+    expect(points).toEqual([340, 350, 390]);
+    expect(points.map((xp) => levelOf(xp, TABLES))).toEqual([5, 5, 6]);
   });
 
   it.each([1, 2, 3])(
     'two in a room, beginning %i: both cross it, one world, one task',
     async (seed) => {
-      const { runner, rig, guest } = await playIronPair(seed);
+      const { runner, rig, guest, guestBites } = await playIronPair(seed);
       const { bot } = runner;
       expect(rig.host.progress.done).toContain(TASK_2.sword);
       expect(guest.client.progress.done).toContain(TASK_2.sword);
       expect([guest.deaths, bot.health.died]).toEqual([[], null]);
+      // The dark is there for the second too: it comes behind, is bitten, and eats.
+      expect(guestBites).toBeGreaterThanOrEqual(3);
+      expect(guest.answers.some((a) => a.action.kind === 'eat')).toBe(true);
       for (const answers of [guest.answers, rig.hostAnswers])
         expect(answers.filter((a) => !a.result.ok)).toEqual([]);
       expect(rig.guestHash(guest)).toBe(rig.hostHash());

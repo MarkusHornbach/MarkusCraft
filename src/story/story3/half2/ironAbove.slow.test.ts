@@ -17,7 +17,7 @@ describe('down from above (AC2.2)', () => {
       expect(bot.session.progress.done).toContain(TASK_2.sword);
       expect(bot.count(Item.IRON_SWORD)).toBe(1);
       expect(bot.health.died).toBeNull();
-      expect(points[1]).toBeGreaterThanOrEqual(390);
+      expect(points[2]).toBeGreaterThanOrEqual(390);
       expect(bot.world.verifyLight()).toBe(0);
     },
     60_000,
@@ -31,14 +31,13 @@ describe('what the built gallery costs (AC2.3)', () => {
   it('with six pieces of food the careful come out; as much is lost as in the plain gallery', () => {
     const [built, plain] = [line(6, true), line(6)];
     expect(built.arrived).toBe(1);
-    expect(Math.max(built.deathsIn, built.diedOut)).toBeLessThanOrEqual(0.1);
+    expect(built.died).toBeLessThanOrEqual(0.1);
     built.lost.forEach((lost, i) =>
       expect(Math.abs(lost - (plain.lost[i] ?? NaN))).toBeLessThanOrEqual(3),
     );
   }, 60_000);
 
   it('without food most turn back or die', () => {
-    const { deathsIn, diedOut } = line(0, true);
-    expect(deathsIn + diedOut).toBeGreaterThanOrEqual(0.6);
+    expect(line(0, true).died).toBeGreaterThanOrEqual(0.6);
   }, 60_000);
 });

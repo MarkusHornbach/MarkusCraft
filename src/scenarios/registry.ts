@@ -5,6 +5,7 @@ import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
 import type { BlockPlacement, Scenario } from './types';
 import { settableFlags, storyById } from '../story/story';
+import { HALF2 } from '../story/story3/half2/values';
 
 /** Seed 1337: the seed of the specs; its places are known. */
 const SEED = 1337;
@@ -1166,7 +1167,11 @@ export const SCENARIOS: readonly Scenario[] = [
     anchor: { marker: 'shaft.far' },
     look: { x: 0, y: 1, z: -7 },
     blocks: [
-      { from: { x: 0, y: -1, z: 1 }, to: { x: 0, y: -1, z: 6 }, block: Block.STONE },
+      {
+        from: { x: 0, y: -1, z: 1 },
+        to: { x: 0, y: -1, z: HALF2.delve.gapWide },
+        block: Block.STONE,
+      },
       { at: { x: 0, y: 0, z: 15 }, block: Block.CAMPFIRE },
     ],
     respawn: { x: 0, y: 0, z: 15 },

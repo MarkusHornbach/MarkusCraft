@@ -26,7 +26,8 @@ const rowed = (runs: number, steps: number): Half2Values => ({
 });
 const site = delveSite();
 const LANES = ['shaft.chamber', 'gallery.lane-1', 'gallery.lane-2'];
-const NICHES = [1, 2, 3].map((k) => `gallery.niche-${k}`);
+const { row: ROW } = HALF2.gallery;
+const NICHES = Array.from({ length: ROW.runs }, (_, k) => `gallery.niche-${k + 1}`);
 const HALL = 'ore-hall.hall';
 
 function cellsIn({ from, to }: { from: Cell; to: Cell }): Cell[] {
@@ -68,11 +69,13 @@ describe('the gallery as built (AC2.1)', () => {
     [3, 6],
     [4, 4],
     [2, 9],
+    // As long as it may be.
+    [4, 5],
   ])(
     '%i runs of %i: so many dark steps, both ends safe, whole floor, no old cave',
     (runs, steps) => {
       const values = rowed(runs, steps);
-      const s = steps === 9 && runs === 3 ? site : delveSite(values);
+      const s = delveSite(steps === ROW.steps && runs === ROW.runs ? HALF2 : values);
       expect(checkStory(fullStory(values)).errors).toEqual([]);
       for (const c of s.path.cells) expect(stands(s, c), String(c)).toBe(true);
       withFire(s, cupsOf(s), () => {
@@ -82,6 +85,10 @@ describe('the gallery as built (AC2.1)', () => {
       expect(s.world.verifyLight()).toBe(0);
     },
   );
+
+  it('a longer row is refused', () => {
+    expect(() => fullStory(rowed(5, 2))).toThrow('no room');
+  });
 
   it('one after the other: a cup shows what lies before it, and stays dark behind', () => {
     const cups = cupsOf(site);
@@ -132,7 +139,7 @@ describe('the gallery as built (AC2.1)', () => {
 
 describe('where fire stands and what is closed (AC2.6)', () => {
   const rig = shoreRig({
-    ...{ world: delveSite(rowed(3, 9)).world, story: site.story },
+    ...{ world: delveSite(rowed(ROW.runs, ROW.steps)).world, story: site.story },
     items: [{ item: Block.TORCH, count: 64 }],
   });
   const reach = ([x, y, z]: Cell): void => {
@@ -160,8 +167,14 @@ describe('where fire stands and what is closed (AC2.6)', () => {
 
   it('in the ore hall anywhere, and its rock is the player’s; only the camp’s stone stays', () => {
     const { from } = site.marker('ore-hall.in');
-    reach(from);
-    expect(rig.place([from[0] + 1, from[1], from[2]])).toBe('ok');
+    const floor = cellsIn(site.marker(HALL)).filter((c) => stands(site, c));
+    const some = floor.filter(([x, , z]) => (x + 2 * z) % 7 === 0);
+    expect(some.length).toBeGreaterThan(30);
+    for (const c of some) {
+      reach([c[0], c[1], c[2] + 1]);
+      expect(rig.place(c), String(c)).toBe('ok');
+    }
+    for (const c of floor) expect(rig.session.protectedAt(...c), String(c)).toBe(false);
     expect(rig.session.protectedAt(from[0] - 3, from[1], from[2])).toBe(false);
     for (const c of cellsIn(site.marker('ore-hall.words-all')))
       expect(rig.session.protectedAt(...c)).toBe(true);
@@ -264,11 +277,25 @@ describe('the map', () => {
   });
 });
 
-it('the lab’s torches of `story-3-ore` stand in the cups', () => {
+it('the lab’s torches of `story-3-ore` stand in the cups, its player at the last', () => {
   const scenario = SCENARIOS.find((s) => s.id === 'story-3-ore');
   const [ox, oy, oz] = site.marker('gallery.cup-2').from;
   const torches = (scenario?.blocks ?? []).flatMap((b) =>
     'at' in b ? [String([ox + b.at.x, oy + b.at.y, oz + b.at.z])] : [],
   );
   expect(torches.sort()).toEqual(cupsOf(site).map(String).sort());
+  const { x, y, z } = scenario?.stand ?? { x: NaN, y: NaN, z: NaN };
+  expect([ox + x, oy + y, oz + z]).toEqual(site.path.cells[site.path.lights[ROW.runs].at]);
+});
+
+it('the lab’s fire of `story-3-gallery` burns at the shaft’s foot, its stones close the gap', () => {
+  const scenario = SCENARIOS.find((s) => s.id === 'story-3-gallery');
+  const [ox, oy, oz] = site.marker('shaft.far').from;
+  const { from, to } = site.marker('shaft.gap');
+  const lies = (c: { x: number; y: number; z: number }): Cell => [ox + c.x, oy + c.y, oz + c.z];
+  const [bridge, fire] = scenario?.blocks ?? [];
+  if (!bridge || !('from' in bridge) || !fire || !('at' in fire)) throw new Error('other blocks');
+  expect([lies(bridge.from)[2], lies(bridge.to)[2]]).toEqual([from[2], to[2]]);
+  expect(lies(fire.at)[2]).toBeGreaterThan(site.marker('shaft.tunnel').to[2]);
+  expect(scenario?.respawn).toEqual(fire.at);
 });

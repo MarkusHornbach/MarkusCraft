@@ -23,8 +23,8 @@ const LEG_X = 148;
 /** The template's box: from the mouth's chamber to the edge of the reserved ground. */
 const BOX = { x0: 145, x1: 156, z1: -44 } as const;
 const ROOF = DELVE_FEET + 3;
-/** More does not leave the ore hall behind it room in the reserved ground (z −130). */
-export const GALLERY_LONGEST = 66;
+/** A template is at most 64 long; the ore hall behind it still has room in the reserved ground then (z −130). */
+export const GALLERY_LONGEST = 64;
 /** Cups on the left of the way in; the niches lie on the other side, where the ground is whole. */
 const CUPS = -1;
 /** The mouth's second lamp: the two together light just as far as a cup's torch would. */

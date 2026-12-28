@@ -70,6 +70,8 @@ export interface GalleryLine {
   readonly player: HallPlayerId;
   readonly start: HallStart;
   readonly deathsIn: number;
+  /** Share of the runs with a death, on the way in or out. */
+  readonly died: number;
   readonly arrived: number;
   /** Share of those that arrived. */
   readonly diedOut: number;
@@ -183,6 +185,7 @@ export function galleryLine(
   return {
     ...{ kind: 'gallery', player, start: from, ...(real ? { real } : {}) },
     deathsIn: meanOf(list, (r) => r.deathsIn),
+    died: share(list, (r) => r.deathsIn > 0 || r.diedOut),
     arrived: share(list, (r) => r.arrived),
     diedOut: share(there, (r) => r.diedOut),
     inside: stockOf(list.map((r) => r.inside)),

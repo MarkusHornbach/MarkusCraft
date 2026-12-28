@@ -1,7 +1,7 @@
 // Test helper (Story 3, second half, B2): chapter 8 from the wheel tower to the iron sword and back, through the gallery or down from above, alone or as two.
 import { createPlayerRecord, type PlayerRecord } from '../actions/playerRecord';
 import { safeLight } from '../enemies/safeLight';
-import { REACH } from '../game/config';
+import { EAT_MS, REACH } from '../game/config';
 import { healOf } from '../hunting/food';
 import { Item } from '../items/items';
 import { RECIPES } from '../items/recipes';
@@ -24,6 +24,8 @@ const at = (name: string): { from: Cell; to: Cell } => landMarker(name, STORY_3_
 const HALL = at('ore-hall.hall');
 /** A careful player looks round where it is light. */
 const ISLAND_MS = 1500;
+/** The second of a pair comes so long after the first. */
+const GUEST_BEHIND_MS = 500;
 /** A sword takes so many ingots. */
 const ORE = 2;
 
@@ -63,8 +65,8 @@ export type IronWay = 'gallery' | 'above';
 
 /** Somebody who came for the iron. */
 export class IronWalker extends DelveWalker {
-  /** Points before the sword's task and after it. */
-  points: [number, number] = [0, 0];
+  /** Points before the first ingot, with the first ingot and sword, and with the sword's task. */
+  points: [number, number, number] = [0, 0, 0];
   /** Lets another player set the next torch, if there is one and it is its turn. */
   other: ((torch: Cell) => boolean) | null = null;
 
@@ -170,10 +172,12 @@ export class IronWalker extends DelveWalker {
     }
     const task = this.tables.tasks.find((t) => t.id === TASK_2.sword);
     if (!task) throw new Error('no sword');
+    const before = bot.session.record.xp;
     this.playTask(task, []);
     // Set down in its own tunnel they would bar the way back.
     this.takeStations();
-    this.points = [bot.session.record.xp - task.xp, bot.session.record.xp];
+    const after = bot.session.record.xp;
+    this.points = [before, after - task.xp, after];
   }
 
   /** The gallery's cups from the mouth on, then into the hall's first row. */
@@ -318,13 +322,31 @@ export async function playIronPair(seed: number) {
   bot.clockMs = Math.max(bot.clockMs, rig.net.nowMs);
   const { client } = guest;
   client.setPose({ ...bot.pose, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
-  // Half a step behind the host, all the way.
+  const slotOf = (item: number): number => client.record.slots.findIndex((s) => s?.item === item);
+  // Two or three steps behind the host, all the way, so that the last of the two is the guest; it eats where the host rests.
   const { runNow } = rig;
+  const trail = [{ ms: rig.net.nowMs, ...bot.pose }];
+  const bites = { guest: 0 };
+  let health = client.record.health;
+  let nextBiteMs = 0;
   rig.runNow = (until) => {
-    client.setPose({ ...bot.pose, yaw: 0, pitch: 0 }, rig.net.nowMs, false);
+    const now = rig.net.nowMs;
+    trail.push({ ms: now, ...bot.pose });
+    while (trail.length > 1 && trail[1].ms <= now - GUEST_BEHIND_MS) trail.shift();
+    const [{ x, y, z }] = trail;
+    client.setPose({ x, y, z, yaw: 0, pitch: 0 }, now, false);
+    const have = client.record.health;
+    if (have < health) bites.guest++;
+    health = have;
+    const rests = trail.every((p) => p.x === x && p.z === z);
+    const missing = bot.fullHealth - have;
+    if (rests && now >= nextBiteMs && missing >= healOf(Item.COOKED_MEAT)) {
+      const slot = slotOf(Item.COOKED_MEAT);
+      if (slot >= 0) client.submit({ kind: 'eat', slot, item: Item.COOKED_MEAT });
+      nextBiteMs = now + 2 * EAT_MS;
+    }
     runNow.call(rig, until);
   };
-  const slotOf = (item: number): number => client.record.slots.findIndex((s) => s?.item === item);
   const place = (item: number, [x, y, z]: Cell): void => {
     client.submit({ kind: 'place', x, y, z, slot: slotOf(item) });
     bot.pass(200);
@@ -344,5 +366,5 @@ export async function playIronPair(seed: number) {
   runner.forge();
   runner.go(start);
   bot.pass(500);
-  return { runner, rig, guest };
+  return { runner, rig, guest, guestBites: bites.guest };
 }
