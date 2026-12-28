@@ -18,7 +18,15 @@ import { Item } from '../items/items';
 import type { Bot } from './Bot';
 import { freshMemory } from '../combat/policy';
 import { holdWeapon, landWay, surfaceCell, wait, walkToCamp } from './hunt';
-import { type SeenStates, botDecide, botFoes, foeAt, stepAlong, stepFrom } from './policyFight';
+import {
+  type SeenStates,
+  botDecide,
+  botFoes,
+  coveredFrom,
+  foeAt,
+  stepAlong,
+  stepFrom,
+} from './policyFight';
 
 /** How far the bot looks for a hostile camp to fight at (blocks from where it stands). */
 export const FIGHT_CAMP_RADIUS = 320;
@@ -240,7 +248,7 @@ function fightAt(
   for (let guard = 0; ; guard++) {
     if (guard > 40_000) bot.fail(`the fight with the ${name}s does not end`);
     stats.lowest = Math.min(stats.lowest, bot.session.record.health);
-    const foes = botFoes(bot, near, seen);
+    const foes = botFoes(bot, near, seen, ground !== null);
     // A foe the bot saw alive that is gone or dying now was killed.
     for (const id of alive) {
       const c = sim.get(id);
@@ -308,7 +316,8 @@ function fightAt(
         const way = landWay(
           bot,
           (x, y, z) =>
-            distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <= bot.melee().reach - 0.5,
+            distanceToBox(x + 0.5, y + PLAYER_EYE_HEIGHT, z + 0.5, box) <=
+              bot.melee().reach - 0.5 && !(ground && coveredFrom(bot, x + 0.5, y, z + 0.5, box)),
           { x: Math.floor(f.x), z: Math.floor(f.z) },
           8,
           20_000,

@@ -24,7 +24,7 @@ someone is inside a dead one never returns (`due` is infinite).
 `StoryRunner.beatCamp` sets `camp.<id>.beaten`, the only writer of that flag. The camp then stops holding
 (`storyCampsHolding` leaves it out); the sim keeps it as `leaving` until the last one has fallen over.
 **Drops** come once: a kill gives nothing until the one that beats the camp, which gives the drops
-of every creature (`CreatureSim.dropsOf`), so nobody collects heartwood by stepping out and in.
+of every creature, or of as many as the camp's `gives` says (`CreatureSim.dropsOf`), so nobody collects heartwood by stepping out and in.
 
 **Hits.** `applyHit` refuses a hit from feet outside the target's ground with `reach`.
 

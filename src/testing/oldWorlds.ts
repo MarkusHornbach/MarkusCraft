@@ -11,6 +11,7 @@ import {
 import { SAVE_FORMAT_VERSION } from '../game/config';
 import { MIDNIGHT_COLD_FLAG, sortedFlags } from '../story/flags';
 import { TASK } from '../story/story3/book';
+import type { Story } from '../story/story';
 import { STORY_3 } from '../story/story3/story3';
 import { Keeper } from './keeper';
 import { landMarker } from './landSite';
@@ -26,7 +27,12 @@ export const OLD_WORLDS = ['finished', 'chapter4', 'midnight', 'room'] as const;
 export type OldWorldId = (typeof OLD_WORLDS)[number];
 
 /** What `Game.currentMeta` writes, for the world a bot plays. */
-function saved(id: OldWorldId, bot: Bot, guests: readonly GuestEntry[] = []): StoredWorld {
+export function saved(
+  id: string,
+  bot: Bot,
+  guests: readonly GuestEntry[] = [],
+  story: Story = STORY_3,
+): StoredWorld {
   const { session, world, pose } = bot;
   const meta: WorldMeta = {
     id,
@@ -45,7 +51,7 @@ function saved(id: OldWorldId, bot: Bot, guests: readonly GuestEntry[] = []): St
     guests: [...guests],
     progress: session.progress,
     book: 1,
-    story: { id: STORY_3.id, version: STORY_3.version, base: STORY_3.base },
+    story: { id: story.id, version: story.version, base: story.base },
     flags: sortedFlags(session.flags),
   };
   const keys = new Set([...world.edits.keys(), ...world.states.keys()]);

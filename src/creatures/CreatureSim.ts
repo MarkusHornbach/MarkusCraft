@@ -435,12 +435,12 @@ export class CreatureSim {
 
   /**
    * Trial 1b: how many times a kill of the creature gives its drops: 1; in a closed ground
-   * nothing until the kill that beats the camp, which gives them for every creature of it.
+   * nothing until the kill that beats the camp, which gives them for every creature of it, or as often as the camp says (`gives`).
    */
   dropsOf(c: Creature): number {
     const e = this.byId.get(c.campId);
     if (!e?.camp.ground) return 1;
-    return this.allDown(e, c.id) ? e.camp.count : 0;
+    return this.allDown(e, c.id) ? (e.camp.gives ?? e.camp.count) : 0;
   }
 
   /**
@@ -727,6 +727,7 @@ export class CreatureSim {
       count: number;
       tier: number;
       ground?: CreatureGround;
+      gives?: number;
       floorY?: number;
     }[],
   ): void {
@@ -758,6 +759,7 @@ export class CreatureSim {
         count: Math.max(1, Math.min(CAMP_SLOTS, Math.floor(camp.count))),
         tier: camp.tier === 2 ? 2 : 1,
         ...(camp.ground ? { ground: camp.ground } : {}),
+        ...(camp.gives !== undefined ? { gives: camp.gives } : {}),
         ...(camp.floorY !== undefined ? { floorY: camp.floorY } : {}),
       };
       this.storyCamps.push(this.entryOf(placed, s, true));

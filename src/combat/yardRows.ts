@@ -1,5 +1,6 @@
 // The fights of Story 3's Count Yard as data (Trial 1b AC2.4): what a weapon is worth there.
 import { Item } from '../items/items';
+import { HALF2 } from '../story/story3/half2/values';
 import { STORY3_RULES } from '../story/story3/rules';
 import type { BandRow } from './bands';
 
@@ -118,4 +119,39 @@ const thorn = (
 export const THORN_ROWS: readonly BandRow[] = [
   thorn('H1', 'careful', 'attentive', [2, 15]),
   thorn('H2', 'never dodges', 'careless', [80, 100]),
+];
+
+/** Story 3 B4 AC4.1: the Gate Court with its old walls standing, at the health of its play section. */
+export const COURT_DUELS = 80;
+const COURT_HEALTH = { iron: 30, stone: 28 } as const;
+const court = (
+  id: string,
+  weapon: keyof typeof COURT_HEALTH,
+  style: 'attentive' | 'careless',
+  food: number,
+  deaths?: [number, number],
+): BandRow => ({
+  id,
+  label: `Gate Court, ${HALF2.court.count} strong stumps, ${weapon} sword, ${COURT_HEALTH[weapon]} health, ${style === 'careless' ? 'never dodges' : 'careful'}, ${food === 0 ? 'no food' : `${food} cooked meat`}`,
+  spec: {
+    ...YARD_ROWS[1].spec,
+    tier: HALF2.court.tier,
+    count: HALF2.court.count,
+    site: 'court',
+    weapon: weapon === 'iron' ? Item.IRON_SWORD : Item.STONE_SWORD,
+    health: COURT_HEALTH[weapon],
+    style,
+    food,
+  },
+  ...(deaths ? { deaths } : {}),
+});
+
+/** The careful rows with stone and the careless ones with iron stand for the table alone. */
+export const COURT_ROWS: readonly BandRow[] = [
+  court('C1', 'iron', 'attentive', 0, [0, 5]),
+  court('C2', 'iron', 'attentive', 2, [0, 5]),
+  court('C3', 'iron', 'careless', 0),
+  court('C4', 'stone', 'attentive', 0),
+  court('C5', 'stone', 'attentive', 2),
+  court('C6', 'stone', 'careless', 0, [100, 100]),
 ];

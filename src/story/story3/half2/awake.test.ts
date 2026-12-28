@@ -59,7 +59,7 @@ describe('AC0.4: the count of who wants to be awake', () => {
     const night = count(withCamps(extra(6, { while: { flag: NIGHT_NOW } })));
     expect(night.map((c) => c.night)).toEqual([true]);
     const later = count(withCamps(extra(8, { while: { flag: 'home.slept' } })));
-    expect(new Set(later.map((c) => c.stage))).toEqual(new Set(['the morning']));
+    expect(new Set(later.map((c) => c.stage))).toEqual(new Set(['the morning', 'the court won']));
     expect(count(withCamps(extra(8, { species: SpeciesId.TUFTHOP })))).toEqual([]);
   });
 

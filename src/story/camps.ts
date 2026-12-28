@@ -24,6 +24,11 @@ export interface StoryCamp {
    * again; all dead at once set `camp.<id>.beaten` for good, and the camp is gone.
    */
   readonly ground?: string;
+  /**
+   * Story 3 B4: how many times beating a closed ground's camp gives one creature's drops;
+   * absent: once for each creature of it.
+   */
+  readonly gives?: number;
   /** Trial 1b: `'marker'`: creatures stand at the height of `at`, not on the terrain. */
   readonly height?: 'marker';
 }
@@ -38,6 +43,7 @@ export interface PlacedStoryCamp {
   readonly tier: 1 | 2;
   readonly ground?: CreatureGround;
   readonly floorY?: number;
+  readonly gives?: number;
 }
 
 /** A story camp's sim id: deterministic from its index, so its creature ids are too. */
@@ -89,6 +95,7 @@ export function storyCampsHolding(
       count: camp.count,
       tier: camp.tier ?? 1,
       ...(ground ? { ground } : {}),
+      ...(ground && camp.gives !== undefined ? { gives: camp.gives } : {}),
       ...(camp.height === 'marker' ? { floorY: at.y } : {}),
     });
   });

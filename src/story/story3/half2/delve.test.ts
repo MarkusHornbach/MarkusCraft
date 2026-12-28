@@ -40,8 +40,8 @@ describe('the way down (AC1.1)', () => {
     expect(lowest).toBe(full);
     // Nothing was set or dug but the bridge.
     const edits = [...bot.world.edits.values()].flatMap((chunk) => [...chunk.values()]);
-    // (The first is the cold bowl of the shore, far away.)
-    expect(edits).toEqual([Block.AIR, ...bridgeCells().map(() => Block.STONE)]);
+    // (Before it the cold bowl of the shore and the grille of the Tor Gate, both far away.)
+    expect(edits).toEqual([Block.AIR, Block.IRON_BLOCK, ...bridgeCells().map(() => Block.STONE)]);
     for (const cell of bridgeCells()) expect(bot.block(cell)).toBe(Block.STONE);
     expect(bot.world.verifyLight()).toBe(0);
   });
@@ -119,11 +119,14 @@ describe('nobody is caught (AC1.2)', () => {
     }
   });
 
-  it('the court is empty, and its gate and its walls are shut', () => {
+  it('nothing but its old wall stands in the court, and its gate and its walls are shut', () => {
     const { from, to } = at('court.stones');
     for (let x = from[0]; x <= to[0]; x++)
       for (let z = from[2]; z <= to[2]; z++)
-        for (let y = from[1]; y <= 63; y++) expect(read(x, y, z), `${x},${y},${z}`).toBe(0);
+        for (let y = from[1]; y <= 63; y++) {
+          const old = read(x, y, z) === Block.STONE_BRICKS && y < from[1] + HALF2.court.wallHeight;
+          expect(old || read(x, y, z) === 0, `${x},${y},${z}`).toBe(true);
+        }
     // Its walls keep in: on foot one reaches no column of them but the way in.
     const box = { from: [262, 0, -42] as const, to: [284, 0, -20] as const };
     const seen = reached(world, { x: from[0], y: from[1], z: from[2] }, box);

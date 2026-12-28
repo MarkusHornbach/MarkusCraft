@@ -5,12 +5,11 @@ import type { StoryBook, StoryUnlocks } from '../../story';
 import { HALF1_BOOK, HALF1_UNLOCKS, TASK } from '../book';
 import type { Half2Values } from './values';
 import { BEFORE_WORDS, GATE_WORDS, HOME_STAGE_4, UNDER_WORDS, storesWords } from './voicesRoad';
+import { GATE_OPEN, gateHints } from './voicesTor';
 
 /** The ids go on as in the first half's `CHAPTER` and `TASK`. */
 export const CHAPTER_2 = { iron: 1008, before: 1009, under: 1010 } as const;
 export const TASK_2 = { sword: 1801, stores: 1901, gate: 2001 } as const;
-/** The Tor Gate stands open. */
-export const GATE_OPEN = 'tor-gate.open';
 
 const CHAPTERS: readonly Chapter[] = [
   {
@@ -25,7 +24,7 @@ const CHAPTERS: readonly Chapter[] = [
   { id: CHAPTER_2.under, ...UNDER_WORDS },
 ];
 
-const tasksOf = ({ stores }: Half2Values): readonly Task[] => [
+const tasksOf = ({ stores, court }: Half2Values): readonly Task[] => [
   {
     id: TASK_2.sword,
     chapter: CHAPTER_2.iron,
@@ -61,10 +60,10 @@ const tasksOf = ({ stores }: Half2Values): readonly Task[] => [
     ...{ type: 'flag', target: 0, count: 1, xp: 5, flag: HOME_STAGE_4 },
   },
   {
-    // The gate stays shut until B4.
     id: TASK_2.gate,
     chapter: CHAPTER_2.under,
     ...GATE_WORDS,
+    ...gateHints(court.count),
     ...{ type: 'flag', target: 0, count: 1, xp: 75, flag: GATE_OPEN },
   },
 ];

@@ -341,6 +341,20 @@ export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: 
   expect(await submit(page, { kind: 'rest', x: bx, y: by, z: bz, bind: true })).toBe(true);
   await page.locator('.road-stop').first().waitFor({ state: 'visible' });
   await visit('fire road of Story 3');
+
+  // B4: the longest slate and the longest stone under the Tor.
+  await openStory(page, 'story-3-fire-room', lang, touch);
+  for (const name of ['slate', 'words']) {
+    const at = markers.get(`fire-room.${name}`)?.from;
+    if (!at) throw new Error('no sign');
+    const [x, y, z] = at;
+    await setPlayer(page, { x: x - 1.5, y: y - 1, z: z + 0.5, mode: 'walk' });
+    expect(await submit(page, { kind: 'read', x, y, z })).toBe(true);
+    await page.locator('.sign-title').waitFor({ state: 'visible' });
+    await visit(`fire room, ${name}`);
+    await page.locator('.sign-close').click();
+    await playsOn(page, touch);
+  }
 }
 
 /** Story 3, the evening of its last chapter: Lowfire's slate with its newest word, then the quest book. */

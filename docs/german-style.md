@@ -74,8 +74,9 @@ Tor", "unter Karn Tor", never "der Tor"; where a text names it for the first tim
 | Delve                               | der Tiefschacht                                                         |
 | Gate Court                          | der Vorhof                                                              |
 | Hall, Quiet Hall                    | die Halle, die Stille Halle                                             |
+| Long Gallery; Dusk Door             | die Lange Strecke; die Dämmertür                                        |
 | **Story 3, second half** (proposed) | free to change until a text uses them                                   |
-| Dusk Door, Bar Room, Long Gallery   | die Dämmertür, die Riegelkammer, die Lange Strecke                      |
+| Bar Room                            | die Riegelkammer                                                        |
 | Thorn Heart                         | das Dornenherz                                                          |
 | **Story 2**                         |                                                                         |
 | a Light; Meadow Light, Ridge Light  | das Licht, die Lichter; das Wiesenlicht, das Gratlicht                  |

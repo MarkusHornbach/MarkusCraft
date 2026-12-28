@@ -1,12 +1,10 @@
-// Before the Tor (B3, play section 11): the stores at home open the fire road between the old bowls; chapter 10 waits at the shut gate.
+// Before the Tor (B3, play section 11): the stores at home open the fire road between the old bowls; its last bowl lies behind the Tor Gate.
 import { Item } from '../../../items/items';
 import type { FireStop, StoryFireRoad } from '../../fireRoad';
 import { FIRE_NEAR_SAID_FLAG, FIRE_NEAR_USED_FLAG } from '../../flags';
-import type { StoryArea } from '../../layout';
 import type { Trigger } from '../../triggers';
-import { GATE_LEAF } from '../later';
 import { BOWL_FED } from '../voicesHalf1';
-import { GATE_OPEN, TASK_2 } from './book';
+import { TASK_2 } from './book';
 import type { Half2Values } from './values';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS, type RoadStop, STOP_NAMES } from './voicesRoad';
 
@@ -19,16 +17,13 @@ const BOWLS: Readonly<Record<RoadStop, Pick<FireStop, 'at' | 'known'>>> = {
     known: { any: [{ flag: FIRE_NEAR_USED_FLAG }, { flag: FIRE_NEAR_SAID_FLAG }] },
   },
   delve: { at: 'delve-bowl.fire' },
+  tor: { at: 'fire-room.fire' },
 };
 
 export const fireRoad = ({ road }: Half2Values): StoryFireRoad => ({
   when: road.opens,
   stops: road.stops.map((id) => ({ id, name: STOP_NAMES[id], ...BOWLS[id] })),
 });
-
-/** The gate's leaf: nobody stands in it while it is shut (`kept-gate-court`). The lock of B4 takes its place. */
-const LEAF = 'tor-gate-leaf';
-export const ROAD_AREAS: readonly StoryArea[] = [{ id: LEAF, boxes: [GATE_LEAF] }];
 
 export const roadTriggers = ({ stores, road }: Half2Values): readonly Trigger[] => [
   { id: 'iron-seen', when: { hasItem: Item.IRON_SWORD }, set: [IRON_SEEN], once: true },
@@ -43,5 +38,4 @@ export const roadTriggers = ({ stores, road }: Half2Values): readonly Trigger[] 
     once: true,
   },
   { id: 'road-opens', when: road.opens, once: true, say: ROAD_OPENS },
-  { id: 'gate-open', when: { anyIn: LEAF }, set: [GATE_OPEN], once: true },
 ];

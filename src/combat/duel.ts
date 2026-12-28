@@ -15,6 +15,7 @@ import {
   DUEL_TIMEOUT_MS,
   EAT_MS,
   HEALTH_MAX,
+  PLAYER_EYE_HEIGHT,
   SIM_DT,
   INVENTORY_SLOTS,
 } from '../game/config';
@@ -33,6 +34,7 @@ import { maxHealthOf } from '../health/maxHealth';
 import { LEVELS } from '../progress/tables';
 import type { StoryRules } from '../story/rules';
 import { ARENA_G, arenaWorld } from './arenaWorld';
+import { isCovered, stepRound } from './sight';
 import { type DuelPlace, yardSite } from './yardWorld';
 import {
   type FightMemory,
@@ -353,6 +355,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
   const stats0 = { ...sim.stats };
   const foes: FoeView[] = [];
   const input: MoveInput = { ...NO_INPUT };
+  const getBlock = (x: number, y: number, z: number): number => place.world.getBlock(x, y, z);
   while (nowMs() < DUEL_TIMEOUT_MS) {
     steps++;
     const now = nowMs();
@@ -381,6 +384,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
     // What the player sees.
     foes.length = 0;
     let anyFighting = false;
+    const eye = { x: p.x, y: p.y + PLAYER_EYE_HEIGHT, z: p.z };
     for (let i = 0; i < sim.count; i++) {
       const c = sim.creatures[i];
       if (c.state === CreatureState.DYING) continue;
@@ -402,6 +406,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
         yaw: c.yaw,
         seenMs: now - mark.since,
         fighting,
+        ...(place.ground && isCovered(getBlock, eye, c) ? { covered: true } : {}),
       });
     }
     if (anyFighting && fightStart < 0) fightStart = now;
@@ -432,6 +437,7 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
       memory,
     );
     let dir: [number, number] = [0, 0];
+    let round: [number, number] | null = null;
     switch (move.kind) {
       case 'hit':
         if (eatUntil >= 0) break;
@@ -447,6 +453,11 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
         break;
       case 'moveTo':
         dir = towards(p.x, p.z, move.x, move.z);
+        // Behind a wall: round it.
+        if (place.ground && foes.some((f) => f.covered && f.x === move.x && f.z === move.z)) {
+          const step = stepRound(getBlock, place.ground, p, move.x, move.z);
+          round = step ? towards(p.x, p.z, step.x, step.z) : null;
+        }
         break;
       case 'moveAway':
       case 'retreat':
@@ -464,7 +475,8 @@ export function runDuel(spec: DuelSpec, seed: number, index: number): DuelResult
       case 'wait':
         break;
     }
-    if (place.ground && (dir[0] !== 0 || dir[1] !== 0)) {
+    if (round) dir = round;
+    else if (place.ground && (dir[0] !== 0 || dir[1] !== 0)) {
       dir = wayInside(place.world, place.ground, p, dir) ?? [0, 0];
     }
     if (dir[0] !== 0 || dir[1] !== 0) {

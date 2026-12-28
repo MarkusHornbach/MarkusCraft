@@ -16,6 +16,8 @@ import room from '../../../testing/saved/room.json';
 import { Block, isSolid } from '../../../world/blocks';
 import { layoutOf } from '../../baseLayout';
 import { checkStory } from '../../check';
+import { CHUNK_SIZE } from '../../../game/config';
+import { blockIndex } from '../../../world/chunk';
 import { rehearse, storyTables } from '../../story';
 import { STORY_3 } from '../story3';
 import { CHAPTER_2, TASK_2 } from './book';
@@ -26,6 +28,14 @@ const OLD = { finished, chapter4, midnight, room } as unknown as Record<OldWorld
 const tables = storyTables(FULL_AS_NEXT);
 const at = (name: string): Cell =>
   layoutOf(FULL_AS_NEXT).markers.get(name)?.from ?? expect.fail(`no marker ${name}`);
+
+/** As `tableOf` writes a block: the grille over the Tor Gate's keyhole. */
+const [GX, GY, GZ] = at('court.lock');
+const GRILLE = ((): string => {
+  const chunk = [Math.floor(GX / CHUNK_SIZE), Math.floor(GZ / CHUNK_SIZE)] as const;
+  const [x, z] = [GX - chunk[0] * CHUNK_SIZE, GZ - chunk[1] * CHUNK_SIZE];
+  return `${String(chunk)}:${blockIndex(x, GY, z)}=${Block.IRON_BLOCK}`;
+})();
 
 // Every world of this file is one of the build that brings the second half.
 beforeAll(() => rehearse(FULL_AS_NEXT));
@@ -65,7 +75,9 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
       const opened = openOld(OLD[id], FULL_AS_NEXT);
       const after = tableOf(opened.save(), FULL_AS_NEXT);
       const flags = after.flags?.filter((f) => before.flags?.includes(f) || !f.startsWith('seen.'));
-      expect({ ...after, flags }).toEqual(before);
+      // New is only the grille, which the full story sets over its own keyhole.
+      const blocks = after.blocks.filter((b) => b !== GRILLE);
+      expect({ ...after, flags, blocks }).toEqual(before);
       expect(opened.world.verifyLight()).toBe(0);
     },
   );
@@ -146,8 +158,9 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     expect(opened.results).toEqual(['ok', 'ok', 'ok']);
     return opened;
   }
-  /** The wheel tower's bowl is new. */
-  const OLD_BOWLS = HALF2.road.stops.filter((id) => id !== 'delve');
+  /** The wheel tower's bowl is new, and the one behind the Tor Gate. */
+  const NEW_BOWLS: readonly string[] = ['delve', 'tor'];
+  const OLD_BOWLS = HALF2.road.stops.filter((id) => !NEW_BOWLS.includes(id));
   const roadOf = (opened: ReturnType<typeof openOld>) => {
     const road = opened.session.fireRoad();
     return [road?.state, road?.stops.map((s) => s.id)];
@@ -167,7 +180,7 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
       expect(roadOf(opened)).toEqual(['open', OLD_BOWLS]);
       opened.session.submit({ kind: 'rest', x, y, z, bind: true });
       expect(opened.results.at(-1)).toBe('ok');
-      expect(roadOf(opened)).toEqual(['open', HALF2.road.stops]);
+      expect(roadOf(opened)).toEqual(['open', HALF2.road.stops.filter((s) => s !== 'tor')]);
     },
   );
 
@@ -197,6 +210,8 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     ['where the stone by the fire bowl stands now', at('delve-bowl.words-all'), 'delve.firm'],
     ['where the fire bowl burns now', at('delve-bowl.fire'), 'delve.firm'],
     ['in the way into the court', [262, 57, -31], 'court.firm'],
+    ['where the stone at the last lamp post stands now', at('court-stone.all'), 'court-stone.firm'],
+    ['in the camp on the Tor', at('tor-top.words'), 'tor-top.firm'],
   ];
   it.each(GONE)('saved %s: everybody stands on firm ground, unhurt', (_name, cell, firm) => {
     const opened = openOld(allAt(OLD.room, cell), FULL_AS_NEXT);

@@ -18,15 +18,15 @@ const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
 const STOPS = STORY_3_FULL.fireRoad?.stops ?? [];
 export const bowlOf = (id: string): Cell => at(STOPS.find((s) => s.id === id)?.at ?? '');
 
-const [HOME, ...AWAY] = HALF2.road.stops;
+/** The bowls one has before the Tor; the one behind its gate is `courtRun.ts`'s. */
+export const BEFORE_TOR: readonly RoadStop[] = HALF2.road.stops.filter((id) => id !== 'tor');
+const [HOME, ...AWAY] = BEFORE_TOR;
 
-/** From home once from every stop to every other one, and home again. */
-export const ROUND: readonly RoadStop[] = HALF2.road.stops
-  .flatMap((from, i, all) => [
-    ...all.slice(i + 2).flatMap((to) => [to, from]),
-    ...all.slice(i + 1, i + 2),
-  ])
-  .concat([...HALF2.road.stops].reverse().slice(1));
+/** From home once from every one of them to every other, and home again. */
+export const ROUND: readonly RoadStop[] = BEFORE_TOR.flatMap((from, i, all) => [
+  ...all.slice(i + 2).flatMap((to) => [to, from]),
+  ...all.slice(i + 1, i + 2),
+]).concat([...BEFORE_TOR].reverse().slice(1));
 /** The same ways the other way round, for the second of a pair. */
 export const OTHER_ROUND: readonly RoadStop[] = [...ROUND.slice(0, -1).reverse(), HOME];
 
