@@ -185,7 +185,7 @@ describe('all three stand in the court (AC4.3)', () => {
     const awake = sim.creatures.slice(0, sim.count);
     return {
       court: awake.filter((c) => c.campId === storyCampId(index)).length,
-      below: awake.filter((c) => c.x > 292 && c.y < 43).length,
+      below: awake.filter((c) => c.x > 285 && c.y < 43).length,
     };
   }
 
