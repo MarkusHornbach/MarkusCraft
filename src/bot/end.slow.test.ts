@@ -26,12 +26,19 @@ describe('from the first morning to an ending (AC7.1)', () => {
     240_000,
   );
 
-  it('a careful host and a hasty guest have the same ending on both screens', async () => {
-    const run = await runPair(SEED, 1, 'after', STORY_3_FULL);
-    expect(run.reason).toBeNull();
-    expect(hasEnded(run)).toBe(true);
-    expect(run.guest?.end).toBe('left');
-    // Not the host alone.
-    expect(run.guest?.bar?.health).toBeGreaterThan(0);
-  }, 240_000);
+  it.each([
+    [0, 'right'],
+    [1, 'left'],
+  ])(
+    'a careful host and a hasty guest, run %i: the %s ending on both screens',
+    async (i, side) => {
+      const run = await runPair(SEED, i, 'after', STORY_3_FULL);
+      expect(run.reason).toBeNull();
+      expect(hasEnded(run)).toBe(true);
+      expect(run.guest?.end).toBe(side);
+      // Not the host alone.
+      expect(run.guest?.bar?.health).toBeGreaterThan(0);
+    },
+    240_000,
+  );
 });

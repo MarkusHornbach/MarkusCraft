@@ -31,7 +31,10 @@ export interface EndSummary {
   readonly deaths: number;
   /** The cause with the most of them, and its share (percent). */
   readonly worst: { readonly cause: string; readonly pct: number } | null;
-  /** Mean points lost on a way through one half, by row, however it ended; NaN: nobody went there. */
+  /**
+   * Mean points lost on a way through one half, by row; NaN: nobody came through there. Who died on it lost
+   * only what was left to lose, so it does not count here.
+   */
   readonly loss: Readonly<Record<Row, number>>;
 }
 
@@ -48,10 +51,13 @@ function worstOf(runs: readonly HalfRun[]): EndSummary['worst'] {
 const triesOf = (runs: readonly HalfRun[], row: Row): RowTry[] =>
   runs.flatMap((r) => r.end?.rows.filter((t) => t.row === row) ?? []);
 
+const lostOf = (tries: readonly RowTry[]): number[] =>
+  tries.filter((t) => !t.died).map((t) => t.lost);
+
 export function endSummaries(all: readonly HalfRun[]): EndSummary[] {
   return kindsOf(all).map((kind) => {
     const runs = all.filter((r) => r.player === kind);
-    const loss = (row: Row): number => mean(triesOf(runs, row).map((t) => t.lost));
+    const loss = (row: Row): number => mean(lostOf(triesOf(runs, row)));
     return {
       ...{ kind, runs: runs.length, ended: runs.filter(hasEnded).length },
       deaths: mid(runs.map((r) => torDeaths(r).length)),
@@ -95,7 +101,7 @@ function reachTable(all: readonly HalfRun[]): string {
 function rowTable(all: readonly HalfRun[]): string {
   const cell = (tries: readonly RowTry[]): string[] => [
     `${tries.length}, ${tries.filter((t) => t.died).length}`,
-    n1(mean(tries.map((t) => t.lost))),
+    n1(mean(lostOf(tries))),
   ];
   const head = [1, 2].flatMap((part) =>
     ROWS.flatMap((row) => [`Half ${part}, ${row}: tries, deaths`, 'lost']),
@@ -132,17 +138,23 @@ function fuelTable(all: readonly HalfRun[]): string {
   );
 }
 
-/** Where the pieces came from and where they went: per run, by what the player was about. */
-function fuelPlaces(all: readonly HalfRun[], kind: FuelNote['kind']): string {
-  const own = all.filter((r) => r.end?.end);
-  const sums = new Map<string, number>();
-  for (const r of own)
-    for (const f of r.end?.fuel ?? [])
-      if (f.kind === kind) sums.set(f.goal, (sums.get(f.goal) ?? 0) + f.pieces);
-  return [...sums]
-    .sort((a, b) => b[1] - a[1])
-    .map(([goal, n]) => `${goal} ${n1(n / own.length)}`)
-    .join(', ');
+/** Where the pieces came from and where they went: a run's mean, by what the player was about. */
+function fuelPlaces(all: readonly HalfRun[]): string {
+  const at = (own: readonly HalfRun[], kind: FuelNote['kind']): string => {
+    const sums = new Map<string, number>();
+    for (const r of own)
+      for (const f of r.end?.fuel ?? [])
+        if (f.kind === kind) sums.set(f.goal, (sums.get(f.goal) ?? 0) + f.pieces);
+    const list = [...sums].sort((a, b) => b[1] - a[1]);
+    return list.map(([goal, n]) => `${goal} ${n1(n / own.length)}`).join(', ') || '–';
+  };
+  return table(
+    ['Player', 'Won at', 'Burned at', 'Forged at'],
+    kindsOf(all).map((kind) => {
+      const own = all.filter((r) => r.player === kind && r.end?.end);
+      return [kind, at(own, 'won'), at(own, 'burned'), at(own, 'forged')];
+    }),
+  );
 }
 
 function dayTable(all: readonly HalfRun[]): string {
@@ -209,7 +221,7 @@ export function formatEnd(all: readonly HalfRun[]): string {
   const balanced = rowsBalanced(endSummaries(all));
   out.push(balanced ? 'No row is the better one for all.' : 'One row is the better one for all.');
   out.push('### Heartwood of the whole run, pieces (mean)', fuelTable(all));
-  out.push(`Won at: ${fuelPlaces(all, 'won')}. Burned at: ${fuelPlaces(all, 'burned')}.`);
+  out.push(fuelPlaces(all));
   out.push('### Sleep, journeys and food since the first morning (mean, least to most)');
   out.push(dayTable(all));
   out.push('### Player minutes by play section, median', sectionTable(all));

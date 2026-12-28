@@ -88,6 +88,8 @@ const UNDER = { far: 90, deep: 3 } as const;
 /** Pieces of heartwood that go into a sword at once; a fire takes one at a time. */
 const FORGED = 2;
 
+/** From the torch to the sword (ms): nothing is struck meanwhile. */
+const SWITCH_MS = 250;
 /** Nobody strikes at the very end of the reach (blocks). */
 const HIT_MARGIN = 0.5;
 
@@ -110,6 +112,8 @@ export class EndPlayer extends TorPlayer {
     stores: null,
     gate: null,
   };
+  /** The sword is not in the hand before (bot ms). */
+  private handsUntil = 0;
   private flagsSeen = 0;
   private readonly goalsAt: { readonly ms: number; readonly goal: HalfGoal }[] = [];
 
@@ -174,7 +178,13 @@ export class EndPlayer extends TorPlayer {
   private strikeOnTheRun(): void {
     const { bot } = this;
     const sim = bot.creatures;
-    if (!sim || bot.clockMs < bot.hitReadyMs || !this.inHall() || !sim.darkAt(bot.pose)) return;
+    if (
+      !sim ||
+      bot.clockMs < Math.max(bot.hitReadyMs, this.handsUntil) ||
+      !this.inHall() ||
+      !sim.darkAt(bot.pose)
+    )
+      return;
     const inReach = (): number => {
       const { slots, selectedSlot } = bot.session.record;
       const { reach } = meleeOf(slots[selectedSlot]?.item ?? null);
@@ -185,7 +195,13 @@ export class EndPlayer extends TorPlayer {
       }
       return -1;
     };
+    const { slots, selectedSlot } = bot.session.record;
+    const held = slots[selectedSlot]?.item;
     holdWeapon(bot);
+    if (bot.session.record.slots[bot.session.record.selectedSlot]?.item !== held) {
+      this.handsUntil = bot.clockMs + SWITCH_MS;
+      return;
+    }
     const creature = inReach();
     if (creature >= 0) bot.session.submit({ kind: 'hit', creature });
   }

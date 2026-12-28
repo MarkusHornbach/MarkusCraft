@@ -219,6 +219,7 @@ All of it is data in `half2/sealed.ts` under `end.sealed`; `half2/full.ts` lays 
 Its tables (`src/bot/endReport.ts`): endings by lever, deaths by place, what each row of the Hall costs, heartwood (won, burned, forged, kept), sleep, journeys, food, minutes by play section and between the two places to stop, the longest stretch without anything new.
 
 - **Code:** `src/bot/endPlayer.ts` (`EndPlayer extends TorPlayer`: goals `hall`, `dusk-door`, `decide`, `after`; habits `HALL_HABITS`, all of them assumptions). Even runs pull the right lever, odd ones the left. After the right one it goes up to the crown, after the left one home on foot.
+- **A hint opened counts as something new:** the longest stretch of the player who reads no signs never passes ten minutes, although a goal may take two hints.
 - **The row** is drawn by the health one has: with full health the middle row and the aisle are even, with less the aisle comes more often; after a death in a row it takes the other one.
 - **Under the Tor it strikes on the run,** as the walkers of `scripts/hallRun.ts` do, and loses as much as they (about 12 a half). Without that it lost nearly twice as much. In the Delve it only runs, as in B4b.
 - **`knowsFire`** (`src/bot/story.ts`): the bowl of the Bar Room is the nearest fire of the rest room and out of reach until the Dusk Door was passed. A new fire behind a door needs a line there, else a hurt player walks to nothing.

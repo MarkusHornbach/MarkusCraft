@@ -39,6 +39,7 @@ describe('what a player knows who reads no sign (Story 3 H12)', () => {
     expect(hintsNeeded('key')).toBe(3);
     // The first hint of the lamp's task is already open for the small door.
     expect(hintsNeeded('lamp')).toBe(2);
+    // Down the lit stair and out by the open one: `fire-room` and `after` need no fact.
     const second: HalfGoal[] = [
       ...([
         'sword',

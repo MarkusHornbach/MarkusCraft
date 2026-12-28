@@ -1,7 +1,7 @@
 // Dev tool (Story 3 H12, B4b, B7): the test players play Story 3's first half; prints their tables.
 // Run: npx vite-node scripts/storyRun.ts [--runs 40] [--seed 1346] [--players careful,hasty] [--jobs 4] [--until cleft] [--story story-3-full] [--json file]
 // With `--from morning` each goes on from its own first half in story-3-full; the tables tell what comes after it:
-// npx vite-node scripts/storyRun.ts -- --from morning [--runs 40] [--pairs 20] [--until fire-room [--starts file]]
+// npx vite-node scripts/storyRun.ts -- --from morning [--runs 40] [--pairs 20] [--until fire-room] [--starts file: up to the fire room]
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -30,7 +30,8 @@ const players = [...HALF_PLAYERS, 'pair' as const].filter((p) => named?.includes
 /** The pair costs more: half as many, unless told. */
 const pairs = Number(arg('--pairs') ?? Math.ceil(runs / 2));
 const jobs = Math.max(1, Number(arg('--jobs') ?? Math.min(4, availableParallelism())));
-const goal = arg('--until') ?? (onwards ? 'after' : null);
+const goal =
+  arg('--until') ?? (onwards ? (arg('--starts') === null ? 'after' : 'fire-room') : null);
 const until = Object.keys(SECTION_OF).find((g) => g === goal) as HalfGoal | undefined;
 if (goal !== null && !until) throw new Error(`no goal "${goal}"`);
 if (onwards !== TOR_GOALS.some((g) => g === until))

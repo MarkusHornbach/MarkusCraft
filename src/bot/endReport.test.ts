@@ -78,6 +78,10 @@ describe('the readout up to an ending (Story 3 B7)', () => {
         ]),
       ),
     ).toBe(true);
+    // Who dies with five points left has not found the cheap row.
+    const dead = row('aisle', 5, { died: true });
+    const [sum] = endSummaries([run('careful', { rows: [row('aisle', 12), dead] })]);
+    expect(sum.loss.aisle).toBe(12);
     // A row one kind never took says nothing.
     const [never] = endSummaries([run('careful', { rows: [row('middle', 12)] })]);
     expect(never.loss.aisle).toBeNaN();
@@ -102,7 +106,7 @@ describe('the readout up to an ending (Story 3 B7)', () => {
     ]);
     expect(text).toContain('| careful | 1 of 2 | 1 / 0 |');
     expect(text).toContain('No ending: careful 1: gives up');
-    expect(text).toContain('Burned at: hall 0.5.');
+    expect(text).toContain('| careful | yard 2.0 | hall 0.5 | – |');
     // The morning at 10, the stores at 20, the gate at 25, the end at 40, the player twice as slow.
     expect(text).toContain('| careful | 20 (20 to 20) | 10 (10 to 10) | 30 (30 to 30) |');
   });
