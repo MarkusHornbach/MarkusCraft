@@ -29,8 +29,11 @@ import { GATE_OPEN } from '../story/story3/half2/voicesTor';
 import { HOME_SLEPT } from '../story/story3/night';
 import { Block } from '../world/blocks';
 
-/** In this order; the first is nobody's task. */
-export const TOR_GOALS = ['wheel', 'sword', 'stores', 'gate', 'fire-room'] as const;
+/** In this order; the first and the last are nobody's task. What comes after the fire room: `endPlayer.ts`. */
+export const TOR_GOALS = [
+  ...(['wheel', 'sword', 'stores', 'gate', 'fire-room'] as const),
+  ...(['hall', 'dusk-door', 'decide', 'after'] as const),
+];
 
 /** What a kind of player does between the first morning and the Tor; shares are chances, drawn per run. */
 interface TorHabits {
@@ -91,11 +94,11 @@ const TORCHES_LEAST = 2;
 const SPARE_STONES = 6;
 
 export class TorPlayer extends HalfPlayer {
-  private readonly ways = TOR_HABITS[this.player];
+  protected readonly ways = TOR_HABITS[this.player];
   private hall: OreHall | null = null;
   private way: 'gallery' | 'above' | null = null;
   private keepsTwo: boolean | null = null;
-  private morning: TorState | null = null;
+  protected morning: TorState | null = null;
   private withSword: TorState | null = null;
   private door: TorState | null = null;
 
@@ -157,7 +160,7 @@ export class TorPlayer extends HalfPlayer {
     if (this.morning) this.trying = null;
   }
 
-  private state(): TorState {
+  protected state(): TorState {
     const { bot } = this;
     const { health, slots } = bot.session.record;
     const chest = this.homeChest();
@@ -216,20 +219,20 @@ export class TorPlayer extends HalfPlayer {
     this.waitFor(0, STORY3_DUSK);
   }
 
-  private useStop(id: RoadStop): void {
+  protected useStop(id: RoadStop): void {
     const stop = this.story.fireRoad?.stops.find((s) => s.id === id);
     if (!stop) throw new UnsolvableRule(`no stop "${id}"`);
     this.useBowl(stop);
   }
 
-  private at(marker: string): Cell {
+  protected at(marker: string): Cell {
     const cell = refCell(marker, layoutOf(this.story));
     if (!cell) throw new UnsolvableRule(`unknown marker "${marker}"`);
     return [...cell];
   }
 
   /** To a cell itself, not only within reach of it. */
-  private goTo(to: Cell): void {
+  protected goTo(to: Cell): void {
     if (!this.approach(to, (x, y, z) => String([x, y, z]) === String(to)))
       this.bot.fail(`no way to ${to.join()}`);
   }
@@ -259,7 +262,7 @@ export class TorPlayer extends HalfPlayer {
   }
 
   /** Whether meat lies in the chest at home. */
-  private hasStores(): boolean {
+  protected hasStores(): boolean {
     return this.state().foodAtHome > 0;
   }
 
@@ -280,7 +283,7 @@ export class TorPlayer extends HalfPlayer {
   }
 
   /** Food for the way, by habit. */
-  private pack(): void {
+  protected pack(): void {
     const { bot, land } = this;
     const want = this.whole(this.ways.packs) - foodCount(bot.session.record.slots);
     if (want <= 0) return;
@@ -299,7 +302,7 @@ export class TorPlayer extends HalfPlayer {
   }
 
   /** Eats where it is light: who minds as soon as a piece is not wasted, the others when they are low. */
-  private snack(): void {
+  protected snack(): void {
     const { bot, land } = this;
     const foods = [...FOODS].sort((a, b) => healOf(b) - healOf(a));
     while (land.minds || this.poor) {
@@ -392,7 +395,7 @@ export class TorPlayer extends HalfPlayer {
     if (!this.approach(bowl, this.nearCell(bowl))) this.bot.fail('no way up the shaft');
   }
 
-  private island(): void {
+  protected island(): void {
     this.bot.pass(this.seconds(ISLAND_S));
     this.snack();
   }

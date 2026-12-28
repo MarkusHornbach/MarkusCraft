@@ -1,10 +1,10 @@
-// Test helper: two play Story 3's first half (H12) and on to the fire room (B4b): a careful host, the bot, and a hasty guest that runs after it, fights beside it and dies on its own.
+// Test helper: two play Story 3's first half (H12), on to the fire room (B4b) and to an ending (B7): a careful host, the bot, and a hasty guest that runs after it, fights beside it and dies on its own.
 import { storyStartRecord } from '../actions/storyStart';
 import type { Bot, BotOptions } from '../bot/Bot';
 import type { HalfGoal } from '../bot/skimmer';
 import { isStanding } from '../bot/walk';
 import { type HalfGuest, type HalfRun, LAND_HABITS } from '../bot/halfPlayer';
-import { TorPlayer } from '../bot/torPlayer';
+import { EndPlayer } from '../bot/endPlayer';
 import { duelStyle, towards, wayInside } from '../combat/duel';
 import { type FoeView, decide, freshMemory } from '../combat/policy';
 import { isCovered, stepRound } from '../combat/sight';
@@ -22,6 +22,7 @@ import { BOT_TIME } from '../progress/tables';
 import { layoutOf } from '../story/baseLayout';
 import { campfireCells } from '../story/layout';
 import type { Story } from '../story/story';
+import { END_OPEN, END_SEALED } from '../story/story3/half2/voicesEnd';
 import { STORY_3 } from '../story/story3/story3';
 import { playerKeyFromBytes } from '../net/roomCode';
 import { deriveSeed, mulberry32 } from '../util/rng';
@@ -205,17 +206,18 @@ export class Companion {
     return { health: record.health, food: foodCount(record.slots) };
   }
 
-  /** Lies down beside the host. */
-  rest(fire: readonly [number, number, number], now: number): void {
+  /** Lies down beside the host, or only binds itself to the bowl. */
+  rest(fire: readonly [number, number, number], now: number, bind = false): void {
     const { bot } = this.room.runner;
     if (now < this.awayUntil) this.awayUntil = now;
     this.stand(bot.pose, now, true);
-    this.guest.client.submit({ kind: 'rest', x: fire[0], y: fire[1], z: fire[2] });
+    const [x, y, z] = fire;
+    this.guest.client.submit({ kind: 'rest', x, y, z, ...(bind ? { bind } : {}) });
   }
 }
 
 /** The careful host; whatever it asks of the fire, the guest asks too. */
-class PairHost extends TorPlayer {
+class PairHost extends EndPlayer {
   others: (fire: readonly [number, number, number]) => void = () => {};
 
   constructor(seed: number, index: number, room: BotOptions['room'], story: Story) {
@@ -250,6 +252,20 @@ class PairHost extends TorPlayer {
 
   protected override atDoor(): void {
     this.arrived();
+  }
+
+  /** Before the Hall the other uses the bowl of the fire room too: else it wakes a day's walk away. */
+  bound: (fire: readonly [number, number, number]) => void = () => {};
+
+  protected override pursue(goal: HalfGoal): void {
+    if (goal === 'hall') this.bound(this.at('fire-room.fire'));
+    super.pursue(goal);
+  }
+
+  choosing: () => void = () => {};
+
+  protected override atLevers(): void {
+    this.choosing();
   }
 
   /** Tells the room that it is up again: who lies dead is nobody for `anyIn`. */
@@ -322,7 +338,16 @@ export async function playPair(
   runner.arrived = () => {
     guestDoor ??= companion.beside(bot.pose);
   };
+  let guestBar: HalfGuest['door'] = null;
+  runner.choosing = () => {
+    guestBar ??= companion.beside(bot.pose);
+  };
   runner.others = (fire) => companion.rest(fire, rig.net.nowMs);
+  runner.bound = (fire) => {
+    companion.rest(fire, rig.net.nowMs, true);
+    // The answer needs its way through the room.
+    bot.pass(100);
+  };
   let hostBefore = 0;
   let guestBefore = 0;
   let below: HalfGuest['darkLost'] = null;
@@ -343,10 +368,15 @@ export async function playPair(
     deathsBefore = runner.deathsSoFar + companion.deaths.length;
   };
   const run = runner.playHalf(until);
+  const { flags } = guest.client;
+  const end = flags.has(END_OPEN) ? 'right' : flags.has(END_SEALED) ? 'left' : null;
   const both: HalfRun = {
     ...run,
     player: 'pair',
-    guest: { deaths: companion.deaths, darkLost: below, door: guestDoor },
+    guest: {
+      ...{ deaths: companion.deaths, darkLost: below, door: guestDoor },
+      ...(run.end ? { bar: guestBar, end } : {}),
+    },
   };
   return { run: both, bot, guest };
 }

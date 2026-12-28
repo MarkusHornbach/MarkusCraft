@@ -40,8 +40,17 @@ describe('what a player knows who reads no sign (Story 3 H12)', () => {
     // The first hint of the lamp's task is already open for the small door.
     expect(hintsNeeded('lamp')).toBe(2);
     const second: HalfGoal[] = [
-      ...(['sword', 'stores', 'gate', 'fire-room', 'hall', 'dusk-door', 'decide'] as const),
+      ...([
+        'sword',
+        'stores',
+        'gate',
+        'fire-room',
+        'hall',
+        'dusk-door',
+        'decide',
+        'after',
+      ] as const),
     ];
-    expect(second.map(hintsNeeded)).toEqual([2, 0, 1, 0, 0, 0, 0]);
+    expect(second.map(hintsNeeded)).toEqual([2, 0, 1, 0, 0, 0, 0, 0]);
   });
 });

@@ -121,7 +121,7 @@ same names in `scripts/trialViews.mjs`.
 
 ## A first look at the balance (B4b)
 
-**`npx vite-node scripts/storyRun.ts -- --from morning`** (`--until sword|stores|gate|fire-room`, the last by default; 20 runs a kind, 10 pairs, about nine minutes) lets the first half's test players go on in `story-3-full`, each from its own first half, down to the fire room. The tables count from its first
+**`npx vite-node scripts/storyRun.ts -- --from morning`** (`--until sword|stores|gate|fire-room` with B4b's tables, by default on to an ending, "The players reach an ending (B7)"; 40 runs a kind, 20 pairs) lets the first half's test players go on in `story-3-full`, each from its own first half, down to the fire room. The tables count from its first
 morning: who arrives, deaths by place, and what is in the bag at the fire room's door. `--starts <file>` writes the median and the poorest quarter of each kind, and **`npx vite-node scripts/hallRun.ts -- --starts <file>`** plays the Hall's planned rows (`PLANNED_ROWS`, `src/testing/hallTables.ts`) from them.
 **Run both after any change** of the Delve, the stores, the road, the court or of points and levels.
 
@@ -212,3 +212,16 @@ All of it is data in `half2/sealed.ts` under `end.sealed`; `half2/full.ts` lays 
 - **Stage** `the sealed valley` in `src/testing/storyStages.ts`.
 
 **Players and measuring:** `playSealed(seed)`, `playSealedPair(seed)` (`src/testing/sealedRun.ts`) go home from post to post, every second one by night. `src/testing/wholeRun.ts` plays `story-3-full` from the first log: the careful test player to the fire room, then a walker with everything that player had to either ending. `afterLever(side)` (`src/testing/valleySite.ts`) is the Bar Room after a lever. A time measured at the levers needs the chunks round them lit (`lightRound` in `half2/open.perf.test.ts`): beside an unlit chunk each edit works out whole chunks again. Scenario `story-3-sealed`; pictures: `scripts/trialViews.mjs`.
+
+## The players reach an ending (B7)
+
+**`npx vite-node scripts/storyRun.ts -- --from morning`** plays each kind of player from the cold bowl to an ending in `story-3-full`: 40 runs a kind and 20 pairs, under 15 minutes with four processes, the same tables each time. **Run it after any change** of `HALF2`, of the ways, the packs or the points of the second half.
+Its tables (`src/bot/endReport.ts`): endings by lever, deaths by place, what each row of the Hall costs, heartwood (won, burned, forged, kept), sleep, journeys, food, minutes by play section and between the two places to stop, the longest stretch without anything new.
+
+- **Code:** `src/bot/endPlayer.ts` (`EndPlayer extends TorPlayer`: goals `hall`, `dusk-door`, `decide`, `after`; habits `HALL_HABITS`, all of them assumptions). Even runs pull the right lever, odd ones the left. After the right one it goes up to the crown, after the left one home on foot.
+- **The row** is drawn by the health one has: with full health the middle row and the aisle are even, with less the aisle comes more often; after a death in a row it takes the other one.
+- **Under the Tor it strikes on the run,** as the walkers of `scripts/hallRun.ts` do, and loses as much as they (about 12 a half). Without that it lost nearly twice as much. In the Delve it only runs, as in B4b.
+- **`knowsFire`** (`src/bot/story.ts`): the bowl of the Bar Room is the nearest fire of the rest room and out of reach until the Dusk Door was passed. A new fire behind a door needs a line there, else a hurt player walks to nothing.
+- **`darken`** (`src/bot/story.ts`): a torch may hide what the eye's lever does, so the bot pulls it once more when the flame is out and it is still too light.
+- **The pair:** the guest uses the bowl of the fire room before the Hall, else it wakes a long way off. An ending counts when both screens have the same one (`hasEnded`).
+- **`bot.block` reads the chunk itself** (`blockAt`, `src/bot/Bot.ts`): the walk searches ask it millions of times a run.

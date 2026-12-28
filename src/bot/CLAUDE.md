@@ -97,4 +97,4 @@ Chapter 6 uses the real creature sim (`src/hunting/CLAUDE.md`, "The bot"). The t
 In a story with dark areas (Trial 1d) it sprints from light to light (`dark.ts`). In a story with a fed fire (Trial 1c) it eats and burns heartwood instead of waiting: `docs/trial-details.md`.
 Test players that may die and play on (`habitPlayer.ts`): the trial's (`trialPlayer.ts`, `scripts/trialRun.ts`): the same file; the
 first half's (`halfPlayer.ts`, `skimmer.ts`, `scripts/storyRun.ts`): `docs/story-3-details.md`, "The test players"; the second half's
-(`torPlayer.ts`, `oreHall.ts`): `docs/story-3-details-2.md`, "A first look at the balance (B4b)".
+(`torPlayer.ts`, `oreHall.ts`, `endPlayer.ts`): `docs/story-3-details-2.md`, "A first look at the balance (B4b)", "The players reach an ending (B7)".

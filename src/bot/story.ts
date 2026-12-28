@@ -853,21 +853,25 @@ export class StoryBot {
 
   /**
    * Story 3 A2: takes the light from a marker: first the levers near it that stay, each left where
-   * less light falls (a slide over a shaft), then the torches out of the cups that light it still. The
-   * last one leaves the bot in the dark, so nothing else comes after it but a run.
+   * less light falls (a slide over a shaft), then the torches out of the cups that light it still. A
+   * flame may hide what a lever does: that one is pulled again if it stays too light. The
+   * last cup leaves the bot in the dark, so nothing else comes after it but a run.
    */
   private darken(marker: string, atMost: number): void {
     this.wantsDark = true;
     const light = (): number => this.brightest(marker) ?? LIGHT_MAX;
     const layout = layoutOf(this.story);
     const [mx, , mz] = layout.markers.get(marker)?.from ?? [NaN, 0, NaN];
+    const hidden: CellRef[] = [];
     for (const lever of this.story.levers ?? []) {
       const at = refCell(lever.at, layout);
       const near = at !== null && Math.hypot(at[0] - mx, at[2] - mz) <= LEVER_NEAR;
       if (lever.springs || !near || light() <= atMost) continue;
       const before = light();
       this.pullLever(lever.at);
-      if (light() >= before) this.pullLever(lever.at);
+      const after = light();
+      if (after >= before) this.pullLever(lever.at);
+      if (after === before) hidden.push(lever.at);
     }
     for (const flame of this.story.oneFlame ?? []) {
       for (const cup of cupCells(flame, layout)) {
@@ -878,6 +882,7 @@ export class StoryBot {
         this.bot.breakBlock(cell);
       }
     }
+    for (const lever of hidden) if (light() > atMost) this.pullLever(lever);
     if (light() > atMost) throw new UnsolvableRule(`"${marker}" does not get dark`);
   }
 
@@ -1206,6 +1211,11 @@ export class StoryBot {
   /** Where the story's templates have fires; looked for once. */
   private fires: readonly Cell[] | null = null;
 
+  /** Story 3 B7: false for a fire nobody can have seen yet. */
+  protected knowsFire(_cell: Cell): boolean {
+    return true;
+  }
+
   /** Trial 1c: the nearest fixed fire of the story's templates that still stands, or null. */
   protected nearestFire(): Cell | null {
     const [x, y, z] = this.bot.cell;
@@ -1213,7 +1223,7 @@ export class StoryBot {
     let bestD = Infinity;
     this.fires ??= campfireCells(layoutOf(this.story));
     for (const cell of this.fires) {
-      if (this.bot.block(cell) !== Block.CAMPFIRE) continue;
+      if (this.bot.block(cell) !== Block.CAMPFIRE || !this.knowsFire(cell)) continue;
       const d = Math.hypot(cell[0] - x, cell[1] - y, cell[2] - z);
       if (d < bestD) [best, bestD] = [cell, d];
     }

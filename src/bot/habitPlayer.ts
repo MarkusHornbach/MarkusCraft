@@ -86,7 +86,8 @@ export interface Segment {
 }
 
 /** Where a player may be defeated: the closed grounds, the dark ways, and in the full story the open land. */
-export type TryPlace = 'yard' | 'dark' | 'oak' | 'open' | 'home' | 'delve' | 'gate-court';
+export type TryPlace =
+  'yard' | 'dark' | 'oak' | 'open' | 'home' | 'delve' | 'gate-court' | 'hall' | 'dusk-door';
 
 /** One try at the yard, the dark or another danger. */
 export interface Try {

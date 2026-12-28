@@ -35,10 +35,10 @@ export interface TorStarts {
   readonly poorest: TorStart;
 }
 
-const mid = (values: readonly number[]): number => at(values, 0.5);
-const whole = (n: number): string => (Number.isNaN(n) ? '–' : String(Math.round(n)));
+export const mid = (values: readonly number[]): number => at(values, 0.5);
+export const whole = (n: number): string => (Number.isNaN(n) ? '–' : String(Math.round(n)));
 
-const kindsOf = (all: readonly HalfRun[]): Kind[] =>
+export const kindsOf = (all: readonly HalfRun[]): Kind[] =>
   [...HALF_PLAYERS, 'pair' as const].filter((p) => all.some((r) => r.player === p));
 const doorsOf = (all: readonly HalfRun[], kind: Kind): TorState[] =>
   all.flatMap((r) => (r.player === kind && r.tor?.door ? [r.tor.door] : []));
@@ -84,6 +84,9 @@ const PLACES: readonly (readonly [area: string, name: string])[] = [
   ['ore-hall', 'the ore hall'],
   ['gate-court', 'the Gate Court'],
   ['home-night', 'Murklings round the home'],
+  ...['hall-1-middle', 'hall-1-aisle'].map((id) => [id, 'the Hall, first half'] as const),
+  ...['hall-2-middle', 'hall-2-aisle'].map((id) => [id, 'the Hall, second half'] as const),
+  ...['hall-door', 'dusk-stretch'].map((id) => [id, "the Hall's last stretch"] as const),
 ];
 
 /** What killed after the first morning, where. */
@@ -172,7 +175,7 @@ function costTable(all: readonly HalfRun[]): string {
   );
 }
 
-function deathTable(all: readonly HalfRun[]): string {
+export function deathTable(all: readonly HalfRun[]): string {
   const kinds = kindsOf(all);
   const deaths = all.flatMap((r) =>
     torDeaths(r).map((d) => ({
@@ -189,18 +192,20 @@ function deathTable(all: readonly HalfRun[]): string {
   );
 }
 
-function sectionTable(all: readonly HalfRun[]): string {
+export function sectionTable(all: readonly HalfRun[]): string {
   const kinds = kindsOf(all);
   return table(
     ['Play section', ...kinds],
-    TOR_SECTIONS.map(({ id, name }) => [
-      `${id} ${name}`,
-      ...kinds.map((k) =>
-        whole(
-          mid(all.filter((r) => r.player === k && r.completed).map((r) => sectionMinutes(r, id))),
+    TOR_SECTIONS.filter(({ id }) => all.some((r) => r.sections.some((s) => s.section === id))).map(
+      ({ id, name }) => [
+        `${id} ${name}`,
+        ...kinds.map((k) =>
+          whole(
+            mid(all.filter((r) => r.player === k && r.completed).map((r) => sectionMinutes(r, id))),
+          ),
         ),
-      ),
-    ]),
+      ],
+    ),
   );
 }
 
