@@ -146,6 +146,8 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     expect(opened.results).toEqual(['ok', 'ok', 'ok']);
     return opened;
   }
+  /** The wheel tower's bowl is new. */
+  const OLD_BOWLS = HALF2.road.stops.filter((id) => id !== 'delve');
   const roadOf = (opened: ReturnType<typeof openOld>) => {
     const road = opened.session.fireRoad();
     return [road?.state, road?.stops.map((s) => s.id)];
@@ -155,17 +157,17 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     '%s: no `road.` flag, and it knows Lowfire and the Waygate; the wheel tower after its use (AC3.3)',
     (id) => {
       expect(decoded(OLD[id]).meta.flags?.filter((f) => f.startsWith('road.'))).toEqual([]);
-      expect(roadOf(openOld(OLD[id], FULL_AS_NEXT))).toEqual(['closed', ['shore', 'gate']]);
+      expect(roadOf(openOld(OLD[id], FULL_AS_NEXT))).toEqual(['closed', OLD_BOWLS]);
       const opened = supplied(id);
-      expect(roadOf(opened)).toEqual(['open', ['shore', 'gate']]);
+      expect(roadOf(opened)).toEqual(['open', OLD_BOWLS]);
       const [x, y, z] = at('delve-bowl.fire');
       opened.block(x, y, z);
       Object.assign(opened.pose, { x: x + 1.5, y, z: z + 0.5 });
       opened.step();
-      expect(roadOf(opened)).toEqual(['open', ['shore', 'gate']]);
+      expect(roadOf(opened)).toEqual(['open', OLD_BOWLS]);
       opened.session.submit({ kind: 'rest', x, y, z, bind: true });
       expect(opened.results.at(-1)).toBe('ok');
-      expect(roadOf(opened)).toEqual(['open', ['shore', 'gate', 'delve']]);
+      expect(roadOf(opened)).toEqual(['open', HALF2.road.stops]);
     },
   );
 

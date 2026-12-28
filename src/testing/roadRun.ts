@@ -5,11 +5,12 @@ import { RECIPES } from '../items/recipes';
 import { playerKeyFromBytes } from '../net/roomCode';
 import { AFTER_THE_FIRST_HALF } from '../scenarios/registry';
 import { STORY_3_FULL } from '../story/story3/half2/full';
+import { HALF2 } from '../story/story3/half2/values';
 import { TASK_2 } from '../story/story3/half2/book';
 import type { RoadStop } from '../story/story3/half2/voicesRoad';
 import { mulberry32 } from '../util/rng';
 import { Block } from '../world/blocks';
-import { IronWalker, MORNING_PROGRESS, morningRecord } from './ironRun';
+import { IronWalker, MORNING_PROGRESS, morningRecord, POINTS_WITH_SWORD } from './ironRun';
 import { type Cell, landMarker } from './landSite';
 import { hostingBot } from './roomBot';
 
@@ -17,14 +18,23 @@ const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
 const STOPS = STORY_3_FULL.fireRoad?.stops ?? [];
 export const bowlOf = (id: string): Cell => at(STOPS.find((s) => s.id === id)?.at ?? '');
 
-/** Every stop from every other one, once. */
-export const ROUND: readonly RoadStop[] = ['gate', 'delve', 'shore', 'delve', 'gate', 'shore'];
+const [HOME, ...AWAY] = HALF2.road.stops;
+
+/** From home once from every stop to every other one, and home again. */
+export const ROUND: readonly RoadStop[] = HALF2.road.stops
+  .flatMap((from, i, all) => [
+    ...all.slice(i + 2).flatMap((to) => [to, from]),
+    ...all.slice(i + 1, i + 2),
+  ])
+  .concat([...HALF2.road.stops].reverse().slice(1));
+/** The same ways the other way round, for the second of a pair. */
+export const OTHER_ROUND: readonly RoadStop[] = [...ROUND.slice(0, -1).reverse(), HOME];
 
 const crafted = ['iron_ingot', 'iron_sword'].flatMap((name) =>
   RECIPES.filter((r) => r.name === name).map((r) => r.id),
 );
 
-/** With the sword out of the Delve, everything optional skipped: 390 points and what is left in the bag. */
+/** With the sword out of the Delve, everything optional skipped, and what is left in the bag. */
 export function swordRecord(): PlayerRecord {
   const record = morningRecord();
   const swapped = record.slots.map((s) =>
@@ -38,7 +48,7 @@ export function swordRecord(): PlayerRecord {
   );
   return {
     ...record,
-    xp: 390,
+    xp: POINTS_WITH_SWORD,
     health: 30,
     crafted: [...record.crafted, ...crafted],
     slots: swapped,
@@ -94,8 +104,6 @@ export class RoadWalker extends IronWalker {
     throw new Error(`no ground round ${marker}`);
   }
 
-  readonly footOfShaft = at('shaft.foot');
-
   standAt([x, y, z]: Cell): void {
     this.bot.loadAround(x, z);
     this.bot.pose = { x: x + 0.5, y, z: z + 0.5 };
@@ -123,8 +131,7 @@ export function playRoad(seed: number): RoadWalker {
   const walker = new RoadWalker(MORNING);
   begin(walker);
   walker.startNear(seed);
-  walker.use('delve');
-  walker.use('gate');
+  for (const id of [...AWAY].reverse()) walker.use(id);
   walker.fillStores();
   for (const id of ROUND) walker.travel(id);
   walker.bot.pass(0);
@@ -157,12 +164,12 @@ export async function playRoadPair(seed: number) {
   const refused = await rig.join(guest, 4000);
   if (refused) throw new Error(`the guest did not come in: ${refused}`);
   bot.clockMs = Math.max(bot.clockMs, rig.net.nowMs);
-  runner.use('delve');
-  runner.use('gate');
+  for (const id of [...AWAY].reverse()) runner.use(id);
   runner.fillStores();
   const { client } = guest;
-  const visits: string[] = [];
-  let here: RoadStop = 'shore';
+  /** Where the guest was sent, and how far from the bowl it had asked for. */
+  const visits: { readonly id: string; readonly off: number }[] = [];
+  let here: RoadStop = HOME;
   /** The guest asks, waits for the answer and stands where it says. */
   const guestTravels = (to: RoadStop): void => {
     const [x, y, z] = bowlOf(here);
@@ -174,16 +181,18 @@ export async function playRoadPair(seed: number) {
     client.setPose({ ...result.travel, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
     bot.pass(200);
     here = to;
-    visits.push(to);
+    const { travel } = result;
+    const [tx, ty, tz] = bowlOf(to);
+    const off = Math.hypot(travel.x - tx - 0.5, travel.y - ty, travel.z - tz - 0.5);
+    visits.push({ id: to, off });
   };
   // Beside the bowl at home, then against the host's way: they are seldom at one place.
   const [bx, by, bz] = bowlOf('shore');
   client.setPose({ x: bx + 0.5, y: by, z: bz + 2.5, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
   bot.pass(200);
-  const other: readonly RoadStop[] = ['delve', 'gate', 'shore', 'gate', 'delve', 'shore'];
   ROUND.forEach((id, i) => {
     runner.travel(id);
-    guestTravels(other[i]);
+    guestTravels(OTHER_ROUND[i]);
   });
   bot.pass(500);
   return { runner, rig, guest, visits };

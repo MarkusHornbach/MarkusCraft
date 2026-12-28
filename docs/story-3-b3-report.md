@@ -6,7 +6,7 @@ Plan: `docs/story-3-half-2b-plan.md`, section "B3". Branch `claude/story-3-half-
 
 - In `story-3-full` chapter 9 can be played. Six pieces of food in one chest at home join the fire bowls of Lowfire, the Waygate and the wheel tower; whoever uses one chooses another.
 - At that moment, at home, chapter 10's page opens and says that the gate can wait until one has slept.
-- Test players go every way between the three bowls, alone and as two in a room. The longest measured way home, from the foot of the shaft, takes 18.4 seconds.
+- Test players go every way between the three bowls, alone and as two in a room. From the wheel tower, the Waygate and the foot of the shaft one is home in at most 18.4 seconds; from the ore hall it takes 41.8.
 - Who skips everything optional stands at 395 points and level 6.
 - `story-3` itself is unchanged.
 
@@ -42,7 +42,7 @@ Player time from there to the bowl at home, by the road, with the journey itself
 | 4 to 24 blocks round the Waygate     |          8 |  11.3 s |
 | the foot of the shaft                |          1 |  18.4 s |
 
-From the gallery and the ore hall the way is longer; they lie behind the shaft.
+The plan's "Delve" is read as the stop of that name with its shaft. Deeper down the way on foot to the bowl is longer, and the criterion's 20 seconds do not hold there: 25.6 s from the gallery's mouth, 41.8 s from the ore hall's door past lit cups (measured once each, not held by a test).
 
 ### The pictures
 
@@ -75,15 +75,27 @@ None in `src/game/config.ts`.
 
 ## Review
 
-REVIEW
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) found no blocker. The fixes are in the commit "story: the fire road after its review".
+
+| No. | Severity   | Finding                                                                                                | Settled                                                                                                                             |
+| --- | ---------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | should fix | the ways home were measured from the shaft's foot at the deepest; from the ore hall 20 s probably fail | Answered: "the Delve" is the stop (the plan's result line names the three bowls so). Measured now, and the longer times stand above |
+| 2   | note       | players and tests repeated the stops                                                                   | Fixed: `ROUND`, the guest's way, `roadWalk` and `savedWorlds` read `HALF2.road.stops`                                               |
+| 3   | note       | `stores` allows 2 to 12, but 7, 9 and 11 had no word                                                   | Fixed: the three words                                                                                                              |
+| 4   | note       | the pair's landings were checked by name only                                                          | Fixed: how far from the bowl, for both; the host's health                                                                           |
+| 5   | note       | 395 starts from a typed 390                                                                            | Fixed: `POINTS_WITH_SWORD`, the number `iron.test.ts` holds against the played chapter 8                                            |
+| 6   | note       | the opening asks for the sword's task and somebody at home too                                         | Answered: a decision above                                                                                                          |
 
 ## The tests of this session
 
-TESTS
+- `npm run check` and `npm run build`: green, no warnings, on the final state.
+- `npm run affected`, once, on the state before the review's fixes: 34 slow and solo unit files and 35 browser tests, all green.
+- `src/bot/fullStory.slow.test.ts` before the review; `half2/roadWalk.slow.test.ts`, `savedWorlds.test.ts` and `iron.test.ts` after its fixes: green.
+- What the gate defers runs once on the branch; the run stands in the pull request.
 
 ## The nightly at the start
 
-The issue "Nightly status" named `bb010b2`, red only in `e2e/padSoak.spec.ts`, which B2 put into the quarantine with its cause. A run was dispatched on `main`'s head `35f6347`: 52215082942. NIGHTLY
+The issue "Nightly status" named `bb010b2`, red only in `e2e/padSoak.spec.ts`, which B2 put into the quarantine with its cause. A run was dispatched on `main`'s head `35f6347`: 52215082942. It is green in all tiers.
 
 ## Known issues
 
@@ -102,9 +114,9 @@ Nothing to do.
 
 ## If the owner finds otherwise
 
-| Finding                               | Value                                                   | What must run again                                                                                                              |
-| ------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Six pieces are too many or too few    | `HALF2.stores` (2 to 6, 8, 10 or 12; words in `COUNTS`) | `half2/road.test.ts`, `values.test.ts`, `roadWalk.slow.test.ts`, `e2e/story3Road.spec.ts`; the bag of the lab's `story-3-stores` |
-| The road should open earlier or later | `HALF2.road.opens`                                      | the same, `half2/savedWorlds.test.ts`                                                                                            |
-| Another choice of bowls               | `HALF2.road.stops`                                      | the same                                                                                                                         |
-| A name or a sentence                  | `half2/voicesRoad.ts`                                   | `half2/`, `src/text/`, `e2e/german.spec.ts`                                                                                      |
+| Finding                               | Value                    | What must run again                                                                                                              |
+| ------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Six pieces are too many or too few    | `HALF2.stores` (2 to 12) | `half2/road.test.ts`, `values.test.ts`, `roadWalk.slow.test.ts`, `e2e/story3Road.spec.ts`; the bag of the lab's `story-3-stores` |
+| The road should open earlier or later | `HALF2.road.opens`       | the same, `half2/savedWorlds.test.ts`                                                                                            |
+| Another choice of bowls               | `HALF2.road.stops`       | the same                                                                                                                         |
+| A name or a sentence                  | `half2/voicesRoad.ts`    | `half2/`, `src/text/`, `e2e/german.spec.ts`                                                                                      |

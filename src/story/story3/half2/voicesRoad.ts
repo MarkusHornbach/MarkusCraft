@@ -33,8 +33,11 @@ const COUNTS: Readonly<Record<number, HelpText>> = {
   4: { en: 'four', de: 'vier' },
   5: { en: 'five', de: 'fünf' },
   6: { en: 'six', de: 'sechs' },
+  7: { en: 'seven', de: 'sieben' },
   8: { en: 'eight', de: 'acht' },
+  9: { en: 'nine', de: 'neun' },
   10: { en: 'ten', de: 'zehn' },
+  11: { en: 'eleven', de: 'elf' },
   12: { en: 'twelve', de: 'zwölf' },
 };
 

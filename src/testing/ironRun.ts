@@ -61,6 +61,9 @@ export const MORNING_PROGRESS: WorldProgress = {
   counts: [],
 };
 
+/** With the first ingot, the first sword and the sword's task (`iron.test.ts`). */
+export const POINTS_WITH_SWORD = 390;
+
 export type IronWay = 'gallery' | 'above';
 
 /** Somebody who came for the iron. */

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Item } from '../../../items/items';
 import { levelOf } from '../../../progress/progress';
-import { playIron, playIronPair } from '../../../testing/ironRun';
+import { POINTS_WITH_SWORD, playIron, playIronPair } from '../../../testing/ironRun';
 import { STORY_3_FULL } from './full';
 import { storyTables } from '../../story';
 import { TASK_2 } from './book';
@@ -23,7 +23,7 @@ describe('through the Long Gallery (AC2.2)', () => {
     expect(bot.world.verifyLight()).toBe(0);
     // AC2.5: nothing optional was done, and the sword's task brings level 6.
     // The first ingot and the first sword are five points each.
-    expect(points).toEqual([340, 350, 390]);
+    expect(points).toEqual([340, 350, POINTS_WITH_SWORD]);
     expect(points.map((xp) => levelOf(xp, TABLES))).toEqual([5, 5, 6]);
   });
 
