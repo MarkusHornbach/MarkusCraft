@@ -2,6 +2,14 @@
 
 Plan: `docs/story-3-half-2b-plan.md`, section "B7". Branch `claude/story-3-half-2b-b7`. Package 11 of the chain of part B.
 
+## In short
+
+- Every kind of test player goes from the cold bowl to an ending of `story-3-full`: 39 or 40 of 40 runs, the pair in 20 of 20, half of them by each lever.
+- After the first morning a lone player dies once or not at all (median). The ways through the Hall kill nearly nobody; its last stretch kills who runs at the door before they know what it wants.
+- **One band is missed:** two of three deaths are Murklings round the home by night. Two other values for the stores were tried and do not cure it. Nothing of `HALF2` changed; it is finding C1 in `docs/story-3/playtest.md`.
+- The two rows of the Hall cost the same. Four to six pieces of heartwood are left over.
+- The game itself is unchanged. The whole output takes 13 minutes.
+
 ## The verdict, before the builders' reasons were read
 
 Written after the first full run (40 runs a kind, 20 pairs) and before the "Decisions" of B5a, B5b and B6a were opened; B6b's report was read whole at the start, as the chain asks.
@@ -13,3 +21,200 @@ Written after the first full run (40 runs a kind, 20 pairs) and before the "Deci
 > The danger of this half lies at home. Two of three deaths are Murklings round Lowfire by night, on the way with the stores or right after them. It is a rule of the first half, but this half sends everybody there with an errand of twenty minutes, and most of them arrive in the dark. The night belongs to the Hall and is spent on the doorstep.
 >
 > Heartwood is plenty: two pieces go into the sword, one is burned, four to six are left before the last lever. As fuel it has no task any more.
+
+**After reading them:** the reasons of B5a and B5b explain what I saw and change nothing in it. B5b knew that the stretch is safe by day until the slide is shut; the players who die there have shut it, or come by night. B5a's report says that the bot does not strike in the Hall; the first tables here had that too, and lost twice as much as people do.
+
+## What was built
+
+How it works: `docs/story-3-details-2.md`, "The players reach an ending (B7)".
+
+1. **The players:** `src/bot/endPlayer.ts` (goals `hall`, `dusk-door`, `decide`, `after`), `src/bot/skimmer.ts`, the pair in `src/testing/halfPair.ts`.
+2. **The tables:** `src/bot/endReport.ts`, `scripts/storyRun.ts -- --from morning`.
+3. **Faster searches:** `src/bot/Bot.ts` (`blockAt`), a quarter less time for the same runs, bit for bit.
+4. **Tests:** `src/bot/end.slow.test.ts` (two runs a kind and a pair), `src/bot/endReport.test.ts`.
+
+## Acceptance criteria
+
+| AC    | Result   | Where                                                                                                                                                                                                                  |
+| ----- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ACx.0 | met      | `npm run check` and `npm run build` without warnings; pin untouched; `SAVE_FORMAT_VERSION` 10; no content and no text changed; a pair in a room. No new place or fight, so no new lab scenario and no new browser test |
+| AC7.1 | met      | first table: 39 of 40 at least; pair 20 of 20, the same ending on both screens                                                                                                                                         |
+| AC7.2 | half met | median 0 to 1 (allowed: 6). One cause has 67 % of all deaths (allowed: 50 %): Murklings round the home. No value cures it; see "Corrections"                                                                           |
+| AC7.3 | met      | the rows' losses lie within 0.6 for each single player and 1.5 for the pair                                                                                                                                            |
+| AC7.4 | met      | tables "Heartwood" and "Sleep, journeys and food"                                                                                                                                                                      |
+| AC7.5 | met      | the last two tables                                                                                                                                                                                                    |
+| AC7.6 | met      | 12.9 minutes with four processes; twice the same: "The tests of this session"                                                                                                                                          |
+
+The plan's rule for a band that no value cures (B4b, "it goes into `docs/story-3/playtest.md` as a finding of the chain, and B7 meets it again. Only a player who cannot get through at all is a stop") is used for AC7.2.
+
+## The numbers
+
+`npx vite-node scripts/storyRun.ts -- --from morning`, seed 1346, 40 runs a kind and 20 pairs. "Player minutes" are bot time times each player's own factor.
+
+### From the first morning to an ending
+
+| Player     | Reached an ending | By the right lever / the left | Deaths, median / most | Most deaths by                  | Minutes since the first morning (10 % to 90 %) | Stuck |
+| ---------- | ----------------- | ----------------------------- | --------------------- | ------------------------------- | ---------------------------------------------- | ----- |
+| careful    | 40 of 40          | 20 / 20                       | 0 / 4                 | Murklings round the home (80 %) | 38 (24 to 70)                                  | 1     |
+| hasty      | 40 of 40          | 20 / 20                       | 1 / 2                 | the Hall's last stretch (50 %)  | 26 (20 to 33)                                  | 0     |
+| unprepared | 39 of 40          | 19 / 20                       | 0 / 2                 | Murklings round the home (79 %) | 30 (21 to 38)                                  | 7     |
+| night      | 40 of 40          | 20 / 20                       | 1 / 3                 | Murklings round the home (98 %) | 44 (29 to 85)                                  | 2     |
+| skimmer    | 39 of 40          | 20 / 19                       | 1 / 3                 | the Hall's last stretch (45 %)  | 57 (50 to 67)                                  | 3     |
+| pair       | 20 of 20          | 10 / 10                       | 0 / 2                 | Murklings round the home (78 %) | 37 (23 to 65)                                  | 0     |
+
+No ending: skimmer 7: the run takes too long (at 320,39,-62, 10957 s)
+
+No ending: unprepared 20: no way to 141,21,-36 (at 144,54,-23, 3327 s)
+
+The guest stands beside the host at the levers in 20 of 20 pairs, with 32 health (median); it dies 0.1 times a run between the fire room and the end, at most 1.
+
+### What killed in the second half
+
+| What killed                     | All | careful | hasty | unprepared | night | skimmer | pair |
+| ------------------------------- | --- | ------- | ----- | ---------- | ----- | ------- | ---- |
+| Murklings round the home, night | 105 | 16      | 15    | 11         | 43    | 13      | 7    |
+| the Hall's last stretch         | 27  | 0       | 11    | 1          | 0     | 15      | 0    |
+| the Hall's last stretch, night  | 9   | 0       | 7     | 1          | 1     | 0       | 0    |
+| a creature elsewhere, night     | 8   | 0       | 3     | 1          | 0     | 4       | 0    |
+| the ore hall                    | 6   | 4       | 0     | 0          | 0     | 0       | 2    |
+| the Hall, second half, night    | 1   | 0       | 0     | 0          | 0     | 1       | 0    |
+
+Most by Murklings round the home: 67 % of all.
+
+### The rows of the Quiet Hall, mean points lost on a way
+
+| Player     | Half 1, middle: tries, deaths | lost | Half 1, aisle: tries, deaths | lost | Half 2, middle: tries, deaths | lost | Half 2, aisle: tries, deaths | lost | Middle, both halves | Aisle, both halves |
+| ---------- | ----------------------------- | ---- | ---------------------------- | ---- | ----------------------------- | ---- | ---------------------------- | ---- | ------------------- | ------------------ |
+| careful    | 18, 0                         | 12.0 | 22, 0                        | 12.0 | 22, 0                         | 12.0 | 18, 0                        | 11.3 | 12.0                | 11.7               |
+| hasty      | 21, 0                         | 11.9 | 23, 0                        | 11.5 | 17, 0                         | 12.0 | 41, 0                        | 11.3 | 11.9                | 11.4               |
+| unprepared | 23, 0                         | 12.0 | 17, 0                        | 12.0 | 16, 0                         | 12.0 | 25, 0                        | 11.5 | 12.0                | 11.7               |
+| night      | 21, 0                         | 12.0 | 19, 0                        | 12.0 | 20, 0                         | 12.0 | 21, 0                        | 11.7 | 12.0                | 11.8               |
+| skimmer    | 19, 0                         | 12.0 | 22, 0                        | 12.0 | 21, 0                         | 12.0 | 33, 0                        | 11.8 | 12.0                | 11.9               |
+| pair       | 10, 0                         | 6.6  | 10, 0                        | 8.4  | 11, 0                         | 6.3  | 9, 0                         | 7.3  | 6.4                 | 7.9                |
+
+No row is the better one for all.
+
+### Heartwood of the whole run, pieces (mean)
+
+| Player     | Won | Burned | Forged | Kept at the end | Runs without one before the levers |
+| ---------- | --- | ------ | ------ | --------------- | ---------------------------------- |
+| careful    | 8.5 | 0.6    | 2.0    | 5.9 (1 to 18)   | 0 of 40                            |
+| hasty      | 7.0 | 1.1    | 2.0    | 3.8 (1 to 11)   | 0 of 40                            |
+| unprepared | 9.6 | 1.8    | 2.0    | 5.7 (1 to 14)   | 0 of 39                            |
+| night      | 8.3 | 0.8    | 2.0    | 5.5 (1 to 15)   | 0 of 40                            |
+| skimmer    | 6.0 | 0.5    | 2.0    | 3.5 (1 to 15)   | 0 of 39                            |
+| pair       | 8.4 | 0.3    | 2.0    | 6.1 (2 to 14)   | 0 of 20                            |
+
+Won at: vault 2.0, gate 2.0, yard 2.0, oak 1.7, thorn 0.2, sword 0.0. Burned at: oak 0.2, stores 0.2, hall 0.2, dusk-door 0.2, yard 0.1, gate 0.1, vault 0.0, door 0.0.
+
+### Sleep, journeys and food since the first morning (mean, least to most)
+
+| Player     | Slept        | Journeys by the fire road | Food in the bag at the end | Food at home  |
+| ---------- | ------------ | ------------------------- | -------------------------- | ------------- |
+| careful    | 2.3 (1 to 5) | 0.9 (0 to 3)              | 1.7 (0 to 5)               | 5.3 (1 to 10) |
+| hasty      | 1.0 (0 to 2) | 1.0 (0 to 3)              | 1.3 (0 to 5)               | 5.6 (0 to 7)  |
+| unprepared | 1.6 (0 to 3) | 1.5 (0 to 3)              | 1.5 (0 to 4)               | 4.3 (0 to 8)  |
+| night      | 1.1 (0 to 3) | 0.8 (0 to 3)              | 1.5 (0 to 4)               | 4.8 (0 to 9)  |
+| skimmer    | 1.6 (0 to 3) | 1.1 (0 to 3)              | 1.2 (0 to 4)               | 5.9 (0 to 8)  |
+| pair       | 1.3 (0 to 2) | 0.2 (0 to 1)              | 3.6 (1 to 4)               | 6.3 (6 to 8)  |
+
+### Player minutes by play section, median
+
+| Play section                  | careful | hasty | unprepared | night | skimmer | pair |
+| ----------------------------- | ------- | ----- | ---------- | ----- | ------- | ---- |
+| 10 The Delve                  | 8       | 7     | 7          | 9     | 26      | 9    |
+| 11 Before the Tor             | 7       | 5     | 4          | 8     | 4       | 4    |
+| 12 The Gate Court             | 8       | 4     | 4          | 10    | 13      | 8    |
+| 13 The Quiet Hall             | 4       | 4     | 6          | 4     | 6       | 4    |
+| 14 Two levers, and after them | 5       | 3     | 6          | 4     | 4       | 5    |
+
+### The two places to stop, player minutes, median (10 % to 90 %)
+
+| Player     | Morning to the first stop (stores laid by) | to the second (gate open) | to the end    | Longest without anything new, median / 90 % / most | in the longest |
+| ---------- | ------------------------------------------ | ------------------------- | ------------- | -------------------------------------------------- | -------------- |
+| careful    | 17 (10 to 45)                              | 8 (5 to 14)               | 11 (7 to 15)  | 8 / 17 / 164                                       | stores, gather |
+| hasty      | 12 (10 to 16)                              | 3 (2 to 4)                | 11 (6 to 14)  | 4 / 5 / 6                                          | after, walk    |
+| unprepared | 12 (9 to 19)                               | 4 (3 to 5)                | 12 (10 to 18) | 4 / 6 / 7                                          | stores, walk   |
+| night      | 18 (10 to 46)                              | 9 (5 to 18)               | 11 (8 to 14)  | 8 / 24 / 158                                       | gate, gather   |
+| skimmer    | 39 (30 to 48)                              | 3 (2 to 14)               | 11 (7 to 16)  | 10 / 10 / 10                                       | gate, solve    |
+| pair       | 15 (8 to 39)                               | 8 (4 to 12)               | 10 (8 to 14)  | 8 / 20 / 27                                        | sword, gather  |
+
+**What the tables say:**
+
+- **The rows:** 12 points (four bites) a half, both rows, as the walkers of `scripts/hallRun.ts` measured. For two it is 6 to 9 each: the pack divides.
+- **The door:** 36 deaths, nearly all of the hasty one (18) and the one who reads no signs (15). They run at the shut door once more with their torch burning behind them.
+- **The two places to stop** lie well: 12 to 18 minutes after the morning (39 for who reads nothing), then 3 to 9 more to the open gate, then about 11 to the end. The end is the longest piece without a place to stop, and short enough for one evening.
+- **The longest stretch without anything new** is 4 to 10 minutes. The two of 160 minutes are one careful player and one who plays by night, who hunt for food until they are 600 blocks away: the fields near the home are empty, and the bot does not turn round. A person would.
+- **Before the Tor (section 11)** takes 4 to 8 minutes. The storybook calls it a long open stretch; for these players it is an errand, because they only do what the task asks.
+- **Against the storybook's "Expected state":** health 32 and iron as written; 1 to 2 pieces of food in the Hall instead of six, 2 to 6 of heartwood instead of 2 to 4.
+
+**The two runs without an ending** are the bot's faults: one had raised a pillar of dirt in the Delve's shaft in an earlier try and then found no way past it; one came to the limit of three hours after opening every hint.
+
+### Corrections
+
+One at a time, the same seeds. The first three columns: 20 runs of each single kind up to the open gate. The last three: the whole output.
+
+| `HALF2.stores` | Deaths round the home, night | Other deaths | Minutes in section 11, careful | All deaths, whole output | Round the home | Share |
+| -------------- | ---------------------------- | ------------ | ------------------------------ | ------------------------ | -------------- | ----- |
+| 6 (stays)      | 62                           | 4            | 9.1                            | 156                      | 105            | 67 %  |
+| 4              | 38                           | 4            | 3.8                            | –                        | –              | –     |
+| 3              | 29                           | 4            | 3.4                            | 87                       | 58             | 67 %  |
+
+Fewer pieces send people out less often, but the share stays, and the median was far inside the band before. For that the storybook's reason would be lost ("a full bag, for the day when you wake without food"). So the six stay. The rest of `HALF2` does not touch the home by night. A hint that says "come home by day" was not tried: these players do not read hints for what they do not have to know, so no table would show it.
+
+### Heartwood: the recommendation
+
+**Let the Gate Court give two pieces of salve moss instead of two of heartwood.** After the sword a player burns about one piece and keeps four to six; what the players lack in the Hall is food. It changes nothing here (the owner's decision of the plan).
+
+## Decisions and deviations
+
+- **The players strike on the run in the Hall.** B4b's rule for the Delve is "the next light is the answer". With it they lost 18 to 21 a half instead of 12. In the Delve it stays, so B4b's tables hold up to the fire room.
+- **A hurt player looks for a fire it knows.** The Bar Room's bowl is the nearest one to the rest room and lies behind the Dusk Door; the bot searched the whole land for a way and then went on without healing.
+- **Even runs pull the right lever, odd ones the left,** instead of a draw: exactly half of each kind.
+- **Two faults of the bot found on the way:** it could not get the last stretch dark when a torch hid what the lever does (`darken`), and a player who died while it looked round after being stuck ended the whole run.
+- **Who stands in the black at the shut door by night does not read the slate there.**
+- **The nightly's coverage job may take 120 minutes** (75 before): see "The nightly at the start".
+- **40 runs and 20 pairs are the default now;** `--until fire-room` still prints B4b's tables.
+- **The builders' "Decisions"** of B5a, B5b and B6a were read after the verdict was committed. B6b's report was read whole at the start, as the chain asks of the last report.
+
+## Constants and feel values
+
+None of the game. `HALL_HABITS` in `src/bot/endPlayer.ts` says who goes home for its stores before the Hall, who pulls the rest room's lever, who runs at the door again and how long each thinks. All of it is assumed.
+
+## Review
+
+REVIEW
+
+## The tests of this session
+
+TESTS
+
+## The nightly at the start
+
+The issue named `e3d0692`, all green. A run was dispatched on `main`'s head `42a12ad`: 52346136610. Suite, brakes and perf are green, no test failed, none is unstable. **Coverage was cut off** after 75 minutes with every test that had run green; the run before it took 55. A slow runner takes up to 1.7 times as long, and each package of this chain adds slow walks (this one two runs a kind and a pair). So the
+job's limit in `.github/workflows/nightly.yml` is 120 minutes now. In the quarantine `e2e/helpLanguage.spec.ts` (AC7.4) has 9 of 10; it is none of this chain's places.
+
+## Known issues
+
+1. **C1, the home by night** (above).
+2. The bot hunts too far when the fields are empty (3 of 220 runs), and can block the Delve's shaft with its own dirt (1 of 220).
+3. The limit of three hours ends a run of the player who reads no signs now and then (1 of 40).
+
+## For the Pi side
+
+Nothing to do.
+
+## Handover
+
+- **For B8:** after a mend run `scripts/storyRun.ts -- --from morning` again (13 minutes) and compare with the tables above; AC7.2's second half is missed today, by the home by night alone. Look at the last stretch with fresh players: it is where those die who did not understand the door.
+- **For B10:** nothing. No number and no text changed.
+- **Next free ids:** actions 37, blocks 42.
+
+## If the owner finds otherwise
+
+| Finding                              | Value                                                              | What must run again                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| The nights at home are too dangerous | `HOME_MURKLINGS`, `src/game/config.ts`: a first-half finding (pin) | the first half's tables (`scripts/storyRun.ts`), then these                                               |
+| The stores are an errand             | `HALF2.stores` (4 was tried: 40 % fewer deaths round the home)     | `half2/road.test.ts`, `values.test.ts`, `e2e/story3Road.spec.ts`, `scripts/storyRun.ts -- --from morning` |
+| The Hall is too easy, or too hard    | `HALF2.hall`, `HALF2.packs`                                        | `scripts/hallRun.ts -- --real hall`, `scripts/storyRun.ts -- --from morning`                              |
+| The players do not play like people  | `HALL_HABITS`, `TOR_HABITS`, `LAND_HABITS`                         | `scripts/storyRun.ts -- --from morning`, `src/bot/end.slow.test.ts`                                       |

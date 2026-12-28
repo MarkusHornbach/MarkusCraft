@@ -16,3 +16,11 @@ What the owner writes as "Finding: …" while playing, and what became of it. Th
 None yet (2026-12-28, B0).
 
 Kinds: **later** (the place is not built; name the package that builds it so), **built** (a finding package), **first half** (a finding package of its own), **choice** (one question to the owner), **none** (works as designed, or known; say why).
+
+## Findings of the chain
+
+What the test players show and no value of `HALF2` cures (`docs/story-3-half-2b-plan.md`, B4b and B7).
+
+| No. | Date       | What                                                                                                                                             | What became of it                                                                                                                                                                                                                                                                                                                                                                                         |
+| --- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | 2026-12-28 | Murklings round the home by night cause two of three deaths after the first morning: the stores send everybody home, and many arrive in the dark | Four and three pieces instead of six were tried (B7): fewer die there (105, then 58 deaths in 220 runs), but fewer die everywhere, and the share stays 67 %. The storybook's six stay. The cure would be the number of Murklings at home (`HOME_MURKLINGS`, `src/game/config.ts`), which belongs to the first half: a **first half** finding, if the owner feels it too. Nobody dies more than four times |
