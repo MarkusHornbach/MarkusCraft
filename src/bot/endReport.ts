@@ -166,7 +166,7 @@ function stopTable(all: readonly HalfRun[]): string {
   return table(
     [
       ...['Player', 'Morning to the first stop (stores laid by)', 'to the second (gate open)'],
-      ...['to the end', 'Longest without anything new, median / most', 'in the longest'],
+      ...['to the end', 'Longest without anything new, median / 90 % / most', 'in the longest'],
     ],
     kindsOf(all).map((kind) => {
       const own = all.filter((r) => r.player === kind && hasEnded(r));
@@ -180,7 +180,7 @@ function stopTable(all: readonly HalfRun[]): string {
       const most = gaps[long.indexOf(Math.max(...long))];
       return [
         ...[kind, between(morning, stores), between(stores, gate), between(gate, (r) => r.totalMs)],
-        `${whole(mid(long))} / ${whole(Math.max(...long))}`,
+        `${whole(mid(long))} / ${whole(at(long, 0.9))} / ${whole(Math.max(...long))}`,
         most ? `${most.goal}, ${most.mode}` : '–',
       ];
     }),
