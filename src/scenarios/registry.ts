@@ -1335,7 +1335,7 @@ export const SCENARIOS: readonly Scenario[] = [
   {
     id: 'story-3-levers-end',
     name: 'The last choice',
-    line: 'Pull the right lever, then go through the last door, and up',
+    line: 'Pull one of the two levers and see what it did, then go up',
     // Story 3, second half, B6a: before the levers, everything of the book done but the choice.
     story: 'story-3-full',
     anchor: { marker: 'bar-room.words' },
@@ -1358,6 +1358,20 @@ export const SCENARIOS: readonly Scenario[] = [
     book: { openChapter: 1011 },
     flags: [...IN_THE_BAR_ROOM, 'end.open', 'end.chosen'],
     time: 0.2,
+    inventory: FOR_THE_HALL,
+  },
+  {
+    id: 'story-3-sealed',
+    name: 'The sealed valley',
+    line: 'Walk home from lamp to lamp, then ask the bowl for the way',
+    // … B6b: after the left lever, at nightfall beside the last post of the Tor road, which burns.
+    story: 'story-3-full',
+    anchor: { marker: 'court-stone.firm' },
+    stand: { x: 2, y: 0, z: 0 },
+    look: { x: -2, y: 2, z: -2 },
+    book: { openChapter: 1011 },
+    flags: [...IN_THE_BAR_ROOM, 'end.sealed', 'end.chosen'],
+    time: 0.55,
     inventory: FOR_THE_HALL,
   },
   {

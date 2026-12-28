@@ -6,7 +6,7 @@ import type { Condition } from '../../conditions';
 import type { StoryDark } from '../../dark';
 import type { StoryFireRoad } from '../../fireRoad';
 import { type WorkCell, workCellAt } from '../plan';
-import { chamberFill } from './barRoom';
+import { WINDOW_LAMPS, chamberFill } from './barRoom';
 import { DOOR_DARK, stretchLamps } from './hall';
 import type { Half2Values } from './values';
 import { END_SEALED, ONLY_WARMS } from './voicesEnd';
@@ -43,6 +43,12 @@ export const sealedAppearing = (values: Half2Values): readonly StoryAppearing[] 
     id: `sealed-chamber-${i + 1}`,
     at: box,
     block: Block.STONE,
+    when: SEALED,
+  })),
+  ...WINDOW_LAMPS.map((box, i) => ({
+    id: `window-lamp-${i + 1}`,
+    at: box,
+    block: Block.KEEPERS_LAMP,
     when: SEALED,
   })),
   ...Object.entries({ ...DEAD_LAMPS, ...stretchLamps(values) }).map(([name, at]) => ({

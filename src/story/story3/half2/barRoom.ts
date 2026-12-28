@@ -147,6 +147,16 @@ function barRoom(): StoryPlacement {
 export const barPlacements = (): readonly StoryPlacement[] => [barWay(), barRoom()];
 
 /**
+ * The keepers' lamp over the window and the two nearest to it go out with the chamber (B6b): stone right
+ * behind lit glass is brown, and the window is to be black. The outer two leave light on both levers.
+ */
+export const WINDOW_LAMPS: readonly { readonly from: WorkCell; readonly to: WorkCell }[] = [
+  [-3, -3],
+  [0, 0],
+  [3, 3],
+].map(([a, b]) => ({ from: [GLASS_X, BAR + 3, GLASS_Z + a], to: [GLASS_X, BAR + 3, GLASS_Z + b] }));
+
+/**
  * What fills the chamber behind the bars when its roof comes down (B6b): on its own side of them. Five
  * boxes, because no block may appear in place of a chest: Merrin's pack stays where it is, in the stone.
  */

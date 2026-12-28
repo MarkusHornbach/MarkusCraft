@@ -13,6 +13,7 @@ import { mapContext } from '../../../testing/mapContext';
 import { roadRig, roadWorld } from '../../../testing/roadSite';
 import { type AfterLever, afterLever, cellsOf, pageOf } from '../../../testing/valleySite';
 import { Block, isSolid } from '../../../world/blocks';
+import { blockOf } from '../../../world/light/lightRules';
 import { layoutOf } from '../../baseLayout';
 import { darkAreasOf } from '../../dark';
 import { ROAD_ENDED_FLAG, roadFlag } from '../../flags';
@@ -83,10 +84,11 @@ describe('what the storybook says of the sealed valley (AC6b.2)', () => {
     [
       '14: The window goes black.',
       () => {
-        // Right behind every pane stands stone, so no cell of the chamber is seen.
+        // Right behind every pane stands stone, so no cell of the chamber is seen; and little light falls on it.
         for (const [x, y, z] of cellsOf(after.s.marker('bar-room.window'))) {
           expect(after.s.world.getBlock(x, y, z)).toBe(Block.GLASS);
           expect(after.s.world.getBlock(x + 1, y, z)).toBe(Block.STONE);
+          expect(blockOf(after.s.world.getLight(x, y, z) ?? 15)).toBeLessThanOrEqual(6);
         }
       },
     ],

@@ -93,9 +93,7 @@ for (const lang of ['en', 'de'] as const)
     expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
   });
 
-test('B5b AC5b.7: the Bar Room: its stone and both signs, and the left lever that stays', async ({
-  page,
-}) => {
+test('B5b AC5b.7: the Bar Room: its stone and both signs', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, 'story-3-bar');
   expect(await flags(page)).toContain(BAR_SEEN);
@@ -113,9 +111,4 @@ test('B5b AC5b.7: the Bar Room: its stone and both signs, and the left lever tha
     await page.locator('.sign-close').click();
     await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
   }
-  // The left one waits for B6b; the right one: `story3Open.spec.ts`.
-  const cell = marker('bar-room.left-lever');
-  await stand(page, [cell[0] - 2, 46, cell[2]]);
-  await use(page, cell);
-  expect(await getBlock(page, ...cell)).toBe(Block.LEVER_DOWN);
 });

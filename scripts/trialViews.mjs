@@ -316,6 +316,25 @@ const FAR = {
     ['night-stones', [236, 51, 59], [250, 52, 59]],
     ['night-tor', [254, 0, -26], [262, 52, -31]],
   ],
+  // B6b: the filled chamber, the two old lamps, then the road home from post to post.
+  'story-3-sealed': [
+    ['sealed-window', [316, 46, -59], [320, 47.6, -59]],
+    ['sealed-window-near', [318, 46, -59], [321, 47.5, -58.5]],
+    ['sealed-bars', [322, 46, -52], [325, 47.4, -55]],
+    ['sealed-stretch', [294, 39, -50], [288, 39, -52]],
+    ['sealed-stretch-door', [289, 39, -51], [289, 40, -58]],
+    ['sealed-post-c', [262, 0, -14], [254, 52, -18]],
+    ['sealed-c-to-b', [252, 0, -14], [222, 56, 16]],
+    ['sealed-post-b', [229, 0, 12], [222, 56, 16]],
+    ['sealed-b-to-a', [221, 0, 18], [213, 57, 27]],
+    ['sealed-post-a', [218, 0, 22], [213, 57, 27]],
+    ['sealed-gate', [110, 0, 62], [124, 54, 59]],
+    ['sealed-gate-lamps', [120, 52, 59], [125, 51, 59]],
+    ['sealed-panel', [136, 52, 59], [142, 57, 59]],
+    ['sealed-bunkhouse', [174, 54, 77], [178, 55, 77]],
+    ['sealed-lowfire', [-2, 0, 22], [-9, 53, 8]],
+    ['sealed-lowfire-post', [-9, 51, 15], [-13, 53, 12]],
+  ],
 };
 /** Places outside the Works, in world columns. */
 const COLUMNS = { rock: [118, 54, 86], meadow: [124, 53, 28] };
