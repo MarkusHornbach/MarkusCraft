@@ -19,6 +19,7 @@ import { torTopPlacement } from './crown';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
 import { fireRoomPlacement } from './fireRoom';
 import { galleryAreas, galleryDark, galleryPlacement, GALLERY_AREA } from './gallery';
+import { HALL_CALM, HALL_NARROW, HALL_TRIGGERS, hallAreas, hallDark, hallPlacements } from './hall';
 import { OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { fireRoad, roadTriggers } from './road';
@@ -52,6 +53,7 @@ export const REPLACED: readonly Replaced[] = [
       .map((u) => `recipes unlocks ${u.recipe}`),
   ].map((what) => ({ what, by: 'B1' })),
   { what: 'areas kept-gallery', by: 'B2' },
+  { what: 'areas kept-under-tor', by: 'B5a' },
 ];
 
 /**
@@ -101,6 +103,7 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       oreHallPlacement(values),
       courtStonePlacement(),
       fireRoomPlacement(),
+      ...hallPlacements(values),
       torTopPlacement(),
     ]),
     areas: swapById(first.areas, [
@@ -109,15 +112,25 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...galleryAreas(values),
       ...ORE_HALL_AREAS,
       ...COURT_AREAS,
+      ...hallAreas(values),
     ]),
-    dark: swapById(first.dark ?? [], [galleryDark(values), oreHallDark(values)]),
-    mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA],
+    dark: swapById(first.dark ?? [], [
+      galleryDark(values),
+      oreHallDark(values),
+      ...hallDark(values),
+    ]),
+    enemiesKeepOut: [...(first.enemiesKeepOut ?? []), HALL_CALM],
+    mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA, ...HALL_NARROW],
     camps: swapById(first.camps ?? [], [courtCamp(values)]),
     locks: swapById(first.locks ?? [], COURT_LOCKS),
     appearing: swapById(first.appearing ?? [], COURT_APPEARING),
     signs: swapById(first.signs ?? [], [...DELVE_SIGNS, ...torSigns(values.court.count)]),
     newest: newestOf(first, values),
-    triggers: swapById(first.triggers, [...roadTriggers(values), ...COURT_TRIGGERS]),
+    triggers: swapById(first.triggers, [
+      ...roadTriggers(values),
+      ...COURT_TRIGGERS,
+      ...HALL_TRIGGERS,
+    ]),
     fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),
     mapLayers: { ...first.mapLayers, iron: { flag: KEY_FOUND }, chest: { flag: KEY_FOUND } },

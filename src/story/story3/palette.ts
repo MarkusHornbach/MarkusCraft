@@ -43,3 +43,6 @@ export const FULL_PALETTE = {
   e: Block.EMBERGLASS,
   k: Block.LEVER_DOWN,
 } as const;
+
+/** The Quiet Hall (B5a) adds a cup's torch, for a half that is lit from the start. */
+export const HALL_PALETTE = { ...FULL_PALETTE, T: Block.TORCH } as const;

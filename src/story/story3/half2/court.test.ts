@@ -10,7 +10,6 @@ import { travelStand } from '../../../health/respawn';
 import { countItems } from '../../../items/inventory';
 import { Item } from '../../../items/items';
 import { levelOf } from '../../../progress/progress';
-import { WITH_HALL, digHall } from '../../../testing/hallCopy';
 import { type Cell, landMarker, landWorld, shoreRig } from '../../../testing/landSite';
 import { mapContext } from '../../../testing/mapContext';
 import { SWORD_PROGRESS, swordRecord } from '../../../testing/roadRun';
@@ -19,7 +18,7 @@ import { layoutOf } from '../../baseLayout';
 import { storyCampId, storyCampsHolding } from '../../camps';
 import { darkAreasOf } from '../../dark';
 import { campBeatenFlag } from '../../flags';
-import { type Story, storyTables } from '../../story';
+import { storyTables } from '../../story';
 import { TASK_2 } from './book';
 import { GATE_COURT } from './court';
 import { STORY_3_FULL } from './full';
@@ -46,10 +45,9 @@ function cellsIn({ from, to }: { from: Cell; to: Cell }): Cell[] {
 }
 
 /** The land from before the last lamp post to the Tor's top, lit. */
-function torWorld(hall = false) {
+function torWorld() {
   const world = landWorld(undefined, STORY_3_FULL);
   for (let cz = -5; cz <= 1; cz++) for (let cx = 14; cx <= 22; cx++) world.generate(cx, cz);
-  if (hall) digHall(world);
   for (let cz = -4; cz <= 0; cz++) for (let cx = 15; cx <= 21; cx++) world.light(cx, cz);
   return world;
 }
@@ -109,13 +107,13 @@ describe('nobody gets past the gate without fight and key (AC4.2)', () => {
     expect(rig.has(GATE_OPEN)).toBe(false);
   });
 
-  it('what lies behind it is closed rock on every side, and nothing there or in the court can be dug or set', () => {
+  it('what lies behind it opens into nothing but the Hall, and nothing there or in the court can be dug or set', () => {
     const rig = atGate();
     const { world, session } = rig;
     const box = { from: [285, 38, -43] as const, to: [291, 53, -30] as const };
     const inside = cellsIn(box).filter((c) => !isSolid(world.getBlock(...c)));
     expect(inside.length).toBeGreaterThan(300);
-    const known = new Set(inside.map(String));
+    const known = new Set([...inside, ...cellsIn(at('fire-room.mouth'))].map(String));
     const gate = new Set(cellsIn(LEAF).map(String));
     let gates = 0;
     for (const [x, y, z] of inside)
@@ -162,20 +160,13 @@ describe('nobody gets past the gate without fight and key (AC4.2)', () => {
 });
 
 describe('all three stand in the court (AC4.3)', () => {
-  const worlds = new Map([
-    [STORY_3_FULL, torWorld()],
-    [WITH_HALL, torWorld(true)],
-  ]);
+  const story = STORY_3_FULL;
+  const world = torWorld();
   const index = STORY_3_FULL.camps?.findIndex((c) => c.id === GATE_COURT) ?? -1;
   const { from: camp } = at('court.camp');
 
   /** The player's way, a point every half second, then five seconds in the court. */
-  function standing(
-    story: Story,
-    way: readonly Cell[],
-    time: number,
-  ): { court: number; below: number } {
-    const world = worlds.get(story) ?? expect.fail('no world');
+  function standing(way: readonly Cell[], time: number): { court: number; below: number } {
     const view = creatureWorldOf(world);
     const natural = campPlanner(story.seed, world.gen);
     // With the natural camps of the land.
@@ -208,12 +199,11 @@ describe('all three stand in the court (AC4.3)', () => {
     ['from the Tor’s top', [...steps([318, 90, -39], [318, 90, -39]), [290, 60, -20]]],
     ['at once', []],
   ];
-  it.each(WAYS)('%s, by day and by night, today and with the Hall under it', (name, way) => {
+  it.each(WAYS)('%s, by day and by night, with the Hall under it', (name, way) => {
     expect(index).toBe((STORY_3_FULL.camps?.length ?? 0) - 1);
     for (const time of [0.25, 0.75]) {
-      expect(standing(STORY_3_FULL, way, time).court).toBe(HALF2.court.count);
       // Whoever is before the shut gate is not in the Hall: its four rows are away, their place is open.
-      const { court, below } = standing(WITH_HALL, way, time);
+      const { court, below } = standing(way, time);
       expect(court).toBe(HALF2.court.count);
       if (name.includes('top')) expect(below).toBeGreaterThan(0);
     }

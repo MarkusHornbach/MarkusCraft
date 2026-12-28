@@ -1,4 +1,4 @@
-// Behind the Tor Gate (B4): a stair in the Tor down to a small lit room with a bowl; its last wall shuts off the Quiet Hall until B5a.
+// Behind the Tor Gate (B4): a stair in the Tor down to a small lit room with a bowl, the Quiet Hall's mouth and the side stair's lower door.
 import type { StoryPlacement } from '../../layout';
 import { LAND_PALETTE } from '../palette';
 import { WorksPlan, type WorkCell } from '../plan';
@@ -12,12 +12,24 @@ export const ROOM_FEET = 39;
 const ROOF = ROOM_FEET + 4;
 /** The room seen from above: west to east, north to south; the mouth of the Hall is in its east wall. */
 const ROOM = { x0: X + 1, x1: X + 6, z0: -37, z1: -31 } as const;
-const MOUTH_Z = [-35, -33] as const;
+export const MOUTH_Z = [-35, -33] as const;
+/** The Hall's rooms begin behind this column of wall (B5a). */
+export const ROOM_WALL = ROOM.x1 + 1;
+/** The side stair's door in the south wall, and the first cells behind it. */
+export const STAIR_X = [X + 2, X + 3] as const;
+export const STAIR_DOOR_Z = ROOM.z1 + 1;
+export const ROOM_BOX_END = STAIR_DOOR_Z + 1;
 /** Free air over each step. */
 const HEAD = 4;
 
 export function fireRoomPlacement(): StoryPlacement {
-  const k = new WorksPlan('fire-room', [X, ROOM_FEET - 2, -43], [X + 8, TOP + 5, -29], ',', [0, 0]);
+  const k = new WorksPlan(
+    'fire-room',
+    [X, ROOM_FEET - 2, -43],
+    [ROOM_WALL, TOP + 5, ROOM_BOX_END],
+    ',',
+    [0, 0],
+  );
   const { x0, x1, z0, z1 } = ROOM;
   // The shells first: the rooms are cut into them.
   k.box([X, TOP - 1, -33], [X + 3, TOP + 5, -29], 's');
@@ -39,10 +51,16 @@ export function fireRoomPlacement(): StoryPlacement {
   const fire: WorkCell = [x0 + 2, ROOM_FEET, -34];
   k.box([fire[0] - 1, ROOM_FEET - 1, -35], [fire[0] + 1, ROOM_FEET - 1, -33], 'S');
   k.set([fire[0], ROOM_FEET - 1, -34], 'd').set(fire, 'F');
-  // The Hall's mouth: a frame of wardstone bricks, shut with wardstone.
-  const wall = x1 + 1;
+  // The Hall's mouth: a frame of wardstone bricks.
+  const wall = ROOM_WALL;
   k.box([wall, ROOM_FEET, MOUTH_Z[0] - 1], [wall, ROOF - 1, MOUTH_Z[1] + 1], 'W');
-  k.box([wall, ROOM_FEET, MOUTH_Z[0]], [wall, ROOF - 2, MOUTH_Z[1]], 'w');
+  air([wall, ROOM_FEET, MOUTH_Z[0]], [wall, ROOF - 2, MOUTH_Z[1]]);
+  // The side stair's door: wardstone until the lever in the rest room is pulled.
+  const [west, east] = STAIR_X;
+  k.box([west - 1, ROOM_FEET - 1, STAIR_DOOR_Z], [east + 1, ROOF - 1, ROOM_BOX_END], 's');
+  k.box([west - 1, ROOM_FEET, STAIR_DOOR_Z], [east + 1, ROOF - 1, STAIR_DOOR_Z], 'W');
+  k.box([west, ROOM_FEET, STAIR_DOOR_Z], [east, ROOF - 2, STAIR_DOOR_Z], 'w');
+  air([west, ROOM_FEET, ROOM_BOX_END], [east, ROOF - 2, ROOM_BOX_END]);
   const slate: WorkCell = [wall, ROOM_FEET + 1, z1];
   const words: WorkCell = [wall, ROOM_FEET + 1, z0];
   k.set(slate, 'L').set(words, 'I');
@@ -63,6 +81,8 @@ export function fireRoomPlacement(): StoryPlacement {
     .mark('slate', slate)
     .mark('words', words)
     .mark('top', [X, TOP, -31])
+    .mark('inside', [X, ROOM_FEET, -43], [ROOM_WALL, TOP + 4, z1])
+    .mark('stair-door', [west, ROOM_FEET, STAIR_DOOR_Z], [east, ROOF - 2, STAIR_DOOR_Z])
     .mark('mouth', [wall, ROOM_FEET, MOUTH_Z[0]], [wall, ROOF - 2, MOUTH_Z[1]])
     .mark('room', [x0, ROOM_FEET, z0], [x1, ROOF - 1, z1]);
   // The slope above stays as it is.

@@ -10,10 +10,15 @@ const TURNED: Half2Values = {
   sleepPart: 1 / 3,
   delve: { gapWide: 4, gapDeep: 3 },
   gallery: { row: { runs: 2, steps: 7 } },
-  packs: { gallery: 4, oreHall: 3 },
+  packs: { gallery: 4, oreHall: 3, hallRow: 4, hallDoor: 3 },
   court: { count: 4, tier: 1, wallHeight: 3 },
   stores: 4,
   road: { opens: { flag: 'road.delve' }, stops: ['shore', 'delve'] },
+  hall: {
+    half1: { middle: { runs: 2, steps: 8 }, aisle: { runs: 3, steps: 5 }, lit: true },
+    half2: { middle: { runs: 2, steps: 8 }, aisle: { runs: 3, steps: 5 } },
+    oneFlame: false,
+  },
 };
 
 interface NumberWord {
@@ -84,11 +89,16 @@ const NUMBER_WORDS: readonly NumberWord[] = [
   })),
 ];
 
-/** The single values of a table, by their path: "sleepPart", "hall.half1.middle.runs". */
+/** A row of the Hall is one setting: its length must fit the row beside it. */
+const isHallRow = (path: string, value: object): boolean =>
+  path.startsWith('hall.') && 'runs' in value;
+
+/** The single values of a table, by their path: "sleepPart", "hall.half1.middle". */
 function settings(table: object, path = ''): Map<string, unknown> {
   const out = new Map<string, unknown>();
   for (const [key, value] of Object.entries(table) as [string, unknown][]) {
-    if (typeof value === 'object' && value !== null && !Array.isArray(value))
+    const table = typeof value === 'object' && value !== null && !Array.isArray(value);
+    if (table && !isHallRow(path, value))
       for (const [inner, v] of settings(value, `${path}${key}.`)) out.set(inner, v);
     else out.set(`${path}${key}`, value);
   }

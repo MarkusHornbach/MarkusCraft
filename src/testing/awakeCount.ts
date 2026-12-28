@@ -107,12 +107,20 @@ export function crowds(
   radius = CAMP_WAKE_RADIUS,
 ): Crowd[] {
   const flags = new Set<string>();
+  // Many stages have the same packs: each company is looked for once.
+  const known = new Map<string, ReturnType<typeof crowdsOf>>();
+  const look = (packs: readonly Pack[]): ReturnType<typeof crowdsOf> => {
+    const key = JSON.stringify(packs);
+    const found = known.get(key) ?? crowdsOf(packs, above, radius);
+    known.set(key, found);
+    return found;
+  };
   return stages.flatMap(({ name, sets, clears = [] }) => {
     for (const f of clears) flags.delete(f);
     for (const f of sets) flags.add(f);
     return [false, true].flatMap((night) => {
       const now = night ? new Set([...flags, ...atNight]) : flags;
-      return crowdsOf(packsOf(story, now, night ? NIGHT : DAY), above, radius).map((crowd) => ({
+      return look(packsOf(story, now, night ? NIGHT : DAY)).map((crowd) => ({
         ...{ stage: name, night },
         ...crowd,
       }));
