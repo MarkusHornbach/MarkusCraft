@@ -45,18 +45,24 @@ export function storesWords(stores: number): Required<Pick<Task, 'label' | 'abou
   // Only as many as one can carry are a full bag.
   const bag: HelpText =
     stores === STORY3_FOOD_MAX
-      ? { en: 'That is a full bag, for the day', de: 'Das ist eine volle Tasche für den Tag' }
-      : { en: 'They are for the day', de: 'Sie sind für den Tag' };
+      ? {
+          en: 'That is a full bag, for the day when you wake without food.',
+          de: 'Wachst du eines Tages ohne Essen auf, ist deine Tasche damit gleich wieder voll.',
+        }
+      : {
+          en: 'They are for the day when you wake without food.',
+          de: 'Die sind für den Tag, an dem du ohne Essen aufwachst.',
+        };
   return {
     label: { en: 'Fill your stores', de: 'Vorräte anlegen' },
     about: {
-      en: `Put ${n.en} pieces of food into one chest at home. ${bag.en} when you wake without food. The way to Karn Tor is long.`,
-      de: `Leg zu Hause ${n.de} Stück Essen in eine einzige Truhe. ${bag.de}, an dem du ohne Essen aufwachst. Der Weg nach Karn Tor ist lang.`,
+      en: `Put ${n.en} pieces of food into one chest at home. ${bag.en} The way to Karn Tor is long.`,
+      de: `Leg zu Hause ${n.de} Stück Essen in eine einzige Truhe. ${bag.de} Der Weg zum Berg Karn Tor ist lang.`,
     },
     hints: [
       {
         en: 'Tufthops live near the shore, Bramblebucks at the edge of the wood.',
-        de: 'Flaumhopser findest du in der Nähe vom Ufer, Dornböcke am Waldrand.',
+        de: 'Flaumhopser findest du nahe am Ufer, Dornböcke am Waldrand.',
       },
       {
         en: 'Raw meat counts too, but cooked meat heals three times as much.',
@@ -76,14 +82,14 @@ export const roadEvents = (opens: Condition): readonly SignVariant[] => [
     if: { all: [{ flag: HOME_STAGE_4 }, opens] },
     lines: lines({
       en: 'Your box is heavy. You pack for the long way. I can make it shorter. All bowls are one fire. Ask it, and it carries you from bowl to bowl. As I once carried you out of the water.',
-      de: 'Deine Kiste ist schwer geworden. Du packst für den langen Weg. Ich kann ihn kürzer machen. Alle Schalen sind ein Feuer. Bitte es darum, und es trägt dich von einer Schale zur anderen. So wie ich dich einmal aus dem Wasser getragen habe.',
+      de: 'Deine Kiste ist schwer geworden. Du packst für den langen Weg, und ich kann ihn kürzer machen. Alle Schalen sind ein einziges Feuer. Bitte es darum, dann trägt es dich von einer Schale zur anderen, so wie ich dich einmal aus dem Wasser getragen habe.',
     }),
   },
   {
     if: { flag: IRON_SEEN },
     lines: lines({
       en: 'You carry iron. Merrin carried iron too. I never asked you to. I am not angry. Bring it. The Hall is not kind.',
-      de: 'Du trägst Eisen. Merrin hat auch Eisen getragen. Gebeten habe ich dich nie darum. Böse bin ich dir nicht. Bring es mit. Die Halle meint es mit niemandem gut.',
+      de: 'Du trägst Eisen. Merrin hat auch Eisen getragen. Gebeten habe ich dich nie darum, aber böse bin ich dir nicht. Bring es mit. Die Halle meint es mit niemandem gut.',
     }),
   },
 ];
@@ -101,7 +107,7 @@ export const UNDER_WORDS: { readonly title: HelpText; readonly intro: HelpText }
   title: { en: 'Under Karn Tor', de: 'Unter Karn Tor' },
   intro: {
     en: 'You carry the key. Below the gate is a hall where no lamp has burned for years. The gate has waited for years. It can wait until you have slept.',
-    de: 'Du hast den Schlüssel. Unter dem Bergtor liegt eine Halle, in der seit Jahren keine Lampe mehr gebrannt hat. Das Tor wartet auch schon seit Jahren. Es kann warten, bis du geschlafen hast.',
+    de: 'Du hast den Schlüssel. Unter dem Bergtor liegt eine Halle, in der seit Jahren keine Lampe mehr gebrannt hat. Das Tor wartet auch schon so lange. Da kann es ruhig noch warten, bis du geschlafen hast.',
   },
 };
 
@@ -110,6 +116,6 @@ export const GATE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
   label: { en: 'Open the Tor Gate', de: 'Das Bergtor öffnen' },
   about: {
     en: 'The key fits the gate at the foot of Karn Tor.',
-    de: 'Der Schlüssel passt in das Tor am Fuß vom Berg Karn Tor.',
+    de: 'Unten am Berg Karn Tor ist das Bergtor. Dein Schlüssel passt.',
   },
 };

@@ -88,6 +88,8 @@ const SAME = new Set([
     'English',
     'Deutsch',
   ],
+  // The shore, in every language.
+  'Lowfire',
   ...LOOKS.map((look) => look.name),
   ...['W A S D', 'F', 'C', 'E', 'M', 'Z', 'F3', 'Esc'],
   // The lettering on a controller, and the test lab's own buttons (a developer tool).

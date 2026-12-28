@@ -1,4 +1,5 @@
 // Story 3, second half, B3 (AC3.1, AC3.5): the stores in one chest at home open the fire road; when, where, with another number; the newest words; the night after.
+import { SCENARIOS } from '../../../scenarios/registry';
 import { describe, expect, it } from 'vitest';
 import { STORY3_FOOD_MAX } from '../../../game/config';
 import { Item } from '../../../items/items';
@@ -203,4 +204,15 @@ describe('level 6 and the night after (AC3.4, AC3.5)', () => {
     expect(rig.session.record.health).toBe(30);
     expect(world.verifyLight()).toBe(0);
   });
+});
+
+it('the lab’s torches of `story-3-stores` are the whole ring of Lowfire', () => {
+  const scenario = SCENARIOS.find((s) => s.id === 'story-3-stores');
+  const { world } = lowfireSite(STORY_3_FULL);
+  const [fx, fy, fz] = landMarker('shore.floor', STORY_3_FULL).from;
+  const torches = (scenario?.blocks ?? []).flatMap((b) =>
+    'at' in b && b.block === Block.TORCH ? [String([fx + b.at.x, fy + b.at.y, fz + b.at.z])] : [],
+  );
+  const ring = LOWFIRE_GROUND.ring.map((d) => String(torchCell(LOWFIRE_GROUND, world, d)));
+  expect(torches.sort()).toEqual(ring.sort());
 });

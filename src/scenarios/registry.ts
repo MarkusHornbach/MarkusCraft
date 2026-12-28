@@ -95,6 +95,7 @@ const RING_WITH_A_GAP = [
   [3, 0, 1],
   [9, 1, 3],
 ] as const;
+const LAST_OF_THE_RING = [3, -2, 17] as const;
 
 /** Story 3 H10: … and of one whose house is finished: the inner door is open. */
 const BEHIND_THE_INNER_DOOR = [...BEHIND_THE_CLEFT, 'lamp.found', 'home.stage-2'];
@@ -1194,6 +1195,35 @@ export const SCENARIOS: readonly Scenario[] = [
     flags: AFTER_THE_FIRST_HALF,
     time: 0.1,
     inventory: FOR_THE_IRON,
+  },
+  {
+    id: 'story-3-stores',
+    name: 'Before the Tor',
+    line: 'Lay the food into the chest, then ask the bowl for the way',
+    // Story 3, second half, B3: at home with the sword; the wheel tower's bowl was used, the ring is whole.
+    story: 'story-3-full',
+    anchor: { marker: 'shore.floor' },
+    stand: { x: 1, y: 0, z: 2 },
+    look: { x: 1, y: 0, z: 0 },
+    book: { openChapter: 1009 },
+    flags: [...AFTER_THE_FIRST_HALF, 'iron.seen', 'fire.near-used', 'road.delve'],
+    time: 0.1,
+    blocks: [
+      ...KEEPERS_HOUSE,
+      { at: { x: 2, y: 3, z: 4 }, block: Block.PLANKS },
+      ...[...RING_WITH_A_GAP, LAST_OF_THE_RING].map(([x, y, z]) => ({
+        at: { x, y, z },
+        block: Block.TORCH,
+      })),
+    ],
+    inventory: [
+      { item: Item.IRON_SWORD, count: 1 },
+      { item: Block.TORCH, count: 8 },
+      { item: Item.STONE_PICKAXE, count: 1 },
+      { item: Item.COOKED_MEAT, count: 4 },
+      { item: Item.RAW_MEAT, count: 2 },
+      { item: Item.TOR_KEY, count: 1 },
+    ],
   },
   {
     id: 'slate-pages',
