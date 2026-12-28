@@ -1,12 +1,13 @@
 // Story 3, second half, B5a: who is awake in the Quiet Hall: both rows of the half one enters, whichever way one came (AC5a.2).
 import { describe, expect, it } from 'vitest';
-import type { PlayerPoint } from '../../../creatures/brain';
+import { NO_TARGET, type PlayerPoint } from '../../../creatures/brain';
 import { CampPlanner, DARK_CAMP_BASE, campPlanner } from '../../../creatures/camps';
 import { CREATURE_TICK_MS, CreatureSim } from '../../../creatures/CreatureSim';
-import { HOSTILE_CAP } from '../../../game/config';
+import { HOSTILE_CAP, SLEEP_DARK_STEPS } from '../../../game/config';
 import { COURT_FLAGS } from '../../../testing/courtRun';
 import { builtHall } from '../../../testing/hallSite';
 import { type Cell, shoreRig } from '../../../testing/landSite';
+import { inBox } from '../../areas';
 import { campBeatenFlag } from '../../flags';
 import { darkAreasOf } from '../../dark';
 import { GATE_COURT } from './court';
@@ -54,7 +55,7 @@ function behindGate() {
     }
     return awake();
   };
-  return { rig, go, most: () => most };
+  return { rig, sim, go, most: () => most };
 }
 
 describe('both rows of the half one enters are full (AC5a.2)', () => {
@@ -68,6 +69,20 @@ describe('both rows of the half one enters are full (AC5a.2)', () => {
     expect([rig.has(HALL_IN[1]), rig.has(HALL_IN[2])]).toEqual([true, false]);
     expect(go(middleOf('fire-room.room'), 5)).toEqual(FIRST);
     expect(most()).toBeLessThanOrEqual(HOSTILE_CAP);
+  });
+
+  it('nobody comes to the bowl, and by night one may sleep there', () => {
+    const { sim, go } = behindGate();
+    const [x, y, z] = from('fire-room.fire');
+    expect(go([x, y, z + 2], 20)).toEqual(FIRST);
+    for (const c of sim.creatures.slice(0, sim.count)) {
+      expect(c.targetId).toBe(NO_TARGET);
+      expect(inBox(s.marker('fire-room.inside'), Math.floor(c.x), c.y, Math.floor(c.z))).toBe(
+        false,
+      );
+    }
+    sim.setTime(0.75);
+    expect(sim.darkPlaceNear(x, y, z, SLEEP_DARK_STEPS)).toBe(false);
   });
 
   it.each([

@@ -11,6 +11,8 @@ import { mapContext } from '../../../testing/mapContext';
 import { saved } from '../../../testing/oldWorlds';
 import { decoded, openOld } from '../../../testing/openOld';
 import { encodeMeta } from '../../../save/saveFormat';
+import { NO_TARGET } from '../../../creatures/brain';
+import { SpeciesId } from '../../../creatures/species';
 import { campPlanner } from '../../../creatures/camps';
 import { CREATURE_TICK_MS, CreatureSim } from '../../../creatures/CreatureSim';
 import { creatureWorldOf } from '../../../creatures/creaturePhysics';
@@ -79,7 +81,12 @@ describe('from the stores to the fire room and home (AC4.6)', () => {
       for (let ms = 0; ms < 60_000; ms += CREATURE_TICK_MS) {
         sim.tick([{ ...pose, id: 0, target: true }], view);
         for (const c of sim.creatures.slice(0, sim.count))
-          if (c.species.hostile) expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThan(QUIET);
+          if (c.species.hostile) {
+            // The Hall's own pack waits in its dark (B5a): it comes no nearer, and is after nobody here.
+            expect(c.targetId).toBe(NO_TARGET);
+            if (c.species.id !== SpeciesId.MURKLING)
+              expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThan(QUIET);
+          }
       }
 
       const again = shoreRig({

@@ -47,10 +47,11 @@ export function fireRoomPlacement(): StoryPlacement {
   for (let i = 1; i <= LANDING - ROOM_FEET - 1; i++)
     air([X + 4, LANDING - i, -40 + i], [X + 5, LANDING - i + HEAD - 1, -40 + i]);
   air([x0, ROOM_FEET, z0], [x1, ROOF - 1, z1]);
-  // The bowl in the floor, as at the shore: it always burns.
-  const fire: WorkCell = [x0 + 2, ROOM_FEET, -34];
-  k.box([fire[0] - 1, ROOM_FEET - 1, -35], [fire[0] + 1, ROOM_FEET - 1, -33], 'S');
-  k.set([fire[0], ROOM_FEET - 1, -34], 'd').set(fire, 'F');
+  // The bowl in the floor, as at the shore: it always burns. More than `SLEEP_DARK_STEPS` lie between
+  // it and the first dark behind the mouth, or nobody could sleep here.
+  const fire: WorkCell = [x0 + 1, ROOM_FEET, z0 + 1];
+  k.box([x0, ROOM_FEET - 1, fire[2] - 1], [x0 + 2, ROOM_FEET - 1, fire[2] + 1], 'S');
+  k.set([fire[0], ROOM_FEET - 1, fire[2]], 'd').set(fire, 'F');
   // The Hall's mouth: a frame of wardstone bricks.
   const wall = ROOM_WALL;
   k.box([wall, ROOM_FEET, MOUTH_Z[0] - 1], [wall, ROOF - 1, MOUTH_Z[1] + 1], 'W');
@@ -64,7 +65,7 @@ export function fireRoomPlacement(): StoryPlacement {
   const slate: WorkCell = [wall, ROOM_FEET + 1, z1];
   const words: WorkCell = [wall, ROOM_FEET + 1, z0];
   k.set(slate, 'L').set(words, 'I');
-  // Keepers' lamps in the walls, close enough that no step lies in the dark.
+  // Keepers' lamps in the walls and the floor, close enough that no step lies in the dark.
   for (const lamp of [
     [X + 3, TOP + 2, -31],
     [X, TOP - 3, -35],
@@ -75,6 +76,8 @@ export function fireRoomPlacement(): StoryPlacement {
     [X, ROOM_FEET + 2, -34],
     [X + 5, ROOM_FEET + 2, z1 + 1],
     [X + 6, ROOM_FEET + 2, -38],
+    [x0 + 1, ROOM_FEET - 1, z1 - 1],
+    [x1 - 1, ROOM_FEET - 1, z1 - 1],
   ] as const)
     k.set(lamp, 'O');
   k.mark('fire', fire)

@@ -89,10 +89,10 @@ export function builtHall(values: Half2Values = HALF2): BuiltHall {
 /** Five places beside the fire room's bowl, from which one sees the mouth. */
 export const HALL_BEGINS = [
   [2, 0],
-  [2, -2],
   [2, 2],
-  [0, -2],
+  [2, 3],
   [0, 2],
+  [0, 3],
 ] as const;
 
 const measured = new Map<Half2Values, BuiltHall>();
