@@ -5,10 +5,19 @@ import { layoutOf } from '../story/baseLayout';
 import type { StoryLayout } from '../story/layout';
 import { type Story, rehearse } from '../story/story';
 import { STORY_3_FULL, fullStory } from '../story/story3/half2/full';
-import { type HallPart, type HallRow, type HallWay, hallWay } from '../story/story3/half2/hall';
+import {
+  HALL_TRIGGERS,
+  type HallPart,
+  type HallRow,
+  type HallWay,
+  hallWay,
+} from '../story/story3/half2/hall';
+import { HALL_CROSSED } from '../story/story3/half2/voicesHall';
+import { type Row, wayThrough } from '../story/story3/half2/row';
 import { HALF2, type Half2Values } from '../story/story3/half2/values';
 import { World } from '../world/World';
-import type { Cell } from './plainHall';
+import { Block } from '../world/blocks';
+import type { Cell, PlainHall } from './plainHall';
 
 /** Blocks: the gate's stair, the Hall and the rock round it. */
 const LAND = { x: [280, 346], z: [-76, -8] } as const;
@@ -30,6 +39,23 @@ export function lightHall(world: World): void {
     for (let cx = x0 - 1; cx <= x1 + 1; cx++) world.generate(cx, cz);
   for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) world.light(cx, cz);
 }
+
+const { hall: HALL } = HALF2;
+const withHall = (hall: Partial<Half2Values['hall']>): Half2Values => ({
+  ...HALF2,
+  hall: { ...HALL, ...hall },
+});
+export const rowed = (middle: Row, aisle: Row): Half2Values =>
+  withHall({ half1: { middle, aisle, lit: false }, half2: { middle, aisle } });
+export const rowOf = (runs: number, steps: number): Row => ({ runs, steps });
+/** AC5a.8: what a finding may ask for, the shortest and the longest detour, one half lit. */
+export const OTHER_HALLS = {
+  '2 × 7 and 3 × 4': rowed(rowOf(2, 7), rowOf(3, 4)),
+  '2 × 9 and 3 × 7': rowed(rowOf(2, 9), rowOf(3, 7)),
+  '2 × 8 and 3 × 4': rowed(rowOf(2, 8), rowOf(3, 4)),
+  '1 × 9 and 2 × 4': rowed(rowOf(1, 9), rowOf(2, 4)),
+  'one half lit': withHall({ half1: { ...HALL.half1, lit: true } }),
+} satisfies Readonly<Record<string, Half2Values>>;
 
 let others = 0;
 /**
@@ -57,5 +83,40 @@ export function builtHall(values: Half2Values = HALF2): BuiltHall {
       return m;
     },
     row: (part, row) => hallWay(values, part, row),
+  };
+}
+
+/** Five places beside the fire room's bowl, from which one sees the mouth. */
+export const HALL_BEGINS = [
+  [2, 0],
+  [2, -2],
+  [2, 2],
+  [0, -2],
+  [0, 2],
+] as const;
+
+const measured = new Map<Half2Values, BuiltHall>();
+
+/** The built Hall as the measuring players of the plain one walk it: `goal` is set at the last cup, behind it is a wall. */
+export function realHall(
+  rows: readonly [HallRow, HallRow],
+  values: Half2Values = HALF2,
+): PlainHall & { readonly goal: string } {
+  const built = measured.get(values) ?? builtHall(values);
+  measured.set(values, built);
+  const { story, layout, world, view, marker } = built;
+  rehearse(story);
+  const paths = [built.row(1, rows[0]), built.row(2, rows[1])] as const;
+  for (const { cup, cell } of paths.flatMap((p) => p.lights))
+    if (cup && world.getBlock(...cell) !== Block.AIR) world.setBlock(...cell, Block.AIR);
+  const [[x1, y, z1], [x2, , z2]] = [paths[0].cells[paths[0].cells.length - 1], paths[1].cells[0]];
+  const middle = marker('hall-rest.words').from[0] - 3;
+  const bowl = marker('fire-room.fire').from;
+  return {
+    ...{ story, layout, world, view, bowl, paths, triggers: HALL_TRIGGERS },
+    rest: wayThrough([x1, z1], [middle, z1], [middle, z2], [x2, z2]).map(([x, z]) => [x, y, z]),
+    end: [],
+    begins: HALL_BEGINS.map(([dx, dz]) => [bowl[0] + dx, bowl[1], bowl[2] + dz]),
+    goal: HALL_CROSSED,
   };
 }

@@ -29,7 +29,8 @@ export type HalfGoal =
   | 'sword'
   | 'stores'
   | 'gate'
-  | 'fire-room';
+  | 'fire-room'
+  | 'hall';
 
 /** Player time without progress until the next hint is opened (s). */
 export const SKIM_HINT_S = 600;
@@ -215,6 +216,13 @@ export const SKIM_FACTS: readonly SkimFact[] = [
     fact: 'the way up to it',
     source: 'hint-1',
     words: 'Dead lamp posts lead from the back of the Works up to it',
+  },
+  {
+    goal: 'hall',
+    task: TASK_2.hall,
+    fact: 'the way leads from cup to cup',
+    source: 'about',
+    words: 'From cup to cup',
   },
 ];
 

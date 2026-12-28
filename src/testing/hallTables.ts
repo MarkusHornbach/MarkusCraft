@@ -3,14 +3,19 @@ import type { TorStart, TorStarts } from '../bot/torReport';
 import { darkReadout } from '../combat/darkRun';
 import { Item } from '../items/items';
 import { HALL_PLAYERS, type HallPlayerId, type Stock } from './hallBody';
-import { runHallPair } from './hallPair';
+import { HALL_ROWS, type HallRow } from '../story/story3/half2/hall';
+import { type PairResult, runHallPair, runRealHallPair } from './hallPair';
 import {
   GALLERY_HEALTH,
   HALL_HEALTH,
+  type HallResult,
+  type HallSpec,
   type HallStart,
+  type RealSpec,
   runCrossing,
   runGallery,
   runHall,
+  runRealHall,
 } from './hallRun';
 import { NICHE_SHIFTS, ROW_IDS, type RowId } from './plainHall';
 
@@ -125,10 +130,34 @@ export interface DoorPairLine {
   readonly pair: Omit<PairLine, 'kind' | 'row'>;
 }
 
-export type Line = HallLine | GalleryLine | CrossingLine | PairLine | DoorLine | DoorPairLine;
+/** The Hall as it is built in `story-3-full`, to its last cup (B5a). */
+export interface RealHallLine extends Omit<HallLine, 'kind' | 'rows'> {
+  readonly kind: 'real-hall';
+  readonly rows: readonly [HallRow, HallRow];
+}
+export interface RealPairLine extends Omit<PairLine, 'kind' | 'row'> {
+  readonly kind: 'real-pair';
+  readonly row: HallRow;
+}
+
+export type Line =
+  | RealHallLine
+  | RealPairLine
+  | HallLine
+  | GalleryLine
+  | CrossingLine
+  | PairLine
+  | DoorLine
+  | DoorPairLine;
 
 /** A piece of the measuring one process does in one go. */
 export type Unit =
+  | {
+      readonly kind: 'real-hall';
+      readonly rows: readonly [HallRow, HallRow];
+      readonly player: HallPlayerId;
+    }
+  | { readonly kind: 'real-pair'; readonly row: HallRow }
   | { readonly kind: 'hall'; readonly rows: readonly [RowId, RowId]; readonly player: HallPlayerId }
   | { readonly kind: 'gallery'; readonly player: HallPlayerId; readonly real?: true }
   | { readonly kind: 'crossing'; readonly weapon: CrossingLine['weapon'] }
@@ -148,9 +177,22 @@ export const doorUnits = (starts: readonly TorStarts[]): readonly Unit[] =>
 const WEAPON_NAMES = ['none', 'stone', 'iron'] as const;
 
 /** What `--real` plays: the places as they are built in the full story. */
-export const REAL_UNITS: readonly Unit[] = HALL_PLAYERS.map(
-  (player) => ({ kind: 'gallery', player, real: true }) as const,
-);
+export const REAL_UNITS: Readonly<Record<string, readonly Unit[]>> = {
+  gallery: HALL_PLAYERS.map((player) => ({ kind: 'gallery', player, real: true })),
+  hall: [
+    ...HALL_ROWS.map((row) => ({ kind: 'real-pair', row }) as const),
+    ...HALL_ROWS.flatMap((a) =>
+      HALL_ROWS.flatMap((b) =>
+        HALL_PLAYERS.map((player) => ({ kind: 'real-hall', rows: [a, b], player }) as const),
+      ),
+    ),
+  ],
+};
+/** What the Hall is measured from: AC5a.3's start, B4b's, and two poorer ones. */
+export const REAL_HALL_STARTS: readonly HallStart[] = [
+  ...[6, 3, 0].map((food) => start(HALL_HEALTH, food)),
+  start(HALF, 6),
+];
 
 export const UNITS: readonly Unit[] = [
   ...WEAPON_NAMES.map((weapon) => ({ kind: 'crossing', weapon }) as const),
@@ -176,15 +218,9 @@ function stockOf(list: readonly (Stock | null)[]): Stock {
   return { health: meanOf(there, (s) => s.health), food: meanOf(there, (s) => s.food) };
 }
 
-export function hallLine(
-  spec: { rows: readonly [RowId, RowId]; player: HallPlayerId; start: HallStart },
-  seed: number,
-  runs: number,
-): HallLine {
-  const list = Array.from({ length: runs }, (_, i) => runHall(spec, seed, i));
+type RunLine = Omit<HallLine, 'kind' | 'rows' | 'player' | 'start'>;
+function meansOf(list: readonly HallResult[]): RunLine {
   return {
-    kind: 'hall',
-    ...spec,
     through: share(list, (r) => r.through),
     died: share(list, (r) => r.deaths[0] + r.deaths[1] > 0),
     deaths: [meanOf(list, (r) => r.deaths[0]), meanOf(list, (r) => r.deaths[1])],
@@ -202,6 +238,16 @@ export function hallLine(
     seconds: meanOf(list, (r) => r.seconds),
     safeBites: list.reduce((n, r) => n + r.safeBites, 0),
   };
+}
+
+export function hallLine(spec: HallSpec, seed: number, runs: number): HallLine {
+  const list = Array.from({ length: runs }, (_, i) => runHall(spec, seed, i));
+  return { kind: 'hall', ...spec, ...meansOf(list) };
+}
+
+export function realHallLine(spec: RealSpec, seed: number, runs: number): RealHallLine {
+  const list = Array.from({ length: runs }, (_, i) => runRealHall(spec, seed, i));
+  return { kind: 'real-hall', ...spec, ...meansOf(list) };
 }
 
 export function galleryLine(
@@ -248,14 +294,12 @@ function crossingLine(
 }
 
 async function pairRuns(
-  rows: readonly [RowId, RowId],
   from: HallStart,
-  seed: number,
   runs: number,
-  guestWeapon?: number,
+  play: (index: number) => Promise<PairResult>,
 ): Promise<DoorPairLine['pair']> {
   const list = [];
-  for (let i = 0; i < runs; i++) list.push(await runHallPair(rows, from, seed, i, guestWeapon));
+  for (let i = 0; i < runs; i++) list.push(await play(i));
   return {
     ...{ start: from, runs },
     both: share(list, (r) => r.host && r.guest),
@@ -273,6 +317,22 @@ export async function playUnit(unit: Unit, seed: number, runs: number): Promise<
       const { rows, player } = unit;
       return starts.map((s) => hallLine({ rows, player, start: s }, seed, runs));
     }
+    case 'real-hall': {
+      const { rows, player } = unit;
+      return REAL_HALL_STARTS.map((s) => realHallLine({ rows, player, start: s }, seed, runs));
+    }
+    case 'real-pair': {
+      const lines: RealPairLine[] = [];
+      const { row } = unit;
+      for (const s of PAIR_STARTS)
+        lines.push({
+          ...{ kind: 'real-pair', row },
+          ...(await pairRuns(s, Math.min(runs, PAIR_RUNS), (i) =>
+            runRealHallPair([row, row], s, seed, i),
+          )),
+        });
+      return lines;
+    }
     case 'gallery':
       return GALLERY_STARTS.map((s) => galleryLine(unit.player, s, seed, runs, unit.real));
     case 'crossing':
@@ -282,7 +342,9 @@ export async function playUnit(unit: Unit, seed: number, runs: number): Promise<
       for (const s of PAIR_STARTS)
         lines.push({
           ...{ kind: 'pair', row: unit.row },
-          ...(await pairRuns([unit.row, unit.row], s, seed, Math.min(runs, PAIR_RUNS))),
+          ...(await pairRuns(s, Math.min(runs, PAIR_RUNS), (i) =>
+            runHallPair([unit.row, unit.row], s, seed, i),
+          )),
         });
       return lines;
     }
@@ -291,7 +353,9 @@ export async function playUnit(unit: Unit, seed: number, runs: number): Promise<
       if (who.startsWith('pair')) {
         // One sword of iron is made, the careful one's.
         const n = Math.min(runs, PAIR_RUNS);
-        const pair = await pairRuns(PLANNED_ROWS, from, seed, n, Item.STONE_SWORD);
+        const pair = await pairRuns(from, n, (i) =>
+          runHallPair(PLANNED_ROWS, from, seed, i, Item.STONE_SWORD),
+        );
         return [{ kind: 'door-pair', who, pair }];
       }
       // How somebody goes through a hall says nothing about how it came there: each start both ways.
@@ -352,7 +416,7 @@ const HALL_HEAD = [
   'Seconds',
 ];
 
-function details(lines: readonly HallLine[]): string {
+function details(lines: readonly (HallLine | RealHallLine)[]): string {
   return table(
     HALL_HEAD,
     lines.map((l) => [
@@ -363,6 +427,21 @@ function details(lines: readonly HallLine[]): string {
       ...[stock(l.rest), stock(l.end), num(l.eaten), num(l.burned), num(l.torches)],
       num(l.seconds, 0),
     ]),
+  );
+}
+
+function pairTable(lines: readonly (PairLine | RealPairLine)[]): string {
+  const head = ['Row in both halves', 'Start', 'Runs', 'Both through', 'One', 'Lost: careful'];
+  return table(
+    [...head, 'hasty', 's'],
+    [...PAIR_ROWS, ...HALL_ROWS].flatMap((row) =>
+      lines
+        .filter((l) => l.row === row)
+        .map((l) => [
+          ...[row, startName(l.start), String(l.runs), percent(l.both), percent(l.one)],
+          ...[num(l.lost[0]), num(l.lost[1]), num(l.seconds, 0)],
+        ]),
+    ),
   );
 }
 
@@ -431,31 +510,23 @@ export function formatLines(all: readonly Line[]): string {
       ),
     );
   }
+  const built = of(all, 'real-hall').sort((a, b) =>
+    a.rows.join().localeCompare(b.rows.join(), 'en'),
+  );
+  for (const player of HALL_PLAYERS)
+    for (const s of REAL_HALL_STARTS) {
+      const lines = built.filter((l) => l.player === player && sameStart(l.start, s));
+      if (lines.length === 0) continue;
+      out.push(
+        `### ${player}, the Hall as built: ${startName(s)}`,
+        details(lines),
+        `Died on the way: ${lines.map((l) => `${l.rows.join(' / ')} ${percent(l.died)}`).join(', ')}`,
+      );
+    }
+  const builtPairs = of(all, 'real-pair');
+  if (builtPairs.length > 0) out.push('## A pair in the Hall as built', pairTable(builtPairs));
   const pairs = of(all, 'pair');
-  if (pairs.length > 0)
-    out.push(
-      '## A pair, careful with hasty',
-      table(
-        [
-          'Row in both halves',
-          'Start',
-          'Runs',
-          'Both through',
-          'One',
-          'Lost: careful',
-          'hasty',
-          's',
-        ],
-        PAIR_ROWS.flatMap((row) =>
-          pairs
-            .filter((l) => l.row === row)
-            .map((l) => [
-              ...[row, startName(l.start), String(l.runs), percent(l.both), percent(l.one)],
-              ...[num(l.lost[0]), num(l.lost[1]), num(l.seconds, 0)],
-            ]),
-        ),
-      ),
-    );
+  if (pairs.length > 0) out.push('## A pair, careful with hasty', pairTable(pairs));
   // Whatever process played them, a kind stands together.
   const doors = of(all, 'door').sort((a, b) => a.who.localeCompare(b.who));
   if (doors.length > 0)
@@ -490,7 +561,7 @@ export function formatLines(all: readonly Line[]): string {
         ]),
       ),
     );
-  const safe = hall.reduce((n, l) => n + l.safeBites, 0);
-  if (hall.length > 0) out.push(`Bites in safe light in the hall: ${safe}`);
+  const safe = [...hall, ...built].reduce((n, l) => n + l.safeBites, 0);
+  if (hall.length + built.length > 0) out.push(`Bites in safe light in the hall: ${safe}`);
   return out.join('\n\n');
 }

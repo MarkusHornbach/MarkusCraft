@@ -74,8 +74,8 @@ export interface HallSite {
   readonly world: World;
   readonly view: CreatureWorld;
   readonly bowl: Cell;
-  /** No trigger of the story lies on the way: asking them each step would take most of a run's time. */
-  readonly still?: true;
+  /** The triggers that lie on the way; absent: all the story's. Asking them each step takes most of a run's time. */
+  readonly triggers?: readonly Trigger[];
 }
 
 export interface PlainHall extends HallSite {
@@ -84,6 +84,8 @@ export interface PlainHall extends HallSite {
   readonly rest: readonly Cell[];
   /** From the last cup to the lit room behind the door. */
   readonly end: readonly Cell[];
+  /** Where the runs begin, one after the other; absent: where the bowl wakes a player. */
+  readonly begins?: readonly Cell[];
 }
 
 export interface Gallery extends HallSite {

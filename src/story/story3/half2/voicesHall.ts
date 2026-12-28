@@ -9,7 +9,7 @@ export const HALL_CROSSED = 'hall.crossed';
 
 const ONE_FLAME: HelpText = {
   en: 'From this room on, one cup burns at a time. Light the next, and the last goes out. The first keepers built it so. Nobody shall lay a road of light to that door. M.',
-  de: 'Von diesem Raum an brennt immer nur eine Lampenschale. Zündest du die nächste an, geht die vorige aus. So haben es die ersten Hüter gebaut. Niemand soll einen Weg aus Licht bis zu der Tür legen. M.',
+  de: 'Ab diesem Raum brennt immer nur eine Lampenschale. Zündest du die nächste an, geht die vorige aus. So haben es die ersten Hüter gebaut. Kein Weg aus Licht soll bis zu jener Tür führen. M.',
 };
 /** Where all cups stay lit (`hall.oneFlame` false) there is no rule to tell. */
 const ALL_STAY: HelpText = {
@@ -35,11 +35,11 @@ export const HALL_WORDS: Required<Pick<Task, 'label' | 'about' | 'hints'>> = {
   hints: [
     {
       en: 'Each half has two ways. One has fewer cups and longer dark, one more cups and shorter dark.',
-      de: 'In jeder Hälfte gibt es zwei Wege. Auf dem einen stehen weniger Schalen, und das Dunkel dazwischen ist lang. Auf dem anderen stehen mehr, und es ist kürzer.',
+      de: 'In jeder Hälfte der Halle gibt es zwei Wege. Auf dem einen stehen nur wenige Schalen, und du gehst lange im Dunkeln. Auf dem anderen stehen mehr, und die dunklen Strecken sind kürzer.',
     },
     {
       en: 'Eat on the islands, not in the dark.',
-      de: 'Iss im Licht bei den Schalen und nicht im Dunkeln.',
+      de: 'Iss im Licht einer Schale, nicht im Dunkeln.',
     },
     {
       en: 'The lever in the middle room opens a short way back to the fire.',

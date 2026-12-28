@@ -1,33 +1,16 @@
 // Story 3, second half, B5a: the Quiet Hall as built: dark steps, walls between all rooms, the ground kept for it (AC5a.1), and the same with other rows (AC5a.8).
 import { describe, expect, it } from 'vitest';
 import { safeLight } from '../../../enemies/safeLight';
-import { type BuiltHall, builtHall } from '../../../testing/hallSite';
+import { type BuiltHall, OTHER_HALLS, builtHall, rowOf, rowed } from '../../../testing/hallSite';
 import type { Cell } from '../../../testing/plainHall';
 import { BLOCK_SOLID, Block } from '../../../world/blocks';
 import { checkStory } from '../../check';
 import { RESERVED } from '../reserved';
 import { fullStory } from './full';
 import { HALL_ROWS, STRETCH_ROOMS, hallPlacements, rowRooms } from './hall';
-import type { Row } from './row';
 import { HALF2, type Half2Values } from './values';
 
 const PARTS = [1, 2] as const;
-const { hall: HALL } = HALF2;
-const withHall = (hall: Partial<Half2Values['hall']>): Half2Values => ({
-  ...HALF2,
-  hall: { ...HALL, ...hall },
-});
-const rowed = (middle: Row, aisle: Row): Half2Values =>
-  withHall({ half1: { middle, aisle, lit: false }, half2: { middle, aisle } });
-const row = (runs: number, steps: number): Row => ({ runs, steps });
-/** AC5a.8: what a finding may ask for, the shortest and the longest detour, one half lit. */
-const OTHERS: Readonly<Record<string, Half2Values>> = {
-  '2 × 7 and 3 × 4': rowed(row(2, 7), row(3, 4)),
-  '2 × 9 and 3 × 7': rowed(row(2, 9), row(3, 7)),
-  '2 × 8 and 3 × 4': rowed(row(2, 8), row(3, 4)),
-  '1 × 9 and 2 × 4': rowed(row(1, 9), row(2, 4)),
-  'one half lit': withHall({ half1: { ...HALL.half1, lit: true } }),
-};
 
 function cellsIn({ from, to }: { from: Cell; to: Cell }): Cell[] {
   const out: Cell[] = [];
@@ -54,7 +37,7 @@ const roomsOf = (values: Half2Values): string[] => [
   ...[1, 2].flatMap((part) => HALL_ROWS.map((name) => `hall-rest.way-${part}-${name}`)),
 ];
 
-describe.each(Object.entries({ 'as the values say': HALF2, ...OTHERS }))(
+describe.each(Object.entries({ 'as the values say': HALF2, ...OTHER_HALLS }))(
   'the Hall %s (AC5a.1, AC5a.8)',
   (_, values) => {
     const s = builtHall(values);
@@ -162,9 +145,9 @@ describe.each(Object.entries({ 'as the values say': HALF2, ...OTHERS }))(
 
 it('rows that do not fit the drawing are refused', () => {
   for (const [middle, aisle] of [
-    [row(2, 10), row(3, 7)],
-    [row(2, 9), row(4, 4)],
-    [row(2, 9), row(2, 11)],
+    [rowOf(2, 10), rowOf(3, 7)],
+    [rowOf(2, 9), rowOf(4, 4)],
+    [rowOf(2, 9), rowOf(2, 11)],
   ])
     expect(() => fullStory(rowed(middle, aisle))).toThrow('no room in the Hall');
 });
