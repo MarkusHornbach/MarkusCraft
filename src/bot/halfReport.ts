@@ -11,7 +11,7 @@ const n0 = (v: number): string => (Number.isNaN(v) ? '–' : v.toFixed(0));
 const n1 = (v: number): string => (Number.isNaN(v) ? '–' : v.toFixed(1));
 const pct = (v: number): string => (Number.isNaN(v) ? '–' : `${v.toFixed(0)} %`);
 
-function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
+export function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
   const line = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
   return [line(head), line(head.map(() => '---')), ...rows.map(line)].join('\n');
 }

@@ -1,15 +1,17 @@
-// Test helper: two play Story 3's first half (H12): a careful host, the bot, and a hasty guest that runs after it, fights beside it and dies on its own.
+// Test helper: two play Story 3's first half (H12) and on to the fire room (B4b): a careful host, the bot, and a hasty guest that runs after it, fights beside it and dies on its own.
 import { storyStartRecord } from '../actions/storyStart';
 import type { BotOptions } from '../bot/Bot';
 import type { HalfGoal } from '../bot/skimmer';
 import { isStanding } from '../bot/walk';
-import { type HalfGuest, HalfPlayer, type HalfRun, LAND_HABITS } from '../bot/halfPlayer';
+import { type HalfGuest, type HalfRun, LAND_HABITS } from '../bot/halfPlayer';
+import { TorPlayer } from '../bot/torPlayer';
 import { duelStyle, towards, wayInside } from '../combat/duel';
 import { type FoeView, decide, freshMemory } from '../combat/policy';
+import { isCovered, stepRound } from '../combat/sight';
 import { CreatureState } from '../creatures/brain';
 import { SpeciesId } from '../creatures/species';
 import { isFighting } from '../enemies/hostile';
-import { DEATH_OVERLAY_MS, SIM_DT } from '../game/config';
+import { DEATH_OVERLAY_MS, PLAYER_EYE_HEIGHT, SIM_DT } from '../game/config';
 import { campfireStand } from '../health/respawn';
 import { meleeOf } from '../hunting/attack';
 import { Item } from '../items/items';
@@ -37,6 +39,8 @@ export class Companion {
   readonly deaths: string[] = [];
   lost = 0;
   goal: () => string = () => '';
+  /** Old walls stand where they fight (B4b): what they hide is out of the hand's way. */
+  walls: () => boolean = () => false;
   private readonly trail: { ms: number; x: number; y: number; z: number }[] = [];
   private readonly player: PlayerState = createPlayer(0, 0, 0);
   private readonly movement: MovementWorld;
@@ -60,6 +64,9 @@ export class Companion {
     this.plan = duelStyle(style, 200 + rng() * 150, false, room.runner.bot.fullHealth);
     this.health = guest.client.record.health;
   }
+
+  private readonly block = (x: number, y: number, z: number): number =>
+    this.room.runner.bot.block([x, y, z]);
 
   step(now: number): void {
     const { x, y, z } = this.room.rig.hostPose;
@@ -136,7 +143,12 @@ export class Companion {
       if (!c || c.species.id !== SpeciesId.SNARLSTUMP || c.state === CreatureState.DYING) continue;
       if (!isFighting(c) || Math.hypot(c.x - p.x, c.z - p.z) > JOINS) continue;
       const { id, x, y, z, width, height, state, yaw } = c;
-      foes.push({ id, x, y, z, width, height, state, yaw, seenMs: LAG_MS, fighting: true });
+      const covered =
+        this.walls() && isCovered(this.block, { x: p.x, y: p.y + PLAYER_EYE_HEIGHT, z: p.z }, c);
+      foes.push({
+        ...{ id, x, y, z, width, height, state, yaw, seenMs: LAG_MS, fighting: true },
+        ...(covered ? { covered } : {}),
+      });
     }
     if (foes.length === 0) {
       this.memory = freshMemory();
@@ -152,21 +164,27 @@ export class Companion {
       this.plan,
       this.memory,
     );
-    let dir: [number, number] | null = null;
-    if (move.kind === 'hit') {
-      client.submit({ kind: 'hit', creature: move.id });
-      this.hitReadyMs = now + meleeOf(this.weapon).cooldownMs;
-    } else if (move.kind === 'moveTo') dir = towards(p.x, p.z, move.x, move.z);
-    else if (move.kind === 'moveAway' || move.kind === 'retreat')
-      dir = towards(move.x, move.z, p.x, p.z);
-    else if (move.kind === 'sideStep') dir = [move.dx, move.dz];
     const box = [
       {
         from: [Math.floor(p.x) - JOINS, Math.floor(p.y) - 6, Math.floor(p.z) - JOINS],
         to: [Math.floor(p.x) + JOINS, Math.floor(p.y) + 6, Math.floor(p.z) + JOINS],
       },
     ] as const;
-    if (dir) dir = wayInside(this.room.rig.world, box, p, dir);
+    let dir: [number, number] | null = null;
+    let round = false;
+    if (move.kind === 'hit') {
+      client.submit({ kind: 'hit', creature: move.id });
+      this.hitReadyMs = now + meleeOf(this.weapon).cooldownMs;
+    } else if (move.kind === 'moveTo') {
+      dir = towards(p.x, p.z, move.x, move.z);
+      const hidden = foes.some((f) => f.covered && f.x === move.x && f.z === move.z);
+      const step = hidden ? stepRound(this.block, box, p, move.x, move.z) : null;
+      round = step !== null;
+      if (step) dir = towards(p.x, p.z, step.x, step.z);
+    } else if (move.kind === 'moveAway' || move.kind === 'retreat')
+      dir = towards(move.x, move.z, p.x, p.z);
+    else if (move.kind === 'sideStep') dir = [move.dx, move.dz];
+    if (dir && !round) dir = wayInside(this.room.rig.world, box, p, dir);
     input.forward = dir ? 1 : 0;
     if (dir) p.yaw = Math.atan2(-dir[0], -dir[1]);
     for (let t = this.last; t < now && t < this.last + 200; t += 1000 * SIM_DT)
@@ -185,14 +203,14 @@ export class Companion {
 }
 
 /** The careful host; whatever it asks of the fire, the guest asks too. */
-class PairHost extends HalfPlayer {
+class PairHost extends TorPlayer {
   others: (fire: readonly [number, number, number]) => void = () => {};
 
   constructor(seed: number, index: number, room: BotOptions['room'], story: Story) {
     super('careful', seed, index, room, story);
   }
 
-  get at(): string {
+  get doing(): HalfGoal {
     return this.currentGoal;
   }
 
@@ -209,6 +227,14 @@ class PairHost extends HalfPlayer {
 
   protected override taken(): number {
     return this.hurt;
+  }
+
+  /** Tells the room that it is up again: who lies dead is nobody for `anyIn`. */
+  woke: () => void = () => {};
+
+  protected override wake(): void {
+    super.wake();
+    this.woke();
   }
 
   protected override askedForRest(): void {
@@ -253,7 +279,12 @@ export async function runPair(
   await rig.run(300);
   bot.clockMs = rig.net.nowMs;
   const companion = new Companion(room, guest, mulberry32(deriveSeed(seed, 5000 + index)));
-  companion.goal = () => runner.at;
+  companion.goal = () => runner.doing;
+  companion.walls = () => runner.doing === 'gate';
+  runner.woke = () => {
+    rig.hostPose = { ...bot.pose, yaw: 0, pitch: 0 };
+    rig.host.noteHostTeleport();
+  };
   runner.others = (fire) => companion.rest(fire, rig.net.nowMs);
   let hostBefore = 0;
   let guestBefore = 0;
@@ -266,7 +297,7 @@ export async function runPair(
     companion.step(rig.net.nowMs);
     runNow(untilMs);
     runner.noteHurt();
-    const now = runner.at === 'cleft';
+    const now = runner.doing === 'cleft';
     if (now === inCleft) return;
     inCleft = now;
     if (now) [hostBefore, guestBefore] = [runner.lostSoFar, companion.lost];

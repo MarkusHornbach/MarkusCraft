@@ -1,4 +1,5 @@
 // Test helper: what each pair of rows costs which player from which start, and its tables (Story 3 A6, `scripts/hallRun.ts`).
+import type { TorStarts } from '../bot/torReport';
 import { darkReadout } from '../combat/darkRun';
 import { Item } from '../items/items';
 import { HALL_PLAYERS, type HallPlayerId, type Stock } from './hallBody';
@@ -106,14 +107,39 @@ export interface PairLine {
   readonly seconds: number;
 }
 
-export type Line = HallLine | GalleryLine | CrossingLine | PairLine;
+/** The planned hall from what a kind of test player really brings (B4b). */
+export interface DoorLine {
+  readonly kind: 'door';
+  readonly who: string;
+  readonly hall: HallLine;
+}
+
+/** The same with two in a room. */
+export interface DoorPairLine {
+  readonly kind: 'door-pair';
+  readonly who: string;
+  readonly pair: Omit<PairLine, 'kind' | 'row'>;
+}
+
+export type Line = HallLine | GalleryLine | CrossingLine | PairLine | DoorLine | DoorPairLine;
 
 /** A piece of the measuring one process does in one go. */
 export type Unit =
   | { readonly kind: 'hall'; readonly rows: readonly [RowId, RowId]; readonly player: HallPlayerId }
   | { readonly kind: 'gallery'; readonly player: HallPlayerId; readonly real?: true }
   | { readonly kind: 'crossing'; readonly weapon: CrossingLine['weapon'] }
-  | { readonly kind: 'pair'; readonly row: RowId };
+  | { readonly kind: 'pair'; readonly row: RowId }
+  | { readonly kind: 'door'; readonly who: string; readonly start: HallStart };
+
+/** The rows A6 recommends for the Quiet Hall: its aisle and its middle. */
+export const PLANNED_ROWS = ['aisle 3 × 6', 'middle 2 × 9'] as const;
+
+/** From the starts `scripts/storyRun.ts --from morning --starts` writes: each kind, its median and its poorest quarter. */
+export const doorUnits = (starts: readonly TorStarts[]): readonly Unit[] =>
+  starts.flatMap(({ kind, median, poorest }) => [
+    { kind: 'door' as const, who: kind, start: median },
+    { kind: 'door' as const, who: `${kind}, poorest quarter`, start: poorest },
+  ]);
 
 const WEAPON_NAMES = ['none', 'stone', 'iron'] as const;
 
@@ -216,16 +242,16 @@ function crossingLine(
   };
 }
 
-async function pairLine(
-  row: RowId,
+async function pairRuns(
+  rows: readonly [RowId, RowId],
   from: HallStart,
   seed: number,
   runs: number,
-): Promise<PairLine> {
+): Promise<DoorPairLine['pair']> {
   const list = [];
-  for (let i = 0; i < runs; i++) list.push(await runHallPair([row, row], from, seed, i));
+  for (let i = 0; i < runs; i++) list.push(await runHallPair(rows, from, seed, i));
   return {
-    ...{ kind: 'pair', row, start: from, runs },
+    ...{ start: from, runs },
     both: share(list, (r) => r.host && r.guest),
     one: share(list, (r) => r.host !== r.guest),
     lost: [meanOf(list, (r) => r.lost[0]), meanOf(list, (r) => r.lost[1])],
@@ -248,8 +274,23 @@ export async function playUnit(unit: Unit, seed: number, runs: number): Promise<
     case 'pair': {
       const lines: PairLine[] = [];
       for (const s of PAIR_STARTS)
-        lines.push(await pairLine(unit.row, s, seed, Math.min(runs, PAIR_RUNS)));
+        lines.push({
+          ...{ kind: 'pair', row: unit.row },
+          ...(await pairRuns([unit.row, unit.row], s, seed, Math.min(runs, PAIR_RUNS))),
+        });
       return lines;
+    }
+    case 'door': {
+      const { who, start: from } = unit;
+      if (who.startsWith('pair')) {
+        const pair = await pairRuns(PLANNED_ROWS, from, seed, Math.min(runs, PAIR_RUNS));
+        return [{ kind: 'door-pair', who, pair }];
+      }
+      // How somebody goes through a hall says nothing about how it came there: each start both ways.
+      return (['careful', 'hasty'] as const).map((player) => ({
+        ...{ kind: 'door', who },
+        hall: hallLine({ rows: PLANNED_ROWS, player, start: from }, seed, runs),
+      }));
     }
   }
 }
@@ -405,6 +446,34 @@ export function formatLines(all: readonly Line[]): string {
               ...[num(l.lost[0]), num(l.lost[1]), num(l.seconds, 0)],
             ]),
         ),
+      ),
+    );
+  // Whatever process played them, a kind stands together.
+  const doors = of(all, 'door').sort((a, b) => a.who.localeCompare(b.who));
+  if (doors.length > 0)
+    out.push(
+      `## ${PLANNED_ROWS.join(' and ')} from what the test players bring`,
+      table(
+        [
+          ...['Who', 'Start', 'Goes through', 'Through', 'Deaths until through', 'first half'],
+          ...['second half', 'A run without a death', 'End: health / food', 'Eaten', 'Burned'],
+        ],
+        doors.map(({ who, hall: l }) => [
+          ...[who, startName(l.start), l.player, percent(l.through)],
+          ...[num(l.deaths[0] + l.deaths[1]), ...l.deaths.map((n) => num(n)), percent(1 - l.died)],
+          ...[stock(l.end), num(l.eaten), num(l.burned)],
+        ]),
+      ),
+    );
+  const doorPairs = of(all, 'door-pair').sort((a, b) => a.who.localeCompare(b.who));
+  if (doorPairs.length > 0)
+    out.push(
+      table(
+        ['Who', 'Start of each', 'Runs', 'Both through', 'One', 'Lost: careful', 'hasty'],
+        doorPairs.map(({ who, pair: l }) => [
+          ...[who, startName(l.start), String(l.runs), percent(l.both), percent(l.one)],
+          ...l.lost.map((n) => num(n)),
+        ]),
       ),
     );
   const safe = hall.reduce((n, l) => n + l.safeBites, 0);

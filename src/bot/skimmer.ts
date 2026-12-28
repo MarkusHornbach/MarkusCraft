@@ -1,7 +1,8 @@
-// What a player knows who reads no sign (Story 3 H12): notices, a task's name and its first sentence, then a hint each ten minutes.
+// What a player knows who reads no sign (Story 3 H12; the second half up to the fire room: B4b): notices, a task's name and its first sentence, then a hint each ten minutes.
 import { TASK } from '../story/story3/book';
+import { TASK_2 } from '../story/story3/half2/book';
 
-/** Everything a test player of the first half sets out to do; the open ones are nobody's task. */
+/** Everything a test player sets out to do; the open ones are nobody's task. */
 export type HalfGoal =
   | 'locker'
   | 'bowl'
@@ -22,7 +23,13 @@ export type HalfGoal =
   | 'thorn'
   | 'vault'
   | 'key'
-  | 'night';
+  | 'night'
+  // The second half (`torPlayer.ts`).
+  | 'wheel'
+  | 'sword'
+  | 'stores'
+  | 'gate'
+  | 'fire-room';
 
 /** Player time without progress until the next hint is opened (s). */
 export const SKIM_HINT_S = 600;
@@ -166,6 +173,48 @@ export const SKIM_FACTS: readonly SkimFact[] = [
     fact: 'a log for the cold bowl',
     source: 'notice',
     words: 'It wants a log',
+  },
+  {
+    goal: 'sword',
+    task: TASK_2.sword,
+    fact: 'an iron sword is wanted',
+    source: 'name',
+    words: 'Forge an iron sword',
+  },
+  {
+    goal: 'sword',
+    task: TASK_2.sword,
+    fact: 'where iron lies',
+    source: 'hint-1',
+    words: 'under the wheel tower',
+  },
+  {
+    goal: 'sword',
+    task: TASK_2.sword,
+    fact: 'heartwood goes into it',
+    source: 'hint-2',
+    words: 'two ingots and two heartwood',
+  },
+  {
+    goal: 'stores',
+    task: TASK_2.stores,
+    fact: 'food into one chest at home',
+    source: 'about',
+    words: 'into one chest at home',
+  },
+  {
+    goal: 'gate',
+    task: TASK_2.gate,
+    fact: 'the gate at the foot of Karn Tor',
+    source: 'about',
+    words: 'the gate at the foot of Karn Tor',
+  },
+  {
+    goal: 'gate',
+    task: TASK_2.gate,
+    fact: 'the way up to it',
+    source: 'hint-1',
+    words: 'Dead lamp posts lead from the back of the Works up to it',
   },
 ];
 

@@ -1,10 +1,20 @@
 // Dev tool (Story 3 A6): what each pair of rows of a plain hall costs which player; prints the tables.
 // Run: npx vite-node scripts/hallRun.ts [--runs 40] [--seed 1346] [--jobs 4] [--only hall,gallery,crossing,pair] [--real gallery] [--json file]
+// or, from what the test players bring to its door (B4b): npx vite-node scripts/hallRun.ts -- --starts file
 // `--real`: the place as it is built in `story-3-full`, instead of all the plain ones (B2 on).
 import { type ChildProcess, spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { type Line, REAL_UNITS, UNITS, formatLines, playUnit } from '../src/testing/hallTables';
+import type { TorStarts } from '../src/bot/torReport';
+import {
+  type Line,
+  REAL_UNITS,
+  UNITS,
+  type Unit,
+  doorUnits,
+  formatLines,
+  playUnit,
+} from '../src/testing/hallTables';
 
 function arg(name: string): string | null {
   const i = process.argv.indexOf(name);
@@ -17,9 +27,12 @@ const jobs = Math.max(1, Number(arg('--jobs') ?? Math.min(4, availableParallelis
 const only = arg('--only')?.split(',');
 const part = arg('--part');
 const real = arg('--real')?.split(',');
-const units = real
-  ? REAL_UNITS.filter((u) => real.includes(u.kind))
-  : UNITS.filter((u) => only?.includes(u.kind) ?? true);
+const starts = arg('--starts');
+const units: readonly Unit[] = starts
+  ? doorUnits(JSON.parse(readFileSync(starts, 'utf8')) as TorStarts[])
+  : real
+    ? REAL_UNITS.filter((u) => real.includes(u.kind))
+    : UNITS.filter((u) => only?.includes(u.kind) ?? true);
 if (units.length === 0) throw new Error('nothing to play');
 
 const children: ChildProcess[] = [];

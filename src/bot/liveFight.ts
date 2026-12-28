@@ -4,6 +4,7 @@ import { CreatureState } from '../creatures/brain';
 import { SpeciesId } from '../creatures/species';
 import { duelStyle, towards, wayInside } from '../combat/duel';
 import { type FightStyle, type FoeView, decide, freshMemory } from '../combat/policy';
+import { stepRound } from '../combat/sight';
 import { DUEL_TIMEOUT_MS, EAT_MS, SIM_DT } from '../game/config';
 import { Item } from '../items/items';
 import { isFighting } from '../enemies/hostile';
@@ -11,6 +12,7 @@ import { MovementWorld, NO_INPUT, type MoveInput, stepPlayer } from '../player/p
 import { createPlayer } from '../player/player';
 import type { Bot } from './Bot';
 import { holdWeapon } from './hunt';
+import { coveredFrom } from './policyFight';
 
 /** How a test player fights. */
 export interface LiveStyle {
@@ -19,6 +21,8 @@ export interface LiveStyle {
   /** A foe's new state is noticed this much later at most (ms, drawn per state). */
   readonly noticeMs: number;
   readonly eats: boolean;
+  /** Story 3 B4b: walls stand on the ground: what they hide is out of the hand's way, and it walks round them. */
+  readonly walls?: boolean;
 }
 
 /**
@@ -71,6 +75,7 @@ export function fightLive(
         yaw,
         seenMs: now - mark.since,
         fighting,
+        ...(style.walls && coveredFrom(bot, p.x, p.y, p.z, c) ? { covered: true } : {}),
       });
     }
     // Somebody else in the room struck the last blow.
@@ -101,6 +106,7 @@ export function fightLive(
       memory,
     );
     let dir: [number, number] | null = null;
+    let round = false;
     switch (move.kind) {
       case 'hit':
         // Not `submit`: a blow that just misses is refused and costs nothing.
@@ -112,6 +118,11 @@ export function fightLive(
         break;
       case 'moveTo':
         dir = towards(p.x, p.z, move.x, move.z);
+        if (foes.some((f) => f.covered && f.x === move.x && f.z === move.z)) {
+          const step = stepRound((x, y, z) => bot.block([x, y, z]), ground, p, move.x, move.z);
+          round = step !== null;
+          if (step) dir = towards(p.x, p.z, step.x, step.z);
+        }
         break;
       case 'moveAway':
       case 'retreat':
@@ -126,7 +137,7 @@ export function fightLive(
       case 'wait':
         break;
     }
-    if (dir) dir = wayInside(bot.world, ground, p, dir);
+    if (dir && !round) dir = wayInside(bot.world, ground, p, dir);
     input.forward = dir ? 1 : 0;
     if (dir) p.yaw = Math.atan2(-dir[0], -dir[1]);
     stepPlayer(p, input, movement, SIM_DT);
