@@ -129,7 +129,11 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 
 ## The tests of this session
 
-TESTS
+All on the state after the review's fixes:
+
+- `npm run check` and `npm run build`: green, no warnings (3159 tests).
+- `npm run affected`, once: 34 slow and solo unit files and 35 browser tests green.
+- Of the slow unit files it leaves to the nightly, the 14 that play this land, dark places or the first half in the full story (`fullStory`, `tor`, `roadWalk`, `courtWalk`, `hallWalk`, `ironAbove`, `hallRun` and others): green.
 
 ## The nightly at the start
 
