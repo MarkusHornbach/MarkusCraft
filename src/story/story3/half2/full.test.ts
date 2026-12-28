@@ -11,11 +11,12 @@ import { HALF2 } from './values';
 
 /** What makes it a story of its own; every other difference has a line in `REPLACED`. */
 const OWN = ['id', 'name', 'listed'];
-/** The fields the packages so far have touched, with new entries or in `REPLACED` (B1, B2, B3). */
+/** The fields the packages so far have touched, with new entries or in `REPLACED` (B1 to B4). */
 const TOUCHED = [
   ...['blocks', 'areas', 'signs', 'marks', 'mapLayers', 'book', 'recipes'],
   ...['dark', 'mapNarrow'],
   ...['fireRoad', 'newest', 'triggers'],
+  ...['appearing', 'camps', 'locks'],
 ];
 
 const some = <T>(list: readonly T[] | undefined): T => list?.[0] ?? expect.fail('an empty list');

@@ -15,7 +15,8 @@ import { campBeatenFlag } from '../../flags';
 import { type Story, storyTables } from '../../story';
 import { HALF1_BOOK } from '../book';
 import { BOWL_FED, HALF1_REMINDERS } from '../voicesHalf1';
-import { CHAPTER_2, GATE_OPEN, TASK_2 } from './book';
+import { CHAPTER_2, TASK_2 } from './book';
+import { GATE_OPEN } from './voicesTor';
 import { STORY_3_FULL, fullStory } from './full';
 import { HALF2 } from './values';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS } from './voicesRoad';
@@ -133,17 +134,6 @@ describe('the stores open the road (AC3.1)', () => {
     expect(early.road()?.stops.map((s) => s.id)).toEqual(['delve', 'shore']);
     expect(early.said).toEqual([ROAD_OPENS.en]);
   });
-
-  it('nobody gets through chapter 10 yet: the gate is shut, and only its leaf would tell', () => {
-    const rig = rigOf({ flags: [...FLAGS, HOME_STAGE_4] });
-    const { from, to } = landMarker('court.stones', STORY_3_FULL);
-    // In front of the gate, along all of it.
-    for (let z = from[2]; z <= to[2]; z++) {
-      Object.assign(rig.pose, { x: to[0] + 0.7, y: from[1], z: z + 0.5 });
-      rig.at(DAY);
-    }
-    expect([rig.open(), rig.has(GATE_OPEN)]).toEqual([CHAPTER_2.under, false]);
-  });
 });
 
 describe('the newest words of the road', () => {
@@ -161,6 +151,8 @@ describe('the newest words of the road', () => {
     const all = [...NEAR_END, IRON_SEEN, HOME_STAGE_4];
     expect(says(all)).toMatch(/^Your box is heavy/);
     expect(says(all.filter((f) => f !== BOWL_FED))).toMatch(/still cold/);
+    // The open gate is the latest event of all (B4).
+    expect(says([...all, GATE_OPEN])).toMatch(/^My gate is open\..*Go home\. Sleep\./);
     expect(STORY_3_FULL.newest?.slice(0, HALF1_REMINDERS.length)).toEqual(HALF1_REMINDERS);
   });
 

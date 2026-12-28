@@ -6,14 +6,26 @@ import { STORY_3 } from '../story3';
 import { KEY_FOUND } from '../eightStones';
 import { HALF1_REMINDERS } from '../voicesHalf1';
 import { fullBook, fullUnlocks } from './book';
+import {
+  COURT_APPEARING,
+  COURT_AREAS,
+  COURT_LOCKS,
+  COURT_TRIGGERS,
+  courtCamp,
+  courtPlacement,
+  courtStonePlacement,
+} from './court';
+import { torTopPlacement } from './crown';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
+import { fireRoomPlacement } from './fireRoom';
 import { galleryAreas, galleryDark, galleryPlacement, GALLERY_AREA } from './gallery';
-import { COURT_PLACEMENT, OPENING_AREAS } from './opening';
+import { OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
-import { ROAD_AREAS, fireRoad, roadTriggers } from './road';
+import { fireRoad, roadTriggers } from './road';
 import { HALF2, type Half2Values } from './values';
 import { DELVE_SIGNS } from './voicesDelve';
 import { roadEvents } from './voicesRoad';
+import { GATE_EVENTS, torSigns } from './voicesTor';
 
 /** An entry of the first half that the full story has in another form, and the package that did it. */
 export interface Replaced {
@@ -64,7 +76,12 @@ function rulesOf(rules: StoryRules, { sleepPart }: Half2Values): StoryRules {
 /** What was left undone stays before every event; of the events the later play section comes first. */
 function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'] {
   const events = HALF1_REMINDERS.length;
-  return [...newest.slice(0, events), ...roadEvents(road.opens), ...newest.slice(events)];
+  return [
+    ...newest.slice(0, events),
+    ...GATE_EVENTS,
+    ...roadEvents(road.opens),
+    ...newest.slice(events),
+  ];
 }
 
 /** The story made with these values from this first half, so that a change of the first half arrives by itself. */
@@ -79,22 +96,28 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
     version: first.version,
     placements: swapById(first.placements ?? [], [
       ...delvePlacements(values),
-      COURT_PLACEMENT,
+      courtPlacement(values),
       galleryPlacement(values),
       oreHallPlacement(values),
+      courtStonePlacement(),
+      fireRoomPlacement(),
+      torTopPlacement(),
     ]),
     areas: swapById(first.areas, [
       ...OPENING_AREAS,
       ...DELVE_AREAS,
       ...galleryAreas(values),
       ...ORE_HALL_AREAS,
-      ...ROAD_AREAS,
+      ...COURT_AREAS,
     ]),
     dark: swapById(first.dark ?? [], [galleryDark(values), oreHallDark(values)]),
     mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA],
-    signs: swapById(first.signs ?? [], DELVE_SIGNS),
+    camps: swapById(first.camps ?? [], [courtCamp(values)]),
+    locks: swapById(first.locks ?? [], COURT_LOCKS),
+    appearing: swapById(first.appearing ?? [], COURT_APPEARING),
+    signs: swapById(first.signs ?? [], [...DELVE_SIGNS, ...torSigns(values.court.count)]),
     newest: newestOf(first, values),
-    triggers: swapById(first.triggers, roadTriggers(values)),
+    triggers: swapById(first.triggers, [...roadTriggers(values), ...COURT_TRIGGERS]),
     fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),
     mapLayers: { ...first.mapLayers, iron: { flag: KEY_FOUND }, chest: { flag: KEY_FOUND } },

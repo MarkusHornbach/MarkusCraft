@@ -67,6 +67,8 @@ export interface Camp {
   guard?: GuardSite;
   /** Trial 1b: the closed ground of a story camp: its creatures never leave it. */
   ground?: CreatureGround;
+  /** Story 3 B4: how many times beating it gives one creature's drops; absent: `count` times. */
+  gives?: number;
   /** Trial 1b: a story camp at its own height: the feet cell its creatures are placed near. */
   floorY?: number;
 }

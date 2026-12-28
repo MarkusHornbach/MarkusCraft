@@ -89,6 +89,7 @@ export function shoreRig(
   const results: string[] = [];
   const said: string[] = [];
   const rests: string[] = [];
+  const tells: string[] = [];
   const session = new LocalSession(
     { world, mode: 'gathering', pose: () => pose, nowMs: () => 0 },
     { ...base, slots },
@@ -99,6 +100,7 @@ export function shoreRig(
         results.push(r.ok ? 'ok' : r.reason);
         if (r.ok && r.rest) rests.push(r.rest);
       },
+      onTell: (codes) => tells.push(...codes),
       onFlags: (_flags, _changes, _fired, texts) => said.push(...texts.map(english)),
     },
     o.progress,
@@ -125,6 +127,8 @@ export function shoreRig(
     said,
     /** What the fires answered. */
     rests,
+    /** Words for the player alone, by their codes. */
+    tells,
     has: (flag: string) => session.flags.has(flag),
     camps: () => (session.storyCamps() ?? []).map((c) => c.id),
   };

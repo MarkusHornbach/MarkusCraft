@@ -1,4 +1,4 @@
-// The two voices at the Delve and the court (B1), in the gallery and the ore hall (B2), and what Merrin's cellar stone says once iron can be had. Texts only.
+// The two voices at the Delve (B1), in the gallery and the ore hall (B2), and what Merrin's cellar stone says once iron can be had. Texts only.
 import type { StorySign } from '../../signs';
 import type { HelpText } from '../../../text/text';
 import { always } from '../voices';
@@ -15,15 +15,6 @@ export const DELVE_SIGNS: readonly StorySign[] = [
     texts: always({
       en: 'The Delve. My small ones are in it. No. Not mine. I said that already. Take fire.',
       de: 'Der Tiefschacht. Meine Kleinen sind darin. Nein. Nicht meine. Das habe ich schon einmal gesagt. Nimm Feuer mit.',
-    }),
-  },
-  {
-    id: 'court-slate',
-    at: 'court.slate',
-    title: SLATE,
-    texts: always({
-      en: 'My gate. Six feet stand on its stones, and they are not yours. I cannot lift the grille while one of them lives. You have the key; I feel it near.',
-      de: 'Mein Tor. Sechs Füße stehen auf seinen Steinen, und deine sind nicht dabei. Solange noch einer von denen lebt, kann ich das Gitter nicht heben. Du hast den Schlüssel. Ich spüre ihn, er ist nah.',
     }),
   },
   {

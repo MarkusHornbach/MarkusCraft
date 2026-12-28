@@ -11,6 +11,7 @@ const TURNED: Half2Values = {
   delve: { gapWide: 4, gapDeep: 3 },
   gallery: { row: { runs: 2, steps: 7 } },
   packs: { gallery: 4, oreHall: 3 },
+  court: { count: 4, tier: 1, wallHeight: 3 },
   stores: 4,
   road: { opens: { flag: 'road.delve' }, stops: ['shore', 'delve'] },
 };
@@ -56,6 +57,30 @@ const NUMBER_WORDS: readonly NumberWord[] = [
         : stores === 4
           ? { en: 'four pieces', de: 'vier Stück' }
           : undefined,
+  })),
+  // Made from the value too (`voicesTor.ts`).
+  ...(
+    [
+      [
+        'sign court-stone text 0',
+        { en: 'Three old ones', de: 'Drei Alte' },
+        { en: 'Four old ones', de: 'Vier Alte' },
+      ],
+      [
+        'sign court-slate text 0',
+        { en: 'Six feet', de: 'Sechs Füße' },
+        { en: 'Eight feet', de: 'Acht Füße' },
+      ],
+      [
+        'task 2001 hint 2',
+        { en: 'all three', de: 'alle drei' },
+        { en: 'all four', de: 'alle vier' },
+      ],
+    ] as const
+  ).map(([where, three, four]): NumberWord => ({
+    value: 'court.count',
+    where,
+    says: (count) => (count === 3 ? three : count === 4 ? four : undefined),
   })),
 ];
 

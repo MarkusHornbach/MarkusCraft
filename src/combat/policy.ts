@@ -25,6 +25,8 @@ export interface FoeView {
   seenMs: number;
   /** Whether the foe fights the player (chases, winds up, rests, lunges). */
   fighting: boolean;
+  /** Story 3 B4: a wall stands between: no hit gets there; absent: nothing does. */
+  covered?: boolean;
 }
 
 /** A style's parameters (plan 6.7). */
@@ -154,6 +156,7 @@ export function gapTo(view: { x: number; z: number }, f: FoeView): number {
 
 /** Whether the player's eye is within the held item's reach of the foe's box. */
 export function inReach(view: FightView, f: FoeView): boolean {
+  if (f.covered) return false;
   return distanceToBox(view.x, view.y + PLAYER_EYE_HEIGHT, view.z, f) <= view.melee.reach;
 }
 

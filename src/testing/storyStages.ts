@@ -1,6 +1,7 @@
 // Test data: the moments of Story 3 that decide which camps and dark areas are there (second half, B0). Each package adds its own.
 import { campBeatenFlag, MIDNIGHT_DONE_FLAG } from '../story/flags';
 import { KEY_FOUND } from '../story/story3/eightStones';
+import { GATE_COURT } from '../story/story3/half2/court';
 import { HOME_HAUNTED, HOME_SLEPT } from '../story/story3/night';
 import { BOWL_FED } from '../story/story3/voicesHalf1';
 import { CLEFT_CROSSED, YARD_OPEN } from '../story/story3/works';
@@ -14,6 +15,7 @@ export const STORY3_STAGES: readonly Stage[] = [
   { name: 'the first evening', sets: [HOME_HAUNTED] },
   { name: 'after midnight', sets: [MIDNIGHT_DONE_FLAG] },
   { name: 'the morning', sets: [HOME_SLEPT] },
+  { name: 'the court won', sets: [campBeatenFlag(GATE_COURT)] },
 ];
 
 /** Nobody has to beat these camps: they are counted as standing all the time. */

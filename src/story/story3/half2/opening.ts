@@ -1,22 +1,21 @@
 // The ground that opens with the second half (B1): what was kept closed for it, the empty court, the broken road, and where who stood on the stones goes.
 import type { StoryNews, StoryResettle } from '../../goesOn';
 import type { StoryArea } from '../../layout';
-import { BRIDGE_WORDS, gateCourt, placeLater } from '../later';
+import { BRIDGE_WORDS } from '../later';
 import { RESERVED_AREAS } from '../reserved';
 import { CHAPTER_2 } from './book';
 
 const [BX, BY, BZ] = BRIDGE_WORDS;
-
-/** The stones are gone; its walls, its ground and the shut gate stay closed (`kept-gate-court`). */
-export const COURT_PLACEMENT = placeLater(gateCourt(false));
 
 /** Open land from here on. The areas stay without protection: caves stay filled, no camp stands in them. */
 const OPENS = ['kept-delve', 'kept-broken-road', 'kept-gallery'];
 
 /** The air above the stones that are gone, as high as anybody could have stood. */
 export const GONE = { delve: 'gone-delve', court: 'gone-court' } as const;
-/** Where the bowl and its stone came to stand on open grass. */
+/** Where the bowl and its stone, the court's stone and Merrin's camp came to stand on open land. */
 const CAME = 'came-delve-bowl';
+const CAME_COURT_STONE = 'came-court-stone';
+const CAME_TOR_TOP = 'came-tor-top';
 
 export const OPENING_AREAS: readonly StoryArea[] = [
   ...RESERVED_AREAS.filter((a) => OPENS.includes(a.id)).map(({ id, boxes }) => ({ id, boxes })),
@@ -36,6 +35,8 @@ export const OPENING_AREAS: readonly StoryArea[] = [
     ],
   },
   { id: CAME, boxes: [{ marker: 'delve-bowl.bowl' }, { marker: 'delve-bowl.words-all' }] },
+  { id: CAME_COURT_STONE, boxes: [{ marker: 'court-stone.all' }] },
+  { id: CAME_TOR_TOP, boxes: [{ marker: 'tor-top.all' }] },
 ];
 
 /**
@@ -46,6 +47,8 @@ export const openingResettle = (version: number): readonly StoryResettle[] => [
   { area: GONE.delve, below: version, to: 'delve.firm' },
   { area: GONE.court, below: version, to: 'court.firm' },
   { area: CAME, below: version, to: 'delve.firm' },
+  { area: CAME_COURT_STONE, below: version, to: 'court-stone.firm' },
+  { area: CAME_TOR_TOP, below: version, to: 'tor-top.firm' },
 ];
 export const openingNews = (version: number): readonly StoryNews[] => [
   { version, chapters: [CHAPTER_2.iron], layers: ['iron', 'chest'] },

@@ -19,6 +19,14 @@ export interface Half2Values {
   readonly gallery: { readonly row: Row };
   /** Murklings awake at a time in each dark place, 1 to 6. */
   readonly packs: { readonly gallery: number; readonly oreHall: number };
+  /** The Gate Court (B4): how many stand in it, of which tier, and how high its old walls are, in blocks. */
+  readonly court: {
+    /** 1 to 6. */
+    readonly count: number;
+    readonly tier: 1 | 2;
+    /** At 1 a player jumps over them. */
+    readonly wallHeight: number;
+  };
   /** Pieces of food in one chest at home (B3), 2 to 12. */
   readonly stores: number;
   /** The fire road (B3): what opens it, and its bowls in the order of the list, two at least. */
@@ -30,9 +38,10 @@ export const HALF2: Half2Values = Object.freeze({
   delve: Object.freeze({ gapWide: 6, gapDeep: 4 }),
   gallery: Object.freeze({ row: Object.freeze({ runs: 3, steps: 9 }) }),
   packs: Object.freeze({ gallery: MURKLING_AWAKE_MAX, oreHall: MURKLING_AWAKE_MAX }),
+  court: Object.freeze({ count: 3, tier: 2, wallHeight: 2 }),
   stores: STORY3_FOOD_MAX,
   road: Object.freeze({
     opens: Object.freeze({ flag: HOME_STAGE_4 }),
-    stops: Object.freeze(['shore', 'gate', 'delve'] as const),
+    stops: Object.freeze(['shore', 'gate', 'delve', 'tor'] as const),
   }),
 });

@@ -54,9 +54,9 @@ export function wheelTower(filled = true): WorksPlan {
 }
 
 /** The Gate Court at the Tor's foot: from the road's side (−x) to the back wall with the gate. */
-const COURT = { x0: 262, x1: 284, z0: -42, z1: -20, bottom: 48, wall: 57 };
+export const COURT = { x0: 262, x1: 284, z0: -42, z1: -20, bottom: 48, wall: 57 } as const;
 /** The gate's columns, in both walls. */
-const GATE_Z = [-33, -29] as const;
+export const GATE_Z = [-33, -29] as const;
 /**
  * The stones' top, uneven: two heights by a fixed pattern. One block under the walls at most, so that
  * whoever steps in from the slope behind (nobody can dig here) steps out again.
@@ -65,16 +65,12 @@ const GATE_Z = [-33, -29] as const;
 const heap = (x: number, z: number): number =>
   56 + ((Math.imul(x * 73 + z * 179, 2654435761) >>> 28) % 3 === 0 ? 1 : 0);
 
-/** The cells of the gate's leaf. */
-export const GATE_LEAF = {
-  from: [COURT.x1, COURT.bottom + 1, GATE_Z[0] + 1],
-  to: [COURT.x1, COURT.wall + 5, GATE_Z[1] - 1],
-} as const;
-
 /** `filled`: stones fill the court and choke its way in, as in the first half alone. */
 export function gateCourt(filled = true): WorksPlan {
   const { x0, x1, z0, z1, bottom, wall } = COURT;
-  const k = new WorksPlan('court', [x0 - 2, bottom, z0 - 1], [x1 + 1, 63, z1 + 1], ',', [0, 0]);
+  // Behind the open gate a place of its own begins at once (`half2/fireRoom.ts`).
+  const east = filled ? x1 + 1 : x1;
+  const k = new WorksPlan('court', [x0 - 2, bottom, z0 - 1], [east, 63, z1 + 1], ',', [0, 0]);
   k.box([x0, bottom, z0], [x1, bottom, z1], 'S');
   k.box([x0, bottom + 1, z0], [x1, 63, z1], '.');
   for (const [a, b] of [

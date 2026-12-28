@@ -11,14 +11,15 @@ export const HOME_STAGE_4 = 'home.stage-4';
 /** Somebody has carried an iron sword. */
 export const IRON_SEEN = 'iron.seen';
 
-/** The bowls of the fire road that one can reach before the Tor. */
-export type RoadStop = 'shore' | 'gate' | 'delve';
+/** The bowls of the fire road, the last one under the Tor. */
+export type RoadStop = 'shore' | 'gate' | 'delve' | 'tor';
 
 /** As a player calls the place. */
 export const STOP_NAMES: Readonly<Record<RoadStop, HelpText>> = {
   shore: { en: 'Lowfire', de: 'Lowfire' },
   gate: { en: 'The Waygate', de: 'Das Wegtor' },
   delve: { en: 'The wheel tower', de: 'Der Turm mit dem Rad' },
+  tor: { en: 'The Tor Gate', de: 'Das Bergtor' },
 };
 
 export const ROAD_OPENS: HelpText = {
@@ -26,7 +27,7 @@ export const ROAD_OPENS: HelpText = {
   de: 'Die Feuerschalen sind jetzt verbunden. Benutz eine und reise zu einer anderen.',
 };
 
-/** Pieces of food in words; another number of `HALF2.stores` finds its own here. */
+/** Another number of `HALF2` finds its own words here. */
 const COUNTS: Readonly<Record<number, HelpText>> = {
   2: { en: 'two', de: 'zwei' },
   3: { en: 'three', de: 'drei' },
@@ -41,10 +42,16 @@ const COUNTS: Readonly<Record<number, HelpText>> = {
   12: { en: 'twelve', de: 'zwölf' },
 };
 
+/** A number of the second half in a sentence. */
+export function countWord(n: number): HelpText {
+  const word = COUNTS[n];
+  if (!word) throw new Error(`no word for ${n}`);
+  return word;
+}
+
 /** The words of the task "Fill your stores", with the number it asks for. */
 export function storesWords(stores: number): Required<Pick<Task, 'label' | 'about' | 'hints'>> {
-  const n = COUNTS[stores];
-  if (!n) throw new Error(`no words for ${stores} pieces of food`);
+  const n = countWord(stores);
   // Only as many as one can carry are a full bag.
   const bag: HelpText =
     stores === STORY3_FOOD_MAX
@@ -114,7 +121,7 @@ export const UNDER_WORDS: { readonly title: HelpText; readonly intro: HelpText }
   },
 };
 
-/** Its hints speak of the fight before the gate: they come with it (B4). */
+/** Its hints speak of the fight before the gate (`gateHints`). */
 export const GATE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
   label: { en: 'Open the Tor Gate', de: 'Das Bergtor öffnen' },
   about: {
