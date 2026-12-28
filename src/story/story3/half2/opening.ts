@@ -15,6 +15,8 @@ const OPENS = ['kept-delve', 'kept-broken-road'];
 
 /** The air above the stones that are gone, as high as anybody could have stood. */
 export const GONE = { delve: 'gone-delve', court: 'gone-court' } as const;
+/** Where the bowl and its stone came to stand on open grass. */
+const CAME = 'came-delve-bowl';
 
 export const OPENING_AREAS: readonly StoryArea[] = [
   ...RESERVED_AREAS.filter((a) => OPENS.includes(a.id)).map(({ id, boxes }) => ({ id, boxes })),
@@ -33,6 +35,7 @@ export const OPENING_AREAS: readonly StoryArea[] = [
       { marker: 'court.way-in', top: true },
     ],
   },
+  { id: CAME, boxes: [{ marker: 'delve-bowl.bowl' }, { marker: 'delve-bowl.words-all' }] },
 ];
 
 /**
@@ -42,6 +45,7 @@ export const OPENING_AREAS: readonly StoryArea[] = [
 export const openingResettle = (version: number): readonly StoryResettle[] => [
   { area: GONE.delve, below: version, to: 'delve.firm' },
   { area: GONE.court, below: version, to: 'court.firm' },
+  { area: CAME, below: version, to: 'delve.firm' },
 ];
 export const openingNews = (version: number): readonly StoryNews[] => [
   { version, chapters: [CHAPTER_2.iron], layers: ['iron', 'chest'] },

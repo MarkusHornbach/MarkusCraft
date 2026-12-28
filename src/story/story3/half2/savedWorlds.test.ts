@@ -123,6 +123,8 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     ['at the edge of the shaft', [mx - 2, 55, mz + 2], 'delve.firm'],
     ['on a pillar over the shaft', [mx + 1, 63, mz], 'delve.firm'],
     ['on the stones of the court', [272, 58, -31], 'court.firm'],
+    ['where the stone by the fire bowl stands now', at('delve-bowl.words-all'), 'delve.firm'],
+    ['where the fire bowl burns now', at('delve-bowl.fire'), 'delve.firm'],
     ['in the way into the court', [262, 57, -31], 'court.firm'],
   ];
   it.each(GONE)('saved %s: everybody stands on firm ground, unhurt', (_name, cell, firm) => {
@@ -144,7 +146,7 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
   });
 
   it('who was saved beside them is not moved', () => {
-    const beside: Cell[] = [[mx + 4, 54, mz], at('delve.firm'), at('court.firm')];
+    const beside: Cell[] = [[mx + 4, 54, mz], [146, 52, -15], at('delve.firm'), at('court.firm')];
     for (const cell of beside)
       expect(openOld(allAt(OLD.finished, cell), FULL_AS_NEXT).now().pose).toEqual(poseAt(cell));
   });

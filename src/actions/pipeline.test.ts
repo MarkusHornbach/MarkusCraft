@@ -58,9 +58,9 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   'src/game/lab.ts': 2,
   // Story 3 H4: the players of the midnight's measuring.
   'src/testing/homeRun.ts': 1,
-  // Story 3 A6: the iron sword forged behind the gallery.
   // Story 3, second half, B1: stones for the walk down the Delve.
   'src/testing/delveRun.ts': 1,
+  // Story 3 A6: the iron sword forged behind the gallery.
   'src/testing/hallRun.ts': 1,
 };
 

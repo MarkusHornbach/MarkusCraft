@@ -16,5 +16,5 @@ export interface Half2Values {
 
 export const HALF2: Half2Values = Object.freeze({
   sleepPart: STORY3_SLEEP_PART,
-  delve: { gapWide: 6, gapDeep: 4 },
+  delve: Object.freeze({ gapWide: 6, gapDeep: 4 }),
 });

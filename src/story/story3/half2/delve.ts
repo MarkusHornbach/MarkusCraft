@@ -23,7 +23,7 @@ const TURN: readonly (readonly [dx: number, dz: number])[] = [
   ...[-1, 0, 1].map((d) => [-HALF, d] as const),
 ];
 const STEPS = TOP_STEP - DELVE_FLOOR;
-/** The old lift hangs here, a turn down: nobody falls the whole way (at most 16 blocks). */
+/** The old lift hangs here, a turn down: nobody falls the whole way, and the longest fall (18 blocks, from the rim) leaves full health alive. */
 const LIFT = TOP_STEP - TURN.length;
 
 /** The tunnel's rows towards −z, three wide: from the shaft's wall to the wall in the gallery's mouth. */

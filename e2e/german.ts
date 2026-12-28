@@ -176,8 +176,17 @@ export function piecesOf(story: Story): StoryPieces {
   };
 }
 
-/** Puts each text of the story where the open page shows such a text and asserts that it fits. */
-export async function expectStoryFits(page: Page, story: Story): Promise<void> {
+/**
+ * Puts each text of the stories where the open page shows such a text and asserts that it fits. All
+ * stories in one call: the guide panel stays open at the end, and no notice shows behind it.
+ */
+export async function expectStoryFits(page: Page, stories: readonly Story[]): Promise<void> {
+  const all = stories.map(piecesOf);
+  const every = {
+    signs: all.flatMap((p) => p.signs),
+    notices: all.flatMap((p) => p.notices),
+    guides: all.flatMap((p) => p.guides),
+  };
   await page.evaluate(() => document.fonts.ready);
   const problems = await page.evaluate((pieces) => {
     const found: string[] = [];
@@ -254,8 +263,8 @@ export async function expectStoryFits(page: Page, story: Story): Promise<void> {
       }
     }
     return found;
-  }, piecesOf(story));
-  expect.soft(problems, story.id).toEqual([]);
+  }, every);
+  expect.soft(problems, stories.map((s) => s.id).join(', ')).toEqual([]);
 }
 
 /** The same for the quest book's rows: a label on one line beside its state (the Tasks tab is open). */

@@ -172,7 +172,7 @@ async function walkAndFit(page: Page, walk: keyof typeof WALKS, touch: boolean):
   for (const story of stories) await expectRowsFit(page, story);
   await page.locator('.inventory-close').click();
   await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
-  for (const story of stories) await expectStoryFits(page, story);
+  await expectStoryFits(page, stories);
 }
 
 for (const walk of [

@@ -1,6 +1,7 @@
 // Story 3, second half, B1: the open Delve, the empty court and the broken road: ways in and out, what is closed, what the map shows and when.
 import { describe, expect, it } from 'vitest';
-import { FALL_FREE_BLOCKS } from '../../../game/config';
+import { FALL_FREE_BLOCKS, HEALTH_MAX } from '../../../game/config';
+import { fallDamage } from '../../../health/health';
 import { Item } from '../../../items/items';
 import { bridgeCells, walkDelve, walkDelvePair } from '../../../testing/delveRun';
 import { type Cell, landMarker, landReader, landWorld, shoreRig } from '../../../testing/landSite';
@@ -14,6 +15,7 @@ import { KEY_FOUND } from '../eightStones';
 import { STORY_3 } from '../story3';
 import { DELVE_FLOOR } from './delve';
 import { STORY_3_FULL } from './full';
+import { HALF2 } from './values';
 
 const at = (name: string) => landMarker(name, STORY_3_FULL);
 const world = landWorld(undefined, STORY_3_FULL);
@@ -76,22 +78,26 @@ describe('nobody is caught (AC1.2)', () => {
     expect(cells.filter((c) => !out(c))).toEqual([]);
   });
 
-  it('the gap is not crossed without a block, and a fall in the shaft kills nobody', () => {
+  it('the gap is not crossed without a block, and no fall in the shaft kills somebody with full health', () => {
     const [x, y, z] = at('shaft.near').from;
     const far = at('shaft.far').from[2];
     const below = { allowed: (_x: number, cy: number) => cy <= y };
     const across = walkTo(ground, { x, y, z }, (_x, _y, cz) => cz <= far, below);
     expect(across).toBeNull();
     const { from, to } = at('shaft.gap');
-    expect([to[2] - from[2] + 1, to[1] - from[1] + 1]).toEqual([6, 4]);
-    // From every cell of the shaft straight down: at most 16 blocks.
+    expect([to[2] - from[2] + 1, to[1] - from[1] + 1]).toEqual([
+      HALF2.delve.gapWide,
+      HALF2.delve.gapDeep,
+    ]);
+    // Straight down from the rim (feet a block above the paving) or any cell below it.
     const shaft = at('shaft.shaft');
     for (let cx = shaft.from[0]; cx <= shaft.to[0]; cx++)
       for (let cz = shaft.from[2]; cz <= shaft.to[2]; cz++) {
-        let height = 0;
-        for (let cy = shaft.to[1] + 1; cy > DELVE_FLOOR; cy--) {
-          height = free(cx, cy, cz) ? height + 1 : 0;
-          expect(height, `${cx},${cy},${cz}`).toBeLessThanOrEqual(17);
+        let feet = shaft.to[1] + 2;
+        for (let cy = feet - 1; cy >= DELVE_FLOOR; cy--) {
+          if (free(cx, cy, cz)) continue;
+          expect(fallDamage(feet - cy - 1), `${cx},${cy},${cz}`).toBeLessThan(HEALTH_MAX);
+          feet = cy;
         }
       }
   });
