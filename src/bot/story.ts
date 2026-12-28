@@ -1203,12 +1203,16 @@ export class StoryBot {
     return 0;
   }
 
+  /** Where the story's templates have fires; looked for once. */
+  private fires: readonly Cell[] | null = null;
+
   /** Trial 1c: the nearest fixed fire of the story's templates that still stands, or null. */
   protected nearestFire(): Cell | null {
     const [x, y, z] = this.bot.cell;
     let best: Cell | null = null;
     let bestD = Infinity;
-    for (const cell of campfireCells(layoutOf(this.story))) {
+    this.fires ??= campfireCells(layoutOf(this.story));
+    for (const cell of this.fires) {
       if (this.bot.block(cell) !== Block.CAMPFIRE) continue;
       const d = Math.hypot(cell[0] - x, cell[1] - y, cell[2] - z);
       if (d < bestD) [best, bestD] = [cell, d];

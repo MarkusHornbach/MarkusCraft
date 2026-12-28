@@ -7,6 +7,7 @@ import type { ActionResult } from '../actions/apply';
 import { createPlayerRecord } from '../actions/playerRecord';
 import { LocalSession, SOLO_PLAYER, type SessionListener } from '../actions/Session';
 import {
+  CHUNK_SIZE,
   type MeleeValues,
   EAT_MS,
   HEALTH_MAX,
@@ -57,6 +58,7 @@ import { type Place, getTerrain } from '../world/generation/terrain';
 import { type Cell as WalkCell, walkTo } from './walk';
 import type { WorldGen } from '../world/generation/worldOptions';
 import { blockOf, skyOf } from '../world/light/lightRules';
+import { type Chunk, blockIndex } from '../world/chunk';
 import { World } from '../world/World';
 import { type CreatureWorld, creatureWorldOf } from '../creatures/creaturePhysics';
 import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
@@ -199,6 +201,12 @@ export const LOOT_TRIP_CHAPTER = 4;
 export const HUNT_CHAPTER = 6;
 /** The guarded shafts' chapter (Phase 9 part E1): before it no guard may notice the bot. */
 export const GUARD_CHAPTER = 8;
+/** A cell's chunk and its place in it, as shifts of whole coordinates (`CHUNK_SIZE` is 16). */
+const CHUNK_BITS = Math.log2(CHUNK_SIZE);
+const CHUNK_MASK = CHUNK_SIZE - 1;
+/** Chunks the bot keeps at hand: 64 × 64 places. */
+const NEAR_BITS = 6;
+const NEAR_MASK = 2 ** NEAR_BITS - 1;
 /** Story 2a: zone visits kept for the report (the count is what the tests read). */
 const ZONE_VISITS_KEPT = 64;
 /** Story 2a: nested detours round hostile zones at most. */
@@ -629,13 +637,25 @@ export class Bot {
   // --- the world -----------------------------------------------------------------------
 
   block([x, y, z]: Cell): number {
+    return this.blockAt(x, y, z);
+  }
+
+  /** Story 3 B7: the walk searches ask this many million times, from chunk to chunk and back. */
+  readonly blockAt = (x: number, y: number, z: number): number => {
     if (y < 0) return Block.BEDROCK;
     if (y >= WORLD_HEIGHT) return Block.AIR;
-    const cx = Math.floor(x / 16);
-    const cz = Math.floor(z / 16);
-    if (!this.world.hasChunk(cx, cz)) this.world.generate(cx, cz);
-    return this.world.getBlock(x, y, z);
-  }
+    const cx = x >> CHUNK_BITS;
+    const cz = z >> CHUNK_BITS;
+    const place = ((cx & NEAR_MASK) << NEAR_BITS) | (cz & NEAR_MASK);
+    let chunk = this.nearChunks[place];
+    if (!chunk || chunk.cx !== cx || chunk.cz !== cz) {
+      chunk = this.world.getChunk(cx, cz) ?? this.world.generate(cx, cz);
+      this.nearChunks[place] = chunk;
+    }
+    return chunk.blocks[blockIndex(x & CHUNK_MASK, y, z & CHUNK_MASK)];
+  };
+  /** The chunks looked at last, by the low bits of their place; the bot's world never drops one. */
+  private readonly nearChunks: (Chunk | undefined)[] = [];
 
   solid(cell: Cell): boolean {
     return BLOCK_SOLID[this.block(cell)] === 1;
@@ -1643,7 +1663,7 @@ export class Bot {
    */
   walkBack([tx, , tz]: Cell, radius: number, maxCells: number): boolean {
     const [x, y, z] = this.cell;
-    const world = { block: (bx: number, by: number, bz: number) => this.block([bx, by, bz]) };
+    const world = { block: this.blockAt };
     for (let r = 0; r <= radius; r += 4) {
       for (const [dx, dz] of [
         [0, 0],
@@ -1729,7 +1749,7 @@ export class Bot {
   ): WalkCell[] | null {
     const [x, y, z] = this.cell;
     const path: WalkCell[] = [];
-    const world = { block: (bx: number, by: number, bz: number) => this.block([bx, by, bz]) };
+    const world = { block: this.blockAt };
     // Story 2a: never into a zone the bot keeps away from (unless it starts in one).
     const r = zoneRadius;
     const zones = this.storyAvoids ? this.avoidZonesNear(x - r, z - r, x + r, z + r) : [];
