@@ -397,6 +397,8 @@ function restRoom({ hall }: Half2Values): StoryPlacement {
   for (let z = z0 + 1; z <= z1; z += 3) k.set([x0 + 2, FLOOR, z], 'O');
   const words: WorkCell = [x1 + 1, FEET + 1, Math.round((MIDDLE_Z[1] + MIDDLE_Z[2]) / 2)];
   k.set(words, 'I').mark('words', words);
+  // Seen from both ways on.
+  for (const side of [-2, 2]) k.set([words[0], words[1] + 1, words[2] + side], 'O');
   const door = floor(REST_DOOR.x0, REST_DOOR.x1, REST_DOOR.z, REST_DOOR.z);
   k.box([DOORWAY, FEET, REST_DOOR.z], [x1 + 1, ROOF, REST_DOOR.z], 'W');
   k.box([door.from[0], FEET, REST_DOOR.z], [door.to[0], FEET + 2, REST_DOOR.z], 'w');

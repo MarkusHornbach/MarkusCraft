@@ -342,16 +342,20 @@ export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: 
   await page.locator('.road-stop').first().waitFor({ state: 'visible' });
   await visit('fire road of Story 3');
 
-  // B4: the longest slate and the longest stone under the Tor.
-  await openStory(page, 'story-3-fire-room', lang, touch);
-  for (const name of ['slate', 'words']) {
-    const at = markers.get(`fire-room.${name}`)?.from;
+  // B4: the longest slate and the longest stone under the Tor; B5a: the stone halfway through the Hall.
+  for (const [lab, name, west] of [
+    ['story-3-fire-room', 'fire-room.slate', 1.5],
+    ['story-3-fire-room', 'fire-room.words', 1.5],
+    ['story-3-rest', 'hall-rest.words', 2.5],
+  ] as const) {
+    if (name !== 'fire-room.words') await openStory(page, lab, lang, touch);
+    const at = markers.get(name)?.from;
     if (!at) throw new Error('no sign');
     const [x, y, z] = at;
-    await setPlayer(page, { x: x - 1.5, y: y - 1, z: z + 0.5, mode: 'walk' });
+    await setPlayer(page, { x: x - west, y: y - 1, z: z + 0.5, mode: 'walk' });
     expect(await submit(page, { kind: 'read', x, y, z })).toBe(true);
     await page.locator('.sign-title').waitFor({ state: 'visible' });
-    await visit(`fire room, ${name}`);
+    await visit(name.replace('.', ', '));
     await page.locator('.sign-close').click();
     await playsOn(page, touch);
   }

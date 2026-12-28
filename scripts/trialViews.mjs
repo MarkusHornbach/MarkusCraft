@@ -248,6 +248,27 @@ const FAR = {
     ['ore-stone', [139, 21, -120], [139, 22, -123], 'hall'],
     ['ore-back', [146, 21, -118], [148, 23, -104], 'hall'],
   ],
+  // B5a: both mouths, dark and with the first cup lit; the room between; the end of the second half.
+  'story-3-hall': [
+    ['hall-mouth', [290, 39, -34], [310, 40, -34]],
+    ['hall-corner', [294, 39, -34], [296, 40, -24]],
+    ['hall-middle', [295, 39, -34], [314, 40, -34]],
+    ['hall-aisle', [295, 39, -23], [310, 40, -23]],
+    ['hall-middle-lit', [295, 39, -34], [314, 40, -34], ['hall-middle-1']],
+    ['hall-aisle-lit', [294, 39, -23], [310, 40, -23], ['hall-aisle-1']],
+    ['hall-from-cup', [314, 39, -34], [334, 40, -34], ['hall-middle-1']],
+  ],
+  'story-3-rest': [
+    ['rest-words', [338, 39, -42], [341, 40, -42]],
+    ['rest-north', [338, 39, -45], [336, 40, -60]],
+    ['rest-south', [338, 39, -30], [338, 40, -18]],
+    ['rest-middle-mouth', [339, 39, -50], [320, 40, -50]],
+    ['rest-aisle-mouth', [339, 39, -61], [320, 40, -61]],
+    ['second-middle-lit', [335, 39, -50], [314, 40, -50], ['rest-middle-1']],
+    ['last-cup', [299, 39, -50], [294, 40, -50], ['last-cup']],
+    ['last-stretch', [293, 39, -50], [288, 40, -50], ['last-cup']],
+    ['before-door', [290, 39, -51], [290, 40, -58], ['last-cup']],
+  ],
 };
 /** Places outside the Works, in world columns. */
 const COLUMNS = { rock: [118, 54, 86], meadow: [124, 53, 28] };
@@ -407,6 +428,13 @@ const CUPS = Object.fromEntries(
     'under-cup-2': [57, 36, 22],
   }).map(([name, [a, y, r]]) => [name, [GATE[0] + a, y, GATE[1] + r]]),
 );
+/** The Quiet Hall's as its values draw them (`src/story/story3/half2/hall.ts`). */
+Object.assign(CUPS, {
+  'hall-middle-1': [314, 39, -33],
+  'hall-aisle-1': [300, 39, -22],
+  'rest-middle-1': [314, 39, -51],
+  'last-cup': [294, 39, -49],
+});
 
 await Promise.all([
   ...Object.entries(GROUPS).map(([lab, views]) => group(lab, views)),
