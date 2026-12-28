@@ -91,7 +91,7 @@ An independent reviewer (a sub-agent that saw only the plan's section and the di
 - `npm run check` and `npm run build`: green, no warnings, on the final state.
 - `npm run affected`, once, on the state before the review's fixes: 34 slow and solo unit files and 35 browser tests, all green.
 - `src/bot/fullStory.slow.test.ts` before the review; `half2/roadWalk.slow.test.ts`, `savedWorlds.test.ts` and `iron.test.ts` after its fixes: green.
-- What the gate defers runs once on the branch; the run stands in the pull request.
+- The gate was green. What it deferred, 309 browser tests, ran once on the branch (run 52222203220): two were red, both the new lab scenario in `e2e/lab.spec.ts`. The game was right; the helper that reckons a scenario's health (`e2e/labHelpers.ts`) left out done tasks that end without a flag, and the sword's is the first. Fixed there; the lab's story scenarios are green, and the failed tests run again on the branch.
 
 ## The nightly at the start
 
