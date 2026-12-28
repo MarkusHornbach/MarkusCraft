@@ -17,6 +17,7 @@ import { checkStory } from '../../check';
 import { RESERVED } from '../reserved';
 import { fullStory } from './full';
 import { GALLERY_AREA } from './gallery';
+import { BAR_AREA } from './barRoom';
 import { HALL_NARROW } from './hall';
 import { ORE_HALL_AREA } from './oreHall';
 import { HALF2, type Half2Values } from './values';
@@ -269,8 +270,8 @@ describe('the ore hall (AC2.4)', () => {
 });
 
 describe('the map', () => {
-  it('narrows to the gallery (and later the Quiet Hall), whose outline is no secret; the hall is land like any other', () => {
-    expect(site.story.mapNarrow).toEqual(['undercroft', GALLERY_AREA, ...HALL_NARROW]);
+  it('narrows to the gallery (and later the Quiet Hall and the Bar Room), whose outline is no secret; the hall is land like any other', () => {
+    expect(site.story.mapNarrow).toEqual(['undercroft', GALLERY_AREA, ...HALL_NARROW, BAR_AREA]);
     const area = site.story.areas.find((a) => a.id === 'gallery-fixed');
     expect(area?.secret).toBeUndefined();
     expect(area?.protect && evalCondition(area.protect, mapContext({}))).toBe(true);

@@ -7,6 +7,7 @@ import { HOSTILE_CAP, SLEEP_DARK_STEPS } from '../../../game/config';
 import { COURT_FLAGS } from '../../../testing/courtRun';
 import { builtHall } from '../../../testing/hallSite';
 import { type Cell, shoreRig } from '../../../testing/landSite';
+import { Block } from '../../../world/blocks';
 import { inBox } from '../../areas';
 import { campBeatenFlag } from '../../flags';
 import { darkAreasOf } from '../../dark';
@@ -25,15 +26,17 @@ const middleOf = (name: string): Cell => {
 const ROWS = ['hall-1-middle', 'hall-1-aisle', 'hall-2-middle', 'hall-2-aisle', 'hall-door'];
 const { hallRow: SIX, hallDoor: FOUR } = HALF2.packs;
 
-/** A player alone behind the open gate, with all creatures of the land; `go` stands somewhere for a while. */
-function behindGate() {
+const NIGHT = 0.75;
+const DAY = 0.25;
+/** A player alone behind the open gate, with all creatures of the land; `go` stands somewhere for a while. By day the shaft lights the last stretch. */
+function behindGate(time = NIGHT) {
   const rig = shoreRig({
     ...{ world, story },
     flags: [...COURT_FLAGS, campBeatenFlag(GATE_COURT), GATE_OPEN],
   });
   const natural = campPlanner(story.seed, world.gen);
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn));
-  sim.setTime(0.25);
+  sim.setTime(time);
   let most = 0;
   const awake = (): number[] => {
     const all = sim.creatures.slice(0, sim.count);
@@ -46,7 +49,7 @@ function behindGate() {
     Object.assign(rig.pose, { x: x + 0.5, y, z: z + 0.5 });
     const p: PlayerPoint = { ...rig.pose, id: 0, target: true };
     for (let ms = 0; ms < seconds * 1000; ms += CREATURE_TICK_MS) {
-      rig.at(0.25);
+      rig.at(time);
       const { session } = rig;
       sim.setDarkAreas(darkAreasOf(story, session.conditionContext()));
       sim.tick([p], view);
@@ -81,7 +84,6 @@ describe('both rows of the half one enters are full (AC5a.2)', () => {
         false,
       );
     }
-    sim.setTime(0.75);
     expect(sim.darkPlaceNear(x, y, z, SLEEP_DARK_STEPS)).toBe(false);
   });
 
@@ -97,6 +99,24 @@ describe('both rows of the half one enters are full (AC5a.2)', () => {
     expect([rig.has(HALL_IN[1]), rig.has(HALL_IN[2])]).toEqual([false, true]);
     expect(go(middleOf('hall-1.middle'), 3)).toEqual(FIRST);
     expect(most()).toBeLessThanOrEqual(HOSTILE_CAP);
+  });
+
+  it('by day the last stretch is empty until its shaft is shut, then full within three seconds', () => {
+    const { rig, go } = behindGate(DAY);
+    const CUP = from('hall-2.end');
+    expect(go(CUP, 3)).toEqual([0, 0, SIX, SIX, 0]);
+    const slide = s.marker('hall-2.slide');
+    const [x, y, z] = from('hall-2.eye-lever');
+    try {
+      expect(rig.submit({ kind: 'pull', x, y, z })).toBe('ok');
+      expect(go(CUP, 3)).toEqual(SECOND);
+      expect(world.getBlock(...slide.from)).toBe(Block.WARDSTONE_BRICKS);
+    } finally {
+      world.setBlock(x, y, z, Block.LEVER_DOWN);
+      go(CUP, 1);
+    }
+    expect(world.getBlock(...slide.from)).toBe(Block.AIR);
+    expect(world.verifyLight()).toBe(0);
   });
 
   it('nobody but those before the door for who stands in the side stair or before the gate', () => {

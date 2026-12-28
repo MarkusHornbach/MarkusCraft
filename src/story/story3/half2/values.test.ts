@@ -19,6 +19,7 @@ const TURNED: Half2Values = {
     half2: { middle: { runs: 2, steps: 8 }, aisle: { runs: 3, steps: 5 } },
     oneFlame: false,
   },
+  door: { lastCup: 10 },
 };
 
 interface NumberWord {

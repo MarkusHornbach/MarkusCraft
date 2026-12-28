@@ -30,11 +30,22 @@ import {
   hallFlame,
   hallPlacements,
 } from './hall';
+import { BAR_AREA, BAR_AREAS, BAR_TRIGGERS, barPlacements } from './barRoom';
+import {
+  DOOR_APPEARING,
+  DOOR_AREAS,
+  DOOR_LEVERS,
+  DOOR_LOCKS,
+  DOOR_TRIGGERS,
+  shaftPlacement,
+} from './duskDoor';
 import { OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { fireRoad, roadTriggers } from './road';
 import { HALF2, type Half2Values } from './values';
 import { DELVE_SIGNS } from './voicesDelve';
+import { BAR_SIGNS } from './voicesBar';
+import { DOOR_SIGNS } from './voicesDoor';
 import { hallSigns } from './voicesHall';
 import { roadEvents } from './voicesRoad';
 import { GATE_EVENTS, torSigns } from './voicesTor';
@@ -115,6 +126,8 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       courtStonePlacement(),
       fireRoomPlacement(),
       ...hallPlacements(values),
+      shaftPlacement(values.door),
+      ...barPlacements(),
       torTopPlacement(),
     ]),
     areas: swapById(first.areas, [
@@ -124,6 +137,8 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...ORE_HALL_AREAS,
       ...COURT_AREAS,
       ...hallAreas(values),
+      ...DOOR_AREAS,
+      ...BAR_AREAS,
     ]),
     dark: swapById(first.dark ?? [], [
       galleryDark(values),
@@ -131,22 +146,30 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...hallDark(values),
     ]),
     enemiesKeepOut: [...(first.enemiesKeepOut ?? []), HALL_CALM],
-    mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA, ...HALL_NARROW],
+    mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA, ...HALL_NARROW, BAR_AREA],
     camps: swapById(first.camps ?? [], [courtCamp(values)]),
-    locks: swapById(first.locks ?? [], COURT_LOCKS),
-    appearing: swapById(first.appearing ?? [], [...COURT_APPEARING, ...HALL_APPEARING]),
-    levers: [...(first.levers ?? []), ...HALL_LEVERS],
+    locks: swapById(first.locks ?? [], [...COURT_LOCKS, ...DOOR_LOCKS]),
+    appearing: swapById(first.appearing ?? [], [
+      ...COURT_APPEARING,
+      ...HALL_APPEARING,
+      ...DOOR_APPEARING,
+    ]),
+    levers: [...(first.levers ?? []), ...HALL_LEVERS, ...DOOR_LEVERS],
     oneFlame: [...(first.oneFlame ?? []), ...hallFlame(values)],
     signs: swapById(first.signs ?? [], [
       ...DELVE_SIGNS,
       ...torSigns(values.court.count),
       ...hallSigns(values.hall.oneFlame),
+      ...DOOR_SIGNS,
+      ...BAR_SIGNS,
     ]),
     newest: newestOf(first, values),
     triggers: swapById(first.triggers, [
       ...roadTriggers(values),
       ...COURT_TRIGGERS,
       ...HALL_TRIGGERS,
+      ...DOOR_TRIGGERS,
+      ...BAR_TRIGGERS,
     ]),
     fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),

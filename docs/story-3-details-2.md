@@ -137,7 +137,7 @@ morning: who arrives, deaths by place, and what is in the bag at the fire room's
 
 Everything is drawn from `HALF2.hall` and `HALF2.packs` in `half2/hall.ts`: another row moves cups, niches and doorways, nothing else has to be touched (`OTHER_HALLS`, `src/testing/hallSite.ts`, are drawn, checked and played). Seen from above, u = x − 285, w = z + 75, feet at 39:
 
-- **First half:** from the mouth at (8, 41) the middle row runs straight east to the rest room, the aisle first south, then east. **Second half:** from the rest room west, the aisle beside the middle on the north side, both to the **last cup** at (9, 26). From there the last stretch goes west and north and ends at a wall (u 3 to 7, w 18): B5b opens it.
+- **First half:** from the mouth at (8, 41) the middle row runs straight east to the rest room, the aisle first south, then east. **Second half:** from the rest room west, the aisle beside the middle on the north side, both to the **last cup** at (9, 26). From there the last stretch goes west and north to the Dusk Door (B5b, below).
 - **What fits:** a middle row of at most `MIDDLE_LONGEST` (40) steps, an aisle `DETOUR` (5 to 14) steps longer. Anything else throws "no room in the Hall".
 - **Light 0 of each row** is two keepers' lamps, one in the floor, one in the wall three steps on. A row shorter than 40 steps goes on to the rest room with lamps in the floor.
 - `hallWay(values, part, row)` gives the middle line and the lights, `hallCups`, `rowRooms` the markers.
@@ -154,7 +154,28 @@ know its light. Never more than 16 awake.
 
 **Players and measuring:**
 
-- `npx vite-node scripts/hallRun.ts -- --real hall` (a minute): A6's three players through the Hall as built, all four pairs of rows, and a pair. `realHall`, `runRealHall`, `runRealHallPair`. They end at the last cup until there is a door, and take the side stair as a time.
+- `npx vite-node scripts/hallRun.ts -- --real hall` (a minute): A6's three players through the Hall as built, all four pairs of rows, and a pair. `realHall`, `runRealHall`, `runRealHallPair`. They go through the Dusk Door by day (B5b), and take the side stair as a time.
 - `playHall(seed, rows, values)`, `playHallPair(seed, rows)` (`src/testing/quietHallRun.ts`): the bot on foot from the bowl to the last cup, with stone and lever. It never strikes, so it needs its six pieces of food. `StoryBot.carryFlame` takes the cups of a flame for one row; the Hall's walker goes row by row instead.
 - **Two stories of the same id share their ground:** the world's terrain is kept by story id, so a story made with other values gets the first one's rooms. In tests take `storyOf(values)`.
 - Lab scenarios `story-3-hall` (before the mouth), `story-3-rest` (before the stone); pictures: the groups of the same names in `scripts/trialViews.mjs`.
+
+## The Dusk Door and the Bar Room (B5b)
+
+**The door** (`half2/duskDoor.ts`) follows `docs/story-kit.md`, "A door that opens in the dark". `HALF2.door.lastCup` (12) is the way from the last cup to the step before it; 9 to 12 fit, 13 would throw, because no light of the cup would reach the door and nobody would have to give anything up.
+
+- **The shaft** (`dusk-shaft`) goes straight up from the step before the door to the slope, a pane at the bottom and one at the top. The **slide** (`dusk-slide`) closes the hole in the roof under the lower pane; the lever beside the last cup moves it, both ways, as often as one likes.
+- **By day the stretch is safe while the slide is open,** and its pack is not there: it comes within three seconds of the slide. Tests of the Hall that want the pack at `hall-door` run by night.
+- `dusk-stretch` holds the way from the cup and the doorway itself, so nobody in the doorway counts as gone. `dusk.passed` is set behind the door, once, and leaves it open for good.
+- Behind the door the way is dark for the first steps: the first lamp stands round the corner, or its light would reach the door.
+
+**The Bar Room** (`half2/barRoom.ts`) in two templates: `bar-way` (passage at z −70 to −68, stair from x 303, seven steps up) and `bar-room` (x 306 to 319, z −65 to −52, feet at 46). It lies as high as the slope over it allows.
+
+- **The bowl** is a place to wake, no stop of the fire road. Nothing hostile reaches the room.
+- **The chamber** behind the window is dark, but not black: the keepers' lamps over the window show pack, bed and cold fire. Marker `bar-room.chamber` is one box round it all (231 cells), so one `appearing` entry can fill it.
+- **The levers** (`bar-room.left-lever`, `-right-lever`) have no entry in the story yet: a pull changes nothing and says nothing.
+- **Free for the crown's stair:** the room's south wall (z −51) from x 315 to 318.
+
+**Players and measuring:** `QuietHallWalker.toBarRoom('day' | 'night')`, `playHallPair(seed, rows, 'day')`; the bot takes the light away by itself (`StoryBot.darken`: only levers within 24 blocks of the place, and it sets no torch on the way it wants dark). `duskDoorRig` (`src/testing/duskDoorSite.ts`) plays the door alone in the built Hall; `src/net/duskDoorNet.test.ts` in a room.
+`scripts/hallRun.ts --real hall` prints the stretch in the column "door". Lab scenarios `story-3-dusk` (at the last cup, by day), `story-3-bar`.
+
+**A game for somebody who sees only the screen:** `scripts/playerEyes.mjs serve … lab=story-3-hall lang=de until=bar.seen`. Take a start with food at the fire and the bowl used: from the plain scenario a first death wakes at Lowfire without food, and the calls go into walking.

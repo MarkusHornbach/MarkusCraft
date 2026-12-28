@@ -269,6 +269,30 @@ const FAR = {
     ['last-stretch', [293, 39, -50], [288, 40, -50], ['last-cup']],
     ['before-door', [290, 39, -51], [290, 40, -58], ['last-cup']],
   ],
+  // B5b: the lever, the door in the beam of its shaft, the pane on the slope; then behind it.
+  'story-3-dusk': [
+    ['dusk-from-cup', [293, 39, -50], [289, 40, -52]],
+    ['dusk-lever', [293.6, 39, -51], [293, 39.8, -48]],
+    ['dusk-door', [289, 39, -51], [289, 40.4, -58]],
+    ['dusk-door-near', [289, 39, -55], [289, 40.4, -58]],
+    ['dusk-shaft-up', [289, 39, -56.6], [289, 44, -57.2]],
+    ['dusk-slate', [289, 39, -56], [291, 40.4, -56]],
+    ['dusk-pane', [286, 0, -52], [289, 54.4, -57]],
+  ],
+  'story-3-bar': [
+    ['bar-window', [314, 46, -59], [320, 47.6, -59]],
+    ['bar-window-near', [317.6, 46, -59], [324, 47, -57]],
+    ['bar-window-left', [318, 46, -61], [325, 46.6, -55]],
+    ['bar-window-right', [318, 46, -57], [326, 46.6, -62]],
+    ['bar-stone', [317, 46, -59], [319, 46.6, -59]],
+    ['bar-right', [317.6, 46, -56], [320, 47.4, -55.5]],
+    ['bar-left', [317.6, 46, -62], [320, 47.4, -62.5]],
+    ['bar-from-door', [311, 46, -66], [317, 47, -57]],
+    ['bar-last-door', [321, 46, -52], [325, 47.4, -54]],
+    ['bar-back', [317, 46, -54], [308, 47, -64]],
+    ['bar-stair', [300, 39, -69], [309, 45, -69]],
+    ['bar-corner', [289, 39, -61], [289.4, 40, -69]],
+  ],
 };
 /** Places outside the Works, in world columns. */
 const COLUMNS = { rock: [118, 54, 86], meadow: [124, 53, 28] };

@@ -8,10 +8,11 @@ import type { StoryOneFlame } from '../../flames';
 import type { StoryArea, StoryPlacement } from '../../layout';
 import type { StoryLever } from '../../levers';
 import type { Trigger } from '../../triggers';
-import { HALL_PALETTE } from '../palette';
-import { WorksPlan, type WorkCell } from '../plan';
+import type { WorkCell } from '../plan';
 import { RESERVED_AREAS } from '../reserved';
-import { MOUTH_Z, ROOM_BOX_END, ROOM_FEET, ROOM_WALL, STAIR_X } from './fireRoom';
+import { DUSK_DOOR, STRETCH_X, doorRow, drawDuskDoor } from './duskDoor';
+import { MOUTH_Z, ROOM_BOX_END, ROOM_WALL, STAIR_X } from './fireRoom';
+import { FEET, FLOOR, type Floor, HallPlan, LAST_Z, ROOF, WEST, floor, within } from './hallPlan';
 import {
   type Row,
   type RowLight,
@@ -27,34 +28,18 @@ import {
 import type { HallHalf, Half2Values } from './values';
 import { HALL_CROSSED } from './voicesHall';
 
-const FEET = ROOM_FEET;
-const FLOOR = FEET - 1;
-const ROOF = FEET + 3;
-/** The templates' heights: rock under the floor, and room for the side stair's run. */
-const [LOW, HIGH] = [FLOOR - 1, FEET + 9];
-
 /** As long as a middle row may be; its aisle is a detour of so many steps more. */
 export const MIDDLE_LONGEST = 40;
 export const DETOUR = { least: 5, most: 14 } as const;
-/** The middle of the rows' western legs: where the first half begins and the second ends. */
-const WEST = ROOM_WALL + 2;
 const EAST = WEST + MIDDLE_LONGEST;
 const DOORWAY = EAST + 1;
 /** The middle rows' lines: the first half's leads on from the fire room's mouth. */
-const MIDDLE_Z = { 1: MOUTH_Z[0] + 1, 2: -50 } as const;
-/** From the last cup west, then north to the wall that will hold the Dusk Door (B5b). */
-const STRETCH = { x: WEST - 5, z: -57 } as const;
+const MIDDLE_Z = { 1: MOUTH_Z[0] + 1, 2: LAST_Z } as const;
 /** The rest room: every doorway of the longest detours opens into it. */
 const REST = { x0: DOORWAY + 1, x1: DOORWAY + 5, z0: -65, z1: -19 } as const;
 const REST_DOOR = { x0: REST.x0, x1: REST.x0 + 1, z: REST.z1 + 1 } as const;
 /** The side stair runs beside the first half's aisle, higher than the rows. */
 const RUN = { feet: FEET + 4, z0: -14, z1: -13 } as const;
-
-/** A room seen from above, both corners within. */
-interface Floor {
-  readonly from: Spot;
-  readonly to: Spot;
-}
 
 interface RowPlan {
   readonly way: readonly Spot[];
@@ -76,13 +61,6 @@ interface PartPlan {
   /** Lamps in the floor of the piece between a shorter row and the rest room. */
   readonly gap: readonly Spot[];
 }
-
-const floor = (x0: number, x1: number, z0: number, z1: number): Floor => ({
-  from: [x0, z0],
-  to: [x1, z1],
-});
-const within = ({ from, to }: Floor, x: number, z: number): boolean =>
-  x >= from[0] && x <= to[0] && z >= from[1] && z <= to[1];
 
 /** How far a half's aisle lies beside its middle row. */
 function detour({ middle, aisle }: HallHalf): number {
@@ -163,8 +141,8 @@ function firstPart(half: HallHalf): PartPlan {
   };
 }
 
-/** From the rest room back west to the last cup, which both rows share. */
-function secondPart(half: HallHalf): PartPlan {
+/** From the rest room back west to the last cup, which both rows share, and on to the Dusk Door. */
+function secondPart(half: HallHalf, doorZ: number): PartPlan {
   const z = MIDDLE_Z[2];
   const side = z - detour(half);
   const start = WEST + rowLength(half.middle);
@@ -191,8 +169,8 @@ function secondPart(half: HallHalf): PartPlan {
     middle: floor(WEST - 1, EAST, z - 1, z + 1),
     'aisle-leg': floor(WEST - 1, WEST + 1, side + 2, z - 2),
     aisle: floor(WEST - 1, EAST, side - 1, side + 1),
-    stretch: floor(STRETCH.x - 1, WEST - 2, z - 1, z + 1),
-    'before-door': floor(STRETCH.x - 1, STRETCH.x + 1, STRETCH.z, z - 2),
+    stretch: floor(STRETCH_X - 1, WEST - 2, z - 1, z + 1),
+    'before-door': floor(STRETCH_X - 1, STRETCH_X + 1, doorZ + 1, z - 2),
   };
   const bounds = floor(ROOM_WALL, EAST, REST.z0 - 1, z + 7);
   const niches = nichesOf(half, rows, Object.values(lanes), bounds);
@@ -206,9 +184,9 @@ function secondPart(half: HallHalf): PartPlan {
   };
 }
 
-const partsOf = ({ hall }: Half2Values): Readonly<Record<HallPart, PartPlan>> => ({
+const partsOf = ({ hall, door }: Half2Values): Readonly<Record<HallPart, PartPlan>> => ({
   1: firstPart(hall.half1),
-  2: secondPart(hall.half2),
+  2: secondPart(hall.half2, doorRow(door)),
 });
 
 /** The last cup, which both rows of the second half lead to. */
@@ -266,43 +244,6 @@ export function rowRooms(values: Half2Values, part: HallPart, row: HallRow): rea
 }
 /** The last stretch, which belongs to no row. */
 export const STRETCH_ROOMS = ['hall-2.stretch', 'hall-2.before-door'] as const;
-
-/** A drawing board that leaves out what lies beyond its box, and draws walls before rooms. */
-class HallPlan extends WorksPlan {
-  constructor(id: string, ground: Floor) {
-    super(
-      id,
-      [ground.from[0], LOW, ground.from[1]],
-      [ground.to[0], HIGH, ground.to[1]],
-      ',',
-      [0, 0],
-    );
-  }
-
-  /** The bricks round a room, as far as the box goes. */
-  shell({ from, to }: Floor, feet = FEET, high = 3, ch = 's'): this {
-    const [x0, , z0] = this.from;
-    const [x1, , z1] = this.to;
-    return this.box(
-      [Math.max(x0, from[0] - 1), feet - 1, Math.max(z0, from[1] - 1)],
-      [Math.min(x1, to[0] + 1), feet + high, Math.min(z1, to[1] + 1)],
-      ch,
-    );
-  }
-
-  room({ from, to }: Floor, feet = FEET, high = 3): this {
-    return this.box([from[0], feet, from[1]], [to[0], feet + high - 1, to[1]], '.');
-  }
-
-  markRoom(name: string, { from, to }: Floor, feet = FEET, high = 3): this {
-    return this.mark(name, [from[0], feet, from[1]], [to[0], feet + high - 1, to[1]]);
-  }
-
-  done(): StoryPlacement {
-    // The slope of the Tor above stays as it is.
-    return this.placement({ ...this.template(HALL_PALETTE), clearAbove: false });
-  }
-}
 
 /** Pieces of the side stair: rooms with their feet's height. */
 interface Step {
@@ -367,8 +308,12 @@ function firstHalf(values: Half2Values): StoryPlacement {
 }
 
 function secondHalf(values: Half2Values): StoryPlacement {
-  const k = new HallPlan('hall-2', floor(STRETCH.x - 2, EAST, REST.z0 - 1, MIDDLE_Z[2] + 6));
+  // Only as high as its roof: over it lie the shaft and the Bar Room.
+  const k = new HallPlan('hall-2', floor(STRETCH_X - 2, EAST, REST.z0 - 1, LAST_Z + 6), {
+    to: ROOF,
+  });
   drawPart(values, 2, k);
+  drawDuskDoor(k, values.door);
   k.mark('end', [WEST - 1, FEET, MIDDLE_Z[2] - 1], [WEST + 1, FEET + 2, MIDDLE_Z[2] + 1]);
   return k.done();
 }
@@ -472,7 +417,8 @@ export function hallAreas(values: Half2Values): readonly StoryArea[] {
     ...PARTS.flatMap((part) => HALL_ROWS.map((row) => `hall-rest.way-${part}-${row}`)),
   ];
   const first = ['hall-1.start', ...rows(1)];
-  const second = [...rest, ...rows(2), ...STRETCH_ROOMS];
+  // With the doorway, so that nobody in it counts as gone.
+  const second = [...rest, ...rows(2), ...STRETCH_ROOMS, DUSK_DOOR];
   const cups = [...(values.hall.half1.lit ? [] : hallCups(values, 1)), ...hallCups(values, 2)];
   return [
     // The ground is kept as before; in the cups alone fire stands.

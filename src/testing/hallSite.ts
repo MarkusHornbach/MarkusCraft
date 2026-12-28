@@ -13,7 +13,13 @@ import {
   hallCups,
   hallWay,
 } from '../story/story3/half2/hall';
-import { HALL_CROSSED } from '../story/story3/half2/voicesHall';
+import {
+  DOOR_TRIGGERS,
+  DUSK_DOOR,
+  DUSK_PASSED,
+  DUSK_SLIDE,
+  STRETCH_X,
+} from '../story/story3/half2/duskDoor';
 import { type Row, wayThrough } from '../story/story3/half2/row';
 import { HALF2, type Half2Values } from '../story/story3/half2/values';
 import { World } from '../world/World';
@@ -104,7 +110,21 @@ const hallFlames = (values: Half2Values): readonly string[] => [
 
 const measured = new Map<Half2Values, BuiltHall>();
 
-/** The built Hall as the measuring players of the plain one walk it: `goal` is set at the last cup, behind it is a wall. */
+/** Nothing lies in the slide's way, nobody was at the door: as before a run. */
+function resetDoor({ world, marker }: BuiltHall): void {
+  for (const [name, block] of [
+    ['hall-2.eye-lever', Block.LEVER_DOWN],
+    [DUSK_SLIDE, Block.AIR],
+    [DUSK_DOOR, Block.WARDSTONE],
+  ] as const) {
+    const { from, to } = marker(name);
+    for (let x = from[0]; x <= to[0]; x++)
+      for (let y = from[1]; y <= to[1]; y++)
+        if (world.getBlock(x, y, from[2]) !== block) world.setBlock(x, y, from[2], block);
+  }
+}
+
+/** The built Hall as the measuring players of the plain one walk it: `goal` is set behind the Dusk Door. */
 export function realHall(
   rows: readonly [HallRow, HallRow],
   values: Half2Values = HALF2,
@@ -119,14 +139,20 @@ export function realHall(
     const cell = marker(cup).from;
     if (world.getBlock(...cell) !== Block.AIR) world.setBlock(...cell, Block.AIR);
   }
+  resetDoor(built);
   const [[x1, y, z1], [x2, , z2]] = [paths[0].cells[paths[0].cells.length - 1], paths[1].cells[0]];
   const middle = marker('hall-rest.words').from[0] - 3;
   const bowl = marker('fire-room.fire').from;
+  const last = paths[1].cells[paths[1].cells.length - 1];
+  const door = marker(DUSK_DOOR).from;
+  const end = wayThrough([last[0], last[2]], [STRETCH_X, last[2]], [STRETCH_X, door[2] - 3]);
   return {
-    ...{ story, layout, world, view, bowl, paths, triggers: HALL_TRIGGERS },
+    ...{ story, layout, world, view, bowl, paths },
+    triggers: [...HALL_TRIGGERS, ...DOOR_TRIGGERS],
     rest: wayThrough([x1, z1], [middle, z1], [middle, z2], [x2, z2]).map(([x, z]) => [x, y, z]),
-    end: [],
+    end: end.map(([x, z]) => [x, y, z]),
+    lever: marker('hall-2.eye-lever').from,
     begins: HALL_BEGINS.map(([dx, dz]) => [bowl[0] + dx, bowl[1], bowl[2] + dz]),
-    goal: HALL_CROSSED,
+    goal: DUSK_PASSED,
   };
 }

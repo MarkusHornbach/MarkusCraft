@@ -16,7 +16,7 @@ describe('what a player knows who reads no sign (Story 3 H12)', () => {
     const source: Record<typeof f.source, () => string[]> = {
       name: () => english((w) => w === `${task} label`),
       about: () => english((w) => w === `${task} about`).map(firstSentence),
-      notice: () => english((w) => w.startsWith('trigger ') || w.startsWith('rules ')),
+      notice: () => english((w) => ['trigger ', 'rules ', 'lock '].some((of) => w.startsWith(of))),
       'hint-1': () => english((w) => w === `${task} hint 1`),
       'hint-2': () => english((w) => w === `${task} hint 2`),
       'hint-3': () => english((w) => w === `${task} hint 3`),
@@ -39,7 +39,7 @@ describe('what a player knows who reads no sign (Story 3 H12)', () => {
     expect(hintsNeeded('key')).toBe(3);
     // The first hint of the lamp's task is already open for the small door.
     expect(hintsNeeded('lamp')).toBe(2);
-    const second: HalfGoal[] = ['sword', 'stores', 'gate', 'fire-room', 'hall'];
-    expect(second.map(hintsNeeded)).toEqual([2, 0, 1, 0, 0]);
+    const second: HalfGoal[] = ['sword', 'stores', 'gate', 'fire-room', 'hall', 'dusk-door'];
+    expect(second.map(hintsNeeded)).toEqual([2, 0, 1, 0, 0, 0]);
   });
 });
