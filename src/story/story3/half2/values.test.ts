@@ -11,6 +11,8 @@ const TURNED: Half2Values = {
   delve: { gapWide: 4, gapDeep: 3 },
   gallery: { row: { runs: 2, steps: 7 } },
   packs: { gallery: 4, oreHall: 3 },
+  stores: 4,
+  road: { opens: { flag: 'road.delve' }, stops: ['shore', 'delve'] },
 };
 
 interface NumberWord {
@@ -44,6 +46,17 @@ const NUMBER_WORDS: readonly NumberWord[] = [
           ? { en: 'Two cups', de: 'zwei Schalen' }
           : undefined,
   },
+  // Made from the value (`storesWords`), so they follow it.
+  ...['task 1901 about', 'task 1901 hint 3'].map((where): NumberWord => ({
+    value: 'stores',
+    where,
+    says: (stores) =>
+      stores === 6
+        ? { en: 'six pieces', de: 'sechs Stück' }
+        : stores === 4
+          ? { en: 'four pieces', de: 'vier Stück' }
+          : undefined,
+  })),
 ];
 
 /** The single values of a table, by their path: "sleepPart", "hall.half1.middle.runs". */

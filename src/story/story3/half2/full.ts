@@ -4,13 +4,16 @@ import type { StoryRules } from '../../rules';
 import { HALF1_UNLOCKS } from '../book';
 import { STORY_3 } from '../story3';
 import { KEY_FOUND } from '../eightStones';
+import { HALF1_REMINDERS } from '../voicesHalf1';
 import { fullBook, fullUnlocks } from './book';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
 import { galleryAreas, galleryDark, galleryPlacement, GALLERY_AREA } from './gallery';
 import { COURT_PLACEMENT, OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
+import { ROAD_AREAS, fireRoad, roadTriggers } from './road';
 import { HALF2, type Half2Values } from './values';
 import { DELVE_SIGNS } from './voicesDelve';
+import { roadEvents } from './voicesRoad';
 
 /** An entry of the first half that the full story has in another form, and the package that did it. */
 export interface Replaced {
@@ -58,6 +61,12 @@ function rulesOf(rules: StoryRules, { sleepPart }: Half2Values): StoryRules {
   return rules.sleep ? { ...rules, sleep: { ...rules.sleep, part: sleepPart } } : rules;
 }
 
+/** What was left undone stays before every event; of the events the later play section comes first. */
+function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'] {
+  const events = HALF1_REMINDERS.length;
+  return [...newest.slice(0, events), ...roadEvents(road.opens), ...newest.slice(events)];
+}
+
 /** The story made with these values from this first half, so that a change of the first half arrives by itself. */
 export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): Story {
   return {
@@ -79,13 +88,17 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...DELVE_AREAS,
       ...galleryAreas(values),
       ...ORE_HALL_AREAS,
+      ...ROAD_AREAS,
     ]),
     dark: swapById(first.dark ?? [], [galleryDark(values), oreHallDark(values)]),
     mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA],
     signs: swapById(first.signs ?? [], DELVE_SIGNS),
+    newest: newestOf(first, values),
+    triggers: swapById(first.triggers, roadTriggers(values)),
+    fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),
     mapLayers: { ...first.mapLayers, iron: { flag: KEY_FOUND }, chest: { flag: KEY_FOUND } },
-    book: fullBook(first.book),
+    book: fullBook(values, first.book),
     recipes: typeof first.recipes === 'string' ? first.recipes : fullUnlocks(first.recipes),
     ...(first.rules ? { rules: rulesOf(first.rules, values) } : {}),
   };

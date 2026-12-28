@@ -100,7 +100,7 @@ const RING_WITH_A_GAP = [
 const BEHIND_THE_INNER_DOOR = [...BEHIND_THE_CLEFT, 'lamp.found', 'home.stage-2'];
 
 /** Story 3, second half, B1: … and of one who has slept the night at home after the key. */
-const AFTER_THE_FIRST_HALF = [
+export const AFTER_THE_FIRST_HALF = [
   ...BEHIND_THE_INNER_DOOR,
   ...['vault.open', 'vault.read', 'key.found', 'home.haunted', 'home.slept'],
 ];

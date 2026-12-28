@@ -81,6 +81,7 @@ import {
 import type { Text } from '../text/text';
 import { TEMPLATE_NAME } from './templates/template';
 import {
+  FIRE_NEAR_SAID_FLAG,
   FIRE_NEAR_USED_FLAG,
   MIDNIGHT_COLD_FLAG,
   MIDNIGHT_DONE_FLAG,
@@ -921,7 +922,7 @@ export function checkStory(story: Story): StoryCheck {
       if (!stand) errors.push(`${where}: no room beside its bowl`);
     }
     // Read by a stop's `known`, or by nobody: the fire rules write it.
-    read.add(FIRE_NEAR_USED_FLAG);
+    read.add(FIRE_NEAR_USED_FLAG).add(FIRE_NEAR_SAID_FLAG);
   }
 
   /** Story 3 A5: a known area, a version older worlds are below of, and firm ground outside of it. */
