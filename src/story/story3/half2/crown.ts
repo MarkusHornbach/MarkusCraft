@@ -1,12 +1,13 @@
 // The Tor's top: Merrin's third camp and its stone (B4), the stair from the Bar Room up to the crown and the level ground before its door (B6a).
 import { Block } from '../../../world/blocks';
 import type { StoryAppearing } from '../../appearing';
-import type { StoryPlacement } from '../../layout';
+import type { StoryArea, StoryPlacement } from '../../layout';
+import type { Trigger } from '../../triggers';
 import { LAND_PALETTE } from '../palette';
 import { WorksPlan, type WorkCell } from '../plan';
 import { ROOM_FEET } from './fireRoom';
 import { HallPlan, floor } from './hallPlan';
-import { CHOSEN } from './voicesEnd';
+import { CHOSEN, CROWN_NOTICES, END_OPEN, END_SEALED } from './voicesEnd';
 
 /** The camp's floor: level with the ledge one climbs up to from the west. */
 const FLOOR = 89;
@@ -47,6 +48,7 @@ const LANE = { x0: CROWN_WAY_X[0], x1: IN.x1, z0: WAY_Z + 1, z1: WAY_Z + 2 } as 
 const [START, END] = [BAR + 3, 94];
 /** Rounds of twelve steps, three to a side, so there is always room over one's head. */
 const ROUND = 12;
+const SIDE = 3;
 /** The template ends here; the next one goes on above. */
 const CUT = 60;
 const ROOF = END + 4;
@@ -98,6 +100,17 @@ function drawShaft(k: HallPlan, from: number, to: number): void {
     const { x, z } = STEPS[(feet - START) % ROUND];
     const clamp = (v: number, a: number, b: number): number => Math.min(Math.max(v, a), b);
     const at: WorkCell = [clamp(x[0], x0 + 2, x1 - 2), feet + 2, clamp(z[0], z0 + 2, z1 - 2)];
+    box(at, at, 'O');
+  }
+  // One more straight ahead wherever the stair turns (B8): it shows the wall before one stands at it.
+  const ahead: readonly ((y: number) => WorkCell)[] = [
+    (y) => [x0, y, z0 - 1],
+    (y) => [x1 + 1, y, z0],
+    (y) => [x1, y, z1 + 1],
+    (y) => [x0 - 1, y, z1],
+  ];
+  for (let feet = START + SIDE; feet <= END; feet += SIDE) {
+    const at = ahead[((feet - START) / SIDE) % ahead.length](feet + 1);
     box(at, at, 'O');
   }
 }
@@ -195,3 +208,20 @@ export const CROWN_APPEARING: readonly StoryAppearing[] = [
   { id: 'crown-way', at: 'bar-room.crown-door', block: Block.AIR, when: { flag: CHOSEN } },
   { id: 'crown-door', at: 'crown-stair.door', block: Block.AIR, when: { flag: CHOSEN } },
 ];
+
+const CROWN = 'tor-crown';
+export const CROWN_AREAS: readonly StoryArea[] = [
+  { id: CROWN, boxes: [{ marker: 'tor-crown.ground' }], secret: true },
+];
+/** The first step out of the dark says what one cannot know: whose stones these are, and the way down (B8). */
+export const CROWN_TRIGGERS: readonly Trigger[] = (
+  [
+    ['open', END_OPEN],
+    ['sealed', END_SEALED],
+  ] as const
+).map(([end, flag]) => ({
+  id: `crown-${end}`,
+  when: { all: [{ flag }, { anyIn: CROWN }] },
+  once: true,
+  say: CROWN_NOTICES[end],
+}));

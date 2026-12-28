@@ -13,6 +13,18 @@ const STONE: HelpText = { en: 'A cut stone', de: 'Worte in Stein' };
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
+/** What the slate before the gate says until it is open, and from then on (B8). */
+const slateTexts = (shut: HelpText): StorySign['texts'] => [
+  {
+    if: { flag: GATE_OPEN },
+    lines: lines({
+      en: 'My gate is open. The stones before it are quiet now. Only your feet stand on them.',
+      de: 'Mein Tor ist offen. Auf den Steinen davor ist es still geworden. Nur noch deine Füße stehen darauf.',
+    }),
+  },
+  { lines: lines(shut) },
+];
+
 /** The signs from the last lamp post to the Tor's top; `stumps` stand in the court. */
 export function torSigns(stumps: number): readonly StorySign[] {
   const many = countWord(stumps);
@@ -22,7 +34,7 @@ export function torSigns(stumps: number): readonly StorySign[] {
       id: 'court-slate',
       at: 'court.slate',
       title: SLATE,
-      texts: always({
+      texts: slateTexts({
         en: `My gate. ${capital(feet.en)} feet stand on its stones, and they are not yours. I cannot lift the grille while one of them lives. You have the key; I feel it near.`,
         de: `Mein Tor. ${capital(feet.de)} Füße stehen auf seinen Steinen, und deine sind nicht dabei. Solange auch nur einer dieser ${many.de} lebt, kann ich das Gitter nicht heben. Du hast den Schlüssel. Ich spüre ihn, er ist nah.`,
       }),
@@ -112,8 +124,8 @@ export function gateHints(stumps: number): Required<Pick<Task, 'hints'>> {
         de: `Alle ${many.de} Knurrstümpfe müssen in einem Kampf fallen. Erst dann siehst du das Schloss.`,
       },
       {
-        en: 'Take iron and food. Step back when they rear. Use the walls to eat.',
-        de: 'Nimm das Eisenschwert und Essen mit. Weich zurück, wenn sie sich aufbäumen. Iss hinter den Mauern.',
+        en: 'Go by day. Take iron and food. Step back when they rear. Use the walls to eat.',
+        de: 'Geh bei Tag. Nimm das Eisenschwert und Essen mit. Weich zurück, wenn sie sich aufbäumen. Iss hinter den Mauern.',
       },
     ],
   };

@@ -26,7 +26,7 @@ import {
   wayThrough,
 } from './row';
 import type { HallHalf, Half2Values } from './values';
-import { HALL_CROSSED } from './voicesHall';
+import { BOWL_BELOW, HALL_CROSSED } from './voicesHall';
 
 /** As long as a middle row may be; its aisle is a detour of so many steps more. */
 export const MIDDLE_LONGEST = 40;
@@ -339,6 +339,9 @@ function restRoom({ hall }: Half2Values): StoryPlacement {
     k.box([DOORWAY, FEET, z - 2], [DOORWAY, ROOF, z + 2], 'W');
     const way = floor(DOORWAY, DOORWAY, z - 1, z + 1);
     k.room(way).markRoom(name, way);
+    // On the side of the rest room's middle: the longest detour ends in a corner.
+    const plate: WorkCell = [DOORWAY, FEET + 1, z + (name.startsWith('way-1') ? -2 : 2)];
+    k.set(plate, 'I').mark(name.replace('way', 'plate'), plate);
   }
   for (let z = z0 + 1; z <= z1; z += 3) k.set([x0 + 2, FLOOR, z], 'O');
   const words: WorkCell = [x1 + 1, FEET + 1, Math.round((MIDDLE_Z[1] + MIDDLE_Z[2]) / 2)];
@@ -511,6 +514,13 @@ export const HALL_TRIGGERS: readonly Trigger[] = [
     when: { blockAt: LEVER, block: Block.LEVER_UP },
     set: [SIDE_STAIR],
     once: true,
+  },
+  {
+    // The bowl lies behind whoever comes down: both of a pair ran past it into the Hall (B8).
+    id: 'hall-bowl',
+    when: { all: [{ anyIn: NEAR[1] }, { not: { flag: HALL_CROSSED } }] },
+    once: true,
+    say: BOWL_BELOW,
   },
   { id: 'hall-crossed', when: { anyIn: HALL_END }, set: [HALL_CROSSED], once: true },
 ];

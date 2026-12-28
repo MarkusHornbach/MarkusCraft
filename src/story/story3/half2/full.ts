@@ -16,7 +16,13 @@ import {
   courtStonePlacement,
 } from './court';
 import { CHOICE_APPEARING, CHOICE_LEVERS, CHOICE_TRIGGERS } from './choice';
-import { CROWN_APPEARING, crownPlacements, torTopPlacement } from './crown';
+import {
+  CROWN_APPEARING,
+  CROWN_AREAS,
+  CROWN_TRIGGERS,
+  crownPlacements,
+  torTopPlacement,
+} from './crown';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
 import { fireRoomPlacement } from './fireRoom';
 import { galleryAreas, galleryDark, galleryPlacement, GALLERY_AREA } from './gallery';
@@ -50,7 +56,7 @@ import { DELVE_SIGNS } from './voicesDelve';
 import { BAR_SIGNS } from './voicesBar';
 import { DOOR_SIGNS } from './voicesDoor';
 import { CROWN_SIGNS, END_EVENTS } from './voicesEnd';
-import { hallSigns } from './voicesHall';
+import { HALL_EVENTS, hallSigns } from './voicesHall';
 import { roadEvents } from './voicesRoad';
 import { GATE_EVENTS, torSigns } from './voicesTor';
 
@@ -111,6 +117,7 @@ function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'
   return [
     ...END_EVENTS,
     ...newest.slice(0, events),
+    ...HALL_EVENTS,
     ...GATE_EVENTS,
     ...roadEvents(road.opens),
     ...newest.slice(events),
@@ -150,6 +157,7 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...DOOR_AREAS,
       ...BAR_AREAS,
       ...openAreas(values),
+      ...CROWN_AREAS,
     ]),
     dark: noneWhenSealed(
       swapById(first.dark ?? [], [
@@ -192,6 +200,7 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...DOOR_TRIGGERS,
       ...BAR_TRIGGERS,
       ...CHOICE_TRIGGERS,
+      ...CROWN_TRIGGERS,
     ]),
     fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),

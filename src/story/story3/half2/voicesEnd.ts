@@ -20,10 +20,10 @@ export const LEVERS_WORDS: { readonly title: HelpText; readonly intro: HelpText 
 };
 /** No hints: there is nothing to solve. */
 export const DECIDE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
-  label: { en: 'Decide', de: 'Eine Entscheidung treffen' },
+  label: { en: 'Pull one of the two levers', de: 'Einen der zwei Hebel ziehen' },
   about: {
-    en: 'Two levers. Nobody will tell you which.',
-    de: 'Zwei Hebel. Die Wahl nimmt dir niemand ab.',
+    en: 'One left, one right. Nobody will tell you which.',
+    de: 'Einer links, einer rechts. Die Wahl nimmt dir niemand ab.',
   },
 };
 
@@ -37,6 +37,17 @@ export const BARS_LIFT: HelpText = {
 export const CHAMBER_FILLS: HelpText = {
   en: 'Stone falls and fills the chamber. A way up is open.',
   de: 'Hinter dem Fenster stürzt Gestein herab und füllt die Kammer. Ein Weg nach oben ist frei.',
+};
+/** Outside, on the Tor's crown (B8): what one stands beside, and where it goes down. */
+export const CROWN_NOTICES: Readonly<Record<'open' | 'sealed', HelpText>> = {
+  open: {
+    en: 'Fresh stones lie beside the slate, as on a grave. Westward it goes down.',
+    de: 'Neben der Tafel liegen frische Steine wie auf einem Grab. Nach Westen geht es hinab.',
+  },
+  sealed: {
+    en: 'Far below in the west the old lamps burn again, all the way home.',
+    de: 'Tief unten im Westen brennen wieder die alten Lampen, bis nach Hause.',
+  },
 };
 /** At the first use of an old bowl after that. */
 export const ONLY_WARMS: HelpText = {

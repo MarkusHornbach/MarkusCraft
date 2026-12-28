@@ -7,7 +7,7 @@
 //     storage) after every call; an existing folder goes on where it was left. from: a new folder begins
 //     with this file of src/testing/saved/, as a world of that story. until: once all these
 //     are reached, the player is told that this part is over. pair: two players in
-//     a room; both act at the same time.
+//     a room, in a scenario with the same bag and level; both act at the same time.
 //   node scripts/playerEyes.mjs do "<commands>" [port] [player]
 //   node scripts/playerEyes.mjs leg <pictureDir> <logFile> <calls> <until|-> [port]   the next player, same game
 //   node scripts/playerEyes.mjs stop [port]
@@ -122,6 +122,17 @@ async function serve() {
       if (behind > 0) await p.evaluate((n) => window.__mc.net.tick(n), behind);
     }
     await settle();
+    // A scenario fills the host's bag only: the guest has come the same way.
+    if (lab) {
+      const guest = await pages[1].evaluate(() => window.__mc.getState().net.selfId);
+      await pages[0].evaluate((id) => {
+        const { progress } = window.__mc.getState();
+        window.__mc.setProgress({ xp: progress.xp }, id);
+        for (const s of window.__mc.getState().inventory.slots)
+          if (s) window.__mc.give(s.item, s.count, id);
+      }, guest);
+      await settle();
+    }
   }
 
   /** Waits until every message one page sent was handled by the other. */

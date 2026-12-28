@@ -403,7 +403,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
 | 10  | Under Karn Tor   | Open the Tor Gate             | 75  | the gate is open                                                 |                                    |
 | 10  |                  | Cross the Quiet Hall          | 50  | the player stood at the last cup                                 |                                    |
 | 10  |                  | Pass the Dusk Door            | 40  | the player stood in the Bar Room                                 |                                    |
-| 11  | Two levers       | Decide                        | 0   | one of the two levers was pulled                                 |                                    |
+| 11  | Two levers       | Pull one of the two levers    | 0   | one of the two levers was pulled                                 |                                    |
 
 **In another order.**
 
@@ -884,7 +884,7 @@ ones came out of the Works. At night they stand in the dark there. Use the fire 
   **Pace.** Hard. The second long open stretch follows.
 
 Stone at the gallery's mouth: "Fire stands only in the cups from here. Fire in the hand shows them
-to you and does not stop them. Three cups. I lit them once. M."
+to you and does not stop them. Three cups in the floor. I lit them once. M."
 
 Stone in the ore hall (Merrin's second camp): "I tried to drive it out of the Delve with lamps. Forty
 lamps. It waited in the Tor. It has time. I have not."
@@ -930,8 +930,8 @@ Newest word, when stage 4 is done:
 Notice at the same moment: "The fire bowls are joined. Use one to travel to another."
 
 Task **Fill your stores**: "Put six pieces of food into one chest at home. That is a full bag, for the day when you
-wake without food. The way to Karn Tor is long." Hints: "Tufthops live near the shore, Bramblebucks at the edge of the wood." / "Raw meat counts too, but
-cooked meat heals three times as much." / "All six pieces must lie in one chest, near the fire bowl."
+wake without food. Be home before dark: at night small feet wait round the house." Hints: "Tufthops live near the shore, Bramblebucks at the edge of the wood." / "Raw meat counts too, but
+cooked meat heals three times as much. More than you need is no loss: you will come back for it." / "All six pieces must lie in one chest, near the fire bowl."
 
 ### The broken road (part of play section 11)
 
@@ -967,8 +967,14 @@ Stone at the edge: "The bridge fell when I was young. Each of us crossed in our 
 Newest word, when the gate is open: "My gate is open. I have waited for so long that I can wait one evening more. Go home. Sleep. Fill
 your bag. Then come down to me."
 
+Newest word, at the end of the Hall (B8): "You came through the Hall, from light to light. I counted every step. Nobody has come this far since
+her."
+
 Slate at the court: "My gate. Six feet stand on its stones, and they are not yours. I cannot lift
-the grille while one of them lives. You have the key; I feel it near."
+the grille while one of them lives. You have the key; I feel it near." Once the gate is open (B8): "My gate is open. The stones before it are quiet now. Only your feet
+stand on them."
+
+Notice behind the gate (B8): "A fire bowl burns at the foot of this stair, in the corner."
 
 Slate in the fire room:
 
@@ -989,7 +995,7 @@ Stone on the Tor's top (Merrin's third camp):
 
 Task **Open the Tor Gate**: "The key fits the gate at the foot of Karn Tor." Hints: "Dead lamp posts
 lead from the back of the Works up to it." / "The lock shows only when all three are dead at once." /
-"Take iron and food. Step back when they rear. Use the walls to eat."
+"Go by day. Take iron and food. Step back when they rear. Use the walls to eat."
 
 ### Section 13: The Quiet Hall and the Dusk Door
 
@@ -1017,9 +1023,12 @@ lead from the back of the Works up to it." / "The lock shows only when all three
 Stone in the rest room: "From this room on, one cup burns at a time. Light the next, and the last goes
 out. The first keepers built it so. Nobody shall lay a road of light to that door. M."
 
+Plates beside the four doorways of the rest room (B8): "Back to the Tor Gate." / "On to the Dusk Door."
+
 Slate at the Dusk Door: "You are close. I can feel your feet on the last stones. Please."
 
-Tasks: **Cross the Quiet Hall** ("From cup to cup. Between them it is theirs.") Hints: "Each half has
+Tasks: **Cross the Quiet Hall** ("From cup to cup. A cup without a flame is a dark ring in the floor, between two pale pillars.
+Between the cups it is theirs.") Hints: "Each half has
 two ways. One has fewer cups and longer dark, one more cups and shorter dark." / "Eat on the islands, not in the
 dark." / "The lever in the middle room opens a short way back to the fire." **Pass the Dusk Door**
 ("The last door of the Hall is shut.") Hints in section 4.
@@ -1051,7 +1060,10 @@ Stone at the left lever:
 > The left lever drops the roof of the chamber: its side of the bars, not yours. Then nothing comes
 > out, ever. Pull it. I know this as I go in. Do not look for me. M.
 
-Task **Decide**: "Two levers. Nobody will tell you which."
+Task **Pull one of the two levers**: "One left, one right. Nobody will tell you which."
+
+Notice on the crown (B8), right: "Fresh stones lie beside the slate, as on a grave. Westward it goes down." Left: "Far below in the west the old lamps burn again, all
+the way home."
 
 - **Right lever (open).** The bars are gone, the last door stands open. The chamber (small: at most 250 cells) is empty: the bed,
   the cold fire ring, Merrin's pack (a chest: 8 emberglass, 2 salve moss, her stone pickaxe). A stair
@@ -1184,7 +1196,7 @@ says which one, and nothing breaks by it. The chest stands in closed ground and 
 - The cup before the last one went out when the last one was lit.
 - With a torch in the last cup the player stands safe, and the door stays shut. Using the door while any
   light falls on it: "There is still light on this door."
-- When the lever is pulled: "Above you, something slides."
+- When the lever is pulled: "Above you, something slides shut.", and back: "Above you, something slides open." (B8: before, both said the same)
 - When no light is left on the door and a player is in this last stretch: "Stone moves, ahead of you." If
   light comes back before somebody has gone through: "Stone moves. The door is shut again."
 

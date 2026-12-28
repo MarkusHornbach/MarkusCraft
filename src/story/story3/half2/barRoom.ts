@@ -136,11 +136,11 @@ function barRoom(): StoryPlacement {
     [west, BAR + 2, -55],
     [ROOM.from[0] + 2, BAR + 2, WAY_NORTH],
     [ROOM.to[0] - 2, BAR + 2, WAY_NORTH],
-    [ROOM.from[0] + 3, BAR + 2, south],
     [ROOM.to[0] - 5, BAR + 2, south],
-    [OUTSIDE.to[0] - 2, BAR + 1, south],
   ] as const)
     k.set(lamp, 'g');
+  // Brighter ones where nothing may stay unseen (B8): far from the window, and opposite the last door.
+  k.set([ROOM.from[0] + 3, BAR + 2, south], 'O').set([OUTSIDE.to[0] - 2, BAR + 1, south], 'O');
   return k.done();
 }
 

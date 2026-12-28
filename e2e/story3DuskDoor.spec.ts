@@ -66,7 +66,7 @@ for (const lang of ['en', 'de'] as const)
     await use(page, LEVER);
     expect(await flags(page)).toContain(EYE_SHUT);
     expect(await getBlock(page, ...SLIDE)).toBe(Block.WARDSTONE_BRICKS);
-    await heard(page, DOOR_NOTICES.slides[lang]);
+    await heard(page, DOOR_NOTICES.eyeShuts[lang]);
 
     // The last light goes into the bag again: by the left button, held.
     await stand(page, [CUP[0], CUP[1], CUP[2] - 1]);

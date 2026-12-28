@@ -40,8 +40,8 @@ export const DELVE_SIGNS: readonly StorySign[] = [
     at: 'shaft.words',
     title: STONE,
     texts: always({
-      en: 'Fire stands only in the cups from here. Fire in the hand shows them to you and does not stop them. Three cups. I lit them once. M.',
-      de: 'Ab hier hält sich Feuer nur in den Lampenschalen. In der Hand zeigt es sie dir, aber aufhalten wird es sie nicht. Es sind drei Schalen. Einmal habe ich sie angezündet. M.',
+      en: 'Fire stands only in the cups from here. Fire in the hand shows them to you and does not stop them. Three cups in the floor. I lit them once. M.',
+      de: 'Ab hier hält sich Feuer nur in den Lampenschalen. In der Hand zeigt es sie dir, aber aufhalten wird es sie nicht. Es sind drei Schalen, im Boden eingelassen. Einmal habe ich sie angezündet. M.',
     }),
   },
   {
