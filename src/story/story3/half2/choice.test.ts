@@ -183,12 +183,14 @@ describe('two in a room (AC6a.3)', () => {
         const move = { ...NO_INPUT, forward: 1 };
         for (let i = 0; i < SIM_HZ; i++)
           stepPlayer(p, move, { isSolidAt, isWaterAt: () => false }, 1 / SIM_HZ);
-        const free = !stones.some(([cx, cy]) => playerIntersectsBlock(p, cx, cy, z));
+        const free = ![...stones, [x - 2, y - 2] as const].some(([cx, cy]) =>
+          playerIntersectsBlock(p, cx, cy, z),
+        );
         return free ? Math.hypot(p.x - px, p.z - pz) : 0;
       });
       return Math.max(...ways);
     };
-    for (let px = x - 1.2; px <= x + 2.21; px += 0.2)
+    for (let px = x - 2.2; px <= x + 2.21; px += 0.2)
       for (const pz of [z - 0.2, z + 0.1, z + 0.5, z + 0.9, z + 1.2]) {
         const where = `${px.toFixed(1)}, ${pz.toFixed(1)}`;
         expect(
