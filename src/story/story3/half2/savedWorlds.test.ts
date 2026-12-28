@@ -1,0 +1,151 @@
+// Story 3, second half, B1 (AC1.3): the four worlds saved by the first half open in the full story as the next version of it.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { countItems } from '../../../items/inventory';
+import { Item } from '../../../items/items';
+import { RECIPES } from '../../../items/recipes';
+import { openChapter, recipeUnlocked } from '../../../progress/progress';
+import { encodeMeta } from '../../../save/saveFormat';
+import { FULL_AS_NEXT } from '../../../testing/fullAsNext';
+import type { Cell } from '../../../testing/landSite';
+import type { OldWorldId, StoredWorld } from '../../../testing/oldWorlds';
+import { decoded, openOld, tableOf } from '../../../testing/openOld';
+import chapter4 from '../../../testing/saved/chapter4.json';
+import finished from '../../../testing/saved/finished.json';
+import midnight from '../../../testing/saved/midnight.json';
+import room from '../../../testing/saved/room.json';
+import { Block, isSolid } from '../../../world/blocks';
+import { layoutOf } from '../../baseLayout';
+import { checkStory } from '../../check';
+import { rehearse, storyTables } from '../../story';
+import { STORY_3 } from '../story3';
+import { CHAPTER_2, TASK_2 } from './book';
+import { DELVE_FLOOR } from './delve';
+
+const OLD = { finished, chapter4, midnight, room } as unknown as Record<OldWorldId, StoredWorld>;
+const tables = storyTables(FULL_AS_NEXT);
+const at = (name: string): Cell =>
+  layoutOf(FULL_AS_NEXT).markers.get(name)?.from ?? expect.fail(`no marker ${name}`);
+
+// Every world of this file is one of the build that brings the second half.
+beforeAll(() => rehearse(FULL_AS_NEXT));
+
+const poseAt = ([x, y, z]: Cell) => ({ x: x + 0.5, y, z: z + 0.5, yaw: 0.5, pitch: 0 });
+const cellOf = (p: { x: number; y: number; z: number }): Cell => [
+  Math.floor(p.x),
+  Math.floor(p.y),
+  Math.floor(p.z),
+];
+
+/** Everybody of a stored world saved at one cell, bound to a fire there. */
+function allAt(stored: StoredWorld, cell: Cell): StoredWorld {
+  const { meta } = decoded(stored);
+  const moved = {
+    ...meta,
+    pose: poseAt(cell),
+    player: { ...meta.player, respawn: cell },
+    guests: meta.guests.map((g) => ({
+      ...g,
+      pose: poseAt(cell),
+      record: { ...g.record, respawn: cell },
+    })),
+  };
+  return { ...stored, meta: encodeMeta(moved) };
+}
+
+describe('the four saved worlds in the full story (AC1.3)', () => {
+  it('it passes the check as the next version, with its news and who is moved', () => {
+    expect(checkStory(FULL_AS_NEXT)).toEqual({ ok: true, errors: [], warnings: [] });
+  });
+
+  it.each(['finished', 'chapter4', 'midnight', 'room'] as const)(
+    '%s: everything of the table of A5 is kept',
+    (id) => {
+      const before = tableOf(OLD[id], FULL_AS_NEXT);
+      const opened = openOld(OLD[id], FULL_AS_NEXT);
+      const after = tableOf(opened.save(), FULL_AS_NEXT);
+      const flags = after.flags?.filter((f) => before.flags?.includes(f) || !f.startsWith('seen.'));
+      expect({ ...after, flags }).toEqual(before);
+      expect(opened.world.verifyLight()).toBe(0);
+    },
+  );
+
+  it.each(['finished', 'room'] as const)('%s: chapter 8 is open and its page comes once', (id) => {
+    const opened = openOld(OLD[id], FULL_AS_NEXT);
+    expect(openChapter(opened.session.progress, tables)?.id).toBe(CHAPTER_2.iron);
+    expect(opened.page).toEqual({ kind: 'chapter', chapter: CHAPTER_2.iron });
+    expect(opened.notices).toEqual(['This story was updated', 'New on the map: Iron, Chest']);
+    const again = openOld(opened.save(), FULL_AS_NEXT);
+    expect([again.page, again.notices]).toEqual([null, []]);
+  });
+
+  it.each(['chapter4', 'midnight'] as const)('%s: its own chapter stays open', (id) => {
+    const opened = openOld(OLD[id], FULL_AS_NEXT);
+    const own = openChapter(decoded(OLD[id]).meta.progress, storyTables(STORY_3));
+    expect(openChapter(opened.session.progress, tables)?.id).toBe(own?.id);
+    expect(opened.page).toBeNull();
+  });
+
+  const IRON = RECIPES.filter((r) => r.name.startsWith('iron_') && r.name !== 'iron_block');
+
+  it('iron can be made where the key was found, and not before', () => {
+    const open = (id: OldWorldId): boolean[] => {
+      const { record, progress } = openOld(OLD[id], FULL_AS_NEXT).session;
+      return IRON.map((r) => recipeUnlocked(r.id, record, progress, tables));
+    };
+    expect(new Set(open('chapter4'))).toEqual(new Set([false]));
+    for (const id of ['midnight', 'finished', 'room'] as const)
+      expect(new Set(open(id)), id).toEqual(new Set([true]));
+  });
+
+  it('the sword finishes chapter 8, and no ending is told yet', () => {
+    const slots = [
+      { item: Item.IRON_INGOT, count: 2 },
+      { item: Item.HEARTWOOD, count: 2 },
+    ];
+    const { meta } = decoded(OLD.finished);
+    const player = { ...meta.player, slots: meta.player.slots.map((_, i) => slots[i] ?? null) };
+    const stored = { ...OLD.finished, meta: encodeMeta({ ...meta, player }) };
+    const { session, world, pose, results } = openOld(stored, FULL_AS_NEXT);
+    const [x, y, z] = cellOf(pose);
+    world.setBlock(x + 1, y, z, Block.WORKBENCH);
+    const recipe = RECIPES.find((r) => r.name === 'iron_sword');
+    session.submit({ kind: 'craft', recipe: recipe?.id ?? 0 });
+    expect(results).toEqual(['ok']);
+    expect(countItems(session.record.slots, Item.IRON_SWORD)).toBe(1);
+    expect(session.progress.done).toContain(TASK_2.sword);
+    expect(openChapter(session.progress, tables)).toBeNull();
+    expect(tables.ending).toBeUndefined();
+  });
+
+  const [mx, , mz] = at('shaft.foot');
+  const GONE: readonly (readonly [string, Cell, string])[] = [
+    ['on the stones over the shaft', [mx, 56, mz], 'delve.firm'],
+    ['at the edge of the shaft', [mx - 2, 55, mz + 2], 'delve.firm'],
+    ['on a pillar over the shaft', [mx + 1, 63, mz], 'delve.firm'],
+    ['on the stones of the court', [272, 58, -31], 'court.firm'],
+    ['in the way into the court', [262, 57, -31], 'court.firm'],
+  ];
+  it.each(GONE)('saved %s: everybody stands on firm ground, unhurt', (_name, cell, firm) => {
+    const opened = openOld(allAt(OLD.room, cell), FULL_AS_NEXT);
+    const { meta } = decoded(opened.save());
+    const people = [{ pose: meta.pose, record: meta.player }, ...meta.guests];
+    expect(people.length).toBeGreaterThan(1);
+    for (const p of people) {
+      const [x, y, z] = cellOf(p.pose);
+      expect([x, y, z]).toEqual(at(firm));
+      expect(isSolid(opened.block(x, y - 1, z))).toBe(true);
+      expect([opened.block(x, y, z), opened.block(x, y + 1, z)]).toEqual([Block.AIR, Block.AIR]);
+      expect(p.record.respawn).toBeNull();
+    }
+    expect(meta.player.health).toBe(decoded(OLD.room).meta.player.health);
+    // Once: whoever climbs down later is not moved by the next load.
+    const down = allAt(opened.save(), [mx, DELVE_FLOOR + 1, mz]);
+    expect(openOld(down, FULL_AS_NEXT).now().pose).toEqual(decoded(down).meta.pose);
+  });
+
+  it('who was saved beside them is not moved', () => {
+    const beside: Cell[] = [[mx + 4, 54, mz], at('delve.firm'), at('court.firm')];
+    for (const cell of beside)
+      expect(openOld(allAt(OLD.finished, cell), FULL_AS_NEXT).now().pose).toEqual(poseAt(cell));
+  });
+});

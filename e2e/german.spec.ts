@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { LOOKS } from '../src/player/looks';
 import { STORY_2 } from '../src/story/story2/story2';
+import { STORY_3_FULL } from '../src/story/story3/half2/full';
 import { STORY_3 } from '../src/story/story3/story3';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { expect, test } from './fixtures';
@@ -132,7 +133,11 @@ function fits(page: Page): Visit {
 }
 
 /** The stories: after the walk, whose pages are real, every other text in the same places. */
-const STORY_OF = { trial: STORY_3_TRIAL, story2: STORY_2, story3: STORY_3 } as const;
+const STORIES_OF = {
+  trial: [STORY_3_TRIAL],
+  story2: [STORY_2],
+  story3: [STORY_3, STORY_3_FULL],
+} as const;
 
 /** The stops of the mouse walks that have a reference picture. */
 const REFERENCES: Readonly<Record<string, string>> = {
@@ -163,11 +168,11 @@ async function walkAndFit(page: Page, walk: keyof typeof WALKS, touch: boolean):
     if (reference) await expectReference(page, reference);
   });
   if (walk !== 'trial' && walk !== 'story2' && walk !== 'story3') return;
-  const story = STORY_OF[walk];
-  await expectRowsFit(page, story);
+  const stories = STORIES_OF[walk];
+  for (const story of stories) await expectRowsFit(page, story);
   await page.locator('.inventory-close').click();
   await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
-  await expectStoryFits(page, story);
+  for (const story of stories) await expectStoryFits(page, story);
 }
 
 for (const walk of [

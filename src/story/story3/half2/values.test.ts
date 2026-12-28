@@ -8,6 +8,7 @@ import { HALF2, type Half2Values } from './values';
 /** AC0.3: for every value one other setting that a finding could ask for. */
 const TURNED: Half2Values = {
   sleepPart: 1 / 3,
+  delve: { gapWide: 4, gapDeep: 3 },
 };
 
 interface NumberWord {

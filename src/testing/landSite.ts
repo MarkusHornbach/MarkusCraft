@@ -17,16 +17,16 @@ export type Cell = readonly [number, number, number];
 type Point = readonly [number, number, number];
 
 /** A marker of the story: its lowest and highest cell. */
-export function landMarker(name: string): { from: Cell; to: Cell } {
-  const m = layoutOf(STORY_3).markers.get(name);
+export function landMarker(name: string, story: Story = STORY_3): { from: Cell; to: Cell } {
+  const m = layoutOf(story).markers.get(name);
   if (!m) throw new Error(`no marker ${name}`);
   return m;
 }
 
-/** A fresh world of the story, or the same one loaded from its edits and states; no chunk yet. */
-export function landWorld(from?: World): World {
-  const gen = { version: 5, story: STORY_3.id, base: STORY_3.base } as const;
-  return new World(STORY_3.seed, gen, from && new Map(from.edits), from && new Map(from.states));
+/** A fresh world of the story (Story 3's first half if left out), or the same one loaded from its edits and states; no chunk yet. */
+export function landWorld(from?: World, story: Story = STORY_3): World {
+  const gen = { version: 5, story: story.id, base: story.base } as const;
+  return new World(story.seed, gen, from && new Map(from.edits), from && new Map(from.states));
 }
 
 /** Reads blocks anywhere, generating the chunks it needs. */

@@ -1,8 +1,14 @@
 // The full story (`story-3-full`): the first half's own data with the second half's entries, unlisted until the swap (docs/story-3-half-2b-plan.md, B10).
 import type { Story } from '../../story';
 import type { StoryRules } from '../../rules';
+import { HALF1_UNLOCKS } from '../book';
 import { STORY_3 } from '../story3';
+import { KEY_FOUND } from '../eightStones';
+import { fullBook, fullUnlocks } from './book';
+import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
+import { COURT_PLACEMENT, OPENING_AREAS } from './opening';
 import { HALF2, type Half2Values } from './values';
+import { DELVE_SIGNS } from './voicesDelve';
 
 /** An entry of the first half that the full story has in another form, and the package that did it. */
 export interface Replaced {
@@ -12,7 +18,23 @@ export interface Replaced {
 }
 
 /** Every one of them; `full.test.ts` compares the list with the two stories. New entries need no line. */
-export const REPLACED: readonly Replaced[] = [];
+export const REPLACED: readonly Replaced[] = [
+  ...[
+    'placements delve',
+    'placements court',
+    'areas kept-delve',
+    'areas kept-broken-road',
+    'signs delve-slate',
+    'signs court-slate',
+    'signs cellar-first',
+    'mapLayers iron',
+    'mapLayers chest',
+    'book ending',
+    ...HALF1_UNLOCKS.unlocks
+      .filter((u) => 'later' in u.unlock)
+      .map((u) => `recipes unlocks ${u.recipe}`),
+  ].map((what) => ({ what, by: 'B1' })),
+];
 
 /**
  * A list of the first half with entries of the second: one with a known id takes that entry's place, a
@@ -43,6 +65,13 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
     listed: false,
     // Its own first version is the first half's: what a finding there tells a later version belongs to it.
     version: first.version,
+    placements: swapById(first.placements ?? [], [...delvePlacements(values), COURT_PLACEMENT]),
+    areas: swapById(first.areas, [...OPENING_AREAS, ...DELVE_AREAS]),
+    signs: swapById(first.signs ?? [], DELVE_SIGNS),
+    marks: swapById(first.marks ?? [], [DELVE_MARK]),
+    mapLayers: { ...first.mapLayers, iron: { flag: KEY_FOUND }, chest: { flag: KEY_FOUND } },
+    book: fullBook(first.book),
+    recipes: typeof first.recipes === 'string' ? first.recipes : fullUnlocks(first.recipes),
     ...(first.rules ? { rules: rulesOf(first.rules, values) } : {}),
   };
 }
