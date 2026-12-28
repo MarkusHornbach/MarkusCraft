@@ -5,6 +5,7 @@ import { FIRE_NEAR_SAID_FLAG, FIRE_NEAR_USED_FLAG } from '../../flags';
 import type { Trigger } from '../../triggers';
 import { BOWL_FED } from '../voicesHalf1';
 import { TASK_2 } from './book';
+import { ROAD_ENDS } from './sealed';
 import type { Half2Values } from './values';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS, type RoadStop, STOP_NAMES } from './voicesRoad';
 
@@ -22,6 +23,7 @@ const BOWLS: Readonly<Record<RoadStop, Pick<FireStop, 'at' | 'known'>>> = {
 
 export const fireRoad = ({ road }: Half2Values): StoryFireRoad => ({
   when: road.opens,
+  ...ROAD_ENDS,
   stops: road.stops.map((id) => ({ id, name: STOP_NAMES[id], ...BOWLS[id] })),
 });
 

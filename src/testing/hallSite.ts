@@ -22,7 +22,6 @@ import {
 } from '../story/story3/half2/duskDoor';
 import { type Row, wayThrough } from '../story/story3/half2/row';
 import { HALF2, type Half2Values } from '../story/story3/half2/values';
-import { STORY_3 } from '../story/story3/story3';
 import { World } from '../world/World';
 import { Block } from '../world/blocks';
 import type { Cell, PlainHall } from './plainHall';
@@ -75,12 +74,6 @@ export function storyOf(values: Half2Values): Story {
   others++;
   return { ...fullStory(values), id: `story-3-full-${others}` };
 }
-
-/** With both levers to pull, as the left one will be (B6b), under an id of its own. */
-export const BOTH_LEVERS: Story = {
-  ...fullStory(HALF2, STORY_3, ['right', 'left']),
-  id: 'story-3-both',
-};
 
 /** As the story's world has it before anybody was there: every cup cold, the side stair shut. */
 export function builtHall(values: Half2Values = HALF2, story = storyOf(values)): BuiltHall {

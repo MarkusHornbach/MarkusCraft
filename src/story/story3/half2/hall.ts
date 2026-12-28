@@ -393,7 +393,7 @@ const STAIR_AREA = 'hall-stair';
 export const HALL_NARROW: readonly string[] = [HALL_AREA, STAIR_AREA];
 /** Round the last cup, where the task is done. */
 const HALL_END = 'hall-end';
-const DOOR_DARK = 'hall-door';
+export const DOOR_DARK = 'hall-door';
 const rowId = (part: HallPart, row: HallRow): string => `hall-${part}-${row}`;
 const PARTS = [1, 2] as const;
 
@@ -466,6 +466,21 @@ export function hallDark({ packs }: Half2Values): readonly StoryDark[] {
     // Always there: the flame at the last cup goes out when somebody waits in the dark behind it (B5b).
     { id: DOOR_DARK, area: DOOR_DARK, count: packs.hallDoor },
   ];
+}
+
+/**
+ * Two old lamps in the floor of the last stretch (B6b), each a row of three: together they leave no cell
+ * there without safe light. Before the choice they are plain floor: a dead lamp there reads as one more cup.
+ */
+export function stretchLamps({ door }: Half2Values): Readonly<Record<string, CellBox>> {
+  const z = doorRow(door) + 3;
+  return {
+    'stretch-1': {
+      from: [STRETCH_X + 1, FLOOR, LAST_Z - 1],
+      to: [STRETCH_X + 1, FLOOR, LAST_Z + 1],
+    },
+    'stretch-2': { from: [STRETCH_X - 1, FLOOR, z], to: [STRETCH_X + 1, FLOOR, z] },
+  };
 }
 
 /** The side stair stands open, for good. */

@@ -9,6 +9,7 @@ import { encodeMeta } from '../../../save/saveFormat';
 import { FULL_AS_NEXT } from '../../../testing/fullAsNext';
 import { BAR_FLAGS } from '../../../testing/endingSite';
 import type { Cell } from '../../../testing/landSite';
+import { Rig } from '../../../testing/netRig';
 import type { OldWorldId, StoredWorld } from '../../../testing/oldWorlds';
 import { decoded, openOld, tableOf } from '../../../testing/openOld';
 import chapter4 from '../../../testing/saved/chapter4.json';
@@ -24,7 +25,7 @@ import { rehearse, storyTables } from '../../story';
 import { STORY_3 } from '../story3';
 import { CHAPTER_2, TASK_2 } from './book';
 import { DELVE_FLOOR } from './delve';
-import { END_OPEN } from './voicesEnd';
+import { END_OPEN, END_SEALED } from './voicesEnd';
 import { HALF2 } from './values';
 
 const OLD = { finished, chapter4, midnight, room } as unknown as Record<OldWorldId, StoredWorld>;
@@ -208,47 +209,101 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     },
   );
 
-  it('the last choice, saved and loaded: the same valley, the ending told once (AC6a.3)', () => {
-    const { meta } = decoded(OLD.finished);
-    const [x, y, z] = at('bar-room.right-lever');
-    const done = tables.tasks.map((t) => t.id).filter((id) => id !== TASK_2.decide);
-    const opened = openOld(
-      {
+  describe('the last choice, from one saved world (AC6a.3, AC6b.5)', () => {
+    const LEVERS = { right: 'bar-room.right-lever', left: 'bar-room.left-lever' } as const;
+    const ENDS = { right: END_OPEN, left: END_SEALED } as const;
+    /** One of the lamp posts between the Tor and the Works. */
+    const POST: Cell = [213, 57, 27];
+    const [wx, wy, wz] = at('bar-room.window');
+    /** In the chamber, right behind the window. */
+    const BEHIND: Cell = [wx + 1, wy, wz];
+    const PLACES: readonly Cell[] = [
+      ...Object.values(LEVERS),
+      ...['bar-room.bars', 'bar-room.last-door', 'bar-room.crown-door'],
+      ...['crown-stair.door', 'tor-crown.cairn-top', 'tor-crown.slate'],
+    ].map(at);
+    const VALLEYS = {
+      right: [
+        ...[Block.LEVER_UP, Block.WARDSTONE, Block.AIR, Block.AIR, Block.AIR],
+        ...[Block.AIR, Block.STONE_BRICKS, Block.SLATE, Block.AIR, Block.KEEPERS_LAMP],
+      ],
+      left: [
+        ...[Block.WARDSTONE, Block.LEVER_UP, Block.IRON_BLOCK, Block.WARDSTONE, Block.AIR],
+        ...[Block.AIR, Block.AIR, Block.AIR, Block.STONE, Block.KEEPERS_LAMP_LIT],
+      ],
+    } as const;
+
+    /** The host stands between the levers, everything of the book done but the last task. */
+    function inBarRoom(): StoredWorld {
+      const { meta } = decoded(OLD.finished);
+      const [x, y, z] = at(LEVERS.right);
+      return {
         ...OLD.finished,
         meta: encodeMeta({
           ...meta,
           flags: [...new Set([...(meta.flags ?? []), ...BAR_FLAGS])].sort(),
-          progress: { ...meta.progress, done },
+          progress: {
+            ...meta.progress,
+            done: tables.tasks.map((t) => t.id).filter((id) => id !== TASK_2.decide),
+          },
           pose: poseAt([x - 2, y - 1, z]),
         }),
+      };
+    }
+    const SAVED = inBarRoom();
+
+    it.each(['right', 'left'] as const)(
+      'the %s lever: after two reloads the same valley, the ending told once, also for a guest who comes later',
+      async (side) => {
+        const opened = openOld(SAVED, FULL_AS_NEXT);
+        const [x, y, z] = at(LEVERS[side]);
+        opened.block(x, y, z);
+        opened.session.submit({ kind: 'pull', x, y, z });
+        opened.step();
+        expect(opened.results).toEqual(['ok']);
+        expect(opened.session.progress.done).toContain(TASK_2.decide);
+        expect(guideAfter(opened.outcomes, opened.session.progress, tables)).toEqual({
+          kind: 'ending',
+        });
+        const ends = (flags: ReadonlySet<string>) =>
+          Object.values(ENDS).filter((flag) => flags.has(flag));
+        let stored = opened.save();
+        for (let load = 0; load < 2; load++) {
+          const again = openOld(stored, FULL_AS_NEXT);
+          again.step();
+          expect([again.page, again.outcomes, again.notices]).toEqual([null, [], []]);
+          expect(ends(again.session.flags)).toEqual([ENDS[side]]);
+          expect([...PLACES, BEHIND, POST].map((c) => again.block(...c))).toEqual(VALLEYS[side]);
+          expect(again.world.verifyLight()).toBe(0);
+          stored = again.save();
+        }
+
+        const { meta, edits, states } = decoded(stored);
+        const rig = new Rig({
+          ...{ story: FULL_AS_NEXT, mode: 'gathering', timeouts: false, saved: { edits, states } },
+          ...{
+            hostChunks: 2,
+            hostCenter: [Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)],
+          },
+          ...{ hostRecord: meta.player, progress: meta.progress },
+          storyState: { flags: new Set(meta.flags), last: [] },
+        });
+        rig.hostPose = meta.pose;
+        await rig.open();
+        const late = rig.guest();
+        expect(await rig.join(late, 2000)).toBeNull();
+        await rig.run(500);
+        expect(ends(late.client.flags)).toEqual([ENDS[side]]);
+        expect(late.outcomes).toEqual([]);
+        const world = late.world ?? expect.fail('no world');
+        const seen = [...PLACES, BEHIND, POST].map(([bx, by, bz]) => {
+          const [cx, cz] = [Math.floor(bx / CHUNK_SIZE), Math.floor(bz / CHUNK_SIZE)];
+          if (!world.getChunk(cx, cz)) world.generate(cx, cz);
+          return world.getBlock(bx, by, bz);
+        });
+        expect(seen).toEqual(VALLEYS[side]);
       },
-      FULL_AS_NEXT,
     );
-    opened.block(x, y, z);
-    opened.session.submit({ kind: 'pull', x, y, z });
-    opened.step();
-    expect(opened.results).toEqual(['ok']);
-    expect(opened.session.progress.done).toContain(TASK_2.decide);
-    expect(guideAfter(opened.outcomes, opened.session.progress, tables)).toEqual({
-      kind: 'ending',
-    });
-    const again = openOld(opened.save(), FULL_AS_NEXT);
-    again.step();
-    expect([again.page, again.outcomes, again.notices]).toEqual([null, [], []]);
-    expect(again.session.flags.has(END_OPEN)).toBe(true);
-    const cells = [
-      'bar-room.right-lever',
-      'bar-room.left-lever',
-      'bar-room.bars',
-      'bar-room.last-door',
-    ]
-      .concat(['bar-room.crown-door', 'crown-stair.door', 'tor-crown.cairn-top', 'tor-crown.slate'])
-      .map((name) => again.block(...at(name)));
-    expect(cells).toEqual([
-      ...[Block.LEVER_UP, Block.WARDSTONE, Block.AIR, Block.AIR],
-      ...[Block.AIR, Block.AIR, Block.STONE_BRICKS, Block.SLATE],
-    ]);
-    expect(again.world.verifyLight()).toBe(0);
   });
 
   const [mx, , mz] = at('shaft.foot');

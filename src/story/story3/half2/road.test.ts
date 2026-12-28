@@ -154,9 +154,12 @@ describe('the newest words of the road', () => {
     expect(says(all.filter((f) => f !== BOWL_FED))).toMatch(/still cold/);
     // The open gate is the latest event of all (B4).
     expect(says([...all, GATE_OPEN])).toMatch(/^My gate is open\..*Go home\. Sleep\./);
-    // Only the end goes before them (B6a).
-    expect(STORY_3_FULL.newest?.[0]).toBe(END_EVENTS[0]);
-    expect(STORY_3_FULL.newest?.slice(1, 1 + HALF1_REMINDERS.length)).toEqual(HALF1_REMINDERS);
+    // Only the two ends go before them (B6a, B6b).
+    const ends = END_EVENTS.length;
+    expect(STORY_3_FULL.newest?.slice(0, ends)).toEqual(END_EVENTS);
+    expect(STORY_3_FULL.newest?.slice(ends, ends + HALF1_REMINDERS.length)).toEqual(
+      HALF1_REMINDERS,
+    );
   });
 
   it('whoever carries an iron sword is felt', () => {
