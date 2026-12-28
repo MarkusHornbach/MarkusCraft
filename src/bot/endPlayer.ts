@@ -23,6 +23,7 @@ import { Item } from '../items/items';
 import { openChapter } from '../progress/progress';
 import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
+import { refCell } from '../story/layout';
 import { StoryLights } from '../story/lights';
 import type { Story } from '../story/story';
 import { TASK_2 } from '../story/story3/half2/book';
@@ -306,7 +307,9 @@ export class EndPlayer extends TorPlayer {
 
   /** The bowl behind the Dusk Door is the nearest one of the rest room, and out of reach. */
   protected override knowsFire(cell: Cell): boolean {
-    return this.flags.has(DUSK_PASSED) || String(cell) !== String(this.at('bar-room.fire'));
+    // The pair plays `story-3` too, which has no such bowl.
+    const behind = refCell('bar-room.fire', layoutOf(this.story));
+    return this.flags.has(DUSK_PASSED) || String(cell) !== String(behind);
   }
 
   /** The flame goes along one row, not from cup to cup of both. */
