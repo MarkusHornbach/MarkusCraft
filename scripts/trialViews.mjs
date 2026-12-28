@@ -206,6 +206,28 @@ const FAR = {
     ['far-path', [203, 0, 59], [243, 51, 59]],
     ['far-thorn', [-110, 0, 150], [-159, 74, 130]],
   ],
+  // Second half, B2 (the gallery is longer than the test's render distance): with cold cups, a torch in the hand or not; then lit, from cup to cup.
+  'story-3-gallery': [
+    ['gallery-mouth', [141, 21, -44], [141, 22, -50]],
+    ['gallery-corner', [142, 21, -48], [150, 22, -48]],
+    ['gallery-dark', [148, 21, -49], [148, 22, -60]],
+    ['gallery-dark-hand', [148, 21, -49], [148, 22, -60], 'hand'],
+    ['gallery-cup-hand', [149, 21, -58], [147, 20, -61], 'hand'],
+  ],
+  'story-3-ore': [
+    ['gallery-lit', [148, 21, -49], [148, 22, -62]],
+    ['gallery-cup', [149, 21, -58], [147, 20.6, -61]],
+    ['gallery-niche', [147, 21, -65], [153, 21.6, -70]],
+    ['gallery-end', [148, 21, -94], [148, 22, -104]],
+    ['gallery-back', [148, 21, -101], [148, 22, -81]],
+    ['ore-dark', [148, 21, -103], [144, 22, -114]],
+    ['ore-dark-hand', [148, 21, -103], [144, 22, -114], 'hand'],
+    ['ore-from-door', [148, 21, -104], [142, 22, -116], 'hall'],
+    ['ore-middle', [141, 21, -112], [153, 22, -109], 'hall'],
+    ['ore-camp', [139, 21, -115], [139, 21.4, -121], 'hall'],
+    ['ore-stone', [139, 21, -120], [139, 22, -123], 'hall'],
+    ['ore-back', [146, 21, -118], [148, 23, -104], 'hall'],
+  ],
 };
 /** Places outside the Works, in world columns. */
 const COLUMNS = { rock: [118, 54, 86], meadow: [124, 53, 28] };
@@ -228,6 +250,9 @@ async function group(lab, views, origin = GATE, far = false) {
   for (const [name, from, to, first, blocks] of views) {
     if (first === 'fed' && !page.fed) page.fed = await page.evaluate(feedBowl, LOG);
     if (first === 'torches' && !page.torches) page.torches = await page.evaluate(lightDelve, TORCH);
+    if (first === 'hall' && !page.hall) page.hall = await page.evaluate(lightHall, TORCH);
+    // The second slot of the lab's bar is the torch, the first the sword.
+    await page.keyboard.press(first === 'hand' ? '2' : '1');
     const cups = Array.isArray(first) ? first : undefined;
     if (!wanted.some(([w]) => w === name) && !cups) continue;
     const target =
@@ -289,6 +314,31 @@ async function group(lab, views, origin = GATE, far = false) {
     }
   }
   await page.close();
+}
+
+/** B2: torches as a player sets them in the ore hall. */
+async function lightHall(torch) {
+  const mc = window.__mc;
+  for (const [x, z] of [
+    ...[
+      [148, -107],
+      [142, -107],
+      [152, -112],
+    ],
+    ...[
+      [144, -112],
+      [137, -112],
+      [148, -117],
+    ],
+    ...[
+      [141, -118],
+      [152, -120],
+      [137, -118],
+    ],
+  ])
+    mc.setBlock(x, 21, z, torch);
+  await mc.whenIdle();
+  return true;
 }
 
 /** Torches on the lift, at the shaft's foot and in the tunnel, as a player would set them; runs in the page. */

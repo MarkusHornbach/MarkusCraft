@@ -62,10 +62,16 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   'src/testing/delveRun.ts': 1,
   // Story 3 A6: the iron sword forged behind the gallery.
   'src/testing/hallRun.ts': 1,
+  // Story 3, second half, B2: who comes for the iron, as the first half left it.
+  'src/testing/ironRun.ts': 1,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
-const REPLACE_PROGRESS_ALLOWED: Record<string, number> = { 'src/game/Game.ts': 1 };
+const REPLACE_PROGRESS_ALLOWED: Record<string, number> = {
+  'src/game/Game.ts': 1,
+  // Story 3, second half, B2: the test player who comes for the iron after the first half.
+  'src/testing/ironRun.ts': 1,
+};
 
 /** A value given to a record's progress field (`xp: …`), not a type (`xp: number`). */
 const RECORD_PROGRESS_FIELD =
@@ -86,6 +92,8 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/nextHalf.ts': 1,
   // Story 3 A6: the points of the measuring hall's one task (task table data).
   'src/testing/plainHall.ts': 1,
+  // Story 3, second half, B2: the points and first crafts of the first half's end.
+  'src/testing/ironRun.ts': 2,
 };
 
 /** A value given to a record's tracked task (`track: …`), not a type (`track: number`). */
@@ -145,6 +153,8 @@ const RECORD_HEALTH_ALLOWED: Record<string, number> = {
   'src/testing/hallBody.ts': 1,
   'src/testing/hallPair.ts': 1,
   'src/testing/hallTables.ts': 1,
+  // Story 3, second half, B2: … and those of who comes for the iron.
+  'src/testing/ironRun.ts': 1,
 };
 
 function countCalls(pattern: RegExp, skip: (file: string) => boolean): Record<string, number> {
@@ -235,7 +245,7 @@ const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   // Read-only: the radar feed and the test API's state; the lab scenario's start record.
   'src/game/Game.ts': 2,
   'src/game/testApi.ts': 1,
-  'src/scenarios/registry.ts': 2,
+  'src/scenarios/registry.ts': 3,
   'src/scenarios/resolve.ts': 1,
   // Test helper: a player who has rested at its home already.
   'src/testing/homeStage.ts': 1,

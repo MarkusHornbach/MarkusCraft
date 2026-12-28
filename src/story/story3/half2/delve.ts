@@ -1,4 +1,4 @@
-// The Delve of the full story (B1): the open shaft under the wheel tower with its stair, the tunnel with the fallen floor, the gallery's shut mouth, the fire bowl.
+// The Delve of the full story (B1): the open shaft under the wheel tower with its stair, the tunnel with the fallen floor, the gallery's mouth (B2), the fire bowl.
 import { Block } from '../../../world/blocks';
 import type { StoryArea, StoryPlacement } from '../../layout';
 import type { StoryMark } from '../../mapItems';
@@ -9,10 +9,13 @@ import { WorksPlan, type WorkCell } from '../plan';
 import type { Half2Values } from './values';
 
 const { x: X, z: Z } = DELVE;
+/** The template reaches so far beside the shaft's middle. */
+const SHELL_X = 3;
 /** The shaft's half width and its floor block: the gallery's level. */
 const HALF = 2;
 export const DELVE_FLOOR = 20;
-const FEET = DELVE_FLOOR + 1;
+export const DELVE_FEET = DELVE_FLOOR + 1;
+const FEET = DELVE_FEET;
 /** The first step down from the tower's paving. */
 const TOP_STEP = DELVE.floor - 1;
 /** The stair's cells round the wall for one turn, from the gap in the rim on; each lies a block lower. */
@@ -26,14 +29,23 @@ const STEPS = TOP_STEP - DELVE_FLOOR;
 /** The old lift hangs here, a turn down: nobody falls the whole way, and the longest fall (18 blocks, from the rim) leaves full health alive. */
 const LIFT = TOP_STEP - TURN.length;
 
-/** The tunnel's rows towards −z, three wide: from the shaft's wall to the wall in the gallery's mouth. */
+/** The tunnel's rows towards −z, three wide: from the shaft's wall to the gallery's mouth. */
 const TUNNEL = { from: Z - HALF - 1, to: Z - HALF - 16, half: 1, high: 3 } as const;
 /** Whole floor on the near side of the gap. */
 const NEAR_FLOOR = 6;
-/** The mouth of the gallery: a wall two thick, up to the ground kept for the gallery. */
-const MOUTH = { from: TUNNEL.to - 2, to: TUNNEL.to - 1 } as const;
-const MOUTH_WORDS: WorkCell = [X, FEET + 1, MOUTH.to];
-const SHELL = 3;
+/**
+ * The gallery's mouth: a chamber across the tunnel's end, open towards +x, where `gallery.ts` goes on.
+ * Behind its far wall lies the player's own ground (`reserved.ts`).
+ */
+export const MOUTH = {
+  x: [X - TUNNEL.half, X + SHELL_X],
+  z: [TUNNEL.to - 3, TUNNEL.to - 1],
+  middle: [X, TUNNEL.to - 2],
+} as const;
+const MOUTH_WORDS: WorkCell = [X, FEET + 1, MOUTH.z[0] - 1];
+/** A keepers' lamp in the wall burns for good and shows the chamber from the tunnel; `gallery.ts` has the second. */
+export const MOUTH_LAMP: WorkCell = [X + 1, FEET + 1, MOUTH.z[0] - 1];
+const SHELL = SHELL_X;
 const BOTTOM = DELVE_FLOOR - 6;
 const ROOF = FEET + TUNNEL.high;
 
@@ -83,17 +95,26 @@ function tunnel(k: WorksPlan, { gapWide, gapDeep }: Half2Values['delve']): void 
     .mark('tunnel', [x0, FEET, TUNNEL.to], [x1, ROOF - 1, TUNNEL.from]);
 }
 
-/** The gallery's mouth is walled up until it is built. */
+/** The chamber, and an arch of wardstone at the tunnel's end: from it on nothing is dug or built. */
 function mouth(k: WorksPlan): void {
   const [x0, x1] = [X - TUNNEL.half - 1, X + TUNNEL.half + 1];
-  k.box([x0, DELVE_FLOOR, MOUTH.from], [x1, ROOF, MOUTH.to], 's').set(MOUTH_WORDS, 'I');
-  k.mark('mouth', [x0, DELVE_FLOOR, MOUTH.from], [x1, ROOF, MOUTH.to]).mark('words', MOUTH_WORDS);
+  const [z0, z1] = MOUTH.z;
+  const low: WorkCell = [X - SHELL, DELVE_FLOOR, z0 - 1];
+  k.box([x0, FEET, TUNNEL.to], [x1, ROOF, TUNNEL.to], 'W');
+  k.box([X - TUNNEL.half, FEET, TUNNEL.to], [X + TUNNEL.half, ROOF - 1, TUNNEL.to], '.');
+  k.box(low, [X + SHELL, ROOF, z1], 's');
+  k.box([MOUTH.x[0], FEET, z0], [MOUTH.x[1], ROOF - 1, z1], '.');
+  k.set(MOUTH_WORDS, 'I').set(MOUTH_LAMP, 'O');
+  k.mark('mouth', low, [X + SHELL, ROOF, TUNNEL.to])
+    .mark('chamber', [MOUTH.x[0], FEET, z0], [MOUTH.x[1], ROOF - 1, z1])
+    .mark('in', [MOUTH.middle[0], FEET, MOUTH.middle[1]])
+    .mark('words', MOUTH_WORDS);
 }
 
 function under(values: Half2Values): StoryPlacement {
   const k = new WorksPlan(
     'shaft',
-    [X - SHELL, BOTTOM, MOUTH.from],
+    [X - SHELL, BOTTOM, MOUTH.z[0] - 1],
     [X + SHELL, TOP_STEP, Z + SHELL],
     ',',
     [0, 0],
@@ -145,9 +166,7 @@ export const delvePlacements = (values: Half2Values): readonly StoryPlacement[] 
 export const DELVE_AREAS: readonly StoryArea[] = [
   {
     id: 'delve-fixed',
-    boxes: ['delve.all', 'delve-bowl.bowl', 'delve-bowl.words-all', 'shaft.mouth'].map(
-      (marker) => ({ marker }),
-    ),
+    boxes: ['delve.all', 'delve-bowl.bowl', 'delve-bowl.words-all'].map((marker) => ({ marker })),
     protect: { always: true },
     secret: true,
   },

@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "test": "e2e/padSoak.spec.ts › Phase 5 AC4.1 (Part B): 2 000 random controller frames over the inventory and the recipe list",
+    "since": "2026-12-28",
+    "class": "D",
+    "evidence": "nightly run 52206282534 (bb010b2, shard 1): the tab \"map\" was never shown. The test's own fault: since B0 it presses LB or RB towards a tab that is still due only in a random frame that finds the pad connected and the inventory open; `map` is the last of the four and due from half of the 2 000 frames on, so a walk that spends the rest elsewhere (pause menu, play, pad unplugged) never gets there. The way hangs on the frame pacing. 20 of 20 green in repeat run 52194128971. Cure: after the random frames, plug the pad in, open the inventory with Y and visit the tabs still due",
+    "issue": 70
+  }
+]

@@ -65,9 +65,13 @@ export interface HallLine {
 
 export interface GalleryLine {
   readonly kind: 'gallery';
+  /** As built in the full story. */
+  readonly real?: true;
   readonly player: HallPlayerId;
   readonly start: HallStart;
   readonly deathsIn: number;
+  /** Share of the runs with a death, on the way in or out. */
+  readonly died: number;
   readonly arrived: number;
   /** Share of those that arrived. */
   readonly diedOut: number;
@@ -107,11 +111,16 @@ export type Line = HallLine | GalleryLine | CrossingLine | PairLine;
 /** A piece of the measuring one process does in one go. */
 export type Unit =
   | { readonly kind: 'hall'; readonly rows: readonly [RowId, RowId]; readonly player: HallPlayerId }
-  | { readonly kind: 'gallery'; readonly player: HallPlayerId }
+  | { readonly kind: 'gallery'; readonly player: HallPlayerId; readonly real?: true }
   | { readonly kind: 'crossing'; readonly weapon: CrossingLine['weapon'] }
   | { readonly kind: 'pair'; readonly row: RowId };
 
 const WEAPON_NAMES = ['none', 'stone', 'iron'] as const;
+
+/** What `--real` plays: the places as they are built in the full story. */
+export const REAL_UNITS: readonly Unit[] = HALL_PLAYERS.map(
+  (player) => ({ kind: 'gallery', player, real: true }) as const,
+);
 
 export const UNITS: readonly Unit[] = [
   ...WEAPON_NAMES.map((weapon) => ({ kind: 'crossing', weapon }) as const),
@@ -169,12 +178,14 @@ export function galleryLine(
   from: HallStart,
   seed: number,
   runs: number,
+  real?: true,
 ): GalleryLine {
-  const list = Array.from({ length: runs }, (_, i) => runGallery(player, from, seed, i));
+  const list = Array.from({ length: runs }, (_, i) => runGallery(player, from, seed, i, real));
   const there = list.filter((r) => r.arrived);
   return {
-    ...{ kind: 'gallery', player, start: from },
+    ...{ kind: 'gallery', player, start: from, ...(real ? { real } : {}) },
     deathsIn: meanOf(list, (r) => r.deathsIn),
+    died: share(list, (r) => r.deathsIn > 0 || r.diedOut),
     arrived: share(list, (r) => r.arrived),
     diedOut: share(there, (r) => r.diedOut),
     inside: stockOf(list.map((r) => r.inside)),
@@ -231,7 +242,7 @@ export async function playUnit(unit: Unit, seed: number, runs: number): Promise<
       return starts.map((s) => hallLine({ rows, player, start: s }, seed, runs));
     }
     case 'gallery':
-      return GALLERY_STARTS.map((s) => galleryLine(unit.player, s, seed, runs));
+      return GALLERY_STARTS.map((s) => galleryLine(unit.player, s, seed, runs, unit.real));
     case 'crossing':
       return ([4, 6, 7, 9] as const).map((n) => crossingLine(n, unit.weapon, seed, runs));
     case 'pair': {
@@ -349,10 +360,11 @@ export function formatLines(all: readonly Line[]): string {
       const lines = hall.filter((l) => l.player === player && sameStart(l.start, s));
       if (lines.length > 0) out.push(`### ${player}: ${startName(s)}`, details(lines));
     }
-  const gallery = of(all, 'gallery');
-  if (gallery.length > 0)
+  for (const real of [undefined, true] as const) {
+    const gallery = of(all, 'gallery').filter((l) => l.real === real);
+    if (gallery.length === 0) continue;
     out.push(
-      '## The gallery: in with stone, out with iron',
+      `## The gallery${real ? ' as built' : ''}: in with stone, out with iron`,
       table(
         [
           ...['Player', 'Start', 'Deaths on the way in', 'Got in', 'Died on the way out'],
@@ -369,6 +381,7 @@ export function formatLines(all: readonly Line[]): string {
         ),
       ),
     );
+  }
   const pairs = of(all, 'pair');
   if (pairs.length > 0)
     out.push(

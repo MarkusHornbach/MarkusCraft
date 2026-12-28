@@ -11,7 +11,7 @@ const [BX, BY, BZ] = BRIDGE_WORDS;
 export const COURT_PLACEMENT = placeLater(gateCourt(false));
 
 /** Open land from here on. The areas stay without protection: caves stay filled, no camp stands in them. */
-const OPENS = ['kept-delve', 'kept-broken-road'];
+const OPENS = ['kept-delve', 'kept-broken-road', 'kept-gallery'];
 
 /** The air above the stones that are gone, as high as anybody could have stood. */
 export const GONE = { delve: 'gone-delve', court: 'gone-court' } as const;
