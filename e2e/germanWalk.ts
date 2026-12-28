@@ -347,6 +347,7 @@ export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: 
     ['story-3-fire-room', 'fire-room.slate', 1.5],
     ['story-3-fire-room', 'fire-room.words', 1.5],
     ['story-3-rest', 'hall-rest.words', 2.5],
+    ['story-3-bar', 'bar-room.right-words', 2.5],
   ] as const) {
     if (name !== 'fire-room.words') await openStory(page, lab, lang, touch);
     const at = markers.get(name)?.from;
