@@ -2,7 +2,7 @@
 // the texts on the screen and keys. The game's time stands still between two calls.
 //   npm run build && npm run preview          (a pair also: npm run signal)
 //   node scripts/playerEyes.mjs serve <pictureDir> <logFile> [lab=<id>] [story=<id> world=<folder>]
-//        [calls=150] [until=<flags, task ids>] [view=<chunks>] [port=4299] [pair=1]
+//        [calls=150] [until=<flags, task ids>] [view=<chunks>] [port=4299] [lang=de] [pair=1]
 //     lab: a scenario, never saved. world: the story's world, kept in that folder (the browser's
 //     storage) after every call; an existing folder goes on where it was left. until: once all these
 //     are reached, the player is told that this part is over. pair: two players in
@@ -66,7 +66,7 @@ async function serve() {
   const { chromium } = await import('@playwright/test');
   const [dir, log, ...more] = rest;
   const options = Object.fromEntries(more.map((o) => o.split(/=(.*)/s).slice(0, 2)));
-  const { lab, story, world, view = '8', port = String(PORT) } = options;
+  const { lab, story, world, view = '8', lang, port = String(PORT) } = options;
   const pair = options.pair === '1';
   const leg = { dir, log, max: Number(options.calls ?? 150), until: listOf(options.until) };
   const launch = {
@@ -74,6 +74,7 @@ async function serve() {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   };
   const query = new URLSearchParams({ test: '1', view, health: 'on', animals: 'on' });
+  if (lang) for (const key of ['lang', 'help']) query.set(key, lang);
   if (pair) {
     query.set('signal', 'http://127.0.0.1:9000/');
     query.set('stun', 'none');

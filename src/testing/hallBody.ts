@@ -236,6 +236,13 @@ export class HallBody {
     while (this.door.record() === before && this.door.nowMs() < until) yield* this.step();
   }
 
+  /** Pulls a lever that stays, unless somebody did. */
+  *pull([x, y, z]: Cell): Plan {
+    yield* this.wait(HANDLE_MS);
+    if (this.site.world.getBlock(x, y, z) === Block.LEVER_DOWN)
+      yield* this.ask({ kind: 'pull', x, y, z });
+  }
+
   *takeTorch(cup: Cell): Plan {
     const [x, y, z] = cup;
     while (this.led() && this.burns(cup)) yield* this.step();

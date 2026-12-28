@@ -31,7 +31,8 @@ async function room(host: Cell, chunks: number) {
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn));
   const rig = new Rig({
     ...{ story: STORY_3_FULL, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
-    ...{ time: 0.2, hostChunks: chunks },
+    // By night: by day the shaft lights the last stretch (B5b).
+    ...{ time: 0.75, hostChunks: chunks },
     hostCenter: [Math.floor(host[0] / 16), Math.floor(host[2] / 16)],
     storyState: {
       flags: new Set([...COURT_FLAGS, campBeatenFlag(GATE_COURT), GATE_OPEN]),

@@ -144,7 +144,7 @@ it('plays the planned rows from what test players bring, alone and as two (Story
   expect(text).toMatch(/\| pair, poorest quarter \| 32 health, 0 food, 2 heartwood \| 2 \|/);
 });
 
-describe('the Hall as built, from the fire room to the last cup (Story 3 B5a, AC5a.3)', () => {
+describe('the Hall as built, from the fire room through its door (Story 3 B5a, AC5a.3; B5b, AC5b.6)', () => {
   const FED = { health: 32, food: 6, heartwood: 0 };
   // Forty runs a line are the report's; here each beginning once.
   const lost = (player: 'careful' | 'hasty', row: HallRow): number => {
@@ -156,6 +156,10 @@ describe('the Hall as built, from the fire room to the last cup (Story 3 B5a, AC
       expect(run.lost[0]).toBeGreaterThan(0);
       expect(run.lost[1]).toBeGreaterThan(0);
     }
+    // The stretch to the door with the last torch in the bag.
+    const door = mean(runs.map((r) => r.lost[2]));
+    expect(door).toBeGreaterThanOrEqual(6);
+    expect(door).toBeLessThanOrEqual(11);
     return mean(runs.map((r) => r.lost[0] + r.lost[1]));
   };
 

@@ -177,6 +177,9 @@ export const HOME_TORCHES = 16;
 /** So often it asks the fire for a rest, a second apart. */
 export const REST_TRIES = 200;
 
+/** Story 3 B5b: a lever for a shaft stands at most this far from what the shaft lights (blocks). */
+const LEVER_NEAR = 24;
+
 /** Story 3 A3: the bot takes the fire road where it saves at least this much of the way (blocks). */
 const ROAD_SAVES = 32;
 
@@ -226,6 +229,9 @@ export class StoryBot {
     campBeaten: 0,
     slept: 0,
   };
+
+  /** Story 3 B5b: it took the light from somewhere, for the next area it goes into. */
+  private wantsDark = false;
 
   /** Trial 1c: how often the bot fed a fire. */
   fed = 0;
@@ -837,21 +843,25 @@ export class StoryBot {
   }
 
   /** Story 3 A2: the light on a marker now; null: not known; undefined: no such marker. */
-  private brightest(marker: string): number | null | undefined {
+  protected brightest(marker: string): number | null | undefined {
     if (!layoutOf(this.story).markers.has(marker)) return undefined;
     return this.bot.session.conditionContext?.().light?.brightest(marker) ?? null;
   }
 
   /**
-   * Story 3 A2: takes the light from a marker: first the levers that stay, each left where less
-   * light falls (a slide over a shaft), then the torches out of the cups that light it still. The
+   * Story 3 A2: takes the light from a marker: first the levers near it that stay, each left where
+   * less light falls (a slide over a shaft), then the torches out of the cups that light it still. The
    * last one leaves the bot in the dark, so nothing else comes after it but a run.
    */
   private darken(marker: string, atMost: number): void {
+    this.wantsDark = true;
     const light = (): number => this.brightest(marker) ?? LIGHT_MAX;
     const layout = layoutOf(this.story);
+    const [mx, , mz] = layout.markers.get(marker)?.from ?? [NaN, 0, NaN];
     for (const lever of this.story.levers ?? []) {
-      if (lever.springs || light() <= atMost) continue;
+      const at = refCell(lever.at, layout);
+      const near = at !== null && Math.hypot(at[0] - mx, at[2] - mz) <= LEVER_NEAR;
+      if (lever.springs || !near || light() <= atMost) continue;
       const before = light();
       this.pullLever(lever.at);
       if (light() >= before) this.pullLever(lever.at);
@@ -1308,7 +1318,9 @@ export class StoryBot {
     if (!area) throw new UnsolvableRule(`unknown area "${id}"`);
     const inArea = (x: number, y: number, z: number): boolean =>
       area.boxes.some((b) => inBox(b, x, y, z));
-    this.lightTheWay(inArea);
+    // Story 3 B5b: a torch put back would shut the door again that the dark opened.
+    if (!this.wantsDark) this.lightTheWay(inArea);
+    this.wantsDark = false;
     if (this.bot.walkOn(inArea)) return;
     // Story 2b: a far area on foot too (digging straight through hills is no player's way).
     if (this.farWalk(inArea)) return;

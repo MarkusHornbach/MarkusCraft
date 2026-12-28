@@ -1,12 +1,15 @@
-// Test helper (Story 3, second half, B5a): from the fire room cup by cup through both halves of the Quiet Hall to the last cup, alone or as two.
+// Test helper (Story 3, second half, B5a): from the fire room cup by cup through both halves of the Quiet Hall to the last cup, and through the Dusk Door into the Bar Room (B5b), alone or as two.
 import type { PlayerRecord } from '../actions/playerRecord';
 import type { BotOptions } from '../bot/Bot';
 import { playerKeyFromBytes } from '../net/roomCode';
 import { layoutOf } from '../story/baseLayout';
 import { roadFlag } from '../story/flags';
+import { StoryLights } from '../story/lights';
 import { type Story, rehearse } from '../story/story';
 import { TASK_2 } from '../story/story3/half2/book';
 import { type HallPart, type HallRow, SIDE_STAIR, hallWay } from '../story/story3/half2/hall';
+import { DUSK_PASSED } from '../story/story3/half2/duskDoor';
+import { BAR_SEEN } from '../story/story3/half2/voicesDoor';
 import { HALF2, type Half2Values } from '../story/story3/half2/values';
 import { GATE_OPEN } from '../story/story3/half2/voicesTor';
 import { Block } from '../world/blocks';
@@ -28,6 +31,10 @@ export function fireRoomRecord(): PlayerRecord {
   return { ...storedRecord(false), xp: FIRE_ROOM_XP, health: HALL_HEALTH };
 }
 
+/** When somebody leaves the last cup for the door: the shaft over it is bright by day alone. */
+export type DoorTime = 'day' | 'night';
+const DOOR_TIMES = { day: [0, 0.4], night: [0.55, 0.9] } as const;
+
 export class QuietHallWalker extends CourtWalker {
   constructor(
     story: Story,
@@ -39,6 +46,15 @@ export class QuietHallWalker extends CourtWalker {
 
   at(name: string): Cell {
     return landMarker(name, this.story).from;
+  }
+
+  /** A room's door does not tell the light: read as the room does. */
+  protected override brightest(marker: string): number | null | undefined {
+    const { bot } = this;
+    if (bot.session.conditionContext) return super.brightest(marker);
+    return new StoryLights(layoutOf(this.story), [bot.world], () => bot.timeOfDay).brightest(
+      marker,
+    );
   }
 
   /** The flame goes along one row, not from cup to cup of both. */
@@ -73,6 +89,18 @@ export class QuietHallWalker extends CourtWalker {
     bot.pass(200);
   }
 
+  /** The slide where the day falls in, the last torch, the door before it falls shut, the stair and its signs. */
+  toBarRoom(when: DoorTime): void {
+    const { bot } = this;
+    // The way through the Hall waits for the morning by itself (`lightTheWay`): the night is waited for here.
+    const [from, to] = DOOR_TIMES[when];
+    this.waitFor(from, to);
+    this.playTask(this.tables.tasks.find((t) => t.id === TASK_2.door) ?? bot.fail('no door'), []);
+    for (const flag of [DUSK_PASSED, BAR_SEEN])
+      if (!this.flags.has(flag)) bot.fail(`no ${flag} behind the door`);
+    for (const sign of ['bar-stone', 'bar-slate-right', 'bar-stone-left']) this.read(sign);
+  }
+
   /** Beside the bowl of the fire room; the seed says on which side. */
   standInFireRoom(seed: number): void {
     const [x, y, z] = this.at('fire-room.fire');
@@ -100,8 +128,8 @@ export function playHall(
   return walker;
 }
 
-/** Two in a room: the host lights the way, the guest goes behind it. */
-export async function playHallPair(seed: number, rows: HallRows) {
+/** Two in a room: the host lights the way, the guest goes behind it, to the last cup or through the door. */
+export async function playHallPair(seed: number, rows: HallRows, toBar?: DoorTime) {
   const key = playerKeyFromBytes([95]);
   const story = storyOf(HALF2);
   const { markers } = layoutOf(story);
@@ -133,6 +161,7 @@ export async function playHallPair(seed: number, rows: HallRows) {
   client.setPose({ ...bot.pose, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
   const bites = trailing(runner, rig, guest);
   runner.cross(rows);
+  if (toBar) runner.toBarRoom(toBar);
   bot.pass(1000);
   return { runner, guest, guestBites: bites.guest };
 }

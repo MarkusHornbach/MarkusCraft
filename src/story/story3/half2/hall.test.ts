@@ -4,8 +4,10 @@ import { safeLight } from '../../../enemies/safeLight';
 import { type BuiltHall, OTHER_HALLS, builtHall, rowOf, rowed } from '../../../testing/hallSite';
 import type { Cell } from '../../../testing/plainHall';
 import { BLOCK_SOLID, Block } from '../../../world/blocks';
+import { inBox } from '../../areas';
 import { checkStory } from '../../check';
 import { RESERVED } from '../reserved';
+import { DUSK_SLIDE } from './duskDoor';
 import { fullStory } from './full';
 import { HALL_ROWS, STRETCH_ROOMS, hallPlacements, rowRooms } from './hall';
 import { HALF2, type Half2Values } from './values';
@@ -32,6 +34,8 @@ function withFire(s: BuiltHall, cells: readonly Cell[], act: () => void): void {
 const roomsOf = (values: Half2Values): string[] => [
   ...PARTS.flatMap((part) => HALL_ROWS.flatMap((name) => rowRooms(values, part, name))),
   ...STRETCH_ROOMS,
+  // Behind the Dusk Door (B5b): `barRoom.test.ts`.
+  'hall-2.behind',
   ...['hall-1.start', 'hall-1.run', 'hall-rest.room', 'hall-rest.stair', 'hall-rest.run'],
   'hall-stair.stair',
   ...[1, 2].flatMap((part) => HALL_ROWS.map((name) => `hall-rest.way-${part}-${name}`)),
@@ -89,8 +93,14 @@ describe.each(Object.entries({ 'as the values say': HALF2, ...OTHER_HALLS }))(
           expect(known.get(String(c)), `${name} ${String(c)}`).toBeUndefined();
           known.set(String(c), name);
         }
-      // The mouth, and what the two doors of the side stair fill.
-      const ways = ['fire-room.mouth', 'fire-room.stair-door', 'hall-rest.stair-door'];
+      // The mouth, what the two doors of the side stair and the slide fill, the passage in the next template.
+      const ways = [
+        'fire-room.mouth',
+        'fire-room.stair-door',
+        'hall-rest.stair-door',
+        DUSK_SLIDE,
+        'bar-way.north',
+      ];
       for (const name of ways) for (const c of cellsIn(s.marker(name))) known.set(String(c), name);
       for (const c of cellsIn(s.marker('fire-room.stair-door')))
         known.set(String([c[0], c[1], c[2] + 1]), 'behind the door');
@@ -140,13 +150,25 @@ describe.each(Object.entries({ 'as the values say': HALF2, ...OTHER_HALLS }))(
           expect(v + size[i] - 1, `${i}`).toBeLessThanOrEqual(kept.to[i]);
         });
       }
+      const above = [
+        'bar-room.room',
+        'bar-room.outside',
+        'bar-room.chamber',
+        'bar-room.way-in',
+      ].map(s.marker);
+      const under = (x: number, z: number): boolean =>
+        above.some((box) => inBox(box, x, box.from[1], z));
       for (const name of roomsOf(values)) {
         const { from, to } = s.marker(name);
         for (let x = from[0]; x <= to[0]; x++)
           for (let z = from[2]; z <= to[2]; z++) {
             let y = to[1];
+            // The shaft before the Dusk Door goes up to the slope (B5b).
+            if (inBox(s.marker(DUSK_SLIDE), x, y + 1, z)) continue;
             while (!solid(s, [x, y + 1, z])) y++;
-            for (let up = 1; up <= 5; up++)
+            // Under the Bar Room (B5b) its own floor lies over the roof.
+            const least = under(x, z) ? 3 : 5;
+            for (let up = 1; up <= least; up++)
               expect(solid(s, [x, y + up, z]), `${name} ${x},${y + up},${z}`).toBe(true);
           }
       }

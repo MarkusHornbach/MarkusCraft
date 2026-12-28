@@ -205,7 +205,8 @@ describe('all three stand in the court (AC4.3)', () => {
       // Whoever is before the shut gate is not in the Hall: its four rows are away, their place is open.
       const { court, below } = standing(way, time);
       expect(court).toBe(HALF2.court.count);
-      if (name.includes('top')) expect(below).toBeGreaterThan(0);
+      // By day the shaft lights the Hall's end under the slope: its pack is there by night only (B5b).
+      if (name.includes('top') && time === 0.75) expect(below).toBeGreaterThan(0);
     }
   });
 

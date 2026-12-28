@@ -77,6 +77,8 @@ export function shoreRig(
     /** Another state of the story: a later version of it. */
     story?: Story;
     midnight?: MidnightValues;
+    /** The session's clock; without it time stands still. */
+    nowMs?: () => number;
   } = {},
 ) {
   const world = o.world ?? landWorld();
@@ -91,7 +93,7 @@ export function shoreRig(
   const rests: string[] = [];
   const tells: string[] = [];
   const session = new LocalSession(
-    { world, mode: 'gathering', pose: () => pose, nowMs: () => 0 },
+    { world, mode: 'gathering', pose: () => pose, nowMs: o.nowMs ?? (() => 0) },
     { ...base, slots },
     {
       onBlocks: () => {},

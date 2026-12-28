@@ -45,6 +45,8 @@ export interface Half2Values {
     /** In the second half the next cup lit puts out the last; false: all stay lit. */
     readonly oneFlame: boolean;
   };
+  /** The Dusk Door (B5b): steps from the last cup to it, 9 to 12; a torch there lights 13. */
+  readonly door: { readonly lastCup: number };
 }
 
 /** The two ways through a half of the Quiet Hall: a middle row of at most 40 steps, an aisle 5 to 14 steps longer. */
@@ -77,4 +79,5 @@ export const HALF2: Half2Values = Object.freeze({
     half2: Object.freeze({ middle: LONG_RUNS, aisle: SHORT_RUNS }),
     oneFlame: true,
   }),
+  door: Object.freeze({ lastCup: 12 }),
 });

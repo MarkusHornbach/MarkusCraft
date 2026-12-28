@@ -30,7 +30,8 @@ export type HalfGoal =
   | 'stores'
   | 'gate'
   | 'fire-room'
-  | 'hall';
+  | 'hall'
+  | 'dusk-door';
 
 /** Player time without progress until the next hint is opened (s). */
 export const SKIM_HINT_S = 600;
@@ -223,6 +224,20 @@ export const SKIM_FACTS: readonly SkimFact[] = [
     fact: 'the way leads from cup to cup',
     source: 'about',
     words: 'From cup to cup',
+  },
+  {
+    goal: 'dusk-door',
+    task: TASK_2.door,
+    fact: 'light keeps the door shut',
+    source: 'notice',
+    words: 'There is still light on this door',
+  },
+  {
+    goal: 'dusk-door',
+    task: TASK_2.door,
+    fact: 'the lever moves something over the shaft',
+    source: 'notice',
+    words: 'Above you, something slides',
   },
 ];
 

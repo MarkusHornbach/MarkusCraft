@@ -76,6 +76,7 @@ Tor", "unter Karn Tor", never "der Tor"; where a text names it for the first tim
 | Hall, Quiet Hall                    | die Halle, die Stille Halle                                             |
 | the Hall's middle room, its rows    | der mittlere Raum; der Weg, die Wege                                    |
 | Long Gallery; Dusk Door             | die Lange Strecke; die Dämmertür                                        |
+| the bars, the chamber behind them   | die Riegel, die Kammer                                                  |
 | **Story 3, second half** (proposed) | free to change until a text uses them                                   |
 | Bar Room                            | die Riegelkammer                                                        |
 | Thorn Heart                         | das Dornenherz                                                          |

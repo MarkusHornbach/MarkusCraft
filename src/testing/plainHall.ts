@@ -84,6 +84,8 @@ export interface PlainHall extends HallSite {
   readonly rest: readonly Cell[];
   /** From the last cup to the lit room behind the door. */
   readonly end: readonly Cell[];
+  /** The lever beside the last cup that shuts out the day; absent: there is none. */
+  readonly lever?: Cell;
   /** Where the runs begin, one after the other; absent: where the bowl wakes a player. */
   readonly begins?: readonly Cell[];
 }

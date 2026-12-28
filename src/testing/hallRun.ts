@@ -165,11 +165,7 @@ export function* hallPlan(
   yield* body.island();
   yield* body.row(second);
   enter(2);
-  // As built the Hall ends at the last cup, until it has its door (B5b).
-  if (hall.end.length === 0) {
-    enter(3);
-    return;
-  }
+  if (hall.lever && !body.led()) yield* body.pull(hall.lever);
   yield* body.takeTorch(second.lights[second.lights.length - 1].cell);
   yield* body.run(hall.end.slice(1));
   enter(3);
@@ -306,7 +302,7 @@ export function runHall(spec: HallSpec, seed: number, index: number): HallResult
 export interface RealSpec extends Omit<HallSpec, 'rows'> {
   readonly rows: readonly [HallRow, HallRow];
 }
-/** The same in the Hall as it is built in `story-3-full`, to its last cup. */
+/** The same in the Hall as it is built in `story-3-full`, by day: with the slide over its door to shut. */
 export function runRealHall(
   spec: RealSpec,
   seed: number,
