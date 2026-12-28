@@ -5,5 +5,19 @@
     "class": "D",
     "evidence": "nightly run 52206282534 (bb010b2, shard 1): the tab \"map\" was never shown. The test's own fault: since B0 it presses LB or RB towards a tab that is still due only in a random frame that finds the pad connected and the inventory open; `map` is the last of the four and due from half of the 2 000 frames on, so a walk that spends the rest elsewhere (pause menu, play, pad unplugged) never gets there. The way hangs on the frame pacing. 20 of 20 green in repeat run 52194128971. Cure: after the random frames, plug the pad in, open the inventory with Y and visit the tabs still due",
     "issue": 70
+  },
+  {
+    "test": "e2e/german.spec.ts › AC3.2: every German text fits, mouse 960 × 540 (trial)",
+    "since": "2026-12-28",
+    "class": "D",
+    "evidence": "nightly run 52226086984 (34430fa, shard 1): `dead` stayed true for 30 s after the fall. Likely cause, read from the code and not reproduced (8 of 8 green here, four at a time): the browser takes the pointer lock back after `playsOn` (e2e/germanWalk.ts) saw it, and the game pauses. The death's overlay ends on the simulation clock, which stands in a pause. Cure: `playsOn` again right before `hurt`, and wait for the end of the overlay with the game playing",
+    "issue": 70
+  },
+  {
+    "test": "e2e/helpLanguage.spec.ts › AC7.4: English with German help, mouse 960 × 540 (world)",
+    "since": "2026-12-28",
+    "class": "D",
+    "evidence": "nightly run 52226086984 (34430fa, shard 2): one of the three pages read the mouse's list in the pause menu instead of the controller's. Likely cause, read from the code and not reproduced (8 of 8 green here, four at a time): the browser takes the pointer lock back after `playsOn` (e2e/germanWalk.ts) saw it, and the game pauses. The pause menu is then there before the pad's Start, and waiting for `.controls-list` ends at once. Cure: wait for a `.pad-glyph` in the list (`walkWorld`)",
+    "issue": 70
   }
 ]
