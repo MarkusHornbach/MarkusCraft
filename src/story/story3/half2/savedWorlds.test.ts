@@ -29,13 +29,17 @@ const tables = storyTables(FULL_AS_NEXT);
 const at = (name: string): Cell =>
   layoutOf(FULL_AS_NEXT).markers.get(name)?.from ?? expect.fail(`no marker ${name}`);
 
-/** As `tableOf` writes a block: the grille over the Tor Gate's keyhole. */
-const [GX, GY, GZ] = at('court.lock');
-const GRILLE = ((): string => {
-  const chunk = [Math.floor(GX / CHUNK_SIZE), Math.floor(GZ / CHUNK_SIZE)] as const;
-  const [x, z] = [GX - chunk[0] * CHUNK_SIZE, GZ - chunk[1] * CHUNK_SIZE];
-  return `${String(chunk)}:${blockIndex(x, GY, z)}=${Block.IRON_BLOCK}`;
-})();
+/** As `tableOf` writes a block. */
+function written([wx, y, wz]: Cell, block: number): string {
+  const chunk = [Math.floor(wx / CHUNK_SIZE), Math.floor(wz / CHUNK_SIZE)] as const;
+  const [x, z] = [wx - chunk[0] * CHUNK_SIZE, wz - chunk[1] * CHUNK_SIZE];
+  return `${String(chunk)}:${blockIndex(x, y, z)}=${block}`;
+}
+/** The grille over the Tor Gate's keyhole, and no slate on the crown yet (B6a). */
+const NEW_BLOCKS = [
+  written(at('court.lock'), Block.IRON_BLOCK),
+  written(at('tor-crown.slate'), Block.AIR),
+];
 
 // Every world of this file is one of the build that brings the second half.
 beforeAll(() => rehearse(FULL_AS_NEXT));
@@ -75,8 +79,8 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
       const opened = openOld(OLD[id], FULL_AS_NEXT);
       const after = tableOf(opened.save(), FULL_AS_NEXT);
       const flags = after.flags?.filter((f) => before.flags?.includes(f) || !f.startsWith('seen.'));
-      // New is only the grille, which the full story sets over its own keyhole.
-      const blocks = after.blocks.filter((b) => b !== GRILLE);
+      // New is only what the full story sets over its own blocks.
+      const blocks = after.blocks.filter((b) => !NEW_BLOCKS.includes(b));
       expect({ ...after, flags, blocks }).toEqual(before);
       expect(opened.world.verifyLight()).toBe(0);
     },
@@ -110,7 +114,7 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
       expect(new Set(open(id)), id).toEqual(new Set([true]));
   });
 
-  it('the sword finishes chapter 8, and no ending is told yet', () => {
+  it('the sword finishes chapter 8, and the first half’s ending is not told', () => {
     const slots = [
       { item: Item.IRON_INGOT, count: 2 },
       { item: Item.HEARTWOOD, count: 2 },
@@ -127,7 +131,7 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     expect(countItems(session.record.slots, Item.IRON_SWORD)).toBe(1);
     expect(session.progress.done).toContain(TASK_2.sword);
     expect(openChapter(session.progress, tables)?.id).toBe(CHAPTER_2.before);
-    expect(tables.ending).toBeUndefined();
+    expect(tables.ending).not.toEqual(storyTables(STORY_3).ending);
   });
 
   /** The first half's end, then the sword forged and six pieces of food put into a chest at home. */
@@ -212,6 +216,9 @@ describe('the four saved worlds in the full story (AC1.3)', () => {
     ['in the way into the court', [262, 57, -31], 'court.firm'],
     ['where the stone at the last lamp post stands now', at('court-stone.all'), 'court-stone.firm'],
     ['in the camp on the Tor', at('tor-top.words'), 'tor-top.firm'],
+    ['where the stair comes out of the Tor now', at('crown-stair.landing'), 'tor-top.firm'],
+    ['on the peak over the stair', [325, 98, -45], 'tor-top.firm'],
+    ['where the cairn will stand', at('tor-crown.cairn-top'), 'tor-top.firm'],
   ];
   it.each(GONE)('saved %s: everybody stands on firm ground, unhurt', (_name, cell, firm) => {
     const opened = openOld(allAt(OLD.room, cell), FULL_AS_NEXT);

@@ -26,8 +26,13 @@ const withCamps = (...camps: StoryCamp[]): Story => ({
 });
 /** The names of a stage and of all after it. */
 const from = (name: string): string[] =>
-  STORY3_STAGES.slice(STORY3_STAGES.findIndex((s) => s.name === name)).map((s) => s.name);
-const count = (story: Story) => crowds(story, STORY3_STAGES, [NIGHT_NOW]);
+  BEFORE.slice(BEFORE.findIndex((s) => s.name === name)).map((s) => s.name);
+const count = (story: Story, stages = STORY3_STAGES) => crowds(story, stages, [NIGHT_NOW]);
+/** Before the last choice: afterwards the nights are full to the cap, and one more of any place is too many. */
+const BEFORE = STORY3_STAGES.slice(
+  0,
+  STORY3_STAGES.findIndex((s) => s.name === 'the open valley'),
+);
 
 describe('AC0.4: the count of who wants to be awake', () => {
   it('no place of the full story wants more than the cap, the first half included', () => {
@@ -48,8 +53,8 @@ describe('AC0.4: the count of who wants to be awake', () => {
 
   it('one pack too many turns it red and is named, only while the yard stands', () => {
     // 2 in the yard, 6 and 3 below: 5 more fill the cap, 6 are too many.
-    expect(count(withCamps(extra(5)))).toEqual([]);
-    const found = count(withCamps(extra(6)));
+    expect(count(withCamps(extra(5)), BEFORE)).toEqual([]);
+    const found = count(withCamps(extra(6)), BEFORE);
     expect(new Set(found.map((c) => c.stage))).toEqual(new Set(['the shore']));
     expect(found.map((c) => c.night)).toEqual([false, true]);
     for (const { who, count } of found) {
@@ -59,11 +64,11 @@ describe('AC0.4: the count of who wants to be awake', () => {
   });
 
   it('day and night, a condition and animals are looked at', () => {
-    const night = count(withCamps(extra(6, { while: { flag: NIGHT_NOW } })));
+    const night = count(withCamps(extra(6, { while: { flag: NIGHT_NOW } })), BEFORE);
     expect(night.map((c) => c.night)).toEqual([true]);
-    const later = count(withCamps(extra(8, { while: { flag: 'home.slept' } })));
+    const later = count(withCamps(extra(8, { while: { flag: 'home.slept' } })), BEFORE);
     expect(new Set(later.map((c) => c.stage))).toEqual(new Set(from('the morning')));
-    expect(count(withCamps(extra(8, { species: SpeciesId.TUFTHOP })))).toEqual([]);
+    expect(count(withCamps(extra(8, { species: SpeciesId.TUFTHOP })), BEFORE)).toEqual([]);
   });
 
   it('says what the simulation does: at the crowded point the camp that does not fit stays asleep', () => {

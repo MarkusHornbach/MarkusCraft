@@ -6,12 +6,20 @@ import { HALF1_BOOK, HALF1_UNLOCKS, TASK } from '../book';
 import type { Half2Values } from './values';
 import { BEFORE_WORDS, GATE_WORDS, HOME_STAGE_4, UNDER_WORDS, storesWords } from './voicesRoad';
 import { BAR_SEEN, DOOR_WORDS } from './voicesDoor';
+import { CHOSEN, DECIDE_WORDS, ENDING, LEVERS_WORDS } from './voicesEnd';
 import { HALL_CROSSED, HALL_WORDS } from './voicesHall';
 import { GATE_OPEN, gateHints } from './voicesTor';
 
 /** The ids go on as in the first half's `CHAPTER` and `TASK`. */
-export const CHAPTER_2 = { iron: 1008, before: 1009, under: 1010 } as const;
-export const TASK_2 = { sword: 1801, stores: 1901, gate: 2001, hall: 2002, door: 2003 } as const;
+export const CHAPTER_2 = { iron: 1008, before: 1009, under: 1010, levers: 1011 } as const;
+export const TASK_2 = {
+  sword: 1801,
+  stores: 1901,
+  gate: 2001,
+  hall: 2002,
+  door: 2003,
+  decide: 2101,
+} as const;
 
 const CHAPTERS: readonly Chapter[] = [
   {
@@ -24,6 +32,7 @@ const CHAPTERS: readonly Chapter[] = [
   },
   { id: CHAPTER_2.before, ...BEFORE_WORDS },
   { id: CHAPTER_2.under, ...UNDER_WORDS },
+  { id: CHAPTER_2.levers, ...LEVERS_WORDS },
 ];
 
 const tasksOf = ({ stores, court }: Half2Values): readonly Task[] => [
@@ -80,14 +89,24 @@ const tasksOf = ({ stores, court }: Half2Values): readonly Task[] => [
     ...DOOR_WORDS,
     ...{ type: 'flag', target: 0, count: 1, xp: 40, flag: BAR_SEEN },
   },
+  {
+    id: TASK_2.decide,
+    chapter: CHAPTER_2.levers,
+    ...DECIDE_WORDS,
+    ...{ type: 'flag', target: 0, count: 1, xp: 0, flag: CHOSEN },
+  },
 ];
 
-/** The first half's ending is not told here; the second half's comes with the last choice (B6a). */
+/** The first half's ending is not told here; the book's own comes with the last choice. */
 export function fullBook(
   values: Half2Values,
   { chapters, tasks }: StoryBook = HALF1_BOOK,
 ): StoryBook {
-  return { chapters: [...chapters, ...CHAPTERS], tasks: [...tasks, ...tasksOf(values)] };
+  return {
+    chapters: [...chapters, ...CHAPTERS],
+    tasks: [...tasks, ...tasksOf(values)],
+    ending: ENDING,
+  };
 }
 
 /** What said "later in the story" comes with the key. */

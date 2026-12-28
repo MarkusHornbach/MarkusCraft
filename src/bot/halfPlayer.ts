@@ -229,6 +229,7 @@ export const SECTION_OF: Record<HalfGoal, number> = {
   'fire-room': 12,
   hall: 13,
   'dusk-door': 13,
+  decide: 14,
 };
 /** The guided parts: who begins one is asked for its health. */
 const GUIDED: readonly HalfGoal[] = ['yard', 'cleft', 'vault'];

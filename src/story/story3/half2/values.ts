@@ -47,7 +47,12 @@ export interface Half2Values {
   };
   /** The Dusk Door (B5b): steps from the last cup to it, 9 to 12; a torch there lights 13. */
   readonly door: { readonly lastCup: number };
+  /** After the open ending (B6a): where Murklings come at night beside Lowfire; any of them, or none. */
+  readonly darkAfterOpen: readonly OpenDark[];
 }
+
+/** The Brow, before the Works' gate, round the Eight Stones, the Tor's foot. */
+export type OpenDark = 'brow' | 'works' | 'stones' | 'tor';
 
 /** The two ways through a half of the Quiet Hall: a middle row of at most 40 steps, an aisle 5 to 14 steps longer. */
 export interface HallHalf {
@@ -80,4 +85,5 @@ export const HALF2: Half2Values = Object.freeze({
     oneFlame: true,
   }),
   door: Object.freeze({ lastCup: 12 }),
+  darkAfterOpen: Object.freeze(['brow', 'works', 'stones', 'tor'] as const),
 });

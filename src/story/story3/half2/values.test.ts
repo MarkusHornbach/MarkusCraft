@@ -20,6 +20,7 @@ const TURNED: Half2Values = {
     oneFlame: false,
   },
   door: { lastCup: 10 },
+  darkAfterOpen: ['brow'],
 };
 
 interface NumberWord {

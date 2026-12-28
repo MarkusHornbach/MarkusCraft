@@ -31,7 +31,8 @@ export type HalfGoal =
   | 'gate'
   | 'fire-room'
   | 'hall'
-  | 'dusk-door';
+  | 'dusk-door'
+  | 'decide';
 
 /** Player time without progress until the next hint is opened (s). */
 export const SKIM_HINT_S = 600;
@@ -238,6 +239,13 @@ export const SKIM_FACTS: readonly SkimFact[] = [
     fact: 'the lever moves something over the shaft',
     source: 'notice',
     words: 'Above you, something slides',
+  },
+  {
+    goal: 'decide',
+    task: TASK_2.decide,
+    fact: 'one of two levers is pulled',
+    source: 'about',
+    words: 'Two levers',
   },
 ];
 

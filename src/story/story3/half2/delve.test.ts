@@ -40,8 +40,13 @@ describe('the way down (AC1.1)', () => {
     expect(lowest).toBe(full);
     // Nothing was set or dug but the bridge.
     const edits = [...bot.world.edits.values()].flatMap((chunk) => [...chunk.values()]);
-    // (Before it the cold bowl of the shore and the grille of the Tor Gate, both far away.)
-    expect(edits).toEqual([Block.AIR, Block.IRON_BLOCK, ...bridgeCells().map(() => Block.STONE)]);
+    // (Before it the cold bowl of the shore, the grille of the Tor Gate and the hidden slate on the crown, all far away.)
+    expect(edits).toEqual([
+      Block.AIR,
+      Block.IRON_BLOCK,
+      Block.AIR,
+      ...bridgeCells().map(() => Block.STONE),
+    ]);
     for (const cell of bridgeCells()) expect(bot.block(cell)).toBe(Block.STONE);
     expect(bot.world.verifyLight()).toBe(0);
   });
@@ -265,7 +270,7 @@ describe('with the key (AC1.4)', () => {
   it('the sword is chapter 8, whichever iron it is made of', () => {
     const task = STORY_3_FULL.book.tasks.find((t) => t.id === 1801);
     expect(task).toMatchObject({ type: 'craft', target: Item.IRON_SWORD, count: 1, xp: 40 });
-    expect(STORY_3_FULL.book.ending).toBeUndefined();
+    expect(STORY_3_FULL.book.ending).not.toEqual(STORY_3.book.ending);
     expect(layoutOf(STORY_3_FULL).errors).toEqual([]);
   });
 });

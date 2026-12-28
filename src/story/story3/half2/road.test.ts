@@ -19,6 +19,7 @@ import { CHAPTER_2, TASK_2 } from './book';
 import { GATE_OPEN } from './voicesTor';
 import { STORY_3_FULL, fullStory } from './full';
 import { HALF2 } from './values';
+import { END_EVENTS } from './voicesEnd';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS } from './voicesRoad';
 
 const [BX, BY, BZ] = landMarker('shore.fire').from;
@@ -153,7 +154,9 @@ describe('the newest words of the road', () => {
     expect(says(all.filter((f) => f !== BOWL_FED))).toMatch(/still cold/);
     // The open gate is the latest event of all (B4).
     expect(says([...all, GATE_OPEN])).toMatch(/^My gate is open\..*Go home\. Sleep\./);
-    expect(STORY_3_FULL.newest?.slice(0, HALF1_REMINDERS.length)).toEqual(HALF1_REMINDERS);
+    // Only the end goes before them (B6a).
+    expect(STORY_3_FULL.newest?.[0]).toBe(END_EVENTS[0]);
+    expect(STORY_3_FULL.newest?.slice(1, 1 + HALF1_REMINDERS.length)).toEqual(HALF1_REMINDERS);
   });
 
   it('whoever carries an iron sword is felt', () => {

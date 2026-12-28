@@ -15,7 +15,8 @@ import {
   courtPlacement,
   courtStonePlacement,
 } from './court';
-import { torTopPlacement } from './crown';
+import { SIDES, type Side, choiceOf } from './choice';
+import { CROWN_APPEARING, crownPlacements, torTopPlacement } from './crown';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
 import { fireRoomPlacement } from './fireRoom';
 import { galleryAreas, galleryDark, galleryPlacement, GALLERY_AREA } from './gallery';
@@ -39,6 +40,7 @@ import {
   DOOR_TRIGGERS,
   shaftPlacement,
 } from './duskDoor';
+import { OPEN_APPEARING, OPEN_CHESTS, openAreas, openDark } from './open';
 import { OPENING_AREAS } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { fireRoad, roadTriggers } from './road';
@@ -46,6 +48,7 @@ import { HALF2, type Half2Values } from './values';
 import { DELVE_SIGNS } from './voicesDelve';
 import { BAR_SIGNS } from './voicesBar';
 import { DOOR_SIGNS } from './voicesDoor';
+import { CROWN_SIGNS, END_EVENTS } from './voicesEnd';
 import { hallSigns } from './voicesHall';
 import { roadEvents } from './voicesRoad';
 import { GATE_EVENTS, torSigns } from './voicesTor';
@@ -97,10 +100,11 @@ function rulesOf(rules: StoryRules, { sleepPart }: Half2Values): StoryRules {
   return rules.sleep ? { ...rules, sleep: { ...rules.sleep, part: sleepPart } } : rules;
 }
 
-/** What was left undone stays before every event; of the events the later play section comes first. */
+/** The end goes before all; what was left undone before every event; of the events the later play section comes first. */
 function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'] {
   const events = HALF1_REMINDERS.length;
   return [
+    ...END_EVENTS,
     ...newest.slice(0, events),
     ...GATE_EVENTS,
     ...roadEvents(road.opens),
@@ -109,7 +113,12 @@ function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'
 }
 
 /** The story made with these values from this first half, so that a change of the first half arrives by itself. */
-export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): Story {
+export function fullStory(
+  values: Half2Values = HALF2,
+  first: Story = STORY_3,
+  sides: readonly Side[] = SIDES,
+): Story {
+  const choice = choiceOf(sides);
   return {
     ...first,
     id: 'story-3-full',
@@ -129,6 +138,7 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       shaftPlacement(values.door),
       ...barPlacements(),
       torTopPlacement(),
+      ...crownPlacements(),
     ]),
     areas: swapById(first.areas, [
       ...OPENING_AREAS,
@@ -139,11 +149,13 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...hallAreas(values),
       ...DOOR_AREAS,
       ...BAR_AREAS,
+      ...openAreas(values),
     ]),
     dark: swapById(first.dark ?? [], [
       galleryDark(values),
       oreHallDark(values),
       ...hallDark(values),
+      ...openDark(values),
     ]),
     enemiesKeepOut: [...(first.enemiesKeepOut ?? []), HALL_CALM],
     mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA, ...HALL_NARROW, BAR_AREA],
@@ -153,8 +165,12 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...COURT_APPEARING,
       ...HALL_APPEARING,
       ...DOOR_APPEARING,
+      ...choice.appearing,
+      ...CROWN_APPEARING,
+      ...OPEN_APPEARING,
     ]),
-    levers: [...(first.levers ?? []), ...HALL_LEVERS, ...DOOR_LEVERS],
+    chests: swapById(first.chests ?? [], OPEN_CHESTS),
+    levers: [...(first.levers ?? []), ...HALL_LEVERS, ...DOOR_LEVERS, ...choice.levers],
     oneFlame: [...(first.oneFlame ?? []), ...hallFlame(values)],
     signs: swapById(first.signs ?? [], [
       ...DELVE_SIGNS,
@@ -162,6 +178,7 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...hallSigns(values.hall.oneFlame),
       ...DOOR_SIGNS,
       ...BAR_SIGNS,
+      ...CROWN_SIGNS,
     ]),
     newest: newestOf(first, values),
     triggers: swapById(first.triggers, [
@@ -170,6 +187,7 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
       ...HALL_TRIGGERS,
       ...DOOR_TRIGGERS,
       ...BAR_TRIGGERS,
+      ...choice.triggers,
     ]),
     fireRoad: fireRoad(values),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),

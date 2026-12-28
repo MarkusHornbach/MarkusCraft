@@ -16,6 +16,8 @@ export const GONE = { delve: 'gone-delve', court: 'gone-court' } as const;
 const CAME = 'came-delve-bowl';
 const CAME_COURT_STONE = 'came-court-stone';
 const CAME_TOR_TOP = 'came-tor-top';
+/** The stair's head and the level ground before it (B6a). */
+const CAME_CROWN = 'came-crown';
 
 export const OPENING_AREAS: readonly StoryArea[] = [
   ...RESERVED_AREAS.filter((a) => OPENS.includes(a.id)).map(({ id, boxes }) => ({ id, boxes })),
@@ -37,6 +39,7 @@ export const OPENING_AREAS: readonly StoryArea[] = [
   { id: CAME, boxes: [{ marker: 'delve-bowl.bowl' }, { marker: 'delve-bowl.words-all' }] },
   { id: CAME_COURT_STONE, boxes: [{ marker: 'court-stone.all' }] },
   { id: CAME_TOR_TOP, boxes: [{ marker: 'tor-top.all' }] },
+  { id: CAME_CROWN, boxes: [{ marker: 'crown-stair.all' }, { marker: 'tor-crown.all' }] },
 ];
 
 /**
@@ -49,6 +52,7 @@ export const openingResettle = (version: number): readonly StoryResettle[] => [
   { area: CAME, below: version, to: 'delve.firm' },
   { area: CAME_COURT_STONE, below: version, to: 'court-stone.firm' },
   { area: CAME_TOR_TOP, below: version, to: 'tor-top.firm' },
+  { area: CAME_CROWN, below: version, to: 'tor-top.firm' },
 ];
 export const openingNews = (version: number): readonly StoryNews[] => [
   { version, chapters: [CHAPTER_2.iron], layers: ['iron', 'chest'] },

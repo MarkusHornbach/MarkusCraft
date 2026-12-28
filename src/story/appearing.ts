@@ -1,7 +1,7 @@
 // Appearing blocks (Trial 1a): cells of a story that hold another block while a condition holds. Pure.
 import { APPEARING_RECALL_MS } from '../game/config';
 import { playerIntersectsBlock } from '../player/physics';
-import { isSolid } from '../world/blocks';
+import { isLever, isSolid } from '../world/blocks';
 import type { CellBox } from './areas';
 import type { Condition } from './conditions';
 import { type StartAt, type StoryLayout, overlayBlockAt, refCell } from './layout';
@@ -108,8 +108,10 @@ export class AppearingBlocks {
       e.last = on;
       e.waiting = false;
       e.cells.forEach(([x, y, z], i) => {
-        const want = on ? e.block : e.base[i];
         const have = read(x, y, z) ?? e.base[i];
+        // Story 3 B6a: a lever that no other block takes the place of stays as a player set it.
+        const lever = isLever(e.base[i]) && isLever(have);
+        const want = on ? e.block : lever ? have : e.base[i];
         const inside = (): boolean => players.some((p) => playerIntersectsBlock(p, x, y, z));
         const before = e.shut.get(i);
         if (have === want) {
