@@ -133,15 +133,20 @@ describe('nobody is caught (AC1.2)', () => {
     expect(walls.filter(([x, , z]) => x !== 262 || z < -33 || z > -29)).toEqual([]);
   });
 
-  it('no old cave opens into shaft, tunnel or gap', () => {
+  it('nothing opens into shaft, tunnel or gap but the gallery’s mouth', () => {
     const cells = new Set<string>();
-    for (const m of ['shaft.shaft', 'shaft.gap', 'shaft.tunnel']) {
+    for (const m of ['shaft.shaft', 'shaft.gap', 'shaft.tunnel', 'shaft.chamber']) {
       const { from, to } = at(m);
       for (let x = from[0]; x <= to[0]; x++)
         for (let y = from[1]; y <= to[1]; y++)
           for (let z = from[2]; z <= to[2]; z++) if (free(x, y, z)) cells.add(`${x},${y},${z}`);
     }
+    // There `gallery.test.ts` goes on.
+    const { from, to } = at('gallery.lane-1');
+    for (let z = from[2]; z <= to[2]; z++)
+      for (let y = from[1]; y <= to[1]; y++) cells.add(`${from[0]},${y},${z}`);
     for (const cell of cells) {
+      if (cell.startsWith(`${from[0]},`)) continue;
       const [x, y, z] = cell.split(',').map(Number) as [number, number, number];
       for (const [dx, dy, dz] of [
         ...[[1, 0, 0] as const, [-1, 0, 0] as const, [0, -1, 0] as const],
@@ -192,9 +197,14 @@ describe('what is closed (AC1.5)', () => {
     expect(open.filter(closed)).toEqual([]);
   });
 
-  it('nobody digs from the tunnel into the ground kept for the gallery', () => {
-    for (let x = 135; x <= 143; x++)
-      for (let y = 10; y <= 44; y++) expect(closed([x, y, -49]), `${x},${y}`).toBe(true);
+  it('from the arch at the tunnel’s end on nothing is dug or built', () => {
+    const { from, to } = at('shaft.mouth');
+    for (let x = from[0]; x <= to[0]; x++)
+      for (let y = from[1]; y <= to[1]; y++)
+        for (let z = from[2]; z <= to[2]; z++)
+          expect(closed([x, y, z]), `${x},${y},${z}`).toBe(true);
+    const { to: end } = at('shaft.tunnel');
+    expect(closed([end[0], end[1], to[2] + 1])).toBe(false);
   });
 
   it('there is room for a fire at the foot, and it can be lit', () => {

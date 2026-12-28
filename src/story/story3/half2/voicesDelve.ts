@@ -1,4 +1,4 @@
-// The two voices at the Delve and the court (B1), and what Merrin's cellar stone says once iron can be had. Texts only.
+// The two voices at the Delve and the court (B1), in the gallery and the ore hall (B2), and what Merrin's cellar stone says once iron can be had. Texts only.
 import type { StorySign } from '../../signs';
 import type { HelpText } from '../../../text/text';
 import { always } from '../voices';
@@ -51,6 +51,15 @@ export const DELVE_SIGNS: readonly StorySign[] = [
     texts: always({
       en: 'Fire stands only in the cups from here. Fire in the hand shows them to you and does not stop them. Three cups. I lit them once. M.',
       de: 'Ab hier hält sich Feuer nur in den Lampenschalen. In der Hand zeigt es sie dir, aber aufhalten wird es sie nicht. Es sind drei Schalen. Einmal habe ich sie angezündet. M.',
+    }),
+  },
+  {
+    id: 'ore-hall-stone',
+    at: 'ore-hall.words',
+    title: STONE,
+    texts: always({
+      en: 'I tried to drive it out of the Delve with lamps. Forty lamps. It waited in the Tor. It has time. I have not.',
+      de: 'Mit Lampen wollte ich es aus dem Tiefschacht treiben. Vierzig Lampen. Es hat so lange unter Karn Tor gewartet. Es hat Zeit. Ich habe keine.',
     }),
   },
 ];

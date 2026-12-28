@@ -6,7 +6,9 @@ import { STORY_3 } from '../story3';
 import { KEY_FOUND } from '../eightStones';
 import { fullBook, fullUnlocks } from './book';
 import { DELVE_AREAS, DELVE_MARK, delvePlacements } from './delve';
+import { galleryAreas, galleryDark, galleryPlacement, GALLERY_AREA } from './gallery';
 import { COURT_PLACEMENT, OPENING_AREAS } from './opening';
+import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { HALF2, type Half2Values } from './values';
 import { DELVE_SIGNS } from './voicesDelve';
 
@@ -34,6 +36,7 @@ export const REPLACED: readonly Replaced[] = [
       .filter((u) => 'later' in u.unlock)
       .map((u) => `recipes unlocks ${u.recipe}`),
   ].map((what) => ({ what, by: 'B1' })),
+  { what: 'areas kept-gallery', by: 'B2' },
 ];
 
 /**
@@ -65,8 +68,20 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
     listed: false,
     // Its own first version is the first half's: what a finding there tells a later version belongs to it.
     version: first.version,
-    placements: swapById(first.placements ?? [], [...delvePlacements(values), COURT_PLACEMENT]),
-    areas: swapById(first.areas, [...OPENING_AREAS, ...DELVE_AREAS]),
+    placements: swapById(first.placements ?? [], [
+      ...delvePlacements(values),
+      COURT_PLACEMENT,
+      galleryPlacement(values),
+      oreHallPlacement(values),
+    ]),
+    areas: swapById(first.areas, [
+      ...OPENING_AREAS,
+      ...DELVE_AREAS,
+      ...galleryAreas(values),
+      ...ORE_HALL_AREAS,
+    ]),
+    dark: swapById(first.dark ?? [], [galleryDark(values), oreHallDark(values)]),
+    mapNarrow: [...(first.mapNarrow ?? []), GALLERY_AREA],
     signs: swapById(first.signs ?? [], DELVE_SIGNS),
     marks: swapById(first.marks ?? [], [DELVE_MARK]),
     mapLayers: { ...first.mapLayers, iron: { flag: KEY_FOUND }, chest: { flag: KEY_FOUND } },

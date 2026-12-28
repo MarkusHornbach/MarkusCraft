@@ -9,6 +9,8 @@ import { HALF2, type Half2Values } from './values';
 const TURNED: Half2Values = {
   sleepPart: 1 / 3,
   delve: { gapWide: 4, gapDeep: 3 },
+  gallery: { row: { runs: 2, steps: 7 } },
+  packs: { gallery: 4, oreHall: 3 },
 };
 
 interface NumberWord {
@@ -30,6 +32,16 @@ const NUMBER_WORDS: readonly NumberWord[] = [
         ? { en: 'half your health', de: 'die halbe Gesundheit' }
         : part === 1 / 3
           ? { en: 'a third of your health', de: 'ein Drittel deiner Gesundheit' }
+          : undefined,
+  },
+  {
+    value: 'gallery.row.runs',
+    where: 'sign gallery-stone text 0',
+    says: (runs) =>
+      runs === 3
+        ? { en: 'Three cups', de: 'drei Schalen' }
+        : runs === 2
+          ? { en: 'Two cups', de: 'zwei Schalen' }
           : undefined,
   },
 ];
@@ -95,6 +107,8 @@ describe('the values of the second half', () => {
     expect(wrongSentences(TURNED)).toEqual([
       'sleepPart: rules sleep part (en): Sleep gives half your health back. A finished home gives all.',
       'sleepPart: rules sleep part (de): Gut geschlafen. Schlaf bringt die halbe Gesundheit zurück, in einem fertigen Zuhause die ganze.',
+      'gallery.row.runs: sign gallery-stone text 0 (en): Fire stands only in the cups from here. Fire in the hand shows them to you and does not stop them. Three cups. I lit them once. M.',
+      'gallery.row.runs: sign gallery-stone text 0 (de): Ab hier hält sich Feuer nur in den Lampenschalen. In der Hand zeigt es sie dir, aber aufhalten wird es sie nicht. Es sind drei Schalen. Einmal habe ich sie angezündet. M.',
     ]);
   });
 });
