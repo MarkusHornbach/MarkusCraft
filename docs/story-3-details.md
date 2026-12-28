@@ -287,7 +287,7 @@ walk `story3` in `e2e/germanWalk.ts`; lab scenario `story-3-night`.
 
 ## The test players of the first half (H12)
 
-**`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`) plays the first half with `careful`, `hasty`, `unprepared`,
+**`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`, `--story story-3-full`: the same in the full story) plays the first half with `careful`, `hasty`, `unprepared`,
 `night`, `skimmer` and `pair` and prints Markdown tables; 220 runs take about nine minutes. `--until yard` stops each run after that goal. **Run it after any change** of a camp, a chest, the food, the dark, an unlock or
 a place of the first half; one player alone takes two minutes.
 
