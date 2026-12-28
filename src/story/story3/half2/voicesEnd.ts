@@ -36,12 +36,12 @@ export const BARS_LIFT: HelpText = {
 /** The lamps burn where one comes out; from the lever one sees only the window. */
 export const CHAMBER_FILLS: HelpText = {
   en: 'Stone falls and fills the chamber. A way up is open.',
-  de: 'Gestein stürzt herab und füllt die Kammer. Ein Weg nach oben ist frei.',
+  de: 'Hinter dem Fenster stürzt Gestein herab und füllt die Kammer. Ein Weg nach oben ist frei.',
 };
 /** At the first use of an old bowl after that. */
 export const ONLY_WARMS: HelpText = {
   en: 'The fire only warms you now. You walk.',
-  de: 'Das Feuer wärmt dich jetzt nur noch. Von hier an gehst du zu Fuß.',
+  de: 'Die Feuer bringen dich nirgends mehr hin, sie wärmen nur noch. Ab jetzt gehst du zu Fuß.',
 };
 
 /** The same words, not a copy: a slate that shows them has no second page. */
@@ -52,7 +52,7 @@ const GONE = lines({
 
 const DARK_HERE = lines({
   en: 'You chose her. I do not hate you. It is dark here. Sit by the slate sometimes.',
-  de: 'Du hast dich für sie entschieden. Ich hasse dich nicht. Hier ist es dunkel. Setz dich manchmal zu der Tafel.',
+  de: 'Du hast dich für sie entschieden, und ich hasse dich nicht dafür. Es ist dunkel hier. Setz dich manchmal zu einer meiner Tafeln.',
 });
 
 /** Beside the cairn; nobody sees it before the bars are up. */
