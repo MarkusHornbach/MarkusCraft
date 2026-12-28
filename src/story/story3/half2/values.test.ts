@@ -73,8 +73,8 @@ const NUMBER_WORDS: readonly NumberWord[] = [
       ],
       [
         'task 2001 hint 2',
-        { en: 'all three', de: 'alle drei' },
-        { en: 'all four', de: 'alle vier' },
+        { en: 'all three', de: 'Alle drei' },
+        { en: 'all four', de: 'Alle vier' },
       ],
     ] as const
   ).map(([where, three, four]): NumberWord => ({

@@ -15,6 +15,7 @@ values live in `src/game/config.ts`: the melee values (`MELEE_HAND`, `MELEE_TOOL
   `DuelReadout`, `NOTICE_SPREAD_MS`); `arenaWorld.ts`: its flat arena
 - `bands.ts`: the target bands as data (`BAND_ROWS` B1–B7, `FOOD_ROWS` F1, `KITE_ROW` K1,
   `ORDER_ROWS` O1, `rowFailures`, `kitingHolds`, `orderHolds`)
+- `sight.ts`: old walls in a fight (`isCovered`, `stepRound`; Story 3 B4), for the duel's player and the bot
 - `readout.ts`: the arena's fight readout (`FightReadout`, `formatFight`)
 - Tests: `policy.test.ts`, `duel.test.ts` (determinism, the readout),
   `bands.slow.test.ts` (every band on the real core), `readout.test.ts`

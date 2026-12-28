@@ -91,7 +91,30 @@ It sets `home.stage-4` and ends task 1901; `HALF2.road.opens` is the condition t
   bowl must be used once. `settableFlags` and `checkStory` know both `fire.near` flags. A new stop: a member of `RoadStop`, a name, a row in `BOWLS`, its id in `HALF2.road.stops`.
 - **The newest words** (`roadEvents`) stand behind the first half's reminders (`HALF1_REMINDERS`) and before its events; a later event goes in front of them.
 - **The words of the stores** are made from the number (`storesWords`): another number needs a word in `COUNTS`.
-- **Chapter 10** is open after the stores with one task (2001) without hints. It ends in the area `tor-gate-leaf`, where the shut gate stands: nobody gets there before B4 puts the lock in its place.
+- **Chapter 10** is open after the stores with one task (2001), "Open the Tor Gate": the next section.
 
 **Players:** `playRoad(seed)` and `playRoadPair(seed)` (`src/testing/roadRun.ts`): with the sword from the wheel tower by its bowl and the Waygate's home, the stores, then every ordered pair of stops (`ROUND`); `RoadWalker.standRound` and `timeHome` measure ways home. They begin in the
 morning: after sunset the pack round an unlit home hunts, and the road refuses (`danger`). Lab scenario `story-3-stores` (at the chest, six pieces in the bag, the ring whole); its house tells the first half's notices once more, because `once.` flags cannot be set.
+
+## The Gate Court, and a breath (B4)
+
+**The court** (`half2/court.ts`) is the first half's `gateCourt` (`later.ts`) with what makes it a fight: old walls across it `HALF2.court.wallHeight` high with three gaps of two, the camp behind them, a leaf in the gate's frame. A closed ground (`docs/trial-details.md`, "The closed ground"): area and camp
+`gate-court`, `HALF2.court.count` stumps of `HALF2.court.tier`. The camp is the last of the list, because the others count by their index.
+
+- **`gives`** (`StoryCamp`): for how many of a camp's creatures the last kill drops; without it, for all. Here 1, so that the court gives two pieces of heartwood in all, however many stand in it.
+- **The keyhole** lies in the gate's frame, on the right. An iron block (`court-grille`) lies over it until the camp is beaten; the leaf (`court-gate`) is air once `tor-gate.open` is set. Only the lower five of the gate's cells open; over them is a lintel.
+- **Two locks:** `tor-gate` takes the key, `tor-gate-leaf` has no item and only answers, before and after the fight.
+- **The number in the words** (`half2/voicesTor.ts`: stone, slate and hint) is made from `court.count`.
+
+**The fire room** (`half2/fireRoom.ts`): behind the leaf a stair goes down in two flights to a room of 6 × 7 with the fourth bowl (stop `tor`, known only by use), the Hall's slate and Merrin's stone. Keepers' lamps light every step, so nothing of the dark comes there. **For B5a:** the Hall's mouth is the wardstone in
+the room's far wall, world x 292, z −35 to −33, in a frame of wardstone bricks (marker `fire-room.mouth`); slate and stone sit in the same wall. The Hall begins behind it.
+
+**The Tor's top** (`half2/crown.ts`, placement `tor-top`; the name `crown` belongs to the Waygate): Merrin's third camp in the slope, open at any time.
+
+**Who was saved on ground that changed** is set on firm ground by two more lines in `opening.ts` (`came-court-stone`, `came-tor-top`).
+
+**Fights with walls** (`src/combat/sight.ts`): `isCovered` says that no part of a foe can be aimed at, `stepRound` gives the next cell on the way round. The duel's player and the bot strike only what they see and walk round when they see nobody; the creatures' slam asks as ever. On a ground without walls nothing
+changes. Rows `COURT_ROWS` (`npx vite-node scripts/duelRun.ts --court`, 20 s), held by `yard.slow.test.ts`.
+
+**Players:** `playCourt(seed)`, `playCourtPair(seed)` (`src/testing/courtRun.ts`): from full stores by the road to the wheel tower, on foot to the court, the fight, the lock, the bowl, home. Lab scenarios `story-3-court` (before the way in, full bag) and `story-3-fire-room` (gate open, bowl unused); pictures: the groups of the
+same names in `scripts/trialViews.mjs`.

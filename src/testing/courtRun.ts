@@ -80,7 +80,7 @@ export function playCourt(seed: number): CourtWalker {
   return walker;
 }
 
-/** Two in a room: both fight, the guest carries the key and turns it, both use the bowl and go home. */
+/** Two in a room: both fight, the host turns the key, both use the bowl and go home (a guest at the lock: `courtNet.test.ts`). */
 export async function playCourtPair(seed: number) {
   const key = playerKeyFromBytes([96]);
   const [hx, hy, hz] = at('shore.start');

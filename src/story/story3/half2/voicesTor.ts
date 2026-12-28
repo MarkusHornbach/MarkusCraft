@@ -24,7 +24,7 @@ export function torSigns(stumps: number): readonly StorySign[] {
       title: SLATE,
       texts: always({
         en: `My gate. ${capital(feet.en)} feet stand on its stones, and they are not yours. I cannot lift the grille while one of them lives. You have the key; I feel it near.`,
-        de: `Mein Tor. ${capital(feet.de)} Füße stehen auf seinen Steinen, und deine sind nicht dabei. Solange noch einer von denen lebt, kann ich das Gitter nicht heben. Du hast den Schlüssel. Ich spüre ihn, er ist nah.`,
+        de: `Mein Tor. ${capital(feet.de)} Füße stehen auf seinen Steinen, und deine sind nicht dabei. Solange auch nur einer dieser ${many.de} lebt, kann ich das Gitter nicht heben. Du hast den Schlüssel. Ich spüre ihn, er ist nah.`,
       }),
     },
     {
@@ -51,7 +51,7 @@ export function torSigns(stumps: number): readonly StorySign[] {
       title: STONE,
       texts: always({
         en: 'I lit the cups of the long aisle and took my torches out behind me. It must not follow my road. The Dusk Door opens for the dark only. The first keepers made it so. Who would speak with it must first stand where it stands. M.',
-        de: 'Im langen Seitengang habe ich die Lampenschalen angezündet und die Fackeln hinter mir wieder herausgenommen. Es darf meinem Weg nicht folgen. Die Dämmertür geht nur für die Dunkelheit auf. So haben die ersten Hüter sie gebaut. Wer mit ihm reden will, muss erst stehen, wo es steht. M.',
+        de: 'Im langen Seitengang habe ich die Lampenschalen angezündet und meine Fackeln hinter mir wieder eingesammelt. Es darf meinem Weg nicht folgen. Die Dämmertür geht nur für die Dunkelheit auf. So haben die ersten Hüter sie gebaut. Wer mit ihm reden will, muss erst dort stehen, wo es steht. M.',
       }),
     },
     {
@@ -91,7 +91,7 @@ export const GATE_ANSWERS: { readonly shut: HelpText; readonly beaten: HelpText 
 /** What the keyhole says to empty hands. */
 export const LOCK_ANSWER: HelpText = {
   en: 'It takes the key to the Tor Gate.',
-  de: 'Hier passt der Schlüssel zum Bergtor.',
+  de: 'Hier fehlt der Schlüssel zum Bergtor.',
 };
 export const GRILLE_LIFTS: HelpText = {
   en: 'The grille over the keyhole lifts.',
@@ -109,11 +109,11 @@ export function gateHints(stumps: number): Required<Pick<Task, 'hints'>> {
       },
       {
         en: `The lock shows only when all ${many.en} are dead at once.`,
-        de: `Das Schloss siehst du erst, wenn alle ${many.de} Knurrstümpfe zugleich tot sind.`,
+        de: `Alle ${many.de} Knurrstümpfe müssen in einem Kampf fallen. Erst dann siehst du das Schloss.`,
       },
       {
         en: 'Take iron and food. Step back when they rear. Use the walls to eat.',
-        de: 'Nimm Eisen und Essen mit. Weich zurück, wenn sie sich aufbäumen. Iss hinter den Mauern.',
+        de: 'Nimm das Eisenschwert und Essen mit. Weich zurück, wenn sie sich aufbäumen. Iss hinter den Mauern.',
       },
     ],
   };
