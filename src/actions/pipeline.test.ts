@@ -50,6 +50,8 @@ const INVENTORY_ALLOWED: Record<string, number> = {
   'src/game/Game.ts': 1,
   // Lab 1b: "Give" of the dev tools panel, in lab worlds only.
   'src/game/lab.ts': 1,
+  // Story 3, second half, B6b: the stores fetched from home before the Hall.
+  'src/testing/wholeRun.ts': 1,
 };
 const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   // `give`, `clearInventory` and `setHealth` (Phase 9 part B1).

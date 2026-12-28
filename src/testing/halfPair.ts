@@ -1,6 +1,6 @@
 // Test helper: two play Story 3's first half (H12) and on to the fire room (B4b): a careful host, the bot, and a hasty guest that runs after it, fights beside it and dies on its own.
 import { storyStartRecord } from '../actions/storyStart';
-import type { BotOptions } from '../bot/Bot';
+import type { Bot, BotOptions } from '../bot/Bot';
 import type { HalfGoal } from '../bot/skimmer';
 import { isStanding } from '../bot/walk';
 import { type HalfGuest, type HalfRun, LAND_HABITS } from '../bot/halfPlayer';
@@ -276,8 +276,18 @@ export async function runPair(
   seed: number,
   index: number,
   until?: HalfGoal,
-  story: Story = STORY_3,
+  story?: Story,
 ): Promise<HalfRun> {
+  return (await playPair(seed, index, until, story)).run;
+}
+
+/** The same, with the two as they stand at its end. */
+export async function playPair(
+  seed: number,
+  index: number,
+  until?: HalfGoal,
+  story: Story = STORY_3,
+): Promise<{ readonly run: HalfRun; readonly bot: Bot; readonly guest: RigGuest }> {
   const start = storyStartRecord(story);
   const key = playerKeyFromBytes([99]);
   // The careful one makes two swords: the guest's own crafting is not played.
@@ -333,9 +343,10 @@ export async function runPair(
     deathsBefore = runner.deathsSoFar + companion.deaths.length;
   };
   const run = runner.playHalf(until);
-  return {
+  const both: HalfRun = {
     ...run,
     player: 'pair',
     guest: { deaths: companion.deaths, darkLost: below, door: guestDoor },
   };
+  return { run: both, bot, guest };
 }

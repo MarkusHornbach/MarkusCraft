@@ -1,9 +1,10 @@
 // Test helper (Story 3, second half, B6a): from the Bar Room by the right lever into the chamber and up to the slate on the Tor's crown, alone or as two.
 import type { PlayerRecord } from '../actions/playerRecord';
+import type { BotOptions } from '../bot/Bot';
 import { Item } from '../items/items';
 import { playerKeyFromBytes } from '../net/roomCode';
-import { layoutOf } from '../story/baseLayout';
-import { rehearse } from '../story/story';
+import type { WorldProgress } from '../progress/progress';
+import { type Story, rehearse } from '../story/story';
 import { TASK_2 } from '../story/story3/half2/book';
 import { STORY_3_FULL } from '../story/story3/half2/full';
 import { HALF2 } from '../story/story3/half2/values';
@@ -12,6 +13,7 @@ import { Block } from '../world/blocks';
 import { storedRecord } from './courtRun';
 import { BAR_FLAGS } from './endingSite';
 import { trailing } from './ironRun';
+import { type Cell, landMarker } from './landSite';
 import { FIRE_ROOM_PROGRESS, QuietHallWalker } from './quietHallRun';
 import { hostingBot } from './roomBot';
 
@@ -58,46 +60,98 @@ export class OpenWalker extends QuietHallWalker {
   }
 }
 
+/** One player alone, with what was played before. */
+export function beginWith(
+  { bot }: OpenWalker,
+  record: PlayerRecord,
+  progress: WorldProgress,
+  flags: readonly string[],
+): void {
+  bot.session.replaceRecord(record);
+  bot.session.replaceProgress(progress);
+  bot.session.changeFlags(flags, []);
+  bot.startCreatures();
+}
+
+/** Everything behind it but the last choice, somewhere in the Bar Room. */
+export function beginInBarRoom<W extends OpenWalker>(walker: W, seed: number): W {
+  beginWith(walker, barRecord(), BAR_PROGRESS, BAR_FLAGS);
+  walker.standInBarRoom(seed);
+  return walker;
+}
+
 export function playOpen(seed: number): OpenWalker {
   rehearse(STORY_3_FULL);
-  const walker = new OpenWalker(STORY_3_FULL, HALF2);
-  const { bot } = walker;
-  bot.session.replaceRecord(barRecord());
-  bot.session.replaceProgress(BAR_PROGRESS);
-  bot.session.changeFlags(BAR_FLAGS, []);
-  bot.startCreatures();
-  walker.standInBarRoom(seed);
+  const walker = beginInBarRoom(new OpenWalker(STORY_3_FULL, HALF2), seed);
   walker.decide();
   walker.toCrown();
   return walker;
 }
 
-/** The host pulls and goes ahead, the guest behind it. */
-export async function playOpenPair(seed: number) {
+/** What two have who stand together somewhere in the full story. */
+export interface PairStart {
+  readonly story: Story;
+  /** The guest stands there. */
+  readonly cell: Cell;
+  readonly host: PlayerRecord;
+  readonly guest: PlayerRecord;
+  readonly progress: WorldProgress;
+  readonly flags: Iterable<string>;
+}
+
+/** Two in a room: `place` puts the host somewhere, and from there on the guest goes where it goes. */
+export async function pairFrom<W extends OpenWalker>(
+  seed: number,
+  start: PairStart,
+  make: (story: Story, door: BotOptions['room']) => W,
+  place: (walker: W) => void,
+) {
   const key = playerKeyFromBytes([96]);
-  const [x, y, z] = layoutOf(STORY_3_FULL).markers.get('bar-room.fire')?.from ?? [0, 0, 0];
-  const pose = { x: x + 2.5, y, z: z + 0.5, yaw: 0, pitch: 0 };
+  const [x, y, z] = start.cell;
+  const pose = { x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0 };
   const { runner, rig } = await hostingBot(
-    STORY_3_FULL,
+    start.story,
     {
       hostCenter: [Math.floor(x / 16), Math.floor(z / 16)],
-      hostRecord: barRecord(),
-      progress: BAR_PROGRESS,
-      storyState: { flags: new Set(BAR_FLAGS), last: [] },
-      guests: [{ key, name: 'Guest', record: barRecord(), pose, lastSeenMs: 0, moveMode: 'walk' }],
+      hostRecord: start.host,
+      progress: start.progress,
+      storyState: { flags: new Set(start.flags), last: [] },
+      guests: [{ key, name: 'Guest', record: start.guest, pose, lastSeenMs: 0, moveMode: 'walk' }],
       netSeed: seed,
     },
-    (story, door) => new OpenWalker(story, HALF2, door),
+    make,
   );
   const { bot } = runner;
   bot.startCreatures();
-  runner.standInBarRoom(seed);
+  place(runner);
   const guest = rig.guest({ key });
   const refused = await rig.join(guest, 4000);
   if (refused) throw new Error(`the guest did not come in: ${refused}`);
   bot.clockMs = Math.max(bot.clockMs, rig.net.nowMs);
   guest.client.setPose(pose, rig.net.nowMs, true);
   trailing(runner, rig, guest);
+  return { runner, rig, guest };
+}
+
+/** Two in the Bar Room; the guest goes where the host goes. */
+export function pairInBarRoom<W extends OpenWalker>(
+  seed: number,
+  make: (story: Story, door: BotOptions['room']) => W,
+) {
+  const [x, y, z] = landMarker('bar-room.fire', STORY_3_FULL).from;
+  const start: PairStart = {
+    story: STORY_3_FULL,
+    cell: [x + 2, y, z],
+    ...{ host: barRecord(), guest: barRecord(), progress: BAR_PROGRESS, flags: BAR_FLAGS },
+  };
+  return pairFrom(seed, start, make, (walker) => walker.standInBarRoom(seed));
+}
+
+/** The host pulls and goes ahead, the guest behind it. */
+export async function playOpenPair(seed: number) {
+  const pair = await pairInBarRoom(seed, (story, door) => new OpenWalker(story, HALF2, door));
+  const { runner, guest } = pair;
+  const { bot } = runner;
   runner.decide();
   runner.toCrown();
   // The guest comes up behind it and reads for itself.
@@ -105,5 +159,5 @@ export async function playOpenPair(seed: number) {
   const [sx, sy, sz] = runner.at('tor-crown.slate');
   guest.client.submit({ kind: 'read', x: sx, y: sy, z: sz });
   bot.pass(500);
-  return { runner, rig, guest };
+  return pair;
 }
