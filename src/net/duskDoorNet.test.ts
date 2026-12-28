@@ -23,6 +23,8 @@ const BESIDE_CUP = at('hall-2.end');
 const EARLIER_CUP = at(hallCups(HALF2, 2)[0]);
 const DOOR = at(DUSK_DOOR);
 const BEFORE_DOOR: Cell = [DOOR[0] + 1, DOOR[1], DOOR[2] + 1];
+/** At the head of the stair behind the door. */
+const BEHIND = at('bar-way.landing');
 const BAR_ROOM = at('bar-room.room');
 /** What the side world may take to light the end of the Hall anew. */
 const LIT = 2500;
@@ -117,6 +119,7 @@ describe('what lights the door for a guest (AC5b.1)', () => {
     ['the slide open by night', NIGHT, false, null, true],
     ['the slide shut by day, no torch in the cup', DAY, true, null, true],
     ['by day a torch in an earlier cup', DAY, true, EARLIER_CUP, true],
+    ['by day another torch behind the door', DAY, true, BEHIND, true],
   ];
   for (const near of [false, true])
     it.each(cases)(
@@ -124,7 +127,12 @@ describe('what lights the door for a guest (AC5b.1)', () => {
       async (_, time, shut, cup, opens) => {
         const r = await room({ time, near });
         if (shut) await pull(r);
-        if (cup) await light(r, cup);
+        if (cup === BEHIND) {
+          // No player gets there before the door is open: the host's test tool sets it, for everybody.
+          const [x, y, z] = BEHIND;
+          r.rig.world.setBlock(x, y, z, Block.TORCH);
+          r.rig.host.broadcastBlocks([{ x, y, z, id: Block.TORCH }]);
+        } else if (cup) await light(r, cup);
         r.stand(BEFORE_DOOR);
         await r.run(LIT);
         expect(isOpen(r)).toBe(opens);
@@ -149,7 +157,7 @@ describe('one in the stretch, one in the Bar Room (AC5b.2)', () => {
     expect(isOpen(r)).toBe(true);
     const before = moves(r.guest);
     for (let t = 0; t < 10_000; t += 100) {
-      // To and fro in the stretch, and out of it to the cup.
+      // To and fro between the door and the corner before the cup, never out of the stretch.
       const k = Math.floor(t / 100) % 14;
       const back = Math.min(k, 14 - k);
       r.guest.client.setPose(

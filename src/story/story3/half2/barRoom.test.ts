@@ -141,7 +141,7 @@ describe('the room before the choice', () => {
     expect(Math.min(...corner.map(light))).toBeGreaterThanOrEqual(1);
   });
 
-  it('the chamber: at most 250 cells, all of them in one box of at most 256, dark, shut off', () => {
+  it('the chamber: at most 250 cells, all of them in one box of at most 256, shut off', () => {
     const cells = cellsIn(s.marker('bar-room.chamber'));
     expect(cells.length).toBeLessThanOrEqual(256);
     const air = cells.filter((c) => !solid(c));
@@ -165,6 +165,18 @@ describe('the room before the choice', () => {
         const next: Cell = [x + dx, y + dy, z + dz];
         if (!inBox(inside, ...next)) expect(solid(next), String(next)).toBe(true);
       }
+  });
+
+  it('the chamber: dimmer than the room before it, and black round the corner', () => {
+    const light = (c: Cell): number => (world.getLight(...c) ?? 0) & 15;
+    const air = cellsIn(s.marker('bar-room.chamber')).filter((c) => !solid(c));
+    // Nothing burns in there: only what the lamps over the window let in, enough to know the pack.
+    expect(Math.max(...air.map(light))).toBeLessThanOrEqual(10);
+    const [px, py, pz] = from('bar-room.pack');
+    expect(light([px, py + 1, pz])).toBeGreaterThanOrEqual(3);
+    const arm = air.filter(([, , z]) => z <= -63);
+    expect(arm.length).toBeGreaterThan(20);
+    expect(Math.max(...arm.map(light))).toBeLessThanOrEqual(1);
   });
 
   it('through the window one sees the bars, the pack, the bed and the ring, and no end of the chamber', () => {
