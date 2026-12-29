@@ -7,11 +7,25 @@ import { countWord } from './voicesRoad';
 
 /** The Tor Gate stands open: the lock sets it. */
 export const GATE_OPEN = 'tor-gate.open';
+/** The camp in the court. */
+export const GATE_COURT = 'gate-court';
 
 const SLATE: HelpText = { en: 'A slate', de: 'Eine Tafel' };
 const STONE: HelpText = { en: 'A cut stone', de: 'Worte in Stein' };
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** What the slate before the gate says while they stand, and once they are beaten (B8). */
+const slateTexts = (standing: HelpText): StorySign['texts'] => [
+  {
+    if: { any: [{ campBeaten: GATE_COURT }, { flag: GATE_OPEN }] },
+    lines: lines({
+      en: 'The stones before my gate are quiet now. Only your feet stand on them.',
+      de: 'Auf den Steinen vor meinem Tor ist es still geworden. Nur noch deine Füße stehen darauf.',
+    }),
+  },
+  { lines: lines(standing) },
+];
 
 /** The signs from the last lamp post to the Tor's top; `stumps` stand in the court. */
 export function torSigns(stumps: number): readonly StorySign[] {
@@ -22,7 +36,7 @@ export function torSigns(stumps: number): readonly StorySign[] {
       id: 'court-slate',
       at: 'court.slate',
       title: SLATE,
-      texts: always({
+      texts: slateTexts({
         en: `My gate. ${capital(feet.en)} feet stand on its stones, and they are not yours. I cannot lift the grille while one of them lives. You have the key; I feel it near.`,
         de: `Mein Tor. ${capital(feet.de)} Füße stehen auf seinen Steinen, und deine sind nicht dabei. Solange auch nur einer dieser ${many.de} lebt, kann ich das Gitter nicht heben. Du hast den Schlüssel. Ich spüre ihn, er ist nah.`,
       }),
@@ -104,16 +118,16 @@ export function gateHints(stumps: number): Required<Pick<Task, 'hints'>> {
   return {
     hints: [
       {
-        en: 'Dead lamp posts lead from the back of the Works up to it.',
-        de: 'Hinter dem Alten Werk stehen Pfosten mit dunklen Lampen. Geh an ihnen entlang, sie führen zum Tor hinauf.',
+        en: 'Dead lamp posts lead from the back of the Works up to it. On the map its court is a grey square. One goes in from the west.',
+        de: 'Hinter dem Alten Werk stehen Pfosten mit dunklen Lampen. Geh an ihnen entlang, sie führen zum Tor hinauf. Auf der Karte ist sein Vorhof ein graues Viereck, der Eingang liegt im Westen.',
       },
       {
         en: `The lock shows only when all ${many.en} are dead at once.`,
         de: `Alle ${many.de} Knurrstümpfe müssen in einem Kampf fallen. Erst dann siehst du das Schloss.`,
       },
       {
-        en: 'Take iron and food. Step back when they rear. Use the walls to eat.',
-        de: 'Nimm das Eisenschwert und Essen mit. Weich zurück, wenn sie sich aufbäumen. Iss hinter den Mauern.',
+        en: 'Go by day. Take iron and food. Step back when they rear. Use the walls to eat.',
+        de: 'Geh bei Tag. Nimm das Eisenschwert und Essen mit. Weich zurück, wenn sie sich aufbäumen. Iss hinter den Mauern.',
       },
     ],
   };

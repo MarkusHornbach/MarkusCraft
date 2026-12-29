@@ -11,7 +11,7 @@ import { COURT, GATE_Z, gateCourt } from '../later';
 import { LAND_PALETTE } from '../palette';
 import { WorksPlan, type WorkCell } from '../plan';
 import type { Half2Values } from './values';
-import { GATE_ANSWERS, GATE_OPEN, GRILLE_LIFTS, LOCK_ANSWER } from './voicesTor';
+import { GATE_ANSWERS, GATE_COURT, GATE_OPEN, GRILLE_LIFTS, LOCK_ANSWER } from './voicesTor';
 
 /** The feet's height in the court and through the gate. */
 export const COURT_FEET = COURT.bottom + 1;
@@ -54,7 +54,7 @@ export function courtStonePlacement(): StoryPlacement {
   return k.placement(k.template(LAND_PALETTE, Block.STONE));
 }
 
-export const GATE_COURT = 'gate-court';
+export { GATE_COURT };
 export const COURT_AREAS: readonly StoryArea[] = [
   { id: GATE_COURT, boxes: [{ marker: 'court.inner' }], secret: true },
   {

@@ -1,6 +1,7 @@
 // What is said in the Bar Room (B5b, play section 14): the stone Merrin pushed out, the slate and the stone at the two levers. Texts only.
 import type { StorySign } from '../../signs';
 import { always } from '../voices';
+import { END_EVENTS } from './voicesEnd';
 
 export const BAR_SIGNS: readonly StorySign[] = [
   {
@@ -16,10 +17,14 @@ export const BAR_SIGNS: readonly StorySign[] = [
     id: 'bar-slate-right',
     at: 'bar-room.right-words',
     title: { en: 'A slate', de: 'Eine Tafel' },
-    texts: always({
-      en: 'The right lever lifts the bars. She is in here with me. She does not answer any more; I do not know why. I kept her, as I keep all that is in the dark. Lift the bars and I carry her up into the sun. Then I go. I never lied to you.',
-      de: 'Der rechte Hebel hebt die Riegel. Sie ist hier drin bei mir. Sie antwortet nicht mehr, und ich weiß nicht, warum. Ich habe sie behalten, wie ich alles behalte, was im Dunkeln ist. Heb die Riegel, dann trage ich sie hinauf in die Sonne. Danach gehe ich. Belogen habe ich dich nie.',
-    }),
+    // After the choice its own words are the last ones: whoever read on found what was no longer so (B8).
+    texts: [
+      ...END_EVENTS,
+      ...always({
+        en: 'The right lever lifts the bars. She is in here with me. She does not answer any more; I do not know why. I kept her, as I keep all that is in the dark. Lift the bars and I carry her up into the sun. Then I go. I never lied to you.',
+        de: 'Der rechte Hebel hebt die Riegel. Sie ist hier drin bei mir. Sie antwortet nicht mehr, und ich weiß nicht, warum. Ich habe sie behalten, wie ich alles behalte, was im Dunkeln ist. Heb die Riegel, dann trage ich sie hinauf in die Sonne. Danach gehe ich. Belogen habe ich dich nie.',
+      }),
+    ],
   },
   {
     id: 'bar-stone-left',

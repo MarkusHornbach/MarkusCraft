@@ -153,13 +153,14 @@ Tests: `src/bot/trialReport.test.ts`, `src/bot/trial.slow.test.ts` (four runs a 
 ## Pictures and the player's eyes (1h)
 
 - **`scripts/trialViews.mjs`**: every place from the player's eyes, listed at its top in work cells (`[ahead, y, right]`); the cups before a
-  place are lit through real actions. Day is time 0.2, night 0.7.
+  place are lit through real actions. Day is time 0.2, night 0.7. `lab=<scenario>` takes one group, `desktop` or `phone` a player's own
+  screen (without `test=1`, which has a fixed size). Three or four groups at once are enough for this container.
 - **Far views** (a tower seen from a hill) need `test=1&view=8`: the stepped page keeps the player where they are put, `view` lifts the short
   sight of test mode.
 - **`scripts/playerEyes.mjs`** (usage at its top): `serve` keeps a game open, `do "<commands>" [port] [player]` acts and answers with the texts
   on the screen and a picture; `do help` lists the commands. `lab=` is a scenario, `story=` with `world=` a story's world that is saved after
   every call; `until=` ends the part when its flags or tasks are reached; `leg` hands the running game to the next player with a new count,
-  picture folder and log; `pair=1` opens a room for two (needs `npm run signal`), both act at the same time. The log holds place, health, time,
+  picture folder and log; `from=<file>` begins a new world with one of `src/testing/saved/`; `pair=1` opens a room for two (needs `npm run signal`; up to 100 s until it is ready; the guest gets the scenario's bag and level), both act at the same time. The log holds place, health, time,
   flags and bag of every call: read it after the run, never show it to the player. Give a fresh agent only a small wrapper of `do` in an empty
   folder. `fight` aims by itself. Copy the world's folder after each leg: a leg can then be played again from there.
 

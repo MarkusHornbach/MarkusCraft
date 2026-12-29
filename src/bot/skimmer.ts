@@ -247,7 +247,7 @@ export const SKIM_FACTS: readonly SkimFact[] = [
     task: TASK_2.decide,
     fact: 'one of two levers is pulled',
     source: 'about',
-    words: 'Two levers',
+    words: 'One left, one right',
   },
 ];
 

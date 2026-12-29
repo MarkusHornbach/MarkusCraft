@@ -1,17 +1,18 @@
 // Dev tool (Trial 1h, Story 3 H13): lets an agent play the game by what a person sees: a picture,
 // the texts on the screen and keys. The game's time stands still between two calls.
 //   npm run build && npm run preview          (a pair also: npm run signal)
-//   node scripts/playerEyes.mjs serve <pictureDir> <logFile> [lab=<id>] [story=<id> world=<folder>]
+//   node scripts/playerEyes.mjs serve <pictureDir> <logFile> [lab=<id>] [story=<id> world=<folder> [from=<saved world>]]
 //        [calls=150] [until=<flags, task ids>] [view=<chunks>] [port=4299] [lang=de] [pair=1]
 //     lab: a scenario, never saved. world: the story's world, kept in that folder (the browser's
-//     storage) after every call; an existing folder goes on where it was left. until: once all these
+//     storage) after every call; an existing folder goes on where it was left. from: a new folder begins
+//     with this file of src/testing/saved/, as a world of that story. until: once all these
 //     are reached, the player is told that this part is over. pair: two players in
-//     a room; both act at the same time.
+//     a room, in a scenario with the same bag and level; both act at the same time.
 //   node scripts/playerEyes.mjs do "<commands>" [port] [player]
 //   node scripts/playerEyes.mjs leg <pictureDir> <logFile> <calls> <until|-> [port]   the next player, same game
 //   node scripts/playerEyes.mjs stop [port]
 // Commands and what they mean: HELP below (`do help` prints them). The log is never shown to a player.
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 
 const HELP = `You play a game in first person. Time stands still until you act.
@@ -92,9 +93,23 @@ async function serve() {
 
   const start = Object.entries(lab ? { lab } : { story: story ?? 'story-3' });
   if (world) start.push(['save', '1'], ['world', 'Player']);
+  const isNew = world && !existsSync(world);
   const context = world
     ? await chromium.launchPersistentContext(world, launch)
     : await (await chromium.launch(launch)).newContext({ viewport: launch.viewport });
+  if (isNew && options.from) {
+    const saved = JSON.parse(readFileSync(options.from, 'utf8'));
+    Object.assign(saved.meta, {
+      name: 'Player',
+      story: { ...saved.meta.story, id: story ?? 'story-3' },
+    });
+    // The game made its stores before the world is put into them.
+    const page = await context.newPage();
+    await page.goto('http://localhost:4173/');
+    await page.locator('.world-menu[data-ready]').waitFor({ timeout: 60_000 });
+    await page.evaluate(putWorld, saved);
+    await page.close();
+  }
   const pages = [await open(context.pages()[0] ?? (await context.newPage()), start)];
   if (pair) {
     const other = await context.browser().newContext({ viewport: launch.viewport });
@@ -110,6 +125,17 @@ async function serve() {
       if (behind > 0) await p.evaluate((n) => window.__mc.net.tick(n), behind);
     }
     await settle();
+    // A scenario fills the host's bag only: the guest has come the same way.
+    if (lab) {
+      const guest = await pages[1].evaluate(() => window.__mc.getState().net.selfId);
+      await pages[0].evaluate((id) => {
+        const { progress } = window.__mc.getState();
+        window.__mc.setProgress({ xp: progress.xp }, id);
+        for (const s of window.__mc.getState().inventory.slots)
+          if (s) window.__mc.give(s.item, s.count, id);
+      }, guest);
+      await settle();
+    }
   }
 
   /** Waits until every message one page sent was handled by the other. */
@@ -436,5 +462,20 @@ function lookAt([right, up]) {
   window.__mc.setPlayer({
     yaw: player.yaw - Math.atan2(right, ahead),
     pitch: Math.max(-top, Math.min(top, Math.atan2(height, Math.hypot(right, ahead)))),
+  });
+}
+
+/** Puts a saved world into the browser's storage (as `e2e/storyGoesOn.spec.ts`); runs in the page. */
+function putWorld({ meta, chunks }) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('markuscraft');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction(['worlds', 'chunks'], 'readwrite');
+      tx.objectStore('worlds').put(meta);
+      for (const chunk of chunks) tx.objectStore('chunks').put(chunk);
+      tx.oncomplete = () => resolve(open.result.close());
+      tx.onerror = () => reject(tx.error);
+    };
   });
 }

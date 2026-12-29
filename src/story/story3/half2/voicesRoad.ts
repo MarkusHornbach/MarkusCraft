@@ -66,8 +66,8 @@ export function storesWords(stores: number): Required<Pick<Task, 'label' | 'abou
   return {
     label: { en: 'Fill your stores', de: 'Vorräte anlegen' },
     about: {
-      en: `Put ${n.en} pieces of food into one chest at home. ${bag.en} The way to Karn Tor is long.`,
-      de: `Leg zu Hause ${n.de} Stück Essen in eine einzige Truhe. ${bag.de} Der Weg zum Berg Karn Tor ist lang.`,
+      en: `Put ${n.en} pieces of food into one chest at home. ${bag.en} Be home before dark: at night small feet wait round the house.`,
+      de: `Leg zu Hause ${n.de} Stück Essen in eine einzige Truhe. ${bag.de} Sei zu Hause, bevor es dunkel wird: Nachts warten kleine Füße rund ums Haus.`,
     },
     hints: [
       {
@@ -75,8 +75,8 @@ export function storesWords(stores: number): Required<Pick<Task, 'label' | 'abou
         de: 'Flaumhopser findest du nahe am Ufer, Dornböcke am Waldrand.',
       },
       {
-        en: 'Raw meat counts too, but cooked meat heals three times as much.',
-        de: 'Rohes Fleisch zählt auch. Gebratenes heilt aber dreimal so viel.',
+        en: 'Raw meat counts too, but cooked meat heals three times as much. More than you need is no loss: you will come back for it.',
+        de: 'Rohes Fleisch zählt auch. Gebratenes heilt aber dreimal so viel. Leg ruhig mehr hinein, du kommst bestimmt wieder.',
       },
       {
         en: `All ${n.en} pieces must lie in one chest, near the fire bowl.`,

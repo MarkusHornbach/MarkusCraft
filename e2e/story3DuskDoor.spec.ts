@@ -66,7 +66,7 @@ for (const lang of ['en', 'de'] as const)
     await use(page, LEVER);
     expect(await flags(page)).toContain(EYE_SHUT);
     expect(await getBlock(page, ...SLIDE)).toBe(Block.WARDSTONE_BRICKS);
-    await heard(page, DOOR_NOTICES.slides[lang]);
+    await heard(page, DOOR_NOTICES.eyeShuts[lang]);
 
     // The last light goes into the bag again: by the left button, held.
     await stand(page, [CUP[0], CUP[1], CUP[2] - 1]);
@@ -107,7 +107,8 @@ test('B5b AC5b.7: the Bar Room: its stone and both signs', async ({ page }) => {
     await use(page, cell);
     const sign = STORY_3_FULL.signs?.find((s) => s.id === id);
     const shown = await page.locator('.sign-lines .sign-line').allTextContents();
-    expect(shown.join(' ')).toBe(sign?.texts[0]?.lines.en.join(' '));
+    // The last text holds before the choice.
+    expect(shown.join(' ')).toBe(sign?.texts.at(-1)?.lines.en.join(' '));
     await page.locator('.sign-close').click();
     await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
   }

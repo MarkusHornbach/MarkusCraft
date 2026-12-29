@@ -183,15 +183,16 @@ describe('what the door says', () => {
     expect(r.use()).toBe('gone');
   });
 
-  it('the slide says that it moves, both ways', () => {
+  it('the slide says whether it shuts or opens', () => {
     const r = duskDoorRig();
-    expect(r.rig.said).not.toContain(DOOR_NOTICES.slides.en);
+    expect(r.rig.said).not.toContain(DOOR_NOTICES.eyeShuts.en);
     r.pull();
     r.steps(HALF);
     r.now.ms += 2000;
     r.pull();
     r.steps(HALF);
-    expect(r.rig.said.filter((s) => s === DOOR_NOTICES.slides.en)).toHaveLength(2);
+    const slides: string[] = [DOOR_NOTICES.eyeShuts.en, DOOR_NOTICES.eyeOpens.en];
+    expect(r.rig.said.filter((s) => slides.includes(s))).toEqual(slides);
     expect(r.world.getBlock(...r.cell('hall-2.slide'))).toBe(Block.AIR);
   });
 

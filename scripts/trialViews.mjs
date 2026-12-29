@@ -1,10 +1,17 @@
 // Dev tool (Trial 1h, Story 3 H7): pictures of every place of Story 3 from the player's eyes.
 // Usage: npm run build && npm run preview, then
-//   node scripts/trialViews.mjs <outDir> [day|night] [only,these,views]
+//   node scripts/trialViews.mjs <outDir> [day|night] [only,these,views | lab=<scenario>,…] [desktop|phone]
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const [, , out = 'views', when = 'day', only] = process.argv;
+const [, , out = 'views', when = 'day', only, screen] = process.argv;
+/** `lab=a,b` takes the whole groups of these scenarios. */
+const labs = only?.startsWith('lab=') ? only.slice(4).split(',') : undefined;
+/** What a person sees at a desk or on a phone; without a word the small picture for a look in between. */
+const SCREENS = {
+  desktop: { viewport: { width: 1280, height: 720 } },
+  phone: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+};
 const TIME = when === 'night' ? 0.7 : 0.2;
 const TORCH = 19;
 const LOG = 5;
@@ -260,6 +267,9 @@ const FAR = {
   ],
   'story-3-rest': [
     ['rest-words', [338, 39, -42], [341, 40, -42]],
+    ['rest-plate-back', [337.6, 39, -36], [335, 40, -36]],
+    ['rest-plate-on', [337.6, 39, -48], [335, 40, -48]],
+    ['rest-lever', [338, 39, -20.6], [338.5, 40, -18]],
     ['rest-north', [338, 39, -45], [336, 40, -60]],
     ['rest-south', [338, 39, -30], [338, 40, -18]],
     ['rest-middle-mouth', [339, 39, -50], [320, 40, -50]],
@@ -290,6 +300,7 @@ const FAR = {
     ['bar-from-door', [311, 46, -66], [317, 47, -57]],
     ['bar-last-door', [321, 46, -52], [325, 47.4, -54]],
     ['bar-back', [317, 46, -54], [308, 47, -64]],
+    ['bar-lamp', [312, 46, -60], [309, 48, -51]],
     ['bar-stair', [300, 39, -69], [309, 45, -69]],
     ['bar-corner', [289, 39, -61], [289.4, 40, -69]],
   ],
@@ -345,14 +356,32 @@ const browser = await chromium.launch({
 });
 
 async function group(lab, views, origin = GATE, far = false) {
-  const wanted = views.filter(([name]) => !only || only.split(',').includes(name));
+  const wanted = views.filter(([name]) =>
+    labs ? labs.includes(lab) : !only || only.split(',').includes(name),
+  );
   if (wanted.length === 0) return;
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const page = await browser.newPage(SCREENS[screen] ?? { viewport: { width: 960, height: 540 } });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   // Test mode draws 4 chunks unless told otherwise.
-  await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1${far ? '&view=8' : ''}`);
-  await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
-  await page.keyboard.press('Escape');
+  if (SCREENS[screen]) {
+    // The page as a player has it: test mode would keep its own size.
+    await page.addInitScript(
+      (renderDistance) => {
+        const settings = { renderDistance, mouseSensitivity: 1, fov: 75 };
+        localStorage.setItem('markuscraft.settings.v1', JSON.stringify(settings));
+      },
+      far ? 8 : 4,
+    );
+    await page.goto(`http://localhost:4173/?lab=${lab}&freeze=1`);
+    await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
+    const play = page.locator('.pause-screen .play-button');
+    await (screen === 'phone' ? play.tap() : play.click());
+    await page.waitForFunction(() => !window.__mc.getState().paused);
+  } else {
+    await page.goto(`http://localhost:4173/?test=1&lab=${lab}&freeze=1${far ? '&view=8' : ''}`);
+    await page.waitForFunction(() => window.__mc?.isReady(), null, { timeout: 60_000 });
+    await page.keyboard.press('Escape');
+  }
   await page.evaluate((t) => window.__mc.setTime(t), TIME);
   for (const [name, from, to, first, blocks] of views) {
     if (first === 'fed' && !page.fed) page.fed = await page.evaluate(feedBowl, LOG);

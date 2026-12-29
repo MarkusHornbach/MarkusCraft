@@ -122,13 +122,13 @@ export const DOOR_TRIGGERS: readonly Trigger[] = [
     id: 'dusk-eye-shuts',
     when: { blockAt: EYE_LEVER, block: Block.LEVER_UP },
     set: [EYE_SHUT],
-    say: DOOR_NOTICES.slides,
+    say: DOOR_NOTICES.eyeShuts,
   },
   {
     id: 'dusk-eye-opens',
     when: { blockAt: EYE_LEVER, block: Block.LEVER_DOWN },
     clear: [EYE_SHUT],
-    say: DOOR_NOTICES.slides,
+    say: DOOR_NOTICES.eyeOpens,
   },
   { id: 'dusk-passed', when: { inArea: BEHIND }, set: [DUSK_PASSED], once: true },
   {

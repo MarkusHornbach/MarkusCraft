@@ -20,23 +20,34 @@ export const LEVERS_WORDS: { readonly title: HelpText; readonly intro: HelpText 
 };
 /** No hints: there is nothing to solve. */
 export const DECIDE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
-  label: { en: 'Decide', de: 'Eine Entscheidung treffen' },
+  label: { en: 'Pull one of the two levers', de: 'Einen der zwei Hebel ziehen' },
   about: {
-    en: 'Two levers. Nobody will tell you which.',
-    de: 'Zwei Hebel. Die Wahl nimmt dir niemand ab.',
+    en: 'One left, one right. Nobody will choose for you.',
+    de: 'Einer links, einer rechts. Die Wahl nimmt dir niemand ab.',
   },
 };
 
 /** The last door cannot be seen from the lever, nor the stair. */
 export const BARS_LIFT: HelpText = {
-  en: 'The bars lift. The last door is open, and so is a way up.',
-  de: 'Die Riegel heben sich. Die letzte Tür ist offen, und ein Weg nach oben ist frei.',
+  en: 'The bars lift: the last door is open. A way up is open in the south wall.',
+  de: 'Riegel und letzte Tür sind offen. In der Südwand ist ein Weg nach oben frei.',
 };
 
 /** The lamps burn where one comes out; from the lever one sees only the window. */
 export const CHAMBER_FILLS: HelpText = {
-  en: 'Stone falls and fills the chamber. A way up is open.',
-  de: 'Hinter dem Fenster stürzt Gestein herab und füllt die Kammer. Ein Weg nach oben ist frei.',
+  en: 'Stone falls and fills the chamber. A way up is open in the south wall.',
+  de: 'Gestein füllt die Kammer. In der Südwand ist jetzt ein Weg nach oben frei.',
+};
+/** Outside, on the Tor's crown (B8): what one stands beside, and where it goes down. */
+export const CROWN_NOTICES: Readonly<Record<'open' | 'sealed', HelpText>> = {
+  open: {
+    en: "Fresh stones lie on the Tor's top, as on a grave. Westward it goes down.",
+    de: 'Auf dem Gipfel liegt ein Steinhaufen wie ein Grab. Nach Westen geht es hinab.',
+  },
+  sealed: {
+    en: 'Westward it goes down from the Tor. The old lamps burn there, all the way home.',
+    de: 'Im Westen geht es vom Berg hinab. Dort brennen die alten Lampen bis nach Hause.',
+  },
 };
 /** At the first use of an old bowl after that. */
 export const ONLY_WARMS: HelpText = {
@@ -73,6 +84,6 @@ export const END_EVENTS: readonly SignVariant[] = [
 
 /** The page after the choice, whichever it was. */
 export const ENDING: HelpText = {
-  en: 'You stood at the last door and chose. Nobody told you how. The valley is now what you made of it. Walk it, and read what is written.',
+  en: 'You stood at the last door and chose. Nobody could do it for you. The valley is now what you made of it. Walk it, and read what is written.',
   de: 'Du hast vor der letzten Tür gestanden und dich entschieden. Abgenommen hat dir das niemand. Jetzt ist das Tal so, wie du es gemacht hast. Geh hindurch, sieh es dir an und lies, was dort steht.',
 };

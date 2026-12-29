@@ -34,18 +34,23 @@ export const DOOR_ANSWERS: { readonly light: HelpText; readonly shut: HelpText }
   shut: { en: 'The door does not move.', de: 'Die Tür rührt sich nicht.' },
 };
 
-export const DOOR_NOTICES: Readonly<Record<'slides' | 'opens' | 'shuts', HelpText>> = {
-  slides: { en: 'Above you, something slides.', de: 'Über dir verschiebt sich etwas.' },
-  opens: { en: 'Stone moves, ahead of you.', de: 'Vor dir bewegt sich der Stein.' },
-  shuts: {
-    en: 'Stone moves. The door is shut again.',
-    de: 'Der Stein bewegt sich. Die Tür ist wieder zu.',
-  },
-};
+export const DOOR_NOTICES: Readonly<Record<'eyeShuts' | 'eyeOpens' | 'opens' | 'shuts', HelpText>> =
+  {
+    eyeShuts: { en: 'Above you, something slides shut.', de: 'Über dir schiebt sich etwas zu.' },
+    eyeOpens: { en: 'Above you, something slides open.', de: 'Über dir schiebt sich etwas auf.' },
+    opens: { en: 'Stone moves, ahead of you.', de: 'Vor dir bewegt sich der Stein.' },
+    shuts: {
+      en: 'Stone moves. The door is shut again.',
+      de: 'Der Stein bewegt sich. Die Tür ist wieder zu.',
+    },
+  };
 
 export const DOOR_WORDS: Required<Pick<Task, 'label' | 'about' | 'hints'>> = {
   label: { en: 'Pass the Dusk Door', de: 'Durch die Dämmertür gehen' },
-  about: { en: 'The last door of the Hall is shut.', de: 'Die letzte Tür der Halle ist zu.' },
+  about: {
+    en: 'The last door of the Hall is shut. It does not run away: if you are hurt and have no food, go home first and come back rested.',
+    de: 'Die letzte Tür der Halle ist zu. Sie läuft dir nicht weg: Bist du verletzt und hast nichts zu essen, geh erst nach Hause und komm ausgeruht wieder.',
+  },
   hints: [
     {
       en: "Remember what Merrin's stone in the fire room said about this door.",

@@ -74,7 +74,7 @@ const NUMBER_WORDS: readonly NumberWord[] = [
         { en: 'Four old ones', de: 'Vier Alte' },
       ],
       [
-        'sign court-slate text 0',
+        'sign court-slate text 1',
         { en: 'Six feet', de: 'Sechs Füße' },
         { en: 'Eight feet', de: 'Acht Füße' },
       ],
@@ -166,8 +166,8 @@ describe('the values of the second half', () => {
     expect(wrongSentences(TURNED)).toEqual([
       'sleepPart: rules sleep part (en): Sleep gives half your health back. A finished home gives all.',
       'sleepPart: rules sleep part (de): Gut geschlafen. Schlaf bringt die halbe Gesundheit zurück, in einem fertigen Zuhause die ganze.',
-      'gallery.row.runs: sign gallery-stone text 0 (en): Fire stands only in the cups from here. Fire in the hand shows them to you and does not stop them. Three cups. I lit them once. M.',
-      'gallery.row.runs: sign gallery-stone text 0 (de): Ab hier hält sich Feuer nur in den Lampenschalen. In der Hand zeigt es sie dir, aber aufhalten wird es sie nicht. Es sind drei Schalen. Einmal habe ich sie angezündet. M.',
+      'gallery.row.runs: sign gallery-stone text 0 (en): Fire stands only in the cups from here. Fire in the hand shows them to you and does not stop them. Three cups in the floor. I lit them once. M.',
+      'gallery.row.runs: sign gallery-stone text 0 (de): Ab hier hält sich Feuer nur in den Lampenschalen. In der Hand zeigt es sie dir, aber aufhalten wird es sie nicht. Es sind drei Schalen, im Boden eingelassen. Einmal habe ich sie angezündet. M.',
     ]);
   });
 });
