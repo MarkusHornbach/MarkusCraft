@@ -974,10 +974,10 @@ Slate at the court: "My gate. Six feet stand on its stones, and they are not you
 the grille while one of them lives. You have the key; I feel it near." Once they are beaten (B8): "The stones before my gate are quiet now. Only your
 feet stand on them."
 
-Notice behind the gate (B8): "Down where this stair ends, a fire bowl burns in the corner of the room."
+Notice behind the gate (B8): "Behind the Tor Gate a stair leads down to a room with a fire bowl in its corner."
 
 The short way (B8): a plate in the fire room, "To the middle room of the Hall. Opened from there."; notice at the first step into the rest room, "A lever at the
-south end of this room opens a short way back to the fire."; and at the pull, "A door opens beside the lever: the short way back to the fire."
+south end of the Hall's middle room opens a short way back."; and at the pull, "A door opens in the middle room: the short way back to the fire."
 
 Slate in the fire room:
 
@@ -1030,11 +1030,11 @@ Plates beside the four doorways of the rest room (B8): "Back to the Tor Gate." /
 
 Slate at the Dusk Door: "You are close. I can feel your feet on the last stones. Please."
 
-Tasks: **Cross the Quiet Hall** ("From cup to cup. A cup without a flame is a dark ring in the floor, between two pale pillars.
+Tasks: **Cross the Quiet Hall** ("From cup to cup. A cup without a flame is a dark ring in the floor, mostly between two pale pillars.
 Between the cups it is theirs.") Hints: "Each half has
 two ways. One has fewer cups and longer dark, one more cups and shorter dark." / "Eat on the islands, not in the
 dark." / "The lever in the middle room opens a short way back to the fire." **Pass the Dusk Door**
-("The last door of the Hall is shut. It does not run away: if you are hurt and have no food, go home first. The bowl carries you.") Hints in section 4.
+("The last door of the Hall is shut. It does not run away: if you are hurt and have no food, go home first and come back rested.") Hints in section 4.
 
 ### Section 14: Two levers
 
@@ -1068,8 +1068,8 @@ Task **Pull one of the two levers**: "One left, one right. Nobody will choose fo
 Notices at the levers, right: "The bars lift: the last door is open. A way up is open in the south wall." Left: "Stone falls and fills the chamber. A way up is
 open in the south wall."
 
-Notice on the crown (B8), right: "Fresh stones lie beside the slate, as on a grave. Westward it goes down." Left: "Far below in the west the old lamps burn again, all
-the way home."
+Notice on the crown (B8), right: "Fresh stones lie on the Tor's top, as on a grave. Westward it goes down." Left: "Westward it goes down from the Tor. The old lamps burn there, all the
+way home."
 
 - **Right lever (open).** The bars are gone, the last door stands open. The chamber (small: at most 250 cells) is empty: the bed,
   the cold fire ring, Merrin's pack (a chest: 8 emberglass, 2 salve moss, her stone pickaxe). A stair

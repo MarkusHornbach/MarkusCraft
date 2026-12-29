@@ -99,7 +99,10 @@ async function serve() {
     : await (await chromium.launch(launch)).newContext({ viewport: launch.viewport });
   if (isNew && options.from) {
     const saved = JSON.parse(readFileSync(options.from, 'utf8'));
-    Object.assign(saved.meta, { name: 'Player', story: { ...saved.meta.story, id: story } });
+    Object.assign(saved.meta, {
+      name: 'Player',
+      story: { ...saved.meta.story, id: story ?? 'story-3' },
+    });
     // The game made its stores before the world is put into them.
     const page = await context.newPage();
     await page.goto('http://localhost:4173/');

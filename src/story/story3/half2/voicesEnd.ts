@@ -30,23 +30,23 @@ export const DECIDE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
 /** The last door cannot be seen from the lever, nor the stair. */
 export const BARS_LIFT: HelpText = {
   en: 'The bars lift: the last door is open. A way up is open in the south wall.',
-  de: 'Die Riegel heben sich, die letzte Tür ist offen. In der Südwand geht es hinauf.',
+  de: 'Riegel und letzte Tür sind offen. In der Südwand ist ein Weg nach oben frei.',
 };
 
 /** The lamps burn where one comes out; from the lever one sees only the window. */
 export const CHAMBER_FILLS: HelpText = {
   en: 'Stone falls and fills the chamber. A way up is open in the south wall.',
-  de: 'Gestein stürzt herab und füllt die Kammer. In der Südwand geht es jetzt hinauf.',
+  de: 'Gestein füllt die Kammer. In der Südwand ist jetzt ein Weg nach oben frei.',
 };
 /** Outside, on the Tor's crown (B8): what one stands beside, and where it goes down. */
 export const CROWN_NOTICES: Readonly<Record<'open' | 'sealed', HelpText>> = {
   open: {
-    en: 'Fresh stones lie beside the slate, as on a grave. Westward it goes down.',
-    de: 'Neben der Tafel liegen frische Steine wie auf einem Grab. Nach Westen geht es hinab.',
+    en: "Fresh stones lie on the Tor's top, as on a grave. Westward it goes down.",
+    de: 'Auf dem Gipfel liegt ein Steinhaufen wie ein Grab. Nach Westen geht es hinab.',
   },
   sealed: {
-    en: 'Far below in the west the old lamps burn again, all the way home.',
-    de: 'Tief unten im Westen brennen wieder die alten Lampen, bis nach Hause.',
+    en: 'Westward it goes down from the Tor. The old lamps burn there, all the way home.',
+    de: 'Im Westen geht es vom Berg hinab. Dort brennen die alten Lampen bis nach Hause.',
   },
 };
 /** At the first use of an old bowl after that. */

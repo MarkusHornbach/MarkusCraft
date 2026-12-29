@@ -67,7 +67,7 @@ export function storesWords(stores: number): Required<Pick<Task, 'label' | 'abou
     label: { en: 'Fill your stores', de: 'Vorräte anlegen' },
     about: {
       en: `Put ${n.en} pieces of food into one chest at home. ${bag.en} Be home before dark: at night small feet wait round the house.`,
-      de: `Leg zu Hause ${n.de} Stück Essen in eine einzige Truhe. ${bag.de} Sei vor der Dunkelheit zu Hause: Nachts warten kleine Füße ums Haus.`,
+      de: `Leg zu Hause ${n.de} Stück Essen in eine einzige Truhe. ${bag.de} Sei zu Hause, bevor es dunkel wird: Nachts warten kleine Füße rund ums Haus.`,
     },
     hints: [
       {

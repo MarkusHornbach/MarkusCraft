@@ -10,9 +10,10 @@ import { mapContext } from '../../../testing/mapContext';
 import { Block, isSolid } from '../../../world/blocks';
 import { evalCondition } from '../../conditions';
 import { signText } from '../../signs';
-import { SIDE_STAIR } from './hall';
+import { LAST_CUP, SIDE_STAIR, hallCups } from './hall';
 import { FEET } from './hallPlan';
 import { STORY_3_FULL } from './full';
+import { HALF2 } from './values';
 import { TASK_2 } from './book';
 import { CHOSEN, CROWN_NOTICES, END_EVENTS, END_OPEN, END_SEALED } from './voicesEnd';
 import { BOWL_BELOW, HALL_CROSSED, HALL_EVENTS, SHORT_WAY } from './voicesHall';
@@ -81,6 +82,7 @@ describe('the side stair: a pair never saw its lever and walked the first half a
     expect(r.rig.submit({ kind: 'pull', x, y, z })).toBe('ok');
     r.steps(SIM_HZ);
     expect(r.rig.said).toContain(SHORT_WAY.opens.en);
+    expect(r.world.verifyLight()).toBe(0);
     const plate = cell('fire-room.stair-plate');
     const door = built.marker('fire-room.stair-door');
     expect([plate[0] - door.to[0], plate[2] - door.to[2]]).toEqual([1, 0]);
@@ -91,13 +93,19 @@ describe('the side stair: a pair never saw its lever and walked the first half a
 describe('an unlit cup: nobody knew one', () => {
   it('the task says what it looks like, and it does look so', () => {
     const task = STORY_3_FULL.book.tasks.find((t) => t.id === TASK_2.hall);
-    expect(task?.about?.en).toContain('a dark ring in the floor, between two pale pillars');
-    const [x, y, z] = cell('hall-1.cup-middle-1');
-    expect(world.getBlock(x, y - 1, z)).toBe(Block.KEEPERS_LAMP);
-    const pillars = [-3, -2, -1, 1, 2, 3].filter(
-      (d) => world.getBlock(x, y, z + d) === Block.WARDSTONE_BRICKS,
-    );
-    expect(pillars).toHaveLength(2);
+    expect(task?.about?.en).toContain('a dark ring in the floor, mostly between two pale pillars');
+    const cups = ([1, 2] as const).flatMap((part) => hallCups(HALF2, part));
+    const without = cups.filter((name) => {
+      const [x, y, z] = cell(name);
+      expect(world.getBlock(x, y - 1, z), name).toBe(Block.KEEPERS_LAMP);
+      const pillars = (dx: number, dz: number): number =>
+        [-3, -2, -1, 1, 2, 3].filter(
+          (d) => world.getBlock(x + d * dx, y, z + d * dz) === Block.WARDSTONE_BRICKS,
+        ).length;
+      return Math.max(pillars(1, 0), pillars(0, 1)) !== 2;
+    });
+    // At the last one three ways meet.
+    expect(without).toEqual([`hall-2.${LAST_CUP}`]);
   });
 });
 
@@ -135,29 +143,41 @@ describe('the slate at the right lever', () => {
 });
 
 describe('the way out to the crown: both players of the endings groped up the stair and searched the way down', () => {
-  it('at every turn a lamp burns straight ahead, at the height of the eyes', () => {
-    const shaft = built.marker('crown-foot.shaft').from;
-    const [x0, y0, z0] = shaft;
-    const [, , , x1, , z1] = [...shaft, ...built.marker('crown-foot.shaft').to];
+  it('at every turn a lamp burns straight ahead, and none of them shines out of the mountain', () => {
+    const { from, to } = built.marker('crown-foot.shaft');
+    const [[x0, y0, z0], [x1, , z1]] = [from, to];
     const top = cell('crown-stair.landing')[1];
-    const walls: readonly ((y: number) => Cell)[] = [
-      (y) => [x1 + 1, y, z0],
-      (y) => [x1, y, z1 + 1],
-      (y) => [x0 - 1, y, z1],
-      (y) => [x0, y, z0 - 1],
+    const lit = (at: Cell): boolean => world.getBlock(...at) === Block.KEEPERS_LAMP_LIT;
+    /** Where a side ends, and the way one walks along it. */
+    const ends: readonly (readonly [number, number, number, number])[] = [
+      [x1, z0, 1, 0],
+      [x1, z1, 0, 1],
+      [x0, z1, -1, 0],
+      [x0, z0, 0, -1],
     ];
     let turns = 0;
     for (let feet = y0 + 3; feet <= top; feet += 3) {
-      const lamp = walls[turns++ % 4](feet + 1);
-      expect(world.getBlock(...lamp), lamp.join()).toBe(Block.KEEPERS_LAMP_LIT);
+      const [x, z, dx, dz] = ends[turns++ % 4];
+      const ahead: Cell[] = [
+        [x + dx, feet + 1, z + dz],
+        [x, feet - 1, z],
+      ];
+      expect(ahead.filter(lit), `at ${feet}`).toHaveLength(1);
     }
     expect(turns).toBe(15);
+    for (let y = y0; y <= top + 4; y++)
+      for (let x = x0 - 1; x <= x1 + 1; x++)
+        for (let z = z0 - 1; z <= z1 + 1; z++) {
+          const [dx, dz] = [x < x0 ? -1 : x > x1 ? 1 : 0, z < z0 ? -1 : z > z1 ? 1 : 0];
+          if ((dx !== 0 || dz !== 0) && lit([x, y, z]))
+            expect(isSolid(world.getBlock(x + dx, y, z + dz)), `${x},${y},${z}`).toBe(true);
+        }
   });
 
   it.each([
     ['open', END_OPEN],
     ['sealed', END_SEALED],
-  ] as const)('outside one is told once where it goes down: %s', (end, flag) => {
+  ] as const)('outside one is told once that it goes down in the west: %s', (end, flag) => {
     const other = end === 'open' ? 'sealed' : 'open';
     const said = told(
       [GATE_OPEN, HALL_CROSSED, CHOSEN, flag],
@@ -167,6 +187,7 @@ describe('the way out to the crown: both players of the endings groped up the st
       'tor-crown.before-door',
     );
     expect(said.filter((s) => s === CROWN_NOTICES[end].en)).toHaveLength(1);
+    expect(CROWN_NOTICES[end].en).toContain('Westward it goes down');
     expect(said).not.toContain(CROWN_NOTICES[other].en);
   });
 

@@ -49,6 +49,8 @@ const [START, END] = [BAR + 3, 94];
 /** Rounds of twelve steps, three to a side, so there is always room over one's head. */
 const ROUND = 12;
 const SIDE = 3;
+/** From here on the shaft's walls stand in the open. */
+const PEAK = 85;
 /** The template ends here; the next one goes on above. */
 const CUT = 60;
 const ROOF = END + 4;
@@ -110,7 +112,13 @@ function drawShaft(k: HallPlan, from: number, to: number): void {
     (y) => [x0 - 1, y, z1],
   ];
   for (let feet = START + SIDE; feet <= END; feet += SIDE) {
-    const at = ahead[((feet - START) / SIDE) % ahead.length](feet + 1);
+    const side = ((feet - START) / SIDE) % ahead.length;
+    // In the peak the wall is all there is between stair and sky: there it lies in the step.
+    const [x, , z] = ahead[side](feet);
+    const at: WorkCell =
+      feet < PEAK
+        ? [x, feet + 1, z]
+        : [Math.min(Math.max(x, x0), x1), feet - 1, Math.min(Math.max(z, z0), z1)];
     box(at, at, 'O');
   }
 }

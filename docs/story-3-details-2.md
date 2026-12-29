@@ -231,8 +231,8 @@ Its tables (`src/bot/endReport.ts`): endings by lever, deaths by place, what eac
 
 What players who knew nothing stumbled over, and what holds the mends: `docs/story-3-b8-report.md`, "The findings"; `half2/relay2.test.ts`. **Before a text or a lamp there changes,** read which finding it answers.
 
-- **Notices that show a place** (`once`, data in `half2/hall.ts` and `half2/crown.ts`): the bowl under the gate, the lever of the rest room (until it is pulled), the short way when it opens, the crown after either lever. A pair without the short way died seven times each.
+- **Notices that show a place** (`once`, data in `half2/hall.ts` and `half2/crown.ts`): the bowl under the gate, the lever of the rest room (until it is pulled), the short way when it opens, the crown after either lever. A pair without the short way died seven times each. Each names its place, because in a room of two both read it, wherever they stand.
 - **Plates** (`hall-rest.plate-<half>-<row>`, `fire-room.stair-plate`) stand on the side of the rest room's middle: the longest detour of `HALF2.hall` ends in a corner.
 - **Slates change their own words** when what they say is over: the court's (`campBeaten` or the gate open), the one at the right lever (`END_EVENTS`, before its own text). A test that wants the words before the choice takes the last of `texts`.
-- **The crown's stair:** a lamp in the outer wall straight ahead at every turn, besides those of the core.
+- **The crown's stair:** a lamp straight ahead at every turn, besides those of the core: in the outer wall while rock lies behind it, in the step from `PEAK` on, or it would shine out of the mountain and tell of the shut stair.
 - **The bot that reads no signs** knows words of the tasks (`SKIM_FACTS`, `src/bot/skimmer.ts`): a changed task text may turn `skimmer.test.ts` red.

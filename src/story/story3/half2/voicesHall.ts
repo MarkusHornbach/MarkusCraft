@@ -24,20 +24,23 @@ const PLATES: Readonly<Record<1 | 2, HelpText>> = {
   2: { en: 'On to the Dusk Door.', de: 'Weiter zur Dämmertür.' },
 };
 
-/** Where the way down from the gate ends one looks away from the bowl (B8). */
+/**
+ * Where the way down from the gate ends one looks away from the bowl (B8). A notice reaches everybody in a
+ * room of two, wherever they are, and only once: so each of these names its place.
+ */
 export const BOWL_BELOW: HelpText = {
-  en: 'Down where this stair ends, a fire bowl burns in the corner of the room.',
-  de: 'Unten, wo die Treppe endet, brennt in der Ecke eine Feuerschale.',
+  en: 'Behind the Tor Gate a stair leads down to a room with a fire bowl in its corner.',
+  de: 'Hinter dem Bergtor geht es hinunter in einen Raum mit Feuerschale in der Ecke.',
 };
 /** The side stair: a pair never saw its lever, sixteen steps south of their way, and walked the first half seven times (B8). */
 export const SHORT_WAY: Readonly<Record<'lever' | 'opens', HelpText>> = {
   lever: {
-    en: 'A lever at the south end of this room opens a short way back to the fire.',
-    de: 'Am Südende dieses Raums öffnet ein Hebel einen kurzen Weg zurück zum Feuer.',
+    en: "A lever at the south end of the Hall's middle room opens a short way back.",
+    de: 'Am Südende des mittleren Raums öffnet ein Hebel einen kurzen Weg zum Feuer.',
   },
   opens: {
-    en: 'A door opens beside the lever: the short way back to the fire.',
-    de: 'Neben dem Hebel geht eine Tür auf: der kurze Weg zurück zum Feuer.',
+    en: 'A door opens in the middle room: the short way back to the fire.',
+    de: 'Im mittleren Raum geht eine Tür auf: der kurze Weg zurück zum Feuer.',
   },
 };
 
@@ -82,8 +85,8 @@ export const hallSigns = (oneFlame: boolean): readonly StorySign[] => [
 export const HALL_WORDS: Required<Pick<Task, 'label' | 'about' | 'hints'>> = {
   label: { en: 'Cross the Quiet Hall', de: 'Die Stille Halle durchqueren' },
   about: {
-    en: 'From cup to cup. A cup without a flame is a dark ring in the floor, between two pale pillars. Between the cups it is theirs.',
-    de: 'Geh von einer Lampenschale zur nächsten. Eine Schale ohne Flamme ist ein dunkler Ring im Boden zwischen zwei hellen Pfeilern. Dazwischen gehört die Halle ihnen.',
+    en: 'From cup to cup. A cup without a flame is a dark ring in the floor, mostly between two pale pillars. Between the cups it is theirs.',
+    de: 'Geh von einer Lampenschale zur nächsten. Eine Schale ohne Flamme ist ein dunkler Ring im Boden, meist zwischen zwei hellen Pfeilern. Zwischen den Schalen gehört die Halle ihnen.',
   },
   hints: [
     {
