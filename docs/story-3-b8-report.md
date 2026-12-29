@@ -73,11 +73,11 @@ would have pulled the right lever, because of Merrin's doubt. The marks 3 stand 
 
 | No. | What they stumbled over                                                                                                                                                                  | What became of it                                                                                                              |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Both of the first pair ran past the bowl under the gate; it lies in the corner behind one                                                                                                | Notice at the head of the stair. Its first words sent two players searching the stair; now it says the room                    |
+| 1   | Both of the first pair ran past the bowl under the gate; it lies in the corner behind one                                                                                                | Notice at the head of the stair. Its first words sent two players searching the stair; now it names the room                   |
 | 2   | Nobody knew an unlit cup (legs 10 and 11, the pair)                                                                                                                                      | The Hall's task says what one looks like; Merrin's stone in the gallery says "in the floor"                                    |
 | 3   | The middle room has four doorways alike; one player went back by one                                                                                                                     | A plate beside each                                                                                                            |
 | 4   | Its lever was not seen (second pair, seven deaths, always the whole way again) or not understood (leg 13)                                                                                | Notice at the first step into the room, another at the pull, a plate beside the door in the fire room                          |
-| 5   | After two deaths without food each try is weaker than the last (the pair, the door)                                                                                                      | The door's task says to go home first; the Writer's "Fill your bag" says it too                                                |
+| 5   | After two deaths without food each try is weaker than the last (the pair, the door)                                                                                                      | The door's task says to go home first and come back rested; the Writer's "Fill your bag" says it too                           |
 | 6   | The eye's lever said the same for shut and open                                                                                                                                          | Two notices                                                                                                                    |
 | 7   | "Go home. Sleep." was still the newest word at the Dusk Door                                                                                                                             | A newest word for who has crossed the Hall                                                                                     |
 | 8   | The court's slate spoke of six feet when all three were dead                                                                                                                             | Its own words once they are beaten                                                                                             |
@@ -145,7 +145,7 @@ After the mends of finding 1 to 11, 14 to 18 (what came later is words only). `n
 
 - **The players were sub-agents,** not processes of their own: `claude -p` is not signed in in the cloud container (as in B5b). They saw the general rules file of the repository in their context, each said so, and none knew a place or a riddle.
 - **Leg 13's second player and the pair's:** the pair of round two began before the court, the last one in the fire room, because the mends after it touch only what lies behind the gate.
-- **The very last words** (findings 12, 13 and 19) were changed after the last players, by what they had said. No new player has read them; a pin holds them.
+- **The very last words** (findings 12, 13 and 19, and those of the review) were changed after the last players. No new player has read them; tests hold them.
 - **The eye's notices** touch the Dusk Door's riddle: they say what the lever did, not what to do. One solo player and two pairs solved it with them, without a hint but for the pair that opened all three.
 - **English texts are no longer word for word the plan's** where a finding changed them; the storybook was changed with them.
 - **The builders' decisions** were read after round one.
@@ -156,11 +156,29 @@ None. No value of `HALF2` changed.
 
 ## Review
 
-REVIEW
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) found no blocker. The fixes are in the commit "story: what the review of B8 found".
+
+| No. | Severity   | Finding                                                                                  | Settled                                                                   |
+| --- | ---------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 1   | should fix | German task of the Hall: "Dazwischen" pointed at the pillars                             | Fixed: "Zwischen den Schalen"                                             |
+| 2   | should fix | The last cup has no pillars, so the task's words were false there                        | Fixed: "mostly"; the test looks at every cup                              |
+| 3   | should fix | Three of the new lamps shone out of the mountain and told of the shut stair              | Fixed: from there on they lie in the step; a test looks at the outer side |
+| 4   | should fix | In a room of two a notice reaches both, once: "this room" was wrong for who is elsewhere | Fixed: each notice names its place                                        |
+| 5   | should fix | "The bowl carries you" is not true for who never filled the stores                       | Fixed: "go home first and come back rested"                               |
+| 6   | note       | A test that changes blocks did not end with the light check                              | Fixed                                                                     |
+| 7   | note       | The sealed ending's notice did not say the way down                                      | Fixed: "Westward it goes down" in both, asked by the test                 |
+| 8   | note       | "In der Südwand geht es hinauf" is no German                                             | Fixed: "ist ein Weg nach oben frei"                                       |
+| 9   | note       | "ums Haus", "vor der Dunkelheit"                                                         | Fixed: "rund ums Haus", "bevor es dunkel wird"                            |
+| 10  | note       | `playerEyes.mjs`: `from=` without `story=` stored a world without a story                | Fixed                                                                     |
+| 11  | note       | No view of the plates and the brighter lamp                                              | Fixed: four views, looked at                                              |
+| 12  | note       | The detail file spoke of lamps in the outer wall only                                    | Fixed                                                                     |
 
 ## The tests of this session
 
-TESTS
+- `npm run check` and `npm run build`: green, no warnings.
+- `npm run affected`, once: its unit part green (186 tests). In this container its browser part needs `MC_CONTAINER_GPU_STALL=1`; run again so: 49 green.
+- The browser tests of the second half and `e2e/german.spec.ts`: 49 of 50; the last one looked for the right lever's words in the first of its texts. Fixed, green.
+- All unit files of Story 3 with their slow walks, the players of `src/bot/` that reach the Hall and the ending, the Hall's measuring, the rooms of two (50 files, 624 tests): green. After the review the walks of the crown and the endings again.
 
 ## The nightly at the start
 
