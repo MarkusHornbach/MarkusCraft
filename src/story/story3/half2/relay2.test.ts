@@ -10,11 +10,12 @@ import { mapContext } from '../../../testing/mapContext';
 import { Block, isSolid } from '../../../world/blocks';
 import { evalCondition } from '../../conditions';
 import { signText } from '../../signs';
+import { SIDE_STAIR } from './hall';
 import { FEET } from './hallPlan';
 import { STORY_3_FULL } from './full';
 import { TASK_2 } from './book';
 import { CHOSEN, CROWN_NOTICES, END_OPEN, END_SEALED } from './voicesEnd';
-import { BOWL_BELOW, HALL_CROSSED, HALL_EVENTS } from './voicesHall';
+import { BOWL_BELOW, HALL_CROSSED, HALL_EVENTS, SHORT_WAY } from './voicesHall';
 import { GATE_EVENTS, GATE_OPEN } from './voicesTor';
 
 const built = builtHall();
@@ -59,6 +60,34 @@ describe('the four doorways of the middle room: a player went back by one of the
   });
 });
 
+describe('the side stair: a pair never saw its lever and walked the first half after every death', () => {
+  it('the first step into the middle room tells of the lever, once, and not where the stair is open', () => {
+    const walk = ['hall-rest.way-1-middle', 'hall-1.start', 'hall-rest.way-1-aisle'] as const;
+    const says = (flags: readonly string[]) =>
+      told([GATE_OPEN, ...flags], ...walk).filter((s) => s === SHORT_WAY.lever.en);
+    expect(says([])).toHaveLength(1);
+    expect(says([SIDE_STAIR])).toEqual([]);
+    // It stands where the words say: beyond every doorway, in the south.
+    const lever = cell('hall-rest.lever');
+    expect(lever[2]).toBeGreaterThan(built.marker('hall-rest.way-1-aisle').to[2]);
+  });
+
+  it('pulled it says what opens, and a plate at the other end names the way from the start', () => {
+    const r = duskDoorRig({ built: builtHall(), flags: [GATE_OPEN], at: 'hall-rest.words' });
+    r.goTo('hall-rest.lever', 0, -1);
+    const [x, y, z] = r.cell('hall-rest.lever');
+    r.rig.pose.y = y - 1;
+    r.steps(SIM_HZ);
+    expect(r.rig.submit({ kind: 'pull', x, y, z })).toBe('ok');
+    r.steps(SIM_HZ);
+    expect(r.rig.said).toContain(SHORT_WAY.opens.en);
+    const plate = cell('fire-room.stair-plate');
+    const door = built.marker('fire-room.stair-door');
+    expect([plate[0] - door.to[0], plate[2] - door.to[2]]).toEqual([1, 0]);
+    expect(pageOf('fire-room.stair-plate', []).lines.en.join(' ')).toContain('To the middle room');
+  });
+});
+
 describe('an unlit cup: nobody knew one', () => {
   it('the task says what it looks like, and it does look so', () => {
     const task = STORY_3_FULL.book.tasks.find((t) => t.id === TASK_2.hall);
@@ -80,14 +109,15 @@ describe('words that came too late', () => {
     expect(newest([GATE_OPEN, HALL_CROSSED, CHOSEN, END_SEALED])?.join(' ')).toContain('You chose');
   });
 
-  it('the slate of the court knows that its gate is open', () => {
+  it('the slate of the court knows that they are beaten', () => {
     const sign = STORY_3_FULL.signs?.find((x) => x.id === 'court-slate') ?? expect.fail('no slate');
     const page = (flags: readonly string[]) => {
       const ctx = mapContext({ flags: new Set(flags), gen: 5 });
       return signText(sign, (rule) => evalCondition(rule, ctx)).lines.en.join(' ');
     };
     expect(page([])).toContain('You have the key');
-    expect(page([GATE_OPEN])).toMatch(/^My gate is open/);
+    for (const flag of [GATE_OPEN, 'camp.gate-court.beaten'])
+      expect(page([flag])).toMatch(/^The stones before my gate are quiet/);
   });
 });
 

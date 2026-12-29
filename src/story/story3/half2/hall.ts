@@ -26,7 +26,7 @@ import {
   wayThrough,
 } from './row';
 import type { HallHalf, Half2Values } from './values';
-import { BOWL_BELOW, HALL_CROSSED } from './voicesHall';
+import { BOWL_BELOW, HALL_CROSSED, SHORT_WAY } from './voicesHall';
 
 /** As long as a middle row may be; its aisle is a detour of so many steps more. */
 export const MIDDLE_LONGEST = 40;
@@ -514,6 +514,14 @@ export const HALL_TRIGGERS: readonly Trigger[] = [
     when: { blockAt: LEVER, block: Block.LEVER_UP },
     set: [SIDE_STAIR],
     once: true,
+    say: SHORT_WAY.opens,
+  },
+  {
+    // The rest room is the first of these rooms, whichever row one came by.
+    id: 'hall-lever',
+    when: { all: [{ anyIn: NEAR[2] }, { not: { flag: SIDE_STAIR } }] },
+    once: true,
+    say: SHORT_WAY.lever,
   },
   {
     // The bowl lies behind whoever comes down: both of a pair ran past it into the Hall (B8).

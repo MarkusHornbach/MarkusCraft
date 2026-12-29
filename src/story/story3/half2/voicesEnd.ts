@@ -29,14 +29,14 @@ export const DECIDE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
 
 /** The last door cannot be seen from the lever, nor the stair. */
 export const BARS_LIFT: HelpText = {
-  en: 'The bars lift. The last door is open, and so is a way up.',
-  de: 'Die Riegel heben sich. Die letzte Tür ist offen, und ein Weg nach oben ist frei.',
+  en: 'The bars lift: the last door is open. A way up is open in the south wall.',
+  de: 'Die Riegel heben sich, die letzte Tür ist offen. In der Südwand geht es hinauf.',
 };
 
 /** The lamps burn where one comes out; from the lever one sees only the window. */
 export const CHAMBER_FILLS: HelpText = {
-  en: 'Stone falls and fills the chamber. A way up is open.',
-  de: 'Hinter dem Fenster stürzt Gestein herab und füllt die Kammer. Ein Weg nach oben ist frei.',
+  en: 'Stone falls and fills the chamber. A way up is open in the south wall.',
+  de: 'Gestein stürzt herab und füllt die Kammer. In der Südwand geht es jetzt hinauf.',
 };
 /** Outside, on the Tor's crown (B8): what one stands beside, and where it goes down. */
 export const CROWN_NOTICES: Readonly<Record<'open' | 'sealed', HelpText>> = {

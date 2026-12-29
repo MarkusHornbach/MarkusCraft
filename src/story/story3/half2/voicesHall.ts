@@ -26,8 +26,19 @@ const PLATES: Readonly<Record<1 | 2, HelpText>> = {
 
 /** Where the way down from the gate ends one looks away from the bowl (B8). */
 export const BOWL_BELOW: HelpText = {
-  en: 'A fire bowl burns at the foot of this stair, in the corner.',
-  de: 'Am Fuß dieser Treppe brennt in der Ecke eine Feuerschale.',
+  en: 'Down where this stair ends, a fire bowl burns in the corner of the room.',
+  de: 'Unten, wo die Treppe endet, brennt in der Ecke eine Feuerschale.',
+};
+/** The side stair: a pair never saw its lever, sixteen steps south of their way, and walked the first half seven times (B8). */
+export const SHORT_WAY: Readonly<Record<'lever' | 'opens', HelpText>> = {
+  lever: {
+    en: 'A lever at the south end of this room opens a short way back to the fire.',
+    de: 'Am Südende dieses Raums öffnet ein Hebel einen kurzen Weg zurück zum Feuer.',
+  },
+  opens: {
+    en: 'A door opens beside the lever: the short way back to the fire.',
+    de: 'Neben dem Hebel geht eine Tür auf: der kurze Weg zurück zum Feuer.',
+  },
 };
 
 /** The newest word at the end of the Hall, when "go home" is long past (B8). */
@@ -47,6 +58,16 @@ export const hallSigns = (oneFlame: boolean): readonly StorySign[] => [
     at: 'hall-rest.words',
     title: { en: 'A cut stone', de: 'Worte in Stein' },
     texts: always(oneFlame ? ONE_FLAME : ALL_STAY),
+  },
+  {
+    // At its lower end, from the start: the way back into the Hall after a death (B8).
+    id: 'stair-plate',
+    at: 'fire-room.stair-plate',
+    title: PLATE,
+    texts: always({
+      en: 'To the middle room of the Hall. Opened from there.',
+      de: 'Zum mittleren Raum der Halle. Wird von dort geöffnet.',
+    }),
   },
   ...([1, 2] as const).flatMap((part) =>
     (['middle', 'aisle'] as const).map((row) => ({

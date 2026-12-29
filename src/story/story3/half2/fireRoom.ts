@@ -62,9 +62,10 @@ export function fireRoomPlacement(): StoryPlacement {
   k.box([west - 1, ROOM_FEET, STAIR_DOOR_Z], [east + 1, ROOF - 1, STAIR_DOOR_Z], 'W');
   k.box([west, ROOM_FEET, STAIR_DOOR_Z], [east, ROOF - 2, STAIR_DOOR_Z], 'w');
   air([west, ROOM_FEET, ROOM_BOX_END], [east, ROOF - 2, ROOM_BOX_END]);
+  const plate: WorkCell = [east + 1, ROOM_FEET + 1, STAIR_DOOR_Z];
   const slate: WorkCell = [wall, ROOM_FEET + 1, z1];
   const words: WorkCell = [wall, ROOM_FEET + 1, z0];
-  k.set(slate, 'L').set(words, 'I');
+  k.set(slate, 'L').set(words, 'I').set(plate, 'I');
   // Keepers' lamps in the walls and the floor, close enough that no step lies in the dark.
   for (const lamp of [
     [X + 3, TOP + 2, -31],
@@ -83,6 +84,7 @@ export function fireRoomPlacement(): StoryPlacement {
   k.mark('fire', fire)
     .mark('slate', slate)
     .mark('words', words)
+    .mark('stair-plate', plate)
     .mark('top', [X, TOP, -31])
     .mark('inside', [X, ROOM_FEET, -43], [ROOM_WALL, TOP + 4, z1])
     .mark('stair-door', [west, ROOM_FEET, STAIR_DOOR_Z], [east, ROOF - 2, STAIR_DOOR_Z])

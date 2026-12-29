@@ -47,7 +47,10 @@ export const DOOR_NOTICES: Readonly<Record<'eyeShuts' | 'eyeOpens' | 'opens' | '
 
 export const DOOR_WORDS: Required<Pick<Task, 'label' | 'about' | 'hints'>> = {
   label: { en: 'Pass the Dusk Door', de: 'Durch die Dämmertür gehen' },
-  about: { en: 'The last door of the Hall is shut.', de: 'Die letzte Tür der Halle ist zu.' },
+  about: {
+    en: 'The last door of the Hall is shut. It does not run away: if you are hurt and have no food, go home first. The bowl carries you.',
+    de: 'Die letzte Tür der Halle ist zu. Sie läuft dir nicht weg: Bist du verletzt und hast nichts zu essen, geh erst nach Hause. Die Feuerschale bringt dich hin.',
+  },
   hints: [
     {
       en: "Remember what Merrin's stone in the fire room said about this door.",

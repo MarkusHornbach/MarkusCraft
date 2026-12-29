@@ -7,22 +7,24 @@ import { countWord } from './voicesRoad';
 
 /** The Tor Gate stands open: the lock sets it. */
 export const GATE_OPEN = 'tor-gate.open';
+/** The camp in the court. */
+export const GATE_COURT = 'gate-court';
 
 const SLATE: HelpText = { en: 'A slate', de: 'Eine Tafel' };
 const STONE: HelpText = { en: 'A cut stone', de: 'Worte in Stein' };
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
-/** What the slate before the gate says until it is open, and from then on (B8). */
-const slateTexts = (shut: HelpText): StorySign['texts'] => [
+/** What the slate before the gate says while they stand, and once they are beaten (B8). */
+const slateTexts = (standing: HelpText): StorySign['texts'] => [
   {
-    if: { flag: GATE_OPEN },
+    if: { any: [{ campBeaten: GATE_COURT }, { flag: GATE_OPEN }] },
     lines: lines({
-      en: 'My gate is open. The stones before it are quiet now. Only your feet stand on them.',
-      de: 'Mein Tor ist offen. Auf den Steinen davor ist es still geworden. Nur noch deine Füße stehen darauf.',
+      en: 'The stones before my gate are quiet now. Only your feet stand on them.',
+      de: 'Auf den Steinen vor meinem Tor ist es still geworden. Nur noch deine Füße stehen darauf.',
     }),
   },
-  { lines: lines(shut) },
+  { lines: lines(standing) },
 ];
 
 /** The signs from the last lamp post to the Tor's top; `stumps` stand in the court. */

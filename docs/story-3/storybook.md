@@ -971,10 +971,13 @@ Newest word, at the end of the Hall (B8): "You came through the Hall, from light
 her."
 
 Slate at the court: "My gate. Six feet stand on its stones, and they are not yours. I cannot lift
-the grille while one of them lives. You have the key; I feel it near." Once the gate is open (B8): "My gate is open. The stones before it are quiet now. Only your feet
-stand on them."
+the grille while one of them lives. You have the key; I feel it near." Once they are beaten (B8): "The stones before my gate are quiet now. Only your
+feet stand on them."
 
-Notice behind the gate (B8): "A fire bowl burns at the foot of this stair, in the corner."
+Notice behind the gate (B8): "Down where this stair ends, a fire bowl burns in the corner of the room."
+
+The short way (B8): a plate in the fire room, "To the middle room of the Hall. Opened from there."; notice at the first step into the rest room, "A lever at the
+south end of this room opens a short way back to the fire."; and at the pull, "A door opens beside the lever: the short way back to the fire."
 
 Slate in the fire room:
 
@@ -1031,7 +1034,7 @@ Tasks: **Cross the Quiet Hall** ("From cup to cup. A cup without a flame is a da
 Between the cups it is theirs.") Hints: "Each half has
 two ways. One has fewer cups and longer dark, one more cups and shorter dark." / "Eat on the islands, not in the
 dark." / "The lever in the middle room opens a short way back to the fire." **Pass the Dusk Door**
-("The last door of the Hall is shut.") Hints in section 4.
+("The last door of the Hall is shut. It does not run away: if you are hurt and have no food, go home first. The bowl carries you.") Hints in section 4.
 
 ### Section 14: Two levers
 
@@ -1061,6 +1064,9 @@ Stone at the left lever:
 > out, ever. Pull it. I know this as I go in. Do not look for me. M.
 
 Task **Pull one of the two levers**: "One left, one right. Nobody will tell you which."
+
+Notices at the levers, right: "The bars lift: the last door is open. A way up is open in the south wall." Left: "Stone falls and fills the chamber. A way up is
+open in the south wall."
 
 Notice on the crown (B8), right: "Fresh stones lie beside the slate, as on a grave. Westward it goes down." Left: "Far below in the west the old lamps burn again, all
 the way home."
