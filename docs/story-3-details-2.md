@@ -226,3 +226,13 @@ Its tables (`src/bot/endReport.ts`): endings by lever, deaths by place, what eac
 - **`darken`** (`src/bot/story.ts`): a torch may hide what the eye's lever does, so the bot pulls it once more when the flame is out and it is still too light.
 - **The pair:** the guest uses the bowl of the fire room before the Hall, else it wakes a long way off. An ending counts when both screens have the same one (`hasEnded`).
 - **`bot.block` reads the chunk itself** (`blockAt`, `src/bot/Bot.ts`): the walk searches ask it millions of times a run.
+
+## Pictures and fresh players (B8)
+
+What players who knew nothing stumbled over, and what holds the mends: `docs/story-3-b8-report.md`, "The findings"; `half2/relay2.test.ts`. **Before a text or a lamp there changes,** read which finding it answers.
+
+- **Notices that show a place** (`once`, data in `half2/hall.ts` and `half2/crown.ts`): the bowl under the gate, the lever of the rest room (until it is pulled), the short way when it opens, the crown after either lever. A pair without the short way died seven times each.
+- **Plates** (`hall-rest.plate-<half>-<row>`, `fire-room.stair-plate`) stand on the side of the rest room's middle: the longest detour of `HALF2.hall` ends in a corner.
+- **Slates change their own words** when what they say is over: the court's (`campBeaten` or the gate open), the one at the right lever (`END_EVENTS`, before its own text). A test that wants the words before the choice takes the last of `texts`.
+- **The crown's stair:** a lamp in the outer wall straight ahead at every turn, besides those of the core.
+- **The bot that reads no signs** knows words of the tasks (`SKIM_FACTS`, `src/bot/skimmer.ts`): a changed task text may turn `skimmer.test.ts` red.

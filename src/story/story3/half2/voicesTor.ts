@@ -118,8 +118,8 @@ export function gateHints(stumps: number): Required<Pick<Task, 'hints'>> {
   return {
     hints: [
       {
-        en: 'Dead lamp posts lead from the back of the Works up to it.',
-        de: 'Hinter dem Alten Werk stehen Pfosten mit dunklen Lampen. Geh an ihnen entlang, sie führen zum Tor hinauf.',
+        en: 'Dead lamp posts lead from the back of the Works up to it. On the map its court is a grey square. One goes in from the west.',
+        de: 'Hinter dem Alten Werk stehen Pfosten mit dunklen Lampen. Geh an ihnen entlang, sie führen zum Tor hinauf. Auf der Karte ist sein Vorhof ein graues Viereck, der Eingang liegt im Westen.',
       },
       {
         en: `The lock shows only when all ${many.en} are dead at once.`,

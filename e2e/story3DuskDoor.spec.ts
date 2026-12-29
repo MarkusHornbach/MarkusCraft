@@ -107,7 +107,8 @@ test('B5b AC5b.7: the Bar Room: its stone and both signs', async ({ page }) => {
     await use(page, cell);
     const sign = STORY_3_FULL.signs?.find((s) => s.id === id);
     const shown = await page.locator('.sign-lines .sign-line').allTextContents();
-    expect(shown.join(' ')).toBe(sign?.texts[0]?.lines.en.join(' '));
+    // The last text holds before the choice.
+    expect(shown.join(' ')).toBe(sign?.texts.at(-1)?.lines.en.join(' '));
     await page.locator('.sign-close').click();
     await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
   }

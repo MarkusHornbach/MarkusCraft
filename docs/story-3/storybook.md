@@ -997,7 +997,7 @@ Stone on the Tor's top (Merrin's third camp):
 > I. Somebody must sit with it. If the bars are down when you come, I did it. Do not look for me.
 
 Task **Open the Tor Gate**: "The key fits the gate at the foot of Karn Tor." Hints: "Dead lamp posts
-lead from the back of the Works up to it." / "The lock shows only when all three are dead at once." /
+lead from the back of the Works up to it. On the map its court is a grey square. One goes in from the west." / "The lock shows only when all three are dead at once." /
 "Go by day. Take iron and food. Step back when they rear. Use the walls to eat."
 
 ### Section 13: The Quiet Hall and the Dusk Door
