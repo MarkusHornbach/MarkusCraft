@@ -1,7 +1,8 @@
-// Story 3 H11 AC11.7: the last evening of the first half: no rest, a torch, sleep, midnight, a log, sleep, morning and the ending.
+// Story 3 H11 AC11.7: the last evening of the first half: no rest, a torch, sleep, midnight, a log, sleep, morning and the next chapter.
 import type { Page } from '@playwright/test';
 import { PLAYER_EYE_HEIGHT } from '../src/game/config';
 import { layoutOf } from '../src/story/baseLayout';
+import { CHAPTER_2 } from '../src/story/story3/half2/book';
 import { STORY_3 } from '../src/story/story3/story3';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
@@ -10,6 +11,7 @@ import { untilReady } from './labHelpers';
 
 type At = readonly [number, number, number];
 const SECOND = 60;
+const iron = STORY_3.book.chapters.find((c) => c.id === CHAPTER_2.iron);
 const says = STORY_3.rules?.sleep?.says;
 
 const bowl = layoutOf(STORY_3).markers.get('shore.fire');
@@ -44,7 +46,7 @@ const notice = (page: Page, text: string | RegExp | undefined): Promise<void> =>
     )
     .toEqual(text instanceof RegExp ? expect.stringMatching(text) : (text ?? '?'));
 
-test('Story 3 H11 AC11.7: from the first dusk with the key to the ending', async ({ page }) => {
+test('Story 3 H11 AC11.7: from the first dusk with the key to chapter 8', async ({ page }) => {
   await page.goto('/?test=1&lab=story-3-night');
   await untilReady(page);
   await whenIdle(page);
@@ -97,11 +99,11 @@ test('Story 3 H11 AC11.7: from the first dusk with the key to the ending', async
   expect(state.progress?.done).toContain(1701);
   expect(await flags(page)).toContain('home.slept');
 
-  // The book is done: its ending, then the open world.
+  // The first half is over: the page of chapter 8, then the open world.
   await expect
     .poll(async () => (await step(page, 30), (await getState(page)).ui.screen))
     .toBe('guide');
-  await expect(page.locator('.guide-text')).toHaveText(STORY_3.book.ending?.en ?? '?');
+  await expect(page.locator('.guide-text')).toHaveText(iron?.intro?.en ?? '?');
   await page.locator('.guide-close').click();
   await expect.poll(async () => (await getState(page)).ui.screen).toBe('play');
   expect(await page.evaluate(() => window.__mc.verifyLight())).toBe(0);
