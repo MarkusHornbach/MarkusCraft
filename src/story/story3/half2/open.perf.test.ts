@@ -8,7 +8,7 @@ import type { Cell } from '../../../testing/landSite';
 import { expectFasterThan } from '../../../testing/timing';
 import type { World } from '../../../world/World';
 import { leverOf } from './choice';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 
 const LIMIT_MS = 50;
 const ROUNDS = 3;
@@ -50,7 +50,7 @@ describe.each(['right', 'left'] as const)('the step of the ending, the %s lever'
   it('AC6a.5, AC6b.6 as a host with a guest beside it', async () => {
     let worst = 0;
     for (let i = 0; i < ROUNDS; i++) {
-      const { rig, cell } = await barRoomOf(STORY_3_FULL);
+      const { rig, cell } = await barRoomOf(STORY_3);
       const [x, y, z] = cell(leverOf(side));
       lightRound(rig.world, [x, y, z]);
       const start = performance.now();

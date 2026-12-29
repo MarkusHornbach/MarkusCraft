@@ -9,8 +9,8 @@ import { STORY3_LEFT_STANDING, STORY3_STAGES } from '../../../testing/storyStage
 import { layoutOf } from '../../baseLayout';
 import { type StoryCamp, storyCampsHolding } from '../../camps';
 import type { Story } from '../../story';
-import { NIGHT_NOW } from '../story3';
-import { STORY_3_FULL } from './full';
+import { NIGHT_NOW } from '../half1';
+import { STORY_3 } from '../story3';
 
 /** A made-up camp on open land near the Waygate, beside the yard's, the Undercroft's and the window's. */
 const extra = (count: number, more: Partial<StoryCamp> = {}): StoryCamp => ({
@@ -21,8 +21,8 @@ const extra = (count: number, more: Partial<StoryCamp> = {}): StoryCamp => ({
   ...more,
 });
 const withCamps = (...camps: StoryCamp[]): Story => ({
-  ...STORY_3_FULL,
-  camps: [...(STORY_3_FULL.camps ?? []), ...camps],
+  ...STORY_3,
+  camps: [...(STORY_3.camps ?? []), ...camps],
 });
 /** The names of a stage and of all after it. */
 const from = (name: string): string[] =>
@@ -36,17 +36,17 @@ const BEFORE = STORY3_STAGES.slice(
 
 describe('AC0.4: the count of who wants to be awake', () => {
   it('no place of the full story wants more than the cap, the first half included', () => {
-    expect(count(STORY_3_FULL)).toEqual([]);
+    expect(count(STORY_3)).toEqual([]);
   });
 
   it('every flag that places a camp or a dark area belongs to a stage, or is left standing', () => {
     const set = STORY3_STAGES.flatMap((s) => s.sets);
     const known = [...set, ...STORY3_LEFT_STANDING, NIGHT_NOW];
-    expect(flagsThatPlace(STORY_3_FULL).filter((f) => !known.includes(f))).toEqual([]);
+    expect(flagsThatPlace(STORY_3).filter((f) => !known.includes(f))).toEqual([]);
   });
 
   it('every condition of a camp or a dark area is one the count can answer', () => {
-    expect(unanswered(STORY_3_FULL)).toEqual([]);
+    expect(unanswered(STORY_3)).toEqual([]);
     const odd = withCamps(extra(1, { while: { not: { taskDone: 1701 } } }));
     expect(unanswered(odd)).toEqual(['one-too-many: taskDone']);
   });
@@ -74,7 +74,7 @@ describe('AC0.4: the count of who wants to be awake', () => {
   it('says what the simulation does: at the crowded point the camp that does not fit stays asleep', () => {
     // Three camps of six on a line; the outer two are 96 apart, so only a narrow strip sees them all.
     const camps = [-47, 0, 47].map((x, i) => extra(6, { id: `line-${i}`, at: [x, 0, 0] }));
-    const story: Story = { ...STORY_3_FULL, camps, dark: [] };
+    const story: Story = { ...STORY_3, camps, dark: [] };
     const found = crowds(story, [{ name: 'now', sets: [] }]);
     expect(found.map((c) => [c.night, c.count])).toEqual([
       [false, 18],

@@ -2,7 +2,6 @@
 import type { Page } from '@playwright/test';
 import { LOOKS } from '../src/player/looks';
 import { STORY_2 } from '../src/story/story2/story2';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
 import { STORY_3 } from '../src/story/story3/story3';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { expect, test } from './fixtures';
@@ -138,7 +137,7 @@ function fits(page: Page): Visit {
 const STORIES_OF = {
   trial: [STORY_3_TRIAL],
   story2: [STORY_2],
-  story3: [STORY_3, STORY_3_FULL],
+  story3: [STORY_3],
 } as const;
 
 /** The stops of the mouse walks that have a reference picture. */

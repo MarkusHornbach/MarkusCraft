@@ -1,8 +1,8 @@
-// The full story (`story-3-full`): the first half's own data with the second half's entries, unlisted until the swap (docs/story-3-half-2b-plan.md, B10).
+// The full story: the first half's own data with the second half's entries; since the swap it is `story-3` (docs/story-3-half-2b-plan.md, B10).
 import type { Story } from '../../story';
 import type { StoryRules } from '../../rules';
 import { HALF1_UNLOCKS } from '../book';
-import { STORY_3 } from '../story3';
+import { FIRST_HALF } from '../half1';
 import { KEY_FOUND } from '../eightStones';
 import { HALF1_REMINDERS } from '../voicesHalf1';
 import { fullBook, fullUnlocks } from './book';
@@ -47,7 +47,7 @@ import {
   shaftPlacement,
 } from './duskDoor';
 import { OPEN_APPEARING, OPEN_CHESTS, openAreas, openDark } from './open';
-import { OPENING_AREAS } from './opening';
+import { OPENING_AREAS, openingNews, openingResettle } from './opening';
 import { ORE_HALL_AREAS, oreHallDark, oreHallPlacement } from './oreHall';
 import { fireRoad, roadTriggers } from './road';
 import { noneWhenSealed, sealedAppearing, withYardLit } from './sealed';
@@ -87,8 +87,8 @@ export const REPLACED: readonly Replaced[] = [
   { what: 'areas kept-gallery', by: 'B2' },
   { what: 'areas kept-under-tor', by: 'B5a' },
   ...[
-    ...(STORY_3.dark ?? []).map((d) => `dark ${d.id}`),
-    ...withYardLit(STORY_3.appearing ?? []).map((a) => `appearing ${a.id}`),
+    ...(FIRST_HALF.dark ?? []).map((d) => `dark ${d.id}`),
+    ...withYardLit(FIRST_HALF.appearing ?? []).map((a) => `appearing ${a.id}`),
   ].map((what) => ({ what, by: 'B6b' })),
 ];
 
@@ -124,16 +124,16 @@ function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'
   ];
 }
 
+/** The version that brought the second half: a world saved below it is one of the first half. */
+const SECOND_HALF = 2;
+
 /** The story made with these values from this first half, so that a change of the first half arrives by itself. */
-export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): Story {
+export function fullStory(values: Half2Values = HALF2, first: Story = FIRST_HALF): Story {
   return {
     ...first,
-    id: 'story-3-full',
-    // Nobody takes it for the real one.
-    name: { en: 'The Second Hand (test)', de: 'Die zweite Handschrift (Test)' },
-    listed: false,
-    // Its own first version is the first half's: what a finding there tells a later version belongs to it.
-    version: first.version,
+    version: SECOND_HALF,
+    resettle: openingResettle(SECOND_HALF),
+    news: openingNews(SECOND_HALF),
     placements: swapById(first.placements ?? [], [
       ...delvePlacements(values),
       courtPlacement(values),
@@ -210,5 +210,3 @@ export function fullStory(values: Half2Values = HALF2, first: Story = STORY_3): 
     ...(first.rules ? { rules: rulesOf(first.rules, values) } : {}),
   };
 }
-
-export const STORY_3_FULL: Story = fullStory();

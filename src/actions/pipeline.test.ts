@@ -108,8 +108,6 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/mapContext.ts': 1,
   // Story 3 H4: the players of the midnight's measuring.
   'src/testing/homeStage.ts': 1,
-  // Story 3 A5: the points of the rehearsal's one task (task table data).
-  'src/testing/nextHalf.ts': 1,
   // Story 3 A6: the points of the measuring hall's one task (task table data).
   'src/testing/plainHall.ts': 1,
   // Story 3, second half, B2: the points and first crafts of the first half's end.
@@ -285,6 +283,8 @@ const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   'src/scenarios/resolve.ts': 1,
   // Test helper: a player who has rested at its home already.
   'src/testing/homeStage.ts': 1,
+  // Story 3, second half, B10: everybody of a saved world bound to a fire on ground that goes.
+  'src/testing/savedWorlds.ts': 2,
   // Story 3 A6: the hall's players have rested at its fire.
   'src/testing/hallRun.ts': 1,
 };

@@ -23,7 +23,7 @@ export function landMarker(name: string, story: Story = STORY_3): { from: Cell; 
   return m;
 }
 
-/** A fresh world of the story (Story 3's first half if left out), or the same one loaded from its edits and states; no chunk yet. */
+/** A fresh world of the story (Story 3 if left out), or the same one loaded from its edits and states; no chunk yet. */
 export function landWorld(from?: World, story: Story = STORY_3): World {
   const gen = { version: 5, story: story.id, base: story.base } as const;
   return new World(story.seed, gen, from && new Map(from.edits), from && new Map(from.states));

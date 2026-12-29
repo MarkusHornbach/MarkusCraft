@@ -1,7 +1,7 @@
 // Story 3, second half, B6b AC6b.8: the sealed valley on screen: the left lever, stone behind the window, the ending's page, a burning post by night, and the bowl that only warms.
 import type { Page } from '@playwright/test';
 import { layoutOf } from '../src/story/baseLayout';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import {
   CHAMBER_FILLS,
   END_EVENTS,
@@ -16,7 +16,7 @@ import { untilReady } from './labHelpers';
 import { type At, lookAt } from './toolsYard';
 
 function marker(name: string): At {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m.from;
 }

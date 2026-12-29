@@ -41,8 +41,7 @@ import type { HelpText, UiText } from '../text/text';
 import { TEST_STORIES } from './testStories';
 import { STORY_1 } from './story1/story1';
 import { STORY_2 } from './story2/story2';
-import { STORY_3_FULL } from './story3/half2/full';
-import { STORY_3 } from './story3/story3';
+import { STORY_3, STORY_3_FULL } from './story3/story3';
 import { STORY_3_TRIAL } from './story3/trial';
 
 /** The frozen base generator a story's terrain comes from (plan 6.6, decision 2). */

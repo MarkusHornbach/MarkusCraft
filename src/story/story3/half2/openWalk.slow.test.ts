@@ -13,16 +13,16 @@ import {
 import { landMarker } from '../../../testing/landSite';
 import { storyTables } from '../../story';
 import { CHAPTER_2, TASK_2 } from './book';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { END_OPEN } from './voicesEnd';
 
-const tables = storyTables(STORY_3_FULL);
+const tables = storyTables(STORY_3);
 
 function checkEnd({ bot, lowest }: OpenWalker): void {
   const { session } = bot;
   expect(session.flags.has(END_OPEN)).toBe(true);
   // Beside the slate, which it has read: a refused reading ends the run.
-  const [x, y, z] = landMarker('tor-crown.slate', STORY_3_FULL).from;
+  const [x, y, z] = landMarker('tor-crown.slate', STORY_3).from;
   expect(bot.cell[1]).toBe(y);
   expect(Math.hypot(bot.cell[0] - x, bot.cell[2] - z)).toBeLessThan(5);
   expect(session.progress.done).toContain(TASK_2.decide);

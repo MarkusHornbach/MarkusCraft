@@ -1,4 +1,4 @@
-// Test helper (Story 3, second half, B6b): `story-3-full` whole, from the first log to an ending, alone or as two: the test player of the first half and the Tor, then the walker of the Hall with everything that player had.
+// Test helper (Story 3, second half, B6b): `story-3` whole, from the first log to an ending, alone or as two: the test player of the first half and the Tor, then the walker of the Hall with everything that player had.
 import type { PlayerRecord } from '../actions/playerRecord';
 import type { Bot } from '../bot/Bot';
 import type { HalfRun } from '../bot/halfPlayer';
@@ -9,14 +9,16 @@ import { addItems } from '../items/inventory';
 import { Item } from '../items/items';
 import type { WorldProgress } from '../progress/progress';
 import { type Story, rehearse } from '../story/story';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import type { Side } from '../story/story3/half2/choice';
 import { HALF2 } from '../story/story3/half2/values';
 import type { World } from '../world/World';
 import { blockIndex } from '../world/chunk';
 import { playPair } from './halfPair';
 import type { Cell } from './landSite';
-import { beginWith, pairFrom } from './openRun';
+import { openOld } from './openOld';
+import type { StoredWorld } from './oldWorlds';
+import { beginWith, hasPlayed, pairFrom } from './openRun';
 import { SealedWalker } from './sealedRun';
 
 /** What somebody has in the fire room after the whole way there: one save for both endings. */
@@ -87,15 +89,27 @@ function stateOf(run: HalfRun, bot: Bot, other: PlayerRecord | null): AtFireRoom
 
 /** The careful player from the cold bowl to the fire room. */
 export function aloneToFireRoom(seed: number): AtFireRoom {
-  rehearse(STORY_3_FULL);
+  rehearse(STORY_3);
   const player = new TorPlayer('careful', seed, 0);
   return stateOf(player.playHalf('fire-room'), player.bot, null);
 }
 
+/** The careful player goes on from a stored world of the first half, opened as this build opens it (B10). */
+export function savedToFireRoom(stored: StoredWorld, seed: number): AtFireRoom {
+  rehearse(STORY_3);
+  const { world, session, pose, now } = openOld(stored, STORY_3);
+  const player = new TorPlayer('careful', seed, 0, undefined, { ...STORY_3, time: now().time });
+  const { bot } = player;
+  carry(world, bot.world);
+  hasPlayed(bot, session.record, session.progress, [...session.flags]);
+  Object.assign(bot.pose, pose);
+  return stateOf(player.playHalf('fire-room'), bot, null);
+}
+
 /** A careful host and a hasty guest. */
 export async function pairToFireRoom(seed: number): Promise<AtFireRoom> {
-  rehearse(STORY_3_FULL);
-  const { run, bot, guest } = await playPair(seed, 0, 'fire-room', STORY_3_FULL);
+  rehearse(STORY_3);
+  const { run, bot, guest } = await playPair(seed, 0, 'fire-room', STORY_3);
   return stateOf(run, bot, guest.client.record);
 }
 
@@ -118,7 +132,7 @@ function toEnding(walker: SealedWalker, side: Side): void {
   }
 }
 
-const at = (played: AtFireRoom): Story => ({ ...STORY_3_FULL, time: played.time });
+const at = (played: AtFireRoom): Story => ({ ...STORY_3, time: played.time });
 
 export function aloneToEnding(played: AtFireRoom, side: Side): SealedWalker {
   const walker = new SealedWalker(at(played), HALF2);

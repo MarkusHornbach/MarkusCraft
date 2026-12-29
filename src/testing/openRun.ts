@@ -1,12 +1,12 @@
 // Test helper (Story 3, second half, B6a): from the Bar Room by the right lever into the chamber and up to the slate on the Tor's crown, alone or as two.
 import type { PlayerRecord } from '../actions/playerRecord';
-import type { BotOptions } from '../bot/Bot';
+import type { Bot, BotOptions } from '../bot/Bot';
 import { Item } from '../items/items';
 import { playerKeyFromBytes } from '../net/roomCode';
 import type { WorldProgress } from '../progress/progress';
 import { type Story, rehearse } from '../story/story';
 import { TASK_2 } from '../story/story3/half2/book';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { HALF2 } from '../story/story3/half2/values';
 import { deriveSeed, mulberry32 } from '../util/rng';
 import { Block } from '../world/blocks';
@@ -60,9 +60,9 @@ export class OpenWalker extends QuietHallWalker {
   }
 }
 
-/** One player alone, with what was played before. */
-export function beginWith(
-  { bot }: OpenWalker,
+/** Gives a bot what was played before. */
+export function hasPlayed(
+  bot: Bot,
   record: PlayerRecord,
   progress: WorldProgress,
   flags: readonly string[],
@@ -70,6 +70,16 @@ export function beginWith(
   bot.session.replaceRecord(record);
   bot.session.replaceProgress(progress);
   bot.session.changeFlags(flags, []);
+}
+
+/** One player alone, with what was played before. */
+export function beginWith(
+  { bot }: OpenWalker,
+  record: PlayerRecord,
+  progress: WorldProgress,
+  flags: readonly string[],
+): void {
+  hasPlayed(bot, record, progress, flags);
   bot.startCreatures();
 }
 
@@ -81,8 +91,8 @@ export function beginInBarRoom<W extends OpenWalker>(walker: W, seed: number): W
 }
 
 export function playOpen(seed: number): OpenWalker {
-  rehearse(STORY_3_FULL);
-  const walker = beginInBarRoom(new OpenWalker(STORY_3_FULL, HALF2), seed);
+  rehearse(STORY_3);
+  const walker = beginInBarRoom(new OpenWalker(STORY_3, HALF2), seed);
   walker.decide();
   walker.toCrown();
   return walker;
@@ -138,9 +148,9 @@ export function pairInBarRoom<W extends OpenWalker>(
   seed: number,
   make: (story: Story, door: BotOptions['room']) => W,
 ) {
-  const [x, y, z] = landMarker('bar-room.fire', STORY_3_FULL).from;
+  const [x, y, z] = landMarker('bar-room.fire', STORY_3).from;
   const start: PairStart = {
-    story: STORY_3_FULL,
+    story: STORY_3,
     cell: [x + 2, y, z],
     ...{ host: barRecord(), guest: barRecord(), progress: BAR_PROGRESS, flags: BAR_FLAGS },
   };

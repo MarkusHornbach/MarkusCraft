@@ -9,7 +9,7 @@ import { RECIPES } from '../items/recipes';
 import { playerKeyFromBytes } from '../net/roomCode';
 import type { WorldProgress } from '../progress/progress';
 import type { CellRef } from '../story/conditions';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { TASK_2 } from '../story/story3/half2/book';
 import { HALF1_BOOK } from '../story/story3/book';
 import { Block } from '../world/blocks';
@@ -20,7 +20,7 @@ import { type Cell, landMarker } from './landSite';
 import type { Rig, RigGuest } from './netRig';
 import { hostingBot } from './roomBot';
 
-const at = (name: string): { from: Cell; to: Cell } => landMarker(name, STORY_3_FULL);
+const at = (name: string): { from: Cell; to: Cell } => landMarker(name, STORY_3);
 const HALL = at('ore-hall.hall');
 /** A careful player looks round where it is light. */
 const ISLAND_MS = 1500;
@@ -143,7 +143,7 @@ function begin(walker: IronWalker): void {
 
 /** One player from the seed's beginning to the sword and back to where it began. */
 export function playIron(seed: number, way: IronWay): IronWalker {
-  const walker = new IronWalker(STORY_3_FULL);
+  const walker = new IronWalker(STORY_3);
   begin(walker);
   const start = walker.startNear(seed);
   walker.makePickaxe();
@@ -201,7 +201,7 @@ export async function playIronPair(seed: number) {
   const [sx, sy, sz] = at('delve.firm').from;
   const pose = { x: sx + 0.5, y: sy, z: sz + 0.5, yaw: 0, pitch: 0 };
   const { runner, rig } = await hostingBot(
-    STORY_3_FULL,
+    STORY_3,
     {
       hostCenter: [Math.floor(sx / 16), Math.floor(sz / 16)],
       hostRecord: morningRecord(),

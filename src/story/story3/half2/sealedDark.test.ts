@@ -13,14 +13,14 @@ import type { World } from '../../../world/World';
 import { darkAreasOf } from '../../dark';
 import type { Story } from '../../story';
 import { HOME_HAUNTED, HOME_SLEPT } from '../night';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { DOOR_DARK } from './hall';
 import { END_OPEN, END_SEALED } from './voicesEnd';
 
 const NIGHT = 0.75;
 const DAY = 0.25;
 const WATCHED_MS = 60_000;
-const DARK = STORY_3_FULL.dark ?? [];
+const DARK = STORY_3.dark ?? [];
 
 /** What is behind somebody at whose feet this area is awake: each but the last choice itself. */
 function flagsAt(id: string): readonly string[] {
@@ -63,7 +63,7 @@ function watch(
   id: string,
   sealed: boolean,
   time: number,
-  story = STORY_3_FULL,
+  story = STORY_3,
   ms = WATCHED_MS,
 ): number {
   const world = landWorld(undefined, story);
@@ -89,13 +89,13 @@ function watch(
 describe('nobody is left in the dark (AC6b.3)', () => {
   it.each(DARK.map((d) => d.id))('%s: a minute by night and one by day, and nobody', (id) => {
     // Without the lever somebody is there within some seconds: the place is the right one.
-    expect(watch(id, false, NIGHT, STORY_3_FULL, 6000)).toBeGreaterThan(0);
+    expect(watch(id, false, NIGHT, STORY_3, 6000)).toBeGreaterThan(0);
     expect([watch(id, true, NIGHT), watch(id, true, DAY)]).toEqual([0, 0]);
   });
 
   it('an area that is forgotten is found', () => {
     const forgotten: Story = {
-      ...STORY_3_FULL,
+      ...STORY_3,
       dark: DARK.map((d) => (d.id === 'undercroft' ? { ...d, when: undefined } : d)),
     };
     expect(watch('undercroft', true, NIGHT, forgotten, 6000)).toBeGreaterThan(0);
@@ -109,12 +109,12 @@ describe('nobody is left in the dark (AC6b.3)', () => {
   describe('the last stretch', () => {
     let world: World;
     beforeAll(() => {
-      world = landWorld(undefined, STORY_3_FULL);
-      shoreRig({ world, story: STORY_3_FULL, flags: [...flagsAt(DOOR_DARK), END_SEALED] });
+      world = landWorld(undefined, STORY_3);
+      shoreRig({ world, story: STORY_3, flags: [...flagsAt(DOOR_DARK), END_SEALED] });
     });
 
     it('its two old lamps leave no cell to a Murkling', () => {
-      const { ground } = darkAreasOf(STORY_3_FULL)[DARK.findIndex((d) => d.id === DOOR_DARK)];
+      const { ground } = darkAreasOf(STORY_3)[DARK.findIndex((d) => d.id === DOOR_DARK)];
       light(world, ground[0].from);
       const cells = ground.flatMap(cellsOf);
       const stands = cells.filter(

@@ -17,7 +17,8 @@ import { HALF1_BOOK } from '../book';
 import { BOWL_FED, HALF1_REMINDERS } from '../voicesHalf1';
 import { CHAPTER_2, TASK_2 } from './book';
 import { GATE_OPEN } from './voicesTor';
-import { STORY_3_FULL, fullStory } from './full';
+import { fullStory } from './full';
+import { STORY_3 } from '../story3';
 import { HALF2 } from './values';
 import { END_SEALED, END_EVENTS } from './voicesEnd';
 import { HOME_STAGE_4, IRON_SEEN, ROAD_OPENS } from './voicesRoad';
@@ -33,8 +34,8 @@ const raw = (count: number) => ({ item: Item.RAW_MEAT, count });
 const cooked = (count: number) => ({ item: Item.COOKED_MEAT, count });
 
 function rigOf(o: Parameters<typeof shoreRig>[0] = {}) {
-  const story = o.story ?? STORY_3_FULL;
-  const world = o.world ?? landWorld(undefined, STORY_3_FULL);
+  const story = o.story ?? STORY_3;
+  const world = o.world ?? landWorld(undefined, STORY_3);
   const rig = shoreRig({ progress: FORGED, flags: FLAGS, ...o, story, world });
   const [x, y, z] = [rig.pose.x - 0.5, rig.pose.y, rig.pose.z - 0.5];
   const chests: Cell[] = [
@@ -147,7 +148,7 @@ describe('the stores open the road (AC3.1)', () => {
 });
 
 describe('the newest words of the road', () => {
-  const says = (flags: readonly string[], story: Story = STORY_3_FULL): string | undefined => {
+  const says = (flags: readonly string[], story: Story = STORY_3): string | undefined => {
     const ctx = mapContext({ gen: 5, flags: new Set(flags) });
     return story.newest
       ?.find((v) => !('if' in v) || !v.if || evalCondition(v.if, ctx))
@@ -165,10 +166,8 @@ describe('the newest words of the road', () => {
     expect(says([...all, GATE_OPEN])).toMatch(/^My gate is open\..*Go home\. Sleep\./);
     // Only the two ends go before them (B6a, B6b).
     const ends = END_EVENTS.length;
-    expect(STORY_3_FULL.newest?.slice(0, ends)).toEqual(END_EVENTS);
-    expect(STORY_3_FULL.newest?.slice(ends, ends + HALF1_REMINDERS.length)).toEqual(
-      HALF1_REMINDERS,
-    );
+    expect(STORY_3.newest?.slice(0, ends)).toEqual(END_EVENTS);
+    expect(STORY_3.newest?.slice(ends, ends + HALF1_REMINDERS.length)).toEqual(HALF1_REMINDERS);
   });
 
   it('whoever carries an iron sword is felt', () => {
@@ -180,7 +179,7 @@ describe('the newest words of the road', () => {
 
 describe('level 6 and the night after (AC3.4, AC3.5)', () => {
   it('emberglass and the iron block come with level 6, no sooner', () => {
-    const tables = storyTables(STORY_3_FULL);
+    const tables = storyTables(STORY_3);
     const { record } = rigOf().session;
     const recipes = RECIPES.filter((r) => ['emberglass', 'iron_block'].includes(r.name));
     expect(recipes).toHaveLength(2);
@@ -192,7 +191,7 @@ describe('level 6 and the night after (AC3.4, AC3.5)', () => {
   });
 
   it('by night the finished home allows the sleep, and it is a whole one', () => {
-    const site = lowfireSite(STORY_3_FULL);
+    const site = lowfireSite(STORY_3);
     const { world } = site;
     // The small ones still come: without the ring nobody sleeps.
     expect(restAllowed(LOWFIRE_GROUND, site)).toBe(false);
@@ -215,8 +214,8 @@ describe('level 6 and the night after (AC3.4, AC3.5)', () => {
 
 it('the lab’s torches of `story-3-stores` are the whole ring of Lowfire', () => {
   const scenario = SCENARIOS.find((s) => s.id === 'story-3-stores');
-  const { world } = lowfireSite(STORY_3_FULL);
-  const [fx, fy, fz] = landMarker('shore.floor', STORY_3_FULL).from;
+  const { world } = lowfireSite(STORY_3);
+  const [fx, fy, fz] = landMarker('shore.floor', STORY_3).from;
   const torches = (scenario?.blocks ?? []).flatMap((b) =>
     'at' in b && b.block === Block.TORCH ? [String([fx + b.at.x, fy + b.at.y, fz + b.at.z])] : [],
   );

@@ -6,11 +6,11 @@ import { type SealedWalker, playSealed, playSealedPair } from '../../../testing/
 import { landMarker } from '../../../testing/landSite';
 import { storyTables } from '../../story';
 import { CHAPTER_2 } from './book';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { END_SEALED } from './voicesEnd';
 
-const tables = storyTables(STORY_3_FULL);
-const FIRE = landMarker('shore.fire', STORY_3_FULL).from;
+const tables = storyTables(STORY_3);
+const FIRE = landMarker('shore.fire', STORY_3).from;
 
 function checkEnd(walker: SealedWalker): void {
   const { bot, lowest, murklings, decided } = walker;

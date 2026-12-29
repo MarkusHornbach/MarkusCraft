@@ -1,7 +1,7 @@
 // Story 3, second half, B6a AC6a.7: the last choice on screen: the right lever, the bars and the last door, the ending's page, Merrin's chamber, the stair's stones and the cairn with its slate.
 import type { Page } from '@playwright/test';
 import { layoutOf } from '../src/story/baseLayout';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import { BARS_LIFT, CROWN_SIGNS, ENDING, END_OPEN } from '../src/story/story3/half2/voicesEnd';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
@@ -10,7 +10,7 @@ import { untilReady } from './labHelpers';
 import { type At, lookAt } from './toolsYard';
 
 function marker(name: string): At {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m.from;
 }

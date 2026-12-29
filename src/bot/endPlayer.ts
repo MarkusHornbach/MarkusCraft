@@ -36,7 +36,7 @@ import {
   SIDE_STAIR,
   hallWay,
 } from '../story/story3/half2/hall';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { HALF2 } from '../story/story3/half2/values';
 import { BAR_SEEN } from '../story/story3/half2/voicesDoor';
 import { CHOSEN, END_OPEN, END_SEALED } from '../story/story3/half2/voicesEnd';
@@ -123,7 +123,7 @@ export class EndPlayer extends TorPlayer {
     seed: number,
     index: number,
     room?: BotOptions['room'],
-    story: Story = STORY_3_FULL,
+    story: Story = STORY_3,
   ) {
     super(player, seed, index, room, story);
     const { bot } = this;

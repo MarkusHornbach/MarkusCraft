@@ -42,10 +42,7 @@ export const OPENING_AREAS: readonly StoryArea[] = [
   { id: CAME_CROWN, boxes: [{ marker: 'crown-stair.all' }, { marker: 'tor-crown.all' }] },
 ];
 
-/**
- * For the version of `story-3` that brings all this (B10): the full story itself is at its first
- * version, which takes nothing away and has no news.
- */
+/** Who of a world of the first half is moved, and what it is told, by the version that brings all this. */
 export const openingResettle = (version: number): readonly StoryResettle[] => [
   { area: GONE.delve, below: version, to: 'delve.firm' },
   { area: GONE.court, below: version, to: 'court.firm' },

@@ -4,6 +4,7 @@ import { SEA_LEVEL, SIGN_TEXTS_MAX, STORY_SAY_MAX } from '../game/config';
 import { Item } from '../items/items';
 import { SpeciesId } from '../creatures/species';
 import { Block } from '../world/blocks';
+import { STORY_3 } from './story3/story3';
 import { getTerrain } from '../world/generation/terrain';
 import { layoutOf } from './baseLayout';
 import { checkStory } from './check';
@@ -21,7 +22,6 @@ import {
   KIT_SITES,
 } from './testStories';
 import { GUIDE_ABOUT_MAX, GUIDE_HINT_MAX, GUIDE_LONG_MAX, GUIDE_NOTICE_MAX } from '../game/config';
-import { NEXT_HALF, SHAFT } from '../testing/nextHalf';
 import { enOnlyLines, enOnlyText } from '../text/text';
 
 /** A copy of kit-flags with changes, a fresh object (the tables cache is per object). */
@@ -608,17 +608,18 @@ describe('Story 3 H3: homes, roofs and sleep are checked', () => {
 });
 
 describe('checkStory: a world goes on (Story 3 A5)', () => {
-  const { start } = layoutOf(NEXT_HALF);
+  const { start, markers } = layoutOf(STORY_3);
+  const shaft = markers.get('shaft.foot')?.from ?? [0, 0, 0];
   const resettle = (patch: object): string =>
     errorsOf({
-      ...NEXT_HALF,
-      resettle: [{ area: 'next-mouth', below: 2, to: start, ...patch }],
+      ...STORY_3,
+      resettle: [{ area: 'gone-delve', below: 2, to: start, ...patch }],
     }).join('\n');
   const news = (patch: object): string =>
-    errorsOf({ ...NEXT_HALF, news: [{ version: 2, ...patch }] }).join('\n');
+    errorsOf({ ...STORY_3, news: [{ version: 2, ...patch }] }).join('\n');
 
-  it('passes the rehearsal, and a resettle to a free cell', () => {
-    expect(checkStory(NEXT_HALF)).toEqual({ ok: true, errors: [], warnings: [] });
+  it('passes the story, and a resettle to a free cell', () => {
+    expect(checkStory(STORY_3)).toEqual({ ok: true, errors: [], warnings: [] });
     expect(resettle({})).toBe('');
   });
 
@@ -630,7 +631,7 @@ describe('checkStory: a world goes on (Story 3 A5)', () => {
 
   it('refuses a resettle to no cell, into the gone ground, into a block, or over nothing', () => {
     expect(resettle({ to: 'no.marker' })).toContain('resettle 1: no cell "no.marker"');
-    expect(resettle({ to: [SHAFT.x, 54, SHAFT.z] })).toContain('lies on ground that is gone');
+    expect(resettle({ to: [shaft[0], 54, shaft[2]] })).toContain('lies on ground that is gone');
     const [x, y, z] = start;
     for (const to of [
       [x, y - 1, z],
@@ -640,7 +641,7 @@ describe('checkStory: a world goes on (Story 3 A5)', () => {
   });
 
   it('lets one stand on a deck over water, not in the water', () => {
-    const land = getTerrain(NEXT_HALF.seed, NEXT_HALF.base);
+    const land = getTerrain(STORY_3.seed, STORY_3.base);
     let x = 1000;
     while (!land.isUnderWater(x, 0)) x++;
     const deck = {
@@ -651,9 +652,9 @@ describe('checkStory: a world goes on (Story 3 A5)', () => {
     } as const;
     const at = (y: number): string =>
       errorsOf({
-        ...NEXT_HALF,
-        placements: [...(NEXT_HALF.placements ?? []), deck],
-        resettle: [{ area: 'next-mouth', below: 2, to: [x, y, 0] }],
+        ...STORY_3,
+        placements: [...(STORY_3.placements ?? []), deck],
+        resettle: [{ area: 'gone-delve', below: 2, to: [x, y, 0] }],
       }).join('\n');
     expect(at(SEA_LEVEL + 3)).toBe('');
     expect(at(land.heightAt(x, 0) + 1)).toContain('nobody can stand at');

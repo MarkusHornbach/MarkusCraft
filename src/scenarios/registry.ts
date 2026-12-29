@@ -1153,9 +1153,9 @@ export const SCENARIOS: readonly Scenario[] = [
   },
   {
     id: 'story-3-full',
-    name: 'The full story (test)',
-    line: 'Story 3 with the second half as far as it is built, from its start',
-    // Story 3, second half, B0: beside `story-3` until B10 swaps them.
+    name: 'Story 3, second name',
+    line: 'The Second Hand under the id it had while it was built, from its start',
+    // Story 3, second half, B10: worlds saved under this id still open.
     story: 'story-3-full',
     anchor: 'spawn',
     asNew: true,
@@ -1165,7 +1165,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The Delve',
     line: 'Go down the stair under the wheel tower and bridge the fallen floor',
     // Story 3, second half, B1: the morning after the first half, before the wheel tower.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'delve.firm' },
     look: { x: -2, y: 1, z: 1 },
     book: { openChapter: 1008 },
@@ -1187,7 +1187,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The Long Gallery',
     line: 'Run from cup to cup, light each one, find the iron behind',
     // Story 3, second half, B2: behind the bridged gap; who dies wakes at the fire in the shaft.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'shaft.far' },
     look: { x: 0, y: 1, z: -7 },
     blocks: [
@@ -1209,7 +1209,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The dark ore hall',
     line: 'Light the hall, dig iron, forge the sword and go back with it',
     // … at the last cup, all three lit (`gallery.test.ts` holds them against the row).
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'gallery.cup-2' },
     stand: { x: 1, y: 0, z: -20 },
     look: { x: 1, y: 1, z: -28 },
@@ -1224,7 +1224,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'Before the Tor',
     line: 'Lay the food into the chest, then ask the bowl for the way',
     // Story 3, second half, B3: at home with the sword; the wheel tower's bowl was used, the ring is whole.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'shore.floor' },
     stand: { x: 1, y: 0, z: 2 },
     look: { x: 1, y: 0, z: 0 },
@@ -1253,7 +1253,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The Gate Court',
     line: 'Beat all three in one go, then find the lock and turn the key',
     // Story 3, second half, B4: on the grass before the way in, with a full bag and a fire to set.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'court.firm' },
     look: { x: 6, y: 0, z: -1 },
     book: { openChapter: 1010 },
@@ -1266,7 +1266,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The room under the Tor',
     line: 'Use the bowl, go home by it, come back; or climb to the court',
     // … behind the open gate, beside the bowl that nobody has used yet.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'fire-room.fire' },
     stand: { x: 0, y: 0, z: 2 },
     look: { x: 0, y: 0, z: 0 },
@@ -1280,7 +1280,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The Quiet Hall',
     line: 'Pick a row, light a torch in each cup, reach the lit room',
     // Story 3, second half, B5a: in the fire room before the mouth; both rows of the first half are awake.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'hall-1.start' },
     stand: { x: -3, y: 0, z: 1 },
     look: { x: 6, y: 1, z: 1 },
@@ -1294,7 +1294,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'Halfway through',
     line: 'Read the stone, pull the lever, then go on with one flame',
     // … in the room between the halves, before the stone; the lever is at its south end.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'hall-rest.words' },
     stand: { x: -3, y: -1, z: 0 },
     look: { x: 0, y: 0, z: 0 },
@@ -1308,7 +1308,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The last cup',
     line: 'Your torch burns in the last cup. Get the door at the end open',
     // Story 3, second half, B5b: at the last cup by day, the shaft open, the four in the dark behind it.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'hall-2.cup-last' },
     stand: { x: 0, y: 0, z: -1 },
     look: { x: -5, y: 1, z: -1 },
@@ -1323,7 +1323,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'Two levers',
     line: 'Read the stone and both signs, look through the window',
     // … in the Bar Room beside its bowl.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'bar-room.fire' },
     stand: { x: 2, y: 0, z: 0 },
     look: { x: 8, y: 1, z: 0 },
@@ -1337,7 +1337,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The last choice',
     line: 'Pull one of the two levers and see what it did, then go up',
     // Story 3, second half, B6a: before the levers, everything of the book done but the choice.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'bar-room.words' },
     stand: { x: -1, y: 0, z: 2 },
     look: { x: 1, y: 1, z: 3 },
@@ -1351,7 +1351,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The open valley',
     line: 'Read the slate beside the cairn, then wait for the night',
     // … after the right lever, before the stair's door on the crown: the book's last page comes first.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'tor-crown.before-door' },
     stand: { x: 0, y: 0, z: 0 },
     look: { x: 4, y: 1, z: 1 },
@@ -1365,7 +1365,7 @@ export const SCENARIOS: readonly Scenario[] = [
     name: 'The sealed valley',
     line: 'Walk home from lamp to lamp, then ask the bowl for the way',
     // … B6b: after the left lever, at nightfall beside the last post of the Tor road, which burns.
-    story: 'story-3-full',
+    story: 'story-3',
     anchor: { marker: 'court-stone.firm' },
     stand: { x: 2, y: 0, z: 0 },
     look: { x: -2, y: 2, z: -2 },

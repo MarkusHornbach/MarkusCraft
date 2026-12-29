@@ -10,7 +10,6 @@ import { layoutOf } from '../story/baseLayout';
 import { type StoryCamp, storyCampId, campCell, groundOf } from '../story/camps';
 import { type StoryRules, hostileRulesOf } from '../story/rules';
 import type { Story } from '../story/story';
-import { STORY_3_FULL } from '../story/story3/half2/full';
 import { STORY_3 } from '../story/story3/story3';
 import { STORY_3_TRIAL } from '../story/story3/trial';
 import { World } from '../world/World';
@@ -25,7 +24,7 @@ const PLACES = {
   // The path ends at the yard's +z side.
   oak: { story: STORY_3, camp: 'oak-yard', entry: [0, 1] },
   // From the road, in the broken front wall.
-  court: { story: STORY_3_FULL, camp: 'gate-court', entry: [-1, 0] },
+  court: { story: STORY_3, camp: 'gate-court', entry: [-1, 0] },
   // Between two of the giant trees.
   thorn: { story: STORY_3, camp: 'thorn-heart', entry: [0, 1], stays: 'thorn-heart' },
 } as const satisfies Record<

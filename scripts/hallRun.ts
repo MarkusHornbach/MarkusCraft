@@ -1,7 +1,7 @@
 // Dev tool (Story 3 A6): what each pair of rows of a plain hall costs which player; prints the tables.
 // Run: npx vite-node scripts/hallRun.ts [--runs 40] [--seed 1346] [--jobs 4] [--only hall,gallery,crossing,pair] [--real gallery,hall] [--json file]
 // or, from what the test players bring to its door (B4b): npx vite-node scripts/hallRun.ts -- --starts file
-// `--real`: the place as it is built in `story-3-full`, instead of all the plain ones (B2 on).
+// `--real`: the place as it is built in `story-3`, instead of all the plain ones (B2 on).
 import { type ChildProcess, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';

@@ -12,7 +12,7 @@ import type { World } from '../../../world/World';
 import { layoutOf } from '../../baseLayout';
 import { storyMap } from '../../mapItems';
 import { TASK_2 } from './book';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { HALL_ROWS, SIDE_STAIR, hallCups, rowRooms } from './hall';
 import { HALF2 } from './values';
 import { GATE_OPEN } from './voicesTor';
@@ -111,7 +111,7 @@ describe('the one flame (AC5a.5)', () => {
     const before = inHall();
     before.light(from(FIRST[0]));
     before.light(from(SECOND[0]));
-    const world = landWorld(before.rig.world, STORY_3_FULL);
+    const world = landWorld(before.rig.world, STORY_3);
     lightHall(world);
     const { rig, light, burning } = inHall(world);
     expect(burning([...FIRST, ...SECOND])).toEqual([FIRST[0], SECOND[0]]);
@@ -159,7 +159,7 @@ describe('the rest room and the side stair (AC5a.6)', () => {
     expect(pull()).not.toBe('none');
     for (const c of doors) expect(rig.world.getBlock(...c)).toBe(Block.AIR);
     expect(rig.world.verifyLight()).toBe(0);
-    const later = landWorld(rig.world, STORY_3_FULL);
+    const later = landWorld(rig.world, STORY_3);
     lightHall(later);
     const again = inHall(later, [...rig.session.flags]);
     expect(litWay(again.rig.world)).not.toBeNull();

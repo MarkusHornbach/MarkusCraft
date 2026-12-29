@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { MURKLING_BITE } from '../src/game/config';
 import { layoutOf } from '../src/story/baseLayout';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import { galleryWay } from '../src/story/story3/half2/gallery';
 import { HALF2 } from '../src/story/story3/half2/values';
 import { Block } from '../src/world/blocks';
@@ -13,14 +13,14 @@ import { untilReady } from './labHelpers';
 type At = readonly [number, number, number];
 
 function marker(name: string): At {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m.from;
 }
 
 /** A marker's box from above. */
 function box(name: string): { x: number; z: number; w: number; h: number } {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   const [x, , z] = m.from;
   return { x, z, w: m.to[0] - x + 1, h: m.to[2] - z + 1 };
@@ -41,7 +41,7 @@ for (const lang of ['en', 'de'] as const) {
   test(`B2 AC2.7: Merrin's stones at the mouth and in the ore hall (${lang})`, async ({ page }) => {
     await open(page, 'story-3-ore', `&lang=${lang}&help=${lang}&freeze=1`);
     for (const id of ['gallery-stone', 'ore-hall-stone']) {
-      const sign = STORY_3_FULL.signs?.find((s) => s.id === id);
+      const sign = STORY_3.signs?.find((s) => s.id === id);
       const [x, y, z] = marker(String(sign?.at));
       await setPlayer(page, { x: x + 0.5, y: y - 1, z: z + 2.5, mode: 'walk' });
       await whenIdle(page);

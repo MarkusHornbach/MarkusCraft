@@ -2,17 +2,17 @@
 import { describe, expect, it } from 'vitest';
 import { CampPlanner, DARK_CAMP_BASE, campPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { END_SEALED } from '../story/story3/half2/voicesEnd';
 import { BAR_FLAGS } from '../testing/endingSite';
 import { DAY, NIGHT } from '../testing/duskDoorSite';
 import { type Cell, landMarker } from '../testing/landSite';
 import { Rig } from '../testing/netRig';
 
-const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
+const at = (name: string): Cell => landMarker(name, STORY_3).from;
 const LOWFIRE = at('shore.start');
 const middle = (name: string): Cell => {
-  const { from: a, to: b } = landMarker(name, STORY_3_FULL);
+  const { from: a, to: b } = landMarker(name, STORY_3);
   return [Math.floor((a[0] + b[0]) / 2), a[1], Math.floor((a[2] + b[2]) / 2)];
 };
 /** Every dark place far from the host's Lowfire that is awake before the lever. */
@@ -29,11 +29,11 @@ const poseAt = ([x, y, z]: Cell) => ({ x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch:
 
 /** The most Murklings awake while a guest stands there alone so long. */
 async function alone(place: Cell, time: number, sealed: boolean, seconds: number) {
-  const { seed, id, base } = STORY_3_FULL;
+  const { seed, id, base } = STORY_3;
   const natural = campPlanner(seed, { version: 5, story: id, base });
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn));
   const rig = new Rig({
-    ...{ story: STORY_3_FULL, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
+    ...{ story: STORY_3, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
     ...{ time, hostChunks: 0 },
     hostCenter: [Math.floor(LOWFIRE[0] / 16), Math.floor(LOWFIRE[2] / 16)],
     storyState: { flags: new Set([...BAR_FLAGS, ...(sealed ? [END_SEALED] : [])]), last: [] },

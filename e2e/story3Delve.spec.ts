@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { PLAYER_EYE_HEIGHT } from '../src/game/config';
 import { layoutOf } from '../src/story/baseLayout';
 import { CHAPTER_2 } from '../src/story/story3/half2/book';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
 import { clickCenter, getBlock, getState, setPlayer, step, submit, whenIdle } from './game';
@@ -12,7 +12,7 @@ import { untilReady } from './labHelpers';
 type At = readonly [number, number, number];
 
 function marker(name: string): At {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m.from;
 }
@@ -24,13 +24,13 @@ async function open(page: Page, query = ''): Promise<void> {
   await step(page, 2);
 }
 
-const chapter = STORY_3_FULL.book.chapters.find((c) => c.id === CHAPTER_2.iron);
+const chapter = STORY_3.book.chapters.find((c) => c.id === CHAPTER_2.iron);
 
 for (const lang of ['en', 'de'] as const) {
   test(`B1 AC1.6: chapter 8's page and the two signs (${lang})`, async ({ page }) => {
     await open(page, `&lang=${lang}&help=${lang}`);
     for (const id of ['delve-slate', 'delve-stone']) {
-      const sign = STORY_3_FULL.signs?.find((s) => s.id === id);
+      const sign = STORY_3.signs?.find((s) => s.id === id);
       const [x, y, z] = marker(String(sign?.at));
       await setPlayer(page, { x: x + 0.5, y: y - 1, z: z + 2.5, mode: 'walk' });
       expect(await submit(page, { kind: 'read', x, y, z })).toBe(true);
