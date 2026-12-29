@@ -22,7 +22,7 @@ export const LEVERS_WORDS: { readonly title: HelpText; readonly intro: HelpText 
 export const DECIDE_WORDS: Required<Pick<Task, 'label' | 'about'>> = {
   label: { en: 'Pull one of the two levers', de: 'Einen der zwei Hebel ziehen' },
   about: {
-    en: 'One left, one right. Nobody will tell you which.',
+    en: 'One left, one right. Nobody will choose for you.',
     de: 'Einer links, einer rechts. Die Wahl nimmt dir niemand ab.',
   },
 };
@@ -84,6 +84,6 @@ export const END_EVENTS: readonly SignVariant[] = [
 
 /** The page after the choice, whichever it was. */
 export const ENDING: HelpText = {
-  en: 'You stood at the last door and chose. Nobody told you how. The valley is now what you made of it. Walk it, and read what is written.',
+  en: 'You stood at the last door and chose. Nobody could do it for you. The valley is now what you made of it. Walk it, and read what is written.',
   de: 'Du hast vor der letzten Tür gestanden und dich entschieden. Abgenommen hat dir das niemand. Jetzt ist das Tal so, wie du es gemacht hast. Geh hindurch, sieh es dir an und lies, was dort steht.',
 };

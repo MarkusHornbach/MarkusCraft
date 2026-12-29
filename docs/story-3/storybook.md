@@ -444,7 +444,7 @@ stages are tasks of the book (section 6); they give few points, because each bri
 | 11  | "Two voices have told you what to do. Now nobody says anything."                                                                                       |
 
 - **Blurb:** "Somebody writes to you. You have never seen them."
-- **Ending of the book** (both choices): "You stood at the last door and chose. Nobody told you how.
+- **Ending of the book** (both choices): "You stood at the last door and chose. Nobody could do it for you.
   The valley is now what you made of it. Walk it, and read what is written."
 
 ### Section 1: A cold fire
@@ -1063,7 +1063,7 @@ Stone at the left lever:
 > The left lever drops the roof of the chamber: its side of the bars, not yours. Then nothing comes
 > out, ever. Pull it. I know this as I go in. Do not look for me. M.
 
-Task **Pull one of the two levers**: "One left, one right. Nobody will tell you which."
+Task **Pull one of the two levers**: "One left, one right. Nobody will choose for you."
 
 Notices at the levers, right: "The bars lift: the last door is open. A way up is open in the south wall." Left: "Stone falls and fills the chamber. A way up is
 open in the south wall."

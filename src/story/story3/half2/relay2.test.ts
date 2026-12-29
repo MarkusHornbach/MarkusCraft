@@ -14,7 +14,7 @@ import { SIDE_STAIR } from './hall';
 import { FEET } from './hallPlan';
 import { STORY_3_FULL } from './full';
 import { TASK_2 } from './book';
-import { CHOSEN, CROWN_NOTICES, END_OPEN, END_SEALED } from './voicesEnd';
+import { CHOSEN, CROWN_NOTICES, END_EVENTS, END_OPEN, END_SEALED } from './voicesEnd';
 import { BOWL_BELOW, HALL_CROSSED, HALL_EVENTS, SHORT_WAY } from './voicesHall';
 import { GATE_EVENTS, GATE_OPEN } from './voicesTor';
 
@@ -118,6 +118,19 @@ describe('words that came too late', () => {
     expect(page([])).toContain('You have the key');
     for (const flag of [GATE_OPEN, 'camp.gate-court.beaten'])
       expect(page([flag])).toMatch(/^The stones before my gate are quiet/);
+  });
+});
+
+describe('the slate at the right lever', () => {
+  it('after the choice it says its last word and no longer what is not so', () => {
+    const sign = STORY_3_FULL.signs?.find((x) => x.id === 'bar-slate-right');
+    const page = (...flags: readonly string[]) =>
+      signText(sign ?? expect.fail('no slate'), (rule) =>
+        evalCondition(rule, mapContext({ flags: new Set(flags), gen: 5 })),
+      ).lines;
+    expect(page().en.join(' ')).toContain('The right lever lifts the bars');
+    for (const [i, end] of [END_OPEN, END_SEALED].entries())
+      expect(page(CHOSEN, end)).toBe(END_EVENTS[i].lines);
   });
 });
 
