@@ -74,6 +74,8 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   'src/testing/quietHallRun.ts': 1,
   // Story 3, second half, B6a: who stands before the two levers.
   'src/testing/openRun.ts': 1,
+  // Story 3, second half, B10: the builder of a saved world, whose stacks never run out.
+  'src/testing/builtWorlds.ts': 1,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
