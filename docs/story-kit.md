@@ -442,7 +442,7 @@ each criterion of `docs/story-2-plan.md` section 8 checked. **The formula, state
 player minutes = bot ms × factor / 60 000 (`estimatedPlayerMinutes`), with
 `STORY_HUMAN_FACTOR_LOW` 1.4 (Story 1's real data point) and `_HIGH` 2.5. A task's kind is
 its type, or for a flag task what the bot did: `read`, `reach`, `build`, `chest`, else
-`story`. The thresholds are the `PACING_*` constants in `src/game/config.ts`.
+`story`. The thresholds are the `PACING_*` constants in `src/game/config.ts`. For Story 3 use `scripts/storyRun.ts`: the simple bot dies in the second half.
 
 ## Publishing a story (Story 1b)
 

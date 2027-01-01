@@ -116,7 +116,11 @@ Findings 10 to 12 are from the second look, at the fixes; it called the first fo
 
 ## Nightly at the session's start
 
-`main` was `a5516d3`. was red in the known quarantine job and in `coverage`: the setup of `half2/sealed.test.ts` passed its limit of ten seconds on a slow runner; the three after it on the same commit (the last one 52956439285, 2026-12-31) are green. The setups of `sealed`, `open` and `sealedDark` have a limit of a minute now, so that it does not come back; no test asks less than before.
+`main` was `a5516d3`. Its only full nightly, run 52459081666, was red in the known quarantine job and, **because of a test of the chain (B6b)**, in `coverage`: the setup of `half2/sealed.test.ts` passed its limit of ten seconds on a slow runner. The three runs after it on the same commit are green because they skip a commit already tested; they prove nothing.
+
+The setups of `sealed`, `open` and `sealedDark` have a limit of a minute now; no test asks less than before. `chain.md` (sections 3 and 4) wants such a red cured in a pull request of its own, before the merge. This session took the skipped runs for green ones and brought the cure along in #174 instead. In the full nightly after the merge, run 53091177250, those setups held.
+
+That nightly was red in one test, because of B10: `shore.slow.test.ts` let the simple bot play "the whole book", which now goes on into the second half, where that bot dies in the dark (it knows no fight there; the players of AC10.5 do). It plays the first half's tasks now, as before. This session had not run that slow test before the merge. The fix has a pull request of its own. The reviewer found it as strict as before, and no other test with the same fault; `scripts/storyPacing.ts` cannot play `story-3` to its end (noted in `docs/story-kit.md`).
 
 ## For the Pi side
 
