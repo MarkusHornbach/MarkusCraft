@@ -19,6 +19,7 @@ import {
   allAt,
   cellOf,
   changed,
+  guestsWithBags,
   keptOf,
   poseAt,
 } from '../../../testing/savedWorlds';
@@ -49,10 +50,12 @@ describe('the saved worlds of the first half in the whole story', () => {
   });
 
   it.each(OLD_WORLDS)('AC10.1: %s: everything of the table of A5 is kept', (id) => {
-    const before = tableOf(OLD[id], STORY_3);
-    const opened = openOld(OLD[id], STORY_3);
+    const old = guestsWithBags(OLD[id]);
+    const before = tableOf(old, STORY_3);
+    for (const g of before.guests) expect(g.slots.filter(Boolean).length).toBeGreaterThan(5);
+    const opened = openOld(old, STORY_3);
     const saved = opened.save();
-    const after = keptOf(OLD[id], saved);
+    const after = keptOf(old, saved);
     if (id === 'two') {
       // The guest stood on the stones of the court, which are gone: `resettle` names it.
       const [guest] = after.guests;

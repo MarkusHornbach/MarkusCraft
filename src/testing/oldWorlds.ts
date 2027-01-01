@@ -137,7 +137,7 @@ export async function playInRoom(seed: number): Promise<StoredWorld> {
   return saved('room', runner.bot, rig.host.guestEntries());
 }
 
-/** Two with the key and no night yet; the guest has things of its own and stands on the stones of the court (B10). */
+/** Two with the key and no night yet; the guest has points and a fire of its own and stands on the stones of the court (B10). */
 export async function playAsTwo(seed: number): Promise<StoredWorld> {
   const { runner, rig, g } = await inRoom(seed, false);
   const [x, , z] = landMarker('court.slate').from;

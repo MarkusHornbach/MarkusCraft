@@ -26,7 +26,7 @@ Plan: `docs/story-3-half-2b-plan.md`, section "B10". Branch `claude/story-3-half
 | ACx.0  | met           | `npm run check`, `npm run build` without warnings; `SAVE_FORMAT_VERSION` 10; `checkStory` clean; Story 1, Story 2, the trial and the Adventure untouched; light 0 in every test that opens a world. No new text a player sees, no new place |
 | AC10.1 | met           | `half2/savedWorlds.test.ts` (alone), `goesOn.test.ts` (as a room), each for all 14 worlds                                                                                                                                                   |
 | AC10.2 | met           | `half2/swap.test.ts`: every changed cell of the valley; `savedWorlds.test.ts`: twelve places where somebody may have been saved, the blocks of each world                                                                                   |
-| AC10.3 | met           | `half2/savedWorlds.test.ts`: four finished worlds; ten on the way; from chapter 4 and from midnight to the first morning                                                                                                                    |
+| AC10.3 | met           | `half2/savedWorlds.test.ts`: four finished worlds; ten on the way; from midnight to the morning; `half2/whole.slow.test.ts`: the bot plays `chapter4` on to its first morning                                                               |
 | AC10.4 | met           | `goesOnBack.test.ts` (the first half's data at version 1 in a build of its own); by hand with the real code of `a5516d3`, "The way back"                                                                                                    |
 | AC10.5 | met           | `half2/whole.slow.test.ts`                                                                                                                                                                                                                  |
 | AC10.6 | met           | `half2/swap.test.ts`; the lab scenario `story-3-full`                                                                                                                                                                                       |
@@ -57,7 +57,7 @@ Unchanged: id, name, blurb, seed, base, start, time, the first half's fires, lam
 
 24 066 cells differ between the two stories. All lie in ground that nobody could build on, but two: the slate at the last lamp post of the broken road (B4) stands on open land.
 
-- **A block a player set on one of these two cells stays,** and the slate then lacks that part. What it says is also in the tasks' hints.
+- **A block a player set on one of these two cells stays,** it cannot be taken away any more, and the slate then lacks that part. What it says is also in the tasks' hints.
 - **At two cells the ground is gone without a move:** who stood there comes down one block, which hurts nobody.
 
 ## The way back
@@ -71,7 +71,6 @@ The code of `main` before the swap (`a5516d3`, in a worktree) opened all 14 worl
 - **`story-3-full` keeps version 1** and has neither `resettle` nor `news`: a world saved under it had the second half from the start. Nothing would ever be told there.
 - **The pin is not in a commit of its own:** the swap without it would be a commit that fails `npm run check` (hard rule 4). The fields stand in that commit's message and above.
 - **`chapter4` and `at-4` are both in chapter 4:** one was A5's. `beside` and `slope` were built through the game's actions, by a script, not by a bot that plays.
-- **"Gets chapter 8 after its first morning"** (AC10.3): the test takes the saved world of chapter 4, gives it what the same player had at the end of chapter 7, and lets the night end. That a bot walks all the way from a log to the ending is AC10.5.
 - **Tests that are gone:** the second half added to a made-up rehearsal (A5, AC11.4) and the bots of `story-3-full` beside `story-3` (B0). Each asked what the real saved worlds and the first half's own bots ask now. `scripts/storyRun.ts` has no `--story` any more.
 - **Five English texts of the second half are longer than 15 words** (16 to 20): `bar-stone-left`, the notices `hall-lever` and `hall-bowl`, what tasks 2002 and 2003 say. The check looked at `story-3` only, so it saw them first now. Content is out of scope here: they stand by name in `story3.test.ts` (`LONG_ENGLISH`), and no other may join them.
 - **The first half's page** lost its line about iron tools "in the second half": they name the task now.
@@ -89,11 +88,23 @@ None.
 
 ## Review
 
-An independent reviewer (a sub-agent that saw only the plan's section and the diff) reads the change before the pull request opens.
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) also compared the ground and looked at every saved world with a script of its own. **It found no case where a saved world loses anything** (stop rule 5). The fixes are in the commit "tests: what the review of B10 found".
+
+| No. | Severity   | Finding                                                                                    | Settled                                                                                                                                                          |
+| --- | ---------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | blocker    | `e2e/story.spec.ts` expected the name "The Second Hand (test)" in the developer list       | Fixed; the spec is green. Both entries have the same name there, as the plan calls it a second name; `data-story` tells them apart                               |
+| 2   | should fix | The guests of the saved worlds have empty bags, so AC10.1 said nothing about a guest's bag | Fixed: both tables run with guests who carry what the host does (`guestsWithBags`); the sentences are corrected                                                  |
+| 3   | should fix | Nothing kept `FIRST_HALF` at version 1, though the tests of old worlds rest on it          | Fixed: the old values of the pin guard it; the rule is in `docs/story-3-details-2.md`                                                                            |
+| 4   | should fix | AC10.3 for a world in chapter 4 was put together, not played                               | Fixed: the bot plays `chapter4` on, house, levers, key and night, in the swapped story (`half2/whole.slow.test.ts`)                                              |
+| 5   | note       | `goesOnBack.test.ts` runs the old data with today's engine                                 | Answered: the real old code opened all 14 worlds once, "The way back". A test cannot hold an old engine; the save format has its own version and tests           |
+| 6   | note       | AC10.6 takes a world of `story-3` and renames it                                           | Answered: blocks, flags and record are the same data under both names (the test before it says so), and no released build listed `story-3-full`                  |
+| 7   | note       | "In closed ground" is not asserted; some stand on protected ground after the load          | Answered: they stood there before, in the Works and the house, which one may walk. Ground that is closed to the player is rock, and "two free cells" excludes it |
+| 8   | note       | A player's block on the court stone's cell cannot be taken away                            | Answered: "The ground, compared"                                                                                                                                 |
+| 9   | note       | `LONG_ENGLISH`                                                                             | Answered: "Decisions and deviations"                                                                                                                             |
 
 ## The tests of this session
 
-- `npm run check` and `npm run build`: green, no warnings; 3374 unit tests.
+- `npm run check` and `npm run build`: green, no warnings; 3375 unit tests.
 - Slow: everything under `src/story/story3/`, `firstHalf`, `tor` and `half` (the bots, alone and as a pair), `end`; AC10.5.
 - `npm run affected`, once: green, its browser part 61 of 61.
 - The nightly part, coverage and what the gate defers: the pull request links the runs.

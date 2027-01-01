@@ -4,7 +4,7 @@ One heading per package of `docs/story-3-half-2b-plan.md`. The first half and th
 
 ## The whole story from the first half's data (B0, B10)
 
-**`story-3`** (`src/story/story3/story3.ts`): `fullStory(values = HALF2, first = FIRST_HALF)` (`half2/full.ts`) makes the story from the first half's own data (`half1.ts`), so a change there arrives by itself. While it was built it was `story-3-full`; that id
+**`story-3`** (`src/story/story3/story3.ts`): `fullStory(values = HALF2, first = FIRST_HALF)` (`half2/full.ts`) makes the story from the first half's own data (`half1.ts`), and that data stands still: it is version 1, the build before, for the tests of old worlds (its own pin). A change of the first half is an entry of `full.ts`. While it was built it was `story-3-full`; that id
 is still in the build, unlisted, for worlds saved under it, with a lab scenario of its name (B10, "The swap").
 
 - **A new entry** (sign, camp, chest, area, …) goes into `fullStory` through `swapById(first.signs, HALF2_SIGNS)`: a known id takes that entry's place, a new one goes to the end. The order of the first half's entries never changes, because camps, dark areas and
@@ -243,7 +243,7 @@ second half from its first step.
 **The files:** `story3.ts` (`STORY_3`, `STORY_3_FULL`), `half1.ts` (`FIRST_HALF`, in no list; `NIGHT_NOW`). Tests that ask what the first half was (its closed ground, its ending, the build before) use `FIRST_HALF`; all others the whole story.
 
 **The saved worlds** (`src/testing/savedWorlds.ts`, `OLD`): the four of A5 and ten more, saved by the last build before the swap. `at-1` to `at-7`: before the last task of each chapter. `beside`: a house, a chest and pillars right at the kept ground, a
-block on the court stone's cell. `slope`: a house on the Tor's side. `two`: two with the key, the guest on the court's stones with things of its own.
+block on the court stone's cell. `slope`: a house on the Tor's side. `two`: two with the key, the guest on the court's stones. The guests of `room` and `two` had empty bags: `guestsWithBags` fills them in the tests.
 
 | What is asked                                                                                                                                                                                                                    | Where                                         |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -253,4 +253,4 @@ block on the court stone's cell. `slope`: a house on the Tor's side. `two`: two 
 | On from the saved end of the first half to both endings                                                                                                                                                                          | `half2/whole.slow.test.ts`                    |
 
 **The next version** (a finding, a new place): (1) save worlds with the build before it, some in the second half too; `scripts/oldWorlds.ts` refuses now, since its worlds are the first half's. (2) A new constant for the version; `SECOND_HALF` stays 2 in `openingResettle` and
-`openingNews`, new entries of both are added with the new number. (3) `full.test.ts` and `swap.test.ts` name every changed cell. (4) New values in the pin, once, with a word for each field. `story-3-full` gets what its worlds need under its own version, or stays as it is.
+`openingNews`, new entries of both are added with the new number. (3) `half1.ts` and what it is drawn from stay as they are (pin `the first half`): a shared file that has to change gets a parameter or a copy. `full.test.ts` and `swap.test.ts` name every changed cell. (4) New values in the pin, once, with a word for each field. `story-3-full` gets what its worlds need under its own version, or stays as it is.

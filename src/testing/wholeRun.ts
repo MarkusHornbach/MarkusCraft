@@ -114,7 +114,7 @@ export async function pairToFireRoom(seed: number): Promise<AtFireRoom> {
 }
 
 /** Every block and chest the players left behind them, as a load brings them back. */
-function carry(from: World, to: World): void {
+export function carry(from: World, to: World): void {
   eachCell(from.edits, ([x, y, z], id) => to.setBlock(x, y, z, id));
   eachCell(from.states, ([x, y, z], state) => to.setState(x, y, z, state));
 }

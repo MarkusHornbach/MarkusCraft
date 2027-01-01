@@ -9,7 +9,7 @@ import { type Cell, landMarker } from '../testing/landSite';
 import { OLD_WORLDS } from '../testing/oldWorlds';
 import { countEverywhere, decoded, homeOf, openOld, tableOf } from '../testing/openOld';
 import { Rig } from '../testing/netRig';
-import { OLD, cellOf, changed, poseAt } from '../testing/savedWorlds';
+import { OLD, cellOf, changed, guestsWithBags, poseAt } from '../testing/savedWorlds';
 import { Block, isSolid } from '../world/blocks';
 import { carriedOn } from './goesOn';
 import { FIRST_HALF } from './story3/half1';
@@ -151,7 +151,7 @@ describe('a world goes on (A5)', () => {
   it.each(OLD_WORLDS)(
     'AC5.6, AC10.1: %s: opened as a room, a guest who was there before finds everything',
     async (id) => {
-      const stored = openOld(OLD[id], STORY_3).save();
+      const stored = openOld(guestsWithBags(OLD[id]), STORY_3).save();
       const { meta, edits, states } = decoded(stored);
       const [guest] = meta.guests;
       const rig = new Rig({

@@ -1,4 +1,5 @@
 // Test helper (Story 3, second half, B10): the worlds of the first half that stand for the owner's, and what the whole story changes in them.
+import { keepsakePlaces } from '../actions/keepsakes';
 import { CHUNK_SIZE } from '../game/config';
 import { encodeMeta } from '../save/saveFormat';
 import { STORY_3 } from '../story/story3/story3';
@@ -51,6 +52,20 @@ export function changed(
 ): StoredWorld {
   const { meta } = decoded(stored);
   return { ...stored, meta: encodeMeta({ ...meta, ...patch(meta) }) };
+}
+
+/** The guests with everything the host has but the keepsakes: those of the saved worlds had empty bags. */
+export function guestsWithBags(stored: StoredWorld): StoredWorld {
+  const kept = new Set(keepsakePlaces(STORY_3).map((p) => p.item));
+  return changed(stored, ({ player, guests }) => ({
+    guests: guests.map((g) => ({
+      ...g,
+      record: {
+        ...player,
+        slots: player.slots.map((s) => (s && kept.has(s.item) ? null : s)).reverse(),
+      },
+    })),
+  }));
 }
 
 export const poseAt = ([x, y, z]: Cell) => ({ x: x + 0.5, y, z: z + 0.5, yaw: 0.5, pitch: 0 });

@@ -10,9 +10,11 @@ import {
   pairToFireRoom,
   savedToFireRoom,
 } from '../../../testing/wholeRun';
+import { savedToMorning } from '../../../testing/savedKeeper';
 import { decoded } from '../../../testing/openOld';
 import { OLD } from '../../../testing/savedWorlds';
 import { storyTables } from '../../story';
+import { CHAPTER_2 } from './book';
 import type { Side } from './choice';
 import { STORY_3 } from '../story3';
 import { END_OPEN, END_SEALED } from './voicesEnd';
@@ -86,6 +88,18 @@ describe('AC10.5: on from a world the first half has saved', () => {
     'to the ending of the %s lever',
     (side) => {
       checkEnd(aloneToEnding(played, side), side);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+describe('AC10.3: on from a world saved in the middle of chapter 4', () => {
+  it(
+    'house, levers, key and the night are played, and in the morning chapter 8 opens',
+    () => {
+      const player = savedToMorning(OLD.chapter4, 1);
+      player.checkEnd();
+      expect(openChapter(player.bot.session.progress, tables)?.id).toBe(CHAPTER_2.iron);
     },
     TIMEOUT_MS,
   );
