@@ -120,7 +120,8 @@ Numbers of the engine stay in `src/game/config.ts`. "Pays" = who does the work i
 7. **A first-half package** changes only what the owner's words name. It alone may update the pin, field by field, and its report lists each changed field. `story-3-full` takes the change over by itself, because it is made from the same data (AC0.2).
    Changes of blocks, areas or flags raise `story-3`'s `version` by one; where ground goes, `resettle` moves who stands there; the four saved worlds of `src/testing/saved/` must open and lose nothing. The owner is told in the project what will be
    different in their running world.
-8. **When the chain is finished,** findings are ordinary tasks again.
+8. **When the chain is finished,** findings are ordinary tasks again. Since the swap (B10) the first half's data stand still as version 1; a change of either half goes into `half2/full.ts`, and
+   fourteen saved worlds must open: `docs/story-3-details-2.md`, "The next version", instead of point 7.
 
 ## 7. The packages
 

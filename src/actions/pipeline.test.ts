@@ -114,6 +114,8 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/ironRun.ts': 2,
   // Story 3, second half, B3: who comes home with the sword.
   'src/testing/roadRun.ts': 2,
+  // Story 3, second half, B10: what the guests of the saved worlds have found and made.
+  'src/testing/savedWorlds.ts': 2,
   // Story 3, second half, B4: who comes to the Tor Gate.
   'src/testing/courtRun.ts': 1,
   // Story 3, second half, B5a: who stands before the Quiet Hall.

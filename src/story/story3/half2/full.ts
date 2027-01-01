@@ -127,7 +127,7 @@ function newestOf({ newest = [] }: Story, { road }: Half2Values): Story['newest'
 /** The version that brought the second half: a world saved below it is one of the first half. */
 const SECOND_HALF = 2;
 
-/** The story made with these values from this first half, so that a change of the first half arrives by itself. */
+/** The story made with these values from the first half, whose data stand still as version 1: what changes in it is an entry here. */
 export function fullStory(values: Half2Values = HALF2, first: Story = FIRST_HALF): Story {
   return {
     ...first,

@@ -54,15 +54,17 @@ export function changed(
   return { ...stored, meta: encodeMeta({ ...meta, ...patch(meta) }) };
 }
 
-/** The guests with everything the host has but the keepsakes: those of the saved worlds had empty bags. */
+/** The guests with a bag like the host's, but for the keepsakes, and all else their own: those of the saved worlds had empty bags. */
 export function guestsWithBags(stored: StoredWorld): StoredWorld {
   const kept = new Set(keepsakePlaces(STORY_3).map((p) => p.item));
   return changed(stored, ({ player, guests }) => ({
     guests: guests.map((g) => ({
       ...g,
       record: {
-        ...player,
+        ...g.record,
         slots: player.slots.map((s) => (s && kept.has(s.item) ? null : s)).reverse(),
+        found: player.found,
+        crafted: player.crafted,
       },
     })),
   }));
