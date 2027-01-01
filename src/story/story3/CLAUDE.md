@@ -2,7 +2,7 @@
 
 Pure data (root `CLAUDE.md`, "Architecture invariants"). Design: `docs/story-3/storybook.md`;
 plan: `docs/trial-1-plan.md` (parts 1a to 1h; its section 3 binds every part).
-The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-details.md`. Spoilers are allowed.
+Spoilers are allowed.
 
 ## Files
 
@@ -17,11 +17,11 @@ The full story's first half (`docs/story-3-half-1-plan.md`): `docs/story-3-detai
   `worksBuilt.slow.test.ts` (light, falls, no trap, no way round), helper `src/testing/worksSite.ts`
 - The full story imports `site.ts`, `works.ts` and `rules.ts`; `trial.ts` holds only what the
   trial has alone.
-- **The full story** (`story-3`; H7: `docs/story-3-details.md`, "Places 1"): `story3.ts`, `book.ts` (chapters,
+- **The first half** (`half1.ts`, `FIRST_HALF`; `docs/story-3-details.md`, "Places 1"): `book.ts` (chapters,
   tasks, unlocks), `worksTasks.ts` (shared with the trial), `voicesHalf1.ts` (texts, flags, newest words), `shore.ts`,
   `brow.ts` (Brow, Stone Seat, way stones), `reserved.ts` (ground for the second half), `calm.ts` (no natural enemies);
   `story3.test.ts`, helper `src/testing/landSite.ts`. H8: `oak.ts` (the Old Oak) and `later.ts` (wheel tower, court, broken road, road posts). H9 (chapter 4): `keeperHouse.ts` (small and inner door, home stage 2), `voicesHouse.ts`, `oldCut.ts` (the pit, the lamps), `thornHeart.ts`. H10 (chapters 5, 6): `farYard.ts`, `leverHouse.ts`, `eightStones.ts` (path, ring, cellar; one line of sight), `voicesLevers.ts`; the Works of the full story: `drawWorks(true)`. Places outside are drawn in world cells (`WorksPlan`, origin `[0, 0]`).
-- **The second half** (`half2/`, story `story-3-full`; values, comparison, count of who is awake): `docs/story-3-details-2.md`, before any new place. `story-3` stays as pinned.
+- **The whole story** (`story3.ts`: `story-3`, version 2; `half2/full.ts` makes it from the first half): `docs/story-3-details-2.md`, before any new place; before any change: "The swap (B10)" there (saved worlds, pin).
 
 ## By eye (1h)
 

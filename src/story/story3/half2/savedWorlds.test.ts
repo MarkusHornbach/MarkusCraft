@@ -7,17 +7,29 @@ import { guideAfter } from '../../../progress/guide';
 import { openChapter, recipeUnlocked } from '../../../progress/progress';
 import { encodeMeta } from '../../../save/saveFormat';
 import { BAR_FLAGS } from '../../../testing/endingSite';
+import { LOWFIRE_GROUND } from '../../../testing/homeGround';
 import type { Cell } from '../../../testing/landSite';
 import { Rig } from '../../../testing/netRig';
 import { OLD_WORLDS, type OldWorldId, type StoredWorld } from '../../../testing/oldWorlds';
 import { decoded, openOld, tableOf } from '../../../testing/openOld';
-import { DONE, OLD, WITH_KEY, allAt, cellOf, keptOf, poseAt } from '../../../testing/savedWorlds';
+import {
+  DONE,
+  OLD,
+  WITH_KEY,
+  allAt,
+  cellOf,
+  changed,
+  keptOf,
+  poseAt,
+} from '../../../testing/savedWorlds';
 import { Block, isSolid } from '../../../world/blocks';
 import { layoutOf } from '../../baseLayout';
 import { checkStory } from '../../check';
 import { CHUNK_SIZE } from '../../../game/config';
 import { storyTables } from '../../story';
+import { CHAPTER, TASK } from '../book';
 import { FIRST_HALF } from '../half1';
+import { HOME_SLEPT } from '../night';
 import { STORY_3 } from '../story3';
 import { CHAPTER_2, TASK_2 } from './book';
 import { DELVE_FLOOR } from './delve';
@@ -73,6 +85,55 @@ describe('the saved worlds of the first half in the whole story', () => {
     const line = WITH_KEY.some((k) => k === id) ? ['New on the map: Iron, Chest'] : [];
     expect(opened.notices).toEqual(['This story was updated', ...line]);
   });
+
+  /** The night of the first half is over: what the book says then. */
+  function morningOf(opened: ReturnType<typeof openOld>): void {
+    const { progress } = opened.session;
+    expect(progress.done).toContain(TASK.night);
+    expect(openChapter(progress, tables)?.id).toBe(CHAPTER_2.iron);
+    expect(guideAfter(opened.outcomes, progress, tables)).toEqual({
+      kind: 'chapter',
+      chapter: CHAPTER_2.iron,
+    });
+    const again = openOld(opened.save(), STORY_3);
+    expect([again.page, again.outcomes, again.notices]).toEqual([null, [], []]);
+  }
+
+  it('AC10.3: saved at midnight: the log, the sleep, and in the morning chapter 8 opens', () => {
+    // A log was fetched, and is in the hand.
+    const slot = 0;
+    const log = { item: Block.LOG, count: 1 };
+    const opened = openOld(
+      changed(OLD.midnight, ({ player }) => ({
+        player: { ...player, slots: player.slots.map((s, i) => (i === slot ? log : s)) },
+      })),
+      STORY_3,
+    );
+    const { session } = opened;
+    const [x, y, z] = LOWFIRE_GROUND.log;
+    session.submit({ kind: 'place', x, y, z, slot });
+    const [bx, by, bz] = LOWFIRE_GROUND.bowl;
+    session.submit({ kind: 'rest', x: bx, y: by, z: bz });
+    expect(opened.results).toEqual(['ok', 'ok']);
+    morningOf(opened);
+  });
+
+  it.each(['chapter4', 'at-4'] as const)(
+    'AC10.3: %s: after its first morning chapter 8 opens, with its page',
+    (id) => {
+      const stored = openOld(OLD[id], STORY_3).save();
+      // Chapters 4 to 7 as the same player played them, saved by this build.
+      const { flags, progress, player } = decoded(OLD['at-7']).meta;
+      const opened = openOld(
+        changed(stored, () => ({ flags, progress, player })),
+        STORY_3,
+      );
+      expect([opened.page, opened.outcomes]).toEqual([null, []]);
+      expect(openChapter(opened.session.progress, tables)?.id).toBe(CHAPTER.feet);
+      opened.session.changeFlags([HOME_SLEPT], []);
+      morningOf(opened);
+    },
+  );
 
   const IRON = RECIPES.filter((r) => r.name.startsWith('iron_') && r.name !== 'iron_block');
 

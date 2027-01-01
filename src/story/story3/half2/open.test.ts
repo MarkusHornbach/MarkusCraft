@@ -23,6 +23,9 @@ import type { Story } from '../../story';
 import { HALF2, type OpenDark } from './values';
 import { CHOSEN, END_OPEN } from './voicesEnd';
 
+/** With coverage on a busy runner the hook's ordinary limit was too short once (nightly 52459081666). */
+const SETUP_MS = 60_000;
+
 const OPEN = [...BAR_FLAGS, ...EVENING_FLAGS, HOME_SLEPT, END_OPEN, CHOSEN];
 const awakeIn = (flags: readonly string[], story = STORY_3): readonly (string | undefined)[] => {
   const ctx = mapContext({ flags: new Set(flags), gen: 5 });
@@ -34,7 +37,7 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
   let after: AfterLever;
   beforeAll(() => {
     after = afterLever('right');
-  });
+  }, SETUP_MS);
   const blocks = (name: string): number[] => after.blocks(name);
   const walks = (from: Cell, to: Cell): boolean => after.walks(from, to);
   const beside = (name: string, dx: number, dz: number): Cell => after.beside(name, dx, dz);

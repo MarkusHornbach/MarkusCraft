@@ -17,6 +17,9 @@ import { STORY_3 } from '../story3';
 import { DOOR_DARK } from './hall';
 import { END_OPEN, END_SEALED } from './voicesEnd';
 
+/** With coverage on a busy runner the hook's ordinary limit was too short once (nightly 52459081666). */
+const SETUP_MS = 60_000;
+
 const NIGHT = 0.75;
 const DAY = 0.25;
 const WATCHED_MS = 60_000;
@@ -111,7 +114,7 @@ describe('nobody is left in the dark (AC6b.3)', () => {
     beforeAll(() => {
       world = landWorld(undefined, STORY_3);
       shoreRig({ world, story: STORY_3, flags: [...flagsAt(DOOR_DARK), END_SEALED] });
-    });
+    }, SETUP_MS);
 
     it('its two old lamps leave no cell to a Murkling', () => {
       const { ground } = darkAreasOf(STORY_3)[DARK.findIndex((d) => d.id === DOOR_DARK)];

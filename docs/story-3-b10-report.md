@@ -1,0 +1,122 @@
+# Story 3, second half, B10 report: The swap
+
+Plan: `docs/story-3-half-2b-plan.md`, section "B10". Branch `claude/story-3-half-2b-b10`. The last package of the chain of part B.
+
+## In short
+
+- `story-3`, "The Second Hand" on the menu, is the whole story: version 2, eleven chapters, two endings.
+- Fourteen worlds saved by the build before it open, alone and as a room, and lose nothing: no block, chest, bag, point, task or flag. Four of them stand where chapter 8 begins and show its page once.
+- Every block of the valley was compared: outside ground that the first half kept closed only two cells changed. Nobody is left in a block or over a hole.
+- A world saved by the new build opens in the one before it and again in the new one; tried with the real old code, too.
+- The bot goes on from a saved world to each ending, and plays a new `story-3` whole.
+- For the owner: `docs/story-3-half-2-for-the-owner.md`.
+
+## What was built
+
+1. **Ten more saved worlds** (`src/testing/saved/`, `scripts/oldWorlds.ts`), written by the code of `main` before anything was swapped: `at-1` to `at-7` (one in each chapter), `beside`, `slope`, `two`.
+2. **The swap:** `half1.ts` holds the first half (`FIRST_HALF`, in no list), `story3.ts` the whole story from it, `half2/full.ts` its version. `story-3-full` is the same data under the second name, unlisted.
+3. **Tables before and after:** `half2/savedWorlds.test.ts`, `half2/swap.test.ts`, `goesOn.test.ts`, `goesOnBack.test.ts`, all with the real story.
+4. **Browser:** `e2e/storyGoesOn.spec.ts` (the list, the load, the page), `e2e/story3End.spec.ts` (after the first night chapter 8 instead of an ending), `e2e/storyMenu.spec.ts`.
+5. **The owner's page and the docs.** The rehearsals (`nextHalf.ts`, `fullAsNext.ts`, `rehearse=1`) are gone.
+
+## Acceptance criteria
+
+| AC     | Result        | Where                                                                                                                                                                                                                                       |
+| ------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ACx.0  | met           | `npm run check`, `npm run build` without warnings; `SAVE_FORMAT_VERSION` 10; `checkStory` clean; Story 1, Story 2, the trial and the Adventure untouched; light 0 in every test that opens a world. No new text a player sees, no new place |
+| AC10.1 | met           | `half2/savedWorlds.test.ts` (alone), `goesOn.test.ts` (as a room), each for all 14 worlds                                                                                                                                                   |
+| AC10.2 | met           | `half2/swap.test.ts`: every changed cell of the valley; `savedWorlds.test.ts`: twelve places where somebody may have been saved, the blocks of each world                                                                                   |
+| AC10.3 | met           | `half2/savedWorlds.test.ts`: four finished worlds; ten on the way; from chapter 4 and from midnight to the first morning                                                                                                                    |
+| AC10.4 | met           | `goesOnBack.test.ts` (the first half's data at version 1 in a build of its own); by hand with the real code of `a5516d3`, "The way back"                                                                                                    |
+| AC10.5 | met           | `half2/whole.slow.test.ts`                                                                                                                                                                                                                  |
+| AC10.6 | met           | `half2/swap.test.ts`; the lab scenario `story-3-full`                                                                                                                                                                                       |
+| AC10.7 | met           | `e2e/storyGoesOn.spec.ts`                                                                                                                                                                                                                   |
+| AC10.8 | after merging | the run on `main` after the merge: issue "Nightly status"; the chain is `finished` in "Chain status" only when it is green                                                                                                                  |
+
+## The pin
+
+`pin.test.ts` has new values for `story-3`, once. From now on it guards the whole story.
+
+| Field                                       | Why                                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `version`                                   | 2, the build that brings the second half                                                                               |
+| `resettle`, new                             | shaft, court and four more places move who stood there                                                                 |
+| `news`, new                                 | chapter 8's page, one line for iron and chests on the map                                                              |
+| `areas`, `enemiesKeepOut`, `mapNarrow`      | the kept ground opens (B1, B2, B4); Hall, Bar Room, crown (B5a to B6a)                                                 |
+| `dark`                                      | the second half's dark places; the night ends with the sealed ending (B6b)                                             |
+| `blocks`                                    | wheel tower and court without their stones; gallery, ore hall, fire room, Hall, shaft, Bar Room, Tor's top (B1 to B6a) |
+| `triggers`, `appearing`, `levers`, `chests` | gate, Hall, Dusk Door, choice, fire road (B3 to B6b)                                                                   |
+| `locks`, `oneFlame`, `fireRoad`, new        | the same                                                                                                               |
+| `camps`                                     | the Gate Court's (B4)                                                                                                  |
+| `signs`, `newest`, `marks`, `mapLayers`     | the second half's words; iron and chests with the key (B1 to B8)                                                       |
+| `book`, `recipes`                           | chapters 8 to 11, both endings, iron with the key (B1 to B8)                                                           |
+
+Unchanged: id, name, blurb, seed, base, start, time, the first half's fires, lamps and keepsakes, the rules.
+
+## The ground, compared
+
+24 066 cells differ between the two stories. All lie in ground that nobody could build on, but two: the slate at the last lamp post of the broken road (B4) stands on open land.
+
+- **A block a player set on one of these two cells stays,** and the slate then lacks that part. What it says is also in the tasks' hints.
+- **At two cells the ground is gone without a move:** who stood there comes down one block, which hurts nobody.
+
+## The way back
+
+The code of `main` before the swap (`a5516d3`, in a worktree) opened all 14 worlds after the new build had opened and saved them: same table, light 0, nothing told, version 1. The new build then opened them again: same table, light 0.
+**`beside`, `finished`, `room` and `slope` show chapter 8's page a second time then,** because the older build has written version 1 into them. Nothing else happens twice. That is right: the older build had never shown it.
+
+## Decisions and deviations
+
+- **Two files for two halves** (`half1.ts`, `story3.ts`): the first half's data stay as what the story is made from, and as the older build in the tests.
+- **`story-3-full` keeps version 1** and has neither `resettle` nor `news`: a world saved under it had the second half from the start. Nothing would ever be told there.
+- **The pin is not in a commit of its own:** the swap without it would be a commit that fails `npm run check` (hard rule 4). The fields stand in that commit's message and above.
+- **`chapter4` and `at-4` are both in chapter 4:** one was A5's. `beside` and `slope` were built through the game's actions, by a script, not by a bot that plays.
+- **"Gets chapter 8 after its first morning"** (AC10.3): the test takes the saved world of chapter 4, gives it what the same player had at the end of chapter 7, and lets the night end. That a bot walks all the way from a log to the ending is AC10.5.
+- **Tests that are gone:** the second half added to a made-up rehearsal (A5, AC11.4) and the bots of `story-3-full` beside `story-3` (B0). Each asked what the real saved worlds and the first half's own bots ask now. `scripts/storyRun.ts` has no `--story` any more.
+- **Five English texts of the second half are longer than 15 words** (16 to 20): `bar-stone-left`, the notices `hall-lever` and `hall-bowl`, what tasks 2002 and 2003 say. The check looked at `story-3` only, so it saw them first now. Content is out of scope here: they stand by name in `story3.test.ts` (`LONG_ENGLISH`), and no other may join them.
+- **The first half's page** lost its line about iron tools "in the second half": they name the task now.
+- **The chain and a usage limit:** this thread stood still from 2026-12-29 06:17 to 2027-01-01 04:01 UTC and then went on by itself, without a loss: every step had been pushed or lay in the container. `docs/setup-1-report.md` had this as "not yet seen".
+
+## Constants and feel values
+
+None.
+
+## Known issues
+
+1. The five long texts above.
+2. C1 and a tired pair at the Dusk Door: B8's report, "Known issues".
+3. A world that goes back to an older build and forth again shows chapter 8's page again.
+
+## Review
+
+An independent reviewer (a sub-agent that saw only the plan's section and the diff) reads the change before the pull request opens.
+
+## The tests of this session
+
+- `npm run check` and `npm run build`: green, no warnings; 3374 unit tests.
+- Slow: everything under `src/story/story3/`, `firstHalf`, `tor` and `half` (the bots, alone and as a pair), `end`; AC10.5.
+- `npm run affected`, once: green, its browser part 61 of 61.
+- The nightly part, coverage and what the gate defers: the pull request links the runs.
+
+## Nightly at the session's start
+
+`main` was `a5516d3`. was red in the known quarantine job and in `coverage`: the setup of `half2/sealed.test.ts` passed its limit of ten seconds on a slow runner; the three after it on the same commit (the last one 52956439285, 2026-12-31) are green. The setups of `sealed`, `open` and `sealedDark` have a limit of a minute now, so that it does not come back; no test asks less than before.
+
+## For the Pi side
+
+Nothing to do by hand. A room needs the same build on both sides, as always.
+
+## Handover
+
+- **The next change of the story:** `docs/story-3-details-2.md`, "The swap (B10)", "The next version". Save worlds with the old build first.
+- **Findings of the owner** are ordinary tasks now (plan, section 6, point 8). Every B report says under "If the owner finds otherwise" what to turn.
+- **Next free ids:** actions 37, blocks 42.
+- Wishes of the players that would be new content: the owner's page, last section.
+
+## If the owner finds otherwise
+
+| Finding                                | What to turn                                                     | What must run again                                                   |
+| -------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Somebody wakes in the wrong place      | `openingResettle` (`half2/opening.ts`), with a new version       | `half2/savedWorlds.test.ts`, `half2/swap.test.ts`, `goesOn.test.ts`   |
+| The page or the map line comes wrongly | `openingNews` (`half2/opening.ts`), with a new version           | `half2/savedWorlds.test.ts`, `e2e/storyGoesOn.spec.ts`                |
+| The whole second half has to go again  | `STORY_3` in `story3.ts` back to `FIRST_HALF` with its version 1 | `goesOnBack.test.ts`: saved worlds open in it and keep what they have |

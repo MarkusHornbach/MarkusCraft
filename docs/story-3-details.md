@@ -287,7 +287,7 @@ walk `story3` in `e2e/germanWalk.ts`; lab scenario `story-3-night`.
 
 ## The test players of the first half (H12)
 
-**`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`, `--story story-3-full`: the same in the full story) plays the first half with `careful`, `hasty`, `unprepared`,
+**`npx vite-node scripts/storyRun.ts`** (`--runs 40`, `--pairs 20`, `--seed 1346`, `--players careful,pair`, `--jobs 4`, `--until <goal>`, `--json <file>`) plays the first half with `careful`, `hasty`, `unprepared`,
 `night`, `skimmer` and `pair` and prints Markdown tables; 220 runs take about nine minutes. `--until yard` stops each run after that goal. **Run it after any change** of a camp, a chest, the food, the dark, an unlock or
 a place of the first half; one player alone takes two minutes.
 
@@ -446,10 +446,10 @@ Until the page has opened (or there is none), the world is stored as one of the 
 
 **Where an old world differs on purpose:** blocks the player set stay, also where the new build has something else. Ground that a version takes away is gone under them.
 
-**The saved worlds** (`src/testing/saved/`, made once by `scripts/oldWorlds.ts` with the bot, `STORY_3.version` 1): `finished`; `chapter4` (the lamp found, before the house); `midnight` (the bowl cold); `room` (finished, saved with a guest in it). Never make them anew: they are what players have.
+**The saved worlds** (`src/testing/saved/`, made by `scripts/oldWorlds.ts` with the bot, `STORY_3.version` 1; since version 2 it refuses): `finished`; `chapter4` (the lamp found, before the house); `midnight` (the bowl cold); `room` (finished, saved with a guest in it). Ten more of B10: `docs/story-3-details-2.md`, "The swap". Never make them anew: they are what players have.
 
-**The rehearsal** `src/testing/nextHalf.ts` (test data, not in `STORIES`): version 2, chapter 1008 with the task 1801, iron with the key's task, the stones over the Delve and in the court gone, a shaft under them. `rehearse(story)` makes `storyById` return it; call it before any world of that id exists
-(terrain and camps are cached per id), so what needs today's `story-3` has a test file of its own.
+**`rehearse(story)`** (tests only) makes `storyById` return a story that is not in the build under its id: the first half as the build before the swap. Call it before any world of that id exists
+(terrain and camps are cached per id). Both builds in one test: `goesOnBack.test.ts` loads the modules twice.
 
 Tests: `src/story/goesOn.test.ts`, `src/story/goesOnBack.test.ts`, `src/story/check.test.ts`, `src/save/storySave.test.ts`, `e2e/storyGoesOn.spec.ts`.
 

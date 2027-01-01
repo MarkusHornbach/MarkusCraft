@@ -26,6 +26,9 @@ import { HALF2 } from './values';
 import { CHOSEN, END_OPEN, END_SEALED, ONLY_WARMS } from './voicesEnd';
 import { HOME_STAGE_4 } from './voicesRoad';
 
+/** With coverage on a busy runner the hook's ordinary limit was too short once (nightly 52459081666). */
+const SETUP_MS = 60_000;
+
 const BEFORE = [...BAR_FLAGS, ...EVENING_FLAGS, HOME_SLEPT];
 const SEALED = [...BEFORE, END_SEALED, CHOSEN];
 const layout = layoutOf(STORY_3);
@@ -61,7 +64,7 @@ describe('what the storybook says of the sealed valley (AC6b.2)', () => {
   let after: AfterLever;
   beforeAll(() => {
     after = afterLever('left');
-  });
+  }, SETUP_MS);
   const lampsIn = (from: number, to: number): readonly Cell[] =>
     DEAD_LAMPS.filter(([x]) => x >= from && x <= to);
 

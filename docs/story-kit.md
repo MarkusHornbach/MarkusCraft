@@ -158,10 +158,10 @@ trigger whose condition holds already in an old world has no `say`.
 story's own, a `to` in a block, in water, over nothing or on the ground that is gone, a chapter
 without an introduction, and a layer the story's `mapLayers` does not name.
 
-**Test it with old worlds:** `src/testing/saved/` holds four of the first half, saved by the build of
-version 1 and never made anew; `openOld` (`src/testing/openOld.ts`) opens one as the game does,
-`tableOf` is what must be the same before and after. `src/testing/nextHalf.ts` is a rehearsal of
-`story-3`, `rehearse=1` its page (`docs/testing.md`).
+**Test it with old worlds:** `src/testing/saved/` holds fourteen of Story 3's first half, saved by the
+build of version 1 and never made anew (`src/testing/savedWorlds.ts`); `openOld` (`src/testing/openOld.ts`) opens one as the game does,
+`tableOf` is what must be the same before and after. **Save them before you raise the version:** later no build can. The way back
+(the older build opens what the new one saved) is `src/story/goesOnBack.test.ts`.
 
 ## Templates and placements (Kit 1b)
 
