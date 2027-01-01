@@ -3,20 +3,20 @@ import { expect, it } from 'vitest';
 import { CampPlanner, DARK_CAMP_BASE, campPlanner } from '../creatures/camps';
 import { CreatureSim } from '../creatures/CreatureSim';
 import { HALF2 } from '../story/story3/half2/values';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { ORE_HALL_AREA } from '../story/story3/half2/oreHall';
 import { landMarker } from '../testing/landSite';
 import { Rig } from '../testing/netRig';
 import { Block } from '../world/blocks';
 
 it('six are awake within five seconds, bite the guest, and leave the cells its torches light', async () => {
-  const { seed, id, base } = STORY_3_FULL;
+  const { seed, id, base } = STORY_3;
   const natural = campPlanner(seed, { version: 5, story: id, base });
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn, undefined, false));
-  const [x, y, z] = landMarker('ore-hall.camp', STORY_3_FULL).from;
+  const [x, y, z] = landMarker('ore-hall.camp', STORY_3).from;
   const far = { x: x - 200, y: 60, z, yaw: 0, pitch: 0 };
   const rig = new Rig({
-    ...{ story: STORY_3_FULL, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
+    ...{ story: STORY_3, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
     ...{ time: 0.2, hostChunks: 0 },
     hostCenter: [Math.floor(far.x / 16), Math.floor(far.z / 16)],
   });
@@ -24,8 +24,7 @@ it('six are awake within five seconds, bite the guest, and leave the cells its t
   await rig.open();
   const guest = rig.guest();
   expect(await rig.join(guest, 2000)).toBeNull();
-  const pack =
-    DARK_CAMP_BASE + (STORY_3_FULL.dark ?? []).findIndex((d) => d.area === ORE_HALL_AREA);
+  const pack = DARK_CAMP_BASE + (STORY_3.dark ?? []).findIndex((d) => d.area === ORE_HALL_AREA);
   const awake = () => sim.creatures.slice(0, sim.count).filter((c) => c.campId === pack);
   const at = { x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0 };
 

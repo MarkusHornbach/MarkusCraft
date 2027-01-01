@@ -123,8 +123,8 @@ test('AC1.9, Story rooms AC2.2: "New story world", a flag kept by the store, the
     'The Old Works (trial)',
     // Story 3 H7: the full third story, listed since H13.
     'The Second Hand',
-    // Story 3, second half, B0: the whole story while it is built, off the list.
-    'The Second Hand (test)',
+    // B10: its second name from the time it was built (`story-3-full`), off the list.
+    'The Second Hand',
   ]);
   await page.locator('.world-story-choice[data-story="kit-flags"]').click();
   await untilPlaying(page);

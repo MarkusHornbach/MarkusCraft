@@ -1,7 +1,7 @@
 // Story 3, second half, B5a AC5a.9: the Quiet Hall on screen: the stone and the lever in the room between the halves, the side stair, a cup lit by hand and the flame that goes out.
 import type { Page } from '@playwright/test';
 import { layoutOf } from '../src/story/baseLayout';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import { SIDE_STAIR, hallWay } from '../src/story/story3/half2/hall';
 import { HALF2 } from '../src/story/story3/half2/values';
 import { Block } from '../src/world/blocks';
@@ -11,7 +11,7 @@ import { untilReady } from './labHelpers';
 import { type At, lookAt } from './toolsYard';
 
 function marker(name: string): { from: At; to: At } {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m;
 }
@@ -46,7 +46,7 @@ for (const lang of ['en', 'de'] as const) {
   }) => {
     test.setTimeout(120_000);
     await open(page, 'story-3-rest', `&lang=${lang}&help=${lang}`);
-    const sign = STORY_3_FULL.signs?.find((s) => s.id === 'rest-stone');
+    const sign = STORY_3.signs?.find((s) => s.id === 'rest-stone');
     await use(page, marker('hall-rest.words').from);
     const shown = await page.locator('.sign-lines .sign-line').allTextContents();
     expect(shown.join(' ')).toBe(sign?.texts[0]?.lines[lang].join(' '));

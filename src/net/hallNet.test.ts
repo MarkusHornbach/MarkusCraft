@@ -5,7 +5,7 @@ import { CREATURE_TICK_MS, CreatureSim } from '../creatures/CreatureSim';
 import { HOSTILE_CAP } from '../game/config';
 import { campBeatenFlag } from '../story/flags';
 import { GATE_COURT } from '../story/story3/half2/court';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { HALL_IN, hallCups } from '../story/story3/half2/hall';
 import { HALF2 } from '../story/story3/half2/values';
 import { GATE_OPEN } from '../story/story3/half2/voicesTor';
@@ -18,19 +18,19 @@ const ROWS = ['hall-1-middle', 'hall-1-aisle', 'hall-2-middle', 'hall-2-aisle', 
 const { hallRow: SIX, hallDoor: FOUR } = HALF2.packs;
 const FIRST = [SIX, SIX, 0, 0, FOUR];
 const SECOND = [0, 0, SIX, SIX, FOUR];
-const FIRE_ROOM = landMarker('fire-room.room', STORY_3_FULL).to;
-const REST = landMarker('hall-rest.stair-door', STORY_3_FULL).from;
+const FIRE_ROOM = landMarker('fire-room.room', STORY_3).to;
+const REST = landMarker('hall-rest.stair-door', STORY_3).from;
 const REST_ROOM: Cell = [REST[0], REST[1], REST[2] - 1];
-const LOWFIRE = landMarker('shore.start', STORY_3_FULL).from;
+const LOWFIRE = landMarker('shore.start', STORY_3).from;
 const poseAt = ([x, y, z]: Cell) => ({ x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0 });
 
 /** `chunks`: how far the host's own world is there. */
 async function room(host: Cell, chunks: number) {
-  const { seed, id, base } = STORY_3_FULL;
+  const { seed, id, base } = STORY_3;
   const natural = campPlanner(seed, { version: 5, story: id, base });
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn));
   const rig = new Rig({
-    ...{ story: STORY_3_FULL, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
+    ...{ story: STORY_3, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
     // By night: by day the shaft lights the last stretch (B5b).
     ...{ time: 0.75, hostChunks: chunks },
     hostCenter: [Math.floor(host[0] / 16), Math.floor(host[2] / 16)],
@@ -50,7 +50,7 @@ async function room(host: Cell, chunks: number) {
     const all = sim.creatures.slice(0, sim.count);
     expect(all.filter((c) => c.species.hostile).length).toBeLessThanOrEqual(HOSTILE_CAP);
     return ROWS.map((row) => {
-      const index = DARK_CAMP_BASE + (STORY_3_FULL.dark ?? []).findIndex((d) => d.id === row);
+      const index = DARK_CAMP_BASE + (STORY_3.dark ?? []).findIndex((d) => d.id === row);
       return all.filter((c) => c.campId === index).length;
     });
   };
@@ -76,7 +76,7 @@ describe('the Hall in a room', () => {
   it('AC5a.5: a guest lights the next cup: the last goes out in both worlds, the first half’s stays', async () => {
     const { rig, guest, stand } = await room(FIRE_ROOM, 4);
     const [first, one, two] = [hallCups(HALF2, 1)[0], ...hallCups(HALF2, 2)].map(
-      (name) => landMarker(name, STORY_3_FULL).from,
+      (name) => landMarker(name, STORY_3).from,
     );
     const door = rig.host.guestRecordDoor(guest.client.selfId ?? 0) ?? expect.fail('no guest');
     const slots = door.record.slots.map((s, i) => (i === 0 ? { item: Block.TORCH, count: 9 } : s));

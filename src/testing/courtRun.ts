@@ -3,7 +3,7 @@ import type { PlayerRecord } from '../actions/playerRecord';
 import { Item } from '../items/items';
 import { AFTER_THE_FIRST_HALF } from '../scenarios/registry';
 import { playerKeyFromBytes } from '../net/roomCode';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { TASK_2 } from '../story/story3/half2/book';
 import { HOME_STAGE_4, IRON_SEEN } from '../story/story3/half2/voicesRoad';
 import { deriveSeed, mulberry32 } from '../util/rng';
@@ -12,7 +12,7 @@ import { type Cell, landMarker } from './landSite';
 import { RoadWalker, SWORD_PROGRESS, bowlOf, swordRecord } from './roadRun';
 import { hostingBot } from './roomBot';
 
-const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
+const at = (name: string): Cell => landMarker(name, STORY_3).from;
 
 /** With the stores in the chest: the bag full, the key in it. */
 export const FULL_STORES = { ...SWORD_PROGRESS, done: [...SWORD_PROGRESS.done, TASK_2.stores] };
@@ -20,7 +20,7 @@ export const COURT_FLAGS = [
   ...AFTER_THE_FIRST_HALF,
   ...[IRON_SEEN, HOME_STAGE_4, 'fire.near-used', 'road.gate', 'road.delve'],
 ];
-const MORNING = { ...STORY_3_FULL, time: 0.1 };
+const MORNING = { ...STORY_3, time: 0.1 };
 
 export function storedRecord(key = true): PlayerRecord {
   const base = swordRecord();

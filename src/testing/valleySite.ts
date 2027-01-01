@@ -5,7 +5,7 @@ import { layoutOf } from '../story/baseLayout';
 import { evalCondition } from '../story/conditions';
 import { SignIndex, type SignView } from '../story/signs';
 import { type Side, leverOf } from '../story/story3/half2/choice';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { duskDoorRig } from './duskDoorSite';
 import { BAR_FLAGS } from './endingSite';
 import { type BuiltHall, builtHall } from './hallSite';
@@ -59,8 +59,8 @@ export function afterLever(side: Side): AfterLever {
 
 /** What a sign of the full story shows with these flags: its own words and the newest. */
 export function pageOf(marker: string, flags: readonly string[]): SignView {
-  const layout = layoutOf(STORY_3_FULL);
-  const signs = new SignIndex(STORY_3_FULL.signs ?? [], layout, STORY_3_FULL.newest);
+  const layout = layoutOf(STORY_3);
+  const signs = new SignIndex(STORY_3.signs ?? [], layout, STORY_3.newest);
   const at = layout.markers.get(marker)?.from ?? expect.fail(marker);
   const sign = signs.signAt(...at) ?? expect.fail(marker);
   const own = { id: sign.id, title: sign.title ?? null, lines: sign.texts[0].lines };

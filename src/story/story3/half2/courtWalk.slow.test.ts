@@ -23,7 +23,7 @@ import { Block } from '../../../world/blocks';
 import { roadFlag } from '../../flags';
 import { storyTables } from '../../story';
 import { TASK_2 } from './book';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { HALF2 } from './values';
 import { GATE_OPEN } from './voicesTor';
 
@@ -49,14 +49,14 @@ describe('from the stores to the fire room and home (AC4.6)', () => {
       expect([fight.kills >= HALF2.court.count, fight.giveUps]).toEqual([true, 0]);
       expect(walker.heartwood).toBe(2);
       expect(session.record.xp).toBe(470);
-      expect(levelOf(session.record.xp, storyTables(STORY_3_FULL))).toBe(7);
+      expect(levelOf(session.record.xp, storyTables(STORY_3))).toBe(7);
       expect(session.progress.done).toContain(TASK_2.gate);
       expect(session.flags.has(roadFlag('tor'))).toBe(true);
 
       // Saved, and loaded by night: the same place, the gate open, no key.
-      const stored = saved('court', bot, [], STORY_3_FULL);
+      const stored = saved('court', bot, [], STORY_3);
       const meta = encodeMeta({ ...decoded(stored).meta, time: NIGHT });
-      const loaded = openOld({ ...stored, meta }, STORY_3_FULL);
+      const loaded = openOld({ ...stored, meta }, STORY_3);
       expect(loaded.pose).toEqual({ x: bot.pose.x, y: bot.pose.y, z: bot.pose.z });
       expect([loaded.notices, loaded.page]).toEqual([[], null]);
       const { world, session: later, pose } = loaded;
@@ -71,12 +71,10 @@ describe('from the stores to the fire room and home (AC4.6)', () => {
         world.light(cx, cz);
       });
       const context = mapContext({ gen: 5, flags: later.flags });
-      const sim = new CreatureSim(campPlanner(STORY_3_FULL.seed, world.gen));
+      const sim = new CreatureSim(campPlanner(STORY_3.seed, world.gen));
       sim.setTime(NIGHT);
-      sim.setStoryCamps(
-        storyCampsHolding(STORY_3_FULL.camps ?? [], layoutOf(STORY_3_FULL), context),
-      );
-      sim.setDarkAreas(darkAreasOf(STORY_3_FULL, context));
+      sim.setStoryCamps(storyCampsHolding(STORY_3.camps ?? [], layoutOf(STORY_3), context));
+      sim.setDarkAreas(darkAreasOf(STORY_3, context));
       const view = creatureWorldOf(world);
       for (let ms = 0; ms < 60_000; ms += CREATURE_TICK_MS) {
         sim.tick([{ ...pose, id: 0, target: true }], view);
@@ -90,7 +88,7 @@ describe('from the stores to the fire room and home (AC4.6)', () => {
       }
 
       const again = shoreRig({
-        ...{ world, story: STORY_3_FULL, record: later.record, progress: later.progress },
+        ...{ world, story: STORY_3, record: later.record, progress: later.progress },
         flags: [...later.flags],
       });
       Object.assign(again.pose, pose);

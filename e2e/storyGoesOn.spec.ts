@@ -1,6 +1,7 @@
-// Story 3 A5 AC5.8: a finished world of the first half, saved by the build of version 1, in a build with one more chapter (`rehearse=1`).
+// Story 3 A5 AC5.8, B10 AC10.7: a finished world of the first half, saved by the build of version 1, in the build with the whole story.
 import type { Page } from '@playwright/test';
-import { NEXT_CHAPTER, NEXT_HALF } from '../src/testing/nextHalf';
+import { CHAPTER_2 } from '../src/story/story3/half2/book';
+import { STORY_3 } from '../src/story/story3/story3';
 import type { StoredWorld } from '../src/testing/oldWorlds';
 import saved from '../src/testing/saved/finished.json' with { type: 'json' };
 import { expect, test } from './fixtures';
@@ -16,7 +17,7 @@ import {
 // A real page under slow software rendering opens the world twice.
 test.describe.configure({ timeout: 180_000 });
 
-const chapter = NEXT_HALF.book.chapters.find((c) => c.id === NEXT_CHAPTER);
+const chapter = STORY_3.book.chapters.find((c) => c.id === CHAPTER_2.iron);
 
 /** Puts a world into IndexedDB as an older build left it there. */
 function putWorld(page: Page, world: StoredWorld): Promise<void> {
@@ -66,10 +67,10 @@ async function play(page: Page): Promise<void> {
   await page.locator('.world-list-view .play-button').click();
 }
 
-test('Story 3 A5 AC5.8: the finished world is in the list, opens, and its new chapter is there', async ({
+test('Story 3 AC5.8, AC10.7: the finished world is in the list, opens, and chapter 8 is there', async ({
   page,
 }) => {
-  await openMenu(page, '?rehearse=1');
+  await openMenu(page);
   await putWorld(page, saved as unknown as StoredWorld);
   await page.reload();
   await page.locator('.world-menu[data-ready]').waitFor();
@@ -96,7 +97,7 @@ test('Story 3 A5 AC5.8: the finished world is in the list, opens, and its new ch
   await page.locator('.guide-close').click();
   await untilPlaying(page);
   const state = await getState(page);
-  expect(state.story).toMatchObject({ id: 'story-3', version: 2 });
+  expect(state.story).toMatchObject({ id: 'story-3', version: STORY_3.version });
   expect(state.health).toBe(28);
   expect(state.inventory.slots).toEqual(saved.meta.player.slots);
   expect(state.flags).toEqual(expect.arrayContaining(saved.meta.flags));
@@ -104,7 +105,7 @@ test('Story 3 A5 AC5.8: the finished world is in the list, opens, and its new ch
   // Saved and opened again: the page has been read.
   await pauseWithMouse(page);
   await backToWorlds(page);
-  expect(await storedVersion(page)).toBe(2);
+  expect(await storedVersion(page)).toBe(STORY_3.version);
   await play(page);
   await untilPlaying(page);
   await untilFrames(page, 20);

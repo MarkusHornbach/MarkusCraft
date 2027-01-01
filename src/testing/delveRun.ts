@@ -1,7 +1,7 @@
 // Test helper (Story 3, second half, B1): somebody walks from the wheel tower down to the gallery's mouth and back, alone or as two.
 import { StoryBot } from '../bot/story';
 import { type PlayerRecord, createPlayerRecord } from '../actions/playerRecord';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { playerKeyFromBytes } from '../net/roomCode';
 import { mulberry32 } from '../util/rng';
 import { Block } from '../world/blocks';
@@ -11,7 +11,7 @@ import { hostingBot } from './roomBot';
 /** Longer than a message needs in the test's network. */
 const ARRIVES_MS = 100;
 
-const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
+const at = (name: string): Cell => landMarker(name, STORY_3).from;
 const same = (a: Cell, b: readonly number[]): boolean => String(a) === String(b);
 
 /** Two dozen stones in the first slot: more than the gap needs. */
@@ -26,7 +26,7 @@ export function withStones(): PlayerRecord {
 
 /** The cells of a bridge over the gap, from the near side on. */
 export function bridgeCells(): Cell[] {
-  const { from, to } = landMarker('shaft.gap', STORY_3_FULL);
+  const { from, to } = landMarker('shaft.gap', STORY_3);
   const [x] = at('shaft.near');
   return Array.from({ length: to[2] - from[2] + 1 }, (_, i) => [x, to[1], to[2] - i]);
 }
@@ -98,7 +98,7 @@ export class DelveWalker extends StoryBot {
 
 /** One player from the seed's beginning. */
 export function walkDelve(seed: number) {
-  const walker = new DelveWalker(STORY_3_FULL);
+  const walker = new DelveWalker(STORY_3);
   const { bot } = walker;
   bot.session.replaceRecord(withStones());
   const full = bot.session.record.health;
@@ -110,11 +110,11 @@ export function walkDelve(seed: number) {
 /** Two in a room: the host goes ahead, the guest comes up, lays every second stone and reads at the mouth too. */
 export async function walkDelvePair(seed: number) {
   const key = playerKeyFromBytes([99]);
-  const [sx, sy, sz] = landMarker('delve.firm', STORY_3_FULL).from;
+  const [sx, sy, sz] = landMarker('delve.firm', STORY_3).from;
   const pose = { x: sx + 0.5, y: sy, z: sz + 0.5, yaw: 0, pitch: 0 };
   const known = { key, name: 'Guest', record: withStones(), pose, lastSeenMs: 0 };
   const { runner, rig } = await hostingBot(
-    STORY_3_FULL,
+    STORY_3,
     {
       hostCenter: [Math.floor(sx / 16), Math.floor(sz / 16)],
       hostRecord: withStones(),

@@ -6,7 +6,7 @@ import { HEALTH_MAX } from '../game/config';
 import { campBeatenFlag } from '../story/flags';
 import { GATE_COURT } from '../story/story3/half2/court';
 import { DUSK_DOOR, DUSK_PASSED } from '../story/story3/half2/duskDoor';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { hallCups } from '../story/story3/half2/hall';
 import { HALF2 } from '../story/story3/half2/values';
 import { GATE_OPEN } from '../story/story3/half2/voicesTor';
@@ -16,7 +16,7 @@ import { type Cell, landMarker } from '../testing/landSite';
 import { Rig, type RigGuest } from '../testing/netRig';
 import { Block } from '../world/blocks';
 
-const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
+const at = (name: string): Cell => landMarker(name, STORY_3).from;
 const LOWFIRE = at('shore.start');
 const CUP = at(LAST_CUP_AT);
 const BESIDE_CUP = at('hall-2.end');
@@ -32,14 +32,14 @@ const LIT = 2500;
 const poseAt = ([x, y, z]: Cell) => ({ x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0 });
 
 async function room(o: { time: number; near?: boolean; flags?: readonly string[] }) {
-  const { seed, id, base } = STORY_3_FULL;
+  const { seed, id, base } = STORY_3;
   const natural = campPlanner(seed, { version: 5, story: id, base });
   const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn));
   const host = o.near ? BESIDE_CUP : LOWFIRE;
   const chunks = o.near ? 4 : 0;
   const [cx, cz] = [Math.floor(host[0] / 16), Math.floor(host[2] / 16)];
   const rig = new Rig({
-    ...{ story: STORY_3_FULL, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
+    ...{ story: STORY_3, mode: 'gathering', creatures: sim, timeouts: false, frozen: true },
     ...{ time: o.time, hostChunks: chunks, hostCenter: [cx, cz] },
     storyState: {
       flags: new Set([

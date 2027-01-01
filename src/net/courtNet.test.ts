@@ -7,7 +7,7 @@ import { Item } from '../items/items';
 import { AFTER_THE_FIRST_HALF } from '../scenarios/registry';
 import { campBeatenFlag } from '../story/flags';
 import { GATE_COURT } from '../story/story3/half2/court';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { HALF2 } from '../story/story3/half2/values';
 import { GATE_OPEN } from '../story/story3/half2/voicesTor';
 import { landMarker } from '../testing/landSite';
@@ -17,7 +17,7 @@ import { SWORD_PROGRESS, swordRecord } from '../testing/roadRun';
 import { Block } from '../world/blocks';
 import { playerKeyFromBytes } from './roomCode';
 
-const at = (name: string) => landMarker(name, STORY_3_FULL).from;
+const at = (name: string) => landMarker(name, STORY_3).from;
 const LOCK = at('court.lock');
 const LEAF = at('court.leaf');
 const [LX, LY, LZ] = LEAF;
@@ -33,7 +33,7 @@ async function room(flags: readonly string[] = []) {
   const base = swordRecord();
   const [hx, hy, hz] = at('shore.start');
   const pose = { x: hx + 0.5, y: hy, z: hz + 0.5, yaw: 0, pitch: 0 };
-  const { runner, rig } = await hostingBot(STORY_3_FULL, {
+  const { runner, rig } = await hostingBot(STORY_3, {
     hostCenter: [Math.floor(hx / 16), Math.floor(hz / 16)],
     hostRecord: base,
     progress: SWORD_PROGRESS,
@@ -45,7 +45,7 @@ async function room(flags: readonly string[] = []) {
   const guest = rig.guest({ key });
   expect(await rig.join(guest, 4000)).toBeNull();
   bot.clockMs = Math.max(bot.clockMs, rig.net.nowMs);
-  const [x, y, z] = homeOf(STORY_3_FULL, Item.TOR_KEY);
+  const [x, y, z] = homeOf(STORY_3, Item.TOR_KEY);
   rig.world.generate(Math.floor(x / 16), Math.floor(z / 16));
   const inChest = (): number => keys(rig.world.stateFor(Block.CHEST, x, y, z)?.slots ?? []);
   expect(inChest()).toBe(1);

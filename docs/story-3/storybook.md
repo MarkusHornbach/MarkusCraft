@@ -6,8 +6,8 @@ what exists is in `docs/design/catalogue.md`; the concept and why it was chosen:
 
 - **State:** approved after review 2, revised after the owner's trial (`docs/story-3/revision-3.md`), then reviewed again and
   corrected (`docs/story-3/review-3.md`: findings, the owner's decisions, every correction). Play sections 4 and 5 are built
-  (`docs/trial-1-plan.md`) and stay as they are, texts included; the first half is built (`docs/story-3-half-1-plan.md`). The second
-  half is being built after `docs/story-3-half-2b-plan.md`; what its sections 3 and 4 decided stands in this file since 2026-12-28.
+  (`docs/trial-1-plan.md`) and stay as they are, texts included; both halves are built (`docs/story-3-half-1-plan.md`,
+  `docs/story-3-half-2b-plan.md`; what the second plan's sections 3 and 4 decided stands in this file) and on the menu as one story since B10.
 - **Numbering:** "play section" means a section of play in chapter 3 of this file. Play sections 6 to 14 have new
   numbers; the table of old and new stands in `docs/story-3/revision-3.md`.
 - **Spoilers:** all of it. There is no spoiler rule for Story 3 (guide, decision 9).
@@ -1760,6 +1760,9 @@ Done again by the author after the revision. Spots where the next wish was uncle
 - Minor findings left as they are: `docs/story-3/review-2.md` and `docs/story-3/review-3.md`.
 
 ## 15. The two halves
+
+**State:** the second half has come (B10, `docs/story-3-b10-report.md`): the menu has one story, and worlds of the first half go on in it. What follows
+is how the first half stood alone.
 
 **The first half: from the shore to the key,** play sections 1 to 9, chapters 1 to 7. It contains the shore with the house, the Brow, the
 Stone Seat, the Old Oak, the Old Works whole, the Old Cut, the Eight Stones and the Thorn Heart. **The second half: from the Delve to the end,** play sections 10

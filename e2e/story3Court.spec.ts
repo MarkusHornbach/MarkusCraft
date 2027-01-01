@@ -3,7 +3,7 @@ import { NOTICE_QUEUE_MIN_MS, SIM_HZ } from '../src/game/config';
 import { Item } from '../src/items/items';
 import { layoutOf } from '../src/story/baseLayout';
 import { GATE_COURT } from '../src/story/story3/half2/court';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import { STOP_NAMES } from '../src/story/story3/half2/voicesRoad';
 import { GATE_ANSWERS, GATE_OPEN, GRILLE_LIFTS } from '../src/story/story3/half2/voicesTor';
 import type { UiText } from '../src/text/text';
@@ -23,7 +23,7 @@ import { untilReady } from './labHelpers';
 import { type At, lookAt } from './toolsYard';
 
 function marker(name: string): At {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m.from;
 }

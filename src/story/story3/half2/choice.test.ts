@@ -10,7 +10,7 @@ import { barRoomOf } from '../../../testing/endingSite';
 import type { Rig, RigGuest } from '../../../testing/netRig';
 import { Block } from '../../../world/blocks';
 import { type Side, leverOf } from './choice';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { BARS_LIFT, CHAMBER_FILLS, CHOSEN, END_OPEN, END_SEALED } from './voicesEnd';
 
 const SIDES = ['right', 'left'] as const;
@@ -84,7 +84,7 @@ describe('one who chooses', () => {
 });
 
 describe('two in a room (AC6a.3)', () => {
-  const room = () => barRoomOf(STORY_3_FULL);
+  const room = () => barRoomOf(STORY_3);
   const ends = (rig: Rig, g: RigGuest): boolean[][] => [
     [END_OPEN, END_SEALED].map((f) => rig.host.local.flags.has(f)),
     [END_OPEN, END_SEALED].map((f) => g.client.flags.has(f)),
@@ -135,7 +135,7 @@ describe('two in a room (AC6a.3)', () => {
   );
 
   it('the cairn never appears in a player: each stone waits until who stands there has gone', async () => {
-    const { rig, g, cell } = await barRoomOf(STORY_3_FULL);
+    const { rig, g, cell } = await barRoomOf(STORY_3);
     const parts = ['cairn-foot', 'cairn-middle', 'cairn-top', 'slate'].map((n) =>
       cell(`tor-crown.${n}`),
     );
@@ -162,7 +162,7 @@ describe('two in a room (AC6a.3)', () => {
 
   // Who left the room there and comes back, or is seen late, can be inside the finished cairn.
   it('whoever is inside the cairn, whole or half built, can walk out of it', async () => {
-    const { rig, cell } = await barRoomOf(STORY_3_FULL);
+    const { rig, cell } = await barRoomOf(STORY_3);
     rig.host.local.submit(pull(cell(leverOf('right'))));
     await rig.run(1000);
     const { world } = rig;

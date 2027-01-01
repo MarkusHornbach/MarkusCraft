@@ -1,6 +1,7 @@
 # "The Second Hand", first half: for the owner
 
 From the shore to the key and the first night after it. Play first, read the lower half afterwards: it tells things.
+How it goes on: `docs/story-3-half-2-for-the-owner.md`.
 
 ## How to start
 
@@ -35,6 +36,6 @@ All of it stands in the storybook now.
 - **"This place is protected"** comes often, also where you are doing the right thing.
 - **Walls near the nose:** narrow doors and stairs cost all of them patience.
 - **General, in all worlds, not changed here:** the crafting list is long, a dropped tooltip may stay, two players cannot point at things for each other.
-- The iron tools say "In the second half of the story", though iron can be had now: three players felt thrown out of the world by it.
+- The iron tools said "In the second half of the story": three players felt thrown out of the world by it. Gone since the second half is there.
 - A chapter's card covers the door that opens at that moment.
 - The trial is off the menu; worlds of it still open from the world list.

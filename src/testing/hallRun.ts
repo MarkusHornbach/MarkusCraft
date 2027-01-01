@@ -302,7 +302,7 @@ export function runHall(spec: HallSpec, seed: number, index: number): HallResult
 export interface RealSpec extends Omit<HallSpec, 'rows'> {
   readonly rows: readonly [HallRow, HallRow];
 }
-/** The same in the Hall as it is built in `story-3-full`, by day: with the slide over its door to shut. */
+/** The same in the Hall as it is built in `story-3`, by day: with the slide over its door to shut. */
 export function runRealHall(
   spec: RealSpec,
   seed: number,
@@ -372,7 +372,7 @@ export interface GalleryResult {
 
 /**
  * The Long Gallery: in with the stone sword, a while in the ore hall, out with the iron one. In the
- * plain one, or (`real`) as it is built in `story-3-full`, from a fire at the shaft's foot.
+ * plain one, or (`real`) as it is built in `story-3`, from a fire at the shaft's foot.
  */
 export function runGallery(
   player: HallPlayerId,

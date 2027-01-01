@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { layoutOf } from '../src/story/baseLayout';
 import { DUSK_DOOR, DUSK_PASSED, DUSK_SLIDE, EYE_SHUT } from '../src/story/story3/half2/duskDoor';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import { BAR_SEEN, DOOR_ANSWERS, DOOR_NOTICES } from '../src/story/story3/half2/voicesDoor';
 import { Block } from '../src/world/blocks';
 import { expect, test } from './fixtures';
@@ -11,7 +11,7 @@ import { untilReady } from './labHelpers';
 import { type At, lookAt } from './toolsYard';
 
 function marker(name: string): At {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m.from;
 }
@@ -105,7 +105,7 @@ test('B5b AC5b.7: the Bar Room: its stone and both signs', async ({ page }) => {
     const cell = marker(at);
     await stand(page, [cell[0] - 2, 46, cell[2]]);
     await use(page, cell);
-    const sign = STORY_3_FULL.signs?.find((s) => s.id === id);
+    const sign = STORY_3.signs?.find((s) => s.id === id);
     const shown = await page.locator('.sign-lines .sign-line').allTextContents();
     // The last text holds before the choice.
     expect(shown.join(' ')).toBe(sign?.texts.at(-1)?.lines.en.join(' '));

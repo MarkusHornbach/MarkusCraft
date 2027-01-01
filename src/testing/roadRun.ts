@@ -4,7 +4,7 @@ import { Item } from '../items/items';
 import { RECIPES } from '../items/recipes';
 import { playerKeyFromBytes } from '../net/roomCode';
 import { AFTER_THE_FIRST_HALF } from '../scenarios/registry';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { HALF2 } from '../story/story3/half2/values';
 import { TASK_2 } from '../story/story3/half2/book';
 import type { RoadStop } from '../story/story3/half2/voicesRoad';
@@ -14,8 +14,8 @@ import { IronWalker, MORNING_PROGRESS, morningRecord, POINTS_WITH_SWORD } from '
 import { type Cell, landMarker } from './landSite';
 import { hostingBot } from './roomBot';
 
-const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
-const STOPS = STORY_3_FULL.fireRoad?.stops ?? [];
+const at = (name: string): Cell => landMarker(name, STORY_3).from;
+const STOPS = STORY_3.fireRoad?.stops ?? [];
 export const bowlOf = (id: string): Cell => at(STOPS.find((s) => s.id === id)?.at ?? '');
 
 /** The bowls one has before the Tor; the one behind its gate is `courtRun.ts`'s. */
@@ -55,7 +55,7 @@ export function swordRecord(): PlayerRecord {
   };
 }
 /** They come out of the Delve in the morning: the way home, the hunt and the journeys fit into one day. */
-const MORNING = { ...STORY_3_FULL, time: 0.1 };
+const MORNING = { ...STORY_3, time: 0.1 };
 export const SWORD_PROGRESS = {
   ...MORNING_PROGRESS,
   done: [...MORNING_PROGRESS.done, TASK_2.sword],

@@ -1,6 +1,6 @@
 // Story 3 B7: two runs of each test player from the cold bowl to an ending, by either lever; the many are `scripts/storyRun.ts --from morning`.
 import { describe, expect, it } from 'vitest';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { runPair } from '../testing/halfPair';
 import { runEnd } from './endPlayer';
 import { hasEnded } from './endReport';
@@ -32,7 +32,7 @@ describe('from the first morning to an ending (AC7.1)', () => {
   ])(
     'a careful host and a hasty guest, run %i: the %s ending on both screens',
     async (i, side) => {
-      const run = await runPair(SEED, i, 'after', STORY_3_FULL);
+      const run = await runPair(SEED, i, 'after', STORY_3);
       expect(run.reason).toBeNull();
       expect(hasEnded(run)).toBe(true);
       expect(run.guest?.end).toBe(side);

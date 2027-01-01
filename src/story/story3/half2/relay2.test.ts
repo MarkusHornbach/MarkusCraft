@@ -12,7 +12,7 @@ import { evalCondition } from '../../conditions';
 import { signText } from '../../signs';
 import { LAST_CUP, SIDE_STAIR, hallCups } from './hall';
 import { FEET } from './hallPlan';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { HALF2 } from './values';
 import { TASK_2 } from './book';
 import { CHOSEN, CROWN_NOTICES, END_EVENTS, END_OPEN, END_SEALED } from './voicesEnd';
@@ -92,7 +92,7 @@ describe('the side stair: a pair never saw its lever and walked the first half a
 
 describe('an unlit cup: nobody knew one', () => {
   it('the task says what it looks like, and it does look so', () => {
-    const task = STORY_3_FULL.book.tasks.find((t) => t.id === TASK_2.hall);
+    const task = STORY_3.book.tasks.find((t) => t.id === TASK_2.hall);
     expect(task?.about?.en).toContain('a dark ring in the floor, mostly between two pale pillars');
     const cups = ([1, 2] as const).flatMap((part) => hallCups(HALF2, part));
     const without = cups.filter((name) => {
@@ -118,7 +118,7 @@ describe('words that came too late', () => {
   });
 
   it('the slate of the court knows that they are beaten', () => {
-    const sign = STORY_3_FULL.signs?.find((x) => x.id === 'court-slate') ?? expect.fail('no slate');
+    const sign = STORY_3.signs?.find((x) => x.id === 'court-slate') ?? expect.fail('no slate');
     const page = (flags: readonly string[]) => {
       const ctx = mapContext({ flags: new Set(flags), gen: 5 });
       return signText(sign, (rule) => evalCondition(rule, ctx)).lines.en.join(' ');
@@ -131,7 +131,7 @@ describe('words that came too late', () => {
 
 describe('the slate at the right lever', () => {
   it('after the choice it says its last word and no longer what is not so', () => {
-    const sign = STORY_3_FULL.signs?.find((x) => x.id === 'bar-slate-right');
+    const sign = STORY_3.signs?.find((x) => x.id === 'bar-slate-right');
     const page = (...flags: readonly string[]) =>
       signText(sign ?? expect.fail('no slate'), (rule) =>
         evalCondition(rule, mapContext({ flags: new Set(flags), gen: 5 })),

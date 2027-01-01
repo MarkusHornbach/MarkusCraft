@@ -134,9 +134,11 @@ describe('the Old Oak (AC8.2, AC8.4)', () => {
     expect(session.flags.has(BEATEN)).toBe(true);
     session.noteStory({ feet: pose, time: 0.3 });
     expect(door()).toBe(Block.AIR);
-    expect((session.storyCamps() ?? []).some((c) => c.ground !== undefined && c.count === 3)).toBe(
-      false,
-    );
+    expect(
+      (session.storyCamps() ?? []).some(
+        (c) => c.ground !== undefined && Math.hypot(c.x - cx, c.z - cz) < 12,
+      ),
+    ).toBe(false);
   });
 });
 

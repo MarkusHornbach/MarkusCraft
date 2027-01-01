@@ -14,19 +14,20 @@ import { type AfterLever, afterLever, cellsOf, pageOf } from '../../../testing/v
 import { Block, isSolid } from '../../../world/blocks';
 import type { World } from '../../../world/World';
 import { darkAreasOf } from '../../dark';
-import { STORY_3_FULL, fullStory } from './full';
+import { fullStory } from './full';
 import { HOME_SLEPT } from '../night';
+import { FIRST_HALF } from '../half1';
 import { STORY_3 } from '../story3';
 import { inBox } from '../../areas';
 import type { Story } from '../../story';
 import { HALF2, type OpenDark } from './values';
 import { CHOSEN, END_OPEN } from './voicesEnd';
 
+/** With coverage on a busy runner the hook's ordinary limit was too short once (nightly 52459081666). */
+const SETUP_MS = 60_000;
+
 const OPEN = [...BAR_FLAGS, ...EVENING_FLAGS, HOME_SLEPT, END_OPEN, CHOSEN];
-const awakeIn = (
-  flags: readonly string[],
-  story = STORY_3_FULL,
-): readonly (string | undefined)[] => {
+const awakeIn = (flags: readonly string[], story = STORY_3): readonly (string | undefined)[] => {
   const ctx = mapContext({ flags: new Set(flags), gen: 5 });
   return darkAreasOf(story, ctx).map((p) => p.area);
 };
@@ -36,7 +37,7 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
   let after: AfterLever;
   beforeAll(() => {
     after = afterLever('right');
-  });
+  }, SETUP_MS);
   const blocks = (name: string): number[] => after.blocks(name);
   const walks = (from: Cell, to: Cell): boolean => after.walks(from, to);
   const beside = (name: string, dx: number, dz: number): Cell => after.beside(name, dx, dz);
@@ -121,7 +122,7 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
       () => {
         for (const id of ['post-a', 'post-b', 'post-c'])
           expect(blocksIn(`${id}.post`)).not.toContain(Block.KEEPERS_LAMP_LIT);
-        expect(STORY_3_FULL.appearing?.filter((a) => String(a.at).startsWith('post-'))).toEqual([]);
+        expect(STORY_3.appearing?.filter((a) => String(a.at).startsWith('post-'))).toEqual([]);
         expect(after.r.rig.session.fireRoad()?.state).toBe('open');
       },
     ],
@@ -133,10 +134,10 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
           darkAreasOf(story, mapContext({ flags: new Set(OPEN), gen: 5 })).filter((d) =>
             d.area?.startsWith('home-'),
           );
-        expect(home(STORY_3_FULL)).toEqual(home(STORY_3));
+        expect(home(STORY_3)).toEqual(home(FIRST_HALF));
         expect(home(STORY_3)).toHaveLength(1);
-        const lowfire = landMarker('shore.fire', STORY_3_FULL).from;
-        for (const place of darkAreasOf(STORY_3_FULL).filter((d) => d.area?.startsWith('night-')))
+        const lowfire = landMarker('shore.fire', STORY_3).from;
+        for (const place of darkAreasOf(STORY_3).filter((d) => d.area?.startsWith('night-')))
           for (const box of place.ground) expect(inBox(box, ...lowfire)).toBe(false);
       },
     ],
@@ -154,9 +155,9 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
   ];
   it.each(table)('%s', (_, shows) => shows());
 
-  const land = landWorld(undefined, STORY_3_FULL);
+  const land = landWorld(undefined, STORY_3);
   function blocksIn(name: string): number[] {
-    return cellsOf(landMarker(name, STORY_3_FULL)).map(([x, y, z]) => {
+    return cellsOf(landMarker(name, STORY_3)).map(([x, y, z]) => {
       land.generate(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE));
       return land.getBlock(x, y, z);
     });
@@ -166,7 +167,7 @@ describe('what the storybook says of the open valley (AC6a.2)', () => {
 describe('the four dark places (AC6a.4)', () => {
   /** The chunks a player at a column sees, lit. */
   function siteAt([x, z]: readonly [number, number]): { world: World; view: CreatureWorld } {
-    const world = landWorld(undefined, STORY_3_FULL);
+    const world = landWorld(undefined, STORY_3);
     const [cx, cz] = [Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)];
     for (let dz = -4; dz <= 4; dz++)
       for (let dx = -4; dx <= 4; dx++) world.generate(cx + dx, cz + dz);
@@ -186,7 +187,7 @@ describe('the four dark places (AC6a.4)', () => {
     const stand = STANDS[place];
     const { world, view } = siteAt(stand);
     const dark =
-      darkAreasOf(STORY_3_FULL).find((p) => p.area === `night-${place}`) ?? expect.fail(place);
+      darkAreasOf(STORY_3).find((p) => p.area === `night-${place}`) ?? expect.fail(place);
     const { from: a, to: b } = dark.ground[0];
     expect([b[0] - a[0] + 1, b[2] - a[2] + 1].every((n) => n <= 61) && b[1] - a[1] < 16).toBe(true);
     const p = {

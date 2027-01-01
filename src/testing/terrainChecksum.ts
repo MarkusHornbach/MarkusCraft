@@ -110,7 +110,7 @@ export const TERRAIN_CHECKSUMS_KIT: Readonly<Record<string, number>> = {
   'story-3-trial': 669607250,
   // Story 3 H7: the full story's start chunk (house, bowl, boat).
   'story-3': 249335891,
-  // Story 3, second half, B0: the same ground while nothing at the start differs.
+  // Story 3, second half, B10: its second name, the same ground.
   'story-3-full': 249335891,
   // Trial 1c: the hearth of the body rules' test story.
   'kit-body': 3777179314,

@@ -2,7 +2,7 @@
 import { DARK_CAMP_BASE } from '../creatures/camps';
 import type { Cell as BotCell } from '../bot/Bot';
 import { rehearse } from '../story/story';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { leverOf } from '../story/story3/half2/choice';
 import { HALF2 } from '../story/story3/half2/values';
 import { END_SEALED } from '../story/story3/half2/voicesEnd';
@@ -80,8 +80,8 @@ export class SealedWalker extends OpenWalker {
 export const byNight = (seed: number): boolean => seed % 2 === 0;
 
 export function playSealed(seed: number): SealedWalker {
-  rehearse(STORY_3_FULL);
-  const walker = beginInBarRoom(new SealedWalker(STORY_3_FULL, HALF2), seed);
+  rehearse(STORY_3);
+  const walker = beginInBarRoom(new SealedWalker(STORY_3, HALF2), seed);
   if (byNight(seed)) walker.nightfall();
   walker.seal();
   walker.home();

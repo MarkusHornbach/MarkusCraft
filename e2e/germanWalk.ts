@@ -6,7 +6,6 @@ import { CHAPTERS, TASKS } from '../src/progress/tables';
 import { layoutOf } from '../src/story/baseLayout';
 import { signCell } from '../src/story/signs';
 import { HOME_HAUNTED } from '../src/story/story3/night';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
 import { STORY_3 } from '../src/story/story3/story3';
 import { STORY_3_TRIAL } from '../src/story/story3/trial';
 import { KIT_ROAD } from '../src/story/testStories';
@@ -320,7 +319,7 @@ export async function walkRoad(page: Page, lang: Speech, touch: boolean, visit: 
   await visit('fire road');
 
   await openStory(page, 'story-3-stores', lang, touch);
-  const { markers } = layoutOf(STORY_3_FULL);
+  const { markers } = layoutOf(STORY_3);
   const [floor, bowl] = [markers.get('shore.floor')?.from, markers.get('shore.fire')?.from];
   if (!floor || !bowl) throw new Error('no home');
   await page.waitForFunction(() => window.__mc.getState().player.onGround);

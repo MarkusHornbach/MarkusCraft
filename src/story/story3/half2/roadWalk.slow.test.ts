@@ -13,7 +13,7 @@ import { storyTables } from '../../story';
 import { roadFlag } from '../../flags';
 import { landMarker } from '../../../testing/landSite';
 import { TASK_2 } from './book';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 
 /** AC3.2. The tunnel, the gallery and the ore hall lie farther: their times are in the report. */
 const HOME_MS = 20_000;
@@ -26,7 +26,7 @@ describe('the fire road, walked (AC3.2, AC3.4, AC3.5)', () => {
     const { bot } = walker;
     const { session } = bot;
     expect(session.record.xp).toBe(395);
-    expect(levelOf(session.record.xp, storyTables(STORY_3_FULL))).toBe(6);
+    expect(levelOf(session.record.xp, storyTables(STORY_3))).toBe(6);
     expect(session.progress.done).toContain(TASK_2.stores);
     expect(walker.landings.map((l) => l.id)).toEqual(ROUND);
     // Every ordered pair of stops, once.
@@ -62,7 +62,7 @@ describe('the fire road, walked (AC3.2, AC3.4, AC3.5)', () => {
       walker.standRound('gate.start', i, 4, 24);
       home('round the Waygate');
     }
-    walker.standAt(landMarker('shaft.foot', STORY_3_FULL).from);
+    walker.standAt(landMarker('shaft.foot', STORY_3).from);
     home('the foot of the shaft');
     for (const [from, ms] of Object.entries(times))
       expect([from, ms <= HOME_MS]).toEqual([from, true]);

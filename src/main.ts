@@ -2,7 +2,6 @@
 import { Game } from './game/Game';
 import { parseParams } from './game/urlParams';
 import { isWebGL2Available } from './render/Renderer';
-import { rehearse } from './story/story';
 import { chooseHelp, chooseLanguage } from './text/choice';
 import { type UiText, setLanguage, t } from './text/text';
 import { browserStorage, loadSettings } from './ui/settings';
@@ -44,17 +43,4 @@ function main(): void {
   game.start();
 }
 
-/**
- * Test tool (Story 3 A5): `rehearse=1` plays `story-3` as a build with more chapters would. Only for
- * a page a test drives: the worlds of a real player are never saved by it.
- */
-function rehearsing(): boolean {
-  return navigator.webdriver && new URLSearchParams(window.location.search).get('rehearse') === '1';
-}
-
-if (rehearsing()) {
-  void import('./testing/nextHalf').then(({ NEXT_HALF }) => {
-    rehearse(NEXT_HALF);
-    main();
-  });
-} else main();
+main();

@@ -12,13 +12,13 @@ import { BLOCK_SOLID, Block } from '../../../world/blocks';
 import { layoutOf } from '../../baseLayout';
 import { evalCondition } from '../../conditions';
 import { KEY_FOUND } from '../eightStones';
+import { FIRST_HALF } from '../half1';
 import { STORY_3 } from '../story3';
 import { DELVE_FLOOR } from './delve';
-import { STORY_3_FULL } from './full';
 import { HALF2 } from './values';
 
-const at = (name: string) => landMarker(name, STORY_3_FULL);
-const world = landWorld(undefined, STORY_3_FULL);
+const at = (name: string) => landMarker(name, STORY_3);
+const world = landWorld(undefined, STORY_3);
 const read = landReader(world);
 const ground = { block: read };
 const free = (x: number, y: number, z: number): boolean => BLOCK_SOLID[read(x, y, z)] === 0;
@@ -168,7 +168,7 @@ describe('nobody is caught (AC1.2)', () => {
 });
 
 describe('what is closed (AC1.5)', () => {
-  const rig = shoreRig({ world: landWorld(undefined, STORY_3_FULL), story: STORY_3_FULL });
+  const rig = shoreRig({ world: landWorld(undefined, STORY_3), story: STORY_3 });
   const closed = ([x, y, z]: Cell): boolean => rig.session.protectedAt(x, y, z);
 
   it('tower, bowl, stones, posts and court; not the shaft, the tunnel and the road', () => {
@@ -217,8 +217,8 @@ describe('what is closed (AC1.5)', () => {
 
   it('there is room for a fire at the foot, and it can be lit', () => {
     const lit = shoreRig({
-      world: landWorld(undefined, STORY_3_FULL),
-      story: STORY_3_FULL,
+      world: landWorld(undefined, STORY_3),
+      story: STORY_3,
       items: [{ item: Block.CAMPFIRE, count: 1 }],
     });
     const [x, y, z] = at('shaft.foot').from;
@@ -236,7 +236,7 @@ describe('with the key (AC1.4)', () => {
   const LATER = ['cleft.crossed', 'cut.known', 'home.stage-2', 'vault.open', 'vault.read'];
   const shown = (flags: readonly string[]): string[] => {
     const ctx = mapContext({ flags: new Set(flags) });
-    const { mapLayers = {}, marks = [] } = STORY_3_FULL;
+    const { mapLayers = {}, marks = [] } = STORY_3;
     const layers = ['iron', 'chest'].filter((l) => {
       const rule = mapLayers[l];
       return rule !== undefined && evalCondition(rule, ctx);
@@ -252,8 +252,8 @@ describe('with the key (AC1.4)', () => {
   });
 
   it('the rest of the map is as in the first half', () => {
-    const { iron: _i, chest: _c, ...rest } = STORY_3_FULL.mapLayers ?? {};
-    const { iron: _i1, chest: _c1, ...first } = STORY_3.mapLayers ?? {};
+    const { iron: _i, chest: _c, ...rest } = STORY_3.mapLayers ?? {};
+    const { iron: _i1, chest: _c1, ...first } = FIRST_HALF.mapLayers ?? {};
     expect(rest).toEqual(first);
   });
 
@@ -268,9 +268,9 @@ describe('with the key (AC1.4)', () => {
   });
 
   it('the sword is chapter 8, whichever iron it is made of', () => {
-    const task = STORY_3_FULL.book.tasks.find((t) => t.id === 1801);
+    const task = STORY_3.book.tasks.find((t) => t.id === 1801);
     expect(task).toMatchObject({ type: 'craft', target: Item.IRON_SWORD, count: 1, xp: 40 });
-    expect(STORY_3_FULL.book.ending).not.toEqual(STORY_3.book.ending);
-    expect(layoutOf(STORY_3_FULL).errors).toEqual([]);
+    expect(STORY_3.book.ending).not.toEqual(FIRST_HALF.book.ending);
+    expect(layoutOf(STORY_3).errors).toEqual([]);
   });
 });

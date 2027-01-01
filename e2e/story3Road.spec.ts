@@ -2,7 +2,7 @@
 import { SIM_HZ } from '../src/game/config';
 import { Item } from '../src/items/items';
 import { layoutOf } from '../src/story/baseLayout';
-import { STORY_3_FULL } from '../src/story/story3/half2/full';
+import { STORY_3 } from '../src/story/story3/story3';
 import { ROAD_OPENS, STOP_NAMES } from '../src/story/story3/half2/voicesRoad';
 import { expect, test } from './fixtures';
 import { clickCenter, getState, setPlayer, step, submit, whenIdle } from './game';
@@ -10,7 +10,7 @@ import { untilReady } from './labHelpers';
 import { type At, lookAt } from './toolsYard';
 
 function marker(name: string): At {
-  const m = layoutOf(STORY_3_FULL).markers.get(name);
+  const m = layoutOf(STORY_3).markers.get(name);
   if (!m) throw new Error(name);
   return m.from;
 }

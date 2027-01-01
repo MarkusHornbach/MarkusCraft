@@ -130,7 +130,7 @@ export interface DoorPairLine {
   readonly pair: Omit<PairLine, 'kind' | 'row'>;
 }
 
-/** The Hall as it is built in `story-3-full`, to its last cup (B5a). */
+/** The Hall as it is built in `story-3`, to its last cup (B5a). */
 export interface RealHallLine extends Omit<HallLine, 'kind' | 'rows'> {
   readonly kind: 'real-hall';
   readonly rows: readonly [HallRow, HallRow];

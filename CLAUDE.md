@@ -290,8 +290,8 @@ renumbered criteria in older docs: "Reading older docs" there.
   on and C–E: not planned.
 - Story 2: the length target (P1).
 - Storage 1: built; the Pi side is open.
-- Story 3: the first half is on the menu; the owner plays it. Second half, part B: `docs/story-3-half-2b-plan.md` (binding,
-  chain B0 to B10, built beside it as `story-3-full`; the owner's findings: its section 6). No spoiler rule.
+- Story 3: whole on the menu (`story-3`, version 2); the owner plays it. A finding: `docs/story-3-half-2b-plan.md`, section 6
+  (binding), and "If the owner finds otherwise" in the B reports. No spoiler rule.
 
 At a session's start look for issues labelled `perf-run` (latest all green, #37). Software WebGL
 numbers are never evidence.

@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { Item } from '../../../items/items';
 import { levelOf } from '../../../progress/progress';
 import { POINTS_WITH_SWORD, playIron, playIronPair } from '../../../testing/ironRun';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { storyTables } from '../../story';
 import { TASK_2 } from './book';
 import { HALF2 } from './values';
 
-const TABLES = storyTables(STORY_3_FULL);
+const TABLES = storyTables(STORY_3);
 
 describe('through the Long Gallery (AC2.2)', () => {
   it.each([1, 2, 3, 4, 5])('beginning %i: in, the sword, out again', (seed) => {

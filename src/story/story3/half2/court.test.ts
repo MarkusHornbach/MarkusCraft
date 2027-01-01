@@ -21,11 +21,11 @@ import { campBeatenFlag } from '../../flags';
 import { storyTables } from '../../story';
 import { TASK_2 } from './book';
 import { GATE_COURT } from './court';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { HALF2 } from './values';
 import { GATE_ANSWERS, GATE_OPEN, GRILLE_LIFTS } from './voicesTor';
 
-const at = (name: string) => landMarker(name, STORY_3_FULL);
+const at = (name: string) => landMarker(name, STORY_3);
 const BEATEN = campBeatenFlag(GATE_COURT);
 const LOCK = at('court.lock').from;
 const LEAF = at('court.leaf');
@@ -46,7 +46,7 @@ function cellsIn({ from, to }: { from: Cell; to: Cell }): Cell[] {
 
 /** The land from before the last lamp post to the Tor's top, lit. */
 function torWorld() {
-  const world = landWorld(undefined, STORY_3_FULL);
+  const world = landWorld(undefined, STORY_3);
   for (let cz = -5; cz <= 1; cz++) for (let cx = 14; cx <= 22; cx++) world.generate(cx, cz);
   for (let cz = -4; cz <= 0; cz++) for (let cx = 15; cx <= 21; cx++) world.light(cx, cz);
   return world;
@@ -59,7 +59,7 @@ function atGate(flags: readonly string[] = [], items = [KEY]) {
   // The stores gave five.
   const record = { ...base, xp: base.xp + 5, slots: base.slots.map((_, i) => items[i] ?? null) };
   const rig = shoreRig({
-    ...{ world, story: STORY_3_FULL, record, flags },
+    ...{ world, story: STORY_3, record, flags },
     progress: { ...SWORD_PROGRESS, done: [...SWORD_PROGRESS.done, TASK_2.stores] },
   });
   Object.assign(rig.pose, { x: LX - 0.5, y: LY, z: LZ + 1.5 });
@@ -77,7 +77,7 @@ describe('nobody gets past the gate without fight and key (AC4.2)', () => {
     expect(rig.tells).toEqual(['lock.tor-gate-leaf.1']);
     expect(countItems(rig.session.record.slots, Item.TOR_KEY)).toBe(1);
     expect(rig.has(GATE_OPEN)).toBe(false);
-    const leaf = STORY_3_FULL.locks?.find((l) => l.id === 'tor-gate-leaf')?.answers;
+    const leaf = STORY_3.locks?.find((l) => l.id === 'tor-gate-leaf')?.answers;
     expect(leaf?.map((a) => a.say)).toEqual([GATE_ANSWERS.beaten, GATE_ANSWERS.shut]);
   });
 
@@ -96,7 +96,7 @@ describe('nobody gets past the gate without fight and key (AC4.2)', () => {
     const { record, progress } = rig.session;
     expect(progress.done).toContain(TASK_2.gate);
     expect(record.xp).toBe(470);
-    expect(levelOf(record.xp, storyTables(STORY_3_FULL))).toBe(7);
+    expect(levelOf(record.xp, storyTables(STORY_3))).toBe(7);
     expect(rig.world.verifyLight()).toBe(0);
   });
 
@@ -160,9 +160,9 @@ describe('nobody gets past the gate without fight and key (AC4.2)', () => {
 });
 
 describe('all three stand in the court (AC4.3)', () => {
-  const story = STORY_3_FULL;
+  const story = STORY_3;
   const world = torWorld();
-  const index = STORY_3_FULL.camps?.findIndex((c) => c.id === GATE_COURT) ?? -1;
+  const index = STORY_3.camps?.findIndex((c) => c.id === GATE_COURT) ?? -1;
   const { from: camp } = at('court.camp');
 
   /** The player's way, a point every half second, then five seconds in the court. */
@@ -200,7 +200,7 @@ describe('all three stand in the court (AC4.3)', () => {
     ['at once', []],
   ];
   it.each(WAYS)('%s, by day and by night, with the Hall under it', (name, way) => {
-    expect(index).toBe((STORY_3_FULL.camps?.length ?? 0) - 1);
+    expect(index).toBe((STORY_3.camps?.length ?? 0) - 1);
     for (const time of [0.25, 0.75]) {
       // Whoever is before the shut gate is not in the Hall: its four rows are away, their place is open.
       const { court, below } = standing(way, time);

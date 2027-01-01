@@ -74,6 +74,8 @@ const REPLACE_RECORD_ALLOWED: Record<string, number> = {
   'src/testing/quietHallRun.ts': 1,
   // Story 3, second half, B6a: who stands before the two levers.
   'src/testing/openRun.ts': 1,
+  // Story 3, second half, B10: the builder of a saved world, whose stacks never run out.
+  'src/testing/builtWorlds.ts': 1,
 };
 
 /** Calls of the test tool that replaces the world's task book (`setProgress`). */
@@ -106,14 +108,14 @@ const RECORD_PROGRESS_ALLOWED: Record<string, number> = {
   'src/testing/mapContext.ts': 1,
   // Story 3 H4: the players of the midnight's measuring.
   'src/testing/homeStage.ts': 1,
-  // Story 3 A5: the points of the rehearsal's one task (task table data).
-  'src/testing/nextHalf.ts': 1,
   // Story 3 A6: the points of the measuring hall's one task (task table data).
   'src/testing/plainHall.ts': 1,
   // Story 3, second half, B2: the points and first crafts of the first half's end.
   'src/testing/ironRun.ts': 2,
   // Story 3, second half, B3: who comes home with the sword.
   'src/testing/roadRun.ts': 2,
+  // Story 3, second half, B10: what the guests of the saved worlds have found and made.
+  'src/testing/savedWorlds.ts': 2,
   // Story 3, second half, B4: who comes to the Tor Gate.
   'src/testing/courtRun.ts': 1,
   // Story 3, second half, B5a: who stands before the Quiet Hall.
@@ -283,6 +285,8 @@ const RECORD_RESPAWN_ALLOWED: Record<string, number> = {
   'src/scenarios/resolve.ts': 1,
   // Test helper: a player who has rested at its home already.
   'src/testing/homeStage.ts': 1,
+  // Story 3, second half, B10: everybody of a saved world bound to a fire on ground that goes.
+  'src/testing/savedWorlds.ts': 2,
   // Story 3 A6: the hall's players have rested at its fire.
   'src/testing/hallRun.ts': 1,
 };

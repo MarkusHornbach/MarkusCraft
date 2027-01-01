@@ -1,24 +1,23 @@
-// Story 3 H11: the night at home on the real ground, when it begins, how it ends, and that the second half can follow.
+// Story 3 H11: the night at home on the real ground, when it begins, how it ends.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SIDES, darkSpot, sideOf } from '../../health/rest';
-import type { PlayerRecord } from '../../actions/playerRecord';
 import { HOME_FIRST_MURKLINGS, HOME_MURKLINGS, MIDNIGHT_TIME } from '../../game/config';
-import { EMPTY_PROGRESS, type WorldProgress, openChapter } from '../../progress/progress';
-import { decodeWorld, encodeChunks, encodeMeta } from '../../save/saveFormat';
+import { EMPTY_PROGRESS, openChapter } from '../../progress/progress';
 import { EVENING_FLAGS, LOWFIRE_GROUND } from '../../testing/homeGround';
 import { darkNearBowl, restAllowed, torchCell } from '../../testing/homeRun';
 import type { HomeSite } from '../../testing/homeGround';
-import { landWorld, shoreRig } from '../../testing/landSite';
-import { sampleMeta } from '../../testing/sampleWorld';
+import { shoreRig } from '../../testing/landSite';
 import { Block } from '../../world/blocks';
 import { darkAreasOf } from '../dark';
 import { MIDNIGHT_COLD_FLAG, MIDNIGHT_DONE_FLAG, isFlagName } from '../flags';
 import { isTellCode, tellOf, tellsOfResult } from '../tells';
 import { MIDNIGHT } from '../midnight';
-import { type Story, storyTables } from '../story';
-import { CHAPTER, TASK } from './book';
+import { storyTables } from '../story';
+import { TASK } from './book';
 import { KEY_FOUND } from './eightStones';
 import { HOME_HAUNTED, HOME_SLEPT } from './night';
+import { FIRST_HALF } from './half1';
+import { CHAPTER_2 } from './half2/book';
 import { STORY_3 } from './story3';
 import { STORY_3_TRIAL } from './trial';
 
@@ -30,7 +29,7 @@ const LOG = { item: Block.LOG, count: 2 };
 const NIGHT = 0.6;
 
 /** Everything of the first half done but the night. */
-const DONE = storyTables(STORY_3)
+const DONE = storyTables(FIRST_HALF)
   .tasks.map((t) => t.id)
   .filter((id) => id !== TASK.night);
 
@@ -199,7 +198,7 @@ describe('stage 3: the night slept through', () => {
     expect(rig.rests).toEqual(['resting', 'resting']);
     expect(rig.has(HOME_SLEPT)).toBe(true);
     expect(rig.session.progress.done).toContain(TASK.night);
-    expect(openChapter(rig.session.progress, storyTables(STORY_3))).toBeNull();
+    expect(openChapter(rig.session.progress, storyTables(STORY_3))?.id).toBe(CHAPTER_2.iron);
     // The next nights are haunted and whole.
     rig.at(0.1);
     rig.at(NIGHT);
@@ -223,65 +222,5 @@ describe('stage 3: the night slept through', () => {
     expect(rig.submit(REST)).toBe('ok');
     expect(rig.has(HOME_SLEPT)).toBe(false);
     expect(awake(rig)).toEqual([]);
-  });
-});
-
-describe('AC11.4: the second half can be added', () => {
-  it('a finished world opens with one chapter more: it keeps everything, the new chapter is open', () => {
-    const rig = evening({ midnight: { ...MIDNIGHT, on: false } });
-    rig.at(NIGHT);
-    rig.place([BX + 3, BY, BZ + 3]);
-    rig.submit(REST);
-    const { record, progress, flags } = rig.session;
-    expect(progress.done).toHaveLength(DONE.length + 1);
-
-    const base = sampleMeta({ mode: 'gathering' });
-    const meta = encodeMeta({
-      ...base,
-      ...{ player: record, progress, flags: [...flags].sort(), guests: [], options: null },
-      ...{ generatorVersion: 5, seed: STORY_3.seed, book: 1 },
-      story: { id: STORY_3.id, version: STORY_3.version, base: STORY_3.base },
-    });
-    const chunks = encodeChunks(base.id, rig.world.edits, undefined, rig.world.states);
-    const loaded = decodeWorld(
-      JSON.parse(JSON.stringify(meta)),
-      JSON.parse(JSON.stringify(chunks)) as unknown[],
-    );
-    if (!loaded.ok) throw new Error(loaded.error);
-    const saved: { player: PlayerRecord; progress: WorldProgress; flags?: string[] } =
-      loaded.value.meta;
-
-    // What the second half will do to the story: a chapter 8 with one task.
-    const first = STORY_3.book.tasks[0];
-    const later: Story = {
-      ...STORY_3,
-      version: STORY_3.version + 1,
-      book: {
-        ...STORY_3.book,
-        chapters: [...STORY_3.book.chapters, { ...STORY_3.book.chapters[0], id: 1008 }],
-        tasks: [...STORY_3.book.tasks, { ...first, id: 1801, chapter: 1008, flag: 'delve.open' }],
-      },
-      triggers: [
-        ...STORY_3.triggers,
-        { id: 'delve-open', when: { time: [0.2, 0.3] }, set: ['delve.open'], once: true },
-      ],
-    };
-    const world = landWorld();
-    for (const [key, cells] of loaded.value.edits) world.edits.set(key, cells);
-    const again = shoreRig({
-      ...{ world, story: later, record: saved.player, progress: saved.progress },
-      flags: saved.flags ?? [],
-    });
-    again.at(0.1);
-    expect(again.session.record).toEqual(record);
-    expect(again.session.progress).toEqual(progress);
-    expect([...again.session.flags].sort()).toEqual([...flags].sort());
-    expect(world.getBlock(BX + 3, BY, BZ + 3)).toBe(rig.world.getBlock(BX + 3, BY, BZ + 3));
-    expect(world.getBlock(BX, BY, BZ)).toBe(Block.CAMPFIRE);
-    expect(openChapter(again.session.progress, storyTables(later))?.id).toBe(1008);
-    again.at(0.25);
-    expect(again.session.progress.done).toEqual([...progress.done, 1801]);
-    expect(again.session.record.xp).toBe(record.xp + first.xp);
-    expect(CHAPTER.feet).toBeLessThan(1008);
   });
 });

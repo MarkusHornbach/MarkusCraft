@@ -1,18 +1,60 @@
-// Story 3, second half, A1 (AC1.1): `story-3` and the trial do not change: not a text, not a number, not a block.
+// Story 3, second half, A1 (AC1.1) and B10: `story-3` and the trial do not change by accident: not a text, not a number, not a block.
 import { describe, expect, it } from 'vitest';
 import { storyPin } from '../../testing/storyPin';
 import type { Story } from '../story';
 import type { Template } from '../templates/template';
+import { FIRST_HALF } from './half1';
 import { STORY_3 } from './story3';
 import { STORY_3_TRIAL } from './trial';
 
 /**
  * The owner plays these stories in saved worlds. **Never update a value here to get green:** a
- * red pin means that a change reached the first half. Only a package for a finding about the first
- * half and the swap may touch it (docs/story-3-half-2b-plan.md, section 3, decision 7). The key says which field of the story it is.
+ * red pin means that a change reached a story. Since the swap (B10) `story-3` is the whole story; only
+ * a package that means to change it may touch its values, and says which field changed and why. The key
+ * says which field of the story it is.
  */
 const PINS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'story-3': {
+    id: '0fc577f6e532c725',
+    name: '5e50f5d1d63bd74c',
+    blurb: 'ff092706e660bfca',
+    listed: 'b5bea41b6c623f7c',
+    version: 'd4735e3a265e16ee',
+    seed: '5631e5efadc1db19',
+    base: '3a7ce10455bdcf0e',
+    naturalCamps: 'b5bea41b6c623f7c',
+    campsKeepOut: '1d49daa2457f7e61',
+    enemiesKeepOut: '96bec6eb890943a1',
+    time: '221764976efe0413',
+    start: '2809a95cd950b27a',
+    areas: '7700451f2059f527',
+    filled: '0f12583eb3bdd627',
+    triggers: '21a2f28525d82e2a',
+    appearing: '39c36ca0619f669c',
+    levers: '558bedcb7b84d165',
+    feeds: '8bba9aa8d338313e',
+    chests: '3720e45b0e83d2b6',
+    camps: '4019a50a7b52aadb',
+    dark: '5ecfa6dbbaa295d9',
+    signs: '8c6bc6456c09e25e',
+    newest: '21ac652cf7d8c399',
+    marks: '46ff58dbfd2f0d14',
+    handLamps: 'b5bea41b6c623f7c',
+    keepsakes: 'ebc21c084777ce16',
+    outlinesSeen: 'b5bea41b6c623f7c',
+    mapNarrow: 'b87b6e2a6bb5f021',
+    mapLayers: '21b7dec54dd1534c',
+    rules: '4142f9bfce6fcdbd',
+    book: '9e8dd3529a5ca64a',
+    recipes: '5470a00b6e2a1722',
+    resettle: 'e6e55ea2ef11f02e',
+    news: '21640d082888d181',
+    locks: '5dcf801994252bd8',
+    oneFlame: '03e9e4381c4fc165',
+    fireRoad: 'b46193c4573498a8',
+    blocks: 'cc38f9f5831f2699',
+  },
+  'the first half': {
     id: '0fc577f6e532c725',
     name: '5e50f5d1d63bd74c',
     blurb: 'ff092706e660bfca',
@@ -92,9 +134,17 @@ function withOneBlockChanged(template: Template): Template {
   return { ...template, layers };
 }
 
-describe('the first half is pinned', () => {
+describe('the played stories are pinned', () => {
   it.each([STORY_3, STORY_3_TRIAL])('$id is what it was', (story) => {
     expect(storyPin(story)).toEqual(PINS[story.id]);
+  });
+
+  /**
+   * It stands for the build before the swap in the tests of old worlds (`swap.test.ts`, `goesOnBack.test.ts`), so it never changes
+   * again: what changes in the first half is an entry of `half2/full.ts`.
+   */
+  it('the first half is what version 1 was', () => {
+    expect(storyPin(FIRST_HALF)).toEqual(PINS['the first half']);
   });
 
   it('one letter of a sign turns it red', () => {

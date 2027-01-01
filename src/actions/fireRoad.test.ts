@@ -4,6 +4,7 @@ import { checkStory } from '../story/check';
 import { layoutOf } from '../story/baseLayout';
 import { type RoadReader, type StoryFireRoad, roadList } from '../story/fireRoad';
 import { type Story, settableFlags } from '../story/story';
+import { FIRST_HALF } from '../story/story3/half1';
 import { STORY_3 } from '../story/story3/story3';
 import { KIT_ROAD } from '../story/testStories';
 import { roadCell, roadRig, roadWorld } from '../testing/roadSite';
@@ -86,9 +87,9 @@ describe('the bowls somebody knows (AC3.4)', () => {
     const world = roadWorld(undefined, STORY_3, 'shore.fire');
     const knownWith = (list: StoryFireRoad['stops'], flags: string[]): string[] =>
       known(roadRig({ story: withRoad(list), world, flags, at: 'shore.fire' }));
-    // Every flag a world of today can have; none of them is the road's.
+    // Every flag a world of the first half can have; none of them is the road's.
     const flags = [
-      ...settableFlags(STORY_3).filter((f) => !f.startsWith('midnight.')),
+      ...settableFlags(FIRST_HALF).filter((f) => !f.startsWith('midnight.')),
       'fire.near-used',
     ];
     expect(flags.filter((f) => f.startsWith('road.'))).toEqual([]);

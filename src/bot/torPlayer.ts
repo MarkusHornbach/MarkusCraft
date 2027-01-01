@@ -22,7 +22,7 @@ import { refCell } from '../story/layout';
 import type { Story } from '../story/story';
 import { TASK_2 } from '../story/story3/half2/book';
 import { GATE_COURT } from '../story/story3/half2/court';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import { HALF2 } from '../story/story3/half2/values';
 import { HOME_STAGE_4, type RoadStop } from '../story/story3/half2/voicesRoad';
 import { GATE_OPEN } from '../story/story3/half2/voicesTor';
@@ -107,7 +107,7 @@ export class TorPlayer extends HalfPlayer {
     seed: number,
     index: number,
     room?: BotOptions['room'],
-    story: Story = STORY_3_FULL,
+    story: Story = STORY_3,
   ) {
     super(player, seed, index, room, story);
   }

@@ -4,7 +4,8 @@ import { CHUNK_SIZE } from '../game/config';
 import { layoutOf } from '../story/baseLayout';
 import type { StoryLayout } from '../story/layout';
 import { type Story, rehearse } from '../story/story';
-import { STORY_3_FULL, fullStory } from '../story/story3/half2/full';
+import { fullStory } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import {
   HALL_TRIGGERS,
   type HallPart,
@@ -70,9 +71,9 @@ let others = 0;
  * its story's id, so a second story of the same id would get the first one's rooms.
  */
 export function storyOf(values: Half2Values): Story {
-  if (values === HALF2) return STORY_3_FULL;
+  if (values === HALF2) return STORY_3;
   others++;
-  return { ...fullStory(values), id: `story-3-full-${others}` };
+  return { ...fullStory(values), id: `story-3-${others}` };
 }
 
 /** As the story's world has it before anybody was there: every cup cold, the side stair shut. */

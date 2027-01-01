@@ -3,7 +3,7 @@ import { healOf } from '../hunting/food';
 import { Item } from '../items/items';
 import { inBox } from '../story/areas';
 import { layoutOf } from '../story/baseLayout';
-import { STORY_3_FULL } from '../story/story3/half2/full';
+import { STORY_3 } from '../story/story3/story3';
 import {
   HALF_PLAYERS,
   type HalfDeath,
@@ -91,7 +91,7 @@ const PLACES: readonly (readonly [area: string, name: string])[] = [
 
 /** What killed after the first morning, where. */
 export function torCauseOf(death: HalfDeath): string {
-  const { areas } = layoutOf(STORY_3_FULL);
+  const { areas } = layoutOf(STORY_3);
   const inside = PLACES.find(([id]) =>
     areas.find((a) => a.id === id)?.boxes.some((b) => inBox(b, ...death.at)),
   );

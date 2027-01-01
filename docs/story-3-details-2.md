@@ -2,19 +2,18 @@
 
 One heading per package of `docs/story-3-half-2b-plan.md`. The first half and the engine of part A: `docs/story-3-details.md`.
 
-## The full story beside the first half (B0)
+## The whole story from the first half's data (B0, B10)
 
-**`story-3-full`** (`src/story/story3/half2/full.ts`): `fullStory(values = HALF2, first = STORY_3)` makes the story from the first half's own data, so a change there arrives by itself. Never listed; the developer switch and the lab scenario
-`story-3-full` start it. It keeps its own id: a world of `story-3` does not become one.
+**`story-3`** (`src/story/story3/story3.ts`): `fullStory(values = HALF2, first = FIRST_HALF)` (`half2/full.ts`) makes the story from the first half's own data (`half1.ts`), and that data stands still: it is version 1, the build before, for the tests of old worlds (its own pin). A change of the first half is an entry of `full.ts`. While it was built it was `story-3-full`; that id
+is still in the build, unlisted, for worlds saved under it, with a lab scenario of its name (B10, "The swap").
 
 - **A new entry** (sign, camp, chest, area, …) goes into `fullStory` through `swapById(first.signs, HALF2_SIGNS)`: a known id takes that entry's place, a new one goes to the end. The order of the first half's entries never changes, because camps, dark areas and
   triggers count by their index.
 - **An entry that replaces or drops one of the first half** gets a line in `REPLACED` (`what`: field and id as `src/testing/storyDiff.ts` prints them, `by`: the package). `full.test.ts` compares the list with the two stories: a forgotten line and
   a line that is no longer true are both red. New entries need no line. Entries without an id are
   named by their marker (`levers`, `feeds`), or by their place in the first half's list (`newest #3`). They cannot go through `swapById`: write the list out (`[...NEW, ...first.newest]`; of the newest words the first that holds is shown).
-- **The pin of `story-3` stays closed** (`pin.test.ts`). `full.test.ts` also says that today only `id`, `name` and `listed` differ; the package that adds the first content takes that test's list along.
-
-- **The version is the first half's.** A finding package that raises it, with `resettle` and `news`, needs nothing here.
+- **The pin of `story-3`** (`pin.test.ts`) guards the whole story since B10. `full.test.ts` lists what differs from the first half; a package that adds a field takes that list along.
+- **The version** is `SECOND_HALF` in `full.ts`. The next change of the story raises it, by "The swap (B10)", "The next version".
 
 **The values** (`half2/values.ts`, `HALF2`): the only numbers of the second half that a finding of the owner may turn. A package that builds a place adds its values, draws the place from them and repeats none. With a value come, in `values.test.ts`:
 
@@ -33,8 +32,8 @@ simulation leaves the farther ones asleep there without a word. Distances are fl
 - **What the count leaves out:** a pack stays awake until `CAMP_SLEEP_RADIUS` (64), so somebody who comes from a far pack may still hold its places; `crowds(…, HOSTILE_CAP, CAMP_SLEEP_RADIUS)` answers that too (17 at one stretch between the Works and the Delve while the yard stands: the last pack met there waits until another sleeps). Two players apart wake what
   each has near. Natural camps are not counted (`calm.ts` keeps hostile ones away).
 
-**The players:** `runHalf`, `runPair` (`src/testing/halfPair.ts`), `playedAsPair` (`src/testing/keeperPair.ts`) and `HalfPlayer` take the story; `scripts/storyRun.ts --story story-3-full` prints the tables for it. They play up to the first half's last morning
-(every task of `HALF1_BOOK` done), whatever chapter opens after it. Tests: `src/bot/fullStory.slow.test.ts`.
+**The players:** `runHalf`, `runPair` (`src/testing/halfPair.ts`), `playedAsPair` (`src/testing/keeperPair.ts`) and `HalfPlayer` take the story. They play up to the first half's last morning
+(every task of `HALF1_BOOK` done), whatever chapter opens after it. Tests: `src/bot/firstHalf.slow.test.ts`.
 
 ## The land opens (B1)
 
@@ -50,9 +49,8 @@ simulation leaves the farther ones asleep there without a word. Distances are fl
 **Chapter 8** (`half2/book.ts`): `CHAPTER_2.iron` with its first task, `TASK_2.sword`. The first half's ending is gone from the full book, and there is none until B6a. What the first half opens `later` opens with its last task, so the iron recipes are there at once.
 **The map:** the iron layer, the filled chests and the Delve's mark all wait for `KEY_FOUND`.
 
-**Saved worlds of the first half** (`half2/savedWorlds.test.ts`): who was saved on the stones, in the court or where the bowl stands now is set on firm ground, once, and bound to no fire there. The full story is at its first version and may take nothing away, so
-these lines are functions of a version: `openingResettle(version)`, `openingNews(version)`. **B10 puts them into `story-3`;** `FULL_AS_NEXT` (`src/testing/fullAsNext.ts`) is that build ahead of time, and every package tests its places with it. A test that uses it calls
-`rehearse(FULL_AS_NEXT)` before it makes a world.
+**Saved worlds of the first half** (`half2/savedWorlds.test.ts`): who was saved on the stones, in the court or where the bowl stands now is set on firm ground, once, and bound to no fire there. The lines are functions of the version that
+brings the second half: `openingResettle(version)`, `openingNews(version)`.
 
 - **A new block on open land needs a look at who could be saved there:** a `resettle` area over it, or it stands in ground that was closed.
 
@@ -121,7 +119,7 @@ same names in `scripts/trialViews.mjs`.
 
 ## A first look at the balance (B4b)
 
-**`npx vite-node scripts/storyRun.ts -- --from morning`** (`--until sword|stores|gate|fire-room` with B4b's tables, by default on to an ending, "The players reach an ending (B7)"; 40 runs a kind, 20 pairs) lets the first half's test players go on in `story-3-full`, each from its own first half, down to the fire room. The tables count from its first
+**`npx vite-node scripts/storyRun.ts -- --from morning`** (`--until sword|stores|gate|fire-room` with B4b's tables, by default on to an ending, "The players reach an ending (B7)"; 40 runs a kind, 20 pairs) lets the first half's test players go on, each from its own first half, down to the fire room. The tables count from its first
 morning: who arrives, deaths by place, and what is in the bag at the fire room's door. `--starts <file>` writes the median and the poorest quarter of each kind, and **`npx vite-node scripts/hallRun.ts -- --starts <file>`** plays the Hall's planned rows (`PLANNED_ROWS`, `src/testing/hallTables.ts`) from them.
 **Run both after any change** of the Delve, the stores, the road, the court or of points and levels.
 
@@ -211,11 +209,11 @@ All of it is data in `half2/sealed.ts` under `end.sealed`; `half2/full.ts` lays 
 - **The fire road** (`ROAD_ENDS`): `fireRoad.ended`; a bowl still binds, heals with heartwood and gives sleep. Whoever never filled the stores never had a road: `road-opens` stays silent after the lever. Sleep at home asks for no ring of light any more, because `home-night` is gone.
 - **Stage** `the sealed valley` in `src/testing/storyStages.ts`.
 
-**Players and measuring:** `playSealed(seed)`, `playSealedPair(seed)` (`src/testing/sealedRun.ts`) go home from post to post, every second one by night. `src/testing/wholeRun.ts` plays `story-3-full` from the first log: the careful test player to the fire room, then a walker with everything that player had to either ending. `afterLever(side)` (`src/testing/valleySite.ts`) is the Bar Room after a lever. A time measured at the levers needs the chunks round them lit (`lightRound` in `half2/open.perf.test.ts`): beside an unlit chunk each edit works out whole chunks again. Scenario `story-3-sealed`; pictures: `scripts/trialViews.mjs`.
+**Players and measuring:** `playSealed(seed)`, `playSealedPair(seed)` (`src/testing/sealedRun.ts`) go home from post to post, every second one by night. `src/testing/wholeRun.ts` plays `story-3` from the first log: the careful test player to the fire room, then a walker with everything that player had to either ending. `afterLever(side)` (`src/testing/valleySite.ts`) is the Bar Room after a lever. A time measured at the levers needs the chunks round them lit (`lightRound` in `half2/open.perf.test.ts`): beside an unlit chunk each edit works out whole chunks again. Scenario `story-3-sealed`; pictures: `scripts/trialViews.mjs`.
 
 ## The players reach an ending (B7)
 
-**`npx vite-node scripts/storyRun.ts -- --from morning`** plays each kind of player from the cold bowl to an ending in `story-3-full`: 40 runs a kind and 20 pairs, under 15 minutes with four processes, the same tables each time. **Run it after any change** of `HALF2`, of the ways, the packs or the points of the second half.
+**`npx vite-node scripts/storyRun.ts -- --from morning`** plays each kind of player from the cold bowl to an ending: 40 runs a kind and 20 pairs, under 15 minutes with four processes, the same tables each time. **Run it after any change** of `HALF2`, of the ways, the packs or the points of the second half.
 Its tables (`src/bot/endReport.ts`): endings by lever, deaths by place, what each row of the Hall costs, heartwood (won, burned, forged, kept), sleep, journeys, food, minutes by play section and between the two places to stop, the longest stretch without anything new.
 
 - **Code:** `src/bot/endPlayer.ts` (`EndPlayer extends TorPlayer`: goals `hall`, `dusk-door`, `decide`, `after`; habits `HALL_HABITS`, all of them assumptions). Even runs pull the right lever, odd ones the left. After the right one it goes up to the crown, after the left one home on foot.
@@ -236,3 +234,23 @@ What players who knew nothing stumbled over, and what holds the mends: `docs/sto
 - **Slates change their own words** when what they say is over: the court's (`campBeaten` or the gate open), the one at the right lever (`END_EVENTS`, before its own text). A test that wants the words before the choice takes the last of `texts`.
 - **The crown's stair:** a lamp straight ahead at every turn, besides those of the core: in the outer wall while rock lies behind it, in the step from `PEAK` on, or it would shine out of the mountain and tell of the shut stair.
 - **The bot that reads no signs** knows words of the tasks (`SKIM_FACTS`, `src/bot/skimmer.ts`): a changed task text may turn `skimmer.test.ts` red.
+
+## The swap (B10)
+
+**`story-3` is the whole story, version 2.** A world of version 1 is one of the first half: it gets `resettle` and `news` once and keeps everything else. `story-3-full` is the same data without the two, still version 1: a world saved under that id had the
+second half from its first step.
+
+**The files:** `story3.ts` (`STORY_3`, `STORY_3_FULL`), `half1.ts` (`FIRST_HALF`, in no list; `NIGHT_NOW`). Tests that ask what the first half was (its closed ground, its ending, the build before) use `FIRST_HALF`; all others the whole story.
+
+**The saved worlds** (`src/testing/savedWorlds.ts`, `OLD`): the four of A5 and ten more, saved by the last build before the swap. `at-1` to `at-7`: before the last task of each chapter. `beside`: a house, a chest and pillars right at the kept ground, a
+block on the court stone's cell. `slope`: a house on the Tor's side. `two`: two with the key, the guest on the court's stones. The guests of `room` and `two` had empty bags: `guestsWithBags` fills them in the tests.
+
+| What is asked                                                                                                                                                                                                                    | Where                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Every world keeps everything, alone and as a room; chapter 8's page once                                                                                                                                                         | `half2/savedWorlds.test.ts`, `goesOn.test.ts` |
+| **Every block of the valley compared:** it changes only in ground the first half kept closed, but for two cells (the court's stone). Nobody loses the ground without being moved, but at two cells, where one comes down a block | `half2/swap.test.ts`                          |
+| There and back through the build before                                                                                                                                                                                          | `goesOnBack.test.ts`                          |
+| On from the saved end of the first half to both endings                                                                                                                                                                          | `half2/whole.slow.test.ts`                    |
+
+**The next version** (a finding, a new place): (1) save worlds with the build before it, some in the second half too; `scripts/oldWorlds.ts` refuses now, since its worlds are the first half's. (2) A new constant for the version; `SECOND_HALF` stays 2 in `openingResettle` and
+`openingNews`, new entries of both are added with the new number. (3) `half1.ts` and what it is drawn from stay as they are (pin `the first half`): a shared file that has to change gets a parameter or a copy. `full.test.ts` and `swap.test.ts` name every changed cell. (4) New values in the pin, once, with a word for each field. `story-3-full` gets what its worlds need under its own version, or stays as it is.

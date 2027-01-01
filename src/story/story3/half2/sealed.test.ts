@@ -20,18 +20,21 @@ import { ROAD_ENDED_FLAG, roadFlag } from '../../flags';
 import { overlayBlockAt } from '../../layout';
 import { ROAD_ENDED, tellOf } from '../../tells';
 import { HOME_SLEPT } from '../night';
-import { STORY_3_FULL } from './full';
+import { STORY_3 } from '../story3';
 import { DOOR_DARK, HALL_IN } from './hall';
 import { HALF2 } from './values';
 import { CHOSEN, END_OPEN, END_SEALED, ONLY_WARMS } from './voicesEnd';
 import { HOME_STAGE_4 } from './voicesRoad';
 
+/** With coverage on a busy runner the hook's ordinary limit was too short once (nightly 52459081666). */
+const SETUP_MS = 60_000;
+
 const BEFORE = [...BAR_FLAGS, ...EVENING_FLAGS, HOME_SLEPT];
 const SEALED = [...BEFORE, END_SEALED, CHOSEN];
-const layout = layoutOf(STORY_3_FULL);
-const at = (name: string): Cell => landMarker(name, STORY_3_FULL).from;
+const layout = layoutOf(STORY_3);
+const at = (name: string): Cell => landMarker(name, STORY_3).from;
 const awakeAreas = (flags: readonly string[]): (string | undefined)[] =>
-  darkAreasOf(STORY_3_FULL, mapContext({ flags: new Set(flags), gen: 5 })).map((p) => p.area);
+  darkAreasOf(STORY_3, mapContext({ flags: new Set(flags), gen: 5 })).map((p) => p.area);
 
 /** Every dead lamp above the ground: those of the Delve, the ore hall and the Hall are the dark's, and a player's to light. */
 const DEAD_LAMPS: readonly Cell[] = layout.placed
@@ -47,7 +50,7 @@ const isCup = ([x, y, z]: Cell): boolean => CUPS.has(String([x, y + 1, z]));
 
 /** The land between Lowfire and the Tor, brought in line as the session does it. */
 function landWith(flags: readonly string[]): (cell: Cell) => number {
-  const { world } = shoreRig({ story: STORY_3_FULL, flags });
+  const { world } = shoreRig({ story: STORY_3, flags });
   const seen = new Set<string>();
   return ([x, y, z]) => {
     const [cx, cz] = [Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)];
@@ -61,7 +64,7 @@ describe('what the storybook says of the sealed valley (AC6b.2)', () => {
   let after: AfterLever;
   beforeAll(() => {
     after = afterLever('left');
-  });
+  }, SETUP_MS);
   const lampsIn = (from: number, to: number): readonly Cell[] =>
     DEAD_LAMPS.filter(([x]) => x >= from && x <= to);
 
@@ -157,7 +160,7 @@ describe('what the storybook says of the sealed valley (AC6b.2)', () => {
       '14: The fire road ends: a bowl only warms now ("The fire only warms you now. You walk."). 8: The way home is walked.',
       () => {
         expect(after.r.rig.session.fireRoad()?.state).toBe('ended');
-        const { rules, locks, fireRoad } = STORY_3_FULL;
+        const { rules, locks, fireRoad } = STORY_3;
         expect(tellOf(ROAD_ENDED).text(rules, locks, fireRoad)).toEqual(ONLY_WARMS);
         expect(ONLY_WARMS.en).toBe('The fire only warms you now. You walk.');
       },
@@ -185,13 +188,13 @@ describe('what the storybook says of the sealed valley (AC6b.2)', () => {
 });
 
 describe('the bowls after the left lever (AC6b.4)', () => {
-  const STOPS = STORY_3_FULL.fireRoad?.stops ?? [];
+  const STOPS = STORY_3.fireRoad?.stops ?? [];
   const KNOWN = [...BEFORE, HOME_STAGE_4, ...STOPS.map((s) => roadFlag(s.id))];
   const ENDED = [...KNOWN, END_SEALED, CHOSEN];
 
   /** Beside a bowl with two pieces of heartwood, all creatures of the land awake round it. */
   function beside(name: string, flags: readonly string[], time: number) {
-    const world = roadWorld(undefined, STORY_3_FULL, name);
+    const world = roadWorld(undefined, STORY_3, name);
     const [x, y, z] = at(name);
     const [cx, cz] = [Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)];
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) world.light(cx + dx, cz + dz);
@@ -199,12 +202,12 @@ describe('the bowls after the left lever (AC6b.4)', () => {
     const sim = new CreatureSim(new CampPlanner(natural.terrain, natural.spawn, undefined, false));
     sim.setTime(time);
     const rig = roadRig({
-      ...{ world, story: STORY_3_FULL, flags, time, at: name, creatures: sim },
+      ...{ world, story: STORY_3, flags, time, at: name, creatures: sim },
       items: [{ item: Item.HEARTWOOD, count: 2 }],
     });
     rig.goTo(name, 1, 1);
     rig.steps(3);
-    sim.setDarkAreas(darkAreasOf(STORY_3_FULL, rig.session.conditionContext()));
+    sim.setDarkAreas(darkAreasOf(STORY_3, rig.session.conditionContext()));
     const view = creatureWorldOf(world);
     for (let i = 0; i < 60; i++) sim.tick([{ ...rig.pose, id: 0, target: true }], view);
     return { ...rig, use: { kind: 'rest', x, y, z } as const, cell: [x, y, z] as const };

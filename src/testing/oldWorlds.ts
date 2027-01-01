@@ -13,6 +13,7 @@ import { MIDNIGHT_COLD_FLAG, sortedFlags } from '../story/flags';
 import { TASK } from '../story/story3/book';
 import type { Story } from '../story/story';
 import { STORY_3 } from '../story/story3/story3';
+import { Block } from '../world/blocks';
 import { Keeper } from './keeper';
 import { landMarker } from './landSite';
 import { hostingBot } from './roomBot';
@@ -23,7 +24,12 @@ export interface StoredWorld {
   readonly chunks: readonly ChunkRecord[];
 }
 
-export const OLD_WORLDS = ['finished', 'chapter4', 'midnight', 'room'] as const;
+/** The four of A5, then those of B10: one in each chapter, two with much built, one of two players. */
+export const OLD_WORLDS = [
+  ...(['finished', 'chapter4', 'midnight', 'room'] as const),
+  ...(['at-1', 'at-2', 'at-3', 'at-4', 'at-5', 'at-6', 'at-7'] as const),
+  ...(['beside', 'slope', 'two'] as const),
+] as const;
 export type OldWorldId = (typeof OLD_WORLDS)[number];
 
 /** What `Game.currentMeta` writes, for the world a bot plays. */
@@ -78,6 +84,41 @@ class SavingKeeper extends Keeper {
   }
 }
 
+/** Chapter by chapter the task before which the world of B10 is saved: the last one of its chapter. */
+const BEFORE: ReadonlyMap<number, OldWorldId> = new Map([
+  [TASK.bowl, 'at-1'],
+  [TASK.yardDoor, 'at-2'],
+  [TASK.cleft, 'at-3'],
+  [TASK.lamp, 'at-4'],
+  [TASK.vault, 'at-5'],
+  [TASK.key, 'at-6'],
+  [TASK.night, 'at-7'],
+]);
+
+/** Saves once in every chapter (B10). */
+class ChapterKeeper extends Keeper {
+  readonly saves = new Map<OldWorldId, StoredWorld>();
+
+  protected override playTask(task: Task, stack: readonly string[]): void {
+    const id = BEFORE.get(task.id);
+    if (id && !this.saves.has(id)) {
+      // Not the empty world: the first logs are cut.
+      if (id === 'at-1') this.bot.obtain(Block.LOG, 3);
+      this.saves.set(id, saved(id, this.bot));
+    }
+    super.playTask(task, stack);
+  }
+}
+
+/** One world in each of the chapters 1 to 7 (B10). */
+export function playChapters(seed: number): Map<OldWorldId, StoredWorld> {
+  const player = new ChapterKeeper(STORY_3);
+  player.playToDoor(seed);
+  player.playToKey(seed);
+  player.playToMorning();
+  return player.saves;
+}
+
 /** The whole first half alone, with two saves on the way and one at its end. */
 export function playAlone(seed: number): Map<OldWorldId, StoredWorld> {
   const player = new SavingKeeper(STORY_3);
@@ -91,6 +132,21 @@ export function playAlone(seed: number): Map<OldWorldId, StoredWorld> {
 
 /** The first half with a guest at the fire, saved while both are there. */
 export async function playInRoom(seed: number): Promise<StoredWorld> {
+  const { runner, rig } = await inRoom(seed);
+  runner.checkEnd();
+  return saved('room', runner.bot, rig.host.guestEntries());
+}
+
+/** Two with the key and no night yet; the guest has points and a fire of its own and stands on the stones of the court (B10). */
+export async function playAsTwo(seed: number): Promise<StoredWorld> {
+  const { runner, rig, g } = await inRoom(seed, false);
+  const [x, , z] = landMarker('court.slate').from;
+  g.client.setPose({ x: x + 12.5, y: 58, z: z + 0.5, yaw: 0, pitch: 0 }, rig.net.nowMs, true);
+  await rig.run(500);
+  return saved('two', runner.bot, rig.host.guestEntries());
+}
+
+async function inRoom(seed: number, night = true) {
   const { runner, rig } = await hostingBot(
     STORY_3,
     { hostCenter: [-1, 0] },
@@ -105,8 +161,8 @@ export async function playInRoom(seed: number): Promise<StoredWorld> {
   bot.clockMs = rig.net.nowMs;
   runner.playToDoor(seed);
   runner.playToKey(seed);
-  runner.playToMorning(() => g.client.submit({ kind: 'rest', x, y, z }));
+  if (night) runner.playToMorning(() => g.client.submit({ kind: 'rest', x, y, z }));
+  else g.client.submit({ kind: 'rest', x, y, z, bind: true });
   await rig.run(1000);
-  runner.checkEnd();
-  return saved('room', bot, rig.host.guestEntries());
+  return { runner, rig, g };
 }
