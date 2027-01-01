@@ -4,7 +4,7 @@ import { createPlayerRecord } from '../actions/playerRecord';
 import { Item } from '../items/items';
 import { levelOf } from '../progress/progress';
 import { layoutOf } from '../story/baseLayout';
-import { TASK } from '../story/story3/book';
+import { HALF1_BOOK, TASK } from '../story/story3/book';
 import { STORY_3 } from '../story/story3/story3';
 import { landMarker } from '../testing/landSite';
 import { hostingBot } from '../testing/roomBot';
@@ -55,6 +55,15 @@ class ShorePlayer extends StoryBot {
   }
 }
 
+/** The simple bot, task by task, for the first half alone: the second needs players that know the dark (`TorPlayer`). */
+class FirstHalfBot extends StoryBot {
+  playToNight(): void {
+    this.bot.pass(0);
+    this.bot.noteOpenTasks();
+    for (const _task of HALF1_BOOK.tasks) this.playNext();
+  }
+}
+
 describe('AC7.7: from the cold bowl to the Brow', () => {
   it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('alone, seed %i', (seed) => {
     const player = new ShorePlayer(STORY_3);
@@ -62,9 +71,9 @@ describe('AC7.7: from the cold bowl to the Brow', () => {
     player.check();
   });
 
-  it('alone, the whole book as far as it goes: to the morning after the night at home', () => {
-    const player = new StoryBot(STORY_3);
-    player.play();
+  it('alone, the book of the first half: to the morning after the night at home', () => {
+    const player = new FirstHalfBot(STORY_3);
+    player.playToNight();
     expect(player.bot.session.progress.done).toEqual([
       TASK.bowl,
       TASK.brow,
